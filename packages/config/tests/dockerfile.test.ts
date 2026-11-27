@@ -132,11 +132,21 @@ describe('Dockerfile', () => {
       .map((line) => line.replace(/\s+/g, ' '));
 
     expect(unpack).toEqual([
-      'RUN --mount=type=bind,from=build,source=/server.tar,target=/tmp/server.tar mkdir -p /app/apps && tar -xf /tmp/server.tar --numeric-owner -C /app/apps',
+      'RUN --mount=type=bind,from=build,source=/server.tar,target=/tmp/server.tar mkdir -p /app/apps && tar -xf /tmp/server.tar --numeric-owner -C /app/apps' +
+        " && find /app/apps/server/node_modules/.pnpm -type f -path '*esbuild*/bin/esbuild' -delete",
     ]);
     expect(runtime.lines.findIndex((line) => line.includes('/server.tar'))).toBeLessThan(
       runtime.lines.indexOf('USER node'),
     );
+  });
+
+  it('applies Debian updates and drops npm, yarn and their links before the app files', () => {
+    const cleanup = runtime.lines.find((line) => line.startsWith('RUN apt-get update')) ?? '';
+
+    expect(cleanup).toContain('apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*');
+    expect(cleanup).toContain('rm -rf /usr/local/lib/node_modules /opt/yarn-v*');
+    expect(cleanup).toContain('find /usr/local/bin -xtype l -delete');
+    expect(runtime.lines.indexOf(cleanup)).toBeLessThan(runtime.lines.findIndex((line) => line.includes('/server.tar')));
   });
 
   it('ships no toolchain, source tree or dev dependencies in the runtime stage', () => {

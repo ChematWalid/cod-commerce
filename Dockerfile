@@ -63,10 +63,18 @@ RUN STOREFRONT_ASSET_PREFIX="$STOREFRONT_ASSET_PREFIX" NODE_OPTIONS=--max-old-sp
 
 FROM node:24.22.1-bookworm-slim@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c AS runtime
 WORKDIR /app
-# Paths stay those of the build (/app/apps/...): the storefront's cacheHandler paths are absolute and embedded.
-# The archive is read through a bind mount, so only its unpacked files (owned by node, uid 1000) enter a layer.
+# Trivy triage (docs/ops/image-vulns.md): Debian fixes published after the base digest (apt, PAM) are applied here, so
+# a build picks up new point-release fixes. The image runs node only: npm (its bundled undici and brace-expansion were
+# the only node-pkg findings), the package-manager shims and yarn are removed, and their links with them.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules /opt/yarn-v* && find /usr/local/bin -xtype l -delete
+# Paths stay those of the build (/app/apps/...): next's required-server-files point at the cache handlers relative
+# to the standalone tree. The archive is read through a bind mount, so only its unpacked files (owned by node, uid
+# 1000) enter a layer. esbuild is build tooling (vite, @lingui/cli) that the prod tree still pulls in through
+# @vendure/dashboard; its Go binaries carried every gobinary finding and nothing runs them, so they are dropped.
 RUN --mount=type=bind,from=build,source=/server.tar,target=/tmp/server.tar mkdir -p /app/apps \
- && tar -xf /tmp/server.tar --numeric-owner -C /app/apps
+ && tar -xf /tmp/server.tar --numeric-owner -C /app/apps \
+ && find /app/apps/server/node_modules/.pnpm -type f -path '*esbuild*/bin/esbuild' -delete
 # deploy copies the package as published; the compiled server and the dashboard are copied explicitly.
 COPY --from=build --chown=node:node /app/apps/server/dist /app/apps/server/dist
 COPY --from=build --chown=node:node /app/apps/storefront/cache/dist /app/apps/storefront/cache/dist
