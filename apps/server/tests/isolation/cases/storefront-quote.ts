@@ -34,7 +34,7 @@ const cartQuote = (variantId: string, signing: StorefrontSigning): StorefrontCal
 });
 
 /** A delivery quote of one unit of `productId`, home delivery to Algiers. */
-const shippingQuote = (productId: string, signing: StorefrontSigning): StorefrontCall => ({
+export const shippingQuote = (productId: string, signing: StorefrontSigning): StorefrontCall => ({
   path: SHIPPING_PATH,
   method: 'POST',
   body: { provinceCode: ALGER, stopdesk: false, items: [{ productId, quantity: 1 }] },

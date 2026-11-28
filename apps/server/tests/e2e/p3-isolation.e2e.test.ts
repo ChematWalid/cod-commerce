@@ -31,6 +31,11 @@ import {
   storefrontMethodOf,
   type StorefrontOutcome,
 } from '../isolation/storefront-run';
+import {
+  chargeParcelWeights,
+  describeParcelWeightControl,
+  ISOLATION_PARCEL_GRAMS,
+} from '../isolation/storefront-parcel-weights';
 import { STOREFRONT_TABLES, tenantRowCounts } from '../isolation/tenant-tables';
 import { ASSET_KEY_PREFIX, ASSET_ROUTE } from '../../src/config/asset-storage.config';
 import { PrefixedAssetStorage } from '../../src/config/prefixed-asset-storage';
@@ -205,6 +210,14 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
     seedRuns = { first: await seed(), second: await seed() };
     for (const { label, language } of BUSINESSES) await openSibling(label, language, suffix);
     for (const { label, language } of BUSINESSES) holdings[label] = await holdingsOf(label, language);
+    await chargeParcelWeights(
+      sql(),
+      BUSINESSES.map(({ label }) => ({
+        businessId: provisioned.get(label)?.business.id ?? '',
+        productId: holdings[label].productId,
+        weightGrams: ISOLATION_PARCEL_GRAMS[label],
+      })),
+    );
     outcomes = await runStorefrontMatrix(
       { send, guardCalls: () => guard.mock.calls.length },
       STOREFRONT_ISOLATION_CASES,
@@ -241,6 +254,8 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
       ).toBe(true);
     }
   });
+
+  describeParcelWeightControl({ send, holdings: () => holdings });
 
   it.each(STOREFRONT_ISOLATION_CASES.flatMap((testCase) => [`${testCase.id} (A→B)`, `${testCase.id} (B→A)`]))(
     '%s',
