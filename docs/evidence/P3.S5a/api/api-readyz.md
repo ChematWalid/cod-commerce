@@ -1,4 +1,4 @@
-# Storefront node-level readiness: GET /api/readyz (live, 2026-11-27T14:02Z)
+# Storefront node-level readiness: GET /api/readyz (live, 2026-11-28T10:58Z)
 
 ## The node-local api is ready
 
@@ -24,7 +24,7 @@ content-type: application/json
     },
     "api": {
       "ok": true,
-      "durationMs": 2
+      "durationMs": 3
     }
   }
 }
@@ -54,7 +54,7 @@ content-type: application/json
     },
     "api": {
       "ok": false,
-      "durationMs": 51,
+      "durationMs": 165,
       "reason": "api_unreachable"
     }
   }
