@@ -46,6 +46,8 @@ export interface RestAnswer {
   readonly body: unknown;
   readonly text: string;
   readonly cacheControl?: string | null;
+  /** The server's `Date` header: the clock a client measures a quote token's life against (D3315). */
+  readonly date?: string | null;
 }
 
 /** How a storefront call is sent: GET by default; a POST carries a JSON body; a signed call may name its buyer. */
@@ -160,6 +162,7 @@ export class StorefrontKit {
       body: text === '' ? null : (JSON.parse(text) as unknown),
       text,
       cacheControl: response.headers.get('cache-control'),
+      date: response.headers.get('date'),
     };
   }
 

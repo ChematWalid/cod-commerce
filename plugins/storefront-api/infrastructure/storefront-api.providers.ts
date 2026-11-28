@@ -1,11 +1,13 @@
 import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
+import { CartQuoteUseCase } from '../application/cart-quote.use-case';
 import { ProjectionService } from '../application/projection.service';
 import { ShippingQuoteUseCase } from '../application/shipping-quote.use-case';
 import { StorefrontCatalogService } from '../application/storefront-catalog.service';
 import { StorefrontSearchService } from '../application/storefront-search.service';
 import { CatalogProjectionSource } from './catalog-projection-source';
 import { DeliveryPricingQuoteAdapter } from './delivery-quote.adapter';
+import { OffersCartPricingAdapter } from './offers-cart-pricing.adapter';
 import { ProjectionBackfill } from './projection-backfill';
 import { StorefrontProjectionConsumer } from './projection.consumer';
 import { CatalogStorefrontReads } from './storefront-reads.adapter';
@@ -69,6 +71,13 @@ export const STOREFRONT_API_PROVIDERS: Provider[] = [
     useFactory: (stores: TenancyStorefrontStore, delivery: DeliveryPricingQuoteAdapter) =>
       new ShippingQuoteUseCase({ stores, delivery }),
     inject: [TenancyStorefrontStore, DeliveryPricingQuoteAdapter],
+  },
+  OffersCartPricingAdapter,
+  {
+    provide: CartQuoteUseCase,
+    useFactory: (stores: TenancyStorefrontStore, pricing: OffersCartPricingAdapter) =>
+      new CartQuoteUseCase({ stores, pricing }),
+    inject: [TenancyStorefrontStore, OffersCartPricingAdapter],
   },
   StorefrontProjectionConsumer,
   ProjectionBackfill,

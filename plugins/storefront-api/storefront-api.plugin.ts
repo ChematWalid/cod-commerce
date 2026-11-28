@@ -1,6 +1,7 @@
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { CollectionsRulesPlugin } from '@cod/plugin-collections-rules';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
+import { OffersPlugin } from '@cod/plugin-offers';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
@@ -28,8 +29,8 @@ export const STOREFRONT_API_CONTROLLERS = [StorefrontCatalogController, Storefro
  */
 @VendurePlugin({
   // Tenancy builds the storefront context, the outbox feeds the projection, the jobs plugin runs the backfill task,
-  // the rate limiter limits per buyer (D3213), the catalog and collections serve the public reads, and delivery
-  // pricing answers the shipping quote (D3301).
+  // the rate limiter limits per buyer (D3213), the catalog and collections serve the public reads, delivery pricing
+  // answers the shipping quote (D3301), and the offers price and sign the cart quote (D3303).
   imports: [
     PluginCommonModule,
     TenancyPlugin,
@@ -39,6 +40,7 @@ export const STOREFRONT_API_CONTROLLERS = [StorefrontCatalogController, Storefro
     CatalogPlugin,
     CollectionsRulesPlugin,
     DeliveryPricingPlugin,
+    OffersPlugin,
   ],
   entities: [StorefrontProductEntity, StorefrontSearchSynonymEntity],
   configuration: (config) => {
