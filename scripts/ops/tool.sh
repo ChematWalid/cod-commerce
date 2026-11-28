@@ -80,9 +80,26 @@ case "$here/" in
     ;;
 esac
 
+# OpenSSH refuses to start without a passwd entry for its uid ("No user exists for uid …"), which made every playbook
+# run over SSH unreachable, and Kamal's hooks failed `whoami` (P3.S5b rehearsal). The tools that reach servers get a
+# passwd with root and the host uid (home /tmp).
+with_passwd_entry() {
+  local file
+  file="${TMPDIR:-/tmp}/cod-tool-passwd.$(id -u)"
+  printf 'root:x:0:0:root:/root:/bin/sh\n%s:x:%s:%s:%s:/tmp:/bin/sh\n' "$1" "$(id -u)" "$(id -g)" "$1" >"$file"
+  docker_args+=(-v "$file:/etc/passwd:ro")
+}
+
 docker_args=(run --rm -i -v "$repo_root:/work" -w "/work$rel" -e HOME=/tmp)
 [ -t 0 ] && [ -t 1 ] && docker_args+=(-t)
 [ -n "${TOOL_NETWORK:-}" ] && docker_args+=(--network "$TOOL_NETWORK")
+# In a git worktree, .git points at the main repository's git dir, outside the mount: mount it read-only at the same
+# path, so git inside the tool (Kamal's version and audit lines) works ("fatal: not a git repository", P3.S5b).
+git_common=$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
+case "$git_common" in
+  "" | "$repo_root"/*) ;;
+  *) docker_args+=(-v "$git_common:$git_common:ro") ;;
+esac
 
 entrypoint="$(entrypoint_of "$tool")"
 [ -n "$entrypoint" ] && docker_args+=(--entrypoint "$entrypoint")
@@ -104,6 +121,7 @@ case "$tool" in
       docker_args+=(-v "$HOME/.ssh/known_hosts:/tmp/.ssh/known_hosts:ro")
     fi
     docker_args+=(--user "$(id -u):$(id -g)")
+    with_passwd_entry kamal
     ;;
   # Trivy scans local images through the daemon and keeps its vulnerability database in a named volume.
   trivy)
@@ -114,6 +132,7 @@ case "$tool" in
   # the caller's ssh agent and checks their keys against the caller's known_hosts. Falls through (;;&) to the default.
   ansible-*)
     docker_args+=(-e USER=ansible)
+    with_passwd_entry ansible
     if [ "$tool" = ansible-playbook ] && [ -n "${SSH_AUTH_SOCK:-}" ]; then
       docker_args+=(-v "$SSH_AUTH_SOCK:/ssh-agent" -e SSH_AUTH_SOCK=/ssh-agent)
     fi
