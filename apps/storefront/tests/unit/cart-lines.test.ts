@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cartLineViews, lineNamesOf } from '../../src/cart/cart-lines';
+import { cartLineViews, lineNamesOf, lineTitle } from '../../src/cart/cart-lines';
 import type { CartLine } from '../../src/client/cart-store';
 import { publicQuoteFixture } from '../support/storefront-fixtures';
 
@@ -64,5 +64,14 @@ describe('cart line views', () => {
     const names = lineNamesOf(lines, FALLBACK);
     // Assert
     expect(names).toEqual({ '6001': 'Wool Scarf · Red', '6002': 'Wool Scarf', '6003': FALLBACK });
+  });
+
+  it('joins the product name and the variant label with the summary separator, or shows the name alone', () => {
+    // Act
+    const withVariant = lineTitle({ name: 'Wool Scarf', variantLabel: 'Red' });
+    const withoutVariant = lineTitle({ name: 'Wool Scarf', variantLabel: '' });
+    // Assert
+    expect(withVariant).toBe('Wool Scarf · Red');
+    expect(withoutVariant).toBe('Wool Scarf');
   });
 });

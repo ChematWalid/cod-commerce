@@ -5,7 +5,7 @@ import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { Quantity, type QuantityLabels } from '../client/quantity';
 import { assetUrlOf } from '../images/asset-url';
-import type { CartLineView } from './cart-lines';
+import { type CartLineView, lineTitle } from './cart-lines';
 import { CART_LINE_IMAGE_SIZE } from './constants';
 
 /** The labels of one cart line, in the store's language. */
@@ -48,25 +48,28 @@ export function CartLineRow(props: CartLineRowProps): ReactNode {
           sizes={`${String(CART_LINE_IMAGE_SIZE)}px`}
         />
       )}
-      <span className="cart-line-name">{line.name}</span>
-      {line.variantLabel === '' ? null : <span className="cart-line-variant">{line.variantLabel}</span>}
-      <Quantity
-        value={line.quantity}
-        labels={labels}
-        onChange={(quantity) => {
-          onQuantity(line.variantId, quantity);
-        }}
-      />
-      <LinePrice {...props} />
-      <button
-        type="button"
-        className="cart-line-remove"
-        onClick={() => {
-          onRemove(line.variantId);
-        }}
-      >
-        {labels.remove}
-      </button>
+      <div className="cart-line-info">
+        <span className="cart-line-name">{lineTitle(line)}</span>
+      </div>
+      <div className="cart-line-actions">
+        <Quantity
+          value={line.quantity}
+          labels={labels}
+          onChange={(quantity) => {
+            onQuantity(line.variantId, quantity);
+          }}
+        />
+        <LinePrice {...props} />
+        <button
+          type="button"
+          className="button button-secondary cart-line-remove"
+          onClick={() => {
+            onRemove(line.variantId);
+          }}
+        >
+          {labels.remove}
+        </button>
+      </div>
     </li>
   );
 }

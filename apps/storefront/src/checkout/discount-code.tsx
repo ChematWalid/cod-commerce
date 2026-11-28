@@ -40,6 +40,7 @@ function CodeList({ locale, labels, codes, quote, onChange }: DiscountCodeProps)
             <span>{entry === undefined ? code : feedbackText(locale, entry)}</span>
             <button
               type="button"
+              className="button button-secondary"
               onClick={() => {
                 onChange(codes.filter((kept) => kept !== code));
               }}
@@ -67,24 +68,26 @@ export function DiscountCode(props: DiscountCodeProps): ReactNode {
   return (
     <div className="discount-code">
       <label htmlFor={DISCOUNT_CODE_INPUT_ID}>{labels.code}</label>
-      <input
-        id={DISCOUNT_CODE_INPUT_ID}
-        type="text"
-        autoComplete="off"
-        maxLength={MAX_CODE_INPUT_LENGTH}
-        value={typed}
-        onChange={(event) => {
-          setTyped(event.target.value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter') return;
-          event.preventDefault();
-          apply();
-        }}
-      />
-      <button type="button" onClick={apply}>
-        {labels.codeApply}
-      </button>
+      <div className="discount-code-entry">
+        <input
+          id={DISCOUNT_CODE_INPUT_ID}
+          type="text"
+          autoComplete="off"
+          maxLength={MAX_CODE_INPUT_LENGTH}
+          value={typed}
+          onChange={(event) => {
+            setTyped(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            apply();
+          }}
+        />
+        <button type="button" className="button discount-code-apply" onClick={apply}>
+          {labels.codeApply}
+        </button>
+      </div>
       <CodeList {...props} />
     </div>
   );

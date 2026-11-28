@@ -42,11 +42,15 @@ export function cartLineViews(
   }));
 }
 
+/** A line's name as the cart and the summary write it ("Wool Scarf · Red"); the name alone without a variant label. */
+export function lineTitle({ name, variantLabel }: Pick<CartLineView, 'name' | 'variantLabel'>): string {
+  return [name, variantLabel].filter((part) => part !== '').join(DISPLAY_NAME_SEPARATOR);
+}
+
 /** The summary name of each cart line ("Wool Scarf · Red"), by variant id; `fallbackName` for a line without one. */
 export function lineNamesOf(lines: readonly CartLine[], fallbackName: string): Readonly<Record<string, string>> {
-  const entries = lines.map(({ variantId, display }) => {
-    const parts = display === undefined ? [fallbackName] : [display.name, display.variantLabel];
-    return [variantId, parts.filter((part) => part !== '').join(DISPLAY_NAME_SEPARATOR)] as const;
-  });
+  const entries = lines.map(
+    ({ variantId, display }) => [variantId, lineTitle(display ?? { name: fallbackName, variantLabel: '' })] as const,
+  );
   return Object.fromEntries(entries);
 }

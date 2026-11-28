@@ -251,7 +251,7 @@ async function cartAndCheckout(page, store, name) {
   await fillBuyer(page, store, facts.algiers, true);
   await waitSubmittable(page);
   await page.fill('#cod-discount-code', facts.badCode);
-  await page.locator('.discount-code > button').click();
+  await page.locator('.discount-code-apply').click();
   const rejected = page.locator('.discount-codes li[data-code-state="rejected"]');
   await rejected.waitFor({ timeout: STEP_TIMEOUT_MS });
   const rejectedText = await rejected.innerText();
@@ -263,7 +263,7 @@ async function cartAndCheckout(page, store, name) {
   await shoot(page, store, name('checkout-code-rejected'), name('checkout-code-rejected'));
 
   await page.fill('#cod-discount-code', facts.goodCode);
-  await page.locator('.discount-code > button').click();
+  await page.locator('.discount-code-apply').click();
   await page.locator('.discount-codes li[data-code-state="accepted"]').waitFor({ timeout: STEP_TIMEOUT_MS });
   await waitSubmittable(page);
   note(`checkout: the code ${facts.goodCode} reads as accepted and the line price in the summary drops by 10 %`);
