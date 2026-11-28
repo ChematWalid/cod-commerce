@@ -52,6 +52,7 @@
   },
   "cart.empty": "سلتك فارغة.",
   "cart.remove": "إزالة",
+  "cart.lineFallback": "منتج",
   "cart.subtotal": "المجموع الفرعي",
   "cart.checkout": "إتمام الطلب",
   "cart.continue": "متابعة التسوق",

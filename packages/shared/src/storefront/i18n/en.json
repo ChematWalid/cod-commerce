@@ -38,6 +38,7 @@
   "cart.items": { "one": "{count} item", "other": "{count} items" },
   "cart.empty": "Your cart is empty.",
   "cart.remove": "Remove",
+  "cart.lineFallback": "Item",
   "cart.subtotal": "Subtotal",
   "cart.checkout": "Checkout",
   "cart.continue": "Continue shopping",

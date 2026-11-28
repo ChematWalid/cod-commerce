@@ -30,6 +30,10 @@ export function codFormLabelsOf(locale: StorefrontLocale): CodFormLabels {
     cod: t(locale, 'checkout.cod'),
     confirm: t(locale, 'checkout.confirm'),
     retry: t(locale, 'checkout.retry'),
+    code: t(locale, 'checkout.code'),
+    codeApply: t(locale, 'checkout.codeApply'),
+    codeRemove: t(locale, 'cart.remove'),
+    lineFallback: t(locale, 'cart.lineFallback'),
     notices: {
       notDelivered: t(locale, 'checkout.notDelivered'),
       unavailable: t(locale, 'checkout.unavailable'),

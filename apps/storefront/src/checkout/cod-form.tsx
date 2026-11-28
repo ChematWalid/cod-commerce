@@ -1,12 +1,22 @@
 'use client';
 
 import type { DeliveryType, StorefrontCartQuoteBodyInput, StorefrontLocale } from '@cod/shared';
-import { type Dispatch, type SyntheticEvent, type ReactNode, useMemo, useReducer, useSyncExternalStore } from 'react';
-import { cartLinesOf, cartSnapshot, subscribeCart } from '../client/cart-store';
+import {
+  type Dispatch,
+  type SyntheticEvent,
+  type ReactNode,
+  useMemo,
+  useReducer,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { lineNamesOf } from '../cart/cart-lines';
+import { type CartLine, cartLinesOf, cartSnapshot, subscribeCart } from '../client/cart-store';
 import { type ProductSelection, selectionSnapshot, subscribeSelection } from '../client/product-selection';
 import { CommuneSelect, TextField, WilayaSelect } from './cod-form-fields';
 import { COD_FORM_ID } from './constants';
 import { DeliveryOptions, type DeliveryOptionsLabels } from './delivery-options';
+import { DiscountCode, type DiscountCodeLabels } from './discount-code';
 import {
   type CheckoutErrorKey,
   deliveryAvailability,
@@ -17,12 +27,12 @@ import {
 } from './form-state';
 import { type LiveQuoteSnapshot, type QuoteNotice, quoteVerdict } from './live-quote';
 import { deliveryPriceText, OrderSummary, type OrderSummaryLabels } from './order-summary';
-import { buildCartQuoteBody, type QuoteLine, withStopdesk } from './quote-request';
+import { buildCartQuoteBody, withStopdesk } from './quote-request';
 import { useLiveQuote } from './use-live-quote';
 import { useCommunes, useProvinces } from './use-provinces';
 
 /** Every label of the form in the store's language, written by the server (no catalogue lookup per key here). */
-export interface CodFormLabels extends OrderSummaryLabels, DeliveryOptionsLabels {
+export interface CodFormLabels extends OrderSummaryLabels, DeliveryOptionsLabels, DiscountCodeLabels {
   readonly name: string;
   readonly phone: string;
   readonly wilaya: string;
@@ -33,6 +43,8 @@ export interface CodFormLabels extends OrderSummaryLabels, DeliveryOptionsLabels
   readonly cod: string;
   readonly confirm: string;
   readonly retry: string;
+  /** The summary name of a cart line stored without a display snapshot. */
+  readonly lineFallback: string;
   readonly notices: Readonly<Record<QuoteNotice, string>>;
   readonly errors: Readonly<Record<CheckoutErrorKey, string>>;
 }
@@ -50,21 +62,20 @@ export interface CodFormProps {
   readonly locale: StorefrontLocale;
   readonly labels: CodFormLabels;
   readonly settings: CodFormSettings;
-  /** A display name per variant id, for the summary lines. */
+  /** A display name per variant id, for the summary lines of `product` mode; `checkout` names the cart's lines. */
   readonly lineNames: Readonly<Record<string, string>>;
 }
 
-/** No discount code on this form yet; the checkout page adds the code field. */
 const NO_CODES: readonly string[] = [];
-const NO_LINES: readonly QuoteLine[] = [];
+const NO_LINES: readonly CartLine[] = [];
 const noSnapshot = (): null => null;
 
-function linesOfSelection(selection: ProductSelection | null): readonly QuoteLine[] {
+function linesOfSelection(selection: ProductSelection | null): readonly CartLine[] {
   return selection === null ? NO_LINES : [{ variantId: selection.variantId, quantity: selection.quantity }];
 }
 
 /** The lines the form orders: the page's picked variant, or the cart kept in this browser. */
-function useFormLines(mode: CodFormProps['mode']): readonly QuoteLine[] {
+function useFormLines(mode: CodFormProps['mode']): readonly CartLine[] {
   const selection = useSyncExternalStore(subscribeSelection, selectionSnapshot, noSnapshot);
   const cartText = useSyncExternalStore(subscribeCart, cartSnapshot, noSnapshot);
   return useMemo(
@@ -74,9 +85,9 @@ function useFormLines(mode: CodFormProps['mode']): readonly QuoteLine[] {
 }
 
 /** The selected method's quote and the other method's (D3301): the radios show both prices, the summary the first. */
-function useQuotes(state: FormState, lines: readonly QuoteLine[]) {
+function useQuotes(state: FormState, lines: readonly CartLine[], codes: readonly string[]) {
   const { values } = state;
-  const body = useMemo(() => buildCartQuoteBody(values, lines, NO_CODES), [values, lines]);
+  const body = useMemo(() => buildCartQuoteBody(values, lines, codes), [values, lines, codes]);
   const otherBody = useMemo(
     (): StorefrontCartQuoteBodyInput | null =>
       body === null ? null : withStopdesk(body, values.deliveryType !== 'desk'),
@@ -194,17 +205,49 @@ function Notice({ notice, labels, onRetry }: NoticeProps): ReactNode {
   );
 }
 
+/** The lines, codes and quotes of the form; `checkout` orders the cart with its codes and names its lines. */
+function useOrder({ mode, labels, lineNames }: CodFormProps, state: FormState) {
+  const [codes, setCodes] = useState<readonly string[]>(NO_CODES);
+  const lines = useFormLines(mode);
+  const quotes = useQuotes(state, lines, mode === 'checkout' ? codes : NO_CODES);
+  const summaryNames = useMemo(
+    () => (mode === 'checkout' ? lineNamesOf(lines, labels.lineFallback) : lineNames),
+    [mode, lines, labels.lineFallback, lineNames],
+  );
+  return { quotes, codes, setCodes, summaryNames };
+}
+
+type Order = ReturnType<typeof useOrder>;
+
+/** The checkout's code field, then the summary of the selected method's quote. */
+function QuoteBlock({ props, order }: { props: CodFormProps; order: Order }): ReactNode {
+  const { locale, labels, mode } = props;
+  const { quote } = order.quotes.selected;
+  return (
+    <>
+      {mode === 'checkout' ? (
+        <DiscountCode locale={locale} labels={labels} codes={order.codes} quote={quote} onChange={order.setCodes} />
+      ) : null}
+      {quote === null ? null : (
+        <OrderSummary locale={locale} quote={quote} labels={labels} lineNames={order.summaryNames} />
+      )}
+    </>
+  );
+}
+
 /**
  * The cash-on-delivery form (P3.S3): name, phone, wilaya → commune, home or desk with each one's live price, the
- * address and note when asked for, and the server-priced summary. It holds no business rule: every amount comes from
- * a cart quote, every place from the store's geo data; submit waits for a signed, deliverable quote.
+ * address and note when asked for, the discount code on checkout, and the server-priced summary. It holds no business
+ * rule: every amount comes from a cart quote, every place from the store's geo data; submit waits for a signed,
+ * deliverable quote.
  */
 export function CodForm(props: CodFormProps): ReactNode {
-  const { locale, labels, settings, lineNames, mode } = props;
+  const { locale, labels, settings } = props;
   const [state, dispatch] = useReducer(formReducer, settings, (start: CodFormSettings) =>
     initialFormState({ defaultDeliveryType: start.defaultDeliveryType, requireAddress: start.showAddress }),
   );
-  const quotes = useQuotes(state, useFormLines(mode));
+  const order = useOrder(props, state);
+  const { quotes } = order;
   const verdict = quoteVerdict(quotes.selected);
   const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -225,9 +268,7 @@ export function CodForm(props: CodFormProps): ReactNode {
         }}
       />
       <TextFields {...fieldsProps} fields={trailingFields(settings)} />
-      {quotes.selected.quote === null ? null : (
-        <OrderSummary locale={locale} quote={quotes.selected.quote} labels={labels} lineNames={lineNames} />
-      )}
+      <QuoteBlock props={props} order={order} />
       <Notice notice={verdict.notice} labels={labels} onRetry={quotes.retry} />
       <p>{labels.cod}</p>
       <button type="submit" className="button" disabled={!verdict.canSubmit}>

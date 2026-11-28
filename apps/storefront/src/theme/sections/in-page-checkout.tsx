@@ -1,22 +1,28 @@
 import { inPageCheckoutSettingsOf, STOREFRONT_PAGE_PATHS, type StorefrontLocale } from '@cod/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { CartPage, type CartPageLabels } from '../../cart/cart-page';
 import { CodForm, type CodFormSettings } from '../../checkout/cod-form';
 import { codFormLabelsOf, variantNamesOf } from '../../checkout/cod-form-labels';
-import { CartView } from '../../client/cart-view';
 import { t } from '../../i18n/messages';
+import { assetBase } from '../../images/asset-source';
 import type { SectionProps, ThemePageData } from '../section-props';
 
-function CartSummary({ locale }: { locale: StorefrontLocale }): ReactNode {
-  return (
-    <CartView
-      labels={{
-        empty: t(locale, 'cart.empty'),
-        remove: t(locale, 'cart.remove'),
-        quantity: t(locale, 'product.quantity'),
-      }}
-    />
-  );
+function cartPageLabelsOf(locale: StorefrontLocale): CartPageLabels {
+  return {
+    empty: t(locale, 'cart.empty'),
+    remove: t(locale, 'cart.remove'),
+    subtotal: t(locale, 'cart.subtotal'),
+    lineFallback: t(locale, 'cart.lineFallback'),
+    quantity: t(locale, 'product.quantity'),
+    increase: t(locale, 'product.increase'),
+    decrease: t(locale, 'product.decrease'),
+  };
+}
+
+/** The cart lines; on the cart page priced by their own quote, on checkout by the COD form's summary. */
+function CartSummary({ locale, priced }: { locale: StorefrontLocale; priced: boolean }): ReactNode {
+  return <CartPage locale={locale} labels={cartPageLabelsOf(locale)} assetBase={assetBase()} priced={priced} />;
 }
 
 const NO_LINE_NAMES: Readonly<Record<string, string>> = {};
@@ -52,7 +58,7 @@ export function InPageCheckout({ section, data }: SectionProps): ReactNode {
   return (
     <div className="in-page-checkout">
       <h2>{t(locale, step === 'cart' ? 'cart.title' : 'checkout.title')}</h2>
-      {step === 'product' ? null : <CartSummary locale={locale} />}
+      {step === 'product' ? null : <CartSummary locale={locale} priced={step === 'cart'} />}
       {step === 'cart' ? (
         <Link href={STOREFRONT_PAGE_PATHS.checkout} className="button">
           {t(locale, 'cart.checkout')}

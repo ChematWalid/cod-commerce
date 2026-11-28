@@ -38,6 +38,7 @@
   "cart.items": { "one": "{count} article", "other": "{count} articles" },
   "cart.empty": "Votre panier est vide.",
   "cart.remove": "Retirer",
+  "cart.lineFallback": "Article",
   "cart.subtotal": "Sous-total",
   "cart.checkout": "Passer la commande",
   "cart.continue": "Continuer vos achats",
