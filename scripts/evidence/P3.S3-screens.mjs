@@ -34,8 +34,7 @@ const MISMATCH_TOKEN = 'mismatch';
 /** The reference product's name (ADR 0007) and the frameworks' names: none may show on a buyer's screen. */
 const BANNED_NAMES = /tassyir|tassya|vendure|next\.js/i;
 /** A catalogue key shown as text means a missing translation. */
-const RAW_MESSAGE_KEY =
-  /\b(checkout|cart|success|product|notFound|money)\.[a-z][A-Za-z]+(\.[a-z][A-Za-z_]+)?\b/;
+const RAW_MESSAGE_KEY = /\b(checkout|cart|success|product|notFound|money)\.[a-z][A-Za-z]+(\.[a-z][A-Za-z_]+)?\b/;
 /** A snowflake id shown as text means a raw id leaked into the page. */
 const RAW_ID = /\b[1-9][0-9]{15,18}\b/;
 
@@ -86,7 +85,8 @@ async function commonChecks(page, store, label) {
   const key = RAW_MESSAGE_KEY.exec(seen.text);
   if (key) fail(`${label}: raw message key '${key[0]}' on the page`);
   if (RAW_ID.test(seen.text)) fail(`${label}: a raw id is on the page`);
-  if (BANNED_NAMES.test(seen.text) || BANNED_NAMES.test(seen.title)) fail(`${label}: a third-party name is on the page`);
+  if (BANNED_NAMES.test(seen.text) || BANNED_NAMES.test(seen.title))
+    fail(`${label}: a third-party name is on the page`);
   if (seen.overflow > 1) fail(`${label}: the page scrolls sideways by ${seen.overflow}px`);
   note(
     'every screen: <html> lang/dir of the store (ar rtl, en ltr), no raw message key or snowflake id, no third-party product or framework name, no sideways scroll',
@@ -151,13 +151,10 @@ async function fillBuyer(page, store, wilaya, withDeskCommune) {
   await communes.waitFor({ timeout: STEP_TIMEOUT_MS });
   if (!withDeskCommune) return null;
   const desk = t['checkout.deskAvailable'];
-  const option = await communes.evaluate(
-    (select, label) => {
-      const found = [...select.options].find((o) => o.text.includes(label));
-      return found ? { value: found.value, text: found.text } : null;
-    },
-    desk,
-  );
+  const option = await communes.evaluate((select, label) => {
+    const found = [...select.options].find((o) => o.text.includes(label));
+    return found ? { value: found.value, text: found.text } : null;
+  }, desk);
   if (option === null) fail(`${store.key}: Algiers has no commune labelled '${desk}'`);
   await communes.selectOption(option.value);
   const address = page.locator('#cod-form input[name="address"]');
@@ -222,7 +219,9 @@ async function productScreens(page, store, vp, name) {
   await fillBuyer(page, store, facts.algiers, true);
   if ((await retry.count()) > 0) await retry.click();
   await waitSubmittable(page);
-  note('failed quote: a 502 from the relay shows the localized notice with a retry button and disables the submit; after the relay recovers the form can submit again');
+  note(
+    'failed quote: a 502 from the relay shows the localized notice with a retry button and disables the submit; after the relay recovers the form can submit again',
+  );
 
   // One piece in the cart: the tier and the code do not combine, so the checkout's code is shown on a cart below the tier.
   await page.locator('.variant-picker .quantity button').first().click();
@@ -279,7 +278,9 @@ async function cartAndCheckout(page, store, name) {
   await page.locator('.checkout-notice[role="alert"]', { hasText: t['checkout.totalChanged'] }).waitFor({
     timeout: STEP_TIMEOUT_MS,
   });
-  note('total changed: the order mock\'s 409 (test token "mismatch") shows the localized "total changed" notice and keeps the buyer on the form');
+  note(
+    'total changed: the order mock\'s 409 (test token "mismatch") shows the localized "total changed" notice and keeps the buyer on the form',
+  );
   await frame(page, '.checkout-notice[role="alert"]', 'center');
   await shoot(page, store, name('checkout-total-changed'), name('checkout-total-changed'));
   await page.unroute(ORDERS);
