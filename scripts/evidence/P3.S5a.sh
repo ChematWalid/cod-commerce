@@ -6,6 +6,7 @@
 #   restore  scripts/ops/restore-test.sh       (pgBackRest point-in-time restore, twice)
 #   k6       scripts/ops/k6-check.sh           (warm-up, smoke, 60 s constant load, flash sale)
 #   otel     scripts/evidence/P3.S5a-otel.sh   (collector metrics dump, slow-query report)
+#   scrub    scripts/ops/otel-scrub-check.sh   (spans and a log record through the collector's transform/scrub)
 #   chaos    scripts/ops/chaos-local.sh        (Valkey, worker and Postgres-connection chaos)
 # A failing step is recorded and the next one still runs; the script exits 1 when any step failed.
 #
@@ -16,7 +17,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-readonly ALL_STEPS="image restore k6 otel chaos"
+readonly ALL_STEPS="image restore k6 otel scrub chaos"
 readonly STEP_TIMEOUT_S=2400
 steps=${EV_STEPS:-$ALL_STEPS}
 out=docs/evidence/P3.S5a
@@ -31,6 +32,7 @@ command_of() {
     restore) echo "bash scripts/ops/restore-test.sh" ;;
     k6) echo "bash scripts/ops/k6-check.sh" ;;
     otel) echo "bash scripts/evidence/P3.S5a-otel.sh" ;;
+    scrub) echo "bash scripts/ops/otel-scrub-check.sh" ;;
     chaos) echo "bash scripts/ops/chaos-local.sh" ;;
     *) return 1 ;;
   esac
@@ -41,6 +43,7 @@ output_of() {
     restore) echo "restore-test.md" ;;
     k6) echo "k6/" ;;
     otel) echo "otel/metrics-dump.md, otel/slow-queries.md" ;;
+    scrub) echo "otel/scrub-check.md" ;;
     chaos) echo "chaos-local.md" ;;
   esac
 }

@@ -46,8 +46,9 @@ processors:
     check_interval: 1s
     limit_mib: 120
     spike_limit_mib: 25
-  # What may identify a buyer never leaves the node: query strings, request and response headers, client addresses
-  # and SQL literals. Metric labels never carry a business, store or order id (ADR 0015 cardinality rule).
+  # What may identify a buyer never leaves the node: query strings, request and response headers, client addresses,
+  # SQL literals, Redis arguments, and phone numbers, e-mail and IP addresses in log messages. Metric labels never
+  # carry a business, store or order id (ADR 0015 cardinality rule).
   transform/scrub:
     error_mode: ignore
     trace_statements:
@@ -62,12 +63,21 @@ processors:
           - delete_matching_keys(span.attributes, "^db\\.(query\\.parameter\\..*|postgresql\\.values)$")
           - replace_pattern(span.attributes["db.statement"], "'(?:[^']|'')*'", "'?'")
           - replace_pattern(span.attributes["db.query.text"], "'(?:[^']|'')*'", "'?'")
+          # A Redis or Valkey statement lists every argument (the rate limiter's key holds the client address, a BullMQ
+          # job's arguments its data): only the command name is kept.
+          - replace_pattern(span.attributes["db.statement"], "(?s)^(\\S+).*$", "$$1") where IsMatch(span.attributes["db.system"], "^(redis|valkey)$") or IsMatch(span.attributes["db.system.name"], "^(redis|valkey)$")
+          - replace_pattern(span.attributes["db.query.text"], "(?s)^(\\S+).*$", "$$1") where IsMatch(span.attributes["db.system"], "^(redis|valkey)$") or IsMatch(span.attributes["db.system.name"], "^(redis|valkey)$")
     log_statements:
       - context: log
         statements:
           - delete_key(log.attributes, "url.query")
           - delete_matching_keys(log.attributes, "^http\\.(request|response)\\.header\\..*")
           - delete_matching_keys(log.attributes, "^(client\\.address|net\\.peer\\.ip|http\\.client_ip|enduser\\..*)$")
+          # Log messages may leave the node (D3525) without a phone number, an e-mail address or an IPv4 address.
+          - replace_pattern(log.body, "(?:\\+|\\b00)213[ .-]?[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
+          - replace_pattern(log.body, "\\b0[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
+          - replace_pattern(log.body, "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "<email>")
+          - replace_pattern(log.body, "\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b", "<ip>")
     metric_statements:
       - context: datapoint
         statements:

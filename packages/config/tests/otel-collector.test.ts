@@ -56,6 +56,33 @@ describe('otel/collector.yaml (ADR 0015)', () => {
     expect(has('replace_pattern(span.attributes["db.statement"]')).toBe(true);
   });
 
+  it('keeps only the command name of Redis and Valkey statements, under both semantic conventions', () => {
+    // Arrange
+    const scrub = collector.processors['transform/scrub'] as { trace_statements: { statements: string[] }[] };
+    const statements = scrub.trace_statements.flatMap((group) => group.statements);
+    const keepCommandName = String.raw`"(?s)^(\\S+).*$", "$$1")`;
+    const redisRule = (attribute: string): string | undefined =>
+      statements.find((s) => s.startsWith(`replace_pattern(span.attributes["${attribute}"], ${keepCommandName}`));
+
+    // Assert
+    for (const attribute of ['db.statement', 'db.query.text']) {
+      expect(redisRule(attribute)).toContain('IsMatch(span.attributes["db.system"], "^(redis|valkey)$")');
+      expect(redisRule(attribute)).toContain('IsMatch(span.attributes["db.system.name"], "^(redis|valkey)$")');
+    }
+  });
+
+  it('redacts phone numbers, e-mail and IP addresses in log messages', () => {
+    // Arrange
+    const scrub = collector.processors['transform/scrub'] as { log_statements: { statements: string[] }[] };
+    const statements = scrub.log_statements.flatMap((group) => group.statements);
+    const redactions = statements.filter((s) => s.startsWith('replace_pattern(log.body, '));
+
+    // Assert
+    for (const marker of ['"<phone>")', '"<email>")', '"<ip>")']) {
+      expect(redactions.some((s) => s.endsWith(marker))).toBe(true);
+    }
+  });
+
   it('keeps errors and slow traces, samples 10 % of the rest and never keeps a visitor beacon', () => {
     // Arrange
     const policies = (collector.processors['tail_sampling'] as { policies: { type: string }[] }).policies;
