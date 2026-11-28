@@ -30,8 +30,13 @@ export interface LiveQuoteSnapshot {
 
 /** A debounced quote that always shows the answer to the latest body. */
 export interface LiveQuote {
-  /** Asks for a quote of `body` after the debounce; `null` clears the quote. The same body twice asks once. */
+  /**
+   * Asks for a quote of `body` after the debounce; `null` clears the quote. The same body twice asks once, unless
+   * the last call failed: then it asks again.
+   */
   readonly request: (body: StorefrontCartQuoteBodyInput | null) => void;
+  /** Asks again for the last body after a failed call; does nothing otherwise. */
+  readonly retry: () => void;
   readonly snapshot: () => LiveQuoteSnapshot;
   readonly subscribe: (listener: () => void) => () => void;
   /** Drops the pending timer and aborts the call in flight; the machine stays usable. */
@@ -56,6 +61,7 @@ class LiveQuoteMachine implements LiveQuote {
   private readonly listeners = new Set<() => void>();
   private state = IDLE;
   private requestedKey: string | null = null;
+  private requestedBody: StorefrontCartQuoteBodyInput | null = null;
   private timer: unknown = null;
   private inFlight: AbortController | null = null;
   /** Bumped by every call and cancel: an answer whose call number is not the current one is stale. */
@@ -76,8 +82,10 @@ class LiveQuoteMachine implements LiveQuote {
 
   readonly request = (body: StorefrontCartQuoteBodyInput | null): void => {
     const key = body === null ? null : JSON.stringify(body);
-    if (key === this.requestedKey) return;
+    // A failed call leaves the key set; asking again for the same body is the buyer's way to retry it.
+    if (key === this.requestedKey && this.state.status !== 'failed') return;
     this.requestedKey = key;
+    this.requestedBody = body;
     this.stop();
     if (body === null) {
       this.publish(IDLE);
@@ -89,9 +97,15 @@ class LiveQuoteMachine implements LiveQuote {
     }, this.deps.debounceMs);
   };
 
+  readonly retry = (): void => {
+    if (this.state.status !== 'failed') return;
+    this.request(this.requestedBody);
+  };
+
   readonly cancel = (): void => {
     this.stop();
     this.requestedKey = null;
+    this.requestedBody = null;
   };
 
   private publish(next: LiveQuoteSnapshot): void {

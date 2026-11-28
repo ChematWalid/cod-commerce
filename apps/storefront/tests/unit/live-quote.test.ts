@@ -128,6 +128,62 @@ describe('live quote machine', () => {
     expect(listener).toHaveBeenCalled();
     expect(quoteVerdict(live.snapshot())).toEqual({ canSubmit: false, notice: 'quoteFailed' });
   });
+
+  it('asks again for the same body after a failed call', async () => {
+    // Arrange
+    const clock = fakeClock();
+    const { fetch, pending } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+    live.request(body(1));
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    pending[0]?.resolve({ ok: false });
+    await flush();
+    // Act
+    live.request(body(1));
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    pending[1]?.resolve(answer(publicQuoteFixture()));
+    await flush();
+    // Assert
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls[1]?.[0]).toEqual(body(1));
+    expect(live.snapshot().status).toBe('ready');
+  });
+
+  it('retries the last body after a failed call', async () => {
+    // Arrange
+    const clock = fakeClock();
+    const { fetch, pending } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+    live.request(body(3));
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    pending[0]?.resolve({ ok: false });
+    await flush();
+    // Act
+    live.retry();
+    const status = live.snapshot().status;
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    // Assert
+    expect(status).toBe('loading');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls[1]?.[0]).toEqual(body(3));
+  });
+
+  it('does not retry a call that has not failed', async () => {
+    // Arrange
+    const clock = fakeClock();
+    const { fetch, pending } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+    live.request(body(1));
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    pending[0]?.resolve(answer(publicQuoteFixture()));
+    await flush();
+    // Act
+    live.retry();
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    // Assert
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(live.snapshot().status).toBe('ready');
+  });
 });
 
 describe('quote verdict', () => {
