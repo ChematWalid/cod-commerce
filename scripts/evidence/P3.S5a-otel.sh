@@ -33,7 +33,8 @@ network="${COMPOSE_PROJECT_NAME}_default"
 docker run --rm --network "$network" --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$repo_root:/work:ro" -w /work/apps/server \
   -e ROLE=worker -e APP_ENV=development -e OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 \
-  -e EVIDENCE_REDIS_URL=redis://valkey:6379 -e NODE_PATH=/work/apps/server/node_modules \
+  -e EVIDENCE_REDIS_URL=redis://valkey:6379 -e EVIDENCE_COLLECTOR_HEALTH_URL=http://otel-collector:13133/ \
+  -e NODE_PATH=/work/apps/server/node_modules \
   "$NODE_IMAGE" node --conditions=@cod/source -r ts-node/register/transpile-only -r ./src/config/otel.ts \
   ../../scripts/evidence/P3.S5a-otel-producer.ts
 
@@ -44,6 +45,18 @@ for _ in $(seq 1 60); do
   sleep 2
 done
 logs="$(docker compose logs --no-color --no-log-prefix otel-collector 2>&1)"
+# The producer's resource (cod-worker), and within it only the cod-platform scope (not the runtime metrics).
+platform="$(awk '/ResourceMetrics #/ { res = 0; scope = 0 }
+     /service\.name: Str\(cod-worker\)/ { res = 1; print; next }
+     res && /InstrumentationScope / { scope = ($0 ~ /cod-platform/); if (scope) print; next }
+     res && /-> (service\.namespace|deployment\.)/ { print; next }
+     res && scope && (/-> (Name|Unit|pool|queue|state|task):/ || /Value:/)' <<<"$logs" |
+  sed -E 's/^[[:space:]]+//' | awk 'NR <= 200')"
+# A dump without the platform gauges proves nothing: stop before overwriting the last good one.
+if ! grep -q -- '-> Name: outbox_pending' <<<"$platform"; then
+  echo 'P3.S5a-otel: the collector printed no cod-platform gauges; the dump is not written' >&2
+  exit 1
+fi
 
 {
   echo '# P3.S5a: OpenTelemetry metrics dump (collector debug exporter)'
@@ -56,13 +69,7 @@ logs="$(docker compose logs --no-color --no-log-prefix otel-collector 2>&1)"
   echo "The resource and the \`cod-platform\` scope of the export, as the debug exporter printed them."
   echo
   echo '```text'
-  # The producer's resource (cod-worker), and within it only the cod-platform scope (not the runtime metrics).
-  awk '/ResourceMetrics #/ { res = 0; scope = 0 }
-       /service\.name: Str\(cod-worker\)/ { res = 1; print; next }
-       res && /InstrumentationScope / { scope = ($0 ~ /cod-platform/); if (scope) print; next }
-       res && /-> (service\.namespace|deployment\.)/ { print; next }
-       res && scope && (/-> (Name|Unit|pool|queue|state|task):/ || /Value:/)' <<<"$logs" |
-    sed -E 's/^[[:space:]]+//' | head -200
+  echo "$platform"
   echo '```'
   echo
   echo '## Valkey and Postgres receivers (metric names seen)'
