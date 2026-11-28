@@ -1,10 +1,30 @@
-import type { OrderChannel } from '@cod/shared';
+import type { AddonRejectReason, CodeRejectReason, OrderChannel, SkipReason } from '@cod/shared';
 
 /** The P3 statuses a `cod_order` row can hold: the Vendure states the minimal order process reaches (D3406). */
 export const COD_ORDER_STATUSES = ['Pending', 'Confirmed', 'Scheduled', 'Cancelled', 'Returned'] as const;
 
 /** The status of an order that never counts toward a buyer's history or per-buyer offer usage (D3416). */
 export const CANCELLED_COD_ORDER_STATUS = 'Cancelled' satisfies (typeof COD_ORDER_STATUSES)[number];
+
+/**
+ * Why the engine drops an offer because of who the buyer is (D3404): its audience or its per-buyer limit. A
+ * history-priced token that applied an offer the history quote drops for one of these reasons was signed against a
+ * history that has changed since, so intake refuses it rather than honour a used-up or no-longer-eligible offer.
+ */
+export const BUYER_HISTORY_SKIP_REASONS = ['audience', 'per_buyer_limit'] as const satisfies readonly SkipReason[];
+
+/**
+ * The code refusals that read the buyer's history: the per-buyer limit, and `not_eligible`, which is how the engine
+ * words a code's audience miss. The token binds the cart, wilaya and delivery, so on the same request `not_eligible`
+ * can only come from the buyer or from a merchant edit, and refusing the latter just costs the buyer one re-submit.
+ */
+export const BUYER_HISTORY_CODE_REJECT_REASONS = [
+  'per_buyer_limit',
+  'not_eligible',
+] as const satisfies readonly CodeRejectReason[];
+
+/** The add-on refusal that may read the buyer's history: `not_eligible` covers an add-on offer's audience miss. */
+export const BUYER_HISTORY_ADDON_REJECT_REASONS = ['not_eligible'] as const satisfies readonly AddonRejectReason[];
 
 /** How long the same token and device get the original answer again instead of `QUOTE_USED` (D3409). */
 export const REPLAY_WINDOW_MS = 60_000;
