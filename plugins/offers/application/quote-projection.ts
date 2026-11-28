@@ -1,0 +1,47 @@
+import type { Quote } from '@cod/shared';
+import type { PricedQuote } from '../domain/engine/priced-quote';
+import type { OrderFields } from './order-change';
+
+/** The engine's pricing of a cart and the variants the gate refused in it. */
+export interface EvaluatedCart {
+  readonly priced: PricedQuote;
+  readonly unavailableVariantIds: readonly string[];
+  /** The buyer's orders before the cart's order, as priced; null without a buyer. */
+  readonly buyerOrdersBefore: number | null;
+}
+
+/** The quote without the engine's token parts (`tokenLines`, `tokenDiscounts`, `tokenUses`, `phoneUsed`). */
+export function publicQuoteOf(priced: PricedQuote): Omit<Quote, 'quoteToken' | 'expiresAt'> {
+  const { currency, lines, discounts, subtotal, discountTotal, delivery, total, savings, nudge } = priced;
+  const { applied, skipped, rejectedCodes, rejectedAddons, suggestions, available } = priced;
+  const { orderPricingMode, unavailableVariantIds } = priced;
+  return {
+    ...{ currency, lines, discounts, subtotal, discountTotal, delivery, total, savings, nudge },
+    ...{ applied, skipped, rejectedCodes, rejectedAddons, suggestions, available, orderPricingMode },
+    unavailableVariantIds,
+  };
+}
+
+/** The quote without a token; `available: false` with the refused variants when the gate refused any. */
+export function unsignedQuoteOf({ priced, unavailableVariantIds }: EvaluatedCart): Quote {
+  const unsigned = { ...publicQuoteOf(priced), quoteToken: null, expiresAt: null };
+  if (unavailableVariantIds.length === 0) return unsigned;
+  return { ...unsigned, available: false, unavailableVariantIds: [...unavailableVariantIds] };
+}
+
+/** The order fields an order change writes: quoted lines, add-ons, discounts, shipping, uses and prior orders. */
+export function orderFieldsOf({ priced, buyerOrdersBefore }: EvaluatedCart): OrderFields {
+  return {
+    lines: priced.tokenLines.map(({ variantId, unitPrice, originalPrice, offerIds }) => ({
+      variantId,
+      quotedUnitPrice: unitPrice,
+      originalPrice,
+      offerIds,
+    })),
+    addons: [...priced.tokenAddons],
+    quoteDiscounts: JSON.stringify(priced.tokenDiscounts),
+    quotedShipping: priced.delivery.price,
+    appliedOffers: [...priced.tokenUses],
+    buyerOrdersBefore,
+  };
+}

@@ -23,6 +23,7 @@ const quotePayloadSchema = z.object({
   s: decimalId,
   h: z.string(),
   p: z.union([z.literal(0), z.literal(1)]),
+  bh: z.union([z.literal(0), z.literal(1)]).optional(),
   exp: z.number().int(),
   t: wholeDzd,
   sh: wholeDzd,
@@ -54,7 +55,8 @@ const quotePayloadSchema = z.object({
  * The signed payload of a quote token (ADR 0004, D2421): business `b`, store `s`, cart hash `h`, phone flag `p`,
  * total `t`, delivery price `sh`, lines `l`, order discounts `d`, applied offers with their codes `o` (D2445), add-on
  * lines `a` (D2506: offer, variant, quantity, price and parent, never also in `l`, so `t = Σ l + Σ a + sh − Σ d`),
- * expiry `exp` (epoch seconds) and nonce `n`. Ids are decimal strings, since snowflakes exceed 2^53; money is whole
+ * expiry `exp` (epoch seconds), nonce `n` and buyer-history flag `bh` (D3403: 1 only when the quote read the buyer's
+ * order count and per-buyer uses; absent on older tokens and read as 0). Ids are decimal strings, since snowflakes exceed 2^53; money is whole
  * DZD.
  */
 export type QuotePayload = z.infer<typeof quotePayloadSchema>;
@@ -80,9 +82,13 @@ export interface SignedQuote {
 export type QuoteRejectReason =
   'malformed' | 'bad_signature' | 'expired' | 'business_mismatch' | 'store_mismatch' | 'cart_mismatch';
 
-/** The verdict on a token: its payload once every check passed, else the first failed check. */
+/**
+ * The verdict on a token: its payload once every check passed, with whether it was priced with the buyer's history
+ * (`bh` is 1, D3403), else the first failed check.
+ */
 export type QuoteVerification =
-  { readonly ok: true; readonly payload: QuotePayload } | { readonly ok: false; readonly reason: QuoteRejectReason };
+  | { readonly ok: true; readonly payload: QuotePayload; readonly historyPriced: boolean }
+  | { readonly ok: false; readonly reason: QuoteRejectReason };
 
 /**
  * What the token must match: the host-resolved business and store, the buyer's E.164 phone (or null) and the hash of
@@ -195,7 +201,7 @@ function checkClaims(payload: QuotePayload, key: string, input: VerifyQuoteToken
   if (payload.s !== expect.storeId) return refused('store_mismatch');
   const phoneKeyOfCart = phoneKeyFor(payload, key, expect.phone);
   if (phoneKeyOfCart === undefined || expect.cartHashFor(phoneKeyOfCart) !== payload.h) return refused('cart_mismatch');
-  return { ok: true, payload };
+  return { ok: true, payload, historyPriced: payload.bh === 1 };
 }
 
 /**
