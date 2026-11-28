@@ -44,4 +44,15 @@ describe('theme stylesheet', () => {
     expect(entry).toMatch(/display:\s*flex/);
     expect(secondary).toMatch(/color:\s*var\(--color-primary\)/);
   });
+
+  it('lets the form and the code row shrink to the column, so no field widens them past a phone screen', () => {
+    // Act
+    const form = ruleBody('.cod-form');
+    const code = ruleBody('.discount-code');
+    const input = ruleBody('.discount-code-entry input');
+    // Assert
+    expect(form).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(code).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(input).toMatch(/flex:\s*1 1 0(;|\s)/);
+  });
 });

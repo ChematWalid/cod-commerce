@@ -185,6 +185,8 @@ body {
 /* The COD form: one column, logical properties only, so Arabic (RTL) and French/English (LTR) share the rules. */
 .cod-form {
   display: grid;
+  /* minmax(0, 1fr): a field's intrinsic width (a text input's size) must not widen the column past a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   max-inline-size: 32rem;
 }
@@ -317,6 +319,7 @@ body {
 /* The discount code: the field and its apply button side by side, then one row per code with its remove. */
 .discount-code {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
 
@@ -326,7 +329,7 @@ body {
 }
 
 .discount-code-entry input {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   inline-size: auto;
   min-inline-size: 0;
 }
