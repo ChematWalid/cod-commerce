@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { FBP_MAX_LENGTH } from '../storefront/checkout-constants';
 import { PATH_MAX } from './constants';
-import { attributionSchema, draftLinesSchema, orderClientSchema } from './order-draft';
+import { attributionSchema, draftLinesSchema, optionalAttributionSchema, orderClientSchema } from './order-draft';
 import { safeIntakeText } from './safe-text';
 
 /** A storefront path as a visitor sees it. */
@@ -28,12 +28,12 @@ export const abandonedCheckoutAnsweredSchema = z.object({ id: z.string().min(1),
 /** An abandoned checkout answer. */
 export type AbandonedCheckoutAnswered = z.output<typeof abandonedCheckoutAnsweredSchema>;
 
-/** `POST /store/visitors/track`: one page view of a device, with where it came from. */
+/** `POST /store/visitors/track`: one page view of a device, with where it came from; bad attribution never drops it. */
 export const visitorTrackBodySchema = z.object({
   deviceId: z.uuid(),
   path: pathSchema,
   referrer: attributionSchema.shape.referrer,
-  attribution: attributionSchema.optional(),
+  attribution: optionalAttributionSchema,
 });
 
 /** A parsed visitor event. */

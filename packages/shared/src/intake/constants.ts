@@ -4,6 +4,9 @@ export const ATTRIBUTION_FIELD_MAX = 200;
 /** Longest Turnstile token a draft may carry; Cloudflare's tokens are far shorter (D3413). */
 export const TURNSTILE_TOKEN_MAX = 2048;
 
+/** Cloudflare's Turnstile token alphabet (base64url and dots); blank is allowed and reads as no token (D3413). */
+export const TURNSTILE_TOKEN_PATTERN = /^[A-Za-z0-9._-]*$/;
+
 /** Longest storefront path a visitor event or a live beacon may report. */
 export const PATH_MAX = 512;
 

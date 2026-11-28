@@ -15,6 +15,7 @@ import {
   MAX_QUOTE_LINES,
   TOWN_ONS_MAX_LENGTH,
 } from './constants';
+import { TOWN_ONS_PATTERN } from '../storefront/checkout-constants';
 import { isCoreIdText } from './core-id';
 import { invalidQuoteRequest, PRICING_ERROR_CODES } from './error-codes';
 
@@ -61,12 +62,16 @@ const hasDistinctAddons = (addons: readonly { offerId: string; variantId: string
 const destinationSchema = z.object(
   {
     provinceCode: z.enum(WILAYA_CODES, invalidQuoteRequest),
-    /** The commune's ONS code as text: `String(codeOns)` of a geo `Town` (P3.S1). */
+    /**
+     * The commune's ONS code as text: `String(codeOns)` of a geo `Town` (P3.S1). Digits only, so the cart quote and
+     * intake read a commune alike and no NUL reaches a signed token, a hold or an abandoned row.
+     */
     townOns: z
       .string(invalidQuoteRequest)
       .trim()
       .min(1, invalidQuoteRequest)
       .max(TOWN_ONS_MAX_LENGTH, invalidQuoteRequest)
+      .regex(TOWN_ONS_PATTERN, invalidQuoteRequest)
       .optional(),
     stopdesk: z.boolean(invalidQuoteRequest),
   },

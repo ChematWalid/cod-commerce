@@ -5,6 +5,7 @@ import {
   publicOrderDraftSchema,
   visitorTrackBodySchema,
 } from '../../src/intake';
+import { storefrontCartQuoteBodySchema } from '../../src/storefront/checkout';
 
 /*
  * Every free-text field of a public intake body refuses NUL, other controls, bidi overrides and lone surrogates:
@@ -54,16 +55,77 @@ describe('intake safe text', () => {
     expect(parsed).toEqual(UNSAFE_CHARACTERS.map(() => false));
   });
 
-  it.each(ATTRIBUTION_FIELDS)('draft refuses an unsafe character in attribution.%s', (field) => {
+  it.each(ATTRIBUTION_FIELDS)('draft strips unsafe characters from attribution.%s and still parses', (field) => {
     // Arrange
     const drafts = UNSAFE_CHARACTERS.map((character) => ({
       ...draftInput(),
-      attribution: { [field]: `${character}evil` },
+      attribution: { [field]: `${character}ev${character}il` },
     }));
     // Act
-    const parsed = drafts.map((draft) => publicOrderDraftSchema.safeParse(draft).success);
+    const parsed = drafts.map((draft) => publicOrderDraftSchema.parse(draft).attribution?.[field]);
     // Assert
-    expect(parsed).toEqual(UNSAFE_CHARACTERS.map(() => false));
+    expect(parsed).toEqual(UNSAFE_CHARACTERS.map(() => 'evil'));
+  });
+
+  it('draft keeps an Arabic campaign name pasted inside RLE and PDF, without the embedding', () => {
+    // Arrange
+    const draft = { ...draftInput(), attribution: { utmCampaign: '\u202Bتخفيضات\u202C' } };
+    // Act
+    const parsed = publicOrderDraftSchema.parse(draft);
+    // Assert
+    expect(parsed.attribution).toEqual({ utmCampaign: 'تخفيضات' });
+  });
+
+  it.each(['orderClient.townOns', 'abandoned orderClient.townOns'])(
+    '%s refuses a NUL and a non-digit code',
+    (where) => {
+      // Arrange
+      const values = [`16${NUL}`, '16a', '16-01', `${RLO}1601`];
+      const abandoned = (townOns: string): Record<string, unknown> => ({
+        deviceId: DEVICE_ID,
+        stopdesk: true,
+        orderClient: { name: 'Amina B.', phone: '0555123456', provinceCode: '16', townOns },
+        orderItems: [{ variantId: '12', quantity: 1 }],
+      });
+      // Act
+      const parsed = values.map((townOns) =>
+        where.startsWith('abandoned')
+          ? abandonedCheckoutBodySchema.safeParse(abandoned(townOns)).success
+          : publicOrderDraftSchema.safeParse(draftWithClient('townOns', townOns)).success,
+      );
+      // Assert
+      expect(parsed).toEqual(values.map(() => false));
+    },
+  );
+
+  it('cart quote refuses a NUL in the commune code, so no token is signed for it', () => {
+    // Arrange
+    const body = {
+      lines: [{ variantId: '12', quantity: 1 }],
+      destination: { provinceCode: '16', townOns: `16${NUL}`, stopdesk: false },
+    };
+    // Act / Assert
+    expect(storefrontCartQuoteBodySchema.safeParse(body).success).toBe(false);
+  });
+
+  it('draft refuses a turnstile token outside the token alphabet', () => {
+    // Arrange
+    const tokens = [`a${NUL}`, `a${RLO}`, 'a b', `a${LONE_SURROGATE}`];
+    // Act
+    const parsed = tokens.map(
+      (turnstileToken) => publicOrderDraftSchema.safeParse({ ...draftInput(), turnstileToken }).success,
+    );
+    // Assert
+    expect(parsed).toEqual(tokens.map(() => false));
+  });
+
+  it('draft accepts a token of the Cloudflare alphabet and reads a blank one as missing', () => {
+    // Act
+    const token = publicOrderDraftSchema.parse({ ...draftInput(), turnstileToken: '0.Ab-c_D.e1' }).turnstileToken;
+    const blank = publicOrderDraftSchema.parse({ ...draftInput(), turnstileToken: '' }).turnstileToken;
+    // Assert
+    expect(token).toBe('0.Ab-c_D.e1');
+    expect(blank).toBeUndefined();
   });
 
   it('draft refuses an unsafe character in fbp', () => {
@@ -115,9 +177,10 @@ describe('intake safe text', () => {
     expect(beacon.success).toBe(false);
   });
 
-  it('visitor body refuses a bidi override in the top-level referrer', () => {
-    expect(visitorTrackBodySchema.safeParse({ deviceId: DEVICE_ID, path: '/', referrer: `${RLO}x` }).success).toBe(
-      false,
-    );
+  it('visitor body keeps the page view and strips a bidi override from the top-level referrer', () => {
+    // Act
+    const parsed = visitorTrackBodySchema.parse({ deviceId: DEVICE_ID, path: '/', referrer: `${RLO}x` });
+    // Assert
+    expect(parsed.referrer).toBe('x');
   });
 });

@@ -70,11 +70,31 @@ describe('order draft', () => {
     expect(publicOrderDraftSchema.safeParse({}).success).toBe(false);
   });
 
-  it('draft refuses an attribution field past its limit', () => {
+  it('draft clips an attribution field past its limit instead of refusing the order', () => {
     // Arrange
-    const tooLong = { ...draftInput(), attribution: { utmCampaign: 'c'.repeat(ATTRIBUTION_FIELD_MAX + 1) } };
-    // Act / Assert
-    expect(publicOrderDraftSchema.safeParse(tooLong).success).toBe(false);
+    const tooLong = {
+      ...draftInput(),
+      attribution: { utmCampaign: 'c'.repeat(ATTRIBUTION_FIELD_MAX + 1), referrer: 'r'.repeat(260) },
+    };
+    // Act
+    const draft = publicOrderDraftSchema.parse(tooLong);
+    // Assert
+    expect(draft.attribution).toEqual({
+      utmCampaign: 'c'.repeat(ATTRIBUTION_FIELD_MAX),
+      referrer: 'r'.repeat(ATTRIBUTION_FIELD_MAX),
+    });
+  });
+
+  it('draft drops attribution that is not text instead of refusing the order', () => {
+    // Arrange
+    const odd = { ...draftInput(), attribution: { utmSource: 42, adId: '   ' } };
+    const notAnObject = { ...draftInput(), attribution: 'utm_source=fb' };
+    // Act
+    const fieldDropped = publicOrderDraftSchema.parse(odd).attribution;
+    const blockDropped = publicOrderDraftSchema.parse(notAnObject).attribution;
+    // Assert
+    expect(fieldDropped).toEqual({});
+    expect(blockDropped).toBeUndefined();
   });
 
   it('draft accepts a missing turnstile token', () => {
