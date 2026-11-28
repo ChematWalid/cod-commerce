@@ -1,0 +1,203 @@
+# Operations runbook (staging, one node)
+
+For the single staging node of `docs/architecture/infrastructure.md` §1.1: Kamal runs the app roles (api, worker,
+storefront) of the one image; compose runs the data tier (project `cod`: Postgres 17, PgBouncer, Valkey, Garage, and
+the collector under the `ops` profile); Cloudflare is in front; OpenTofu owns the edge. Every tool runs through
+`scripts/ops/tool.sh` (pinned images, D3503). Production adds hosts but keeps these procedures.
+
+Rules that hold for every procedure:
+
+- Secrets are referred to by name; values live in the password manager, the `staging` GitHub environment and the
+  Ansible Vault. Never echo one, never `set -x`, never paste one into a ticket.
+- Keep a second SSH session open whenever sshd, the firewall or Docker is touched.
+- Write what you did, when, and the outcome in the incident or change log.
+- What is still missing before any of this runs for real: `docs/ops/needs-you.md`, worked through in #313 after P3
+  (D3524).
+
+| Situation | Section |
+|---|---|
+| Ship a version | [Deploy](#deploy) |
+| A deploy broke something | [Rollback](#rollback) |
+| A migration must run or failed | [Migrations](#migrations) |
+| The server is gone or compromised | [Rebuild the server](#rebuild-the-server), then [Restore into a fresh VPS](#restore-into-a-fresh-vps) |
+| Data must go back to a point in time | [Restore into a fresh VPS](#restore-into-a-fresh-vps) |
+| Postgres major upgrade | [Postgres upgrade](#postgres-upgrade) |
+| Object storage keys or lifecycle | [Garage](#garage) |
+| Cloudflare is down or misbehaving | [Cloudflare DNS-only fallback](#cloudflare-dns-only-fallback) |
+| A secret leaked or is due | [Secret rotation](#secret-rotation) |
+| Valkey, worker or database trouble | [Known failure behaviour](#known-failure-behaviour) |
+| Image vulnerabilities | `docs/ops/image-vulns.md` |
+
+## Deploy
+
+Normal path: a push to `main` (or a `phase/*` branch) → CI green → `image.yml` builds, scans and pushes
+`ghcr.io/<owner>/platform:<sha>` and records it → `deploy-staging.yml` runs `scripts/ops/deploy-staging.sh`
+(D3521, D3523). `workflow_run` fires only from the default branch; before P3 reaches `main`, and whenever you need a
+specific version, dispatch **deploy-staging** with `version=<40-hex sha>` (the image must already be in GHCR).
+
+What the script does: records the running version → `kamal deploy -d staging --skip-push --version=<sha>` (the
+pre-deploy hook runs `migrate` once; a failed migration stops the deploy before any new container starts) → smoke
+(`/api/readyz` + k6 `smoke.js` through an SSH tunnel to kamal-proxy) → warm-up (`scripts/ops/warm-up.sh`) → on any
+failure, `kamal rollback` to the recorded version.
+
+Check afterwards: the "Is buying working?" dashboard, `httpcheck_status` for the three roles, and Sentry for new
+issues. A deploy that changes `config/deploy*.yml` proxy settings needs `kamal proxy reboot` (it drops in-flight
+connections; do it in a quiet hour).
+
+## Rollback
+
+```sh
+scripts/ops/tool.sh kamal app version -d staging --primary   # the running version
+scripts/ops/tool.sh kamal rollback -d staging <previous-sha>
+```
+
+Migrations are expand/contract (ADR 0013), so the previous version runs on the newer schema; the hook runs again and
+finds nothing to apply. A contract migration (dropping a column) is shipped only after every version that read the
+column is gone; never roll back across one. If the image for `<previous-sha>` is no longer in GHCR, dispatch
+`image.yml` for that SHA first.
+
+## Migrations
+
+- They run in the pre-deploy hook only:
+  `kamal app exec --primary --roles=api --version=<sha> 'env ROLE=migrate sh /app/scripts/docker-entrypoint.sh'`.
+  `--roles=api` keeps it to one container.
+- A failed hook leaves the old version serving. Read the hook output in the workflow log (it never prints env), fix
+  forward, deploy again. Never edit the `migrations` table by hand.
+- A long data migration goes in a worker job, not in a schema migration (deploys wait on the hook).
+- `pg_stat_statements` must exist for the slow-query report: `scripts/ops/slow-queries.sh --ensure` (idempotent).
+
+## Rebuild the server
+
+1. Order a fresh Debian 12 VPS at the same provider; compare its host key with the provider console; update
+   `STAGING_HOST`, `STAGING_SSH_KNOWN_HOSTS` and `inventory/staging.yml`.
+2. Run the Ansible baseline (`infra/ansible/README.md` "First run"): users, sshd, Docker, firewall (`COD-EDGE` chain,
+   80/443 from Cloudflare only), swap, data tier. Afterwards `iptables -S DOCKER-USER` shows the jump to `COD-EDGE`.
+3. Update the origin IP in `infra/envs/staging/terraform.tfvars`, `tofu plan` (only the DNS records change), apply.
+4. Restore the data (next section) or, for an empty staging, let the first deploy migrate.
+5. One-time kamal-proxy aliases (`deploy/README.md`), then dispatch **deploy-staging** with the last good SHA
+   (`kamal setup` on a host Kamal has never seen).
+6. Garage keys and lifecycle (see [Garage](#garage)); pgBackRest `stanza-create` and a full backup.
+
+## Restore into a fresh VPS
+
+Backups: pgBackRest with WAL archiving to repo1 at the second Algerian provider (encrypted) and repo2 on the node, plus
+a nightly gpg-encrypted logical dump to the second provider (D3507, D3520). The procedure is the one
+`scripts/ops/restore-test.sh` runs every month on synthetic data; the real drill runs on an Algerian host, never on a
+GitHub runner.
+
+1. Rebuild the server up to the data tier (above, steps 1–2), with the node's `pgbackrest.conf` (repo1 credentials
+   from the vault in the postgres service's environment). Do **not** start the app roles.
+2. Stop Postgres and replace its data volume with an empty one:
+   `docker compose stop postgres && docker volume rm cod_pgdata`.
+3. Restore, archiving off so the restored server never pushes a new timeline into the repository:
+   ```sh
+   # latest:
+   docker compose run --rm --no-deps -u postgres --entrypoint pgbackrest postgres \
+     --stanza=cod --archive-mode=off --type=default restore
+   # to a point in time (UTC):
+   docker compose run --rm --no-deps -u postgres --entrypoint pgbackrest postgres \
+     --stanza=cod --archive-mode=off --type=time "--target=2026-11-27 10:15:00+00" --target-action=promote restore
+   ```
+4. Start Postgres and wait for recovery to finish (`pg_is_in_recovery()` = false). Check row counts of a few business
+   tables against what you expect.
+5. **Clear Valkey before any app role starts.** It still holds cache entries and queued jobs for rows that no longer
+   exist after T: with the app roles stopped, `docker compose exec valkey valkey-cli FLUSHALL`. Queued work is rebuilt
+   from the restored outbox by the sweeper and the job reconciler; the storefront cache refills.
+6. Start the app roles (dispatch **deploy-staging** with the version that matches the schema at T, or the current one
+   if no contract migration happened since T). Check `/readyz` of each role, then one store page.
+7. **Turn archiving back on and take a fresh full backup on the new timeline** (`PGBACKREST_ENABLED=true`, restart
+   postgres, `pgbackrest --stanza=cod check`, `pgbackrest --stanza=cod --type=full backup`). Until then the restored
+   database has no point-in-time coverage.
+8. If pgBackRest itself is unusable, restore the newest nightly dump instead: fetch it from the dump bucket, decrypt it
+   on a machine that holds the private gpg key (never the node), `pg_restore --clean --if-exists` into the empty
+   database, then steps 5–7. Data after the dump's time is lost.
+
+## Postgres upgrade
+
+Minor (17.x → 17.y): bump the image pin in `docker-compose.yml` and `deploy/postgres/Dockerfile` (and the pgBackRest
+package if needed), rerun Ansible's data tier; the restart is a few seconds of `/readyz` 503 that kamal-proxy and the
+storefront ride out.
+
+Major (17 → 18), planned with a maintenance window:
+
+1. Full pgBackRest backup and a nightly dump; check both (`pgbackrest info`).
+2. Rehearse on a copy: restore the backup into a scratch volume on another host with the new image, run
+   `pg_upgrade --link` (or dump/restore, simple at this size), run the api against it (`/readyz`), run
+   `scripts/ops/restore-test.sh` with the new image.
+3. In the window: stop the app roles (`kamal app stop -d staging`), upgrade the data volume the way you rehearsed,
+   update the compose pins, start Postgres, `ANALYZE`, `CREATE EXTENSION IF NOT EXISTS pg_stat_statements`.
+4. pgBackRest needs a new stanza version: `pgbackrest --stanza=cod stanza-upgrade`, then a full backup.
+5. Start the app roles (`kamal app boot -d staging`), check `/readyz` and a store page.
+
+## Garage
+
+- Keys are per bucket and per role, never shared with backups, made by hand on the node:
+  `docker compose exec garage /garage key create <role>-staging` and
+  `docker compose exec garage /garage bucket allow --read --write <bucket> --key <role>-staging`. The key values go
+  straight into `S3_ACCESS_KEY` / `S3_SECRET_KEY` (GitHub environment) and the vault; never into a file in the repo.
+- Lifecycle (once per bucket, or after changing the days): `scripts/ops/garage-lifecycle.sh`
+  (`uploads/` 7 days, `exports/` 30, aborted multipart 1 day, D3520); check with
+  `scripts/ops/garage-lifecycle-check.sh`.
+- Garage has no object lock or versioning: deleted objects are gone. Backups therefore never live in Garage.
+- Disk: Garage data sits on the node's disk next to Postgres; watch the "Data tier" dashboard's disk panel (node
+  exporter, P3.S5b).
+
+## Cloudflare DNS-only fallback
+
+When Cloudflare's proxy is down or a rule blocks real buyers and cannot be fixed quickly:
+
+1. First try the narrow fix: disable the one rule in the dashboard (WAF custom rule, rate limit or cache rule), then
+   put the same change in `infra/modules/cloudflare` so the next `tofu apply` does not undo it.
+2. If the proxy itself is the problem: switch the store records to **DNS only** (grey cloud). Consequences, all
+   accepted for the duration only:
+   - the origin is exposed: the `COD-EDGE` chain drops non-Cloudflare traffic, so first allow 80/443 from anywhere
+     (`firewall_edge_ranges` override and rerun the firewall role with `--tags firewall`), and set
+     `STOREFRONT_TRUST_EDGE_IP=false` with a deploy, or anyone can forge `CF-Connecting-IP` (D3226 d);
+   - kamal-proxy serves the **Origin CA** certificate, which browsers do not trust: buyers see a certificate error.
+     A DNS-only fallback is therefore only usable with a publicly trusted certificate on kamal-proxy (Let's Encrypt via
+     kamal-proxy's `ssl: true` for the hosts concerned), prepared in advance in P3.S5b;
+   - no edge cache, WAF or rate limit: the origin takes the full load.
+3. Switch back as soon as Cloudflare recovers, in reverse order: proxy on, firewall lockdown, `STOREFRONT_TRUST_EDGE_IP=true`.
+
+## Secret rotation
+
+Generate every new value on your machine (formats in `.env.example`); rotate on a schedule (yearly) and at once on a
+leak. After a leak: revoke first, then investigate.
+
+| Secret | How |
+|---|---|
+| `INTERNAL_HMAC_KEYS`, `QUOTE_HMAC_KEYS`, `TENANT_SECRET_KEKS` (key rings with an active kid) | Add the new `kN:value` to the ring, deploy; switch `*_ACTIVE_KID` to `kN`, deploy; once nothing signs or decrypts with the old key (quote TTL passed; tenant secrets re-wrapped), remove it and deploy. |
+| `COOKIE_SECRET`, `AUTH_TOKEN_SECRET` | Replace and deploy. Every session is signed out. |
+| `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | Replace and deploy; open pages with an old action id must reload. |
+| `SUPERADMIN_PASSWORD` | Change it in the dashboard, then the secret (the seed reads it only on first boot). |
+| Postgres password | `ALTER ROLE`, then the vault, `DATABASE_URL`, `DATABASE_URL_DIRECT`, PgBouncer's userlist (Ansible data tier), deploy. |
+| Garage keys (`S3_ACCESS_KEY` / `S3_SECRET_KEY`) | New key, allow it on the bucket, update the secrets, deploy, then `garage key delete` the old one. |
+| `CLOUDFLARE_API_TOKEN` (purge), OpenTofu token, R2 tokens | Roll the token in Cloudflare (same scopes), update the GitHub secret or your local env. |
+| `KAMAL_REGISTRY_PASSWORD` | New classic PAT (`read:packages`), update the secret, revoke the old one. |
+| `STAGING_SSH_PRIVATE_KEY` (deploy key) | New pair, add the public key with Ansible, update the secret, remove the old public key with Ansible. |
+| `ORIGIN_CA_*` | New certificate with OpenTofu (`-replace` on the certificate), update both secrets, `kamal proxy reboot`. |
+| pgBackRest cipher pass | Cannot change on an existing repository: create a new stanza/repository with the new pass, take a full backup, keep the old repository until its retention ends. |
+| gpg dump key | New key pair offline, import the public key, update `DUMP_GPG_RECIPIENT`; keep the old private key while old dumps are retained. |
+
+## Known failure behaviour
+
+Measured locally by `scripts/ops/chaos-local.sh` (results and caveats: `docs/ops/chaos-local.md`). Short form:
+
+- **Valkey down**: the api and worker answer `/readyz` 503 with the `redis` check failed, and leave the load balancer;
+  the node-level `/api/readyz` follows the api, so the uptime probe pages. The storefront stays ready (its `redis`
+  check reports `cache_unreachable`) and keeps answering 200, but renders every page again (about 4× slower locally):
+  under traffic the load falls on the api and Postgres, so check the edge cache is absorbing it. Start Valkey; the api
+  is ready again within about 10 s, without a restart.
+- **Worker down**: nothing is lost (outbox events stay `pending` in Postgres), but nothing downstream runs: no
+  projection updates, no revalidation, no notifications. The `outbox_pending` and queue gauges come from the worker
+  itself, so they disappear with it and `OutboxLag` cannot fire: the signal is `WorkerAbsent` (about 11 minutes).
+  Start it; the backlog drains within seconds.
+- **Postgres connections lost** (restart, `pg_terminate_backend`): PgBouncer reconnects to Postgres on the next query;
+  locally the apps saw no failed request. A **PgBouncer** restart drops the apps' own pool connections and is not
+  tested: expect a few failed requests until the pools reconnect.
+- **Postgres full disk / archiving failing**: WAL piles up in `pg_wal`. Check `pgbackrest check` and
+  `pg_stat_archiver`; fix the repository credentials or space, never delete WAL by hand.
+- **Kernel security updates** install unattended but need a reboot: plan it (a few minutes of downtime on one node),
+  `sudo reboot`, then check `cod-edge-firewall.service`, `docker compose ps` in `/opt/cod` and each role's `/readyz`.
+- **Data tier won't start** (the Ansible task hides output with `no_log`): run `docker compose up` by hand in
+  `/opt/cod` as root to see the error, without printing `.env`.
