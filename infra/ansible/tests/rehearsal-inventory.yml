@@ -1,0 +1,9 @@
+# The local go-live rehearsal's "staging node" (scripts/evidence/P3.S5b.sh): a throwaway Debian 12 container with
+# systemd and sshd, reached over SSH like the real server. The script passes its address (-e ansible_host=…), root
+# for the first run and the operator account for the second, as infra/ansible/README.md prescribes.
+all:
+  children:
+    staging:
+      hosts:
+        cod-rehearsal-target:
+          ansible_user: root
