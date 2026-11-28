@@ -85,6 +85,7 @@
   "checkout.quoteFailed": "We could not compute the price. Please try again.",
   "checkout.retry": "Try again",
   "checkout.totalChanged": "The total has changed. Please check it and confirm again.",
+  "checkout.submitFailed": "We could not place your order. Please try again.",
   "checkout.buyNow": "Order now",
   "checkout.confirm": "Confirm order",
   "checkout.error.name.empty": "Enter your full name",

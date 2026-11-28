@@ -103,6 +103,7 @@
   "checkout.quoteFailed": "تعذّر حساب السعر. يرجى المحاولة مجددًا.",
   "checkout.retry": "إعادة المحاولة",
   "checkout.totalChanged": "تغيّر المجموع. يرجى مراجعته ثم التأكيد مجددًا.",
+  "checkout.submitFailed": "تعذّر تسجيل طلبك. يرجى المحاولة مجددًا.",
   "checkout.buyNow": "اطلب الآن",
   "checkout.confirm": "تأكيد الطلب",
   "checkout.error.name.empty": "أدخل اسمك الكامل",

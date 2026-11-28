@@ -186,6 +186,34 @@ describe('live quote machine', () => {
   });
 });
 
+describe('live quote adopting a submit quote', () => {
+  it('holds the adopted quote, drops the call in flight and asks nothing for the same body', async () => {
+    // Arrange: a call for body(2) is in flight when submit brings its own quote of body(2).
+    const clock = fakeClock();
+    const { fetch, pending } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+    live.request(body(2));
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    const adopted = publicQuoteFixture({ total: 6100 });
+    // Act
+    live.adopt(body(2), adopted, 'Sat, 28 Nov 2026 10:05:00 GMT');
+    pending[0]?.resolve(answer(publicQuoteFixture({ total: 1 })));
+    await flush();
+    live.request(body(2));
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    // Assert
+    expect(pending[0]?.signal.aborted).toBe(true);
+    expect(live.snapshot()).toEqual({
+      status: 'ready',
+      quote: adopted,
+      body: body(2),
+      receivedAt: QUOTE_DEBOUNCE_MS,
+      serverDate: 'Sat, 28 Nov 2026 10:05:00 GMT',
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('quote verdict', () => {
   const ready = (quote: PublicQuote): LiveQuoteSnapshot => ({
     status: 'ready',

@@ -46,10 +46,14 @@ export function upstreamPathOf(segments: readonly string[]): string | null {
   return storefrontApiPath(route, slug);
 }
 
-/** A POST the relay accepts: the api path it calls, and whether a 409 of that path carries a fresh quote. */
+/**
+ * A POST the relay accepts: the api path it calls, whether a 409 of that path carries a fresh quote, and whether it is
+ * the order intake, which the local mock may answer instead (D3309).
+ */
 export interface PostRoute {
   readonly upstream: string;
   readonly conflictCarriesQuote: boolean;
+  readonly orderIntake: boolean;
 }
 
 /** The POST routes of the same-origin store api, keyed by their catch-all segments. */
@@ -57,12 +61,18 @@ const POST_ROUTES: Readonly<Record<string, PostRoute>> = {
   [relayKeyOf(STOREFRONT_RELAY_PATHS.shippingQuote)]: {
     upstream: STOREFRONT_API_ROUTES.shippingQuote,
     conflictCarriesQuote: false,
+    orderIntake: false,
   },
   [relayKeyOf(STOREFRONT_RELAY_PATHS.cartQuote)]: {
     upstream: STOREFRONT_API_ROUTES.cartQuote,
     conflictCarriesQuote: false,
+    orderIntake: false,
   },
-  [relayKeyOf(STOREFRONT_RELAY_PATHS.orders)]: { upstream: ORDERS_UPSTREAM_PATH, conflictCarriesQuote: true },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.orders)]: {
+    upstream: ORDERS_UPSTREAM_PATH,
+    conflictCarriesQuote: true,
+    orderIntake: true,
+  },
 };
 
 /** The POST route behind the decoded segments of `/api/store/<segments>`, or `null` for anything outside the table. */

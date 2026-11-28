@@ -21,7 +21,15 @@ function depsWith(overrides: Partial<StoreApiDeps> = {}) {
   const fetchUpstream = vi.fn<StoreApiDeps['fetchUpstream']>(() => Promise.resolve(Response.json({ items: [] })));
   const resolveStore = vi.fn<StoreApiDeps['resolveStore']>(() => Promise.resolve(STORE_A));
   const loadProvinces = vi.fn<StoreApiDeps['loadProvinces']>(() => Promise.resolve({ status: 200, body: '[]' }));
-  const deps: StoreApiDeps = { fetchUpstream, resolveStore, loadProvinces, trustEdgeIp: () => false, ...overrides };
+  const deps: StoreApiDeps = {
+    fetchUpstream,
+    resolveStore,
+    loadProvinces,
+    trustEdgeIp: () => false,
+    orderSubmitMode: () => 'live',
+    mockOrderIntake: vi.fn<StoreApiDeps['mockOrderIntake']>(),
+    ...overrides,
+  };
   return { deps, fetchUpstream, resolveStore, loadProvinces };
 }
 

@@ -10,8 +10,8 @@ function post(url: string, headers: Record<string, string>): NextRequest {
   return new NextRequest(url, { method: 'POST', headers: { host: HOST, ...headers }, body: '{}' });
 }
 
-const QUOTE_ROUTE = { upstream: '/store/cart-quote', conflictCarriesQuote: false };
-const ORDERS_ROUTE = { upstream: '/store/orders', conflictCarriesQuote: true };
+const QUOTE_ROUTE = { upstream: '/store/cart-quote', conflictCarriesQuote: false, orderIntake: false };
+const ORDERS_ROUTE = { upstream: '/store/orders', conflictCarriesQuote: true, orderIntake: true };
 
 describe('relay POST refusals', () => {
   it.each([

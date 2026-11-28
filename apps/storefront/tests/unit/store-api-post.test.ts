@@ -18,12 +18,26 @@ const STORE_A: ResolvedStore = {
 const SAME_ORIGIN = { origin: `http://${HOST}`, 'content-type': 'application/json' };
 const LINES = [{ variantId: '6001', quantity: 2 }];
 
-function depsWith(upstream: () => Promise<Response> = () => Promise.resolve(Response.json({ total: 1 }))) {
+function depsWith(
+  upstream: () => Promise<Response> = () => Promise.resolve(Response.json({ total: 1 })),
+  overrides: Partial<StoreApiDeps> = {},
+) {
   const fetchUpstream = vi.fn<StoreApiDeps['fetchUpstream']>(upstream);
   const resolveStore = vi.fn<StoreApiDeps['resolveStore']>(() => Promise.resolve(STORE_A));
   const loadProvinces = vi.fn<StoreApiDeps['loadProvinces']>();
-  const deps: StoreApiDeps = { fetchUpstream, resolveStore, loadProvinces, trustEdgeIp: () => false };
-  return { deps, fetchUpstream, resolveStore };
+  const mockOrderIntake = vi.fn<StoreApiDeps['mockOrderIntake']>(() =>
+    Promise.resolve(Response.json({ id: 'mock-1' }, { status: 201 })),
+  );
+  const deps: StoreApiDeps = {
+    fetchUpstream,
+    resolveStore,
+    loadProvinces,
+    trustEdgeIp: () => false,
+    orderSubmitMode: () => 'live',
+    mockOrderIntake,
+    ...overrides,
+  };
+  return { deps, fetchUpstream, resolveStore, mockOrderIntake };
 }
 
 /** A POST on host A to `/api/store/<path>`; `body` is sent as given. */
@@ -164,6 +178,47 @@ describe('same-origin store api POST', () => {
     // Assert
     expect([response.status, await response.text()]).toEqual([502, '']);
     expect(errors).toHaveBeenCalledWith(expect.stringContaining('storefront.store_api.upstream_failed'));
+    errors.mockRestore();
+  });
+
+  it('answers an order from the local mock in mock mode, with the host store and no api order call', async () => {
+    // Arrange
+    const { deps, fetchUpstream, mockOrderIntake } = depsWith(undefined, { orderSubmitMode: () => 'mock' });
+    const { request, segments } = postCall('orders', JSON.stringify({ storeId: '2002', quoteToken: 't' }));
+    // Act
+    const response = await handleStoreApiPost(request, segments, deps);
+    // Assert
+    expect([response.status, await response.json()]).toEqual([201, { id: 'mock-1' }]);
+    expect(mockOrderIntake).toHaveBeenCalledWith({
+      method: 'POST',
+      body: JSON.stringify({ quoteToken: 't' }),
+      storeId: STORE_A.storeId,
+    });
+    expect(fetchUpstream).not.toHaveBeenCalled();
+  });
+
+  it('keeps the quote routes on the api in mock mode', async () => {
+    const { deps, fetchUpstream, mockOrderIntake } = depsWith(undefined, { orderSubmitMode: () => 'mock' });
+    const { request, segments } = postCall('cart-quote', JSON.stringify({ lines: LINES }));
+    await handleStoreApiPost(request, segments, deps);
+    expect(fetchUpstream).toHaveBeenCalledTimes(1);
+    expect(mockOrderIntake).not.toHaveBeenCalled();
+  });
+
+  it('answers an empty 502 and logs when the order mode cannot be read', async () => {
+    // Arrange: a mock outside development or test throws at the handler's re-check (D3309).
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const orderSubmitMode = (): never => {
+      throw new Error('ORDER_SUBMIT_MODE=mock is allowed only when APP_ENV is development or test');
+    };
+    const { deps, fetchUpstream, mockOrderIntake } = depsWith(undefined, { orderSubmitMode });
+    const { request, segments } = postCall('orders', '{}');
+    // Act
+    const response = await handleStoreApiPost(request, segments, deps);
+    // Assert
+    expect([response.status, await response.text()]).toEqual([502, '']);
+    expect(fetchUpstream).not.toHaveBeenCalled();
+    expect(mockOrderIntake).not.toHaveBeenCalled();
     errors.mockRestore();
   });
 });

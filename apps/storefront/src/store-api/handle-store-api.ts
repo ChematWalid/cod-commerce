@@ -1,5 +1,6 @@
 import { STOREFRONT_API_ROUTES } from '@cod/shared';
 import type { NextRequest } from 'next/server';
+import type { OrderSubmitMode } from '../config/order-submit-env';
 import type { ResolvedStore } from '../tenancy/store-resolver';
 import { clientIpOf } from './client-ip';
 import { NO_STORE, RELAY_BODY_LIMIT_BYTES, RELAY_STATUS } from './constants';
@@ -8,7 +9,7 @@ import type { CachedUpstreamAnswer } from './provinces-cache';
 import { readCappedBody } from './read-capped-body';
 import { emptyResponse, forwardedJsonOf, postRefusalOf, relayPostAnswer } from './relay-policy';
 import { forwardedQueryOf, STORE_ID_PARAM } from './store-api-query';
-import { postRouteOf, type ProvincesRoute, provincesRouteOf, upstreamPathOf } from './store-api-route';
+import { type PostRoute, postRouteOf, type ProvincesRoute, provincesRouteOf, upstreamPathOf } from './store-api-route';
 
 /** What an upstream call carries besides its path. */
 export interface UpstreamInit {
@@ -20,14 +21,18 @@ export interface UpstreamInit {
 }
 
 /**
- * What the handler reads: the store of the request's host, the api, the cached provinces read, and whether the edge
- * address is trusted.
+ * What the handler reads: the store of the request's host, the api, the cached provinces read, whether the edge
+ * address is trusted, and where an order draft goes (D3309).
  */
 export interface StoreApiDeps {
   resolveStore(request: NextRequest): Promise<ResolvedStore | null>;
   fetchUpstream(path: string, init: UpstreamInit): Promise<Response>;
   loadProvinces(storeId: string, path: string): Promise<CachedUpstreamAnswer>;
   trustEdgeIp(): boolean;
+  /** Read on each order; throws for a mock outside development and test, which the handler answers 502. */
+  orderSubmitMode(): OrderSubmitMode;
+  /** The local order mock, answering like the api's intake would. */
+  mockOrderIntake(init: UpstreamInit): Promise<Response>;
 }
 
 function jsonAnswer(status: number, body: string): Response {
@@ -151,12 +156,18 @@ async function relayBodyOf(request: NextRequest): Promise<{ ok: true; body: stri
   return forwarded.ok ? forwarded : { ok: false, status: RELAY_STATUS.badRequest };
 }
 
+/** The api's answer to a relayed POST; an order goes to the local mock instead when the mode says so (D3309). */
+async function postExchange(route: PostRoute, init: UpstreamInit, deps: StoreApiDeps): Promise<Response> {
+  if (route.orderIntake && deps.orderSubmitMode() === 'mock') return await deps.mockOrderIntake(init);
+  return await deps.fetchUpstream(route.upstream, init);
+}
+
 /**
  * `POST /api/store/<segments>` (shipping quote, cart quote, order) for the store's own pages. Before any upstream
  * call, store resolution included: a path outside the table is 404, a foreign origin 403, a query 400, a body that
  * is not JSON 415, past `RELAY_BODY_LIMIT_BYTES` 413 (read as a stream, whatever `Content-Length` says) and not a
- * JSON object 400. A client `storeId`/`businessId` is removed; the host's store is signed. The api's answer goes
- * through `relayPostAnswer`.
+ * JSON object 400. A client `storeId`/`businessId` is removed; the host's store is signed. The api's answer, or the
+ * local order mock's in mock mode, goes through `relayPostAnswer`.
  */
 export async function handleStoreApiPost(
   request: NextRequest,
@@ -178,7 +189,5 @@ export async function handleStoreApiPost(
     storeId: store.storeId,
     ...(clientIp !== undefined && { clientIp }),
   };
-  return await guarded(route.upstream, async () =>
-    relayPostAnswer(await deps.fetchUpstream(route.upstream, init), route),
-  );
+  return await guarded(route.upstream, async () => relayPostAnswer(await postExchange(route, init, deps), route));
 }

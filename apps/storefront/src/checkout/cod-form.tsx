@@ -13,6 +13,7 @@ import {
 import { lineNamesOf } from '../cart/cart-lines';
 import { type CartLine, cartLinesOf, cartSnapshot, subscribeCart } from '../client/cart-store';
 import { type ProductSelection, selectionSnapshot, subscribeSelection } from '../client/product-selection';
+import { QuoteNoticeLine, type SubmitNoticeLabels, SubmitNoticeLine } from './checkout-notice';
 import { CommuneSelect, TextField, WilayaSelect } from './cod-form-fields';
 import { COD_FORM_ID } from './constants';
 import { DeliveryOptions, type DeliveryOptionsLabels } from './delivery-options';
@@ -24,15 +25,18 @@ import {
   formReducer,
   type FormState,
   initialFormState,
+  isFormComplete,
 } from './form-state';
 import { type LiveQuoteSnapshot, type QuoteNotice, quoteVerdict } from './live-quote';
 import { deliveryPriceText, OrderSummary, type OrderSummaryLabels } from './order-summary';
 import { buildCartQuoteBody, withStopdesk } from './quote-request';
 import { useLiveQuote } from './use-live-quote';
 import { useCommunes, useProvinces } from './use-provinces';
+import { useSubmitOrder } from './use-submit-order';
 
 /** Every label of the form in the store's language, written by the server (no catalogue lookup per key here). */
-export interface CodFormLabels extends OrderSummaryLabels, DeliveryOptionsLabels, DiscountCodeLabels {
+export interface CodFormLabels
+  extends OrderSummaryLabels, DeliveryOptionsLabels, DiscountCodeLabels, SubmitNoticeLabels {
   readonly name: string;
   readonly phone: string;
   readonly wilaya: string;
@@ -99,7 +103,7 @@ function useQuotes(state: FormState, lines: readonly CartLine[], codes: readonly
     selected.retry();
     other.retry();
   };
-  return { selected: selected.snapshot, other: other.snapshot, retry };
+  return { selected: selected.snapshot, other: other.snapshot, retry, adopt: selected.adopt };
 }
 
 function radioPrices(
@@ -185,36 +189,17 @@ function trailingFields(settings: CodFormSettings): readonly TextFieldName[] {
   return [...(settings.showAddress ? (['address'] as const) : []), ...(settings.showNote ? (['note'] as const) : [])];
 }
 
-interface NoticeProps {
-  readonly notice: QuoteNotice | null;
-  readonly labels: CodFormLabels;
-  readonly onRetry: () => void;
-}
-
-function Notice({ notice, labels, onRetry }: NoticeProps): ReactNode {
-  if (notice === null) return null;
-  return (
-    <p className="checkout-notice" role="status">
-      {labels.notices[notice]}
-      {notice === 'quoteFailed' ? (
-        <button type="button" className="checkout-retry" onClick={onRetry}>
-          {labels.retry}
-        </button>
-      ) : null}
-    </p>
-  );
-}
-
 /** The lines, codes and quotes of the form; `checkout` orders the cart with its codes and names its lines. */
 function useOrder({ mode, labels, lineNames }: CodFormProps, state: FormState) {
   const [codes, setCodes] = useState<readonly string[]>(NO_CODES);
   const lines = useFormLines(mode);
-  const quotes = useQuotes(state, lines, mode === 'checkout' ? codes : NO_CODES);
+  const quoteCodes = mode === 'checkout' ? codes : NO_CODES;
+  const quotes = useQuotes(state, lines, quoteCodes);
   const summaryNames = useMemo(
     () => (mode === 'checkout' ? lineNamesOf(lines, labels.lineFallback) : lineNames),
     [mode, lines, labels.lineFallback, lineNames],
   );
-  return { quotes, codes, setCodes, summaryNames };
+  return { lines, quotes, codes, quoteCodes, setCodes, summaryNames };
 }
 
 type Order = ReturnType<typeof useOrder>;
@@ -235,11 +220,47 @@ function QuoteBlock({ props, order }: { props: CodFormProps; order: Order }): Re
   );
 }
 
+/** The form's submit: every field is validated, then the order is placed once the quote allows it. */
+function useFormSubmit(props: CodFormProps, state: FormState, dispatch: Dispatch<FormAction>, order: Order) {
+  const submitter = useSubmitOrder();
+  const verdict = quoteVerdict(order.quotes.selected);
+  const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    dispatch({ type: 'validateAll' });
+    if (submitter.status === 'submitting' || !verdict.canSubmit || !isFormComplete(state)) return;
+    const { lines, quoteCodes: codes, quotes } = order;
+    submitter.submit({ mode: props.mode, state, lines, codes, held: quotes.selected, adopt: quotes.adopt });
+  };
+  return { verdict, submit, status: submitter.status, markInput: submitter.markInput };
+}
+
+type FormSubmit = ReturnType<typeof useFormSubmit>;
+
+/** Why the quote or the last submit blocks the order, the cash-on-delivery line, and the confirm button. */
+function FormFooter({ labels, order, form }: { labels: CodFormLabels; order: Order; form: FormSubmit }): ReactNode {
+  const submitting = form.status === 'submitting';
+  return (
+    <>
+      <QuoteNoticeLine
+        notice={form.verdict.notice}
+        text={labels.notices}
+        retryLabel={labels.retry}
+        onRetry={order.quotes.retry}
+      />
+      <SubmitNoticeLine status={form.status} labels={labels} />
+      <p>{labels.cod}</p>
+      <button type="submit" className="button" disabled={!form.verdict.canSubmit || submitting} aria-busy={submitting}>
+        {labels.confirm}
+      </button>
+    </>
+  );
+}
+
 /**
  * The cash-on-delivery form (P3.S3): name, phone, wilaya → commune, home or desk with each one's live price, the
  * address and note when asked for, the discount code on checkout, and the server-priced summary. It holds no business
  * rule: every amount comes from a cart quote, every place from the store's geo data; submit waits for a signed,
- * deliverable quote.
+ * deliverable quote, then re-quotes when the token or the form moved on (D3315).
  */
 export function CodForm(props: CodFormProps): ReactNode {
   const { locale, labels, settings } = props;
@@ -247,21 +268,16 @@ export function CodForm(props: CodFormProps): ReactNode {
     initialFormState({ defaultDeliveryType: start.defaultDeliveryType, requireAddress: start.showAddress }),
   );
   const order = useOrder(props, state);
-  const { quotes } = order;
-  const verdict = quoteVerdict(quotes.selected);
-  const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    dispatch({ type: 'validateAll' });
-  };
+  const form = useFormSubmit(props, state, dispatch, order);
   const fieldsProps = { props, state, dispatch };
   return (
-    <form id={COD_FORM_ID} className="cod-form" noValidate onSubmit={submit}>
+    <form id={COD_FORM_ID} className="cod-form" noValidate onSubmit={form.submit} onInputCapture={form.markInput}>
       <TextFields {...fieldsProps} fields={['name', 'phone']} />
       <PlaceFields {...fieldsProps} />
       <DeliveryOptions
         selected={state.values.deliveryType}
         open={deliveryAvailability(state.values.commune)}
-        prices={radioPrices(locale, state, quotes, labels.deliveryFree)}
+        prices={radioPrices(locale, state, order.quotes, labels.deliveryFree)}
         labels={labels}
         onSelect={(deliveryType) => {
           dispatch({ type: 'selectDelivery', deliveryType });
@@ -269,11 +285,7 @@ export function CodForm(props: CodFormProps): ReactNode {
       />
       <TextFields {...fieldsProps} fields={trailingFields(settings)} />
       <QuoteBlock props={props} order={order} />
-      <Notice notice={verdict.notice} labels={labels} onRetry={quotes.retry} />
-      <p>{labels.cod}</p>
-      <button type="submit" className="button" disabled={!verdict.canSubmit}>
-        {labels.confirm}
-      </button>
+      <FormFooter labels={labels} order={order} form={form} />
     </form>
   );
 }

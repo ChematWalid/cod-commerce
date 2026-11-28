@@ -33,3 +33,15 @@ export const RELAYED_ERROR_CODE_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
  * answers `/api/store/orders` locally with the mock (D3309).
  */
 export const ORDERS_UPSTREAM_PATH = '/store/orders';
+
+/** The refusal code of a draft the local order mock cannot read (D3309); the live intake owns its own codes. */
+export const MOCK_INVALID_ORDER_CODE = 'order.invalid-draft';
+
+/** A quote token the local order mock answers with 409 and a fresh quote, so the "total changed" path can be run. */
+export const MOCK_MISMATCH_TOKEN = 'mismatch';
+
+/** The prefix of the ids the local order mock makes up, so a mock order can never pass for a real one. */
+export const MOCK_ORDER_ID_PREFIX = 'mock-';
+
+/** The status of a draft the order intake accepted. */
+export const ORDER_CREATED_STATUS = 201;

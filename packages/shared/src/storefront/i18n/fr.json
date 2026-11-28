@@ -85,6 +85,7 @@
   "checkout.quoteFailed": "Impossible de calculer le prix. Veuillez réessayer.",
   "checkout.retry": "Réessayer",
   "checkout.totalChanged": "Le total a changé. Vérifiez-le puis confirmez à nouveau.",
+  "checkout.submitFailed": "Nous n'avons pas pu enregistrer votre commande. Veuillez réessayer.",
   "checkout.buyNow": "Commander maintenant",
   "checkout.confirm": "Confirmer la commande",
   "checkout.error.name.empty": "Saisissez votre nom complet",
