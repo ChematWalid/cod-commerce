@@ -271,6 +271,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P3.S4-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff notes of P1.S1 (order-number sequence, tenant guard), P1.S6 (outbox, flags, internal HMAC guard), P2.S4 (quote-token verify), P3.S3; ADR 0004 (quote → Vendure order totals), ADR 0009 (order lifecycle, intake creation path, §7 business-scoped guest customer, §8 `cod_order` read model), ADR 0012 (Turnstile from one `challenge.<platform>` host), ADR 0016 (outbox, §6 pooling), the ADR 0009 addendum (intake lock contention)
 - `docs/architecture/system-design.md` §2.2 (cart quote → order intake, incl. "Degraded mode" intake spool), §4 (per-tenant limits, CGNAT-safe rate limits)
 - `docs/research/data-model.md` → "Storefront ordering protocol" items 4–5 and the trailing paragraph (abandoned and public order payloads/responses), "Order (dashboard)" (target shape), "Spam hold" (hold happens before a number exists)
