@@ -1,4 +1,6 @@
 import {
+  type PublicQuote,
+  publicQuoteSchema,
   type StorefrontCollection,
   type StorefrontProduct,
   type StorefrontProductCard,
@@ -96,4 +98,49 @@ export function productFixture(overrides: Partial<StorefrontProduct> = {}): Stor
     metaDescription: '',
     ...overrides,
   };
+}
+
+/** A synthetic public cart quote that `publicQuoteSchema` accepts; `overrides` changes single fields. */
+export function publicQuoteFixture(overrides: Partial<PublicQuote> = {}): PublicQuote {
+  return publicQuoteSchema.parse({
+    currency: 'DZD',
+    lines: [
+      {
+        key: 'l1',
+        productId: '5001',
+        variantId: '6001',
+        quantity: 2,
+        originalPrice: 2500,
+        unitPrice: 2500,
+        totalPrice: 5000,
+        discounts: [],
+      },
+    ],
+    discounts: [],
+    subtotal: 5000,
+    discountTotal: 0,
+    delivery: {
+      resolved: true,
+      fee: 600,
+      overweightFee: 0,
+      waived: false,
+      price: 600,
+      freeShipping: false,
+      speed: null,
+    },
+    total: 5600,
+    savings: 0,
+    nudge: null,
+    applied: [],
+    skipped: [],
+    rejectedCodes: [],
+    rejectedAddons: [],
+    suggestions: [],
+    quoteToken: 'token-fixture',
+    expiresAt: '2026-11-28T10:15:00.000Z',
+    available: true,
+    orderPricingMode: 'quote',
+    unavailableVariantIds: [],
+    ...overrides,
+  });
 }

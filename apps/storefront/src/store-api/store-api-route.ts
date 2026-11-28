@@ -1,5 +1,19 @@
-import { STOREFRONT_API_ROUTES, storefrontApiPath } from '@cod/shared';
+import {
+  PROVINCE_CODE_MAX_LENGTH,
+  STOREFRONT_API_ROUTES,
+  STOREFRONT_RELAY_PATHS,
+  storefrontApiPath,
+} from '@cod/shared';
 import { isStorefrontSlug } from '../catalog/slug';
+import { ORDERS_UPSTREAM_PATH } from './constants';
+
+/** Where the catch-all store api route lives; a relay path's segments follow it. */
+const STORE_API_PREFIX = '/api/store/';
+
+/** The catch-all segments of one of the shared relay paths, e.g. `cart-quote` for `/api/store/cart-quote`. */
+function relayKeyOf(path: string): string {
+  return path.slice(STORE_API_PREFIX.length);
+}
 
 /** The api route behind each fixed client path of the same-origin store api. */
 const FIXED_ROUTES: Readonly<Record<string, string>> = {
@@ -30,4 +44,44 @@ export function upstreamPathOf(segments: readonly string[]): string | null {
   const route = Object.hasOwn(SLUG_ROUTES, head) ? SLUG_ROUTES[head] : undefined;
   if (route === undefined || slug === undefined || rest.length > 0) return null;
   return storefrontApiPath(route, slug);
+}
+
+/** A POST the relay accepts: the api path it calls, and whether a 409 of that path carries a fresh quote. */
+export interface PostRoute {
+  readonly upstream: string;
+  readonly conflictCarriesQuote: boolean;
+}
+
+/** The POST routes of the same-origin store api, keyed by their catch-all segments. */
+const POST_ROUTES: Readonly<Record<string, PostRoute>> = {
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.shippingQuote)]: {
+    upstream: STOREFRONT_API_ROUTES.shippingQuote,
+    conflictCarriesQuote: false,
+  },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.cartQuote)]: {
+    upstream: STOREFRONT_API_ROUTES.cartQuote,
+    conflictCarriesQuote: false,
+  },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.orders)]: { upstream: ORDERS_UPSTREAM_PATH, conflictCarriesQuote: true },
+};
+
+/** The POST route behind the decoded segments of `/api/store/<segments>`, or `null` for anything outside the table. */
+export function postRouteOf(segments: readonly string[]): PostRoute | null {
+  const key = segments.join('/');
+  return Object.hasOwn(POST_ROUTES, key) ? (POST_ROUTES[key] ?? null) : null;
+}
+
+/**
+ * The api path behind `provinces` (the store's wilayas) or `provinces/<code>` (one wilaya with its communes), without
+ * its query, which the handler builds from the host's store (D3305). The code is a slug-safe segment of at most
+ * `PROVINCE_CODE_MAX_LENGTH` characters; which codes exist is the geo data's answer.
+ *
+ * @returns the api path, or `null` for anything else
+ */
+export function provincesPathOf(segments: readonly string[]): string | null {
+  const [head, code, ...rest] = segments;
+  if (head !== relayKeyOf(STOREFRONT_RELAY_PATHS.provinces) || rest.length > 0) return null;
+  if (code === undefined) return STOREFRONT_API_ROUTES.provinces;
+  if (!isStorefrontSlug(code) || code.length > PROVINCE_CODE_MAX_LENGTH) return null;
+  return storefrontApiPath('provinceByCode', code);
 }
