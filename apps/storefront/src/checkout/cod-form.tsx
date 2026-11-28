@@ -32,6 +32,7 @@ export interface CodFormLabels extends OrderSummaryLabels, DeliveryOptionsLabels
   readonly deskAvailable: string;
   readonly cod: string;
   readonly confirm: string;
+  readonly retry: string;
   readonly notices: Readonly<Record<QuoteNotice, string>>;
   readonly errors: Readonly<Record<CheckoutErrorKey, string>>;
 }
@@ -81,7 +82,13 @@ function useQuotes(state: FormState, lines: readonly QuoteLine[]) {
       body === null ? null : withStopdesk(body, values.deliveryType !== 'desk'),
     [body, values.deliveryType],
   );
-  return { selected: useLiveQuote(body), other: useLiveQuote(otherBody) };
+  const selected = useLiveQuote(body);
+  const other = useLiveQuote(otherBody);
+  const retry = (): void => {
+    selected.retry();
+    other.retry();
+  };
+  return { selected: selected.snapshot, other: other.snapshot, retry };
 }
 
 function radioPrices(
@@ -167,11 +174,22 @@ function trailingFields(settings: CodFormSettings): readonly TextFieldName[] {
   return [...(settings.showAddress ? (['address'] as const) : []), ...(settings.showNote ? (['note'] as const) : [])];
 }
 
-function Notice({ notice, labels }: { notice: QuoteNotice | null; labels: CodFormLabels }): ReactNode {
+interface NoticeProps {
+  readonly notice: QuoteNotice | null;
+  readonly labels: CodFormLabels;
+  readonly onRetry: () => void;
+}
+
+function Notice({ notice, labels, onRetry }: NoticeProps): ReactNode {
   if (notice === null) return null;
   return (
     <p className="checkout-notice" role="status">
       {labels.notices[notice]}
+      {notice === 'quoteFailed' ? (
+        <button type="button" className="checkout-retry" onClick={onRetry}>
+          {labels.retry}
+        </button>
+      ) : null}
     </p>
   );
 }
@@ -210,7 +228,7 @@ export function CodForm(props: CodFormProps): ReactNode {
       {quotes.selected.quote === null ? null : (
         <OrderSummary locale={locale} quote={quotes.selected.quote} labels={labels} lineNames={lineNames} />
       )}
-      <Notice notice={verdict.notice} labels={labels} />
+      <Notice notice={verdict.notice} labels={labels} onRetry={quotes.retry} />
       <p>{labels.cod}</p>
       <button type="submit" className="button" disabled={!verdict.canSubmit}>
         {labels.confirm}

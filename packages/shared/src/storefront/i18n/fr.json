@@ -82,6 +82,7 @@
   "checkout.notDelivered": "Nous ne livrons pas encore à cet endroit",
   "checkout.unavailable": "Certains produits ne sont plus disponibles",
   "checkout.quoteFailed": "Impossible de calculer le prix. Veuillez réessayer.",
+  "checkout.retry": "Réessayer",
   "checkout.totalChanged": "Le total a changé. Vérifiez-le puis confirmez à nouveau.",
   "checkout.buyNow": "Commander maintenant",
   "checkout.confirm": "Confirmer la commande",

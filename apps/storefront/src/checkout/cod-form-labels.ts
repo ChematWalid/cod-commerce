@@ -29,6 +29,7 @@ export function codFormLabelsOf(locale: StorefrontLocale): CodFormLabels {
     total: t(locale, 'checkout.total'),
     cod: t(locale, 'checkout.cod'),
     confirm: t(locale, 'checkout.confirm'),
+    retry: t(locale, 'checkout.retry'),
     notices: {
       notDelivered: t(locale, 'checkout.notDelivered'),
       unavailable: t(locale, 'checkout.unavailable'),

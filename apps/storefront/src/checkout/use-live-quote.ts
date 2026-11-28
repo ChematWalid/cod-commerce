@@ -22,16 +22,22 @@ function browserLiveQuote(): LiveQuote {
   });
 }
 
+/** The live quote the form shows, and a way to ask again after a failed call. */
+export interface LiveQuoteView {
+  readonly snapshot: LiveQuoteSnapshot;
+  readonly retry: () => void;
+}
+
 /**
  * The live quote of `body` (debounced, latest answer wins); `null` holds no quote. The machine skips a body equal to
  * the last one, so a new object with the same content each render asks nothing.
  */
-export function useLiveQuote(body: StorefrontCartQuoteBodyInput | null): LiveQuoteSnapshot {
+export function useLiveQuote(body: StorefrontCartQuoteBodyInput | null): LiveQuoteView {
   const [live] = useState(browserLiveQuote);
   const snapshot = useSyncExternalStore(live.subscribe, live.snapshot, live.snapshot);
   useEffect(() => {
     live.request(body);
   }, [live, body]);
   useEffect(() => live.cancel, [live]);
-  return snapshot;
+  return { snapshot, retry: live.retry };
 }

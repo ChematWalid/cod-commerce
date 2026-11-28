@@ -196,6 +196,17 @@ body {
   font-size: 0.875rem;
 }
 
+.checkout-retry {
+  margin-inline-start: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .delivery-options {
   display: grid;
   gap: 0.5rem;
