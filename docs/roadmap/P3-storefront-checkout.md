@@ -421,7 +421,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/plans/P3.S5b-plan.md` (executable plan, once written); `docs/roadmap/CONTRIBUTING.md`; handoff `P3.S5a.md` (and `P3.S4.md` for the spool checks).
+- `docs/roadmap/plans/P3.S5b-plan.md` (executable plan); `docs/roadmap/CONTRIBUTING.md`; handoff `P3.S5a.md` (and `P3.S4.md` for the spool checks).
 - `docs/adr/` 0011 (hosting in Algeria, provider selection method), 0012, 0006 (spike F items left "pending" in P0.S2a), 0015.
 
 **High-level plan**
