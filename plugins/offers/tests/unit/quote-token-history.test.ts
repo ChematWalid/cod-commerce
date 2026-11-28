@@ -107,6 +107,18 @@ describe('quote token verification instant and database-free check', () => {
     expect(atClock).toEqual({ ok: false, reason: 'expired' });
   });
 
+  it('refuses a token checked at an invalid instant', async () => {
+    // Arrange
+    const { checkoutToken, verify } = await quotedBothWays();
+    const corruptReceipt = new Date('not a date');
+
+    // Act
+    const verdict = await verify(checkoutToken, corruptReceipt);
+
+    // Assert
+    expect(verdict).toEqual({ ok: false, reason: 'expired' });
+  });
+
   it('verifies a signature without the database', async () => {
     // Arrange
     const { checkoutToken, signer, kinds } = await quotedBothWays();

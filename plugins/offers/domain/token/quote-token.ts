@@ -101,7 +101,7 @@ export interface QuoteTokenExpectation {
   readonly cartHashFor: (phoneKey: string | null) => string;
 }
 
-/** Verify input: `now` in epoch seconds, injected. */
+/** Verify input: `now` in integer epoch seconds, injected; any other value refuses the token as `expired`. */
 export interface VerifyQuoteTokenInput {
   readonly ring: QuoteKeyRing;
   readonly token: string;
@@ -196,7 +196,9 @@ function phoneKeyFor(payload: QuotePayload, key: string, phone: string | null): 
 /** Expiry, business, store and cart checks of a payload whose signature already passed. */
 function checkClaims(payload: QuotePayload, key: string, input: VerifyQuoteTokenInput): QuoteVerification {
   const { expect } = input;
-  if (input.now >= payload.exp) return refused('expired');
+  // An instant that is not integer epoch seconds (NaN from a corrupt replayed receipt time) would compare as never
+  // reaching `exp`, so the token would never expire: fail closed instead.
+  if (!isEpochSeconds(input.now) || input.now >= payload.exp) return refused('expired');
   if (payload.b !== expect.businessId) return refused('business_mismatch');
   if (payload.s !== expect.storeId) return refused('store_mismatch');
   const phoneKeyOfCart = phoneKeyFor(payload, key, expect.phone);
@@ -207,7 +209,8 @@ function checkClaims(payload: QuotePayload, key: string, input: VerifyQuoteToken
 /**
  * Verifies a quote token (D2421). Order: length, shape and prefix; then the HMAC over the transmitted `qt1.<payload>`
  * with the key of the payload's kid, before any other field is trusted; then the payload's types; then expiry (a token
- * fails at `exp`), business, store and the cart hash. Never throws on any input.
+ * fails at `exp`, and at an instant that is not integer epoch seconds), business, store and the cart hash. Never
+ * throws on any input.
  */
 export function verifyQuoteToken(input: VerifyQuoteTokenInput): QuoteVerification {
   const parts = splitToken(input.token);
