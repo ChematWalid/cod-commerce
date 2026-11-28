@@ -10,6 +10,8 @@ pre-deploy hook. The data tier runs from `docker-compose.yml` on the same host. 
 | `config/deploy.yml` | Roles, limits, proxy rules, secret **names** (Kamal's fixed path at the repo root). |
 | `config/deploy.staging.yml` | The staging host, domains and `APP_ENV`, read from the environment at render time. |
 | `.kamal/hooks/pre-deploy` | Runs the new version's `migrate` once before any container of that version starts. |
+| `.kamal/upload-role-env.rb` | Called by the hook: uploads the api env file of the version being deployed (Kamal's own code). |
+| `config/deploy.rehearsal.yml` | The local rehearsal destination (`scripts/evidence/P3.S5b.sh`): local registry, no TLS, placeholders. |
 | `.kamal/secrets.example` | `NAME=$NAME` lines only. Copy it to `.kamal/secrets.staging` (git-ignored). |
 
 Kamal runs only through `scripts/ops/tool.sh kamal …`, the pinned image (D3503). Nothing is installed on the host.
@@ -26,7 +28,10 @@ CI has already pushed. The steps:
    kamal app exec --primary --roles=api --version=<sha> 'env ROLE=migrate sh /app/scripts/docker-entrypoint.sh'
    ```
 
-   The container uses the api's env file, networks and limits. A failed migration fails the hook, and Kamal
+   The container uses the api's env file, networks and limits. Kamal writes a role's env file only when it boots
+   that role, after this hook, so the hook first uploads this version's api env file with Kamal's own code
+   (`ruby .kamal/upload-role-env.rb api`). Without it a first deploy failed with docker exit 125, and later deploys
+   migrated with the previous version's environment (P3.S5b rehearsal). A failed migration fails the hook, and Kamal
    stops before any new container starts (ADR 0013).
    - `--roles=api` is required. Without it, `app exec` starts one container per role on the host, so migrations
      would run three times, once with the storefront's environment.
