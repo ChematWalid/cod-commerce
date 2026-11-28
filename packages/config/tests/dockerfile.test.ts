@@ -184,6 +184,14 @@ describe('Dockerfile', () => {
     expect(env).toContain('NEXT_DEPLOYMENT_ID=$NEXT_DEPLOYMENT_ID');
   });
 
+  // Kamal's pull step refuses an image whose `service` label is not the deploy's service (validate_image); CI builds
+  // the image without Kamal, so the label must come from the Dockerfile (P3.S5b rehearsal).
+  it('labels the runtime image with the Kamal service name', () => {
+    const service = (parse(read('config/deploy.yml')) as { service: string }).service;
+
+    expect(runtime.lines).toContain(`LABEL service="${service}"`);
+  });
+
   it('declares a role-aware HEALTHCHECK and the role entry point', () => {
     const body = runtime.lines.join('\n');
 

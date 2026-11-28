@@ -83,6 +83,9 @@ COPY --from=build --chown=node:node /app/apps/storefront/.next/static /app/apps/
 COPY --chown=node:node scripts/docker-entrypoint.sh scripts/docker-healthcheck.sh /app/scripts/
 ARG NEXT_DEPLOYMENT_ID=local
 ENV TZ=UTC NODE_ENV=production NEXT_DEPLOYMENT_ID=$NEXT_DEPLOYMENT_ID
+# Kamal's pull step refuses an image without its service name in this label (config/deploy.yml `service`); CI builds
+# the image without Kamal, which would otherwise add it (P3.S5b rehearsal).
+LABEL service="platform"
 USER node
 # api and worker probe /readyz through the server healthcheck (worker on WORKER_HEALTH_PORT), the storefront its own
 # /readyz; migrate is a one-shot. Compose and Kamal keep their own checks; this one serves plain `docker run`.
