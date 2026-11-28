@@ -30,8 +30,8 @@ x-store-id: <STORE_DEMO>
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-etag: W/"4a0-Fr1KfzyXsKAEnEark+a3/8j8tA4"
-date: Sat, 28 Nov 2026 15:18:40 GMT
+etag: W/"4a0-oZwgJkZ/A65Rz6dekESBKxwGb4U"
+date: Sat, 28 Nov 2026 18:54:30 GMT
 
 {
   "currency": "DZD",
@@ -63,7 +63,7 @@ date: Sat, 28 Nov 2026 15:18:40 GMT
   "savings": 0,
   "nudge": {
     "type": "next_tier",
-    "offerId": "252453076328255488",
+    "offerId": "252507221143851008",
     "units": 1,
     "tierQuantity": 2,
     "saving": 640
@@ -71,7 +71,7 @@ date: Sat, 28 Nov 2026 15:18:40 GMT
   "applied": [],
   "skipped": [
     {
-      "offerId": "252453076328255488",
+      "offerId": "252507221143851008",
       "reason": "no_tier_reached"
     }
   ],
@@ -82,7 +82,7 @@ date: Sat, 28 Nov 2026 15:18:40 GMT
   "orderPricingMode": "quote",
   "unavailableVariantIds": [],
   "quoteToken": "[REDACTED]",
-  "expiresAt": "2026-11-28T15:33:40.000Z"
+  "expiresAt": "2026-11-28T19:09:30.000Z"
 }
 ```
 
@@ -114,8 +114,8 @@ x-store-id: <STORE_DEMO>
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-etag: W/"52c-D/d4gfFd/9qnX0lsMG7HVUGYABQ"
-date: Sat, 28 Nov 2026 15:18:41 GMT
+etag: W/"52c-TdRXSGxMTTrNZ2W7GBdzBlTY3KU"
+date: Sat, 28 Nov 2026 18:54:31 GMT
 
 {
   "currency": "DZD",
@@ -130,7 +130,7 @@ date: Sat, 28 Nov 2026 15:18:41 GMT
       "totalPrice": 5760,
       "discounts": [
         {
-          "offerId": "252453076328255488",
+          "offerId": "252507221143851008",
           "kind": "quantity",
           "amount": 640
         }
@@ -153,14 +153,14 @@ date: Sat, 28 Nov 2026 15:18:41 GMT
   "savings": 640,
   "nudge": {
     "type": "next_tier",
-    "offerId": "252453076328255488",
+    "offerId": "252507221143851008",
     "units": 1,
     "tierQuantity": 3,
     "saving": 1920
   },
   "applied": [
     {
-      "offerId": "252453076328255488",
+      "offerId": "252507221143851008",
       "kind": "quantity",
       "amount": 640
     }
@@ -173,7 +173,7 @@ date: Sat, 28 Nov 2026 15:18:41 GMT
   "orderPricingMode": "quote",
   "unavailableVariantIds": [],
   "quoteToken": "[REDACTED]",
-  "expiresAt": "2026-11-28T15:33:41.000Z"
+  "expiresAt": "2026-11-28T19:09:31.000Z"
 }
 ```
 
@@ -208,8 +208,8 @@ x-store-id: <STORE_DEMO>
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-etag: W/"4c4-wCKE7/0gliZFS27dh9yjOy+Kr6E"
-date: Sat, 28 Nov 2026 15:18:41 GMT
+etag: W/"4c4-LcdnZDG2tpyikp0v/pvaTxLL7XI"
+date: Sat, 28 Nov 2026 18:54:31 GMT
 
 {
   "currency": "DZD",
@@ -241,7 +241,7 @@ date: Sat, 28 Nov 2026 15:18:41 GMT
   "savings": 0,
   "nudge": {
     "type": "next_tier",
-    "offerId": "252453076328255488",
+    "offerId": "252507221143851008",
     "units": 1,
     "tierQuantity": 2,
     "saving": 640
@@ -249,7 +249,7 @@ date: Sat, 28 Nov 2026 15:18:41 GMT
   "applied": [],
   "skipped": [
     {
-      "offerId": "252453076328255488",
+      "offerId": "252507221143851008",
       "reason": "no_tier_reached"
     }
   ],
@@ -265,7 +265,7 @@ date: Sat, 28 Nov 2026 15:18:41 GMT
   "orderPricingMode": "quote",
   "unavailableVariantIds": [],
   "quoteToken": "[REDACTED]",
-  "expiresAt": "2026-11-28T15:33:41.000Z"
+  "expiresAt": "2026-11-28T19:09:31.000Z"
 }
 ```
 
@@ -300,8 +300,8 @@ x-store-id: <STORE_DEMO>
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-etag: W/"59b-OlYprE1FX3w6sX5RunIMFiQXSu8"
-date: Sat, 28 Nov 2026 15:18:42 GMT
+etag: W/"59b-TPS0WXjH/DH6QpIOtxROfETFMjs"
+date: Sat, 28 Nov 2026 18:54:31 GMT
 
 {
   "currency": "DZD",
@@ -316,7 +316,7 @@ date: Sat, 28 Nov 2026 15:18:42 GMT
       "totalPrice": 2880,
       "discounts": [
         {
-          "offerId": "252453079444623360",
+          "offerId": "252507223459106816",
           "kind": "product_discount",
           "amount": 320
         }
@@ -339,14 +339,14 @@ date: Sat, 28 Nov 2026 15:18:42 GMT
   "savings": 320,
   "nudge": {
     "type": "next_tier",
-    "offerId": "252453076328255488",
+    "offerId": "252507221143851008",
     "units": 1,
     "tierQuantity": 2,
     "saving": 640
   },
   "applied": [
     {
-      "offerId": "252453079444623360",
+      "offerId": "252507223459106816",
       "kind": "product_discount",
       "amount": 320,
       "code": "SAVE10"
@@ -354,7 +354,7 @@ date: Sat, 28 Nov 2026 15:18:42 GMT
   ],
   "skipped": [
     {
-      "offerId": "252453076328255488",
+      "offerId": "252507221143851008",
       "reason": "no_tier_reached"
     }
   ],
@@ -365,7 +365,7 @@ date: Sat, 28 Nov 2026 15:18:42 GMT
   "orderPricingMode": "quote",
   "unavailableVariantIds": [],
   "quoteToken": "[REDACTED]",
-  "expiresAt": "2026-11-28T15:33:42.000Z"
+  "expiresAt": "2026-11-28T19:09:31.000Z"
 }
 ```
 
@@ -400,8 +400,8 @@ x-store-id: <STORE_DEMO>
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-etag: W/"557-zD2ye7IpCeO9GdUmFneg9XQ/VCQ"
-date: Sat, 28 Nov 2026 15:18:42 GMT
+etag: W/"557-taI/gx6em9x3joWoKjv8YQzNnNo"
+date: Sat, 28 Nov 2026 18:54:32 GMT
 
 {
   "currency": "DZD",
@@ -416,7 +416,7 @@ date: Sat, 28 Nov 2026 15:18:42 GMT
       "totalPrice": 5760,
       "discounts": [
         {
-          "offerId": "252453076328255488",
+          "offerId": "252507221143851008",
           "kind": "quantity",
           "amount": 640
         }
@@ -439,14 +439,14 @@ date: Sat, 28 Nov 2026 15:18:42 GMT
   "savings": 640,
   "nudge": {
     "type": "next_tier",
-    "offerId": "252453076328255488",
+    "offerId": "252507221143851008",
     "units": 1,
     "tierQuantity": 3,
     "saving": 1920
   },
   "applied": [
     {
-      "offerId": "252453076328255488",
+      "offerId": "252507221143851008",
       "kind": "quantity",
       "amount": 640
     }
@@ -464,7 +464,7 @@ date: Sat, 28 Nov 2026 15:18:42 GMT
   "orderPricingMode": "quote",
   "unavailableVariantIds": [],
   "quoteToken": "[REDACTED]",
-  "expiresAt": "2026-11-28T15:33:42.000Z"
+  "expiresAt": "2026-11-28T19:09:32.000Z"
 }
 ```
 
@@ -496,8 +496,8 @@ x-store-id: <STORE_SECOND>
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-etag: W/"478-rQz96KxPxzlfDsyO9luDFYQlcrA"
-date: Sat, 28 Nov 2026 15:18:42 GMT
+etag: W/"478-LaGhxJEWRC0o2mRW4xFlBsgkQhs"
+date: Sat, 28 Nov 2026 18:54:32 GMT
 
 {
   "currency": "DZD",
@@ -530,7 +530,7 @@ date: Sat, 28 Nov 2026 15:18:42 GMT
   "nudge": null,
   "applied": [
     {
-      "offerId": "252453093491347456",
+      "offerId": "252507230262267904",
       "kind": "free_delivery",
       "amount": 500
     }
@@ -543,7 +543,7 @@ date: Sat, 28 Nov 2026 15:18:42 GMT
   "orderPricingMode": "quote",
   "unavailableVariantIds": [],
   "quoteToken": "[REDACTED]",
-  "expiresAt": "2026-11-28T15:33:42.000Z"
+  "expiresAt": "2026-11-28T19:09:32.000Z"
 }
 ```
 
@@ -576,7 +576,7 @@ HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
 etag: W/"1ad-pUh+4Q4zIE3H3CgXJCmqMhIsoS4"
-date: Sat, 28 Nov 2026 15:18:43 GMT
+date: Sat, 28 Nov 2026 18:54:32 GMT
 
 {
   "currency": "DZD",
@@ -635,7 +635,7 @@ HTTP/1.1 400 Bad Request
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
 etag: W/"22-iQpa7m41XP+OHzXJ7m7thjcGIV4"
-date: Sat, 28 Nov 2026 15:18:43 GMT
+date: Sat, 28 Nov 2026 18:54:32 GMT
 
 {
   "code": "pricing.invalid-request"

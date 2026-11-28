@@ -8,8 +8,8 @@ and in the English store (`Linen shirt for cash on delivery`), each with a quant
 discount code `SAVE10` (10 % off the product); a free-delivery offer in the French store; and delivery to wilaya
 50 switched off in the Arabic and English stores' fee table. The buyer is made up (`Test Buyer`, `0555123456`).
 
-- Image `cod-platform:local` (tagged `cod-platform:evidence-a078fc25`), from a tree with no uncommitted change outside docs and the evidence
-  folders, last image-relevant commit `a078fc2535a35b293957312e430429305a4a4e0b`; the running storefront's `NEXT_DEPLOYMENT_ID` is `a078fc25`.
+- Image `cod-platform:local` (tagged `cod-platform:evidence-42f50c77`), from a tree with no uncommitted change outside docs and the evidence
+  folders, last image-relevant commit `42f50c771c41759b640836f8cc244576a07ddd73`; the running storefront's `NEXT_DEPLOYMENT_ID` is `42f50c77`.
 - Compose project `cod-evidence`: api, worker, storefront (host port 23001, `ORDER_SUBMIT_MODE=mock`,
   `APP_ENV=development`). Orders go to the storefront's local mock until P3.S4 (D3309); nothing is persisted.
 
@@ -21,7 +21,7 @@ excepted). Province bodies are cut by the script to the first communes; the chec
 
 | File | Shows |
 | --- | --- |
-| [`api/store-shipping-quote.md`](api/store-shipping-quote.md) | `POST /store/shipping-quote` signed: Algiers home, desk and a commune with a desk; the closed wilaya 50 unresolved; another store's product id answered like an unknown id; `waive` ignored; malformed 400; unsigned 404; the 125-th call from one client IP within a minute 429 |
+| [`api/store-shipping-quote.md`](api/store-shipping-quote.md) | `POST /store/shipping-quote` signed: Algiers home, desk and a commune with a desk; the closed wilaya 50 unresolved; another store's product id answered like an unknown id; `waive` ignored; malformed 400; unsigned 404; the 123-th call from one client IP within a minute 429 |
 | [`api/store-cart-quote.md`](api/store-cart-quote.md) | `POST /store/cart-quote` signed: one piece (tier skipped, `no_tier_reached`), two pieces (tier applied, nudge to 3), two pieces with `SAVE10` (the code refused `not_combinable`), an unknown code rejected with the total unchanged, `SAVE10` lowering the total, free delivery in the French store, another store's variant `available: false` with no price and no token, a landline 400 |
 | [`api/storefront-relay.md`](api/storefront-relay.md) | The same-origin relay on `demo.localhost`: shipping and cart quote 200 (with the api's `Date`), a client `storeId` dropped, a foreign `Origin` 403, no `Origin` with `Sec-Fetch-Site: cross-site` 403, a query string 400, `text/plain` 415, a body past 32 KiB 413; provinces list and Algiers 200, another store's `storeId` 400 |
 | [`api/storefront-orders.md`](api/storefront-orders.md) | `POST /api/store/orders` (local mock): a draft with the token of a relayed cart quote 201 (`mock: true`, the quote's totals); the test token `mismatch` 409 with the fresh quote; a landline 400 |
@@ -65,20 +65,18 @@ the failed quote (with its "try again" link) and the total-changed notice show i
 checkout shows the refused `NOPE` ("does not exist") and the accepted `SAVE10` (2.880 instead of 3.200); the success page
 shows the order number and the amount to pay on delivery.
 
+**Fixed after the first look (re-shot 2026-11-28):** on a 375 px phone the name, phone, address and code fields now keep
+the same gutter as the selects in both languages, and the code field with its "Apply" button fits the column; the closed
+wilaya and the failed quote show the subtotal, the notice and a faded "Confirm order" button, with no "Total" and no
+"To pay on delivery"; the cart line reads "Linen shirt for cash on delivery · Small" ("قميص كتان للدفع عند الاستلام ·
+صغير") in one row with the image, the quantity, the price and an outlined "Remove" on desktop (the controls wrap under the
+name on a phone); "Apply" sits beside the code field and every "Remove" uses the store's outlined button.
+
 **Found while looking (not fixed in this run; for the session to fix or file):**
 
-- Mobile, both languages: the text inputs (name, phone, address, discount code) are wider than the column. In English
-  they run past the right edge of the 375 px screen, in Arabic they start at its left edge, while the selects and the
-  summary keep the gutter. The page does not scroll sideways (the script checks `scrollWidth`), so the overflow is
-  clipped rather than scrolled: likely `width: 100%` plus padding without `box-sizing: border-box`.
-- Closed wilaya and failed quote: the summary still shows a "Total" and "To pay on delivery" without any delivery line
-  (5.760, the products alone), and the confirm button keeps its enabled colours although it is disabled. A buyer reads a
-  payable total for an order that cannot be placed.
-- Cart: the product name and the size run together with no separator ("deliverySmall", "الاستلامصغير"); on desktop the
-  line sits in a narrow column and wraps the name over three lines beside the image; the "Remove" button touches the
-  price and is the browser's default button, as are the code list's "Remove" buttons and the "Apply" button, which sits
-  on its own line under the code field.
 - Summary: the tier and the code are folded into the line price (2.880 for one piece with `SAVE10`); there is no
   discount line, so the saving is not shown as such (the quote's `discounts` array is empty for product-level offers).
 - The success page's number is the mock's `mock-<uuid>`, long enough to wrap on a phone; P3.S4's intake gives the real
   number.
+- Summary on a phone: the line price wraps its currency onto a second line ("5,760 / DA") beside a long product name;
+  with the totals hidden, the subtotal row is the last row and so takes the total's bold.

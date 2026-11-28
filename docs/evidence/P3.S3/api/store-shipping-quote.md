@@ -27,7 +27,7 @@ HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
 etag: W/"a5-oWLymXEjakfWJ+RExNgG9yuhVsQ"
-date: Sat, 28 Nov 2026 15:18:36 GMT
+date: Sat, 28 Nov 2026 18:54:27 GMT
 
 {
   "baseFee": 500,
@@ -69,7 +69,7 @@ HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
 etag: W/"a5-Zmz7V7USTp1JJnm+egYKvv/BIKw"
-date: Sat, 28 Nov 2026 15:18:36 GMT
+date: Sat, 28 Nov 2026 18:54:27 GMT
 
 {
   "baseFee": 400,
@@ -112,7 +112,7 @@ HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
 etag: W/"a5-Zmz7V7USTp1JJnm+egYKvv/BIKw"
-date: Sat, 28 Nov 2026 15:18:36 GMT
+date: Sat, 28 Nov 2026 18:54:27 GMT
 
 {
   "baseFee": 400,
@@ -154,7 +154,7 @@ HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
 etag: W/"8e-kQyPer2/Ph+4SVXAVYeRc/lribc"
-date: Sat, 28 Nov 2026 15:18:37 GMT
+date: Sat, 28 Nov 2026 18:54:28 GMT
 
 {
   "baseFee": 0,
@@ -194,7 +194,7 @@ HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
 etag: W/"a5-oWLymXEjakfWJ+RExNgG9yuhVsQ"
-date: Sat, 28 Nov 2026 15:18:37 GMT
+date: Sat, 28 Nov 2026 18:54:28 GMT
 
 {
   "baseFee": 500,
@@ -236,7 +236,7 @@ HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
 etag: W/"a5-oWLymXEjakfWJ+RExNgG9yuhVsQ"
-date: Sat, 28 Nov 2026 15:18:37 GMT
+date: Sat, 28 Nov 2026 18:54:28 GMT
 
 {
   "baseFee": 500,
@@ -279,7 +279,7 @@ HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
 etag: W/"a5-oWLymXEjakfWJ+RExNgG9yuhVsQ"
-date: Sat, 28 Nov 2026 15:18:37 GMT
+date: Sat, 28 Nov 2026 18:54:28 GMT
 
 {
   "baseFee": 500,
@@ -316,7 +316,7 @@ HTTP/1.1 400 Bad Request
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
 etag: W/"22-iQpa7m41XP+OHzXJ7m7thjcGIV4"
-date: Sat, 28 Nov 2026 15:18:38 GMT
+date: Sat, 28 Nov 2026 18:54:28 GMT
 
 {
   "code": "pricing.invalid-request"
@@ -341,10 +341,10 @@ Content-Type: application/json
 }
 
 HTTP/1.1 404 Not Found
-date: Sat, 28 Nov 2026 15:18:38 GMT
+date: Sat, 28 Nov 2026 18:54:28 GMT
 ```
 
-### Call 125 from one client IP within a minute (the first 124 answered 200): 429
+### Call 123 from one client IP within a minute (the first 122 answered 200): 429
 
 ```http
 POST http://127.0.0.1:23100/store/shipping-quote
@@ -368,7 +368,7 @@ x-client-ip: 192.0.2.77
 
 HTTP/1.1 429 Too Many Requests
 content-type: application/json; charset=utf-8
-date: Sat, 28 Nov 2026 15:18:40 GMT
+date: Sat, 28 Nov 2026 18:54:30 GMT
 etag: W/"77-Yl7GQbf+ukuR2C67zenhpx+0oO4"
 retry-after: 1
 

@@ -24,7 +24,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Sat, 28 Nov 2026 15:18:45 GMT
+date: Sat, 28 Nov 2026 18:54:32 GMT
 
 {
   "baseFee": 500,
@@ -68,7 +68,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Sat, 28 Nov 2026 15:18:45 GMT
+date: Sat, 28 Nov 2026 18:54:33 GMT
 
 {
   "currency": "DZD",
@@ -83,7 +83,7 @@ date: Sat, 28 Nov 2026 15:18:45 GMT
       "totalPrice": 5760,
       "discounts": [
         {
-          "offerId": "252453076328255488",
+          "offerId": "252507221143851008",
           "kind": "quantity",
           "amount": 640
         }
@@ -106,14 +106,14 @@ date: Sat, 28 Nov 2026 15:18:45 GMT
   "savings": 640,
   "nudge": {
     "type": "next_tier",
-    "offerId": "252453076328255488",
+    "offerId": "252507221143851008",
     "units": 1,
     "tierQuantity": 3,
     "saving": 1920
   },
   "applied": [
     {
-      "offerId": "252453076328255488",
+      "offerId": "252507221143851008",
       "kind": "quantity",
       "amount": 640
     }
@@ -126,7 +126,7 @@ date: Sat, 28 Nov 2026 15:18:45 GMT
   "orderPricingMode": "quote",
   "unavailableVariantIds": [],
   "quoteToken": "[REDACTED]",
-  "expiresAt": "2026-11-28T15:33:45.000Z"
+  "expiresAt": "2026-11-28T19:09:33.000Z"
 }
 ```
 
@@ -155,7 +155,7 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 cache-control: private, no-store
-date: Sat, 28 Nov 2026 15:18:46 GMT
+date: Sat, 28 Nov 2026 18:54:33 GMT
 ```
 
 ### No Origin and Sec-Fetch-Site: cross-site: 403, empty
@@ -183,7 +183,7 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 cache-control: private, no-store
-date: Sat, 28 Nov 2026 15:18:46 GMT
+date: Sat, 28 Nov 2026 18:54:33 GMT
 ```
 
 ### A query string on a POST: 400, empty
@@ -211,7 +211,7 @@ Content-Type: application/json
 
 HTTP/1.1 400 Bad Request
 cache-control: private, no-store
-date: Sat, 28 Nov 2026 15:18:46 GMT
+date: Sat, 28 Nov 2026 18:54:33 GMT
 ```
 
 ### Content-Type text/plain: 415, empty
@@ -239,7 +239,7 @@ Content-Type: text/plain
 
 HTTP/1.1 415 Unsupported Media Type
 cache-control: private, no-store
-date: Sat, 28 Nov 2026 15:18:46 GMT
+date: Sat, 28 Nov 2026 18:54:33 GMT
 ```
 
 ### A 40 KB body: 413, empty (the body is read as a stream and cut at 32 KiB)
@@ -257,7 +257,7 @@ Content-Type: application/json
 
 HTTP/1.1 413 Payload Too Large
 cache-control: private, no-store
-date: Sat, 28 Nov 2026 15:18:46 GMT
+date: Sat, 28 Nov 2026 18:54:33 GMT
 ```
 
 ### Provinces of the store (cut to 3 by the script)
@@ -269,7 +269,7 @@ Host: demo.localhost
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Sat, 28 Nov 2026 15:18:46 GMT
+date: Sat, 28 Nov 2026 18:54:33 GMT
 
 [
   {
@@ -315,7 +315,7 @@ Host: demo.localhost
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Sat, 28 Nov 2026 15:18:47 GMT
+date: Sat, 28 Nov 2026 18:54:33 GMT
 
 {
   "id": "16",
@@ -377,6 +377,6 @@ Host: demo.localhost
 
 HTTP/1.1 400 Bad Request
 cache-control: private, no-store
-date: Sat, 28 Nov 2026 15:18:47 GMT
+date: Sat, 28 Nov 2026 18:54:33 GMT
 ```
 

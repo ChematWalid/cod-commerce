@@ -36,10 +36,10 @@ Content-Type: application/json
 HTTP/1.1 201 Created
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Sat, 28 Nov 2026 15:18:48 GMT
+date: Sat, 28 Nov 2026 18:54:34 GMT
 
 {
-  "id": "mock-194a777c-6329-491b-8332-54ccbd8edcc1",
+  "id": "mock-4b733ce8-f25e-4bcf-a212-e09ab3e1a5c3",
   "status": "pending",
   "total": 6260,
   "shippingPrice": 500,
@@ -83,7 +83,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Sat, 28 Nov 2026 15:18:48 GMT
+date: Sat, 28 Nov 2026 18:54:34 GMT
 
 {
   "code": "QUOTE_MISMATCH",
@@ -100,7 +100,7 @@ date: Sat, 28 Nov 2026 15:18:48 GMT
         "totalPrice": 5760,
         "discounts": [
           {
-            "offerId": "252453076328255488",
+            "offerId": "252507221143851008",
             "kind": "quantity",
             "amount": 640
           }
@@ -123,14 +123,14 @@ date: Sat, 28 Nov 2026 15:18:48 GMT
     "savings": 640,
     "nudge": {
       "type": "next_tier",
-      "offerId": "252453076328255488",
+      "offerId": "252507221143851008",
       "units": 1,
       "tierQuantity": 3,
       "saving": 1920
     },
     "applied": [
       {
-        "offerId": "252453076328255488",
+        "offerId": "252507221143851008",
         "kind": "quantity",
         "amount": 640
       }
@@ -140,7 +140,7 @@ date: Sat, 28 Nov 2026 15:18:48 GMT
     "rejectedAddons": [],
     "suggestions": [],
     "quoteToken": "[REDACTED]",
-    "expiresAt": "2026-11-28T15:33:48.000Z",
+    "expiresAt": "2026-11-28T19:09:34.000Z",
     "available": true,
     "orderPricingMode": "quote",
     "unavailableVariantIds": []
@@ -182,7 +182,7 @@ Content-Type: application/json
 HTTP/1.1 400 Bad Request
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Sat, 28 Nov 2026 15:18:48 GMT
+date: Sat, 28 Nov 2026 18:54:34 GMT
 
 {
   "code": "order.invalid-draft"
