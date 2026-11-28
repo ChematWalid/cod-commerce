@@ -46,13 +46,35 @@ function draftWithClient(field: string, value: string): Record<string, unknown> 
 }
 
 describe('intake safe text', () => {
-  it.each(['name', 'address', 'note'])('draft refuses an unsafe character in orderClient.%s', (field) => {
+  it.each(['name', 'address', 'note'])('draft refuses NUL, C1 and lone surrogates in orderClient.%s', (field) => {
     // Arrange
-    const drafts = UNSAFE_CHARACTERS.map((character) => draftWithClient(field, `A${character}b`));
+    const refused = [NUL, LONE_SURROGATE, '\u0085'];
+    const drafts = refused.map((character) => draftWithClient(field, `A${character}b`));
     // Act
     const parsed = drafts.map((draft) => publicOrderDraftSchema.safeParse(draft).success);
     // Assert
-    expect(parsed).toEqual(UNSAFE_CHARACTERS.map(() => false));
+    expect(parsed).toEqual(refused.map(() => false));
+  });
+
+  it.each(['name', 'address', 'note'])(
+    'draft strips bidi controls and tabs from orderClient.%s instead of losing the order',
+    (field) => {
+      // Arrange: Android's BidiFormatter wraps copied text in FSI ... PDI; editors leave RLO or RLE ... PDF.
+      const draft = draftWithClient(field, `\u2068أمينة\u2069\t${RLO}ب\u202Bـ\u202C`);
+      // Act
+      const parsed = publicOrderDraftSchema.parse(draft);
+      // Assert
+      expect((parsed.orderClient as Record<string, unknown>)[field]).toBe('أمينة بـ');
+    },
+  );
+
+  it('draft refuses a name that is only bidi controls', () => {
+    // Arrange
+    const draft = draftWithClient('name', '\u2068\u2069');
+    // Act
+    const parsed = publicOrderDraftSchema.safeParse(draft);
+    // Assert
+    expect(parsed.success).toBe(false);
   });
 
   it.each(ATTRIBUTION_FIELDS)('draft strips unsafe characters from attribution.%s and still parses', (field) => {

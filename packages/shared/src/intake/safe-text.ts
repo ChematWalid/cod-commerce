@@ -11,6 +11,8 @@ import { hasBidiControl, hasControlCharacter, hasLoneSurrogate } from '../text/c
 export interface SafeIntakeTextOptions {
   /** Accept tab and line breaks, for multi-line fields such as an address or a note. */
   readonly allowLineBreaks?: boolean;
+  /** Buyer-typed text: remove bidi controls and read tabs as spaces instead of refusing them. */
+  readonly buyerTyped?: boolean;
 }
 
 /** True when `value` holds no control (line breaks aside when allowed), bidi control or lone surrogate. */
@@ -22,10 +24,26 @@ export function isSafeIntakeText(value: string, options: SafeIntakeTextOptions =
   );
 }
 
-/** A trimmed, bounded string free of the characters {@link isSafeIntakeText} refuses. */
+/**
+ * `value` without bidi controls and with tabs read as spaces. Buyers paste names and addresses wrapped in FSI ... PDI
+ * (Android) or RLE ... PDF (editors); they cannot see or delete these characters, so refusing them would lose the
+ * order, while removing them still keeps spoofed text out of the dashboard (D3420).
+ */
+function withoutInvisibleFormatting(value: string): string {
+  return Array.from(value)
+    .filter((character) => !hasBidiControl(character))
+    .map((character) => (character === '\t' ? ' ' : character))
+    .join('');
+}
+
+/**
+ * A trimmed, bounded string free of the characters {@link isSafeIntakeText} refuses. With `buyerTyped`, bidi controls
+ * are removed and tabs become spaces first, so only NUL, other controls and lone surrogates refuse it.
+ */
 export function safeIntakeText(max: number, options: SafeIntakeTextOptions = {}): z.ZodString {
   return z
     .string()
+    .overwrite((value) => (options.buyerTyped === true ? withoutInvisibleFormatting(value) : value))
     .trim()
     .max(max)
     .refine((value) => isSafeIntakeText(value, options));

@@ -26,14 +26,14 @@ const timingSchema = z.number().int().min(0).max(ORDER_TIMING_MAX_MS);
 const moneySchema = z.number().int().min(0).max(MONEY_MAX_DZD);
 /** Optional text that may span lines, such as an address or a note. */
 const optionalMultiLineText = (max: number): z.ZodOptional<z.ZodString> =>
-  safeIntakeText(max, { allowLineBreaks: true }).optional();
+  safeIntakeText(max, { allowLineBreaks: true, buyerTyped: true }).optional();
 
 /** The lines of a draft: the cart-quote lines, so the quote token's cart hash can be checked against them. */
 export const draftLinesSchema = cartBodyShape.lines;
 
 /** The buyer block of a draft: who receives the parcel, and where. The phone comes out in E.164. */
 export const orderClientSchema = z.object({
-  name: safeIntakeText(BUYER_NAME_MAX).min(1),
+  name: safeIntakeText(BUYER_NAME_MAX, { buyerTyped: true }).min(1),
   phone: buyerPhoneSchema,
   provinceCode: destinationShape.provinceCode,
   townOns: destinationShape.townOns.unwrap(),
