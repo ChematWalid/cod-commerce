@@ -8,6 +8,7 @@ import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { MerchantShellPlugin } from '@cod/plugin-merchant-shell';
 import { OffersPlugin } from '@cod/plugin-offers';
+import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformHealthPlugin } from '@cod/plugin-platform-health';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
@@ -194,7 +195,8 @@ const storefrontApiPlugin = (env: AppEnv): VendurePluginEntry => {
  * (D2137); the offers (D2402) and then the collections (P2.S3) import the catalog module and configure after it.
  * The catalog feature plugins (packs and import) come after Team and write through catalog's exported facade (D2200).
  * Geo comes first: global reference data, not tenant data (D3103), the wilayas and communes delivery pricing reads.
- * Delivery pricing comes last, after geo and the offers whose seams it uses (P3.S1).
+ * Delivery pricing follows geo and the offers whose seams it uses (P3.S1). Order intake comes last: it prices through
+ * the offers and serves under the storefront's signed `/store` routes (P3.S4).
  */
 function memberPlugins(env: AppEnv): VendurePluginEntry[] {
   return [
@@ -211,6 +213,7 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     CatalogPacksPlugin,
     catalogImportPlugin(env),
     DeliveryPricingPlugin,
+    OrderIntakePlugin,
   ];
 }
 

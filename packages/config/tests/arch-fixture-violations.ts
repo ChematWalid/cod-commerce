@@ -17,6 +17,7 @@ const CATALOG_IMPORT_ENTRY = 'plugins/catalog-import/index.ts';
 const OFFERS_ENTRY = 'plugins/offers/index.ts';
 const GEO_ENTRY = 'plugins/geo/index.ts';
 const DELIVERY_PRICING_ENTRY = 'plugins/delivery-pricing/index.ts';
+const ORDER_INTAKE_ENTRY = 'plugins/order-intake/index.ts';
 const ADAPTER = `${BAD}/infrastructure/adapter.ts`;
 const OWN_ENTRY = `${BAD}/index.ts`;
 /** Code parked where the permission and data access gates do not scan: production code must not import it. */
@@ -59,6 +60,8 @@ export const BAD_FIXTURE_VIOLATIONS: readonly ArchitectureViolation[] = [
     'application/uses-delivery-pricing-package.ts',
     DELIVERY_PRICING_ENTRY,
   ),
+  violation('order-intake-entry-infra-only', 'api/uses-order-intake-package.ts', ORDER_INTAKE_ENTRY),
+  violation('order-intake-entry-infra-only', 'application/uses-order-intake-package.ts', ORDER_INTAKE_ENTRY),
   // Catalog never imports offers (D2402); the fixture lives in the catalog plugin, not in `bad`.
   {
     rule: 'catalog-no-offers',

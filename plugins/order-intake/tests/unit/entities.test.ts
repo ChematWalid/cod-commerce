@@ -1,0 +1,105 @@
+import { TenantEntity } from '@cod/plugin-tenancy';
+import { getMetadataArgsStorage } from 'typeorm';
+import { describe, expect, it } from 'vitest';
+import { CodOrderItemEntity } from '../../infrastructure/cod-order-item.entity';
+import { CodOrderEntity } from '../../infrastructure/cod-order.entity';
+import { IntakeHoldEntity } from '../../infrastructure/intake-hold.entity';
+import { ORDER_INTAKE_ENTITIES } from '../../infrastructure/order-intake-entities';
+import { OrderCounterEntity } from '../../infrastructure/order-counter.entity';
+
+type EntityClass = abstract new (...args: never[]) => object;
+
+interface IndexShape {
+  columns: string[];
+  unique: boolean;
+  where: string | undefined;
+}
+
+/** The indexes TypeORM's decorators declare on `entity`, as column lists. */
+function indexesOf(entity: EntityClass): IndexShape[] {
+  return getMetadataArgsStorage()
+    .indices.filter((index) => index.target === entity)
+    .map((index) => ({
+      columns: Array.isArray(index.columns) ? index.columns : [],
+      unique: index.unique === true,
+      where: index.where,
+    }));
+}
+
+function tableOf(entity: EntityClass): string | undefined {
+  return getMetadataArgsStorage().tables.find((table) => table.target === entity)?.name;
+}
+
+function checksOf(entity: EntityClass): (string | undefined)[] {
+  return getMetadataArgsStorage()
+    .checks.filter((check) => check.target === entity)
+    .map((check) => check.expression);
+}
+
+describe('order intake entities', () => {
+  it('cod order and intake hold unique indexes cover business and quote hash', () => {
+    // Arrange
+    const claimIndex = { columns: ['businessId', 'quoteHash'], unique: true, where: undefined };
+
+    // Act
+    const orderIndexes = indexesOf(CodOrderEntity);
+    const holdIndexes = indexesOf(IntakeHoldEntity);
+
+    // Assert
+    expect(orderIndexes).toContainEqual(claimIndex);
+    expect(holdIndexes).toContainEqual(claimIndex);
+  });
+
+  it('keeps the order number unique per business only once it is assigned', () => {
+    // Act
+    const indexes = indexesOf(CodOrderEntity);
+
+    // Assert
+    expect(indexes).toContainEqual({
+      columns: ['businessId', 'orderNumber'],
+      unique: true,
+      where: '"orderNumber" IS NOT NULL',
+    });
+  });
+
+  it('indexes the cod order list keyset and the buyer phone lookup by business', () => {
+    // Act
+    const indexes = indexesOf(CodOrderEntity).map((index) => index.columns);
+
+    // Assert
+    expect(indexes).toContainEqual(['businessId', 'storeId', 'status', 'createdAt', 'id']);
+    expect(indexes).toContainEqual(['businessId', 'phoneE164']);
+  });
+
+  it('keeps one order counter row per business, store and status', () => {
+    // Act
+    const indexes = indexesOf(OrderCounterEntity);
+
+    // Assert
+    expect(indexes).toContainEqual({ columns: ['businessId', 'storeId', 'status'], unique: true, where: undefined });
+  });
+
+  it('registers the four tenant tables, each store owned', () => {
+    // Act
+    const tables = ORDER_INTAKE_ENTITIES.map(tableOf);
+
+    // Assert
+    expect(tables).toEqual(['cod_order', 'cod_order_item', 'order_counter', 'intake_hold']);
+    for (const entity of ORDER_INTAKE_ENTITIES) {
+      expect(entity.prototype).toBeInstanceOf(TenantEntity);
+      expect(checksOf(entity)).toEqual(['"storeId" IS NOT NULL']);
+    }
+  });
+
+  it('references an item to its order with the whole scope', () => {
+    // Act
+    const joins = getMetadataArgsStorage().joinColumns.filter((join) => join.target === CodOrderItemEntity);
+
+    // Assert
+    expect(joins.map((join) => [join.name, join.referencedColumnName])).toEqual([
+      ['businessId', 'businessId'],
+      ['storeId', 'storeId'],
+      ['codOrderId', 'id'],
+    ]);
+  });
+});
