@@ -1,9 +1,9 @@
-import { toBusinessId, toStoreId } from '@cod/shared';
+import { type IntakeHoldReason, toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { IntakeService } from '../../application/intake.service';
 import { IntakeTransaction } from '../../application/intake-transaction';
 import { STOCK_REFUSAL_STEP } from '../../domain/constants';
-import { OrderBuildRefusedError } from '../../domain/errors';
+import { IntakeHoldUnavailableError, OrderBuildRefusedError } from '../../domain/errors';
 import type { TokenVerdict } from '../../domain/intake';
 import type { OrderWriterPort } from '../../domain/ports/order-writer.port';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
@@ -20,12 +20,18 @@ import {
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
 const SIGNALS = { clientIp: '198.51.100.7', receivedAt: new Date('2026-11-28T12:00:00Z') };
 
-function serviceWith(steps: StepLog, verdict: TokenVerdict, writer?: OrderWriterPort): IntakeService {
+/** What a test changes in the service's fakes: the order writer and the buckets found over. */
+interface ServiceFakes {
+  readonly writer?: OrderWriterPort;
+  readonly overBuckets?: readonly IntakeHoldReason[];
+}
+
+function serviceWith(steps: StepLog, verdict: TokenVerdict, { writer, overBuckets }: ServiceFakes = {}): IntakeService {
   const transactionPorts = recordingTransactionPorts([]);
   return new IntakeService({
     pricing: recordingPricing(steps, verdict),
     orders: recordingOrders(steps),
-    guards: recordingGuards(steps),
+    guards: recordingGuards(steps, overBuckets),
     replay: { peek: () => Promise.resolve(null), remember: () => Promise.resolve() },
     meter: { increment: () => undefined },
     placement: new IntakeTransaction({ ...transactionPorts, writer: writer ?? transactionPorts.writer }),
@@ -77,7 +83,9 @@ describe('the intake service (D3404)', () => {
   it('answers a stock refusal with a fresh history-priced quote', async () => {
     // Arrange
     const steps: StepLog = [];
-    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, writerRefusingAt(STOCK_REFUSAL_STEP));
+    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, {
+      writer: writerRefusingAt(STOCK_REFUSAL_STEP),
+    });
 
     // Act
     const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
@@ -90,7 +98,9 @@ describe('the intake service (D3404)', () => {
   it('fails, instead of answering a mismatch, when the store cannot build the order', async () => {
     // Arrange
     const steps: StepLog = [];
-    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, writerRefusingAt('setShippingMethod'));
+    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, {
+      writer: writerRefusingAt('setShippingMethod'),
+    });
 
     // Act
     const accepting = service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
@@ -98,5 +108,18 @@ describe('the intake service (D3404)', () => {
     // Assert
     await expect(accepting).rejects.toBeInstanceOf(OrderBuildRefusedError);
     expect(steps.filter((step) => step === 'quote:read')).toHaveLength(1);
+  });
+
+  it('prices nothing for an over-bucket submit whose token is refused', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const service = serviceWith(steps, { ok: false }, { overBuckets: ['RATE_LIMIT_DEVICE'] });
+
+    // Act
+    const accepting = service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    await expect(accepting).rejects.toBeInstanceOf(IntakeHoldUnavailableError);
+    expect(steps.some((step) => step.startsWith('quote:'))).toBe(false);
   });
 });

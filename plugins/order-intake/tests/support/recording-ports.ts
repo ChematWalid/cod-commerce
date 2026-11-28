@@ -1,3 +1,4 @@
+import type { IntakeHoldReason } from '@cod/shared';
 import type { IntakeTransactionPorts } from '../../application/intake-transaction';
 import type { IntakeClaim, TokenVerdict } from '../../domain/intake';
 import type { CodOrderStore } from '../../domain/ports/cod-order-store.port';
@@ -96,12 +97,12 @@ export function recordingTransactionPorts(steps: StepLog): IntakeTransactionPort
   };
 }
 
-/** Buckets and Turnstile that pass every submit, recording each call. */
-export function recordingGuards(steps: StepLog): IntakeGuardsPort {
+/** Buckets that find `overBuckets` (none by default) and a Turnstile that passes, recording each call. */
+export function recordingGuards(steps: StepLog, overBuckets: readonly IntakeHoldReason[] = []): IntakeGuardsPort {
   return {
     consumeBuckets: () => {
       steps.push('consumeBuckets');
-      return Promise.resolve([]);
+      return Promise.resolve(overBuckets);
     },
     challenge: () => {
       steps.push('challenge');

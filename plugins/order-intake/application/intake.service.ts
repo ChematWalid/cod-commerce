@@ -86,8 +86,10 @@ export class IntakeService {
       request: submit.request,
       ...(replay === undefined ? {} : { at: replay.receivedAt }),
     });
-    if (!verdict.ok) return this.mismatch(submit, 'assume_new_buyer');
+    // A held submit gets no engine work, even with a refused token: the refusal re-quote would hand an over-bucket
+    // caller unlimited evaluations and signed tokens past the quote limiter (D3439).
     if (screening.holdReasons.length > 0) throw new IntakeHoldUnavailableError();
+    if (!verdict.ok) return this.mismatch(submit, 'assume_new_buyer');
     return this.priceAndPlace({ ...submit, token: verdict.token, screening });
   }
 
