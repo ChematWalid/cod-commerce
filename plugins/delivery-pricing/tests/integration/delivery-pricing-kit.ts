@@ -6,9 +6,12 @@ import { OUTBOX_SCHEMAS, PlatformOutboxPlugin } from '@cod/plugin-platform-outbo
 import { PartitionMaintenanceService, PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import {
   type DeliveryFeeGroupInput,
   type PartitionedTableSchema,
+  PRICING_CSV_COLUMNS,
   toBusinessId,
   toSnowflake,
   toStoreId,
@@ -23,6 +26,7 @@ import {
   PLUGIN_TEST_INITIAL_DATA,
   StoreKit,
   type StoreFixture,
+  type StoreRestAnswer,
   type TwoBusinesses,
 } from '@cod/testing';
 import { RequestContextService, type VendureConfig } from '@vendure/core';
@@ -68,6 +72,16 @@ export const SET_COMMUNES = `mutation ($groupId: String!, $provinceCode: String!
   setDeliveryFeeCommuneRates(groupId: $groupId, provinceCode: $provinceCode, rows: $rows) { ${GROUP_FIELDS} }
 }`;
 
+export const ADJUST_PRICES = `mutation ($groupId: String!, $input: DeliveryFeePriceAdjustmentInput!) {
+  adjustDeliveryFeeGroupPrices(groupId: $groupId, input: $input) { ${GROUP_FIELDS} }
+}`;
+export const SET_COMMUNE_PRICES = `mutation ($groupId: String!, $provinceCode: String!, $input: DeliveryFeeCommunePricesInput!) {
+  setDeliveryFeeProvinceCommunePrices(groupId: $groupId, provinceCode: $provinceCode, input: $input) { ${GROUP_FIELDS} }
+}`;
+export const DUPLICATE_GROUP = `mutation ($groupId: String!, $name: String!) {
+  duplicateDeliveryFeeGroup(groupId: $groupId, name: $name) { ${GROUP_FIELDS} }
+}`;
+
 /** One wilaya row as the tests read it. */
 export interface RateResult {
   readonly provinceCode: string;
@@ -100,6 +114,7 @@ export interface GroupResult {
   readonly isPlatformDefault: boolean;
   readonly rates: readonly RateResult[];
   readonly communeRates: readonly CommuneResult[];
+  readonly updatedAt: string;
 }
 
 /** A whole fee-group input: one rate per wilaya at `homePrice` home and 400 desk, everything enabled. */
@@ -129,8 +144,64 @@ export const communeRow = (codeOns: number, homePrice: number | null = null): Re
   deskEnabled: null,
 });
 
+/** A price adjustment of the merge input: Alger's home price raised by 10 %, communes left as they are. */
+export const priceAdjustment = (fields: Record<string, unknown> = {}): Record<string, unknown> => ({
+  provinceCodes: ['16'],
+  kind: 'percent',
+  value: 10,
+  home: true,
+  desk: false,
+  ...fields,
+});
+
+/** A pricing CSV: the export's header, then `rows` (D3142). */
+export const pricingCsv = (...rows: string[]): Uint8Array =>
+  new TextEncoder().encode([PRICING_CSV_COLUMNS.join(','), ...rows].join('\r\n'));
+
+/** What the test client sends with every call: its endpoint, session and active channel (as the catalog's media kit). */
+interface ClientInternals {
+  readonly apiUrl: string;
+  readonly headers: Record<string, string>;
+}
+
+/** A GraphQL answer as JSON. */
+export interface GraphqlAnswer {
+  readonly data?: Record<string, unknown> | null;
+  readonly errors?: readonly { readonly extensions?: { readonly code?: string } }[];
+}
+
 /** The delivery-pricing kit: the generic store kit plus the fee-group calls the tests arrange with. */
 export class DeliveryPricingKit extends StoreKit {
+  /** A GraphQL multipart call (`graphql-multipart-request-spec`) with `bytes` at `variables.file`. */
+  async upload(document: string, variables: Record<string, unknown>, bytes: Uint8Array): Promise<StoreRestAnswer> {
+    const { apiUrl, headers } = this.client as unknown as ClientInternals;
+    const form = new FormData();
+    form.set('operations', JSON.stringify({ query: document, variables: { ...variables, file: null } }));
+    form.set('map', JSON.stringify({ '0': ['variables.file'] }));
+    form.set('0', new Blob([new Uint8Array(bytes)], { type: 'text/csv' }), 'pricing.csv');
+    // Apollo refuses a multipart request without this header (its CSRF prevention).
+    const sent = { ...headers, 'apollo-require-preflight': 'true' };
+    const response = await fetch(apiUrl, { method: 'POST', headers: sent, body: form });
+    const text = await response.text();
+    return { status: response.status, body: JSON.parse(text) as GraphqlAnswer, text };
+  }
+
+  /**
+   * A REST call whose body is raw CSV (`Content-Type: text/csv`, or `contentType`; `null` sends none), with the
+   * client's session and channel. The client's own `fetch` always adds a JSON content type, so this one is plain.
+   */
+  async restCsv(path: string, bytes: Uint8Array, contentType: string | null = 'text/csv'): Promise<StoreRestAnswer> {
+    const { port } = (this.app.getHttpServer() as Server).address() as AddressInfo;
+    const { headers } = this.client as unknown as ClientInternals;
+    const response = await fetch(`http://localhost:${String(port)}${path}`, {
+      method: 'POST',
+      body: Buffer.from(bytes),
+      headers: contentType === null ? headers : { ...headers, 'Content-Type': contentType },
+    });
+    const text = await response.text();
+    return { status: response.status, body: text === '' ? null : (JSON.parse(text) as unknown), text };
+  }
+
   /** Creates a group in the signed-in caller's active store. */
   async createGroup(name = 'Standard', homePrice = 600): Promise<GroupResult> {
     const { createDeliveryFeeGroup } = await this.gql<{ createDeliveryFeeGroup: GroupResult }>(CREATE_GROUP, {
