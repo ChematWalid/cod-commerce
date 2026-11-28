@@ -54,6 +54,21 @@ function recordQuotes(page: Page): QuoteSeen[] {
   return seen;
 }
 
+/** The product page's "add to cart" button. */
+const ADD_TO_CART = '.variant-picker button.button:not(.buy-now)';
+
+/**
+ * Waits until React has hydrated the element of `selector`: a click on the server-rendered markup before that is
+ * lost, and the slower CI runner often loads the page before hydration ends. React tags every hydrated element with
+ * its props under a `__reactProps` key.
+ */
+async function untilHydrated(page: Page, selector: string): Promise<void> {
+  await page.waitForFunction((target) => {
+    const element = document.querySelector(target);
+    return element !== null && Object.keys(element).some((key) => key.startsWith('__reactProps'));
+  }, selector);
+}
+
 /** Opens the first listed product that can be ordered: its "add to cart" is enabled and its page holds the form. */
 async function openOrderableProduct(page: Page, host: string): Promise<void> {
   await page.goto(urlOf(host, '/products'));
@@ -62,8 +77,11 @@ async function openOrderableProduct(page: Page, host: string): Promise<void> {
     .evaluateAll((anchors) => [...new Set(anchors.map((anchor) => (anchor as HTMLAnchorElement).href))]);
   for (const link of links) {
     await page.goto(link);
-    const orderable = await page.locator('.variant-picker button.button:not(.buy-now)').isEnabled();
-    if (orderable && (await page.locator('#cod-form').count()) === 1) return;
+    const orderable = await page.locator(ADD_TO_CART).isEnabled();
+    if (orderable && (await page.locator('#cod-form').count()) === 1) {
+      await untilHydrated(page, ADD_TO_CART);
+      return;
+    }
   }
   throw new Error(`${host} lists no product that can be ordered`);
 }
@@ -146,6 +164,8 @@ describe('the cash-on-delivery checkout in a browser', () => {
       await page.screenshot({ path: join(SCREENSHOT_DIR, 'checkout-product-form.png'), fullPage: true });
       await page.locator('#cod-form button[type="submit"]').click();
       await page.waitForURL(/\/success$/, { timeout: QUOTE_SETTLE_MS });
+      // The server renders the generic message; the order number appears once the page hydrates and reads the tab.
+      await page.getByTestId('order-number').waitFor({ timeout: QUOTE_SETTLE_MS });
       await expect(page.getByTestId('order-number').isVisible()).resolves.toBe(true);
     } finally {
       await page.close();
@@ -160,9 +180,11 @@ describe('the cash-on-delivery checkout in a browser', () => {
       const variantId = await page.locator('.variant-picker').getAttribute('data-variant-id');
 
       // Act
-      await page.locator('.variant-picker button.button:not(.buy-now)').click();
+      await page.locator(ADD_TO_CART).click();
       await page.reload();
       await page.goto(urlOf(ARABIC_HOST, '/cart'));
+      // The server renders an empty cart; the stored lines appear once the page hydrates.
+      await page.locator('.cart-lines').waitFor({ timeout: QUOTE_SETTLE_MS });
 
       // Assert
       await expect(page.getByTestId('cart-line-price').count()).resolves.toBe(1);
