@@ -154,11 +154,13 @@ describe('image.yml (D3505)', () => {
     expect(steps.indexOf(record)).toBeLessThan(steps.indexOf(handoff));
   });
 
-  it('puts the static files on the CDN bucket after the push, with R2 secrets only in that step', () => {
+  it('puts the static files on the CDN bucket after the push and before any deployable record, with R2 secrets only in that step', () => {
     const upload = stepsOf(job)[indexOf(job, 'scripts/ops/upload-static.sh')];
     const withSecrets = stepsOf(job).filter((step) => JSON.stringify(step).includes('secrets.R2_'));
 
     expect(indexOf(job, 'scripts/ops/upload-static.sh')).toBeGreaterThan(indexOf(job, 'docker push'));
+    expect(indexOf(job, 'scripts/ops/upload-static.sh')).toBeLessThan(indexOf(job, 'image-version/sha'));
+    expect(upload?.if).toBe(pushedOnly);
     expect(withSecrets).toEqual([upload]);
     expect(Object.keys(upload?.env ?? {}).sort()).toEqual(
       ['IMAGE', 'R2_ACCESS_KEY_ID', 'R2_ACCOUNT_ID', 'R2_ASSETS_BUCKET', 'R2_SECRET_ACCESS_KEY'].sort(),
@@ -194,20 +196,26 @@ describe('scripts/ops/upload-static.sh', () => {
     R2_ASSETS_BUCKET: 'assets-staging',
   };
 
-  it('skips with a notice when the R2 secrets are absent', () => {
-    const result = run({ IMAGE: credentials.IMAGE, STOREFRONT_ASSET_PREFIX: 'https://cdn.example.dz/sf' });
+  it.each(['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_ASSETS_BUCKET'])(
+    'fails when the image has a CDN prefix but %s is missing: the storefront would load no CSS or JS',
+    (missing) => {
+      const result = run({ ...credentials, [missing]: '', STOREFRONT_ASSET_PREFIX: 'https://cdn.example.dz/sf' });
 
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('::notice');
-    expect(result.stdout).toContain('R2');
-  });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain('::error');
+      expect(result.stdout).toContain(missing);
+    },
+  );
 
-  it('skips with a notice when the image was built without a CDN prefix', () => {
-    const result = run({ ...credentials, STOREFRONT_ASSET_PREFIX: '' });
+  it('skips with a notice when the image was built without a CDN prefix, with or without the R2 secrets', () => {
+    const withSecrets = run({ ...credentials, STOREFRONT_ASSET_PREFIX: '' });
+    const withoutSecrets = run({ IMAGE: credentials.IMAGE, STOREFRONT_ASSET_PREFIX: '' });
 
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('::notice');
-    expect(result.stdout).toContain('STOREFRONT_ASSET_PREFIX');
+    for (const result of [withSecrets, withoutSecrets]) {
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('::notice');
+      expect(result.stdout).toContain('STOREFRONT_ASSET_PREFIX');
+    }
   });
 
   it('refuses a prefix that is not an https URL with a plain path', () => {

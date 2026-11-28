@@ -7,25 +7,28 @@
 #   IMAGE=<ref> STOREFRONT_ASSET_PREFIX=<same value as the build arg> \
 #   R2_ACCOUNT_ID=… R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… R2_ASSETS_BUCKET=… scripts/ops/upload-static.sh
 #
-# Skips with a notice (exit 0) while the R2 secrets are absent or the image has no CDN prefix (static files are then
-# served by the storefront itself). Files are content-hashed and never deleted: pages of the previous deployment
-# keep loading their own chunks during and after a rollout. Never add `set -x`: it would print the keys.
+# Skips with a notice (exit 0) when the image has no CDN prefix: the storefront then serves its own static files.
+# With a prefix, a missing R2 secret or bucket fails (exit 1): the image would point every page at CDN files that were
+# never uploaded, so it must not become deployable (image.yml runs this before writing the deploy record).
+# Files are content-hashed and never deleted: pages of the previous deployment keep loading their own chunks during
+# and after a rollout. Never add `set -x`: it would print the keys.
 set -euo pipefail
 
 readonly EX_USAGE=64
 readonly IMAGE_STATIC_DIR=/app/apps/storefront/.next/standalone/apps/storefront/.next/static
 # https://host[/path…]: no query, no trailing slash; the path becomes the key prefix.
 readonly PREFIX_FORMAT='^https://[A-Za-z0-9.-]+((/[A-Za-z0-9._-]+)*)$'
+readonly R2_SETTINGS=(R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_ASSETS_BUCKET)
 
-notice() { echo "::notice title=storefront static files not uploaded::$*"; }
-
-if [[ -z "${R2_ACCOUNT_ID:-}" || -z "${R2_ACCESS_KEY_ID:-}" || -z "${R2_SECRET_ACCESS_KEY:-}" || -z "${R2_ASSETS_BUCKET:-}" ]]; then
-  notice "the R2 secrets (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) or the R2_ASSETS_BUCKET variable are not set."
+if [[ -z "${STOREFRONT_ASSET_PREFIX:-}" ]]; then
+  echo "::notice title=storefront static files not uploaded::the image was built without STOREFRONT_ASSET_PREFIX, so the storefront serves its own static files."
   exit 0
 fi
-if [[ -z "${STOREFRONT_ASSET_PREFIX:-}" ]]; then
-  notice "the image was built without STOREFRONT_ASSET_PREFIX, so the storefront serves its own static files."
-  exit 0
+missing=()
+for setting in "${R2_SETTINGS[@]}"; do [[ -n "${!setting:-}" ]] || missing+=("$setting"); done
+if [[ ${#missing[@]} -gt 0 ]]; then
+  echo "::error title=storefront static files not uploaded::the image loads its static files from $STOREFRONT_ASSET_PREFIX but ${missing[*]} is not set (R2 secrets, R2_ASSETS_BUCKET variable); clear STOREFRONT_ASSET_PREFIX or set them."
+  exit 1
 fi
 if [[ ! "$STOREFRONT_ASSET_PREFIX" =~ $PREFIX_FORMAT ]]; then
   echo "upload-static: STOREFRONT_ASSET_PREFIX must be https://host[/path] with no query or trailing slash" >&2
