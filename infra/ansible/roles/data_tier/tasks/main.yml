@@ -30,6 +30,19 @@
     path: /usr/bin/docker
   register: data_tier_docker_cli
 
+# A reset connection during a pull failed the whole start (P3.S5b rehearsal); the pull is retried on its own first.
+# Only the image cache changes here; the start below reports what changed on the node.
+- name: Pull the data service images
+  ansible.builtin.command:
+    argv: '{{ data_tier_compose + ["pull", "--quiet"] + data_tier_services }}'
+  register: data_tier_pull
+  changed_when: false
+  retries: '{{ data_tier_pull_retries }}'
+  delay: 10
+  until: data_tier_pull.rc == 0
+  no_log: true
+  when: data_tier_docker_cli.stat.exists or not ansible_check_mode
+
 - name: Start the data services and wait until they are healthy
   ansible.builtin.command:
     argv: '{{ data_tier_compose + ["up", "--detach", "--wait", "--wait-timeout", data_tier_wait_timeout | string] + data_tier_services }}'
