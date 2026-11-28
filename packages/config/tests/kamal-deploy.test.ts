@@ -206,6 +206,22 @@ describe('Kamal pre-deploy hook (.kamal/hooks/pre-deploy)', () => {
     );
   });
 
+  // Kamal writes a role's env file only when it boots that role, and creates the `kamal` network only in proxy:boot,
+  // both after this hook: on a first deploy `app exec` failed with docker exit 125 (no --env-file, then "network kamal
+  // not found", P3.S5b rehearsal). The hook prepares the primary host first.
+  it("prepares the primary host (kamal network, this version's api env file) before running migrate", () => {
+    const prepare = hook.indexOf('ruby .kamal/prepare-migrate-host.rb api');
+    const migrate = hook.indexOf('kamal app exec');
+    const helper = read('.kamal/prepare-migrate-host.rb');
+
+    expect(prepare).toBeGreaterThan(-1);
+    expect(prepare).toBeLessThan(migrate);
+    expect(helper).toMatch(
+      /execute\(\*KAMAL\.docker\.create_network\) unless test\(:docker, :network, :inspect, :kamal\)/,
+    );
+    expect(helper).toMatch(/upload!\(role\.secrets_io\(host\), role\.secrets_path, mode: "0600"\)/);
+  });
+
   it('never traces or prints its environment, which holds every Kamal secret', () => {
     expect(hook).not.toMatch(/set -[a-z]*x/);
     expect(hook).not.toMatch(/\b(env|printenv|export -p)\s*$/m);

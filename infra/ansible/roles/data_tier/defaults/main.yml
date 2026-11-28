@@ -8,6 +8,8 @@ data_tier_bind_addr: 127.0.0.1
 data_tier_pgbouncer_pool_size: 20
 data_tier_valkey_maxmemory: 256mb
 data_tier_wait_timeout: 180
+# Pulls over a flaky uplink are retried this many times, 10 s apart.
+data_tier_pull_retries: 5
 data_tier_compose:
   [docker, compose, --project-directory, '{{ data_tier_dir }}', --project-name, '{{ data_tier_compose_project }}']
 data_tier_psql:

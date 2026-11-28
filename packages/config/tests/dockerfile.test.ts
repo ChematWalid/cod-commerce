@@ -186,6 +186,14 @@ describe('Dockerfile', () => {
     expect(env).toContain('NEXT_DEPLOYMENT_ID=$NEXT_DEPLOYMENT_ID');
   });
 
+  // Kamal's pull step refuses an image whose `service` label is not the deploy's service (validate_image); CI builds
+  // the image without Kamal, so the label must come from the Dockerfile (P3.S5b rehearsal).
+  it('labels the runtime image with the Kamal service name', () => {
+    const service = (parse(read('config/deploy.yml')) as { service: string }).service;
+
+    expect(runtime.lines).toContain(`LABEL service="${service}"`);
+  });
+
   it('declares a role-aware HEALTHCHECK and the role entry point', () => {
     const body = runtime.lines.join('\n');
 
@@ -231,6 +239,20 @@ describe('.dockerignore', () => {
 
   it('keeps env files, git metadata and local caches out of the build context', () => {
     expect(ignored).toEqual(expect.arrayContaining(['.git', '.env', '**/.env', '**/.env.*', '**/node_modules']));
+  });
+
+  // `COPY . .` in the build stage would otherwise take Kamal secrets files (the rehearsal writes one while it runs),
+  // OpenTofu variable files and the Ansible vault and inventory into the build context (#315 item 4).
+  it('keeps deploy secrets files out of the build context', () => {
+    expect(ignored).toEqual(
+      expect.arrayContaining([
+        '.kamal/secrets*',
+        '!.kamal/secrets.example',
+        '**/*.tfvars',
+        'infra/ansible/group_vars/*/vault.yml',
+        'infra/ansible/inventory/staging.yml',
+      ]),
+    );
   });
 });
 
