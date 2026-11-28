@@ -11,6 +11,7 @@ import {
   ORDER_TIMING_MAX_MS,
 } from '../storefront/checkout-constants';
 import { ATTRIBUTION_FIELD_MAX, TURNSTILE_TOKEN_MAX } from './constants';
+import { safeIntakeText } from './safe-text';
 
 /*
  * The storefront submit contract (D3309, moved and extended by D3402). The draft is built so intake can rebuild the
@@ -23,19 +24,22 @@ const destinationShape = cartBodyShape.destination.unwrap().unwrap().shape;
 
 const timingSchema = z.number().int().min(0).max(ORDER_TIMING_MAX_MS);
 const moneySchema = z.number().int().min(0).max(MONEY_MAX_DZD);
-const optionalText = (max: number): z.ZodOptional<z.ZodString> => z.string().trim().max(max).optional();
+const optionalText = (max: number): z.ZodOptional<z.ZodString> => safeIntakeText(max).optional();
+/** Optional text that may span lines, such as an address or a note. */
+const optionalMultiLineText = (max: number): z.ZodOptional<z.ZodString> =>
+  safeIntakeText(max, { allowLineBreaks: true }).optional();
 
 /** The lines of a draft: the cart-quote lines, so the quote token's cart hash can be checked against them. */
 export const draftLinesSchema = cartBodyShape.lines;
 
 /** The buyer block of a draft: who receives the parcel, and where. The phone comes out in E.164. */
 export const orderClientSchema = z.object({
-  name: z.string().trim().min(1).max(BUYER_NAME_MAX),
+  name: safeIntakeText(BUYER_NAME_MAX).min(1),
   phone: buyerPhoneSchema,
   provinceCode: destinationShape.provinceCode,
   townOns: destinationShape.townOns.unwrap(),
-  address: optionalText(BUYER_ADDRESS_MAX),
-  note: optionalText(BUYER_NOTE_MAX),
+  address: optionalMultiLineText(BUYER_ADDRESS_MAX),
+  note: optionalMultiLineText(BUYER_NOTE_MAX),
 });
 
 /**
@@ -68,7 +72,7 @@ export const publicOrderDraftSchema = z.object({
   deviceId: z.uuid(),
   pageMs: timingSchema,
   formMs: timingSchema,
-  fbp: z.string().max(FBP_MAX_LENGTH).optional(),
+  fbp: safeIntakeText(FBP_MAX_LENGTH).optional(),
   /** The overweight fee the form showed, so intake can tell a buyer who saw a surcharge from one who did not. */
   overweightFeeShown: moneySchema,
   orderClient: orderClientSchema,

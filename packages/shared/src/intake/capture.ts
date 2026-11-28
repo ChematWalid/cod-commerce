@@ -2,9 +2,10 @@ import { z } from 'zod';
 import { FBP_MAX_LENGTH } from '../storefront/checkout-constants';
 import { PATH_MAX } from './constants';
 import { attributionSchema, draftLinesSchema, orderClientSchema } from './order-draft';
+import { safeIntakeText } from './safe-text';
 
 /** A storefront path as a visitor sees it. */
-const pathSchema = z.string().min(1).max(PATH_MAX);
+const pathSchema = safeIntakeText(PATH_MAX).min(1);
 
 /**
  * `POST /store/abandoned-checkouts`: a form that has a valid name, phone, wilaya and commune but was not submitted
@@ -12,7 +13,7 @@ const pathSchema = z.string().min(1).max(PATH_MAX);
  */
 export const abandonedCheckoutBodySchema = z.object({
   deviceId: z.uuid(),
-  fbp: z.string().max(FBP_MAX_LENGTH).optional(),
+  fbp: safeIntakeText(FBP_MAX_LENGTH).optional(),
   stopdesk: z.boolean(),
   orderClient: orderClientSchema.omit({ note: true }),
   orderItems: draftLinesSchema,
