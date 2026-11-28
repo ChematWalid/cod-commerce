@@ -71,17 +71,24 @@ export function postRouteOf(segments: readonly string[]): PostRoute | null {
   return Object.hasOwn(POST_ROUTES, key) ? (POST_ROUTES[key] ?? null) : null;
 }
 
+/** A provinces read: the api path, and the wilaya code it names (`null` for the store's list). */
+export interface ProvincesRoute {
+  readonly path: string;
+  readonly code: string | null;
+}
+
 /**
  * The api path behind `provinces` (the store's wilayas) or `provinces/<code>` (one wilaya with its communes), without
  * its query, which the handler builds from the host's store (D3305). The code is a slug-safe segment of at most
- * `PROVINCE_CODE_MAX_LENGTH` characters; which codes exist is the geo data's answer.
+ * `PROVINCE_CODE_MAX_LENGTH` characters; which codes exist is the store's province list's answer, which the handler
+ * checks before any by-code read.
  *
- * @returns the api path, or `null` for anything else
+ * @returns the route, or `null` for anything else
  */
-export function provincesPathOf(segments: readonly string[]): string | null {
+export function provincesRouteOf(segments: readonly string[]): ProvincesRoute | null {
   const [head, code, ...rest] = segments;
   if (head !== relayKeyOf(STOREFRONT_RELAY_PATHS.provinces) || rest.length > 0) return null;
-  if (code === undefined) return STOREFRONT_API_ROUTES.provinces;
+  if (code === undefined) return { path: STOREFRONT_API_ROUTES.provinces, code: null };
   if (!isStorefrontSlug(code) || code.length > PROVINCE_CODE_MAX_LENGTH) return null;
-  return storefrontApiPath('provinceByCode', code);
+  return { path: storefrontApiPath('provinceByCode', code), code };
 }
