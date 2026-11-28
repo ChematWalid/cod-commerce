@@ -1,10 +1,10 @@
 import { STOREFRONT_RELAY_PATHS, type PublicOrderDraftInput } from '@cod/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { relayOrderPort } from '../../src/checkout/relay-order-port';
-import { publicQuoteFixture } from '../support/storefront-fixtures';
+import { acceptedOrderFixture, publicQuoteFixture } from '../support/storefront-fixtures';
 
 const DRAFT = { quoteToken: 'token-fixture' } as PublicOrderDraftInput;
-const ACCEPTED = { id: 'mock-1', status: 'pending', total: 5600, shippingPrice: 600, subtotal: 5000, discountTotal: 0 };
+const ACCEPTED = acceptedOrderFixture();
 
 function portAnswering(response: Response | Error) {
   const fetchImpl = vi.fn<typeof fetch>(() =>

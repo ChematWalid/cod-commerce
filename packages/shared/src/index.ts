@@ -1,5 +1,6 @@
 export * from './errors/domain-error';
 export * from './events/domain-event-names';
+export * from './events/order-placed';
 export * from './features/feature-keys';
 export * from './features/require-feature';
 export * from './platform/brand';
@@ -9,6 +10,7 @@ export * from './platform/partitioned-table-schema';
 export * from './platform/platform-staff';
 export * from './platform/platform-defaults';
 export * from './storefront';
+export * from './intake';
 export * from './statuses/order-statuses';
 export * from './statuses/tracking-statuses';
 export * from './tenancy/tenant-scope';

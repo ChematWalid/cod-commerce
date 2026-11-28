@@ -1,0 +1,17 @@
+/** Longest value of one attribution field (a UTM parameter, the referrer or the ad id), after trimming (D3420). */
+export const ATTRIBUTION_FIELD_MAX = 200;
+
+/** Longest Turnstile token a draft may carry; Cloudflare's tokens are far shorter (D3413). */
+export const TURNSTILE_TOKEN_MAX = 2048;
+
+/** Longest storefront path a visitor event or a live beacon may report. */
+export const PATH_MAX = 512;
+
+/** Where an order came from; the server sets it from the route, never the client (D3402). */
+export const ORDER_CHANNELS = ['storefront', 'dashboard', 'integration'] as const;
+
+/** One of the {@link ORDER_CHANNELS}. */
+export type OrderChannel = (typeof ORDER_CHANNELS)[number];
+
+/** A quote hash: the lowercase hex SHA-256 of the quote token (D3409). */
+export const QUOTE_HASH_PATTERN = /^[0-9a-f]{64}$/;

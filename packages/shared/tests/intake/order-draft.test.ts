@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { storefrontCartQuoteBodySchema } from '../../src/storefront/checkout';
 import { BUYER_NOTE_MAX } from '../../src/storefront/checkout-constants';
-import {
-  orderQuoteMismatchSchema,
-  publicOrderAcceptedSchema,
-  publicOrderDraftSchema,
-  quoteRequestOfDraft,
-} from '../../src/storefront/order-submit';
-import { quoteFixture } from './quote-fixture';
+import { orderQuoteMismatchSchema, publicOrderDraftSchema, quoteRequestOfDraft } from '../../src/intake';
+import { quoteFixture } from '../storefront/quote-fixture';
 
 /** The cart-quote body the form sent, whose answer carried the token the draft submits. */
 const quotedBody = {
@@ -83,11 +78,6 @@ describe('quoteRequestOfDraft', () => {
 });
 
 describe('order answers', () => {
-  it('reads an accepted mock order', () => {
-    const accepted = { id: '1', status: 'pending', total: 5100, shippingPrice: 600, subtotal: 4500, discountTotal: 0 };
-    expect(publicOrderAcceptedSchema.parse({ ...accepted, mock: true })).toEqual({ ...accepted, mock: true });
-  });
-
   it('reads a quote mismatch with its fresh public quote', () => {
     const parsed = orderQuoteMismatchSchema.safeParse({ code: 'QUOTE_MISMATCH', quote: quoteFixture() });
     expect(parsed.success).toBe(true);

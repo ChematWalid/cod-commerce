@@ -30,7 +30,7 @@ function depsWith(overrides: Partial<MockIntakeDeps> = {}) {
 const send = (draft: unknown, deps: MockIntakeDeps): Promise<Response> => mockOrderIntake(JSON.stringify(draft), deps);
 
 describe('mock order intake', () => {
-  it('accepts a valid draft with the totals of a fresh quote of its cart, marked mock', async () => {
+  it('accepts a valid draft with the totals and lines of a fresh quote of its cart and no number', async () => {
     // Arrange
     const { deps, requote } = depsWith();
     // Act
@@ -45,7 +45,10 @@ describe('mock order intake', () => {
       shippingPrice: 600,
       subtotal: 5000,
       discountTotal: 0,
-      mock: true,
+      discounts: [],
+      orderClient: { name: 'Test Buyer', phone: '+213555123456', provinceCode: '16', townOns: '1601' },
+      orderItems: [{ variantId: '6001', quantity: 2, unitPrice: 2500, totalPrice: 5000 }],
+      track: null,
     });
     expect(JSON.parse(requote.mock.calls[0]?.[0] ?? '')).toEqual({
       lines: [{ variantId: '6001', quantity: 2 }],

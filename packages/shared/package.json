@@ -8,6 +8,10 @@
       "@cod/source": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./intake": {
+      "@cod/source": "./src/intake/index.ts",
+      "default": "./dist/intake/index.js"
+    },
     "./internal-auth": {
       "@cod/source": "./src/internal-auth/index.ts",
       "default": "./dist/internal-auth/index.js"

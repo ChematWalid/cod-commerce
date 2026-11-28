@@ -1,4 +1,5 @@
 import {
+  type PublicOrderAccepted,
   type PublicQuote,
   publicQuoteSchema,
   type StorefrontCollection,
@@ -149,4 +150,21 @@ export function publicQuoteFixture(overrides: Partial<PublicQuote> = {}): Public
 export function quoteWithDelivery(delivery: Partial<PublicQuote['delivery']>): PublicQuote {
   const quote = publicQuoteFixture();
   return { ...quote, delivery: { ...quote.delivery, ...delivery } };
+}
+
+/** A synthetic accepted order of {@link publicQuoteFixture}'s cart; `overrides` changes single fields. */
+export function acceptedOrderFixture(overrides: Partial<PublicOrderAccepted> = {}): PublicOrderAccepted {
+  return {
+    id: 'mock-1',
+    status: 'pending',
+    total: 5600,
+    shippingPrice: 600,
+    subtotal: 5000,
+    discountTotal: 0,
+    discounts: [],
+    orderClient: { name: 'Test Buyer', phone: '+213555123456', provinceCode: '16', townOns: '1601' },
+    orderItems: [{ variantId: '6001', quantity: 2, unitPrice: 2500, totalPrice: 5000 }],
+    track: null,
+    ...overrides,
+  };
 }

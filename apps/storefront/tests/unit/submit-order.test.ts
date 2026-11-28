@@ -12,13 +12,13 @@ import type { LiveQuoteSnapshot, QuoteAnswer } from '../../src/checkout/live-quo
 import type { OrderPostAnswer } from '../../src/checkout/order-submit.port';
 import { buildCartQuoteBody } from '../../src/checkout/quote-request';
 import { type SubmitDeps, type SubmitInput, submitOrder } from '../../src/checkout/submit-order';
-import { publicQuoteFixture } from '../support/storefront-fixtures';
+import { acceptedOrderFixture, publicQuoteFixture } from '../support/storefront-fixtures';
 
 const MINUTE = 60_000;
 const SERVER_NOW = Date.parse('2026-11-28T10:00:00.000Z');
 const LINES = [{ variantId: '6001', quantity: 2 }];
 const META = { deviceId: '7c9e6679-7425-40de-944b-e07fc1f90ae7', pageMs: 42_000, formMs: 18_000 };
-const ACCEPTED = { id: 'mock-1', status: 'pending', total: 5600, shippingPrice: 600, subtotal: 5000, discountTotal: 0 };
+const ACCEPTED = acceptedOrderFixture();
 
 function formState(overrides: Partial<FormValues> = {}): FormState {
   const values: FormValues = {

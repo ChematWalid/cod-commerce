@@ -61,6 +61,9 @@ export const STOREFRONT_RELAY_PATHS = {
   cartQuote: '/api/store/cart-quote',
   provinces: '/api/store/provinces',
   orders: '/api/store/orders',
+  abandoned: '/api/store/abandoned-checkouts',
+  visitorsTrack: '/api/store/visitors/track',
+  liveBeacon: '/api/store/live/beacon',
 } as const;
 
 /**

@@ -1,6 +1,8 @@
 import {
   type PublicOrderAccepted,
+  type PublicOrderDraft,
   publicOrderDraftSchema,
+  type PublicQuote,
   publicQuoteSchema,
   QUOTE_MISMATCH_CODE,
   quoteRequestOfDraft,
@@ -25,7 +27,8 @@ const json = (status: number, body: unknown): Response => Response.json(body, { 
 /**
  * The local stand-in of the api's order intake until P3.S4 (D3309), answering like the api would so the relay maps
  * it unchanged: a draft that is not a {@link publicOrderDraftSchema} is 400 with a code only; otherwise the draft's
- * cart is quoted again and the answer is 201 with that quote's totals and `mock: true`. Nothing is persisted. A cart
+ * cart is quoted again and the answer is 201 with that quote's totals and lines, `track: null` and a `mock-` id.
+ * Nothing is persisted. A cart
  * the fresh quote cannot order (unavailable, undelivered, unsigned) and the test token `mismatch` answer 409 with the
  * fresh quote, for the "total changed" path. The handler calls it only after
  * reading `ORDER_SUBMIT_MODE` for this order, which refuses `mock` outside development and test (D3309).
@@ -41,14 +44,26 @@ export async function mockOrderIntake(bodyText: string, deps: MockIntakeDeps): P
   if (draft.data.quoteToken === MOCK_MISMATCH_TOKEN || !orderable) {
     return json(RELAY_STATUS.conflict, { code: QUOTE_MISMATCH_CODE, quote: quote.data });
   }
-  const accepted: PublicOrderAccepted = {
-    id: `${MOCK_ORDER_ID_PREFIX}${deps.newId()}`,
+  return json(ORDER_CREATED_STATUS, acceptedOf(`${MOCK_ORDER_ID_PREFIX}${deps.newId()}`, draft.data, quote.data));
+}
+
+/** The 201 the live intake would send for `quote`, without an order number: the mock places nothing. */
+function acceptedOf(id: string, draft: PublicOrderDraft, quote: PublicQuote): PublicOrderAccepted {
+  return {
+    id,
     status: 'pending',
-    total: quote.data.total,
-    shippingPrice: quote.data.delivery.price,
-    subtotal: quote.data.subtotal,
-    discountTotal: quote.data.discountTotal,
-    mock: true,
+    total: quote.total,
+    shippingPrice: quote.delivery.price,
+    subtotal: quote.subtotal,
+    discountTotal: quote.discountTotal,
+    discounts: quote.discounts.map(({ offerId, amount, code }) => ({ offerId, amount, code })),
+    orderClient: draft.orderClient,
+    orderItems: quote.lines.map(({ variantId, quantity, unitPrice, totalPrice }) => ({
+      variantId,
+      quantity,
+      unitPrice,
+      totalPrice,
+    })),
+    track: null,
   };
-  return json(ORDER_CREATED_STATUS, accepted);
 }
