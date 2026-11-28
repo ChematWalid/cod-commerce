@@ -1,6 +1,6 @@
-import type { OrderDiscount } from '@cod/shared';
 import { z } from 'zod';
 import { QuoteDiscountsInvalidError } from './errors';
+import type { QuotedDiscount } from './order-build';
 
 /** The stored shape the promotion reads: a JSON list whose items carry at least a whole, non-negative `amount`. */
 const storedDiscountsSchema = z.array(z.looseObject({ amount: z.number().int().min(0) }));
@@ -9,7 +9,7 @@ const storedDiscountsSchema = z.array(z.looseObject({ amount: z.number().int().m
  * The text an order stores in its `quoteDiscounts` custom field: the quote's order discounts `d[]` as JSON (ADR 0004;
  * Vendure has no json custom field type).
  */
-export function serializeQuoteDiscounts(discounts: readonly OrderDiscount[]): string {
+export function serializeQuoteDiscounts(discounts: readonly QuotedDiscount[]): string {
   return JSON.stringify(discounts);
 }
 

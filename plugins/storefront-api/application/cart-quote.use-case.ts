@@ -1,8 +1,7 @@
-import { type PublicQuote, storefrontCartQuoteBodySchema } from '@cod/shared';
+import { type PublicQuote, storefrontCartQuoteBodySchema, toPublicQuote } from '@cod/shared';
 import type { CartPricingPort } from '../domain/ports/cart-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StorefrontStorePort } from '../domain/ports/storefront-store.port';
-import { toPublicQuote } from '../domain/public-quote';
 import { parsedQuoteBody } from './quote-body';
 
 /** What the cart quote reads through. */

@@ -85,7 +85,7 @@ describe('order mechanics (ADR 0004/0009, D3406, D3407)', () => {
       { variantId: variants.second, quantity: 1, unitPrice: 4_000 },
     ],
     shipping: 600,
-    discounts: [{ offerId: '1', kind: 'order_discount', amount: 500 }],
+    discounts: [{ offerId: '1', amount: 500 }],
     total: SPIKE_B_TOTAL,
     channel: 'storefront' as const,
   });

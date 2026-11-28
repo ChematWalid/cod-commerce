@@ -1,13 +1,11 @@
+import type { Quote, RejectedCode, SkippedOffer } from '../pricing/quote';
+import type { CodeRejectReason } from '../pricing/reasons';
 import {
-  type CodeRejectReason,
   PRIVATE_CODE_REJECT_REASONS,
   PRIVATE_SKIP_REASONS,
   type PublicCodeRejectReason,
   type PublicQuote,
-  type Quote,
-  type RejectedCode,
-  type SkippedOffer,
-} from '@cod/shared';
+} from './checkout';
 
 /** The reason a public quote gives instead of a private code refusal (D3313). */
 const GENERAL_CODE_REASON: PublicCodeRejectReason = 'not_eligible';
@@ -30,7 +28,8 @@ function publicCodeRefusal({ code, reason }: RejectedCode): PublicQuote['rejecte
  * The cart quote a buyer may read (D3313): `quote` without the skipped offers whose reason would tell a public caller
  * which staff-only offers exist or which buyer offers need a phone (`channel`, `audience`, `per_buyer_limit`), and
  * with per-buyer code refusals read as `not_eligible`. Every money field, the lines and the token are unchanged, so
- * the total shown is still the total the token signs. Labels alone cannot hide a phone's order history, since the
+ * the total shown is still the total the token signs. Shared, so the storefront API and order intake project alike
+ * without importing each other (P3.S4). Labels alone cannot hide a phone's order history, since the
  * price would still show it: the quote is priced without that history (D3317).
  */
 export function toPublicQuote(quote: Quote): PublicQuote {

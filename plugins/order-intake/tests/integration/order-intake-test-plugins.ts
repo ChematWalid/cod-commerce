@@ -15,7 +15,7 @@ const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
  * The quote keys of the offers the intake prices with, read from `QUOTE_HMAC_*` like the server does (copy of the
  * delivery-pricing kit): CI sets them, a local run takes them from `apps/server/.env`. No key is made up here.
  */
-function quoteKeysFromEnv(): QuoteKeyRing {
+export function quoteKeysFromEnv(): QuoteKeyRing {
   const keys = process.env['QUOTE_HMAC_KEYS'];
   const activeKid = process.env['QUOTE_HMAC_ACTIVE_KID'];
   if (keys === undefined || activeKid === undefined) {
@@ -42,7 +42,7 @@ export function orderIntakeTestEnvironment(
       PlatformOutboxPlugin,
       CatalogPlugin,
       OffersPlugin.init({ quoteKeys: quoteKeysFromEnv() }),
-      OrderIntakePlugin,
+      OrderIntakePlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
     ],
     db: loadPluginTestDbConfig(process.env),
   });

@@ -213,7 +213,7 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     CatalogPacksPlugin,
     catalogImportPlugin(env),
     DeliveryPricingPlugin,
-    OrderIntakePlugin,
+    OrderIntakePlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV }),
   ];
 }
 

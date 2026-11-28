@@ -51,3 +51,46 @@ export class OrderChannelConvergeFailedError extends DomainError {
     super(`${String(failures.length)} of ${String(stores)} store channels failed to get their COD order methods`);
   }
 }
+
+/** A draft the shared contract, or the quote request it stands for, refuses; answers `400` with only the code. */
+export class IntakeDraftInvalidError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.DRAFT_INVALID;
+  constructor() {
+    super('The order draft is invalid');
+  }
+}
+
+/** The signed store cannot take orders (no active store behind the context); answers an empty `404`. */
+export class IntakeStoreUnavailableError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.STORE_UNAVAILABLE;
+  constructor() {
+    super('The store cannot take orders');
+  }
+}
+
+/**
+ * The intake transaction lost a race after pricing (D3405): the buyer's history or an offer's total use changed. It
+ * rolls the transaction back; the buyer gets a fresh history-priced quote.
+ */
+export class IntakeRaceLostError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.RACE_LOST;
+  constructor(readonly race: 'buyer' | 'usage') {
+    super(`The intake lost the ${race} race`);
+  }
+}
+
+/** A concurrent intake committed a claim of the same quote hash first: the unique index was the last guard (D3409). */
+export class QuoteClaimConflictError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.QUOTE_CLAIM_CONFLICT;
+  constructor() {
+    super('The quote hash was claimed concurrently');
+  }
+}
+
+/** A screening produced a hold reason before holds are written (P3.S4 Task 9); fails instead of placing the order. */
+export class IntakeHoldUnavailableError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.HOLD_UNAVAILABLE;
+  constructor() {
+    super('The intake must be held, and holds are not written yet');
+  }
+}

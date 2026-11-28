@@ -1,0 +1,118 @@
+import { randomUUID } from 'node:crypto';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { quoteHashOf } from '../../domain/intake-request';
+import { ValkeyReplayGuard } from '../../infrastructure/valkey-replay-guard';
+import {
+  accepted,
+  aFirstOrderOffer,
+  aQuotedDraft,
+  codOrdersWhere,
+  intakeSuite,
+  type RestAnswer,
+  sql,
+  submit,
+} from './order-intake-http-kit';
+import { aVariant } from './order-mechanics-kit';
+
+// CI only (one local integration file per task, ADR 0018): the D3405 races on a real Postgres.
+const suite = intakeSuite(975, 'test-order-intake-concurrency');
+const LIST_PRICE = 2_900;
+const HOT_SUBMITS = 25;
+const BRIEF_SUBMITS = 50;
+const held = {} as { hot: string; firstOnly: string };
+
+const storeB = () => suite.fixtures.b.stores[0];
+/** A distinct buyer phone per index, so no submit waits on another's phone lock. */
+const phoneOf = (index: number): string => `0555${String(100_000 + index).padStart(6, '0')}`;
+const numberOf = (track: string | null): number => Number((track ?? '').replace('#', ''));
+
+/** `count` buyers, each with their own token, submitting the hot product in B at once. */
+async function hotSubmits(count: number, offset: number): Promise<RestAnswer[]> {
+  const drafts = await Promise.all(
+    Array.from({ length: count }, (_, index) =>
+      aQuotedDraft(suite.app, suite.fixtures.b, storeB(), { variantId: held.hot, phone: phoneOf(offset + index) }),
+    ),
+  );
+  return Promise.all(drafts.map(({ draft }) => submit(suite.app, storeB().id, draft)));
+}
+
+const businessLast = async (businessId: string): Promise<number> =>
+  Number(
+    (
+      await sql<{ last: string }>(
+        suite.app,
+        'SELECT last::text AS last FROM business_order_sequence WHERE "businessId" = $1',
+        [businessId],
+      )
+    )[0]?.last ?? 0,
+  );
+
+beforeAll(async () => {
+  held.hot = await aVariant(suite.app, storeB(), 'Hot kaftan', LIST_PRICE);
+  held.firstOnly = await aVariant(suite.app, suite.fixtures.a.stores[0], 'First gandoura', LIST_PRICE);
+  await aFirstOrderOffer(suite.app, suite.fixtures.a, suite.fixtures.a.stores[0], held.firstOnly);
+});
+
+describe('concurrent intakes (D3405, D3409)', () => {
+  it('25 parallel submits on one hot product all succeed with gapless numbers', async () => {
+    // Act
+    const answers = await hotSubmits(HOT_SUBMITS, 0);
+
+    // Assert
+    expect(answers.map((answer) => answer.status)).toEqual(Array<number>(HOT_SUBMITS).fill(201));
+    const numbers = answers.map((answer) => numberOf(accepted(answer).track)).sort((x, y) => x - y);
+    expect(numbers).toEqual(Array.from({ length: HOT_SUBMITS }, (_, index) => index + 1));
+  });
+
+  it('two parallel submits of one token create one order and one number', async () => {
+    // Arrange
+    const guard = suite.app.get(ValkeyReplayGuard);
+    const peek = vi.spyOn(guard, 'peek').mockResolvedValue(null);
+    const { draft } = await aQuotedDraft(suite.app, suite.fixtures.b, storeB(), { variantId: held.hot });
+    const before = await businessLast(suite.fixtures.b.businessId);
+
+    // Act
+    const [first, second] = await Promise.all([
+      submit(suite.app, storeB().id, draft),
+      submit(suite.app, storeB().id, draft),
+    ]).finally(() => {
+      peek.mockRestore();
+    });
+
+    // Assert
+    expect([first.status, second.status]).toEqual([201, 201]);
+    expect(accepted(first).id).toBe(accepted(second).id);
+    expect(await codOrdersWhere(suite.app, '"quoteHash"', quoteHashOf(draft.quoteToken))).toBe(1);
+    expect(await businessLast(suite.fixtures.b.businessId)).toBe(before + 1);
+  });
+
+  it('two parallel first orders of one phone give one first-order discount', async () => {
+    // Arrange
+    const store = suite.fixtures.a.stores[0];
+    const spec = { variantId: held.firstOnly, phone: '0555999111' };
+    const [one, two] = await Promise.all([
+      aQuotedDraft(suite.app, suite.fixtures.a, store, { ...spec, deviceId: randomUUID() }),
+      aQuotedDraft(suite.app, suite.fixtures.a, store, { ...spec, deviceId: randomUUID() }),
+    ]);
+
+    // Act
+    const answers = await Promise.all([one, two].map((quoted) => submit(suite.app, store.id, quoted.draft)));
+
+    // Assert
+    expect(answers.map((answer) => answer.status).sort()).toEqual([201, 409]);
+    const refused = answers.find((answer) => answer.status === 409);
+    expect(refused?.body).toMatchObject({ code: 'QUOTE_MISMATCH', quote: { applied: [] } });
+  });
+
+  it('50 parallel submits give 50 distinct gapless numbers', async () => {
+    // Arrange
+    const before = await businessLast(suite.fixtures.b.businessId);
+
+    // Act
+    const answers = await hotSubmits(BRIEF_SUBMITS, HOT_SUBMITS);
+
+    // Assert
+    const numbers = answers.map((answer) => numberOf(accepted(answer).track)).sort((x, y) => x - y);
+    expect(numbers).toEqual(Array.from({ length: BRIEF_SUBMITS }, (_, index) => before + index + 1));
+  });
+});

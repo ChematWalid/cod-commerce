@@ -4,7 +4,7 @@ import type { OperationContext } from './operation-context.port';
 /**
  * The Vendure order steps of an intake (ADR 0004/0009, D3405), each on the intake transaction's context `ctx`, in this
  * order: guest customer → build (lines, custom fields, address, shipping, `ArrangingPayment`, total check) → COD
- * payment (stock allocation) → `Pending`.
+ * payment (stock allocation) → `Pending` → number.
  */
 export interface OrderWriterPort {
   /** The business's guest customer for the recipient's phone (D3408); answers its id. */
@@ -32,4 +32,7 @@ export interface OrderWriterPort {
    * @throws OrderBuildRefusedError when the transition is refused.
    */
   transitionPending(ctx: OperationContext, orderId: string): Promise<void>;
+
+  /** Stores the order's display number (`#00000001`) on the Vendure order. */
+  setOrderNumber(ctx: OperationContext, orderId: string, orderNumber: string): Promise<void>;
 }

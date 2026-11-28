@@ -6,8 +6,8 @@ describe('quoteDiscountAdjustment (ADR 0004 "Quote discounts")', () => {
   it('quote discounts action returns minus the sum', () => {
     // Arrange
     const raw = serializeQuoteDiscounts([
-      { offerId: '1', kind: 'order_discount', amount: 300 },
-      { offerId: '2', kind: 'order_discount', amount: 200, code: 'SAVE' },
+      { offerId: '1', amount: 300 },
+      { offerId: '2', amount: 200, code: 'SAVE' },
     ]);
 
     // Act

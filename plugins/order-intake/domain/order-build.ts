@@ -1,4 +1,4 @@
-import type { OrderChannel, OrderDiscount } from '@cod/shared';
+import type { OrderChannel } from '@cod/shared';
 
 /*
  * What the intake asks the order writer to build (ADR 0004 "How the quote becomes Vendure totals"): every amount comes
@@ -10,6 +10,13 @@ export interface QuotedLine {
   readonly variantId: string;
   readonly quantity: number;
   readonly unitPrice: number;
+}
+
+/** One order discount `d[]` the token signed: which offer, how much, and the code that unlocked it if any. */
+export interface QuotedDiscount {
+  readonly offerId: string;
+  readonly amount: number;
+  readonly code?: string;
 }
 
 /** Who receives the parcel and where. The phone is E.164 (D3304); the address is the buyer's own words. */
@@ -27,7 +34,7 @@ export interface OrderBuildRequest {
   readonly recipient: OrderRecipient;
   readonly lines: readonly QuotedLine[];
   readonly shipping: number;
-  readonly discounts: readonly OrderDiscount[];
+  readonly discounts: readonly QuotedDiscount[];
   readonly total: number;
   readonly channel: OrderChannel;
 }

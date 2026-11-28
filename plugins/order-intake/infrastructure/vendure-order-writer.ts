@@ -88,6 +88,10 @@ export class VendureOrderWriter implements OrderWriterPort {
     orderOf('Pending', await this.orders.transitionToState(toRequestContext(ctx), orderId, COD_PENDING_STATE));
   }
 
+  async setOrderNumber(ctx: OperationContext, orderId: string, orderNumber: string): Promise<void> {
+    await this.orders.updateCustomFields(toRequestContext(ctx), orderId, { orderNumber });
+  }
+
   private async addLines(ctx: RequestContext, orderId: Order['id'], request: OrderBuildRequest): Promise<void> {
     const items = request.lines.map((line) => ({
       productVariantId: line.variantId,

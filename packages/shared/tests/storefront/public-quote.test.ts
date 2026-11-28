@@ -1,6 +1,7 @@
-import { publicQuoteSchema, type Quote } from '@cod/shared';
+import type { Quote } from '../../src/pricing/quote';
+import { publicQuoteSchema } from '../../src/storefront/checkout';
 import { describe, expect, it } from 'vitest';
-import { toPublicQuote } from '../../domain/public-quote';
+import { toPublicQuote } from '../../src/storefront/public-quote';
 
 const A_TOKEN = 'v1.payload.signature';
 

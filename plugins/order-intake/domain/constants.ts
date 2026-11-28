@@ -1,8 +1,43 @@
+import type { OrderChannel } from '@cod/shared';
+
 /** The P3 statuses a `cod_order` row can hold: the Vendure states the minimal order process reaches (D3406). */
 export const COD_ORDER_STATUSES = ['Pending', 'Confirmed', 'Scheduled', 'Cancelled', 'Returned'] as const;
 
 /** The status of an order that never counts toward a buyer's history or per-buyer offer usage (D3416). */
 export const CANCELLED_COD_ORDER_STATUS = 'Cancelled' satisfies (typeof COD_ORDER_STATUSES)[number];
+
+/** How long the same token and device get the original answer again instead of `QUOTE_USED` (D3409). */
+export const REPLAY_WINDOW_MS = 60_000;
+
+/** The `source` of an order the storefront submit placed. */
+export const STOREFRONT_ORDER_SOURCE = 'storefront';
+
+/** The channel of an order placed through `POST /store/orders`: the server sets it, never the client (D3402). */
+export const STOREFRONT_INTAKE_CHANNEL = 'storefront' satisfies OrderChannel;
+
+/** The public code of a draft the contract refuses (`400`); k6 posts `{}` and expects it (P3.S5a). */
+export const INTAKE_DRAFT_INVALID_CODE = 'order.invalid-draft';
+
+/** The public code of an intake the spam gate refuses (`403`, D3427). */
+export const INTAKE_REFUSED_CODE = 'order.refused';
+
+/** The meter the platform's metrics live on (P3.S5a ADR 0015): order intake adds its counter to it (D3418). */
+export const PLATFORM_METER_NAME = 'cod-platform';
+
+/** Counts honoured intakes whose history recompute differs from the token total (ADR 0004, D3418). */
+export const QUOTE_MISMATCH_METRIC = 'pricing_quote_mismatch_total';
+
+/** Valkey key part of the replay cache: `{APP_ENV}:quote:used:<hash>` (D3409). */
+export const REPLAY_CACHE_KEY_PART = 'quote:used';
+
+/** Seconds a replay cache entry lives; the tables stay the truth after it expires (D3409). */
+export const REPLAY_CACHE_TTL_SECONDS = 3600;
+
+/** Valkey command timeout of the replay cache: an outage costs one short wait, then the tables answer. */
+export const REPLAY_CACHE_TIMEOUT_MS = 250;
+
+/** Advisory lock key prefixes of the intake transaction (D3405); the business is part of every key. */
+export const INTAKE_LOCK_KEYS = { quote: 'intake-quote', buyer: 'intake-buyer' } as const;
 
 /** Days an `intake_hold` row is kept for the spam review before it expires (D3411). */
 export const INTAKE_HOLD_RETENTION_DAYS = 30;
@@ -44,4 +79,12 @@ export const ORDER_INTAKE_ERROR_CODES = {
   ORDER_TOTAL_MISMATCH: 'order-intake.order-total-mismatch',
   QUOTE_DISCOUNTS_INVALID: 'order-intake.quote-discounts-invalid',
   CHANNEL_CONVERGE_FAILED: 'order-intake.channel-converge-failed',
+  DRAFT_INVALID: INTAKE_DRAFT_INVALID_CODE,
+  STORE_UNAVAILABLE: 'order-intake.store-unavailable',
+  RACE_LOST: 'order-intake.race-lost',
+  QUOTE_CLAIM_CONFLICT: 'order-intake.quote-claim-conflict',
+  HOLD_UNAVAILABLE: 'order-intake.hold-unavailable',
 } as const;
+
+/** Intake answers are one buyer's and never cached, as the storefront quotes (D3303). */
+export const INTAKE_CACHE_CONTROL = 'private, no-store';
