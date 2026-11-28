@@ -206,6 +206,17 @@ describe('Kamal pre-deploy hook (.kamal/hooks/pre-deploy)', () => {
     );
   });
 
+  // Kamal writes a role's env file only when it boots that role, after this hook: on a first deploy `app exec` found
+  // no --env-file and docker exited 125 (P3.S5b rehearsal). The hook uploads the api's env file first.
+  it("uploads the api role's env file of this version before running migrate", () => {
+    const upload = hook.indexOf('ruby .kamal/upload-role-env.rb api');
+    const migrate = hook.indexOf('kamal app exec');
+
+    expect(upload).toBeGreaterThan(-1);
+    expect(upload).toBeLessThan(migrate);
+    expect(read('.kamal/upload-role-env.rb')).toMatch(/upload!\(role\.secrets_io\(host\), role\.secrets_path, mode: "0600"\)/);
+  });
+
   it('never traces or prints its environment, which holds every Kamal secret', () => {
     expect(hook).not.toMatch(/set -[a-z]*x/);
     expect(hook).not.toMatch(/\b(env|printenv|export -p)\s*$/m);
