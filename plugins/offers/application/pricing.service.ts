@@ -9,6 +9,7 @@ import type { PricingCart } from '../domain/cart';
 import { MS_PER_SECOND } from '../domain/constants';
 import type { OfferKindRegistry } from '../domain/engine/kind-registry';
 import { mergeLines } from '../domain/engine/merge-lines';
+import { asNewBuyer } from '../domain/engine/new-buyer';
 import { type OrderRelease, type OrderUsage, releaseOrderUsage } from '../domain/engine/order-usage';
 import { priceCart } from '../domain/engine/pipeline';
 import type { PricedQuote } from '../domain/engine/priced-quote';
@@ -43,10 +44,27 @@ export interface ScopedQuoteOptions {
    * order's own buyer, as re-pricing does (D2427), so the order does not count against itself. Omitted for a new cart.
    */
   readonly orderUsage?: OrderUsage;
+  /**
+   * `read` (the default) prices with the phone's order count and per-buyer uses; `assume_new_buyer` reads neither and
+   * prices a phone as a buyer with no order and no use, so the answer is the same for every phone (D3317).
+   */
+  readonly buyerHistory?: BuyerHistoryMode;
 }
+
+/** Whether a quote reads the buyer's history or prices every phone as a new buyer (D3317). */
+export type BuyerHistoryMode = 'read' | 'assume_new_buyer';
 
 /** Checkout's options: the add-ons of the order form. */
 const CHECKOUT: ScopedQuoteOptions = { addonPlacement: 'order_form' };
+
+/**
+ * The options of a quote anyone may ask for a phone (the storefront's public cart quote, D3317): the order-form add-ons
+ * and no buyer history, so the price never tells whether a phone ordered. Order intake re-prices with the history.
+ */
+export const PUBLIC_QUOTE_OPTIONS: ScopedQuoteOptions = {
+  addonPlacement: 'order_form',
+  buyerHistory: 'assume_new_buyer',
+};
 
 /** How a cart is evaluated: the quote's add-on placement and, when re-pricing an order, its own uses (D2427). */
 interface Evaluation {
@@ -249,15 +267,18 @@ export class PricingService {
     const destination = request.destination ?? null;
     const phone = request.phone ?? null;
     const buyer = phone === null ? null : { phone };
+    const newBuyer = buyer !== null && options.buyerHistory === 'assume_new_buyer';
     const codes = request.codes ?? [];
     const { addons } = request;
     const lines = mergeLines(request.lines);
-    const loaded = await this.deps.snapshots.load(ctx, scope, { lines, destination, buyer, codes, addons });
+    const historyOf = newBuyer ? null : buyer;
+    const loaded = await this.deps.snapshots.load(ctx, scope, { lines, destination, buyer: historyOf, codes, addons });
     const cart: PricingCart = {
       ...{ channel: request.channel, lines: loaded.lines, destination, buyer, codes },
       ...{ addons: loaded.addons, addonPlacement: options.addonPlacement },
     };
-    const snapshot = release === null ? loaded.snapshot : releaseOrderUsage(loaded.snapshot, release);
+    const read = newBuyer ? asNewBuyer(loaded.snapshot) : loaded.snapshot;
+    const snapshot = release === null ? read : releaseOrderUsage(read, release);
     const priced = priceCart({ registry: this.deps.kinds, snapshot, cart });
     return { priced, unavailableVariantIds: loaded.unavailableVariantIds, buyerOrdersBefore: snapshot.buyerOrderCount };
   }
