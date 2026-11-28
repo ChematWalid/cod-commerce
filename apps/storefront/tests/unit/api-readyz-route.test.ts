@@ -23,7 +23,11 @@ beforeAll(async () => {
 afterAll(async () => {
   vi.unstubAllEnvs();
   server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => { resolve(); }));
+  await new Promise<void>((resolve) =>
+    server.close(() => {
+      resolve();
+    }),
+  );
 });
 
 beforeEach(() => {
