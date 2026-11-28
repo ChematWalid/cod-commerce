@@ -1,5 +1,6 @@
 import { OffersPlugin } from '@cod/plugin-offers';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
+import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { OrderIntakeController } from './api/order-intake.controller';
@@ -15,13 +16,15 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
 /**
  * Cash-on-delivery order intake (P3.S4): a buyer's signed store submit (`POST /store/orders`) becomes one pending
  * Vendure order, its `cod_order` read-model row and one `order.placed` event; a held intake leaves an `intake_hold`
- * row instead (D3411). Tenancy scopes the read-model tables (ADR 0002), signs the store route and calls the
- * store-creation hook that provisions each channel's COD order rows (D3407); the configuration step installs the ADR
- * 0004/0009 order mechanics (D3406). The offers price and verify the quote and read the buyer history from `cod_order`
- * (D3416); the outbox carries `order.placed`. This module only wires the layers.
+ * row instead (D3411). Every submit is counted in the rate limiter's intake buckets and checked with Turnstile before
+ * its token is verified (D3410, D3413), and a spam gate decides accept, hold or refuse (D3411). Tenancy scopes the
+ * read-model tables (ADR 0002), signs the store route and calls the store-creation hook that provisions each channel's
+ * COD order rows (D3407); the configuration step installs the ADR 0004/0009 order mechanics (D3406). The offers price
+ * and verify the quote and read the buyer history from `cod_order` (D3416); the outbox carries `order.placed`. This
+ * module only wires the layers.
  */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, OffersPlugin, PlatformOutboxPlugin],
+  imports: [PluginCommonModule, TenancyPlugin, RateLimitPlugin, OffersPlugin, PlatformOutboxPlugin],
   entities: ORDER_INTAKE_ENTITIES,
   providers: [
     { provide: ORDER_INTAKE_OPTIONS, useFactory: (): OrderIntakePluginOptions => OrderIntakePlugin.requireOptions() },

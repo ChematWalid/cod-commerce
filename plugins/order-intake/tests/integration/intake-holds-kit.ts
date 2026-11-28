@@ -1,0 +1,84 @@
+import { RateLimiter, type RateLimitPolicyName } from '@cod/plugin-rate-limit';
+import { TURNSTILE_ACTIONS } from '@cod/shared';
+import type { INestApplication } from '@nestjs/common';
+import { afterAll, beforeAll } from 'vitest';
+import type { IntakeChallengeOptions } from '../../infrastructure/plugin-options';
+import { startSiteverifyStub, type SiteverifyStub } from './siteverify-stub';
+import { sql } from './order-intake-http-kit';
+
+/** The host of the challenge page the intake under test expects tokens from (D3412). */
+export const CHALLENGE_HOST = 'challenge.example.test';
+/** A Turnstile token as the challenge page posts it; only the stub reads it. */
+export const TURNSTILE_TOKEN = 'synthetic-turnstile-token';
+/** What the stub answers for a refused token. */
+export const FAILING_ANSWER = { success: false, 'error-codes': ['invalid-input-response'] };
+
+/** What the stub answers for a genuine `cod_submit` token issued on `storeId`'s challenge page. */
+export const passingAnswerFor = (storeId: string): Record<string, unknown> => ({
+  success: true,
+  hostname: CHALLENGE_HOST,
+  action: TURNSTILE_ACTIONS.codSubmit,
+  cdata: storeId,
+});
+
+/** A siteverify stub for the file, started before the server boots and closed after it. */
+export interface ChallengeStub {
+  readonly stub: () => SiteverifyStub;
+  /** The intake's Turnstile settings, pointing at the stub once it listens. */
+  readonly options: IntakeChallengeOptions;
+}
+
+/** Starts the stub in a `beforeAll`; call it before the suite so the server boots after the stub listens. */
+export function challengeStub(): ChallengeStub {
+  let running: SiteverifyStub | undefined;
+  const stub = (): SiteverifyStub => {
+    if (running === undefined) throw new Error('the siteverify stub is not started');
+    return running;
+  };
+  beforeAll(async () => {
+    running = await startSiteverifyStub();
+  });
+  afterAll(async () => {
+    await running?.close();
+  });
+  const options: IntakeChallengeOptions = {
+    secretKey: 'synthetic-turnstile-secret',
+    challengeUrl: `https://${CHALLENGE_HOST}/turnstile`,
+    get siteverifyUrl(): string {
+      return stub().url();
+    },
+  };
+  return { stub, options };
+}
+
+/** Takes `count` tokens from `key`'s bucket of `policy`, as that many earlier submits would. */
+export async function spendBucket(
+  app: INestApplication,
+  policy: RateLimitPolicyName,
+  key: string,
+  count: number,
+): Promise<boolean[]> {
+  const limiter = app.get(RateLimiter);
+  const allowed: boolean[] = [];
+  for (let spent = 0; spent < count; spent += 1) {
+    allowed.push((await limiter.consume(policy, key)).allowed);
+  }
+  return allowed;
+}
+
+/** The hold rows of `quoteHash`: why each was held and what was recorded. */
+export const holdsOf = (
+  app: INestApplication,
+  quoteHash: string,
+): Promise<{ id: string; reasons: string[]; signals: string[]; deviceId: string }[]> =>
+  sql(app, 'SELECT id::text AS id, reasons, signals, "deviceId" FROM intake_hold WHERE "quoteHash" = $1', [quoteHash]);
+
+/** How many `order.placed` outbox rows the business has. */
+export async function placedEventsOf(app: INestApplication, businessId: string): Promise<number> {
+  const rows = await sql<{ n: number }>(
+    app,
+    `SELECT count(*)::int AS n FROM outbox_event WHERE topic = 'order.placed' AND "businessId" = $1`,
+    [businessId],
+  );
+  return rows[0]?.n ?? 0;
+}

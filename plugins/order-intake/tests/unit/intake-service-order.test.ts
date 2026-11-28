@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { IntakeService } from '../../application/intake.service';
 import { IntakeTransaction } from '../../application/intake-transaction';
 import { STOCK_REFUSAL_STEP } from '../../domain/constants';
-import { IntakeHoldUnavailableError, OrderBuildRefusedError } from '../../domain/errors';
+import { OrderBuildRefusedError } from '../../domain/errors';
 import type { TokenVerdict } from '../../domain/intake';
 import type { OrderWriterPort } from '../../domain/ports/order-writer.port';
+import { DefaultSpamGate, type SpamGate } from '../../domain/spam-gate';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
 import {
   A_CONTEXT,
+  A_HOLD_ID,
   recordingGuards,
   recordingOrders,
   recordingPricing,
@@ -20,23 +22,40 @@ import {
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
 const SIGNALS = { clientIp: '198.51.100.7', receivedAt: new Date('2026-11-28T12:00:00Z') };
 
-/** What a test changes in the service's fakes: the order writer and the buckets found over. */
+/** What a test changes in the service's fakes: the order writer, the buckets found over and the gate. */
 interface ServiceFakes {
   readonly writer?: OrderWriterPort;
   readonly overBuckets?: readonly IntakeHoldReason[];
+  readonly gate?: SpamGate;
 }
 
-function serviceWith(steps: StepLog, verdict: TokenVerdict, { writer, overBuckets }: ServiceFakes = {}): IntakeService {
-  const transactionPorts = recordingTransactionPorts([]);
+/** The service over recording fakes; the transaction's steps and the replay cache writes land in `steps` too. */
+function serviceWith(steps: StepLog, verdict: TokenVerdict, fakes: ServiceFakes = {}): IntakeService {
+  const transactionPorts = recordingTransactionPorts(steps);
   return new IntakeService({
     pricing: recordingPricing(steps, verdict),
     orders: recordingOrders(steps),
-    guards: recordingGuards(steps, overBuckets),
-    replay: { peek: () => Promise.resolve(null), remember: () => Promise.resolve() },
+    guards: recordingGuards(steps, fakes.overBuckets),
+    gate: fakes.gate ?? new DefaultSpamGate(),
+    replay: {
+      peek: () => Promise.resolve(null),
+      remember: (_hash, ref) => {
+        steps.push(`remember:${ref}`);
+        return Promise.resolve();
+      },
+    },
     meter: { increment: () => undefined },
-    placement: new IntakeTransaction({ ...transactionPorts, writer: writer ?? transactionPorts.writer }),
+    placement: new IntakeTransaction({ ...transactionPorts, writer: fakes.writer ?? transactionPorts.writer }),
   });
 }
+
+/** A gate that answers `verdict` to every intake. */
+const gateAnswering = (verdict: Awaited<ReturnType<SpamGate['evaluate']>>): SpamGate => ({
+  evaluate: () => Promise.resolve(verdict),
+});
+
+/** Steps that would place an order, take stock or a number, or write the event. */
+const PLACING_STEPS = ['insertCodOrder', 'addCodPayment', 'nextOrderNumber', 'addOutbox'];
 
 /** A writer that refuses every order at `step` while building it. */
 function writerRefusingAt(step: string): OrderWriterPort {
@@ -83,9 +102,13 @@ describe('the intake service (D3404)', () => {
   it('answers a stock refusal with a fresh history-priced quote', async () => {
     // Arrange
     const steps: StepLog = [];
-    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, {
-      writer: writerRefusingAt(STOCK_REFUSAL_STEP),
-    });
+    const service = serviceWith(
+      steps,
+      { ok: true, token: aVerifiedToken() },
+      {
+        writer: writerRefusingAt(STOCK_REFUSAL_STEP),
+      },
+    );
 
     // Act
     const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
@@ -98,9 +121,13 @@ describe('the intake service (D3404)', () => {
   it('fails, instead of answering a mismatch, when the store cannot build the order', async () => {
     // Arrange
     const steps: StepLog = [];
-    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, {
-      writer: writerRefusingAt('setShippingMethod'),
-    });
+    const service = serviceWith(
+      steps,
+      { ok: true, token: aVerifiedToken() },
+      {
+        writer: writerRefusingAt('setShippingMethod'),
+      },
+    );
 
     // Act
     const accepting = service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
@@ -110,16 +137,60 @@ describe('the intake service (D3404)', () => {
     expect(steps.filter((step) => step === 'quote:read')).toHaveLength(1);
   });
 
-  it('prices nothing for an over-bucket submit whose token is refused', async () => {
+  it('prices nothing and holds nothing for an over-bucket submit whose token is refused', async () => {
     // Arrange
     const steps: StepLog = [];
     const service = serviceWith(steps, { ok: false }, { overBuckets: ['RATE_LIMIT_DEVICE'] });
 
     // Act
-    const accepting = service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+    const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
 
     // Assert
-    await expect(accepting).rejects.toBeInstanceOf(IntakeHoldUnavailableError);
+    expect(result).toEqual({ kind: 'refused' });
     expect(steps.some((step) => step.startsWith('quote:'))).toBe(false);
+    expect(steps).not.toContain('insertHold');
+  });
+
+  it('holds an over-bucket submit at the token totals without pricing or placing it', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, { overBuckets: ['RATE_LIMIT_IP'] });
+
+    // Act
+    const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    expect(result).toMatchObject({ kind: 'held', answer: { id: A_HOLD_ID, track: null, total: 4_000 } });
+    expect(steps.filter((step) => step.startsWith('quote:') || PLACING_STEPS.includes(step))).toEqual([]);
+    expect(steps.slice(-4)).toEqual(['lockQuote', 'findClaim', 'insertHold', `remember:hold:${A_HOLD_ID}`]);
+  });
+
+  it('refuses an intake the gate rejects without writing anything', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const gate = gateAnswering({ verdict: 'reject' });
+    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, { gate });
+
+    // Act
+    const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    expect(result).toEqual({ kind: 'refused' });
+    expect(steps.filter((step) => step === 'insertHold' || PLACING_STEPS.includes(step))).toEqual([]);
+  });
+
+  it('holds, instead of placing, a priced intake the gate holds', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const gate = gateAnswering({ verdict: 'hold', reasons: ['TURNSTILE_FAILED'] });
+    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, { gate });
+
+    // Act
+    const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    expect(result).toMatchObject({ kind: 'held', answer: { id: A_HOLD_ID, track: null } });
+    expect(steps).toContain('quote:read');
+    expect(steps.filter((step) => PLACING_STEPS.includes(step))).toEqual([]);
   });
 });

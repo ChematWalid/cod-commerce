@@ -2,6 +2,7 @@ import type { IntakeHoldReason } from '@cod/shared';
 import type { IntakeTransactionPorts } from '../../application/intake-transaction';
 import type { IntakeClaim, TokenVerdict } from '../../domain/intake';
 import type { CodOrderStore } from '../../domain/ports/cod-order-store.port';
+import type { IntakeHoldStore } from '../../domain/ports/intake-hold-store.port';
 import type { IntakeGuardsPort } from '../../domain/ports/intake-guards.port';
 import type { IntakePricingPort } from '../../domain/ports/intake-pricing.port';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
@@ -57,6 +58,19 @@ export function recordingWriter(steps: StepLog): OrderWriterPort {
   };
 }
 
+/** The id the recording hold store gives every hold. */
+export const A_HOLD_ID = '5200000000000000001';
+
+/** A hold store that records each insert and the hold it was given. */
+export function recordingHolds(steps: StepLog): IntakeHoldStore {
+  return {
+    insert: () => {
+      steps.push('insertHold');
+      return Promise.resolve(A_HOLD_ID);
+    },
+  };
+}
+
 /** Every port of the intake transaction, recording into `steps`. */
 export function recordingTransactionPorts(steps: StepLog): IntakeTransactionPorts {
   return {
@@ -75,6 +89,7 @@ export function recordingTransactionPorts(steps: StepLog): IntakeTransactionPort
         }),
     },
     orders: recordingOrders(steps),
+    holds: recordingHolds(steps),
     writer: recordingWriter(steps),
     numbers: {
       next: () => {
@@ -97,8 +112,15 @@ export function recordingTransactionPorts(steps: StepLog): IntakeTransactionPort
   };
 }
 
-/** Buckets that find `overBuckets` (none by default) and a Turnstile that passes, recording each call. */
-export function recordingGuards(steps: StepLog, overBuckets: readonly IntakeHoldReason[] = []): IntakeGuardsPort {
+/**
+ * Buckets that find `overBuckets` (none by default) and a Turnstile that finds `challengeHolds` (none by default),
+ * recording each call.
+ */
+export function recordingGuards(
+  steps: StepLog,
+  overBuckets: readonly IntakeHoldReason[] = [],
+  challengeHolds: readonly IntakeHoldReason[] = [],
+): IntakeGuardsPort {
   return {
     consumeBuckets: () => {
       steps.push('consumeBuckets');
@@ -106,7 +128,7 @@ export function recordingGuards(steps: StepLog, overBuckets: readonly IntakeHold
     },
     challenge: () => {
       steps.push('challenge');
-      return Promise.resolve({ holdReasons: [], signals: [] });
+      return Promise.resolve({ holdReasons: challengeHolds, signals: [] });
     },
   };
 }

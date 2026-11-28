@@ -1,5 +1,6 @@
 import type { InjectionToken, Provider } from '@nestjs/common';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
+import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
@@ -8,13 +9,15 @@ import { OffersIntakePricing } from './offers-pricing.adapter';
 import { OffersOrderUsage } from './offer-usage.adapter';
 import { TenancyOrderNumbers } from './order-number.adapter';
 import { OutboxOrderPlaced } from './order-placed.outbox';
+import { SPAM_GATE } from '../domain/spam-gate';
+import { TypeOrmIntakeHoldStore } from './intake-hold.writer';
+import { IntakeRateLimits } from './intake-rate-limits';
+import { INTAKE_CHALLENGE, INTAKE_SCREENING_ADAPTERS } from './intake-screening.providers';
 import { PgOrderCounter } from './pg-order-counter';
-import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './plugin-options';
 import { OtelQuoteMismatchMeter } from './quote-mismatch.metric';
 import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
 import { VendureOrderWriter } from './vendure-order-writer';
-import { INTAKE_GUARDS, intakeGuardsFor } from './staged-intake-guards';
 import { SaleableStockCheck } from './vendure/saleable-stock';
 
 /** The adapters of the intake's ports (D3405, D3409, D3418) and the buyer history the offers read (D3416). */
@@ -32,11 +35,8 @@ const ADAPTERS: Provider[] = [
   OutboxOrderPlaced,
   OtelQuoteMismatchMeter,
   ValkeyReplayGuard,
-  {
-    provide: INTAKE_GUARDS,
-    useFactory: (options: OrderIntakePluginOptions) => intakeGuardsFor(options),
-    inject: [ORDER_INTAKE_OPTIONS],
-  },
+  TypeOrmIntakeHoldStore,
+  ...INTAKE_SCREENING_ADAPTERS,
 ];
 
 /**
@@ -59,6 +59,7 @@ function fromPorts<Ports extends object>(
 const TRANSACTION_PORTS = {
   transactions: TenantIntakeTransaction,
   orders: TypeOrmCodOrderStore,
+  holds: TypeOrmIntakeHoldStore,
   writer: VendureOrderWriter,
   numbers: TenancyOrderNumbers,
   usage: OffersOrderUsage,
@@ -68,15 +69,22 @@ const TRANSACTION_PORTS = {
 const SERVICE_PORTS = {
   pricing: OffersIntakePricing,
   orders: TypeOrmCodOrderStore,
-  guards: INTAKE_GUARDS,
+  guards: IntakeSignalsService,
+  gate: SPAM_GATE,
   replay: ValkeyReplayGuard,
   meter: OtelQuoteMismatchMeter,
   placement: IntakeTransaction,
 } as const satisfies Record<keyof IntakeServicePorts, InjectionToken>;
 
+const SIGNALS_PORTS = {
+  buckets: IntakeRateLimits,
+  challenge: INTAKE_CHALLENGE,
+} as const satisfies Record<keyof IntakeSignalsPorts, InjectionToken>;
+
 /** Every provider of the order intake besides the channel provisioning. */
 export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   ...ADAPTERS,
+  fromPorts(IntakeSignalsService, SIGNALS_PORTS),
   fromPorts(IntakeTransaction, TRANSACTION_PORTS),
   fromPorts(IntakeService, SERVICE_PORTS),
 ];

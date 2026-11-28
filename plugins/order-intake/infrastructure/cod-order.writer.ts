@@ -7,13 +7,13 @@ import {
 } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { QueryFailedError } from 'typeorm';
 import type { NewCodOrder } from '../domain/cod-order-record';
 import { QuoteClaimConflictError } from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope } from '../domain/intake';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { CodOrderStatus } from '../domain/rows';
+import { isQuoteClaimConflict } from './claim-conflict';
 import { CodOrderEntity } from './cod-order.entity';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
@@ -21,23 +21,9 @@ import { IntakeHoldEntity } from './intake-hold.entity';
 import { PgOrderCounter } from './pg-order-counter';
 import { toRequestContext } from './request-context';
 
-/** Postgres' unique-violation code. */
-const UNIQUE_VIOLATION = '23505';
-/** The column a claim conflict names in the violation's detail (D3409). */
-const QUOTE_HASH_COLUMN = '"quoteHash"';
-
 /** The scope of a repository call that joins the transaction `ctx` carries. */
 const tenantScopeOf = (ctx: OperationContext, scope: IntakeScope): RequestTenantScope =>
   new RequestTenantScope(toRequestContext(ctx), scope.businessId);
-
-/** A unique violation on a quote hash: a concurrent intake claimed the token first. */
-function isClaimConflict(error: unknown): boolean {
-  if (!(error instanceof QueryFailedError)) return false;
-  const driver = error.driverError as { code?: unknown; detail?: unknown };
-  return (
-    driver.code === UNIQUE_VIOLATION && typeof driver.detail === 'string' && driver.detail.includes(QUOTE_HASH_COLUMN)
-  );
-}
 
 /**
  * {@link CodOrderStore} over the read-model tables through `TenantRepository` (ADR 0002): every read and write names
@@ -97,7 +83,7 @@ export class TypeOrmCodOrderStore implements CodOrderStore {
     try {
       await this.orders.insert(tenant, row);
     } catch (error: unknown) {
-      if (isClaimConflict(error)) throw new QuoteClaimConflictError();
+      if (isQuoteClaimConflict(error)) throw new QuoteClaimConflictError();
       throw error;
     }
     for (const item of items) {

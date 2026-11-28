@@ -26,21 +26,27 @@ function clientOf({ orderClient }: PublicOrderDraft): PublicOrderAccepted['order
   };
 }
 
-/** Who the answer is for: the claim's id, its number (`null` while held) and the token and draft it was placed with. */
-export interface AnswerSource {
-  readonly id: string;
+/** What the answer is built from: the claim's number (`null` while held) and the token and draft it was placed with. */
+export interface AnswerBodySource {
   readonly track: string | null;
   readonly token: VerifiedQuoteToken;
   readonly draft: PublicOrderDraft;
 }
 
+/** Who the answer is for: the claim's id, plus {@link AnswerBodySource}. */
+export interface AnswerSource extends AnswerBodySource {
+  readonly id: string;
+}
+
+/** The 201 of a claim before it has an id: a hold stores it, completed with the id its row gets (D3411). */
+export type AnswerBody = Omit<PublicOrderAccepted, 'id'>;
+
 /**
- * The 201 of `POST /store/orders` (D3402, D3428): every amount from the token, so a replay of the same token answers
- * the same totals; the lines carry no names or images.
+ * The 201 of `POST /store/orders` without its id (D3402, D3428): every amount from the token, so a replay of the same
+ * token answers the same totals; the lines carry no names or images.
  */
-export function acceptedAnswerOf({ id, track, token, draft }: AnswerSource): PublicOrderAccepted {
+export function answerBodyOf({ track, token, draft }: AnswerBodySource): AnswerBody {
   return {
-    id,
     status: 'pending',
     total: token.total,
     shippingPrice: token.shipping,
@@ -60,4 +66,9 @@ export function acceptedAnswerOf({ id, track, token, draft }: AnswerSource): Pub
     })),
     track,
   };
+}
+
+/** The 201 of `POST /store/orders` for the claim `id` ({@link answerBodyOf}). */
+export function acceptedAnswerOf({ id, ...source }: AnswerSource): PublicOrderAccepted {
+  return { id, ...answerBodyOf(source) };
 }

@@ -64,6 +64,18 @@ export const STOREFRONT_QUOTE_IP_CAPACITY = 120;
  * store shares this bucket then, and each store has its own.
  */
 export const STOREFRONT_QUOTE_STORE_CAPACITY = 3000;
+/**
+ * Order submits per minute from one device in one store (D3410, system-design L397): a buyer re-tries a few times at
+ * most. Over it the intake is held for review, never answered 429.
+ */
+export const STOREFRONT_INTAKE_DEVICE_CAPACITY = 5;
+/**
+ * Order submits per minute from one buyer address in one store (D3410): high, since a carrier NAT pool shares one
+ * address during an ad spike (system-design L373). Over it the intake is held, never answered 429.
+ */
+export const STOREFRONT_INTAKE_IP_CAPACITY = 60;
+/** Order submits per minute in one store, all buyers together (D3410); over it the intake is held, never 429. */
+export const STOREFRONT_INTAKE_STORE_CAPACITY = 300;
 /** What a signed request without a client address is keyed by, before its key id (D3213). */
 export const INTERNAL_CLIENT_KEY_PREFIX = 'internal:';
 

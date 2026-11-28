@@ -1,7 +1,7 @@
-import { type PublicOrderDraft, type QuoteRequestInput, toPublicQuote } from '@cod/shared';
+import { type IntakeHoldReason, type PublicOrderDraft, type QuoteRequestInput, toPublicQuote } from '@cod/shared';
 import { acceptedAnswerOf } from '../domain/accepted-answer';
 import { STOREFRONT_INTAKE_CHANNEL } from '../domain/constants';
-import { IntakeHoldUnavailableError, OrderBuildRefusedError } from '../domain/errors';
+import { OrderBuildRefusedError } from '../domain/errors';
 import type {
   BuyerSnapshot,
   IntakeClaim,
@@ -12,6 +12,7 @@ import type {
   SpoolReplay,
   VerifiedQuoteToken,
 } from '../domain/intake';
+import { newIntakeHoldOf } from '../domain/intake-hold-record';
 import { decideIntakePricing, quoteDrifted } from '../domain/intake-pricing';
 import { intakeQuoteRequestOf, quoteHashOf } from '../domain/intake-request';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
@@ -20,13 +21,20 @@ import type { IntakeGuardsPort } from '../domain/ports/intake-guards.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { replaysClaim } from '../domain/replay';
-import { type IntakeTransaction, type PlacementOutcome, snapshotOfferIds } from './intake-transaction';
+import type { SpamGate, SpamGateVerdict } from '../domain/spam-gate';
+import {
+  type HoldOutcome,
+  type IntakeTransaction,
+  type PlacementOutcome,
+  snapshotOfferIds,
+} from './intake-transaction';
 
 /** What the intake service reads and writes through. */
 export interface IntakeServicePorts {
   readonly pricing: IntakePricingPort;
   readonly orders: CodOrderStore;
   readonly guards: IntakeGuardsPort;
+  readonly gate: SpamGate;
   readonly replay: ReplayGuardPort;
   readonly meter: MismatchMeter;
   readonly placement: IntakeTransaction;
@@ -50,6 +58,13 @@ interface VerifiedSubmit extends Submit {
 
 /** The claim reference the replay cache keeps for a placed order (D3409). */
 const orderRef = (codOrderId: string): string => `order:${codOrderId}`;
+/** The claim reference the replay cache keeps for a held intake (D3409). */
+const holdRef = (holdId: string): string => `hold:${holdId}`;
+
+/** Whether the gate already weighed the intake, so it is not asked twice. */
+type Gating = 'gated' | 'ungated';
+
+const REFUSED: IntakeResult = { kind: 'refused' };
 
 /**
  * Order intake (ADR 0004 "Intake verification", D3404, D3405, D3409): a buyer's signed submit becomes one pending
@@ -87,10 +102,53 @@ export class IntakeService {
       ...(replay === undefined ? {} : { at: replay.receivedAt }),
     });
     // A held submit gets no engine work, even with a refused token: the refusal re-quote would hand an over-bucket
-    // caller unlimited evaluations and signed tokens past the quote limiter (D3439).
-    if (screening.holdReasons.length > 0) throw new IntakeHoldUnavailableError();
+    // caller unlimited evaluations and signed tokens past the quote limiter (D3439). With no token to hold it at, it
+    // is refused (D3441).
+    if (screening.holdReasons.length > 0) {
+      return verdict.ok ? this.heldBeforePricing({ ...submit, token: verdict.token, screening }) : REFUSED;
+    }
     if (!verdict.ok) return this.mismatch(submit, 'assume_new_buyer');
-    return this.priceAndPlace({ ...submit, token: verdict.token, screening });
+    return this.priceAndPlace({ ...submit, token: verdict.token, screening }, 'ungated');
+  }
+
+  /**
+   * A submit the screening would hold (D3404, D3411): the gate weighs it before any pricing, so a hold is written at
+   * the token's totals (P4.S5 re-prices on release). A gate that accepts it anyway lets it price and place as usual.
+   */
+  private async heldBeforePricing(submit: VerifiedSubmit): Promise<IntakeResult> {
+    const verdict = await this.evaluateGate(submit);
+    if (verdict.verdict === 'accept') return this.priceAndPlace(submit, 'gated');
+    return this.gateAnswer(submit, verdict);
+  }
+
+  private evaluateGate({ scope, draft, screening }: VerifiedSubmit): Promise<SpamGateVerdict> {
+    return this.ports.gate.evaluate({ scope, draft, holdReasons: screening.holdReasons, signals: screening.signals });
+  }
+
+  /** A gate that did not accept: refused with nothing written (D3427), or held with its reasons (D3411). */
+  private gateAnswer(
+    submit: VerifiedSubmit,
+    verdict: Exclude<SpamGateVerdict, { verdict: 'accept' }>,
+  ): Promise<IntakeResult> {
+    return verdict.verdict === 'reject' ? Promise.resolve(REFUSED) : this.hold(submit, verdict.reasons);
+  }
+
+  /** Writes the hold, then caches its claim; a concurrent claim of the token answers instead (D3409). */
+  private async hold(submit: VerifiedSubmit, reasons: readonly IntakeHoldReason[]): Promise<IntakeResult> {
+    const { ctx, scope, quoteHash, token, draft, screening, signals } = submit;
+    const hold = newIntakeHoldOf({
+      scope,
+      quoteHash,
+      token,
+      draft,
+      reasons,
+      signals: screening.signals,
+      receivedAt: signals.receivedAt,
+    });
+    const outcome: HoldOutcome = await this.ports.placement.hold(ctx, scope, hold);
+    if (outcome.kind === 'claimed') return this.claimAnswer(submit, outcome.claim, token);
+    await this.ports.replay.remember(quoteHash, holdRef(outcome.holdId));
+    return { kind: 'held', answer: { id: outcome.holdId, ...hold.answer } };
   }
 
   /** The answer of an earlier claim of the token, or null when none claimed it (D3409). */
@@ -132,8 +190,11 @@ export class IntakeService {
     return { holdReasons: [...overBuckets, ...challenge.holdReasons], signals: challenge.signals };
   }
 
-  /** Prices with and without the buyer's history, decides (D3404), then places the order in one transaction. */
-  private async priceAndPlace(submit: VerifiedSubmit): Promise<IntakeResult> {
+  /**
+   * Prices with and without the buyer's history and decides (D3404), then asks the gate unless it already weighed the
+   * submit, then places the order in one transaction.
+   */
+  private async priceAndPlace(submit: VerifiedSubmit, gating: Gating): Promise<IntakeResult> {
     const { ctx, scope, request, token } = submit;
     const phone = submit.draft.orderClient.phone;
     const pricedWith = await this.ports.orders.buyerSnapshot(ctx, scope, phone, snapshotOfferIds(token));
@@ -144,6 +205,10 @@ export class IntakeService {
     if (decideIntakePricing(token, history, newBuyer) === 'mismatch')
       return { kind: 'mismatch', quote: toPublicQuote(history) };
     if (quoteDrifted(token, history)) this.ports.meter.increment();
+    if (gating === 'ungated') {
+      const verdict = await this.evaluateGate(submit);
+      if (verdict.verdict !== 'accept') return this.gateAnswer(submit, verdict);
+    }
     return this.place(submit, pricedWith);
   }
 

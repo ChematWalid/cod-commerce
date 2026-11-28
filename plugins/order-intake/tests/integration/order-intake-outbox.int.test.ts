@@ -7,7 +7,7 @@ import { aQuotedDraft, intakeSuite, sql, submit } from './order-intake-http-kit'
 import { aVariant } from './order-mechanics-kit';
 
 // CI only (one local integration file per task, ADR 0018).
-const suite = intakeSuite(976, 'test-order-intake-outbox', [CountingOrderPlacedPlugin]);
+const suite = intakeSuite(976, 'test-order-intake-outbox', { extra: [CountingOrderPlacedPlugin] });
 /** The announcement the outbox publishes after commit to enqueue the relay at once (ADR 0016). */
 const IMMEDIATE_ENQUEUE_EVENT = 'OutboxEventsWrittenEvent';
 /** The sweeper re-queues a pending event once it is a minute old. */

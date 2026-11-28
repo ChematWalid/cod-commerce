@@ -2,8 +2,10 @@ import type { IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shar
 import { newCodOrderOf } from '../domain/cod-order-record';
 import { IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
+import type { NewIntakeHold } from '../domain/intake-hold-record';
 import { orderLinesOf } from '../domain/accepted-answer';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
+import type { IntakeHoldStore } from '../domain/ports/intake-hold-store.port';
 import type { OfferUsagePort, OrderNumberPort, OrderPlacedPublisher } from '../domain/ports/intake-effects.port';
 import type { IntakeTransactionPort, IntakeTx } from '../domain/ports/intake-transaction.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
@@ -14,6 +16,7 @@ import { sameBuyerSnapshot } from '../domain/replay';
 export interface IntakeTransactionPorts {
   readonly transactions: IntakeTransactionPort;
   readonly orders: CodOrderStore;
+  readonly holds: IntakeHoldStore;
   readonly writer: OrderWriterPort;
   readonly numbers: OrderNumberPort;
   readonly usage: OfferUsagePort;
@@ -38,6 +41,16 @@ export type PlacementOutcome =
   | { readonly kind: 'claimed'; readonly claim: IntakeClaim }
   | { readonly kind: 'race_lost' };
 
+/** How writing a hold ended: held, or already claimed by a concurrent intake of the same token. */
+export type HoldOutcome =
+  { readonly kind: 'held'; readonly holdId: string } | { readonly kind: 'claimed'; readonly claim: IntakeClaim };
+
+/** The claim a quote hash is looked up by: the signed store and the hash. */
+interface ClaimKey {
+  readonly scope: IntakeScope;
+  readonly quoteHash: string;
+}
+
 /** The offers whose per-buyer uses the snapshot compares: those the token applied. */
 export const snapshotOfferIds = (token: VerifiedQuoteToken): string[] => [
   ...new Set(token.applied.map((use) => use.offerId)),
@@ -61,13 +74,32 @@ export class IntakeTransaction {
     }
   }
 
+  /**
+   * Writes a held intake in its own short transaction (D3409, D3411), under the same quote-hash lock and claim re-check
+   * as a placement, so a hold and an order can never both claim one token; a concurrent claim's answer wins.
+   */
+  async hold(ctx: OperationContext, scope: IntakeScope, hold: NewIntakeHold): Promise<HoldOutcome> {
+    try {
+      return await this.ports.transactions.run(ctx, scope, async (tx): Promise<HoldOutcome> => {
+        await tx.lockQuote(hold.quoteHash);
+        const claim = await this.ports.orders.findClaim(tx.ctx, scope, hold.quoteHash);
+        if (claim !== null) return { kind: 'claimed', claim };
+        return { kind: 'held', holdId: await this.ports.holds.insert(tx.ctx, hold) };
+      });
+    } catch (error: unknown) {
+      if (error instanceof QuoteClaimConflictError)
+        return this.committedClaim(ctx, { scope, quoteHash: hold.quoteHash }, error);
+      throw error;
+    }
+  }
+
   /** After the unique index refused a second claim (the last guard, D3409): the claim that won, read once committed. */
   private async committedClaim(
     ctx: OperationContext,
-    placement: Placement,
+    key: ClaimKey,
     conflict: QuoteClaimConflictError,
-  ): Promise<PlacementOutcome> {
-    const claim = await this.ports.orders.findClaim(ctx, placement.scope, placement.quoteHash);
+  ): Promise<{ readonly kind: 'claimed'; readonly claim: IntakeClaim }> {
+    const claim = await this.ports.orders.findClaim(ctx, key.scope, key.quoteHash);
     if (claim === null) throw conflict;
     return { kind: 'claimed', claim };
   }

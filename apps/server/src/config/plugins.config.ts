@@ -137,6 +137,23 @@ function smtpOptions(env: AppEnv): SmtpOptions {
 }
 
 /** The account plugin with its secret and the mail side: SMTP settings and the wording (D32). */
+/**
+ * The Turnstile settings sign-up and the order intake both check tokens with (D3412), or nothing while
+ * `TURNSTILE_ENABLED` is false.
+ */
+function turnstileOptions(env: AppEnv): Pick<AuthPluginOptions, 'challenge'> {
+  if (!env.TURNSTILE_ENABLED || env.TURNSTILE_SECRET_KEY === undefined || env.TURNSTILE_CHALLENGE_URL === undefined) {
+    return {};
+  }
+  return {
+    challenge: {
+      secretKey: env.TURNSTILE_SECRET_KEY,
+      challengeUrl: env.TURNSTILE_CHALLENGE_URL,
+      siteverifyUrl: env.TURNSTILE_SITEVERIFY_URL,
+    },
+  };
+}
+
 const authPlugin = (env: AppEnv): VendurePluginEntry =>
   AuthPlugin.init({
     tokenSecret: env.AUTH_TOKEN_SECRET,
@@ -146,15 +163,7 @@ const authPlugin = (env: AppEnv): VendurePluginEntry =>
     },
     dashboardUrl: env.AUTH_DASHBOARD_URL,
     platformDomain: env.PLATFORM_DOMAIN,
-    ...(env.TURNSTILE_ENABLED && env.TURNSTILE_SECRET_KEY !== undefined && env.TURNSTILE_CHALLENGE_URL !== undefined
-      ? {
-          challenge: {
-            secretKey: env.TURNSTILE_SECRET_KEY,
-            challengeUrl: env.TURNSTILE_CHALLENGE_URL,
-            siteverifyUrl: env.TURNSTILE_SITEVERIFY_URL,
-          },
-        }
-      : {}),
+    ...turnstileOptions(env),
     ...oauthOptions(env),
   });
 
@@ -213,7 +222,8 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     CatalogPacksPlugin,
     catalogImportPlugin(env),
     DeliveryPricingPlugin,
-    OrderIntakePlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV }),
+    // Every submit is counted in the rate limiter's intake buckets and checked with the sign-up Turnstile keys (D3412).
+    OrderIntakePlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV, ...turnstileOptions(env) }),
   ];
 }
 

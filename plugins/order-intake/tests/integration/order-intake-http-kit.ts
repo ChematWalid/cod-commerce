@@ -43,6 +43,7 @@ import type { INestApplication } from '@nestjs/common';
 import { OrderService, RequestContextService, type VendureConfig } from '@vendure/core';
 import { afterAll, beforeAll } from 'vitest';
 import { intakeQuoteRequestOf } from '../../domain/intake-request';
+import type { IntakeChallengeOptions } from '../../infrastructure/plugin-options';
 import { OrderIntakePlugin } from '../../order-intake.plugin';
 import {
   SIGNED_CLIENT_IP_TEST_HEADER,
@@ -70,11 +71,18 @@ export interface IntakeSuite {
   environment: ReturnType<typeof createPluginTestEnvironment>;
 }
 
+/** What a suite adds to the intake's server: more plugins, and the Turnstile check against a stub. */
+export interface IntakeSuiteOptions {
+  readonly extra?: NonNullable<VendureConfig['plugins']>;
+  /** Read when the server boots, so a stub started in an earlier `beforeAll` can lend its address. */
+  readonly challenge?: IntakeChallengeOptions;
+}
+
 /** A test server with the intake behind the stand-in signature, geo's towns and the default fee tables. */
 function intakeEnvironment(
   snowflakeWorkerId: number,
   appEnv: string,
-  extra: NonNullable<VendureConfig['plugins']>,
+  { extra = [], challenge }: IntakeSuiteOptions,
 ): ReturnType<typeof createPluginTestEnvironment> {
   const environment = createPluginTestEnvironment({
     plugins: [
@@ -88,7 +96,7 @@ function intakeEnvironment(
       GeoPlugin,
       DeliveryPricingPlugin,
       SignedStoreTestPlugin,
-      OrderIntakePlugin.init({ redisUrl: TEST_REDIS_URL, appEnv, acceptAllScreening: true }),
+      OrderIntakePlugin.init({ redisUrl: TEST_REDIS_URL, appEnv, challenge }),
       ...extra,
     ],
     db: loadPluginTestDbConfig(process.env),
@@ -98,12 +106,8 @@ function intakeEnvironment(
 }
 
 /** Boots the intake test server for the file, makes A and B with priced delivery, and stops it after the file. */
-export function intakeSuite(
-  snowflakeWorkerId: number,
-  appEnv: string,
-  extra: NonNullable<VendureConfig['plugins']> = [],
-): IntakeSuite {
-  const environment = intakeEnvironment(snowflakeWorkerId, appEnv, extra);
+export function intakeSuite(snowflakeWorkerId: number, appEnv: string, options: IntakeSuiteOptions = {}): IntakeSuite {
+  const environment = intakeEnvironment(snowflakeWorkerId, appEnv, options);
   const suite = { environment } as IntakeSuite;
   beforeAll(async () => {
     await environment.server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });

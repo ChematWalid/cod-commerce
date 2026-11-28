@@ -1,4 +1,4 @@
-import type { AddonRejectReason, CodeRejectReason, OrderChannel, SkipReason } from '@cod/shared';
+import type { AddonRejectReason, CodeRejectReason, IntakeHoldReason, OrderChannel, SkipReason } from '@cod/shared';
 
 /** The P3 statuses a `cod_order` row can hold: the Vendure states the minimal order process reaches (D3406). */
 export const COD_ORDER_STATUSES = ['Pending', 'Confirmed', 'Scheduled', 'Cancelled', 'Returned'] as const;
@@ -66,6 +66,22 @@ export const INTAKE_LOCK_KEYS = { quote: 'intake-quote', buyer: 'intake-buyer' }
  */
 export const STOCK_REFUSAL_STEP = 'stock';
 
+/**
+ * How long intake waits for Turnstile's siteverify (D3412): shorter than sign-up's, since the buyer is waiting on the
+ * order; a timeout reads as `unavailable`, a signal that never holds the order (D3413).
+ */
+export const INTAKE_CHALLENGE_TIMEOUT_MS = 1500;
+
+/** Turnstile's own siteverify endpoint, used unless `TURNSTILE_SITEVERIFY_URL` points at a stub (D3431). */
+export const TURNSTILE_SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+/** The hold reason of each over-limit intake bucket (D3410), in the order the buckets are counted. */
+export const INTAKE_BUCKET_HOLD_REASONS = {
+  device: 'RATE_LIMIT_DEVICE',
+  ip: 'RATE_LIMIT_IP',
+  store: 'RATE_LIMIT_STORE',
+} as const satisfies Record<string, IntakeHoldReason>;
+
 /** Days an `intake_hold` row is kept for the spam review before it expires (D3411). */
 export const INTAKE_HOLD_RETENTION_DAYS = 30;
 
@@ -110,8 +126,6 @@ export const ORDER_INTAKE_ERROR_CODES = {
   STORE_UNAVAILABLE: 'order-intake.store-unavailable',
   RACE_LOST: 'order-intake.race-lost',
   QUOTE_CLAIM_CONFLICT: 'order-intake.quote-claim-conflict',
-  HOLD_UNAVAILABLE: 'order-intake.hold-unavailable',
-  SCREENING_UNAVAILABLE: 'order-intake.screening-unavailable',
 } as const;
 
 /** Intake answers are one buyer's and never cached, as the storefront quotes (D3303). */
