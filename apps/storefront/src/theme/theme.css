@@ -167,13 +167,78 @@ body {
   outline: 2px solid var(--color-primary);
 }
 
-.order-form-shell {
+/* The COD form: one column, logical properties only, so Arabic (RTL) and French/English (LTR) share the rules. */
+.cod-form {
   display: grid;
   gap: 0.75rem;
   max-inline-size: 32rem;
 }
 
-.order-form-shell label {
+.cod-form label {
   display: grid;
   gap: 0.25rem;
+}
+
+.cod-form input,
+.cod-form select,
+.cod-form textarea {
+  inline-size: 100%;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+.field-error,
+.checkout-notice {
+  color: #b42318;
+  font-size: 0.875rem;
+}
+
+.delivery-options {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.delivery-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.delivery-options input {
+  inline-size: auto;
+}
+
+.delivery-price {
+  margin-inline-start: auto;
+  font-weight: 600;
+}
+
+.order-summary dl,
+.summary-lines {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-row,
+.summary-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.summary-row dd {
+  margin: 0;
+}
+
+.summary-row:last-child {
+  font-weight: 700;
 }

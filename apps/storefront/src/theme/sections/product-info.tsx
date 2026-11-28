@@ -31,6 +31,7 @@ function pickerLabelsOf(locale: StorefrontLocale): VariantPickerLabels {
   return {
     soldOut: t(locale, 'product.soldOut'),
     addToCart: t(locale, 'product.addToCart'),
+    buyNow: t(locale, 'checkout.buyNow'),
     quantity: t(locale, 'product.quantity'),
     increase: t(locale, 'product.increase'),
     decrease: t(locale, 'product.decrease'),

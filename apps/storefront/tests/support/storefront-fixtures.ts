@@ -144,3 +144,9 @@ export function publicQuoteFixture(overrides: Partial<PublicQuote> = {}): Public
     ...overrides,
   });
 }
+
+/** {@link publicQuoteFixture} with single fields of its delivery block replaced. */
+export function quoteWithDelivery(delivery: Partial<PublicQuote['delivery']>): PublicQuote {
+  const quote = publicQuoteFixture();
+  return { ...quote, delivery: { ...quote.delivery, ...delivery } };
+}

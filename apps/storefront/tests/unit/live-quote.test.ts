@@ -1,0 +1,171 @@
+import type { PublicQuote, StorefrontCartQuoteBodyInput } from '@cod/shared';
+import { describe, expect, it, vi } from 'vitest';
+import { QUOTE_DEBOUNCE_MS } from '../../src/checkout/constants';
+import {
+  createLiveQuote,
+  type LiveQuoteSnapshot,
+  type QuoteAnswer,
+  type QuoteClock,
+  type QuoteFetch,
+  quoteVerdict,
+} from '../../src/checkout/live-quote';
+import { publicQuoteFixture, quoteWithDelivery } from '../support/storefront-fixtures';
+
+/** A clock whose timers run only when the test advances it. */
+function fakeClock(): QuoteClock & { advance(ms: number): void } {
+  let now = 0;
+  let timers: { at: number; run: () => void; id: number }[] = [];
+  let nextId = 0;
+  return {
+    now: () => now,
+    setTimer(run, ms) {
+      nextId += 1;
+      timers.push({ at: now + ms, run, id: nextId });
+      return nextId;
+    },
+    clearTimer(handle) {
+      timers = timers.filter((timer) => timer.id !== handle);
+    },
+    advance(ms) {
+      now += ms;
+      const due = timers.filter((timer) => timer.at <= now);
+      timers = timers.filter((timer) => timer.at > now);
+      due.forEach((timer) => {
+        timer.run();
+      });
+    },
+  };
+}
+
+/** A fetch whose answers the test releases one by one. */
+function deferredFetch() {
+  const pending: { body: StorefrontCartQuoteBodyInput; signal: AbortSignal; resolve: (a: QuoteAnswer) => void }[] = [];
+  const fetch = vi.fn<QuoteFetch>(
+    async (body, signal) =>
+      new Promise((resolve) => {
+        pending.push({ body, signal, resolve });
+      }),
+  );
+  return { fetch, pending };
+}
+
+const flush = async (): Promise<void> => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
+
+const body = (quantity: number): StorefrontCartQuoteBodyInput => ({ lines: [{ variantId: '6001', quantity }] });
+const answer = (quote: PublicQuote): QuoteAnswer => ({ ok: true, quote, serverDate: 'Sat, 28 Nov 2026 10:00:00 GMT' });
+
+describe('live quote machine', () => {
+  it('fires one request after the debounce when the quantity changes', () => {
+    // Arrange
+    const clock = fakeClock();
+    const { fetch } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+    // Act
+    live.request(body(1));
+    clock.advance(QUOTE_DEBOUNCE_MS - 1);
+    live.request(body(2));
+    clock.advance(QUOTE_DEBOUNCE_MS - 1);
+    const before = fetch.mock.calls.length;
+    clock.advance(1);
+    // Assert
+    expect(before).toBe(0);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0]?.[0]).toEqual(body(2));
+    expect(live.snapshot().status).toBe('loading');
+  });
+
+  it('drops a slow first answer that arrives after the second', async () => {
+    // Arrange
+    const clock = fakeClock();
+    const { fetch, pending } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+    live.request(body(1));
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    live.request(body(2));
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    const second = publicQuoteFixture({ total: 9999 });
+    // Act
+    pending[1]?.resolve(answer(second));
+    await flush();
+    pending[0]?.resolve(answer(publicQuoteFixture({ total: 1 })));
+    await flush();
+    // Assert
+    expect(pending[0]?.signal.aborted).toBe(true);
+    expect(live.snapshot()).toMatchObject({ status: 'ready', quote: second, body: body(2), receivedAt: 800 });
+    expect(live.snapshot().serverDate).toBe('Sat, 28 Nov 2026 10:00:00 GMT');
+  });
+
+  it('sends nothing again for the same body', () => {
+    // Arrange
+    const clock = fakeClock();
+    const { fetch } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+    live.request(body(1));
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    // Act
+    live.request({ lines: [{ variantId: '6001', quantity: 1 }] });
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    // Assert
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells subscribers and reports a failed call', async () => {
+    // Arrange
+    const clock = fakeClock();
+    const { fetch, pending } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+    const listener = vi.fn();
+    live.subscribe(listener);
+    live.request(body(1));
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    // Act
+    pending[0]?.resolve({ ok: false });
+    await flush();
+    // Assert
+    expect(listener).toHaveBeenCalled();
+    expect(quoteVerdict(live.snapshot())).toEqual({ canSubmit: false, notice: 'quoteFailed' });
+  });
+});
+
+describe('quote verdict', () => {
+  const ready = (quote: PublicQuote): LiveQuoteSnapshot => ({
+    status: 'ready',
+    quote,
+    body: { lines: [{ variantId: '6001', quantity: 1 }], destination: { provinceCode: '16', stopdesk: false } },
+    receivedAt: 0,
+    serverDate: null,
+  });
+
+  it('refuses submit when the delivery is unresolved', () => {
+    // Act
+    const verdict = quoteVerdict(ready(quoteWithDelivery({ resolved: false, fee: 0, price: 0 })));
+    // Assert
+    expect(verdict).toEqual({ canSubmit: false, notice: 'notDelivered' });
+  });
+
+  it('refuses submit when a product is unavailable', () => {
+    // Act
+    const verdict = quoteVerdict(ready(publicQuoteFixture({ available: false, quoteToken: null })));
+    // Assert
+    expect(verdict).toEqual({ canSubmit: false, notice: 'unavailable' });
+  });
+
+  it('allows submit for a resolved, available, signed quote', () => {
+    // Act
+    const verdict = quoteVerdict(ready(publicQuoteFixture()));
+    // Assert
+    expect(verdict).toEqual({ canSubmit: true, notice: null });
+  });
+
+  it('shows no delivery notice before a wilaya is chosen', () => {
+    // Arrange
+    const snapshot = { ...ready(quoteWithDelivery({ resolved: false })), body: { lines: [] } };
+    // Act
+    const verdict = quoteVerdict(snapshot);
+    // Assert
+    expect(verdict).toEqual({ canSubmit: false, notice: null });
+  });
+});
