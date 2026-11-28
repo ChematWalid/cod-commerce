@@ -214,7 +214,9 @@ describe('Kamal pre-deploy hook (.kamal/hooks/pre-deploy)', () => {
 
     expect(upload).toBeGreaterThan(-1);
     expect(upload).toBeLessThan(migrate);
-    expect(read('.kamal/upload-role-env.rb')).toMatch(/upload!\(role\.secrets_io\(host\), role\.secrets_path, mode: "0600"\)/);
+    expect(read('.kamal/upload-role-env.rb')).toMatch(
+      /upload!\(role\.secrets_io\(host\), role\.secrets_path, mode: "0600"\)/,
+    );
   });
 
   it('never traces or prints its environment, which holds every Kamal secret', () => {
