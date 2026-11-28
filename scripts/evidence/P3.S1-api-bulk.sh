@@ -147,7 +147,7 @@ rest GET "/delivery-fees/$copy_group/export" - "$owner" "$demo"; expect_status "
 command grep -qi '^content-type: text/csv; charset=utf-8' "$work/h" || fail "export: not text/csv"
 command grep -qi '^content-disposition: attachment; filename="' "$work/h" || fail "export: no attachment name"
 command cp "$work/b" "$work/copy-export.csv"
-node -e 'const t=require("fs").readFileSync(process.argv[1]); const s=t.toString("utf8"); if (!(t[0]===0xef && t[1]===0xbb && t[2]===0xbf && s.slice(1,40).startsWith("level,provinceCode,codeOns,homePrice,deskPrice,deliveryEnabled,deskEnabled") && s.split(/\r?\n/).length>100)) process.exit(1)' "$work/copy-export.csv" || fail "export: not the expected CSV"
+node -e 'const t=require("fs").readFileSync(process.argv[1]); const s=t.toString("utf8"); if (!(t[0]===0xef && t[1]===0xbb && t[2]===0xbf && s.slice(1,200).startsWith("level,provinceCode,codeOns,homePrice,deskPrice,deliveryEnabled,deskEnabled") && s.split(/\r?\n/).length>100)) process.exit(1)' "$work/copy-export.csv" || fail "export: not the expected CSV"
 cut_csv_text "$work/b"
 emit_rest "$f" "GET /delivery-fees/:id/export" GET "/delivery-fees/$copy_group/export" -
 Q='query ($id: String!) { deliveryFeeGroupCsv(id: $id) { fileName content } }'
