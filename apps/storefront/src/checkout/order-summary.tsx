@@ -19,6 +19,8 @@ export interface OrderSummaryProps {
   readonly lineNames: Readonly<Record<string, string>>;
   /** True while the quote was priced for the other delivery method: its delivery and totals are not this order's. */
   readonly methodPending?: boolean;
+  /** True while the quote refuses the order (see `quoteRefusesOrder`): there is no delivery or total to pay to show. */
+  readonly refused?: boolean;
 }
 
 /** The delivery cell of a quote: "free" when it costs nothing, else its price; none while the place is unresolved. */
@@ -69,9 +71,11 @@ export function OrderSummary({
   labels,
   lineNames,
   methodPending = false,
+  refused = false,
 }: OrderSummaryProps): ReactNode {
   const money = (amount: number): string => formatMoney(locale, amount, quote.currency);
   const delivery = deliveryPriceText(locale, quote, labels.deliveryFree);
+  const totalsHidden = methodPending || refused;
   return (
     <section className="order-summary" aria-label={labels.summary}>
       <h3>{labels.summary}</h3>
@@ -81,13 +85,13 @@ export function OrderSummary({
         {quote.discountTotal > 0 ? (
           <Row label={labels.discount} value={`−${money(quote.discountTotal)}`} testId="summary-discount" />
         ) : null}
-        {delivery === null || methodPending ? null : (
+        {delivery === null || totalsHidden ? null : (
           <Row label={labels.delivery} value={delivery} testId="summary-delivery" />
         )}
-        {methodPending ? null : <Row label={labels.total} value={money(quote.total)} testId="summary-total" />}
+        {totalsHidden ? null : <Row label={labels.total} value={money(quote.total)} testId="summary-total" />}
       </dl>
       <Nudge locale={locale} quote={quote} />
-      {methodPending ? null : (
+      {totalsHidden ? null : (
         <p className="summary-cod">{formatMessage(locale, 'checkout.codTotal', { total: money(quote.total) })}</p>
       )}
     </section>

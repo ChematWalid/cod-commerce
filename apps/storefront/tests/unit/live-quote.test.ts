@@ -7,6 +7,7 @@ import {
   type QuoteAnswer,
   type QuoteClock,
   type QuoteFetch,
+  quoteRefusesOrder,
   quoteVerdict,
 } from '../../src/checkout/live-quote';
 import { publicQuoteFixture, quoteWithDelivery } from '../support/storefront-fixtures';
@@ -251,5 +252,25 @@ describe('quote verdict', () => {
     const verdict = quoteVerdict(snapshot);
     // Assert
     expect(verdict).toEqual({ canSubmit: false, notice: null });
+  });
+});
+
+describe('quote refusing the order', () => {
+  it('refuses the order when the verdict blocks it with a notice', () => {
+    // Act
+    const refused = (['notDelivered', 'unavailable', 'quoteFailed'] as const).map((notice) =>
+      quoteRefusesOrder({ canSubmit: false, notice }),
+    );
+    // Assert
+    expect(refused).toEqual([true, true, true]);
+  });
+
+  it('does not refuse the order while the verdict only waits (pending quote, no wilaya yet) or allows it', () => {
+    // Act
+    const waiting = quoteRefusesOrder({ canSubmit: false, notice: null });
+    const allowed = quoteRefusesOrder({ canSubmit: true, notice: null });
+    // Assert
+    expect(waiting).toBe(false);
+    expect(allowed).toBe(false);
   });
 });

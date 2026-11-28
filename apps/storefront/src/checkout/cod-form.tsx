@@ -27,7 +27,7 @@ import {
   initialFormState,
   isFormComplete,
 } from './form-state';
-import { type QuoteNotice, quoteVerdict } from './live-quote';
+import { type QuoteNotice, quoteRefusesOrder, quoteVerdict } from './live-quote';
 import { deliveryPriceText, OrderSummary, type OrderSummaryLabels } from './order-summary';
 import { buildCartQuoteBody, withStopdesk } from './quote-request';
 import { quotesDeliveryType, radioPrices } from './radio-prices';
@@ -190,8 +190,15 @@ function useOrder({ mode, labels, lineNames }: CodFormProps, state: FormState) {
 
 type Order = ReturnType<typeof useOrder>;
 
+interface QuoteBlockProps {
+  readonly props: CodFormProps;
+  readonly order: Order;
+  readonly state: FormState;
+  readonly form: FormSubmit;
+}
+
 /** The checkout's code field, then the summary of the selected method's quote. */
-function QuoteBlock({ props, order, state }: { props: CodFormProps; order: Order; state: FormState }): ReactNode {
+function QuoteBlock({ props, order, state, form }: QuoteBlockProps): ReactNode {
   const { locale, labels, mode } = props;
   const { selected } = order.quotes;
   const { quote } = selected;
@@ -208,6 +215,7 @@ function QuoteBlock({ props, order, state }: { props: CodFormProps; order: Order
           labels={labels}
           lineNames={order.summaryNames}
           methodPending={methodPending}
+          refused={quoteRefusesOrder(form.verdict)}
         />
       )}
     </>
@@ -280,7 +288,7 @@ export function CodForm(props: CodFormProps): ReactNode {
         }}
       />
       <TextFields {...fieldsProps} fields={trailingFields(settings)} />
-      <QuoteBlock props={props} order={order} state={state} />
+      <QuoteBlock props={props} order={order} state={state} form={form} />
       <FormFooter labels={labels} order={order} form={form} />
     </form>
   );

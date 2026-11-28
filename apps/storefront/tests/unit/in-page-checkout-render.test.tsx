@@ -91,6 +91,24 @@ describe('order summary', () => {
     expect(html).not.toContain(formatMoney('en', 5600, 'DZD'));
   });
 
+  it('hides the delivery, the total and the amount to pay when the quote refuses the order', () => {
+    // Act
+    const html = renderToStaticMarkup(
+      <OrderSummary
+        locale="en"
+        quote={publicQuoteFixture()}
+        labels={SUMMARY_LABELS}
+        lineNames={{ '6001': 'Wool Scarf' }}
+        refused
+      />,
+    );
+    // Assert
+    expect(textOf(html, 'summary-subtotal')).toBe(formatMoney('en', 5000, 'DZD'));
+    expect(html).not.toContain('summary-delivery');
+    expect(html).not.toContain('summary-total');
+    expect(html).not.toContain('summary-cod');
+  });
+
   it('says free delivery when the quote delivers for nothing', () => {
     // Act
     const html = summaryHtml('en', quoteWithDelivery({ freeShipping: true, price: 0 }));

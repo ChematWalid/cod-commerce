@@ -17,4 +17,12 @@ describe('theme stylesheet', () => {
     expect(fields).toMatch(/inline-size:\s*100%/);
     expect(fields).toMatch(/box-sizing:\s*border-box/);
   });
+
+  it('shows a disabled button as disabled: faded, with a not-allowed cursor', () => {
+    // Act
+    const disabled = ruleBody('.button:disabled');
+    // Assert
+    expect(disabled).toMatch(/opacity:\s*0?\.\d+/);
+    expect(disabled).toMatch(/cursor:\s*not-allowed/);
+  });
 });

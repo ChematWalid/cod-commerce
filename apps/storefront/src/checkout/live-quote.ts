@@ -198,3 +198,11 @@ export function quoteVerdict(snapshot: LiveQuoteSnapshot): QuoteVerdict {
   if (!quote.delivery.resolved) return { canSubmit: false, notice: 'notDelivered' };
   return { canSubmit: status === 'ready' && quote.quoteToken !== null, notice: null };
 }
+
+/**
+ * Whether the verdict refuses this order outright (a place not delivered to, a product gone, a failed call): the
+ * summary then shows no total to pay. A verdict that only waits (a pending quote, no wilaya yet) refuses nothing.
+ */
+export function quoteRefusesOrder(verdict: QuoteVerdict): boolean {
+  return !verdict.canSubmit && verdict.notice !== null;
+}
