@@ -59,6 +59,13 @@ export const REPLAY_CACHE_TIMEOUT_MS = 250;
 /** Advisory lock key prefixes of the intake transaction (D3405); the business is part of every key. */
 export const INTAKE_LOCK_KEYS = { quote: 'intake-quote', buyer: 'intake-buyer' } as const;
 
+/**
+ * The build step a stock shortfall is refused at (D3434): the only build refusal the intake answers with a fresh
+ * quote, since the buyer can order what is left. Every other refused step is a store setup fault that a re-submit
+ * would hit again, so it fails as a logged 500.
+ */
+export const STOCK_REFUSAL_STEP = 'stock';
+
 /** Days an `intake_hold` row is kept for the spam review before it expires (D3411). */
 export const INTAKE_HOLD_RETENTION_DAYS = 30;
 

@@ -159,8 +159,8 @@ export class IntakeService {
         receivedAt: submit.signals.receivedAt,
       });
     } catch (error: unknown) {
-      // A line refused while building (sold out, gone) or a lost stock race: the fresh quote shows why.
-      if (error instanceof OrderBuildRefusedError) return this.mismatch(submit, 'read');
+      // Sold out or a lost stock race: the fresh quote shows what is left. Any other refused step rethrows (logged 500).
+      if (error instanceof OrderBuildRefusedError && error.stockShortfall) return this.mismatch(submit, 'read');
       throw error;
     }
     return this.placementAnswer(submit, outcome);

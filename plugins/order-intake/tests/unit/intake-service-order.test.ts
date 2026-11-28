@@ -2,7 +2,10 @@ import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { IntakeService } from '../../application/intake.service';
 import { IntakeTransaction } from '../../application/intake-transaction';
+import { STOCK_REFUSAL_STEP } from '../../domain/constants';
+import { OrderBuildRefusedError } from '../../domain/errors';
 import type { TokenVerdict } from '../../domain/intake';
+import type { OrderWriterPort } from '../../domain/ports/order-writer.port';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
 import {
   A_CONTEXT,
@@ -10,21 +13,31 @@ import {
   recordingOrders,
   recordingPricing,
   recordingTransactionPorts,
+  recordingWriter,
   type StepLog,
 } from '../support/recording-ports';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
 const SIGNALS = { clientIp: '198.51.100.7', receivedAt: new Date('2026-11-28T12:00:00Z') };
 
-function serviceWith(steps: StepLog, verdict: TokenVerdict): IntakeService {
+function serviceWith(steps: StepLog, verdict: TokenVerdict, writer?: OrderWriterPort): IntakeService {
+  const transactionPorts = recordingTransactionPorts([]);
   return new IntakeService({
     pricing: recordingPricing(steps, verdict),
     orders: recordingOrders(steps),
     guards: recordingGuards(steps),
     replay: { peek: () => Promise.resolve(null), remember: () => Promise.resolve() },
     meter: { increment: () => undefined },
-    placement: new IntakeTransaction(recordingTransactionPorts([])),
+    placement: new IntakeTransaction({ ...transactionPorts, writer: writer ?? transactionPorts.writer }),
   });
+}
+
+/** A writer that refuses every order at `step` while building it. */
+function writerRefusingAt(step: string): OrderWriterPort {
+  return {
+    ...recordingWriter([]),
+    buildOrder: () => Promise.reject(new OrderBuildRefusedError(step, 'refused by the fake')),
+  };
 }
 
 describe('the intake service (D3404)', () => {
@@ -59,5 +72,31 @@ describe('the intake service (D3404)', () => {
     expect(steps).toContain('challenge');
     expect(steps).toContain('quote:assume_new_buyer');
     expect(steps).not.toContain('quote:read');
+  });
+
+  it('answers a stock refusal with a fresh history-priced quote', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, writerRefusingAt(STOCK_REFUSAL_STEP));
+
+    // Act
+    const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    expect(result.kind).toBe('mismatch');
+    expect(steps.filter((step) => step === 'quote:read')).toHaveLength(2);
+  });
+
+  it('fails, instead of answering a mismatch, when the store cannot build the order', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, writerRefusingAt('setShippingMethod'));
+
+    // Act
+    const accepting = service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    await expect(accepting).rejects.toBeInstanceOf(OrderBuildRefusedError);
+    expect(steps.filter((step) => step === 'quote:read')).toHaveLength(1);
   });
 });

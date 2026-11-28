@@ -7,7 +7,12 @@ import {
   type RequestContext,
   ShippingMethodService,
 } from '@vendure/core';
-import { COD_PAYMENT_METHOD_CODE, COD_SHIPPING_METHOD_CODE, ORDER_COUNTRY_CODE } from '../domain/constants';
+import {
+  COD_PAYMENT_METHOD_CODE,
+  COD_SHIPPING_METHOD_CODE,
+  ORDER_COUNTRY_CODE,
+  STOCK_REFUSAL_STEP,
+} from '../domain/constants';
 import { OrderBuildRefusedError, OrderTotalMismatchError } from '../domain/errors';
 import type { BuiltOrder, OrderBuildRequest, OrderRecipient } from '../domain/order-build';
 import type { OperationContext } from '../domain/ports/operation-context.port';
@@ -18,6 +23,9 @@ import { COD_PENDING_STATE } from './vendure/cod-order-process';
 import { ensureGuestCustomer } from './vendure/guest-customer';
 import { markIntakeContext } from './vendure/intake-context';
 import { SaleableStockCheck } from './vendure/saleable-stock';
+
+/** The error result `addItemsToOrder` answers for a line short of stock (not exported by `@vendure/core`). */
+const INSUFFICIENT_STOCK_RESULT = 'InsufficientStockError';
 
 /** What Vendure answers for a refused step: an order, or an error result carrying a message. */
 type StepResult = Order | { readonly message: string; readonly errorCode: string };
@@ -61,10 +69,9 @@ export class VendureOrderWriter implements OrderWriterPort {
       'setShippingMethod',
       await this.orders.setShippingMethod(requestContext, id, [await this.codMethodId(requestContext)]),
     );
-    const arranged = orderOf(
-      'ArrangingPayment',
-      await this.orders.transitionToState(requestContext, id, 'ArrangingPayment'),
-    );
+    const arranging = await this.orders.transitionToState(requestContext, id, 'ArrangingPayment');
+    if (isGraphQlErrorResult(arranging)) await this.refuseShortStock(requestContext, id);
+    const arranged = orderOf('ArrangingPayment', arranging);
     if (arranged.totalWithTax !== request.total)
       throw new OrderTotalMismatchError(request.total, arranged.totalWithTax);
     return { orderId: String(id), totalWithTax: arranged.totalWithTax };
@@ -100,7 +107,18 @@ export class VendureOrderWriter implements OrderWriterPort {
     }));
     const { errorResults } = await this.orders.addItemsToOrder(ctx, orderId, items);
     const [refused] = errorResults;
-    if (refused !== undefined) throw new OrderBuildRefusedError('addItems', refused.message);
+    if (refused === undefined) return;
+    const step = refused.__typename === INSUFFICIENT_STOCK_RESULT ? STOCK_REFUSAL_STEP : 'addItems';
+    throw new OrderBuildRefusedError(step, refused.message);
+  }
+
+  /**
+   * Vendure refuses `ArrangingPayment` for a stock shortfall among other reasons, in words only. The locked stock
+   * re-check tells a shortfall (refused at `stock`, a fresh quote) from a setup fault, which stays a 500 (D3434).
+   */
+  private async refuseShortStock(ctx: RequestContext, orderId: Order['id']): Promise<void> {
+    const order = await this.orders.findOne(ctx, orderId);
+    if (order !== undefined) await this.stock.assertStillSaleable(ctx, order);
   }
 
   private async attachCustomer(ctx: RequestContext, orderId: Order['id'], customerId: string): Promise<void> {

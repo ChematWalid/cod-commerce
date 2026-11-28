@@ -1,5 +1,5 @@
 import { DomainError } from '@cod/shared';
-import { ORDER_INTAKE_ERROR_CODES } from './constants';
+import { ORDER_INTAKE_ERROR_CODES, STOCK_REFUSAL_STEP } from './constants';
 
 /** A step of building the Vendure order was refused (a variant gone, a state transition denied); rolls the intake back. */
 export class OrderBuildRefusedError extends DomainError {
@@ -9,6 +9,11 @@ export class OrderBuildRefusedError extends DomainError {
     reason: string,
   ) {
     super(`Building the order was refused at "${step}": ${reason}`);
+  }
+
+  /** Whether stock ran short (sold out, or a lost stock race), the one refusal a fresh quote answers (D3434). */
+  get stockShortfall(): boolean {
+    return this.step === STOCK_REFUSAL_STEP;
   }
 }
 

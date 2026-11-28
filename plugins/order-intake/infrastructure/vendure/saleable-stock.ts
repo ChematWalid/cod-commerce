@@ -6,10 +6,8 @@ import {
   type RequestContext,
   StockLevelService,
 } from '@vendure/core';
+import { STOCK_REFUSAL_STEP } from '../../domain/constants';
 import { OrderBuildRefusedError } from '../../domain/errors';
-
-/** The step name an intake refused for stock carries (rolls back to a 409). */
-export const STOCK_STEP = 'stock';
 
 interface VariantDemand {
   readonly variant: ProductVariant;
@@ -49,7 +47,7 @@ export class SaleableStockCheck {
     for (const { variant, quantity } of demand) {
       const saleable = await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
       if (quantity > saleable)
-        throw new OrderBuildRefusedError(STOCK_STEP, `variant ${String(variant.id)} has ${String(saleable)} left`);
+        throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, `variant ${String(variant.id)} has ${String(saleable)} left`);
     }
   }
 }
