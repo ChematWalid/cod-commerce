@@ -42,7 +42,11 @@ const aStore = (): string => suite.fixtures.a.stores[0].id;
 const quoteA = (body: unknown): Promise<RestAnswer> => cartQuote(suite, body, aStore());
 const parsed = (answer: RestAnswer): PublicQuote => publicQuoteSchema.parse(answer.body);
 
-/** A buyer history and per-buyer usage in which only {@link USED_PHONE} ever ordered (the P3.S4 seams). */
+/**
+ * A buyer history and per-buyer usage in which only {@link USED_PHONE} ever ordered (the P3.S4 seams). This test app
+ * does not load the order intake, whose `cod_order` source fills both seams on the server (D3416), so the stand-in
+ * never meets a second registration.
+ */
 function registerUsedPhone(): void {
   const { app } = suite.kit;
   app.get<symbol, BuyerHistoryRegistrar>(BUYER_HISTORY_REGISTRAR).register({

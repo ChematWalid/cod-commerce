@@ -1,7 +1,7 @@
-import { createPluginTestEnvironment, loadPluginTestDbConfig, PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
+import { PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { orderIntakeTestPlugins } from './order-intake-test-plugins';
+import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 
 const BOOT_TIMEOUT_MS = 120_000;
 const SNOWFLAKE_WORKER_ID = 971;
@@ -24,10 +24,7 @@ interface OrderSeed {
 
 /** The read-model tables on a real Postgres: the claim, number and scope constraints the intake relies on (D3409). */
 describe('order intake read-model tables', () => {
-  const { server } = createPluginTestEnvironment({
-    plugins: orderIntakeTestPlugins(SNOWFLAKE_WORKER_ID),
-    db: loadPluginTestDbConfig(process.env),
-  });
+  const { server } = orderIntakeTestEnvironment(SNOWFLAKE_WORKER_ID, 'test-order-read-model');
 
   const sql = (statement: string, parameters: unknown[] = []): Promise<Record<string, unknown>[]> =>
     server.app.get(TransactionalConnection).rawConnection.query(statement, parameters);

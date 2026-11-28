@@ -1,11 +1,5 @@
 import type { BusinessId } from '@cod/shared';
-import {
-  createPluginTestEnvironment,
-  createTwoBusinesses,
-  loadPluginTestDbConfig,
-  PLUGIN_TEST_INITIAL_DATA,
-  type TwoBusinesses,
-} from '@cod/testing';
+import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { TenantTransaction } from '@cod/plugin-tenancy';
 import { isGraphQlErrorResult, OrderService, RequestContextService } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -26,7 +20,7 @@ import {
   sqlOf,
   storeContext,
 } from './order-mechanics-kit';
-import { orderIntakeTestPlugins } from './order-intake-test-plugins';
+import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 
 const BOOT_TIMEOUT_MS = 120_000;
 const SNOWFLAKE_WORKER_ID = 972;
@@ -42,10 +36,7 @@ interface ChannelRows {
 }
 
 describe('order mechanics (ADR 0004/0009, D3406, D3407)', () => {
-  const { server, adminClient } = createPluginTestEnvironment({
-    plugins: orderIntakeTestPlugins(SNOWFLAKE_WORKER_ID),
-    db: loadPluginTestDbConfig(process.env),
-  });
+  const { server, adminClient } = orderIntakeTestEnvironment(SNOWFLAKE_WORKER_ID, 'test-order-mechanics');
   const variants = {} as { first: string; second: string };
   let fixtures: TwoBusinesses;
   const sql = <T>(statement: string, parameters: readonly unknown[] = []): Promise<T[]> =>

@@ -1,6 +1,9 @@
 /** The P3 statuses a `cod_order` row can hold: the Vendure states the minimal order process reaches (D3406). */
 export const COD_ORDER_STATUSES = ['Pending', 'Confirmed', 'Scheduled', 'Cancelled', 'Returned'] as const;
 
+/** The status of an order that never counts toward a buyer's history or per-buyer offer usage (D3416). */
+export const CANCELLED_COD_ORDER_STATUS = 'Cancelled' satisfies (typeof COD_ORDER_STATUSES)[number];
+
 /** Days an `intake_hold` row is kept for the spam review before it expires (D3411). */
 export const INTAKE_HOLD_RETENTION_DAYS = 30;
 
