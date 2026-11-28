@@ -23,7 +23,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 cache-control: no-store
 content-type: application/json; charset=utf-8
-etag: W/"66-+ObYykqWapUAhp60JhhymCq978Q"
+etag: W/"66-mxFAozigKCRnWHx+LkA3zIIuoQA"
 
 {
   "data": {

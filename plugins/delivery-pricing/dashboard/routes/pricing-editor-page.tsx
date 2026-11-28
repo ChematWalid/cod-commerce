@@ -11,6 +11,8 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { ActionBarItem, Button, Page, PageActionBar, PageBlock, PageLayout, PageTitle } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
 import { BulkCard } from '../components/bulk-card';
+import { CsvCard } from '../components/csv-card';
+import { SelectionBar } from '../components/selection-bar';
 import { SettingsCard } from '../components/settings-card';
 import { WilayaTable } from '../components/wilaya-table';
 import {
@@ -24,15 +26,18 @@ import {
   pricingPathOf,
   VIEW_PRICING_KEY,
 } from '../constants';
+import type { WilayaCode } from '@cod/shared';
 import type { CommuneRateDto, FeeGroupDto } from '../dto';
 import { usePricingSave } from '../hooks/use-pricing-writes';
 import { errorMessageIdOf } from '../model/list-view';
+import { sameForm, withSelected } from '../model/price-tools';
 import { newPricingFormOf, type PricingForm, pricingFormOf } from '../model/pricing-form';
 import { useFeeGroup, usePricingTemplate } from '../queries';
 
 const BLOCK_IDS = {
   settings: 'delivery-pricing-settings',
   bulk: 'delivery-pricing-bulk',
+  csv: 'delivery-pricing-csv',
   table: 'delivery-pricing-wilayas',
 };
 const NO_COMMUNE_RATES: readonly CommuneRateDto[] = [];
@@ -50,18 +55,39 @@ function useEditor({ store, scope, group, initial }: EditorProps) {
   const navigate = useNavigate();
   const held = useHeldPermissions(scope);
   const [form, setForm] = useState(initial);
+  // The form as last saved or written by a bulk tool: a server-side tool works on these prices, not unsaved edits.
+  const [saved, setSaved] = useState(initial);
   const [errors, setErrors] = useState<ReadonlySet<string>>(new Set());
+  const onWritten = (written: FeeGroupDto): void => {
+    const next = pricingFormOf(written);
+    setForm(next);
+    setSaved(next);
+  };
   const save = usePricingSave({
     scope,
     groupId: group?.id ?? null,
     onErrors: setErrors,
-    onSaved: (saved) => {
-      if (group === null) void navigate({ to: storePathFor(pricingPathOf(saved.id), store.id) });
-      else setForm(pricingFormOf(saved));
+    onSaved: (written) => {
+      if (group === null) void navigate({ to: storePathFor(pricingPathOf(written.id), store.id) });
+      else onWritten(written);
     },
   });
   const canSave = held.has(group === null ? CREATE_PRICING_KEY : EDIT_PRICING_KEY);
-  return { form, setForm, errors, save, canSave };
+  const onChange = (change: Partial<PricingForm>): void => {
+    setForm((current) => ({ ...current, ...change }));
+  };
+  return { form, setForm, onChange, errors, save, canSave, unsaved: !sameForm(form, saved), onWritten };
+}
+
+type Editor = ReturnType<typeof useEditor>;
+
+/** The wilayas ticked for "Raise/lower by…" (D3140) and how one is ticked. */
+function useSelection() {
+  const [selection, setSelection] = useState<ReadonlySet<WilayaCode>>(new Set());
+  const onSelect = (code: WilayaCode, on: boolean): void => {
+    setSelection((current) => withSelected(current, code, on));
+  };
+  return { selection, setSelection, onSelect };
 }
 
 /**
@@ -92,13 +118,69 @@ function EditorActions(props: { readonly canSave: boolean; readonly busy: boolea
   );
 }
 
+interface WilayasBlockProps extends Pick<EditorProps, 'scope' | 'group'> {
+  readonly form: PricingForm;
+  readonly errors: ReadonlySet<string>;
+  readonly disabled: boolean;
+  /** Whether the form holds edits not saved yet, which a server-side bulk tool would not see. */
+  readonly unsaved: boolean;
+  readonly onForm: (update: (current: PricingForm) => PricingForm) => void;
+  readonly onWritten: (written: FeeGroupDto) => void;
+}
+
+/** The wilaya table with its selection bar for "Raise/lower by…" (D3140). */
+function WilayasBlock(props: WilayasBlockProps): ReactNode {
+  const { selection, setSelection, onSelect } = useSelection();
+  const groupId = props.group?.id ?? null;
+  return (
+    <>
+      <SelectionBar
+        scope={props.scope}
+        groupId={groupId}
+        codes={props.form.rows.map((row) => row.provinceCode)}
+        selection={selection}
+        unsaved={props.unsaved}
+        disabled={props.disabled}
+        onSelection={setSelection}
+        onAdjusted={props.onWritten}
+      />
+      <WilayaTable
+        form={props.form}
+        selection={selection}
+        onSelect={onSelect}
+        errors={props.errors}
+        disabled={props.disabled}
+        scope={props.scope}
+        groupId={groupId}
+        communeRates={props.group?.communeRates ?? NO_COMMUNE_RATES}
+        onForm={props.onForm}
+      />
+    </>
+  );
+}
+
+/** A layout block (it carries `column` and `blockId`): the CSV export and import of a saved option (D3142). */
+function CsvBlock(props: EditorProps & { readonly editor: Editor; readonly column: 'main'; readonly blockId: string }) {
+  const { i18n } = useLingui();
+  if (props.group === null) return null;
+  const { canSave, unsaved, onWritten } = props.editor;
+  return (
+    <PageBlock column={props.column} blockId={props.blockId} title={i18n._('delivery-pricing.csv-title')}>
+      <CsvCard
+        scope={props.scope}
+        groupId={props.group.id}
+        canImport={canSave}
+        unsaved={unsaved}
+        onApplied={onWritten}
+      />
+    </PageBlock>
+  );
+}
+
 function EditorPage(props: EditorProps): ReactNode {
   const { i18n } = useLingui();
-  const { form, setForm, errors, save, canSave } = useEditor(props);
-  const disabled = !canSave;
-  const onChange = (change: Partial<PricingForm>): void => {
-    setForm((current) => ({ ...current, ...change }));
-  };
+  const editor = useEditor(props);
+  const { form, setForm, onChange, errors, save, canSave, unsaved, onWritten } = editor;
   return (
     <Page pageId={PRICING_EDITOR_PAGE_ID}>
       <PageTitle>{props.group?.name ?? i18n._('delivery-pricing.new-heading')}</PageTitle>
@@ -111,20 +193,22 @@ function EditorPage(props: EditorProps): ReactNode {
       />
       <PageLayout>
         <PageBlock column="main" blockId={BLOCK_IDS.settings} title={i18n._('delivery-pricing.settings-title')}>
-          <SettingsCard form={form} errors={errors} disabled={disabled} onChange={onChange} />
+          <SettingsCard form={form} errors={errors} disabled={!canSave} onChange={onChange} />
         </PageBlock>
         <PageBlock column="main" blockId={BLOCK_IDS.bulk} title={i18n._('delivery-pricing.bulk-title')}>
-          <BulkCard form={form} disabled={disabled} onForm={setForm} />
+          <BulkCard form={form} disabled={!canSave} onForm={setForm} />
         </PageBlock>
+        <CsvBlock column="main" blockId={BLOCK_IDS.csv} editor={editor} {...props} />
         <PageBlock column="main" blockId={BLOCK_IDS.table} title={i18n._('delivery-pricing.wilayas-title')}>
-          <WilayaTable
+          <WilayasBlock
+            scope={props.scope}
+            group={props.group}
             form={form}
             errors={errors}
-            disabled={disabled}
-            scope={props.scope}
-            groupId={props.group?.id ?? null}
-            communeRates={props.group?.communeRates ?? NO_COMMUNE_RATES}
+            disabled={!canSave}
+            unsaved={unsaved}
             onForm={setForm}
+            onWritten={onWritten}
           />
         </PageBlock>
       </PageLayout>

@@ -13,3 +13,5 @@ onlyBuiltDependencies:
 ignoredBuiltDependencies:
   - '@apollo/protobufjs'
   - msgpackr-extract
+  # postinstall only prints a version-compatibility warning; the OTel exporters (P3.S5a) need no build
+  - protobufjs

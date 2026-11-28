@@ -65,6 +65,6 @@ The offers' scoped pricing core (D2408) asks its shipping seam for the fee; deli
   "orderPricingMode": "quote",
   "unavailableVariantIds": [],
   "quoteToken": "qt1.[PAYLOAD REDACTED].[REDACTED]",
-  "expiresAt": "2026-11-27T12:39:37.000Z"
+  "expiresAt": "2026-11-28T12:28:27.000Z"
 }
 ```

@@ -1,0 +1,72 @@
+# Local rehearsal destination (P3.S5b, D3524): kamal … -d rehearsal, run only by scripts/evidence/P3.S5b.sh against
+# a throwaway Debian 12 container that the Ansible baseline turned into a "staging node". Merged over
+# config/deploy.yml like the staging file; config/deploy.staging.yml is not used and stays untouched.
+#
+# What differs from staging, and why:
+# - registry: a throwaway registry:2 that shares the target's network namespace, so the target's Docker pulls from
+#   localhost (insecure by Docker's loopback rule, no daemon.json change that the Ansible rerun would revert);
+# - no TLS on kamal-proxy: the Origin CA certificate is a real secret, and nothing is minted for a rehearsal;
+# - APP_ENV development and the .env.example placeholders: staging refuses placeholder secrets and reserved
+#   domains (apps/server/src/config/deployed-env.ts), and a rehearsal never holds a real secret;
+# - store hosts under *.localhost, the demo seed's stores (demo.localhost, second.localhost).
+# ERB locals (the comment keeps the raw file valid YAML):
+# <% host = ENV.fetch("REHEARSAL_HOST") %>
+
+registry:
+  server: localhost:5055
+  username: rehearsal
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+x-rehearsal-server-clear: &server-clear
+  APP_ENV: development
+  PLATFORM_DOMAIN: localhost
+  AUTH_DASHBOARD_URL: http://app.localhost/dashboard
+  LOG_LEVEL: info
+  TRUSTED_PROXY_HOPS: 1
+  SUPERADMIN_USERNAME: superadmin
+  S3_ENDPOINT: http://garage:3900
+  S3_REGION: garage
+  S3_FORCE_PATH_STYLE: true
+  S3_BUCKET_PRIVATE: cod-private
+  # No mail server in the data tier: mail jobs fail and retry, which no rehearsal check reads.
+  SMTP_HOST: mail.invalid
+  SMTP_PORT: 25
+  SMTP_FROM: no-reply@localhost
+  SMTP_TLS: none
+  STOREFRONT_INTERNAL_URL: http://storefront.internal
+  PLATFORM_DEMO_HANDLERS: true
+
+servers:
+  api:
+    hosts:
+      - '<%= host %>'
+    env:
+      clear: *server-clear
+    proxy:
+      ssl: false
+      hosts:
+        - app.localhost
+        - api.localhost
+        - api.internal
+  worker:
+    hosts:
+      - '<%= host %>'
+    env:
+      clear: *server-clear
+  storefront:
+    hosts:
+      - '<%= host %>'
+    env:
+      clear:
+        APP_ENV: development
+        PLATFORM_DOMAIN: localhost
+        STOREFRONT_THEME: default
+        STOREFRONT_ASSET_BASE: http://api.localhost/assets
+        STOREFRONT_TRUST_EDGE_IP: false
+    proxy:
+      ssl: false
+      hosts:
+        - '*.localhost'
+        - localhost
+        - storefront.internal

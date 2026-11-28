@@ -270,3 +270,243 @@ msgstr "خيار التسعير هذا هو الافتراضي للمتجر أو
 #. js-lingui-explicit-id
 msgid "delivery-pricing.carrier-not-found"
 msgstr "شركة التوصيل هذه غير موجودة في هذا المتجر."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.select-wilaya"
+msgstr "تحديد الولاية"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.select-all"
+msgstr "تحديد كل الولايات"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.selected-count"
+msgstr "المحدد: {count}"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.save-first-bulk"
+msgstr "احفظ تغييراتك أولًا لرفع الأسعار أو خفضها."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-open"
+msgstr "رفع/خفض بمقدار…"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-heading"
+msgstr "رفع الأسعار أو خفضها"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-body"
+msgstr "يُطبَّق على الولايات المحددة: {count}."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-direction"
+msgstr "التغيير"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-raise"
+msgstr "رفع"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-lower"
+msgstr "خفض"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-kind"
+msgstr "حسب"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-amount"
+msgstr "مبلغ (د.ج)"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-percent"
+msgstr "نسبة مئوية (%)"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-value"
+msgstr "القيمة"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-include-communes"
+msgstr "تضمين البلديات"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-communes-note"
+msgstr "تبقى أسعار البلديات كما هي ما لم تُحدِّد خيار \"تضمين البلديات\". تُقرَّب الأسعار إلى أقرب دينار ولا تنزل أبدًا تحت 0."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-invalid"
+msgstr "أدخل عددًا صحيحًا (خفض بنسبة 100 % كحد أقصى) واختر سعرًا واحدًا على الأقل."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjust-apply"
+msgstr "تطبيق"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.adjusted"
+msgstr "تم تحديث الأسعار."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.commune-prices-title"
+msgstr "تحديد السعر لكل البلديات"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.commune-prices-apply"
+msgstr "تطبيق على كل البلديات"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.commune-prices-hint"
+msgstr "السعر الفارغ يبقى كما هو في كل بلدية."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.commune-prices-saved"
+msgstr "تم تحديد السعر لكل البلديات."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.action-copy"
+msgstr "نسخ"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.copy-heading"
+msgstr "نسخ خيار التسعير"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.copy-name"
+msgstr "نسخة من {name}"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.copy-name-label"
+msgstr "اسم النسخة"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.copied"
+msgstr "تم نسخ خيار التسعير."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-title"
+msgstr "ملف CSV"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-intro"
+msgstr "صدّر خيار التسعير هذا لتعديله في جدول بيانات، ثم استورده من جديد. لا يغيّر الاستيراد إلا الصفوف الموجودة في الملف."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-export"
+msgstr "تصدير CSV"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-import"
+msgstr "استيراد CSV"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-save-first"
+msgstr "احفظ تغييراتك قبل استيراد ملف."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-import-heading"
+msgstr "استيراد ملف CSV"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-import-body"
+msgstr "اختر ملف CSV محفوظًا من ملف تصدير. سترى ما سيتغيّر قبل حفظ أي شيء. الولايات والبلديات غير الموجودة في الملف تبقى كما هي."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-file-label"
+msgstr "ملف CSV"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-summary"
+msgstr "الصفوف المقروءة: {rows}. التغييرات: {changes}."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-issues"
+msgstr "الصفوف المرفوضة: {count}. صحّحها في الملف ثم اختره من جديد."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-issue-row"
+msgstr "الصف {row}، العمود {column}:"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-more"
+msgstr "تغييرات أخرى غير معروضة: {count}."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-no-change"
+msgstr "هذا الملف لا يغيّر شيئًا."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-apply"
+msgstr "تطبيق"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-applied"
+msgstr "تم استيراد الملف."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-on"
+msgstr "مفعّل"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-off"
+msgstr "معطّل"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-inherit"
+msgstr "مثل الولاية"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-column-commune"
+msgstr "البلدية"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-issue-invalid-level"
+msgstr "يجب أن يكون المستوى wilaya أو commune."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-issue-unknown-wilaya"
+msgstr "هذه الولاية غير موجودة في خيار التسعير."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-issue-unknown-commune"
+msgstr "هذه البلدية غير موجودة."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-issue-commune-not-in-wilaya"
+msgstr "هذه البلدية تابعة لولاية أخرى."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-issue-unexpected-commune"
+msgstr "صف الولاية لا يقبل رمز بلدية."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-issue-duplicate-key"
+msgstr "هذه الولاية أو البلدية مذكورة سابقًا في الملف."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-issue-invalid-price"
+msgstr "يجب أن يكون السعر عددًا صحيحًا من الدنانير بين 0 و100000."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-issue-invalid-switch"
+msgstr "يجب أن تكون قيمة التفعيل true أو false."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-issue-missing-value"
+msgstr "صف الولاية يحتاج إلى هذه القيمة."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-invalid-file"
+msgstr "هذا الملف ليس ملف CSV لأسعار التوصيل: احفظه بصيغة CSV UTF-8 بأعمدة ملف التصدير."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-too-large"
+msgstr "حجم الملف أكبر من المسموح لملف CSV لأسعار التوصيل."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-too-many-rows"
+msgstr "عدد صفوف الملف أكبر من عدد ولايات وبلديات خيار التسعير هذا."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.csv-invalid-rows"
+msgstr "بعض صفوف الملف غير صالحة: تحقّق منها بالمعاينة أولًا."

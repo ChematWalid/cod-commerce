@@ -6,18 +6,24 @@ import {
   WILAYA_CODES,
   type WilayaCode,
 } from '@cod/shared';
+import { AdjustPricesService } from '../../application/adjust-prices.service';
 import { CarrierSyncService } from '../../application/carrier-sync.service';
 import { DefaultTableService } from '../../application/default-table.service';
 import { DeliveryDefaultsConvergeService } from '../../application/delivery-defaults-converge.service';
 import { DeleteFeeGroupService } from '../../application/delete-fee-group.service';
+import { DuplicateFeeGroupService } from '../../application/duplicate-fee-group.service';
 import { FeeGroupReadService } from '../../application/fee-group-read.service';
+import { PricingCsvExportService } from '../../application/pricing-csv-export.service';
+import { PricingCsvImportService } from '../../application/pricing-csv-import.service';
 import type { FeeGroupPorts } from '../../application/fee-group-ports';
 import { SaveFeeGroupService } from '../../application/save-fee-group.service';
+import { SetCommunePricesService } from '../../application/set-commune-prices.service';
 import { SetCommuneRatesService } from '../../application/set-commune-rates.service';
 import { ShippingQuoteService } from '../../application/shipping-quote.service';
 import { asOperationContext } from '../../domain/ports/operation-context';
 import type { StoreScope } from '../../domain/store-scope';
 import type { CarrierRate } from '../../domain/carrier-prices';
+import { CsvPricingFile } from '../../infrastructure/csv-pricing-file';
 import {
   FixedCarrierRates,
   FixedStoreDefaults,
@@ -77,6 +83,11 @@ export function world() {
     saving: new SaveFeeGroupService(ports),
     deleting: new DeleteFeeGroupService(ports),
     communes: new SetCommuneRatesService(ports),
+    adjusting: new AdjustPricesService(ports),
+    communePrices: new SetCommunePricesService(ports),
+    duplicating: new DuplicateFeeGroupService(ports),
+    csvExport: new PricingCsvExportService(ports, new CsvPricingFile()),
+    csvImport: new PricingCsvImportService(ports, new CsvPricingFile()),
     defaults: new DefaultTableService(ports),
     converge: new DeliveryDefaultsConvergeService(ports),
   };

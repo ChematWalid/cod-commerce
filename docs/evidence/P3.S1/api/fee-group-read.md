@@ -11,7 +11,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2c62-VoTZlhv2kWpZzsZWFwqkUHXZYao"
+etag: W/"2c62-MqmL+Q7rwc4tXTQkkVKf/5S/E6s"
 
 {
   "id": "<GROUP_EVIDENCE>",
@@ -21,8 +21,8 @@ etag: W/"2c62-VoTZlhv2kWpZzsZWFwqkUHXZYao"
   "overweightAllowanceKg": 5,
   "overweightRate": 50,
   "isPlatformDefault": false,
-  "createdAt": "2026-11-27T12:23:32.216Z",
-  "updatedAt": "2026-11-27T12:23:33.641Z",
+  "createdAt": "2026-11-28T12:12:35.940Z",
+  "updatedAt": "2026-11-28T12:12:37.710Z",
   "rates": [
     {
       "provinceCode": "01",
@@ -101,7 +101,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 cache-control: no-store
 content-type: application/json; charset=utf-8
-etag: W/"2c09-Rs+SmLuZAcVdIUXZyt+DAbAq+N8"
+etag: W/"2c09-G4Tzgyeqyg0LFfLQ9yyqz5feuc8"
 
 {
   "data": {

@@ -11,7 +11,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"1e8-epWqMowiCeOqyXONsUiGE+Rc1KM"
+etag: W/"1e8-Xr1nG6x1Or5OkF4BEXi1jOIC2aU"
 
 {
   "items": [
@@ -20,21 +20,21 @@ etag: W/"1e8-epWqMowiCeOqyXONsUiGE+Rc1KM"
       "name": "خيار احتياطي",
       "carrierId": null,
       "isPlatformDefault": false,
-      "createdAt": "2026-11-27T12:23:32.643Z"
+      "createdAt": "2026-11-28T12:12:36.281Z"
     },
     {
       "id": "<GROUP_EVIDENCE>",
       "name": "خيار التسعير للأدلة",
       "carrierId": null,
       "isPlatformDefault": false,
-      "createdAt": "2026-11-27T12:23:32.216Z"
+      "createdAt": "2026-11-28T12:12:35.940Z"
     },
     {
       "id": "<GROUP_PLATFORM_DEFAULT>",
       "name": "أسعار المنصة الافتراضية",
       "carrierId": null,
       "isPlatformDefault": true,
-      "createdAt": "2026-11-27T12:21:56.693Z"
+      "createdAt": "2026-11-28T12:11:30.953Z"
     }
   ],
   "totalItems": 3
@@ -57,7 +57,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 cache-control: no-store
 content-type: application/json; charset=utf-8
-etag: W/"9e-m0nHPBy+I3dCl4HZlll2uYX+tk4"
+etag: W/"9e-PWxjE3HkFtdFct4eC9MQVFZ92Uk"
 
 {
   "data": {
