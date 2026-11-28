@@ -1,4 +1,4 @@
-import { asOperationContext as asOffersContext, PricingService } from '@cod/plugin-offers';
+import { asOperationContext as asOffersContext, PricingService, PUBLIC_QUOTE_OPTIONS } from '@cod/plugin-offers';
 import {
   DomainError,
   PRICING_ERROR_CODES,
@@ -40,14 +40,18 @@ export function pricingRequestOf(body: StorefrontCartQuoteBody): QuoteRequestInp
   };
 }
 
-/** {@link CartPricingPort} over the offers' `PricingService.quoteForScope` (D3303). */
+/**
+ * {@link CartPricingPort} over the offers' `PricingService.quoteForScope` (D3303) with the public options (D3317): the
+ * phone is priced as a new buyer's, without reading its order history, so the answer is the same for every phone.
+ */
 @Injectable()
 export class OffersCartPricingAdapter implements CartPricingPort {
   constructor(private readonly pricing: PricingService) {}
 
   async quote(ctx: OperationContext, scope: StoreScope, body: StorefrontCartQuoteBody): Promise<Quote> {
     try {
-      return await this.pricing.quoteForScope(asOffersContext(ctx), scope, pricingRequestOf(body));
+      const request = pricingRequestOf(body);
+      return await this.pricing.quoteForScope(asOffersContext(ctx), scope, request, PUBLIC_QUOTE_OPTIONS);
     } catch (error: unknown) {
       throw translated(error);
     }

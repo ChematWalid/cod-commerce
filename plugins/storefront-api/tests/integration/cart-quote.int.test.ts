@@ -22,6 +22,8 @@ import { type RestAnswer, storefrontSuite } from './storefront-kit';
 const suite = storefrontSuite(945, { plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
 /** A phone the registered history says already ordered, and used every offer once. */
 const USED_PHONE = '+213555000222';
+/** A phone that never ordered from the store. */
+const FRESH_PHONE = '+213555000333';
 /** Store B's list price, which never appears in an answer for store A. */
 const B_PRICE = 7_777;
 /** How far `expiresAt` may sit from now + TTL: the call's own duration and clock rounding. */
@@ -165,29 +167,53 @@ describe('POST /store/cart-quote prices (D3303)', () => {
   });
 });
 
-describe('POST /store/cart-quote buyer and staff privacy (D3313)', () => {
-  it('reads a used per-buyer code like a code the phone is not eligible for', async () => {
+describe('POST /store/cart-quote buyer and staff privacy (D3313, D3317)', () => {
+  /** The quote without what is signed per request: the token hashes the phone, and the expiry is the call's own. */
+  const unsigned = (quote: PublicQuote) => ({ ...quote, quoteToken: null, expiresAt: null });
+  const quoteFor = async (phone: string, codes?: string[]) =>
+    parsed(await quoteA(aCartBody(held.private.variant, 1, { phone, ...(codes === undefined ? {} : { codes }) })));
+
+  it.each([
+    ['no code', undefined],
+    ['a once-per-buyer code', ['ONCE']],
+    ['a first-order code', ['FIRSTCODE']],
+  ])('prices %s alike for a phone that ordered and a phone that never did', async (_label, codes) => {
     // Act
-    const once = parsed(await quoteA(aCartBody(held.private.variant, 1, { phone: USED_PHONE, codes: ['ONCE'] })));
-    const first = parsed(await quoteA(aCartBody(held.private.variant, 1, { phone: USED_PHONE, codes: ['FIRSTCODE'] })));
+    const used = await quoteFor(USED_PHONE, codes);
+    const fresh = await quoteFor(FRESH_PHONE, codes);
 
     // Assert
-    expect(once.rejectedCodes).toEqual([{ code: 'ONCE', reason: 'not_eligible' }]);
-    expect(first.rejectedCodes).toEqual([{ code: 'FIRSTCODE', reason: 'not_eligible' }]);
-    const unsigned = (quote: PublicQuote) => ({ ...quote, rejectedCodes: [], quoteToken: null, expiresAt: null });
-    expect(unsigned(once)).toEqual(unsigned(first));
+    expect(unsigned(used)).toEqual(unsigned(fresh));
+    expect(used.quoteToken).not.toBeNull();
+    expect(fresh.quoteToken).not.toBeNull();
   });
 
-  it('names neither a staff-only offer nor an audience offer a phone missed, even asked as the dashboard', async () => {
+  it('applies a first-order offer to a phone that ordered, as to a new one (intake re-prices it)', async () => {
+    // Act
+    const used = await quoteFor(USED_PHONE);
+
+    // Assert
+    expect(used.applied.map((applied) => applied.offerId)).toContain(held.private.firstOnly);
+    expect(used.lines[0]?.unitPrice).toBeLessThan(used.lines[0]?.originalPrice ?? 0);
+  });
+
+  it('reads a first-order code without a phone as not eligible, naming no audience', async () => {
+    // Act
+    const answer = await quoteA(aCartBody(held.private.variant, 1, { codes: ['FIRSTCODE'] }));
+
+    // Assert
+    expect(parsed(answer).rejectedCodes).toEqual([{ code: 'FIRSTCODE', reason: 'not_eligible' }]);
+    expect(answer.text).not.toContain(held.private.firstOnly);
+  });
+
+  it('names no staff-only offer, even asked as the dashboard', async () => {
     // Act
     const answer = await quoteA(aCartBody(held.private.variant, 1, { phone: USED_PHONE, channel: 'dashboard' }));
 
     // Assert
     const quote = parsed(answer);
     expect(answer.text).not.toContain(held.private.staff);
-    expect(answer.text).not.toContain(held.private.firstOnly);
-    expect(quote.applied).toEqual([]);
-    expect(quote.discountTotal).toBe(0);
+    expect(quote.applied.map((applied) => applied.offerId)).not.toContain(held.private.staff);
   });
 });
 

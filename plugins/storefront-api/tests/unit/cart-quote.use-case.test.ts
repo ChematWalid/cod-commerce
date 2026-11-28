@@ -1,4 +1,4 @@
-import type { PricingService } from '@cod/plugin-offers';
+import { type PricingService, PUBLIC_QUOTE_OPTIONS, type ScopedQuoteOptions } from '@cod/plugin-offers';
 import {
   DomainError,
   PRICING_ERROR_CODES,
@@ -139,16 +139,25 @@ class EngineError extends DomainError {
   }
 }
 
-/** A pricing service stand-in that records the request it is asked, or fails with `failure`. */
-function recordingService(failure?: Error): { service: PricingService; requests: QuoteRequestInput[] } {
+/** What the stand-in records of each call: the request and the options it was asked with. */
+interface RecordedRequests {
+  readonly service: PricingService;
+  readonly requests: QuoteRequestInput[];
+  readonly options: (ScopedQuoteOptions | undefined)[];
+}
+
+/** A pricing service stand-in that records the request and options it is asked, or fails with `failure`. */
+function recordingService(failure?: Error): RecordedRequests {
   const requests: QuoteRequestInput[] = [];
+  const options: (ScopedQuoteOptions | undefined)[] = [];
   const service = {
-    quoteForScope: (_ctx: unknown, _scope: unknown, request: QuoteRequestInput) => {
+    quoteForScope: (_ctx: unknown, _scope: unknown, request: QuoteRequestInput, asked?: ScopedQuoteOptions) => {
       requests.push(request);
+      options.push(asked);
       return failure === undefined ? Promise.resolve(A_QUOTE) : Promise.reject(failure);
     },
   } as unknown as PricingService;
-  return { service, requests };
+  return { service, requests, options };
 }
 
 const aParsedBody = (): StorefrontCartQuoteBody => ({
@@ -171,6 +180,19 @@ describe('OffersCartPricingAdapter (D3303)', () => {
     // Assert
     expect(quote).toBe(A_QUOTE);
     expect(requests).toEqual([{ ...aParsedBody(), channel: 'storefront', addons: [] }]);
+  });
+
+  it('asks with the public options, so no phone history prices the quote (D3317)', async () => {
+    // Arrange
+    const { service, options } = recordingService();
+    const ctx = new FakeStorefrontStores().add(STORE_A).contextOf(STORE_A);
+
+    // Act
+    await new OffersCartPricingAdapter(service).quote(ctx, STORE_A, aParsedBody());
+
+    // Assert
+    expect(options).toEqual([PUBLIC_QUOTE_OPTIONS]);
+    expect(options[0]?.buyerHistory).toBe('assume_new_buyer');
   });
 
   it('names no destination, phone or code the body does not name', async () => {

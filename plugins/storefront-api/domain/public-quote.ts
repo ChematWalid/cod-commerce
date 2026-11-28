@@ -28,9 +28,10 @@ function publicCodeRefusal({ code, reason }: RejectedCode): PublicQuote['rejecte
 
 /**
  * The cart quote a buyer may read (D3313): `quote` without the skipped offers whose reason would tell a public caller
- * which staff-only offers exist or whether a phone already ordered (`channel`, `audience`, `per_buyer_limit`), and
+ * which staff-only offers exist or which buyer offers need a phone (`channel`, `audience`, `per_buyer_limit`), and
  * with per-buyer code refusals read as `not_eligible`. Every money field, the lines and the token are unchanged, so
- * the total shown is still the total the token signs.
+ * the total shown is still the total the token signs. Labels alone cannot hide a phone's order history, since the
+ * price would still show it: the quote is priced without that history (D3317).
  */
 export function toPublicQuote(quote: Quote): PublicQuote {
   return {
