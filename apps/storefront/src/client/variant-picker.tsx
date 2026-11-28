@@ -1,8 +1,11 @@
 'use client';
 
 import Image from 'next/image';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
+import type { LineDisplay } from '../cart/line-display';
+import { COD_FORM_ID } from '../checkout/constants';
 import { addToCart, browserCartStorage } from './cart-store';
+import { publishSelection } from './product-selection';
 import { Quantity, type QuantityLabels } from './quantity';
 import {
   initialSelection,
@@ -17,6 +20,7 @@ import {
 export interface VariantPickerLabels extends QuantityLabels {
   readonly soldOut: string;
   readonly addToCart: string;
+  readonly buyNow: string;
 }
 
 /** The product image the picker shows while the selected variant has none of its own. */
@@ -32,6 +36,8 @@ export interface VariantPickerProps {
   readonly productImage: PickerImage | null;
   /** The selection to start on; the first variant in stock when not given. */
   readonly initial?: Selection;
+  /** What a cart line shows for each variant, by variant id (D3308); a variant without one is added unnamed. */
+  readonly lineDisplays?: Readonly<Record<string, LineDisplay>>;
 }
 
 /** The edge of the picker image, in CSS pixels; the loader picks the nearest asset preset. */
@@ -87,17 +93,33 @@ function VariantPrice({ variant }: { variant: VariantChoice | undefined }): Reac
   );
 }
 
+/** Scrolls to the page's COD form and puts the cursor in its first field; a page without the form is left as is. */
+function goToOrderForm(): void {
+  const form = document.getElementById(COD_FORM_ID);
+  if (form === null) return;
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  form.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true });
+}
+
 /**
  * Picks a variant by its options: the price and the image follow the selected option set, from server values only.
- * "Add to cart" keeps the variant id and the quantity in `localStorage`, never a price (ADR 0017).
+ * "Add to cart" keeps the variant id and the quantity in `localStorage`, never a price (ADR 0017); the selection is
+ * also published to the page's COD form, which "Order now" scrolls to.
  */
-export function VariantPicker({ groups, variants, labels, productImage, initial }: VariantPickerProps): ReactNode {
+export function VariantPicker(props: VariantPickerProps): ReactNode {
+  const { groups, variants, labels, productImage, initial, lineDisplays } = props;
   const [selection, setSelection] = useState<Selection>(initial ?? initialSelection(groups, variants));
   const [quantity, setQuantity] = useState(1);
   const variant = variantOf(variants, selection);
+  const variantId = variant?.id;
+  useEffect(() => {
+    publishSelection(variantId === undefined ? null : { variantId, quantity });
+  }, [variantId, quantity]);
   const add = (): void => {
     const storage = browserCartStorage();
-    if (variant !== undefined && storage !== null) addToCart(storage, { variantId: variant.id, quantity });
+    if (variant === undefined || storage === null) return;
+    const display = lineDisplays?.[variant.id];
+    addToCart(storage, { variantId: variant.id, quantity, ...(display !== undefined && { display }) });
   };
   return (
     <div className="variant-picker" data-variant-id={variant?.id ?? ''}>
@@ -117,6 +139,9 @@ export function VariantPicker({ groups, variants, labels, productImage, initial 
       <Quantity value={quantity} onChange={setQuantity} labels={labels} />
       <button type="button" className="button" onClick={add} disabled={variant === undefined || variant.soldOut}>
         {labels.addToCart}
+      </button>
+      <button type="button" className="button buy-now" onClick={goToOrderForm} disabled={variant === undefined}>
+        {labels.buyNow}
       </button>
     </div>
   );

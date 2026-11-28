@@ -1,5 +1,6 @@
 import { formatDzd, type StorefrontLocale, type StorefrontProduct } from '@cod/shared';
 import type { ReactNode } from 'react';
+import { lineDisplaysOf } from '../../cart/line-display';
 import { type PickerImage, VariantPicker, type VariantPickerLabels } from '../../client/variant-picker';
 import type { OptionGroupChoice, VariantChoice } from '../../client/variant-selection';
 import { t } from '../../i18n/messages';
@@ -31,6 +32,7 @@ function pickerLabelsOf(locale: StorefrontLocale): VariantPickerLabels {
   return {
     soldOut: t(locale, 'product.soldOut'),
     addToCart: t(locale, 'product.addToCart'),
+    buyNow: t(locale, 'checkout.buyNow'),
     quantity: t(locale, 'product.quantity'),
     increase: t(locale, 'product.increase'),
     decrease: t(locale, 'product.decrease'),
@@ -54,6 +56,7 @@ export function ProductInfo({ data }: SectionProps): ReactNode {
         variants={variantChoicesOf(product, locale)}
         labels={pickerLabelsOf(locale)}
         productImage={productImageOf(product)}
+        lineDisplays={lineDisplaysOf(product)}
       />
     </div>
   );

@@ -1,78 +1,70 @@
-import { STOREFRONT_PAGE_PATHS, type StorefrontLocale, type StorefrontMessageKey } from '@cod/shared';
+import { inPageCheckoutSettingsOf, STOREFRONT_PAGE_PATHS, type StorefrontLocale } from '@cod/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { CartView } from '../../client/cart-view';
+import { CartPage, type CartPageLabels } from '../../cart/cart-page';
+import { CodForm, type CodFormSettings } from '../../checkout/cod-form';
+import { codFormLabelsOf, variantNamesOf } from '../../checkout/cod-form-labels';
 import { t } from '../../i18n/messages';
-import type { SectionProps } from '../section-props';
+import { assetBase } from '../../images/asset-source';
+import type { SectionProps, ThemePageData } from '../section-props';
 
-/** The order form's fields in display order; the address only when the store asks for it (`showAddressField`). */
-const FIELD_KEYS: readonly StorefrontMessageKey[] = [
-  'checkout.name',
-  'checkout.phone',
-  'checkout.wilaya',
-  'checkout.commune',
-];
-
-function fieldKeysOf(showAddressField: boolean): readonly StorefrontMessageKey[] {
-  return showAddressField ? [...FIELD_KEYS, 'checkout.address'] : FIELD_KEYS;
+function cartPageLabelsOf(locale: StorefrontLocale): CartPageLabels {
+  return {
+    empty: t(locale, 'cart.empty'),
+    remove: t(locale, 'cart.remove'),
+    subtotal: t(locale, 'cart.subtotal'),
+    lineFallback: t(locale, 'cart.lineFallback'),
+    quantity: t(locale, 'product.quantity'),
+    increase: t(locale, 'product.increase'),
+    decrease: t(locale, 'product.decrease'),
+  };
 }
 
-/**
- * The shell of the cash-on-delivery form: labelled, disabled fields and a disabled submit. P3.S3 makes it the real
- * form (delivery prices, order intake); the shell fixes its place in the theme and the address rule.
- */
-function OrderFormShell({
-  locale,
-  showAddressField,
-}: {
-  locale: StorefrontLocale;
-  showAddressField: boolean;
-}): ReactNode {
-  return (
-    <div className="order-form-shell">
-      {fieldKeysOf(showAddressField).map((key) => (
-        <label key={key} data-field={key.replace('checkout.', '')}>
-          <span>{t(locale, key)}</span>
-          <input type="text" disabled />
-        </label>
-      ))}
-      <p>{t(locale, 'checkout.cod')}</p>
-      <button type="button" className="button" disabled>
-        {t(locale, 'checkout.submit')}
-      </button>
-    </div>
-  );
+/** The cart lines; on the cart page priced by their own quote, on checkout by the COD form's summary. */
+function CartSummary({ locale, priced }: { locale: StorefrontLocale; priced: boolean }): ReactNode {
+  return <CartPage locale={locale} labels={cartPageLabelsOf(locale)} assetBase={assetBase()} priced={priced} />;
 }
 
-function CartSummary({ locale }: { locale: StorefrontLocale }): ReactNode {
+const NO_LINE_NAMES: Readonly<Record<string, string>> = {};
+
+/** The COD form of a product or checkout page; labels and settings come from the server, prices from quotes. */
+function OrderForm({ data, settings }: { data: ThemePageData; settings: CodFormSettings }): ReactNode {
+  const mode = data.checkoutStep === 'checkout' ? 'checkout' : 'product';
+  const product = mode === 'product' ? data.product : undefined;
+  if (mode === 'product' && product === undefined) return null;
   return (
-    <CartView
-      labels={{
-        empty: t(locale, 'cart.empty'),
-        remove: t(locale, 'cart.remove'),
-        quantity: t(locale, 'product.quantity'),
-      }}
+    <CodForm
+      mode={mode}
+      locale={data.locale}
+      labels={codFormLabelsOf(data.locale)}
+      settings={settings}
+      lineNames={product === undefined ? NO_LINE_NAMES : variantNamesOf(product)}
     />
   );
 }
 
 /**
- * The in-page checkout: on the cart page the cart and a link to checkout, on the checkout and product pages the
- * order form shell (the product page orders its own product, P3.S3).
+ * The in-page checkout: on the cart page the cart and a link to checkout; on the product page the COD form for the
+ * variant picked on the page; on the checkout page the cart and the COD form for it. The note and the starting
+ * delivery type are section settings, the address the store's (D3306).
  */
-export function InPageCheckout({ data }: SectionProps): ReactNode {
+export function InPageCheckout({ section, data }: SectionProps): ReactNode {
   const { locale, store } = data;
   const step = data.checkoutStep ?? 'product';
+  const settings: CodFormSettings = {
+    ...inPageCheckoutSettingsOf(section.settings),
+    showAddress: store.showAddressField,
+  };
   return (
     <div className="in-page-checkout">
       <h2>{t(locale, step === 'cart' ? 'cart.title' : 'checkout.title')}</h2>
-      {step === 'product' ? null : <CartSummary locale={locale} />}
+      {step === 'product' ? null : <CartSummary locale={locale} priced={step === 'cart'} />}
       {step === 'cart' ? (
         <Link href={STOREFRONT_PAGE_PATHS.checkout} className="button">
           {t(locale, 'cart.checkout')}
         </Link>
       ) : (
-        <OrderFormShell locale={locale} showAddressField={store.showAddressField} />
+        <OrderForm data={data} settings={settings} />
       )}
     </div>
   );

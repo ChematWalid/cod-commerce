@@ -119,6 +119,7 @@ describe('loadStorefrontEnv', () => {
       'INTERNAL_HMAC_KEYS',
       'NEXT_DEPLOYMENT_ID',
       'NEXT_SERVER_ACTIONS_ENCRYPTION_KEY',
+      'ORDER_SUBMIT_MODE',
       'PLATFORM_DOMAIN',
       'REDIS_URL',
       'STOREFRONT_ASSET_BASE',
@@ -126,6 +127,14 @@ describe('loadStorefrontEnv', () => {
       'STOREFRONT_THEME',
       'STOREFRONT_TRUST_EDGE_IP',
     ]);
+  });
+});
+
+describe('ORDER_SUBMIT_MODE', () => {
+  it('refuses the order mock at boot when APP_ENV is production', () => {
+    expect(issuesOf({ ...valid, APP_ENV: 'production', ORDER_SUBMIT_MODE: 'mock' })).toContain(
+      'ORDER_SUBMIT_MODE=mock is allowed only when APP_ENV is development or test',
+    );
   });
 });
 

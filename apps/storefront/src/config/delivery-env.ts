@@ -18,7 +18,9 @@ const URL_PROTOCOLS: readonly string[] = ['http:', 'https:'];
 const BOOLEAN_VALUES: readonly string[] = ['true', 'false'];
 
 const valueOf = (env: NodeJS.Dict<string>, key: string): string => env[key]?.trim() ?? '';
-const isLocal = (env: NodeJS.Dict<string>): boolean => LOCAL_APP_ENVS.includes(env['APP_ENV'] ?? '');
+/** Whether `env` is a local environment (`APP_ENV` development or test); unset counts as deployed (D3223 h). */
+export const isLocalAppEnv = (env: NodeJS.Dict<string>): boolean => LOCAL_APP_ENVS.includes(env['APP_ENV'] ?? '');
+const isLocal = isLocalAppEnv;
 
 /** An optional URL or same-origin path (`/assets`); unset is fine. */
 function urlOrPathIssue(env: NodeJS.Dict<string>, key: string): string | undefined {

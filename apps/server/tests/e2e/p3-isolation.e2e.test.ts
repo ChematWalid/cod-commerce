@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import { demoCollectionsFor, demoProductsFor } from '@cod/plugin-catalog';
 import {
   asOperationContext,
+  CreateStoreService,
   ProvisionBusinessService,
   type ProvisionedBusiness,
   StorefrontStoreGuard,
 } from '@cod/plugin-tenancy';
-import { storefrontProductPageSchema } from '@cod/shared';
+import { storefrontProductPageSchema, storefrontProductSchema } from '@cod/shared';
 import { parseInternalKeys, type InternalSigningKey } from '@cod/shared/internal-auth';
 import {
   AssetServerPlugin,
@@ -20,8 +21,21 @@ import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import { createTestEnvironment } from '@vendure/testing';
 import gql from 'graphql-tag';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { STOREFRONT_ISOLATION_CASES, type StorefrontHoldings } from '../isolation/cases/storefront-catalog';
-import { runStorefrontMatrix, type StorefrontOutcome, storefrontHeadersOf } from '../isolation/storefront-run';
+import { STOREFRONT_ISOLATION_CASES } from '../isolation/cases/storefront-catalog';
+import type { StorefrontHoldings } from '../isolation/cases/storefront-types';
+import { describeQuoteTokenIsolation, type TokenBusiness } from '../isolation/cases/storefront-quote-token';
+import {
+  runStorefrontMatrix,
+  storefrontBodyOf,
+  storefrontHeadersOf,
+  storefrontMethodOf,
+  type StorefrontOutcome,
+} from '../isolation/storefront-run';
+import {
+  chargeParcelWeights,
+  describeParcelWeightControl,
+  ISOLATION_PARCEL_GRAMS,
+} from '../isolation/storefront-parcel-weights';
 import { STOREFRONT_TABLES, tenantRowCounts } from '../isolation/tenant-tables';
 import { ASSET_KEY_PREFIX, ASSET_ROUTE } from '../../src/config/asset-storage.config';
 import { PrefixedAssetStorage } from '../../src/config/prefixed-asset-storage';
@@ -71,7 +85,9 @@ const listedNamesOf = (language: string): string[] =>
  * Arabic store and a French one, with images and collections), their products reach the storefront projection, and
  * each store's signed storefront calls reach for the other's products, slugs, collections and search terms, and for a
  * store named by an unsigned or forged `x-store-id`. An unsigned store header must never reach `StorefrontStoreGuard`
- * (the middleware answers first, D111): the guard is counted around every call.
+ * (the middleware answers first, D111): the guard is counted around every call. The quote cells (P3.S3) price another
+ * store's variant and product, of the other business and of the caller's own second store, and must get the answer of
+ * an unknown id; the token a store's cart quote signs must fail for every other store.
  */
 describe('P3 isolation: a store serves only its own storefront catalog', () => {
   const { server, adminClient } = createTestEnvironment(buildE2eConfig({}, { suite: SUITE, port: PORT, env: ENV }));
@@ -89,14 +105,17 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
   const send = (call: Parameters<typeof storefrontHeadersOf>[1]): Promise<RawResponse> =>
     sendRaw({
       port: PORT,
-      method: 'GET',
+      method: storefrontMethodOf(call),
       path: call.path,
       host: 'api.localhost',
       headers: storefrontHeadersOf(KEY, call),
+      body: storefrontBodyOf(call),
     });
   const signedGet = (path: string, storeId: string): Promise<RawResponse> =>
     send({ path, signing: { kind: 'signed', storeId } });
   const provisioned = new Map<'A' | 'B', ProvisionedBusiness>();
+  /** Each business's second store, opened after the seed so it lists nothing of the first's (P3.S3). */
+  const siblings = new Map<'A' | 'B', ProvisionedBusiness['store']>();
   /** Each owner's address and business, as the seed's owner lookup answers them. */
   const businessByOwner = new Map<string, string>();
   const holdings = {} as Record<'A' | 'B', StorefrontHoldings>;
@@ -113,6 +132,16 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
     });
     businessByOwner.set(emailAddress, business.business.id);
     return business;
+  }
+
+  async function openSibling(label: 'A' | 'B', language: string, suffix: string): Promise<void> {
+    const ctx = await server.app.get(RequestContextService).create({ apiType: 'admin' });
+    const { business } = provisioned.get(label) as ProvisionedBusiness;
+    const subdomain = `p3${label.toLowerCase()}${suffix}two`;
+    const store = await server.app
+      .get(CreateStoreService)
+      .create(asOperationContext(ctx), business.id, { name: `P3 Store ${label} 2`, subdomain, language });
+    siblings.set(label, store);
   }
 
   async function seed(): Promise<readonly string[]> {
@@ -138,11 +167,15 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
     return answer;
   }
 
-  async function holdingsOf(business: ProvisionedBusiness, language: string): Promise<StorefrontHoldings> {
+  async function holdingsOf(label: 'A' | 'B', language: string): Promise<StorefrontHoldings> {
+    const business = provisioned.get(label) as ProvisionedBusiness;
     const page = storefrontProductPageSchema.parse(JSON.parse((await listedOnce(business.store.id, language)).body));
     const dress = demoProductsFor(language).find((spec) => spec.sku === 'DEMO-DRESS');
     const product = page.items.find((item) => item.name === dress?.title);
     if (product === undefined) throw new Error(`the ${language} store never listed its demo dress`);
+    const detail = await signedGet(`/store/product/${encodeURIComponent(product.slug)}`, business.store.id);
+    const [variant] = storefrontProductSchema.parse(JSON.parse(detail.body)).variants;
+    if (variant === undefined) throw new Error(`the ${language} demo dress shows no variant`);
     return {
       storeId: business.store.id,
       names: listedNamesOf(language),
@@ -150,6 +183,20 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
       productName: product.name,
       searchTerm: product.name.split(' ')[0] ?? product.name,
       collectionSlug: demoCollectionsFor(language)[0]?.slug ?? '',
+      productId: product.id,
+      variantId: variant.id,
+      siblingStoreId: siblings.get(label)?.id ?? '',
+    };
+  }
+
+  /** `label`'s stores and listed variant, as the token rows check them. */
+  function tokenBusinessOf(label: 'A' | 'B'): TokenBusiness {
+    const { business, store } = provisioned.get(label) as ProvisionedBusiness;
+    const sibling = siblings.get(label) as ProvisionedBusiness['store'];
+    return {
+      first: { businessId: business.id, storeId: store.id, channelId: store.channelId },
+      sibling: { businessId: business.id, storeId: sibling.id, channelId: sibling.channelId },
+      variantId: holdings[label].variantId,
     };
   }
 
@@ -161,9 +208,16 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
     const suffix = randomBytes(3).toString('hex');
     for (const { label, language } of BUSINESSES) provisioned.set(label, await provision(label, language, suffix));
     seedRuns = { first: await seed(), second: await seed() };
-    for (const { label, language } of BUSINESSES) {
-      holdings[label] = await holdingsOf(provisioned.get(label) as ProvisionedBusiness, language);
-    }
+    for (const { label, language } of BUSINESSES) await openSibling(label, language, suffix);
+    for (const { label, language } of BUSINESSES) holdings[label] = await holdingsOf(label, language);
+    await chargeParcelWeights(
+      sql(),
+      BUSINESSES.map(({ label }) => ({
+        businessId: provisioned.get(label)?.business.id ?? '',
+        productId: holdings[label].productId,
+        weightGrams: ISOLATION_PARCEL_GRAMS[label],
+      })),
+    );
     outcomes = await runStorefrontMatrix(
       { send, guardCalls: () => guard.mock.calls.length },
       STOREFRONT_ISOLATION_CASES,
@@ -201,6 +255,8 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
     }
   });
 
+  describeParcelWeightControl({ send, holdings: () => holdings });
+
   it.each(STOREFRONT_ISOLATION_CASES.flatMap((testCase) => [`${testCase.id} (A→B)`, `${testCase.id} (B→A)`]))(
     '%s',
     (run) => {
@@ -216,6 +272,12 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
       ).toEqual([]);
     },
   );
+
+  describeQuoteTokenIsolation({
+    app: () => server.app,
+    businesses: () => ({ A: tokenBusinessOf('A'), B: tokenBusinessOf('B') }),
+    signedPost: (path, body, storeId) => send({ path, method: 'POST', body, signing: { kind: 'signed', storeId } }),
+  });
 
   it('seeds a row of each business in every storefront tenant table', async () => {
     // Act

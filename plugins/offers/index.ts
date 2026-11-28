@@ -5,7 +5,12 @@
 export { OffersPlugin, type OffersPluginOptions } from './offers.plugin';
 
 // The use cases (D2408, D2431): inject them by class.
-export { PricingService } from './application/pricing.service';
+export {
+  type BuyerHistoryMode,
+  PricingService,
+  PUBLIC_QUOTE_OPTIONS,
+  type ScopedQuoteOptions,
+} from './application/pricing.service';
 export type {
   OrderFieldLine,
   OrderFields,

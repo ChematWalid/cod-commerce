@@ -5,38 +5,72 @@ import type {
   StorefrontExpectation,
   StorefrontIsolationCase,
   StorefrontPair,
-} from './cases/storefront-catalog';
+} from './cases/storefront-types';
 
 const OK = 200;
 const NOT_FOUND = 404;
+const JSON_CONTENT: Readonly<Record<string, string>> = { 'content-type': 'application/json' };
 
-/** The headers of `call`: its signature, if any, then the `x-store-id` it sends beside it. */
+type Answer = Pick<RawResponse, 'status' | 'body'>;
+
+/** The method `call` is sent with: GET unless it names another. */
+export const storefrontMethodOf = (call: StorefrontCall): string => call.method ?? 'GET';
+
+/** The body `call` sends and signs: its JSON, or none. */
+export const storefrontBodyOf = (call: StorefrontCall): string | undefined =>
+  call.body === undefined ? undefined : JSON.stringify(call.body);
+
+/** The headers of `call`: its signature, if any, its JSON content type, then the `x-store-id` it sends beside it. */
 export function storefrontHeadersOf(key: InternalSigningKey, call: StorefrontCall): Record<string, string> {
   const { signing } = call;
+  const body = storefrontBodyOf(call);
   const signed =
     signing.kind === 'signed'
       ? signedHeaders(
           key,
-          { method: 'GET', path: call.path },
+          { method: storefrontMethodOf(call), path: call.path, body },
           signing.storeId === undefined ? {} : { storeId: signing.storeId },
         )
       : {};
+  const content = body === undefined ? {} : JSON_CONTENT;
   const header: Record<string, string> =
     signing.storeHeader === undefined ? {} : { [INTERNAL_AUTH_HEADERS.storeId]: signing.storeHeader };
-  return { ...signed, ...header };
+  return { ...signed, ...content, ...header };
+}
+
+const statusFailure = (label: string, answer: Answer): string[] =>
+  answer.status === OK ? [] : [`${label} ${String(answer.status)}, expected 200`];
+
+/** What a `matches` answer got wrong: both must be 200 and equal once each echoed id is swapped for the control's. */
+function matchFailuresOf(
+  expectation: Extract<StorefrontExpectation, { kind: 'matches' }>,
+  pair: StorefrontPair,
+  answer: Answer,
+  control: Answer | undefined,
+): string[] {
+  if (control === undefined) return ['no control answer'];
+  const statuses = [...statusFailure('status', answer), ...statusFailure('control status', control)];
+  if (statuses.length > 0) return statuses;
+  const swapped = (expectation.echoes?.(pair) ?? []).reduce(
+    (body, [sent, unknown]) => body.replaceAll(JSON.stringify(sent), JSON.stringify(unknown)),
+    answer.body,
+  );
+  return swapped === control.body ? [] : ['answered other than the unknown-id control'];
 }
 
 /** What `answer` got wrong against `expectation`, one line per failure; none when it holds. */
 export function storefrontFailuresOf(
   expectation: StorefrontExpectation,
   pair: StorefrontPair,
-  answer: Pick<RawResponse, 'status' | 'body'>,
+  answer: Answer,
+  control?: Answer,
 ): string[] {
+  if (expectation.kind === 'matches') return matchFailuresOf(expectation, pair, answer, control);
   if (expectation.kind === 'refused') {
     const failures = answer.status === NOT_FOUND ? [] : [`status ${String(answer.status)}, expected 404`];
     return answer.body === '' ? failures : [...failures, 'a refusal carried a body'];
   }
-  const failures = answer.status === OK ? [] : [`status ${String(answer.status)}, expected 200`];
+  const failures = statusFailure('status', answer);
   const missing = expectation.shows(pair).filter((value) => !answer.body.includes(value));
   const leaked = expectation.hides(pair).filter((value) => answer.body.includes(value));
   return [
@@ -63,7 +97,8 @@ export interface StorefrontRunner {
 
 /**
  * Runs every cell from A against B and from B against A, one at a time so each guard count belongs to one call. A
- * cell that must never reach the guard fails when the guard ran; one that must reach it fails when it did not.
+ * cell that must never reach the guard fails when the guard ran; one that must reach it fails when it did not. A
+ * `matches` cell's control is sent after the guard is counted.
  */
 export async function runStorefrontMatrix(
   runner: StorefrontRunner,
@@ -79,7 +114,9 @@ export async function runStorefrontMatrix(
       const guardCalls = runner.guardCalls() - before;
       const reached = guardCalls > 0;
       const guardFailure = reached === testCase.reachesGuard ? [] : [`store guard ran ${String(guardCalls)} times`];
-      const failures = [...storefrontFailuresOf(testCase.expect, pair, answer), ...guardFailure];
+      const { expect } = testCase;
+      const control = expect.kind === 'matches' ? await runner.send(expect.control(pair)) : undefined;
+      const failures = [...storefrontFailuresOf(expect, pair, answer, control), ...guardFailure];
       outcomes.push({ case: testCase, attacker, answer, guardCalls, failures });
     }
   }

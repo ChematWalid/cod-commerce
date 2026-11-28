@@ -1,68 +1,16 @@
+import { STOREFRONT_QUOTE_CASES } from './storefront-quote';
+import type {
+  StorefrontExpectation,
+  StorefrontIsolationCase,
+  StorefrontPair,
+  StorefrontSigning,
+} from './storefront-types';
+
 /**
  * The P3 isolation cells of the storefront API (P3.S2, D3201): `/store/*` serves the store the internal signature
- * covers (D111), never one a client names. Each cell runs from A against B and from B against A.
+ * covers (D111), never one a client names. Each cell runs from A against B and from B against A. The quote cells
+ * (P3.S3) are in `storefront-quote.ts`.
  */
-
-/** What one business's first store shows on the storefront, read back by the P3 world after seeding. */
-export interface StorefrontHoldings {
-  readonly storeId: string;
-  /** The names of the store's listed products. */
-  readonly names: readonly string[];
-  /** A listed product's slug and name. */
-  readonly productSlug: string;
-  readonly productName: string;
-  /** A word of that product's name, which the store's search finds it by. */
-  readonly searchTerm: string;
-  /** A visible collection's slug. */
-  readonly collectionSlug: string;
-}
-
-/** The two stores of one run: the caller's and the one it reaches for. */
-export interface StorefrontPair {
-  readonly attacker: StorefrontHoldings;
-  readonly victim: StorefrontHoldings;
-}
-
-/**
- * How a call is sent: unsigned, or signed for `storeId` (none: a signature that covers no store). `storeHeader` is an
- * `x-store-id` sent beside it, replacing the signed one when both are set.
- */
-export type StorefrontSigning =
-  | { readonly kind: 'unsigned'; readonly storeHeader?: string }
-  | { readonly kind: 'signed'; readonly storeId?: string; readonly storeHeader?: string };
-
-/** One GET of the storefront API. */
-export interface StorefrontCall {
-  /** The path and query exactly as sent and signed. */
-  readonly path: string;
-  readonly signing: StorefrontSigning;
-}
-
-/** What the caller must get back. */
-export type StorefrontExpectation =
-  /** 404 with an empty body: no route, store or row is confirmed. */
-  | { readonly kind: 'refused' }
-  /** 200 holding every `shows` value and none of the `hides` values. */
-  | {
-      readonly kind: 'answers';
-      readonly shows: (pair: StorefrontPair) => readonly string[];
-      readonly hides: (pair: StorefrontPair) => readonly string[];
-    };
-
-/** One cell: a route, a call and what must come back. */
-export interface StorefrontIsolationCase {
-  readonly id: string;
-  /** The declared route, as `GET /store/...`. */
-  readonly endpoint: string;
-  readonly title: string;
-  readonly call: (pair: StorefrontPair) => StorefrontCall;
-  readonly expect: StorefrontExpectation;
-  /**
-   * Whether the call passes the internal-only middleware and reaches `StorefrontStoreGuard`; an unsigned or forged
-   * store header must never reach it.
-   */
-  readonly reachesGuard: boolean;
-}
 
 const REFUSED: StorefrontExpectation = { kind: 'refused' };
 const asAttacker = (pair: StorefrontPair): StorefrontSigning => ({ kind: 'signed', storeId: pair.attacker.storeId });
@@ -223,4 +171,8 @@ const SIGNING_CASES: readonly StorefrontIsolationCase[] = [
 ];
 
 /** Every cell of the P3 storefront isolation matrix. */
-export const STOREFRONT_ISOLATION_CASES: readonly StorefrontIsolationCase[] = [...ROUTE_CASES, ...SIGNING_CASES];
+export const STOREFRONT_ISOLATION_CASES: readonly StorefrontIsolationCase[] = [
+  ...ROUTE_CASES,
+  ...SIGNING_CASES,
+  ...STOREFRONT_QUOTE_CASES,
+];

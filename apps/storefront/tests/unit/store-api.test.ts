@@ -20,8 +20,17 @@ const STORE_B_ID = '2002';
 function depsWith(overrides: Partial<StoreApiDeps> = {}) {
   const fetchUpstream = vi.fn<StoreApiDeps['fetchUpstream']>(() => Promise.resolve(Response.json({ items: [] })));
   const resolveStore = vi.fn<StoreApiDeps['resolveStore']>(() => Promise.resolve(STORE_A));
-  const deps: StoreApiDeps = { fetchUpstream, resolveStore, trustEdgeIp: () => false, ...overrides };
-  return { deps, fetchUpstream, resolveStore };
+  const loadProvinces = vi.fn<StoreApiDeps['loadProvinces']>(() => Promise.resolve({ status: 200, body: '[]' }));
+  const deps: StoreApiDeps = {
+    fetchUpstream,
+    resolveStore,
+    loadProvinces,
+    trustEdgeIp: () => false,
+    orderSubmitMode: () => 'live',
+    mockOrderIntake: vi.fn<StoreApiDeps['mockOrderIntake']>(),
+    ...overrides,
+  };
+  return { deps, fetchUpstream, resolveStore, loadProvinces };
 }
 
 /** A same-origin store api call on host A; `path` is the raw path after `/api/store/`. */

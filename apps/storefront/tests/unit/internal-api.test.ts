@@ -93,6 +93,20 @@ describe('internalFetch', () => {
     expect(headers[INTERNAL_AUTH_HEADERS.storeId]).toBe('100');
   });
 
+  it('sends a body as JSON and leaves a GET without a content type, the signature still verifying', async () => {
+    // Act
+    await internalFetch('/store/cart-quote', { method: 'POST', body: '{"lines":[]}', storeId: '100' });
+    await internalFetch('/store/products');
+
+    // Assert
+    const { headers } = call();
+    const getHeaders = new Headers((fetchMock.mock.calls[1]?.[1] as RequestInit).headers);
+    expect(headers['content-type']).toBe('application/json');
+    expect(getHeaders.get('content-type')).toBeNull();
+    const request = { method: 'POST', pathWithQuery: '/store/cart-quote', body: '{"lines":[]}', storeId: '100' };
+    expect(verifyInternalRequest(request, headers, parseInternalKeys(KEYS), NOW.getTime() / 1000).ok).toBe(true);
+  });
+
   it('passes an abort signal that defaults to 3 seconds and can be overridden', async () => {
     // Arrange
     const timeout = vi.spyOn(AbortSignal, 'timeout');

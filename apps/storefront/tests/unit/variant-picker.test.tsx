@@ -9,7 +9,14 @@ import { productFixture } from '../support/storefront-fixtures';
 
 const BASE = 'https://assets.example.dz/assets';
 const PRODUCT = productFixture();
-const LABELS = { soldOut: 'Sold out', addToCart: 'Add to cart', quantity: 'Quantity', increase: '+', decrease: '-' };
+const LABELS = {
+  soldOut: 'Sold out',
+  addToCart: 'Add to cart',
+  buyNow: 'Order now',
+  quantity: 'Quantity',
+  increase: '+',
+  decrease: '-',
+};
 
 function choices() {
   vi.stubEnv('STOREFRONT_ASSET_BASE', BASE);

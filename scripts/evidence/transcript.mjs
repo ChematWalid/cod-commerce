@@ -1,7 +1,8 @@
 // The one place that turns a curl exchange into a redacted Markdown transcript section.
 //   node transcript.mjs <response-headers-file> <response-body-file> <output-md>
 // Env: TITLE, METHOD, URL, SHOWN_HEADERS (newline separated, already safe to print),
-//      SHOWN_BODY (request body to print, or "-" for none).
+//      SHOWN_BODY (request body to print, or "-" for none),
+//      KEEP_HEADERS (optional, comma separated: further response headers to print, e.g. `date`).
 //      Presigned URL signatures, credentials and session tokens are redacted; binary bodies are summarised (P2.S2).
 import { appendFileSync, readFileSync } from 'node:fs';
 import process from 'node:process';
@@ -22,6 +23,10 @@ const KEEP = new Set([
   'content-disposition',
   // What a storefront tenant page tells the edge to keep (ADR 0006 §4, P3.S2).
   'cloudflare-cdn-cache-control',
+  ...(e.KEEP_HEADERS ?? '')
+    .split(',')
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean),
 ]);
 
 /** Header value as it may be printed: tokens and cookie values never leave this function. */
