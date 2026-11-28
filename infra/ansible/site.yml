@@ -45,8 +45,10 @@
     - role: users
       tags: [users]
   post_tasks:
+    # Both always run: a run limited to the ssh role must still prove the operator login before sshd is hardened.
     - name: Drop the current connection so the next login is a fresh one
       ansible.builtin.meta: reset_connection
+      tags: [always]
 
     - name: Log in as the operator before root and password logins are disabled
       ansible.builtin.ping:
@@ -55,7 +57,7 @@
         ansible_user: '{{ operator_user }}'
       # In --check the account does not exist yet.
       when: not ansible_check_mode
-      tags: [users]
+      tags: [always]
 
 - name: Hardening, Docker and data tier
   hosts: staging

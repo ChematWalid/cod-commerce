@@ -52,6 +52,34 @@ describe('infra/ansible server baseline', () => {
     );
   });
 
+  it('proves the operator login on every run, whatever --tags or --skip-tags selects', () => {
+    const operatorPlay = plays.find((play) => play.roles?.some(({ role }) => role === 'users'));
+    const login = operatorPlay?.post_tasks?.find((task) => 'ansible.builtin.ping' in task);
+    const reset = operatorPlay?.post_tasks?.find((task) => task['ansible.builtin.meta'] === 'reset_connection');
+
+    expect(login?.['tags']).toEqual(['always']);
+    expect(reset?.['tags']).toEqual(['always']);
+  });
+
+  it('refuses to write the hardened sshd settings while the operator account or its keys are missing', () => {
+    const tasks = tasksOf('roles/ssh/tasks/main.yml');
+    const account = tasks.findIndex((task) => 'ansible.builtin.getent' in task);
+    const keys = tasks.findIndex((task) => 'ansible.builtin.stat' in task);
+    const refusal = tasks.findIndex((task) => 'ansible.builtin.assert' in task);
+    const install = indexOfTask(tasks, 'Install the hardened sshd settings (refused unless sshd -t accepts them)');
+
+    expect(tasks[account]?.['ansible.builtin.getent']).toMatchObject({
+      database: 'passwd',
+      key: '{{ operator_user }}',
+    });
+    expect(tasks[keys]?.['ansible.builtin.stat']).toMatchObject({
+      path: '/home/{{ operator_user }}/.ssh/authorized_keys',
+    });
+    expect(Math.max(account, keys)).toBeLessThan(refusal);
+    expect(refusal).toBeGreaterThanOrEqual(0);
+    expect(refusal).toBeLessThan(install);
+  });
+
   it('runs notified handlers even when a later role fails, so a rerun cannot skip them', () => {
     const config = read('ansible.cfg');
     const rolePlays = plays.filter((play) => (play.roles ?? []).length > 0);

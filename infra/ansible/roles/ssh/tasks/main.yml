@@ -12,6 +12,29 @@
     group: root
     mode: '0755'
 
+# Root and password logins are closed below. A run limited by --tags or --skip-tags may have skipped the users role,
+# so the operator account and its keys are checked here, not assumed (in --check they may not exist yet).
+- name: Look up the operator account
+  ansible.builtin.getent:
+    database: passwd
+    key: '{{ operator_user }}'
+    fail_key: false
+
+- name: Look for the operator's authorized keys
+  ansible.builtin.stat:
+    path: '/home/{{ operator_user }}/.ssh/authorized_keys'
+  register: ssh_operator_keys
+
+- name: Refuse to close root and password logins before the operator can log in
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['getent_passwd'][operator_user] is not none
+      - ssh_operator_keys.stat.exists
+      - ssh_operator_keys.stat.size > 0
+    fail_msg: 'The operator account or its authorized_keys is missing: run the users role first (no --tags limit).'
+    quiet: true
+  when: not ansible_check_mode
+
 # Debian reads sshd_config.d/*.conf in name order and the first value wins, so 00- beats a provider's or
 # cloud-init's 50-cloud-init.conf that may turn passwords back on.
 - name: Install the hardened sshd settings (refused unless sshd -t accepts them)
