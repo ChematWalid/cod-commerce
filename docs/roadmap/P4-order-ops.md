@@ -4,11 +4,11 @@
 
 **Exit criteria:** Full confirm/cancel/schedule/custom-status loop works with timeline; orders auto-assigned; spam holds and rules work; customers can be banned.
 
-**Session order and lanes** (all start after P3.S4 is merged)
+**Session order and lanes** (all start after P3.S4a is merged)
 - Lane 1: **P4.S1** (order state machine) first. After it merges, **P4.S2**, **P4.S3**, **P4.S4** can run in parallel (P4.S3 also needs P2.S5; P4.S4 also needs P1.S4).
-- Lane 2: **P4.S5** (spam engine) starts right after P3.S4, in parallel with P4.S1–S4; then **P4.S6** (rule builder) and **P4.S7** (customers; needs P4.S1 and P4.S5) in parallel.
+- Lane 2: **P4.S5** (spam engine) starts right after P3.S4a, in parallel with P4.S1–S4; then **P4.S6** (rule builder) and **P4.S7** (customers; needs P4.S1 and P4.S5) in parallel.
 - Shared files touched only by appending a registration line: `apps/server/src/vendure-config.ts`, `packages/shared/src/index.ts`, `packages/shared/src/events/index.ts`, dashboard nav registration, and the `plugins/order-ops` plugin module file (P4.S2 and P4.S3 each append their providers/routes; keep both lines on conflict).
-- Event names (first emitter defines them in `packages/shared/events`): OrderStatusChanged, OrderConfirmed, DeviceTrusted (P4.S1); `OrderPlaced` already exists from P3.S4.
+- Event names (first emitter defines them in `packages/shared/events`): OrderStatusChanged, OrderConfirmed, DeviceTrusted (P4.S1); `OrderPlaced` already exists from P3.S4a.
 - Cross-session contracts to respect (README "Shared contracts"): P4.S1 owns status transitions, the `PreConfirmCheck` registry and the `mark-spam` action (stub flag until P4.S5 lands the spam engine); **P4.S5 owns the block list (`SpamBlock`) and the `/orders/ban` + `/orders/unban` endpoints**; P4.S7 builds the customer block dialog, cancel-unshipped and the `isBanned` projection on top of them; P4.S3's "Ban customer" button calls the P4.S5 endpoints behind a capability flag and stays hidden until P4.S5 and P4.S7 are merged.
 
 Brief format: [_session-template.md](_session-template.md). Rules: [CONTRIBUTING.md](CONTRIBUTING.md). Own branding only: never use the name, logo, theme names or copy of the reference product; clone behaviour only.
@@ -22,7 +22,7 @@ Brief format: [_session-template.md](_session-template.md). Rules: [CONTRIBUTING
 | **Goal** | Implement the COD order lifecycle as a Vendure OrderProcess with status history and timeline, plus the confirm/cancel/restore/schedule/custom-status/duplicate/spam/trust actions and their settings. |
 | **Branch** | `feat/p4-s1-order-states` |
 | **GitHub issue** | `P4.S1 Order state machine & actions` (label `phase-4`, milestone `P4 Order operations`) |
-| **Prerequisites** | P3.S4 merged |
+| **Prerequisites** | P3.S4a merged |
 | **Parallel-safe** | Yes, with P4.S5. Owns `plugins/order-ops/**` (state machine, actions, settings, comments), `packages/shared/src/orders/**`, `packages/shared/src/events/order-status.ts`. |
 | **Model / size** | Opus · L |
 | **External needs** | None. |
@@ -38,7 +38,7 @@ Brief format: [_session-template.md](_session-template.md). Rules: [CONTRIBUTING
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; handoff notes of P3.S4 (the minimal `Pending` process to extend, `cod_order` read model), P1.S6 (outbox, partition helper), P1.S3 (permissions: confirm, cancel, schedule, comment, give discount); ADR 0009 (order lifecycle on Vendure: states vs custom statuses, payment/fulfillment handling, §8 read model, §9 events), ADR 0016 (outbox, partitioning)
+- `docs/roadmap/CONTRIBUTING.md`; handoff notes of P3.S4a (the minimal `Pending` process to extend, `cod_order` read model), P1.S6 (outbox, partition helper), P1.S3 (permissions: confirm, cancel, schedule, comment, give discount); ADR 0009 (order lifecycle on Vendure: states vs custom statuses, payment/fulfillment handling, §8 read model, §9 events), ADR 0016 (outbox, partitioning)
 - `docs/architecture/system-design.md` §2.6 (dashboard confirm → dispatch), §5 (data)
 - `docs/research/second-pass.md` → "Other order actions (performed)" (full action/API table and per-state menu), "Status settings (performed)", "Storefront order → delivered" steps 4–5
 - `docs/research/data-model.md` → "Order (dashboard)" (`status`, `statusColor`, `statusSince`, `statusHistory`, `cancelReason`, `cancelNote`, `cancelSource`, `scheduledDate`)
@@ -49,7 +49,7 @@ Brief format: [_session-template.md](_session-template.md). Rules: [CONTRIBUTING
 
 **High-level plan**
 1. Shared status catalogue + `OrderStatusChanged`/`OrderConfirmed` events and payloads → commit `feat(shared): order status catalogue and events`
-2. Custom Vendure `OrderProcess` per ADR 0009 (extending P3.S4's minimal process; no core edits): states pending, confirmed, scheduled, canceled, abandoned, dispatched, delivered, returned; merchant custom statuses are **data** (a per-business label on top of a state), never process states; legal transitions table; `statusHistory` with `{date, status, duration}` and `statusSince`; emit events. Cancel per ADR 0009: Vendure's built-in `cancelOrder()` zeroes line quantities and releases stock, so restore (cancelled → pending) needs our guard that re-applies the quantities, the default `checkAllItemsBeforeCancel` check is disabled, and our `→ Cancelled` hook skips zero-quantity lines so stock is never released twice (ADR 0009 addendum); `getNextOrderStates('Shipped')` returns `Delivered` twice in 3.8.1, so de-duplicate it → commit `feat(order-ops): cod order process and status history`
+2. Custom Vendure `OrderProcess` per ADR 0009 (extending P3.S4a's minimal process; no core edits): states pending, confirmed, scheduled, canceled, abandoned, dispatched, delivered, returned; merchant custom statuses are **data** (a per-business label on top of a state), never process states; legal transitions table; `statusHistory` with `{date, status, duration}` and `statusSince`; emit events. Cancel per ADR 0009: Vendure's built-in `cancelOrder()` zeroes line quantities and releases stock, so restore (cancelled → pending) needs our guard that re-applies the quantities, the default `checkAllItemsBeforeCancel` check is disabled, and our `→ Cancelled` hook skips zero-quantity lines so stock is never released twice (ADR 0009 addendum); `getNextOrderStates('Shipped')` returns `Delivered` twice in 3.8.1, so de-duplicate it → commit `feat(order-ops): cod order process and status history`
 3. Settings entities and CRUD: `CancelReason` (name, color, askForNote, archived, "use suggested" seeds the 7 Arabic reasons), `requireReason` toggle, `CustomStatus` (`kind` order|label, name, description, color from 9 named colours, isActive), per-reason order counts → commit `feat(order-ops): cancel reasons and custom statuses`
 4. Actions API (REST + GraphQL): `POST /orders/confirm/:id`, `/orders/cancel/:id {cancelReasonId?, note?}`, `PATCH /orders/:id {status}` (restore → pending, custom status by name), `POST /orders/schedule/:id {scheduleDate}`, trust-device action (sets the order flag and emits `DeviceTrusted`; P4.S5 persists the `TrustedDevice`), mark-spam (sets `isSpam`; spam engine hook for P4.S5) → commit `feat(order-ops): order actions`
 5. Timeline and comments: `OrderEvent` log (status changes, edits with audit diff before/after, assignment events placeholder), `/orders/:id/comments` CRUD with permissions → commit `feat(order-ops): timeline and comments`
@@ -119,7 +119,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; handoff notes of P4.S1 (statuses, actions, read model), P3.S4 (attribution fields, `cod_order`, `order_counter`); ADR 0016 §4 (list indexes, keyset pagination)
+- `docs/roadmap/CONTRIBUTING.md`; handoff notes of P4.S1 (statuses, actions, read model), P3.S4a (attribution fields, `cod_order`, `order_counter`); ADR 0016 §4 (list indexes, keyset pagination)
 - `docs/research/dashboard-captures.md` → "Orders `/orders`" (buttons, tabs, filters, columns, export and Change Status dialogs)
 - `docs/research/data-model.md` → "Order (dashboard)" (list response and `pagination{}` shape)
 - `docs/research/api-surface.md` → "Orders" (`/orders` query params, `/orders/bulk`, `/orders/export`, `excludedStatuses`)
@@ -194,7 +194,7 @@ link and stop without merging.
 - Buyer record on order (orders / delivered / returned by phone), link to customer, edit contact, ban customer — `/orders/client-history?phone` (ban button calls the P4.S5 `/orders/ban` endpoint; flagged until P4.S5 and P4.S7 are merged)
 - Assignment panel: assignee, how assigned (auto/manual), assignment history (display; engine in P4.S4)
 - Parcel opening allowed / not (per carrier setting) (display only; setting source P5.S1)
-- Order source attribution (display; capture was P3.S4)
+- Order source attribution (display; capture was P3.S4a)
 - More actions: … (menu by order state; actions from P4.S1; exchange → P5.S3)
 - Custom order fields — `/orders/:id/custom-fields`
 - Agent upsell panel on the order page (switch to quantity-offer tier with price delta) + audit diff in timeline
@@ -331,7 +331,7 @@ link and stop without merging.
 | **Goal** | Hold suspicious storefront orders before they become orders, with device fingerprinting, protection levels, a held-orders UI, trust/block lists with the ban/unban endpoints, a daily summary, and duplicate detection and merge. |
 | **Branch** | `feat/p4-s5-spam-engine` |
 | **GitHub issue** | `P4.S5 Spam engine & held orders` (label `phase-4`, milestone `P4 Order operations`) |
-| **Prerequisites** | P3.S4 merged |
+| **Prerequisites** | P3.S4a merged |
 | **Parallel-safe** | Yes, with P4.S1–S4 (P4.S6 and P4.S7 build on it). Owns `plugins/spam/**`, `packages/shared/src/spam/**`, the `SpamBlock` store and the `/orders/ban`, `/orders/unban` endpoints. |
 | **Model / size** | Opus · L |
 | **External needs** | None. |
@@ -347,7 +347,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; handoff notes of P3.S4 (`SpamGate` hook, deviceId, formMs), P4.S1 if merged (mark-spam, `DeviceTrusted` event); if P4.S1 is not merged yet, subscribe to the event name from `packages/shared/src/events/` and leave the "trust from an order" button for P4.S1's menu
+- `docs/roadmap/CONTRIBUTING.md`; handoff notes of P3.S4a (`SpamGate` hook, deviceId, formMs), P4.S1 if merged (mark-spam, `DeviceTrusted` event); if P4.S1 is not merged yet, subscribe to the event name from `packages/shared/src/events/` and leave the "trust from an order" button for P4.S1's menu
 - `docs/research/api-surface.md` → "Orders" (`/orders/ban`, `/orders/unban`), `docs/research/second-pass.md` → "Customers (with data)" (block reasons wording)
 - `docs/research/data-model.md` → "Spam hold (anti-fraud)" (held payload, reason codes, device block, UI wording)
 - `docs/research/dashboard-captures.md` → "Spam `/orders/spam`", "Store settings → Spam protection"

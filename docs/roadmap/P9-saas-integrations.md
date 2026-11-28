@@ -5,7 +5,7 @@
 **Exit criteria (from README):** Trial→plan upgrade in sandbox; quota masking works; pixel test events reach sandbox; AI assistant answers with credits deducted.
 
 **Session order and lanes**
-- Lane A (billing + AI): P9.S1 → P9.S2 → P9.S7a (also needs P7.S1) → P9.S7b (also needs P8.S2, P8.S7, P2.S2). This is the longest tail before P10: start P9.S1 as soon as P1.S4 and P3.S4 are merged.
+- Lane A (billing + AI): P9.S1 → P9.S2 → P9.S7a (also needs P7.S1) → P9.S7b (also needs P8.S2, P8.S7, P2.S2). This is the longest tail before P10: start P9.S1 as soon as P1.S4 and P3.S4a are merged.
 - Lane B (marketing): P9.S3 → P9.S4 (S4 also needs P7.S1, P6.S4).
 - Lane C (independent, start any time after their prerequisites): P9.S5, P9.S6, P9.S8a → P9.S8b, P9.S9.
 - P9.S1, P9.S3, P9.S5, P9.S6, P9.S8a, P9.S9 can all run at once in separate worktrees.
@@ -26,7 +26,7 @@
 | **Goal** | Plans as data, 7-day trial, per-cycle quotas with masking, and a real `requireFeature` plus limit checks across plugins. |
 | **Branch** | `feat/p9-s1-plans-quotas` |
 | **GitHub issue** | `P9.S1 Plans, trial, quotas & feature gates` (label `phase-9`, milestone `P9 SaaS & integrations`) |
-| **Prerequisites** | P1.S4, P3.S4 merged (P6.S1/S4, P8.S7, P2.S5 should be merged to wire their gates; otherwise leave a documented TODO per missing call site). |
+| **Prerequisites** | P1.S4, P3.S4a merged (P6.S1/S4, P8.S7, P2.S5 should be merged to wire their gates; otherwise leave a documented TODO per missing call site). |
 | **Parallel-safe** | Yes with P9.S3, P9.S5, P9.S6, P9.S8a, P9.S8b, P9.S9. Owns `plugins/billing/**`, `packages/shared/billing/**` (`requireFeature`, plan/limit types). Touches call sites in other plugins only to add a gate/limit call. |
 | **Model / size** | Opus · L |
 | **External needs** | None. |
@@ -42,7 +42,7 @@
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; handoff notes of P1.S4, P3.S4 (and P6.S1, P8.S7 if merged).
+- `docs/roadmap/CONTRIBUTING.md`; handoff notes of P1.S4, P3.S4a (and P6.S1, P8.S7 if merged).
 - `docs/research/data-model.md` → "Billing" (plan shape, features, limitations, subscription, grace period, quota allowance object), "Storefront ordering protocol" (order intake).
 - `docs/research/dashboard-captures.md` → "Store settings" (Plan & Billing tab), "Business settings".
 - `docs/research/api-surface.md` → "Billing & credits".
@@ -184,7 +184,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; handoff notes P1.S6 (outbox consumers, flags), P3.S4, P5.S2, P5.S3; `docs/architecture/system-design.md` §2.5 (CAPI server events via the outbox); ADR 0016.
+- `docs/roadmap/CONTRIBUTING.md`; handoff notes P1.S6 (outbox consumers, flags), P3.S4a, P5.S2, P5.S3; `docs/architecture/system-design.md` §2.5 (CAPI server events via the outbox); ADR 0016.
 - `docs/research/dashboard-captures.md` → "Store settings" (Pixels & Tracking: Ad pixels, Analytics & tags, catalog feed URL).
 - `docs/research/api-surface.md` → "Catalog & store" (`meta-capi/health`, `capi-health`) and "Pixels/CAPI" (test-events, test-mode).
 - `docs/research/data-model.md` → "Storefront ordering protocol" (fbp, deviceId, order submit); `second-pass.md` order lifecycle for confirmed/delivered/returned.
@@ -213,7 +213,7 @@ link and stop without merging.
 - Browser: Pixels & Tracking tab vs `dashboard-captures.md`; inspect storefront network/script tags with test ids.
 - Multi-tenant: store A's pixel id/token is never injected on store B; feed token scoped to one store.
 
-**Out of scope:** ad account OAuth and spend (P9.S4); visitor tracking beacon (P3.S4).
+**Out of scope:** ad account OAuth and spend (P9.S4); visitor tracking beacon (P3.S4b).
 
 **Kickoff prompt**
 ```
@@ -388,7 +388,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; handoff P4.S1, P2.S1, P3.S4 (intake pipeline).
+- `docs/roadmap/CONTRIBUTING.md`; handoff P4.S1, P2.S1, P3.S4a (intake pipeline).
 - `docs/research/dashboard-captures.md` → "Apps" (Store platforms, Orders & data, WooCommerce `/apps/woocommerce/:id`).
 - `docs/research/api-surface.md` → "Catalog & store" (shopify, products/sync, links), "Integrations & apps" (woocommerce, order-dz), "Added in the second pass" (youcan, ayor, shopify, `:platform/stores/:id/sync-orders`, `/media`).
 

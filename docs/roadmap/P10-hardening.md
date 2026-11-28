@@ -95,7 +95,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; `handoff/P10.S1.md`, P1.S1, P1.S3, P1.S6, P3.S4, P3.S5a, P3.S5b, P4.S5, P9.S7a, P9.S8a, P9.S8b handoffs; `docs/adr/` tenancy (0002, RLS spike), auth (0008) and permission ADRs.
+- `docs/roadmap/CONTRIBUTING.md`; `handoff/P10.S1.md`, P1.S1, P1.S3, P1.S6, P3.S4a, P3.S4b, P3.S5a, P3.S5b, P4.S5, P9.S7a, P9.S8a, P9.S8b handoffs; `docs/adr/` tenancy (0002, RLS spike), auth (0008) and permission ADRs.
 - `docs/architecture/infrastructure.md` §3 (capacity math, load targets); `docs/architecture/system-design.md` §4 (per-tenant limits), §7 (security), `docs/architecture/README.md` "Review log" (findings to re-verify).
 - `docs/research/data-model.md` → "Storefront ordering protocol" (public endpoints: quotes, abandoned checkout, order intake, visitors/beacon), "Spam hold", "Billing".
 - `docs/research/api-surface.md` (every endpoint family is a surface to audit), `dashboard-captures.md` → "Team" (permissions).
