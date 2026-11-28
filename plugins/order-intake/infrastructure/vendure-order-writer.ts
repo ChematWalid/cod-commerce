@@ -1,0 +1,122 @@
+import { Injectable } from '@nestjs/common';
+import {
+  CustomerService,
+  isGraphQlErrorResult,
+  type Order,
+  OrderService,
+  type RequestContext,
+  ShippingMethodService,
+} from '@vendure/core';
+import { COD_PAYMENT_METHOD_CODE, COD_SHIPPING_METHOD_CODE, ORDER_COUNTRY_CODE } from '../domain/constants';
+import { OrderBuildRefusedError, OrderTotalMismatchError } from '../domain/errors';
+import type { BuiltOrder, OrderBuildRequest, OrderRecipient } from '../domain/order-build';
+import type { OperationContext } from '../domain/ports/operation-context.port';
+import type { OrderWriterPort } from '../domain/ports/order-writer.port';
+import { serializeQuoteDiscounts } from '../domain/quote-discounts';
+import { toRequestContext } from './request-context';
+import { COD_PENDING_STATE } from './vendure/cod-order-process';
+import { ensureGuestCustomer } from './vendure/guest-customer';
+import { markIntakeContext } from './vendure/intake-context';
+
+/** What Vendure answers for a refused step: an order, or an error result carrying a message. */
+type StepResult = Order | { readonly message: string; readonly errorCode: string };
+
+/** The order of a step, or the step's refusal as a typed error. */
+function orderOf(step: string, result: StepResult): Order {
+  if (isGraphQlErrorResult(result)) throw new OrderBuildRefusedError(step, result.message);
+  return result;
+}
+
+/**
+ * {@link OrderWriterPort} over Vendure's order services (ADR 0004/0009). The quote becomes custom fields that the
+ * order mechanics read, so Vendure's own recalculation produces the token's total; nothing writes a total directly.
+ */
+@Injectable()
+export class VendureOrderWriter implements OrderWriterPort {
+  constructor(
+    private readonly orders: OrderService,
+    private readonly customers: CustomerService,
+    private readonly shippingMethods: ShippingMethodService,
+  ) {}
+
+  async ensureGuest(ctx: OperationContext, businessId: string, recipient: OrderRecipient): Promise<string> {
+    const customer = await ensureGuestCustomer(this.customers, toRequestContext(ctx), businessId, recipient);
+    return String(customer.id);
+  }
+
+  async buildOrder(ctx: OperationContext, request: OrderBuildRequest): Promise<BuiltOrder> {
+    const requestContext = toRequestContext(ctx);
+    const { id } = await this.orders.create(requestContext);
+    await this.addLines(requestContext, id, request);
+    await this.orders.updateCustomFields(requestContext, id, {
+      quotedShipping: request.shipping,
+      quoteDiscounts: request.discounts.length === 0 ? null : serializeQuoteDiscounts(request.discounts),
+      intakeChannel: request.channel,
+    });
+    await this.attachCustomer(requestContext, id, request.customerId);
+    await this.orders.setShippingAddress(requestContext, id, shippingAddressOf(request.recipient));
+    orderOf(
+      'setShippingMethod',
+      await this.orders.setShippingMethod(requestContext, id, [await this.codMethodId(requestContext)]),
+    );
+    const arranged = orderOf(
+      'ArrangingPayment',
+      await this.orders.transitionToState(requestContext, id, 'ArrangingPayment'),
+    );
+    if (arranged.totalWithTax !== request.total)
+      throw new OrderTotalMismatchError(request.total, arranged.totalWithTax);
+    return { orderId: String(id), totalWithTax: arranged.totalWithTax };
+  }
+
+  async addCodPayment(ctx: OperationContext, orderId: string): Promise<void> {
+    const requestContext = toRequestContext(ctx);
+    markIntakeContext(requestContext);
+    const paid = await this.orders.addPaymentToOrder(requestContext, orderId, {
+      method: COD_PAYMENT_METHOD_CODE,
+      metadata: {},
+    });
+    orderOf('addCodPayment', paid);
+  }
+
+  async transitionPending(ctx: OperationContext, orderId: string): Promise<void> {
+    orderOf('Pending', await this.orders.transitionToState(toRequestContext(ctx), orderId, COD_PENDING_STATE));
+  }
+
+  private async addLines(ctx: RequestContext, orderId: Order['id'], request: OrderBuildRequest): Promise<void> {
+    const items = request.lines.map((line) => ({
+      productVariantId: line.variantId,
+      quantity: line.quantity,
+      customFields: { quotedUnitPrice: line.unitPrice },
+    }));
+    const { errorResults } = await this.orders.addItemsToOrder(ctx, orderId, items);
+    const [refused] = errorResults;
+    if (refused !== undefined) throw new OrderBuildRefusedError('addItems', refused.message);
+  }
+
+  private async attachCustomer(ctx: RequestContext, orderId: Order['id'], customerId: string): Promise<void> {
+    const customer = await this.customers.findOne(ctx, customerId);
+    if (customer === undefined) throw new OrderBuildRefusedError('ensureGuest', 'the guest customer is gone');
+    await this.orders.addCustomerToOrder(ctx, orderId, customer);
+  }
+
+  /** The id of the channel's "COD delivery" method (D3407); a channel without one was never provisioned. */
+  private async codMethodId(ctx: RequestContext): Promise<string> {
+    const { items } = await this.shippingMethods.findAll(ctx, { filter: { code: { eq: COD_SHIPPING_METHOD_CODE } } });
+    const [method] = items;
+    if (method === undefined)
+      throw new OrderBuildRefusedError('setShippingMethod', 'the store has no COD delivery method');
+    return String(method.id);
+  }
+}
+
+/** The Vendure address of a COD parcel: the commune and wilaya codes, and the buyer's own words when given. */
+function shippingAddressOf(recipient: OrderRecipient) {
+  return {
+    fullName: recipient.name,
+    streetLine1: recipient.address ?? recipient.townOns,
+    city: recipient.townOns,
+    province: recipient.provinceCode,
+    countryCode: ORDER_COUNTRY_CODE,
+    phoneNumber: recipient.phoneE164,
+  };
+}
