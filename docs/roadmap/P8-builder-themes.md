@@ -37,7 +37,7 @@
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; handoffs `P3.S2`, `P3.S3`, and `P3.S4` if already merged (P3.S4 may still be open: it runs in parallel; rebase on it before the PR if it merges first)
+- `docs/roadmap/CONTRIBUTING.md`; handoffs `P3.S2`, `P3.S3`, `P3.S4a` and `P3.S4b` if already merged (they may still be open: they run in parallel; rebase on them before the PR if they merge first)
 - `docs/research/second-pass.md` → "Builder in detail" (shared section groups), "Builder page templates" (per-template section lists, per-product "Customize for this product only")
 - `docs/research/api-surface.md` → "Added in the second pass" (`/store-preview`, storefront public API); `docs/research/dashboard-captures.md` → "Themes"
 - ADRs on tenancy/multi-tenant storefront in `docs/adr/`
@@ -524,14 +524,14 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; handoffs `P8.S7`, `P3.S4` (visitor ids), and `P7.S1` if merged (metric definitions in `packages/shared`; P7.S1 is not a prerequisite — if absent, define locally confirmation rate = confirmed/placed and delivery rate = delivered/finished, as P7.S1 step 1 specifies, and leave a TODO to switch)
+- `docs/roadmap/CONTRIBUTING.md`; handoffs `P8.S7`, `P3.S4b` (visitor ids), and `P7.S1` if merged (metric definitions in `packages/shared`; P7.S1 is not a prerequisite — if absent, define locally confirmation rate = confirmed/placed and delivery rate = delivered/finished, as P7.S1 step 1 specifies, and leave a TODO to switch)
 - `docs/research/dashboard-captures.md` → "A/B Testing `/stores/:storeId/ab-tests`"; `docs/feature-inventory.md` section X (A/B test wizard)
 - `docs/research/second-pass.md` → "Landing pages (performed)" for the pages that compete
 
 **High-level plan**
 1. Entities `AbTest` (status draft/running/paused/ended, product, name, winner metric, winnerVariantId), `AbVariant` (product page or landing page id, traffic %), assignment table; split validation (sums to 100, 2+ variants) → commit `feat(ab-tests): entities and validation`
 2. 4-step wizard UI: pick product → pick competing pages (product page vs its landing pages) → traffic split sliders → winner metric (conversion, AOV, confirmation rate, delivery rate) + test name → commit `feat(ab-tests): creation wizard`
-3. Storefront assignment: deterministic sticky split by visitor id cookie (from P3.S4), rendering the assigned page on the product URL with no flicker and no cache poisoning (vary by assignment), bot exclusion → commit `feat(storefront): sticky traffic split`
+3. Storefront assignment: deterministic sticky split by visitor id cookie (from P3.S4b), rendering the assigned page on the product URL with no flicker and no cache poisoning (vary by assignment), bot exclusion → commit `feat(storefront): sticky traffic split`
 4. Metrics aggregation per variant from visitors and orders (visitors, orders, conversion, AOV, confirmation rate, delivery rate via order events; reuse P7.S1 definitions), with sample-size note → commit `feat(ab-tests): metrics aggregation`
 5. Lifecycle actions start / pause / end / declare winner (winner receives 100% and the test ends) and list page with status and leading variant → commit `feat(ab-tests): lifecycle and list page`
 6. Tests incl. split distribution, stickiness, isolation → commit `test(ab-tests): split, metrics and isolation`

@@ -16,7 +16,7 @@ Common to all three briefs: every endpoint is scoped by `businessId` (+ `storeId
 | **Goal** | Ship the Analytics section: overview KPIs with period comparison, daily stage chart, funnel and cancel reasons, four drill-down reports with export, and store-visitor analytics. |
 | **Branch** | `feat/p7-s1-analytics` |
 | **GitHub issue** | `P7.S1 Analytics overview & reports` (label `phase-7`, milestone `P7 Analytics & home`) |
-| **Prerequisites** | P5.S2 (tracking/parcels), P4.S4 (assignment/team data), P3.S4 (visitor tracking), P6.S3 (carrier cash held / collections). |
+| **Prerequisites** | P5.S2 (tracking/parcels), P4.S4 (assignment/team data), P3.S4a (orders), P3.S4b (visitor tracking), P6.S3 (carrier cash held / collections). |
 | **Parallel-safe** | Yes — with P7.S3, P6.S4 and all P8 sessions. Owns `plugins/analytics/**` and the `/analytics/**` dashboard routes. Reads (never edits) order, parcel, wallet and visitor tables. |
 | **Model / size** | Sonnet · L |
 | **External needs** | None. |
@@ -32,7 +32,7 @@ Common to all three briefs: every endpoint is scoped by `businessId` (+ `storeId
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; `docs/roadmap/handoff/P5.S2.md`, `P4.S4.md`, `P3.S4.md`, `P6.S3.md` (held-cash service to reuse, not recompute)
+- `docs/roadmap/CONTRIBUTING.md`; `docs/roadmap/handoff/P5.S2.md`, `P4.S4.md`, `P3.S4b.md`, `P6.S3.md` (held-cash service to reuse, not recompute)
 - `docs/research/dashboard-captures.md` → "Analytics `/analytics`", "Reports" (column list per report), "Team"
 - `docs/research/api-surface.md` → "Analytics" (`/analytics/overview`, `/analytics/cancel-reasons`, `/live/snapshot`)
 - `docs/research/data-model.md` → "Order (dashboard)" for status fields and timestamps
@@ -44,7 +44,7 @@ Common to all three briefs: every endpoint is scoped by `businessId` (+ `storeId
 3. API: overview (KPIs + previous-period values), daily stage series, funnel, cancel-reasons, four reports (value, "before", change) and CSV/XLSX export → commit `feat(analytics): overview and report endpoints`
 4. Dashboard Overview screen: date presets, compare toggle, store filter, KPI cards with deltas, stacked daily chart, funnel, "Where orders are lost" → commit `feat(analytics): overview screen`
 5. Report screens (products, wilayas, carriers, team): top-10 chart, table with before + Change, Export, Open → pre-filtered orders/tracking list (query filters agreed with P4.S2/P5.S2) → commit `feat(analytics): report screens with export and drill-down`
-6. Visitor analytics (visitors, sessions, conversion, top pages/sources from P3.S4 tracking) behind the "View visitors" permission; Marketing tab stub and AI-question extension point → commit `feat(analytics): visitors analytics and stubs`
+6. Visitor analytics (visitors, sessions, conversion, top pages/sources from P3.S4b tracking) behind the "View visitors" permission; Marketing tab stub and AI-question extension point → commit `feat(analytics): visitors analytics and stubs`
 7. Tenant-isolation and performance tests (10k-order fixture, query time budget) → commit `test(analytics): isolation and performance`
 
 **Deliverables**
@@ -94,7 +94,7 @@ link and stop without merging.
 | **Goal** | Build the Home screen: today KPIs, Needs-you queue, money on the way, wilaya map, last 7 days, next-step nudges, plus the onboarding checklist and Example data on empty accounts. |
 | **Branch** | `feat/p7-s2-home` |
 | **GitHub issue** | `P7.S2 Home dashboard & onboarding` (label `phase-7`, milestone `P7 Analytics & home`) |
-| **Prerequisites** | P7.S1, P6.S3 (carrier cash/collections), P6.S4 (buy-price data and missing-cost checks for nudges); P5.S3 (returns) and P3.S4 (abandoned checkouts) are merged transitively. |
+| **Prerequisites** | P7.S1, P6.S3 (carrier cash/collections), P6.S4 (buy-price data and missing-cost checks for nudges); P5.S3 (returns) and P3.S4b (abandoned checkouts) are merged transitively. |
 | **Parallel-safe** | Yes — with P7.S3 and P8 sessions. Owns `plugins/home/**` and the dashboard root (Home) route. Uses `plugins/analytics` only through its exported service. |
 | **Model / size** | Sonnet · M |
 | **External needs** | None. |
@@ -110,7 +110,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; handoffs `P7.S1`, `P6.S3`, `P6.S4`, `P5.S3`, `P3.S4`
+- `docs/roadmap/CONTRIBUTING.md`; handoffs `P7.S1`, `P6.S3`, `P6.S4`, `P5.S3`, `P3.S4b`
 - `docs/research/second-pass.md` → "Onboarding (new account)" and "Home after activity"
 - `docs/research/dashboard-captures.md` → "Home `/dashboard/:id`" (deep-link targets and `/home?storeId` payload)
 - `docs/research/api-surface.md` → "Analytics"; `docs/research/data-model.md` → "Order (dashboard)"
@@ -171,7 +171,7 @@ link and stop without merging.
 | **Goal** | Deliver in-app, email and browser-push notifications for order events with per-user preferences. |
 | **Branch** | `feat/p7-s3-notifications` |
 | **GitHub issue** | `P7.S3 Notifications centre & preferences` (label `phase-7`, milestone `P7 Analytics & home`) |
-| **Prerequisites** | P1.S2 (accounts/account menu), P4.S4 (assignment events), P4.S5 (spam daily summary), P5.S2 (courier notes, delivered/returned events); P4.S1 order events and P3.S4 abandoned checkouts are merged transitively. |
+| **Prerequisites** | P1.S2 (accounts/account menu), P4.S4 (assignment events), P4.S5 (spam daily summary), P5.S2 (courier notes, delivered/returned events); P4.S1 order events and P3.S4a abandoned checkouts are merged transitively. |
 | **Parallel-safe** | Yes — with P7.S1, P7.S2 and P8 sessions. Owns `plugins/notifications/**`, the bell component, `/notifications` and the account-menu "Notification settings" route. Only subscribes to events. |
 | **Model / size** | Sonnet · M |
 | **External needs** | Web Push VAPID keys (generated by a script, kept in `.env`, placeholders in `.env.example`); SMTP via Mailpit locally. |
