@@ -92,6 +92,14 @@ export class QuoteClaimConflictError extends DomainError {
   }
 }
 
+/** The buckets and Turnstile are not wired yet (P3.S4 Task 9): every submit fails closed before any engine work. */
+export class IntakeScreeningUnavailableError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.SCREENING_UNAVAILABLE;
+  constructor() {
+    super('The intake cannot screen submits yet');
+  }
+}
+
 /** A screening produced a hold reason before holds are written (P3.S4 Task 9); fails instead of placing the order. */
 export class IntakeHoldUnavailableError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.HOLD_UNAVAILABLE;

@@ -88,7 +88,7 @@ function intakeEnvironment(
       GeoPlugin,
       DeliveryPricingPlugin,
       SignedStoreTestPlugin,
-      OrderIntakePlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
+      OrderIntakePlugin.init({ redisUrl: TEST_REDIS_URL, appEnv, acceptAllScreening: true }),
       ...extra,
     ],
     db: loadPluginTestDbConfig(process.env),

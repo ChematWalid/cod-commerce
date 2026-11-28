@@ -111,6 +111,7 @@ export const ORDER_INTAKE_ERROR_CODES = {
   RACE_LOST: 'order-intake.race-lost',
   QUOTE_CLAIM_CONFLICT: 'order-intake.quote-claim-conflict',
   HOLD_UNAVAILABLE: 'order-intake.hold-unavailable',
+  SCREENING_UNAVAILABLE: 'order-intake.screening-unavailable',
 } as const;
 
 /** Intake answers are one buyer's and never cached, as the storefront quotes (D3303). */

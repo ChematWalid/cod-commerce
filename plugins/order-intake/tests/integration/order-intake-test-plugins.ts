@@ -42,7 +42,7 @@ export function orderIntakeTestEnvironment(
       PlatformOutboxPlugin,
       CatalogPlugin,
       OffersPlugin.init({ quoteKeys: quoteKeysFromEnv() }),
-      OrderIntakePlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
+      OrderIntakePlugin.init({ redisUrl: TEST_REDIS_URL, appEnv, acceptAllScreening: true }),
     ],
     db: loadPluginTestDbConfig(process.env),
   });

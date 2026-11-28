@@ -1,7 +1,6 @@
 import type { InjectionToken, Provider } from '@nestjs/common';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
-import { AcceptAllIntakeGuards } from './accept-all-intake-guards';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
 import { OffersBuyerHistoryAdapter } from './offers-buyer-history.adapter';
@@ -10,10 +9,12 @@ import { OffersOrderUsage } from './offer-usage.adapter';
 import { TenancyOrderNumbers } from './order-number.adapter';
 import { OutboxOrderPlaced } from './order-placed.outbox';
 import { PgOrderCounter } from './pg-order-counter';
+import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './plugin-options';
 import { OtelQuoteMismatchMeter } from './quote-mismatch.metric';
 import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
 import { VendureOrderWriter } from './vendure-order-writer';
+import { INTAKE_GUARDS, intakeGuardsFor } from './staged-intake-guards';
 import { SaleableStockCheck } from './vendure/saleable-stock';
 
 /** The adapters of the intake's ports (D3405, D3409, D3418) and the buyer history the offers read (D3416). */
@@ -31,7 +32,11 @@ const ADAPTERS: Provider[] = [
   OutboxOrderPlaced,
   OtelQuoteMismatchMeter,
   ValkeyReplayGuard,
-  AcceptAllIntakeGuards,
+  {
+    provide: INTAKE_GUARDS,
+    useFactory: (options: OrderIntakePluginOptions) => intakeGuardsFor(options),
+    inject: [ORDER_INTAKE_OPTIONS],
+  },
 ];
 
 /**
@@ -63,7 +68,7 @@ const TRANSACTION_PORTS = {
 const SERVICE_PORTS = {
   pricing: OffersIntakePricing,
   orders: TypeOrmCodOrderStore,
-  guards: AcceptAllIntakeGuards,
+  guards: INTAKE_GUARDS,
   replay: ValkeyReplayGuard,
   meter: OtelQuoteMismatchMeter,
   placement: IntakeTransaction,
