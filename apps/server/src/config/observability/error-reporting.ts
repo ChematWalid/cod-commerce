@@ -8,12 +8,15 @@ const withoutQuery = (url: string | undefined): string | undefined => url?.split
 
 /**
  * Drops what may identify a buyer or a session before an event leaves the process: the request body, query string,
- * cookies and headers, the user and the host name. Exception messages and stack traces stay.
+ * cookies and headers, the user, the host name, and the breadcrumbs and extra data (the console and HTTP integrations,
+ * on by default, put every log line and outgoing URL before the error there). Exception messages and stack traces stay.
  */
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
   const rest: ErrorEvent = { ...event };
   delete rest.user;
   delete rest.server_name;
+  delete rest.breadcrumbs;
+  delete rest.extra;
   const { request } = event;
   if (request === undefined) return rest;
   const scrubbed: ScrubbedRequest = { method: request.method, url: withoutQuery(request.url) };

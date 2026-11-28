@@ -1,12 +1,13 @@
 import { PlatformMetricsPlugin } from '@cod/plugin-platform-metrics';
 import { ForbiddenError, type Job } from '@vendure/core';
 import { TelemetryPlugin } from '@vendure/telemetry-plugin';
+import { getDefaultInstrumentations } from '@vendure/telemetry-plugin/preload';
 import type { ErrorEvent } from '@sentry/node';
 import { describe, expect, it } from 'vitest';
 import { loadEnv, type ServerRole } from '../../src/config/env';
 import { errorHandlersOf, observabilityPlugins } from '../../src/config/observability.config';
 import { scrubEvent } from '../../src/config/observability/error-reporting';
-import { resourceAttributesOf } from '../../src/config/observability/open-telemetry';
+import { resourceAttributesOf, withRedisCommandNamesOnly } from '../../src/config/observability/open-telemetry';
 import { SentryErrorHandlerStrategy } from '../../src/config/observability/sentry-error-handler';
 import { TEST_ENV } from '../support/deployed-env.fixture';
 
@@ -127,6 +128,39 @@ describe('scrubEvent', () => {
       message: 'boom',
       request: { method: 'POST', url: 'https://shop.example.dz/api/store/orders' },
     });
+  });
+
+  it('drops the breadcrumbs and extra data, where log lines and outgoing URLs end up', () => {
+    // Arrange
+    const event: ErrorEvent = {
+      type: undefined,
+      message: 'boom',
+      breadcrumbs: [{ category: 'console', message: 'order for 0555000000 placed' }],
+      extra: { phone: '0555000000' },
+    };
+
+    // Act
+    const scrubbed = scrubEvent(event);
+
+    // Assert
+    expect(scrubbed).toEqual({ type: undefined, message: 'boom' });
+  });
+});
+
+describe('withRedisCommandNamesOnly', () => {
+  it('makes the ioredis spans carry the command name without its arguments, such as a rate-limit key', () => {
+    // Arrange
+    const instrumentations = getDefaultInstrumentations().flat();
+
+    // Act
+    withRedisCommandNamesOnly(instrumentations);
+
+    // Assert
+    const ioredis = instrumentations.find((i) => i.instrumentationName === '@opentelemetry/instrumentation-ioredis');
+    const serialize = (ioredis?.getConfig() as { dbStatementSerializer?: (name: string, args: unknown[]) => string })
+      .dbStatementSerializer;
+    expect(serialize?.('evalsha', ['0123abcd', 1, 'rl:checkout:203.0.113.7'])).toBe('evalsha');
+    for (const instrumentation of instrumentations) instrumentation.disable();
   });
 });
 
