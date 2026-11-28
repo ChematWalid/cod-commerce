@@ -136,7 +136,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Sections: announcement bar, header, footer, hero banner, image with text, rich text, scrolling banner, story, back to top, collapsible content, follow block, before & after, cards, collections grid, product grid, reviews, offer deadline (countdown), FAQ, chat buttons (WhatsApp/Messenger/call), trust badges, custom HTML; show/hide, reorder, actions | C | |
 | [ ] | Styles: colours, typography, buttons & corners, components, layout & motion, page code (custom JS) | C | |
 | [ ] | AI design assistant inside builder (Tassya) and via Claude/ChatGPT MCP | I | |
-| [ ] | Storefront: home, product list, product page with variant pickers and quantity, cart, category, search | C | `<sub>.tassyir.io/`, `/products`, `/product/:slug`, `/category/:slug`, `/search` |
+| [x] | Storefront: home, product list, product page with variant pickers and quantity, cart, category, search | C | `<sub>.tassyir.io/`, `/products`, `/product/:slug`, `/category/:slug`, `/search` |
 | [ ] | COD order form on product page: full name, phone, wilaya → commune, delivery type, live delivery fee and total (cart quote), Buy it now / Add to cart / Confirm order | C | `/store/cart-quote`, `/orders/public` |
 | [ ] | Abandoned checkout capture from form | C | `/orders/abandoned-checkouts/public` |
 | [ ] | Visitor tracking and live beacon (live visitors) | S | `/visitors/track`, `/live/beacon`, `/live/snapshot` |
