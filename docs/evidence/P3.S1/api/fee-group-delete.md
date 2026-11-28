@@ -11,7 +11,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"ba-QXe7KEz0/bBhqQGjEE/fdLUDtps"
+etag: W/"ba-pyxTp4nNz6hIw4lQUYLe3VgxaK0"
 
 {
   "statusCode": 409,
@@ -30,7 +30,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"ba-HyR7sjIwylM/sVgHTFgurEcy+yc"
+etag: W/"ba-u35je9nwX7oR7OalPn50JVqrYH8"
 
 {
   "statusCode": 409,
