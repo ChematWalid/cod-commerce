@@ -229,6 +229,8 @@ describe('the cash-on-delivery checkout in a browser', () => {
       } else {
         await page.goto(urlOf(host, path));
       }
+      // The store's lang and dir reach <html> after hydration (D3221); measure the width once they have.
+      await page.waitForFunction((expected) => document.documentElement.lang === expected, locale);
 
       // Act
       await painted(page);
