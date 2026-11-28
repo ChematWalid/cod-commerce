@@ -127,6 +127,12 @@ function createBotChallenge(): BotChallengePort {
   return new TurnstileBotChallenge(challenge.secretKey, challenge.siteverifyUrl);
 }
 
+/** The page that holds the widget is the host Turnstile reports a genuine token from (#150, ADR 0012). */
+function challengeHostname(): string {
+  const { challenge } = requireOptions();
+  return challenge === undefined ? '' : new URL(challenge.challengeUrl).hostname;
+}
+
 function publicConfig(): AuthPublicConfig {
   const { oauth, challenge, platformDomain } = requireOptions();
   return {
@@ -235,6 +241,7 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
       dashboardUrl: () => requireOptions().dashboardUrl,
       clock: systemClock,
       oauthEnabled: () => requireOptions().oauth !== undefined,
+      challengeHostname,
     }),
   ],
   // `InvitedAccountService` and `AuthEmailService` reach Team through the invitations entry (D203, D206).

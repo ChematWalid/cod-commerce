@@ -11,6 +11,7 @@ export * from './platform/platform-staff';
 export * from './platform/platform-defaults';
 export * from './storefront';
 export * from './intake';
+export * from './bot-challenge';
 export * from './statuses/order-statuses';
 export * from './statuses/tracking-statuses';
 export * from './tenancy/tenant-scope';

@@ -30,6 +30,8 @@ interface FlowSettings {
   readonly dashboardUrl: () => string;
   readonly clock: ClockPort;
   readonly oauthEnabled: () => boolean;
+  /** The host of the challenge page; empty while the challenge is off. */
+  readonly challengeHostname: () => string;
 }
 
 type RegisterDependencies = [
@@ -42,7 +44,7 @@ type RegisterDependencies = [
   OAuthSignInService,
 ];
 
-function registerMerchant({ dashboardUrl, oauthEnabled }: FlowSettings): Provider {
+function registerMerchant({ dashboardUrl, oauthEnabled, challengeHostname }: FlowSettings): Provider {
   return {
     provide: RegisterMerchantService,
     useFactory: (...[challenge, identity, claims, provisioning, tokens, emails, oauth]: RegisterDependencies) =>
@@ -58,6 +60,7 @@ function registerMerchant({ dashboardUrl, oauthEnabled }: FlowSettings): Provide
         tokens,
         emails,
         dashboardUrl: dashboardUrl(),
+        challengeHostname: challengeHostname(),
         ...(oauthEnabled() ? { oauth } : {}),
       }),
     inject: [
