@@ -141,9 +141,10 @@ const suggestionSchema = z.discriminatedUnion('type', [
 
 /**
  * The quote `POST /store/cart-quote` answers (D3313): the engine `Quote` with no private reason. Skipped entries for
- * `channel`, `audience` and `per_buyer_limit` are absent and per-buyer code reasons read `not_eligible`, so a public,
- * phone-accepting endpoint reveals neither a phone's order history nor staff-only offers. A quote with a private
- * reason fails this schema, so a leak is refused on both sides. Money is whole units of `currency`.
+ * `channel`, `audience` and `per_buyer_limit` are absent and per-buyer code reasons read `not_eligible`, so no label
+ * names a staff-only offer or a buyer rule. A phone's order history is kept out by pricing, not by this schema: the
+ * server prices every phone as a new buyer's (D3317), and order intake re-prices with the history. A quote with a
+ * private reason fails this schema, so a leak is refused on both sides. Money is whole units of `currency`.
  */
 export const publicQuoteSchema = z.object({
   currency: z.string().regex(CURRENCY_CODE_PATTERN),
