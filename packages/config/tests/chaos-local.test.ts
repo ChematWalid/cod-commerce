@@ -62,7 +62,7 @@ describe('local chaos checks (P3.S5a Task 11)', () => {
   it('runs every step of the session evidence and keeps going after a failed one', () => {
     const evidence = read(EVIDENCE);
 
-    expect(evidence).toContain('readonly ALL_STEPS="image restore k6 otel chaos"');
+    expect(evidence).toContain('readonly ALL_STEPS="image restore k6 otel scrub chaos"');
     expect(evidence).toContain('|| status=FAIL');
     expect(evidence).toContain('IC_SKIP_BUILD=');
   });
