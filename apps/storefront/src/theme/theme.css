@@ -182,6 +182,8 @@ body {
 .cod-form input,
 .cod-form select,
 .cod-form textarea {
+  /* Text inputs default to content-box: their padding and border would push them past the column. */
+  box-sizing: border-box;
   inline-size: 100%;
   padding-block: 0.5rem;
   padding-inline: 0.75rem;
