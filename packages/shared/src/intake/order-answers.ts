@@ -3,8 +3,9 @@ import { MONEY_MAX_DZD } from '../catalog/money';
 import { publicQuoteSchema } from '../storefront/checkout';
 
 /*
- * What `POST /store/orders` answers (D3402). A held intake answers exactly like an accepted one, with `track: null`
- * (D3411), so a buyer cannot tell the two apart.
+ * What `POST /store/orders` answers (D3402). A held intake answers with the same 201 shape as an accepted one, with
+ * `track: null` (D3411), so the buyer sees the normal thank-you page. The `null` does reveal the hold to a caller that
+ * inspects the body; D3411 accepts that risk until P4.S5.
  */
 
 const moneySchema = z.number().int().min(0).max(MONEY_MAX_DZD);

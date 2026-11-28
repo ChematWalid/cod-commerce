@@ -1,6 +1,6 @@
 /**
- * Why an intake is held instead of placed (D3410, D3411, D3424). A held intake answers like an accepted one, with
- * `track: null`, and takes no order number.
+ * Why an intake is held instead of placed (D3410, D3411, D3424). A held intake answers with the accepted 201 shape,
+ * with `track: null`, and takes no order number.
  */
 export const INTAKE_HOLD_REASONS = [
   'TURNSTILE_FAILED',
