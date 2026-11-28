@@ -89,6 +89,13 @@ Not exercised in a container (they need a kernel or systemd of their own), so fi
 | login as the new operator | `when: not ansible_check_mode` (the account is not created in `--check`) |
 | Docker CE install and the data tier start | `--check` on a host without the Docker repository |
 
+## Local rehearsal (real apply, no server)
+
+`scripts/evidence/P3.S5b.sh` applies `site.yml` for real, over SSH, to a privileged Debian 12 container with systemd
+and sshd (`tests/rehearsal-inventory.yml`), then reruns it as the operator and expects `changed=0`, then deploys with
+Kamal on top (D3526). Of the table above only `host-kernel` and `swap` stay skipped there, because from a privileged
+container they would change the laptop's own kernel (D3527). Evidence: `docs/evidence/P3.S5b/`.
+
 ## Notes
 
 - Node metrics come from a node exporter installed here in P3.S5b (Task 3 dropped the collector's `hostmetrics`).
