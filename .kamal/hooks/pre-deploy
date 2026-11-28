@@ -9,14 +9,15 @@
 # the primary host and --roles=api to one container, which gets the api's network, env file and limits; ROLE is
 # then overridden to migrate. --skip-hooks: the nested kamal must not rerun the connection hooks.
 #
-# That container reads the api's env file on the host, which Kamal writes only when it boots the api, after this
-# hook: on a first deploy it did not exist (docker exit 125), and on later ones it is the previous version's. The
-# helper uploads this version's file first, with Kamal's own code (P3.S5b rehearsal).
+# That container joins the `kamal` network and reads the api's env file on the host. Kamal creates the network in
+# proxy:boot and writes the env file when it boots the api, both after this hook: on a first deploy neither existed
+# (docker exit 125), and on later deploys the env file is the previous version's. The helper creates the network if
+# missing and uploads this version's file first, with Kamal's own code (P3.S5b rehearsal).
 set -eu
 
 : "${KAMAL_VERSION:?Kamal sets KAMAL_VERSION for its hooks}"
 
-ruby .kamal/upload-role-env.rb api
+ruby .kamal/prepare-migrate-host.rb api
 
 # shellcheck disable=SC2086 # the destination flag is empty or two words on purpose.
 exec kamal app exec --primary --roles=api --version="$KAMAL_VERSION" --skip-hooks \
