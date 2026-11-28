@@ -63,7 +63,7 @@ Model: **O** = Opus (architecture, tricky logic), **S** = Sonnet (well-specified
 | P3.S3 | Product page, COD form, cart & checkout | `feat/p3-s3-cod-checkout` | P3.S1, P3.S2, P2.S4 | P2.S5, P3.S5a, P3.S5b | S | L | |
 | P3.S4 | Order intake & abandoned checkouts | `feat/p3-s4-order-intake` | P3.S3, P1.S6 | P3.S5a, P3.S5b | O | L | 🔑 Turnstile keys (Cloudflare test keys) |
 | P3.S5a | Image, ops code, IaC & observability as code (no accounts) | `chore/p3-s5-staging` | P3.S2, P1.S6 | P3.S3, P3.S4 | O | L | none (local verification only) |
-| P3.S5b | Provider trial & staging go-live | `chore/p3-s5b-staging-live` | P3.S5a (+ P3.S4 for the spool chaos and flash-sale checks) | P3.S3, P3.S4, P4.* | O | M | 🔑 Algerian VPS trials + chosen provider, second provider for backups, Cloudflare account + staging zone + API token, R2, GitHub staging environment secrets, Grafana Cloud, Sentry, uptime tool |
+| P3.S5b | Local go-live rehearsal (accounts deferred to #313) | `chore/p3-s5b-local-rehearsal` | P3.S5a | P3.S3, P3.S4, P4.* | O | S/M | |
 | P4.S1 | Order state machine & actions | `feat/p4-s1-order-states` | P3.S4 | P4.S5 | O | L | |
 | P4.S2 | Orders list, filters, bulk & export | `feat/p4-s2-orders-list` | P4.S1 | P4.S3, P4.S4, P4.S5, P4.S7 | S | L | |
 | P4.S3 | Order detail, create/edit & agent upsell | `feat/p4-s3-order-detail` | P4.S1, P2.S5 | P4.S2, P4.S4, P4.S5, P4.S7 | S | L | |
@@ -147,7 +147,7 @@ flowchart LR
   P3S3 --> P3S4[P3.S4 order intake]
   P3S2 --> P3S5a[P3.S5a image + IaC as code]
   P1S6 --> P3S5a
-  P3S5a --> P3S5b[P3.S5b provider trial + staging go-live]
+  P3S5a --> P3S5b[P3.S5b local go-live rehearsal]
   P3S5b --> P8S9
   P3S4 --> P4S1[P4.S1 order states]
   P3S4 --> P4S5[P4.S5 spam engine]
@@ -279,7 +279,7 @@ These are the cross-session seams; the owning session defines them, later sessio
 | Partition helper + `partition-maintenance` task | P1.S6 | P4.S1 (`order_event`), P5.S2 (`parcel_event`), P6.S1 (`stock_movement`), P3.S4 (`visitor_event`), P9.S3/S8a (delivery logs) |
 | Storefront cache contract: `'use cache'` tags (`store:`, `product:`, `theme:`, `offers:`), shared Redis cache handler, `POST /api/internal/revalidate`, same-origin `/api/store/*` | P3.S2 | P3.S3, P8.* (publish → revalidate), P8.S8 (`no-store` for tested pages), P8.S9 (purge by hostname) |
 | COD read model `cod_order` / `cod_order_item` / `order_counter` (same-transaction projection) | P3.S4 (create) → P4.S1 (transitions) → P4.S2 (indexes) | P4.*, P5.*, P7.S1, P9.S5 |
-| Intake spool (degraded mode): Valkey stream `{env}:intake:spool`, `202` answer, `intake-spool-replay` task, `intake_spool_length` metric | P3.S4 | P3.S5a (alert code, local chaos), P3.S5b (chaos on staging), P10.S3 (alert), M.S1 (maintenance window) |
+| Intake spool (degraded mode): Valkey stream `{env}:intake:spool`, `202` answer, `intake-spool-replay` task, `intake_spool_length` metric | P3.S4 | P3.S5a (alert code, local chaos), #313 (chaos on staging, was P3.S5b), P10.S3 (alert), M.S1 (maintenance window) |
 | Shared `applyParcelEvent` (dedupe, ordering, read-model update, outbox) | P5.S2 | P5.S4–S7 (webhooks and polling) |
 | `/readyz` + `/livez` (api, worker, storefront); probes never use Vendure's `/health` (ADR 0015) | P0.S2b | P3.S5a, P10.S3 |
 | Compose stack that runs unchanged on one VPS; `DATABASE_URL` (PgBouncer) + `DATABASE_URL_DIRECT`; `migrate` before api/worker; `TZ=UTC` (ADR 0011, 0013, 0016) | P0.S2b | P3.S5a, P10.S3, every session's tests |
@@ -307,20 +307,20 @@ When a coverage row lists several sessions, each brief states which part it does
 | Session | What you need to provide | Mock used until then |
 |---|---|---|
 | P0.S1 | `gh auth login --scopes workflow` (you run it); GitHub Pro (or Team) if you want real branch protection on a private repo | Free plan: pre-push hook + "never push to main" rule (P0.S1 step 7) |
-| P0.S2a-3 | Cloudflare staging zone (spike F edge items); latency probes from Algerian networks (spike G) | Items recorded as "pending" in ADR 0006/0011; re-run in P3.S5b (F) and before P10.S3 (G) |
+| P0.S2a-3 | Cloudflare staging zone (spike F edge items); latency probes from Algerian networks (spike G) | Items recorded as "pending" in ADR 0006/0011; re-run in #313 (F, was P3.S5b) and before P10.S3 (G) |
 | P1.S2 | Google & Facebook OAuth apps | Mocked OAuth provider in tests; buttons hidden behind a flag |
 | P1.S4, P7.S3 | SMTP for real email | Mailpit in docker-compose |
 | P3.S4 | Cloudflare Turnstile site/secret key | Cloudflare's published Turnstile test keys (always-pass / always-fail) |
-| P3.S5b | Trial VPSs at the shortlisted Algerian providers, an account at the chosen one and at a second Algerian provider (backups), Cloudflare account with the `.com.dz` domain (staging zone), GitHub environment secrets (ADR 0011) | — (session stops at a "needs you" checklist) |
+| #313 (was P3.S5b, D3524) | Trial VPSs at the shortlisted Algerian providers, an account at the chosen one and at a second Algerian provider (backups), Cloudflare account with the `.com.dz` domain (staging zone) + API token, R2, GitHub environment secrets, Grafana Cloud, Sentry, uptime tool (ADR 0011); `docs/ops/needs-you.md` is the ordered checklist | — (P3.S5b is a local rehearsal only; the account-bound go-live waits in issue #313) |
 | P5.S4–S7 | Carrier API credentials (Yalidine, Ecotrack, ZR, NOEST, Maystro, Elogistia, Ecom Delivery, Zimou, Osen) | Contract-test mock servers per carrier (recorded request/response fixtures) |
-| P8.S9 | The P3.S5b staging environment and a Cloudflare API token scoped to custom hostnames on the staging zone | `*.localhost` + manual DNS verification stub + mocked Cloudflare client |
+| P8.S9 | The #313 staging environment (was P3.S5b) and a Cloudflare API token scoped to custom hostnames on the staging zone | `*.localhost` + manual DNS verification stub + mocked Cloudflare client |
 | P9.S2 | Chargily, SlickPay, Stripe sandbox keys | Fake payment provider that auto-confirms |
 | P9.S3, P9.S4 | Test pixels, CAPI tokens, Meta/TikTok developer apps | Event recorder endpoint; fixture spend data |
 | P9.S5 | Google Cloud OAuth app; WhatsApp Business/Cloud API | In-memory sheet adapter; console WhatsApp adapter |
 | P9.S6 | Shopify partner app, YouCan/Woo/Ayor/Order Dz accounts | Fixture webhooks |
 | P9.S7a, P9.S7b | Anthropic API key (Claude); for P9.S7b also an image background-removal provider (an LLM cannot edit images) | Stubbed LLM responses in tests; image clean-up returns the input image |
 | P10.S2 | Approval to scale staging for the load-test window (if a Growth-spike target needs it) | Load test on staging as provisioned; size recorded with the results |
-| P10.S3 | Production VPS(s) at the Algerian provider chosen in P3.S5b and backup storage at the second provider, the `.com.dz` platform domain on Cloudflare, Cloudflare for SaaS enabled, GitHub environment secrets; spike G probes; answers to the pre-production legal checklist (ANPDP, ARPCE, Law 18-05; ADR 0011) | — (session stops at a "needs you" checklist) |
+| P10.S3 | Production VPS(s) at the Algerian provider chosen in #313 (was P3.S5b) and backup storage at the second provider, the `.com.dz` platform domain on Cloudflare, Cloudflare for SaaS enabled, GitHub environment secrets; spike G probes; answers to the pre-production legal checklist (ANPDP, ARPCE, Law 18-05; ADR 0011) | — (session stops at a "needs you" checklist) |
 
 ## Coverage table (inventory row → session)
 Rows refer to [../feature-inventory.md](../feature-inventory.md). Inventory text mentions "Tassyir"/"Tassya" because it describes the reference product; our product uses its own names (ADR 0007), e.g. the default delivery table is seeded as "Platform default prices". Section numbers match the inventory; "X" = the "Added from the second pass" table. Out of scope for v1: section 15 (mobile app, Chrome extension) and Tassyir staff back-office.

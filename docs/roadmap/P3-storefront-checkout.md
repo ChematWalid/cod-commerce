@@ -405,24 +405,56 @@ link and stop without merging.
 
 **Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P3.S5a.md` → commit → push → `gh pr create` → report PR link → stop.
 
-## P3.S5b — Provider trial & staging go-live
+## P3.S5b — Local go-live rehearsal (accounts deferred to #313)
 
 | Field | Value |
 |---|---|
-| **Goal** | Run the provider trial and choose the Algerian VPS provider (ADR 0011), then take the P3.S5a code live: apply OpenTofu, run Ansible for real, `kamal setup`, first pipeline deploy to a persistent staging environment reachable at a public URL, with observability and backups wired to real accounts. |
-| **Branch** | `chore/p3-s5b-staging-live` |
-| **GitHub issue** | `P3.S5b Provider trial & staging go-live` (#299; label `phase-3`, milestone `P3 Storefront & COD checkout`) |
-| **Prerequisites** | P3.S5a merged (and P3.S4 merged for the spool chaos and flash-sale checks). |
-| **Parallel-safe** | Yes, with P3.S3, P3.S4 and P4.*. Edits ops files only (`infra/envs/staging/**`, `deploy/staging.yml`, `docs/ops/**`, GitHub staging environment settings); no plugin or app source. |
-| **Model / size** | Opus · M |
-| **External needs** | 🔑 Algerian VPS trials + chosen provider, second provider for backups, Cloudflare account + staging zone + API token, R2, GitHub staging environment secrets, Grafana Cloud, Sentry, uptime tool. The user creates every account and secret; the session stops at the "needs you" checklist until they exist. |
+| **Goal** | Rehearse the go-live of the P3.S5a ops code on this machine, without any account (D3524): a real Ansible apply of `infra/ansible/site.yml` to a local Debian 12 target (systemd + sshd) and a second run proving idempotence, a Kamal deploy from a throwaway local registry with the migrate pre-deploy hook, a k6 smoke, a rolling redeploy under k6 constant load (5xx counted) and `kamal rollback`. Fix what the rehearsal reveals. Every account-bound step stays in issue #313. |
+| **Branch** | `chore/p3-s5b-local-rehearsal` |
+| **GitHub issue** | `P3.S5b Provider trial & staging go-live` (#299; label `phase-3`, milestone `P3 Storefront & COD checkout`); account-bound go-live: #313 |
+| **Prerequisites** | P3.S5a merged. |
+| **Parallel-safe** | Yes. Edits ops files only (`infra/ansible/**`, `config/deploy*.yml`, `.kamal/**`, `scripts/ops/**`, `scripts/evidence/P3.S5b.sh`, `docs/**`); no plugin or app source. |
+| **Model / size** | Opus · S/M |
+| **External needs** | None. Synthetic values only (the `.env.example` placeholders); the SSH key is generated at run time and deleted on exit. |
 
 **Inventory rows covered:** none (infrastructure).
 
 **Read first**
-- `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/plans/P3.S5b-plan.md` (executable plan); `docs/roadmap/CONTRIBUTING.md`; handoff `P3.S5a.md` (and `P3.S4.md` for the spool checks).
-- `docs/adr/` 0011 (hosting in Algeria, provider selection method), 0012, 0006 (spike F items left "pending" in P0.S2a), 0015.
+- `CLAUDE.md` (repo root; session procedure).
+- `docs/roadmap/plans/P3.S5b-plan.md` (executable plan); `docs/roadmap/CONTRIBUTING.md`; handoff `P3.S5a.md`.
+- `docs/ops/runbook.md`, `docs/ops/needs-you.md`, `docs/ops/chaos-local.md`, `infra/ansible/README.md`, `deploy/README.md`, `config/deploy*.yml`, `scripts/ops/tool.sh`; decisions D3500–D3525 in `P3-decisions.md`.
+
+**High-level plan**
+1. Roadmap alignment (this brief, the README row and credentials table) → commit `docs(roadmap): reduce P3.S5b to a local go-live rehearsal (D3524)`.
+2. Local go-live rehearsal, re-runnable as `scripts/evidence/P3.S5b.sh`, evidence in `docs/evidence/P3.S5b/`:
+   - a real Ansible apply (not `--check`) against a local Debian 12 container with systemd and sshd, over SSH with an ephemeral key; skip only what would change the laptop's own kernel (sysctl, swap); a second run reports `changed=0`;
+   - push the role image to a throwaway local registry; `kamal deploy --skip-push --version=<tag>` from the pinned Kamal image with a local destination file and synthetic secrets (staging values untouched), the migrate pre-deploy hook first; if Kamal over SSH into a container proves impossible within 1 h, rehearse the same steps with docker compose on the target and record the blocker;
+   - k6 smoke; a rolling redeploy of a second tag under k6 constant load, recording the 5xx count; `kamal rollback`.
+   → commit `test(ops): local go-live rehearsal of ansible and kamal`.
+3. One `fix(<scope>)` commit per real defect found in `infra/ansible`, `config/deploy*`, `.kamal` hooks or `scripts/ops`, test-first where possible; anything bigger becomes an `after-P3` issue linked to #313.
+
+**Acceptance criteria**
+- [ ] `site.yml` applies for real to a fresh local Debian 12 target and a second run reports `changed=0`; the skipped tasks are listed with the reason.
+- [ ] `kamal deploy --skip-push` brings up api, worker and storefront behind kamal-proxy, with migrations run by the pre-deploy hook before any new container starts.
+- [ ] The k6 smoke passes through kamal-proxy; the rolling redeploy under constant load records its 5xx count; `kamal rollback` returns to the first version and the smoke passes again.
+- [ ] Every failure is recorded honestly in the evidence; defects are fixed or filed.
+- [ ] No secret in the repo: synthetic placeholders only, the SSH key never committed or printed.
+
+**Verification**
+- `docs/evidence/P3.S5b/` (README, `run-results.tsv`, Ansible recaps, Kamal and k6 logs) from `scripts/evidence/P3.S5b.sh`.
+- Multi-tenant: two seeded stores served through kamal-proxy's host rules, each with its own catalog. No UI is added, so no screenshots.
+
+**Out of scope:** everything in "Deferred to #313" below; production (P10.S3); any change to plugin or app source.
+
+**Ends with** (from CONTRIBUTING.md): handoff `docs/roadmap/handoff/P3.S5b.md` → commit → push → `gh pr create --base phase/P3` → squash-merge → close #299 → report.
+
+### Deferred to #313
+
+The original account-bound scope of P3.S5b (D3500), moved out of P3 by D3524. It runs under issue #313 "Staging: real deploy of P3.S5b" once the user has created the accounts and secrets; `docs/ops/needs-you.md` is its ordered checklist.
+
+**Original goal:** Run the provider trial and choose the Algerian VPS provider (ADR 0011), then take the P3.S5a code live: apply OpenTofu, run Ansible for real, `kamal setup`, first pipeline deploy to a persistent staging environment reachable at a public URL, with observability and backups wired to real accounts.
+
+**External needs:** 🔑 Algerian VPS trials + chosen provider, second provider for backups, Cloudflare account + staging zone + API token, R2, GitHub staging environment secrets, Grafana Cloud, Sentry, uptime tool. The user creates every account and secret; the session stops at the "needs you" checklist until they exist.
 
 **High-level plan**
 0. Provider selection (original step 0, ADR 0011 Decision 4): a 1-month trial on the shortlist measuring CPU steal, disk `fsync` latency (pgbench) and RTT from Djezzy, Mobilis, Ooredoo and Algérie Télécom fixed lines; ARPCE cloud authorisation and DZD invoicing; record the results and the choice (primary + second provider for backups) in `docs/ops/provider-selection.md` and the ADR 0011 follow-ups → commit `docs(ops): algerian provider trial and choice`
@@ -447,22 +479,3 @@ link and stop without merging.
 - Pipeline run evidence, k6 output (incl. the flash-sale scenario), alert screenshots in the PR; `tofu plan` output after apply; provider trial numbers; restore evidence.
 - Browser check: storefront on a staging subdomain and the dashboard login on `app.staging.<root>` (no reference-product screen; note it).
 - Multi-tenant: two seeded stores on two staging subdomains never serve each other's catalog; host-header spoof returns 404.
-
-**Out of scope:** production (P10.S3), custom domains (P8.S9), Postgres standby/HA (Growth), Kubernetes (never, ADR 0011), any change to plugin or app source.
-
-**Kickoff prompt** (paste into a fresh Claude session in the repo)
-```
-You are running session P3.S5b "Provider trial & staging go-live" of the roadmap in docs/roadmap/.
-Follow CLAUDE.md at the repo root for every step. First write your plan with the writing-plans
-skill, save it to docs/roadmap/plans/<this session ID>-plan.md (or follow it if it exists), commit it.
-Read docs/roadmap/P3-storefront-checkout.md (section P3.S5b), docs/roadmap/CONTRIBUTING.md,
-and the files listed under "Read first". Follow CONTRIBUTING.md exactly:
-branch chore/p3-s5b-staging-live from an up-to-date phase/P3 (PR into phase/P3, ADR 0018), small Conventional Commits after each step,
-no Claude attribution in commits or PRs (no Co-Authored-By trailer, no "Generated with" line).
-Never handle cloud or GitHub tokens: ask me to create accounts and secrets myself.
-Finish with the end-of-session checklist in CONTRIBUTING.md
-(tick inventory rows, write the handoff note, commit, push, gh pr create), report the PR
-link and stop.
-```
-
-**Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P3.S5b.md` → commit → push → `gh pr create` → report PR link → stop.
