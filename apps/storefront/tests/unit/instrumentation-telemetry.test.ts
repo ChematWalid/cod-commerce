@@ -44,6 +44,21 @@ describe('scrubStorefrontEvent', () => {
       request: { method: 'GET', url: 'https://shop.example.dz/ar/checkout' },
     });
   });
+
+  it('drops the breadcrumbs and extra data, where console lines and fetched URLs end up', () => {
+    // Arrange
+    const event = {
+      message: 'render failed',
+      breadcrumbs: [{ category: 'console', message: 'checkout for 0555000000' }],
+      extra: { phone: '0555000000' },
+    };
+
+    // Act
+    const scrubbed = scrubStorefrontEvent(event);
+
+    // Assert
+    expect(scrubbed).toEqual({ message: 'render failed', server_name: undefined });
+  });
 });
 
 describe('onRequestError', () => {

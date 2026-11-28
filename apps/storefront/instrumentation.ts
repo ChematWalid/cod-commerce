@@ -28,12 +28,23 @@ export function storefrontTelemetryOf(env: Readonly<Record<string, string | unde
   };
 }
 
-/** A Sentry event without what may identify a buyer: request body, query, cookies, headers, user and host name. */
-export function scrubStorefrontEvent<T extends { request?: { method?: string; url?: string }; user?: unknown }>(
-  event: T,
-): T {
+/** What `scrubStorefrontEvent` reads or drops; every other field of the event passes through. */
+interface ScrubbableEvent {
+  request?: { method?: string; url?: string };
+  user?: unknown;
+  breadcrumbs?: unknown;
+  extra?: unknown;
+}
+
+/**
+ * A Sentry event without what may identify a buyer: request body, query, cookies, headers, user, host name, and the
+ * breadcrumbs and extra data (the default console and HTTP integrations put log lines and fetched URLs there).
+ */
+export function scrubStorefrontEvent<T extends ScrubbableEvent>(event: T): T {
   const scrubbed: T = { ...event, server_name: undefined };
   delete scrubbed.user;
+  delete scrubbed.breadcrumbs;
+  delete scrubbed.extra;
   const { request } = event;
   if (request === undefined) return scrubbed;
   return { ...scrubbed, request: { method: request.method, url: request.url?.split('?')[0] } };
