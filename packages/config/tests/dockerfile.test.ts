@@ -146,7 +146,9 @@ describe('Dockerfile', () => {
     expect(cleanup).toContain('apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*');
     expect(cleanup).toContain('rm -rf /usr/local/lib/node_modules /opt/yarn-v*');
     expect(cleanup).toContain('find /usr/local/bin -xtype l -delete');
-    expect(runtime.lines.indexOf(cleanup)).toBeLessThan(runtime.lines.findIndex((line) => line.includes('/server.tar')));
+    expect(runtime.lines.indexOf(cleanup)).toBeLessThan(
+      runtime.lines.findIndex((line) => line.includes('/server.tar')),
+    );
   });
 
   it('ships no toolchain, source tree or dev dependencies in the runtime stage', () => {
