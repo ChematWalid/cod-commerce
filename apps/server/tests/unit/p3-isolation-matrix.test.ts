@@ -1,19 +1,13 @@
 import { StorefrontApiPlugin } from '@cod/plugin-storefront-api';
-import { INTERNAL_AUTH_HEADERS, parseInternalKeys, type InternalSigningKey } from '@cod/shared/internal-auth';
 import { getMetadataArgsStorage } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import {
-  STOREFRONT_ISOLATION_CASES,
-  type StorefrontHoldings,
-  type StorefrontIsolationCase,
-} from '../isolation/cases/storefront-catalog';
-import { runStorefrontMatrix, storefrontFailuresOf, storefrontHeadersOf } from '../isolation/storefront-run';
+import { STOREFRONT_ISOLATION_CASES } from '../isolation/cases/storefront-catalog';
 import { P2_TENANT_TABLES, P3_TENANT_TABLES, STOREFRONT_TABLE_COUNTS } from '../isolation/tenant-tables';
+import { holdingsOf } from './p3-isolation-fixtures';
 
 type Class = abstract new (...args: never[]) => object;
 
 const REQUEST_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'] as const;
-const KEY = parseInternalKeys('k1:synthetic-p3-matrix-unit-secret-0000000000')[0] as InternalSigningKey;
 
 /** Every REST route the controllers of `plugin` declare, as `METHOD /path`. */
 function declaredRoutes(plugin: Class): string[] {
@@ -37,14 +31,6 @@ function tablesOf(plugin: Class): string[] {
   return entities.map((entity) => tables.find((table) => table.target === entity)?.name ?? entity.name);
 }
 
-const holdingsOf = (label: 'A' | 'B'): StorefrontHoldings => ({
-  storeId: label === 'A' ? '7100000000000000001' : '7200000000000000002',
-  names: [`Product ${label}`],
-  productSlug: `product-${label.toLowerCase()}`,
-  productName: `Product ${label}`,
-  searchTerm: `term${label}`,
-  collectionSlug: `collection-${label.toLowerCase()}`,
-});
 const pair = { attacker: holdingsOf('A'), victim: holdingsOf('B') };
 
 describe('P3 storefront isolation matrix', () => {
@@ -73,7 +59,13 @@ describe('P3 storefront isolation matrix', () => {
 
     // Assert
     expect(new Set(ids).size).toBe(ids.length);
-    expect(unreached.map((testCase) => testCase.call(pair).signing.kind)).toEqual(['unsigned', 'signed', 'signed']);
+    expect(unreached.map((testCase) => testCase.call(pair).signing.kind)).toEqual([
+      'unsigned',
+      'signed',
+      'signed',
+      'unsigned',
+      'signed',
+    ]);
     expect(unreached.every((testCase) => testCase.expect.kind === 'refused')).toBe(true);
   });
 
@@ -98,79 +90,43 @@ describe('P3 storefront isolation matrix', () => {
   });
 });
 
-describe('storefrontHeadersOf', () => {
-  it('sends only the x-store-id of an unsigned call', () => {
+describe('P3 storefront quote cells', () => {
+  const quoteCells = STOREFRONT_ISOLATION_CASES.filter((testCase) => testCase.endpoint.startsWith('POST '));
+
+  it('sends every quote cell as a POST with a body, and its control too', () => {
     // Act
-    const headers = storefrontHeadersOf(KEY, {
-      path: '/store/products',
-      signing: { kind: 'unsigned', storeHeader: '9' },
-    });
-
-    // Assert
-    expect(headers).toEqual({ [INTERNAL_AUTH_HEADERS.storeId]: '9' });
-  });
-
-  it('replaces the signed store header with the one sent beside it', () => {
-    // Act
-    const headers = storefrontHeadersOf(KEY, {
-      path: '/store/products',
-      signing: { kind: 'signed', storeId: '1', storeHeader: '2' },
-    });
-
-    // Assert
-    expect(headers[INTERNAL_AUTH_HEADERS.storeId]).toBe('2');
-    expect(headers[INTERNAL_AUTH_HEADERS.signature]).toBeDefined();
-  });
-});
-
-describe('storefrontFailuresOf', () => {
-  it('fails a refusal that answers 200 or carries a body', () => {
-    // Act
-    const failures = storefrontFailuresOf({ kind: 'refused' }, pair, { status: 200, body: 'x' });
-
-    // Assert
-    expect(failures).toEqual(['status 200, expected 404', 'a refusal carried a body']);
-  });
-
-  it("fails an answer that misses the caller's own data or holds the victim's", () => {
-    // Arrange
-    const expectation = { kind: 'answers', shows: () => ['Product A'], hides: () => ['Product B'] } as const;
-
-    // Act
-    const failures = storefrontFailuresOf(expectation, pair, { status: 200, body: '{"name":"Product B"}' });
-
-    // Assert
-    expect(failures).toEqual(['missing its own "Product A"', 'leaked "Product B"']);
-  });
-});
-
-describe('runStorefrontMatrix', () => {
-  it('fails a cell whose call reached the store guard although it must not, in both directions', async () => {
-    // Arrange
-    const testCase: StorefrontIsolationCase = {
-      id: 'probe',
-      endpoint: 'GET /store/products',
-      title: 'probe',
-      call: () => ({ path: '/store/products', signing: { kind: 'unsigned' } }),
-      expect: { kind: 'refused' },
-      reachesGuard: false,
-    };
-    let calls = 0;
-    const runner = {
-      send: () => {
-        calls += 1;
-        return Promise.resolve({ status: 404, body: '', headers: {} });
-      },
-      guardCalls: () => calls,
-    };
-
-    // Act
-    const outcomes = await runStorefrontMatrix(runner, [testCase], { A: holdingsOf('A'), B: holdingsOf('B') });
-
-    // Assert
-    expect(outcomes.map((outcome) => [outcome.attacker, outcome.failures])).toEqual([
-      ['A', ['store guard ran 1 times']],
-      ['B', ['store guard ran 1 times']],
+    const calls = quoteCells.flatMap((testCase) => [
+      testCase.call(pair),
+      ...(testCase.expect.kind === 'matches' ? [testCase.expect.control(pair)] : []),
     ]);
+
+    // Assert
+    expect(quoteCells.length).toBeGreaterThan(0);
+    expect(calls.every((call) => call.method === 'POST' && call.body !== undefined)).toBe(true);
+  });
+
+  it("prices the victim's variant or product, or reaches the sibling store, only in cells that must match an unknown id", () => {
+    // Act
+    const reaching = quoteCells.filter((testCase) => {
+      if (!testCase.reachesGuard) return false;
+      const call = testCase.call(pair);
+      const text = JSON.stringify(call.body);
+      const crossStore = call.signing.kind === 'signed' && call.signing.storeId === pair.attacker.siblingStoreId;
+      return text.includes(`"${pair.victim.variantId}"`) || text.includes(`"${pair.victim.productId}"`) || crossStore;
+    });
+
+    // Assert
+    expect(reaching.map((testCase) => testCase.id).sort()).toEqual([
+      'storefront.cart-quote-sibling-store',
+      'storefront.cart-quote-victim-variant',
+      'storefront.shipping-quote-sibling-store',
+      'storefront.shipping-quote-victim-product',
+    ]);
+    for (const testCase of reaching) {
+      if (testCase.expect.kind !== 'matches') throw new Error(`${testCase.id} must match its control`);
+      const control = JSON.stringify(testCase.expect.control(pair).body);
+      const held = [pair.attacker.productId, pair.attacker.variantId, pair.victim.productId, pair.victim.variantId];
+      expect(held.filter((id) => control.includes(`"${id}"`))).toEqual([]);
+    }
   });
 });
