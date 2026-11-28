@@ -15,8 +15,10 @@ import { callOperation as callRegistryOperation, callRoute } from './registry-ca
 
 const suite = deliveryPricingSuite({ plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
 const MALFORMED_IDS = ['abc', '-1', '99999999999999999999', ''];
+// The victim's price, but not as a path segment: a REST answer echoes its path, and a CI group id can be 4321.
+const VICTIM_PRICE = /(?<![/\d])4321(?!\d)/;
 /** Text no answer may carry: SQL, entity names, stacks, the victim's group name or price (D2136). */
-const LEAKS = [/select /i, /QueryFailedError/, /delivery_fee/, /EntityNotFound/, /Victim/, /4321/];
+const LEAKS = [/select /i, /QueryFailedError/, /delivery_fee/, /EntityNotFound/, /Victim/, VICTIM_PRICE];
 const BY_ID = [...OPERATION_REGISTRY, ...DRY_RUN_OPERATIONS].filter((entry) => entry.foreign !== 'none');
 const ROUTES_BY_ID = [...ROUTE_REGISTRY, ...DRY_RUN_ROUTES].filter((entry) => entry.byId);
 const variantOf = (entry: { readonly variant?: string }): string =>
