@@ -17,6 +17,7 @@ import { toRequestContext } from './request-context';
 import { COD_PENDING_STATE } from './vendure/cod-order-process';
 import { ensureGuestCustomer } from './vendure/guest-customer';
 import { markIntakeContext } from './vendure/intake-context';
+import { SaleableStockCheck } from './vendure/saleable-stock';
 
 /** What Vendure answers for a refused step: an order, or an error result carrying a message. */
 type StepResult = Order | { readonly message: string; readonly errorCode: string };
@@ -37,6 +38,7 @@ export class VendureOrderWriter implements OrderWriterPort {
     private readonly orders: OrderService,
     private readonly customers: CustomerService,
     private readonly shippingMethods: ShippingMethodService,
+    private readonly stock: SaleableStockCheck,
   ) {}
 
   async ensureGuest(ctx: OperationContext, businessId: string, recipient: OrderRecipient): Promise<string> {
@@ -68,8 +70,12 @@ export class VendureOrderWriter implements OrderWriterPort {
     return { orderId: String(id), totalWithTax: arranged.totalWithTax };
   }
 
+  /** Re-checks stock under the stock-level lock (a lost race refuses at `stock`), then adds the COD payment. */
   async addCodPayment(ctx: OperationContext, orderId: string): Promise<void> {
     const requestContext = toRequestContext(ctx);
+    const order = await this.orders.findOne(requestContext, orderId);
+    if (order === undefined) throw new OrderBuildRefusedError('addCodPayment', 'the order is gone');
+    await this.stock.assertStillSaleable(requestContext, order);
     markIntakeContext(requestContext);
     const paid = await this.orders.addPaymentToOrder(requestContext, orderId, {
       method: COD_PAYMENT_METHOD_CODE,

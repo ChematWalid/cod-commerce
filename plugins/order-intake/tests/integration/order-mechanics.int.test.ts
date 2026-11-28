@@ -10,11 +10,22 @@ import { TenantTransaction } from '@cod/plugin-tenancy';
 import { isGraphQlErrorResult, OrderService, RequestContextService } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { COD_PAYMENT_METHOD_CODE } from '../../domain/constants';
+import { OrderBuildRefusedError } from '../../domain/errors';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 import { VendureOrderWriter } from '../../infrastructure/vendure-order-writer';
 import { isIntakeContext } from '../../infrastructure/vendure/intake-context';
 import { OrderChannelConvergeService } from '../../infrastructure/vendure/order-channel-converge.service';
-import { aVariant, BUYER, orderOf, placeThroughWriter, sqlOf, storeContext } from './order-mechanics-kit';
+import {
+  aStockLocation,
+  aTrackedVariant,
+  aVariant,
+  BUYER,
+  orderOf,
+  placeThroughWriter,
+  raceThroughWriter,
+  sqlOf,
+  storeContext,
+} from './order-mechanics-kit';
 import { orderIntakeTestPlugins } from './order-intake-test-plugins';
 
 const BOOT_TIMEOUT_MS = 120_000;
@@ -113,6 +124,35 @@ describe('order mechanics (ADR 0004/0009, D3406, D3407)', () => {
       [COD_PAYMENT_METHOD_CODE, 'Authorized'],
     ]);
     expect(isIntakeContext(requestContext)).toBe(false);
+  });
+
+  it('places only one of two orders racing for the last unit', async () => {
+    // Arrange
+    const store = fixtures.a.stores[0];
+    await aStockLocation(server.app, store);
+    const lastUnit = await aTrackedVariant(server.app, store, 'Last unit', { listPrice: 3_000, stockOnHand: 1 });
+    const orderFor = (phoneE164: string) => ({
+      recipient: { ...BUYER, phoneE164 },
+      lines: [{ variantId: lastUnit, quantity: 1, unitPrice: 3_000 }],
+      shipping: 600,
+      discounts: [],
+      total: 3_600,
+      channel: 'storefront' as const,
+    });
+
+    // Act
+    const results = await raceThroughWriter(server.app, fixtures.a, store, [
+      orderFor('+213555000101'),
+      orderFor('+213555000102'),
+    ]);
+
+    // Assert
+    const placed = results.filter((result) => result.status === 'fulfilled');
+    const refused = results.flatMap((result) => (result.status === 'rejected' ? [result.reason as unknown] : []));
+    expect(placed).toHaveLength(1);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toBeInstanceOf(OrderBuildRefusedError);
+    expect(refused[0]).toMatchObject({ step: 'stock' });
   });
 
   it('cod payment is not eligible without the intake flag', async () => {

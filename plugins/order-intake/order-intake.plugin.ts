@@ -6,6 +6,7 @@ import { configureOrderMechanics } from './infrastructure/vendure/configure-orde
 import { OrderChannelConvergeService } from './infrastructure/vendure/order-channel-converge.service';
 import { OrderChannelProvisioning } from './infrastructure/vendure/order-channel-provisioning';
 import { OrderIntakeLifecycleHook } from './infrastructure/vendure/order-intake-lifecycle.hook';
+import { SaleableStockCheck } from './infrastructure/vendure/saleable-stock';
 import { StoreChannelContexts } from './infrastructure/vendure/store-channel-contexts';
 
 /**
@@ -23,6 +24,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     OrderChannelProvisioning,
     OrderChannelConvergeService,
     OrderIntakeLifecycleHook,
+    SaleableStockCheck,
     VendureOrderWriter,
   ],
   exports: [OrderChannelConvergeService],
