@@ -27,9 +27,10 @@ import {
   initialFormState,
   isFormComplete,
 } from './form-state';
-import { type LiveQuoteSnapshot, type QuoteNotice, quoteVerdict } from './live-quote';
+import { type QuoteNotice, quoteVerdict } from './live-quote';
 import { deliveryPriceText, OrderSummary, type OrderSummaryLabels } from './order-summary';
 import { buildCartQuoteBody, withStopdesk } from './quote-request';
+import { quotesDeliveryType, radioPrices } from './radio-prices';
 import { useLiveQuote } from './use-live-quote';
 import { useCommunes, useProvinces } from './use-provinces';
 import { useSubmitOrder } from './use-submit-order';
@@ -104,21 +105,6 @@ function useQuotes(state: FormState, lines: readonly CartLine[], codes: readonly
     other.retry();
   };
   return { selected: selected.snapshot, other: other.snapshot, retry, adopt: selected.adopt };
-}
-
-function radioPrices(
-  locale: StorefrontLocale,
-  state: FormState,
-  quotes: { selected: LiveQuoteSnapshot; other: LiveQuoteSnapshot },
-  free: string,
-): Record<DeliveryType, string | null> {
-  const priceOf = (snapshot: LiveQuoteSnapshot): string | null =>
-    snapshot.quote === null ? null : deliveryPriceText(locale, snapshot.quote, free);
-  const selectedPrice = priceOf(quotes.selected);
-  const otherPrice = priceOf(quotes.other);
-  return state.values.deliveryType === 'home'
-    ? { home: selectedPrice, desk: otherPrice }
-    : { home: otherPrice, desk: selectedPrice };
 }
 
 function PlaceFields({ props, state, dispatch }: FieldsProps): ReactNode {
@@ -205,16 +191,24 @@ function useOrder({ mode, labels, lineNames }: CodFormProps, state: FormState) {
 type Order = ReturnType<typeof useOrder>;
 
 /** The checkout's code field, then the summary of the selected method's quote. */
-function QuoteBlock({ props, order }: { props: CodFormProps; order: Order }): ReactNode {
+function QuoteBlock({ props, order, state }: { props: CodFormProps; order: Order; state: FormState }): ReactNode {
   const { locale, labels, mode } = props;
-  const { quote } = order.quotes.selected;
+  const { selected } = order.quotes;
+  const { quote } = selected;
+  const methodPending = !quotesDeliveryType(selected, state.values.deliveryType);
   return (
     <>
       {mode === 'checkout' ? (
         <DiscountCode locale={locale} labels={labels} codes={order.codes} quote={quote} onChange={order.setCodes} />
       ) : null}
       {quote === null ? null : (
-        <OrderSummary locale={locale} quote={quote} labels={labels} lineNames={order.summaryNames} />
+        <OrderSummary
+          locale={locale}
+          quote={quote}
+          labels={labels}
+          lineNames={order.summaryNames}
+          methodPending={methodPending}
+        />
       )}
     </>
   );
@@ -277,14 +271,16 @@ export function CodForm(props: CodFormProps): ReactNode {
       <DeliveryOptions
         selected={state.values.deliveryType}
         open={deliveryAvailability(state.values.commune)}
-        prices={radioPrices(locale, state, order.quotes, labels.deliveryFree)}
+        prices={radioPrices([order.quotes.selected, order.quotes.other], (quote) =>
+          deliveryPriceText(locale, quote, labels.deliveryFree),
+        )}
         labels={labels}
         onSelect={(deliveryType) => {
           dispatch({ type: 'selectDelivery', deliveryType });
         }}
       />
       <TextFields {...fieldsProps} fields={trailingFields(settings)} />
-      <QuoteBlock props={props} order={order} />
+      <QuoteBlock props={props} order={order} state={state} />
       <FormFooter labels={labels} order={order} form={form} />
     </form>
   );

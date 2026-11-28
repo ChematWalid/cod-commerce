@@ -17,6 +17,8 @@ export interface OrderSummaryProps {
   readonly labels: OrderSummaryLabels;
   /** A display name per variant id; a line without one shows its quantity only. */
   readonly lineNames: Readonly<Record<string, string>>;
+  /** True while the quote was priced for the other delivery method: its delivery and totals are not this order's. */
+  readonly methodPending?: boolean;
 }
 
 /** The delivery cell of a quote: "free" when it costs nothing, else its price; none while the place is unresolved. */
@@ -61,7 +63,13 @@ function Nudge({ locale, quote }: { locale: StorefrontLocale; quote: PublicQuote
  * The order summary: every amount is a field of the server's quote, formatted in the quote's currency (ADR 0017,
  * D3312). Nothing here adds, subtracts or multiplies a price.
  */
-export function OrderSummary({ locale, quote, labels, lineNames }: OrderSummaryProps): ReactNode {
+export function OrderSummary({
+  locale,
+  quote,
+  labels,
+  lineNames,
+  methodPending = false,
+}: OrderSummaryProps): ReactNode {
   const money = (amount: number): string => formatMoney(locale, amount, quote.currency);
   const delivery = deliveryPriceText(locale, quote, labels.deliveryFree);
   return (
@@ -73,11 +81,15 @@ export function OrderSummary({ locale, quote, labels, lineNames }: OrderSummaryP
         {quote.discountTotal > 0 ? (
           <Row label={labels.discount} value={`−${money(quote.discountTotal)}`} testId="summary-discount" />
         ) : null}
-        {delivery === null ? null : <Row label={labels.delivery} value={delivery} testId="summary-delivery" />}
-        <Row label={labels.total} value={money(quote.total)} testId="summary-total" />
+        {delivery === null || methodPending ? null : (
+          <Row label={labels.delivery} value={delivery} testId="summary-delivery" />
+        )}
+        {methodPending ? null : <Row label={labels.total} value={money(quote.total)} testId="summary-total" />}
       </dl>
       <Nudge locale={locale} quote={quote} />
-      <p className="summary-cod">{formatMessage(locale, 'checkout.codTotal', { total: money(quote.total) })}</p>
+      {methodPending ? null : (
+        <p className="summary-cod">{formatMessage(locale, 'checkout.codTotal', { total: money(quote.total) })}</p>
+      )}
     </section>
   );
 }
