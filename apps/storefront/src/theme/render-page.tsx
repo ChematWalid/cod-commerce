@@ -5,8 +5,8 @@ import type { ThemePageData } from './section-props';
 
 export type { ThemePageData } from './section-props';
 
-/** Corner radius of each theme radius step. */
-const RADIUS_VALUES: Readonly<Record<ThemeTokens['radius'], string>> = { none: '0', sm: '0.375rem', lg: '1rem' };
+/** Corner radius of each theme radius step; `0px`, not `0`, so `calc(var(--radius) * n)` stays a length. */
+const RADIUS_VALUES: Readonly<Record<ThemeTokens['radius'], string>> = { none: '0px', sm: '0.375rem', lg: '1rem' };
 
 /** Font stack of each theme font; `plex-arabic` is bundled with the storefront. */
 const FONT_STACKS: Readonly<Record<ThemeTokens['font'], string>> = {

@@ -14,7 +14,7 @@ merchants who run the stores, often from a phone too. Every rule below starts fr
 | Per-store theme: colours, radius, font, page section order and settings | theme JSON v0 — `packages/shared/src/storefront/theme/` (`themeSchema`, `DEFAULT_THEME`, `COMPACT_THEME`) | the theme author; the builder in P8, per store |
 | Section components | `apps/storefront/src/theme/registry.ts` (`SECTION_REGISTRY`) | a new section = one schema entry + one registry entry |
 | Storefront system scale (type, space, shadow, motion, derived colours) | the token block at the top of `apps/storefront/src/theme/theme.css`, computed from the theme JSON tokens | this file first, then the CSS |
-| Dashboard colours, radius, fonts | `apps/server/src/config/dashboard-theme.vite.ts` (`DASHBOARD_THEME`, light and dark), given to `vendureDashboardPlugin({ theme })` | this file first, then the data module |
+| Dashboard colours | `apps/server/src/config/dashboard-theme.vite.ts` (`DASHBOARD_THEME`, light and dark), given to `vendureDashboardPlugin({ theme })` | this file first, then the data module |
 
 Rules:
 - A colour a merchant can choose is theme data. Components never name a hex value; they read a token.
@@ -22,7 +22,8 @@ Rules:
   with `color-mix()`, so a second theme (`STOREFRONT_THEME=compact`, or a P8 store theme) restyles everything without
   a code change.
 - The only fixed colours are the semantic ones (danger, success, warning) and the label on the primary colour
-  (`--color-on-primary`, white). A theme's `colorPrimary` must reach 4.5:1 against white; the P8 builder validates it.
+  (`--color-on-primary`, white). A theme's `colorPrimary` must reach 4.5:1 against white; the schema does not check it
+  yet, so the P8 builder must.
 - Styles use logical properties only (`inline`/`block`, `start`/`end`), so one stylesheet serves RTL and LTR (ADR 0005).
 - Frontends hold no business rules (ADR 0017): design changes never move a price, a rule or a validation into the UI.
 
@@ -40,7 +41,7 @@ Contrast: primary on canvas 6.3:1, white on primary 6.5:1, ink on canvas 16.8:1,
 ### Derived (storefront CSS, from the three above)
 | CSS token | Formula | Use |
 |---|---|---|
-| `--color-surface` | background mixed with 3% text, white-lifted | cards, the order summary, the form panel |
+| `--color-surface` | background mixed with 3% text | cards, the order summary, the form panel |
 | `--color-raised` | `#ffffff` mixed 70% with background | inputs, product cards |
 | `--color-hairline` | text at 14% on background | 1 px borders, dividers |
 | `--color-control` | text at 50% on background | input borders (3:1 non-text contrast) |
@@ -56,10 +57,11 @@ Contrast: primary on canvas 6.3:1, white on primary 6.5:1, ink on canvas 16.8:1,
 | `--color-on-primary` | `#ffffff` | label on the primary button |
 
 ### Dashboard (`DASHBOARD_THEME`)
-Light: canvas `oklch(0.985 0.006 100)` (warm off-white), raised cards white, ink primary `oklch(0.2 0 0)` (the black
-pill), brand green `oklch(0.47 0.1 165)` for brand marks and accents, hairline borders `oklch(0.9 0.005 100)`.
-Dark: canvas `oklch(0.16 0.004 160)`, raised `oklch(0.2 0.004 160)`, primary near-white, brand green lifted to
-`oklch(0.72 0.12 165)`. Status colours (success, warning, destructive, info) keep the dashboard's defaults, which
+Light: canvas `oklch(0.965 0.004 100)` (warm off-white), raised cards white, ink primary `oklch(0.2 0 0)` (the black
+pill), brand green `oklch(0.47 0.1 165)` for brand marks, accents and the focus ring, hairline borders
+`oklch(0.89 0.004 100)`. Dark: canvas `oklch(0.16 0.004 160)`, raised `oklch(0.21 0.004 160)`, primary near-white,
+brand green lifted to `oklch(0.72 0.12 165)`. The dashboard's radius scale is fixed by its own design tokens (the
+`radius` override only reaches a few controls). Status colours (success, warning, destructive, info) keep the dashboard's defaults, which
 already pass AA in both schemes.
 
 ## 3. Typography
