@@ -1,0 +1,86 @@
+# ADR-0019: Engineering and design rules (ponytail, DESIGN.md, napkin)
+
+**Date**: 2026-11-29
+**Status**: Accepted (2026-11-29, user decision)
+**Deciders**: user
+
+## Context
+
+- P0–P3 shipped with many parallel Claude sessions, each writing code its own way. CLAUDE.md §3a fixes the structure (layers, file size, tests) but says nothing against code nobody asked for.
+- The UI has no shared visual system yet. The dashboard and the storefront each pick their own spacing, colours and states, and P8 is about to build a theme builder on top of whatever is there.
+- Sessions repeat the same environment mistakes (shell aliases, the wrong Node version, slow commands on the data drive) because nothing carries a lesson from one session to the next.
+- On 2026-11-29 the user installed three skills, `ponytail`, `awesome-design-md` and `napkin`, and asked that all work from P4 on follow them. The user picked Shopify as the design reference.
+
+## Decision
+
+Every session from P4 on, and every lane, reviewer and fixer session, follows three rules.
+
+### 1. Ponytail: the smallest complete change
+- Make the smallest change that fully solves the task. Finish every part it touches: callers, tests, fixtures, config.
+- Reuse what the repo already has before writing anything new: a plugin, a service, a component or a `packages/shared` contract. After that, use the platform or an installed dependency.
+- No speculative abstractions, options, wrappers or "for later" code.
+- Deletion beats addition. A smaller diff that works beats a bigger one.
+- A shortcut with a known limit carries a code comment in exactly this form: `shortcut: <the limit>, <when to upgrade>`.
+- Never cut validation at trust boundaries, tenant isolation, error handling that prevents data loss, security, accessibility, or anything the brief asks for.
+- Run `/ponytail-review` on every PR before it merges. Fix what it finds, or file a GitHub issue for each finding you defer.
+- Run `/ponytail-audit` at the end of every phase, before the `phase/Pn → main` PR. Must-fix findings are fixed in that phase; every other finding becomes a GitHub issue.
+
+### 2. Design: DESIGN.md is the visual source of truth
+- All UI follows root `DESIGN.md`. That covers the merchant dashboard, the storefront, the theme presets and future mobile clients.
+- `DESIGN.md` is a Shopify-inspired system written with the `awesome-design-md` skill. Our own branding still applies (CLAUDE.md §3a.18, ADR 0007), so we borrow the structure and feel, never Shopify's name, logo or copy.
+- The system lives in data, not in components. Colours, type, spacing, radii, shadows and motion are theme tokens. Screens read tokens and never hard-code a value that a token covers. This follows the data-over-constants rule; theme presets (P8) are token sets.
+- UX must be flexible:
+  - mobile-first;
+  - right-to-left for Arabic, plus French and English (ADR 0005);
+  - real loading, empty and error states on every screen that fetches data;
+  - WCAG 2.2 AA (contrast, focus, keyboard, target size, labels).
+- UI work loads the `awesome-design-md` skill and reads `DESIGN.md` before it starts.
+- Every PR that touches UI includes screenshots at mobile and desktop widths in `docs/evidence/<session-id>/` (CLAUDE.md §3a.14). The reviewer checks them against `DESIGN.md`.
+
+### 3. Napkin: one runbook of lessons
+- Every session loads the `napkin` skill and reads `.claude/napkin.md` before it works.
+- The napkin is a curated runbook, not a diary. Each entry is a recurring gotcha with a date and a "Do instead" line, and each category holds at most 10 entries.
+- The napkin is committed. A session that learns something reusable updates it in its own PR. On a merge conflict, keep both sides' entries and curate again.
+
+### How the rules are enforced
+- CLAUDE.md "Required skills and rules" names the skills every session loads.
+- Every session's acceptance criteria in `docs/roadmap/P4-*.md` through `P10-*.md` include three lines: "ponytail-review clean", "UI matches DESIGN.md (screenshots at mobile and desktop widths)" and "napkin updated".
+- The autopilot lane and coordinator brief templates require the same skills.
+
+## Alternatives considered
+
+### Keep CLAUDE.md §3a alone
+- **Pros**: no new process.
+- **Cons**: §3a covers structure (layers, file size, tests) but not scope creep. It has no design system and no way to carry lessons between sessions.
+- **Why not**: §3a alone does not stop speculative code, and the user asked for an explicit rule.
+
+### A component library without DESIGN.md
+- **Pros**: consistent components quickly.
+- **Cons**: the values end up hard-coded in components, so P8 presets cannot change them per store.
+- **Why not**: it breaks data over constants and the P8 theme model.
+
+### Session notes in handoffs only
+- **Pros**: no new file.
+- **Cons**: handoffs are per session and long. Nobody rereads all of them, so gotchas repeat.
+- **Why not**: one curated file is faster to apply.
+
+## Consequences
+
+### Positive
+- Smaller PRs that are easier to review, and less code to maintain.
+- One look across the dashboard, the storefront and the themes. P8 presets become token sets on a model that already exists.
+- Environment and tooling mistakes stop repeating.
+
+### Negative
+- Each PR takes an extra review pass, and each phase an extra audit.
+- UI PRs must capture screenshots at two widths.
+- `.claude/napkin.md` can conflict between parallel PRs. The conflicts are small and resolved by hand.
+
+### Risks
+- Taken too far, minimal code could cut a safeguard. Mitigation: the "never cut" list above, and the reviewer checks it.
+- `DESIGN.md` can drift from the tokens in code. Mitigation: tokens are the single source and `DESIGN.md` names them. A drift is a finding in `/ponytail-review`.
+
+## Related
+- CLAUDE.md §3a (engineering principles), §3a.14 (evidence), §3a.16 and ADR 0017 (no business rules in frontends), §3a.18 and ADR 0007 (own branding).
+- ADR 0005 (i18n and RTL), ADR 0006 (storefront), ADR 0018 (phase-branch workflow).
+- `docs/audits/2026-11-ponytail-design-audit.md`: the first ponytail and design audit of the code as of P3.
