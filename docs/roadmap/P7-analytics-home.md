@@ -1,7 +1,7 @@
 # P7 — Analytics & home
 
 **Phase goal:** reports, the home dashboard and notifications, all computed from the order, parcel and wallet data built in P4–P6.
-**Exit criteria:** Home KPIs and Needs-you match seeded data; reports export; notifications fire per order event.
+**Exit criteria:** Home KPIs and Needs-you match seeded data; reports export; notifications fire per order event. `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
 
 **Session order / lanes:** P7.S1 (analytics, after P6.S3 because the carriers report shows cash held) and P7.S3 (notifications) are independent lanes and can run in parallel, and both can run next to any P8 session; P7.S1 can also run next to P6.S4. P7.S2 (home) starts after P7.S1, P6.S3 and P6.S4 are merged because it reuses the analytics aggregates, wallet data and buy-price data; it can run next to P7.S3. The only shared edits are one registration line per plugin in the server config and one navigation entry per plugin in the dashboard (append only; on conflict keep both lines). `packages/shared/events` is read-only here except for appending new events.
 
@@ -59,6 +59,9 @@ Common to all three briefs: every endpoint is scoped by `businessId` (+ `storeId
 - [ ] Store filter and "All stores" both work; a user without access to a store never sees its numbers.
 - [ ] Visitors analytics is hidden without the permission; Marketing tab exists but is empty; AI buttons are inactive.
 - [ ] Overview answers in under 1 s on the 10k-order fixture.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for metric functions and period helper; integration tests for every endpoint against test Postgres.
@@ -136,6 +139,9 @@ link and stop without merging.
 - [ ] A new account shows the checklist at 0 of 4 with a CTA per step; steps tick automatically as data appears; after step 4 "Your store is ready" with a copyable store link replaces it; Hide for now persists.
 - [ ] Empty accounts show greyed Example data that disappears once real orders exist.
 - [ ] Widgets respect permissions and store access (a member without finance rights does not see Money on the way).
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for delta math and onboarding derivation; integration test for the home endpoint over a seeded day.
@@ -210,6 +216,9 @@ link and stop without merging.
 - [ ] A subscribed browser receives a push for a test order; denied permission is shown correctly in settings.
 - [ ] Send test produces a feed entry, an email in Mailpit and a push.
 - [ ] The 20:00 spam summary is delivered through each user's preferred channels.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for recipient resolution, preference gating, templates; integration tests for event → notification flows and Mailpit delivery.

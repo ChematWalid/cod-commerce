@@ -1,13 +1,20 @@
 # P8 — Builder & themes
 
 **Phase goal:** a section-based store builder with styles, themes, landing pages, A/B tests and custom domains, all rendered by the multi-tenant Next.js storefront.
-**Exit criteria:** Merchant edits and publishes a store and a landing page; theme switch works; custom domain verified (staging).
+**Exit criteria:** Merchant edits and publishes a store and a landing page; theme switch works; custom domain verified (staging). `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
 
 **Session order / lanes**
 - Lane A (critical): P8.S1 (Opus) → P8.S2 → { P8.S3, P8.S4, P8.S5 in parallel } → P8.S6.
 - Lane B: P8.S7 (needs only P8.S1, so it can start right after S1, in parallel with S2–S6) → P8.S8.
 - Lane C: P8.S9 (needs only P3.S2 and the P3.S5b staging environment) can run at any time, in parallel with everything in P8.
 - P8.S1 is the only session that must run alone inside P8. P8 sessions can also run next to P6.* and P7.*.
+
+**Decision (user, 2026-11-29, ADR 0019): themes build on the `DESIGN.md` token model**
+- Root `DESIGN.md` is the design system for all UI: Shopify-inspired, our own branding, written with the `awesome-design-md` skill. Its tokens (colour, type, spacing, radii, shadows, motion) are the base of every store theme.
+- P8 extends that token model; it never defines a second one. The theme tokens start from the tokens in `packages/shared/src/storefront/theme/schema.ts`, which `DESIGN.md` names. A store theme stores only the tokens it overrides, plus its page and section JSON.
+- A preset is a set of token overrides plus page templates on top of the `DESIGN.md` base. The seeded default theme is the base itself, with no overrides.
+- Sections and the editor read tokens only. They never hard-code a colour, size or font that a token covers, and they follow the `DESIGN.md` component and state rules: loading, empty and error states, mobile-first, RTL, WCAG 2.2 AA.
+- Every UI session in P8 loads the `awesome-design-md` skill and reads `DESIGN.md` first (CLAUDE.md §3b).
 
 **Shared conventions for the whole phase** (P8.S1 creates them, later sessions follow them)
 - Our code: JSON schemas and types in `packages/shared/theme`; server logic and dashboard builder UI in `plugins/builder` (landing pages `plugins/landing-pages`, A/B `plugins/ab-tests`, domains `plugins/domains`); renderer and public routes in `apps/storefront`.
@@ -37,13 +44,14 @@
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- Root `DESIGN.md` (design system and token model, ADR 0019) and the P8 decision of 2026-11-29 at the top of this file.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P3.S2`, `P3.S3`, `P3.S4a` and `P3.S4b` if already merged (they may still be open: they run in parallel; rebase on them before the PR if they merge first)
 - `docs/research/second-pass.md` → "Builder in detail" (shared section groups), "Builder page templates" (per-template section lists, per-product "Customize for this product only")
 - `docs/research/api-surface.md` → "Added in the second pass" (`/store-preview`, storefront public API); `docs/research/dashboard-captures.md` → "Themes"
 - ADRs on tenancy/multi-tenant storefront in `docs/adr/`
 
 **High-level plan**
-1. ADR + JSON schemas (zod + generated JSON Schema): `ThemeStyles` tokens, `PageTemplate` (home, product default / named / per-product override, collection, checkout, success, search, landing later), `SectionInstance` (id, type, settings, blocks, hidden), shared groups: Appearance (colour scheme Default/Tinted/Inverse/Accent/Custom, background image + overlay, shape dividers, image style Clean/Duotone), Spacing (top/bottom/start/end), Visibility (All/Desktop/Mobile) → commit `feat(builder): theme and section schemas`
+1. ADR + JSON schemas (zod + generated JSON Schema): `ThemeStyles` tokens that extend the `DESIGN.md` token model (base tokens plus per-store overrides; no second token set), `PageTemplate` (home, product default / named / per-product override, collection, checkout, success, search, landing later), `SectionInstance` (id, type, settings, blocks, hidden), shared groups: Appearance (colour scheme Default/Tinted/Inverse/Accent/Custom, background image + overlay, shape dividers, image style Clean/Duotone), Spacing (top/bottom/start/end), Visibility (All/Desktop/Mobile) → commit `feat(builder): theme and section schemas`
 2. Entities and migrations: Theme, ThemeVersion, PageDoc with draft + published JSON, history (publish creates a version), per-product override link; services publish/discard/revert → commit `feat(builder): draft and published persistence`
 3. Section registry with build-time auto-discovery and a validation step (unknown section types, settings migrations by version) plus two placeholder sections to prove it → commit `feat(builder): section registry auto-discovery`
 4. Builder config API: `GET/PUT /stores/:id/builder/config` (pages, sections, styles, draft), publish, history; permissions; tenant guard → commit `feat(builder): builder config api`
@@ -56,12 +64,16 @@
 
 **Acceptance criteria**
 - [ ] Invalid theme/page JSON is rejected with path-level errors; every shared group validates.
+- [ ] The base theme's tokens are the `DESIGN.md` tokens; a store theme with no overrides renders exactly the `DESIGN.md` look.
 - [ ] Editing writes only the draft; the storefront serves the last published version until publish; publishing creates a history entry and revalidates only that store's pages.
 - [ ] A per-product override page takes precedence for that product only; others keep the default template.
 - [ ] Adding a new folder under `sections/` registers it without editing any shared list (proved by a test fixture section).
 - [ ] Existing P3 pages (home, products, product, category, search, cart, checkout, success) render with no visual or functional regression after migration.
 - [ ] `/store-preview` shows draft content only with a valid signed token; the public host never shows drafts.
 - [ ] Two stores with different themes on different hosts never share cached output.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for schema, migrations, publish/revert; integration tests for config API; renderer snapshot tests.
@@ -110,6 +122,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- Root `DESIGN.md` (design system and token model, ADR 0019) and the P8 decision of 2026-11-29 at the top of this file.
 - `docs/roadmap/CONTRIBUTING.md`; handoff `P8.S1`
 - `docs/research/second-pass.md` → "Builder in detail" (top bar, tabs, list groups, keyboard shortcuts), "Builder page templates" (page switcher, "preview with product", "Customize for this product only", banner "changes here apply to N products", "Not published yet")
 - `docs/research/dashboard-captures.md` → "Themes" (builder route); `docs/research/api-surface.md` (`/store-preview`)
@@ -134,6 +147,9 @@ link and stop without merging.
 - [ ] Product page shows "Default product page — changes here apply to N products"; "Customize for this product only" forks a per-product page without touching others.
 - [ ] Publish updates the live store (checked via the host URL); closing without publishing keeps the live store unchanged.
 - [ ] A user lacking the builder permission cannot open the editor or call the config API.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for the history stack and reorder logic; integration tests for the draft save/publish endpoints from the editor; Playwright smoke.
@@ -179,6 +195,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- Root `DESIGN.md` (design system and token model, ADR 0019) and the P8 decision of 2026-11-29 at the top of this file.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P8.S1`, `P8.S2`
 - `docs/research/second-pass.md` → "Builder in detail", the "Section settings" bullets for Hero Banner, Header, Product grid, Collections, Image with Text, Footer, and "Shared section groups"
 - `docs/research/dashboard-captures.md` → "Themes"; the section authoring guide in the P8.S1 handoff
@@ -202,6 +219,9 @@ link and stop without merging.
 - [ ] Appearance, Spacing and Visibility groups work on every section (e.g. "Mobile only" hides it on desktop).
 - [ ] Custom HTML cannot access the dashboard session or other tenants' data.
 - [ ] All sections render correctly in RTL and LTR.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for each settings schema/default; renderer snapshot tests; one integration test for product/collection data loading.
@@ -248,6 +268,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- Root `DESIGN.md` (design system and token model, ADR 0019) and the P8 decision of 2026-11-29 at the top of this file.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P8.S1`, `P8.S2`, `P3.S3`
 - `docs/research/second-pass.md` → "Builder page templates" ("Product-page section settings": Gallery, Product Info, In-Page Checkout (COD form), Description), "Builder in detail" (Trust Badges, Reviews, FAQ)
 - `docs/research/data-model.md` → "Storefront ordering protocol" (cart-quote, shipping-quote, quoteToken)
@@ -271,6 +292,9 @@ link and stop without merging.
 - [ ] Countdown reaches zero without layout break; chat buttons open `wa.me`, Messenger and `tel:` links.
 - [ ] Per-product override pages can contain these sections independently of the default product page.
 - [ ] All sections work in RTL and LTR, desktop and mobile.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for settings defaults and the checkout form config mapper; renderer snapshots; integration test creating an order through the section.
@@ -317,11 +341,12 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- Root `DESIGN.md` (design system and token model, ADR 0019) and the P8 decision of 2026-11-29 at the top of this file.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P8.S1`, `P8.S2`
 - `docs/research/second-pass.md` → "Builder in detail" → "Styles" (Colors, Typography, Buttons & corners, Components, Layout & motion, Page code, Advanced)
 
 **High-level plan**
-1. Token schema extensions and CSS-variable generation (colours, type scale, radii, spacing, shadows, motion), deterministic ordering, tests → commit `feat(builder): style tokens and css variables`
+1. Token schema extensions on top of the `DESIGN.md` token model, and CSS-variable generation (colours, type scale, radii, spacing, shadows, motion). Each Styles control edits a per-store override of a `DESIGN.md` token, never a new parallel value. Deterministic ordering, tests → commit `feat(builder): style tokens and css variables`
 2. Colors panel: brand, accent, canvas Light/Dark, palette generator from brand colour (harmonized) + ready-made Warm/Cool/High-contrast/Soft/Mono, advanced colours, contrast check → commit `feat(builder): colors panel`
 3. Typography panel: Arabic-friendly font pairings (Cairo; Changa·Cairo; Cairo·Tajawal; Rubik·Almarai; Changa·Almarai; Tajawal·Cairo; Reem Kufi·Cairo), RTL/LTR direction, body/heading font, heading weight, body size, section title size, section label style and case; self-hosted font loading → commit `feat(builder): typography panel`
 4. Buttons & corners (Solid/Outline/Soft, size, radius, secondary button, Order button size/weight, buttons on inverse sections) and Layout & motion (Tight/Balanced/Airy, content width, photo corners, shadows, motion None/Subtle/Lively) → commit `feat(builder): buttons, layout and motion panels`
@@ -334,12 +359,16 @@ link and stop without merging.
 
 **Acceptance criteria**
 - [ ] Changing brand colour updates the canvas live and regenerates a harmonized palette; ready-made palettes apply in one click.
+- [ ] Every palette, generated or ready-made, keeps text and controls at WCAG 2.2 AA contrast, or the panel warns and shows the failing pair. "Reset store to defaults" returns to the `DESIGN.md` tokens.
 - [ ] Direction RTL/LTR and font pairings change the storefront output; Arabic text renders with the chosen font.
 - [ ] Order button style (size, weight) affects the in-page checkout and product-info buttons.
 - [ ] Global product card options change every product grid/collection card at once.
 - [ ] Page code runs on the published store only; absent in the editor preview and when `?nocode` is present.
 - [ ] Advanced mode CSS applies to the chosen block only; "Reset store to defaults" restores tokens after confirmation and is undoable until publish.
 - [ ] Generated CSS is scoped to the store's host (no leakage between tenants).
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for the CSS generator, palette harmonization and contrast helper; integration test for saving tokens to draft and publishing.
@@ -385,13 +414,14 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- Root `DESIGN.md` (design system and token model, ADR 0019) and the P8 decision of 2026-11-29 at the top of this file.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P8.S1`–`P8.S5`
 - `docs/research/dashboard-captures.md` → "Themes `/stores/:storeId/themes`" (current theme card, My themes, Discover, marketplace detail route)
 - `docs/research/second-pass.md` → "Builder page templates" (default "Custom" theme section lists)
 
 **High-level plan**
 1. Theme package format (manifest: id, name, version, direction, preview images, pages JSON, tokens) and installer that copies a package into a store as a Theme with a ThemeVersion → commit `feat(builder): theme package format and installer`
-2. Author 10 original presets: five designs, each in LTR and Arabic RTL variants (working names Dune, Oasis, Zellij, Atlas, Medina and their `-ar` versions), built only from P8.S3/S4/S5 sections and tokens; never copy another product's names or look → commit `feat(builder): ten theme presets`
+2. Author 10 original presets: five designs, each in LTR and Arabic RTL variants (working names Dune, Oasis, Zellij, Atlas, Medina and their `-ar` versions). Each preset is a set of token overrides on the `DESIGN.md` base plus page JSON, built only from P8.S3/S4/S5 sections. Never copy another product's names or look → commit `feat(builder): ten theme presets`
 3. Seed default theme for every new store (hook on store creation from P1.S1) and for existing stores via migration → commit `feat(builder): seed default theme for new stores`
 4. Themes page: current theme card (History, Preview, Edit → builder), My themes (Try on my store, Apply), Discover (grid → detail page with previews, demo content, versions) → commit `feat(builder): themes page and marketplace`
 5. Apply/try flow: apply a preset keeps content such as logo and store name, snapshots previous design, Revert to previous in one click, history list of theme versions → commit `feat(builder): apply, try and revert`
@@ -404,9 +434,13 @@ link and stop without merging.
 - [ ] Discover shows exactly 10 free themes including Arabic RTL variants; each has a detail page with previews and a version.
 - [ ] "Try on my store" previews without changing the live store; Apply changes the draft/live design as chosen and keeps logo, name, products.
 - [ ] One click on "Revert to previous design" restores the previous theme exactly; History lists versions with dates.
-- [ ] New stores start with the seeded default theme and a complete set of page templates.
+- [ ] New stores start with the seeded default theme (the `DESIGN.md` base, no overrides) and a complete set of page templates.
+- [ ] Every preset passes WCAG 2.2 AA contrast and renders mobile-first in both directions; screenshots at mobile and desktop widths.
 - [ ] Every preset renders all page types without missing sections in both directions.
 - [ ] No preset uses the Tassyir name, logo, copy or competitor theme names.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for installer/revert; snapshot render of each preset; integration test for apply/revert.
@@ -453,6 +487,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- Root `DESIGN.md` (design system and token model, ADR 0019) and the P8 decision of 2026-11-29 at the top of this file.
 - `docs/roadmap/CONTRIBUTING.md`; handoff `P8.S1` (and `P3.S3` for the order flow)
 - `docs/research/second-pass.md` → "Landing pages (performed)" (create dialog, API payload, tabs, block library, Order form block settings in full)
 - `docs/research/data-model.md` → "Product" (status Active / Hidden / Draft, landing-only products) and "Storefront ordering protocol"; `docs/research/api-surface.md` → "Landing pages"
@@ -478,6 +513,9 @@ link and stop without merging.
 - [ ] Exceeding the per-product landing page limit returns a plan error (stubbed limit until P9.S1).
 - [ ] An inactive landing page returns 404 on the storefront.
 - [ ] AI buttons are hidden and no AI call exists.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for layout validation, variant scoping, plan gate; integration tests for CRUD and storefront order.
@@ -524,6 +562,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- Root `DESIGN.md` (design system and token model, ADR 0019) and the P8 decision of 2026-11-29 at the top of this file.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P8.S7`, `P3.S4b` (visitor ids), and `P7.S1` if merged (metric definitions in `packages/shared`; P7.S1 is not a prerequisite — if absent, define locally confirmation rate = confirmed/placed and delivery rate = delivered/finished, as P7.S1 step 1 specifies, and leave a TODO to switch)
 - `docs/research/dashboard-captures.md` → "A/B Testing `/stores/:storeId/ab-tests`"; `docs/feature-inventory.md` section X (A/B test wizard)
 - `docs/research/second-pass.md` → "Landing pages (performed)" for the pages that compete
@@ -546,6 +585,9 @@ link and stop without merging.
 - [ ] Pause stops assignment (everyone sees the default page); End/Declare winner sends 100% to the winner.
 - [ ] Only one running test per product.
 - [ ] The test list shows status, product, winner metric and the leading variant.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for the splitter (hash distribution), metrics and lifecycle state machine; integration tests for the API and storefront assignment.
@@ -593,6 +635,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- Root `DESIGN.md` (design system and token model, ADR 0019) and the P8 decision of 2026-11-29 at the top of this file.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P3.S2` (host resolution), `P1.S1` (stores and hosts)
 - `docs/research/dashboard-captures.md` → "Store settings `/stores/:storeId/store_settings`" → Domains (`/domains?storeId`, subdomain Change, Connect domain)
 - `docs/research/second-pass.md` → "Onboarding" (live "is available" subdomain check); `docs/feature-inventory.md` section X (Custom domain inline connect)
@@ -622,6 +665,9 @@ link and stop without merging.
 - [ ] A domain already attached to another business cannot be connected (clear error, no leak of who owns it).
 - [ ] On the P3.S5b staging zone (when the token is available) a verified custom domain is served over HTTPS with a Cloudflare-issued certificate; result documented with evidence.
 - [ ] Without the staging domain, the `*.localhost` flow and the manual verification stub pass.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit tests for validators, DNS instruction generator, verification logic; integration tests for APIs, host routing and the Cloudflare client (against its mock).

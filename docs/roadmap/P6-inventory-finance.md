@@ -2,7 +2,7 @@
 
 **Phase goal:** stock movements driven by delivery events, locations and packaging, the wallets ledger with carrier cash collection, the profit report with costs and ad spend, and the product study simulator.
 
-**Exit criteria (from README):** Dispatch/return move stock; collections post to wallets; P&L for a range matches a hand-computed fixture.
+**Exit criteria (from README):** Dispatch/return move stock; collections post to wallets; P&L for a range matches a hand-computed fixture. `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
 
 **Session order and lanes:** P6.S1 first (needs P5.S3 merged). Then P6.S2 (locations/packaging) and P6.S3 (wallets) in parallel; P6.S4 (profit) after P6.S3. P6.S5 (simulator) has no dependency on the rest of P6 (needs only P1.S5) and can run any time, including before P6.S1.
 
@@ -63,6 +63,9 @@
 - [ ] Dispatching more than available reports the line in `stockShort` unless the product allows out-of-stock orders.
 - [ ] KPI tiles and Low stock / Out / At carrier filters match seeded data; confirm warns when stock is short.
 - [ ] Import preview flags bad rows; export round-trips through import.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: movement math, buy-price freezing, idempotent subscribers. Integration: event→movement flow with test Postgres and a fake dispatch/return; endpoints.
@@ -130,6 +133,9 @@ link and stop without merging.
 - [ ] Consolidate moves all stock to one location and leaves the others empty and deactivatable.
 - [ ] Packaging low-stock alert fires below threshold; a linked product's dispatch moves packaging available→transit, delivery→delivered, damaged return→damaged (event-driven, idempotent).
 - [ ] Packaging adjust writes movements with `itemType: package`.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: transfer validation, packaging counter transitions. Integration: events → packaging counters; transfers with test Postgres.
@@ -205,6 +211,9 @@ link and stop without merging.
 - [ ] Move money between wallets of different currencies is rejected; spend that overdraws shows the warning "usually because your starting cash was never recorded → Record what you actually have".
 - [ ] Forecast for 7/30/90 days sums due expenses against cash; empty state shows the nudge to add rent/salaries.
 - [ ] Working money = at carriers + on the road + stock at buy price, verified on a seeded fixture.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: ledger invariants, balance derivation, collection difference categories, forecast windows. Integration: event→ledger flow (stock add, return, collection) on test Postgres.
@@ -283,6 +292,9 @@ link and stop without merging.
 - [ ] Losing-money filter lists products with negative profit; wilaya view sorts by most profit / lowest delivery rate; ad view shows break-even cost per order.
 - [ ] Paying a team member's salary creates a salaries expense and wallet debit.
 - [ ] `requireFeature('finance')` guards the module (no-op until P9.S1).
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: P&L arithmetic and rounding, currency conversion by date, spread logic, due-date generation. Integration: the worked-example fixture through the real endpoint on test Postgres.
@@ -347,6 +359,9 @@ link and stop without merging.
 - [ ] A study can be saved, listed, reopened with identical outputs, duplicated and deleted.
 - [ ] Return fee and COD fee default to the business's configured values when finance settings exist, otherwise to constants.
 - [ ] Inputs are validated (rates 0–100%, non-negative money) with zod schemas shared with the server.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: calculation scenarios and edge cases. Integration: `/simulations` endpoints.

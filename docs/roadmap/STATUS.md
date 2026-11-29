@@ -59,6 +59,11 @@ This is a multi-store cash-on-delivery commerce SaaS for Algeria, built on **Ven
 - Legal questions parked until before production (ADR 0011 §8).
 - P0.S2a-3 ADRs (0006, 0011, 0012, 0014, 0015) accepted; **all 16 ADRs are Accepted**.
 - ADR 0013 addendum (activeQueues with the stock BullMQ strategy: every worker runs all queues until P1.S6) accepted as written.
+- **2026-11-29 (user): ADR 0019 engineering and design rules** apply to every session from P4 on:
+  - ponytail minimal code, with `/ponytail-review` on every PR and `/ponytail-audit` at each phase end;
+  - root `DESIGN.md`, a Shopify-inspired token system written with the `awesome-design-md` skill, governs all UI;
+  - the `.claude/napkin.md` runbook.
+  Every P4–P10 session's acceptance criteria carry the three gates. P8 themes and presets build on the `DESIGN.md` token model (decision block at the top of `P8-builder-themes.md`). The user chose "safe fixes only" for the first audit, `docs/audits/2026-11-ponytail-design-audit.md`.
 
 ## Key results so far (details in `docs/adr/`)
 - **ADR 0010:** Option 1, the Vendure React dashboard plus our extensions. Path convention is `plugins/<name>/dashboard/`.
@@ -91,7 +96,7 @@ This is a multi-store cash-on-delivery commerce SaaS for Algeria, built on **Ven
 ## What to do next
 1. Check PR state: `gh pr list --state all --limit 10`.
 2. Branch from an up-to-date `main` (all earlier PRs are merged).
-3. **P3 is complete** (2026-11-29): P3.S1-S5b are on `main` via the phase PR #349. Next is **P4** (order operations and statuses, built on `cod_order`): create `phase/P4` from `main` (ADR 0018) and follow its brief. Read the P3 handoffs, `P3-decisions.md` and the post-P3 audit `handoff/P3-audit.md` first (what was fixed before P4, what was deferred with reasons, and "What P4 inherits"). The ADR 0006 addendum (P3.S2), the ADR 0012 amendment (P3.S4a, D3414, #202) and the ADR 0015 PII amendment (P3.S5a, D3525) were accepted by the user on 2026-11-29. Open `after-P3` follow-ups after the audit: #283-#292, #295-#297, #302, #304, #308-#311, #313-#316, #324-#326, #334, #335, #339, #341-#344, #354, #359-#361, #363-#365, #367-#371, #376, #378. **Stop here: P4 starts only when the user says so.** #313 (real staging deploy, accounts) and #304 (multi-country data) stay deferred. P2 history: P2 completed 2026-11-21 via #277.
+3. **P3 is complete** (2026-11-29): P3.S1-S5b are on `main` via the phase PR #349. Next is **P4** (order operations and statuses, built on `cod_order`): create `phase/P4` from `main` (ADR 0018) and follow its brief. Load the skills CLAUDE.md §3b requires (ADR 0019). Read the P3 handoffs, `P3-decisions.md` and the post-P3 audit `handoff/P3-audit.md` first (what was fixed before P4, what was deferred with reasons, and "What P4 inherits"). The ADR 0006 addendum (P3.S2), the ADR 0012 amendment (P3.S4a, D3414, #202) and the ADR 0015 PII amendment (P3.S5a, D3525) were accepted by the user on 2026-11-29. Open `after-P3` follow-ups after the audit: #283-#292, #295-#297, #302, #304, #308-#311, #313-#316, #324-#326, #334, #335, #339, #341-#344, #354, #359-#361, #363-#365, #367-#371, #376, #378. **Stop here: P4 starts only when the user says so.** #313 (real staging deploy, accounts) and #304 (multi-country data) stay deferred. P2 history: P2 completed 2026-11-21 via #277.
 4. Open items for later sessions, flagged while applying the ADRs:
    - **P3.S5 is now heavy**: an Algerian provider trial (calendar time), hand-built servers (Ansible), a self-run PG/PgBouncer/Valkey/MinIO stack, pgBackRest with restore tests, spike F (f)/(g), plus the original image, pipeline and observability work. Split on 2026-11-23 into P3.S5a (no accounts) and P3.S5b (accounts, go-live); see the P3 brief and D3500.
    - **P3.S4 is split** on 2026-11-28 (D3400) into P3.S4a "Order intake core" (branch `feat/p3-s4-order-intake`, #18) and P3.S4b "Abandoned checkouts, visitors & intake spool" (branch `feat/p3-s4b-abandoned-visitors-spool`, #332, needs P3.S4a). P4.S1, P4.S5 and P9.S1 depend on P3.S4a; P7.S1 on both.

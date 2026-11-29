@@ -2,7 +2,7 @@
 
 **Phase goal:** carrier adapter framework, dispatch, tracking, returns and exchanges, then one adapter family per session.
 
-**Exit criteria (from README):** Private courier loop dispatch→deliver→return works end to end; each real carrier adapter passes its contract tests against a mock.
+**Exit criteria (from README):** Private courier loop dispatch→deliver→return works end to end; each real carrier adapter passes its contract tests against a mock. `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
 
 **Session order and lanes:** P5.S1 → P5.S2 (serial, each needs the previous merged). After P5.S2, five parallel lanes: P5.S3 (returns), P5.S4 (Yalidine), P5.S5 (Ecotrack), P5.S6 (ZR/NOEST/Maystro), P5.S7 (other carriers). Each lane owns its own plugin folder(s); the only shared edits are one-line registrations in `apps/server` config and the `carriers` plugin's catalogue registry (append your family; keep both lines on conflict). P6.S1 needs P5.S3 only, so P6 can start while P5.S4–S7 are still open.
 
@@ -70,6 +70,9 @@
 - [ ] With "Write parcel opening in the delivery note" on, the note is prefixed « Ouverture du colis : autorisée / non autorisée » according to the order/product policy.
 - [ ] Non-confirmed orders are refused; double dispatch is idempotent.
 - [ ] Dispatching 100 orders returns within 1 s with a batch id; a carrier outage opens the breaker and leaves orders in Confirmed with a "carrier unavailable" reason, not lost.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: preflight rules, taxonomy mapping, credential encryption, adapter registry. Integration: dispatch endpoint against test Postgres with a fake adapter failing in each way.
@@ -148,6 +151,9 @@ link and stop without merging.
 - [ ] Late job flags parcels stuck beyond their stage threshold; `?late=1` lists them.
 - [ ] Export yields valid xlsx and csv for all three modes; label PDF shows correct order data, bulk prints one page per parcel; export and label files are written only to the private Algerian bucket (no R2 write in the test's storage mock).
 - [ ] Courier notes arriving from an adapter are stored and visible under Notes.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: status normalization, late thresholds, export row builders. Integration: tracking endpoints and event emission against test Postgres with a fake adapter.
@@ -220,6 +226,9 @@ link and stop without merging.
 - [ ] Scanning a barcode opens the matching return and plays a sound; bulk restock/damaged applies to every scanned return.
 - [ ] Exchange is offered only for carriers whose adapter reports exchange support; otherwise prefill returns `eligible:false` and the UI shows the reason.
 - [ ] Exchange order and original are linked both ways (`exchangeOfOrderId`, `exchangeSiblingOrderId`) and process-return works from the exchange.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: quantity split math, eligibility. Integration: process endpoint + event payload against test Postgres.
@@ -292,6 +301,9 @@ link and stop without merging.
 - [ ] Credentials stay encrypted and masked; auth failure surfaces as `carrierAuthFailed`, HTTP 429 as `carrierRateLimited`.
 - [ ] `supportsExchange` is true, so exchange prefill is eligible for these accounts.
 - [ ] Replaying the same webhook 5 times yields one parcel_event; an older event after a newer one is ignored.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: mapper, signature check, payload builder. Integration: contract suite plus dispatch→webhook→delivered on the mock.
@@ -363,6 +375,9 @@ link and stop without merging.
 - [ ] Mapper is table-driven and tolerant of unknown raw statuses.
 - [ ] Brand presets (DHD, Anderson, TSL, Navex, 48HR) need only a Token; generic Ecotrack needs Token + Base URL.
 - [ ] Token never appears in logs; auth and rate-limit errors map to `carrierAuthFailed` / `carrierRateLimited`; `supportsExchange` is true.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: mapper, backoff schedule. Integration: polling processor against the mock with controlled time; dispatch→poll→delivered path.
@@ -432,6 +447,9 @@ link and stop without merging.
 - [ ] Maystro form has no "validate automatically" toggle; a product synced once reuses its stored `maystroProductId` on later dispatches.
 - [ ] ZR reports `supportsExchange` true; NOEST and Maystro report false, so exchange prefill is ineligible for them.
 - [ ] Credentials encrypted, masked and never logged; failures map to the dispatch taxonomy.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: mappers, volumetric math, product-sync idempotence. Integration: dispatch→status→delivered on each mock.
@@ -501,6 +519,9 @@ link and stop without merging.
 - [ ] Osen's setting changes the parcel-opening value sent on dispatch; Zimou honors the order's parcel-opening policy.
 - [ ] Only Ecom Delivery among these four reports `supportsExchange` true.
 - [ ] Credentials encrypted and masked; failures map to the dispatch taxonomy.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: mappers, payload builders, webhook account resolution. Integration: dispatch→status→delivered on each mock.
