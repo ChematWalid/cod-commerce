@@ -39,12 +39,12 @@ describe('visitor hits (D3417)', () => {
 
   it('reads a device id in lower case, so two case variants are one device', () => {
     // Act
-    const hits = [DEVICE, DEVICE.toUpperCase()].map((deviceId) =>
-      visitorHitOf('beacon', SCOPE, { deviceId, path: '/' }, AT),
+    const hits = (['beacon', 'track'] as const).flatMap((kind) =>
+      [DEVICE, DEVICE.toUpperCase()].map((deviceId) => visitorHitOf(kind, SCOPE, { deviceId, path: '/' }, AT)),
     );
 
     // Assert
-    expect(hits.map((hit) => hit.deviceId)).toEqual([DEVICE, DEVICE]);
+    expect(hits.map((hit) => hit.deviceId)).toEqual([DEVICE, DEVICE, DEVICE, DEVICE]);
     expect(visitorSessionsOf(hits)).toHaveLength(1);
   });
 

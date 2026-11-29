@@ -89,7 +89,7 @@ export function visitorHitOf(kind: VisitorKind, scope: IntakeScope, raw: unknown
   const { deviceId, path, referrer, attribution } = parsed.data;
   return {
     ...base,
-    deviceId,
+    deviceId: deviceIdOf(deviceId),
     path,
     referrer: referrer ?? null,
     attribution: hasValue(attribution) ? attribution : null,

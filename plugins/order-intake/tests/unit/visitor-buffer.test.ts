@@ -131,8 +131,10 @@ describe('the Valkey visitor buffer (D3417, D3423)', () => {
     const { buffer } = aBuffer();
     const id = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
     const scope = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId(STORE_A) };
-    for (const deviceId of [id, id.toUpperCase()]) {
-      await buffer.record(visitorHitOf('beacon', scope, { deviceId, path: '/' }, NOW));
+    for (const kind of ['beacon', 'track'] as const) {
+      for (const deviceId of [id, id.toUpperCase()]) {
+        await buffer.record(visitorHitOf(kind, scope, { deviceId, path: '/' }, NOW));
+      }
     }
 
     // Act
