@@ -138,10 +138,13 @@ Ansible), sized from what the keys can hold (#356):
 
 The order of giving way is fixed: visitor writes stop at 50 %, cache writes at 60 %, and the remaining 40 % (800 MB)
 plus whatever the cache frees as its entries expire (≤ 6 h) is left to the spool and the queues. The worst-case spool,
-the queues and the visitor stream together (~1.3 GB) fit under 2 GB. `ValkeyMemoryHigh` notifies at 60 % and
-`ValkeyMemoryCritical` pages at 80 % (`ops/alerts/rules.yml`). The host must keep 2 GB of RAM for Valkey beyond
-Postgres and the app containers; on a smaller host lower `VALKEY_MAXMEMORY` and accept that a worst-case spool can then
-fill it.
+the queues and the visitor stream together (~1.3 GB) fit under 2 GB. **The true worst case does not**: a cache already
+at 60 % (1.2 GB, its entries not yet expired) plus a full worst-case spool (~1.05 GB) plus the queues is ~2.45 GB, past
+`maxmemory`, and Valkey then refuses writes. `VisitorWritesShed` notifies once visitor writes stop, `ValkeyMemoryHigh`
+notifies at 60 % and `ValkeyMemoryCritical` pages at 80 % (`ops/alerts/rules.yml`), which is the time to drain or raise
+it. **Host RAM**: an AOF rewrite forks Valkey, and copy-on-write can briefly need up to about twice the data in memory,
+so size the host for Postgres, the app containers and up to 2 × `maxmemory` (4 GB) for Valkey at peak. On a smaller
+host lower `VALKEY_MAXMEMORY` and accept that a worst-case spool can then fill it.
 
 ## Checking the config locally
 
