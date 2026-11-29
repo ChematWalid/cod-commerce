@@ -2,7 +2,7 @@ import type { IntakeHoldReason, PublicOrderDraft } from '@cod/shared';
 import { INTAKE_BUCKET_HOLD_REASONS } from '../domain/constants';
 import { IntakeDegradedError, IntakeUnavailableError } from '../domain/errors';
 import type { IntakeRequestSignals, IntakeResult, IntakeScope, IntakeScreening } from '../domain/intake';
-import { intakeQuoteRequestOf } from '../domain/intake-request';
+import { intakeQuoteRequestOf, quoteHashOf } from '../domain/intake-request';
 import type { IntakeGuardsPort } from '../domain/ports/intake-guards.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
 import type { IntakeSpoolFlagPort, IntakeSpoolPort } from '../domain/ports/intake-spool.port';
@@ -73,8 +73,18 @@ export class IntakeSpoolService {
     });
     // A 409 with a fresh quote needs the database; a token the signer alone refuses is not worth keeping.
     if (!verdict.ok) throw new IntakeUnavailableError('token_unverified', { cause: fault });
+    // A double tap or resend of a token already spooled is answered as received and spends no bucket (D3493).
+    if (await this.alreadySpooled(submit)) return { kind: 'spooled' };
     if (await this.overLimit(submit, fault)) throw new IntakeUnavailableError('over_limit', { cause: fault });
     return this.append(submit);
+  }
+
+  private async alreadySpooled({ draft }: DegradedSubmit): Promise<boolean> {
+    try {
+      return await this.ports.spool.isSpooled(quoteHashOf(draft.quoteToken));
+    } catch (error: unknown) {
+      throw new IntakeUnavailableError('spool_unavailable', { cause: error });
+    }
   }
 
   /**

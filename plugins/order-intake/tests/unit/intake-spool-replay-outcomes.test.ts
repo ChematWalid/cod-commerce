@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { IntakeClaims } from '../../application/intake-claims';
 import { intakeQuoteRequestOf } from '../../domain/intake-request';
 import { INTAKE_SPOOL_MAX_ATTEMPTS } from '../../domain/spool-constants';
-import { aDraft } from '../support/intake-fixtures';
+import { QueryFailedError } from 'typeorm';
+import type { IntakePricingPort } from '../../domain/ports/intake-pricing.port';
+import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
 import { A_CONTEXT, recordingOrders, recordingPricing } from '../support/recording-ports';
 import {
   A_REPLAY_RUN,
@@ -120,5 +122,25 @@ describe('the spool replay outcomes (D3488, D3493)', () => {
     // Assert
     expect(live).toEqual({ kind: 'used' });
     expect(replayed).toBeNull();
+  });
+
+  it('keeps an entry whose replay hits a lock timeout and writes no hold', async () => {
+    // Arrange
+    const verified = { ok: true, token: aVerifiedToken() } as const;
+    const lockTimeout = Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
+    const pricing: IntakePricingPort = {
+      verify: () => Promise.resolve(verified),
+      verifySignature: () => verified,
+      quote: () => Promise.reject(new QueryFailedError('SELECT', [], lockTimeout)),
+    };
+    const world = await spooledWorld([aBuyerDraft(1)], { pricing });
+
+    // Act
+    const report = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
+
+    // Assert
+    expect(report.kept).toBe(1);
+    expect(world.steps.filter((step) => step.startsWith('insertHold'))).toEqual([]);
+    expect(await world.spool.length()).toBe(1);
   });
 });

@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { connect } from 'node:net';
 import { QueryFailedError } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import { isConnectionFault } from '../../domain/connection-fault';
+import { isConnectionFault, isTransientFault } from '../../domain/connection-fault';
 
 /*
  * Real error shapes (D3424): node-postgres and its protocol parser are TypeORM's own driver, reached from where TypeORM
@@ -120,5 +120,27 @@ describe('connection-class errors (D3424)', () => {
     const error = Object.assign(new Error('odd'), { code: '0800000' });
 
     expect(isConnectionFault(error)).toBe(false);
+  });
+
+  it('counts a lock timeout, a statement timeout, a deadlock and a serialization failure as transient', () => {
+    const errors = [
+      new QueryFailedError('UPDATE', [], serverError('55P03', 'lock timeout')),
+      new QueryFailedError('SELECT', [], serverError('57014', 'canceling statement due to statement timeout')),
+      new Error('the intake failed', { cause: serverError('40P01', 'deadlock detected') }),
+      new QueryFailedError('INSERT', [], serverError('40001', 'could not serialize access')),
+    ];
+
+    expect(errors.map((error) => [isTransientFault(error), isConnectionFault(error)])).toEqual([
+      [true, false],
+      [true, false],
+      [true, false],
+      [true, false],
+    ]);
+  });
+
+  it('does not count a unique violation or a plain error as transient', () => {
+    const unique = new QueryFailedError('INSERT', [], serverError('23505', 'duplicate key value'));
+
+    expect([isTransientFault(unique), isTransientFault(new Error('boom'))]).toEqual([false, false]);
   });
 });

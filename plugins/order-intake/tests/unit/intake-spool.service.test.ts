@@ -117,10 +117,10 @@ describe('the degraded-mode spool (D3424)', () => {
     expect(await world.spool.length()).toBe(0);
   });
 
-  it('keeps one entry for a token sent twice and answers both with 202', async () => {
+  it('keeps one entry for a token sent twice and answers both with 202, spending the store bucket once', async () => {
     // Arrange
     const world = spoolWorld({ verdict: VERIFIED });
-    world.postgres.down.add('transaction');
+    world.postgres.down.add('verify');
 
     // Act
     const results = [await submit(world), await submit(world)];
@@ -128,6 +128,7 @@ describe('the degraded-mode spool (D3424)', () => {
     // Assert
     expect(results).toEqual([{ kind: 'spooled' }, { kind: 'spooled' }]);
     expect(await world.spool.length()).toBe(1);
+    expect(world.steps.filter((step) => step === 'consumeStoreBucket')).toHaveLength(1);
   });
 
   it('spools on the cache alone when neither the claim lookup nor the verification can read Postgres', async () => {

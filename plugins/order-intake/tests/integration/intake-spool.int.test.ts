@@ -227,4 +227,48 @@ describe('the degraded-mode intake spool (D3424)', () => {
     expect(await redis.xlen(`${APP_ENV}:intake:spool:dead`)).toBe(1);
     expect(await redis.ttl(`${APP_ENV}:intake:spool:dead`)).toBeGreaterThan(0);
   });
+
+  it('answers a resend of a spooled token with 202 even once the store share is full', async () => {
+    // Arrange
+    const draft = await quotedInA(held.plain);
+    await submitWhilePostgresDown([draft]);
+    await redis.set(`${APP_ENV}:intake:spool:store:${storeA().id}`, String(INTAKE_SPOOL_STORE_MAX));
+
+    // Act
+    const [resend] = await submitWhilePostgresDown([{ ...draft, turnstileToken: aTurnstileToken() }]);
+
+    // Assert
+    expect(resend).toEqual({ status: 202, body: { status: 'received' } });
+    expect(await spoolOf(suite.app).length()).toBe(1);
+  });
+
+  it('leaves a quote-hash marker that names another entry in place when an entry is deleted', async () => {
+    // Arrange
+    const draft = await quotedInA(held.plain);
+    await submitWhilePostgresDown([draft]);
+    const marker = `${APP_ENV}:intake:spool:hash:${quoteHashOf(draft.quoteToken)}`;
+    await redis.set(marker, '9999999999999-0');
+
+    // Act
+    const report = await replaySpool(suite.app);
+
+    // Assert
+    expect(report.replayed).toBe(1);
+    expect(await redis.get(marker)).toBe('9999999999999-0');
+  });
+
+  it('trims dead letters older than the hold retention when a new one arrives', async () => {
+    // Arrange
+    const dead = `${APP_ENV}:intake:spool:dead`;
+    await redis.xadd(dead, '1-0', 'dead', 'an entry from 1970');
+    await redis.xadd(`${APP_ENV}:intake:spool`, '*', 'v', '1', 'e', '{"scope":{}}');
+
+    // Act
+    await replaySpool(suite.app);
+
+    // Assert
+    const ids = (await redis.xrange(dead, '-', '+')).map(([id]) => id);
+    expect(ids).toHaveLength(1);
+    expect(ids).not.toContain('1-0');
+  });
 });

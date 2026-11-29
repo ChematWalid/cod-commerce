@@ -45,6 +45,8 @@ export interface IntakeServicePorts {
 interface VerifiedSubmit extends Submit {
   readonly token: VerifiedQuoteToken;
   readonly screening: IntakeScreening;
+  /** Set once priced: the honoured token's recompute differs from its total (D3418). */
+  readonly drifted?: boolean;
 }
 
 /** What a degraded submit carries to the spool: the screening in effect and whether the store bucket counted it. */
@@ -179,6 +181,7 @@ export class IntakeService {
     });
     const outcome: HoldOutcome = await this.ports.placement.hold(ctx, scope, hold);
     if (outcome.kind === 'claimed') return this.claims.answer(submit, outcome.claim, token);
+    this.countDrift(submit);
     await this.ports.replay.remember(quoteHash, holdClaimRef(outcome.holdId));
     return { kind: 'held', answer: { id: outcome.holdId, ...hold.answer } };
   }
@@ -204,12 +207,9 @@ export class IntakeService {
     ]);
     if (decideIntakePricing(token, history, newBuyer) === 'mismatch')
       return { kind: 'mismatch', quote: toPublicQuote(history) };
-    const result = await this.gatedPlacement(submit, gating, pricedWith);
-    // Counted once the honoured intake committed, so a submit spooled after pricing and priced again at replay counts
-    // once (D3493).
-    if (quoteDrifted(token, history) && (result.kind === 'accepted' || result.kind === 'held'))
-      this.ports.meter.increment();
-    return result;
+    // Counted when this submit commits its own order or hold, never when priced: a submit spooled after pricing and
+    // priced again at replay, or one a concurrent intake placed, counts once (D3493).
+    return this.gatedPlacement({ ...submit, drifted: quoteDrifted(token, history) }, gating, pricedWith);
   }
 
   /** The gate, unless it already weighed the submit, then the placement. */
@@ -249,6 +249,7 @@ export class IntakeService {
   private async placementAnswer(submit: VerifiedSubmit, outcome: PlacementOutcome): Promise<IntakeResult> {
     if (outcome.kind === 'race_lost') return this.mismatch(submit, 'read');
     if (outcome.kind === 'claimed') return this.claims.answer(submit, outcome.claim, submit.token);
+    this.countDrift(submit);
     await this.ports.replay.remember(submit.quoteHash, orderClaimRef(outcome.codOrderId));
     const answer = acceptedAnswerOf({
       id: outcome.codOrderId,
@@ -257,6 +258,11 @@ export class IntakeService {
       draft: submit.draft,
     });
     return { kind: 'accepted', answer };
+  }
+
+  /** Counts an honoured token whose recompute differed, once its own order or hold committed (D3418, D3493). */
+  private countDrift(submit: VerifiedSubmit): void {
+    if (submit.drifted === true) this.ports.meter.increment();
   }
 
   /**

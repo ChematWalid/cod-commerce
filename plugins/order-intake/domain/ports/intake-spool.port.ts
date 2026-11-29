@@ -16,6 +16,8 @@ export interface IntakeSpoolPort {
    * @throws when Valkey cannot be reached, the spool is full, or the store's share of it is.
    */
   append(entry: SpoolEntry): Promise<SpoolAppendOutcome>;
+  /** Whether an entry of `quoteHash` is already spooled (its marker exists). */
+  isSpooled(quoteHash: string): Promise<boolean>;
   /** Up to `count` entries, oldest first, after the stream id `after` (from the start when null). */
   oldest(count: number, after: string | null): Promise<readonly SpooledEntry[]>;
   /** Deletes `spooled` with its quote-hash marker and store share; only once its order or hold committed. */

@@ -1,5 +1,5 @@
 import type { IntakeHoldReason } from '@cod/shared';
-import { isConnectionFault } from '../domain/connection-fault';
+import { isConnectionFault, isTransientFault } from '../domain/connection-fault';
 import { IntakeDegradedError, SpoolEntryUnholdableError } from '../domain/errors';
 import type { IntakeResult } from '../domain/intake';
 import { newIntakeHoldOf } from '../domain/intake-hold-record';
@@ -61,9 +61,11 @@ const isPostgresDown = (error: unknown): boolean => error instanceof IntakeDegra
  * token is verified at the instant it arrived, priced and checked against the buyer's history again, and held on the
  * screening it got at submit time. The quote-hash lock and claim re-check make a second run, or a run racing another,
  * place nothing twice. A 409 becomes an `intake_hold` with `SPOOL_REPRICE_MISMATCH`, a store that no longer takes
- * orders or a failure that is not Postgres one with `SPOOL_REFUSED`, both keeping the submit's own hold reasons: its
- * buyer was told it was received. A spam-gate refusal writes nothing (D3427). An entry is deleted only after its order
- * or hold committed; one that keeps failing, or cannot be read or held at all, moves to the dead-letter stream.
+ * orders or a final failure one with `SPOOL_REFUSED`, both keeping the submit's own hold reasons: its buyer was told
+ * it was received. Postgres down stops the run; Postgres busy (a lock or statement timeout, a deadlock, a serialization
+ * failure) keeps the entry for the next run. A spam-gate refusal writes nothing (D3427). An entry is deleted only after
+ * its order or hold committed; one that keeps failing, or cannot be read or held at all, moves to the dead-letter
+ * stream.
  */
 export class IntakeSpoolReplayService {
   constructor(private readonly ports: IntakeSpoolReplayPorts) {}
@@ -115,7 +117,8 @@ export class IntakeSpoolReplayService {
         replayOf(entry),
       );
     } catch (error: unknown) {
-      if (isPostgresDown(error)) throw error;
+      // Down, or busy (a lock or statement timeout, a deadlock): the entry is retried, never held for review.
+      if (isPostgresDown(error) || isTransientFault(error)) throw error;
       this.ports.logger.error(
         `The spool entry ${streamId} failed at replay (${describe(error)}) for store ${entry.scope.storeId}; it is held for review`,
       );

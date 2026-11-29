@@ -52,6 +52,10 @@ export class ValkeyIntakeSpool implements IntakeSpoolPort {
     return appended.kind;
   }
 
+  async isSpooled(quoteHash: string): Promise<boolean> {
+    return (await this.valkey.exists(this.key(INTAKE_SPOOL_HASH_KEY_PART, quoteHash))) > 0;
+  }
+
   async oldest(count: number, after: string | null): Promise<readonly SpooledEntry[]> {
     const entries = await this.valkey.range(this.key(INTAKE_SPOOL_KEY_PART), after, count);
     return entries.map(([streamId, fields]) => ({ streamId, entry: spoolEntryFromFields(fields) }));

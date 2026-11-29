@@ -57,6 +57,10 @@ export class FakeSpool implements IntakeSpoolPort {
     return Promise.resolve('appended');
   }
 
+  isSpooled(quoteHash: string): Promise<boolean> {
+    return Promise.resolve(this.hashes.has(quoteHash));
+  }
+
   /** Writes raw fields, as another writer of the key could. */
   appendRaw(fields: string[]): void {
     this.sequence += 1;

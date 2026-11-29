@@ -4,6 +4,7 @@ import {
   CONNECTION_FAULT_MESSAGE_PREFIXES,
   CONNECTION_FAULT_SOCKET_CODES,
   CONNECTION_FAULT_SQLSTATES,
+  TRANSIENT_FAULT_SQLSTATES,
 } from './spool-constants';
 
 /** The fields an error from node-postgres, TypeORM or a Node socket may carry. */
@@ -42,11 +43,16 @@ function wrapped(error: ErrorFields): unknown[] {
   return inner.filter((value) => value !== undefined);
 }
 
-function faultAt(error: unknown, depth: number): boolean {
+/** Whether `error`, or an error it wraps, matches `matches`. */
+function anyAt(error: unknown, matches: (fields: ErrorFields) => boolean, depth: number): boolean {
   if (!isObject(error) || depth > CONNECTION_FAULT_MAX_DEPTH) return false;
-  if (hasFaultCode(error.code) || hasFaultMessage(error.message)) return true;
-  return wrapped(error).some((inner) => faultAt(inner, depth + 1));
+  if (matches(error)) return true;
+  return wrapped(error).some((inner) => anyAt(inner, matches, depth + 1));
 }
+
+const isFault = ({ code, message }: ErrorFields): boolean => hasFaultCode(code) || hasFaultMessage(message);
+const isTransient = ({ code }: ErrorFields): boolean =>
+  typeof code === 'string' && TRANSIENT_FAULT_SQLSTATES.includes(code);
 
 /**
  * Whether `error` means Postgres could not be reached or dropped the connection (D3424): a refused, reset or timed-out
@@ -55,5 +61,13 @@ function faultAt(error: unknown, depth: number): boolean {
  * `AggregateError`. Anything else, a constraint violation or a refused statement among them, is not a connection fault.
  */
 export function isConnectionFault(error: unknown): boolean {
-  return faultAt(error, 0);
+  return anyAt(error, isFault, 0);
+}
+
+/**
+ * Whether `error` is a statement Postgres refused for now but would run on a retry (D3488): a lock or statement
+ * timeout, a deadlock or a serialization failure, looked for through the same wrappers as {@link isConnectionFault}.
+ */
+export function isTransientFault(error: unknown): boolean {
+  return anyAt(error, isTransient, 0);
 }

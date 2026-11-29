@@ -76,6 +76,12 @@ export const INTAKE_SPOOL_REPLAY_MAX_BATCHES = 50;
  */
 export const CONNECTION_FAULT_SQLSTATES: readonly string[] = ['57P01', '57P02', '57P03', '53300'];
 
+/**
+ * SQLSTATEs a replay expects while it competes with live traffic after a recovery (D3488): lock timeout, statement
+ * timeout, deadlock and serialization failure. They are retried, never held for review.
+ */
+export const TRANSIENT_FAULT_SQLSTATES: readonly string[] = ['55P03', '57014', '40P01', '40001'];
+
 /** The SQLSTATE class of connection exceptions. */
 export const CONNECTION_EXCEPTION_SQLSTATE_CLASS = '08';
 
