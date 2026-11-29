@@ -126,6 +126,8 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
         return;
       }
       Logger.warn(`Lost the lease on worker id ${String(lease.workerId)}`, LOG_CONTEXT);
+      // A clock step may have replaced the lease while this renewal was in flight; that new lease is not lost.
+      if (this.lease !== lease) return;
       this.lease = undefined;
       await this.acquireLogged();
     } catch (error) {
@@ -135,7 +137,7 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
   }
 
   /**
-   * Drops the lease without releasing its key: the key stays held until its TTL ends, so the re-lease takes another
+   * Drops the lease without releasing its key: the key is held for one more full TTL, so the re-lease takes another
    * worker id. Releasing it would hand the same id back, and the new generator would repeat the ids of the ms it
    * already used once the clock runs over them again.
    * shortcut: a step back longer than the lease TTL can still meet the old id in another process; NTP slews (ADR 0003).
@@ -144,7 +146,16 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
     const lease = this.lease;
     this.lease = undefined;
     if (lease !== undefined && this.options.pinnedWorkerId === undefined) {
-      void this.acquireLogged();
+      void this.holdOneMoreTtl(lease.workerId).then(() => this.acquireLogged());
+    }
+  }
+
+  private async holdOneMoreTtl(workerId: number): Promise<void> {
+    try {
+      await this.redis.eval(RENEW_IF_OWNED, 1, workerLeaseKey(workerId), this.instance, WORKER_LEASE_TTL_MS);
+    } catch (error) {
+      // The key still holds what is left of its last renewal.
+      Logger.warn(`Could not extend given-up worker id ${String(workerId)}: ${String(error)}`, LOG_CONTEXT);
     }
   }
 
