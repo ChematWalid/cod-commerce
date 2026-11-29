@@ -197,4 +197,15 @@ describe('relayed upstream answer', () => {
     const response = await relayPostAnswer(upstream, ORDERS_ROUTE);
     expect([response.status, await response.text()]).toEqual([502, '']);
   });
+
+  it.each(['visitors/track', 'live/beacon'])('relays the empty 204 of %s and nothing else', async (path) => {
+    // Act
+    const recorded = await relayPostAnswer(new Response(null, { status: 204 }), routeOf(path));
+    const other = await relayPostAnswer(Response.json({ id: 'x' }, { status: 200 }), routeOf(path));
+
+    // Assert
+    expect([recorded.status, await recorded.text()]).toEqual([204, '']);
+    expect(recorded.headers.get('cache-control')).toBe('private, no-store');
+    expect(other.status).toBe(502);
+  });
 });
