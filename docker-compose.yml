@@ -477,6 +477,8 @@ configs:
                 - replace_pattern(log.body, "\\b0[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
                 - replace_pattern(log.body, "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "<email>")
                 - replace_pattern(log.body, "\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b", "<ip>")
+                # Nor with a token in a path ("Cannot POST /auth/verify-email/<token>", #366).
+                - replace_pattern(log.body, "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#\\s]+", "/$$$$1/:token")
           metric_statements:
             - context: datapoint
               statements:

@@ -55,7 +55,7 @@ const traces = { resourceSpans: [{ resource, scopeSpans: [{ scope: { name: 'scru
 ] }] }] };
 const logs = { resourceLogs: [{ resource, scopeLogs: [{ scope: { name: 'scrub-check' }, logRecords: [{
   timeUnixNano: String(now), severityText: 'INFO', severityNumber: 9,
-  body: { stringValue: `order placed for ${PHONE} (+213 555 12 34 56) by ${EMAIL} from ${CLIENT_IP}` },
+  body: { stringValue: `order placed for ${PHONE} (+213 555 12 34 56) by ${EMAIL} from ${CLIENT_IP}; ${verifyPath}` },
 }] }] }] };
 for (const [path, body] of [['v1/traces', traces], ['v1/logs', logs]]) {
   for (let attempt = 1; ; attempt += 1) {
@@ -99,7 +99,7 @@ grep -qF "$VERIFY_TOKEN" <<<"$logs" && failures+=('an e-mail verification token 
 [[ $(grep -c -- '-> db.statement: Str(evalsha)' <<<"$logs") -eq 1 ]] || failures+=('db.statement of the redis span is not "evalsha"')
 [[ $(grep -c -- '-> db.query.text: Str(evalsha)' <<<"$logs") -eq 1 ]] || failures+=('db.query.text of the valkey span is not "evalsha"')
 grep -qF "phone = '?'" <<<"$logs" || failures+=('the SQL literal was not replaced')
-grep -qF 'Body: Str(order placed for <phone> (<phone>) by <email> from <ip>)' <<<"$logs" ||
+grep -qF 'Body: Str(order placed for <phone> (<phone>) by <email> from <ip>; /auth/verify-email/:token)' <<<"$logs" ||
   failures+=('the log message was not redacted')
 
 mkdir -p "$(dirname "$OUT")"
@@ -114,7 +114,7 @@ mkdir -p "$(dirname "$OUT")"
   echo "- postgresql span, \`db.statement\` with a quoted phone literal"
   echo "- CacheService.get span, \`cache.key\` = \`vendure-session-cache:<session token>\`, and its \`cache.hit\` event"
   echo "- \`POST /auth/verify-email/<token>\` span with the token in \`http.target\`, \`url.path\` and \`url.full\`"
-  echo '- log record whose message holds a phone number (two forms), an e-mail and a client address'
+  echo '- log record whose message holds a phone number (two forms), an e-mail, a client address and a verify-email path'
   echo
   echo '## What the debug exporter printed'
   echo

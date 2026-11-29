@@ -115,6 +115,8 @@ describe('otel/collector.yaml (ADR 0015)', () => {
     for (const marker of ['"<phone>")', '"<email>")', '"<ip>")']) {
       expect(redactions.some((s) => s.endsWith(marker))).toBe(true);
     }
+    // A token in a logged path (#366).
+    expect(redactions.some((s) => s.includes('/(verify-email|') && s.endsWith('"/$$1/:token")'))).toBe(true);
   });
 
   it('keeps errors and slow traces, samples 10 % of the rest and never keeps a visitor beacon', () => {
