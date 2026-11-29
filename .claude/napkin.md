@@ -22,10 +22,10 @@
 
 ## Domain Behavior Guardrails
 1. **[2026-11-29] Storefront colours are theme data; everything else derives from them**
-   Do instead: read `--color-*` tokens in CSS; never a hex in a component; derived colours via `color-mix()` in `theme.css` (DESIGN.md §1).
+   Do instead: read `--color-*` tokens in CSS; never a hex in a component; derived colours via `color-mix()` in `styles/tokens.css` (DESIGN.md §1).
 2. **[2026-11-29] Dashboard theme goes through `vendureDashboardPlugin({ theme })`, file `*.vite.ts`**
    Do instead: edit `apps/server/src/config/dashboard-theme.vite.ts`; `*.vite.ts` is excluded from the server build.
-3. **[2026-11-29] `theme-css.test.ts` matches exact selector lists in theme.css**
+3. **[2026-11-29] `theme-css.test.ts` matches exact selector lists across `src/theme/styles/*.css`**
    Do instead: keep `.cod-form input,\n.cod-form select,\n.cod-form textarea`, `.button:disabled`, `.cart-line`, `.discount-code*` selectors as they are when restyling.
 
 ## User Directives

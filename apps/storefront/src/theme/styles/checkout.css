@@ -1,0 +1,176 @@
+/* The order form, the cart and the order summary (DESIGN.md §5). Logical properties only (ADR 0005). */
+/* The COD form: one column, logical properties only, so Arabic (RTL) and French/English (LTR) share the rules. */
+.cod-form {
+  display: grid;
+  /* minmax(0, 1fr): a field's intrinsic width (a text input's size) must not widen the column past a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  max-inline-size: 32rem;
+}
+
+.cod-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.cod-form input,
+.cod-form select,
+.cod-form textarea {
+  /* Text inputs default to content-box: their padding and border would push them past the column. */
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+/* The framed Turnstile challenge: the widget's own size (300 x 65), not the browser's default 300 x 150 iframe. */
+.turnstile-frame {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 300px;
+  block-size: 65px;
+  border: 0;
+}
+
+.field-error,
+.checkout-notice {
+  color: #b42318;
+  font-size: 0.875rem;
+}
+
+.checkout-retry {
+  margin-inline-start: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.delivery-options {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.delivery-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.delivery-options input {
+  inline-size: auto;
+}
+
+.delivery-price {
+  margin-inline-start: auto;
+  font-weight: 600;
+}
+
+.order-summary dl,
+.summary-lines {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-row,
+.summary-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.summary-row dd {
+  margin: 0;
+}
+
+.summary-row:last-child {
+  font-weight: 700;
+}
+
+/* A cart line: image, name, then quantity, price and remove in one row that wraps on a narrow screen. */
+.cart-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cart-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 1rem;
+  border-block-end: 1px solid color-mix(in srgb, currentcolor 15%, transparent);
+}
+
+.cart-line img {
+  flex: none;
+}
+
+.cart-line-info {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.cart-line-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.cart-line .quantity {
+  padding-block: 0;
+}
+
+.cart-line-price {
+  min-inline-size: 6rem;
+  font-weight: 600;
+  text-align: end;
+}
+
+/* The discount code: the field and its apply button side by side, then one row per code with its remove. */
+.discount-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.discount-code-entry {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.discount-code-entry input {
+  flex: 1 1 0;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+.discount-codes {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.discount-codes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

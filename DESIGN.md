@@ -13,7 +13,7 @@ merchants who run the stores, often from a phone too. Every rule below starts fr
 |---|---|---|
 | Per-store theme: colours, radius, font, page section order and settings | theme JSON v0 — `packages/shared/src/storefront/theme/` (`themeSchema`, `DEFAULT_THEME`, `COMPACT_THEME`) | the theme author; the builder in P8, per store |
 | Section components | `apps/storefront/src/theme/registry.ts` (`SECTION_REGISTRY`) | a new section = one schema entry + one registry entry |
-| Storefront system scale (type, space, shadow, motion, derived colours) | the token block at the top of `apps/storefront/src/theme/theme.css`, computed from the theme JSON tokens | this file first, then the CSS |
+| Storefront system scale (type, space, shadow, motion, derived colours) | `apps/storefront/src/theme/styles/tokens.css` (imported by `theme.css` with `layout.css`, `catalog.css`, `checkout.css`), computed from the theme JSON tokens | this file first, then the CSS |
 | Dashboard colours | `apps/server/src/config/dashboard-theme.vite.ts` (`DASHBOARD_THEME`, light and dark), given to `vendureDashboardPlugin({ theme })` | this file first, then the data module |
 
 Rules:
