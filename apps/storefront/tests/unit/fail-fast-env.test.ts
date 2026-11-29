@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CONFIG_ERROR_EXIT_CODE, CONFIG_INVALID_EVENT, failFastOnInvalidEnv } from '../../src/boot/fail-fast-env';
+import {
+  CONFIG_ERROR_EXIT_CODE,
+  CONFIG_INVALID_EVENT,
+  failFastOnInvalidEnv,
+  UNTRUSTED_EDGE_EVENT,
+} from '../../src/boot/fail-fast-env';
 
 /** Stands in for process.exit, which must not end the test run. */
 class ExitCalled extends Error {}
@@ -81,9 +86,39 @@ describe('fail fast on an invalid environment', () => {
   it('returns quietly with a complete config', () => {
     // Arrange
     const exit = vi.spyOn(process, 'exit');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     // Act
     failFastOnInvalidEnv(complete);
     // Assert
     expect(exit).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('boots a deployed env with the edge untrusted under the override and logs one warning (#323)', () => {
+    // Arrange
+    const exit = vi.spyOn(process, 'exit');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const env = { ...complete, STOREFRONT_TRUST_EDGE_IP: 'false', STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP: 'true' };
+    // Act
+    failFastOnInvalidEnv(env);
+    // Assert
+    expect(exit).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toMatchObject({ level: 'warn', event: UNTRUSTED_EDGE_EVENT });
+  });
+
+  it('logs no warning in development, where the edge is never trusted', () => {
+    // Arrange
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const env = {
+      ...complete,
+      APP_ENV: 'development',
+      STOREFRONT_TRUST_EDGE_IP: 'false',
+      STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP: 'true',
+    };
+    // Act
+    failFastOnInvalidEnv(env);
+    // Assert
+    expect(warn).not.toHaveBeenCalled();
   });
 });

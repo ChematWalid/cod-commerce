@@ -153,6 +153,8 @@ describe('Kamal staging deploy (config/deploy.yml + config/deploy.staging.yml)',
     expect(clearOf('api')['CLIENT_IP_HEADER']).toBe('CF-Connecting-IP');
     expect(clearOf('api')['TRUSTED_PROXY_HOPS']).toBe(1);
     expect(clearOf('storefront')['STOREFRONT_TRUST_EDGE_IP']).toBe(true);
+    // The DNS-only fallback's override never ships in the committed config (#323).
+    expect(clearOf('storefront')['STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP']).toBeUndefined();
   });
 
   it('names secrets only, each one listed in .kamal/secrets.example', () => {

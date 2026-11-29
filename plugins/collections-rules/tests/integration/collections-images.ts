@@ -30,7 +30,12 @@ export async function uploadImage(kit: CollectionsKit): Promise<string> {
   form.set('operations', JSON.stringify({ query: UPLOAD, variables: { file: null } }));
   form.set('map', JSON.stringify({ '0': ['variables.file'] }));
   form.set('0', new Blob([PNG_1X1], { type: 'image/png' }), 'collection.png');
-  const response = await fetch(apiUrl, { method: 'POST', headers: { ...headers }, body: form });
+  // Apollo refuses a multipart request without this header (its CSRF prevention, #312).
+  const response = await fetch(apiUrl, {
+    method: 'POST',
+    headers: { ...headers, 'apollo-require-preflight': 'true' },
+    body: form,
+  });
   const text = await response.text();
   const assetId = (JSON.parse(text) as UploadBody).data?.uploadCatalogMedia?.assetId;
   if (assetId === undefined) throw new Error(`Upload failed: ${text.slice(0, 200)}`);

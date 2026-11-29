@@ -69,6 +69,7 @@
   },
   "devDependencies": {
     "@cod/config": "workspace:*",
+    "@nestjs/graphql": "14.0.3",
     "@swc/core": "1.16.22",
     "@types/pg": "8.23.1",
     "@vendure/testing": "3.8.1",

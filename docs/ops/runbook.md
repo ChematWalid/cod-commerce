@@ -40,6 +40,12 @@ pre-deploy hook runs `migrate` once; a failed migration stops the deploy before 
 (`/api/readyz` + k6 `smoke.js` through an SSH tunnel to kamal-proxy) → warm-up (`scripts/ops/warm-up.sh`) → on any
 failure, `kamal rollback` to the recorded version.
 
+Before every deploy of a deployed destination (staging, production): the storefront runs with
+`STOREFRONT_TRUST_EDGE_IP=true` and the origin locked to Cloudflare's ranges (`COD-EDGE` chain, D3514), and
+`STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP` is unset or false. With trust off, every buyer of a store shares one quote bucket
+and one client can disable checkout for the whole store (#323); the storefront refuses to boot that way unless the
+override is set, which only the [DNS-only fallback](#cloudflare-dns-only-fallback) may do.
+
 Check afterwards: the "Is buying working?" dashboard, `httpcheck_status` for the three roles, and Sentry for new
 issues. A deploy that changes `config/deploy*.yml` proxy settings needs `kamal proxy reboot` (it drops in-flight
 connections; do it in a quiet hour).
@@ -152,12 +158,14 @@ When Cloudflare's proxy is down or a rule blocks real buyers and cannot be fixed
    accepted for the duration only:
    - the origin is exposed: the `COD-EDGE` chain drops non-Cloudflare traffic, so first allow 80/443 from anywhere
      (`firewall_edge_ranges` override and rerun the firewall role with `--tags firewall`), and set
-     `STOREFRONT_TRUST_EDGE_IP=false` with a deploy, or anyone can forge `CF-Connecting-IP` (D3226 d);
+     `STOREFRONT_TRUST_EDGE_IP=false` together with `STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP=true` with a deploy (the
+     storefront refuses to boot a deployed `APP_ENV` with trust off otherwise, #323), or anyone can forge
+     `CF-Connecting-IP` (D3226 d). Meanwhile every buyer of a store shares one quote bucket;
    - kamal-proxy serves the **Origin CA** certificate, which browsers do not trust: buyers see a certificate error.
      A DNS-only fallback is therefore only usable with a publicly trusted certificate on kamal-proxy (Let's Encrypt via
      kamal-proxy's `ssl: true` for the hosts concerned), prepared in advance in P3.S5b;
    - no edge cache, WAF or rate limit: the origin takes the full load.
-3. Switch back as soon as Cloudflare recovers, in reverse order: proxy on, firewall lockdown, `STOREFRONT_TRUST_EDGE_IP=true`.
+3. Switch back as soon as Cloudflare recovers, in reverse order: proxy on, firewall lockdown, `STOREFRONT_TRUST_EDGE_IP=true` with the override removed.
 
 ## Secret rotation
 

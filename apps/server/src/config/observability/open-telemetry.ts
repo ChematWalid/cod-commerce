@@ -4,6 +4,7 @@ import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
 import { NodeSDK, type NodeSDKConfiguration } from '@opentelemetry/sdk-node';
 import { getSdkConfiguration } from '@vendure/telemetry-plugin/preload';
 import type { TelemetrySettings } from '../telemetry-env';
+import { RedactingSpanProcessor } from './redacting-span-processor';
 
 /** How often the metric reader collects the gauges and exports them (ADR 0015 dashboards read 1 min points). */
 export const METRIC_EXPORT_INTERVAL_MS = 60_000;
@@ -37,6 +38,15 @@ export function withRedisCommandNamesOnly(instrumentations: readonly SdkInstrume
   }
 }
 
+/**
+ * Puts every exporting span processor behind {@link RedactingSpanProcessor}, so no session or e-mail token leaves the
+ * process in a span (#366). Vendure's telemetry plugin always records cache keys, and its hooks cannot be opted out of.
+ */
+export function withRedactedSpans(configuration: Partial<NodeSDKConfiguration>): Partial<NodeSDKConfiguration> {
+  const spanProcessors = configuration.spanProcessors?.map((processor) => new RedactingSpanProcessor(processor));
+  return spanProcessors === undefined ? configuration : { ...configuration, spanProcessors };
+}
+
 /** The resource every span, log and metric of this process carries. No host name: it would add a label per node. */
 export function resourceAttributesOf(settings: TelemetrySettings): Record<string, string> {
   return {
@@ -65,7 +75,7 @@ export function startOpenTelemetry(settings: TelemetrySettings): NodeSDK {
     },
   });
   withRedisCommandNamesOnly(configuration.instrumentations?.flat() ?? []);
-  const sdk = new NodeSDK(configuration);
+  const sdk = new NodeSDK(withRedactedSpans(configuration));
   sdk.start();
   return sdk;
 }

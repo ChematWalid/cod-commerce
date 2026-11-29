@@ -22,6 +22,10 @@ export function buildVendureConfig(env: AppEnv, role: ServerRole): VendureConfig
       port: env.API_PORT,
       trustProxy: env.TRUSTED_PROXY_HOPS,
       cors: { origin: env.CORS_ORIGINS, credentials: true },
+      // A GraphQL multipart upload is a "simple" request a cross-site or sibling-subdomain form can send with the
+      // session cookie (#312). Apollo then requires a non-simple header (`apollo-require-preflight`, which the
+      // dashboard's API client always sends, or `x-apollo-operation-name`) and answers 400 without it.
+      csrfPrevention: true,
     },
     authOptions: buildAuthConfig(env),
     // Payment handlers arrive with their plugins; Vendure requires the list.
