@@ -1,4 +1,4 @@
-import type { AbandonedListItem } from '../domain/abandoned-checkout';
+import type { AbandonedCapture, AbandonedListItem } from '../domain/abandoned-checkout';
 import {
   abandonedCaptureOf,
   abandonedPurgeCutoff,
@@ -6,6 +6,7 @@ import {
   withSellableItems,
 } from '../domain/abandoned-rules';
 import { decodeCodOrderCursor, encodeCodOrderCursor } from '../domain/cod-order-list';
+import { isConnectionFault } from '../domain/connection-fault';
 import { type CodOrderCaller, codOrderScopeOf } from '../domain/cod-order-reach';
 import {
   ABANDONED_PURGE_BATCH_SIZE,
@@ -18,6 +19,7 @@ import type { IntakeScope } from '../domain/intake';
 import type {
   AbandonedBusinessDirectoryPort,
   AbandonedCheckoutListPort,
+  AbandonedCheckoutLogger,
   AbandonedCheckoutPurgePort,
   AbandonedCheckoutWriter,
   AbandonedStoreBucketPort,
@@ -39,6 +41,7 @@ export interface AbandonedCheckoutPorts {
   readonly businesses: AbandonedBusinessDirectoryPort;
   readonly cursor: PurgeCursorPort;
   readonly stores: CodOrderStoreChannelsPort;
+  readonly logger: AbandonedCheckoutLogger;
 }
 
 /** What a merchant asks of the abandoned list, with the caller as the API edge resolved it. */
@@ -86,7 +89,8 @@ export class AbandonedCheckoutService {
   /**
    * Upserts the signed store's row for the body's device and phone (D3422), once the body passed the contract and
    * spent a token of the store-wide bucket (D3471). Only the items whose variant the store's own channel sells are
-   * stored; a send none of whose variants it sells writes nothing (#340). The answer is the same either way (D3466).
+   * stored; a send none of whose variants it sells, or whose check fails for a reason other than Postgres being down,
+   * writes nothing and is logged (#340): storing it unchecked is what #340 forbids. The answer is the same (D3466).
    *
    * @throws {@link AbandonedBodyInvalidError} when the shared contract refuses the body
    * @throws the store bucket's rate-limited error when the store is over its cap
@@ -94,10 +98,29 @@ export class AbandonedCheckoutService {
   async upsert(ctx: OperationContext, scope: IntakeScope, body: unknown, at: Date): Promise<void> {
     const capture = abandonedCaptureOf(body);
     await this.ports.storeBucket.consume(scope);
-    const quote = await this.ports.pricing.quote(ctx, scope, abandonedQuoteRequestOf(capture), 'assume_new_buyer');
-    const sellable = withSellableItems(capture, quote.unavailableVariantIds);
+    const refused = await this.refusedVariantIds(ctx, scope, capture);
+    const sellable = refused === null ? null : withSellableItems(capture, refused);
     if (sellable === null) return;
     await this.ports.writer.upsert(ctx, scope, sellable, at);
+  }
+
+  /** The capture's variants the store does not sell, or null when the check failed (logged); Postgres down rethrows. */
+  private async refusedVariantIds(
+    ctx: OperationContext,
+    scope: IntakeScope,
+    capture: AbandonedCapture,
+  ): Promise<readonly string[] | null> {
+    try {
+      const quote = await this.ports.pricing.quote(ctx, scope, abandonedQuoteRequestOf(capture), 'assume_new_buyer');
+      return quote.unavailableVariantIds;
+    } catch (error: unknown) {
+      if (isConnectionFault(error)) throw error;
+      const name = error instanceof Error ? error.name : typeof error;
+      this.ports.logger.warn(
+        `An abandoned send for store ${scope.storeId} was dropped: its variant check failed (${name})`,
+      );
+      return null;
+    }
   }
 
   /**

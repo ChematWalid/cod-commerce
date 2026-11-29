@@ -131,14 +131,17 @@ export class IntakeUnavailableError extends DomainError {
   }
 }
 
+/** Why a spooled token cannot carry a hold: it does not verify at its arrival, or its delivery is not resolved. */
+export type SpoolUnholdableReason = 'unverified' | 'delivery_unresolved';
+
 /**
- * A spooled token the signer refuses at its own arrival time (D3424), or whose delivery was unresolved when signed
+ * A spooled token the signer refuses at its own arrival time (D3424), or that does not say its delivery resolved
  * (#358): it cannot carry a hold's totals, so its entry moves to the dead-letter stream.
  */
 export class SpoolEntryUnholdableError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.SPOOL_ENTRY_UNHOLDABLE;
-  constructor() {
-    super('The spooled token cannot carry a hold at its arrival');
+  constructor(readonly reason: SpoolUnholdableReason) {
+    super(`The spooled token cannot carry a hold at its arrival (${reason})`);
   }
 }
 

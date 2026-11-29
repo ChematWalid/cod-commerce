@@ -14,7 +14,7 @@ import {
 } from '../support/spool-ports';
 
 /** A token signed while the destination was not delivered: shipping 0, `dr` 0 (#358). */
-const UNRESOLVED = { ok: true, token: aVerifiedToken({ shipping: 0, total: 3_500, deliveryResolved: false }) } as const;
+const UNRESOLVED = { ok: true, token: aVerifiedToken({ shipping: 0, total: 3_500, delivery: 'unresolved' }) } as const;
 
 const holdsIn = (world: SpoolWorld): string[] => world.steps.filter((step) => step.startsWith('insertHold'));
 
@@ -78,7 +78,7 @@ async function worldWithUnresolvedEntry(holdReasons: readonly IntakeHoldReason[]
 }
 
 describe('the spool replay never holds an unresolved delivery (#358)', () => {
-  it('writes no hold for a replayed held entry whose token delivery was unresolved', async () => {
+  it('moves a replayed held entry whose token delivery was unresolved to the dead-letter stream, writing no hold', async () => {
     // Arrange
     const world = await worldWithUnresolvedEntry(['TURNSTILE_FAILED']);
 
@@ -86,8 +86,10 @@ describe('the spool replay never holds an unresolved delivery (#358)', () => {
     const report = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
 
     // Assert
-    expect(report.held).toBe(0);
+    expect(report).toMatchObject({ held: 0, refused: 0, dead: 1 });
     expect(holdsIn(world)).toEqual([]);
+    expect([...world.spool.dead.values()]).toEqual([expect.stringContaining('#358')]);
+    expect(world.steps).not.toContain('verify');
   });
 
   it('moves a replayed entry the re-price refuses to the dead-letter stream instead of holding it for review', async () => {

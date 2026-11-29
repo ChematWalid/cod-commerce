@@ -1,7 +1,12 @@
 import type { IntakeHoldReason } from '@cod/shared';
 import { isConnectionFault, isTransientFault } from '../domain/connection-fault';
-import { IntakeDegradedError, SpoolEntryUnholdableError, SpoolScopeMismatchError } from '../domain/errors';
-import type { IntakeResult } from '../domain/intake';
+import {
+  IntakeDegradedError,
+  SpoolEntryUnholdableError,
+  SpoolScopeMismatchError,
+  type SpoolUnholdableReason,
+} from '../domain/errors';
+import type { IntakeResult, VerifiedQuoteToken } from '../domain/intake';
 import { newIntakeHoldOf } from '../domain/intake-hold-record';
 import { holdableToken } from '../domain/intake-pricing';
 import { intakeQuoteRequestOf } from '../domain/intake-request';
@@ -54,6 +59,12 @@ const REVIEW_REASON = { mismatch: 'SPOOL_REPRICE_MISMATCH', refused: 'SPOOL_REFU
   IntakeHoldReason
 >;
 
+/** The dead-letter reason of an entry whose token cannot carry a hold, told apart for #358. */
+const UNHOLDABLE_WHY: Readonly<Record<SpoolUnholdableReason, string>> = {
+  unverified: 'its token does not verify',
+  delivery_unresolved: 'its token does not say its delivery resolved (#358)',
+};
+
 const describe = (error: unknown): string => (error instanceof Error ? error.name : typeof error);
 const isPostgresDown = (error: unknown): boolean => error instanceof IntakeDegradedError || isConnectionFault(error);
 
@@ -105,7 +116,7 @@ export class IntakeSpoolReplayService {
       settled = await this.settle(ctx, spooled.streamId, entry);
     } catch (error: unknown) {
       if (isPostgresDown(error)) return 'stopped';
-      if (error instanceof SpoolEntryUnholdableError) return this.bury(spooled, 'its token cannot carry a hold');
+      if (error instanceof SpoolEntryUnholdableError) return this.bury(spooled, UNHOLDABLE_WHY[error.reason]);
       if (error instanceof SpoolScopeMismatchError) return this.bury(spooled, 'its business does not own its store');
       return this.retryLater(spooled, `it failed (${describe(error)}) for store ${entry.scope.storeId}`);
     }
@@ -117,6 +128,8 @@ export class IntakeSpoolReplayService {
   private async settle(ctx: OperationContext, streamId: string, entry: SpoolEntry): Promise<Settled> {
     const storeCtx = await this.ports.stores.contextOf(entry.scope);
     if (storeCtx === null) return this.holdForReview(ctx, entry, REVIEW_REASON.refused);
+    // The intake would refuse it and the entry would be deleted, yet its buyer was told it was received (#358).
+    if (entry.holdReasons.length > 0) this.holdableToken(entry);
     let result: IntakeResult;
     try {
       result = await this.ports.intake.accept(
@@ -145,9 +158,11 @@ export class IntakeSpoolReplayService {
       case 'held':
         return Promise.resolve('held');
       case 'refused':
-        // The gate refused it (D3427), or no hold can carry its token (#358): nothing is written, so no buyer data
-        // outlives the entry.
-        this.ports.logger.warn(`The spool entry ${streamId} was refused at replay for store ${entry.scope.storeId}`);
+        // The gate refused it (D3427): nothing is written, so no buyer data outlives the entry. A held entry whose token
+        // cannot carry a hold never gets here: `settle` moves it to the dead-letter stream first (#358).
+        this.ports.logger.warn(
+          `The spool entry ${streamId} was refused by the spam gate for store ${entry.scope.storeId}`,
+        );
         return Promise.resolve('refused');
       case 'mismatch':
         return this.holdForReview(ctx, entry, REVIEW_REASON.mismatch);
@@ -162,18 +177,10 @@ export class IntakeSpoolReplayService {
    */
   private async holdForReview(ctx: OperationContext, entry: SpoolEntry, reason: IntakeHoldReason): Promise<'held'> {
     const { scope, draft, quoteHash, receivedAt } = entry;
-    const verdict = this.ports.pricing.verifySignature({
-      scope,
-      token: draft.quoteToken,
-      request: intakeQuoteRequestOf(draft),
-      at: receivedAt,
-    });
-    // A token whose delivery was unresolved carries shipping 0: never a hold's totals (#358).
-    if (!verdict.ok || !holdableToken(verdict.token)) throw new SpoolEntryUnholdableError();
     const hold = newIntakeHoldOf({
       scope,
       quoteHash,
-      token: verdict.token,
+      token: this.holdableToken(entry),
       draft,
       reasons: [...new Set([...entry.holdReasons, reason])],
       signals: entry.signals,
@@ -182,6 +189,22 @@ export class IntakeSpoolReplayService {
     const outcome = await this.ports.placement.hold(ctx, scope, hold);
     if (outcome.kind === 'held') await this.ports.replay.remember(quoteHash, holdClaimRef(outcome.holdId));
     return 'held';
+  }
+
+  /**
+   * The entry's token at its arrival, when it can carry a hold's totals: it verifies, and it says its delivery resolved
+   * (an unresolved delivery signs shipping 0, #358). @throws {@link SpoolEntryUnholdableError} otherwise.
+   */
+  private holdableToken({ scope, draft, receivedAt }: SpoolEntry): VerifiedQuoteToken {
+    const verdict = this.ports.pricing.verifySignature({
+      scope,
+      token: draft.quoteToken,
+      request: intakeQuoteRequestOf(draft),
+      at: receivedAt,
+    });
+    if (!verdict.ok) throw new SpoolEntryUnholdableError('unverified');
+    if (!holdableToken(verdict.token)) throw new SpoolEntryUnholdableError('delivery_unresolved');
+    return verdict.token;
   }
 
   /** Deletes a settled entry; a failed delete is only logged, since the next run finds its claim and deletes it then. */

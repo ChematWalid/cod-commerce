@@ -2,6 +2,7 @@ import {
   asOperationContext as asOffersContext,
   PricingService,
   PUBLIC_QUOTE_OPTIONS,
+  type QuoteDeliveryClaim,
   type QuotePayload,
   type QuoteVerification,
   type ScopedQuoteOptions,
@@ -62,7 +63,7 @@ const addonLineOf = (addon: PayloadAddon): TokenAddonLine => ({
 });
 
 /** What the token commits to, from its signed payload (ADR 0004): `l`, `a`, `sh`, `d`, `o`, `t`, `bh` and `dr`. */
-function tokenOf(payload: QuotePayload, historyPriced: boolean, deliveryResolved: boolean): VerifiedQuoteToken {
+function tokenOf(payload: QuotePayload, historyPriced: boolean, delivery: QuoteDeliveryClaim): VerifiedQuoteToken {
   return {
     total: payload.t,
     shipping: payload.sh,
@@ -75,13 +76,13 @@ function tokenOf(payload: QuotePayload, historyPriced: boolean, deliveryResolved
     })),
     applied: payload.o.map(({ offerId, code }) => ({ offerId, ...(code === undefined ? {} : { code }) })),
     historyPriced,
-    deliveryResolved,
+    delivery,
   };
 }
 
 const verdictOf = (verification: QuoteVerification): TokenVerdict =>
   verification.ok
-    ? { ok: true, token: tokenOf(verification.payload, verification.historyPriced, verification.deliveryResolved) }
+    ? { ok: true, token: tokenOf(verification.payload, verification.historyPriced, verification.delivery) }
     : { ok: false };
 
 /**

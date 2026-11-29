@@ -63,6 +63,7 @@ function portsWith(steps: string[], backlog = 0, storeOverCap = false, lost = 0)
     businesses: { businessIdsAfter: (_ctx, after) => Promise.resolve(after === undefined ? [SCOPE.businessId] : []) },
     cursor: { read: () => Promise.resolve(null), write: () => Promise.resolve() },
     stores: { storeChannelsOf: () => Promise.resolve([]) },
+    logger: { warn: (message) => steps.push(`warn:${message}`) },
   };
 }
 
@@ -110,6 +111,19 @@ describe('the abandoned checkout service (D3422, D3471)', () => {
 
     // Assert
     expect(steps).toEqual(['consumeStore', 'quote']);
+  });
+
+  it('drops and logs a send whose variant check fails, rather than storing it unchecked (#340)', async () => {
+    // Arrange
+    const steps: string[] = [];
+    const ports = { ...portsWith(steps), pricing: { quote: () => Promise.reject(new Error('engine broke')) } };
+
+    // Act
+    await new AbandonedCheckoutService(ports).upsert(A_CONTEXT, SCOPE, A_FORM, NOW);
+
+    // Assert
+    expect(steps).toEqual(['consumeStore', expect.stringMatching(/^warn:.*4200000000000000001.*Error/)]);
+    expect(steps.join(' ')).not.toContain(A_FORM.orderClient.phone);
   });
 
   it('refuses an invalid body before it spends a store token', async () => {

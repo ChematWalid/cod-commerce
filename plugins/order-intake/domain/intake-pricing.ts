@@ -8,7 +8,7 @@ import type { VerifiedQuoteToken } from './intake';
 import type { AppliedOfferRecord } from './rows';
 
 /** What the pricing decision reads of a verified token. */
-export type PricedToken = Pick<VerifiedQuoteToken, 'historyPriced' | 'total' | 'applied'>;
+export type PricedToken = Pick<VerifiedQuoteToken, 'historyPriced' | 'total' | 'applied' | 'delivery'>;
 
 /** The fresh quote cannot be ordered at all: delivery unresolved, a line unavailable, or no token issued (D2425). */
 const unorderable = (quote: Quote): boolean =>
@@ -44,7 +44,9 @@ function droppedAnOfferForBuyer(token: PricedToken, historyQuote: Quote): boolea
  * Whether intake honours a verified token or answers 409 with the history-priced quote (D3404). It refuses when the
  * history quote cannot be ordered (rules a and b), when the token was priced without the buyer's history and that
  * history changes the total (rule c, #322), and for every token when an offer it applied is now dropped for the
- * buyer's audience or per-buyer limit (rule d): a history-priced token's history has moved on since it was signed.
+ * buyer's audience or per-buyer limit (rule d): a history-priced token's history has moved on since it was signed,
+ * and for a token signed with an unresolved delivery (rule e, #358): its shipping 0 is no price, even when the
+ * destination resolves by now. A token without the claim (signed before it existed) is not refused for it.
  * Otherwise the order is placed at the token's prices, merchant price drift included (ADR 0004).
  */
 export function decideIntakePricing(
@@ -53,6 +55,7 @@ export function decideIntakePricing(
   newBuyerQuote: Quote,
 ): 'honour' | 'mismatch' {
   if (unorderable(historyQuote) || droppedAnOfferForBuyer(token, historyQuote)) return 'mismatch';
+  if (token.delivery === 'unresolved') return 'mismatch';
   if (!token.historyPriced && historyQuote.total !== newBuyerQuote.total) return 'mismatch';
   return 'honour';
 }
@@ -61,8 +64,9 @@ export function decideIntakePricing(
 export const quoteDrifted = (token: PricedToken, historyQuote: Quote): boolean => historyQuote.total !== token.total;
 
 /**
- * Whether a verified token can carry a hold's totals (#358): only when the fee table priced its destination at signing.
+ * Whether a verified token can carry a hold's totals (#358): only when it says the fee table priced its destination at
+ * signing; an `unsigned` token (from before the claim) is not trusted with a hold either.
  * An unresolved delivery signs shipping 0, and a hold gets no engine work (D3439), so holding it would record a free
  * delivery to a place the store does not serve; it is refused like a hold without a token (D3441).
  */
-export const holdableToken = (token: Pick<VerifiedQuoteToken, 'deliveryResolved'>): boolean => token.deliveryResolved;
+export const holdableToken = (token: Pick<VerifiedQuoteToken, 'delivery'>): boolean => token.delivery === 'resolved';
