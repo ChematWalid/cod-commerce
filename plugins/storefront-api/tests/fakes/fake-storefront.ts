@@ -11,6 +11,7 @@ import type { ProductIdPage, ProjectionSource, ProjectionSourcePort } from '../.
 import type { StorefrontReadsPort } from '../../domain/ports/storefront-reads.port';
 import type { StorefrontStore, StorefrontStorePort } from '../../domain/ports/storefront-store.port';
 import type { StoreScope } from '../../domain/store-scope';
+import { newReadGate, type PendingGate, passReadGate, type ReadGate } from '../support/gated-projection-source';
 
 export const STORE_A: StoreScope = {
   businessId: toBusinessId('41'),
@@ -56,6 +57,7 @@ export class FakeProjectionSource implements ProjectionSourcePort {
   private readonly products = new Map<string, Map<string, ProjectionSource>>();
   /** Every product read, as `storeId/productId`. */
   readonly reads: string[] = [];
+  private gate: PendingGate | undefined;
 
   constructor(private readonly stores: FakeStorefrontStores) {}
 
@@ -70,11 +72,21 @@ export class FakeProjectionSource implements ProjectionSourcePort {
     this.products.get(scope.storeId)?.delete(productId);
   }
 
-  productOf(ctx: OperationContext, productId: string): Promise<ProjectionSource | undefined> {
+  /** Makes the next product read take its value at once, then wait for the test before answering. */
+  holdNextRead(): ReadGate {
+    const { pending, gate } = newReadGate();
+    this.gate = pending;
+    return gate;
+  }
+
+  async productOf(ctx: OperationContext, productId: string): Promise<ProjectionSource | undefined> {
     const { storeId } = this.stores.storeOf(ctx).scope;
     this.reads.push(`${storeId}/${productId}`);
     const source = this.products.get(storeId)?.get(productId);
-    return Promise.resolve(source?.product.status === 'draft' ? undefined : source);
+    const gate = this.gate;
+    this.gate = undefined;
+    await passReadGate(gate);
+    return source?.product.status === 'draft' ? undefined : source;
   }
 
   productIds(ctx: OperationContext, _scope: StoreScope, after: string | null, take: number): Promise<ProductIdPage> {

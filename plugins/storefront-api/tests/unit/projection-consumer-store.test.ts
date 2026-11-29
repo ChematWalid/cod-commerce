@@ -6,6 +6,7 @@ import { ProjectionService } from '../../application/projection.service';
 import type { ProjectionRebuildQueuePort } from '../../domain/ports/projection-rebuild-queue.port';
 import type { StoreScope } from '../../domain/store-scope';
 import { StorefrontProjectionConsumer } from '../../infrastructure/projection.consumer';
+import { FakeProjectionLocks } from '../fakes/fake-projection-locks';
 import { FakeProjectionSource, FakeStorefrontStores, STORE_A, STORE_B } from '../fakes/fake-storefront';
 import { InMemoryProjectionRepository } from '../fakes/in-memory-projection.repository';
 
@@ -28,7 +29,9 @@ beforeEach(() => {
   const stores = new FakeStorefrontStores().add(STORE_A, 'hide');
   projection = new InMemoryProjectionRepository();
   rebuilds = new RecordingRebuilds();
-  const service = new ProjectionService({ stores, source: new FakeProjectionSource(stores), projection });
+  const source = new FakeProjectionSource(stores);
+  const locks = new FakeProjectionLocks(source.reads);
+  const service = new ProjectionService({ stores, source, projection, locks });
   const registry = { register: () => undefined } as unknown as OutboxConsumerRegistry;
   consumer = new StorefrontProjectionConsumer(registry, service, rebuilds);
 });

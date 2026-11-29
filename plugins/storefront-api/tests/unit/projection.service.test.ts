@@ -3,6 +3,7 @@ import { ProjectionService } from '../../application/projection.service';
 import { asOperationContext } from '../../domain/ports/operation-context';
 import type { ProjectionSource } from '../../domain/ports/projection-source.port';
 import type { StoreScope } from '../../domain/store-scope';
+import { FakeProjectionLocks } from '../fakes/fake-projection-locks';
 import { FakeProjectionSource, FakeStorefrontStores, STORE_A, STORE_B } from '../fakes/fake-storefront';
 import { InMemoryProjectionRepository } from '../fakes/in-memory-projection.repository';
 
@@ -32,8 +33,9 @@ function setUp(behaviourA: 'keep' | 'hide' = 'keep') {
   const stores = new FakeStorefrontStores().add(STORE_A, behaviourA).add(STORE_B);
   const catalog = new FakeProjectionSource(stores);
   const projection = new InMemoryProjectionRepository();
-  const service = new ProjectionService({ stores, source: catalog, projection });
-  return { stores, catalog, projection, service };
+  const locks = new FakeProjectionLocks(catalog.reads);
+  const service = new ProjectionService({ stores, source: catalog, projection, locks });
+  return { stores, catalog, projection, locks, service };
 }
 
 const ids = (projection: InMemoryProjectionRepository, scope: StoreScope): string[] => [
@@ -197,5 +199,66 @@ describe('ProjectionService.rebuildStore', () => {
     // Assert
     expect(skip).toBe('store-unavailable');
     expect(ids(projection, STORE_A)).toEqual(['7']);
+  });
+});
+
+describe('ProjectionService locks (#362)', () => {
+  it('locks the product before it reads it, and locks it again to drop a deleted one', async () => {
+    // Arrange
+    const { catalog, locks, service } = setUp();
+    catalog.put(STORE_A, source('7'));
+
+    // Act
+    await service.refreshProduct(WRITE_CTX, STORE_A, '7');
+    await service.removeProduct(WRITE_CTX, STORE_A, '7');
+
+    // Assert
+    const productKey = `product:${STORE_A.storeId}/7`;
+    expect(locks.taken).toEqual([
+      { key: productKey, readsBefore: 0, wait: 'bounded' },
+      { key: productKey, readsBefore: 1, wait: 'bounded' },
+    ]);
+  });
+
+  it('locks the store before a rebuild walks the catalog (waiting unbounded) and before a relist (bounded)', async () => {
+    // Arrange
+    const { catalog, locks, service } = setUp();
+    catalog.put(STORE_A, source('7'));
+
+    // Act
+    await service.rebuildStore(WRITE_CTX, STORE_A);
+    await service.relistStore(WRITE_CTX, STORE_A);
+
+    // Assert
+    const storeKey = `store:${STORE_A.storeId}`;
+    expect(locks.taken).toEqual([
+      { key: storeKey, readsBefore: 0, wait: 'unbounded' },
+      { key: storeKey, readsBefore: 1, wait: 'bounded' },
+    ]);
+  });
+
+  it('lets the newest catalog state win when an older read would have committed last', async () => {
+    // Arrange: delivery 1 read the product at 2900 and has not written yet; then the merchant saved it at 2500.
+    const { catalog, projection, locks, service } = setUp();
+    catalog.put(STORE_A, source('7', { price: 2900 }));
+    const first = asOperationContext({ transaction: 'delivery-1' });
+    const second = asOperationContext({ transaction: 'delivery-2' });
+    const gate = catalog.holdNextRead();
+    const firstDelivery = service.refreshProduct(first, STORE_A, '7');
+    await gate.reached;
+    catalog.put(STORE_A, source('7', { price: 2500 }));
+
+    // Act: delivery 2 starts while delivery 1 still holds the product, then delivery 1 writes and commits.
+    const secondDelivery = service.refreshProduct(second, STORE_A, '7');
+    await new Promise((resolve) => setImmediate(resolve));
+    gate.open();
+    await firstDelivery;
+    locks.release(first);
+    await secondDelivery;
+    locks.release(second);
+
+    // Assert
+    expect(catalog.reads).toHaveLength(2);
+    expect(projection.rowsOf(STORE_A).get('7')).toMatchObject({ price: 2500 });
   });
 });
