@@ -38,6 +38,8 @@ export interface IntakeSpoolFlagPort {
 /**
  * The storefront context a replay places an order in (D3424): the store's own channel with the store as tenant, as the
  * store route's guard builds it, or null when the store no longer takes orders.
+ *
+ * @throws SpoolScopeMismatchError when the store exists but its business is not the entry's.
  */
 export interface SpoolStoreContextPort {
   contextOf(scope: IntakeScope): Promise<OperationContext | null>;

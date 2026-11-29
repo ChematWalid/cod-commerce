@@ -1,6 +1,6 @@
 import type { IntakeHoldReason } from '@cod/shared';
 import { isConnectionFault, isTransientFault } from '../domain/connection-fault';
-import { IntakeDegradedError, SpoolEntryUnholdableError } from '../domain/errors';
+import { IntakeDegradedError, SpoolEntryUnholdableError, SpoolScopeMismatchError } from '../domain/errors';
 import type { IntakeResult } from '../domain/intake';
 import { newIntakeHoldOf } from '../domain/intake-hold-record';
 import { intakeQuoteRequestOf } from '../domain/intake-request';
@@ -97,6 +97,7 @@ export class IntakeSpoolReplayService {
     } catch (error: unknown) {
       if (isPostgresDown(error)) return 'stopped';
       if (error instanceof SpoolEntryUnholdableError) return this.bury(spooled, 'its token does not verify');
+      if (error instanceof SpoolScopeMismatchError) return this.bury(spooled, 'its business does not own its store');
       return this.retryLater(spooled, `it failed (${describe(error)}) for store ${entry.scope.storeId}`);
     }
     await this.removeSettled(spooled);

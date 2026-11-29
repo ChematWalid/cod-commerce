@@ -143,4 +143,18 @@ describe('the spool replay outcomes (D3488, D3493)', () => {
     expect(world.steps.filter((step) => step.startsWith('insertHold'))).toEqual([]);
     expect(await world.spool.length()).toBe(1);
   });
+
+  it('dead-letters an entry whose business does not own its store and writes nothing in either business', async () => {
+    // Arrange
+    const world = await spooledWorld([aBuyerDraft(1)]);
+    world.store.foreign = true;
+
+    // Act
+    const report = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
+
+    // Assert
+    expect(report).toMatchObject({ replayed: 0, held: 0, dead: 1 });
+    expect(world.steps.filter((step) => step.startsWith('insertHold') || step === 'insertCodOrder')).toEqual([]);
+    expect([...world.spool.dead.values()]).toEqual(['its business does not own its store']);
+  });
 });

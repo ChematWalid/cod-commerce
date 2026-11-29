@@ -137,3 +137,14 @@ export class SpoolEntryUnholdableError extends DomainError {
     super('The spooled token does not verify at its arrival');
   }
 }
+
+/**
+ * A spool entry names a store its business does not own (ADR 0002): it was not written by this intake, which takes
+ * both from the signed request, so it is never placed or held in either business; it goes to the dead letters.
+ */
+export class SpoolScopeMismatchError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.SPOOL_SCOPE_MISMATCH;
+  constructor() {
+    super('The spool entry names a store its business does not own');
+  }
+}

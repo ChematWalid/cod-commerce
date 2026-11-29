@@ -129,6 +129,7 @@ export const ORDER_INTAKE_ERROR_CODES = {
   DEGRADED: 'order-intake.degraded',
   UNAVAILABLE: 'order-intake.unavailable',
   SPOOL_ENTRY_UNHOLDABLE: 'order-intake.spool-entry-unholdable',
+  SPOOL_SCOPE_MISMATCH: 'order-intake.spool-scope-mismatch',
   COD_ORDER_CURSOR_INVALID: 'order-intake.cod-order-cursor-invalid',
   COD_ORDER_FILTER_INVALID: 'order-intake.cod-order-filter-invalid',
   COD_ORDER_STORE_REFUSED: 'order-intake.cod-order-store-refused',

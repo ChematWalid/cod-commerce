@@ -5,6 +5,7 @@ import { IntakeService } from '../../application/intake.service';
 import { IntakeSpoolReplayService } from '../../application/intake-spool-replay.service';
 import { IntakeSpoolService } from '../../application/intake-spool.service';
 import { IntakeTransaction } from '../../application/intake-transaction';
+import { SpoolScopeMismatchError } from '../../domain/errors';
 import type { IntakeClaim, TokenVerdict } from '../../domain/intake';
 import type { CodOrderStore } from '../../domain/ports/cod-order-store.port';
 import type { IntakeHoldStore } from '../../domain/ports/intake-hold-store.port';
@@ -182,7 +183,7 @@ export interface SpoolWorld {
   readonly postgres: FakePostgres;
   readonly flag: { on: boolean };
   /** Whether the store still takes orders, and whether looking it up fails with a non-database error. */
-  readonly store: { active: boolean; broken: boolean };
+  readonly store: { active: boolean; broken: boolean; foreign: boolean };
   readonly meter: { count: number };
   readonly intake: IntakeService;
   readonly service: IntakeSpoolService;
@@ -230,7 +231,7 @@ export function spoolWorld(options: WorldOptions = {}): SpoolWorld {
   const postgres = new FakePostgres();
   const spool = new FakeSpool();
   const flag = { on: true };
-  const store = { active: true, broken: false };
+  const store = { active: true, broken: false, foreign: false };
   const meter = { count: 0 };
   const pricing = options.pricing ?? recordingPricing(steps, options.verdict ?? { ok: false });
   const placement = placementOf(steps, postgres);
@@ -257,8 +258,11 @@ export function spoolWorld(options: WorldOptions = {}): SpoolWorld {
     replay: NO_CACHE,
     spool,
     stores: {
-      contextOf: () =>
-        store.broken ? Promise.reject(new Error('lookup broke')) : Promise.resolve(store.active ? STORE_CONTEXT : null),
+      contextOf: () => {
+        if (store.foreign) return Promise.reject(new SpoolScopeMismatchError());
+        if (store.broken) return Promise.reject(new Error('lookup broke'));
+        return Promise.resolve(store.active ? STORE_CONTEXT : null);
+      },
     },
     logger: { warn: (message) => log.warnings.push(message), error: (message) => log.errors.push(message) },
   });
