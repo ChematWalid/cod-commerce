@@ -1,7 +1,9 @@
-import type { PublicOrderDraft } from '@cod/shared';
+import type { IntakeHoldReason, PublicOrderDraft } from '@cod/shared';
+import { INTAKE_BUCKET_HOLD_REASONS } from '../domain/constants';
 import { IntakeDegradedError, IntakeUnavailableError } from '../domain/errors';
 import type { IntakeRequestSignals, IntakeResult, IntakeScope, IntakeScreening } from '../domain/intake';
 import { intakeQuoteRequestOf } from '../domain/intake-request';
+import type { IntakeGuardsPort } from '../domain/ports/intake-guards.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
 import type { IntakeSpoolFlagPort, IntakeSpoolPort } from '../domain/ports/intake-spool.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
@@ -17,9 +19,14 @@ export interface IntakeAcceptPort {
 export interface IntakeSpoolServicePorts {
   readonly intake: IntakeAcceptPort;
   readonly pricing: IntakePricingPort;
+  readonly guards: Pick<IntakeGuardsPort, 'consumeStoreBucket'>;
   readonly spool: IntakeSpoolPort;
   readonly flag: IntakeSpoolFlagPort;
 }
+
+const BUCKET_REASONS: readonly IntakeHoldReason[] = Object.values(INTAKE_BUCKET_HOLD_REASONS);
+const isOverBucket = (reasons: readonly IntakeHoldReason[]): boolean =>
+  reasons.some((reason) => BUCKET_REASONS.includes(reason));
 
 /** A submit the intake could not place, with what its screening found. */
 interface DegradedSubmit {
@@ -32,8 +39,10 @@ interface DegradedSubmit {
 /**
  * The store route's intake with the degraded mode of system-design §2.2 (D3424): a submit the intake could not place
  * because Postgres was unreachable is kept in the Valkey spool and answered 202, to be replayed once Postgres is back.
- * Only a token whose signature and expiry the signer accepts alone (no database) is kept. With the flag
- * `intake.spool.enabled` off, a token that does not verify, or Valkey down too, the answer is an empty 503.
+ * Only a token whose signature and expiry the signer accepts alone (no database) is kept, once per quote hash, and
+ * only while its store's bucket has room (D3493): a submit already over its device, IP or store bucket answers 503
+ * instead of a spooled hold, so one client cannot fill the spool every store shares. With the flag
+ * `intake.spool.enabled` off, a token that does not verify, a full spool, or Valkey down too, the answer is an empty 503.
  */
 export class IntakeSpoolService {
   constructor(private readonly ports: IntakeSpoolServicePorts) {}
@@ -64,6 +73,21 @@ export class IntakeSpoolService {
     });
     // A 409 with a fresh quote needs the database; a token the signer alone refuses is not worth keeping.
     if (!verdict.ok) throw new IntakeUnavailableError('token_unverified', { cause: fault });
+    if (await this.overLimit(submit, fault)) throw new IntakeUnavailableError('over_limit', { cause: fault });
+    return this.append(submit);
+  }
+
+  /**
+   * Whether the submit is over a bucket (D3493): its device or IP bucket at submit time, or the shared store bucket,
+   * counted here (it lives in Valkey) unless the intake already counted it before the fault (D3442).
+   */
+  private async overLimit({ scope, screening }: DegradedSubmit, fault: IntakeDegradedError): Promise<boolean> {
+    if (isOverBucket(screening.holdReasons)) return true;
+    if (fault.storeCounted) return false;
+    return (await this.ports.guards.consumeStoreBucket(scope)).length > 0;
+  }
+
+  private async append(submit: DegradedSubmit): Promise<IntakeResult> {
     try {
       await this.ports.spool.append(spoolEntryOf(submit));
     } catch (error: unknown) {

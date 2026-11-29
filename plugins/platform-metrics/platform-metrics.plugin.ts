@@ -48,8 +48,8 @@ const createGauges = (queues: QueueSnapshotPort, { outbox, tasks, spool, clock }
 
 /**
  * The platform gauges of ADR 0015 that no request emits (outbox backlog, scheduler heartbeats, queue depth per
- * pool and job name, the intake spool's length read by token, D3418), on the OpenTelemetry meter. The server registers it on the worker only: the values are
- * platform-wide, so one role reports them. It declares no entity.
+ * pool and job name, the intake spool's length read by token, D3418), on the OpenTelemetry meter. The server
+ * registers it on the worker only: the values are platform-wide, so one role reports them. It declares no entity.
  */
 @VendurePlugin({
   imports: [PluginCommonModule, PlatformJobsPlugin, PlatformOutboxPlugin],

@@ -4,22 +4,26 @@ import { PlatformStoreLookup } from '@cod/plugin-tenancy';
 import { INTAKE_SPOOL_LENGTH_SOURCE, type IntakeSpoolLengthSource, QUOTE_TTL_SECONDS } from '@cod/shared';
 import type { PublicOrderDraftInput } from '@cod/shared';
 import type { StoreFixture } from '@cod/testing';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { quoteHashOf } from '../../domain/intake-request';
 import { aTurnstileToken, challengeStub, holdsOf, passingAnswerFor } from './intake-holds-kit';
+import { INTAKE_SPOOL_STORE_MAX } from '../../domain/spool-constants';
 import {
-  clearSpool,
   failIntakeTransactions,
   ordersOfHashes,
   postgresShutdown,
+  rawValkey,
   replaySpool,
+  resetSpool,
   spoolOf,
 } from './intake-spool-kit';
 import { aFirstOrderOffer, aQuotedDraft, intakeSuite, type RestAnswer, submit } from './order-intake-http-kit';
 import { aVariant } from './order-mechanics-kit';
 
+const APP_ENV = 'test-intake-spool';
 const challenge = challengeStub();
-const suite = intakeSuite(986, 'test-intake-spool', { challenge: challenge.options });
+const suite = intakeSuite(986, APP_ENV, { challenge: challenge.options });
+const redis = rawValkey();
 const held = {} as { plain: string; firstOrder: string };
 const MS_PER_SECOND = 1000;
 
@@ -56,7 +60,12 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   challenge.stub().answerWith(passingAnswerFor(storeA().id));
-  await clearSpool(suite.app);
+  await resetSpool(redis, APP_ENV);
+});
+
+afterAll(async () => {
+  await resetSpool(redis, APP_ENV);
+  redis.disconnect();
 });
 
 afterEach(() => {
@@ -89,7 +98,7 @@ describe('the degraded-mode intake spool (D3424)', () => {
 
     // Assert
     expect(answers.every((answer) => answer.status === 202)).toBe(true);
-    expect(first).toEqual({ replayed: 20, held: 0, kept: 0, stopped: 0 });
+    expect(first).toEqual({ replayed: 20, held: 0, refused: 0, kept: 0, dead: 0, stopped: 0 });
     expect(second.replayed).toBe(0);
     expect(await ordersOfHashes(suite.app, hashesOf(drafts))).toBe(20);
     expect(await spoolOf(suite.app).length()).toBe(0);
@@ -135,7 +144,7 @@ describe('the degraded-mode intake spool (D3424)', () => {
 
     // Assert
     expect(live.status).toBe(201);
-    expect(report).toEqual({ replayed: 0, held: 1, kept: 0, stopped: 0 });
+    expect(report).toEqual({ replayed: 0, held: 1, refused: 0, kept: 0, dead: 0, stopped: 0 });
     const holds = await holdsOf(suite.app, quoteHashOf(spooled.quoteToken));
     expect(holds.map(({ reasons }) => reasons)).toEqual([['SPOOL_REPRICE_MISMATCH']]);
     expect(await ordersOfHashes(suite.app, hashesOf([spooled]))).toBe(0);
@@ -177,5 +186,45 @@ describe('the degraded-mode intake spool (D3424)', () => {
     // Assert
     expect(answer).toEqual({ status: 503, body: null });
     expect(await spoolOf(suite.app).length()).toBe(0);
+  });
+
+  it('keeps one entry for a token sent twice during the outage, and answers both with 202', async () => {
+    // Arrange
+    const draft = await quotedInA(held.plain);
+    const resend = { ...draft, turnstileToken: aTurnstileToken() };
+
+    // Act
+    const answers = await submitWhilePostgresDown([draft, resend]);
+
+    // Assert
+    expect(answers.map(({ status }) => status)).toEqual([202, 202]);
+    expect(await spoolOf(suite.app).length()).toBe(1);
+  });
+
+  it('answers 503 once the store holds its share of the spool, leaving the other stores room', async () => {
+    // Arrange
+    await redis.set(`${APP_ENV}:intake:spool:store:${storeA().id}`, String(INTAKE_SPOOL_STORE_MAX));
+    const draft = await quotedInA(held.plain);
+
+    // Act
+    const [answer] = await submitWhilePostgresDown([draft]);
+
+    // Assert
+    expect(answer).toEqual({ status: 503, body: null });
+    expect(await spoolOf(suite.app).length()).toBe(0);
+  });
+
+  it('moves an entry it cannot read to the dead-letter stream', async () => {
+    // Arrange
+    await redis.xadd(`${APP_ENV}:intake:spool`, '*', 'v', '1', 'e', '{"scope":{}}');
+
+    // Act
+    const report = await replaySpool(suite.app);
+
+    // Assert
+    expect(report.dead).toBe(1);
+    expect(await spoolOf(suite.app).length()).toBe(0);
+    expect(await redis.xlen(`${APP_ENV}:intake:spool:dead`)).toBe(1);
+    expect(await redis.ttl(`${APP_ENV}:intake:spool:dead`)).toBeGreaterThan(0);
   });
 });

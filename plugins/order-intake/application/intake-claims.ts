@@ -43,10 +43,11 @@ export class IntakeClaims {
   /**
    * The answer of an earlier claim of the token, or null when none claimed it (D3409). While Postgres cannot be read the
    * Valkey cache alone answers (D3424): the durable guard (quote lock, claim re-check, unique index) runs when the
-   * submit is placed or replayed.
+   * submit is placed or replayed. A replay trusts the tables only (D3493): a cache-only `used` would let the replay
+   * delete an entry that has neither an order nor a hold.
    */
   async earlier(submit: Submit): Promise<IntakeResult | null> {
-    const cached = await this.ports.replay.peek(submit.quoteHash);
+    const cached = submit.replay === undefined ? await this.ports.replay.peek(submit.quoteHash) : null;
     const claim = await this.tableClaim(submit);
     if (claim !== null) return this.answer(submit, claim, null);
     // A cached claim the tables do not show was rolled back or is not yet visible: never place over it.

@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { Redis } from 'ioredis';
 import { RequestContextService } from '@vendure/core';
 import { QueryFailedError } from 'typeorm';
 import { vi } from 'vitest';
@@ -8,8 +9,6 @@ import { TenantIntakeTransaction } from '../../infrastructure/tenant-intake-tran
 import { ValkeyIntakeSpool } from '../../infrastructure/valkey-intake-spool';
 import { sql } from './order-intake-http-kit';
 
-/** Entries one clean-up read takes. */
-const CLEAR_PAGE = 1000;
 /** A replay run's budget in the tests: far more than twenty entries need. */
 const TEST_REPLAY_BUDGET_MS = 120_000;
 
@@ -38,14 +37,15 @@ export function failIntakeTransactions(app: INestApplication): () => void {
 /** The suite's spool. */
 export const spoolOf = (app: INestApplication): ValkeyIntakeSpool => app.get(ValkeyIntakeSpool);
 
-/** Empties the suite's spool stream, so a case starts from nothing. */
-export async function clearSpool(app: INestApplication): Promise<void> {
-  const spool = spoolOf(app);
-  for (;;) {
-    const entries = await spool.oldest(CLEAR_PAGE, null);
-    if (entries.length === 0) return;
-    await spool.remove(entries.map((entry) => entry.streamId));
-  }
+/** A Valkey client of the test's own, for keys the spool never exposes (markers, store shares, dead letters). */
+export function rawValkey(): Redis {
+  return new Redis(process.env['REDIS_URL'] ?? 'redis://localhost:6380');
+}
+
+/** Deletes every spool key of `appEnv` (stream, markers, store shares, attempts, dead letters): a clean start. */
+export async function resetSpool(redis: Redis, appEnv: string): Promise<void> {
+  const keys = await redis.keys(`${appEnv}:intake:spool*`);
+  if (keys.length > 0) await redis.del(...keys);
 }
 
 /** One replay run, as the scheduled task runs it once `/readyz` is green. */

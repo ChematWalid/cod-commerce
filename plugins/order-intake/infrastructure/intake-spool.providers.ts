@@ -1,6 +1,7 @@
 import type { InjectionToken, Provider } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import { IntakeService } from '../application/intake.service';
+import { IntakeSignalsService } from '../application/intake-signals.service';
 import { IntakeSpoolReplayService, type IntakeSpoolReplayPorts } from '../application/intake-spool-replay.service';
 import { IntakeSpoolService, type IntakeSpoolServicePorts } from '../application/intake-spool.service';
 import { IntakeTransaction } from '../application/intake-transaction';
@@ -20,6 +21,9 @@ const SPOOL_REPLAY_LOGGER: unique symbol = Symbol('SpoolReplayLogger');
 const LOG_CONTEXT = 'OrderIntakeSpool';
 
 const replayLogger = (): SpoolReplayLogger => ({
+  warn: (message) => {
+    Logger.warn(message, LOG_CONTEXT);
+  },
   error: (message) => {
     Logger.error(message, LOG_CONTEXT);
   },
@@ -28,6 +32,7 @@ const replayLogger = (): SpoolReplayLogger => ({
 const SPOOL_SERVICE_PORTS = {
   intake: IntakeService,
   pricing: OffersIntakePricing,
+  guards: IntakeSignalsService,
   spool: ValkeyIntakeSpool,
   flag: FlagIntakeSpoolSwitch,
 } as const satisfies Record<keyof IntakeSpoolServicePorts, InjectionToken>;

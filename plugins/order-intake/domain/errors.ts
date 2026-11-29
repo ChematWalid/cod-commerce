@@ -94,22 +94,29 @@ export class QuoteClaimConflictError extends DomainError {
 }
 
 /**
- * Postgres could not be reached while an intake was being placed (D3424). It carries what the screening found before
- * the fault, so a spooled submit is never counted or sent to siteverify twice; `cause` is the connection error.
+ * Postgres could not be reached while an intake was being placed (D3424). It carries the screening in effect when the
+ * fault struck (the store bucket's reason included), so a spooled submit is never counted or sent to siteverify twice
+ * and keeps every hold reason; `cause` is the connection error.
  */
 export class IntakeDegradedError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.DEGRADED;
+  /** Whether the shared store bucket already counted the submit (D3442), so the spool does not count it again. */
+  readonly storeCounted: boolean;
   constructor(
     readonly screening: IntakeScreening,
-    options: { readonly cause: unknown },
+    options: { readonly cause: unknown; readonly storeCounted: boolean },
   ) {
     super('The intake could not reach Postgres');
     this.cause = options.cause;
+    this.storeCounted = options.storeCounted;
   }
 }
 
-/** Why an intake answers 503: the spool is off, the token cannot be checked without the database, or Valkey failed. */
-export type IntakeUnavailableReason = 'spool_disabled' | 'token_unverified' | 'spool_unavailable';
+/**
+ * Why an intake answers 503: the spool is off, the token cannot be checked without the database, the submit is over a
+ * rate bucket (D3493), or Valkey failed or the spool is full.
+ */
+export type IntakeUnavailableReason = 'spool_disabled' | 'token_unverified' | 'over_limit' | 'spool_unavailable';
 
 /** An intake that can neither be placed nor spooled (D3424): an empty `503`, the form keeps the buyer's data. */
 export class IntakeUnavailableError extends DomainError {

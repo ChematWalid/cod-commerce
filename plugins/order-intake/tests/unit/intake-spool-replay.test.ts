@@ -1,37 +1,23 @@
-import { randomUUID } from 'node:crypto';
-import type { PublicOrderDraft } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { IntakePricingPort } from '../../domain/ports/intake-pricing.port';
-import { aDraft, aQuote, aVerifiedToken } from '../support/intake-fixtures';
+import { aQuote, aVerifiedToken } from '../support/intake-fixtures';
 import { A_CONTEXT } from '../support/recording-ports';
-import { A_REPLAY_RUN, SPOOL_SCOPE, spoolWorld, type SpoolWorld, type WorldOptions } from '../support/spool-ports';
+import {
+  A_REPLAY_RUN,
+  aBuyerDraft,
+  ordersIn,
+  SPOOL_SCOPE,
+  SPOOL_SIGNALS,
+  SPOOLED_AT,
+  spooledWorld,
+} from '../support/spool-ports';
 
-const RECEIVED_AT = new Date('2026-11-28T12:00:00Z');
-const SIGNALS = { client: { ip: null, signer: 'kid-1' }, receivedAt: RECEIVED_AT };
 const VERIFIED = { ok: true, token: aVerifiedToken() } as const;
+const EMPTY_REPORT = { replayed: 0, held: 0, refused: 0, kept: 0, dead: 0, stopped: 0 };
 
-/** A draft with its own token and device, as twenty different buyers would send. */
-const aBuyerDraft = (index: number): PublicOrderDraft =>
-  aDraft({ quoteToken: `v1.token-${String(index)}.signature`, deviceId: randomUUID() });
-
-/**
- * A world where Postgres is down for every submit of `drafts` (verification already fails), which all land in the
- * spool; then Postgres is back.
- */
-async function spooled(drafts: readonly PublicOrderDraft[], options: WorldOptions = {}): Promise<SpoolWorld> {
-  const world = spoolWorld({ verdict: VERIFIED, ...options });
-  world.postgres.down.add('verify').add('transaction');
-  for (const draft of drafts) await world.service.accept(A_CONTEXT, SPOOL_SCOPE, draft, SIGNALS);
-  world.postgres.down.clear();
-  return world;
-}
-
-const orders = (world: SpoolWorld): number =>
-  [...world.postgres.claims.values()].filter((claim) => claim.kind === 'order').length;
-
-/** Pricing that verifies a token only at its arrival instant, and prices a returning buyer above a new one. */
+/** Pricing that verifies a token only at its arrival instant, and prices a returning buyer at `historyTotal`. */
 function arrivalOnlyPricing(historyTotal: number): IntakePricingPort {
-  const atArrival = (at: Date | undefined) => at?.getTime() === RECEIVED_AT.getTime();
+  const atArrival = (at: Date | undefined) => at?.getTime() === SPOOLED_AT.getTime();
   return {
     verify: (_ctx, check) => Promise.resolve(atArrival(check.at) ? VERIFIED : { ok: false }),
     verifySignature: () => VERIFIED,
@@ -40,10 +26,10 @@ function arrivalOnlyPricing(historyTotal: number): IntakePricingPort {
   };
 }
 
-describe('the spool replay (D3424)', () => {
+describe('the spool replay (D3424, D3488)', () => {
   it('creates each spooled order once even when it runs twice', async () => {
     // Arrange
-    const world = await spooled(Array.from({ length: 20 }, (_, index) => aBuyerDraft(index)));
+    const world = await spooledWorld(Array.from({ length: 20 }, (_, index) => aBuyerDraft(index)));
 
     // Act
     const first = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
@@ -51,57 +37,44 @@ describe('the spool replay (D3424)', () => {
 
     // Assert
     expect(first.replayed).toBe(20);
-    expect(second).toEqual({ replayed: 0, held: 0, kept: 0, stopped: 0 });
-    expect(orders(world)).toBe(20);
+    expect(second).toEqual(EMPTY_REPORT);
+    expect(ordersIn(world)).toBe(20);
     expect(await world.spool.length()).toBe(0);
   });
 
-  it('places one order for a submit spooled twice, as a double tap during the outage sends it', async () => {
+  it('places nothing twice when the delete after commit failed, and logs it as a failed delete', async () => {
     // Arrange
-    const draft = aBuyerDraft(1);
-    const world = await spooled([draft, draft]);
+    const world = await spooledWorld([aBuyerDraft(1)]);
+    world.spool.failRemove = true;
+    const first = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
+    world.spool.failRemove = false;
 
     // Act
-    const report = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
+    const second = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
 
     // Assert
-    expect(report.replayed).toBe(2);
-    expect(orders(world)).toBe(1);
-    expect(await world.spool.length()).toBe(0);
-  });
-
-  it('places nothing twice when the entry outlived its committed order', async () => {
-    // Arrange
-    const world = await spooled([aBuyerDraft(1)]);
-    const remove = world.spool.remove.bind(world.spool);
-    world.spool.remove = () => Promise.reject(new Error('Connection is closed.'));
-    await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
-    world.spool.remove = remove;
-
-    // Act
-    const report = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
-
-    // Assert
-    expect(report.replayed).toBe(1);
-    expect(orders(world)).toBe(1);
+    expect(first.replayed).toBe(1);
+    expect(world.log.errors).toEqual([expect.stringContaining('its delete failed')]);
+    expect(second.replayed).toBe(1);
+    expect(ordersIn(world)).toBe(1);
     expect(await world.spool.length()).toBe(0);
   });
 
   it('verifies each token at the instant it arrived, so an outage past the quote TTL loses nothing', async () => {
     // Arrange
-    const world = await spooled([aBuyerDraft(1), aBuyerDraft(2)], { pricing: arrivalOnlyPricing(aQuote().total) });
+    const world = await spooledWorld([aBuyerDraft(1), aBuyerDraft(2)], { pricing: arrivalOnlyPricing(4_000) });
 
     // Act
     const report = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
 
     // Assert
-    expect(report).toEqual({ replayed: 2, held: 0, kept: 0, stopped: 0 });
-    expect(orders(world)).toBe(2);
+    expect(report).toEqual({ ...EMPTY_REPORT, replayed: 2 });
+    expect(ordersIn(world)).toBe(2);
   });
 
   it('never asks Turnstile or the buckets again at replay', async () => {
     // Arrange
-    const world = await spooled([aBuyerDraft(1)]);
+    const world = await spooledWorld([aBuyerDraft(1)]);
     const screeningSteps = ['challenge', 'consumeClientBuckets', 'consumeStoreBucket'];
     const before = world.steps.filter((step) => screeningSteps.includes(step)).length;
 
@@ -114,7 +87,7 @@ describe('the spool replay (D3424)', () => {
 
   it('holds a history-free spooled token whose buyer history changed with SPOOL_REPRICE_MISMATCH', async () => {
     // Arrange
-    const world = await spooled([aBuyerDraft(1)], { pricing: arrivalOnlyPricing(aQuote().total + 500) });
+    const world = await spooledWorld([aBuyerDraft(1)], { pricing: arrivalOnlyPricing(4_500) });
 
     // Act
     const report = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
@@ -122,25 +95,34 @@ describe('the spool replay (D3424)', () => {
     // Assert
     expect(report.held).toBe(1);
     expect(world.steps).toContain('insertHold:SPOOL_REPRICE_MISMATCH');
-    expect(orders(world)).toBe(0);
+    expect(ordersIn(world)).toBe(0);
     expect(await world.spool.length()).toBe(0);
   });
 
-  it('holds a spooled held submit at replay with the reasons it had at submit time', async () => {
+  it('counts a drifted honoured token once, though it was priced before the fault and again at replay', async () => {
     // Arrange
-    const world = await spooled([aBuyerDraft(1)], { overBuckets: ['RATE_LIMIT_IP'] });
+    const drifted = { ok: true, token: aVerifiedToken({ historyPriced: true }) } as const;
+    const pricing: IntakePricingPort = {
+      verify: () => Promise.resolve(drifted),
+      verifySignature: () => drifted,
+      quote: () => Promise.resolve(aQuote({ total: 4_200 })),
+    };
+    const world = await spooledWorld([], { pricing });
+    world.postgres.down.add('transaction');
+    await world.service.accept(A_CONTEXT, SPOOL_SCOPE, aBuyerDraft(1), SPOOL_SIGNALS);
+    world.postgres.down.clear();
 
     // Act
-    const report = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
+    await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
 
     // Assert
-    expect(report.held).toBe(1);
-    expect(world.steps).toContain('insertHold:RATE_LIMIT_IP');
+    expect(ordersIn(world)).toBe(1);
+    expect(world.meter.count).toBe(1);
   });
 
   it('stops and keeps every entry while Postgres is still down', async () => {
     // Arrange
-    const world = await spooled([aBuyerDraft(1), aBuyerDraft(2)]);
+    const world = await spooledWorld([aBuyerDraft(1), aBuyerDraft(2)]);
     world.postgres.down.add('transaction');
 
     // Act
@@ -151,27 +133,10 @@ describe('the spool replay (D3424)', () => {
     expect(await world.spool.length()).toBe(2);
   });
 
-  it('keeps an entry it cannot read, says so, and replays the ones after it', async () => {
-    // Arrange
-    const world = await spooled([]);
-    world.spool.appendRaw(['v', '1', 'e', '{"scope":{}}']);
-    world.postgres.down.add('transaction');
-    await world.service.accept(A_CONTEXT, SPOOL_SCOPE, aBuyerDraft(1), SIGNALS);
-    world.postgres.down.clear();
-
-    // Act
-    const report = await world.replay.replay(A_CONTEXT, A_REPLAY_RUN);
-
-    // Assert
-    expect(report).toEqual({ replayed: 1, held: 0, kept: 1, stopped: 0 });
-    expect(await world.spool.length()).toBe(1);
-    expect(world.errors).toEqual([expect.stringContaining('cannot be read back')]);
-  });
-
   it('stops between entries once the deadline passed', async () => {
     // Arrange
-    const world = await spooled([aBuyerDraft(1)]);
-    const run = { deadline: RECEIVED_AT, clock: () => RECEIVED_AT };
+    const world = await spooledWorld([aBuyerDraft(1)]);
+    const run = { deadline: SPOOLED_AT, clock: () => SPOOLED_AT };
 
     // Act
     const report = await world.replay.replay(A_CONTEXT, run);

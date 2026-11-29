@@ -84,6 +84,13 @@ describe('connection-class errors (D3424)', () => {
     expect([isConnectionFault(dropped), isConnectionFault(pool)]).toEqual([true, true]);
   });
 
+  it('counts too many connections and a closed client as connection faults, so the spool sheds load too', () => {
+    const tooMany = new QueryFailedError('SELECT 1', [], serverError('53300', 'too many connections'));
+    const closed = new Error('Client was closed and is not queryable');
+
+    expect([isConnectionFault(tooMany), isConnectionFault(closed)]).toEqual([true, true]);
+  });
+
   it('follows a cause chain to the connection fault', () => {
     const error = new Error('the intake transaction failed', { cause: serverError('57P03', 'cannot connect now') });
 

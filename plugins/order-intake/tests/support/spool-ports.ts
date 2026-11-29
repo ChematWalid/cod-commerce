@@ -1,4 +1,5 @@
-import { toBusinessId, toStoreId } from '@cod/shared';
+import { randomUUID } from 'node:crypto';
+import { type PublicOrderDraft, toBusinessId, toStoreId } from '@cod/shared';
 import { QueryFailedError } from 'typeorm';
 import { IntakeService } from '../../application/intake.service';
 import { IntakeSpoolReplayService } from '../../application/intake-spool-replay.service';
@@ -8,9 +9,10 @@ import type { IntakeClaim, TokenVerdict } from '../../domain/intake';
 import type { CodOrderStore } from '../../domain/ports/cod-order-store.port';
 import type { IntakeHoldStore } from '../../domain/ports/intake-hold-store.port';
 import type { IntakePricingPort } from '../../domain/ports/intake-pricing.port';
-import type { IntakeSpoolPort } from '../../domain/ports/intake-spool.port';
-import { DefaultSpamGate } from '../../domain/spam-gate';
-import { spoolEntryFromFields, spoolFieldsOf } from '../../domain/spool';
+import type { IntakeSpoolPort, SpoolAppendOutcome } from '../../domain/ports/intake-spool.port';
+import { asOperationContext, type OperationContext } from '../../domain/ports/operation-context.port';
+import { DefaultSpamGate, type SpamGate } from '../../domain/spam-gate';
+import { type SpoolEntry, type SpooledEntry, spoolEntryFromFields, spoolFieldsOf } from '../../domain/spool';
 import {
   A_CONTEXT,
   type GuardFindings,
@@ -19,6 +21,7 @@ import {
   recordingTransactionPorts,
   type StepLog,
 } from './recording-ports';
+import { aDraft, aVerifiedToken } from './intake-fixtures';
 
 export const SPOOL_SCOPE = {
   businessId: toBusinessId('4100000000000000001'),
@@ -36,17 +39,22 @@ export const postgresDown = (): Error =>
 /** The Postgres-backed steps a test can make fail with {@link postgresDown}. */
 export type PostgresStep = 'findClaim' | 'verify' | 'quote' | 'transaction';
 
-/** An in-memory spool stream: entries kept as the codec writes them, ids in order, optionally failing every append. */
+/** An in-memory spool stream: entries kept as the codec writes them, ids in order, one per quote hash. */
 export class FakeSpool implements IntakeSpoolPort {
   readonly entries = new Map<string, string[]>();
+  readonly dead = new Map<string, string>();
+  readonly attempts = new Map<string, number>();
   failAppend = false;
+  failRemove = false;
+  private readonly hashes = new Set<string>();
   private sequence = 0;
 
-  append(entry: Parameters<IntakeSpoolPort['append']>[0]): Promise<void> {
+  append(entry: SpoolEntry): Promise<SpoolAppendOutcome> {
     if (this.failAppend) return Promise.reject(new Error('Connection is closed.'));
-    this.sequence += 1;
-    this.entries.set(`1-${String(this.sequence)}`, spoolFieldsOf(entry));
-    return Promise.resolve();
+    if (this.hashes.has(entry.quoteHash)) return Promise.resolve('duplicate');
+    this.hashes.add(entry.quoteHash);
+    this.appendRaw(spoolFieldsOf(entry));
+    return Promise.resolve('appended');
   }
 
   /** Writes raw fields, as another writer of the key could. */
@@ -64,9 +72,23 @@ export class FakeSpool implements IntakeSpoolPort {
     );
   }
 
-  remove(streamIds: readonly string[]): Promise<void> {
-    for (const id of streamIds) this.entries.delete(id);
+  remove({ streamId, entry }: SpooledEntry): Promise<void> {
+    if (this.failRemove) return Promise.reject(new Error('Connection is closed.'));
+    this.entries.delete(streamId);
+    this.attempts.delete(streamId);
+    if (entry !== null) this.hashes.delete(entry.quoteHash);
     return Promise.resolve();
+  }
+
+  failedAttempt(streamId: string): Promise<number> {
+    const attempts = (this.attempts.get(streamId) ?? 0) + 1;
+    this.attempts.set(streamId, attempts);
+    return Promise.resolve(attempts);
+  }
+
+  async deadLetter(spooled: SpooledEntry, reason: string): Promise<void> {
+    this.dead.set(spooled.streamId, reason);
+    await this.remove(spooled);
   }
 
   length(): Promise<number> {
@@ -78,6 +100,8 @@ export class FakeSpool implements IntakeSpoolPort {
 export class FakePostgres {
   readonly claims = new Map<string, IntakeClaim>();
   readonly down = new Set<PostgresStep>();
+  /** The context each hold was written in. */
+  readonly holdContexts: OperationContext[] = [];
 
   /** Throws {@link postgresDown} when `step` is down. */
   guard(step: PostgresStep): void {
@@ -112,8 +136,9 @@ function claimingOrders(steps: StepLog, postgres: FakePostgres): CodOrderStore {
 
 function claimingHolds(steps: StepLog, postgres: FakePostgres): IntakeHoldStore {
   return {
-    insert: (_ctx, hold) => {
+    insert: (ctx, hold) => {
       steps.push(`insertHold:${hold.reasons.join(',')}`);
+      postgres.holdContexts.push(ctx);
       const id = `52000000000000${String(postgres.claims.size + 1).padStart(5, '0')}`;
       const answer = { id, ...hold.answer };
       postgres.claims.set(hold.quoteHash, {
@@ -129,10 +154,21 @@ function claimingHolds(steps: StepLog, postgres: FakePostgres): IntakeHoldStore 
   };
 }
 
-/** What a world varies: the token verdict, the screening's findings and the fresh quotes. */
+/** What a world varies: the token verdict, the screening's findings, the fresh quotes and the gate. */
 export interface WorldOptions extends GuardFindings {
   readonly verdict?: TokenVerdict;
   readonly pricing?: ReturnType<typeof recordingPricing>;
+  readonly gate?: SpamGate;
+}
+
+/** The context the replay task runs in, and the storefront context of an active store. */
+export const TASK_CONTEXT = A_CONTEXT;
+export const STORE_CONTEXT = asOperationContext({ store: SPOOL_SCOPE.storeId });
+
+/** What the replay logged, by level. */
+export interface ReplayLog {
+  readonly warnings: string[];
+  readonly errors: string[];
 }
 
 /** The spool, its replay and the intake under them, over recording fakes and one fake Postgres. */
@@ -141,9 +177,13 @@ export interface SpoolWorld {
   readonly spool: FakeSpool;
   readonly postgres: FakePostgres;
   readonly flag: { on: boolean };
+  /** Whether the store still takes orders, and whether looking it up fails with a non-database error. */
+  readonly store: { active: boolean; broken: boolean };
+  readonly meter: { count: number };
+  readonly intake: IntakeService;
   readonly service: IntakeSpoolService;
   readonly replay: IntakeSpoolReplayService;
-  readonly errors: string[];
+  readonly log: ReplayLog;
 }
 
 /** Pricing whose database steps fail while the fake Postgres has them down. */
@@ -182,33 +222,71 @@ const NO_CACHE = { peek: () => Promise.resolve(null), remember: () => Promise.re
 /** A world whose token is refused by default; `options` change the verdict, the screening and the quotes. */
 export function spoolWorld(options: WorldOptions = {}): SpoolWorld {
   const steps: StepLog = [];
-  const errors: string[] = [];
+  const log: ReplayLog = { warnings: [], errors: [] };
   const postgres = new FakePostgres();
   const spool = new FakeSpool();
   const flag = { on: true };
+  const store = { active: true, broken: false };
+  const meter = { count: 0 };
   const pricing = options.pricing ?? recordingPricing(steps, options.verdict ?? { ok: false });
   const placement = placementOf(steps, postgres);
+  const guards = recordingGuards(steps, options);
   const intake = new IntakeService({
     pricing: guardedPricing(pricing, postgres),
     orders: claimingOrders(steps, postgres),
-    guards: recordingGuards(steps, options),
-    gate: new DefaultSpamGate(),
+    guards,
+    gate: options.gate ?? new DefaultSpamGate(),
     replay: NO_CACHE,
-    meter: { increment: () => undefined },
+    meter: {
+      increment: () => {
+        meter.count += 1;
+      },
+    },
     placement,
   });
-  const service = new IntakeSpoolService({ intake, pricing, spool, flag: { enabled: () => Promise.resolve(flag.on) } });
+  const enabled = { enabled: () => Promise.resolve(flag.on) };
+  const service = new IntakeSpoolService({ intake, pricing, guards, spool, flag: enabled });
   const replay = new IntakeSpoolReplayService({
     intake,
     pricing,
     placement,
     replay: NO_CACHE,
     spool,
-    stores: { contextOf: () => Promise.resolve(A_CONTEXT) },
-    logger: { error: (message) => errors.push(message) },
+    stores: {
+      contextOf: () =>
+        store.broken ? Promise.reject(new Error('lookup broke')) : Promise.resolve(store.active ? STORE_CONTEXT : null),
+    },
+    logger: { warn: (message) => log.warnings.push(message), error: (message) => log.errors.push(message) },
   });
-  return { steps, spool, postgres, flag, service, replay, errors };
+  return { steps, spool, postgres, flag, store, meter, intake, service, replay, log };
 }
+
+/** When every spooled test submit arrived, and who sent it. */
+export const SPOOLED_AT = new Date('2026-11-28T12:00:00Z');
+export const SPOOL_SIGNALS = { client: { ip: null, signer: 'kid-1' }, receivedAt: SPOOLED_AT };
+
+/** A draft with its own token and device, as different buyers would send. */
+export const aBuyerDraft = (index: number): PublicOrderDraft =>
+  aDraft({ quoteToken: `v1.token-${String(index)}.signature`, deviceId: randomUUID() });
+
+/**
+ * A world where Postgres is down for every submit of `drafts` (verification already fails), which all land in the
+ * spool; then Postgres is back.
+ */
+export async function spooledWorld(
+  drafts: readonly PublicOrderDraft[],
+  options: WorldOptions = {},
+): Promise<SpoolWorld> {
+  const world = spoolWorld({ verdict: { ok: true, token: aVerifiedToken() }, ...options });
+  world.postgres.down.add('verify').add('transaction');
+  for (const draft of drafts) await world.service.accept(A_CONTEXT, SPOOL_SCOPE, draft, SPOOL_SIGNALS);
+  world.postgres.down.clear();
+  return world;
+}
+
+/** How many orders the fake Postgres holds. */
+export const ordersIn = (world: SpoolWorld): number =>
+  [...world.postgres.claims.values()].filter((claim) => claim.kind === 'order').length;
 
 /** A replay run with an hour to go. */
 export const A_REPLAY_RUN = { deadline: new Date(Date.UTC(2100, 0, 1)), clock: () => new Date(Date.UTC(2026, 10, 29)) };

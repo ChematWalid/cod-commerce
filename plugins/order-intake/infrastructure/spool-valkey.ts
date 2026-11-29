@@ -7,13 +7,38 @@ import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './plugin-op
 /** One stream entry as `XRANGE` answers it: the entry id and its fields, name then value. */
 export type SpoolStreamEntry = [id: string, fields: string[]];
 
+/** How a guarded append ended (D3493): the entry's id, or why nothing was written. */
+export type GuardedAppend =
+  { readonly kind: 'appended'; readonly id: string } | { readonly kind: 'duplicate' | 'full' | 'store_full' };
+
+/** The keys and limits of one guarded append. */
+export interface AppendKeys {
+  readonly stream: string;
+  readonly marker: string;
+  readonly storeCounter: string;
+  readonly max: number;
+  readonly storeMax: number;
+  readonly ttlSeconds: number;
+}
+
+/** The keys of one removal; `marker` and `storeCounter` are null for an entry that could not be read. */
+export interface RemoveKeys {
+  readonly stream: string;
+  readonly attempts: string;
+  readonly marker: string | null;
+  readonly storeCounter: string | null;
+  /** Set to move the entry to this dead-letter stream, with its reason, before it is deleted. */
+  readonly dead: { readonly stream: string; readonly reason: string; readonly ttlSeconds: number } | null;
+}
+
 /** The Valkey commands the spool runs, so its unit test passes a fake. */
 export interface SpoolValkey {
-  /** `XADD` unless the stream already holds `max` entries; answers the new id, or null when the spool is full. */
-  appendCapped(stream: string, max: number, fields: readonly string[]): Promise<string | null>;
+  append(keys: AppendKeys, fields: readonly string[]): Promise<GuardedAppend>;
   /** `XRANGE` from the start, or after `after` (exclusive), at most `count` entries. */
   range(stream: string, after: string | null, count: number): Promise<SpoolStreamEntry[]>;
-  remove(stream: string, ids: readonly string[]): Promise<unknown>;
+  remove(keys: RemoveKeys, id: string): Promise<void>;
+  /** Adds one to `id`'s attempt count in the `attempts` hash; answers the new count. */
+  countAttempt(attempts: string, id: string, ttlSeconds: number): Promise<number>;
   length(stream: string): Promise<number>;
 }
 
@@ -21,15 +46,55 @@ export interface SpoolValkey {
 export const SPOOL_VALKEY: unique symbol = Symbol('SpoolValkey');
 
 /**
- * Appends only below the cap, in one atomic step: `XADD … MAXLEN` would trim the oldest entry, an order a buyer was told
- * was received (D3417). Answers false (nil) when the spool is full.
+ * One atomic append (D3417, D3493): refuses when the stream holds `max` entries (never `MAXLEN`, which would trim an
+ * order a buyer was told was received), when the quote hash's marker exists, or when the store's share counter is at
+ * `storeMax`; otherwise `XADD`s, sets the marker to the new id and counts the entry in the store's share.
  */
-const APPEND_CAPPED_SCRIPT = `
-if redis.call('XLEN', KEYS[1]) >= tonumber(ARGV[1]) then return false end
-return redis.call('XADD', KEYS[1], '*', unpack(ARGV, 2))
+const APPEND_SCRIPT = `
+if redis.call('XLEN', KEYS[1]) >= tonumber(ARGV[1]) then return {'full'} end
+if redis.call('EXISTS', KEYS[2]) == 1 then return {'duplicate'} end
+if tonumber(redis.call('GET', KEYS[3]) or '0') >= tonumber(ARGV[2]) then return {'store_full'} end
+local id = redis.call('XADD', KEYS[1], '*', unpack(ARGV, 4))
+redis.call('SET', KEYS[2], id, 'EX', ARGV[3])
+redis.call('INCR', KEYS[3])
+redis.call('EXPIRE', KEYS[3], ARGV[3])
+return {'appended', id}
+`;
+
+/**
+ * One atomic removal: optionally copies the entry to the dead-letter stream (with its reason and source id, the stream
+ * expiring `ttl` after its last entry), deletes it and its attempt count, and, when it was there and readable, its
+ * quote-hash marker and one unit of its store's share.
+ */
+const REMOVE_SCRIPT = `
+if ARGV[3] == '1' then
+  local found = redis.call('XRANGE', KEYS[1], ARGV[1], ARGV[1])
+  if #found == 1 then
+    local fields = found[1][2]
+    table.insert(fields, 'dead') table.insert(fields, ARGV[4])
+    table.insert(fields, 'from') table.insert(fields, ARGV[1])
+    redis.call('XADD', KEYS[5], '*', unpack(fields))
+    redis.call('EXPIRE', KEYS[5], ARGV[5])
+  end
+end
+local removed = redis.call('XDEL', KEYS[1], ARGV[1])
+redis.call('HDEL', KEYS[2], ARGV[1])
+if removed == 1 and ARGV[2] == '1' then
+  redis.call('DEL', KEYS[3])
+  if tonumber(redis.call('GET', KEYS[4]) or '0') > 0 then redis.call('DECR', KEYS[4]) end
+end
+return removed
 `;
 
 const LOG_CONTEXT = 'OrderIntakeSpool';
+const FLAG = { yes: '1', no: '0' } as const;
+
+function guardedAppendOf(reply: unknown): GuardedAppend {
+  const [kind, id] = Array.isArray(reply) ? (reply as unknown[]) : [];
+  if (kind === 'appended' && typeof id === 'string') return { kind, id };
+  if (kind === 'duplicate' || kind === 'full' || kind === 'store_full') return { kind };
+  throw new Error('the spool append answered an unknown reply');
+}
 
 /**
  * The spool's own ioredis client (D3417), never `PlatformValkey.run`, which fails open: no offline queue and no
@@ -52,17 +117,31 @@ export class IoredisSpoolValkey implements SpoolValkey, OnApplicationShutdown {
     });
   }
 
-  async appendCapped(stream: string, max: number, fields: readonly string[]): Promise<string | null> {
-    const id: unknown = await this.redis.eval(APPEND_CAPPED_SCRIPT, 1, stream, max, ...fields);
-    return typeof id === 'string' ? id : null;
+  async append(keys: AppendKeys, fields: readonly string[]): Promise<GuardedAppend> {
+    const { stream, marker, storeCounter, max, storeMax, ttlSeconds } = keys;
+    const keyList = [stream, marker, storeCounter];
+    return guardedAppendOf(
+      await this.redis.eval(APPEND_SCRIPT, keyList.length, ...keyList, max, storeMax, ttlSeconds, ...fields),
+    );
   }
 
   range(stream: string, after: string | null, count: number): Promise<SpoolStreamEntry[]> {
     return this.redis.xrange(stream, after === null ? '-' : `(${after}`, '+', 'COUNT', count);
   }
 
-  remove(stream: string, ids: readonly string[]): Promise<unknown> {
-    return this.redis.xdel(stream, ...ids);
+  async remove(keys: RemoveKeys, id: string): Promise<void> {
+    const readable = keys.marker !== null && keys.storeCounter !== null;
+    // An unreadable entry has no marker or share: its own stream key stands in, and the script never touches them.
+    const keyList = [keys.stream, keys.attempts, keys.marker ?? keys.stream, keys.storeCounter ?? keys.stream];
+    keyList.push(keys.dead?.stream ?? keys.stream);
+    const dead = keys.dead === null ? [FLAG.no, '', '0'] : [FLAG.yes, keys.dead.reason, keys.dead.ttlSeconds];
+    await this.redis.eval(REMOVE_SCRIPT, keyList.length, ...keyList, id, readable ? FLAG.yes : FLAG.no, ...dead);
+  }
+
+  async countAttempt(attempts: string, id: string, ttlSeconds: number): Promise<number> {
+    const count = await this.redis.hincrby(attempts, id, 1);
+    await this.redis.expire(attempts, ttlSeconds);
+    return count;
   }
 
   length(stream: string): Promise<number> {

@@ -22,16 +22,14 @@ export type SpoolTurnstile = ChallengeOutcome | 'missing' | 'disabled';
 
 /**
  * A submit the intake could not place because Postgres was unreachable (D3424): the signed store, the draft without
- * its Turnstile token (D3429), when it arrived, who sent it, and what the screening found. Replay runs it through the
- * intake again with this screening, so siteverify and the buckets are never asked twice.
+ * its Turnstile token (D3429), when it arrived and what the screening found. Replay runs it through the intake again
+ * with this screening, so siteverify and the buckets are never asked twice; the sender is not kept (D3493).
  */
 export interface SpoolEntry {
   readonly scope: IntakeScope;
   readonly draft: HeldDraft;
   readonly quoteHash: string;
   readonly receivedAt: Date;
-  readonly clientIp: string | null;
-  readonly signer: string;
   readonly turnstile: SpoolTurnstile;
   readonly holdReasons: readonly IntakeHoldReason[];
   readonly signals: readonly IntakeSignalFlag[];
@@ -67,19 +65,23 @@ export function spoolEntryOf({ scope, draft, signals, screening }: SpoolSource):
     draft: heldDraftOf(draft),
     quoteHash: quoteHashOf(draft.quoteToken),
     receivedAt: signals.receivedAt,
-    clientIp: signals.client.ip,
-    signer: signals.client.signer,
     turnstile: turnstileOf(screening),
     holdReasons: [...screening.holdReasons],
     signals: [...screening.signals],
   };
 }
 
-/** The request signals a replay of `entry` runs with: the stored sender and arrival, no Turnstile token. */
-export function replaySignalsOf(entry: SpoolEntry): IntakeRequestSignals {
-  const client: IntakeClient = { ip: entry.clientIp, signer: entry.signer };
-  return { client, receivedAt: entry.receivedAt };
-}
+/**
+ * The sender a replay names: none. A replay never counts a bucket (its screening is the stored one), so the sender is
+ * never read and the spool does not keep the buyer's address.
+ */
+const SPOOL_REPLAY_CLIENT: IntakeClient = { ip: null, signer: 'spool-replay' };
+
+/** The request signals a replay of `entry` runs with: its arrival, no sender and no Turnstile token. */
+export const replaySignalsOf = (entry: SpoolEntry): IntakeRequestSignals => ({
+  client: SPOOL_REPLAY_CLIENT,
+  receivedAt: entry.receivedAt,
+});
 
 /** The replay mode of `entry`: verified at its arrival, screened as it was at submit time (D3424). */
 export const replayOf = (entry: SpoolEntry): SpoolReplay => ({
@@ -115,8 +117,6 @@ const entrySchema = z.object({
   draft: publicOrderDraftSchema,
   quoteHash: z.string().regex(QUOTE_HASH),
   receivedAt: z.iso.datetime().transform((text) => new Date(text)),
-  clientIp: z.string().nullable(),
-  signer: z.string().min(1),
   turnstile: z.enum(['passed', 'failed', 'unavailable', 'missing', 'disabled']),
   holdReasons: z.array(z.enum(INTAKE_HOLD_REASONS)),
   signals: z.array(z.enum(INTAKE_SIGNAL_FLAGS)),

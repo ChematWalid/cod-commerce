@@ -47,6 +47,12 @@ interface VerifiedSubmit extends Submit {
   readonly screening: IntakeScreening;
 }
 
+/** What a degraded submit carries to the spool: the screening in effect and whether the store bucket counted it. */
+interface DegradedState {
+  readonly screening: IntakeScreening;
+  readonly storeCounted: boolean;
+}
+
 /** Whether the gate already weighed the intake, so it is not asked twice. */
 type Gating = 'gated' | 'ungated';
 
@@ -88,11 +94,19 @@ export class IntakeService {
     const earlier = await this.claims.earlier(submit);
     if (earlier !== null) return earlier;
     const screening = replay?.screening ?? (await this.screen(submit));
+    return this.degradable({ screening, storeCounted: false }, () => this.screened(submit, screening));
+  }
+
+  /**
+   * Runs `work`; a connection fault becomes {@link IntakeDegradedError} carrying the screening in effect when it struck
+   * and whether the store bucket already counted the submit, so the spool keeps exactly what a hold would have kept.
+   */
+  private async degradable(state: DegradedState, work: () => Promise<IntakeResult>): Promise<IntakeResult> {
     try {
-      return await this.screened(submit, screening);
+      return await work();
     } catch (error: unknown) {
-      if (isConnectionFault(error)) throw new IntakeDegradedError(screening, { cause: error });
-      throw error;
+      if (error instanceof IntakeDegradedError || !isConnectionFault(error)) throw error;
+      throw new IntakeDegradedError(state.screening, { cause: error, storeCounted: state.storeCounted });
     }
   }
 
@@ -123,8 +137,10 @@ export class IntakeService {
   private async countedInStore(submit: VerifiedSubmit): Promise<IntakeResult> {
     if (submit.replay !== undefined) return this.priceAndPlace(submit, 'ungated');
     const overStore = await this.ports.guards.consumeStoreBucket(submit.scope);
-    if (overStore.length === 0) return this.priceAndPlace(submit, 'ungated');
-    return this.heldBeforePricing({ ...submit, screening: { ...submit.screening, holdReasons: overStore } });
+    const screening = { ...submit.screening, holdReasons: [...submit.screening.holdReasons, ...overStore] };
+    return this.degradable({ screening, storeCounted: true }, () =>
+      overStore.length === 0 ? this.priceAndPlace(submit, 'ungated') : this.heldBeforePricing({ ...submit, screening }),
+    );
   }
 
   /**
@@ -188,7 +204,20 @@ export class IntakeService {
     ]);
     if (decideIntakePricing(token, history, newBuyer) === 'mismatch')
       return { kind: 'mismatch', quote: toPublicQuote(history) };
-    if (quoteDrifted(token, history)) this.ports.meter.increment();
+    const result = await this.gatedPlacement(submit, gating, pricedWith);
+    // Counted once the honoured intake committed, so a submit spooled after pricing and priced again at replay counts
+    // once (D3493).
+    if (quoteDrifted(token, history) && (result.kind === 'accepted' || result.kind === 'held'))
+      this.ports.meter.increment();
+    return result;
+  }
+
+  /** The gate, unless it already weighed the submit, then the placement. */
+  private async gatedPlacement(
+    submit: VerifiedSubmit,
+    gating: Gating,
+    pricedWith: BuyerSnapshot,
+  ): Promise<IntakeResult> {
     if (gating === 'ungated') {
       const verdict = await this.evaluateGate(submit);
       if (verdict.verdict !== 'accept') return this.gateAnswer(submit, verdict);

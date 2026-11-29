@@ -29,7 +29,8 @@ describe('the degraded-mode spool (D3424)', () => {
     // Assert
     expect(result).toEqual({ kind: 'spooled' });
     const entry = await onlyEntry(world);
-    expect(entry).toMatchObject({ scope: SPOOL_SCOPE, receivedAt: SIGNALS.receivedAt, clientIp: '198.51.100.7' });
+    expect(entry).toMatchObject({ scope: SPOOL_SCOPE, receivedAt: SIGNALS.receivedAt });
+    expect(JSON.stringify([...world.spool.entries.values()])).not.toContain('198.51.100.7');
     expect(world.steps).not.toContain('insertCodOrder');
   });
 
@@ -48,7 +49,7 @@ describe('the degraded-mode spool (D3424)', () => {
 
   it('spools a held submit whose hold write hits a connection error, with its hold reasons', async () => {
     // Arrange
-    const world = spoolWorld({ verdict: VERIFIED, overBuckets: ['RATE_LIMIT_DEVICE'] });
+    const world = spoolWorld({ verdict: VERIFIED, challengeHolds: ['TURNSTILE_FAILED'] });
     world.postgres.down.add('transaction');
 
     // Act
@@ -56,7 +57,77 @@ describe('the degraded-mode spool (D3424)', () => {
 
     // Assert
     expect(result).toEqual({ kind: 'spooled' });
-    expect((await onlyEntry(world))?.holdReasons).toEqual(['RATE_LIMIT_DEVICE']);
+    expect((await onlyEntry(world))?.holdReasons).toEqual(['TURNSTILE_FAILED']);
+  });
+
+  it('answers 503 instead of spooling a submit over its device or IP bucket', async () => {
+    // Arrange
+    const world = spoolWorld({ verdict: VERIFIED, overBuckets: ['RATE_LIMIT_IP'] });
+    world.postgres.down.add('verify');
+
+    // Act
+    const answer = submit(world);
+
+    // Assert
+    await expect(answer).rejects.toMatchObject({ reason: 'over_limit' });
+    expect(await world.spool.length()).toBe(0);
+  });
+
+  it('counts the store bucket on the spool path and answers 503 when it is over', async () => {
+    // Arrange
+    const world = spoolWorld({ verdict: VERIFIED, overStore: ['RATE_LIMIT_STORE'] });
+    world.postgres.down.add('verify');
+
+    // Act
+    const answer = submit(world);
+
+    // Assert
+    await expect(answer).rejects.toMatchObject({ reason: 'over_limit' });
+    expect(world.steps.filter((step) => step === 'consumeStoreBucket')).toHaveLength(1);
+  });
+
+  it('does not count the store bucket again when the intake counted it before the fault', async () => {
+    // Arrange
+    const world = spoolWorld({ verdict: VERIFIED });
+    world.postgres.down.add('transaction');
+
+    // Act
+    const result = await submit(world);
+
+    // Assert
+    expect(result).toEqual({ kind: 'spooled' });
+    expect(world.steps.filter((step) => step === 'consumeStoreBucket')).toHaveLength(1);
+  });
+
+  it('carries the store bucket reason when the hold it causes faults, so the submit is never spooled as clean', async () => {
+    // Arrange
+    const world = spoolWorld({ verdict: VERIFIED, overStore: ['RATE_LIMIT_STORE'] });
+    world.postgres.down.add('transaction');
+
+    // Act
+    const intake = world.intake.accept(A_CONTEXT, SPOOL_SCOPE, aDraft(), SIGNALS);
+    const answer = submit(world);
+
+    // Assert
+    await expect(intake).rejects.toMatchObject({
+      screening: { holdReasons: ['RATE_LIMIT_STORE'] },
+      storeCounted: true,
+    });
+    await expect(answer).rejects.toMatchObject({ reason: 'over_limit' });
+    expect(await world.spool.length()).toBe(0);
+  });
+
+  it('keeps one entry for a token sent twice and answers both with 202', async () => {
+    // Arrange
+    const world = spoolWorld({ verdict: VERIFIED });
+    world.postgres.down.add('transaction');
+
+    // Act
+    const results = [await submit(world), await submit(world)];
+
+    // Assert
+    expect(results).toEqual([{ kind: 'spooled' }, { kind: 'spooled' }]);
+    expect(await world.spool.length()).toBe(1);
   });
 
   it('spools on the cache alone when neither the claim lookup nor the verification can read Postgres', async () => {
