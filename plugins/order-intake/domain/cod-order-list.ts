@@ -94,8 +94,27 @@ const CURSOR_ID = /^[1-9]\d{0,18}$/;
 const BIGINT_MAX = 9_223_372_036_854_775_807n;
 const CURSOR_PARTS = 2;
 
+/** `YYYY-MM-DDTHH:mm:ss.sss`: the part of a cursor time a JS date can hold; the last three digits are microseconds. */
+const CURSOR_AT_MILLIS_LENGTH = 23;
+/** Postgres has no year 0 (1 BC comes before AD 1), though a JS date reads `0000` as one. */
+const CURSOR_YEAR_MIN = 1;
+
+/**
+ * A time Postgres can read. `Date.parse` rolls a calendar-invalid time over (Feb 30 becomes Mar 2, hour 24 the next
+ * day) instead of refusing it, so the time must print back as itself.
+ */
+function isCalendarTime(value: string): boolean {
+  const millis = Date.parse(value);
+  if (Number.isNaN(millis)) return false;
+  const time = new Date(millis);
+  return (
+    time.getUTCFullYear() >= CURSOR_YEAR_MIN &&
+    time.toISOString().slice(0, CURSOR_AT_MILLIS_LENGTH) === value.slice(0, CURSOR_AT_MILLIS_LENGTH)
+  );
+}
+
 const isCursorAt = (value: unknown): value is string =>
-  typeof value === 'string' && CURSOR_AT.test(value) && !Number.isNaN(Date.parse(value));
+  typeof value === 'string' && CURSOR_AT.test(value) && isCalendarTime(value);
 
 const isCursorId = (value: unknown): value is string =>
   typeof value === 'string' && CURSOR_ID.test(value) && BigInt(value) <= BIGINT_MAX;

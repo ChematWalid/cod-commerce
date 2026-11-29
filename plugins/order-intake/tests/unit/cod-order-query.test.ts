@@ -85,6 +85,22 @@ describe('the merchant cod_order list (D3419)', () => {
     expect(() => decodeCodOrderCursor('%%%')).toThrow(CodOrderCursorInvalidError);
   });
 
+  it.each([
+    ['February 30th', '2026-02-30T00:00:00.000000Z'],
+    ['year 0000', '0000-01-01T00:00:00.000000Z'],
+    ['month 13', '2026-13-01T00:00:00.000000Z'],
+    ['hour 24', '2026-11-29T24:00:00.000000Z'],
+  ])('a cursor naming a date Postgres refuses (%s) is invalid', (_case, at) => {
+    // Arrange
+    const text = Buffer.from(JSON.stringify([at, '1']), 'utf8').toString('base64url');
+
+    // Act
+    const decode = (): unknown => decodeCodOrderCursor(text);
+
+    // Assert
+    expect(decode).toThrow(CodOrderCursorInvalidError);
+  });
+
   it('asks one row more than the page and returns the next cursor only when it came', async () => {
     // Arrange
     const full = new RecordingList(3);

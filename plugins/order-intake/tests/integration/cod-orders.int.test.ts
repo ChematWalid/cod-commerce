@@ -16,6 +16,29 @@ const SAME_MILLISECOND = {
   newest: '2026-11-29T10:00:00.000200Z',
 };
 
+/** What Postgres says of a time it cannot read; it must never reach a client (D2136). */
+const DRIVER_TEXT = /out of range|timestamptz|QueryFailed/i;
+
+/** A failed GraphQL answer as `SimpleGraphQLClient` rejects it. */
+interface GraphQlRejection {
+  readonly response?: { readonly errors?: readonly { readonly extensions?: { readonly code?: string } }[] };
+}
+
+/** The GraphQL error codes of a call that must fail, and the whole answer as text. */
+async function rejectionOf(call: Promise<unknown>): Promise<{ codes: readonly string[]; text: string }> {
+  const rejection = await call.then(
+    () => {
+      throw new Error('Expected the GraphQL call to fail, but it succeeded');
+    },
+    (error: unknown) => error as GraphQlRejection,
+  );
+  const errors = rejection.response?.errors ?? [];
+  return {
+    codes: errors.map((entry) => entry.extensions?.code ?? 'NO_CODE'),
+    text: JSON.stringify(rejection.response ?? null),
+  };
+}
+
 /** The merchant `codOrders` keyset list over `cod_order` (P3.S4 Task 10, D3419, D3423). */
 describe('codOrders lists the cod_order read model for merchants', () => {
   const { server, adminClient } = orderIntakeTestEnvironment(SNOWFLAKE_WORKER_ID, 'test-cod-orders', {
@@ -184,5 +207,22 @@ describe('codOrders lists the cod_order read model for merchants', () => {
     // Assert
     expect(garbage.codes).toEqual([USER_INPUT_ERROR]);
     expect(unknownStatus.codes).toEqual([USER_INPUT_ERROR]);
+  });
+
+  it('a cursor naming a date Postgres refuses answers a validation error with no driver text', async () => {
+    // Arrange
+    const { a } = fixtures;
+    await kit.signIn(a.owner, a.stores[0]);
+    const cursorAt = (at: string): string => Buffer.from(JSON.stringify([at, '1']), 'utf8').toString('base64url');
+
+    // Act
+    const february30 = await rejectionOf(kit.codOrders({ after: cursorAt('2026-02-30T00:00:00.000000Z') }));
+    const year0000 = await rejectionOf(kit.codOrders({ after: cursorAt('0000-01-01T00:00:00.000000Z') }));
+
+    // Assert
+    for (const rejection of [february30, year0000]) {
+      expect(rejection.codes).toEqual([USER_INPUT_ERROR]);
+      expect(rejection.text).not.toMatch(DRIVER_TEXT);
+    }
   });
 });
