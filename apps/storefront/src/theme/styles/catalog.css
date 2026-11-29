@@ -216,11 +216,12 @@
   }
 }
 
+/* The selected chip doubles its border with an inset shadow, so the focus outline still shows on it. */
 .option-group button[aria-pressed='true'],
 .sort-links a[aria-current='page'] {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
-  outline: 1px solid var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
   font-weight: 600;
 }
 
@@ -287,6 +288,7 @@
 /* On a phone the extra photos scroll sideways under the first, so the price and the form stay near the top. */
 @media (max-width: 63.99rem) {
   .gallery {
+    grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: 85%;
     overflow-x: auto;
