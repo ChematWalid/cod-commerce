@@ -1,5 +1,6 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import type { CodOrderItemKind } from '../domain/rows';
 import { CodOrderEntity } from './cod-order.entity';
 import { CORE_ID_COLUMN } from './core-id.column';
 import { STORE_REQUIRED_CHECK } from './store-required';
@@ -22,6 +23,10 @@ export class CodOrderItemEntity extends TenantEntity {
   @Column(CORE_ID_COLUMN)
   variantId!: string;
 
+  /** The variant's product when the order was placed (#353, P4.S5); null on rows recorded before it was kept. */
+  @Column({ ...CORE_ID_COLUMN, nullable: true })
+  productId!: string | null;
+
   @Column({ type: 'integer' })
   quantity!: number;
 
@@ -33,6 +38,26 @@ export class CodOrderItemEntity extends TenantEntity {
 
   @Column({ type: 'bigint', array: true })
   offerIds!: string[];
+
+  /*
+   * The token facts P4.S3 rebuilds the order's cart from (#353, ADR 0004 `l`/`a`). All nullable: rows recorded
+   * before they were kept carry none.
+   */
+
+  @Column({ type: 'text', nullable: true })
+  kind!: CodOrderItemKind | null;
+
+  @Column({ type: 'integer', nullable: true })
+  originalUnitPrice!: number | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  giftOfferId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  addonOfferId!: string | null;
+
+  @Column({ ...CORE_ID_COLUMN, nullable: true })
+  parentVariantId!: string | null;
 
   @ManyToOne(() => CodOrderEntity, { onDelete: 'CASCADE', nullable: false })
   @JoinColumn([

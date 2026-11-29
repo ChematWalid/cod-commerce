@@ -1,5 +1,11 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
-import type { Attribution, IntakeSignalFlag, OrderChannel } from '@cod/shared';
+import {
+  type Attribution,
+  BUYER_ADDRESS_MAX,
+  BUYER_NOTE_MAX,
+  type IntakeSignalFlag,
+  type OrderChannel,
+} from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { AppliedOfferRecord, CodOrderStatus } from '../domain/rows';
 import { CORE_ID_COLUMN } from './core-id.column';
@@ -52,6 +58,18 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'text' })
   customerName!: string;
+
+  /** The address as typed, bounded like the draft; null when none was given (#352). */
+  @Column({ type: 'varchar', length: BUYER_ADDRESS_MAX, nullable: true })
+  address!: string | null;
+
+  /** The buyer's note for the delivery, bounded like the draft; null when none was given (#352). */
+  @Column({ type: 'varchar', length: BUYER_NOTE_MAX, nullable: true })
+  buyerNote!: string | null;
+
+  /** The overweight fee the order form showed, whole DZD; null on orders recorded before it was kept (#352). */
+  @Column({ type: 'integer', nullable: true })
+  overweightFeeShown!: number | null;
 
   @Column({ type: 'integer' })
   itemCount!: number;
