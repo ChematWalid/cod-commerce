@@ -177,7 +177,6 @@
   border-radius: var(--radius-pill);
   background: var(--color-primary);
   border: 1px solid var(--color-primary);
-  color: var(--color-on-primary);
   text-decoration: none;
   font: inherit;
   font-weight: 600;
@@ -187,6 +186,7 @@
     transform var(--duration-fast) var(--ease);
 }
 
+/* Here, not on .button: the theme's `a { color: inherit }` would otherwise win on a link styled as a button. */
 .theme-root .button {
   color: var(--color-on-primary);
 }
