@@ -14,6 +14,32 @@ const FONT_STACKS: Readonly<Record<ThemeTokens['font'], string>> = {
   system: 'ui-sans-serif, system-ui, sans-serif',
 };
 
+/** The label colours a primary-filled control can take: white, or the default theme's ink. */
+const ON_PRIMARY_LIGHT = '#ffffff';
+const ON_PRIMARY_DARK = '#1a1a1a';
+
+/** WCAG relative luminance of a `#rrggbb` colour. */
+function luminanceOf(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((start) => {
+    const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
+}
+
+const contrastOf = (a: number, b: number): number => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+/**
+ * The label colour on a `primary` fill (buttons, the announcement bar): white or ink, whichever contrasts more, so a
+ * light primary a merchant picks (P8) never leaves the order button unreadable.
+ */
+export function onPrimaryColorOf(primary: string): string {
+  const fill = luminanceOf(primary);
+  return contrastOf(fill, luminanceOf(ON_PRIMARY_LIGHT)) >= contrastOf(fill, luminanceOf(ON_PRIMARY_DARK))
+    ? ON_PRIMARY_LIGHT
+    : ON_PRIMARY_DARK;
+}
+
 /** An inline style made of CSS custom properties. */
 type CustomPropertyStyle = CSSProperties & Readonly<Record<`--${string}`, string>>;
 
@@ -21,6 +47,7 @@ type CustomPropertyStyle = CSSProperties & Readonly<Record<`--${string}`, string
 function tokenStyle(tokens: ThemeTokens): CustomPropertyStyle {
   return {
     '--color-primary': tokens.colorPrimary,
+    '--color-on-primary': onPrimaryColorOf(tokens.colorPrimary),
     '--color-text': tokens.colorText,
     '--color-background': tokens.colorBackground,
     '--radius': RADIUS_VALUES[tokens.radius],

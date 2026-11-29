@@ -24,8 +24,19 @@ export EV_SESSION=design EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.
 STATE_DIR=${EV_DESIGN_STATE:-/tmp/cod-design-evidence}
 ev_stack_env
 
+# The image of HEAD, built once and reused: a loaded host can take longer than the stack lib's 25-minute build limit.
+build_image() {
+  ev_image_commit
+  if ! docker image inspect "$built_tag" >/dev/null 2>&1; then
+    timeout "${EV_BUILD_TIMEOUT_SECONDS:-5400}" docker compose build migrate
+    docker tag "$APP_IMAGE" "$built_tag"
+  fi
+  export EV_SKIP_BUILD=1
+}
+
 case "${1:-}" in
   up)
+    build_image
     trap on_exit EXIT
     ev_stack_up
     ev_signins
@@ -38,7 +49,7 @@ case "${1:-}" in
     ;;
   shots)
     [[ -n "${2:-}" ]] || fail "usage: design.sh shots <dir>"
-    ev_image_commit
+    build_image
     ev_build_or_reuse
     timeout "$UP_TIMEOUT_SECONDS" docker compose up -d --no-deps api storefront
     wait_healthy api storefront
