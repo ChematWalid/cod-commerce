@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the k6 scripts and the warm-up against a local compose stack of its own (project cod-k6check, host ports
 # +40000) and keeps their summaries in docs/evidence/P3.S5a/k6/: warm-up, smoke, a 60 s constant load and the
-# flash sale (PENDING until P3.S4 serves the intake route). Reuses the role image of scripts/ops/image-check.sh.
+# flash sale against the live order intake. Reuses the role image of scripts/ops/image-check.sh.
 #
 #   flock -w 3600 /tmp/cod-heavy-jobs.lock timeout 2400 bash scripts/ops/k6-check.sh
 #   IMAGE=<ref> RATE=20 DURATION=60s ... to change the image or the load

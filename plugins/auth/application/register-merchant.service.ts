@@ -2,6 +2,7 @@ import {
   AUTH_ERROR_CODES,
   type RegisterMerchantCommand,
   registerMerchantSchema,
+  TURNSTILE_ACTIONS,
   VERIFY_LINK_TTL_MS,
 } from '@cod/shared';
 import { accountLink } from '../domain/account-link';
@@ -29,6 +30,8 @@ export interface RegisterMerchantPorts {
   readonly emails: Pick<AuthEmailService, 'enqueue'>;
   /** `AUTH_DASHBOARD_URL`, which verification links start with. */
   readonly dashboardUrl: string;
+  /** The host of the challenge page a sign-up token must come from (#150); empty while the challenge is off. */
+  readonly challengeHostname: string;
   /** Left out while `AUTH_OAUTH_ENABLED` is false; a ticket is then refused. */
   readonly oauth?: Pick<OAuthSignInService, 'redeemForRegistration' | 'assertSubjectFree' | 'finishRegistration'>;
 }
@@ -87,14 +90,20 @@ export class RegisterMerchantService {
     if (command.oauthTicket !== undefined && this.ports.oauth === undefined) {
       throw new RegistrationInvalidError(['oauthTicket']);
     }
-    if ((await this.ports.challenge.verify(command.challengeToken)) === 'failed') {
-      throw new ChallengeFailedError();
-    }
+    await this.passChallenge(command.challengeToken);
     const { result, store } = await this.ports.identity.inTransaction(ctx, (transactional) =>
       this.registerIn(transactional, command, oauthBinding),
     );
     await this.ports.provisioner.forgetStoreHost(store);
     return result;
+  }
+
+  /** Only a refused token stops a sign-up; a provider that cannot answer lets it through (D35, D3414). */
+  private async passChallenge(token: string | undefined): Promise<void> {
+    const expected = { hostname: this.ports.challengeHostname, action: TURNSTILE_ACTIONS.signup };
+    if ((await this.ports.challenge.verify(token, expected)) === 'failed') {
+      throw new ChallengeFailedError();
+    }
   }
 
   private async registerIn(

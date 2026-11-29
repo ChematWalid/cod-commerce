@@ -1,10 +1,13 @@
 /**
  * The shapes of the P3 storefront isolation cells (P3.S2, P3.S3): what each business holds, how a call is sent and
- * signed, and what must come back. The cells are in `storefront-catalog.ts` and `storefront-quote.ts`.
+ * signed, and what must come back. The cells are in `storefront-catalog.ts`, `storefront-quote.ts` and
+ * `storefront-intake.ts` (P3.S4).
  */
 
 /** What one business's first store shows on the storefront, read back by the P3 world after seeding. */
 export interface StorefrontHoldings {
+  /** The business the store belongs to, which an order body may name and intake must never read (P3.S4, D3401). */
+  readonly businessId: string;
   readonly storeId: string;
   /** The names of the store's listed products. */
   readonly names: readonly string[];
@@ -50,19 +53,21 @@ export interface StorefrontCall {
 export type StorefrontExpectation =
   /** 404 with an empty body: no route, store or row is confirmed. */
   | { readonly kind: 'refused' }
-  /** 200 holding every `shows` value and none of the `hides` values. */
+  /** `status` (200 unless it says otherwise) holding every `shows` value and none of the `hides` values. */
   | {
       readonly kind: 'answers';
+      readonly status?: number;
       readonly shows: (pair: StorefrontPair) => readonly string[];
       readonly hides: (pair: StorefrontPair) => readonly string[];
     }
   /**
-   * 200 with the very body its control gets: the same request naming ids no store holds, so the answer tells a foreign
-   * id from an unknown one in nothing. `echoes` pairs each id the call sent with the control's id in its place, where
-   * the answer may repeat what it was sent.
+   * `status` (200 unless it says otherwise) with the very body its control gets: the same request naming ids no store
+   * holds, so the answer tells a foreign id from an unknown one in nothing. `echoes` pairs each id the call sent with
+   * the control's id in its place, where the answer may repeat what it was sent.
    */
   | {
       readonly kind: 'matches';
+      readonly status?: number;
       readonly control: (pair: StorefrontPair) => StorefrontCall;
       readonly echoes?: (pair: StorefrontPair) => readonly (readonly [sent: string, control: string])[];
     };

@@ -280,6 +280,10 @@ const RUNTIME_EXPORTS = [
   'deliveryFeeRateSchema',
   'deliveryFeeGroupSchema',
   'shippingQuoteSchema',
+  'TURNSTILE_ACTIONS',
+  'SITEVERIFY_REASONS',
+  'classifySiteverify',
+  'diagnoseSiteverify',
 ] as const;
 
 describe('@cod/shared entry point', () => {

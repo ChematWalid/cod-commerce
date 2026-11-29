@@ -47,6 +47,22 @@ describe('verifyQuoteToken: tampering', () => {
   });
 });
 
+describe('verifyQuoteToken: the verification instant', () => {
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, -1, 1_795_400_000.5])(
+    'refuses a well-signed token checked at the invalid instant %s',
+    (now) => {
+      // Arrange
+      const token = aToken();
+
+      // Act
+      const result = verifyQuoteToken(aVerifyInput(token, { now }));
+
+      // Assert
+      expect(result).toEqual({ ok: false, reason: 'expired' });
+    },
+  );
+});
+
 describe('verifyQuoteToken: malformed tokens', () => {
   it('fails an oversized token as malformed without decoding it', () => {
     // Arrange

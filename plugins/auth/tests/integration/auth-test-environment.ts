@@ -6,7 +6,7 @@ import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { createPluginTestEnvironment, loadPluginTestDbConfig } from '@cod/testing';
 import { AssetServerPlugin } from '@vendure/asset-server-plugin';
 import { VendurePlugin } from '@vendure/core';
-import { AuthPlugin, type AuthEmailOptions, type AuthOAuthOptions } from '../../auth.plugin';
+import { type AuthChallengeOptions, AuthPlugin, type AuthEmailOptions, type AuthOAuthOptions } from '../../auth.plugin';
 import { RandomAssetNamingStrategy } from '../../infrastructure/random-asset-naming.strategy';
 import type { AuthEmailTemplatesPort } from '../../domain/ports/auth-email-templates.port';
 import { EchoTemplates } from '../fakes/recording-email';
@@ -55,6 +55,11 @@ export function createAuthTestEnvironment(
     readonly assets?: boolean;
     /** Turns the OAuth flag on, with these providers. */
     readonly oauth?: AuthOAuthOptions;
+    /** Turns the sign-up challenge on, checked against this (stub) siteverify. */
+    readonly challenge?: AuthChallengeOptions;
+    /** A second server in the same file: another port, joining the first one's database. */
+    readonly port?: number;
+    readonly attachToDatabase?: string;
   } = {},
 ): ReturnType<typeof createPluginTestEnvironment> {
   const {
@@ -63,6 +68,7 @@ export function createAuthTestEnvironment(
     cookieSessions = false,
     assets = false,
     oauth,
+    challenge,
     ...environment
   } = options;
   return createPluginTestEnvironment({
@@ -89,6 +95,7 @@ export function createAuthTestEnvironment(
         dashboardUrl: TEST_DASHBOARD_URL,
         platformDomain: TEST_PLATFORM_DOMAIN,
         ...(oauth === undefined ? {} : { oauth }),
+        ...(challenge === undefined ? {} : { challenge }),
       }),
     ],
     db: loadPluginTestDbConfig(process.env),

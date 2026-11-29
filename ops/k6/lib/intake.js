@@ -1,45 +1,88 @@
-/** What the store host answers for a route the storefront does not serve, or serves for GET only. */
-const NOT_DEPLOYED_STATUSES = [404, 405];
+/** The hex digits of a uuid. */
+const HEX = '0123456789abcdef';
+/** The uuid v4 layout: `x` is any hex digit, `y` the variant digit (8, 9, a or b). */
+const UUID_V4_LAYOUT = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx';
+/** The variant digits a uuid v4 allows at `y`. */
+const UUID_VARIANT_DIGITS = '89ab';
 
 /**
- * Whether the same-origin intake route is still missing: order intake arrives with P3.S4, and until then the
- * flash-sale scenario skips with a notice instead of failing. Any other answer, a 400 for an empty probe body
- * included, means the route is live.
+ * A fresh uuid v4 per call: the order draft's `deviceId` must be a uuid (`publicOrderDraftSchema`), and a new one per
+ * iteration keeps each submit in its own (store, device) bucket.
  *
- * @param {number} status the status of the probe `POST /api/store/orders`
- * @returns {boolean}
+ * @param {() => number} random a source of numbers in [0, 1)
+ * @returns {string}
  */
-export function isIntakePending(status) {
-  return NOT_DEPLOYED_STATUSES.includes(status);
+export function uuidV4(random = Math.random) {
+  return UUID_V4_LAYOUT.replace(/[xy]/g, (slot) => {
+    const digits = slot === 'x' ? HEX : UUID_VARIANT_DIGITS;
+    return digits[Math.floor(random() * digits.length)] ?? '0';
+  });
 }
 
 /**
- * The body of one cart quote for a single unit of the hot variant. The shape follows the P3.S3/P3.S4 briefs and is
- * checked against the real schema when P3.S4 lands (the scenario is pending until then).
+ * A synthetic mobile number per iteration, `05` and eight digits, so each submit is a distinct buyer.
+ *
+ * @param {number} iteration the k6 global iteration number
+ */
+export function syntheticPhone(iteration) {
+  return `05${String(iteration % 1e8).padStart(8, '0')}`;
+}
+
+/**
+ * The body of one cart quote (`storefrontCartQuoteBodySchema`) for a single unit of the hot variant, home delivery.
  *
  * @param {string} variantId
- * @param {number} wilaya the delivery wilaya code
+ * @param {{ provinceCode: string, townOns: string }} place the delivery wilaya code and commune ONS code
+ * @param {string} phone the buyer phone, so the quote reads the buyer history like a real checkout
  */
-export function cartQuoteBody(variantId, wilaya) {
-  return { items: [{ variantId, quantity: 1 }], wilaya, deliveryType: 'home' };
+export function cartQuoteBody(variantId, place, phone) {
+  return {
+    lines: [{ variantId, quantity: 1 }],
+    destination: { provinceCode: place.provinceCode, townOns: place.townOns, stopdesk: false },
+    phone,
+    codes: [],
+  };
 }
 
 /**
- * The body of one order intake from a quote token: a synthetic buyer per iteration, so each submit is a distinct
- * order (the replay key is per quote, the abandoned-checkout upsert per device and phone).
+ * The order draft (`publicOrderDraftSchema`) of one quote: the quote's exact cart, a synthetic buyer and a fresh uuid
+ * device id. No Turnstile token: intake records `TURNSTILE_MISSING` and accepts it (D3413).
  *
- * @param {string} quoteToken the signed quote from the cart quote
+ * @param {string} quoteToken the signed token of the cart quote
+ * @param {ReturnType<typeof cartQuoteBody>} quoteBody the request that quote answered
  * @param {number} iteration the k6 global iteration number, unique per submit
- * @param {number} wilaya the delivery wilaya code
  */
-export function intakeBody(quoteToken, iteration, wilaya) {
-  const serial = String(iteration).padStart(8, '0');
+export function intakeBody(quoteToken, quoteBody, iteration) {
+  const { destination } = quoteBody;
   return {
     quoteToken,
-    name: `Load test ${serial}`,
-    phone: `05${serial}`,
-    wilaya,
-    commune: 'synthetic',
-    deviceId: `k6-flash-sale-${serial}`,
+    stopdesk: destination.stopdesk,
+    codes: quoteBody.codes,
+    deviceId: uuidV4(),
+    pageMs: 30000,
+    formMs: 15000,
+    overweightFeeShown: 0,
+    orderClient: {
+      name: `Load test ${String(iteration)}`,
+      phone: quoteBody.phone,
+      provinceCode: destination.provinceCode,
+      townOns: destination.townOns,
+    },
+    orderItems: quoteBody.lines,
   };
+}
+
+/**
+ * How one intake answer counts (D3410, D3424): `placed` (201 with an order number), `held` (201 with `track: null`,
+ * the expected answer once the (store, IP) and store buckets fill: k6 posts from one origin IP without the edge),
+ * `spooled` (202), anything else `unexpected`. The api never answers 429 on intake.
+ *
+ * @param {number} status
+ * @param {unknown} body the parsed JSON body, or null
+ * @returns {'placed' | 'held' | 'spooled' | 'unexpected'}
+ */
+export function intakeOutcomeOf(status, body) {
+  if (status === 202) return 'spooled';
+  if (status !== 201 || typeof body !== 'object' || body === null || !('track' in body)) return 'unexpected';
+  return body.track === null ? 'held' : 'placed';
 }

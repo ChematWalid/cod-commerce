@@ -1,10 +1,10 @@
-// __ENV (the `-e NAME=value` options) and console are k6 runtime globals.
-/* global __ENV, console */
+// __ENV (the `-e NAME=value` options) is a k6 runtime global.
+/* global __ENV */
 import exec from 'k6/execution';
 import { check, fail } from 'k6';
 import http from 'k6/http';
 import { Counter, Trend } from 'k6/metrics';
-import { cartQuoteBody, intakeBody, isIntakePending } from './lib/intake.js';
+import { cartQuoteBody, intakeBody, intakeOutcomeOf, syntheticPhone } from './lib/intake.js';
 import { countServerError, getPage, productSlugsOf } from './lib/storefront.js';
 import { summaryFiles } from './lib/summary.js';
 import { storeTargetOf } from './lib/target.js';
@@ -12,10 +12,11 @@ import { storeTargetOf } from './lib/target.js';
 /**
  * Flash sale (ADR 0009 addendum): one store, one hot product, a burst of parallel order submits. It records the
  * intake p95; lock waits come from Postgres during the run (`pg_stat_statements` / slow-query report). Every
- * submit creates a real order, so it runs only against a synthetic test store (`SYNTHETIC_STORE=1`).
+ * submit creates a real order or hold, so it runs only against a synthetic test store (`SYNTHETIC_STORE=1`).
  *
- * Pending until P3.S4: while `POST /api/store/orders` answers 404/405 the scenario sends no submit and the summary
- * says PENDING. The cart-quote and intake bodies follow the briefs and are checked when P3.S4 lands.
+ * The bodies follow the shared contracts (`storefrontCartQuoteBodySchema`, `publicOrderDraftSchema`). The run posts
+ * from one origin IP without the edge (D3515), so past the (store, IP) and store buckets intake answers held 201s
+ * (`track: null`, D3410): placed, held and spooled (202) all count as success and are reported apart.
  *
  *   scripts/ops/tool.sh k6 run -e ORIGIN=… -e STORE_HOST=… -e SYNTHETIC_STORE=1 [-e PEAK=50] ops/k6/flash-sale.js
  */
@@ -26,14 +27,23 @@ if (__ENV.SYNTHETIC_STORE !== '1') {
 const target = storeTargetOf(__ENV);
 const PEAK = Number(__ENV.PEAK ?? '50');
 const HOLD = __ENV.HOLD ?? '20s';
-const WILAYA = Number(__ENV.WILAYA ?? '16');
-const ACCEPTED = [200, 201, 202];
-const JSON_HEADERS = { Host: target.host, 'Content-Type': 'application/json' };
+const PLACE = { provinceCode: __ENV.WILAYA ?? '16', townOns: __ENV.TOWN_ONS ?? '1601' };
+/** The relay refuses a POST whose Origin is not the store host (same-origin only), as a browser sends it. */
+const STORE_ORIGIN = `${target.origin.startsWith('https:') ? 'https' : 'http'}://${target.host}`;
+const JSON_HEADERS = { Host: target.host, Origin: STORE_ORIGIN, 'Content-Type': 'application/json' };
+/** What the relay answers an empty draft: the route is live and validates its body. */
+const PROBE_REFUSED = 400;
 
 if (!(PEAK > 0)) throw new Error('PEAK must be a positive number');
 
 const intakeDuration = new Trend('intake_duration', true);
 const intakeUnexpected = new Counter('intake_unexpected');
+/** Intake answers by outcome: placed (201 with a number), held (201, `track: null`) and spooled (202). */
+const intakeOutcomes = {
+  placed: new Counter('intake_placed'),
+  held: new Counter('intake_held'),
+  spooled: new Counter('intake_spooled'),
+};
 
 export const options = {
   scenarios: {
@@ -83,24 +93,27 @@ export function setup() {
     headers: JSON_HEADERS,
     tags: { name: 'intake probe' },
   });
-  if (isIntakePending(probe.status)) {
-    console.warn(
-      `flash-sale: PENDING, POST /api/store/orders answered ${String(probe.status)} (order intake is P3.S4)`,
+  if (probe.status !== PROBE_REFUSED) {
+    fail(
+      `POST /api/store/orders answered ${String(probe.status)} to an empty draft, expected ${String(PROBE_REFUSED)}`,
     );
-    return { pending: true, probeStatus: probe.status };
   }
-  return { pending: false, probeStatus: probe.status, variantId: hotVariantId() };
+  return { variantId: hotVariantId() };
 }
 
-/** @param {{ pending: boolean, variantId?: string }} data */
+/** @param {{ variantId: string }} data */
 export default function submit(data) {
-  if (data.pending || data.variantId === undefined) return;
-  const quote = post('/api/store/cart-quote', cartQuoteBody(data.variantId, WILAYA), 'cart quote');
+  const iteration = exec.scenario.iterationInTest;
+  const quoteBody = cartQuoteBody(data.variantId, PLACE, syntheticPhone(iteration));
+  const quote = post('/api/store/cart-quote', quoteBody, 'cart quote');
   if (!check(quote, { 'cart quote answers 200': (r) => r.status === 200 })) return void intakeUnexpected.add(1);
-  const { quoteToken } = /** @type {{ quoteToken: string }} */ (quote.json());
-  const order = post('/api/store/orders', intakeBody(quoteToken, exec.scenario.iterationInTest, WILAYA), 'intake');
+  const { quoteToken } = /** @type {{ quoteToken: string | null }} */ (quote.json());
+  if (quoteToken === null) return void intakeUnexpected.add(1);
+  const order = post('/api/store/orders', intakeBody(quoteToken, quoteBody, iteration), 'intake');
   intakeDuration.add(order.timings.duration);
-  if (!check(order, { 'intake accepted': (r) => ACCEPTED.includes(r.status) })) intakeUnexpected.add(1);
+  const outcome = intakeOutcomeOf(order.status, order.status === 201 ? order.json() : null);
+  if (outcome === 'unexpected') return void intakeUnexpected.add(1);
+  intakeOutcomes[outcome].add(1);
 }
 
 /** @param {Parameters<typeof summaryFiles>[2]} data */

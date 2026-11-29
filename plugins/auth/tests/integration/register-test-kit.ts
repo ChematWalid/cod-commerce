@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
 import { Administrator, TransactionalConnection } from '@vendure/core';
 import gql from 'graphql-tag';
-import type { AuthOAuthOptions } from '../../auth.plugin';
+import type { AuthChallengeOptions, AuthOAuthOptions } from '../../auth.plugin';
 import { createAuthTestEnvironment } from './auth-test-environment';
 import { type GraphqlAnswer, LoginTestClient } from './login-test-client';
 
@@ -83,7 +83,13 @@ export interface RegisterTestKit {
 
 /** Builds the {@link RegisterTestKit} of a test file. */
 export function createRegisterTestKit(
-  environment: { readonly assets?: boolean; readonly oauth?: AuthOAuthOptions } = {},
+  environment: {
+    readonly assets?: boolean;
+    readonly oauth?: AuthOAuthOptions;
+    readonly challenge?: AuthChallengeOptions;
+    readonly port?: number;
+    readonly attachToDatabase?: string;
+  } = {},
 ): RegisterTestKit {
   const { server, adminClient } = createAuthTestEnvironment(TOKEN_SECRET, environment);
   const client = new LoginTestClient(() => server.app);
@@ -110,6 +116,9 @@ export function createRegisterTestKit(
 
   async function start(): Promise<void> {
     await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
+    if (environment.attachToDatabase !== undefined) {
+      return;
+    }
     await adminClient.asSuperAdmin();
     await adminClient.query(UPDATE_GLOBAL_LANGUAGES);
   }

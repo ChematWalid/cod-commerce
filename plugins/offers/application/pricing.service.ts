@@ -5,6 +5,7 @@ import {
   type QuoteRequestInput,
   quoteRequestSchema,
 } from '@cod/shared';
+import type { BuyerHistoryMode } from '../domain/buyer-history-mode';
 import type { PricingCart } from '../domain/cart';
 import { MS_PER_SECOND } from '../domain/constants';
 import type { OfferKindRegistry } from '../domain/engine/kind-registry';
@@ -19,8 +20,9 @@ import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { PricingSnapshotSource } from '../domain/ports/pricing-snapshot-source.port';
 import type { StoreScope } from '../domain/store-scope';
 import type { QuoteVerification } from '../domain/token/quote-token';
-import type { OrderFields, RepriceInput, RepriceResult } from './order-change';
+import type { RepriceInput, RepriceResult } from './order-change';
 import { parseOrderUsage, parseStoredTotal } from './order-usage.schema';
+import { type EvaluatedCart, orderFieldsOf, publicQuoteOf, unsignedQuoteOf } from './quote-projection';
 import type { QuoteSigner, TokenCart } from './quote-signer';
 import { assertOnChannelOf } from './store-channel';
 
@@ -51,8 +53,12 @@ export interface ScopedQuoteOptions {
   readonly buyerHistory?: BuyerHistoryMode;
 }
 
-/** Whether a quote reads the buyer's history or prices every phone as a new buyer (D3317). */
-export type BuyerHistoryMode = 'read' | 'assume_new_buyer';
+export type { BuyerHistoryMode } from '../domain/buyer-history-mode';
+
+/** Options of a token check: the instant to check it at, when not the clock's (the spool replay, D3424). */
+export interface QuoteVerifyOptions {
+  readonly at?: Date;
+}
 
 /** Checkout's options: the add-ons of the order form. */
 const CHECKOUT: ScopedQuoteOptions = { addonPlacement: 'order_form' };
@@ -78,14 +84,6 @@ function releaseOf({ orderUsage }: ScopedQuoteOptions): OrderRelease | null {
   return { ...parseOrderUsage(orderUsage), ownBuyer: true };
 }
 
-/** The engine's pricing of a cart and the variants the gate refused in it. */
-interface EvaluatedCart {
-  readonly priced: PricedQuote;
-  readonly unavailableVariantIds: readonly string[];
-  /** The buyer's orders before the cart's order, as priced; null without a buyer. */
-  readonly buyerOrdersBefore: number | null;
-}
-
 /** The engine's pricing of a cart and the quote the buyer gets. */
 interface PricedCart {
   readonly priced: PricedQuote;
@@ -107,41 +105,6 @@ const tokenCartOf = (request: QuoteRequest): TokenCart => ({
   phone: request.phone ?? null,
   addons: request.addons,
 });
-
-/** The quote without the engine's token parts (`tokenLines`, `tokenDiscounts`, `tokenUses`, `phoneUsed`). */
-function publicQuoteOf(priced: PricedQuote): Omit<Quote, 'quoteToken' | 'expiresAt'> {
-  const { currency, lines, discounts, subtotal, discountTotal, delivery, total, savings, nudge } = priced;
-  const { applied, skipped, rejectedCodes, rejectedAddons, suggestions, available } = priced;
-  const { orderPricingMode, unavailableVariantIds } = priced;
-  return {
-    ...{ currency, lines, discounts, subtotal, discountTotal, delivery, total, savings, nudge },
-    ...{ applied, skipped, rejectedCodes, rejectedAddons, suggestions, available, orderPricingMode },
-    unavailableVariantIds,
-  };
-}
-
-/** The quote without a token; `available: false` with the refused variants when the gate refused any. */
-function unsignedQuoteOf({ priced, unavailableVariantIds }: EvaluatedCart): Quote {
-  const unsigned = { ...publicQuoteOf(priced), quoteToken: null, expiresAt: null };
-  if (unavailableVariantIds.length === 0) return unsigned;
-  return { ...unsigned, available: false, unavailableVariantIds: [...unavailableVariantIds] };
-}
-
-function orderFieldsOf({ priced, buyerOrdersBefore }: EvaluatedCart): OrderFields {
-  return {
-    lines: priced.tokenLines.map(({ variantId, unitPrice, originalPrice, offerIds }) => ({
-      variantId,
-      quotedUnitPrice: unitPrice,
-      originalPrice,
-      offerIds,
-    })),
-    addons: [...priced.tokenAddons],
-    quoteDiscounts: JSON.stringify(priced.tokenDiscounts),
-    quotedShipping: priced.delivery.price,
-    appliedOffers: [...priced.tokenUses],
-    buyerOrdersBefore,
-  };
-}
 
 /**
  * Prices carts of a store into signed quotes, verifies quote tokens and prices order changes (ADR 0004, D2408). The
@@ -186,19 +149,33 @@ export class PricingService {
 
   /**
    * The verdict on `token` for `cart` in `scope`: the cart hash is recomputed from the submitted cart (merged,
-   * normalised, with the keyed phone only when the token's `p` is 1).
+   * normalised, with the keyed phone only when the token's `p` is 1), at `options.at` when given. `historyPriced` says
+   * whether the token read the buyer's history (D3403).
    *
    * @throws {@link NoActiveStoreError} when `ctx` is not on `scope`'s channel.
    * @throws {@link InvalidQuoteRequestError} when the cart breaks the request schema.
    */
+  // eslint-disable-next-line max-params -- a trailing options bag on the existing four-argument contract (D3430)
   async verifyQuoteForScope(
     ctx: OperationContext,
     scope: StoreScope,
     token: string,
     cart: QuoteRequestInput,
+    options: QuoteVerifyOptions = {},
   ): Promise<QuoteVerification> {
     await this.assertChannel(ctx, scope);
-    return this.deps.signer.verify(scope, token, tokenCartOf(parseRequest(cart)));
+    return this.verifyQuoteSignature(scope, token, cart, options.at);
+  }
+
+  /**
+   * The signer's verdict alone on `token` for `cart` in `scope`, at `at` when given: no channel check and no database
+   * read, so it still answers while Postgres is down (the spool's pre-check, D3424). Its caller must already trust
+   * `scope` (the guard resolved it); a live submit uses {@link verifyQuoteForScope}.
+   *
+   * @throws {@link InvalidQuoteRequestError} when the cart breaks the request schema.
+   */
+  verifyQuoteSignature(scope: StoreScope, token: string, cart: QuoteRequestInput, at?: Date): QuoteVerification {
+    return this.deps.signer.verify(scope, token, tokenCartOf(parseRequest(cart)), at);
   }
 
   /**
@@ -252,7 +229,7 @@ export class PricingService {
     const evaluated = await this.evaluate(ctx, scope, request, { options, release: releaseOf(options) });
     const { priced } = evaluated;
     if (evaluated.unavailableVariantIds.length > 0) return { priced, quote: unsignedQuoteOf(evaluated) };
-    const signed = this.deps.signer.sign(scope, priced, tokenCartOf(request));
+    const signed = this.deps.signer.sign(scope, priced, tokenCartOf(request), options.buyerHistory ?? 'read');
     const expiresAt = new Date(signed.expiresAt * MS_PER_SECOND).toISOString();
     return { priced, quote: { ...publicQuoteOf(priced), quoteToken: signed.token, expiresAt } };
   }

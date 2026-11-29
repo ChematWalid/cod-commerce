@@ -26,8 +26,6 @@ function depsWith(overrides: Partial<StoreApiDeps> = {}) {
     resolveStore,
     loadProvinces,
     trustEdgeIp: () => false,
-    orderSubmitMode: () => 'live',
-    mockOrderIntake: vi.fn<StoreApiDeps['mockOrderIntake']>(),
     ...overrides,
   };
   return { deps, fetchUpstream, resolveStore, loadProvinces };

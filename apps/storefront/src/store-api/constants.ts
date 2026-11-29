@@ -9,6 +9,8 @@ export const NO_STORE = 'private, no-store';
 
 /** The statuses the store api relay answers with. */
 export const RELAY_STATUS = {
+  created: 201,
+  accepted: 202,
   badRequest: 400,
   forbidden: 403,
   notFound: 404,
@@ -16,6 +18,7 @@ export const RELAY_STATUS = {
   payloadTooLarge: 413,
   unsupportedMediaType: 415,
   unprocessable: 422,
+  tooManyRequests: 429,
   badGateway: 502,
 } as const;
 
@@ -28,20 +31,8 @@ export const CLIENT_STORE_KEYS: readonly string[] = ['storeId', 'businessId'];
 /** A refusal code the relay passes on: a short stable identifier, never free text. */
 export const RELAYED_ERROR_CODE_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
 
-/**
- * The api path the order relay calls. Interim until P3.S4 defines the order intake route; until then the storefront
- * answers `/api/store/orders` locally with the mock (D3309).
- */
-export const ORDERS_UPSTREAM_PATH = '/store/orders';
+/** The longest wait, in seconds, a relayed `Retry-After` may ask for; a larger or non-integer value is dropped. */
+export const RETRY_AFTER_MAX_SECONDS = 3600;
 
-/** The refusal code of a draft the local order mock cannot read (D3309); the live intake owns its own codes. */
-export const MOCK_INVALID_ORDER_CODE = 'order.invalid-draft';
-
-/** A quote token the local order mock answers with 409 and a fresh quote, so the "total changed" path can be run. */
-export const MOCK_MISMATCH_TOKEN = 'mismatch';
-
-/** The prefix of the ids the local order mock makes up, so a mock order can never pass for a real one. */
-export const MOCK_ORDER_ID_PREFIX = 'mock-';
-
-/** The status of a draft the order intake accepted. */
-export const ORDER_CREATED_STATUS = 201;
+/** A `Retry-After` the relay passes on: whole seconds, no date form. */
+export const RETRY_AFTER_SECONDS_PATTERN = /^[1-9][0-9]{0,3}$/;

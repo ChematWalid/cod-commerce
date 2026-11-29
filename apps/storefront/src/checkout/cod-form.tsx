@@ -13,11 +13,12 @@ import {
 import { lineNamesOf } from '../cart/cart-lines';
 import { type CartLine, cartLinesOf, cartSnapshot, subscribeCart } from '../client/cart-store';
 import { type ProductSelection, selectionSnapshot, subscribeSelection } from '../client/product-selection';
-import { QuoteNoticeLine, type SubmitNoticeLabels, SubmitNoticeLine } from './checkout-notice';
+import { QuoteNoticeLine, SubmitNoticeLine } from './checkout-notice';
 import { CommuneSelect, TextField, WilayaSelect } from './cod-form-fields';
+import type { CodFormLabels } from './cod-form-labels';
 import { COD_FORM_ID } from './constants';
-import { DeliveryOptions, type DeliveryOptionsLabels } from './delivery-options';
-import { DiscountCode, type DiscountCodeLabels } from './discount-code';
+import { DeliveryOptions } from './delivery-options';
+import { DiscountCode } from './discount-code';
 import {
   type CheckoutErrorKey,
   deliveryAvailability,
@@ -27,32 +28,14 @@ import {
   initialFormState,
   isFormComplete,
 } from './form-state';
-import { type QuoteNotice, quoteRefusesOrder, quoteVerdict } from './live-quote';
-import { deliveryPriceText, OrderSummary, type OrderSummaryLabels } from './order-summary';
+import { quoteRefusesOrder, quoteVerdict } from './live-quote';
+import { deliveryPriceText, OrderSummary } from './order-summary';
 import { buildCartQuoteBody, withStopdesk } from './quote-request';
 import { quotesDeliveryType, radioPrices } from './radio-prices';
+import { useTurnstileFrame } from './turnstile-frame';
 import { useLiveQuote } from './use-live-quote';
 import { useCommunes, useProvinces } from './use-provinces';
 import { useSubmitOrder } from './use-submit-order';
-
-/** Every label of the form in the store's language, written by the server (no catalogue lookup per key here). */
-export interface CodFormLabels
-  extends OrderSummaryLabels, DeliveryOptionsLabels, DiscountCodeLabels, SubmitNoticeLabels {
-  readonly name: string;
-  readonly phone: string;
-  readonly wilaya: string;
-  readonly commune: string;
-  readonly address: string;
-  readonly note: string;
-  readonly deskAvailable: string;
-  readonly cod: string;
-  readonly confirm: string;
-  readonly retry: string;
-  /** The summary name of a cart line stored without a display snapshot. */
-  readonly lineFallback: string;
-  readonly notices: Readonly<Record<QuoteNotice, string>>;
-  readonly errors: Readonly<Record<CheckoutErrorKey, string>>;
-}
 
 /** What the store and the section decide about the form (D3306). */
 export interface CodFormSettings {
@@ -69,6 +52,8 @@ export interface CodFormProps {
   readonly settings: CodFormSettings;
   /** A display name per variant id, for the summary lines of `product` mode; `checkout` names the cart's lines. */
   readonly lineNames: Readonly<Record<string, string>>;
+  /** The Turnstile challenge page's origin, or `null` when none is configured: orders then go without a token. */
+  readonly challengeOrigin: string | null;
 }
 
 const NO_CODES: readonly string[] = [];
@@ -224,7 +209,8 @@ function QuoteBlock({ props, order, state, form }: QuoteBlockProps): ReactNode {
 
 /** The form's submit: every field is validated, then the order is placed once the quote allows it. */
 function useFormSubmit(props: CodFormProps, state: FormState, dispatch: Dispatch<FormAction>, order: Order) {
-  const submitter = useSubmitOrder();
+  const turnstile = useTurnstileFrame(props.challengeOrigin, props.labels.securityCheck);
+  const submitter = useSubmitOrder(turnstile.takeToken);
   const verdict = quoteVerdict(order.quotes.selected);
   const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -233,13 +219,15 @@ function useFormSubmit(props: CodFormProps, state: FormState, dispatch: Dispatch
     const { lines, quoteCodes: codes, quotes } = order;
     submitter.submit({ mode: props.mode, state, lines, codes, held: quotes.selected, adopt: quotes.adopt });
   };
-  return { verdict, submit, status: submitter.status, markInput: submitter.markInput };
+  const { status, retryAfterSeconds, markInput } = submitter;
+  return { verdict, submit, status, retryAfterSeconds, markInput, challengeFrame: turnstile.frame };
 }
 
 type FormSubmit = ReturnType<typeof useFormSubmit>;
 
 /** Why the quote or the last submit blocks the order, the cash-on-delivery line, and the confirm button. */
-function FormFooter({ labels, order, form }: { labels: CodFormLabels; order: Order; form: FormSubmit }): ReactNode {
+function FormFooter({ props, order, form }: { props: CodFormProps; order: Order; form: FormSubmit }): ReactNode {
+  const { labels, locale } = props;
   const submitting = form.status === 'submitting';
   return (
     <>
@@ -249,8 +237,9 @@ function FormFooter({ labels, order, form }: { labels: CodFormLabels; order: Ord
         retryLabel={labels.retry}
         onRetry={order.quotes.retry}
       />
-      <SubmitNoticeLine status={form.status} labels={labels} />
+      <SubmitNoticeLine locale={locale} labels={labels} submit={form} />
       <p>{labels.cod}</p>
+      {form.challengeFrame}
       <button type="submit" className="button" disabled={!form.verdict.canSubmit || submitting} aria-busy={submitting}>
         {labels.confirm}
       </button>
@@ -289,7 +278,7 @@ export function CodForm(props: CodFormProps): ReactNode {
       />
       <TextFields {...fieldsProps} fields={trailingFields(settings)} />
       <QuoteBlock props={props} order={order} state={state} form={form} />
-      <FormFooter labels={labels} order={order} form={form} />
+      <FormFooter props={props} order={order} form={form} />
     </form>
   );
 }

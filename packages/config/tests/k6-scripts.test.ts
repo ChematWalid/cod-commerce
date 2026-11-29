@@ -17,9 +17,6 @@ interface StoreTarget {
 interface TargetLib {
   readonly storeTargetOf: (env: Readonly<Record<string, string | undefined>>) => StoreTarget;
 }
-interface IntakeLib {
-  readonly isIntakePending: (status: number) => boolean;
-}
 interface SummaryLib {
   readonly renderSummary: (title: string, data: unknown) => string;
   readonly summaryFiles: (
@@ -36,7 +33,6 @@ const read = (file: string): string => readFileSync(join(K6, file), 'utf8');
 
 /** A k6 end-of-test summary as `handleSummary` receives it, trimmed to what the renderer reads. */
 const SUMMARY_DATA = {
-  setup_data: { pending: false },
   metrics: {
     http_reqs: { type: 'counter', values: { count: 1200, rate: 20 } },
     http_req_failed: { type: 'rate', values: { rate: 0 }, thresholds: { 'rate<0.01': { ok: true } } },
@@ -77,20 +73,6 @@ describe('ops/k6 store target', () => {
   });
 });
 
-describe('ops/k6 flash-sale intake probe', () => {
-  it.each([404, 405])('reads %i as the intake route not deployed yet (P3.S4 pending)', async (status) => {
-    const { isIntakePending } = await load<IntakeLib>('intake.js');
-
-    expect(isIntakePending(status)).toBe(true);
-  });
-
-  it.each([200, 202, 400, 409, 429, 500])('reads %i as a live intake route', async (status) => {
-    const { isIntakePending } = await load<IntakeLib>('intake.js');
-
-    expect(isIntakePending(status)).toBe(false);
-  });
-});
-
 describe('ops/k6 summary', () => {
   it('renders the request count, latency percentiles and 5xx count', async () => {
     const { renderSummary } = await load<SummaryLib>('summary.js');
@@ -110,17 +92,6 @@ describe('ops/k6 summary', () => {
 
     expect(markdown).toContain('| server_errors | `count==0` | FAILED |');
     expect(markdown).toContain('| http_req_duration | `p(95)<1500` | passed |');
-  });
-
-  it('says when the scenario was skipped because its route is pending', async () => {
-    const { renderSummary } = await load<SummaryLib>('summary.js');
-
-    const markdown = renderSummary('Flash sale', {
-      ...SUMMARY_DATA,
-      setup_data: { pending: true, probeStatus: 404 },
-    });
-
-    expect(markdown).toMatch(/PENDING.*404/);
   });
 
   it('writes markdown and json files only when a summary directory is given', async () => {

@@ -9,4 +9,5 @@ export * from './theme/compact-theme';
 export * from './i18n/catalogue';
 export * from './checkout-constants';
 export * from './checkout';
+export * from './public-quote';
 export * from './order-submit';

@@ -1,0 +1,141 @@
+import type { AddonRejectReason, CodeRejectReason, IntakeHoldReason, OrderChannel, SkipReason } from '@cod/shared';
+
+/** The P3 statuses a `cod_order` row can hold: the Vendure states the minimal order process reaches (D3406). */
+export const COD_ORDER_STATUSES = ['Pending', 'Confirmed', 'Scheduled', 'Cancelled', 'Returned'] as const;
+
+/** The status of an order that never counts toward a buyer's history or per-buyer offer usage (D3416). */
+export const CANCELLED_COD_ORDER_STATUS = 'Cancelled' satisfies (typeof COD_ORDER_STATUSES)[number];
+
+/**
+ * Why the engine drops an offer because of who the buyer is (D3404): its audience or its per-buyer limit. A
+ * history-priced token that applied an offer the history quote drops for one of these reasons was signed against a
+ * history that has changed since, so intake refuses it rather than honour a used-up or no-longer-eligible offer.
+ */
+export const BUYER_HISTORY_SKIP_REASONS = ['audience', 'per_buyer_limit'] as const satisfies readonly SkipReason[];
+
+/**
+ * The code refusals that read the buyer's history: the per-buyer limit, and `not_eligible`, which is how the engine
+ * words a code's audience miss. The token binds the cart, wilaya and delivery, so on the same request `not_eligible`
+ * can only come from the buyer or from a merchant edit, and refusing the latter just costs the buyer one re-submit.
+ */
+export const BUYER_HISTORY_CODE_REJECT_REASONS = [
+  'per_buyer_limit',
+  'not_eligible',
+] as const satisfies readonly CodeRejectReason[];
+
+/** The add-on refusal that may read the buyer's history: `not_eligible` covers an add-on offer's audience miss. */
+export const BUYER_HISTORY_ADDON_REJECT_REASONS = ['not_eligible'] as const satisfies readonly AddonRejectReason[];
+
+/** How long the same token and device get the original answer again instead of `QUOTE_USED` (D3409). */
+export const REPLAY_WINDOW_MS = 60_000;
+
+/** The `source` of an order the storefront submit placed. */
+export const STOREFRONT_ORDER_SOURCE = 'storefront';
+
+/** The channel of an order placed through `POST /store/orders`: the server sets it, never the client (D3402). */
+export const STOREFRONT_INTAKE_CHANNEL = 'storefront' satisfies OrderChannel;
+
+/** The public code of a draft the contract refuses (`400`); k6 posts `{}` and expects it (P3.S5a). */
+export const INTAKE_DRAFT_INVALID_CODE = 'order.invalid-draft';
+
+/** The public code of an intake the spam gate refuses (`403`, D3427). */
+export const INTAKE_REFUSED_CODE = 'order.refused';
+
+/** The meter the platform's metrics live on (P3.S5a ADR 0015): order intake adds its counter to it (D3418). */
+export const PLATFORM_METER_NAME = 'cod-platform';
+
+/** Counts honoured intakes whose history recompute differs from the token total (ADR 0004, D3418). */
+export const QUOTE_MISMATCH_METRIC = 'pricing_quote_mismatch_total';
+
+/** Valkey key part of the replay cache: `{APP_ENV}:quote:used:<hash>` (D3409). */
+export const REPLAY_CACHE_KEY_PART = 'quote:used';
+
+/** Seconds a replay cache entry lives; the tables stay the truth after it expires (D3409). */
+export const REPLAY_CACHE_TTL_SECONDS = 3600;
+
+/** Valkey command timeout of the replay cache: an outage costs one short wait, then the tables answer. */
+export const REPLAY_CACHE_TIMEOUT_MS = 250;
+
+/** Advisory lock key prefixes of the intake transaction (D3405); the business is part of every key. */
+export const INTAKE_LOCK_KEYS = { quote: 'intake-quote', buyer: 'intake-buyer' } as const;
+
+/**
+ * The build step a stock shortfall is refused at (D3434): the only build refusal the intake answers with a fresh
+ * quote, since the buyer can order what is left. Every other refused step is a store setup fault that a re-submit
+ * would hit again, so it fails as a logged 500.
+ */
+export const STOCK_REFUSAL_STEP = 'stock';
+
+/**
+ * How long intake waits for Turnstile's siteverify (D3412): shorter than sign-up's, since the buyer is waiting on the
+ * order; a timeout reads as `unavailable`, a signal that never holds the order (D3413).
+ */
+export const INTAKE_CHALLENGE_TIMEOUT_MS = 1500;
+
+/** Turnstile's own siteverify endpoint, used unless `TURNSTILE_SITEVERIFY_URL` points at a stub (D3431). */
+export const TURNSTILE_SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+/** The hold reason of each over-limit intake bucket (D3410), in the order the buckets are counted. */
+export const INTAKE_BUCKET_HOLD_REASONS = {
+  device: 'RATE_LIMIT_DEVICE',
+  ip: 'RATE_LIMIT_IP',
+  store: 'RATE_LIMIT_STORE',
+} as const satisfies Record<string, IntakeHoldReason>;
+
+/** Days an `intake_hold` row is kept for the spam review before it expires (D3411). */
+export const INTAKE_HOLD_RETENTION_DAYS = 30;
+
+/*
+ * Protocol identifiers of the ADR 0004/0009 order mechanics (D3406, D3407): the codes Vendure stores on each channel's
+ * shipping method, payment method and promotion, and the codes of the configurable operations behind them.
+ */
+
+/** The code of each store channel's "COD delivery" shipping method. */
+export const COD_SHIPPING_METHOD_CODE = 'cod-delivery';
+/** The code of each store channel's cash-on-delivery payment method. */
+export const COD_PAYMENT_METHOD_CODE = 'cod';
+/** The payment handler that authorizes a COD payment: the money is collected at the door. */
+export const COD_PAYMENT_HANDLER_CODE = 'cod';
+/** The eligibility checker that admits the COD payment only on an intake transaction (ADR 0009 §12). */
+export const COD_PAYMENT_ELIGIBILITY_CODE = 'cod-intake-only';
+/** The shipping calculator that charges the quote's shipping `sh`. */
+export const QUOTE_SHIPPING_CALCULATOR_CODE = 'quote-shipping';
+/** The promotion condition that holds when an order carries quote discounts. */
+export const QUOTE_DISCOUNTS_CONDITION_CODE = 'has-quote-discounts';
+/** The promotion action that applies the quote's order discounts `d[]`. */
+export const QUOTE_DISCOUNTS_ACTION_CODE = 'quote-discounts';
+
+/** The country of every COD shipping address: the platform delivers in Algeria only. */
+export const ORDER_COUNTRY_CODE = 'DZ';
+
+/** Hex characters of the phone hash in a guest customer's email (D3408). */
+export const GUEST_EMAIL_HASH_LENGTH = 16;
+/** The reserved domain of guest customer emails: `.invalid` never resolves, so no mail can leave (D3408). */
+export const GUEST_EMAIL_DOMAIN = 'buyers.invalid';
+
+/** Stores one converge page reads (D3407): the most tenancy's store directory answers, as in delivery pricing. */
+export const CONVERGE_PAGE_SIZE = 500;
+
+/** Machine-readable codes of the order mechanics' internal errors; none reaches a buyer as such. */
+export const ORDER_INTAKE_ERROR_CODES = {
+  ORDER_BUILD_REFUSED: 'order-intake.order-build-refused',
+  ORDER_TOTAL_MISMATCH: 'order-intake.order-total-mismatch',
+  QUOTE_DISCOUNTS_INVALID: 'order-intake.quote-discounts-invalid',
+  CHANNEL_CONVERGE_FAILED: 'order-intake.channel-converge-failed',
+  DRAFT_INVALID: INTAKE_DRAFT_INVALID_CODE,
+  STORE_UNAVAILABLE: 'order-intake.store-unavailable',
+  RACE_LOST: 'order-intake.race-lost',
+  QUOTE_CLAIM_CONFLICT: 'order-intake.quote-claim-conflict',
+  COD_ORDER_CURSOR_INVALID: 'order-intake.cod-order-cursor-invalid',
+  COD_ORDER_FILTER_INVALID: 'order-intake.cod-order-filter-invalid',
+  COD_ORDER_STORE_REFUSED: 'order-intake.cod-order-store-refused',
+} as const;
+
+/** Intake answers are one buyer's and never cached, as the storefront quotes (D3303). */
+export const INTAKE_CACHE_CONTROL = 'private, no-store';
+
+/** Rows a merchant `codOrders` page holds when the caller names no size (D3419). */
+export const COD_ORDER_PAGE_DEFAULT = 50;
+
+/** The most rows one `codOrders` page holds, whatever the caller asks (D3419). */
+export const COD_ORDER_PAGE_MAX = 100;

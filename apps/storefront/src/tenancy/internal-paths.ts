@@ -12,11 +12,11 @@ export const TENANT_PATH_PREFIX = `/${TENANT_ROUTE_SEGMENT}`;
 export const NOT_FOUND_PATH = '/_404';
 
 /**
- * `/_t`, `/_404`, `/_internal` and `/api/internal`, in any letter case, once the path has been decoded. The
- * `api/` prefix never reaches the proxy in its own case (the matcher skips it); the edge blocks `/api/internal`
- * too and the revalidate route checks its HMAC (D3211).
+ * `/_t`, `/_404`, `/_internal`, `/api/internal` and `/challenge`, in any letter case, once the path has been decoded.
+ * The `api/` prefix never reaches the proxy in its own case (the matcher skips it); the edge blocks `/api/internal`
+ * too and the revalidate route checks its HMAC (D3211). `/challenge` is served on the challenge host only (D3415).
  */
-const INTERNAL_PATH = /^\/(?:_(?:t|404|internal)|api\/internal)(?:\/|$)/i;
+const INTERNAL_PATH = /^\/(?:_(?:t|404|internal)|api\/internal|challenge)(?:\/|$)/i;
 
 /** How many times a path is percent-decoded before the check: `%255f` is `%5f` once and `_` twice. */
 const DECODE_ROUNDS = 3;

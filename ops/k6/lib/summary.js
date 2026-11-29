@@ -6,6 +6,9 @@ const SHOWN_METRICS = [
   'http_req_duration',
   'server_errors',
   'intake_duration',
+  'intake_placed',
+  'intake_held',
+  'intake_spooled',
   'intake_unexpected',
   'iterations',
 ];
@@ -40,22 +43,11 @@ function thresholdRows(metrics) {
   );
 }
 
-/** @param {{ pending?: boolean, probeStatus?: number } | undefined} setup */
-function pendingNote(setup) {
-  if (setup?.pending !== true) return [];
-  return [
-    `**PENDING:** the intake route answered ${String(setup.probeStatus)}; order intake lands with P3.S4, so no ` +
-      'submit was sent and the intake thresholds saw no sample.',
-    '',
-  ];
-}
-
 /**
  * A k6 end-of-test summary as markdown: the shown metrics, then every threshold with its verdict.
  *
  * @param {string} title
- * @param {{ setup_data?: { pending?: boolean, probeStatus?: number }, metrics: Record<string, any> }} data the
- *   `handleSummary` argument
+ * @param {{ metrics: Record<string, any> }} data the `handleSummary` argument
  * @returns {string}
  */
 export function renderSummary(title, data) {
@@ -65,7 +57,6 @@ export function renderSummary(title, data) {
   return [
     `# ${title}`,
     '',
-    ...pendingNote(data.setup_data),
     '| Metric | Values |',
     '|---|---|',
     ...shown.map((name) => `| ${name} | ${valuesOf(metrics[name])} |`),

@@ -1,7 +1,32 @@
 import type { StorefrontLocale, StorefrontProduct } from '@cod/shared';
 import { t } from '../i18n/messages';
-import type { CodFormLabels } from './cod-form';
+import type { SubmitNoticeLabels } from './checkout-notice';
+import type { DeliveryOptionsLabels } from './delivery-options';
+import type { DiscountCodeLabels } from './discount-code';
 import { type CheckoutErrorKey, checkoutErrorKeys } from './form-state';
+import type { QuoteNotice } from './live-quote';
+import type { OrderSummaryLabels } from './order-summary';
+
+/** Every label of the form in the store's language, written by the server (no catalogue lookup per key here). */
+export interface CodFormLabels
+  extends OrderSummaryLabels, DeliveryOptionsLabels, DiscountCodeLabels, SubmitNoticeLabels {
+  readonly name: string;
+  readonly phone: string;
+  readonly wilaya: string;
+  readonly commune: string;
+  readonly address: string;
+  readonly note: string;
+  readonly deskAvailable: string;
+  readonly cod: string;
+  readonly confirm: string;
+  readonly retry: string;
+  /** The title of the framed Turnstile challenge, for screen readers. */
+  readonly securityCheck: string;
+  /** The summary name of a cart line stored without a display snapshot. */
+  readonly lineFallback: string;
+  readonly notices: Readonly<Record<QuoteNotice, string>>;
+  readonly errors: Readonly<Record<CheckoutErrorKey, string>>;
+}
 
 function errorLabelsOf(locale: StorefrontLocale): Readonly<Record<CheckoutErrorKey, string>> {
   const entries = checkoutErrorKeys().map((key) => [key, t(locale, key)] as const);
@@ -31,7 +56,10 @@ export function codFormLabelsOf(locale: StorefrontLocale): CodFormLabels {
     confirm: t(locale, 'checkout.confirm'),
     retry: t(locale, 'checkout.retry'),
     totalChanged: t(locale, 'checkout.totalChanged'),
+    quoteUsed: t(locale, 'checkout.quoteUsed'),
+    throttled: t(locale, 'checkout.throttled'),
     submitFailed: t(locale, 'checkout.submitFailed'),
+    securityCheck: t(locale, 'checkout.securityCheck'),
     code: t(locale, 'checkout.code'),
     codeApply: t(locale, 'checkout.codeApply'),
     codeRemove: t(locale, 'cart.remove'),

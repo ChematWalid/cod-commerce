@@ -10,15 +10,19 @@ Cloudflare while the CDN and its rate limits stay out of the measurement. No scr
 |---|---|---|
 | `smoke.js` | 1 VU, 3 walks: `/readyz`, home, `/products`, `/api/store/products`, one product page | any non-200, any 5xx, p95 ≥ 2 s |
 | `constant-load.js` | `RATE` page views/s (default 20) for `DURATION` (default `60s`): 40 % home, 20 % list, 40 % product pages | any 5xx or dropped connection, > 1 % failed, p95 ≥ `P95_MS` (1500), a dropped iteration |
-| `flash-sale.js` | one store, one hot product, a burst to `PEAK` submits/s (default 50) held `HOLD` (20 s): cart quote then order intake | any 5xx, any intake answer other than 200/201/202, intake p95 ≥ 2 s |
+| `flash-sale.js` | one store, one hot product, a burst to `PEAK` submits/s (default 50) held `HOLD` (20 s): cart quote then order intake | any 5xx, any intake answer other than 201 (placed or held) or 202 (spooled), intake p95 ≥ 2 s |
 
 `server_errors` counts 5xx answers and transport failures (status 0); every script requires it to stay at 0.
 Run `constant-load.js` across a rolling deploy to prove the drain (ADR 0013): the rollout must add no 5xx.
 
-**Flash sale is pending until P3.S4.** It probes `POST /api/store/orders`; while that answers 404/405 it sends no
-submit and its summary says `PENDING`. Its cart-quote and intake bodies (`lib/intake.js`) follow the P3.S3/P3.S4
-briefs and are checked against the real schemas when P3.S4 lands. Every submit creates an order, so it refuses to
-start without `SYNTHETIC_STORE=1`: run it only against a synthetic test store. Lock waits (ADR 0009 addendum) are
+**Flash sale** probes `POST /api/store/orders` with `{}` and stops unless it answers 400. Its cart-quote and intake
+bodies (`lib/intake.js`) follow `storefrontCartQuoteBodySchema` and `publicOrderDraftSchema`, with a fresh uuid
+`deviceId` per iteration and the store host as `Origin` (the relay is same-origin only); `WILAYA` and `TOWN_ONS`
+(default `16`/`1601`) pick the delivery place. It posts from one origin IP without the edge (D3515), so past the
+(store, IP) and store buckets intake holds the submits (201 with `track: null`, D3410): placed, held and spooled
+(202) all count as success and are counted apart (`intake_placed`, `intake_held`, `intake_spooled`). Every submit
+creates an order or a hold, so it refuses to start without `SYNTHETIC_STORE=1`: run it only against a synthetic test
+store. Lock waits (ADR 0009 addendum) are
 read from Postgres during the run (`pg_stat_statements`, `pg_locks`), not by k6.
 
 ## Running

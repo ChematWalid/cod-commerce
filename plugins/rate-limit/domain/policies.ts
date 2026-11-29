@@ -21,6 +21,9 @@ import {
   REGISTER_IP_CAPACITY,
   STOREFRONT_QUOTE_IP_CAPACITY,
   STOREFRONT_QUOTE_STORE_CAPACITY,
+  STOREFRONT_INTAKE_DEVICE_CAPACITY,
+  STOREFRONT_INTAKE_IP_CAPACITY,
+  STOREFRONT_INTAKE_STORE_CAPACITY,
   STOREFRONT_READ_IP_CAPACITY,
   STOREFRONT_RENDER_CAPACITY,
   TEAM_ACTOR_MAIL_CAPACITY,
@@ -106,6 +109,11 @@ export const RATE_LIMIT_POLICIES = {
   // one reads the DB uncached, so they keep limiting from memory during an outage.
   'storefront-quote': perMinute(STOREFRONT_QUOTE_IP_CAPACITY, 'in-process'),
   'storefront-quote-store': perMinute(STOREFRONT_QUOTE_STORE_CAPACITY, 'in-process'),
+  // Order submits by (store, device), (store, buyer address) and store (D3410). The order intake consumes them and
+  // holds an over-limit submit instead of refusing it; they fail open, so a Valkey outage never holds an order.
+  'storefront-intake-device': perMinute(STOREFRONT_INTAKE_DEVICE_CAPACITY, 'open'),
+  'storefront-intake-ip': perMinute(STOREFRONT_INTAKE_IP_CAPACITY, 'open'),
+  'storefront-intake-store': perMinute(STOREFRONT_INTAKE_STORE_CAPACITY, 'open'),
 } as const satisfies Record<string, RateLimitPolicy>;
 
 /** One of the {@link RATE_LIMIT_POLICIES}. */

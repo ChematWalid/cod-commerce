@@ -1,3 +1,4 @@
+import { type ChallengeExpectation, TURNSTILE_ACTIONS } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BotChallengePort } from '../../domain/ports/bot-challenge.port';
@@ -5,6 +6,8 @@ import { NoopBotChallenge } from '../../infrastructure/noop-bot-challenge';
 import { TurnstileBotChallenge } from '../../infrastructure/turnstile-bot-challenge';
 
 const SECRET = 'synthetic-turnstile-secret';
+const EXPECTED: ChallengeExpectation = { hostname: 'challenge.example.test', action: TURNSTILE_ACTIONS.signup };
+const SUCCESS = { success: true, hostname: EXPECTED.hostname, action: EXPECTED.action };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -23,7 +26,7 @@ describe('NoopBotChallenge', () => {
     const challenge: BotChallengePort = new NoopBotChallenge();
 
     // Act
-    const answers = await Promise.all([challenge.verify(undefined), challenge.verify('anything')]);
+    const answers = await Promise.all([challenge.verify(undefined, EXPECTED), challenge.verify('anything', EXPECTED)]);
 
     // Assert
     expect(answers).toEqual(['passed', 'passed']);
@@ -33,10 +36,10 @@ describe('NoopBotChallenge', () => {
 describe('TurnstileBotChallenge', () => {
   it('passes when the provider confirms the token', async () => {
     // Arrange
-    const fetchMock = stubFetch(new Response(JSON.stringify({ success: true })));
+    const fetchMock = stubFetch(new Response(JSON.stringify(SUCCESS)));
 
     // Act
-    const outcome = await new TurnstileBotChallenge(SECRET).verify('token');
+    const outcome = await new TurnstileBotChallenge(SECRET).verify('token', EXPECTED);
 
     // Assert
     expect(outcome).toBe('passed');
@@ -45,13 +48,13 @@ describe('TurnstileBotChallenge', () => {
 
   it('asks the provider at its own address unless another one is configured', async () => {
     // Arrange
-    const fetchMock = stubFetch(new Response(JSON.stringify({ success: true })));
+    const fetchMock = stubFetch(new Response(JSON.stringify(SUCCESS)));
     const override = 'http://turnstile-mock.test:8080/siteverify';
 
     // Act
-    await new TurnstileBotChallenge(SECRET).verify('token');
-    await new TurnstileBotChallenge(SECRET, undefined).verify('token');
-    await new TurnstileBotChallenge(SECRET, override).verify('token');
+    await new TurnstileBotChallenge(SECRET).verify('token', EXPECTED);
+    await new TurnstileBotChallenge(SECRET, undefined).verify('token', EXPECTED);
+    await new TurnstileBotChallenge(SECRET, override).verify('token', EXPECTED);
 
     // Assert
     expect(fetchMock.mock.calls.map(([url]) => url as unknown)).toEqual([
@@ -61,12 +64,28 @@ describe('TurnstileBotChallenge', () => {
     ]);
   });
 
+  it.each([
+    ['a foreign hostname', { ...SUCCESS, hostname: 'evil.example' }],
+    ['another action', { ...SUCCESS, action: TURNSTILE_ACTIONS.codSubmit }],
+  ])('fails a success with %s and logs why', async (_name, answer) => {
+    // Arrange
+    stubFetch(new Response(JSON.stringify(answer)));
+    const warned = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+
+    // Act
+    const outcome = await new TurnstileBotChallenge(SECRET).verify('token', EXPECTED);
+
+    // Assert
+    expect(outcome).toBe('failed');
+    expect(warned).toHaveBeenCalledWith(expect.stringContaining('mismatch'), expect.anything());
+  });
+
   it('fails when the provider refuses the token', async () => {
     // Arrange
     stubFetch(new Response(JSON.stringify({ success: false })));
 
     // Act
-    const outcome = await new TurnstileBotChallenge(SECRET).verify('token');
+    const outcome = await new TurnstileBotChallenge(SECRET).verify('token', EXPECTED);
 
     // Assert
     expect(outcome).toBe('failed');
@@ -75,13 +94,13 @@ describe('TurnstileBotChallenge', () => {
   it.each([
     ['a 400 with a bad token', 400, { success: false, 'error-codes': ['invalid-input-response'] }],
     ['a 200 with a spent token', 200, { success: false, 'error-codes': ['timeout-or-duplicate'] }],
-    ['a 400 claiming success', 400, { success: true }],
+    ['a 400 claiming success', 400, SUCCESS],
   ])('fails on %s', async (_name, status, answer) => {
     // Arrange
     stubFetch(new Response(JSON.stringify(answer), { status }));
 
     // Act
-    const outcome = await new TurnstileBotChallenge(SECRET).verify('token');
+    const outcome = await new TurnstileBotChallenge(SECRET).verify('token', EXPECTED);
 
     // Assert
     expect(outcome).toBe('failed');
@@ -92,7 +111,7 @@ describe('TurnstileBotChallenge', () => {
     stubFetch(new Response('refused', { status: 403 }));
 
     // Act
-    const outcome = await new TurnstileBotChallenge(SECRET).verify('token');
+    const outcome = await new TurnstileBotChallenge(SECRET).verify('token', EXPECTED);
 
     // Assert
     expect(outcome).toBe('failed');
@@ -104,7 +123,7 @@ describe('TurnstileBotChallenge', () => {
     const logged = vi.spyOn(Logger, 'error').mockImplementation(() => undefined);
 
     // Act
-    const outcome = await new TurnstileBotChallenge(SECRET).verify('token');
+    const outcome = await new TurnstileBotChallenge(SECRET).verify('token', EXPECTED);
 
     // Assert
     expect(outcome).toBe('failed');
@@ -117,7 +136,7 @@ describe('TurnstileBotChallenge', () => {
     const fetchMock = stubFetch(new Response('{}'));
 
     // Act
-    const outcome = await new TurnstileBotChallenge(SECRET).verify(undefined);
+    const outcome = await new TurnstileBotChallenge(SECRET).verify(undefined, EXPECTED);
 
     // Assert
     expect(outcome).toBe('failed');
@@ -135,7 +154,7 @@ describe('TurnstileBotChallenge', () => {
     stubFetch(result);
 
     // Act
-    const outcome = await new TurnstileBotChallenge(SECRET).verify('token');
+    const outcome = await new TurnstileBotChallenge(SECRET).verify('token', EXPECTED);
 
     // Assert
     expect(outcome).toBe('unavailable');

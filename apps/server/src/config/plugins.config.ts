@@ -8,6 +8,7 @@ import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { MerchantShellPlugin } from '@cod/plugin-merchant-shell';
 import { OffersPlugin } from '@cod/plugin-offers';
+import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformHealthPlugin } from '@cod/plugin-platform-health';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
@@ -135,6 +136,23 @@ function smtpOptions(env: AppEnv): SmtpOptions {
   return { ...relay, auth: { user: env.SMTP_USERNAME, pass: env.SMTP_PASSWORD } };
 }
 
+/**
+ * The Turnstile settings sign-up and the order intake both check tokens with (D3412), or nothing while
+ * `TURNSTILE_ENABLED` is false.
+ */
+function turnstileOptions(env: AppEnv): Pick<AuthPluginOptions, 'challenge'> {
+  if (!env.TURNSTILE_ENABLED || env.TURNSTILE_SECRET_KEY === undefined || env.TURNSTILE_CHALLENGE_URL === undefined) {
+    return {};
+  }
+  return {
+    challenge: {
+      secretKey: env.TURNSTILE_SECRET_KEY,
+      challengeUrl: env.TURNSTILE_CHALLENGE_URL,
+      siteverifyUrl: env.TURNSTILE_SITEVERIFY_URL,
+    },
+  };
+}
+
 /** The account plugin with its secret and the mail side: SMTP settings and the wording (D32). */
 const authPlugin = (env: AppEnv): VendurePluginEntry =>
   AuthPlugin.init({
@@ -145,15 +163,7 @@ const authPlugin = (env: AppEnv): VendurePluginEntry =>
     },
     dashboardUrl: env.AUTH_DASHBOARD_URL,
     platformDomain: env.PLATFORM_DOMAIN,
-    ...(env.TURNSTILE_ENABLED && env.TURNSTILE_SECRET_KEY !== undefined && env.TURNSTILE_CHALLENGE_URL !== undefined
-      ? {
-          challenge: {
-            secretKey: env.TURNSTILE_SECRET_KEY,
-            challengeUrl: env.TURNSTILE_CHALLENGE_URL,
-            siteverifyUrl: env.TURNSTILE_SITEVERIFY_URL,
-          },
-        }
-      : {}),
+    ...turnstileOptions(env),
     ...oauthOptions(env),
   });
 
@@ -194,7 +204,8 @@ const storefrontApiPlugin = (env: AppEnv): VendurePluginEntry => {
  * (D2137); the offers (D2402) and then the collections (P2.S3) import the catalog module and configure after it.
  * The catalog feature plugins (packs and import) come after Team and write through catalog's exported facade (D2200).
  * Geo comes first: global reference data, not tenant data (D3103), the wilayas and communes delivery pricing reads.
- * Delivery pricing comes last, after geo and the offers whose seams it uses (P3.S1).
+ * Delivery pricing follows geo and the offers whose seams it uses (P3.S1). Order intake comes last: it prices through
+ * the offers and serves under the storefront's signed `/store` routes (P3.S4).
  */
 function memberPlugins(env: AppEnv): VendurePluginEntry[] {
   return [
@@ -211,6 +222,8 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     CatalogPacksPlugin,
     catalogImportPlugin(env),
     DeliveryPricingPlugin,
+    // Every submit is counted in the rate limiter's intake buckets and checked with the sign-up Turnstile keys (D3412).
+    OrderIntakePlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV, ...turnstileOptions(env) }),
   ];
 }
 

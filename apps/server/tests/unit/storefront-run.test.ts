@@ -119,6 +119,39 @@ describe('storefrontFailuresOf a matched answer', () => {
     expect(refused).toEqual(['status 404, expected 200', 'control status 404, expected 200']);
     expect(missing).toEqual(['no control answer']);
   });
+
+  it('holds the answer and its control to the status the expectation names', () => {
+    // Arrange
+    const conflict: StorefrontExpectation = { ...expectation, status: 409 };
+
+    // Act
+    const equal = storefrontFailuresOf(
+      conflict,
+      pair,
+      { status: 409, body: '{"ids":["22"]}' },
+      { status: 409, body: '{"ids":["999"]}' },
+    );
+    const ok = storefrontFailuresOf(conflict, pair, { status: 200, body: '{}' }, { status: 200, body: '{}' });
+
+    // Assert
+    expect(equal).toEqual([]);
+    expect(ok).toEqual(['status 200, expected 409', 'control status 200, expected 409']);
+  });
+});
+
+describe('storefrontFailuresOf an answer with a named status', () => {
+  it('passes the named status and fails a 200 in its place', () => {
+    // Arrange
+    const expectation = { kind: 'answers', status: 409, shows: () => ['Product A'], hides: () => [] } as const;
+
+    // Act
+    const conflict = storefrontFailuresOf(expectation, pair, { status: 409, body: '{"name":"Product A"}' });
+    const ok = storefrontFailuresOf(expectation, pair, { status: 200, body: '{"name":"Product A"}' });
+
+    // Assert
+    expect(conflict).toEqual([]);
+    expect(ok).toEqual(['status 200, expected 409']);
+  });
 });
 
 describe('runStorefrontMatrix', () => {

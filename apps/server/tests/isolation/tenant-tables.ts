@@ -95,6 +95,17 @@ export const STOREFRONT_TABLE_COUNTS = {
   storefront_search_synonym: BY_BUSINESS('storefront_search_synonym'),
 } as const;
 
+/**
+ * The order intake tables (P3.S4, ADR 0009 §9, D3411): the COD read model, its lines, the per-store status counts and
+ * the held intakes. The order intake P3 world places an order and holds an intake in each business.
+ */
+export const ORDER_INTAKE_TABLE_COUNTS = {
+  cod_order: BY_BUSINESS('cod_order'),
+  cod_order_item: BY_BUSINESS('cod_order_item'),
+  order_counter: BY_BUSINESS('order_counter'),
+  intake_hold: BY_BUSINESS('intake_hold'),
+} as const;
+
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
 const P2_TABLE_COUNTS = {
   ...TENANT_TABLE_COUNTS,
@@ -106,8 +117,8 @@ const P2_TABLE_COUNTS = {
   ...CATALOG_IMPORT_TABLE_COUNTS,
 };
 
-/** The tables only the P3 world fills: the delivery pricing's (P3.S1) and the storefront's (P3.S2). */
-const P3_TABLE_COUNTS = { ...DELIVERY_PRICING_TABLE_COUNTS, ...STOREFRONT_TABLE_COUNTS };
+/** The tables only the P3 world fills: delivery pricing's (P3.S1), the storefront's (P3.S2), the intake's (P3.S4). */
+const P3_TABLE_COUNTS = { ...DELIVERY_PRICING_TABLE_COUNTS, ...STOREFRONT_TABLE_COUNTS, ...ORDER_INTAKE_TABLE_COUNTS };
 
 /** Every counted table: the P2 world's and the P3 world's. */
 const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS };
@@ -137,7 +148,10 @@ export const DELIVERY_PRICING_TABLES = Object.keys(DELIVERY_PRICING_TABLE_COUNTS
 /** The storefront tables (P3.S2): the storefront P3 world fills each. */
 export const STOREFRONT_TABLES = Object.keys(STOREFRONT_TABLE_COUNTS) as TenantTable[];
 
-/** The delivery-pricing (P3.S1) and storefront (P3.S2) tables: each P3 world fills its own lane's, none is in P2's. */
+/** The order intake tables (P3.S4): the order intake P3 world fills each. */
+export const ORDER_INTAKE_TABLES = Object.keys(ORDER_INTAKE_TABLE_COUNTS) as TenantTable[];
+
+/** The P3 tables (P3.S1, P3.S2, P3.S4): each P3 world fills its own lane's, none is in P2's. */
 export const P3_TENANT_TABLES = Object.keys(P3_TABLE_COUNTS) as TenantTable[];
 
 /** Runs one SQL statement with parameters; the e2e test passes TypeORM's, the evidence runner a `pg` client's. */

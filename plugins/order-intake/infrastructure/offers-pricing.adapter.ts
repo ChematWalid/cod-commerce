@@ -1,0 +1,110 @@
+import {
+  asOperationContext as asOffersContext,
+  PricingService,
+  PUBLIC_QUOTE_OPTIONS,
+  type QuotePayload,
+  type QuoteVerification,
+  type ScopedQuoteOptions,
+} from '@cod/plugin-offers';
+import { DomainError, PRICING_ERROR_CODES, type Quote, type QuoteRequestInput } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import { IntakeDraftInvalidError, IntakeStoreUnavailableError } from '../domain/errors';
+import type { IntakeScope, TokenVerdict, VerifiedQuoteToken } from '../domain/intake';
+import type { IntakePricingMode, IntakePricingPort, TokenCheck } from '../domain/ports/intake-pricing.port';
+import type { OperationContext } from '../domain/ports/operation-context.port';
+
+/** The order-intake error each offers error code becomes: `api/` maps order-intake errors only. */
+const ERROR_OF_CODE: Readonly<Record<string, () => Error>> = {
+  [PRICING_ERROR_CODES.INVALID_REQUEST]: () => new IntakeDraftInvalidError(),
+  [PRICING_ERROR_CODES.NO_ACTIVE_STORE]: () => new IntakeStoreUnavailableError(),
+};
+
+/** `error` as an order-intake error when the engine threw a known refusal, else as it is. */
+function translated(error: unknown): unknown {
+  if (!(error instanceof DomainError)) return error;
+  return ERROR_OF_CODE[error.code]?.() ?? error;
+}
+
+async function translating<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error: unknown) {
+    throw translated(error);
+  }
+}
+
+/** Checkout's options read the buyer's history (`bh:1`); the public ones price every phone as new (`bh:0`, D3317). */
+const OPTIONS_OF_MODE: Readonly<Record<IntakePricingMode, ScopedQuoteOptions>> = {
+  read: { addonPlacement: 'order_form', buyerHistory: 'read' },
+  assume_new_buyer: PUBLIC_QUOTE_OPTIONS,
+};
+
+/** What the token commits to, from its signed payload (ADR 0004): `l`, `a`, `sh`, `d`, `o`, `t` and `bh`. */
+function tokenOf(payload: QuotePayload, historyPriced: boolean): VerifiedQuoteToken {
+  return {
+    total: payload.t,
+    shipping: payload.sh,
+    lines: payload.l.map((line) => ({
+      variantId: line.variantId,
+      quantity: line.qty,
+      unitPrice: line.unitPrice,
+      offerIds: [...line.offerIds],
+    })),
+    addons: payload.a.map((addon) => ({
+      variantId: addon.variantId,
+      quantity: addon.qty,
+      unitPrice: addon.unitPrice,
+      offerIds: [addon.offerId],
+    })),
+    discounts: payload.d.map(({ offerId, amount, code }) => ({
+      offerId,
+      amount,
+      ...(code === undefined ? {} : { code }),
+    })),
+    applied: payload.o.map(({ offerId, code }) => ({ offerId, ...(code === undefined ? {} : { code }) })),
+    historyPriced,
+  };
+}
+
+const verdictOf = (verification: QuoteVerification): TokenVerdict =>
+  verification.ok ? { ok: true, token: tokenOf(verification.payload, verification.historyPriced) } : { ok: false };
+
+/**
+ * {@link IntakePricingPort} over the offers' `PricingService` (ADR 0004, D3404). The store is always the signed one;
+ * the offers' errors become order-intake errors here.
+ */
+@Injectable()
+export class OffersIntakePricing implements IntakePricingPort {
+  constructor(private readonly pricing: PricingService) {}
+
+  verify(ctx: OperationContext, { scope, token, request, at }: TokenCheck): Promise<TokenVerdict> {
+    return translating(async () =>
+      verdictOf(
+        await this.pricing.verifyQuoteForScope(
+          asOffersContext(ctx),
+          scope,
+          token,
+          request,
+          at === undefined ? {} : { at },
+        ),
+      ),
+    );
+  }
+
+  verifySignature({ scope, token, request, at }: TokenCheck): TokenVerdict {
+    try {
+      return verdictOf(this.pricing.verifyQuoteSignature(scope, token, request, at));
+    } catch (error: unknown) {
+      throw translated(error);
+    }
+  }
+
+  quote(
+    ctx: OperationContext,
+    scope: IntakeScope,
+    request: QuoteRequestInput,
+    mode: IntakePricingMode,
+  ): Promise<Quote> {
+    return translating(() => this.pricing.quoteForScope(asOffersContext(ctx), scope, request, OPTIONS_OF_MODE[mode]));
+  }
+}
