@@ -1,5 +1,6 @@
 import { type Attribution, DomainError, liveBeaconBodySchema, visitorTrackBodySchema } from '@cod/shared';
 import { ORDER_INTAKE_ERROR_CODES } from './constants';
+import { boundedAttribution, boundedPath, boundedReferrer } from './visitor-bounds';
 import type { IntakeScope } from './intake';
 import { VISITOR_EVENT_RETAIN_DAYS } from './visitor-constants';
 
@@ -67,7 +68,8 @@ const hasValue = (attribution: Attribution | undefined): attribution is Attribut
 export const deviceIdOf = (deviceId: string): string => deviceId.toLowerCase();
 
 /**
- * The hit of a track or beacon body in the signed store (D3401: a body store or business is stripped, never read).
+ * The hit of a track or beacon body in the signed store (D3401: a body store or business is stripped, never read), its
+ * path, referrer and attribution bounded in bytes (#355).
  *
  * @throws {@link VisitorBodyInvalidError} when the shared contract refuses the body
  */
@@ -79,7 +81,7 @@ export function visitorHitOf(kind: VisitorKind, scope: IntakeScope, raw: unknown
     return {
       ...base,
       deviceId: deviceIdOf(parsed.data.deviceId),
-      path: parsed.data.path,
+      path: boundedPath(parsed.data.path),
       referrer: null,
       attribution: null,
     };
@@ -90,9 +92,9 @@ export function visitorHitOf(kind: VisitorKind, scope: IntakeScope, raw: unknown
   return {
     ...base,
     deviceId: deviceIdOf(deviceId),
-    path,
-    referrer: referrer ?? null,
-    attribution: hasValue(attribution) ? attribution : null,
+    path: boundedPath(path),
+    referrer: boundedReferrer(referrer ?? null),
+    attribution: boundedAttribution(hasValue(attribution) ? attribution : null),
   };
 }
 

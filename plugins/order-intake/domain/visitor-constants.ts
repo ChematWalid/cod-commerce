@@ -10,10 +10,40 @@ export const VISITOR_STREAM_KEY_PART = 'visitors:beacon';
 export const LIVE_KEY_PART = 'live';
 
 /**
- * Entries the beacon stream keeps at most (`XADD MAXLEN ~`): about ten minutes of a busy platform's beacons. When the
- * flush stalls longer, the oldest entries are trimmed: visitor analytics are best effort, never an order.
+ * UTF-8 bytes of a page view's path the stream and `visitor_event` keep (#355): a longer path is clipped on a character
+ * boundary. A browser's `location.pathname` is percent-encoded ASCII, so a real path is never clipped; the contract's
+ * 512 characters of four-byte text would be 2 KB.
  */
-export const VISITOR_STREAM_MAX = 100_000;
+export const VISITOR_PATH_MAX_BYTES = 1024;
+
+/** UTF-8 bytes of a referrer kept (#355); a longer one is clipped on a character boundary. */
+export const VISITOR_REFERRER_MAX_BYTES = 512;
+
+/**
+ * UTF-8 bytes of a page view's attribution as JSON (#355): above it the attribution is dropped and the page view kept.
+ * Seven fields of Arabic campaign names fit; seven fields of 200 emoji (5.6 KB) do not.
+ */
+export const VISITOR_ATTRIBUTION_MAX_BYTES = 2048;
+
+/** What a stream entry costs besides its path, referrer and attribution: ids, field names and Valkey's overhead. */
+export const VISITOR_ENTRY_FIXED_BYTES = 256;
+
+/** The most one stream entry can weigh once its fields are bounded. */
+export const VISITOR_ENTRY_MAX_BYTES =
+  VISITOR_PATH_MAX_BYTES + VISITOR_REFERRER_MAX_BYTES + VISITOR_ATTRIBUTION_MAX_BYTES + VISITOR_ENTRY_FIXED_BYTES;
+
+/**
+ * The Valkey memory the beacon stream may take at most (#356): 64 MiB, a small share of `maxmemory` next to the spool
+ * (D3487), the queues and the cache. `VISITOR_STREAM_MAX` × `VISITOR_ENTRY_MAX_BYTES` stays under it.
+ */
+export const VISITOR_STREAM_BYTE_BUDGET = 67_108_864;
+
+/**
+ * Entries the beacon stream keeps at most (`XADD MAXLEN ~`): above the 15 000 page views the platform cap lets in
+ * between two flushes, and bounded by bytes through {@link VISITOR_STREAM_BYTE_BUDGET}. When the flush stalls longer,
+ * the oldest entries are trimmed: visitor analytics are best effort, never an order.
+ */
+export const VISITOR_STREAM_MAX = 16_000;
 
 /**
  * The key of the platform-wide buckets, `storefront-visitor-platform` and `storefront-abandoned-platform` (#355): one
