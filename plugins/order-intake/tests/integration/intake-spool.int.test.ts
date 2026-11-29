@@ -98,7 +98,7 @@ describe('the degraded-mode intake spool (D3424)', () => {
 
     // Assert
     expect(answers.every((answer) => answer.status === 202)).toBe(true);
-    expect(first).toEqual({ replayed: 20, held: 0, refused: 0, kept: 0, dead: 0, stopped: 0 });
+    expect(first).toEqual({ replayed: 20, held: 0, refused: 0, kept: 0, unrecorded: 0, dead: 0, stopped: 0 });
     expect(second.replayed).toBe(0);
     expect(await ordersOfHashes(suite.app, hashesOf(drafts))).toBe(20);
     expect(await spoolOf(suite.app).length()).toBe(0);
@@ -160,7 +160,7 @@ describe('the degraded-mode intake spool (D3424)', () => {
 
     // Assert
     expect(live.status).toBe(201);
-    expect(report).toEqual({ replayed: 0, held: 1, refused: 0, kept: 0, dead: 0, stopped: 0 });
+    expect(report).toEqual({ replayed: 0, held: 1, refused: 0, kept: 0, unrecorded: 0, dead: 0, stopped: 0 });
     const holds = await holdsOf(suite.app, quoteHashOf(spooled.quoteToken));
     expect(holds.map(({ reasons }) => reasons)).toEqual([['SPOOL_REPRICE_MISMATCH']]);
     expect(await ordersOfHashes(suite.app, hashesOf([spooled]))).toBe(0);
