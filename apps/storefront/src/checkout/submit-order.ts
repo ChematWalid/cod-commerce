@@ -44,6 +44,8 @@ export type SubmitResult =
   | { readonly ok: false; readonly reason: 'throttled'; readonly retryAfterSeconds: number | null }
   | { readonly ok: false; readonly reason: Exclude<SubmitFailure, 'throttled'>; readonly fresh?: FreshQuote };
 
+type MismatchAnswer = Extract<OrderPostAnswer, { kind: 'mismatch' }>;
+
 const sameBody = (a: StorefrontCartQuoteBodyInput | null, b: StorefrontCartQuoteBodyInput): boolean =>
   a !== null && JSON.stringify(a) === JSON.stringify(b);
 
@@ -72,6 +74,15 @@ async function renewedQuote(deps: SubmitDeps, fresh: FreshQuote): Promise<Submit
   };
 }
 
+/**
+ * The 409 quote for the form to hold. Its token prices the buyer's history, which a public re-quote cannot reproduce,
+ * so a 409 without a readable `Date` is timed from its arrival on the device clock instead of being held as stale: a
+ * stale hold would re-quote at the new-buyer price, differ, and loop (D3451).
+ */
+function mismatchQuote(deps: SubmitDeps, answer: MismatchAnswer, body: FreshQuote['body']): FreshQuote {
+  return { body, quote: answer.quote, serverDate: answer.serverDate ?? new Date(deps.now()).toUTCString() };
+}
+
 /** The result of the server's answer to a draft built from `fresh`. */
 async function resultOf(deps: SubmitDeps, answer: OrderPostAnswer, fresh: FreshQuote): Promise<SubmitResult> {
   switch (answer.kind) {
@@ -82,7 +93,7 @@ async function resultOf(deps: SubmitDeps, answer: OrderPostAnswer, fresh: FreshQ
     case 'spooled':
       return { ok: true, order: { status: 'received' } };
     case 'mismatch':
-      return { ok: false, reason: 'total_changed', fresh: { body: fresh.body, quote: answer.quote, serverDate: null } };
+      return { ok: false, reason: 'total_changed', fresh: mismatchQuote(deps, answer, fresh.body) };
     case 'quote_used':
       return await renewedQuote(deps, fresh);
     case 'throttled':

@@ -2,14 +2,15 @@ import type { PublicOrderAccepted, PublicOrderDraftInput, PublicQuote } from '@c
 
 /**
  * The answer to an order draft: accepted (or held, with no number, D3411); received while the database was down, the
- * order to follow (D3424); a token that went stale, with the server's fresh quote of the same cart (D3315); a token
- * already spent on another order (D3409); too many tries, with the wait the server asked for in seconds; a refusal of
- * the draft itself; or a failure (network, server error, unreadable answer).
+ * order to follow (D3424); a token that went stale, with the server's fresh quote of the same cart and the answer's
+ * `Date`, `null` when unreadable (D3315, D3451); a token already spent on another order (D3409); too many tries, with
+ * the wait the server asked for in seconds; a refusal of the draft itself; or a failure (network, server error,
+ * unreadable answer).
  */
 export type OrderPostAnswer =
   | { readonly kind: 'accepted'; readonly accepted: PublicOrderAccepted }
   | { readonly kind: 'spooled' }
-  | { readonly kind: 'mismatch'; readonly quote: PublicQuote }
+  | { readonly kind: 'mismatch'; readonly quote: PublicQuote; readonly serverDate: string | null }
   | { readonly kind: 'quote_used' }
   | { readonly kind: 'throttled'; readonly retryAfterSeconds: number | null }
   | { readonly kind: 'refused' }

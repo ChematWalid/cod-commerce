@@ -216,15 +216,16 @@ describe('submit order', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('stops with total_changed and the server quote on a 409', async () => {
+  it('stops with total_changed, the server quote and its Date on a 409', async () => {
     const serverQuote = publicQuoteFixture({ quoteToken: 'token-3', total: 6100 });
-    const { deps } = depsWith({ post: { kind: 'mismatch', quote: serverQuote } });
+    const serverDate = new Date(SERVER_NOW + MINUTE).toUTCString();
+    const { deps } = depsWith({ post: { kind: 'mismatch', quote: serverQuote, serverDate } });
     const state = formState();
     const result = await submitOrder(deps, input(state, held(bodyOf(state))));
     expect(result).toEqual({
       ok: false,
       reason: 'total_changed',
-      fresh: { body: bodyOf(state), quote: serverQuote, serverDate: null },
+      fresh: { body: bodyOf(state), quote: serverQuote, serverDate },
     });
   });
 
@@ -272,7 +273,7 @@ describe('submit order', () => {
     reset.mockImplementation(issue);
     issue();
     const serverQuote = publicQuoteFixture({ quoteToken: 'token-3' });
-    const { deps, post: postOrder } = depsWith({ post: { kind: 'mismatch', quote: serverQuote } });
+    const { deps, post: postOrder } = depsWith({ post: { kind: 'mismatch', quote: serverQuote, serverDate: null } });
     const withWidget: SubmitDeps = { ...deps, turnstileToken: () => source.take() };
     const state = formState();
     // Act: the 409, then the re-submit of the server quote.

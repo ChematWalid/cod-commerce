@@ -43,11 +43,18 @@ async function successOf(response: Response): Promise<OrderPostAnswer> {
   return accepted.success ? { kind: 'accepted', accepted: accepted.data } : FAILED;
 }
 
+/** The answer's `Date` header when it reads as a time, so the 409 quote's token age is measured on the server clock. */
+function serverDateOf(response: Response): string | null {
+  const value = response.headers.get('date');
+  return value !== null && Number.isFinite(Date.parse(value)) ? value : null;
+}
+
 async function conflictOf(response: Response): Promise<OrderPostAnswer> {
   const body: unknown = await response.json();
   if (orderQuoteUsedSchema.safeParse(body).success) return { kind: 'quote_used' };
   const mismatch = orderQuoteMismatchSchema.safeParse(body);
-  return mismatch.success ? { kind: 'mismatch', quote: mismatch.data.quote } : FAILED;
+  if (!mismatch.success) return FAILED;
+  return { kind: 'mismatch', quote: mismatch.data.quote, serverDate: serverDateOf(response) };
 }
 
 async function answerOf(response: Response): Promise<OrderPostAnswer> {

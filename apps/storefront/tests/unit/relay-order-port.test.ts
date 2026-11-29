@@ -29,10 +29,21 @@ describe('relay order port', () => {
     });
   });
 
-  it('reads a 409 as a mismatch with the server quote', async () => {
+  it('reads a 409 as a mismatch with the server quote and the Date of the answer', async () => {
     const quote = publicQuoteFixture({ total: 6100 });
-    const { port } = portAnswering(Response.json({ code: 'QUOTE_MISMATCH', quote }, { status: 409 }));
-    expect(await port.post(DRAFT)).toEqual({ kind: 'mismatch', quote });
+    const date = 'Sat, 28 Nov 2026 10:01:00 GMT';
+    const conflict = Response.json({ code: 'QUOTE_MISMATCH', quote }, { status: 409, headers: { date } });
+    const { port } = portAnswering(conflict);
+    expect(await port.post(DRAFT)).toEqual({ kind: 'mismatch', quote, serverDate: date });
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ['no Date', {}],
+    ['an unreadable Date', { date: 'not a date' }],
+  ])('reads a 409 with %s as a mismatch without a server date', async (_name, headers) => {
+    const quote = publicQuoteFixture({ total: 6100 });
+    const { port } = portAnswering(Response.json({ code: 'QUOTE_MISMATCH', quote }, { status: 409, headers }));
+    expect(await port.post(DRAFT)).toEqual({ kind: 'mismatch', quote, serverDate: null });
   });
 
   it('reads a 202 as a spooled submit', async () => {
