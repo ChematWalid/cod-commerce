@@ -50,7 +50,10 @@ export const CATALOG_HEAVY_FILES = [
 ] as const;
 /** The packages whose suite runs as a file-group part plus a rest-of-suite part, with the group's files. */
 const FILE_SPLITS: Readonly<Record<string, readonly string[]>> = { [CATALOG]: CATALOG_HEAVY_FILES };
-/** Collections have a part of their own too: `others` stays near its budget (D2328). */
+/**
+ * Collections have parts of their own too: `others` stays near its budget (D2328). One part ran 7.2-9.5 min and was
+ * cancelled at its ten-minute limit (#280), so it runs in two shards.
+ */
 const COLLECTIONS = '@cod/plugin-collections-rules';
 /** The offers have a part of their own too: five Vendure test-server suites would overrun `others` (D2433). */
 const OFFERS = '@cod/plugin-offers';
@@ -105,7 +108,8 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'platform-2', command: groupedCommand(PLATFORM_2) },
   { part: 'catalog-1', command: fileGroupCommand(CATALOG, CATALOG_HEAVY_FILES) },
   { part: 'catalog-2', command: restOfSuiteCommand(CATALOG, CATALOG_HEAVY_FILES) },
-  { part: 'collections-rules', command: unshardedCommand(COLLECTIONS) },
+  { part: 'collections-rules-1', command: shardedCommand(COLLECTIONS, 1) },
+  { part: 'collections-rules-2', command: shardedCommand(COLLECTIONS, 2) },
   { part: 'offers', command: unshardedCommand(OFFERS) },
   { part: 'catalog-packs', command: unshardedCommand(CATALOG_PACKS) },
   { part: 'catalog-import', command: unshardedCommand(CATALOG_IMPORT) },
