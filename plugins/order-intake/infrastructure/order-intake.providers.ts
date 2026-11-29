@@ -36,6 +36,7 @@ import { VendureOrderWriter } from './vendure-order-writer';
 import { PgVisitorWriter } from './pg-visitor.writer';
 import { ValkeyPurgeCursor } from './valkey-purge-cursor';
 import { ValkeyVisitorBuffer } from './valkey-visitor-buffer';
+import { OtelVisitorDropMeter } from './visitor-drop.metric';
 import { VisitorRateLimits } from './visitor-rate-limits';
 import { VisitorSessionRepository } from './visitor-session.repository';
 import { IoredisVisitorValkey, VISITOR_VALKEY } from './visitor-valkey';
@@ -69,6 +70,7 @@ const ADAPTERS: Provider[] = [
   TenancyBusinessDirectory,
   IoredisVisitorValkey,
   { provide: VISITOR_VALKEY, useExisting: IoredisVisitorValkey },
+  OtelVisitorDropMeter,
   ValkeyVisitorBuffer,
   ValkeyPurgeCursor,
   VisitorRateLimits,

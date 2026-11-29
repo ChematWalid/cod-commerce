@@ -9,6 +9,7 @@ import { ValkeyVisitorBuffer } from '../../infrastructure/valkey-visitor-buffer'
 import { FakeVisitorValkey } from '../fakes/fake-visitor-valkey';
 
 const OPTIONS: OrderIntakePluginOptions = { redisUrl: 'redis://unit.invalid:6379', appEnv: 'unit' };
+const NO_DROPS = { dropped: () => undefined };
 const STORE_A = '4200000000000000001';
 const STORE_B = '4200000000000000002';
 const STREAM = 'unit:visitors:beacon';
@@ -31,7 +32,7 @@ const device = (n: number): string => `00000000-0000-4000-8000-${String(n).padSt
 
 function aBuffer(): { buffer: ValkeyVisitorBuffer; valkey: FakeVisitorValkey } {
   const valkey = new FakeVisitorValkey();
-  return { buffer: new ValkeyVisitorBuffer(valkey, OPTIONS), valkey };
+  return { buffer: new ValkeyVisitorBuffer(valkey, OPTIONS, NO_DROPS), valkey };
 }
 
 afterEach(() => {
@@ -185,7 +186,8 @@ describe('the Valkey visitor buffer (D3417, D3423)', () => {
 
     // Assert
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(debug).toHaveBeenCalledTimes(1);
+    // The memory guard's own failed read is logged apart; the dropped hits warn once, then go to debug.
+    expect(debug.mock.calls.filter(([message]) => message.includes('the hit is dropped'))).toHaveLength(1);
     const message = String(warn.mock.calls[0]?.[0]);
     expect(message).toContain(STORE_A);
     expect(message).not.toContain(device(1));

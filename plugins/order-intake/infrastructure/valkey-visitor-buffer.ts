@@ -1,6 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Logger } from '@vendure/core';
-import type { LiveCounterPort, VisitorBufferPort, VisitorDrainPort } from '../domain/ports/visitor.port';
+import type {
+  LiveCounterPort,
+  VisitorBufferPort,
+  VisitorDrainPort,
+  VisitorDropMeter,
+} from '../domain/ports/visitor.port';
 import type { BufferedVisit, VisitorHit } from '../domain/visitor';
 import { visitorFieldsOf, visitorHitFromFields } from '../domain/visitor-codec';
 import {
@@ -12,6 +17,8 @@ import {
   VISITOR_STREAM_MAX,
 } from '../domain/visitor-constants';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './plugin-options';
+import { OtelVisitorDropMeter } from './visitor-drop.metric';
+import { VisitorMemoryGuard } from './visitor-memory-guard';
 import { VISITOR_VALKEY, type VisitorValkey } from './visitor-valkey';
 
 const LOG_CONTEXT = 'OrderIntakeVisitors';
@@ -24,20 +31,30 @@ const liveFloorOf = (at: Date): number => at.getTime() - LIVE_TTL_SECONDS * MS_P
  * The visitor buffer on Valkey (D3417, D3423, D3482). Every hit `ZADD`s its device into the store's sorted set
  * `{env}:live:{storeId}`, scored by the epoch milliseconds it arrived, and trims the set below the live window, so it
  * never outgrows a minute of devices even while nobody reads it; a page view also `XADD`s itself to the stream
- * `{env}:visitors:beacon` (`MAXLEN ~`). A read trims, then counts: no per-device keys and no `SCAN`. A write that fails is dropped and logged, never thrown: the buyer's page must not fail on analytics,
+ * `{env}:visitors:beacon` (`MAXLEN ~`). A read trims, then counts: no per-device keys and no `SCAN`. While Valkey is
+ * above `VISITOR_SHED_MEMORY_RATIO` of its memory, a hit writes nothing at all and is counted as dropped (#356): the
+ * spool and the queues keep the room. A write that fails is dropped and logged, never thrown: the buyer's page must not fail on analytics,
  * and a lost beacon only lowers a count for a minute. The log names the operation, the error class and the store,
  * never the device or the address; one warning per operation and minute, the rest at debug.
  */
 @Injectable()
 export class ValkeyVisitorBuffer implements VisitorBufferPort, VisitorDrainPort, LiveCounterPort {
   private readonly lastWarnAt = new Map<string, number>();
+  private readonly memory: VisitorMemoryGuard;
 
   constructor(
     @Inject(VISITOR_VALKEY) private readonly valkey: VisitorValkey,
     @Inject(ORDER_INTAKE_OPTIONS) private readonly options: OrderIntakePluginOptions,
-  ) {}
+    @Inject(OtelVisitorDropMeter) private readonly drops: VisitorDropMeter,
+  ) {
+    this.memory = new VisitorMemoryGuard(valkey);
+  }
 
   async record(hit: VisitorHit): Promise<void> {
+    if (await this.memory.isOver(hit.occurredAt.getTime())) {
+      this.drops.dropped('memory', 1);
+      return;
+    }
     const live = this.liveKeyOf(hit.storeId);
     const commands = [
       this.valkey.zadd(live, hit.occurredAt.getTime(), hit.deviceId),

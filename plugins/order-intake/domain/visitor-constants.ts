@@ -51,6 +51,19 @@ export const VISITOR_STREAM_MAX = 16_000;
  */
 export const PLATFORM_BUCKET_KEY = 'platform';
 
+/**
+ * Share of Valkey's `maxmemory` above which the visitor buffer writes nothing (#356): analytics give way first, below
+ * the cache's guard (60 %, ADR 0006) and well below the queues' and the spool's room, so a flood of page views can
+ * never make the shared `noeviction` Valkey refuse a spooled order.
+ */
+export const VISITOR_SHED_MEMORY_RATIO = 0.5;
+
+/** How long one `INFO memory` reading is trusted before the next hit reads it again: a few seconds, one read each. */
+export const VISITOR_MEMORY_CHECK_INTERVAL_MS = 5000;
+
+/** Counts page views written nowhere, by reason (#355, #356): Valkey too full, or over a store's flush budget. */
+export const VISITOR_DROPPED_METRIC = 'visitor_events_dropped_total';
+
 /** A device counts as live for this long after its last beacon or page view (D3423). */
 export const LIVE_TTL_SECONDS = 60;
 

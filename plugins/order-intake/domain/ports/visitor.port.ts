@@ -55,3 +55,11 @@ export interface VisitorSessionPurgePort {
     limit: number,
   ): Promise<VisitorSessionPurgeBatch>;
 }
+
+/** Why a page view was written nowhere: Valkey above its shed ratio, or its store over the flush's budget (#355). */
+export type VisitorDropReason = 'memory' | 'store_budget';
+
+/** Counts dropped page views (`visitor_events_dropped_total`, labelled by reason). */
+export interface VisitorDropMeter {
+  dropped(reason: VisitorDropReason, count: number): void;
+}

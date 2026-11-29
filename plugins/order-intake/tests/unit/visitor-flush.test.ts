@@ -10,6 +10,7 @@ import { ValkeyVisitorBuffer } from '../../infrastructure/valkey-visitor-buffer'
 import { FakeVisitorValkey } from '../fakes/fake-visitor-valkey';
 
 const OPTIONS: OrderIntakePluginOptions = { redisUrl: 'redis://unit.invalid:6379', appEnv: 'unit' };
+const NO_DROPS = { dropped: () => undefined };
 const STREAM = 'unit:visitors:beacon';
 const NOW = new Date('2026-11-29T10:00:00.000Z');
 const DAY_MS = 86_400_000;
@@ -49,7 +50,7 @@ function aFlush(): {
   rows: RecordingRows;
 } {
   const valkey = new FakeVisitorValkey();
-  const buffer = new ValkeyVisitorBuffer(valkey, OPTIONS);
+  const buffer = new ValkeyVisitorBuffer(valkey, OPTIONS, NO_DROPS);
   const rows = new RecordingRows();
   return { flush: new VisitorFlushService({ drain: buffer, rows }), buffer, valkey, rows };
 }
