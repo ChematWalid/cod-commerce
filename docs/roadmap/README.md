@@ -19,7 +19,7 @@
 | [P0 Setup](P0-setup.md) | Repo, GitHub, CI, dev env and the architecture decisions everything else builds on | Repo builds; CI green on a PR; ADRs merged; `apps/server` + `apps/storefront` + plugin template run locally; all issues/milestones exist | 3 |
 | [P1 Foundation](P1-foundation.md) | Multi-tenant Business→Stores, accounts, permissions, team, Arabic RTL admin shell, platform plumbing (outbox, webhook gateway, queues, secrets, flags) | Two businesses on one deployment cannot see each other's data; a member with a custom role sees only what the role allows; admin works in AR/RTL; outbox and webhook gateway survive a crash and a Valkey flush | 6 |
 | [P2 Catalog & offers](P2-catalog-offers.md) | Products, variants, packs, collections, the 7-kind offer engine | Products with variants/packs managed in admin; every offer kind priced correctly by the pricing service in unit tests | 5 |
-| [P3 Storefront & COD checkout](P3-storefront-checkout.md) | Public store per subdomain with the COD form, live quotes, order intake; staging environment | A buyer on `<sub>.localhost` orders a product with wilaya/commune/home-desk; the order appears as pending with the signed quote total; abandoned checkouts captured; staging deploys on merge to `main` | 5 |
+| [P3 Storefront & COD checkout](P3-storefront-checkout.md) | Public store per subdomain with the COD form, live quotes, order intake; staging environment | A buyer on `<sub>.localhost` orders a product with wilaya/commune/home-desk; the order appears as pending with the signed quote total; abandoned checkouts captured; staging deploys on merge to `main` | 7 |
 | [P4 Order operations](P4-order-ops.md) | Call-centre workflow: statuses, actions, lists, detail, assignment, spam, customers | Full confirm/cancel/schedule/custom-status loop works with timeline; orders auto-assigned; spam holds and rules work; customers can be banned | 7 |
 | [P5 Delivery](P5-delivery.md) | Carrier adapters, dispatch, tracking, returns, exchanges | Private courier loop dispatch→deliver→return works end to end; each real carrier adapter passes its contract tests against a mock | 7 |
 | [P6 Inventory & finance](P6-inventory-finance.md) | Stock movements, locations, wallets ledger, carrier cash, P&L, costs, simulator | Dispatch/return move stock; collections post to wallets; P&L for a range matches a hand-computed fixture | 5 |
@@ -29,7 +29,7 @@
 | [P10 Hardening & launch](P10-hardening.md) | E2E suite, security and performance, deployment | E2E COD loop green in CI; tenant-isolation and authz tests pass; production deploy with wildcard subdomains + TLS | 3 |
 | Maintenance | Bump the pinned `@vendure/*` version (migrations, patches, changelog review) | Runs whenever a Vendure minor is released | M.S1 (repeatable) |
 
-**Total: 66 sessions + repeatable upstream sync.**
+**Total: 68 sessions + repeatable upstream sync.**
 
 ## Session list
 
@@ -61,14 +61,15 @@ Model: **O** = Opus (architecture, tricky logic), **S** = Sonnet (well-specified
 | P3.S1 | Wilaya/commune data & delivery pricing | `feat/p3-s1-geo-delivery-pricing` | P1.S5 | P2.*, P3.S2, P1.S6 | S | M | |
 | P3.S2 | Multi-tenant storefront skeleton | `feat/p3-s2-storefront-skeleton` | P2.S1, P1.S6 | P2.S4, P2.S5, P3.S1 | O | L | |
 | P3.S3 | Product page, COD form, cart & checkout | `feat/p3-s3-cod-checkout` | P3.S1, P3.S2, P2.S4 | P2.S5, P3.S5a, P3.S5b | S | L | |
-| P3.S4 | Order intake & abandoned checkouts | `feat/p3-s4-order-intake` | P3.S3, P1.S6 | P3.S5a, P3.S5b | O | L | 🔑 Turnstile keys (Cloudflare test keys) |
-| P3.S5a | Image, ops code, IaC & observability as code (no accounts) | `chore/p3-s5-staging` | P3.S2, P1.S6 | P3.S3, P3.S4 | O | L | none (local verification only) |
-| P3.S5b | Local go-live rehearsal (accounts deferred to #313) | `chore/p3-s5b-local-rehearsal` | P3.S5a | P3.S3, P3.S4, P4.* | O | S/M | |
-| P4.S1 | Order state machine & actions | `feat/p4-s1-order-states` | P3.S4 | P4.S5 | O | L | |
+| P3.S4a | Order intake core | `feat/p3-s4-order-intake` | P3.S3, P1.S6 | P3.S5a, P3.S5b | O | L | 🔑 Turnstile keys (Cloudflare test keys) |
+| P3.S4b | Abandoned checkouts, visitors & intake spool | `feat/p3-s4b-abandoned-visitors-spool` | P3.S4a | P3.S5a, P3.S5b | O | M | |
+| P3.S5a | Image, ops code, IaC & observability as code (no accounts) | `chore/p3-s5-staging` | P3.S2, P1.S6 | P3.S3, P3.S4a, P3.S4b | O | L | none (local verification only) |
+| P3.S5b | Local go-live rehearsal (accounts deferred to #313) | `chore/p3-s5b-local-rehearsal` | P3.S5a | P3.S3, P3.S4a, P3.S4b, P4.* | O | S/M | |
+| P4.S1 | Order state machine & actions | `feat/p4-s1-order-states` | P3.S4a | P4.S5 | O | L | |
 | P4.S2 | Orders list, filters, bulk & export | `feat/p4-s2-orders-list` | P4.S1 | P4.S3, P4.S4, P4.S5, P4.S7 | S | L | |
 | P4.S3 | Order detail, create/edit & agent upsell | `feat/p4-s3-order-detail` | P4.S1, P2.S5 | P4.S2, P4.S4, P4.S5, P4.S7 | S | L | |
 | P4.S4 | Assignment & order distribution | `feat/p4-s4-distribution` | P4.S1, P1.S4 | P4.S2, P4.S3, P4.S5, P4.S7 | O | M | |
-| P4.S5 | Spam engine & held orders | `feat/p4-s5-spam-engine` | P3.S4 | P4.S1–S4 | O | L | |
+| P4.S5 | Spam engine & held orders | `feat/p4-s5-spam-engine` | P3.S4a | P4.S1–S4 | O | L | |
 | P4.S6 | Spam rule builder | `feat/p4-s6-spam-rules` | P4.S5 | P4.S2–S4, P4.S7 | S | M | |
 | P4.S7 | Customers & bans | `feat/p4-s7-customers` | P4.S1, P4.S5 | P4.S2–S4, P4.S6 | S | M | |
 | P5.S1 | Carrier adapter interface, Private Courier & dispatch | `feat/p5-s1-carrier-dispatch` | P4.S1, P3.S1, P1.S4, P1.S6 | — | O | L | |
@@ -83,7 +84,7 @@ Model: **O** = Opus (architecture, tricky logic), **S** = Sonnet (well-specified
 | P6.S3 | Wallets ledger & carrier collections | `feat/p6-s3-wallets` | P6.S1 | P6.S2, P6.S5 | O | L | |
 | P6.S4 | Profit report, costs & ad spend | `feat/p6-s4-profit-costs` | P6.S3 | P6.S2, P6.S5 | O | L | |
 | P6.S5 | Product study simulator | `feat/p6-s5-simulator` | P1.S5 | any | S | S | |
-| P7.S1 | Analytics overview & reports | `feat/p7-s1-analytics` | P5.S2, P4.S4, P3.S4, P6.S3 | P7.S3, P6.S4, P8.* | S | L | |
+| P7.S1 | Analytics overview & reports | `feat/p7-s1-analytics` | P5.S2, P4.S4, P3.S4a, P3.S4b, P6.S3 | P7.S3, P6.S4, P8.* | S | L | |
 | P7.S2 | Home dashboard & onboarding | `feat/p7-s2-home` | P7.S1, P6.S3, P6.S4 | P7.S3, P8.* | S | M | |
 | P7.S3 | Notifications centre & preferences | `feat/p7-s3-notifications` | P1.S2, P4.S4, P4.S5, P5.S2 | P7.S1, P7.S2, P8.* | S | M | Web Push VAPID keys (generate) |
 | P8.S1 | Theme & section model + renderer | `feat/p8-s1-theme-model` | P3.S3 | P6.*, P7.* | O | L | |
@@ -95,7 +96,7 @@ Model: **O** = Opus (architecture, tricky logic), **S** = Sonnet (well-specified
 | P8.S7 | Landing pages & block editor | `feat/p8-s7-landing-pages` | P8.S1 | P8.S2–S6, P8.S9 | S | L | |
 | P8.S8 | A/B tests | `feat/p8-s8-ab-tests` | P8.S7 | P8.S6, P8.S9 | S | M | |
 | P8.S9 | Subdomains & custom domains | `feat/p8-s9-domains` | P3.S2, P3.S5b | P8.* | O | M | 🔑 Cloudflare API token (custom hostnames) on the P3.S5b staging zone |
-| P9.S1 | Plans, trial, quotas & feature gates | `feat/p9-s1-plans-quotas` | P1.S4, P3.S4 | P9.S3, P9.S5, P9.S6, P9.S8a, P9.S8b, P9.S9 | O | L | |
+| P9.S1 | Plans, trial, quotas & feature gates | `feat/p9-s1-plans-quotas` | P1.S4, P3.S4a | P9.S3, P9.S5, P9.S6, P9.S8a, P9.S8b, P9.S9 | O | L | |
 | P9.S2 | Payments (Chargily/SlickPay/Stripe) & AI credits | `feat/p9-s2-payments-credits` | P9.S1 | P9.S3–S6, P9.S8a, P9.S8b, P9.S9 | S | L | 🔑 sandbox keys |
 | P9.S3 | Pixels, CAPI & catalog feed | `feat/p9-s3-pixels-capi` | P5.S3 | P9.S1, P9.S2, P9.S5, P9.S6, P9.S7a, P9.S8a, P9.S8b, P9.S9 | S | M | 🔑 test pixels/tokens |
 | P9.S4 | Ad accounts & marketing analytics | `feat/p9-s4-ads-marketing` | P9.S3, P7.S1, P6.S4 | P9.S5, P9.S6, P9.S7a, P9.S8a, P9.S8b, P9.S9 | S | L | 🔑 Meta/TikTok apps |
@@ -132,7 +133,7 @@ flowchart LR
   P1S3 --> P1S4
   P1S1 --> P1S6[P1.S6 platform plumbing]
   P1S6 --> P3S2
-  P1S6 --> P3S4
+  P1S6 --> P3S4a
   P1S6 --> P5S1
   P1S5 --> P2S1[P2.S1 products]
   P1S5 --> P3S1[P3.S1 geo+delivery pricing]
@@ -144,13 +145,14 @@ flowchart LR
   P3S1 --> P3S3[P3.S3 COD checkout]
   P3S2 --> P3S3
   P2S4 --> P3S3
-  P3S3 --> P3S4[P3.S4 order intake]
+  P3S3 --> P3S4a[P3.S4a order intake core]
+  P3S4a --> P3S4b[P3.S4b abandoned, visitors, spool]
   P3S2 --> P3S5a[P3.S5a image + IaC as code]
   P1S6 --> P3S5a
   P3S5a --> P3S5b[P3.S5b local go-live rehearsal]
   P3S5b --> P8S9
-  P3S4 --> P4S1[P4.S1 order states]
-  P3S4 --> P4S5[P4.S5 spam engine]
+  P3S4a --> P4S1[P4.S1 order states]
+  P3S4a --> P4S5[P4.S5 spam engine]
   P4S1 --> P4S2[P4.S2 orders list]
   P4S1 --> P4S3[P4.S3 order detail]
   P2S5 --> P4S3
@@ -177,7 +179,8 @@ flowchart LR
   P6S3 --> P7S1
   P7S1 --> P7S2[P7.S2 home]
   P6S3 --> P7S2
-  P3S4 --> P7S1
+  P3S4a --> P7S1
+  P3S4b --> P7S1
   P6S4 --> P7S2
   P4S4 --> P7S3[P7.S3 notifications]
   P4S5 --> P7S3
@@ -193,7 +196,7 @@ flowchart LR
   P8S1 --> P8S7[P8.S7 landing pages]
   P8S7 --> P8S8[P8.S8 A/B tests]
   P3S2 --> P8S9[P8.S9 domains]
-  P3S4 --> P9S1[P9.S1 plans/quotas]
+  P3S4a --> P9S1[P9.S1 plans/quotas]
   P1S4 --> P9S1
   P9S1 --> P9S2[P9.S2 payments/credits]
   P5S3 --> P9S3[P9.S3 pixels/CAPI]
@@ -222,12 +225,12 @@ flowchart LR
   P10S2 --> P10S3[P10.S3 deploy]
 ```
 
-**Critical path (core COD loop, 17 sessions):** P0.S1 → P0.S2a-1 → P0.S2a-2 → P0.S2b-1 → P0.S2b-2 → P0.S2b-3 → P0.S2b-4 → P0.S2b-5 → P0.S2b-6 → P1.S1 → P1.S5 → P2.S1 → P2.S4 → P3.S3 → P3.S4 → P4.S1 → P5.S1 → P5.S2 → P5.S3 → P6.S1 → P6.S3 → P6.S4 (profit). The launch path then runs P6.S3 → P7.S1 → P9.S7a → P9.S7b → P10.S1 → P10.S2 → P10.S3 (the AI lane is the longest tail; start P9.S1/P9.S2 early). The two infrastructure sessions are off the critical path but gate it: **P1.S6** (platform plumbing) must merge before P3.S2, P3.S4 and P5.S1 — start it right after P1.S1, in parallel with P1.S2–S5 (P1.S1 → P1.S6 is one L session against P1.S5 → P2.S1 on the critical path, so it has about one session of slack); **P3.S5a** (ops code, no accounts) can start right after P3.S2; **P3.S5b** (provider trial and staging go-live, split 2026-11-23, D3500) must merge before P8.S9 and, through P10.S1, before P10.S3 — start its provider trial as early as possible, because it needs calendar time. P0.S2a (now L, then split into three L sessions because its plan measured ≈ 13.7 h; P0.S2a-3 runs in parallel with P0.S2a-2) and P3.S4 (now L) lengthen the critical path by about 5.5 h. After P3.S4 the work fans out widely (P4, P5 carriers, P8 builder, P9 integrations all run in parallel lanes). P10 starts only when every P1–P9 session is merged.
+**Critical path (core COD loop, 17 sessions):** P0.S1 → P0.S2a-1 → P0.S2a-2 → P0.S2b-1 → P0.S2b-2 → P0.S2b-3 → P0.S2b-4 → P0.S2b-5 → P0.S2b-6 → P1.S1 → P1.S5 → P2.S1 → P2.S4 → P3.S3 → P3.S4a → P4.S1 → P5.S1 → P5.S2 → P5.S3 → P6.S1 → P6.S3 → P6.S4 (profit). The launch path then runs P6.S3 → P7.S1 → P9.S7a → P9.S7b → P10.S1 → P10.S2 → P10.S3 (the AI lane is the longest tail; start P9.S1/P9.S2 early). The two infrastructure sessions are off the critical path but gate it: **P1.S6** (platform plumbing) must merge before P3.S2, P3.S4a and P5.S1 — start it right after P1.S1, in parallel with P1.S2–S5 (P1.S1 → P1.S6 is one L session against P1.S5 → P2.S1 on the critical path, so it has about one session of slack); **P3.S5a** (ops code, no accounts) can start right after P3.S2; **P3.S5b** (provider trial and staging go-live, split 2026-11-23, D3500) must merge before P8.S9 and, through P10.S1, before P10.S3 — start its provider trial as early as possible, because it needs calendar time. P0.S2a (now L, then split into three L sessions because its plan measured ≈ 13.7 h; P0.S2a-3 runs in parallel with P0.S2a-2) and P3.S4 (now L, split on 2026-11-28 into P3.S4a and P3.S4b) lengthen the critical path by about 5.5 h. After P3.S4a the work fans out widely (P4, P5 carriers, P8 builder, P9 integrations all run in parallel lanes). P10 starts only when every P1–P9 session is merged.
 
 **Parallel-safe rule:** two sessions may run at once only if each owns separate plugin folders/app routes listed in its brief and neither modifies a shared file (root `vendure-config.ts`, shared types package) beyond appending its own registration line. Merge conflicts on those registration lines are expected and trivial; resolve by keeping both lines.
 
 ## Estimate
-- 67 sessions = 3 S + 24 M + 40 L ≈ **204.5 hours of agent work** at S 1.5 h, M 2.5 h, L 3.5 h (range **≈ 171–238 h** with S 1–2 h, M 2–3 h, L 3–4 h; M.S1 extra, ~1 h each time). Changes since the 62-session plan: P0.S2a M → L (spikes C–G), then split into P0.S2a-1/-2/-3 (L each; its executable plan measured ≈ 13.7 h, see `plans/P0.S2a-plan.md`), P3.S4 M → L (Turnstile, read model, outbox, intake spool), new P1.S6 (L), then P3.S5 (L) split on 2026-11-23 into P3.S5a (L) and P3.S5b (M).
+- 68 sessions = 3 S + 25 M + 40 L ≈ **207 hours of agent work** at S 1.5 h, M 2.5 h, L 3.5 h (range **≈ 173–241 h** with S 1–2 h, M 2–3 h, L 3–4 h; M.S1 extra, ~1 h each time). Changes since the 62-session plan: P0.S2a M → L (spikes C–G), then split into P0.S2a-1/-2/-3 (L each; its executable plan measured ≈ 13.7 h, see `plans/P0.S2a-plan.md`), P3.S4a M → L (Turnstile, read model, outbox, intake spool), new P1.S6 (L), then P3.S5 (L) split on 2026-11-23 into P3.S5a (L) and P3.S5b (M), then P3.S4 (L) split on 2026-11-28 into P3.S4a (L) and P3.S4b (M).
 - At 2–3 sessions per day (5-hour usage windows, plus your reviews) and running parallel lanes after P1.S1 and P3: **about 7–10 weeks calendar** (P1.S6, P3.S5a and P3.S5b run in parallel lanes). The core COD loop (through P6.S4) is 17 serial sessions (3 M + 14 L ≈ 57 h) ≈ **3–4 weeks**.
 
 ## Shared contracts (who owns what across sessions)
@@ -235,27 +238,27 @@ These are the cross-session seams; the owning session defines them, later sessio
 | Contract | Owner | Consumers |
 |---|---|---|
 | Snowflake id generator (`SnowflakeGenerator`, `toSnowflake`) and tenancy contracts (`TenantContext`, `classifySubdomain`, `formatOrderNumber`, host helpers) in `packages/shared` | P1.S1 | every session that creates a row of ours, the storefront |
-| Per-business order number sequence service | P1.S1 | P3.S4 assigns at acceptance; P4.S5 assigns on spam release |
+| Per-business order number sequence service | P1.S1 | P3.S4a assigns at acceptance; P4.S5 assigns on spam release |
 | `requireFeature()` / limit checks (no-op until P9.S1) | P0.S2b (stub) → P9.S1 (real) | Every gated session calls it when it builds the feature (finance, tracked items, team seats, landing pages per product, active offers). P9.S1 wires gates for sessions already merged; later sessions call it themselves |
-| Repo layout, dashboard code path (`plugins/<name>/dashboard/` or the ADR 0010 mapping), order lifecycle and quote→order-total strategy | P0.S2a-1 (ADR 0001, 0010, 0009, 0004) | every session; P3.S4 (pending state, totals), P4.S1 (full process) |
-| Pricing/quote engine + HMAC quote token: `@cod/plugin-offers` entry, `PricingService.quote()`, `verifyQuote()`, `repriceOrder()` (ctx-scoped) and the trusted scoped core `quoteForScope` / `verifyQuoteForScope` / `repriceOrderForScope` for non-HTTP callers (D2408). The `qt1` token signs `o` = every applied offer `[{ offerId, code? }]` (D2445); `RepriceInput.storedTotal` is required and `delta = after.total − storedTotal`, `drift = before.total − storedTotal` (D2446). P2.S5 adds `QuoteRequest.addons` (accepted add-ons, ≤ 5) and `Quote.rejectedAddons`; gift lines (`<variantId>:gift:<offerId>`, `giftOf`) and add-on lines (`<variantId>:addon:<offerId>`, `addonOf`, `parentVariantId`) in `Quote.lines`; in the token gift lines sit in `l` with `g: offerId` and add-on lines only in `a[] = { offerId, variantId, qty, unitPrice, parentVariantId }`; `h` covers `addons` only when non-empty; the add-on placement is the internal option `quoteForScope(…, { addonPlacement })`, never a request field (D2504, D2506, ADR 0004 amendment P2.S5) | P2.S4 (+ P2.S5) | P3.S3 endpoints and storefront rendering of gift and add-on lines, P3.S4 verify, P4.S3 upsell/reprice, P8.S7 order-form block |
+| Repo layout, dashboard code path (`plugins/<name>/dashboard/` or the ADR 0010 mapping), order lifecycle and quote→order-total strategy | P0.S2a-1 (ADR 0001, 0010, 0009, 0004) | every session; P3.S4a (pending state, totals), P4.S1 (full process) |
+| Pricing/quote engine + HMAC quote token: `@cod/plugin-offers` entry, `PricingService.quote()`, `verifyQuote()`, `repriceOrder()` (ctx-scoped) and the trusted scoped core `quoteForScope` / `verifyQuoteForScope` / `repriceOrderForScope` for non-HTTP callers (D2408). The `qt1` token signs `o` = every applied offer `[{ offerId, code? }]` (D2445); `RepriceInput.storedTotal` is required and `delta = after.total − storedTotal`, `drift = before.total − storedTotal` (D2446). P2.S5 adds `QuoteRequest.addons` (accepted add-ons, ≤ 5) and `Quote.rejectedAddons`; gift lines (`<variantId>:gift:<offerId>`, `giftOf`) and add-on lines (`<variantId>:addon:<offerId>`, `addonOf`, `parentVariantId`) in `Quote.lines`; in the token gift lines sit in `l` with `g: offerId` and add-on lines only in `a[] = { offerId, variantId, qty, unitPrice, parentVariantId }`; `h` covers `addons` only when non-empty; the add-on placement is the internal option `quoteForScope(…, { addonPlacement })`, never a request field (D2504, D2506, ADR 0004 amendment P2.S5) | P2.S4 (+ P2.S5) | P3.S3 endpoints and storefront rendering of gift and add-on lines, P3.S4a verify, P4.S3 upsell/reprice, P8.S7 order-form block |
 | `OfferAdminService` (create draft / update / `edit` with version / setStatus / delete drafts only / paged `list` with status, kind and product filters / get / duplicate / `withCodeCounts`; config validated by the kind's schema; targets checked by the kind's `targetRules` and against the store's catalog, D2501/D2537; codes only on `codes` offers, D2449; ctx on the scope's store channel, D2448), `OfferLifecycleService` (publish with collected checks, pause, resume, archive, D2510) and `OfferCodesService` (add, generate, remove, D2512) | P2.S4 (+ P2.S5) | P2.S5 offer endpoints and editor; P4.S2 offer filters |
 | Offers Admin API (`plugins/offers/api/`): GraphQL queries `offers`, `offer`, `offerCodes`, `offerStats`, `offerAppTypes`, `previewOffer` and mutations `createOffer`, `updateOffer(id, input, version)`, `publishOffer`, `pauseOffer`, `resumeOffer`, `archiveOffer`, `duplicateOffer`, `deleteOffer`, `addOfferCodes`, `generateOfferCodes`, `removeOfferCode` (ids as `String`, D2535); REST `GET /offers`, `GET /offers/app-types`, `POST /offers/preview`, `POST /offers`, `GET/PATCH/DELETE /offers/:id`, `POST /offers/:id/{publish,pause,resume,archive,duplicate}`, `GET /offers/:id/stats`, `GET/POST /offers/:id/codes`, `POST /offers/:id/codes/generate`, `DELETE /offers/:id/codes/:code` (tenant from the session, D2518); permissions `offers.view` (reads, stats, app types, preview), `offers.create` (create, duplicate), `offers.edit` (update, lifecycle moves, codes), `offers.delete` (D2517); one error mapping per surface (D2520); `OfferView.allowedMoves` / `editable` / `deletable` are the only lifecycle rule a client reads (D2543) | P2.S5 | P4.S2 (order filters by offer and code), P4.S3 (upsell panel), the mobile apps (ADR 0017) |
-| `OrderAddonService.addAddonToOrder(ctx, scope, { orderId, offerId, variantId, quantity })` (post-order thank-you add-on, no HTTP endpoint in P2.S5) and the port `OrderAddonTarget { orderOf, appendLine }` on `ORDER_ADDON_TARGET_REGISTRAR` (single source; default refuses with `offers.order-addon-unavailable`). `AddonOrder` carries `status`, `cart: QuoteRequest` (with the order's add-ons in `cart.addons`) and `orderUsage` (D2542); editable while `pending`/`unconfirmed`; the caller runs it in the order's transaction (D2508, D2532) | P2.S5 | P3.S4 / P4.S1 register the order source and expose the thank-you call (lock the order row in `orderOf`, #273) |
-| Event `OfferApplied` (`offer.applied`, in `DOMAIN_EVENT_NAMES` and `OUTBOX_TOPICS`), payload `OfferAppliedPayload { offerId, kind, orderId, storeId, amount, source }` written to the outbox in the caller's transaction; emitted only by the post-order add-on in P2.S5 (D2509, D2532) | P2.S5 | P3.S4 emits it at intake (`source` widened then); analytics, notifications |
-| Offer performance facts: `OfferOrderFact { orderId, state: open/delivered/void, total, offers: { offerId, amount }[] }` from a source on `OFFER_PERFORMANCE_SOURCE_REGISTRAR` (single source; default no facts, so stats are zeros); `OfferStatsService.performanceOf` aggregates `{ orders, deliveredRevenue, discountGiven }` (D2514) | P2.S5 | P3.S4 / P4.S1 register the order facts source |
+| `OrderAddonService.addAddonToOrder(ctx, scope, { orderId, offerId, variantId, quantity })` (post-order thank-you add-on, no HTTP endpoint in P2.S5) and the port `OrderAddonTarget { orderOf, appendLine }` on `ORDER_ADDON_TARGET_REGISTRAR` (single source; default refuses with `offers.order-addon-unavailable`). `AddonOrder` carries `status`, `cart: QuoteRequest` (with the order's add-ons in `cart.addons`) and `orderUsage` (D2542); editable while `pending`/`unconfirmed`; the caller runs it in the order's transaction (D2508, D2532) | P2.S5 | P3.S4a / P4.S1 register the order source and expose the thank-you call (lock the order row in `orderOf`, #273) |
+| Event `OfferApplied` (`offer.applied`, in `DOMAIN_EVENT_NAMES` and `OUTBOX_TOPICS`), payload `OfferAppliedPayload { offerId, kind, orderId, storeId, amount, source }` written to the outbox in the caller's transaction; emitted only by the post-order add-on in P2.S5 (D2509, D2532) | P2.S5 | P3.S4a emits it at intake (`source` widened then); analytics, notifications |
+| Offer performance facts: `OfferOrderFact { orderId, state: open/delivered/void, total, offers: { offerId, amount }[] }` from a source on `OFFER_PERFORMANCE_SOURCE_REGISTRAR` (single source; default no facts, so stats are zeros); `OfferStatsService.performanceOf` aggregates `{ orders, deliveredRevenue, discountGiven }` (D2514) | P2.S5 | P3.S4a / P4.S1 register the order facts source |
 | Offer app types (create-dialog cards): `OFFER_APP_TYPES` (7 built-in) plus cards registered on `OFFER_APP_TYPE_REGISTRAR` (multi-registration, refuses a duplicate id; does not check the kind yet, #273) (D2515, D2534) | P2.S5 | P9.S8b registers app-defined cards (with a kind registrar of its own) |
 | `OfferKindCalculator` registry (`BUILT_IN_OFFER_KINDS` in `plugins/offers/domain/kinds/index.ts`, one adapter file per kind, no `switch` on kind); P2.S5 adds `bxgy` and `addon` and the hooks `targetRules` (roles `buy`/`get`/`addon`, D2501), `combinesAlways`, `previewCarts`, `configWarnings`, `addonPlacement` | P2.S4 (+ P2.S5) | P9.S8b app-defined kinds |
 | `PricingSnapshotSource` port (`PRICING_SNAPSHOT_SOURCE`, bound to `PricingSnapshotLoader`; offer `version` bumped on every offer write, code writes do not bump it, D2424/D2444) | P2.S4 | P3.S3 rebinds it to a caching adapter in `plugins/offers/infrastructure/` |
-| `@cod/shared` pricing contracts (`packages/shared/src/pricing/`: request/quote types, zod schemas, skip and code-reject reasons, channels, money helpers, error codes); quote key parser in the sub-entry `@cod/shared/quote-keys` (never in the index, D2401/D2422) | P2.S4 | P3.S3, P3.S4, P4.S3, P2.S5, the storefront |
-| Offer and code use counts (`OfferUsageService.recordOrderUses()` / `releaseOrderUses()`, `orderUsageOf()`), the token's applied offers `o` stored as `appliedOffers`, `RepriceInput.storedTotal` (D2445–D2447). Every call needs a `ctx` on `scope`'s store channel, also from a job or worker, or it throws `NoActiveStoreError` (D2448); an archived store's orders still record and release | P2.S4 | P3.S4 records at intake and releases on cancel/reject; P4.S3 moves them on a saved edit; P3.S3 cache invalidation |
+| `@cod/shared` pricing contracts (`packages/shared/src/pricing/`: request/quote types, zod schemas, skip and code-reject reasons, channels, money helpers, error codes); quote key parser in the sub-entry `@cod/shared/quote-keys` (never in the index, D2401/D2422) | P2.S4 | P3.S3, P3.S4a, P4.S3, P2.S5, the storefront |
+| Offer and code use counts (`OfferUsageService.recordOrderUses()` / `releaseOrderUses()`, `orderUsageOf()`), the token's applied offers `o` stored as `appliedOffers`, `RepriceInput.storedTotal` (D2445–D2447). Every call needs a `ctx` on `scope`'s store channel, also from a job or worker, or it throws `NoActiveStoreError` (D2448); an archived store's orders still record and release | P2.S4 | P3.S4a records at intake and releases on cancel/reject; P4.S3 moves them on a saved edit; P3.S3 cache invalidation |
 | `UnitPriceResolver` port (default: variant price) on `UNIT_PRICE_RESOLVER_REGISTRAR` (store-channel variant gate always first, D2423/D2441) | P2.S4 | P2.S2 registers the pack resolver; whichever of the two merges second wires the registration line |
 | `COLLECTION_MEMBERSHIP_REGISTRAR` (collection targets inert until registered). Collection targets are also not checked against the store on an offer write until then (D2537): the offers target check reads `collectionIds` through the seam's `existingCollectionIds`, which P2.S3's source answers with `CollectionMembershipQueries.existingCollectionIds` (#273) | P2.S4 | P2.S3 registers its membership source (D2341) and the collection target check is wired (D2342: a foreign or other-store collection → `offers.unknown-targets`, 422); the offers editor's collection picker (D2523) stays disabled, a follow-up in the offers lane |
 | `SHIPPING_QUOTE_REGISTRAR` (default: delivery unresolved, fee 0) | P2.S4 | P3.S1 registers the shipping-quote function |
-| `BUYER_HISTORY_REGISTRAR` (default: 0 orders, every phone first-time, D2418) and `OFFER_USAGE_REGISTRAR` (per-buyer use counts) | P2.S4 | P3.S4 registers both |
+| `BUYER_HISTORY_REGISTRAR` (default: 0 orders, every phone first-time, D2418) and `OFFER_USAGE_REGISTRAR` (per-buyer use counts) | P2.S4 | P3.S4a registers both |
 | Shipping-quote function | P3.S1 | P2.S4 (injected), P3.S3 |
 | Delivery-pricing overrides stored separately from carrier defaults | P3.S1 | P5.S4–S7 price sync must never overwrite overrides |
-| `SpamGate` port (default pass-through) | P3.S4 | P4.S5 registers the evaluator; P4.S6 extends it |
+| `SpamGate` port (default pass-through) | P3.S4a | P4.S5 registers the evaluator; P4.S6 extends it |
 | Order confirm-time hook: `PreConfirmCheck` registry (warn/block results shown in the confirm dialog) | P4.S1 | P6.S1 stock warning |
 | `isSpam` flag + mark-spam hook; trust-device action emits `DeviceTrusted` | P4.S1 | P4.S5 spam engine (persists `TrustedDevice`) |
 | Block list (phones/devices), `SpamBlock` entity, `/orders/ban` + `/orders/unban` endpoints | **P4.S5** | P4.S7 customer block dialog + cancel-unshipped, P4.S3 ban button (feature-flagged until P4.S5 and P4.S7 are merged) |
@@ -269,22 +272,22 @@ These are the cross-session seams; the owning session defines them, later sessio
 | API key scopes + webhook signing | P9.S8a | P9.S8b (MCP and apps reuse the scopes) |
 | Domain event names (`packages/shared/src/events/`, written `packages/shared/events` in briefs); every domain event is written through the outbox in the emitting transaction | first emitting session | all subscribers |
 | Host map: in-process LRU (60 s) + Valkey `host:{APP_ENV}:{host}` + pub/sub invalidation on `host-invalidate:{APP_ENV}` (D309), `GET /store/resolve` | P1.S1 | P3.S2 (`proxy.ts`), P8.S9 (custom domains) |
-| `OutboxService.add(ctx, topic, payload)` (same-transaction), relay + sweeper, consumer job-id convention `{outboxId}:{consumer}` | P1.S6 | P3.S4, P4.S1, P5.*, P7.S3, P9.S3, P9.S8a, P9.S5, P9.S6 |
+| `OutboxService.add(ctx, topic, payload)` (same-transaction), relay + sweeper, consumer job-id convention `{outboxId}:{consumer}` | P1.S6 | P3.S4a, P4.S1, P5.*, P7.S3, P9.S3, P9.S8a, P9.S5, P9.S6 |
 | `job-reconciler` (re-enqueues non-terminal durable rows: outbox deliveries, inbound webhooks, …, after a Valkey loss) + `scheduler_task_last_success_age_seconds` | P1.S6 | every session that adds a durable job row registers its table with the reconciler (e.g. P5.S1 dispatch, P9.* integrations) |
 | Inbound webhook gateway `POST /webhooks/{provider}/{accountKey}` + `InboundWebhookHandler` registry (dedupe, enqueue) | P1.S6 | P5.S4–S7, P9.S2, P9.S5, P9.S6 |
-| `InternalOnlyGuard` + internal HMAC (method, path, timestamp, store/IP/country headers, body hash) for `/shop-api`, `/store/*`, `/_internal/*`; signed storefront internal client | P1.S6 | P1.S1 resolver call, P3.S2 (`/api/store/*` handlers, `/_internal/revalidate`), P3.S3, P3.S4, P8.* publish/revalidate |
+| `InternalOnlyGuard` + internal HMAC (method, path, timestamp, store/IP/country headers, body hash) for `/shop-api`, `/store/*`, `/_internal/*`; signed storefront internal client | P1.S6 | P1.S1 resolver call, P3.S2 (`/api/store/*` handlers, `/_internal/revalidate`), P3.S3, P3.S4a, P8.* publish/revalidate |
 | Queue names + pools (`packages/shared/src/queues.ts`), per-business semaphore helper, circuit-breaker helper | P1.S6 | every session that adds jobs |
 | `TenantSecretService` (envelope encryption, write-only fields) | P1.S6 | P5.S1 carrier credentials, P9.S2–S6 tokens |
-| `flags.isEnabled(ctx, key)` operational flags/kill switches | P1.S6 | P3.S4 (`intake.spool.enabled`), P5.*, P9.* |
-| Partition helper + `partition-maintenance` task | P1.S6 | P4.S1 (`order_event`), P5.S2 (`parcel_event`), P6.S1 (`stock_movement`), P3.S4 (`visitor_event`), P9.S3/S8a (delivery logs) |
+| `flags.isEnabled(ctx, key)` operational flags/kill switches | P1.S6 | P3.S4b (`intake.spool.enabled`), P5.*, P9.* |
+| Partition helper + `partition-maintenance` task | P1.S6 | P4.S1 (`order_event`), P5.S2 (`parcel_event`), P6.S1 (`stock_movement`), P3.S4b (`visitor_event`), P9.S3/S8a (delivery logs) |
 | Storefront cache contract: `'use cache'` tags (`store:`, `product:`, `theme:`, `offers:`), shared Redis cache handler, `POST /api/internal/revalidate`, same-origin `/api/store/*` | P3.S2 | P3.S3, P8.* (publish → revalidate), P8.S8 (`no-store` for tested pages), P8.S9 (purge by hostname) |
-| COD read model `cod_order` / `cod_order_item` / `order_counter` (same-transaction projection) | P3.S4 (create) → P4.S1 (transitions) → P4.S2 (indexes) | P4.*, P5.*, P7.S1, P9.S5 |
-| Intake spool (degraded mode): Valkey stream `{env}:intake:spool`, `202` answer, `intake-spool-replay` task, `intake_spool_length` metric | P3.S4 | P3.S5a (alert code, local chaos), #313 (chaos on staging, was P3.S5b), P10.S3 (alert), M.S1 (maintenance window) |
+| COD read model `cod_order` / `cod_order_item` / `order_counter` (same-transaction projection) | P3.S4a (create) → P4.S1 (transitions) → P4.S2 (indexes) | P4.*, P5.*, P7.S1, P9.S5 |
+| Intake spool (degraded mode): Valkey stream `{env}:intake:spool`, `202` answer, `intake-spool-replay` task, `intake_spool_length` metric | P3.S4b | P3.S5a (alert code, local chaos), #313 (chaos on staging, was P3.S5b), P10.S3 (alert), M.S1 (maintenance window) |
 | Shared `applyParcelEvent` (dedupe, ordering, read-model update, outbox) | P5.S2 | P5.S4–S7 (webhooks and polling) |
 | `/readyz` + `/livez` (api, worker, storefront); probes never use Vendure's `/health` (ADR 0015) | P0.S2b | P3.S5a, P10.S3 |
 | Compose stack that runs unchanged on one VPS; `DATABASE_URL` (PgBouncer) + `DATABASE_URL_DIRECT`; `migrate` before api/worker; `TZ=UTC` (ADR 0011, 0013, 0016) | P0.S2b | P3.S5a, P10.S3, every session's tests |
 | Deploy pipeline, `ROLE` image, Kamal config, server runbook/Ansible, OpenTofu modules (Cloudflare/DNS only, ADR 0011) | P3.S5a | P8.S9, P10.S3, M.S1 |
-| `@cod/plugin-catalog` public entry (`plugins/catalog/index.ts`; imported only from another plugin's `infrastructure/`, its `*.plugin.ts` or tests, rule `catalog-entry-infra-only`): `CatalogPlugin`, `CatalogProductQueries`, `CatalogReadService` (the only storefront read path, D2109) with `asCatalogOperationContext`/`NoActiveStoreError`, `SOLD_OUT_SOURCE_REGISTRAR`/`SoldOutSource`, `ORDER_MANAGER_CHECK_REGISTRAR`/`OrderManagerCheck`, `CoreId`/`parseCoreId`/`toCoreId`, `DemoCatalogSeedService` | P2.S1 | P2.S2, P2.S3, P2.S4, P2.S5, P3.S2, P3.S3, P3.S4, P6.S1 (registers its sold-out source), P8.S7 |
+| `@cod/plugin-catalog` public entry (`plugins/catalog/index.ts`; imported only from another plugin's `infrastructure/`, its `*.plugin.ts` or tests, rule `catalog-entry-infra-only`): `CatalogPlugin`, `CatalogProductQueries`, `CatalogReadService` (the only storefront read path, D2109) with `asCatalogOperationContext`/`NoActiveStoreError`, `SOLD_OUT_SOURCE_REGISTRAR`/`SoldOutSource`, `ORDER_MANAGER_CHECK_REGISTRAR`/`OrderManagerCheck`, `CoreId`/`parseCoreId`/`toCoreId`, `DemoCatalogSeedService` | P2.S1 | P2.S2, P2.S3, P2.S4, P2.S5, P3.S2, P3.S3, P3.S4a, P6.S1 (registers its sold-out source), P8.S7 |
 | `product.changed` outbox topic + `ProductChangedPayload` (`packages/shared/src/catalog/product-changed.ts`, D2127): ids and kind of change only | P2.S1 | P3.S2 (revalidate `product:` tags), P6.S1, P8.S7 |
 | Product editor page and block ids (`CATALOG_PRODUCT_EDITOR_PAGE_ID`, `CATALOG_EDITOR_BLOCK_IDS` in `packages/shared/src/catalog/editor-ids.ts`) for dashboard extensions | P2.S1 | P2.S2 (pack, AI polish hooks), P2.S3 (collections), P2.S5, P9.S7b |
 | `@cod/shared` collections contracts (`packages/shared/src/collections/`): rule schema `{ version: 1, match, conditions }` with the per-field operators, `normalForMatch` (NFC, case fold, Arabic harakat, tatweel and letter variants, D2305), create, update, set and preview input schemas, `COLLECTIONS_ERROR_CODES`, caps (`COLLECTION_RULE_MAX_CONDITIONS`, `COLLECTION_MAX_MANUAL_PRODUCTS`, `COLLECTION_SYNC_MAX_PRODUCTS`) | P2.S3 | P2.S2 (import/export), P2.S5, P3.S2, P8.S3, the storefront |
@@ -310,7 +313,7 @@ When a coverage row lists several sessions, each brief states which part it does
 | P0.S2a-3 | Cloudflare staging zone (spike F edge items); latency probes from Algerian networks (spike G) | Items recorded as "pending" in ADR 0006/0011; re-run in #313 (F, was P3.S5b) and before P10.S3 (G) |
 | P1.S2 | Google & Facebook OAuth apps | Mocked OAuth provider in tests; buttons hidden behind a flag |
 | P1.S4, P7.S3 | SMTP for real email | Mailpit in docker-compose |
-| P3.S4 | Cloudflare Turnstile site/secret key | Cloudflare's published Turnstile test keys (always-pass / always-fail) |
+| P3.S4a | Cloudflare Turnstile site/secret key | Cloudflare's published Turnstile test keys (always-pass / always-fail) |
 | #313 (was P3.S5b, D3524) | Trial VPSs at the shortlisted Algerian providers, an account at the chosen one and at a second Algerian provider (backups), Cloudflare account with the `.com.dz` domain (staging zone) + API token, R2, GitHub environment secrets, Grafana Cloud, Sentry, uptime tool (ADR 0011); `docs/ops/needs-you.md` is the ordered checklist | — (P3.S5b is a local rehearsal only; the account-bound go-live waits in issue #313) |
 | P5.S4–S7 | Carrier API credentials (Yalidine, Ecotrack, ZR, NOEST, Maystro, Elogistia, Ecom Delivery, Zimou, Osen) | Contract-test mock servers per carrier (recorded request/response fixtures) |
 | P8.S9 | The #313 staging environment (was P3.S5b) and a Cloudflare API token scoped to custom hostnames on the staging zone | `*.localhost` + manual DNS verification stub + mocked Cloudflare client |
@@ -369,12 +372,12 @@ Rows refer to [../feature-inventory.md](../feature-inventory.md). Inventory text
 | Buyer record on order, ban | P4.S3 |
 | Assignment panel & history | P4.S4 |
 | Parcel opening allowed/not | P5.S1 |
-| Order source attribution | P3.S4 (capture) + P4.S3 (display) |
+| Order source attribution | P3.S4a (capture) + P4.S3 (display) |
 | More actions | P4.S1 (actions) + P4.S3 (menu); exchange → P5.S3 |
 | Cancel reasons | P4.S1 |
 | Custom order fields | P4.S3 |
 | Duplicate detection and merge | P4.S5 |
-| Abandoned checkouts | P3.S4 |
+| Abandoned checkouts | P3.S4b |
 | Stock warning when confirming | P6.S1 |
 | WhatsApp order confirmation | P9.S5 |
 | Ask Tassya about your orders (AI) | P9.S7a |
@@ -445,8 +448,8 @@ Rows refer to [../feature-inventory.md](../feature-inventory.md). Inventory text
 | AI design assistant | P9.S7b (in builder) + P9.S8b (via MCP) |
 | Storefront pages | P3.S2 + P3.S3 |
 | COD order form | P3.S3 |
-| Abandoned checkout capture | P3.S4 |
-| Visitor tracking & live beacon | P3.S4 |
+| Abandoned checkout capture | P3.S4b |
+| Visitor tracking & live beacon | P3.S4b |
 | Pixels & CAPI | P9.S3 |
 | Catalog feed URL | P9.S3 |
 
@@ -527,12 +530,12 @@ Rows refer to [../feature-inventory.md](../feature-inventory.md). Inventory text
 | Notification feed per order event | P7.S3 |
 | Storefront pricing engine (cart-quote, nudge, quote token, shipping-quote) | P2.S4 (engine) + P3.S3 (endpoints) |
 | Commune data with ONS codes | P3.S1 |
-| Anti-bot signals on submit | P3.S4 |
+| Anti-bot signals on submit | P3.S4a |
 | Spam engine | P4.S5 |
 | Spam rule builder | P4.S6 |
 | Agent upsell panel + audit diff | P4.S3 |
 | Order states and actions | P4.S1 (dispatch → P5.S1) |
-| Order numbering per business | P3.S4 |
+| Order numbering per business | P3.S4a |
 | Parcel drawer | P5.S2 |
 | Return processing dialog | P5.S3 |
 | Exchanges limited to supporting carriers | P5.S3 |

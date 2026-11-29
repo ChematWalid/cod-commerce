@@ -23,6 +23,21 @@ export function digitsOf(text: string): string {
     .join('');
 }
 
+/** The product page's "add to cart" button. */
+export const ADD_TO_CART = '.variant-picker button.button:not(.buy-now)';
+
+/**
+ * Waits until React has hydrated the element of `selector`: a click on the server-rendered markup before that is
+ * lost, and the slower CI runner often loads the page before hydration ends. React tags every hydrated element with
+ * its props under a `__reactProps` key.
+ */
+async function untilHydrated(page: Page, selector: string): Promise<void> {
+  await page.waitForFunction((target) => {
+    const element = document.querySelector(target);
+    return element !== null && Object.keys(element).some((key) => key.startsWith('__reactProps'));
+  }, selector);
+}
+
 /** Opens the first listed product that can be ordered: its "add to cart" is enabled and its page holds the form. */
 export async function openOrderableProduct(page: Page, host: string): Promise<void> {
   await page.goto(urlOf(host, '/products'));
@@ -31,8 +46,11 @@ export async function openOrderableProduct(page: Page, host: string): Promise<vo
     .evaluateAll((anchors) => [...new Set(anchors.map((anchor) => (anchor as HTMLAnchorElement).href))]);
   for (const link of links) {
     await page.goto(link);
-    const orderable = await page.locator('.variant-picker button.button:not(.buy-now)').isEnabled();
-    if (orderable && (await page.locator('#cod-form').count()) === 1) return;
+    const orderable = await page.locator(ADD_TO_CART).isEnabled();
+    if (orderable && (await page.locator('#cod-form').count()) === 1) {
+      await untilHydrated(page, ADD_TO_CART);
+      return;
+    }
   }
   throw new Error(`${host} lists no product that can be ordered`);
 }

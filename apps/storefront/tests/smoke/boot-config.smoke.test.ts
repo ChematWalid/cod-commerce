@@ -31,6 +31,8 @@ interface BootEnv {
   readonly redisUrl: string | undefined;
   readonly internalApiUrl: string | undefined;
   readonly hmacKeys?: string | undefined;
+  /** `ORDER_SUBMIT_MODE`; unset (empty) means `live` in production, whatever the runner's own value (CI sets mock). */
+  readonly orderSubmitMode?: string;
 }
 
 /** Starts the standalone server as production with the given variables. */
@@ -42,6 +44,8 @@ function startStandalone(port: number, boot: BootEnv): ChildProcess {
   env['INTERNAL_API_URL'] = boot.internalApiUrl ?? '';
   env['INTERNAL_HMAC_KEYS'] = 'hmacKeys' in boot ? (boot.hmacKeys ?? '') : INTERNAL_HMAC_KEYS;
   env['INTERNAL_HMAC_ACTIVE_KID'] = 'k1';
+  // Never inherited: the CI job sets ORDER_SUBMIT_MODE=mock for its own server, which production refuses (D3309).
+  env['ORDER_SUBMIT_MODE'] = boot.orderSubmitMode ?? '';
   env['PLATFORM_DOMAIN'] ??= 'localhost';
   // Production requires both delivery settings (D3223 h, D3226 d); the key is the unit tests' placeholder.
   env['STOREFRONT_TRUST_EDGE_IP'] = 'true';
@@ -117,6 +121,20 @@ describe('storefront boot configuration (standalone server)', () => {
     expect(stderr).toContain(`"event":"${CONFIG_INVALID_EVENT}"`);
     expect(stderr).toContain('INTERNAL_HMAC_KEYS');
     expect(stderr).not.toContain('too-short');
+  });
+
+  it('exits non-zero at boot when ORDER_SUBMIT_MODE is mock in production (D3309)', async () => {
+    // Arrange
+    const redisUrl = process.env['REDIS_URL'] ?? DEV_REDIS_URL;
+    server = startStandalone(FAILING_PORT, { redisUrl, internalApiUrl: INTERNAL_API_URL, orderSubmitMode: 'mock' });
+    let stderr = '';
+    server.stderr?.on('data', (chunk: Buffer) => (stderr += chunk.toString('utf8')));
+    // Act
+    const code = await exitCodeWithin(server, EXIT_TIMEOUT_MS);
+    // Assert
+    expect(code).toBe(CONFIG_ERROR_EXIT_CODE);
+    expect(stderr).toContain(`"event":"${CONFIG_INVALID_EVENT}"`);
+    expect(stderr).toContain('ORDER_SUBMIT_MODE=mock is allowed only');
   });
 
   it('boots and answers /livez when REDIS_URL and INTERNAL_API_URL are set', async () => {

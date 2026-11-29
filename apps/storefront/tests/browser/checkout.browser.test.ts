@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { STOREFRONT_RELAY_PATHS } from '@cod/shared';
 import { type Browser, chromium, type Page, type Response } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { digitsOf, fillForm, openOrderableProduct, urlOf } from './cod-form';
+import { ADD_TO_CART, digitsOf, fillForm, openOrderableProduct, urlOf } from './cod-form';
 
 /** Where the screenshots go (`SCREENSHOT_DIR`): this package's git-ignored `test-results`. */
 const SCREENSHOT_DIR = process.env['SCREENSHOT_DIR'] ?? join(__dirname, '../../test-results');
@@ -97,6 +97,8 @@ describe('the cash-on-delivery checkout in a browser', () => {
       await page.screenshot({ path: join(SCREENSHOT_DIR, 'checkout-product-form.png'), fullPage: true });
       await page.locator('#cod-form button[type="submit"]').click();
       await page.waitForURL(/\/success$/, { timeout: QUOTE_SETTLE_MS });
+      // The server renders the generic message; the order number appears once the page hydrates and reads the tab.
+      await page.getByTestId('order-number').waitFor({ timeout: QUOTE_SETTLE_MS });
       await expect(page.getByTestId('order-number').isVisible()).resolves.toBe(true);
     } finally {
       await page.close();
@@ -111,9 +113,11 @@ describe('the cash-on-delivery checkout in a browser', () => {
       const variantId = await page.locator('.variant-picker').getAttribute('data-variant-id');
 
       // Act
-      await page.locator('.variant-picker button.button:not(.buy-now)').click();
+      await page.locator(ADD_TO_CART).click();
       await page.reload();
       await page.goto(urlOf(ARABIC_HOST, '/cart'));
+      // The server renders an empty cart; the stored lines appear once the page hydrates.
+      await page.locator('.cart-lines').waitFor({ timeout: QUOTE_SETTLE_MS });
 
       // Assert
       await expect(page.getByTestId('cart-line-price').count()).resolves.toBe(1);
@@ -158,6 +162,8 @@ describe('the cash-on-delivery checkout in a browser', () => {
       } else {
         await page.goto(urlOf(host, path));
       }
+      // The store's lang and dir reach <html> after hydration (D3221); measure the width once they have.
+      await page.waitForFunction((expected) => document.documentElement.lang === expected, locale);
 
       // Act
       await painted(page);

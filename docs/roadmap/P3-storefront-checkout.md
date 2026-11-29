@@ -6,8 +6,8 @@
 
 **Session order and lanes**
 - **P3.S1** (geo + delivery pricing, needs only P1.S5) runs in parallel with P2.* and with **P3.S2** (storefront skeleton, needs P2.S1 and P1.S6).
-- Then serial: **P3.S3** (needs P3.S1, P3.S2, P2.S4; parallel-safe with P2.S5, P3.S5a and P3.S5b) → **P3.S4** (also needs P1.S6).
-- **P3.S5a** (image, ops code, IaC and observability as code, no accounts; needs P3.S2 and P1.S6) runs in parallel with P2.*, P3.S3 and P3.S4. **P3.S5b** (provider trial and staging go-live; needs P3.S5a, and P3.S4 for the spool checks) must be merged before P8.S9 and P10.S3. Split on 2026-11-23 (D3500).
+- Then serial: **P3.S3** (needs P3.S1, P3.S2, P2.S4; parallel-safe with P2.S5, P3.S5a and P3.S5b) → **P3.S4a** (order intake core; also needs P1.S6) → **P3.S4b** (abandoned checkouts, visitors, intake spool; needs P3.S4a). P3.S4 was split on 2026-11-28 (D3400).
+- **P3.S5a** (image, ops code, IaC and observability as code, no accounts; needs P3.S2 and P1.S6) runs in parallel with P2.*, P3.S3, P3.S4a and P3.S4b. **P3.S5b** (provider trial and staging go-live; needs P3.S5a, and P3.S4b for the spool checks) must be merged before P8.S9 and P10.S3. Split on 2026-11-23 (D3500).
 - Shared files touched only by appending a registration line: `apps/server/src/vendure-config.ts`, `packages/shared/src/index.ts`.
 
 Brief format: [_session-template.md](_session-template.md). Rules: [CONTRIBUTING.md](CONTRIBUTING.md). Architecture reference: [../architecture/README.md](../architecture/README.md). Own branding only: never use the name, logo, theme names or copy of the reference product; clone behaviour only.
@@ -157,7 +157,7 @@ link and stop without merging.
 - Browser: home and product page vs `second-pass.md` "Storefront order → delivered" step 1 and "Builder page templates → Home / Product page" (section order only, no copying of visual identity).
 - Multi-tenant: a product slug of store A requested on host B returns 404; search never leaks across stores.
 
-**Out of scope:** COD form, quotes, order submit (P3.S3/P3.S4), builder and section library (P8.*), custom-domain verification (P8.S9).
+**Out of scope:** COD form, quotes, order submit (P3.S3/P3.S4a), builder and section library (P8.*), custom-domain verification (P8.S9).
 
 **Kickoff prompt** (paste into a fresh Claude session in the repo)
 ```
@@ -191,7 +191,7 @@ link and stop without merging.
 | **External needs** | None. |
 
 **Inventory rows covered**
-- COD order form on product page: full name, phone, wilaya → commune, delivery type, live delivery fee and total (cart quote), Buy it now / Add to cart / Confirm order (form and quotes here; submit calls the P3.S4 endpoint, mocked until it lands)
+- COD order form on product page: full name, phone, wilaya → commune, delivery type, live delivery fee and total (cart quote), Buy it now / Add to cart / Confirm order (form and quotes here; submit calls the P3.S4a endpoint, mocked until it lands)
 - Storefront: home, product list, product page with variant pickers and quantity, cart, category, search (cart and checkout parts)
 - Storefront pricing engine: cart-quote with offers applied/skipped + reasons, upsell nudge ("add 1 more, save X"), signed quote token, shipping-quote (base, overweight, waived, speed) (HTTP endpoints over the P2.S4 engine and P3.S1 service)
 
@@ -209,7 +209,7 @@ link and stop without merging.
 3. COD form: name, phone (05/06/07 → +213 E.164), wilaya, commune with "(desk available)" label from `isStopdesk`, home/desk radio with live prices, address/note per store settings, localized validation messages → commit `feat(storefront): cod form fields`
 4. Live quote wiring: debounced cart-quote on any change, order summary (lines, discounts, delivery, total), nudge text, "cash on delivery" total label, preselected quantity tier → commit `feat(storefront): live quote and summary`
 5. Buy now / Add to cart (persistent cart), cart page, checkout page reusing the form, discount-code field with accepted/rejected feedback → commit `feat(storefront): cart and checkout pages`
-6. Submit handler against the P3.S4 contract (mock adapter until merged); `/success` page with thank-you copy → commit `feat(storefront): submit flow and success page`
+6. Submit handler against the P3.S4a contract (mock adapter until merged); `/success` page with thank-you copy → commit `feat(storefront): submit flow and success page`
 
 **Deliverables:** quote REST endpoints, COD form + summary components, cart/checkout/success pages, store form config reading (show address, show note, default delivery type), Playwright spec for the flow.
 
@@ -227,7 +227,7 @@ link and stop without merging.
 - Browser: behaviour vs the Arabic default theme flow in `second-pass.md` "Storefront order → delivered" step 1.
 - Multi-tenant: quoting store B's product with store A's `storeId` is rejected; token claims `b`/`s` must match the host's store.
 
-**Out of scope:** creating the order and abandoned-checkout capture (P3.S4), builder-driven form settings (P8.*), spam logic (P4.S5).
+**Out of scope:** creating the order (P3.S4a) and abandoned-checkout capture (P3.S4b), builder-driven form settings (P8.*), spam logic (P4.S5).
 
 **Kickoff prompt** (paste into a fresh Claude session in the repo)
 ```
@@ -248,23 +248,22 @@ link and stop without merging.
 
 ---
 
-## P3.S4 — Order intake & abandoned checkouts
+## P3.S4a — Order intake core
+
+> **Split (2026-11-28, D3400).** The original P3.S4 is split because it is an L session with about 17 build tasks that does not fit one context. **P3.S4a** is the order intake itself: shared contracts, the token `bh` claim, Turnstile at intake, the `cod_order` read model, the `POST /store/orders` endpoint, holds and the `SpamGate`, the merchant `cod_order` list and the real storefront submit. **P3.S4b** adds abandoned checkouts, visitor tracking with the live beacon, the Shop throttles (#149) and the degraded-mode intake spool on top of it.
 
 | Field | Value |
 |---|---|
-| **Goal** | Accept storefront orders securely: verify the signed quote, create a pending Vendure order with attribution and anti-bot signals, capture abandoned checkouts and visitors, emit `OrderPlaced`. |
+| **Goal** | Accept storefront orders securely: verify the signed quote, create a pending Vendure order with attribution and anti-bot signals, emit `OrderPlaced`. |
 | **Branch** | `feat/p3-s4-order-intake` |
-| **GitHub issue** | `P3.S4 Order intake & abandoned checkouts` (label `phase-3`, milestone `P3 Storefront & COD checkout`) |
+| **GitHub issue** | `P3.S4a Order intake core` (#18; label `phase-3`, milestone `P3 Storefront & COD checkout`) |
 | **Prerequisites** | P3.S3 and P1.S6 merged |
-| **Parallel-safe** | Only with P3.S5a and P3.S5b. Owns `plugins/order-intake/**` (incl. the `cod_order` / `cod_order_item` / `order_counter` read-model tables and the intake spool), `packages/shared/src/events/order-placed.ts`, `packages/shared/src/intake/**`. |
+| **Parallel-safe** | Only with P3.S5a and P3.S5b. Owns `plugins/order-intake/**` (incl. the `cod_order` / `cod_order_item` / `order_counter` read-model tables), `packages/shared/src/events/order-placed.ts`, `packages/shared/src/intake/**`. P3.S4b extends the same plugin after this session merges. |
 | **Model / size** | Opus · L |
 | **External needs** | Cloudflare Turnstile site/secret key; until provided, Cloudflare's published Turnstile test keys (always-pass / always-fail). |
 
 **Inventory rows covered**
 - Order source attribution: channel (store, dashboard, integration), traffic source, campaign/ad/UTM (capture here; display in P4.S3)
-- Abandoned checkouts captured from storefront form — `/orders?status=abandoned`
-- Abandoned checkout capture from form — `/orders/abandoned-checkouts/public`
-- Visitor tracking and live beacon (live visitors) — `/visitors/track`, `/live/beacon`, `/live/snapshot`
 - Anti-bot signals on order submit: deviceId, page/form fill time, fbp
 - Order numbering per business (#00000001) (sequence service from P1.S1; number assigned at acceptance here)
 - Storefront pricing engine: … signed quote token … (verification side)
@@ -273,56 +272,51 @@ link and stop without merging.
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - docs/roadmap/plans/P3.S4-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff notes of P1.S1 (order-number sequence, tenant guard), P1.S6 (outbox, flags, internal HMAC guard), P2.S4 (quote-token verify), P3.S3; ADR 0004 (quote → Vendure order totals), ADR 0009 (order lifecycle, intake creation path, §7 business-scoped guest customer, §8 `cod_order` read model), ADR 0012 (Turnstile from one `challenge.<platform>` host), ADR 0016 (outbox, §6 pooling), the ADR 0009 addendum (intake lock contention)
-- `docs/architecture/system-design.md` §2.2 (cart quote → order intake, incl. "Degraded mode" intake spool), §4 (per-tenant limits, CGNAT-safe rate limits)
-- `docs/research/data-model.md` → "Storefront ordering protocol" items 4–5 and the trailing paragraph (abandoned and public order payloads/responses), "Order (dashboard)" (target shape), "Spam hold" (hold happens before a number exists)
-- `docs/research/second-pass.md` → "Storefront order → delivered" steps 2–4 (abandoned recorded early; number assigned on release when held)
+- `docs/architecture/system-design.md` §2.2 (cart quote → order intake), §4 (per-tenant limits, CGNAT-safe rate limits)
+- `docs/research/data-model.md` → "Storefront ordering protocol" items 4–5 and the trailing paragraph (public order payload/response), "Order (dashboard)" (target shape), "Spam hold" (hold happens before a number exists)
+- `docs/research/second-pass.md` → "Storefront order → delivered" steps 2–4 (number assigned on release when held)
 - `docs/research/api-surface.md` → "Added in the second pass → Storefront"
 
 **Audit issues to close** (from `docs/audits/P1-audit.md`; the session fixes each one, test first, or moves it to a named later session with the reason in its handoff)
 - #127 PKG-8 (medium): feat(config): add the id lint and shared Id schema of ADR 0003
-- #149 AUTH-7 (low): fix(auth): throttle the Shop customer account branches
 - #150 AUTH-8 (low): fix(auth): check hostname and action in the Turnstile response
 - #202 CO-1 (low): feat(auth): decide Turnstile on sign-up and settle ADR 0008 vs 0012
 
 **High-level plan**
 1. Shared: `OrderPlaced` event + payload type, `OrderIntakePayload` zod schema, source/channel enums → commit `feat(shared): order intake schemas and OrderPlaced event`
-2. `POST /business/:bid/orders/public`: validate payload, verify `quoteToken` (signature, expiry, business/store, cart hash, total); on mismatch/expiry return 409 `QUOTE_MISMATCH` with a fresh quote; browsers reach these endpoints only as same-origin /api/store/orders and /api/store/abandoned on the store host (the P3.S2 proxy route handlers inject the host-resolved store); the API routes /business/:bid/orders/public and …/abandoned-checkouts/public are internal-only (HMAC) per ADR 0006/0012, and a body businessId/storeId that differs from the injected store is rejected → commit `feat(order-intake): public order endpoint with quote verification`
+2. `POST /business/:bid/orders/public`: validate payload, verify `quoteToken` (signature, expiry, business/store, cart hash, total); on mismatch/expiry return 409 `QUOTE_MISMATCH` with a fresh quote; browsers reach this endpoint only as same-origin /api/store/orders on the store host (the P3.S2 proxy route handlers inject the host-resolved store); the API route /business/:bid/orders/public is internal-only (HMAC) per ADR 0006/0012, and a body businessId/storeId that differs from the injected store is rejected → commit `feat(order-intake): public order endpoint with quote verification`
 3. Create the Vendure order in `pending` exactly as ADR 0009 prescribes (minimal custom `OrderProcess` with the `Pending` state, which P4.S1 later extends; order creation path and Customer handling per the ADR) and with totals forced to the signed quote via the ADR 0004 strategy (line prices, shipping, discount adjustments, zero tax), plus `orderClient`, items, shipping price/speed/stopdesk, applied offers/discounts, attribution (UTM, fbp, referrer, channel), `deviceId`, `pageMs`, `formMs`; assign number from the business sequence; apply the store's default delivery agent if any; in the same transaction insert the cod_order / cod_order_item read-model rows and bump order_counter (ADR 0009 §8), and write outbox order.placed via OutboxService (ADR 0016). **The whole intake runs in one DB transaction** (the COD payment is added outside the API's request handling, ADR 0009) and that transaction is kept **short**: all validation, quote verification and spam evaluation happen before it opens, and the order-number assignment and stock allocation run **last**, just before commit, because a burst on one hot product serialises on Vendure's stock-level row lock (ADR 0009 addendum) → commit `feat(order-intake): create pending order with attribution`
 4. `SpamGate` interface (`evaluate(intake) → accept | hold | reject`) called before creation, default pass-through (P4.S5 plugs in); emit OrderPlaced through the outbox (same transaction), never as a fire-and-forget after commit → commit `feat(order-intake): spam gate hook and OrderPlaced event`
-5. `POST …/orders/abandoned-checkouts/public`: upsert by `deviceId`+phone once name, phone, wilaya, commune are present; status `abandoned`; marked converted when the real order is placed; GraphQL listing for status `abandoned` → commit `feat(order-intake): abandoned checkouts`
-6. `POST …/visitors/track`, `POST …/live/beacon`, live snapshot query (Redis TTL counters per store; beacons buffered in a Valkey stream and batch-flushed every 30 s into the partitioned `visitor_event` table via the P1.S6 partition helper); per-IP and per-device rate limits on all public endpoints; replace the storefront submit mock; Cloudflare Turnstile on submit, loaded from one challenge page/iframe on `challenge.<platform>` (one widget, one hostname: a Free widget allows only 10 hostnames) that posts the token to the parent page, verified server-side with `siteverify` checking `hostname = challenge.<platform>` and a 1.5 s timeout (ADR 0012; check it in in-app webviews, and skip Turnstile for a client where it fails); failure/timeout is passed to SpamGate as TURNSTILE_FAILED/TURNSTILE_UNAVAILABLE (never a hard reject); quote replay key quote:used:<hash> (SET NX, 1 h) plus unique cod_order.quote_hash; intake rate limits per (store, IP), (store, device) and 300/min per store (above it: hold, never drop) → commit `feat(order-intake): visitor tracking, beacon and rate limits`
-7. Degraded-mode intake spool (system-design §2.2): when the transaction cannot start because Postgres is unreachable and the P1.S6 flag `intake.spool.enabled` is on, write the already-verified submit (quote token, form, signals) to the Valkey stream `{env}:intake:spool` (noeviction, capped 50 k) and answer `202`; the `intake-spool-replay` scheduled task replays it through the same intake service once `/readyz` is green (idempotent via `cod_order.quote_hash`); metric `intake_spool_length`; if Valkey is down too, answer `503` → commit `feat(order-intake): intake spool degraded mode`
+5. Replace the storefront submit mock; Cloudflare Turnstile on submit, loaded from one challenge page/iframe on `challenge.<platform>` (one widget, one hostname: a Free widget allows only 10 hostnames) that posts the token to the parent page, verified server-side with `siteverify` checking `hostname = challenge.<platform>` and a 1.5 s timeout (ADR 0012; check it in in-app webviews, and skip Turnstile for a client where it fails); failure/timeout is passed to SpamGate as TURNSTILE_FAILED/TURNSTILE_UNAVAILABLE (never a hard reject); quote replay key quote:used:<hash> (SET NX, 1 h) plus unique cod_order.quote_hash; intake rate limits per (store, IP), (store, device) and 300/min per store (above it: hold, never drop) → commit `feat(order-intake): turnstile, rate limits and real storefront submit`
 
-**Deliverables:** `plugins/order-intake` (REST controllers, services, entities `AbandonedCheckout`, `VisitorSession`, read model `cod_order` / `cod_order_item` / `order_counter`, partitioned `visitor_event`), migrations, rate-limit config, Turnstile verifier, intake spool + `intake-spool-replay` task, real submit call in the storefront.
+**Deliverables:** `plugins/order-intake` (REST controller, services, read model `cod_order` / `cod_order_item` / `order_counter`, merchant `cod_order` list), migrations, rate-limit config, Turnstile verifier, real submit call in the storefront.
 
 **Acceptance criteria**
 - [ ] A valid submit returns 201 `{ id, status: "pending", total, shippingPrice, subtotal, discountTotal, discounts[], orderClient, orderItems[], track }`; the order has a `#00000001`-style number, unique and gapless per business.
 - [ ] The order total equals the signed quote total; a tampered token, another store's token, changed items/total or an expired token is rejected with a re-quote payload and creates no order.
 - [ ] The stored order carries `deviceId`, `pageMs`, `formMs`, `fbp`, UTM/referrer and `channel=storefront`; phone stored as `+213…`.
-- [ ] An abandoned checkout is created only once name + phone + wilaya + commune are present, updated (not duplicated) on re-send, and marked converted after the order is placed.
 - [ ] `OrderPlaced` fires exactly once per accepted order; a `SpamGate` returning `reject` creates no order and consumes no number.
-- [ ] Beacon/track update the live snapshot; exceeding the per-minute limit from one IP/device returns 429.
+- [ ] Exceeding the per-minute intake limit from one IP/device returns 429.
 - [ ] Resubmitting the same token + deviceId within 60 s returns the original order, not a second one.
 - [ ] Killing the process after commit but before enqueue still produces exactly one OrderPlaced consumer run (outbox sweeper).
 - [ ] With Turnstile's always-fail test key the order is held with reason TURNSTILE_FAILED, not rejected; the widget is served only from `challenge.<platform>` and a token whose `hostname` differs is treated as failed.
 - [ ] The intake transaction takes the order number and the stock allocation as its last statements (code review + a test asserting statement order); 25 parallel submits on one hot product all succeed with gapless numbers.
 - [ ] A quote mismatch between the token and a fresh recompute creates the order at the token's prices and increments pricing_quote_mismatch_total.
 - [ ] Every accepted order has exactly one `cod_order` row whose status, totals and counters match the Vendure order; `order_counter` equals the count of pending orders per store. The `cod_order` + `order_counter` read model is the only source for merchant order lists, tab counts, filters and exports (keyset pagination; Vendure's `orders` list is staff-only: spike C took 2.6 s cold on a large store, ADR 0002, 0009 §9).
-- [ ] With Postgres stopped and `intake.spool.enabled` on, 20 valid submits return 202; after Postgres returns, the replay creates exactly 20 orders (none twice, even if the replay task runs twice).
 
 **Verification**
-- Unit: token verification matrix; sequence concurrency (50 parallel submits → 50 distinct gapless numbers); abandoned upsert rules. Integration: both public endpoints, rate limit, event emission. Playwright: full flow from P3.S3 form to `/success`.
+- Unit: token verification matrix; sequence concurrency (50 parallel submits → 50 distinct gapless numbers). Integration: the public order endpoint, rate limit, event emission. Playwright: full flow from P3.S3 form to `/success`.
 - Browser: place an order on `demo.localhost`, then see it pending in a `cod_order`-backed merchant view (not Vendure's built-in order list); compare the payload with data-model.md step 5.
-- Multi-tenant: a `:bid` that does not own `storeId` is rejected; numbers are independent per business; A's abandoned list never shows B's; the same buyer phone ordering in business A and B creates two separate guest customers (business-scoped synthetic email, ADR 0009 §7); `cod_order` and outbox rows carry the right `businessId`.
+- Multi-tenant: a `:bid` that does not own `storeId` is rejected; numbers are independent per business; the same buyer phone ordering in business A and B creates two separate guest customers (business-scoped synthetic email, ADR 0009 §7); `cod_order` and outbox rows carry the right `businessId`.
 
-**Out of scope:** full state machine and actions (P4.S1), spam engine and holding (P4.S5), notifications (P7.S3), plan quota masking (P9.S1).
+**Out of scope:** abandoned checkouts, visitor tracking, the live beacon, the Shop throttles (#149) and the intake spool (P3.S4b); full state machine and actions (P4.S1), spam engine and holding (P4.S5), notifications (P7.S3), plan quota masking (P9.S1).
 
 **Kickoff prompt** (paste into a fresh Claude session in the repo)
 ```
-You are running session P3.S4 "Order intake & abandoned checkouts" of the roadmap in docs/roadmap/.
+You are running session P3.S4a "Order intake core" of the roadmap in docs/roadmap/.
 Follow CLAUDE.md at the repo root for every step. First write your plan with the writing-plans
 skill, save it to docs/roadmap/plans/<this session ID>-plan.md (or follow it if it exists), commit it.
-Read docs/roadmap/P3-storefront-checkout.md (section P3.S4), docs/roadmap/CONTRIBUTING.md,
+Read docs/roadmap/P3-storefront-checkout.md (section P3.S4a), docs/roadmap/CONTRIBUTING.md,
 and the files listed under "Read first". Follow CONTRIBUTING.md exactly:
 branch feat/p3-s4-order-intake from an up-to-date phase/P3 (PR into phase/P3, ADR 0018), small Conventional Commits after each step,
 no Claude attribution in commits or PRs (no Co-Authored-By trailer, no "Generated with" line).
@@ -332,7 +326,75 @@ verifying each step. Finish with the end-of-session checklist in CONTRIBUTING.md
 link and stop without merging.
 ```
 
-**Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P3.S4.md` → commit → push → `gh pr create` → report PR link → stop.
+**Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P3.S4a.md` → commit → push → `gh pr create` → report PR link → stop.
+
+---
+
+## P3.S4b — Abandoned checkouts, visitors & intake spool
+
+> **Split (2026-11-28, D3400).** Second half of the original P3.S4; see the note under P3.S4a. It extends the `plugins/order-intake` plugin that P3.S4a creates.
+
+| Field | Value |
+|---|---|
+| **Goal** | Capture abandoned checkouts and visitors with the live beacon, throttle the Shop customer account branches, and keep taking verified orders when Postgres is down (degraded-mode intake spool and replay). |
+| **Branch** | `feat/p3-s4b-abandoned-visitors-spool` |
+| **GitHub issue** | `P3.S4b Abandoned checkouts, visitors & intake spool` (#332; label `phase-3`, milestone `P3 Storefront & COD checkout`) |
+| **Prerequisites** | P3.S4a merged |
+| **Parallel-safe** | Only with P3.S5a and P3.S5b. Owns the abandoned-checkout, visitor and spool folders of `plugins/order-intake/**` (`AbandonedCheckout`, `VisitorSession`, the partitioned `visitor_event` table, the intake spool and the `intake-spool-replay` task) and the Shop throttle config. Does not edit P3.S4a's intake service beyond the spool and conversion hooks. |
+| **Model / size** | Opus · M |
+| **External needs** | None. |
+
+**Inventory rows covered**
+- Abandoned checkouts captured from storefront form — `/orders?status=abandoned`
+- Abandoned checkout capture from form — `/orders/abandoned-checkouts/public`
+- Visitor tracking and live beacon (live visitors) — `/visitors/track`, `/live/beacon`, `/live/snapshot`
+
+**Read first**
+- `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- `docs/roadmap/CONTRIBUTING.md`; handoff notes of P3.S4a (intake service, `cod_order`, `OrderPlaced`, rate limits), P1.S6 (outbox, flags, partition helper, internal HMAC guard), P3.S3; ADR 0016 (outbox, partitions, §6 pooling), ADR 0009 (intake creation path)
+- `docs/architecture/system-design.md` §2.2 ("Degraded mode" intake spool), §4 (per-tenant limits, CGNAT-safe rate limits)
+- `docs/research/data-model.md` → "Storefront ordering protocol" trailing paragraph (abandoned payload and response)
+- `docs/research/second-pass.md` → "Storefront order → delivered" step 2 (abandoned recorded early)
+- `docs/research/api-surface.md` → "Added in the second pass → Storefront"
+
+**Audit issues to close** (from `docs/audits/P1-audit.md`; the session fixes each one, test first, or moves it to a named later session with the reason in its handoff)
+- #149 AUTH-7 (low): fix(auth): throttle the Shop customer account branches
+
+**High-level plan**
+1. `POST …/orders/abandoned-checkouts/public`: upsert by `deviceId`+phone once name, phone, wilaya, commune are present; status `abandoned`; marked converted when the real order is placed; GraphQL listing for status `abandoned`; browsers reach it only as same-origin /api/store/abandoned (internal-only HMAC route, a body businessId/storeId that differs from the injected store is rejected) → commit `feat(order-intake): abandoned checkouts`
+2. `POST …/visitors/track`, `POST …/live/beacon`, live snapshot query (Redis TTL counters per store; beacons buffered in a Valkey stream and batch-flushed every 30 s into the partitioned `visitor_event` table via the P1.S6 partition helper); per-IP and per-device rate limits on these public endpoints and on the abandoned-checkout endpoint → commit `feat(order-intake): visitor tracking, beacon and rate limits`
+3. Throttle the Shop customer account branches (#149) → commit `fix(auth): throttle the shop customer account branches`
+4. Degraded-mode intake spool (system-design §2.2): when the transaction cannot start because Postgres is unreachable and the P1.S6 flag `intake.spool.enabled` is on, write the already-verified submit (quote token, form, signals) to the Valkey stream `{env}:intake:spool` (noeviction, capped 50 k) and answer `202`; the `intake-spool-replay` scheduled task replays it through the same intake service once `/readyz` is green (idempotent via `cod_order.quote_hash`); metric `intake_spool_length`; if Valkey is down too, answer `503` → commit `feat(order-intake): intake spool degraded mode`
+
+**Deliverables:** entities `AbandonedCheckout`, `VisitorSession`, partitioned `visitor_event`, migrations, abandoned and visitor REST controllers, live snapshot query, intake spool + `intake-spool-replay` task, Shop throttle config.
+
+**Acceptance criteria**
+- [ ] An abandoned checkout is created only once name + phone + wilaya + commune are present, updated (not duplicated) on re-send, and marked converted after the order is placed.
+- [ ] Beacon/track update the live snapshot; exceeding the per-minute limit from one IP/device returns 429.
+- [ ] With Postgres stopped and `intake.spool.enabled` on, 20 valid submits return 202; after Postgres returns, the replay creates exactly 20 orders (none twice, even if the replay task runs twice).
+
+**Verification**
+- Unit: abandoned upsert rules. Integration: the abandoned, track and beacon endpoints, rate limit, spool write and replay.
+- Multi-tenant: a `:bid` that does not own `storeId` is rejected; A's abandoned list never shows B's; A's live snapshot never counts B's visitors; abandoned, visitor and spooled rows carry the right `businessId`.
+
+**Out of scope:** the intake endpoint, order creation, holds and the `SpamGate` (P3.S4a), full state machine and actions (P4.S1), spam engine and holding (P4.S5), notifications (P7.S3), plan quota masking (P9.S1), visitor analytics reports (P7.S1).
+
+**Kickoff prompt** (paste into a fresh Claude session in the repo)
+```
+You are running session P3.S4b "Abandoned checkouts, visitors & intake spool" of the roadmap in docs/roadmap/.
+Follow CLAUDE.md at the repo root for every step. First write your plan with the writing-plans
+skill, save it to docs/roadmap/plans/<this session ID>-plan.md (or follow it if it exists), commit it.
+Read docs/roadmap/P3-storefront-checkout.md (section P3.S4b), docs/roadmap/CONTRIBUTING.md,
+and the files listed under "Read first". Follow CONTRIBUTING.md exactly:
+branch feat/p3-s4b-abandoned-visitors-spool from an up-to-date phase/P3 (PR into phase/P3, ADR 0018), small Conventional Commits after each step,
+no Claude attribution in commits or PRs (no Co-Authored-By trailer, no "Generated with" line).
+Use the writing-plans skill to expand the high-level plan, then implement it step by step,
+verifying each step. Finish with the end-of-session checklist in CONTRIBUTING.md
+(tick inventory rows, write the handoff note, commit, push, gh pr create), report the PR link
+and stop without merging.
+```
+
+**Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P3.S4b.md` → commit → push → `gh pr create` → report PR link → stop.
 
 ---
 
@@ -347,7 +409,7 @@ link and stop without merging.
 | **Branch** | `chore/p3-s5-staging` |
 | **GitHub issue** | `P3.S5 Staging environment, IaC & observability baseline` (#19, now tracks P3.S5a; label `phase-3`, milestone `P3 Storefront & COD checkout`) |
 | **Prerequisites** | P3.S2 and P1.S6 merged. |
-| **Parallel-safe** | Yes, with P2.*, P3.S3, P3.S4. Owns `Dockerfile`, `.dockerignore`, `infra/**`, `deploy/**`, `.github/workflows/deploy-staging.yml`, `docs/ops/**`, `otel/**`. Edits plugin and app source only on the ops-only paths listed in the D3501 note above (health endpoints already exist from P0.S2b). |
+| **Parallel-safe** | Yes, with P2.*, P3.S3, P3.S4a, P3.S4b. Owns `Dockerfile`, `.dockerignore`, `infra/**`, `deploy/**`, `.github/workflows/deploy-staging.yml`, `docs/ops/**`, `otel/**`. Edits plugin and app source only on the ops-only paths listed in the D3501 note above (health endpoints already exist from P0.S2b). |
 | **Model / size** | Opus · L |
 | **External needs** | None for P3.S5a: everything is verified locally. The 🔑 items below move to P3.S5b (kept here for reference): trial VPSs at the shortlisted Algerian providers (ICOSNET, ISSAL, Algérie Télécom, ADEX; ADR 0011) and an account at the chosen one plus a second Algerian provider for backups, Cloudflare account with the `.com.dz` platform domain (staging zone), GitHub environment secrets. Until provided: everything runs locally (docker compose + `kamal` against a local VM or skipped), and the session stops at a "needs you" checklist. |
 
@@ -377,7 +439,7 @@ link and stop without merging.
 - [ ] A pgBackRest point-in-time restore from the second provider into a fresh VPS passes the smoke test; no private object or backup is written to R2.
 - [ ] `https://demo.staging.<root>` serves the storefront over valid TLS through Cloudflare; `api.staging.<root>/store/*` returns 403 at the edge; `app.staging.<root>` serves the dashboard login.
 - [ ] A merge to main deploys staging with zero failed requests during rollout (k6 constant load during deploy shows no 5xx) and runs migrations before rollout.
-- [ ] Stopping the worker triggers the queue/outbox alert within 10 min; stopping Valkey keeps cached storefront pages serving and the intake path degrades as documented; stopping Postgres with `intake.spool.enabled` turns submits into 202s that are replayed exactly once when it returns (checked once P3.S4 is merged; before that, recorded as pending in the handoff).
+- [ ] Stopping the worker triggers the queue/outbox alert within 10 min; stopping Valkey keeps cached storefront pages serving and the intake path degrades as documented; stopping Postgres with `intake.spool.enabled` turns submits into 202s that are replayed exactly once when it returns (checked once P3.S4b is merged; before that, recorded as pending in the handoff).
 - [ ] Two requests to the same product URL with different `fbclid` values: the second is an edge HIT (`cf-cache-status`), and the edge TTL follows `Cloudflare-CDN-Cache-Control` (spike F (f)/(g)).
 - [ ] On first deploy to an empty database, api/worker start only after `migrate` succeeded; every container runs with `TZ=UTC`.
 - [ ] No secret in the repo, image layers or logs (secret scan + `docker history` check).
@@ -472,7 +534,7 @@ The original account-bound scope of P3.S5b (D3500), moved out of P3 by D3524. It
 - [ ] A pgBackRest point-in-time restore from the second provider into a fresh VPS passes the smoke test; no private object or backup is written to R2.
 - [ ] `https://demo.staging.<root>` serves the storefront over valid TLS through Cloudflare; `api.staging.<root>/store/*` returns 403 at the edge; `app.staging.<root>` serves the dashboard login.
 - [ ] A merge to main deploys staging with zero failed requests during rollout (k6 constant load during deploy shows no 5xx) and runs migrations before rollout.
-- [ ] Stopping the worker triggers the queue/outbox alert within 10 min; stopping Valkey keeps cached storefront pages serving and the intake path degrades as documented; stopping Postgres with `intake.spool.enabled` turns submits into 202s that are replayed exactly once when it returns (needs P3.S4 merged).
+- [ ] Stopping the worker triggers the queue/outbox alert within 10 min; stopping Valkey keeps cached storefront pages serving and the intake path degrades as documented; stopping Postgres with `intake.spool.enabled` turns submits into 202s that are replayed exactly once when it returns (needs P3.S4b merged).
 - [ ] Two requests to the same product URL with different `fbclid` values: the second is an edge HIT (`cf-cache-status`), and the edge TTL follows `Cloudflare-CDN-Cache-Control` (spike F (f)/(g)).
 - [ ] On first deploy to an empty database, api/worker start only after `migrate` succeeded; every container runs with `TZ=UTC` (on the live staging host).
 - [ ] No secret in the repo, image layers or logs (secret scan + `docker history` check) on the deployed image.
