@@ -50,6 +50,7 @@ function portsWith(steps: string[], backlog = 0, storeOverCap = false, lost = 0)
       },
     },
     businesses: { businessIdsAfter: (_ctx, after) => Promise.resolve(after === undefined ? [SCOPE.businessId] : []) },
+    cursor: { read: () => Promise.resolve(null), write: () => Promise.resolve() },
     stores: { storeChannelsOf: () => Promise.resolve([]) },
   };
 }

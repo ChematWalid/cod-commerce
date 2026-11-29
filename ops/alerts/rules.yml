@@ -138,6 +138,16 @@ groups:
         annotations:
           summary: Valkey uses more than 80 % of maxmemory
           description: Valkey is close to refusing writes (noeviction), which stops queues. Drain or raise maxmemory.
+      # The visitor buffer writes nothing above 50 % of maxmemory (#356), below the cache's 60 %: page views and live
+      # counts are being lost while Valkey's memory is held by something else.
+      - alert: VisitorWritesShed
+        expr: sum(rate(visitor_events_dropped_total{reason="memory"}[10m])) > 0
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: Visitor page views are dropped because Valkey is above half its maxmemory
+          description: Analytics and live counts are incomplete. Find what holds Valkey's memory (spool, queues, cache) before it reaches 80 %.
       - alert: PostgresConnectionsHigh
         expr: max(sum(postgresql_backends) / max(postgresql_connection_max)) > 0.8
         for: 10m
@@ -146,3 +156,14 @@ groups:
         annotations:
           summary: Postgres uses more than 80 % of max_connections
           description: Check PgBouncer pool sizes (docs/ops/capacity.md) and long-held connections.
+      # Disk filling (#355): the databases grew by more than 2 GiB in an hour. Normal growth is orders and events, far
+      # below that; a flood of visitor or abandoned-checkout rows past the platform caps, or a runaway table, shows
+      # here hours before the volume is full and every tenant loses intake.
+      - alert: PostgresDiskGrowthFast
+        expr: max(delta(postgresql_db_size_bytes[1h])) > 2147483648
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: The Postgres databases grew by more than 2 GiB in the last hour
+          description: Find the growing table (pg_total_relation_size), then the writer; check visitor_event, visitor_session and abandoned_checkout first.

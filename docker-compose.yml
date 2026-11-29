@@ -175,7 +175,7 @@ services:
     command:
       - valkey-server
       - --maxmemory
-      - ${VALKEY_MAXMEMORY:-256mb}
+      - ${VALKEY_MAXMEMORY:-2gb}
       - --maxmemory-policy
       - noeviction
       - --appendonly

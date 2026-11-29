@@ -5,6 +5,7 @@ import { type CodOrderCaller, codOrderScopeOf } from '../domain/cod-order-reach'
 import {
   ABANDONED_PURGE_BATCH_SIZE,
   ABANDONED_PURGE_BUSINESS_PAGE,
+  ABANDONED_PURGE_TASK_ID,
   COD_ORDER_PAGE_DEFAULT,
   COD_ORDER_PAGE_MAX,
 } from '../domain/constants';
@@ -18,6 +19,8 @@ import type {
 } from '../domain/ports/abandoned-checkout-store.port';
 import type { CodOrderStoreChannelsPort } from '../domain/ports/cod-order-store-channels.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
+import type { PurgeCursorPort } from '../domain/ports/purge-cursor.port';
+import { type PurgeOutcome, type PurgeRun, rotatingPurge } from './rotating-purge';
 
 /** What the abandoned checkouts read and write through. */
 export interface AbandonedCheckoutPorts {
@@ -26,6 +29,7 @@ export interface AbandonedCheckoutPorts {
   readonly rows: AbandonedCheckoutListPort;
   readonly purge: AbandonedCheckoutPurgePort;
   readonly businesses: AbandonedBusinessDirectoryPort;
+  readonly cursor: PurgeCursorPort;
   readonly stores: CodOrderStoreChannelsPort;
 }
 
@@ -44,25 +48,10 @@ export interface AbandonedPage {
 }
 
 /** One purge run: the instant it is for, when it must stop, and the clock it reads between batches. */
-export interface AbandonedPurgeRun {
-  readonly now: Date;
-  readonly deadline: Date;
-  readonly clock: () => Date;
-}
+export type AbandonedPurgeRun = PurgeRun;
 
 /** What a purge run did: rows deleted, and 1 when the deadline stopped it before the end. */
-export interface AbandonedPurgeOutcome {
-  deleted: number;
-  unfinished: number;
-}
-
-/** One business's share of a run, and the outcome it adds to. */
-interface BusinessPurge {
-  readonly businessId: string;
-  readonly cutoff: Date;
-  readonly run: AbandonedPurgeRun;
-  readonly progress: AbandonedPurgeOutcome;
-}
+export type AbandonedPurgeOutcome = PurgeOutcome;
 
 const EMPTY_PAGE: AbandonedPage = { items: [], nextCursor: null };
 
@@ -128,34 +117,22 @@ export class AbandonedCheckoutService {
 
   /**
    * Deletes every business's rows last written more than 90 days before `run.now`, batch by batch; safe to run late and
-   * twice. It checks `run.deadline` before each batch and stops there with `unfinished: 1`: the rest is still past the
-   * cutoff at the next daily run, which deletes it.
+   * twice. It checks `run.deadline` before each batch and stops there with `unfinished: 1`; the next daily run starts
+   * after the business this one stopped at (#357), so every business is reached in turn.
    */
-  async purge(ctx: OperationContext, run: AbandonedPurgeRun): Promise<AbandonedPurgeOutcome> {
+  purge(ctx: OperationContext, run: AbandonedPurgeRun): Promise<AbandonedPurgeOutcome> {
     const cutoff = abandonedPurgeCutoff(run.now);
-    const progress = { deleted: 0, unfinished: 0 };
-    let after: string | undefined;
-    for (;;) {
-      const businessIds = await this.ports.businesses.businessIdsAfter(ctx, after, ABANDONED_PURGE_BUSINESS_PAGE);
-      for (const businessId of businessIds) {
-        if (!(await this.purgeBusiness(ctx, { businessId, cutoff, run, progress }))) return progress;
-      }
-      if (businessIds.length < ABANDONED_PURGE_BUSINESS_PAGE) return progress;
-      after = businessIds.at(-1);
-    }
-  }
-
-  /** One business's expired rows until a batch selects less than a page; false when the deadline came first. */
-  private async purgeBusiness(ctx: OperationContext, job: BusinessPurge): Promise<boolean> {
-    const { businessId, cutoff, run, progress } = job;
-    for (;;) {
-      if (run.clock() >= run.deadline) {
-        progress.unfinished = 1;
-        return false;
-      }
-      const batch = await this.ports.purge.deleteUpdatedBefore(ctx, businessId, cutoff, ABANDONED_PURGE_BATCH_SIZE);
-      progress.deleted += batch.deleted;
-      if (batch.selected < ABANDONED_PURGE_BATCH_SIZE) return true;
-    }
+    return rotatingPurge(
+      ctx,
+      this.ports,
+      {
+        taskId: ABANDONED_PURGE_TASK_ID,
+        pageSize: ABANDONED_PURGE_BUSINESS_PAGE,
+        batchSize: ABANDONED_PURGE_BATCH_SIZE,
+        deleteBatch: (businessId) =>
+          this.ports.purge.deleteUpdatedBefore(ctx, businessId, cutoff, ABANDONED_PURGE_BATCH_SIZE),
+      },
+      run,
+    );
   }
 }
