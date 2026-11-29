@@ -38,10 +38,13 @@ export function storefrontHeadersOf(key: InternalSigningKey, call: StorefrontCal
   return { ...signed, ...content, ...header };
 }
 
-const statusFailure = (label: string, answer: Answer): string[] =>
-  answer.status === OK ? [] : [`${label} ${String(answer.status)}, expected 200`];
+const statusFailure = (label: string, answer: Answer, expected: number): string[] =>
+  answer.status === expected ? [] : [`${label} ${String(answer.status)}, expected ${String(expected)}`];
 
-/** What a `matches` answer got wrong: both must be 200 and equal once each echoed id is swapped for the control's. */
+/**
+ * What a `matches` answer got wrong: both must have the expected status (200 unless it says otherwise) and be equal
+ * once each echoed id is swapped for the control's.
+ */
 function matchFailuresOf(
   expectation: Extract<StorefrontExpectation, { kind: 'matches' }>,
   pair: StorefrontPair,
@@ -49,7 +52,11 @@ function matchFailuresOf(
   control: Answer | undefined,
 ): string[] {
   if (control === undefined) return ['no control answer'];
-  const statuses = [...statusFailure('status', answer), ...statusFailure('control status', control)];
+  const expected = expectation.status ?? OK;
+  const statuses = [
+    ...statusFailure('status', answer, expected),
+    ...statusFailure('control status', control, expected),
+  ];
   if (statuses.length > 0) return statuses;
   const swapped = (expectation.echoes?.(pair) ?? []).reduce(
     (body, [sent, unknown]) => body.replaceAll(JSON.stringify(sent), JSON.stringify(unknown)),
@@ -70,7 +77,7 @@ export function storefrontFailuresOf(
     const failures = answer.status === NOT_FOUND ? [] : [`status ${String(answer.status)}, expected 404`];
     return answer.body === '' ? failures : [...failures, 'a refusal carried a body'];
   }
-  const failures = statusFailure('status', answer);
+  const failures = statusFailure('status', answer, expectation.status ?? OK);
   const missing = expectation.shows(pair).filter((value) => !answer.body.includes(value));
   const leaked = expectation.hides(pair).filter((value) => answer.body.includes(value));
   return [

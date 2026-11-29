@@ -1,0 +1,57 @@
+import { formatMessage, type StorefrontLocale } from '@cod/shared';
+import type { Page } from 'playwright-core';
+import { expect } from 'vitest';
+
+/** The storefront port; Chromium resolves every `*.localhost` name to the loopback address. */
+const STOREFRONT_PORT = process.env['STOREFRONT_PORT'] ?? '3001';
+/** Algiers: a wilaya every store's default fee table prices, home and desk. */
+const ALGIERS = '16';
+/** Synthetic buyer: a mobile in the national spelling, a made-up name and address. */
+export const BUYER = { name: 'Test Buyer', phone: '0555123456', address: 'Rue de test 1' } as const;
+
+/** The storefront URL of `path` on `host`. */
+export const urlOf = (host: string, path: string): string => `http://${host}:${STOREFRONT_PORT}${path}`;
+
+/** The whole units of a shown amount: every digit, Arabic-Indic ones read as Latin, nothing else. */
+export function digitsOf(text: string): string {
+  return Array.from(text)
+    .map((char) => {
+      const arabic = '٠١٢٣٤٥٦٧٨٩'.indexOf(char);
+      return arabic >= 0 ? String(arabic) : char;
+    })
+    .filter((char) => /\d/.test(char))
+    .join('');
+}
+
+/** Opens the first listed product that can be ordered: its "add to cart" is enabled and its page holds the form. */
+export async function openOrderableProduct(page: Page, host: string): Promise<void> {
+  await page.goto(urlOf(host, '/products'));
+  const links = await page
+    .locator('a[href*="/product/"]')
+    .evaluateAll((anchors) => [...new Set(anchors.map((anchor) => (anchor as HTMLAnchorElement).href))]);
+  for (const link of links) {
+    await page.goto(link);
+    const orderable = await page.locator('.variant-picker button.button:not(.buy-now)').isEnabled();
+    if (orderable && (await page.locator('#cod-form').count()) === 1) return;
+  }
+  throw new Error(`${host} lists no product that can be ordered`);
+}
+
+/** Fills the buyer, Algiers and a commune with a desk, so both methods are open and priced. */
+export async function fillForm(page: Page, locale: StorefrontLocale): Promise<void> {
+  await page.fill('#cod-form input[name="name"]', BUYER.name);
+  await page.fill('#cod-form input[name="phone"]', BUYER.phone);
+  await page.locator('#cod-form select[name="wilaya"]:not([disabled])').selectOption(ALGIERS);
+  const communes = page.locator('#cod-form select[name="commune"]:not([disabled])');
+  await communes.waitFor();
+  const desk = formatMessage(locale, 'checkout.deskAvailable');
+  const value = await communes.evaluate(
+    (select, label) =>
+      [...(select as HTMLSelectElement).options].find((option) => option.text.includes(label))?.value ?? '',
+    desk,
+  );
+  expect(value, 'Algiers has a commune with a desk').not.toBe('');
+  await communes.selectOption(value);
+  const address = page.locator('#cod-form input[name="address"]');
+  if ((await address.count()) === 1) await address.fill(BUYER.address);
+}

@@ -22,6 +22,7 @@ import { createTestEnvironment } from '@vendure/testing';
 import gql from 'graphql-tag';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { STOREFRONT_ISOLATION_CASES } from '../isolation/cases/storefront-catalog';
+import { STOREFRONT_INTAKE_CASES } from '../isolation/cases/storefront-intake';
 import type { StorefrontHoldings } from '../isolation/cases/storefront-types';
 import { describeQuoteTokenIsolation, type TokenBusiness } from '../isolation/cases/storefront-quote-token';
 import {
@@ -57,6 +58,8 @@ const PASSWORD = 'synthetic-p3-isolation-password';
 const PROJECTION_WAIT_MS = 120_000;
 const POLL_MS = 500;
 const SEED_TIMEOUT_MS = 600_000;
+/** The storefront cells (P3.S2, P3.S3) and the order submit's (P3.S4a), which the intake plugin serves. */
+const P3_STOREFRONT_CASES = [...STOREFRONT_ISOLATION_CASES, ...STOREFRONT_INTAKE_CASES];
 
 const UPDATE_GLOBAL_LANGUAGES = gql`
   mutation {
@@ -87,7 +90,9 @@ const listedNamesOf = (language: string): string[] =>
  * store named by an unsigned or forged `x-store-id`. An unsigned store header must never reach `StorefrontStoreGuard`
  * (the middleware answers first, D111): the guard is counted around every call. The quote cells (P3.S3) price another
  * store's variant and product, of the other business and of the caller's own second store, and must get the answer of
- * an unknown id; the token a store's cart quote signs must fail for every other store.
+ * an unknown id; the token a store's cart quote signs must fail for every other store. The order submit cells (P3.S4a)
+ * submit another store's variant, from the other business and from the caller's own second store, and name the other
+ * business's store in the body: intake quotes in the signed store only.
  */
 describe('P3 isolation: a store serves only its own storefront catalog', () => {
   const { server, adminClient } = createTestEnvironment(buildE2eConfig({}, { suite: SUITE, port: PORT, env: ENV }));
@@ -177,6 +182,7 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
     const [variant] = storefrontProductSchema.parse(JSON.parse(detail.body)).variants;
     if (variant === undefined) throw new Error(`the ${language} demo dress shows no variant`);
     return {
+      businessId: business.business.id,
       storeId: business.store.id,
       names: listedNamesOf(language),
       productSlug: product.slug,
@@ -220,7 +226,7 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
     );
     outcomes = await runStorefrontMatrix(
       { send, guardCalls: () => guard.mock.calls.length },
-      STOREFRONT_ISOLATION_CASES,
+      P3_STOREFRONT_CASES,
       holdings,
     );
   }, SEED_TIMEOUT_MS);
@@ -257,21 +263,18 @@ describe('P3 isolation: a store serves only its own storefront catalog', () => {
 
   describeParcelWeightControl({ send, holdings: () => holdings });
 
-  it.each(STOREFRONT_ISOLATION_CASES.flatMap((testCase) => [`${testCase.id} (A→B)`, `${testCase.id} (B→A)`]))(
-    '%s',
-    (run) => {
-      // Arrange
-      const outcome = outcomes.find(
-        (candidate) => `${candidate.case.id} (${candidate.attacker}→${candidate.attacker === 'A' ? 'B' : 'A'})` === run,
-      );
+  it.each(P3_STOREFRONT_CASES.flatMap((testCase) => [`${testCase.id} (A→B)`, `${testCase.id} (B→A)`]))('%s', (run) => {
+    // Arrange
+    const outcome = outcomes.find(
+      (candidate) => `${candidate.case.id} (${candidate.attacker}→${candidate.attacker === 'A' ? 'B' : 'A'})` === run,
+    );
 
-      // Assert
-      expect(
-        outcome?.failures,
-        `${run}: HTTP ${String(outcome?.answer.status)} ${outcome?.answer.body.slice(0, 400) ?? ''}`,
-      ).toEqual([]);
-    },
-  );
+    // Assert
+    expect(
+      outcome?.failures,
+      `${run}: HTTP ${String(outcome?.answer.status)} ${outcome?.answer.body.slice(0, 400) ?? ''}`,
+    ).toEqual([]);
+  });
 
   describeQuoteTokenIsolation({
     app: () => server.app,

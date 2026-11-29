@@ -1,11 +1,10 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { formatMessage, STOREFRONT_RELAY_PATHS, type StorefrontLocale } from '@cod/shared';
+import { STOREFRONT_RELAY_PATHS } from '@cod/shared';
 import { type Browser, chromium, type Page, type Response } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { digitsOf, fillForm, openOrderableProduct, urlOf } from './cod-form';
 
-/** The storefront port; Chromium resolves every `*.localhost` name to the loopback address. */
-const STOREFRONT_PORT = process.env['STOREFRONT_PORT'] ?? '3001';
 /** Where the screenshots go (`SCREENSHOT_DIR`): this package's git-ignored `test-results`. */
 const SCREENSHOT_DIR = process.env['SCREENSHOT_DIR'] ?? join(__dirname, '../../test-results');
 
@@ -14,26 +13,11 @@ const ARABIC_HOST = 'demo.localhost';
 const ENGLISH_HOST = 'demo2.localhost';
 /** Algiers: a wilaya every store's default fee table prices, home and desk. */
 const ALGIERS = '16';
-/** Synthetic buyer: a mobile in the national spelling, a made-up name and address. */
-const BUYER = { name: 'Test Buyer', phone: '0555123456', address: 'Rue de test 1' } as const;
 /** A store id that is not the host's: the relay names the store itself and refuses any other. */
 const FOREIGN_STORE_ID = '7000000000000000001';
 const PHONE_WIDTH = 375;
 const PHONE_HEIGHT = 812;
 const QUOTE_SETTLE_MS = 15_000;
-
-const urlOf = (host: string, path: string): string => `http://${host}:${STOREFRONT_PORT}${path}`;
-
-/** The whole units of a shown amount: every digit, Arabic-Indic ones read as Latin, nothing else. */
-function digitsOf(text: string): string {
-  return Array.from(text)
-    .map((char) => {
-      const arabic = '٠١٢٣٤٥٦٧٨٩'.indexOf(char);
-      return arabic >= 0 ? String(arabic) : char;
-    })
-    .filter((char) => /\d/.test(char))
-    .join('');
-}
 
 /** The cart-quote answers the page receives, with the delivery method each one priced. */
 interface QuoteSeen {
@@ -52,39 +36,6 @@ function recordQuotes(page: Page): QuoteSeen[] {
     });
   });
   return seen;
-}
-
-/** Opens the first listed product that can be ordered: its "add to cart" is enabled and its page holds the form. */
-async function openOrderableProduct(page: Page, host: string): Promise<void> {
-  await page.goto(urlOf(host, '/products'));
-  const links = await page
-    .locator('a[href*="/product/"]')
-    .evaluateAll((anchors) => [...new Set(anchors.map((anchor) => (anchor as HTMLAnchorElement).href))]);
-  for (const link of links) {
-    await page.goto(link);
-    const orderable = await page.locator('.variant-picker button.button:not(.buy-now)').isEnabled();
-    if (orderable && (await page.locator('#cod-form').count()) === 1) return;
-  }
-  throw new Error(`${host} lists no product that can be ordered`);
-}
-
-/** Fills the buyer, Algiers and a commune with a desk, so both methods are open and priced. */
-async function fillForm(page: Page, locale: StorefrontLocale): Promise<void> {
-  await page.fill('#cod-form input[name="name"]', BUYER.name);
-  await page.fill('#cod-form input[name="phone"]', BUYER.phone);
-  await page.locator('#cod-form select[name="wilaya"]:not([disabled])').selectOption(ALGIERS);
-  const communes = page.locator('#cod-form select[name="commune"]:not([disabled])');
-  await communes.waitFor();
-  const desk = formatMessage(locale, 'checkout.deskAvailable');
-  const value = await communes.evaluate(
-    (select, label) =>
-      [...(select as HTMLSelectElement).options].find((option) => option.text.includes(label))?.value ?? '',
-    desk,
-  );
-  expect(value, 'Algiers has a commune with a desk').not.toBe('');
-  await communes.selectOption(value);
-  const address = page.locator('#cod-form input[name="address"]');
-  if ((await address.count()) === 1) await address.fill(BUYER.address);
 }
 
 /** Waits two frames, so a screenshot is never taken before the first paint. */

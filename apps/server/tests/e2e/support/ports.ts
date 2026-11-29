@@ -23,4 +23,8 @@ export const E2E_PORTS = {
   p3Isolation: 3066,
   /** P3.S1's delivery-pricing rows: their own world, so their own file and port (merged next to P3.S2's). */
   p3DeliveryPricingIsolation: 3067,
+  /** P3.S4a's order intake rows: two businesses ordering, holding and listing through the full server. */
+  p3IntakeIsolation: 3068,
+  /** The local Turnstile siteverify stub `p3-intake-isolation.e2e.test.ts` points the intake at. */
+  p3IntakeSiteverify: 3069,
 } as const;
