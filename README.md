@@ -10,6 +10,16 @@ Multi-store cash-on-delivery commerce SaaS for Algeria, built as plugins on [Ven
 ## Working with Claude Code
 Every session follows [CLAUDE.md](CLAUDE.md): plan first and save it under `docs/roadmap/plans/`, small Conventional Commits, no AI attribution, a handoff note and one PR per session.
 
+**From P4 on ([ADR 0019](docs/adr/0019-engineering-and-design-rules.md), CLAUDE.md §3b):**
+- Every session loads the `napkin` skill (runbook: [`.claude/napkin.md`](.claude/napkin.md)) and the `ponytail:ponytail` skill, for the smallest complete change with reuse first.
+- UI work also loads `awesome-design-md` and follows root `DESIGN.md`, the Shopify-inspired token system. Until `DESIGN.md` lands, reuse the existing tokens.
+- `/ponytail-review` runs on every PR and `/ponytail-audit` at each phase end.
+- The user's rules stay in force:
+  - one thing per unit;
+  - data over constants;
+  - no business rules in frontends (ADR 0017).
+  Use the UI components the repo already has: a component library is adopted app-wide or not at all, and that adoption is deferred until after P8.
+
 ## Prerequisites
 - Node 24.22.1 (pinned in `.nvmrc`; use `nvm`, `fnm` or [mise](https://mise.jdx.dev) to pick it up).
 - pnpm 10.34.9, via corepack (`corepack enable`) or a global install. The root `package.json` `packageManager` field pins it.
@@ -157,6 +167,8 @@ pnpm --filter @cod/server test:browser   # DASHBOARD_URL overrides the default h
 ```
 Screenshots go to `apps/server/test-results/`. `scripts/evidence/P0.S2b-4.sh` regenerates the committed evidence in `docs/evidence/P0.S2b-4/`.
 
+**Design (ADR 0019):** dashboard screens (`plugins/*/dashboard/`) follow root `DESIGN.md` (until it lands, the existing dashboard theme). They never hard-code colours or sizes, and they follow the UI rules in CLAUDE.md §3b.
+
 ## Storefront
 The Next.js storefront (`apps/storefront`) resolves the store from the `Host` header and renders it: `http://demo.localhost:3001` is Demo Store and `http://second.localhost:3001` is Second Store (`*.localhost` resolves to loopback in browsers and curl; the stores are stubs until P1.S1). It serves `/livez` and `/readyz` and keeps its `use cache` and ISR entries in Valkey (ADR 0006).
 
@@ -174,6 +186,8 @@ In the single image the storefront is the `storefront` role (`ROLE=storefront`, 
 `NEXT_DEPLOYMENT_ID` names the build and prefixes every cache key, so a new deployment never reads the previous one's entries. Build the image with `NEXT_DEPLOYMENT_ID=$(git rev-parse --short HEAD) docker compose build` (host: `NEXT_DEPLOYMENT_ID=$(git rev-parse --short HEAD) pnpm build`, and use the same value for `next start`). A bare rebuild without it reuses `local`, so flush the old entries first: `docker compose exec -T valkey valkey-cli --scan --pattern 'next:*' | xargs -r docker compose exec -T valkey valkey-cli del` (or `docker compose down -v`).
 
 `scripts/evidence/P0.S2b-5.sh` regenerates the committed evidence in `docs/evidence/P0.S2b-5/`.
+
+**Themes and design (ADR 0019):** the storefront look is root `DESIGN.md`, kept as theme tokens in data. The schema is `packages/shared/src/storefront/theme/schema.ts`, the bundled themes sit next to it, and the sections are in `apps/storefront/src/theme/sections/`. A section reads tokens and never hard-codes a value a token covers. A store theme or a P8 preset is a set of token overrides on that base, never a second token model.
 
 ## CI
 `.github/workflows/ci.yml` runs `lint`, `typecheck`, `unit`, `build`, `data-services`, `integration` (Postgres and Valkey service containers) and `stack` (builds the image and runs `scripts/verify-stack.sh`, then `--bad-password`) in parallel. The `build-test` job gates them all and is the required status check, next to `attribution-check`. The whole pipeline must finish in 10 minutes or less (ADR 0001); `build-test` writes the wall-clock time to the run summary, and `scripts/ci/ci-duration.sh` reports the p90 over the last 20 runs on `main`.
