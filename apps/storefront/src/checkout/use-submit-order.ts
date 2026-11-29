@@ -11,6 +11,7 @@ import type { LiveQuote, LiveQuoteSnapshot } from './live-quote';
 import { fetchCartQuote } from './quote-request';
 import { relayOrderPort } from './relay-order-port';
 import { type SubmitDeps, type SubmitFailure, submitOrder, type SubmitResult } from './submit-order';
+import { logClientIssue } from '../log/client-issue';
 
 /** Where a submit stands: none yet, in flight, or the reason the last one placed no order. */
 export type SubmitStatus = 'idle' | 'submitting' | SubmitFailure;
@@ -28,17 +29,12 @@ export interface SubmitRequest {
   readonly adopt: LiveQuote['adopt'];
 }
 
-function logSubmitFailure(event: string, error: unknown): void {
-  const errorClass = error instanceof Error ? error.name : typeof error;
-  console.warn(JSON.stringify({ level: 'warn', event, errorClass }));
-}
-
 /** A cart quote for submit; a call that throws (offline) is a failed quote, logged, so submit answers `failed`. */
 async function requoteFor(fetchImpl: typeof fetch, body: Parameters<SubmitDeps['requote']>[0]) {
   try {
     return await fetchCartQuote(fetchImpl, body, new AbortController().signal);
   } catch (error) {
-    logSubmitFailure('storefront.checkout.requote_failed', error);
+    logClientIssue('storefront.checkout.requote_failed', error);
     return { ok: false } as const;
   }
 }
@@ -119,7 +115,7 @@ export function useSubmitOrder(turnstileToken: TurnstileTokenSource): OrderSubmi
           setStatus(result.reason);
         },
         (error: unknown) => {
-          logSubmitFailure('storefront.checkout.submit_failed', error);
+          logClientIssue('storefront.checkout.submit_failed', error);
           setStatus('failed');
         },
       );

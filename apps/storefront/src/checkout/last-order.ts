@@ -1,5 +1,6 @@
 import { CURRENCY_CODE_PATTERN, MONEY_MAX_DZD } from '@cod/shared';
 import { LAST_ORDER_STORAGE_KEY } from './constants';
+import { logClientIssue } from '../log/client-issue';
 
 /** The most characters of an order number the success page shows; numbers are short, a longer value is not ours. */
 const ORDER_NUMBER_MAX = 64;
@@ -62,8 +63,7 @@ export function saveLastOrder(storage: LastOrderStorage | null, order: LastOrder
   try {
     storage?.setItem(LAST_ORDER_STORAGE_KEY, JSON.stringify(order));
   } catch (error) {
-    const errorClass = error instanceof Error ? error.name : typeof error;
-    console.warn(JSON.stringify({ level: 'warn', event: 'storefront.checkout.last_order_unsaved', errorClass }));
+    logClientIssue('storefront.checkout.last_order_unsaved', error);
   }
 }
 
@@ -72,8 +72,7 @@ export function browserSessionStorage(): LastOrderStorage | null {
   try {
     return window.sessionStorage;
   } catch (error) {
-    const errorClass = error instanceof Error ? error.name : typeof error;
-    console.warn(JSON.stringify({ level: 'warn', event: 'storefront.checkout.session_unavailable', errorClass }));
+    logClientIssue('storefront.checkout.session_unavailable', error);
     return null;
   }
 }

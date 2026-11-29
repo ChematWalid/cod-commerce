@@ -9,6 +9,7 @@ import { readCappedBody } from './read-capped-body';
 import { emptyResponse, forwardedJsonOf, postRefusalOf, relayPostAnswer } from './relay-policy';
 import { forwardedQueryOf, STORE_ID_PARAM } from './store-api-query';
 import { postRouteOf, type ProvincesRoute, provincesRouteOf, upstreamPathOf } from './store-api-route';
+import { errorClassOf } from '../log/client-issue';
 
 /** What an upstream call carries besides its path. */
 export interface UpstreamInit {
@@ -44,7 +45,7 @@ async function relay(upstream: Response): Promise<Response> {
 }
 
 function logUpstreamFailure(path: string, error: unknown): void {
-  const errorClass = error instanceof Error ? error.name : typeof error;
+  const errorClass = errorClassOf(error);
   console.error(JSON.stringify({ level: 'error', event: 'storefront.store_api.upstream_failed', path, errorClass }));
 }
 

@@ -7,6 +7,7 @@ import {
   STOREFRONT_RELAY_PATHS,
 } from '@cod/shared';
 import type { OrderPostAnswer, OrderSubmitPort } from './order-submit.port';
+import { logClientIssue } from '../log/client-issue';
 
 /** The statuses of `POST /api/store/orders` the form tells apart. */
 const ORDER_STATUS = {
@@ -22,11 +23,6 @@ const REFUSALS: readonly number[] = [ORDER_STATUS.badRequest, ORDER_STATUS.unpro
 const RETRY_AFTER_SECONDS = /^[1-9][0-9]*$/;
 
 const FAILED: OrderPostAnswer = { kind: 'failed' };
-
-function logOrderFailure(event: string, error?: unknown): void {
-  const errorClass = error === undefined ? undefined : error instanceof Error ? error.name : typeof error;
-  console.warn(JSON.stringify({ level: 'warn', event, errorClass }));
-}
 
 function retryAfterOf(response: Response): number | null {
   const value = response.headers.get('retry-after') ?? '';
@@ -82,10 +78,10 @@ export function relayOrderPort(fetchImpl: typeof fetch): OrderSubmitPort {
           body: JSON.stringify(draft),
         });
         const answer = await answerOf(response);
-        if (answer.kind === 'failed') logOrderFailure('storefront.checkout.order_failed');
+        if (answer.kind === 'failed') logClientIssue('storefront.checkout.order_failed');
         return answer;
       } catch (error) {
-        logOrderFailure('storefront.checkout.order_failed', error);
+        logClientIssue('storefront.checkout.order_failed', error);
         return FAILED;
       }
     },

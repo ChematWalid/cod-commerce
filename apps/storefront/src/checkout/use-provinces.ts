@@ -2,6 +2,7 @@
 
 import { type Province, provinceSchema, STOREFRONT_RELAY_PATHS, type Town } from '@cod/shared';
 import { useCallback, useSyncExternalStore } from 'react';
+import { logClientIssue } from '../log/client-issue';
 
 /** A geo read: loading, the data, or failed (the form then shows "could not compute"; a later read retries). */
 export type GeoLoad<T> =
@@ -44,8 +45,7 @@ function startLoad(url: string, parse: (json: unknown) => unknown): void {
         settle(url, { status: 'ready', data });
       },
       (error: unknown) => {
-        const errorClass = error instanceof Error ? error.name : typeof error;
-        console.warn(JSON.stringify({ level: 'warn', event: 'storefront.checkout.geo_failed', errorClass }));
+        logClientIssue('storefront.checkout.geo_failed', error);
         settle(url, FAILED);
       },
     );
