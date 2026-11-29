@@ -121,7 +121,7 @@ Spike F, 2026-11-07, P0.S2a-3. The scratch app is outside the repo and never com
 
 ## Addendum (2026-11-22): P3.S2
 
-**Status**: Accepted (2026-11-22, standing user authorization for P3)
+**Status**: Accepted (2026-11-22, standing user authorization for P3; confirmed by the user 2026-11-29 at the P3 phase end)
 
 What P3.S2 built where this ADR left room, or where the build forced a change. Decision numbers are in `docs/roadmap/P3-decisions.md`.
 
