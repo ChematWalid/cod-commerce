@@ -10,19 +10,15 @@ Multi-store cash-on-delivery commerce SaaS for Algeria, built as plugins on [Ven
 ## Working with Claude Code
 Every session follows [CLAUDE.md](CLAUDE.md): plan first and save it under `docs/roadmap/plans/`, small Conventional Commits, no AI attribution, a handoff note and one PR per session.
 
-**Required skills and rules from P4 on** (user, 2026-11-29, [ADR 0019](docs/adr/0019-engineering-and-design-rules.md); CLAUDE.md §3b):
-- Every session loads `napkin`, then reads and curates [`.claude/napkin.md`](.claude/napkin.md) and commits what it learns. Every session also loads `ponytail:ponytail`:
-  - make the smallest complete change;
-  - reuse before writing;
-  - no speculative abstractions;
-  - deletion beats addition;
-  - mark known-limit shortcuts as `shortcut: <limit>, <when to upgrade>`.
-- UI work also loads `awesome-design-md` and follows root [`DESIGN.md`](DESIGN.md), the Shopify-inspired design system kept as theme tokens in data. UI must be:
-  - mobile-first;
-  - RTL for Arabic (dashboard ar/en, storefront ar/fr/en);
-  - complete with real loading, empty and error states;
-  - WCAG 2.2 AA.
-- Gates: `/ponytail-review` on every PR, and `/ponytail-audit` at each phase end. UI PRs carry screenshots at mobile and desktop widths.
+**From P4 on ([ADR 0019](docs/adr/0019-engineering-and-design-rules.md), CLAUDE.md §3b):**
+- Every session loads the `napkin` skill (runbook: [`.claude/napkin.md`](.claude/napkin.md)) and the `ponytail:ponytail` skill, for the smallest complete change with reuse first.
+- UI work also loads `awesome-design-md` and follows root `DESIGN.md`, the Shopify-inspired token system. Until `DESIGN.md` lands, reuse the existing tokens.
+- `/ponytail-review` runs on every PR and `/ponytail-audit` at each phase end.
+- The user's rules stay in force:
+  - one thing per unit;
+  - data over constants;
+  - no business rules in frontends (ADR 0017).
+  Use the UI components the repo already has: a component library is adopted app-wide or not at all, and that adoption is deferred until after P8.
 
 ## Prerequisites
 - Node 24.22.1 (pinned in `.nvmrc`; use `nvm`, `fnm` or [mise](https://mise.jdx.dev) to pick it up).
@@ -153,7 +149,7 @@ The single app image (`Dockerfile`) runs one role per container (`ROLE=api|worke
 `scripts/evidence/P0.S2b-3.sh` produces the session's committed evidence (`docs/evidence/P0.S2b-3/`): migrate, health, superadmin login and seeded-data transcripts, with secrets redacted by the script.
 
 ## How to add a feature
-Copy the reference plugin and follow [`plugins/_template/README.md`](plugins/_template/README.md). Ponytail first (ADR 0019): reuse an existing plugin, service or `@cod/shared` contract before you copy the template.
+Copy the reference plugin and follow [`plugins/_template/README.md`](plugins/_template/README.md).
 
 ## Dashboard (Arabic RTL)
 The Vendure dashboard is served by the api at `http://localhost:3100/dashboard`, with the `plugins/merchant-shell` customisations (Arabic RTL by default). Sign in with `SUPERADMIN_USERNAME` and `SUPERADMIN_PASSWORD`.
@@ -171,7 +167,7 @@ pnpm --filter @cod/server test:browser   # DASHBOARD_URL overrides the default h
 ```
 Screenshots go to `apps/server/test-results/`. `scripts/evidence/P0.S2b-4.sh` regenerates the committed evidence in `docs/evidence/P0.S2b-4/`.
 
-**Design (ADR 0019):** dashboard screens (`plugins/*/dashboard/`) follow root [`DESIGN.md`](DESIGN.md) through its tokens, never hard-coded colours or sizes. They are mobile-first, Arabic RTL and English, with loading, empty and error states, and WCAG 2.2 AA. Load the `awesome-design-md` skill before UI work, and capture screenshots at mobile and desktop widths.
+**Design (ADR 0019):** dashboard screens (`plugins/*/dashboard/`) follow root `DESIGN.md` (until it lands, the existing dashboard theme). They never hard-code colours or sizes, and they follow the UI rules in CLAUDE.md §3b.
 
 ## Storefront
 The Next.js storefront (`apps/storefront`) resolves the store from the `Host` header and renders it: `http://demo.localhost:3001` is Demo Store and `http://second.localhost:3001` is Second Store (`*.localhost` resolves to loopback in browsers and curl; the stores are stubs until P1.S1). It serves `/livez` and `/readyz` and keeps its `use cache` and ISR entries in Valkey (ADR 0006).
@@ -191,7 +187,7 @@ In the single image the storefront is the `storefront` role (`ROLE=storefront`, 
 
 `scripts/evidence/P0.S2b-5.sh` regenerates the committed evidence in `docs/evidence/P0.S2b-5/`.
 
-**Themes and design (ADR 0019):** the storefront look comes from root [`DESIGN.md`](DESIGN.md), kept as theme tokens in data. The schema is `packages/shared/src/storefront/theme/schema.ts`, the bundled themes sit next to it, and the sections are in `apps/storefront/src/theme/sections/`. A section reads tokens and never hard-codes a value a token covers. A store theme or a P8 preset is a set of token overrides on the `DESIGN.md` base, never a second token model (`docs/roadmap/P8-builder-themes.md`, decision of 2026-11-29). Pages are mobile-first and ship in ar (RTL), fr and en, with real loading, empty and error states, at WCAG 2.2 AA. Business rules stay in plugins (ADR 0017).
+**Themes and design (ADR 0019):** the storefront look is root `DESIGN.md`, kept as theme tokens in data. The schema is `packages/shared/src/storefront/theme/schema.ts`, the bundled themes sit next to it, and the sections are in `apps/storefront/src/theme/sections/`. A section reads tokens and never hard-codes a value a token covers. A store theme or a P8 preset is a set of token overrides on that base, never a second token model.
 
 ## CI
 `.github/workflows/ci.yml` runs `lint`, `typecheck`, `unit`, `build`, `data-services`, `integration` (Postgres and Valkey service containers) and `stack` (builds the image and runs `scripts/verify-stack.sh`, then `--bad-password`) in parallel. The `build-test` job gates them all and is the required status check, next to `attribution-check`. The whole pipeline must finish in 10 minutes or less (ADR 0001); `build-test` writes the wall-clock time to the run summary, and `scripts/ci/ci-duration.sh` reports the p90 over the last 20 runs on `main`.

@@ -50,8 +50,8 @@ are never imported: share through `@cod/shared` contracts or domain events. Tena
 
 Before copying (ADR 0019, ponytail):
 - Check that no existing plugin, service or `@cod/shared` contract already covers the need.
-- Keep the §3a layout, but only the files the feature needs. Mark a known-limit shortcut as `shortcut: <limit>, <when to upgrade>`.
-- A `dashboard/` page follows root `DESIGN.md` tokens and states (load `awesome-design-md` first).
+- Keep the §3a layout, and apply ponytail inside the files. Mark a known-limit shortcut as `shortcut: <limit>, <when to upgrade>`.
+- A `dashboard/` page follows root `DESIGN.md` (CLAUDE.md §3b).
 - Run `/ponytail-review` before the PR.
 
 1. **Copy** this folder to `plugins/<name>/`, without `node_modules/`, `dist/` and `.turbo/`, and rename:
