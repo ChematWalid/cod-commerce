@@ -1,4 +1,5 @@
-import type { InjectionToken, Provider } from '@nestjs/common';
+import { type InjectionToken, Logger, type Provider } from '@nestjs/common';
+import type { AbandonedCheckoutLogger } from '../domain/ports/abandoned-checkout-store.port';
 import { AbandonedCheckoutService, type AbandonedCheckoutPorts } from '../application/abandoned-checkout.service';
 import { CodOrderQueryService, type CodOrderQueryPorts } from '../application/cod-order-query.service';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
@@ -111,14 +112,25 @@ const QUERY_PORTS = {
   stores: TenancyStoreChannels,
 } as const satisfies Record<keyof CodOrderQueryPorts, InjectionToken>;
 
+/** Injection token of the abandoned checkouts' {@link AbandonedCheckoutLogger}. */
+const ABANDONED_LOGGER: unique symbol = Symbol('AbandonedCheckoutLogger');
+
+const abandonedLogger = (): AbandonedCheckoutLogger => ({
+  warn: (message) => {
+    Logger.warn(message, 'OrderIntakeAbandoned');
+  },
+});
+
 const ABANDONED_PORTS = {
   writer: PgAbandonedCheckoutWriter,
+  pricing: OffersIntakePricing,
   storeBucket: AbandonedStoreBucket,
   rows: AbandonedCheckoutRepository,
   purge: AbandonedCheckoutRepository,
   businesses: TenancyBusinessDirectory,
   cursor: ValkeyPurgeCursor,
   stores: TenancyStoreChannels,
+  logger: ABANDONED_LOGGER,
 } as const satisfies Record<keyof AbandonedCheckoutPorts, InjectionToken>;
 
 const VISITOR_PORTS = {
@@ -147,6 +159,7 @@ export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   fromPorts(IntakeTransaction, TRANSACTION_PORTS),
   fromPorts(IntakeService, SERVICE_PORTS),
   fromPorts(CodOrderQueryService, QUERY_PORTS),
+  { provide: ABANDONED_LOGGER, useFactory: abandonedLogger },
   fromPorts(AbandonedCheckoutService, ABANDONED_PORTS),
   fromPorts(VisitorService, VISITOR_PORTS),
   fromPorts(VisitorFlushService, VISITOR_FLUSH_PORTS),

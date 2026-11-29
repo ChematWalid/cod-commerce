@@ -30,7 +30,12 @@ export { OfferPreviewService } from './application/offer-preview.service';
 export type { OfferRecord, OfferSummaryRecord, StoredCode } from './domain/offer-record';
 export { type OrderUsage, orderUsageOf } from './domain/engine/order-usage';
 export type { TokenAddon, TokenUse } from './domain/engine/priced-quote';
-export type { QuotePayload, QuoteRejectReason, QuoteVerification } from './domain/token/quote-token';
+export type {
+  QuoteDeliveryClaim,
+  QuotePayload,
+  QuoteRejectReason,
+  QuoteVerification,
+} from './domain/token/quote-token';
 export { asOperationContext } from './domain/ports/operation-context.port';
 
 // The seams (D2423): a sibling plugin injects a registrar token and calls `register(this)` on bootstrap.

@@ -59,3 +59,8 @@ export interface AbandonedBusinessDirectoryPort {
   /** Up to `limit` business ids above `afterId` (all when absent), ascending. */
   businessIdsAfter(ctx: OperationContext, afterId: string | undefined, limit: number): Promise<readonly string[]>;
 }
+
+/** Where the abandoned checkouts log a send they dropped, with its store and the error's name, never buyer data. */
+export interface AbandonedCheckoutLogger {
+  warn(message: string): void;
+}

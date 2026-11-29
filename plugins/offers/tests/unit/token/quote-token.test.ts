@@ -33,6 +33,7 @@ describe('signQuote', () => {
       ok: true,
       payload: { ...body, v: 1, kid: 'k1', exp: ISSUED_AT + QUOTE_TTL_SECONDS, n: NONCE },
       historyPriced: false,
+      delivery: 'unsigned',
     });
   });
 

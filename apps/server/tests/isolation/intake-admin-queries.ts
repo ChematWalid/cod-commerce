@@ -121,7 +121,7 @@ export function abandonedOf(
       deviceId: randomUUID(),
       stopdesk: false,
       orderClient: { name, phone, provinceCode: '16', townOns: '1601' },
-      orderItems: [{ variantId: '1', quantity: 1 }],
+      orderItems: [{ variantId: business.variantId, quantity: 1 }],
     },
   });
 }

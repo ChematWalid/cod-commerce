@@ -56,6 +56,7 @@ export function aVerifiedToken(overrides: Partial<VerifiedQuoteToken> = {}): Ver
     discounts: [],
     applied: [],
     historyPriced: false,
+    delivery: 'resolved',
     ...overrides,
   };
 }

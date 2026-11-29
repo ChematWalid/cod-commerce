@@ -1,4 +1,4 @@
-import { abandonedCheckoutBodySchema } from '@cod/shared';
+import { abandonedCheckoutBodySchema, type QuoteRequestInput } from '@cod/shared';
 import { AbandonedBodyInvalidError, type AbandonedCapture } from './abandoned-checkout';
 import { ABANDONED_RETENTION_DAYS } from './constants';
 
@@ -32,4 +32,26 @@ export function abandonedCaptureOf(raw: unknown): AbandonedCapture {
 /** The last-activity instant before which a row is purged: {@link ABANDONED_RETENTION_DAYS} before `now`. */
 export function abandonedPurgeCutoff(now: Date): Date {
   return new Date(now.getTime() - ABANDONED_RETENTION_DAYS * MS_PER_DAY);
+}
+
+/**
+ * The quote that asks the signed store which of the capture's variants its own channel sells (#340): the cart lines
+ * alone, with no destination, phone, code or add-on, so it reads no fee table and no buyer history.
+ */
+export function abandonedQuoteRequestOf(capture: AbandonedCapture): QuoteRequestInput {
+  return { channel: 'storefront', lines: capture.items.map(({ variantId, quantity }) => ({ variantId, quantity })) };
+}
+
+/**
+ * The capture without the items whose variant the signed store does not sell (`refusedVariantIds`: unknown, another
+ * store's, disabled, hidden or unpriced), or null when none is left (#340). A forged body can then never store another
+ * store's variant id, which a later re-price or name lookup could resolve outside the row's own store.
+ */
+export function withSellableItems(
+  capture: AbandonedCapture,
+  refusedVariantIds: readonly string[],
+): AbandonedCapture | null {
+  const refused = new Set(refusedVariantIds);
+  const items = capture.items.filter((item) => !refused.has(item.variantId));
+  return items.length === 0 ? null : { ...capture, items };
 }

@@ -102,6 +102,7 @@ const tokenWithAddon = (addonOfferId: string): VerifiedQuoteToken => ({
   discounts: [],
   applied: [],
   historyPriced: true,
+  delivery: 'resolved',
 });
 
 /** A token of one cart line at 3000, plus a gift and an add-on of the same variant at the same price when asked. */
