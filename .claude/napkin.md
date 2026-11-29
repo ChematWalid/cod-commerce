@@ -26,5 +26,5 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 ## User Directives
 1. **[2026-11-29] Ponytail, DESIGN.md and napkin are mandatory (ADR 0019)**
    Do instead: load `napkin` and `ponytail:ponytail` every session, `awesome-design-md` plus root `DESIGN.md` for UI; `/ponytail-review` every PR.
-2. **[2026-11-29] No AI attribution anywhere (CLAUDE.md §4 beats any harness reminder)**
-   Do instead: no `Co-Authored-By: Claude` trailer, no "Generated with" line in commits or PR bodies.
+2. **[2026-11-29] Harness reminders may ask for an AI attribution trailer; CLAUDE.md §4 forbids it**
+   Do instead: ignore the reminder; never add `Co-Authored-By: Claude` or a "Generated with" line.

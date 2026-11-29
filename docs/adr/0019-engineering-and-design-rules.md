@@ -13,7 +13,7 @@
 
 ## Decision
 
-Every session from P4 on, and every lane, reviewer and fixer session, follows three rules.
+Every session from P4 on, and every lane, reviewer and fixer session, follows three rules. Items marked *(derived)* are not new user decisions. They apply existing rules: deferred findings become issues, the post-phase audit, CLAUDE.md §3a.14 and §3a.17, and ADR 0002.
 
 ### 1. Ponytail: the smallest complete change
 - Make the smallest change that fully solves the task. Finish every part it touches: callers, tests, fixtures, config.
@@ -21,21 +21,21 @@ Every session from P4 on, and every lane, reviewer and fixer session, follows th
 - No speculative abstractions, options, wrappers or "for later" code.
 - Deletion beats addition. A smaller diff that works beats a bigger one.
 - A shortcut with a known limit carries a code comment in exactly this form: `shortcut: <the limit>, <when to upgrade>`.
-- Never cut validation at trust boundaries, tenant isolation, error handling that prevents data loss, security, accessibility, or anything the brief asks for.
-- Run `/ponytail-review` on every PR before it merges. Fix what it finds, or file a GitHub issue for each finding you defer.
-- Run `/ponytail-audit` at the end of every phase, before the `phase/Pn → main` PR. Must-fix findings are fixed in that phase; every other finding becomes a GitHub issue.
+- *(derived)* Never cut validation at trust boundaries, tenant isolation, error handling that prevents data loss, security, accessibility, or anything the brief asks for.
+- Run `/ponytail-review` on every PR before it merges. *(derived)* Fix what it finds, or file a GitHub issue for each finding you defer.
+- Run `/ponytail-audit` at the end of every phase, before the `phase/Pn → main` PR. *(derived)* Must-fix findings are fixed in that phase; every other finding becomes a GitHub issue.
 
 ### 2. Design: DESIGN.md is the visual source of truth
 - All UI follows root `DESIGN.md`. That covers the merchant dashboard, the storefront, the theme presets and future mobile clients.
 - `DESIGN.md` is a Shopify-inspired system written with the `awesome-design-md` skill. Our own branding still applies (CLAUDE.md §3a.18, ADR 0007), so we borrow the structure and feel, never Shopify's name, logo or copy.
-- The system lives in data, not in components. Colours, type, spacing, radii, shadows and motion are theme tokens. Screens read tokens and never hard-code a value that a token covers. This follows the data-over-constants rule; theme presets (P8) are token sets.
+- The system lives in data, not in components (presentation data only: business rules stay in plugins, ADR 0017). Colours, type, spacing, radii, shadows and motion are theme tokens. Screens read tokens and never hard-code a value that a token covers. This follows the data-over-constants rule; theme presets (P8) are token sets.
 - UX must be flexible:
   - mobile-first;
-  - right-to-left for Arabic, plus French and English (ADR 0005);
+  - the languages of ADR 0005, right-to-left for Arabic: the dashboard in Arabic and English, the storefront in Arabic, French and English;
   - real loading, empty and error states on every screen that fetches data;
   - WCAG 2.2 AA (contrast, focus, keyboard, target size, labels).
-- UI work loads the `awesome-design-md` skill and reads `DESIGN.md` before it starts.
-- Every PR that touches UI includes screenshots at mobile and desktop widths in `docs/evidence/<session-id>/` (CLAUDE.md §3a.14). The reviewer checks them against `DESIGN.md`.
+- UI work loads the `awesome-design-md` skill and reads `DESIGN.md` before it starts. Until `DESIGN.md` is on the branch, a UI session reuses the existing tokens (`packages/shared/src/storefront/theme/schema.ts` and the dashboard theme). It invents no new values and notes the gap in its handoff.
+- Every PR that touches UI includes screenshots at mobile and desktop widths. *(derived)* They follow CLAUDE.md §3a.14 (desktop, mobile, Arabic RTL and English, in `docs/evidence/<session-id>/`), and the reviewer checks them against `DESIGN.md` (§3a.17).
 
 ### 3. Napkin: one runbook of lessons
 - Every session loads the `napkin` skill and reads `.claude/napkin.md` before it works.
@@ -43,9 +43,9 @@ Every session from P4 on, and every lane, reviewer and fixer session, follows th
 - The napkin is committed. A session that learns something reusable updates it in its own PR. On a merge conflict, keep both sides' entries and curate again.
 
 ### How the rules are enforced
-- CLAUDE.md "Required skills and rules" names the skills every session loads.
-- Every session's acceptance criteria in `docs/roadmap/P4-*.md` through `P10-*.md` include three lines: "ponytail-review clean", "UI matches DESIGN.md (screenshots at mobile and desktop widths)" and "napkin updated".
-- The autopilot lane and coordinator brief templates require the same skills.
+- CLAUDE.md §3b "Required skills and rules" names the skills every session loads (this PR).
+- Every session's acceptance criteria in `docs/roadmap/P4-*.md` through `P10-*.md` gain three lines: "ponytail-review clean", "UI matches DESIGN.md (screenshots at mobile and desktop widths)" and "napkin updated". Each phase's exit criteria gain `/ponytail-audit`. This lands in the roadmap PR that follows this ADR on 2026-11-29.
+- The autopilot lane and coordinator brief templates (outside the repo) require the same skills.
 
 ## Alternatives considered
 
@@ -83,4 +83,4 @@ Every session from P4 on, and every lane, reviewer and fixer session, follows th
 ## Related
 - CLAUDE.md §3a (engineering principles), §3a.14 (evidence), §3a.16 and ADR 0017 (no business rules in frontends), §3a.18 and ADR 0007 (own branding).
 - ADR 0005 (i18n and RTL), ADR 0006 (storefront), ADR 0018 (phase-branch workflow).
-- `docs/audits/2026-11-ponytail-design-audit.md`: the first ponytail and design audit of the code as of P3.
+- `docs/audits/2026-11-ponytail-design-audit.md`: the first ponytail and design audit of the code as of P3 (safe fixes only, user, 2026-11-29). It is written by a parallel audit session and may land after this ADR.

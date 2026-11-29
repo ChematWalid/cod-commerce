@@ -98,11 +98,11 @@ Applies to every session, lane, reviewer and fixer from P4 on.
    - no speculative abstractions;
    - deletion beats addition.
    Mark a known-limit shortcut in code as `shortcut: <limit>, <when to upgrade>`. Never cut tenant isolation, validation, security or accessibility.
-3. **Design:** all UI follows `DESIGN.md` (Shopify-inspired, our own branding) through theme tokens in data, never hard-coded values. UI must be mobile-first, RTL for Arabic plus French and English, with real loading, empty and error states, and meet WCAG 2.2 AA.
+3. **Design:** all UI follows `DESIGN.md` (Shopify-inspired, our own branding) through theme tokens in data, never hard-coded values. UI must be mobile-first and RTL for Arabic, in the ADR 0005 languages (dashboard ar/en, storefront ar/fr/en). It has real loading, empty and error states and meets WCAG 2.2 AA. Until `DESIGN.md` lands, reuse the existing tokens, invent no new values, and note the gap in the handoff.
 4. **Gates:**
    - run `/ponytail-review` on every PR;
    - run `/ponytail-audit` at each phase end, before the `phase/P{n}` → `main` PR;
-   - UI PRs carry screenshots at mobile and desktop widths;
+   - UI PRs carry screenshots at mobile and desktop widths (§3a.14), checked against `DESIGN.md` (§3a.17);
    - deferred findings become GitHub issues.
 
 ## 4. Git & GitHub (details in CONTRIBUTING.md)
