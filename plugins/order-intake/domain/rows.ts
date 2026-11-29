@@ -6,7 +6,7 @@ import type {
   PublicOrderAccepted,
   PublicOrderDraft,
 } from '@cod/shared';
-import type { COD_ORDER_STATUSES } from './constants';
+import type { COD_ORDER_ITEM_KINDS, COD_ORDER_STATUSES } from './constants';
 
 /*
  * The read-model rows as `application/` sees them (ADR 0009 §9, D3411, D3416): plain shapes with no TypeORM. Ids are
@@ -15,6 +15,9 @@ import type { COD_ORDER_STATUSES } from './constants';
 
 /** One of the {@link COD_ORDER_STATUSES}. */
 export type CodOrderStatus = (typeof COD_ORDER_STATUSES)[number];
+
+/** One of the {@link COD_ORDER_ITEM_KINDS}. */
+export type CodOrderItemKind = (typeof COD_ORDER_ITEM_KINDS)[number];
 
 /** One offer an order applied, as the quote token signed it (ADR 0004 `o`, D2445): the per-buyer usage source. */
 export interface AppliedOfferRecord {
@@ -42,6 +45,12 @@ export interface CodOrderRow extends ReadModelScope {
   readonly deliveryType: string;
   readonly phoneE164: string;
   readonly customerName: string;
+  /** The address as the buyer typed it; null when none was given (#352), never the commune code standing in. */
+  readonly address: string | null;
+  /** The buyer's note for the delivery, as typed (at most `BUYER_NOTE_MAX`); null when none was given (#352). */
+  readonly buyerNote: string | null;
+  /** The overweight fee the order form showed the buyer, whole DZD (the draft's `overweightFeeShown`, #352). */
+  readonly overweightFeeShown: number | null;
   readonly itemCount: number;
   readonly total: number;
   readonly discountTotal: number;
@@ -68,7 +77,10 @@ export interface CodOrderRow extends ReadModelScope {
   readonly appliedOffers: readonly AppliedOfferRecord[];
 }
 
-/** A `cod_order_item` row: one ordered line at the price the order was placed at. */
+/**
+ * A `cod_order_item` row: one ordered line at the price the order was placed at, with the token facts P4.S3 rebuilds
+ * the order's cart from (#353). The token fields are null on rows recorded before they were kept.
+ */
 export interface CodOrderItemRow extends ReadModelScope {
   readonly id: string;
   readonly codOrderId: string;
@@ -77,6 +89,15 @@ export interface CodOrderItemRow extends ReadModelScope {
   readonly unitPrice: number;
   readonly totalPrice: number;
   readonly offerIds: readonly string[];
+  readonly kind: CodOrderItemKind | null;
+  /** A cart or gift line's list price before line offers (`l[].originalPrice`); null on an add-on line. */
+  readonly originalUnitPrice: number | null;
+  /** On a gift line: the buy-x-get-y offer that gifted it (`l[].g`). */
+  readonly giftOfferId: string | null;
+  /** On an add-on line: the add-on offer it came from (`a[].offerId`). */
+  readonly addonOfferId: string | null;
+  /** On an add-on line: the cart variant it rides with (`a[].parentVariantId`), null for an any-order add-on. */
+  readonly parentVariantId: string | null;
 }
 
 /** An `order_counter` row: how many orders of one store sit in one status, for the tab counts. */

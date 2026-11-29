@@ -1,7 +1,7 @@
 import type { IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shared';
 import { discountTotalOf, orderLinesOf } from './accepted-answer';
 import { STOREFRONT_ORDER_SOURCE } from './constants';
-import type { IntakeScope, VerifiedQuoteToken } from './intake';
+import type { IntakeScope, TokenAddonLine, TokenCartLine, VerifiedQuoteToken } from './intake';
 import type { CodOrderItemRow, CodOrderRow } from './rows';
 
 /** A `cod_order` row before the store gives it an id. */
@@ -33,6 +33,18 @@ export interface CodOrderSource {
 const searchTextOf = (source: CodOrderSource): string =>
   [source.orderNumber, source.draft.orderClient.name, source.draft.orderClient.phone].join(' ').toLowerCase();
 
+/** Who receives the parcel, where and how, as the buyer typed it (D3416); no address or note stays null (#352). */
+const buyerFactsOf = ({ orderClient, stopdesk, overweightFeeShown }: PublicOrderDraft) => ({
+  wilayaCode: orderClient.provinceCode,
+  communeOns: Number(orderClient.townOns),
+  deliveryType: stopdesk ? 'stopdesk' : 'home',
+  phoneE164: orderClient.phone,
+  customerName: orderClient.name,
+  address: orderClient.address ?? null,
+  buyerNote: orderClient.note ?? null,
+  overweightFeeShown,
+});
+
 /** The read-model row of a placed order: its totals are the token's, its buyer facts the draft's (D3416). */
 function orderRowOf(source: CodOrderSource): NewCodOrderRow {
   const { draft, token, receivedAt } = source;
@@ -44,11 +56,7 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
     status: 'Pending',
     isSpam: false,
     assigneeId: null,
-    wilayaCode: draft.orderClient.provinceCode,
-    communeOns: Number(draft.orderClient.townOns),
-    deliveryType: draft.stopdesk ? 'stopdesk' : 'home',
-    phoneE164: draft.orderClient.phone,
-    customerName: draft.orderClient.name,
+    ...buyerFactsOf(draft),
     itemCount: orderLinesOf(token).reduce((sum, line) => sum + line.quantity, 0),
     total: token.total,
     discountTotal,
@@ -75,17 +83,49 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
   };
 }
 
-/** The read model of a placed order: the `cod_order` row and one `cod_order_item` per token line. */
+/** The columns every line row shares: the scope, the variant, the quantity at the signed price and its offers. */
+function lineRowOf(scope: IntakeScope, line: TokenCartLine | TokenAddonLine) {
+  return {
+    ...scope,
+    variantId: line.variantId,
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    totalPrice: line.unitPrice * line.quantity,
+    offerIds: [...line.offerIds],
+  };
+}
+
+/** A cart line `l[]` as a row: a gift line when an offer gifted it (`g`), with its list price before line offers. */
+const cartItemOf = (scope: IntakeScope, line: TokenCartLine): NewCodOrderItemRow => ({
+  ...lineRowOf(scope, line),
+  kind: line.giftOfferId === undefined ? 'cart' : 'gift',
+  originalUnitPrice: line.originalPrice,
+  giftOfferId: line.giftOfferId ?? null,
+  addonOfferId: null,
+  parentVariantId: null,
+});
+
+/** An add-on line `a[]` as a row: its add-on offer and the cart variant it rides with; the token signs no list price. */
+const addonItemOf = (scope: IntakeScope, line: TokenAddonLine): NewCodOrderItemRow => ({
+  ...lineRowOf(scope, line),
+  kind: 'addon',
+  originalUnitPrice: null,
+  giftOfferId: null,
+  addonOfferId: line.addon.offerId,
+  parentVariantId: line.addon.parentVariantId,
+});
+
+/**
+ * The read model of a placed order: the `cod_order` row and one `cod_order_item` per token line, cart lines then
+ * add-ons, each keeping what P4.S3 rebuilds the order's cart from (#353).
+ */
 export function newCodOrderOf(source: CodOrderSource): NewCodOrder {
+  const { scope, token } = source;
   return {
     order: orderRowOf(source),
-    items: orderLinesOf(source.token).map((line) => ({
-      ...source.scope,
-      variantId: line.variantId,
-      quantity: line.quantity,
-      unitPrice: line.unitPrice,
-      totalPrice: line.unitPrice * line.quantity,
-      offerIds: [...line.offerIds],
-    })),
+    items: [
+      ...token.lines.map((line) => cartItemOf(scope, line)),
+      ...token.addons.map((line) => addonItemOf(scope, line)),
+    ],
   };
 }

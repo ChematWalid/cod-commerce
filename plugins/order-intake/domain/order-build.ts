@@ -5,11 +5,18 @@ import type { OrderChannel } from '@cod/shared';
  * from the verified quote token, whole DZD, never from the client.
  */
 
-/** One order line at the unit price the token signed: a cart line `l[]` or an add-on `a[]`. */
+/** Which add-on offer an add-on line `a[]` came from, and the cart variant it rides with (null: any order, D2506). */
+export interface AddonIdentity {
+  readonly offerId: string;
+  readonly parentVariantId: string | null;
+}
+
+/** One order line at the unit price the token signed: a cart line `l[]`, or an add-on `a[]` carrying its `addon`. */
 export interface QuotedLine {
   readonly variantId: string;
   readonly quantity: number;
   readonly unitPrice: number;
+  readonly addon?: AddonIdentity;
 }
 
 /** One order discount `d[]` the token signed: which offer, how much, and the code that unlocked it if any. */
@@ -28,10 +35,14 @@ export interface OrderRecipient {
   readonly address?: string;
 }
 
-/** The order to build: the guest customer, the quoted lines, shipping and discounts, and the total `t` to check. */
+/**
+ * The order to build: the guest customer, the quoted lines, shipping and discounts, the total `t` to check, and the
+ * buyer's note for the delivery when given (#352).
+ */
 export interface OrderBuildRequest {
   readonly customerId: string;
   readonly recipient: OrderRecipient;
+  readonly note?: string;
   readonly lines: readonly QuotedLine[];
   readonly shipping: number;
   readonly discounts: readonly QuotedDiscount[];

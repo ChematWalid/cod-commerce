@@ -1,5 +1,5 @@
 import type { IntakeHoldReason, IntakeSignalFlag, PublicOrderAccepted, PublicQuote } from '@cod/shared';
-import type { QuotedDiscount, QuotedLine } from './order-build';
+import type { AddonIdentity, QuotedDiscount, QuotedLine } from './order-build';
 import type { BuyerStoreScope } from './ports/buyer-history.port';
 import type { AppliedOfferRecord } from './rows';
 
@@ -42,12 +42,23 @@ export interface TokenLine extends QuotedLine {
   readonly offerIds: readonly string[];
 }
 
+/** A cart line `l[]`: its list price before line offers, and on a gift line the offer that gifted it (`g`, D2504). */
+export interface TokenCartLine extends TokenLine {
+  readonly originalPrice: number;
+  readonly giftOfferId?: string;
+}
+
+/** An add-on line `a[]` (D2506): which add-on offer it came from and the cart variant it rides with. */
+export interface TokenAddonLine extends TokenLine {
+  readonly addon: AddonIdentity;
+}
+
 /** What a verified quote token commits to (ADR 0004): every amount the order is built at, whole DZD. */
 export interface VerifiedQuoteToken {
   readonly total: number;
   readonly shipping: number;
-  readonly lines: readonly TokenLine[];
-  readonly addons: readonly TokenLine[];
+  readonly lines: readonly TokenCartLine[];
+  readonly addons: readonly TokenAddonLine[];
   readonly discounts: readonly QuotedDiscount[];
   readonly applied: readonly AppliedOfferRecord[];
   /** The token read the buyer's history when it was priced (`bh` is 1, D3403). */

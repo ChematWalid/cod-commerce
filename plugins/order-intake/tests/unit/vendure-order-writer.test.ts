@@ -117,3 +117,65 @@ describe('the Vendure order writer refusals (D3434)', () => {
     expect(step).toBe('ArrangingPayment');
   });
 });
+
+/** What the writer handed Vendure: the line inputs and every order custom-field update. */
+interface Handed {
+  readonly items: unknown[];
+  readonly customFields: unknown[];
+}
+
+/** A writer over a Vendure that accepts every step and records what it was handed. */
+function recordingWriter(handed: Handed): VendureOrderWriter {
+  const orders = {
+    ...(fakeOrders({}) as unknown as Record<string, unknown>),
+    addItemsToOrder: (_ctx: unknown, _id: unknown, items: unknown[]) => {
+      handed.items.push(...items);
+      return Promise.resolve({ errorResults: [] });
+    },
+    updateCustomFields: (_ctx: unknown, _id: unknown, fields: unknown) => {
+      handed.customFields.push(fields);
+      return Promise.resolve(AN_ORDER);
+    },
+  };
+  return new VendureOrderWriter(orders as unknown as OrderService, CUSTOMERS, SHIPPING, stockCheck(false));
+}
+
+describe('what the Vendure order keeps of the intake (#352, #353)', () => {
+  it('marks an add-on line with its offer and parent variant, and leaves a cart line unmarked', async () => {
+    // Arrange
+    const handed: Handed = { items: [], customFields: [] };
+    const addon = { variantId: '32', quantity: 1, unitPrice: 0, addon: { offerId: '63', parentVariantId: '31' } };
+    const request = { ...REQUEST, lines: [...REQUEST.lines, addon] };
+
+    // Act
+    await recordingWriter(handed).buildOrder(A_CONTEXT, request);
+
+    // Assert
+    expect(handed.items).toEqual([
+      {
+        productVariantId: '31',
+        quantity: 2,
+        customFields: { quotedUnitPrice: 1500, addonOfferId: null, addonParentVariantId: null },
+      },
+      {
+        productVariantId: '32',
+        quantity: 1,
+        customFields: { quotedUnitPrice: 0, addonOfferId: '63', addonParentVariantId: '31' },
+      },
+    ]);
+  });
+
+  it('stores the buyer note on the order, and null when there is none', async () => {
+    // Arrange
+    const withNote: Handed = { items: [], customFields: [] };
+    const withoutNote: Handed = { items: [], customFields: [] };
+
+    // Act
+    await recordingWriter(withNote).buildOrder(A_CONTEXT, { ...REQUEST, note: 'Call before 5 pm' });
+    await recordingWriter(withoutNote).buildOrder(A_CONTEXT, REQUEST);
+
+    // Assert
+    expect(withNote.customFields[0]).toMatchObject({ buyerNote: 'Call before 5 pm' });
+    expect(withoutNote.customFields[0]).toMatchObject({ buyerNote: null });
+  });
+});

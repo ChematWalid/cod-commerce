@@ -154,6 +154,7 @@ export class IntakeTransaction {
     const built = await this.ports.writer.buildOrder(ctx, {
       customerId,
       recipient,
+      ...(orderClient.note === undefined ? {} : { note: orderClient.note }),
       lines: orderLinesOf(token),
       shipping: token.shipping,
       discounts: token.discounts,
