@@ -14,6 +14,8 @@ These rules are mandatory and override defaults. If a rule conflicts with a requ
 | Handoff notes | `docs/roadmap/handoff/P{n}.S{m}.md` |
 | Architecture & stack (follow it) | `docs/architecture/README.md`, `system-design.md`, `tech-stack.md`, `infrastructure.md` |
 | Decisions | `docs/adr/` (drafts in `docs/adr/drafts/`) |
+| Design system (all UI) | `DESIGN.md` (ADR 0019) |
+| Session runbook of gotchas | `.claude/napkin.md` (ADR 0019) |
 | What to build (source of truth) | `docs/feature-inventory.md`, `docs/research/*` — never re-research the reference product |
 
 ## 1. Start of every session (in order)
@@ -86,6 +88,36 @@ Goal: adding or changing a feature touches one place and stays easy. These rules
 17. **Look at the evidence (user, 2026-11-08).** Before merging, open every new or changed screenshot and check it by eye: visible branding, untranslated strings, RTL alignment, broken layout. A passing script is not enough; report what you saw.
 18. **Own branding is visible-surface work (user, 2026-11-08).** No third-party product name or logo on any screen a merchant or buyer sees, except a licence-required notice recorded in an ADR (currently the dashboard footer, ADR 0001 counsel question).
 19. **Security sweep before every merge (user, 2026-11-08).** Check open Dependabot alerts and GitGuardian/GitHub security notifications. Fix a real leaked secret or a new high/critical alert first, and alert the user.
+
+## 3b. Required skills and rules (user, 2026-11-29, ADR 0019)
+Applies to every session, lane, reviewer and fixer from P4 on.
+1. **Load at session start:** `napkin` (read and curate `.claude/napkin.md`, commit what you learn) and `ponytail:ponytail` (full). **UI work also loads** `awesome-design-md` and reads root `DESIGN.md` first.
+2. **Ponytail:**
+   - make the smallest complete change;
+   - reuse before writing;
+   - no speculative abstractions;
+   - deletion beats addition.
+   Mark a known-limit shortcut in code as `shortcut: <limit>, <when to upgrade>`. Never cut tenant isolation, validation, security or accessibility.
+3. **Design:** all UI follows `DESIGN.md` (Shopify-inspired, our own branding) through theme tokens in data, never hard-coded values. UI must be mobile-first and RTL for Arabic, in the ADR 0005 languages (dashboard ar/en, storefront ar/fr/en). It has real loading, empty and error states and meets WCAG 2.2 AA. Until `DESIGN.md` lands, reuse the existing tokens, invent no new values, and note the gap in the handoff.
+4. **User rules stay in force next to the skills:**
+   - one thing per unit (§3a.3);
+   - data over constants (user, 2026-11-27): divisions, prices, carrier rates, currency and formats, legal texts, carriers and theme tokens live in data or settings, never code constants;
+   - frontends hold no business rules (§3a.16);
+   - ADR 0018 phase branches;
+   - every deferred finding becomes a complete GitHub issue the same day;
+   - no AI attribution (§4).
+   **Component library (user, 2026-11-29):** "A component library, once adopted, is used everywhere (admin + storefront), not in one-off places. Adopt one only as an app-wide decision. If the full adoption isn't needed now, defer it to an issue rather than adopting it partially." That adoption is deferred until after P8, so until then use what the repo has.
+5. **Skill vs user rule (user, 2026-11-29; ADR 0019 §5):**
+   - The user's rule decides when to split (two reasons to change, or over the size limits); ponytail decides how (no single-caller wrapper or layer).
+   - The data-over-constants categories and theme tokens always live in data.
+   - The user's test rules win.
+   - TSDoc stays on public functions and endpoints, one line where enough.
+   - Any new conflict between a skill and a user rule is escalated to the user; never pick a side.
+6. **Gates:**
+   - run `/ponytail-review` on every PR;
+   - run `/ponytail-audit` at each phase end, before the `phase/P{n}` → `main` PR;
+   - UI PRs carry screenshots at mobile and desktop widths (§3a.14), checked against `DESIGN.md` (§3a.17);
+   - deferred findings become GitHub issues.
 
 ## 4. Git & GitHub (details in CONTRIBUTING.md)
 - One branch per session; never push to `main`; never force-push. **Working agreement (user, 2026-11-07):** the agent squash-merges its own PR; anything that is the user's decision is asked as a multiple-choice question (the user is the decider).

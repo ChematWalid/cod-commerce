@@ -2,7 +2,9 @@
 
 **Phase goal:** call-centre workflow: statuses, actions, lists, detail, assignment, spam, customers.
 
-**Exit criteria:** Full confirm/cancel/schedule/custom-status loop works with timeline; orders auto-assigned; spam holds and rules work; customers can be banned.
+**Exit criteria:** Full confirm/cancel/schedule/custom-status loop works with timeline; orders auto-assigned; spam holds and rules work; customers can be banned. `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
+
+**Rules for every session in this phase (ADR 0019, CLAUDE.md §3b):** ponytail (smallest complete change, reuse first) and napkin; UI follows root `DESIGN.md` tokens, mobile-first, RTL, real states, WCAG 2.2 AA. The user's rules also hold: one thing per unit, data over constants, no business rules in frontends (ADR 0017), and every deferred finding filed as an issue. Use the UI components the repo already has; no component library is adopted in part (an app-wide adoption is deferred until after P8).
 
 **Session order and lanes** (all start after P3.S4a is merged)
 - Lane 1: **P4.S1** (order state machine) first. After it merges, **P4.S2**, **P4.S3**, **P4.S4** can run in parallel (P4.S3 also needs P2.S5; P4.S4 also needs P1.S4).
@@ -71,6 +73,9 @@ Brief format: [_session-template.md](_session-template.md). Rules: [CONTRIBUTING
 - [ ] A test `PreConfirmCheck` returning `warn` surfaces in the confirm response without blocking; one returning `block` refuses the confirm with its reason; with no providers registered confirm behaves as before.
 - [ ] All actions are refused without the matching permission and write an audit event.
 - [ ] A nightly read-model consistency check over 10k seeded orders reports 0 drift after a randomised transition run.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: transition table (all pairs), duration calculation, reason validation matrix. Integration: each action endpoint with permission allow/deny; event emission counts. 
@@ -147,6 +152,9 @@ link and stop without merging.
 - [ ] Export "Delivery sheet" contains name, phone, wilaya, commune, address, total COD amount; "Accounting" contains totals/discounts/shipping; CSV and xlsx both open; "This page" exports only the visible page.
 - [ ] Phone numbers of masked orders (`isMasked`) are never exported or shown.
 - [ ] Every list filter combination in the brief returns page 1 in < 300 ms p95 on the 5 M-order seed; tab counts do not use COUNT(*).
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: filter-to-query builder, tab predicates, export column mapping. Integration: list endpoint with seeded 120 orders across statuses (counts, pagination, each filter), bulk endpoint, export file content.
@@ -227,6 +235,9 @@ link and stop without merging.
 - [ ] Create order: cannot submit without product, name, phone (05/06/07), wilaya, commune, address and delivery method; created order has channel `dashboard`, status pending, per-business number.
 - [ ] Duplicate opens the create form prefilled with the "Copied from order #…" banner, original vs calculated total and "Use calculated total".
 - [ ] Ban button is hidden unless the ban capability flag is on (P4.S5 endpoints + P4.S7 dialog merged); masked-phone orders hide the number.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: edit diff builder, upsell option computation (tier boundaries, free-delivery tier, no further tier), client-history counts. Integration: edit/discount/offer-options/reprice-preview endpoints, permission denies.
@@ -297,6 +308,9 @@ link and stop without merging.
 - [ ] After N working-hour minutes without touch the order is reassigned (hop count +1, event logged); after max hops it is flagged and the manager is notified; outside working hours the clock does not run.
 - [ ] Assignment history lists each event with actor, auto/manual and time; "how it got here" reads e.g. "Automatically: evenly".
 - [ ] Manual and bulk assign override auto-assignment and are permission-gated.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: pure selection functions for each mode, rule matcher, working-hours clock, hop logic (deterministic with injected clock). Integration: order placed → assigned; reclaim job run; concurrency (20 simultaneous orders do not exceed a member's limit).
@@ -374,6 +388,9 @@ link and stop without merging.
 - [ ] Two orders with same phone and product within the window are flagged duplicates; merging keeps one order with combined quantities and an audit entry.
 - [ ] Phone in the held list is masked for roles without the right permission.
 - [ ] `POST /orders/ban {phone}` makes the next storefront submit with that phone refused in every store of the business (no order, no number consumed); `unban` restores it; both emit their event once and are permission-gated.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: reason evaluators, level thresholds, UA parsing table, velocity windows, merge logic. Integration: submit → hold → release/discard/block flow; jobs with fake clock.
@@ -441,6 +458,9 @@ link and stop without merging.
 - [ ] Velocity condition `device_orders ≥ 3 in 24h` matches the third order from one device within 24 h but not the second.
 - [ ] Rule-quality hint warns when a rule would have caught a majority of previously delivered orders.
 - [ ] Rules are evaluated in list order; disabled rules are skipped.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: validator per field/op, predicate compiler table tests, hint thresholds. Integration: CRUD + limits, end-to-end hold/flag/accept through the public order endpoint.
@@ -512,6 +532,9 @@ link and stop without merging.
 - [ ] After a ban, a storefront submit with that phone is refused (no order created) in every store of the business and `isBanned` + `banReason` show on that customer's orders; unban restores ordering.
 - [ ] Internal note persists; Create order opens `/orders/create` prefilled with the customer.
 - [ ] Export respects filters and masks nothing the viewer is not allowed to see.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Unit: projection updates from order events, KPI maths, view predicates. Integration: list/filter/sort, detail, ban/unban with cancel option, intake refusal.

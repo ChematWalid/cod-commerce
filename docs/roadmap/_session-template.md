@@ -38,6 +38,9 @@ Every session in the phase files uses exactly this structure. A fresh Claude ses
 
 **Acceptance criteria** (testable; tied to Tassyir behaviour described in the research docs)
 - [ ] …
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Tests to run (unit/integration) and expected results.
@@ -50,7 +53,8 @@ Every session in the phase files uses exactly this structure. A fresh Claude ses
 **Kickoff prompt** (paste into a fresh Claude session in the repo)
 ```
 You are running session P{n}.S{m} "<Title>" of the roadmap in docs/roadmap/.
-Follow CLAUDE.md at the repo root for every step. First write your plan with the writing-plans
+Follow CLAUDE.md at the repo root for every step. Load the napkin and ponytail:ponytail skills
+(UI work: also awesome-design-md and read DESIGN.md), per CLAUDE.md §3b and ADR 0019. First write your plan with the writing-plans
 skill, save it to docs/roadmap/plans/<this session ID>-plan.md (or follow it if it exists), commit it.
 Read docs/roadmap/P{n}-<phase>.md (section P{n}.S{m}), docs/roadmap/CONTRIBUTING.md,
 and the files listed under "Read first". Follow CONTRIBUTING.md exactly:
