@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { publicOrderAcceptedSchema, STOREFRONT_RELAY_PATHS } from '@cod/shared';
-import { type Browser, chromium, type Response } from 'playwright-core';
+import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { codOrdersOf, onStore, signIn } from './admin-api';
 import { digitsOf, fillForm, openOrderableProduct } from './cod-form';
@@ -18,8 +18,29 @@ const ORDER_NUMBER = /^#\d{8}$/;
 const SUBMIT_SETTLE_MS = 20_000;
 const PENDING = 'Pending';
 
-const isOrderPost = (response: Response): boolean =>
-  response.url().endsWith(STOREFRONT_RELAY_PATHS.orders) && response.request().method() === 'POST';
+/** The relay's order answer as the page received it. */
+interface OrderAnswer {
+  readonly status: number;
+  readonly body: unknown;
+}
+
+/**
+ * Captures the first order POST's answer by fetching it through the route: the page navigates to `/success` as soon
+ * as it reads the answer, and Chromium then drops the response body, so `response.json()` after the fact can fail.
+ */
+async function captureOrderAnswer(page: Page): Promise<() => Promise<OrderAnswer>> {
+  let settle: (answer: OrderAnswer) => void = () => undefined;
+  const answered = new Promise<OrderAnswer>((resolve) => {
+    settle = resolve;
+  });
+  await page.route(`**${STOREFRONT_RELAY_PATHS.orders}`, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const response = await route.fetch();
+    settle({ status: response.status(), body: await response.json() });
+    return route.fulfill({ response });
+  });
+  return () => answered;
+}
 
 /**
  * The P3.S4a browser criterion (plan Task 16, D3419): a buyer orders from a product page through the COD form, the
@@ -49,13 +70,13 @@ describe('a cash-on-delivery order placed in a browser reaches the merchant', ()
       const submit = page.locator('#cod-form button[type="submit"]');
       await expect.poll(() => submit.isEnabled(), { timeout: SUBMIT_SETTLE_MS }).toBe(true);
 
+      const orderAnswer = await captureOrderAnswer(page);
+
       // Act
-      const [answer] = await Promise.all([
-        page.waitForResponse(isOrderPost, { timeout: SUBMIT_SETTLE_MS }),
-        submit.click(),
-      ]);
-      const status = answer.status();
-      const order = publicOrderAcceptedSchema.parse(await answer.json());
+      await submit.click();
+      const answer = await orderAnswer();
+      const status = answer.status;
+      const order = publicOrderAcceptedSchema.parse(answer.body);
       await page.waitForURL(/\/success$/, { timeout: SUBMIT_SETTLE_MS });
       const shown = (await page.getByTestId('order-number').textContent()) ?? '';
       await page.screenshot({ path: join(SCREENSHOT_DIR, 'checkout-submit-success.png'), fullPage: true });

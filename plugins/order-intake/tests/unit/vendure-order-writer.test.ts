@@ -32,7 +32,9 @@ function fakeOrders(answers: VendureAnswers): OrderService {
   const fake = {
     create: () => Promise.resolve(AN_ORDER),
     addItemsToOrder: () =>
-      Promise.resolve({ errorResults: answers.addItemsError === undefined ? [] : [errorResult(answers.addItemsError)] }),
+      Promise.resolve({
+        errorResults: answers.addItemsError === undefined ? [] : [errorResult(answers.addItemsError)],
+      }),
     updateCustomFields: () => Promise.resolve(AN_ORDER),
     addCustomerToOrder: () => Promise.resolve(AN_ORDER),
     setShippingAddress: () => Promise.resolve(AN_ORDER),
