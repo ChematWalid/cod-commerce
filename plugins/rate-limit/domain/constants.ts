@@ -92,6 +92,29 @@ export const STOREFRONT_ABANDONED_STORE_CAPACITY = 3000;
  * flooded with. Ten a second is far above a real store's unsubmitted forms.
  */
 export const STOREFRONT_ABANDONED_STORE_ALL_CAPACITY = 600;
+/**
+ * Storefront page views per minute from one device in one store (D3410): one per page the buyer opens, so a real buyer
+ * never comes near it. Over it the track answers 429.
+ */
+export const STOREFRONT_TRACK_DEVICE_CAPACITY = 30;
+/** Live beacons per minute from one device in one store (D3410): the page sends one every 30 seconds while visible. */
+export const STOREFRONT_BEACON_DEVICE_CAPACITY = 6;
+/**
+ * Page views and beacons per minute from one buyer address (D3410): high, since a carrier NAT pool shares one address
+ * during an ad spike and every open page beacons twice a minute.
+ */
+export const STOREFRONT_VISITOR_IP_CAPACITY = 1200;
+/**
+ * Page views and beacons per minute of one store whose signed request names no buyer address: every buyer of the store
+ * shares this bucket then, and each store has its own (the `storefront-quote-store` pattern, D3302).
+ */
+export const STOREFRONT_VISITOR_SIGNER_CAPACITY = 30_000;
+/**
+ * Page views and beacons per minute into one store, all devices and addresses together (D3477): device ids are the
+ * client's choice and the address bucket can be multiplied with proxies, so this caps what one store's live set and the
+ * beacon stream take from it. Fifteen thousand visitors on one store's pages at once still fit.
+ */
+export const STOREFRONT_VISITOR_STORE_ALL_CAPACITY = 30_000;
 /** What a signed request without a client address is keyed by, before its key id (D3213). */
 export const INTERNAL_CLIENT_KEY_PREFIX = 'internal:';
 

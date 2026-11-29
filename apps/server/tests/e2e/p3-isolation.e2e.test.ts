@@ -24,6 +24,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { STOREFRONT_ABANDONED_CASES } from '../isolation/cases/storefront-abandoned';
 import { STOREFRONT_ISOLATION_CASES } from '../isolation/cases/storefront-catalog';
 import { STOREFRONT_INTAKE_CASES } from '../isolation/cases/storefront-intake';
+import { STOREFRONT_VISITOR_CASES } from '../isolation/cases/storefront-visitors';
 import type { StorefrontHoldings } from '../isolation/cases/storefront-types';
 import { describeQuoteTokenIsolation, type TokenBusiness } from '../isolation/cases/storefront-quote-token';
 import {
@@ -59,8 +60,13 @@ const PASSWORD = 'synthetic-p3-isolation-password';
 const PROJECTION_WAIT_MS = 120_000;
 const POLL_MS = 500;
 const SEED_TIMEOUT_MS = 600_000;
-/** The storefront cells (P3.S2, P3.S3) and the order submit's (P3.S4a), which the intake plugin serves. */
-const P3_STOREFRONT_CASES = [...STOREFRONT_ISOLATION_CASES, ...STOREFRONT_INTAKE_CASES, ...STOREFRONT_ABANDONED_CASES];
+/** The storefront cells (P3.S2, P3.S3) and the intake plugin's: order submit (P3.S4a), abandoned and visitors (S4b). */
+const P3_STOREFRONT_CASES = [
+  ...STOREFRONT_ISOLATION_CASES,
+  ...STOREFRONT_INTAKE_CASES,
+  ...STOREFRONT_ABANDONED_CASES,
+  ...STOREFRONT_VISITOR_CASES,
+];
 
 const UPDATE_GLOBAL_LANGUAGES = gql`
   mutation {

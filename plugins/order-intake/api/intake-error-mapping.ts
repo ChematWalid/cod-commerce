@@ -4,6 +4,7 @@ import { Logger } from '@vendure/core';
 import { AbandonedBodyInvalidError } from '../domain/abandoned-checkout';
 import { INTAKE_CACHE_CONTROL } from '../domain/constants';
 import { IntakeDraftInvalidError, IntakeStoreUnavailableError } from '../domain/errors';
+import { VisitorBodyInvalidError } from '../domain/visitor';
 
 const LOG_CONTEXT = 'OrderIntakeApi';
 /** From this status on, the error is the server's fault and is logged. */
@@ -36,10 +37,17 @@ interface FilterResponse {
   status(code: number): { end(): void; json(body: unknown): void };
 }
 
+const isInvalidBody = (
+  error: unknown,
+): error is IntakeDraftInvalidError | AbandonedBodyInvalidError | VisitorBodyInvalidError =>
+  error instanceof IntakeDraftInvalidError ||
+  error instanceof AbandonedBodyInvalidError ||
+  error instanceof VisitorBodyInvalidError;
+
 /** The answer a caught error gets: only order-intake answers and errors carry a body. */
 export function intakeRefusalOf(error: unknown): IntakeRefusal {
   if (error instanceof IntakeAnswer) return { status: error.status, body: error.body };
-  if (error instanceof IntakeDraftInvalidError || error instanceof AbandonedBodyInvalidError) {
+  if (isInvalidBody(error)) {
     return { status: HttpStatus.BAD_REQUEST, body: { code: error.code } };
   }
   if (error instanceof IntakeStoreUnavailableError || error instanceof StorefrontStoreRefusedError) {
@@ -50,11 +58,11 @@ export function intakeRefusalOf(error: unknown): IntakeRefusal {
 }
 
 /**
- * The one error mapping of `POST /store/orders` and `POST /store/abandoned-checkouts` (copy of the storefront quote
- * mapping): a refused draft or abandoned body answers 400 `{ code }` (`order.invalid-draft`, `abandoned.invalid-body`);
- * a refused or unavailable store an empty 404, so a caller cannot tell an unknown store from a foreign one; the
- * intake's own answers their status and body; anything else an empty 500, logged by class name only (its message could
- * hold SQL or a value). Nothing is cached.
+ * The one error mapping of the intake's store routes (orders, abandoned checkouts, visitor track and beacon; copy of
+ * the storefront quote mapping): a refused body answers 400 `{ code }` (`order.invalid-draft`, `abandoned.invalid-body`,
+ * `visitor.invalid-body`); a refused or unavailable store an empty 404, so a caller cannot tell an unknown store from a
+ * foreign one; the intake's own answers their status and body; anything else an empty 500, logged by class name only
+ * (its message could hold SQL or a value). Nothing is cached.
  */
 @Catch()
 export class IntakeErrorFilter implements ExceptionFilter {

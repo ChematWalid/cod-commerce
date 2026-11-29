@@ -9,6 +9,7 @@ import { parseQuoteKeys, quoteKeyRing, type QuoteKeyRing } from '@cod/shared/quo
 import { createPluginTestEnvironment, loadPluginTestDbConfig, withPartitionedSchemas } from '@cod/testing';
 import type { PartitionedTableSchema } from '@cod/shared';
 import type { VendureConfig } from '@vendure/core';
+import { VISITOR_EVENT_SCHEMA } from '../../infrastructure/visitor-event-schema';
 import { OrderIntakePlugin } from '../../order-intake.plugin';
 
 const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
@@ -60,7 +61,7 @@ export function orderIntakeTestEnvironment(
   });
   withPartitionedSchemas(
     environment.server,
-    [...OUTBOX_SCHEMAS, ...foreign.partitionedSchemas],
+    [...OUTBOX_SCHEMAS, VISITOR_EVENT_SCHEMA, ...foreign.partitionedSchemas],
     PartitionMaintenanceService,
   );
   return environment;

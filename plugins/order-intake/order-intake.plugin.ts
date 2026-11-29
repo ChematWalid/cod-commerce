@@ -1,17 +1,21 @@
 import { OffersPlugin } from '@cod/plugin-offers';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
+import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { AbandonedCheckoutController } from './api/abandoned-checkout.controller';
 import { AbandonedCheckoutsResolver } from './api/abandoned.resolver';
 import { CodOrdersResolver } from './api/cod-orders.resolver';
+import { LiveSnapshotResolver } from './api/live.resolver';
 import { OrderIntakeController } from './api/order-intake.controller';
 import { orderIntakeAdminApiSchema } from './api/schema';
+import { VisitorsController } from './api/visitors.controller';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
 import { ORDER_INTAKE_ENTITIES } from './infrastructure/order-intake-entities';
 import { ORDER_INTAKE_PROVIDERS } from './infrastructure/order-intake.providers';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './infrastructure/plugin-options';
+import { configureVisitorFlush } from './infrastructure/visitor-flush.task';
 import { configureOrderMechanics } from './infrastructure/vendure/configure-order-mechanics';
 import { OrderChannelConvergeService } from './infrastructure/vendure/order-channel-converge.service';
 import { OrderChannelProvisioning } from './infrastructure/vendure/order-channel-provisioning';
@@ -28,10 +32,20 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
  * and verify the quote and read the buyer history from `cod_order` (D3416); the outbox carries `order.placed`. The Admin
  * API's `codOrders` lists `cod_order` for merchants under rbac's `orders.view` (D3419). A form left unsubmitted is kept
  * as an `abandoned_checkout` row (`POST /store/abandoned-checkouts`), converted by the intake, listed by
- * `abandonedCheckouts` and purged after 90 days (D3422). This module only wires the layers.
+ * `abandonedCheckouts` and purged after 90 days (D3422). Storefront page views and beacons
+ * (`POST /store/visitors/track`, `POST /store/live/beacon`) go to a Valkey buffer that feeds the merchant's
+ * `liveSnapshot` and is flushed every 30 seconds into `visitor_event` and `visitor_session` (D3417, D3423). This module
+ * only wires the layers.
  */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, RateLimitPlugin, OffersPlugin, PlatformOutboxPlugin],
+  imports: [
+    PluginCommonModule,
+    TenancyPlugin,
+    RateLimitPlugin,
+    OffersPlugin,
+    PlatformOutboxPlugin,
+    PlatformPartitionsPlugin,
+  ],
   entities: ORDER_INTAKE_ENTITIES,
   providers: [
     { provide: ORDER_INTAKE_OPTIONS, useFactory: (): OrderIntakePluginOptions => OrderIntakePlugin.requireOptions() },
@@ -42,9 +56,12 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     ...ORDER_INTAKE_PROVIDERS,
   ],
   exports: [OrderChannelConvergeService],
-  controllers: [OrderIntakeController, AbandonedCheckoutController],
-  adminApiExtensions: { schema: orderIntakeAdminApiSchema, resolvers: [CodOrdersResolver, AbandonedCheckoutsResolver] },
-  configuration: (config) => configureAbandonedPurge(configureOrderMechanics(config)),
+  controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
+  adminApiExtensions: {
+    schema: orderIntakeAdminApiSchema,
+    resolvers: [CodOrdersResolver, AbandonedCheckoutsResolver, LiveSnapshotResolver],
+  },
+  configuration: (config) => configureVisitorFlush(configureAbandonedPurge(configureOrderMechanics(config))),
   compatibility: '^3.8.0',
 })
 // A Vendure plugin is a decorated class; `init` keeps its options where the providers read them.

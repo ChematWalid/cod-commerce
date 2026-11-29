@@ -48,6 +48,11 @@ describe('RATE_LIMIT_POLICIES', () => {
       'storefront-abandoned': [30, 60],
       'storefront-abandoned-store': [3000, 60],
       'storefront-abandoned-store-all': [600, 60],
+      'storefront-track-device': [30, 60],
+      'storefront-beacon-device': [6, 60],
+      'storefront-visitor-ip': [1200, 60],
+      'storefront-visitor-signer': [30_000, 60],
+      'storefront-visitor-store-all': [30_000, 60],
     });
   });
 
@@ -80,11 +85,16 @@ describe('RATE_LIMIT_POLICIES', () => {
       'register-ip',
       'storefront-abandoned',
       'storefront-abandoned-store',
+      'storefront-beacon-device',
       'storefront-intake-device',
       'storefront-intake-ip',
       'storefront-intake-store',
       'storefront-read',
       'storefront-render',
+      'storefront-track-device',
+      'storefront-visitor-ip',
+      'storefront-visitor-signer',
+      'storefront-visitor-store-all',
       'subdomain-ip',
     ]);
   });

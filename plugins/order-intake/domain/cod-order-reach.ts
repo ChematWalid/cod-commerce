@@ -56,6 +56,24 @@ function storesInView(
 }
 
 /**
+ * The stores whose store-wide figures (the live visitor count, D3423) the caller may read: the named one, or every
+ * reachable store of the business, where the caller holds `orders.view`. A figure has no assignee, so `orders.view`
+ * alone is enough.
+ *
+ * @throws {@link CodOrderStoreRefusedError} when `storeId` names a store of another business, an unknown or
+ * unreachable one, or one where the caller lacks `orders.view`
+ */
+export function viewableStoreIdsOf(
+  caller: CodOrderCaller,
+  stores: readonly CodOrderStoreChannel[],
+  storeId?: string,
+): string[] {
+  return storesInView(caller, stores, storeId)
+    .filter((store) => reachOf(caller, store) !== 'none')
+    .map((store) => store.storeId);
+}
+
+/**
  * The scope of one page, or `undefined` when the caller sees no row at all.
  *
  * @throws {@link CodOrderStoreRefusedError} when `storeId` names a store the caller may not list

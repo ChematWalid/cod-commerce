@@ -4,6 +4,8 @@ import { CodOrderQueryService, type CodOrderQueryPorts } from '../application/co
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
 import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
+import { VisitorFlushService, type VisitorFlushPorts } from '../application/visitor-flush.service';
+import { VisitorService, type VisitorPorts } from '../application/visitor.service';
 import { AbandonedCheckoutRepository } from './abandoned-checkout.repository';
 import { AbandonedStoreBucket } from './abandoned-store-bucket';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
@@ -26,9 +28,17 @@ import { OtelQuoteMismatchMeter } from './quote-mismatch.metric';
 import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
 import { VendureOrderWriter } from './vendure-order-writer';
+import { PgVisitorWriter } from './pg-visitor.writer';
+import { ValkeyVisitorBuffer } from './valkey-visitor-buffer';
+import { VisitorRateLimits } from './visitor-rate-limits';
+import { IoredisVisitorValkey, VISITOR_VALKEY } from './visitor-valkey';
+import { VisitorsBootstrap } from './visitors-bootstrap';
 import { SaleableStockCheck } from './vendure/saleable-stock';
 
-/** The adapters of the intake's ports (D3405, D3409, D3418) and the buyer history the offers read (D3416). */
+/**
+ * The adapters of the intake's ports (D3405, D3409, D3418), the buyer history the offers read (D3416) and the visitor
+ * buffer (D3417).
+ */
 const ADAPTERS: Provider[] = [
   SaleableStockCheck,
   VendureOrderWriter,
@@ -50,6 +60,12 @@ const ADAPTERS: Provider[] = [
   AbandonedCheckoutRepository,
   AbandonedStoreBucket,
   TenancyBusinessDirectory,
+  IoredisVisitorValkey,
+  { provide: VISITOR_VALKEY, useExisting: IoredisVisitorValkey },
+  ValkeyVisitorBuffer,
+  VisitorRateLimits,
+  PgVisitorWriter,
+  VisitorsBootstrap,
   ...INTAKE_SCREENING_ADAPTERS,
 ];
 
@@ -110,6 +126,18 @@ const ABANDONED_PORTS = {
   stores: TenancyStoreChannels,
 } as const satisfies Record<keyof AbandonedCheckoutPorts, InjectionToken>;
 
+const VISITOR_PORTS = {
+  buckets: VisitorRateLimits,
+  buffer: ValkeyVisitorBuffer,
+  live: ValkeyVisitorBuffer,
+  stores: TenancyStoreChannels,
+} as const satisfies Record<keyof VisitorPorts, InjectionToken>;
+
+const VISITOR_FLUSH_PORTS = {
+  drain: ValkeyVisitorBuffer,
+  rows: PgVisitorWriter,
+} as const satisfies Record<keyof VisitorFlushPorts, InjectionToken>;
+
 /** Every provider of the order intake besides the channel provisioning. */
 export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   ...ADAPTERS,
@@ -118,4 +146,6 @@ export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   fromPorts(IntakeService, SERVICE_PORTS),
   fromPorts(CodOrderQueryService, QUERY_PORTS),
   fromPorts(AbandonedCheckoutService, ABANDONED_PORTS),
+  fromPorts(VisitorService, VISITOR_PORTS),
+  fromPorts(VisitorFlushService, VISITOR_FLUSH_PORTS),
 ];

@@ -28,6 +28,11 @@ import {
   STOREFRONT_INTAKE_IP_CAPACITY,
   STOREFRONT_INTAKE_STORE_CAPACITY,
   STOREFRONT_READ_IP_CAPACITY,
+  STOREFRONT_BEACON_DEVICE_CAPACITY,
+  STOREFRONT_TRACK_DEVICE_CAPACITY,
+  STOREFRONT_VISITOR_IP_CAPACITY,
+  STOREFRONT_VISITOR_SIGNER_CAPACITY,
+  STOREFRONT_VISITOR_STORE_ALL_CAPACITY,
   STOREFRONT_RENDER_CAPACITY,
   TEAM_ACTOR_MAIL_CAPACITY,
   TEAM_INVITE_BUSINESS_CAPACITY,
@@ -124,6 +129,14 @@ export const RATE_LIMIT_POLICIES = {
   // Every abandoned-checkout send of a store, whatever its address (D3471). It keeps limiting from memory during an
   // outage: each send writes a row kept 90 days, so the cap must hold while the per-address buckets fail open.
   'storefront-abandoned-store-all': perMinute(STOREFRONT_ABANDONED_STORE_ALL_CAPACITY, 'in-process'),
+  // Storefront page views and beacons (D3410, D3477): per (store, device) through the order intake's adapter, per buyer
+  // address (or per signer and store) through `@RateLimit`, and per store. They answer 429 and fail open: during an
+  // outage the visitor buffer drops the hit anyway, so nothing is written unlimited.
+  'storefront-track-device': perMinute(STOREFRONT_TRACK_DEVICE_CAPACITY, 'open'),
+  'storefront-beacon-device': perMinute(STOREFRONT_BEACON_DEVICE_CAPACITY, 'open'),
+  'storefront-visitor-ip': perMinute(STOREFRONT_VISITOR_IP_CAPACITY, 'open'),
+  'storefront-visitor-signer': perMinute(STOREFRONT_VISITOR_SIGNER_CAPACITY, 'open'),
+  'storefront-visitor-store-all': perMinute(STOREFRONT_VISITOR_STORE_ALL_CAPACITY, 'open'),
 } as const satisfies Record<string, RateLimitPolicy>;
 
 /** One of the {@link RATE_LIMIT_POLICIES}. */

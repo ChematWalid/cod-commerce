@@ -7,6 +7,7 @@ import { CodOrderEntity } from '../../infrastructure/cod-order.entity';
 import { IntakeHoldEntity } from '../../infrastructure/intake-hold.entity';
 import { ORDER_INTAKE_ENTITIES } from '../../infrastructure/order-intake-entities';
 import { OrderCounterEntity } from '../../infrastructure/order-counter.entity';
+import { VisitorSessionEntity } from '../../infrastructure/visitor-session.entity';
 
 type EntityClass = abstract new (...args: never[]) => object;
 
@@ -100,16 +101,32 @@ describe('order intake entities', () => {
     expect(indexes.map((index) => index.columns)).toContainEqual(['businessId', 'updatedAt']);
   });
 
-  it('registers the five tenant tables, each store owned', () => {
+  it('registers the seven tenant tables, each store owned', () => {
     // Act
     const tables = ORDER_INTAKE_ENTITIES.map(tableOf);
 
     // Assert
-    expect(tables).toEqual(['cod_order', 'cod_order_item', 'order_counter', 'intake_hold', 'abandoned_checkout']);
+    expect(tables).toEqual([
+      'cod_order',
+      'cod_order_item',
+      'order_counter',
+      'intake_hold',
+      'abandoned_checkout',
+      'visitor_session',
+      'visitor_event',
+    ]);
     for (const entity of ORDER_INTAKE_ENTITIES) {
       expect(entity.prototype).toBeInstanceOf(TenantEntity);
       expect(checksOf(entity)).toEqual(['"storeId" IS NOT NULL']);
     }
+  });
+
+  it('keeps one visitor session per business, store and device (D3417)', () => {
+    // Act
+    const indexes = indexesOf(VisitorSessionEntity);
+
+    // Assert
+    expect(indexes).toContainEqual({ columns: ['businessId', 'storeId', 'deviceId'], unique: true, where: undefined });
   });
 
   it('references an item to its order with the whole scope', () => {

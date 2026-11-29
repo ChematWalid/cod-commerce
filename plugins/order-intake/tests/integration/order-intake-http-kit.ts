@@ -45,6 +45,7 @@ import { OrderService, RequestContextService, type VendureConfig } from '@vendur
 import { afterAll, beforeAll } from 'vitest';
 import { intakeQuoteRequestOf } from '../../domain/intake-request';
 import type { IntakeChallengeOptions } from '../../infrastructure/plugin-options';
+import { VISITOR_EVENT_SCHEMA } from '../../infrastructure/visitor-event-schema';
 import { OrderIntakePlugin } from '../../order-intake.plugin';
 import {
   SIGNED_CLIENT_IP_TEST_HEADER,
@@ -104,7 +105,11 @@ function intakeEnvironment(
     ],
     db: loadPluginTestDbConfig(process.env),
   });
-  withPartitionedSchemas(environment.server, [...OUTBOX_SCHEMAS, ...partitionedSchemas], PartitionMaintenanceService);
+  withPartitionedSchemas(
+    environment.server,
+    [...OUTBOX_SCHEMAS, VISITOR_EVENT_SCHEMA, ...partitionedSchemas],
+    PartitionMaintenanceService,
+  );
   return environment;
 }
 

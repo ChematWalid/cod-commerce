@@ -130,6 +130,7 @@ export const ORDER_INTAKE_ERROR_CODES = {
   COD_ORDER_FILTER_INVALID: 'order-intake.cod-order-filter-invalid',
   COD_ORDER_STORE_REFUSED: 'order-intake.cod-order-store-refused',
   ABANDONED_BODY_INVALID: 'abandoned.invalid-body',
+  VISITOR_BODY_INVALID: 'visitor.invalid-body',
 } as const;
 
 /** Intake answers are one buyer's and never cached, as the storefront quotes (D3303). */

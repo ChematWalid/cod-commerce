@@ -1,0 +1,55 @@
+/*
+ * Operational settings of visitor tracking and the live visitor count (D3417, D3423): the Valkey buffer, the live
+ * window, the flush into `visitor_event` and its retention. Tuning any of them is a one-line change here.
+ */
+
+/** Valkey key part of the beacon buffer stream: `{APP_ENV}:visitors:beacon` (D3417). */
+export const VISITOR_STREAM_KEY_PART = 'visitors:beacon';
+
+/** Valkey key part of a store's live set: `{APP_ENV}:live:{storeId}` (D3423). */
+export const LIVE_KEY_PART = 'live';
+
+/**
+ * Entries the beacon stream keeps at most (`XADD MAXLEN ~`): about ten minutes of a busy platform's beacons. When the
+ * flush stalls longer, the oldest entries are trimmed: visitor analytics are best effort, never an order.
+ */
+export const VISITOR_STREAM_MAX = 100_000;
+
+/** A device counts as live for this long after its last beacon or page view (D3423). */
+export const LIVE_TTL_SECONDS = 60;
+
+/**
+ * A store's live set expires this long after its last write (two live windows), so a store nobody visits leaves no
+ * key behind.
+ */
+export const LIVE_KEY_EXPIRE_SECONDS = 120;
+
+/** Valkey command timeout of the visitor client: an outage costs a buyer's beacon one short wait, then it is dropped. */
+export const VISITOR_VALKEY_TIMEOUT_MS = 250;
+
+/** At most one warning per operation in this window while Valkey is down; the rest are logged at debug. */
+export const VISITOR_FAULT_WARN_INTERVAL_MS = 60_000;
+
+/** The flush's scheduled task id (D120 heartbeat). */
+export const VISITOR_FLUSH_TASK_ID = 'visitor-flush';
+
+/** Every 30 seconds (six-field cron, seconds first): the stream drains about as fast as the beacons arrive. */
+export const VISITOR_FLUSH_SCHEDULE = '*/30 * * * * *';
+
+/** Stream entries one flush batch reads, inserts and deletes. */
+export const VISITOR_FLUSH_BATCH = 500;
+
+/** Batches one run drains at most; a larger backlog goes to the next run, 30 seconds later. */
+export const VISITOR_FLUSH_MAX_BATCHES = 40;
+
+/** The flush task's timeout: shorter than its period, so two runs of one instance never overlap for long. */
+export const VISITOR_FLUSH_TIMEOUT_MS = 25_000;
+
+/** The partitioned table of buffered visits (D3417). */
+export const VISITOR_EVENT_TABLE = 'visitor_event';
+
+/** Days of `visitor_event` partitions kept behind today; older ones are dropped (30-day retention). */
+export const VISITOR_EVENT_RETAIN_DAYS = 30;
+
+/** Daily partitions made ahead of today, as the inbound webhooks'. */
+export const VISITOR_EVENT_PREMAKE_DAYS = 7;

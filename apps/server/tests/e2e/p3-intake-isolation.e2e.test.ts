@@ -1,9 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { GeoSeedService } from '@cod/plugin-geo';
-import { INTAKE_API_ROUTES, type PublicOrderAccepted } from '@cod/shared';
+import type { PublicOrderAccepted } from '@cod/shared';
 import { parseInternalKeys } from '@cod/shared/internal-auth';
 import { createTestEnvironment } from '@vendure/testing';
-import gql from 'graphql-tag';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   acceptedOf,
@@ -18,6 +17,7 @@ import {
   submitTo,
   turnstileTokenFor,
 } from '../isolation/intake-world';
+import * as intake from '../isolation/intake-admin-queries';
 import { storefrontBodyOf, storefrontHeadersOf, storefrontMethodOf } from '../isolation/storefront-run';
 import {
   afterE2eInit,
@@ -50,64 +50,13 @@ const SHARED_PHONE = '0555000101';
 const SHARED_PHONE_E164 = '+213555000101';
 const otherPhone = (n: number): string => `05550002${String(n).padStart(2, '0')}`;
 
-/** Store creation needs every platform language offered (as in the P3 storefront isolation file). */
-const UPDATE_GLOBAL_LANGUAGES = gql`
-  mutation {
-    updateGlobalSettings(input: { availableLanguages: [ar, fr, en] }) {
-      ... on GlobalSettings {
-        id
-      }
-    }
-  }
-`;
-
-const COD_ORDERS = gql`
-  query ($storeId: String) {
-    codOrders(storeId: $storeId, first: 100) {
-      items {
-        id
-        storeId
-        status
-        orderNumber
-      }
-    }
-  }
-`;
-
-const ABANDONED_CHECKOUTS = gql`
-  query ($storeId: String) {
-    abandonedCheckouts(storeId: $storeId, first: 100) {
-      items {
-        storeId
-        customerName
-      }
-    }
-  }
-`;
-
-interface AbandonedCheckoutsAnswer {
-  readonly abandonedCheckouts: { readonly items: readonly { storeId: string; customerName: string }[] };
-}
-
-interface CodOrdersAnswer {
-  readonly codOrders: { readonly items: readonly { id: string; storeId: string; status: string }[] };
-}
-
-/** The GraphQL error codes of a call that must fail. */
-async function errorCodesOf(call: Promise<unknown>): Promise<readonly string[]> {
-  const rejection = await call.then(
-    () => ({ response: { errors: [{ extensions: { code: 'SUCCEEDED' } }] } }),
-    (error: unknown) => error as { response?: { errors?: { extensions?: { code?: string } }[] } },
-  );
-  return (rejection.response?.errors ?? []).map((entry) => entry.extensions?.code ?? 'NO_CODE');
-}
-
 /**
  * The P3.S4a two-business intake criterion through the full server (Task 16): each business's storefront orders,
  * holds and counts in its own business only. The same phone becomes one guest customer per business; order numbers
  * run per business; every intake row and `order.placed` event carries its business; a hold and orders on B leave A's
- * holds and counters alone; A's `codOrders` and `abandonedCheckouts` never list B's rows and refuse B's store; a body
- * naming B's store and business places in the signed store; a Turnstile token issued on B's challenge page fails on A.
+ * holds and counters alone; A's `codOrders` and `abandonedCheckouts` never list B's rows and refuse B's store, and A's
+ * `liveSnapshot` never counts B's visitors (S4b); a body naming B's store and business places in the signed store; a
+ * Turnstile token issued on B's challenge page fails on A.
  */
 describe('P3 isolation: a business orders, holds and lists only its own intakes', () => {
   const env = e2eEnv({ env: ENV });
@@ -139,14 +88,9 @@ describe('P3 isolation: a business orders, holds and lists only its own intakes'
   /** A's holds and counters right after B's hold and orders, before any later test writes in A. */
   let aAfterB: { holds: number; counters: { status: string; count: number }[] };
 
-  const countersOf = (businessId: string) =>
-    sql<{ status: string; count: number }>(
-      'SELECT status, count FROM order_counter WHERE "businessId" = $1 ORDER BY status',
-      [businessId],
-    );
+  const countersOf = (businessId: string) => sql<{ status: string; count: number }>(intake.COUNTERS_SQL, [businessId]);
   const holdsIn = async (businessId: string): Promise<number> =>
-    (await sql<{ n: number }>('SELECT count(*)::int AS n FROM intake_hold WHERE "businessId" = $1', [businessId]))[0]
-      ?.n ?? 0;
+    (await sql<{ n: number }>(intake.HOLDS_SQL, [businessId]))[0]?.n ?? 0;
   const tokenFor = (business: IntakeBusiness): string => turnstileTokenFor(business.storeId);
 
   beforeAll(async () => {
@@ -155,7 +99,7 @@ describe('P3 isolation: a business orders, holds and lists only its own intakes'
     await afterE2eInit(server);
     await server.app.get(GeoSeedService).converge();
     await adminClient.asSuperAdmin();
-    await adminClient.query(UPDATE_GLOBAL_LANGUAGES);
+    await adminClient.query(intake.UPDATE_GLOBAL_LANGUAGES);
     const suffix = randomBytes(3).toString('hex');
     a = await provisionIntakeBusiness(server.app, { label: 'A', suffix, password: PASSWORD, price: 3_500 });
     b = await provisionIntakeBusiness(server.app, { label: 'B', suffix, password: PASSWORD, price: 4_200 });
@@ -247,9 +191,9 @@ describe('P3 isolation: a business orders, holds and lists only its own intakes'
     adminClient.setChannelToken(a.channelToken);
 
     // Act
-    const own = await adminClient.query<CodOrdersAnswer>(COD_ORDERS, { storeId: a.storeId });
-    const every = await adminClient.query<CodOrdersAnswer>(COD_ORDERS, {});
-    const foreign = await errorCodesOf(adminClient.query(COD_ORDERS, { storeId: b.storeId }));
+    const own = await adminClient.query<intake.CodOrdersAnswer>(intake.COD_ORDERS, { storeId: a.storeId });
+    const every = await adminClient.query<intake.CodOrdersAnswer>(intake.COD_ORDERS, {});
+    const foreign = await intake.errorCodesOf(adminClient.query(intake.COD_ORDERS, { storeId: b.storeId }));
 
     // Assert
     const bIds = placed.b.map((order) => order.id);
@@ -260,26 +204,14 @@ describe('P3 isolation: a business orders, holds and lists only its own intakes'
 
   it("lists only A's abandoned checkouts in A's abandonedCheckouts, and refuses B's store (D3468)", async () => {
     // Arrange
-    const sendAbandoned = (business: IntakeBusiness, name: string) =>
-      ports.send({
-        path: INTAKE_API_ROUTES.abandoned,
-        method: 'POST',
-        signing: { kind: 'signed', storeId: business.storeId },
-        body: {
-          deviceId: randomUUID(),
-          stopdesk: false,
-          orderClient: { name, phone: otherPhone(9), provinceCode: '16', townOns: '1601' },
-          orderItems: [{ variantId: '1', quantity: 1 }],
-        },
-      });
-    await sendAbandoned(a, 'Abandoned of A');
-    await sendAbandoned(b, 'Abandoned of B');
+    await intake.abandonedOf(ports, a, 'Abandoned of A', otherPhone(9));
+    await intake.abandonedOf(ports, b, 'Abandoned of B', otherPhone(9));
     await adminClient.asUserWithCredentials(a.ownerEmail, PASSWORD);
     adminClient.setChannelToken(a.channelToken);
 
     // Act
-    const every = await adminClient.query<AbandonedCheckoutsAnswer>(ABANDONED_CHECKOUTS, {});
-    const foreign = await errorCodesOf(adminClient.query(ABANDONED_CHECKOUTS, { storeId: b.storeId }));
+    const every = await adminClient.query<intake.AbandonedCheckoutsAnswer>(intake.ABANDONED_CHECKOUTS, {});
+    const foreign = await intake.errorCodesOf(adminClient.query(intake.ABANDONED_CHECKOUTS, { storeId: b.storeId }));
 
     // Assert
     const names = every.abandonedCheckouts.items.map((item) => item.customerName);
@@ -287,6 +219,33 @@ describe('P3 isolation: a business orders, holds and lists only its own intakes'
     expect(names).not.toContain('Abandoned of B');
     expect(every.abandonedCheckouts.items.filter((item) => item.storeId === b.storeId)).toEqual([]);
     expect(foreign).toEqual(['FORBIDDEN']);
+  });
+
+  it("counts A's visitors only in A's liveSnapshot, refuses B's store, and flushes each visit under its business (D3423)", async () => {
+    // Arrange: one device id on both stores, and B's own second device.
+    const shared = randomUUID();
+    const answers = [
+      await intake.visitOf(ports, { signedFor: a, route: 'visitorsTrack', bodyNames: a, deviceId: shared }),
+      await intake.visitOf(ports, { signedFor: b, route: 'liveBeacon', bodyNames: a, deviceId: shared }),
+      await intake.visitOf(ports, { signedFor: b, route: 'liveBeacon', bodyNames: a }),
+    ];
+    await adminClient.asUserWithCredentials(a.ownerEmail, PASSWORD);
+    adminClient.setChannelToken(a.channelToken);
+
+    // Act
+    const own = await adminClient.query<intake.LiveSnapshotAnswer>(intake.LIVE_SNAPSHOT, { storeId: a.storeId });
+    const foreign = await intake.errorCodesOf(adminClient.query(intake.LIVE_SNAPSHOT, { storeId: b.storeId }));
+    await intake.flushVisits(server.app);
+
+    // Assert
+    expect(answers.map((answer) => answer.status)).toEqual([204, 204, 204]);
+    expect(own.liveSnapshot.visitors).toBe(1);
+    expect(foreign).toEqual(['FORBIDDEN']);
+    const rows = await sql<{ businessId: string; storeId: string }>(intake.VISITOR_ROWS_SQL, [shared]);
+    const storeOf = (businessId: string): string => (businessId === a.businessId ? a.storeId : b.storeId);
+    expect(rows).toHaveLength(4);
+    expect(rows.filter((row) => row.storeId !== storeOf(row.businessId))).toEqual([]);
+    expect(new Set(rows.map((row) => row.businessId))).toEqual(new Set([a.businessId, b.businessId]));
   });
 
   it("places a submit whose body names B's store and business in the signed store A", async () => {
