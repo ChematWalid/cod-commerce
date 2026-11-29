@@ -1,5 +1,6 @@
 import { CURRENCY_CODE_PATTERN, MONEY_MAX_DZD } from '@cod/shared';
 import { LAST_ORDER_STORAGE_KEY } from './constants';
+import { parseJsonOrUndefined } from '../json/parse-json';
 import { logClientIssue } from '../log/client-issue';
 
 /** The most characters of an order number the success page shows; numbers are short, a longer value is not ours. */
@@ -43,19 +44,9 @@ export interface LastOrderStorage {
   setItem(key: string, value: string): void;
 }
 
-function parsedJson(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch (error) {
-    // Session storage another script wrote; the page then shows the generic thank-you.
-    if (error instanceof SyntaxError) return undefined;
-    throw error;
-  }
-}
-
 /** The stored last order, re-checked; anything else (none, unreadable, forged) is no order. */
 export function lastOrderOf(text: string | null): LastOrder | null {
-  return text === null ? null : asLastOrder(parsedJson(text));
+  return text === null ? null : asLastOrder(parseJsonOrUndefined(text));
 }
 
 /** Keeps `order` for the success page; a browser that refuses is logged, and the page shows the generic thank-you. */
