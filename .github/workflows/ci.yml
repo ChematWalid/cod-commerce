@@ -165,8 +165,10 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-catalog -- tests/integration/permissions.int.test.ts tests/integration/isolation-sweep.int.test.ts
           - part: catalog-2
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-catalog -- --exclude=tests/integration/permissions.int.test.ts --exclude=tests/integration/isolation-sweep.int.test.ts
-          - part: collections-rules
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-collections-rules
+          - part: collections-rules-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-collections-rules -- --shard=1/2
+          - part: collections-rules-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-collections-rules -- --shard=2/2
           - part: offers
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-offers
           - part: catalog-packs
