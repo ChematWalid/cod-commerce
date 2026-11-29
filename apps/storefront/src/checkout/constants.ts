@@ -1,6 +1,12 @@
 /** How long the form waits after the last change before asking for a quote: one request per pause, not per key. */
 export const QUOTE_DEBOUNCE_MS = 400;
 
+/**
+ * How long the form waits after the last change of its name, phone, wilaya or commune before it sends the abandoned
+ * checkout (D3422): one send per pause in typing, well under the api's 30 per minute.
+ */
+export const ABANDONED_DEBOUNCE_MS = 2_000;
+
 /** The element id of the COD form; "Order now" on the product page scrolls to it. */
 export const COD_FORM_ID = 'cod-form';
 
