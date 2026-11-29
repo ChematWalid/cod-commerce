@@ -1,12 +1,6 @@
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { type SnowflakeIdGeneratorPort, SNOWFLAKE_ID_GENERATOR, TenancyPlugin } from '@cod/plugin-tenancy';
-import {
-  NATIVE_AUTH_STRATEGY_NAME,
-  PluginCommonModule,
-  type RuntimeVendureConfig,
-  TransactionalConnection,
-  VendurePlugin,
-} from '@vendure/core';
+import { PluginCommonModule, type RuntimeVendureConfig, TransactionalConnection, VendurePlugin } from '@vendure/core';
 import { AccountEmailResolver } from './api/account-email.resolver';
 import { AccountGuardResolver } from './api/account-guard.resolver';
 import { AuthAccountController } from './api/auth-account.controller';
@@ -28,6 +22,7 @@ import { SessionResolver } from './api/session.resolver';
 import { ShopAccountGuardResolver } from './api/shop-account-guard.resolver';
 import { ShopEmailChangeGuardResolver } from './api/shop-email-change-guard.resolver';
 import { ShopPasswordResetGuardResolver } from './api/shop-password-reset-guard.resolver';
+import { ShopTokenGuardResolver, stockShopAuthProvider } from './api/shop-token-guard.resolver';
 import { AccountProfileService } from './application/account-profile.service';
 import { AccountTokenService } from './application/account-token.service';
 import { AuthEmailDelivery } from './application/auth-email-delivery';
@@ -68,7 +63,7 @@ import { type AuthOAuthOptions, oauthProviders } from './infrastructure/oauth.pr
 import { SealedPayloadCodec } from './infrastructure/sealed-payload';
 import { SessionTerminator } from './infrastructure/session-terminator';
 import type { SmtpOptions } from './infrastructure/smtp-transport-options';
-import { ThrottledNativeAuthenticationStrategy } from './infrastructure/throttled-native-authentication.strategy';
+import { withThrottledNative } from './infrastructure/throttled-native-authentication.strategy';
 import { TurnstileBotChallenge } from './infrastructure/turnstile-bot-challenge';
 import { TypeOrmAccountTokenRepository } from './infrastructure/typeorm-account-token.repository';
 import { VendureAccountIdentity } from './infrastructure/vendure-account-identity';
@@ -165,10 +160,11 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
   config.assetOptions.permittedFileTypes = Object.values(IMAGE_FORMATS).map(({ mimeType }) => mimeType);
   const { authOptions } = config;
   authOptions.adminAuthenticationStrategy = [
-    new ThrottledNativeAuthenticationStrategy(),
-    ...authOptions.adminAuthenticationStrategy.filter((strategy) => strategy.name !== NATIVE_AUTH_STRATEGY_NAME),
+    ...withThrottledNative(authOptions.adminAuthenticationStrategy),
     ...(requireOptions().oauth === undefined ? [] : [new OAuthAuthenticationStrategy()]),
   ];
+  // The Shop login gets the Admin one's limits (#149, D3421); customers have no OAuth.
+  authOptions.shopAuthenticationStrategy = withThrottledNative(authOptions.shopAuthenticationStrategy);
   authOptions.passwordValidationStrategy = new AccountPasswordValidationStrategy();
   return config;
 }
@@ -219,6 +215,7 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
     VendureAccountProfile,
     VendureLogoAssets,
     AssetContentGuard,
+    stockShopAuthProvider,
     {
       provide: AccountProfileService,
       useFactory: (store: VendureAccountProfile) => new AccountProfileService(store),
@@ -266,6 +263,7 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
       ShopAccountGuardResolver,
       ShopEmailChangeGuardResolver,
       ShopPasswordResetGuardResolver,
+      ShopTokenGuardResolver,
       SessionResolver,
     ],
   },

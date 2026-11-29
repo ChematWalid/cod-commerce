@@ -1,3 +1,4 @@
+import { RateLimit } from '@cod/plugin-rate-limit';
 import { Args, Mutation, Resolver } from '@nestjs/graphql';
 import {
   AdministratorService,
@@ -27,7 +28,7 @@ interface PasswordChangeArgs {
 /**
  * Shadows the Shop API `updateCustomerPassword` (D21), which any session can call. For an administrator it would skip
  * the rate limit, the voiding of open tokens and the ending of other sessions, so administrators are refused.
- * Customers keep the stock behaviour.
+ * Customers keep the stock behaviour, under the Admin side's `current-password-ip` limit (#149, D3421).
  */
 @Resolver()
 export class ShopAccountGuardResolver {
@@ -42,6 +43,7 @@ export class ShopAccountGuardResolver {
   @Transaction()
   @Mutation()
   @Allow(Permission.Owner)
+  @RateLimit('current-password-ip')
   async updateCustomerPassword(
     @Ctx() ctx: RequestContext,
     @Args() args: PasswordChangeArgs,

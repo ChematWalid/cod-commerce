@@ -1,3 +1,4 @@
+import { RateLimit } from '@cod/plugin-rate-limit';
 import { Args, Mutation, Resolver } from '@nestjs/graphql';
 import {
   AdministratorService,
@@ -25,7 +26,7 @@ interface EmailChangeRequestArgs {
 /**
  * Shadows the Shop API `requestUpdateCustomerEmailAddress` (D51), which any session can call and which answers whether
  * a password is right with no limit at all. Administrators are refused before any password is looked at; customers
- * keep the stock behaviour.
+ * keep the stock behaviour, under the Admin side's `current-password-ip` limit (#149, D3421).
  */
 @Resolver()
 export class ShopEmailChangeGuardResolver {
@@ -40,6 +41,7 @@ export class ShopEmailChangeGuardResolver {
   @Transaction()
   @Mutation()
   @Allow(Permission.Owner)
+  @RateLimit('current-password-ip')
   async requestUpdateCustomerEmailAddress(
     @Ctx() ctx: RequestContext,
     @Args() args: EmailChangeRequestArgs,
