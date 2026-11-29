@@ -1,16 +1,48 @@
 /* The order form, the cart and the order summary (DESIGN.md §5). Logical properties only (ADR 0005). */
+
+/* The checkout block: a raised panel on the product page, the cart and the checkout. */
+.in-page-checkout {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: 36rem;
+  padding: var(--space-5) var(--space-4);
+  border-radius: calc(var(--radius) * 2);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.theme-root[data-page='checkout'] .in-page-checkout {
+  margin-inline: auto;
+}
+
+.in-page-checkout > h2 {
+  margin: 0;
+}
+
+.in-page-checkout > .button {
+  inline-size: 100%;
+}
+
+@media (min-width: 48rem) {
+  .in-page-checkout {
+    padding: var(--space-6);
+  }
+}
+
 /* The COD form: one column, logical properties only, so Arabic (RTL) and French/English (LTR) share the rules. */
 .cod-form {
   display: grid;
   /* minmax(0, 1fr): a field's intrinsic width (a text input's size) must not widen the column past a phone screen. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: var(--space-4);
   max-inline-size: 32rem;
 }
 
 .cod-form label {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
+  font-weight: 600;
+  font-size: var(--text-sm);
 }
 
 .cod-form input,
@@ -19,11 +51,53 @@
   /* Text inputs default to content-box: their padding and border would push them past the column. */
   box-sizing: border-box;
   inline-size: 100%;
-  padding-block: 0.5rem;
-  padding-inline: 0.75rem;
-  border: 1px solid currentcolor;
+  min-block-size: var(--control-height);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-control);
   border-radius: var(--radius);
+  background: var(--color-raised);
+  color: var(--color-text);
+  /* 16 px: a smaller field makes iOS zoom the page on focus. */
   font: inherit;
+  font-size: var(--text-base);
+  font-weight: 400;
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease);
+}
+
+.cod-form input:focus-visible,
+.cod-form select:focus-visible,
+.cod-form textarea:focus-visible {
+  outline: none;
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus) 25%, transparent);
+}
+
+.cod-form [aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.cod-form select:disabled {
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.cod-form > p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.cod-form > button[type='submit'] {
+  inline-size: 100%;
+  min-block-size: 3.25rem;
+  font-size: var(--text-lg);
+}
+
+.cod-form > button[aria-busy='true'] {
+  cursor: progress;
 }
 
 /* The framed Turnstile challenge: the widget's own size (300 x 65), not the browser's default 300 x 150 iframe. */
@@ -37,37 +111,87 @@
 
 .field-error,
 .checkout-notice {
-  color: #b42318;
-  font-size: 0.875rem;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.checkout-notice {
+  margin: 0;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4);
+  border-inline-start: 3px solid var(--color-danger);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-background));
 }
 
 .checkout-retry {
-  margin-inline-start: 0.5rem;
+  margin-inline-start: var(--space-2);
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
+  font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
 }
 
+/* Delivery: full-width radio cards with the price at the inline end. */
 .delivery-options {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   border: 0;
 }
 
+.delivery-options legend {
+  padding: 0;
+  margin-block-end: var(--space-2);
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
 .delivery-options label {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-3);
+  min-block-size: 3.25rem;
+  box-sizing: border-box;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  font-size: var(--text-base);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease);
+}
+
+.delivery-options label:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  outline: 1px solid var(--color-primary);
+}
+
+.delivery-options label:has(input:disabled) {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.delivery-options label:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .delivery-options input {
-  inline-size: auto;
+  inline-size: 1.25rem;
+  min-block-size: 0;
+  block-size: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-primary);
 }
 
 .delivery-price {
@@ -75,10 +199,25 @@
   font-weight: 600;
 }
 
+/* The order summary: a quiet panel with the total in bold and the cash-on-delivery line under it. */
+.order-summary {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+}
+
+.order-summary h3 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
 .order-summary dl,
 .summary-lines {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -88,7 +227,16 @@
 .summary-lines li {
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--space-2);
+}
+
+.summary-lines li span:first-child {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.summary-row dt {
+  color: var(--color-muted);
 }
 
 .summary-row dd {
@@ -96,7 +244,33 @@
 }
 
 .summary-row:last-child {
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-hairline);
   font-weight: 700;
+  font-size: var(--text-lg);
+}
+
+.summary-row:last-child dt {
+  color: inherit;
+}
+
+.summary-nudge,
+.summary-cod {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.summary-nudge {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.summary-cod {
+  color: var(--color-success);
+  font-weight: 600;
 }
 
 /* A cart line: image, name, then quantity, price and remove in one row that wraps on a narrow screen. */
@@ -111,13 +285,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  padding-block: 1rem;
-  border-block-end: 1px solid color-mix(in srgb, currentcolor 15%, transparent);
+  gap: var(--space-3) var(--space-4);
+  padding-block: var(--space-4);
+  border-block-end: 1px solid var(--color-hairline);
 }
 
 .cart-line img {
   flex: none;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  object-fit: cover;
 }
 
 .cart-line-info {
@@ -125,11 +302,15 @@
   min-inline-size: 0;
 }
 
+.cart-line-name {
+  font-weight: 600;
+}
+
 .cart-line-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-3);
 }
 
 .cart-line .quantity {
@@ -142,16 +323,24 @@
   text-align: end;
 }
 
+.cart-subtotal {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
 /* The discount code: the field and its apply button side by side, then one row per code with its remove. */
 .discount-code {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .discount-code-entry {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .discount-code-entry input {
@@ -162,7 +351,7 @@
 
 .discount-codes {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -172,5 +361,5 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }

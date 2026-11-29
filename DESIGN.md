@@ -133,8 +133,9 @@ Every interactive component has: rest, hover (pointer devices only), focus-visib
 - Product page: gallery then info then the COD form on phones; gallery and info side by side from 64rem with the
   form under the info.
 - Grids: product cards 2 columns on phones, 3 from 48rem, 4 from 64rem (or the section's `columns` setting).
-- The COD checkout is one column, max 32rem, with the order summary first on phones (the buyer sees the total before
-  typing) and beside the form from 64rem.
+- The COD checkout is one column (max 32rem) inside a raised panel: fields, delivery cards, then the order summary
+  right above the confirm button, so the buyer sees the total before confirming. DOM order is reading order; CSS never
+  reorders it.
 
 ## 7. Voice
 
