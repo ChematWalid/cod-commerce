@@ -138,8 +138,8 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | AI design assistant inside builder (Tassya) and via Claude/ChatGPT MCP | I | |
 | [x] | Storefront: home, product list, product page with variant pickers and quantity, cart, category, search | C | `<sub>.tassyir.io/`, `/products`, `/product/:slug`, `/category/:slug`, `/search` |
 | [x] | COD order form on product page: full name, phone, wilaya → commune, delivery type, live delivery fee and total (cart quote), Buy it now / Add to cart / Confirm order | C | `/store/cart-quote`, `/orders/public` |
-| [ ] | Abandoned checkout capture from form | C | `/orders/abandoned-checkouts/public` |
-| [ ] | Visitor tracking and live beacon (live visitors) | S | `/visitors/track`, `/live/beacon`, `/live/snapshot` |
+| [x] | Abandoned checkout capture from form | C | `/orders/abandoned-checkouts/public` |
+| [x] | Visitor tracking and live beacon (live visitors) | S | `/visitors/track`, `/live/beacon`, `/live/snapshot` |
 | [ ] | Pixels: Meta (pixel + Conversion API with delivered/confirmed/returned events), TikTok (pixel + Events API token), Snapchat, Google Ads, Google Analytics, Google Tag Manager; CAPI health check | I | `?tab=tracking` |
 | [ ] | Product catalog feed URL for Meta/TikTok/Snapchat/Google Merchant | S | |
 
