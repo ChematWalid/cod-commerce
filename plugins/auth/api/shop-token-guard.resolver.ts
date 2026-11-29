@@ -1,7 +1,7 @@
 import { RateLimit } from '@cod/plugin-rate-limit';
 import { Inject } from '@nestjs/common';
 import { Args, Context, Mutation, Resolver } from '@nestjs/graphql';
-import { Allow, Ctx, Permission, type RequestContext, Transaction, UserService } from '@vendure/core';
+import { Allow, ConfigService, Ctx, Permission, type RequestContext, Transaction, UserService } from '@vendure/core';
 import { ACCOUNT_THROTTLE } from '../application/tokens';
 import type { AccountThrottlePort } from '../domain/ports/account-credentials.port';
 import { operationOf } from './operation';
@@ -25,6 +25,7 @@ export class ShopTokenGuardResolver {
     @Inject(STOCK_SHOP_AUTH) { resolver }: StockShopAuthHolder,
     @Inject(ACCOUNT_THROTTLE) private readonly throttle: Throttle,
     private readonly users: UserService,
+    private readonly config: ConfigService,
   ) {
     this.stock = resolver;
   }
@@ -32,7 +33,8 @@ export class ShopTokenGuardResolver {
   /**
    * Sets a customer's new password with an emailed token and signs them in. The sign-in goes through the throttled
    * login, so the login lockout of the token's owner from this address is cleared first, as the Admin reset does
-   * (D605); otherwise a locked-out customer's reset would be refused and rolled back (D3460).
+   * (D605); otherwise a locked-out customer's reset would be refused and rolled back. Only a live token clears it:
+   * core keeps an expired one stored, which would otherwise reset the doubling lockout at will (D3460).
    */
   @Transaction()
   @Mutation()
@@ -44,10 +46,7 @@ export class ShopTokenGuardResolver {
     @Context('req') req: HttpRequest,
     @Context('res') res: HttpResponse,
   ): ReturnType<StockShopAuthResolver['resetPassword']> {
-    const owner = await this.users.getUserByPasswordResetToken(ctx, args.token);
-    if (owner !== undefined) {
-      await this.throttle.clearLoginLockout(operationOf(ctx), owner.identifier);
-    }
+    await this.clearLockoutForLiveToken(ctx, args.token);
     return this.stock.resetPassword(ctx, args, req, res);
   }
 
@@ -100,5 +99,15 @@ export class ShopTokenGuardResolver {
     @Args() args: Parameters<StockShopAuthResolver['registerCustomerAccount']>[1],
   ): ReturnType<StockShopAuthResolver['registerCustomerAccount']> {
     return this.stock.registerCustomerAccount(ctx, args);
+  }
+
+  private async clearLockoutForLiveToken(ctx: RequestContext, token: string): Promise<void> {
+    const owner = await this.users.getUserByPasswordResetToken(ctx, token);
+    if (owner === undefined) {
+      return;
+    }
+    if (await this.config.authOptions.verificationTokenStrategy.verifyVerificationToken(ctx, token)) {
+      await this.throttle.clearLoginLockout(operationOf(ctx), owner.identifier);
+    }
   }
 }
