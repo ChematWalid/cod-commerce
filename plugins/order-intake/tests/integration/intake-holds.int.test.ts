@@ -6,14 +6,17 @@ import { quoteHashOf } from '../../domain/intake-request';
 import { SPAM_GATE, type SpamGate } from '../../domain/spam-gate';
 import {
   accepted,
+  aFirstOrderOffer,
   aQuotedDraft,
   codOrdersWhere,
   type DraftSpec,
   intakeSuite,
+  quoteOf,
   sql,
   submit,
 } from './order-intake-http-kit';
 import {
+  aTurnstileToken,
   challengeStub,
   drainBucket,
   FAILING_ANSWER,
@@ -22,21 +25,20 @@ import {
   placedEventsOf,
   refillBucket,
   spendBucket,
-  TURNSTILE_TOKEN,
 } from './intake-holds-kit';
 import { aVariant } from './order-mechanics-kit';
 
 const challenge = challengeStub();
 const suite = intakeSuite(981, 'test-order-intake-holds', { challenge: challenge.options });
-const held = {} as { a: string; b: string };
+const held = {} as { a: string; b: string; firstOrder: string };
 
 const storeA = (): StoreFixture => suite.fixtures.a.stores[0];
 const storeB = (): StoreFixture => suite.fixtures.b.stores[0];
 
-/** A draft of one variant in `store`, carrying its quote token and, unless `spec` says otherwise, a Turnstile token. */
+/** A draft of one variant in `store`, carrying its quote token and, unless `spec` says otherwise, a new Turnstile token. */
 async function quoted(business: BusinessFixture, store: StoreFixture, spec: Partial<DraftSpec> = {}) {
   const variantId = store.id === storeA().id ? held.a : held.b;
-  const extra = { turnstileToken: TURNSTILE_TOKEN, ...spec.extra };
+  const extra = { turnstileToken: aTurnstileToken(), ...spec.extra };
   const { draft } = await aQuotedDraft(suite.app, business, store, { variantId, ...spec, extra });
   return draft;
 }
@@ -49,6 +51,8 @@ const answerWith = (answer: Record<string, unknown>): void => {
 beforeAll(async () => {
   held.a = await aVariant(suite.app, storeA(), 'Kaftan', 3_500);
   held.b = await aVariant(suite.app, storeB(), 'Melhfa', 4_200);
+  held.firstOrder = await aVariant(suite.app, storeA(), 'Haik', 5_000);
+  await aFirstOrderOffer(suite.app, suite.fixtures.a, storeA(), held.firstOrder);
 });
 
 afterEach(() => {
@@ -252,6 +256,45 @@ describe('holds at intake (D3410, D3411, D3413)', () => {
       expect(answer.status).toBe(201);
       expect(accepted(answer).track).not.toBeNull();
       expect(await holdsOf(suite.app, quoteHashOf(draft.quoteToken))).toEqual([]);
+    });
+  });
+
+  describe('single-use Turnstile tokens (D3441)', () => {
+    /** A returning buyer's first-order cart and the 409 it gets: a history-free token its history refuses. */
+    async function aRefusedReturningDraft(phone: string) {
+      expect((await submit(suite.app, storeA().id, await quotedInA({ phone }))).status).toBe(201);
+      const draft = await quotedInA({ variantId: held.firstOrder, phone });
+      const refused = await submit(suite.app, storeA().id, draft);
+      expect(refused.status).toBe(409);
+      return { draft, quoteToken: quoteOf(refused).quoteToken ?? 'no token' };
+    }
+
+    it('a returning buyer re-submitting the 409 quote with a fresh Turnstile token gets 201', async () => {
+      // Arrange
+      answerWith(passingAnswerFor(storeA().id));
+      const { draft, quoteToken } = await aRefusedReturningDraft('0555000771');
+
+      // Act
+      const answer = await submit(suite.app, storeA().id, { ...draft, quoteToken, turnstileToken: aTurnstileToken() });
+
+      // Assert
+      expect(answer.status).toBe(201);
+      expect(accepted(answer).track).not.toBeNull();
+    });
+
+    it('re-submitting the 409 quote with the already-checked Turnstile token is held with TURNSTILE_FAILED', async () => {
+      // Arrange
+      answerWith(passingAnswerFor(storeA().id));
+      const { draft, quoteToken } = await aRefusedReturningDraft('0555000772');
+
+      // Act
+      const answer = await submit(suite.app, storeA().id, { ...draft, quoteToken });
+
+      // Assert
+      expect(answer.status).toBe(201);
+      expect(accepted(answer).track).toBeNull();
+      const holds = await holdsOf(suite.app, quoteHashOf(quoteToken));
+      expect(holds.map(({ reasons }) => reasons)).toEqual([['TURNSTILE_FAILED']]);
     });
   });
 });

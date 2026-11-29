@@ -1,11 +1,17 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-/** A local stand-in for Turnstile's siteverify (copy of auth's; tests never import another plugin's internals). */
+/** What siteverify answers for a token it has already checked once: Turnstile tokens are single-use (D3441). */
+export const DUPLICATE_TOKEN_ANSWER = { success: false, 'error-codes': ['timeout-or-duplicate'] };
+
+/**
+ * A local stand-in for Turnstile's siteverify (copied from auth's; tests never import another plugin's internals). Like
+ * the real one, it refuses a token it has already seen with `timeout-or-duplicate`, whatever it was told to answer.
+ */
 export interface SiteverifyStub {
   /** `TURNSTILE_SITEVERIFY_URL` for the server under test. */
   readonly url: () => string;
-  /** The JSON the next checks get. */
+  /** The JSON the next checks of unseen tokens get. */
   answerWith(answer: Record<string, unknown>): void;
   /** The `response` field of each form the stub received. */
   readonly tokens: string[];
@@ -22,8 +28,11 @@ export async function startSiteverifyStub(): Promise<SiteverifyStub> {
       body += chunk.toString();
     });
     request.on('end', () => {
-      tokens.push(new URLSearchParams(body).get('response') ?? '');
-      response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(answer));
+      const token = new URLSearchParams(body).get('response') ?? '';
+      const seen = tokens.includes(token);
+      tokens.push(token);
+      const reply = seen ? DUPLICATE_TOKEN_ANSWER : answer;
+      response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(reply));
     });
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

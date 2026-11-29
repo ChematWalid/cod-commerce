@@ -1,4 +1,5 @@
 import { RATE_LIMIT_POLICIES, RateLimiter, type RateLimitPolicyName } from '@cod/plugin-rate-limit';
+import { randomUUID } from 'node:crypto';
 import { TURNSTILE_ACTIONS } from '@cod/shared';
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll } from 'vitest';
@@ -8,8 +9,11 @@ import { sql } from './order-intake-http-kit';
 
 /** The host of the challenge page the intake under test expects tokens from (D3412). */
 export const CHALLENGE_HOST = 'challenge.example.test';
-/** A Turnstile token as the challenge page posts it; only the stub reads it. */
-export const TURNSTILE_TOKEN = 'synthetic-turnstile-token';
+/**
+ * A new Turnstile token, as the challenge page posts one for every submit; only the stub reads it. Tokens are
+ * single-use (D3441), so each submit that reaches screening needs its own.
+ */
+export const aTurnstileToken = (): string => `synthetic-turnstile-token-${randomUUID()}`;
 /** What the stub answers for a refused token. */
 export const FAILING_ANSWER = { success: false, 'error-codes': ['invalid-input-response'] };
 
