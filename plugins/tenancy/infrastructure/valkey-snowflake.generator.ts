@@ -134,11 +134,17 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
     }
   }
 
+  /**
+   * Drops the lease without releasing its key: the key stays held until its TTL ends, so the re-lease takes another
+   * worker id. Releasing it would hand the same id back, and the new generator would repeat the ids of the ms it
+   * already used once the clock runs over them again.
+   * shortcut: a step back longer than the lease TTL can still meet the old id in another process; NTP slews (ADR 0003).
+   */
   private relinquish(): void {
     const lease = this.lease;
     this.lease = undefined;
     if (lease !== undefined && this.options.pinnedWorkerId === undefined) {
-      void this.release(lease.workerId).then(() => this.acquireLogged());
+      void this.acquireLogged();
     }
   }
 
