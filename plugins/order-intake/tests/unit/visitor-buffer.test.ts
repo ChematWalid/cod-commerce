@@ -1,6 +1,7 @@
+import { toBusinessId, toStoreId } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { VisitorHit } from '../../domain/visitor';
+import { type VisitorHit, visitorHitOf } from '../../domain/visitor';
 import { visitorFieldsOf } from '../../domain/visitor-codec';
 import { LIVE_KEY_EXPIRE_SECONDS, LIVE_TTL_SECONDS } from '../../domain/visitor-constants';
 import type { OrderIntakePluginOptions } from '../../infrastructure/plugin-options';
@@ -92,7 +93,7 @@ describe('the Valkey visitor buffer (D3417, D3423)', () => {
     expect(valkey.expiries.get(`unit:live:${STORE_A}`)).toBe(LIVE_KEY_EXPIRE_SECONDS);
   });
 
-  it('appends every hit to the stream and reads the oldest back as hits', async () => {
+  it('appends page views to the stream, never beacons, and reads the oldest back as hits', async () => {
     // Arrange
     const { buffer, valkey } = aBuffer();
     const track = aHit(device(1), {
@@ -102,6 +103,7 @@ describe('the Valkey visitor buffer (D3417, D3423)', () => {
     });
     await buffer.record(track);
     await buffer.record(aHit(device(2)));
+    await buffer.record(aHit(device(3), { kind: 'track' }));
 
     // Act
     const oldest = await buffer.oldest(1);
@@ -109,6 +111,35 @@ describe('the Valkey visitor buffer (D3417, D3423)', () => {
     // Assert
     expect(valkey.streams.get(STREAM)).toHaveLength(2);
     expect(oldest).toEqual([{ streamId: expect.any(String) as string, hit: track }]);
+  });
+
+  it('drops members older than the live window on every write, whether or not anyone reads', async () => {
+    // Arrange
+    const { buffer, valkey } = aBuffer();
+    const stale = new Date(NOW.getTime() - (LIVE_TTL_SECONDS + 1) * SECOND_MS);
+    await buffer.record(aHit(device(1), { occurredAt: stale }));
+
+    // Act
+    await buffer.record(aHit(device(2)));
+
+    // Assert
+    expect([...(valkey.sets.get(`unit:live:${STORE_A}`)?.keys() ?? [])]).toEqual([device(2)]);
+  });
+
+  it('counts two case variants of one device id once', async () => {
+    // Arrange
+    const { buffer } = aBuffer();
+    const id = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+    const scope = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId(STORE_A) };
+    for (const deviceId of [id, id.toUpperCase()]) {
+      await buffer.record(visitorHitOf('beacon', scope, { deviceId, path: '/' }, NOW));
+    }
+
+    // Act
+    const visitors = await buffer.count(STORE_A, NOW);
+
+    // Assert
+    expect(visitors).toBe(1);
   });
 
   it('answers an entry it cannot read back as a visit without a hit, so the flush can delete it', async () => {

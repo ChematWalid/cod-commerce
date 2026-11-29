@@ -3,9 +3,8 @@
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { captureSessionAttribution } from '../checkout/attribution';
-import { deviceIdOf } from '../checkout/device-id';
 import { browserCartStorage } from '../client/cart-store';
-import { createVisitorBeacon, type VisitorBeacon } from './visitor-beacon';
+import { createVisitorBeacon, islandDeviceId, type VisitorBeacon } from './visitor-beacon';
 
 /** A same-origin relay POST that survives the page being left (`keepalive`); a refusal is the api's to count, not ours. */
 async function relayPost(path: string, body: Record<string, unknown>): Promise<void> {
@@ -21,7 +20,7 @@ async function relayPost(path: string, body: Record<string, unknown>): Promise<v
 function browserBeacon(): VisitorBeacon {
   return createVisitorBeacon({
     post: relayPost,
-    deviceId: () => deviceIdOf(browserCartStorage()),
+    deviceId: islandDeviceId(browserCartStorage, () => crypto.randomUUID()),
     attribution: captureSessionAttribution,
     // The browser's own path: a rewritten tenant route never shows the internal `/_t/...` path here.
     currentPath: () => window.location.pathname,

@@ -1,6 +1,12 @@
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { VisitorDrainPort, VisitorRowWriterPort } from '../domain/ports/visitor.port';
-import { type BufferedVisit, isWithinVisitorRetention, type VisitorHit, visitorSessionsOf } from '../domain/visitor';
+import {
+  type BufferedVisit,
+  compareKeys,
+  isWithinVisitorRetention,
+  type VisitorHit,
+  visitorSessionsOf,
+} from '../domain/visitor';
 import { VISITOR_FLUSH_BATCH, VISITOR_FLUSH_MAX_BATCHES } from '../domain/visitor-constants';
 
 /** What the flush drains and writes through. */
@@ -23,8 +29,8 @@ interface WritableVisit {
 }
 
 /**
- * The flush of the beacon stream into `visitor_event` and `visitor_session` (D3417): read the oldest entries, write
- * their rows, then delete them. At least once: a crash between the write and the delete re-reads the entries, and both
+ * The flush of the page-view stream into `visitor_event` and `visitor_session` (D3417, D3482): read the oldest
+ * entries, write their rows in key order (so overlapping runs lock rows in one order), then delete them. At least once: a crash between the write and the delete re-reads the entries, and both
  * writes are idempotent (an event is keyed by its stream entry id, a session upsert only widens its first and last
  * seen), so running it twice keeps the same rows.
  */
@@ -49,10 +55,12 @@ export class VisitorFlushService {
 
   private async write(ctx: OperationContext, visits: readonly WritableVisit[]): Promise<void> {
     if (visits.length === 0) return;
-    await this.ports.rows.insertEvents(ctx, visits);
+    const ordered = [...visits].sort((left, right) => compareKeys(left.streamId, right.streamId));
+    await this.ports.rows.insertEvents(ctx, ordered);
     await this.ports.rows.upsertSessions(ctx, visitorSessionsOf(visits.map((visit) => visit.hit)));
   }
 }
 
+/** Only page views are written (D3482): a beacon an earlier build left in the stream is deleted unwritten. */
 const isWritable = (entry: BufferedVisit, now: Date): boolean =>
-  entry.hit !== null && isWithinVisitorRetention(entry.hit, now);
+  entry.hit?.kind === 'track' && isWithinVisitorRetention(entry.hit, now);

@@ -3,6 +3,7 @@ import { RequestContextService, type RuntimeVendureConfig, type ScheduledTask } 
 import { VisitorFlushService } from '../application/visitor-flush.service';
 import { asOperationContext } from '../domain/ports/operation-context.port';
 import { VISITOR_FLUSH_SCHEDULE, VISITOR_FLUSH_TASK_ID, VISITOR_FLUSH_TIMEOUT_MS } from '../domain/visitor-constants';
+import { visitorSessionPurgeTask } from './visitor-session-purge.task';
 
 /** Every 30 seconds: drains the beacon stream into `visitor_event` and `visitor_session` (D3417). */
 export const visitorFlushTask: ScheduledTask = catchUpTask({
@@ -16,11 +17,15 @@ export const visitorFlushTask: ScheduledTask = catchUpTask({
   },
 });
 
-/** Registers {@link visitorFlushTask} once, replacing an earlier registration of the same id. */
-export function configureVisitorFlush(config: RuntimeVendureConfig): RuntimeVendureConfig {
+/** The visitor tasks: the 30-second flush and the daily session purge (D3483). */
+const VISITOR_TASKS: readonly ScheduledTask[] = [visitorFlushTask, visitorSessionPurgeTask];
+
+/** Registers the visitor tasks once each, replacing earlier registrations of the same ids. */
+export function configureVisitorTasks(config: RuntimeVendureConfig): RuntimeVendureConfig {
+  const ids = new Set(VISITOR_TASKS.map((task) => task.id));
   config.schedulerOptions.tasks = [
-    ...config.schedulerOptions.tasks.filter((task) => task.id !== VISITOR_FLUSH_TASK_ID),
-    visitorFlushTask,
+    ...config.schedulerOptions.tasks.filter((task) => !ids.has(task.id)),
+    ...VISITOR_TASKS,
   ];
   return config;
 }

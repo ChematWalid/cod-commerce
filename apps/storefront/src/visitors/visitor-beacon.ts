@@ -1,5 +1,6 @@
 import { PATH_MAX, STOREFRONT_RELAY_PATHS } from '@cod/shared';
 import type { DraftAttribution } from '../checkout/attribution';
+import { type DeviceIdStorage, deviceIdOf } from '../checkout/device-id';
 import { VISITOR_BEACON_INTERVAL_MS } from './constants';
 
 /** What the beacon runs on: the relay post, the browser's device id, attribution, path, visibility and timers. */
@@ -79,4 +80,14 @@ export function createVisitorBeacon(deps: VisitorBeaconDeps): VisitorBeacon {
       send(STOREFRONT_RELAY_PATHS.visitorsTrack, trackBodyOf(deps, path()));
     },
   };
+}
+
+/**
+ * The island's device id (D3482): the browser's stored one, or, when storage is unavailable, one id generated once and
+ * kept for the island's lifetime, so a page without storage stays one live device instead of a new one per beacon.
+ */
+export function islandDeviceId(storage: () => DeviceIdStorage | null, newId: () => string): () => string {
+  let fallback: string | undefined;
+  const once = (): string => (fallback ??= newId());
+  return () => deviceIdOf(storage(), once);
 }

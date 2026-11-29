@@ -1,7 +1,10 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { RATE_LIMIT_POLICIES } from '@cod/plugin-rate-limit';
 import { failureOf, type StoreFixture } from '@cod/testing';
+import { RequestContextService } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
+import { VisitorSessionPurgeService } from '../../application/visitor-session-purge.service';
+import { asOperationContext } from '../../domain/ports/operation-context.port';
 import { CodOrdersKit } from './cod-orders-kit';
 import { intakeSuite, sql } from './order-intake-http-kit';
 import {
@@ -24,6 +27,10 @@ const UNKNOWN_STORE_ID = '1';
 const CAP_TIMEOUT_MS = 120_000;
 const CAP_BATCH = 50;
 const NO_CONTENT = 204;
+const DAY_MS = 86_400_000;
+const PURGE_BUDGET_MS = 60_000;
+/** Snowflake-sized ids for planted rows; none collides with a flushed session's. */
+let plantedId = 9_000_000_000_000_000_000n;
 
 const storeA = (): StoreFixture => suite.fixtures.a.stores[0];
 const storeB = (): StoreFixture => suite.fixtures.b.stores[0];
@@ -43,6 +50,20 @@ const eventsOf = async (deviceId: string): Promise<number> =>
       deviceId,
     ])
   )[0]?.n ?? 0;
+
+/** Plants a session of `store` last seen `daysAgo` days ago; answers its device id. */
+async function plantSession(store: StoreFixture, businessId: string, daysAgo: number): Promise<string> {
+  const deviceId = aDevice();
+  const at = new Date(Date.now() - daysAgo * DAY_MS);
+  plantedId += 1n;
+  await sql(
+    suite.app,
+    `INSERT INTO visitor_session ("id", "businessId", "storeId", "deviceId", "firstSeenAt", "lastSeenAt", "landingPath")
+     VALUES ($1, $2, $3, $4, $5, $5, '/')`,
+    [String(plantedId), businessId, store.id, deviceId, at],
+  );
+  return deviceId;
+}
 
 const sessionsOf = (deviceId: string) =>
   sql<{ businessId: string; storeId: string; landingPath: string; attribution: unknown }>(
@@ -173,10 +194,10 @@ describe('the beacon flush (D3417)', () => {
     expect(sessions[0]?.attribution).toEqual({ utmSource: 'facebook', utmCampaign: 'eid' });
   });
 
-  it('flush moves buffered beacons into visitor_event once', async () => {
+  it('flush moves buffered page views into visitor_event once', async () => {
     // Arrange
     const deviceId = aDevice();
-    for (let n = 0; n < 3; n += 1) await beacon(suite.app, { store: storeA(), body: aBeacon(deviceId) });
+    for (let n = 0; n < 3; n += 1) await track(suite.app, { store: storeA(), body: aTrack(deviceId) });
 
     // Act
     await flushVisitors(suite.app);
@@ -193,5 +214,43 @@ describe('the beacon flush (D3417)', () => {
       [deviceId],
     );
     expect(owner).toEqual({ businessId: suite.fixtures.a.businessId });
+  });
+
+  it('keeps beacons out of visitor_event and visitor_session, and one device id in either case one session', async () => {
+    // Arrange
+    const deviceId = aDevice();
+    await beacon(suite.app, { store: storeA(), body: aBeacon(aDevice()) });
+    await track(suite.app, { store: storeA(), body: aTrack(deviceId) });
+    await track(suite.app, { store: storeA(), body: aTrack(deviceId.toUpperCase()) });
+
+    // Act
+    const report = await flushVisitors(suite.app);
+
+    // Assert
+    expect(report['dropped']).toBe(0);
+    expect(await sessionsOf(deviceId)).toHaveLength(1);
+    expect(await eventsOf(deviceId)).toBe(2);
+  });
+});
+
+describe('the visitor session purge (D3483)', () => {
+  it('removes the sessions not seen for 90 days, in every business, and keeps the rest', async () => {
+    // Arrange
+    const old = [
+      await plantSession(storeA(), suite.fixtures.a.businessId, 91),
+      await plantSession(storeB(), suite.fixtures.b.businessId, 91),
+    ];
+    const recent = await plantSession(storeA(), suite.fixtures.a.businessId, 89);
+    const ctx = await suite.app.get(RequestContextService).create({ apiType: 'admin' });
+    const run = { now: new Date(), deadline: new Date(Date.now() + PURGE_BUDGET_MS), clock: () => new Date() };
+
+    // Act
+    const outcome = await suite.app.get(VisitorSessionPurgeService).purge(asOperationContext(ctx), run);
+
+    // Assert
+    expect(outcome.deleted).toBeGreaterThanOrEqual(2);
+    expect(outcome.unfinished).toBe(0);
+    for (const deviceId of old) expect(await sessionsOf(deviceId)).toEqual([]);
+    expect(await sessionsOf(recent)).toHaveLength(1);
   });
 });

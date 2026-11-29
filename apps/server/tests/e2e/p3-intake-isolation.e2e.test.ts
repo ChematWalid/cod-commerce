@@ -221,12 +221,12 @@ describe('P3 isolation: a business orders, holds and lists only its own intakes'
     expect(foreign).toEqual(['FORBIDDEN']);
   });
 
-  it("counts A's visitors only in A's liveSnapshot, refuses B's store, and flushes each visit under its business (D3423)", async () => {
-    // Arrange: one device id on both stores, and B's own second device.
+  it("counts A's visitors only in A's liveSnapshot, with or without a store, refuses B's and unknown stores, and flushes each page view under its business (D3423)", async () => {
+    // Arrange: one device id on both stores (a page view each), and B's own second device (a beacon).
     const shared = randomUUID();
     const answers = [
       await intake.visitOf(ports, { signedFor: a, route: 'visitorsTrack', bodyNames: a, deviceId: shared }),
-      await intake.visitOf(ports, { signedFor: b, route: 'liveBeacon', bodyNames: a, deviceId: shared }),
+      await intake.visitOf(ports, { signedFor: b, route: 'visitorsTrack', bodyNames: a, deviceId: shared }),
       await intake.visitOf(ports, { signedFor: b, route: 'liveBeacon', bodyNames: a }),
     ];
     await adminClient.asUserWithCredentials(a.ownerEmail, PASSWORD);
@@ -234,13 +234,18 @@ describe('P3 isolation: a business orders, holds and lists only its own intakes'
 
     // Act
     const own = await adminClient.query<intake.LiveSnapshotAnswer>(intake.LIVE_SNAPSHOT, { storeId: a.storeId });
-    const foreign = await intake.errorCodesOf(adminClient.query(intake.LIVE_SNAPSHOT, { storeId: b.storeId }));
+    const every = await adminClient.query<intake.LiveSnapshotAnswer>(intake.LIVE_SNAPSHOT, {});
+    const refused = await Promise.all(
+      [b.storeId, '1', String(BigInt(a.storeId) + 7n)].map((storeId) =>
+        intake.errorCodesOf(adminClient.query(intake.LIVE_SNAPSHOT, { storeId })),
+      ),
+    );
     await intake.flushVisits(server.app);
 
     // Assert
     expect(answers.map((answer) => answer.status)).toEqual([204, 204, 204]);
-    expect(own.liveSnapshot.visitors).toBe(1);
-    expect(foreign).toEqual(['FORBIDDEN']);
+    expect([own.liveSnapshot.visitors, every.liveSnapshot.visitors]).toEqual([1, 1]);
+    expect(refused).toEqual([['FORBIDDEN'], ['FORBIDDEN'], ['FORBIDDEN']]);
     const rows = await sql<{ businessId: string; storeId: string }>(intake.VISITOR_ROWS_SQL, [shared]);
     const storeOf = (businessId: string): string => (businessId === a.businessId ? a.storeId : b.storeId);
     expect(rows).toHaveLength(4);

@@ -1,5 +1,5 @@
 import { attributionSchema } from '@cod/shared';
-import { VISITOR_KINDS, type VisitorHit, type VisitorKind } from './visitor';
+import { deviceIdOf, VISITOR_KINDS, type VisitorHit, type VisitorKind } from './visitor';
 
 /*
  * How a visitor hit travels in the beacon stream (D3417): flat string fields, short names, the time in epoch
@@ -98,7 +98,8 @@ export function visitorHitFromFields(fields: readonly string[]): VisitorHit | nu
     kind,
     businessId,
     storeId,
-    deviceId,
+    // An entry an earlier build wrote may hold an upper-case id: read it in the stored form (D3482).
+    deviceId: deviceIdOf(deviceId),
     path,
     referrer: record.get(FIELD.referrer) ?? null,
     attribution: attributionOf(record.get(FIELD.attribution)),

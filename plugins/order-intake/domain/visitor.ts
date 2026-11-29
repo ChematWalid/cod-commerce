@@ -61,6 +61,12 @@ const hasValue = (attribution: Attribution | undefined): attribution is Attribut
   attribution !== undefined && Object.values(attribution).some((value: unknown) => value !== undefined);
 
 /**
+ * A device id in its one stored form, lower case: the contract accepts either case and Postgres `uuid` compares
+ * without case, so two variants of one id would be two live members and one session row twice in a flush statement.
+ */
+export const deviceIdOf = (deviceId: string): string => deviceId.toLowerCase();
+
+/**
  * The hit of a track or beacon body in the signed store (D3401: a body store or business is stripped, never read).
  *
  * @throws {@link VisitorBodyInvalidError} when the shared contract refuses the body
@@ -70,7 +76,13 @@ export function visitorHitOf(kind: VisitorKind, scope: IntakeScope, raw: unknown
   if (kind === 'beacon') {
     const parsed = liveBeaconBodySchema.safeParse(raw);
     if (!parsed.success) throw new VisitorBodyInvalidError();
-    return { ...base, deviceId: parsed.data.deviceId, path: parsed.data.path, referrer: null, attribution: null };
+    return {
+      ...base,
+      deviceId: deviceIdOf(parsed.data.deviceId),
+      path: parsed.data.path,
+      referrer: null,
+      attribution: null,
+    };
   }
   const parsed = visitorTrackBodySchema.safeParse(raw);
   if (!parsed.success) throw new VisitorBodyInvalidError();
@@ -95,6 +107,12 @@ export function isWithinVisitorRetention(hit: VisitorHit, now: Date): boolean {
 
 const sessionKeyOf = (hit: VisitorHit): string => `${hit.businessId}:${hit.storeId}:${hit.deviceId}`;
 
+/** A total order on keys and stream ids, the same in every run, so concurrent writers lock rows in one order. */
+export const compareKeys = (left: string, right: string): number => {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+};
+
 function merged(session: VisitorSessionUpdate, hit: VisitorHit): VisitorSessionUpdate {
   const earlier = hit.occurredAt < session.firstSeenAt;
   return {
@@ -109,7 +127,8 @@ function merged(session: VisitorSessionUpdate, hit: VisitorHit): VisitorSessionU
 
 /**
  * One session update per business, store and device of `hits`: first and last seen, the first path, and the first
- * referrer and attribution any hit carried. One update per row, so one upsert statement never touches a row twice.
+ * referrer and attribution any hit carried. One update per row, so one upsert statement never touches a row twice, and
+ * ordered by that key, so two overlapping flushes take their row locks in the same order (D3482).
  */
 export function visitorSessionsOf(hits: readonly VisitorHit[]): VisitorSessionUpdate[] {
   const sessions = new Map<string, VisitorSessionUpdate>();
@@ -132,5 +151,5 @@ export function visitorSessionsOf(hits: readonly VisitorHit[]): VisitorSessionUp
         : merged(known, hit),
     );
   }
-  return [...sessions.values()];
+  return [...sessions.entries()].sort(([left], [right]) => compareKeys(left, right)).map(([, session]) => session);
 }

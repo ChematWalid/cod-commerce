@@ -99,7 +99,7 @@ export const STOREFRONT_TABLE_COUNTS = {
  * The order intake tables (P3.S4, ADR 0009 §9, D3411, D3422): the COD read model, its lines, the per-store status
  * counts, the held intakes, the abandoned checkouts and the flushed visits (D3417). The order intake P3 world places an
  * order and holds an intake in each business; the abandoned rows come from the storefront isolation cells
- * (`storefront-abandoned.ts`), the visitor rows from the track and beacon cells once the beacon flush ran.
+ * (`storefront-abandoned.ts`), the visitor rows from the page-view cells once the flush ran.
  */
 export const ORDER_INTAKE_TABLE_COUNTS = {
   cod_order: BY_BUSINESS('cod_order'),

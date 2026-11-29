@@ -1,6 +1,6 @@
 import { PATH_MAX, STOREFRONT_RELAY_PATHS } from '@cod/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { createVisitorBeacon, type VisitorBeaconDeps } from '../../src/visitors/visitor-beacon';
+import { createVisitorBeacon, islandDeviceId, type VisitorBeaconDeps } from '../../src/visitors/visitor-beacon';
 import { VISITOR_BEACON_INTERVAL_MS } from '../../src/visitors/constants';
 
 const DEVICE = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -168,5 +168,40 @@ describe('the visitor beacon island (D3417, D3423)', () => {
     expect(failing).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+
+describe('the island device id', () => {
+  it('keeps one generated id for the island when the browser has no storage', () => {
+    // Arrange
+    let generated = 0;
+    const deviceId = islandDeviceId(
+      () => null,
+      () => {
+        generated += 1;
+        return `00000000-0000-4000-8000-00000000000${String(generated)}`;
+      },
+    );
+
+    // Act
+    const ids = [deviceId(), deviceId(), deviceId()];
+
+    // Assert
+    expect(new Set(ids).size).toBe(1);
+    expect(generated).toBe(1);
+  });
+
+  it('reads the stored id when the browser keeps one', () => {
+    // Arrange
+    const storage = { getItem: () => DEVICE, setItem: () => undefined };
+
+    // Act
+    const id = islandDeviceId(
+      () => storage,
+      () => 'unused',
+    )();
+
+    // Assert
+    expect(id).toBe(DEVICE);
   });
 });

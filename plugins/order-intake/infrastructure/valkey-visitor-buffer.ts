@@ -17,11 +17,14 @@ import { VISITOR_VALKEY, type VisitorValkey } from './visitor-valkey';
 const LOG_CONTEXT = 'OrderIntakeVisitors';
 const MS_PER_SECOND = 1000;
 
+/** The score below which a live member is stale at `at`. */
+const liveFloorOf = (at: Date): number => at.getTime() - LIVE_TTL_SECONDS * MS_PER_SECOND;
+
 /**
- * The beacon buffer on Valkey (D3417, D3423). Every hit `ZADD`s its device into the store's sorted set
- * `{env}:live:{storeId}`, scored by the epoch milliseconds it arrived, and `XADD`s itself to the stream
- * `{env}:visitors:beacon` (`MAXLEN ~`). A read trims the set below the live window, then counts it: no per-device keys
- * and no `SCAN`. A write that fails is dropped and logged, never thrown: the buyer's page must not fail on analytics,
+ * The visitor buffer on Valkey (D3417, D3423, D3482). Every hit `ZADD`s its device into the store's sorted set
+ * `{env}:live:{storeId}`, scored by the epoch milliseconds it arrived, and trims the set below the live window, so it
+ * never outgrows a minute of devices even while nobody reads it; a page view also `XADD`s itself to the stream
+ * `{env}:visitors:beacon` (`MAXLEN ~`). A read trims, then counts: no per-device keys and no `SCAN`. A write that fails is dropped and logged, never thrown: the buyer's page must not fail on analytics,
  * and a lost beacon only lowers a count for a minute. The log names the operation, the error class and the store,
  * never the device or the address; one warning per operation and minute, the rest at debug.
  */
@@ -36,12 +39,16 @@ export class ValkeyVisitorBuffer implements VisitorBufferPort, VisitorDrainPort,
 
   async record(hit: VisitorHit): Promise<void> {
     const live = this.liveKeyOf(hit.storeId);
+    const commands = [
+      this.valkey.zadd(live, hit.occurredAt.getTime(), hit.deviceId),
+      this.valkey.zremrangebyscore(live, liveFloorOf(hit.occurredAt)),
+      this.valkey.expire(live, LIVE_KEY_EXPIRE_SECONDS),
+    ];
+    // Only page views reach the shared stream: a store flooded with beacons can never push other stores' events out.
+    if (hit.kind === 'track')
+      commands.push(this.valkey.xadd(this.streamKey(), VISITOR_STREAM_MAX, visitorFieldsOf(hit)));
     try {
-      await Promise.all([
-        this.valkey.zadd(live, hit.occurredAt.getTime(), hit.deviceId),
-        this.valkey.expire(live, LIVE_KEY_EXPIRE_SECONDS),
-        this.valkey.xadd(this.streamKey(), VISITOR_STREAM_MAX, visitorFieldsOf(hit)),
-      ]);
+      await Promise.all(commands);
     } catch (error: unknown) {
       this.report('record', hit.storeId, error, hit.occurredAt.getTime());
     }
@@ -49,7 +56,7 @@ export class ValkeyVisitorBuffer implements VisitorBufferPort, VisitorDrainPort,
 
   async count(storeId: string, now: Date): Promise<number> {
     const live = this.liveKeyOf(storeId);
-    await this.valkey.zremrangebyscore(live, now.getTime() - LIVE_TTL_SECONDS * MS_PER_SECOND);
+    await this.valkey.zremrangebyscore(live, liveFloorOf(now));
     return this.valkey.zcard(live);
   }
 

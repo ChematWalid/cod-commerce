@@ -3,6 +3,7 @@ import { VisitorFlushService } from '../../application/visitor-flush.service';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 import type { VisitorRowWriterPort } from '../../domain/ports/visitor.port';
 import type { VisitorHit, VisitorSessionUpdate } from '../../domain/visitor';
+import { visitorFieldsOf } from '../../domain/visitor-codec';
 import { VISITOR_FLUSH_BATCH } from '../../domain/visitor-constants';
 import type { OrderIntakePluginOptions } from '../../infrastructure/plugin-options';
 import { ValkeyVisitorBuffer } from '../../infrastructure/valkey-visitor-buffer';
@@ -31,7 +32,7 @@ class RecordingRows implements VisitorRowWriterPort {
 }
 
 const aHit = (n: number, occurredAt = NOW): VisitorHit => ({
-  kind: 'beacon',
+  kind: 'track',
   businessId: '4100000000000000001',
   storeId: '4200000000000000001',
   deviceId: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
@@ -84,6 +85,24 @@ describe('the beacon flush (D3417)', () => {
     // Assert
     expect(rows.events.size).toBe(1);
     expect(valkey.streams.get(STREAM)).toEqual([]);
+  });
+
+  it('writes events in stream id order and never writes a beacon an older build left in the stream', async () => {
+    // Arrange
+    const { flush, valkey, rows } = aFlush();
+    valkey.streams.set(STREAM, [
+      ['5-0', visitorFieldsOf(aHit(1))],
+      ['3-0', visitorFieldsOf({ ...aHit(2), kind: 'beacon' })],
+      ['10-0', visitorFieldsOf(aHit(3))],
+    ]);
+
+    // Act
+    const report = await flush.flush(CTX, NOW);
+
+    // Assert
+    expect([...rows.events.keys()]).toEqual(['10-0', '5-0']);
+    expect(report).toEqual({ written: 2, dropped: 1 });
+    expect(rows.sessions).toHaveLength(2);
   });
 
   it('deletes unwritten an entry it cannot read or one older than the retention', async () => {

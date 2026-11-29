@@ -15,7 +15,7 @@ import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
 import { ORDER_INTAKE_ENTITIES } from './infrastructure/order-intake-entities';
 import { ORDER_INTAKE_PROVIDERS } from './infrastructure/order-intake.providers';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './infrastructure/plugin-options';
-import { configureVisitorFlush } from './infrastructure/visitor-flush.task';
+import { configureVisitorTasks } from './infrastructure/visitor-flush.task';
 import { configureOrderMechanics } from './infrastructure/vendure/configure-order-mechanics';
 import { OrderChannelConvergeService } from './infrastructure/vendure/order-channel-converge.service';
 import { OrderChannelProvisioning } from './infrastructure/vendure/order-channel-provisioning';
@@ -34,8 +34,8 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
  * as an `abandoned_checkout` row (`POST /store/abandoned-checkouts`), converted by the intake, listed by
  * `abandonedCheckouts` and purged after 90 days (D3422). Storefront page views and beacons
  * (`POST /store/visitors/track`, `POST /store/live/beacon`) go to a Valkey buffer that feeds the merchant's
- * `liveSnapshot` and is flushed every 30 seconds into `visitor_event` and `visitor_session` (D3417, D3423). This module
- * only wires the layers.
+ * `liveSnapshot`; page views are flushed every 30 seconds into `visitor_event` and `visitor_session`, purged after 30
+ * and 90 days (D3417, D3423, D3483). This module only wires the layers.
  */
 @VendurePlugin({
   imports: [
@@ -61,7 +61,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     schema: orderIntakeAdminApiSchema,
     resolvers: [CodOrdersResolver, AbandonedCheckoutsResolver, LiveSnapshotResolver],
   },
-  configuration: (config) => configureVisitorFlush(configureAbandonedPurge(configureOrderMechanics(config))),
+  configuration: (config) => configureVisitorTasks(configureAbandonedPurge(configureOrderMechanics(config))),
   compatibility: '^3.8.0',
 })
 // A Vendure plugin is a decorated class; `init` keeps its options where the providers read them.

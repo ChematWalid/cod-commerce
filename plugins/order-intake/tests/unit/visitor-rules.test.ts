@@ -10,7 +10,7 @@ import {
 import { visitorFieldsOf, visitorHitFromFields } from '../../domain/visitor-codec';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
-const DEVICE = '00000000-0000-4000-8000-000000000001';
+const DEVICE = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const AT = new Date('2026-11-29T10:00:00.000Z');
 const DAY_MS = 86_400_000;
 
@@ -35,6 +35,29 @@ describe('visitor hits (D3417)', () => {
       attribution: { utmSource: 'fb' },
       occurredAt: AT,
     });
+  });
+
+  it('reads a device id in lower case, so two case variants are one device', () => {
+    // Act
+    const hits = [DEVICE, DEVICE.toUpperCase()].map((deviceId) =>
+      visitorHitOf('beacon', SCOPE, { deviceId, path: '/' }, AT),
+    );
+
+    // Assert
+    expect(hits.map((hit) => hit.deviceId)).toEqual([DEVICE, DEVICE]);
+    expect(visitorSessionsOf(hits)).toHaveLength(1);
+  });
+
+  it('lower-cases a device id already in the stream in upper case', () => {
+    // Arrange
+    const fields = visitorFieldsOf({ ...visitorHitOf('track', SCOPE, { deviceId: DEVICE, path: '/' }, AT) });
+    fields[fields.indexOf('d') + 1] = DEVICE.toUpperCase();
+
+    // Act
+    const hit = visitorHitFromFields(fields);
+
+    // Assert
+    expect(hit?.deviceId).toBe(DEVICE);
   });
 
   it('keeps no attribution for a page view whose attribution is empty or not an object', () => {
@@ -123,7 +146,7 @@ describe('visitor sessions of a batch', () => {
 
     // Assert
     expect(sessions).toHaveLength(2);
-    expect(sessions[0]).toEqual({
+    expect(sessions.find((session) => session.deviceId === DEVICE)).toEqual({
       businessId: SCOPE.businessId,
       storeId: SCOPE.storeId,
       deviceId: DEVICE,
@@ -133,6 +156,22 @@ describe('visitor sessions of a batch', () => {
       referrer: 'https://ads.example/',
       attribution: { utmSource: 'fb' },
     });
+  });
+
+  it('orders the sessions by business, store and device, so overlapping flushes lock rows in one order', () => {
+    // Act
+    const sessions = visitorSessionsOf([
+      aHit({ deviceId: 'ffffffff-0000-4000-8000-000000000009' }),
+      aHit({ storeId: '4200000000000000000' }),
+      aHit({}),
+    ]);
+
+    // Assert
+    expect(sessions.map((session) => `${session.storeId}:${session.deviceId.slice(0, 1)}`)).toEqual([
+      '4200000000000000000:7',
+      '4200000000000000001:7',
+      '4200000000000000001:f',
+    ]);
   });
 
   it('keeps the same device apart in two stores', () => {

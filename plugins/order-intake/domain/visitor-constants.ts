@@ -53,3 +53,24 @@ export const VISITOR_EVENT_RETAIN_DAYS = 30;
 
 /** Daily partitions made ahead of today, as the inbound webhooks'. */
 export const VISITOR_EVENT_PREMAKE_DAYS = 7;
+
+/** Days a `visitor_session` row is kept after its device was last seen (D3483), as an abandoned checkout's. */
+export const VISITOR_SESSION_RETAIN_DAYS = 90;
+
+/** The visitor session purge's scheduled task id (D120 heartbeat). */
+export const VISITOR_SESSION_PURGE_TASK_ID = 'visitor-session-purge';
+
+/** Daily at 04:15 UTC, after the abandoned-checkout purge: a missed run is made up by the next. */
+export const VISITOR_SESSION_PURGE_SCHEDULE = '15 4 * * *';
+
+/** Businesses one purge page reads from tenancy's directory: the most it answers. */
+export const VISITOR_SESSION_PURGE_BUSINESS_PAGE = 500;
+
+/** Rows one purge statement deletes, oldest `(lastSeenAt, id)` first: short statements, no long locks. */
+export const VISITOR_SESSION_PURGE_BATCH_SIZE = 1000;
+
+/** The purge task's timeout: five minutes, as the partition maintenance's. */
+export const VISITOR_SESSION_PURGE_TIMEOUT_MS = 300_000;
+
+/** How long one purge run deletes before it stops between batches, under the timeout; the next run deletes the rest. */
+export const VISITOR_SESSION_PURGE_BUDGET_MS = 240_000;

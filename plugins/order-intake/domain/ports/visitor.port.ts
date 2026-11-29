@@ -38,3 +38,20 @@ export interface VisitorRowWriterPort {
   /** Inserts each device's `visitor_session`, or widens its first and last seen. */
   upsertSessions(ctx: OperationContext, sessions: readonly VisitorSessionUpdate[]): Promise<void>;
 }
+
+/** One purge batch: the expired rows it selected, and how many of them were still expired when deleted. */
+export interface VisitorSessionPurgeBatch {
+  readonly selected: number;
+  readonly deleted: number;
+}
+
+/** The `visitor_session` retention's write (D3483), one business and one batch at a time. */
+export interface VisitorSessionPurgePort {
+  /** Deletes up to `limit` of the business's sessions last seen before `cutoff`, oldest `(lastSeenAt, id)` first. */
+  deleteSeenBefore(
+    ctx: OperationContext,
+    businessId: string,
+    cutoff: Date,
+    limit: number,
+  ): Promise<VisitorSessionPurgeBatch>;
+}

@@ -5,6 +5,10 @@ import { IntakeService, type IntakeServicePorts } from '../application/intake.se
 import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
 import { VisitorFlushService, type VisitorFlushPorts } from '../application/visitor-flush.service';
+import {
+  VisitorSessionPurgeService,
+  type VisitorSessionPurgePorts,
+} from '../application/visitor-session-purge.service';
 import { VisitorService, type VisitorPorts } from '../application/visitor.service';
 import { AbandonedCheckoutRepository } from './abandoned-checkout.repository';
 import { AbandonedStoreBucket } from './abandoned-store-bucket';
@@ -31,6 +35,7 @@ import { VendureOrderWriter } from './vendure-order-writer';
 import { PgVisitorWriter } from './pg-visitor.writer';
 import { ValkeyVisitorBuffer } from './valkey-visitor-buffer';
 import { VisitorRateLimits } from './visitor-rate-limits';
+import { VisitorSessionRepository } from './visitor-session.repository';
 import { IoredisVisitorValkey, VISITOR_VALKEY } from './visitor-valkey';
 import { VisitorsBootstrap } from './visitors-bootstrap';
 import { SaleableStockCheck } from './vendure/saleable-stock';
@@ -65,6 +70,7 @@ const ADAPTERS: Provider[] = [
   ValkeyVisitorBuffer,
   VisitorRateLimits,
   PgVisitorWriter,
+  VisitorSessionRepository,
   VisitorsBootstrap,
   ...INTAKE_SCREENING_ADAPTERS,
 ];
@@ -138,6 +144,11 @@ const VISITOR_FLUSH_PORTS = {
   rows: PgVisitorWriter,
 } as const satisfies Record<keyof VisitorFlushPorts, InjectionToken>;
 
+const VISITOR_SESSION_PURGE_PORTS = {
+  sessions: VisitorSessionRepository,
+  businesses: TenancyBusinessDirectory,
+} as const satisfies Record<keyof VisitorSessionPurgePorts, InjectionToken>;
+
 /** Every provider of the order intake besides the channel provisioning. */
 export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   ...ADAPTERS,
@@ -148,4 +159,5 @@ export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   fromPorts(AbandonedCheckoutService, ABANDONED_PORTS),
   fromPorts(VisitorService, VISITOR_PORTS),
   fromPorts(VisitorFlushService, VISITOR_FLUSH_PORTS),
+  fromPorts(VisitorSessionPurgeService, VISITOR_SESSION_PURGE_PORTS),
 ];
