@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import type { PurgeCursorPort } from '../domain/ports/purge-cursor.port';
-import { PURGE_CURSOR_KEY_PART, PURGE_CURSOR_TTL_SECONDS } from '../domain/purge-constants';
+import { PURGE_CURSOR_KEY_PART, PURGE_CURSOR_PATTERN, PURGE_CURSOR_TTL_SECONDS } from '../domain/purge-constants';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './plugin-options';
 import { VISITOR_VALKEY, type VisitorValkey } from './visitor-valkey';
 
@@ -22,8 +22,9 @@ export class ValkeyPurgeCursor implements PurgeCursorPort {
   ) {}
 
   async read(taskId: string): Promise<string | null> {
+    let stored: string | null;
     try {
-      return await this.valkey.get(this.keyOf(taskId));
+      stored = await this.valkey.get(this.keyOf(taskId));
     } catch (error: unknown) {
       Logger.warn(
         `The ${taskId} cursor could not be read (${describe(error)}); it starts at the first business`,
@@ -31,6 +32,10 @@ export class ValkeyPurgeCursor implements PurgeCursorPort {
       );
       return null;
     }
+    if (stored === null || PURGE_CURSOR_PATTERN.test(stored)) return stored;
+    // Not a business id this adapter wrote: walking from it would skip or repeat businesses, so start over.
+    Logger.warn(`The ${taskId} cursor holds no business id; it starts at the first business`, LOG_CONTEXT);
+    return null;
   }
 
   async write(taskId: string, businessId: string | null): Promise<void> {

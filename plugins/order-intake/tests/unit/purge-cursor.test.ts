@@ -43,4 +43,18 @@ describe('the Valkey purge cursor (#357)', () => {
     expect(read).toBeNull();
     expect(warn).toHaveBeenCalledTimes(2);
   });
+
+  it('starts at the first business and warns when the stored cursor is not a business id', async () => {
+    // Arrange
+    const valkey = new FakeVisitorValkey();
+    valkey.strings.set(KEY, '41; DROP');
+    const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+
+    // Act
+    const read = await new ValkeyPurgeCursor(valkey, OPTIONS).read('a-purge');
+
+    // Assert
+    expect(read).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
 });
