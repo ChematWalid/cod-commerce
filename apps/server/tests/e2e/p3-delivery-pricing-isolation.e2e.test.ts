@@ -41,6 +41,27 @@ const PASSWORD = 'synthetic-isolation-password';
 /** Text no answer may carry: SQL, entity names, stacks (D2136). */
 const INTERNALS = [/\bselect\b.+\bfrom\b/i, /QueryFailedError/, /EntityNotFound/, /\bat .+\.(?:js|ts):\d+/];
 
+/** The ISO time Vendure's REST exception filter stamps on an error body (`timestamp`): never a price (#348). */
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
+
+/**
+ * True when any value of the answer carries one of `prices`: a number equal to it, or a string holding it as a whole
+ * number. The error filter's ISO `timestamp` is skipped, since its milliseconds (`.622Z`) look like a price (#348);
+ * every other string, messages and paths included, is still searched.
+ */
+function carriesAnyPrice(value: unknown, prices: readonly number[], key?: string): boolean {
+  if (typeof value === 'number') return prices.includes(value);
+  if (typeof value === 'string') {
+    if (key === 'timestamp' && ISO_TIMESTAMP.test(value)) return false;
+    return prices.some((price) => new RegExp(`(?<!\\d)${String(price)}(?!\\d)`).test(value));
+  }
+  if (Array.isArray(value)) return value.some((item) => carriesAnyPrice(item, prices));
+  if (typeof value === 'object' && value !== null) {
+    return Object.entries(value).some(([name, item]) => carriesAnyPrice(item, prices, name));
+  }
+  return false;
+}
+
 const runsOf = P3_ISOLATION_CASES.flatMap((testCase) => [
   `${testCase.id} (A→B)`,
   ...(testCase.reverse === true ? [`${testCase.id} (B→A)`] : []),
@@ -151,10 +172,8 @@ describe('P3 isolation: a business sees only its own delivery pricing', () => {
     const leaking = dryRuns
       .filter(([run, outcome]) => {
         const victim = DELIVERY_PRICING_WORLDS.get(run.endsWith('(A→B)') ? 'B' : 'A');
-        const answer = JSON.stringify(outcome.exchange.body);
-        return [victim?.homePrice, victim?.communeHomePrice].some((price) =>
-          new RegExp(`(?<!\\d)${String(price)}(?!\\d)`).test(answer),
-        );
+        const prices = [victim?.homePrice, victim?.communeHomePrice].filter((price) => price !== undefined);
+        return carriesAnyPrice(outcome.exchange.body, prices);
       })
       .map(([run]) => run);
 
