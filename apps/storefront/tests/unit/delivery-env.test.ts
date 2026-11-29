@@ -31,6 +31,38 @@ describe('storefront delivery environment', () => {
     expect(issues).toEqual(['STOREFRONT_TRUST_EDGE_IP must be true unless APP_ENV is development or test']);
   });
 
+  it.each(['staging', 'production'])(
+    'boots %s with an untrusted edge only under the explicit DNS-only override (#323)',
+    (appEnv) => {
+      // Arrange
+      const env = {
+        APP_ENV: appEnv,
+        NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: PLACEHOLDER_KEY,
+        STOREFRONT_TRUST_EDGE_IP: 'false',
+        STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP: 'true',
+      };
+
+      // Act
+      const issues = deliveryEnvIssues(env);
+
+      // Assert
+      expect(issues).toEqual([]);
+    },
+  );
+
+  it('still refuses an untrusted edge in a deployed environment when the override is false', () => {
+    // Act
+    const issues = deliveryEnvIssues({
+      APP_ENV: 'production',
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: PLACEHOLDER_KEY,
+      STOREFRONT_TRUST_EDGE_IP: 'false',
+      STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP: 'false',
+    });
+
+    // Assert
+    expect(issues).toEqual(['STOREFRONT_TRUST_EDGE_IP must be true unless APP_ENV is development or test']);
+  });
+
   it.each(['development', 'test'])('leaves STOREFRONT_TRUST_EDGE_IP false when APP_ENV is %s', (appEnv) => {
     expect(deliveryEnvIssues({ APP_ENV: appEnv, STOREFRONT_TRUST_EDGE_IP: 'false' })).toEqual([]);
   });
@@ -69,6 +101,7 @@ describe('storefront delivery environment', () => {
       'STOREFRONT_ASSET_PREFIX must be an http(s) URL or a path starting with /',
     ],
     ['STOREFRONT_TRUST_EDGE_IP', 'yes', 'STOREFRONT_TRUST_EDGE_IP must be true or false'],
+    ['STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP', 'yes', 'STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP must be true or false'],
   ])('refuses %s=%s', (key, value, issue) => {
     expect(deliveryEnvIssues({ APP_ENV: 'development', [key]: value })).toEqual([issue]);
   });

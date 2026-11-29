@@ -301,6 +301,7 @@ services:
       STOREFRONT_ASSET_BASE: ${STOREFRONT_ASSET_BASE:-}
       STOREFRONT_ASSET_PREFIX: ${STOREFRONT_ASSET_PREFIX:-}
       STOREFRONT_TRUST_EDGE_IP: ${STOREFRONT_TRUST_EDGE_IP:-false}
+      STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP: ${STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP:-false}
       # Required unless APP_ENV is development or test; the boot check refuses a missing or malformed one.
       NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY:-}
       # The Turnstile challenge page the checkout frames, and its public site key (D3415); both blank sends orders

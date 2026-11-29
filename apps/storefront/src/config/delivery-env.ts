@@ -32,13 +32,18 @@ function urlOrPathIssue(env: NodeJS.Dict<string>, key: string): string | undefin
 
 /**
  * Deployed environments (an unset `APP_ENV` included, D3223 h) run behind Cloudflare with the origin locked to it,
- * and must forward the buyer address: without it every uncached catalog read of a store shares the store's render
- * bucket at the api (D3213).
+ * and must forward the buyer address: without it every buyer of a store shares one quote and render bucket at the
+ * api (D3213, #323). The one exception is the runbook's Cloudflare DNS-only fallback, where the origin is open and
+ * the edge header could be forged: it boots only with the explicit `STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP=true`.
  */
 function trustEdgeIpIssue(env: NodeJS.Dict<string>): string | undefined {
   const value = valueOf(env, 'STOREFRONT_TRUST_EDGE_IP');
   if (value !== '' && !BOOLEAN_VALUES.includes(value)) return 'STOREFRONT_TRUST_EDGE_IP must be true or false';
-  if (!isLocal(env) && value !== 'true') {
+  const override = valueOf(env, 'STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP');
+  if (override !== '' && !BOOLEAN_VALUES.includes(override)) {
+    return 'STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP must be true or false';
+  }
+  if (!isLocal(env) && value !== 'true' && override !== 'true') {
     return 'STOREFRONT_TRUST_EDGE_IP must be true unless APP_ENV is development or test';
   }
   return undefined;
