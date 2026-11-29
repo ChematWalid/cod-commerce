@@ -186,17 +186,41 @@ export class IntakeSpoolReplayService {
     }
   }
 
-  /** Counts a failed replay; after `INTAKE_SPOOL_MAX_ATTEMPTS` the entry moves to the dead-letter stream. */
-  private async retryLater(spooled: SpooledEntry, why: string): Promise<'kept' | 'dead'> {
-    const attempts = await this.ports.spool.failedAttempt(spooled.streamId);
+  /**
+   * Counts a failed replay; after `INTAKE_SPOOL_MAX_ATTEMPTS` the entry moves to the dead-letter stream. A count Valkey
+   * refuses (out of memory under `noeviction`, #356) stops the run with the entry kept, never skipped.
+   */
+  private async retryLater(spooled: SpooledEntry, why: string): Promise<'kept' | 'dead' | 'stopped'> {
+    let attempts: number;
+    try {
+      attempts = await this.ports.spool.failedAttempt(spooled.streamId);
+    } catch (error: unknown) {
+      return this.stopOnRefusedWrite(spooled, 'its attempt count', error, why);
+    }
     if (attempts >= INTAKE_SPOOL_MAX_ATTEMPTS) return this.bury(spooled, `${why}, ${String(attempts)} times`);
     this.ports.logger.warn(`The spool entry ${spooled.streamId} is kept for the next run: ${why}`);
     return 'kept';
   }
 
-  private async bury(spooled: SpooledEntry, why: string): Promise<'dead'> {
-    await this.ports.spool.deadLetter(spooled, why);
+  /** Moves the entry to the dead-letter stream; a move Valkey refuses stops the run with the entry kept (#356). */
+  private async bury(spooled: SpooledEntry, why: string): Promise<'dead' | 'stopped'> {
+    try {
+      await this.ports.spool.deadLetter(spooled, why);
+    } catch (error: unknown) {
+      return this.stopOnRefusedWrite(spooled, 'its dead-letter move', error, why);
+    }
     this.ports.logger.error(`The spool entry ${spooled.streamId} moved to the dead-letter stream: ${why}`);
     return 'dead';
+  }
+
+  /**
+   * Valkey refused a bookkeeping write: the entry stays where it is (nothing was acknowledged) and the run stops, so the
+   * entries behind it wait for a run that can count them instead of being replayed past a stuck one.
+   */
+  private stopOnRefusedWrite(spooled: SpooledEntry, what: string, error: unknown, why: string): 'stopped' {
+    this.ports.logger.error(
+      `The spool entry ${spooled.streamId} is kept and the run stops: Valkey refused ${what} (${describe(error)}) after ${why}`,
+    );
+    return 'stopped';
   }
 }
