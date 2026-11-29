@@ -1,3 +1,4 @@
+export { canonicalClientAddress } from './api/client-address';
 export { type ClientRequest, ClientIpResolver, type RateLimitKey, type SignedClient } from './api/client-ip.resolver';
 export { RateLimit } from './api/rate-limit.decorator';
 export { RateLimitGuard } from './api/rate-limit.guard';

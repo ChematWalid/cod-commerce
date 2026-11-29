@@ -1,4 +1,4 @@
-import { RateLimiter, type RateLimitPolicyName } from '@cod/plugin-rate-limit';
+import { canonicalClientAddress, RateLimiter, type RateLimitPolicyName } from '@cod/plugin-rate-limit';
 import type { IntakeHoldReason } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { INTAKE_BUCKET_HOLD_REASONS } from '../domain/constants';
@@ -12,17 +12,22 @@ interface IntakeBucket {
   readonly reason: IntakeHoldReason;
 }
 
-/** The client buckets of one submit (D3410); every key starts with the store, so stores never share a bucket. */
+/**
+ * The client buckets of one submit (D3410); every key starts with the store, so stores never share a bucket. The IP
+ * is keyed as the platform limiter keys it (D3443: an IPv6 client by its /64), and a value that is no address skips
+ * the IP bucket.
+ */
 function clientBucketsOf(scope: IntakeScope, deviceId: string, clientIp: string | null): IntakeBucket[] {
   const device: IntakeBucket = {
     policy: 'storefront-intake-device',
     key: `${scope.storeId}:${deviceId}`,
     reason: INTAKE_BUCKET_HOLD_REASONS.device,
   };
-  if (clientIp === null) return [device];
+  const address = clientIp === null ? null : canonicalClientAddress(clientIp);
+  if (address === null) return [device];
   const ip: IntakeBucket = {
     policy: 'storefront-intake-ip',
-    key: `${scope.storeId}:${clientIp}`,
+    key: `${scope.storeId}:${address}`,
     reason: INTAKE_BUCKET_HOLD_REASONS.ip,
   };
   return [device, ip];
