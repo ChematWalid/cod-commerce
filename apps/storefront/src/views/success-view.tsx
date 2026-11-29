@@ -12,12 +12,17 @@ export interface SuccessViewProps {
   readonly lastOrder: LastOrder | null;
 }
 
+/** Unicode left-to-right isolate (LRI … PDI): an Arabic sentence would otherwise move the `#` after the digits. */
+const leftToRight = (text: string): string => `\u2066${text}\u2069`;
+
 /** The number (when the order has one: a held order has none yet, D3411) and the amount to pay on delivery. */
 function PlacedOrder({ locale, order }: { locale: StorefrontLocale; order: PlacedLastOrder }): ReactNode {
   return (
     <>
       {order.number === null ? null : (
-        <p data-testid="order-number">{formatMessage(locale, 'success.orderNumber', { number: order.number })}</p>
+        <p data-testid="order-number">
+          {formatMessage(locale, 'success.orderNumber', { number: leftToRight(order.number) })}
+        </p>
       )}
       <p>{formatMessage(locale, 'checkout.codTotal', { total: formatMoney(locale, order.total, order.currency) })}</p>
     </>

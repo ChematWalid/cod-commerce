@@ -52,12 +52,19 @@ describe('last order', () => {
 });
 
 describe('success view', () => {
+  it('isolates the order number as left-to-right so Arabic keeps the # before the digits', () => {
+    // Act
+    const html = renderToStaticMarkup(<SuccessView locale="ar" lastOrder={LAST_ORDER} />);
+    // Assert
+    expect(html).toContain('\u2066#00000042\u2069');
+  });
+
   it('shows the title, the order number and the amount to pay after an order', () => {
     // Act
     const html = renderToStaticMarkup(<SuccessView locale="en" lastOrder={LAST_ORDER} />);
     // Assert
     expect(html).toContain(formatMessage('en', 'success.title'));
-    expect(html).toContain(formatMessage('en', 'success.orderNumber', { number: '#00000042' }));
+    expect(html).toContain(formatMessage('en', 'success.orderNumber', { number: '\u2066#00000042\u2069' }));
     expect(html).toContain(formatMessage('en', 'checkout.codTotal', { total: formatMoney('en', 5600, 'DZD') }));
   });
 

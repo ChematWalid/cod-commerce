@@ -52,7 +52,13 @@ export function useTurnstileFrame(challengeOrigin: string | null, title: string)
   const takeToken = useCallback<TurnstileTokenSource>(() => tokens?.take() ?? NO_TOKEN(), [tokens]);
   const frame =
     challengeOrigin === null || parent === null ? null : (
-      <iframe ref={frameRef} className="turnstile-frame" title={title} src={challengeSrc(challengeOrigin, parent)} />
+      <iframe
+        ref={frameRef}
+        className="turnstile-frame"
+        loading="eager"
+        title={title}
+        src={challengeSrc(challengeOrigin, parent)}
+      />
     );
   return { frame, takeToken };
 }

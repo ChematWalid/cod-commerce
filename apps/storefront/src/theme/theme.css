@@ -209,6 +209,15 @@ body {
   font: inherit;
 }
 
+/* The framed Turnstile challenge: the widget's own size (300 x 65), not the browser's default 300 x 150 iframe. */
+.turnstile-frame {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 300px;
+  block-size: 65px;
+  border: 0;
+}
+
 .field-error,
 .checkout-notice {
   color: #b42318;
