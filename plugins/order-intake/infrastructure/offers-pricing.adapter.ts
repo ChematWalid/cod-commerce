@@ -61,8 +61,8 @@ const addonLineOf = (addon: PayloadAddon): TokenAddonLine => ({
   addon: { offerId: addon.offerId, parentVariantId: addon.parentVariantId },
 });
 
-/** What the token commits to, from its signed payload (ADR 0004): `l`, `a`, `sh`, `d`, `o`, `t` and `bh`. */
-function tokenOf(payload: QuotePayload, historyPriced: boolean): VerifiedQuoteToken {
+/** What the token commits to, from its signed payload (ADR 0004): `l`, `a`, `sh`, `d`, `o`, `t`, `bh` and `dr`. */
+function tokenOf(payload: QuotePayload, historyPriced: boolean, deliveryResolved: boolean): VerifiedQuoteToken {
   return {
     total: payload.t,
     shipping: payload.sh,
@@ -75,11 +75,14 @@ function tokenOf(payload: QuotePayload, historyPriced: boolean): VerifiedQuoteTo
     })),
     applied: payload.o.map(({ offerId, code }) => ({ offerId, ...(code === undefined ? {} : { code }) })),
     historyPriced,
+    deliveryResolved,
   };
 }
 
 const verdictOf = (verification: QuoteVerification): TokenVerdict =>
-  verification.ok ? { ok: true, token: tokenOf(verification.payload, verification.historyPriced) } : { ok: false };
+  verification.ok
+    ? { ok: true, token: tokenOf(verification.payload, verification.historyPriced, verification.deliveryResolved) }
+    : { ok: false };
 
 /**
  * {@link IntakePricingPort} over the offers' `PricingService` (ADR 0004, D3404). The store is always the signed one;

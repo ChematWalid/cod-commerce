@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideIntakePricing, quoteDrifted } from '../../domain/intake-pricing';
+import { decideIntakePricing, holdableToken, quoteDrifted } from '../../domain/intake-pricing';
 import { aQuote } from '../support/intake-fixtures';
 
 describe('decideIntakePricing (D3404, #322)', () => {
@@ -135,5 +135,29 @@ describe('decideIntakePricing (D3404, #322)', () => {
 
     // Assert
     expect(decision).toBe('mismatch');
+  });
+});
+
+describe('holdableToken (#358)', () => {
+  it('holds a token whose delivery resolved when it was signed', () => {
+    // Arrange
+    const token = { deliveryResolved: true };
+
+    // Act
+    const holdable = holdableToken(token);
+
+    // Assert
+    expect(holdable).toBe(true);
+  });
+
+  it('never holds a token whose delivery was unresolved: its shipping 0 is no price', () => {
+    // Arrange
+    const token = { deliveryResolved: false };
+
+    // Act
+    const holdable = holdableToken(token);
+
+    // Assert
+    expect(holdable).toBe(false);
   });
 });

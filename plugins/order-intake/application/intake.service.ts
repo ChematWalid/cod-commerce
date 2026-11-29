@@ -13,7 +13,7 @@ import type {
   VerifiedQuoteToken,
 } from '../domain/intake';
 import { newIntakeHoldOf } from '../domain/intake-hold-record';
-import { decideIntakePricing, quoteDrifted } from '../domain/intake-pricing';
+import { decideIntakePricing, holdableToken, quoteDrifted } from '../domain/intake-pricing';
 import { intakeQuoteRequestOf, quoteHashOf } from '../domain/intake-request';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
 import type { MismatchMeter, ReplayGuardPort } from '../domain/ports/intake-effects.port';
@@ -148,8 +148,10 @@ export class IntakeService {
   /**
    * A submit the screening would hold (D3404, D3411): the gate weighs it before any pricing, so a hold is written at
    * the token's totals (P4.S5 re-prices on release). A gate that accepts it anyway lets it price and place as usual.
+   * A token whose delivery was unresolved is refused first: its totals carry no delivery price (#358).
    */
   private async heldBeforePricing(submit: VerifiedSubmit): Promise<IntakeResult> {
+    if (!holdableToken(submit.token)) return REFUSED;
     const verdict = await this.evaluateGate(submit);
     if (verdict.verdict === 'accept') return this.priceAndPlace(submit, 'gated');
     return this.gateAnswer(submit, verdict);

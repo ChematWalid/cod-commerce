@@ -113,10 +113,11 @@ export class IntakeDegradedError extends DomainError {
 }
 
 /**
- * Why an intake answers 503: the spool is off, the token cannot be checked without the database, the submit is over a
- * rate bucket (D3493), or Valkey failed or the spool is full.
+ * Why an intake answers 503: the spool is off, the token cannot be checked without the database, its delivery was
+ * unresolved when signed (#358), the submit is over a rate bucket (D3493), or Valkey failed or the spool is full.
  */
-export type IntakeUnavailableReason = 'spool_disabled' | 'token_unverified' | 'over_limit' | 'spool_unavailable';
+export type IntakeUnavailableReason =
+  'spool_disabled' | 'token_unverified' | 'delivery_unresolved' | 'over_limit' | 'spool_unavailable';
 
 /** An intake that can neither be placed nor spooled (D3424): an empty `503`, the form keeps the buyer's data. */
 export class IntakeUnavailableError extends DomainError {
@@ -130,11 +131,14 @@ export class IntakeUnavailableError extends DomainError {
   }
 }
 
-/** A spooled token the signer refuses at its own arrival time (D3424): it cannot carry a hold's totals, so it is kept. */
+/**
+ * A spooled token the signer refuses at its own arrival time (D3424), or whose delivery was unresolved when signed
+ * (#358): it cannot carry a hold's totals, so its entry moves to the dead-letter stream.
+ */
 export class SpoolEntryUnholdableError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.SPOOL_ENTRY_UNHOLDABLE;
   constructor() {
-    super('The spooled token does not verify at its arrival');
+    super('The spooled token cannot carry a hold at its arrival');
   }
 }
 

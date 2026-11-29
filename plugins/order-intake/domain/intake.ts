@@ -62,6 +62,8 @@ export interface VerifiedQuoteToken {
   readonly applied: readonly AppliedOfferRecord[];
   /** The token read the buyer's history when it was priced (`bh` is 1, D3403). */
   readonly historyPriced: boolean;
+  /** The fee table priced the token's destination when it was signed (`dr` is 1, #358); else `shipping` is 0. */
+  readonly deliveryResolved: boolean;
 }
 
 /** The verdict on a token: what it commits to, or a refusal whose reason the buyer never learns. */

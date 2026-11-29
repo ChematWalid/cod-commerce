@@ -3,6 +3,7 @@ import { isConnectionFault, isTransientFault } from '../domain/connection-fault'
 import { IntakeDegradedError, SpoolEntryUnholdableError, SpoolScopeMismatchError } from '../domain/errors';
 import type { IntakeResult } from '../domain/intake';
 import { newIntakeHoldOf } from '../domain/intake-hold-record';
+import { holdableToken } from '../domain/intake-pricing';
 import { intakeQuoteRequestOf } from '../domain/intake-request';
 import type { ReplayGuardPort } from '../domain/ports/intake-effects.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
@@ -104,7 +105,7 @@ export class IntakeSpoolReplayService {
       settled = await this.settle(ctx, spooled.streamId, entry);
     } catch (error: unknown) {
       if (isPostgresDown(error)) return 'stopped';
-      if (error instanceof SpoolEntryUnholdableError) return this.bury(spooled, 'its token does not verify');
+      if (error instanceof SpoolEntryUnholdableError) return this.bury(spooled, 'its token cannot carry a hold');
       if (error instanceof SpoolScopeMismatchError) return this.bury(spooled, 'its business does not own its store');
       return this.retryLater(spooled, `it failed (${describe(error)}) for store ${entry.scope.storeId}`);
     }
@@ -144,10 +145,9 @@ export class IntakeSpoolReplayService {
       case 'held':
         return Promise.resolve('held');
       case 'refused':
-        // The gate refused it (D3427): nothing is written, so no buyer data outlives the entry.
-        this.ports.logger.warn(
-          `The spool entry ${streamId} was refused by the spam gate for store ${entry.scope.storeId}`,
-        );
+        // The gate refused it (D3427), or no hold can carry its token (#358): nothing is written, so no buyer data
+        // outlives the entry.
+        this.ports.logger.warn(`The spool entry ${streamId} was refused at replay for store ${entry.scope.storeId}`);
         return Promise.resolve('refused');
       case 'mismatch':
         return this.holdForReview(ctx, entry, REVIEW_REASON.mismatch);
@@ -168,7 +168,8 @@ export class IntakeSpoolReplayService {
       request: intakeQuoteRequestOf(draft),
       at: receivedAt,
     });
-    if (!verdict.ok) throw new SpoolEntryUnholdableError();
+    // A token whose delivery was unresolved carries shipping 0: never a hold's totals (#358).
+    if (!verdict.ok || !holdableToken(verdict.token)) throw new SpoolEntryUnholdableError();
     const hold = newIntakeHoldOf({
       scope,
       quoteHash,

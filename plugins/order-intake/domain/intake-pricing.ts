@@ -59,3 +59,10 @@ export function decideIntakePricing(
 
 /** An honoured token whose recompute differs from its total `t`: a price drift to count, never to refuse (D3418). */
 export const quoteDrifted = (token: PricedToken, historyQuote: Quote): boolean => historyQuote.total !== token.total;
+
+/**
+ * Whether a verified token can carry a hold's totals (#358): only when the fee table priced its destination at signing.
+ * An unresolved delivery signs shipping 0, and a hold gets no engine work (D3439), so holding it would record a free
+ * delivery to a place the store does not serve; it is refused like a hold without a token (D3441).
+ */
+export const holdableToken = (token: Pick<VerifiedQuoteToken, 'deliveryResolved'>): boolean => token.deliveryResolved;
