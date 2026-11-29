@@ -65,6 +65,49 @@ describe('ValkeyRateLimiter hung socket', () => {
     expect(redis.status).toBe('ready');
   });
 
+  it('keeps the socket after one timeout fewer than the limit', async () => {
+    // Arrange
+    const { limiter, redis, clock } = harness();
+    redis.failing = true;
+    redis.failure = 'Command timed out';
+
+    // Act
+    for (let i = 1; i < HUNG_SOCKET_TIMEOUTS; i += 1) await timeOutOnce(limiter, clock);
+
+    // Assert
+    expect(redis.status).toBe('ready');
+  });
+
+  it('starts counting again after a command succeeds', async () => {
+    // Arrange
+    const { limiter, redis, clock } = harness();
+    redis.failure = 'Command timed out';
+    redis.failing = true;
+    for (let i = 1; i < HUNG_SOCKET_TIMEOUTS; i += 1) await timeOutOnce(limiter, clock);
+    redis.failing = false;
+    await limiter.consume('login-pair', KEY);
+
+    // Act
+    redis.failing = true;
+    await timeOutOnce(limiter, clock);
+
+    // Assert
+    expect(redis.status).toBe('ready');
+  });
+
+  it('never replaces the socket for errors other than timeouts', async () => {
+    // Arrange
+    const { limiter, redis, clock } = harness();
+    redis.failing = true;
+    redis.failure = 'ERR Error running script';
+
+    // Act
+    for (let i = 0; i < HUNG_SOCKET_TIMEOUTS; i += 1) await timeOutOnce(limiter, clock);
+
+    // Assert
+    expect(redis.status).toBe('ready');
+  });
+
   it('replaces the socket after several timeouts in a row', async () => {
     // Arrange
     const { limiter, redis, clock } = harness();
