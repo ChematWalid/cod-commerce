@@ -1,7 +1,14 @@
-import { orderQuoteMismatchSchema } from '@cod/shared';
 import type { NextRequest } from 'next/server';
-import { CLIENT_STORE_KEYS, JSON_MEDIA_TYPE, NO_STORE, RELAY_STATUS, RELAYED_ERROR_CODE_PATTERN } from './constants';
-import type { PostRoute } from './store-api-route';
+import {
+  CLIENT_STORE_KEYS,
+  JSON_MEDIA_TYPE,
+  NO_STORE,
+  RELAY_STATUS,
+  RELAYED_ERROR_CODE_PATTERN,
+  RETRY_AFTER_MAX_SECONDS,
+  RETRY_AFTER_SECONDS_PATTERN,
+} from './constants';
+import type { AnswerSchema, PostRoute } from './store-api-route';
 
 /** The `Sec-Fetch-Site` value a browser sends on a same-origin fetch. */
 const SAME_ORIGIN_FETCH = 'same-origin';
@@ -84,22 +91,54 @@ async function refusalAnswer(upstream: Response): Promise<Response> {
   return jsonResponse(upstream.status, JSON.stringify({ code }));
 }
 
-async function quoteMismatchAnswer(upstream: Response): Promise<Response> {
-  const mismatch = orderQuoteMismatchSchema.safeParse(parsedJson(await upstream.text()));
-  if (!mismatch.success) return emptyResponse(RELAY_STATUS.badGateway);
-  return jsonResponse(RELAY_STATUS.conflict, JSON.stringify(mismatch.data));
+/** The upstream body re-serialized from `schema` (unknown keys dropped), or an empty 502 when it does not match. */
+async function checkedAnswer(upstream: Response, schema: AnswerSchema): Promise<Response> {
+  const checked = schema.safeParse(parsedJson(await upstream.text()));
+  if (!checked.success) return emptyResponse(RELAY_STATUS.badGateway);
+  return jsonResponse(upstream.status, JSON.stringify(checked.data), upstream.headers.get('date'));
+}
+
+/** The upstream `Retry-After` when it is whole seconds within 1..`RETRY_AFTER_MAX_SECONDS`, else nothing. */
+function retryAfterOf(upstream: Response): string | null {
+  const value = upstream.headers.get('retry-after')?.trim() ?? '';
+  if (!RETRY_AFTER_SECONDS_PATTERN.test(value)) return null;
+  return Number(value) <= RETRY_AFTER_MAX_SECONDS ? value : null;
+}
+
+/** A 429 with no body; the wait the api asked for is passed on only when it is a sane number of seconds. */
+function tooManyRequestsAnswer(upstream: Response): Response {
+  const headers = new Headers({ 'Cache-Control': NO_STORE });
+  const retryAfter = retryAfterOf(upstream);
+  if (retryAfter !== null) headers.set('Retry-After', retryAfter);
+  return new Response(null, { status: RELAY_STATUS.tooManyRequests, headers });
+}
+
+async function successAnswer(upstream: Response, route: PostRoute): Promise<Response> {
+  if (route.successes === undefined) {
+    return jsonResponse(upstream.status, await upstream.text(), upstream.headers.get('date'));
+  }
+  const schema = route.successes.get(upstream.status);
+  return schema === undefined ? emptyResponse(RELAY_STATUS.badGateway) : await checkedAnswer(upstream, schema);
+}
+
+function isCodedRefusal(status: number, route: PostRoute): boolean {
+  return RELAYED_REFUSALS.has(status) || (route.codedRefusals?.includes(status) ?? false);
 }
 
 /**
  * The browser's answer to an upstream POST answer: a success with its body and the api's `Date` (the form measures
- * token freshness against it, D3315); a 400 or 422 as `{ code }` only; on the order route a 409 as the validated
- * quote mismatch; a 404 empty; anything else, or a refusal without a usable code, an empty 502.
+ * token freshness against it, D3315), checked against the route's schema when it has one; a 400, 422 or a route's
+ * coded refusal as `{ code }` only; a 409 only when it matches the route's conflict schema; a 429 empty, with its
+ * `Retry-After` when sane; a 404 empty; anything else, or an answer off its contract, an empty 502.
  */
 export async function relayPostAnswer(upstream: Response, route: PostRoute): Promise<Response> {
-  if (upstream.ok) return jsonResponse(upstream.status, await upstream.text(), upstream.headers.get('date'));
-  if (RELAYED_REFUSALS.has(upstream.status)) return await refusalAnswer(upstream);
-  if (upstream.status === RELAY_STATUS.conflict && route.conflictCarriesQuote)
-    return await quoteMismatchAnswer(upstream);
-  if (upstream.status === RELAY_STATUS.notFound) return emptyResponse(RELAY_STATUS.notFound);
+  const { status } = upstream;
+  if (upstream.ok) return await successAnswer(upstream, route);
+  if (isCodedRefusal(status, route)) return await refusalAnswer(upstream);
+  if (status === RELAY_STATUS.conflict && route.conflict !== undefined) {
+    return await checkedAnswer(upstream, route.conflict);
+  }
+  if (status === RELAY_STATUS.tooManyRequests) return tooManyRequestsAnswer(upstream);
+  if (status === RELAY_STATUS.notFound) return emptyResponse(RELAY_STATUS.notFound);
   return emptyResponse(RELAY_STATUS.badGateway);
 }

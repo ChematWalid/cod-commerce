@@ -1,6 +1,8 @@
 import type { NextRequest, NextResponse } from 'next/server';
-import { internalSigningKey, storefrontTrustEdgeIp } from './src/config/storefront-env';
+import { isChallengeHost, rewriteChallengeHost } from './src/challenge/challenge-host';
+import { internalSigningKey, platformDomain, storefrontTrustEdgeIp } from './src/config/storefront-env';
 import { clientIpOf } from './src/store-api/client-ip';
+import { normalizeHost } from './src/tenancy/host';
 import { hostBindingOf } from './src/tenancy/host-binding';
 import { resolveStoreFromHost } from './src/tenancy/resolve-store-from-host';
 import { type HostBinder, rewriteToTenantPath } from './src/tenancy/rewrite-to-tenant-path';
@@ -11,9 +13,13 @@ const bindWithActiveKey: HostBinder = (storeId, host) => hostBindingOf(internalS
 
 /**
  * Resolves the store from the `Host` header and rewrites to its internal path, bound to the host by an HMAC the
- * tenant layout checks (ADR 0006, D3202). The trusted edge buyer address goes to uncached pages only (D3213).
+ * tenant layout checks (ADR 0006, D3202). The trusted edge buyer address goes to uncached pages only (D3213). The
+ * challenge host is answered first, without a store lookup (D3415).
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  if (isChallengeHost(normalizeHost(request.headers.get('host')), platformDomain())) {
+    return rewriteChallengeHost(request);
+  }
   const store = await resolveStoreFromHost(request, storeResolver);
   const buyerIp = clientIpOf(request.headers, storefrontTrustEdgeIp());
   return rewriteToTenantPath(request, store, bindWithActiveKey, buyerIp);

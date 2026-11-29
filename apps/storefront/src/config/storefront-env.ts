@@ -1,7 +1,7 @@
 import { InvalidInternalKeysError, parseInternalKeys, type InternalSigningKey } from '@cod/shared/internal-auth';
 import { CacheConfigError, requireDeploymentId, requireRedisUrl } from '../../cache/cache-config';
 import { deliveryEnvIssues, readTrustEdgeIp } from './delivery-env';
-import { orderSubmitEnvIssues, type OrderSubmitMode, readOrderSubmitMode } from './order-submit-env';
+import { readTurnstileChallenge, type TurnstileChallenge, turnstileEnvIssues } from './turnstile-env';
 
 /**
  * The storefront's environment, validated once at boot (`instrumentation.ts`). It is hand-written because the
@@ -25,7 +25,8 @@ export const STOREFRONT_ENV_KEYS = [
   'STOREFRONT_ASSET_PREFIX',
   'STOREFRONT_TRUST_EDGE_IP',
   'NEXT_SERVER_ACTIONS_ENCRYPTION_KEY',
-  'ORDER_SUBMIT_MODE',
+  'TURNSTILE_CHALLENGE_URL',
+  'TURNSTILE_SITE_KEY',
 ] as const;
 
 /** The themes `STOREFRONT_THEME` can select for every store until P8 stores a theme per store (D3207). */
@@ -167,14 +168,14 @@ export function storefrontAssetBase(): string {
   return process.env['STOREFRONT_ASSET_BASE']?.trim() ?? '';
 }
 
+/** The Turnstile challenge the checkout frames, or `null` when none is configured (D3415). Read on each call. */
+export function turnstileChallenge(): TurnstileChallenge | null {
+  return readTurnstileChallenge(process.env);
+}
+
 /** Whether this process trusts `CF-Connecting-IP` (D3213). Read on each call. */
 export function storefrontTrustEdgeIp(): boolean {
   return readTrustEdgeIp(process.env);
-}
-
-/** Where this process sends order drafts (D3309), read per order: throws `OrderSubmitModeError` as the boot check. */
-export function orderSubmitMode(): OrderSubmitMode {
-  return readOrderSubmitMode(process.env);
 }
 
 /**
@@ -281,7 +282,7 @@ export function loadStorefrontEnv(env: NodeJS.Dict<string>): StorefrontEnv {
     ...signing.issues,
     ...presentIssues(platform.issue, theme.issue),
     ...deliveryEnvIssues(env),
-    ...orderSubmitEnvIssues(env),
+    ...turnstileEnvIssues(env),
   );
   if (issues.length > 0 || internalApiUrl === undefined || signing.key === undefined) {
     throw new StorefrontEnvError(issues);

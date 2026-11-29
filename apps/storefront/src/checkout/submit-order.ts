@@ -1,15 +1,18 @@
-import type { PublicOrderAccepted, PublicQuote, StorefrontCartQuoteBodyInput } from '@cod/shared';
+import type { PublicQuote, StorefrontCartQuoteBodyInput } from '@cod/shared';
 import { type FormState, isFormComplete } from './form-state';
+import type { LastOrder } from './last-order';
 import type { LiveQuoteSnapshot, QuoteAnswer } from './live-quote';
 import { buildOrderDraft, type DraftMeta } from './order-draft';
 import type { OrderPostAnswer, OrderSubmitPort } from './order-submit.port';
 import { buildCartQuoteBody, type QuoteLine } from './quote-request';
 import { isHeldQuoteFresh } from './token-freshness';
 
-/** What submit calls: a cart quote, the order port, and the device clock. */
+/** What submit calls: a cart quote, the order port, a Turnstile token for one post, and the device clock. */
 export interface SubmitDeps {
   requote(body: StorefrontCartQuoteBodyInput): Promise<QuoteAnswer>;
   readonly post: OrderSubmitPort['post'];
+  /** A token for this post only, or `undefined` when none came in time (D3413, D3441 (6)). */
+  turnstileToken(): Promise<string | undefined>;
   now(): number;
 }
 
@@ -30,12 +33,16 @@ export interface FreshQuote {
   readonly serverDate: string | null;
 }
 
-/** Why an order was not placed: the form or the server refused it, the total moved, or a call failed. */
-export type SubmitFailure = 'invalid' | 'total_changed' | 'failed';
+/**
+ * Why an order was not placed: the form or the server refused it, the total moved, the token was already spent on an
+ * order (a new quote is shown to confirm again), too many tries, or a call failed.
+ */
+export type SubmitFailure = 'invalid' | 'total_changed' | 'quote_used' | 'throttled' | 'failed';
 
 export type SubmitResult =
-  | { readonly ok: true; readonly accepted: PublicOrderAccepted; readonly quote: PublicQuote }
-  | { readonly ok: false; readonly reason: SubmitFailure; readonly fresh?: FreshQuote };
+  | { readonly ok: true; readonly order: LastOrder }
+  | { readonly ok: false; readonly reason: 'throttled'; readonly retryAfterSeconds: number | null }
+  | { readonly ok: false; readonly reason: Exclude<SubmitFailure, 'throttled'>; readonly fresh?: FreshQuote };
 
 const sameBody = (a: StorefrontCartQuoteBodyInput | null, b: StorefrontCartQuoteBodyInput): boolean =>
   a !== null && JSON.stringify(a) === JSON.stringify(b);
@@ -54,13 +61,32 @@ async function quoteToPost(
   return { fresh: { body, quote: answer.quote, serverDate: answer.serverDate }, requoted: true };
 }
 
+/** A new quote of the spent token's cart, for the buyer to confirm again; a failed quote is a failed submit. */
+async function renewedQuote(deps: SubmitDeps, fresh: FreshQuote): Promise<SubmitResult> {
+  const answer = await deps.requote(fresh.body);
+  if (!answer.ok) return { ok: false, reason: 'failed' };
+  return {
+    ok: false,
+    reason: 'quote_used',
+    fresh: { body: fresh.body, quote: answer.quote, serverDate: answer.serverDate },
+  };
+}
+
 /** The result of the server's answer to a draft built from `fresh`. */
-function resultOf(answer: OrderPostAnswer, fresh: FreshQuote): SubmitResult {
+async function resultOf(deps: SubmitDeps, answer: OrderPostAnswer, fresh: FreshQuote): Promise<SubmitResult> {
   switch (answer.kind) {
-    case 'accepted':
-      return { ok: true, accepted: answer.accepted, quote: fresh.quote };
+    case 'accepted': {
+      const { track, total } = answer.accepted;
+      return { ok: true, order: { status: 'placed', number: track, total, currency: fresh.quote.currency } };
+    }
+    case 'spooled':
+      return { ok: true, order: { status: 'received' } };
     case 'mismatch':
       return { ok: false, reason: 'total_changed', fresh: { body: fresh.body, quote: answer.quote, serverDate: null } };
+    case 'quote_used':
+      return await renewedQuote(deps, fresh);
+    case 'throttled':
+      return { ok: false, reason: 'throttled', retryAfterSeconds: answer.retryAfterSeconds };
     case 'refused':
       return { ok: false, reason: 'invalid' };
     case 'failed':
@@ -72,7 +98,8 @@ function resultOf(answer: OrderPostAnswer, fresh: FreshQuote): SubmitResult {
  * Places the order (D3315). It re-quotes silently when the form no longer matches the held quote's request (a phone
  * typed or a commune changed since) or the token is near expiry on the server clock, and stops with `total_changed`
  * and the new quote when the total differs from the one shown, as on a server 409. The draft is built from the exact
- * request of the quote whose token it carries.
+ * request of the quote whose token it carries, with a Turnstile token taken for this post alone (D3441 (6)). A spent
+ * quote token is re-quoted and shown for the buyer to confirm again, never re-posted on its own.
  */
 export async function submitOrder(deps: SubmitDeps, input: SubmitInput): Promise<SubmitResult> {
   const { state, held } = input;
@@ -84,7 +111,10 @@ export async function submitOrder(deps: SubmitDeps, input: SubmitInput): Promise
   if (current.requoted && fresh.quote.total !== input.shownTotal) {
     return { ok: false, reason: 'total_changed', fresh };
   }
-  const draft = buildOrderDraft(state.values, body, fresh.quote, input.meta);
+  if (fresh.quote.quoteToken === null) return { ok: false, reason: 'invalid', fresh };
+  const turnstileToken = await deps.turnstileToken();
+  const meta = turnstileToken === undefined ? input.meta : { ...input.meta, turnstileToken };
+  const draft = buildOrderDraft(state.values, body, fresh.quote, meta);
   if (draft === null) return { ok: false, reason: 'invalid', fresh };
-  return resultOf(await deps.post(draft), fresh);
+  return await resultOf(deps, await deps.post(draft), fresh);
 }

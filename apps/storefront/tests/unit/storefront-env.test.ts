@@ -7,6 +7,7 @@ import {
   STOREFRONT_ENV_KEYS,
   StorefrontEnvError,
 } from '../../src/config/storefront-env';
+import { readTurnstileChallenge } from '../../src/config/turnstile-env';
 
 const valid = {
   APP_ENV: 'production',
@@ -119,22 +120,53 @@ describe('loadStorefrontEnv', () => {
       'INTERNAL_HMAC_KEYS',
       'NEXT_DEPLOYMENT_ID',
       'NEXT_SERVER_ACTIONS_ENCRYPTION_KEY',
-      'ORDER_SUBMIT_MODE',
       'PLATFORM_DOMAIN',
       'REDIS_URL',
       'STOREFRONT_ASSET_BASE',
       'STOREFRONT_ASSET_PREFIX',
       'STOREFRONT_THEME',
       'STOREFRONT_TRUST_EDGE_IP',
+      'TURNSTILE_CHALLENGE_URL',
+      'TURNSTILE_SITE_KEY',
     ]);
   });
 });
 
-describe('ORDER_SUBMIT_MODE', () => {
-  it('refuses the order mock at boot when APP_ENV is production', () => {
-    expect(issuesOf({ ...valid, APP_ENV: 'production', ORDER_SUBMIT_MODE: 'mock' })).toContain(
-      'ORDER_SUBMIT_MODE=mock is allowed only when APP_ENV is development or test',
-    );
+describe('Turnstile challenge settings', () => {
+  it('accepts no challenge at all: orders then go without a token', () => {
+    expect(() => loadStorefrontEnv({ ...valid, TURNSTILE_CHALLENGE_URL: undefined })).not.toThrow();
+    expect(readTurnstileChallenge({})).toBeNull();
+  });
+
+  it('accepts http for the challenge page in development', () => {
+    const env = { ...valid, APP_ENV: 'development', TURNSTILE_CHALLENGE_URL: 'http://challenge.localhost:3001' };
+    expect(readTurnstileChallenge({ ...env, TURNSTILE_SITE_KEY: 'k' })).toEqual({
+      origin: 'http://challenge.localhost:3001',
+      siteKey: 'k',
+      httpParents: true,
+    });
+  });
+
+  it('reads the challenge page origin and the public site key', () => {
+    const env = { TURNSTILE_CHALLENGE_URL: ' https://challenge.souk.example.dz/ ', TURNSTILE_SITE_KEY: ' site-key ' };
+    expect(readTurnstileChallenge(env)).toEqual({
+      origin: 'https://challenge.souk.example.dz',
+      siteKey: 'site-key',
+      httpParents: false,
+    });
+  });
+
+  it.each([
+    ['a URL that is not http(s)', { TURNSTILE_CHALLENGE_URL: 'ftp://challenge.x' }, 'TURNSTILE_CHALLENGE_URL must be'],
+    [
+      'http in production',
+      { APP_ENV: 'production', TURNSTILE_CHALLENGE_URL: 'http://challenge.x' },
+      'TURNSTILE_CHALLENGE_URL must be an https:// URL',
+    ],
+    ['a URL without a site key', { TURNSTILE_SITE_KEY: undefined }, 'TURNSTILE_SITE_KEY is required'],
+  ])('refuses %s', (_name, change, expected) => {
+    const env = { ...valid, TURNSTILE_CHALLENGE_URL: 'https://challenge.souk.example.dz', TURNSTILE_SITE_KEY: 'k' };
+    expect(issuesOf({ ...env, ...change }).join('\n')).toContain(expected);
   });
 });
 

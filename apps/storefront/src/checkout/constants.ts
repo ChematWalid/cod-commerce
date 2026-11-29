@@ -15,3 +15,24 @@ export const DEVICE_ID_STORAGE_KEY = 'cod.device.v1';
 
 /** The `sessionStorage` key of the last accepted order, which the success page shows. */
 export const LAST_ORDER_STORAGE_KEY = 'cod.lastOrder';
+
+/** The `sessionStorage` key of the attribution captured from this session's landing URL (D3420). */
+export const ATTRIBUTION_STORAGE_KEY = 'cod.attribution.v1';
+
+/** The landing URL's query parameters copied into a draft's attribution, by attribution field (D3420). */
+export const ATTRIBUTION_QUERY_FIELDS = {
+  utmSource: 'utm_source',
+  utmMedium: 'utm_medium',
+  utmCampaign: 'utm_campaign',
+  utmContent: 'utm_content',
+  utmTerm: 'utm_term',
+} as const;
+
+/** The ad platforms' click-id parameters, in the order the first present one becomes the attribution's `adId`. */
+export const AD_ID_QUERY_PARAMS: readonly string[] = ['fbclid', 'ttclid', 'gclid', 'snapclid'];
+
+/**
+ * How long a submit waits for a Turnstile token from the challenge frame (UI limit, D3415). Past it the order goes
+ * without one, the in-app webview case, and the server records `TURNSTILE_MISSING` (D3413).
+ */
+export const TURNSTILE_WAIT_MS = 4_000;

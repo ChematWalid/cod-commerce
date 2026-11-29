@@ -12,25 +12,32 @@ export interface SuccessViewProps {
   readonly lastOrder: LastOrder | null;
 }
 
+/** The number (when the order has one: a held order has none yet, D3411) and the amount to pay on delivery. */
+function PlacedOrder({ locale, order }: { locale: StorefrontLocale; order: PlacedLastOrder }): ReactNode {
+  return (
+    <>
+      {order.number === null ? null : (
+        <p data-testid="order-number">{formatMessage(locale, 'success.orderNumber', { number: order.number })}</p>
+      )}
+      <p>{formatMessage(locale, 'checkout.codTotal', { total: formatMoney(locale, order.total, order.currency) })}</p>
+    </>
+  );
+}
+
+type PlacedLastOrder = Extract<LastOrder, { status: 'placed' }>;
+
 /**
  * The thank-you message after an order: with the order number and the amount to pay on delivery when this tab just
- * placed one, the generic message otherwise. The amount is the accepted order's, in its quote's currency.
+ * placed one, the generic message otherwise. The amount is the accepted order's, in its quote's currency. A submit
+ * received while the database was down says its confirmation follows (D3424).
  */
 export function SuccessView({ locale, lastOrder }: SuccessViewProps): ReactNode {
+  const received = lastOrder?.status === 'received';
   return (
     <div className="success-message">
       <h1>{formatMessage(locale, 'success.title')}</h1>
-      {lastOrder === null ? null : (
-        <>
-          <p data-testid="order-number">{formatMessage(locale, 'success.orderNumber', { number: lastOrder.id })}</p>
-          <p>
-            {formatMessage(locale, 'checkout.codTotal', {
-              total: formatMoney(locale, lastOrder.total, lastOrder.currency),
-            })}
-          </p>
-        </>
-      )}
-      <p>{formatMessage(locale, 'success.body')}</p>
+      {lastOrder?.status === 'placed' ? <PlacedOrder locale={locale} order={lastOrder} /> : null}
+      <p>{formatMessage(locale, received ? 'success.received' : 'success.body')}</p>
       <Link href={STOREFRONT_PAGE_PATHS.products} className="button">
         {formatMessage(locale, 'success.continue')}
       </Link>

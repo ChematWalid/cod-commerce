@@ -35,6 +35,26 @@ describe('relay order port', () => {
     expect(await port.post(DRAFT)).toEqual({ kind: 'mismatch', quote });
   });
 
+  it('reads a 202 as a spooled submit', async () => {
+    const { port } = portAnswering(Response.json({ status: 'received' }, { status: 202 }));
+    expect(await port.post(DRAFT)).toEqual({ kind: 'spooled' });
+  });
+
+  it('reads a coded 409 QUOTE_USED as a spent quote', async () => {
+    const { port } = portAnswering(Response.json({ code: 'QUOTE_USED' }, { status: 409 }));
+    expect(await port.post(DRAFT)).toEqual({ kind: 'quote_used' });
+  });
+
+  it('reads a 429 as throttled for the seconds of its Retry-After', async () => {
+    const { port } = portAnswering(new Response(null, { status: 429, headers: { 'retry-after': '30' } }));
+    expect(await port.post(DRAFT)).toEqual({ kind: 'throttled', retryAfterSeconds: 30 });
+  });
+
+  it('reads a 429 without a usable Retry-After as throttled without a wait', async () => {
+    const { port } = portAnswering(new Response(null, { status: 429 }));
+    expect(await port.post(DRAFT)).toEqual({ kind: 'throttled', retryAfterSeconds: null });
+  });
+
   it.each([400, 422])('reads a %d as a refusal', async (status) => {
     const { port } = portAnswering(Response.json({ code: 'order.invalid-draft' }, { status }));
     expect(await port.post(DRAFT)).toEqual({ kind: 'refused' });
@@ -45,6 +65,8 @@ describe('relay order port', () => {
     ['a 502', new Response(null, { status: 502 })],
     ['an accepted body off contract', Response.json({ id: 'x' }, { status: 201 })],
     ['a 409 without a quote', Response.json({ code: 'QUOTE_MISMATCH' }, { status: 409 })],
+    ['an order refusal', Response.json({ code: 'order.refused' }, { status: 403 })],
+    ['a 202 off contract', Response.json({ status: 'queued' }, { status: 202 })],
   ])('reads %s as a failure and logs it', async (_name, response) => {
     // Arrange
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

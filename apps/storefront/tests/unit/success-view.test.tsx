@@ -5,7 +5,7 @@ import { LAST_ORDER_STORAGE_KEY } from '../../src/checkout/constants';
 import { lastOrderOf, saveLastOrder } from '../../src/checkout/last-order';
 import { SuccessView } from '../../src/views/success-view';
 
-const LAST_ORDER = { id: 'mock-42', total: 5600, currency: 'DZD' };
+const LAST_ORDER = { status: 'placed', number: '#00000042', total: 5600, currency: 'DZD' } as const;
 
 describe('last order', () => {
   it('saves the accepted order with the quote currency and reads it back', () => {
@@ -18,12 +18,23 @@ describe('last order', () => {
     expect(lastOrderOf(items.get(LAST_ORDER_STORAGE_KEY) ?? null)).toEqual(LAST_ORDER);
   });
 
-  it.each([null, 'not json', '{"id":"<b>x</b>","total":-1,"currency":"DZD"}', '{"id":"1"}'])(
-    'reads %s as no order',
-    (text) => {
-      expect(lastOrderOf(text)).toBeNull();
-    },
-  );
+  it('reads back a held order without a number and a received submit', () => {
+    const held = { status: 'placed', number: null, total: 5600, currency: 'DZD' };
+    expect(lastOrderOf(JSON.stringify(held))).toEqual(held);
+    expect(lastOrderOf('{"status":"received"}')).toEqual({ status: 'received' });
+  });
+
+  it.each([
+    null,
+    'not json',
+    '{"status":"placed","number":"<b>x</b>","total":5600,"currency":"DZD"}',
+    '{"status":"placed","number":"#1","total":-1,"currency":"DZD"}',
+    '{"status":"placed","number":"#1"}',
+    '{"id":"1","total":5600,"currency":"DZD"}',
+    '{"status":"shipped"}',
+  ])('reads %s as no order', (text) => {
+    expect(lastOrderOf(text)).toBeNull();
+  });
 
   it('keeps going when the browser refuses to save', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -46,7 +57,7 @@ describe('success view', () => {
     const html = renderToStaticMarkup(<SuccessView locale="en" lastOrder={LAST_ORDER} />);
     // Assert
     expect(html).toContain(formatMessage('en', 'success.title'));
-    expect(html).toContain(formatMessage('en', 'success.orderNumber', { number: 'mock-42' }));
+    expect(html).toContain(formatMessage('en', 'success.orderNumber', { number: '#00000042' }));
     expect(html).toContain(formatMessage('en', 'checkout.codTotal', { total: formatMoney('en', 5600, 'DZD') }));
   });
 
@@ -57,5 +68,18 @@ describe('success view', () => {
     expect(html).toContain(formatMessage('ar', 'success.title'));
     expect(html).toContain(formatMessage('ar', 'success.body'));
     expect(html).not.toContain(formatMessage('ar', 'success.orderNumber', { number: '' }).trim());
+  });
+
+  it('shows the amount but no number for a held order', () => {
+    const held = { status: 'placed', number: null, total: 5600, currency: 'DZD' } as const;
+    const html = renderToStaticMarkup(<SuccessView locale="en" lastOrder={held} />);
+    expect(html).not.toContain('data-testid="order-number"');
+    expect(html).toContain(formatMessage('en', 'checkout.codTotal', { total: formatMoney('en', 5600, 'DZD') }));
+  });
+
+  it('says the confirmation follows for a received submit', () => {
+    const html = renderToStaticMarkup(<SuccessView locale="fr" lastOrder={{ status: 'received' }} />);
+    expect(html).toContain(formatMessage('fr', 'success.received'));
+    expect(html).not.toContain(formatMessage('fr', 'success.body'));
   });
 });

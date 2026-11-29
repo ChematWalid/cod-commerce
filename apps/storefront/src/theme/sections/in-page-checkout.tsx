@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { CartPage, type CartPageLabels } from '../../cart/cart-page';
 import { CodForm, type CodFormSettings } from '../../checkout/cod-form';
 import { codFormLabelsOf, variantNamesOf } from '../../checkout/cod-form-labels';
+import { turnstileChallenge } from '../../config/storefront-env';
 import { t } from '../../i18n/messages';
 import { assetBase } from '../../images/asset-source';
 import type { SectionProps, ThemePageData } from '../section-props';
@@ -27,7 +28,10 @@ function CartSummary({ locale, priced }: { locale: StorefrontLocale; priced: boo
 
 const NO_LINE_NAMES: Readonly<Record<string, string>> = {};
 
-/** The COD form of a product or checkout page; labels and settings come from the server, prices from quotes. */
+/**
+ * The COD form of a product or checkout page; labels, settings and the Turnstile challenge origin come from the
+ * server, prices from quotes.
+ */
 function OrderForm({ data, settings }: { data: ThemePageData; settings: CodFormSettings }): ReactNode {
   const mode = data.checkoutStep === 'checkout' ? 'checkout' : 'product';
   const product = mode === 'product' ? data.product : undefined;
@@ -39,6 +43,7 @@ function OrderForm({ data, settings }: { data: ThemePageData; settings: CodFormS
       labels={codFormLabelsOf(data.locale)}
       settings={settings}
       lineNames={product === undefined ? NO_LINE_NAMES : variantNamesOf(product)}
+      challengeOrigin={turnstileChallenge()?.origin ?? null}
     />
   );
 }

@@ -1,11 +1,16 @@
 import {
+  INTAKE_API_ROUTES,
+  orderQuoteMismatchSchema,
+  orderQuoteUsedSchema,
   PROVINCE_CODE_MAX_LENGTH,
+  publicOrderAcceptedSchema,
+  publicOrderSpooledSchema,
   STOREFRONT_API_ROUTES,
   STOREFRONT_RELAY_PATHS,
   storefrontApiPath,
 } from '@cod/shared';
 import { isStorefrontSlug } from '../catalog/slug';
-import { ORDERS_UPSTREAM_PATH } from './constants';
+import { RELAY_STATUS } from './constants';
 
 /** Where the catch-all store api route lives; a relay path's segments follow it. */
 const STORE_API_PREFIX = '/api/store/';
@@ -46,33 +51,45 @@ export function upstreamPathOf(segments: readonly string[]): string | null {
   return storefrontApiPath(route, slug);
 }
 
+/** A contract an upstream answer body must match; the zod schemas of `@cod/shared` fit it. */
+export interface AnswerSchema {
+  safeParse(value: unknown): { readonly success: boolean; readonly data?: unknown };
+}
+
 /**
- * A POST the relay accepts: the api path it calls, whether a 409 of that path carries a fresh quote, and whether it is
- * the order intake, which the local mock may answer instead (D3309).
+ * A POST the relay accepts: the api path it calls and what of its answers reaches the browser. Without `successes`
+ * any success relays as sent; with it only the listed statuses, each re-serialized from its schema. A 409 relays only
+ * when it matches `conflict`, and a coded refusal besides 400 and 422 only when its status is in `codedRefusals`.
  */
 export interface PostRoute {
   readonly upstream: string;
-  readonly conflictCarriesQuote: boolean;
-  readonly orderIntake: boolean;
+  readonly successes?: ReadonlyMap<number, AnswerSchema>;
+  readonly conflict?: AnswerSchema;
+  readonly codedRefusals?: readonly number[];
 }
+
+/**
+ * The order intake (D3402): the accepted or held 201, the spooled 202 (D3424), a stale token's 409 with its fresh
+ * quote or a spent token's coded 409 (D3409), and the gate's coded 403 (D3427).
+ */
+const ORDER_ROUTE: PostRoute = {
+  upstream: INTAKE_API_ROUTES.orders,
+  successes: new Map<number, AnswerSchema>([
+    [RELAY_STATUS.created, publicOrderAcceptedSchema],
+    [RELAY_STATUS.accepted, publicOrderSpooledSchema],
+  ]),
+  conflict: orderQuoteMismatchSchema.or(orderQuoteUsedSchema),
+  codedRefusals: [RELAY_STATUS.forbidden],
+};
 
 /** The POST routes of the same-origin store api, keyed by their catch-all segments. */
 const POST_ROUTES: Readonly<Record<string, PostRoute>> = {
-  [relayKeyOf(STOREFRONT_RELAY_PATHS.shippingQuote)]: {
-    upstream: STOREFRONT_API_ROUTES.shippingQuote,
-    conflictCarriesQuote: false,
-    orderIntake: false,
-  },
-  [relayKeyOf(STOREFRONT_RELAY_PATHS.cartQuote)]: {
-    upstream: STOREFRONT_API_ROUTES.cartQuote,
-    conflictCarriesQuote: false,
-    orderIntake: false,
-  },
-  [relayKeyOf(STOREFRONT_RELAY_PATHS.orders)]: {
-    upstream: ORDERS_UPSTREAM_PATH,
-    conflictCarriesQuote: true,
-    orderIntake: true,
-  },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.shippingQuote)]: { upstream: STOREFRONT_API_ROUTES.shippingQuote },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.cartQuote)]: { upstream: STOREFRONT_API_ROUTES.cartQuote },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.orders)]: ORDER_ROUTE,
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.abandoned)]: { upstream: INTAKE_API_ROUTES.abandoned },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.visitorsTrack)]: { upstream: INTAKE_API_ROUTES.visitorsTrack },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.liveBeacon)]: { upstream: INTAKE_API_ROUTES.liveBeacon },
 };
 
 /** The POST route behind the decoded segments of `/api/store/<segments>`, or `null` for anything outside the table. */

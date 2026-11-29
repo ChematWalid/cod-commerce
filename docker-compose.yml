@@ -303,9 +303,10 @@ services:
       STOREFRONT_TRUST_EDGE_IP: ${STOREFRONT_TRUST_EDGE_IP:-false}
       # Required unless APP_ENV is development or test; the boot check refuses a missing or malformed one.
       NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY:-}
-      # Where order drafts go (D3309): unset means the local mock in development or test, the api's intake elsewhere;
-      # the boot check refuses mock outside development and test.
-      ORDER_SUBMIT_MODE: ${ORDER_SUBMIT_MODE:-}
+      # The Turnstile challenge page the checkout frames, and its public site key (D3415); both blank sends orders
+      # without a token, which intake records as TURNSTILE_MISSING (D3413). The api reads the same challenge URL.
+      TURNSTILE_CHALLENGE_URL: ${TURNSTILE_CHALLENGE_URL:-}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
       # No NEXT_DEPLOYMENT_ID here: the image's ENV (from the build arg) is the only source, so the cache keys
       # always match the deployment the assets were built for.
       # OpenTelemetry and Sentry (ADR 0015), each off while blank; the storefront has a Sentry project of its own.

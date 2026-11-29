@@ -12,6 +12,8 @@ import type { LiveQuoteSnapshot, QuoteAnswer } from '../../src/checkout/live-quo
 import type { OrderPostAnswer } from '../../src/checkout/order-submit.port';
 import { buildCartQuoteBody } from '../../src/checkout/quote-request';
 import { type SubmitDeps, type SubmitInput, submitOrder } from '../../src/checkout/submit-order';
+import { TURNSTILE_MESSAGE_TYPES } from '../../src/challenge/messages';
+import { TurnstileTokens } from '../../src/checkout/turnstile-token';
 import { acceptedOrderFixture, publicQuoteFixture } from '../support/storefront-fixtures';
 
 const MINUTE = 60_000;
@@ -60,8 +62,9 @@ function depsWith(overrides: { requote?: QuoteAnswer; post?: OrderPostAnswer; no
   const post = vi.fn<SubmitDeps['post']>(() =>
     Promise.resolve(overrides.post ?? { kind: 'accepted', accepted: { ...ACCEPTED, status: 'pending' } }),
   );
-  const deps: SubmitDeps = { requote, post, now: () => overrides.now ?? SERVER_NOW + MINUTE };
-  return { deps, requote, post };
+  const turnstileToken = vi.fn<SubmitDeps['turnstileToken']>(() => Promise.resolve('turnstile-1'));
+  const deps: SubmitDeps = { requote, post, turnstileToken, now: () => overrides.now ?? SERVER_NOW + MINUTE };
+  return { deps, requote, post, turnstileToken };
 }
 
 function input(state: FormState, heldQuote: LiveQuoteSnapshot): SubmitInput {
@@ -82,6 +85,79 @@ describe('submit order', () => {
     expect(result.ok).toBe(true);
     expect(requote).not.toHaveBeenCalled();
     expect(postedDraft(post).quoteToken).toBe('token-fixture');
+  });
+
+  it('places the order with its number, the amount to pay and the quote currency', async () => {
+    const state = formState();
+    const { deps } = depsWith({ post: { kind: 'accepted', accepted: { ...ACCEPTED, track: '#00000007' } } });
+    const result = await submitOrder(deps, input(state, held(bodyOf(state))));
+    expect(result).toEqual({
+      ok: true,
+      order: { status: 'placed', number: '#00000007', total: ACCEPTED.total, currency: 'DZD' },
+    });
+  });
+
+  it('answers a spooled submit as received, with no number', async () => {
+    const state = formState();
+    const { deps } = depsWith({ post: { kind: 'spooled' } });
+    const result = await submitOrder(deps, input(state, held(bodyOf(state))));
+    expect(result).toEqual({ ok: true, order: { status: 'received' } });
+  });
+
+  it('carries a turnstile token taken for this post, and the attribution', async () => {
+    // Arrange
+    const state = formState();
+    const attribution = { utmSource: 'facebook', utmCampaign: 'sale' };
+    const { deps, post, turnstileToken } = depsWith();
+    // Act
+    await submitOrder(deps, { ...input(state, held(bodyOf(state))), meta: { ...META, attribution } });
+    // Assert
+    expect(turnstileToken).toHaveBeenCalledTimes(1);
+    expect(postedDraft(post)).toMatchObject({ turnstileToken: 'turnstile-1', attribution });
+  });
+
+  it('posts without a turnstile token when none arrived', async () => {
+    const state = formState();
+    const { deps, post, turnstileToken } = depsWith();
+    turnstileToken.mockResolvedValue(undefined);
+    await submitOrder(deps, input(state, held(bodyOf(state))));
+    expect(postedDraft(post)).not.toHaveProperty('turnstileToken');
+  });
+
+  it('takes no turnstile token when it stops before posting', async () => {
+    const changed = publicQuoteFixture({ quoteToken: 'token-2', total: 6100 });
+    const { deps, turnstileToken } = depsWith({ requote: answer(changed), now: SERVER_NOW + 14.5 * MINUTE });
+    const state = formState();
+    await submitOrder(deps, input(state, held(bodyOf(state))));
+    expect(turnstileToken).not.toHaveBeenCalled();
+  });
+
+  it('re-quotes a spent token and stops with quote_used and the new quote', async () => {
+    // Arrange
+    const renewed = publicQuoteFixture({ quoteToken: 'token-4' });
+    const { deps, requote } = depsWith({ post: { kind: 'quote_used' }, requote: answer(renewed) });
+    const state = formState();
+    // Act
+    const result = await submitOrder(deps, input(state, held(bodyOf(state))));
+    // Assert
+    expect(requote).toHaveBeenCalledWith(bodyOf(state));
+    expect(result).toMatchObject({ ok: false, reason: 'quote_used', fresh: { quote: { quoteToken: 'token-4' } } });
+  });
+
+  it('answers failed when the re-quote of a spent token fails', async () => {
+    const { deps } = depsWith({ post: { kind: 'quote_used' }, requote: { ok: false } });
+    const state = formState();
+    expect(await submitOrder(deps, input(state, held(bodyOf(state))))).toEqual({ ok: false, reason: 'failed' });
+  });
+
+  it('answers throttled with the wait the server asked for', async () => {
+    const { deps } = depsWith({ post: { kind: 'throttled', retryAfterSeconds: 30 } });
+    const state = formState();
+    expect(await submitOrder(deps, input(state, held(bodyOf(state))))).toEqual({
+      ok: false,
+      reason: 'throttled',
+      retryAfterSeconds: 30,
+    });
   });
 
   it('re-quotes a phone typed after the last answer, then posts the new token', async () => {
@@ -181,5 +257,31 @@ describe('submit order', () => {
     expect(quoteRequestOfDraft(draft)).toEqual(storefrontCartQuoteBodySchema.parse(body));
     expect(draft).toMatchObject({ ...META, overweightFeeShown: 0, orderClient: { address: '12 rue des Oliviers' } });
     expect(draft.orderClient).not.toHaveProperty('note');
+  });
+
+  it('a re-submit after a 409 carries a new turnstile token', async () => {
+    // Arrange: the challenge page posts a new token each time the widget is reset.
+    const origin = 'https://challenge.example.dz';
+    const reset = vi.fn<() => void>();
+    const source = new TurnstileTokens(origin, { reset });
+    let issued = 0;
+    const issue = (): void => {
+      issued += 1;
+      source.receive({ origin, data: { type: TURNSTILE_MESSAGE_TYPES.token, token: `turnstile-${String(issued)}` } });
+    };
+    reset.mockImplementation(issue);
+    issue();
+    const serverQuote = publicQuoteFixture({ quoteToken: 'token-3' });
+    const { deps, post: postOrder } = depsWith({ post: { kind: 'mismatch', quote: serverQuote } });
+    const withWidget: SubmitDeps = { ...deps, turnstileToken: () => source.take() };
+    const state = formState();
+    // Act: the 409, then the re-submit of the server quote.
+    await submitOrder(withWidget, input(state, held(bodyOf(state))));
+    await submitOrder(withWidget, input(state, { ...held(bodyOf(state)), quote: serverQuote }));
+    // Assert
+    const [first, second] = postOrder.mock.calls.map(([draft]) => draft.turnstileToken);
+    expect(reset).toHaveBeenCalledTimes(2);
+    expect(first).toBe('turnstile-1');
+    expect(second).toBe('turnstile-2');
   });
 });

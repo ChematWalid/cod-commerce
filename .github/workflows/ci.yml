@@ -308,7 +308,9 @@ jobs:
       STOREFRONT_ASSET_PREFIX: ''
       STOREFRONT_TRUST_EDGE_IP: 'false'
       NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-      ORDER_SUBMIT_MODE: mock
+      # No challenge in the smoke run: orders go without a Turnstile token (TURNSTILE_MISSING, D3413).
+      TURNSTILE_CHALLENGE_URL: ''
+      TURNSTILE_SITE_KEY: ''
       NODE_OPTIONS: --max-old-space-size=2048
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

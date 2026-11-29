@@ -4,15 +4,21 @@ import {
   type PublicQuote,
   type StorefrontCartQuoteBodyInput,
 } from '@cod/shared';
+import type { DraftAttribution } from './attribution';
 import type { FormValues } from './form-state';
 
-/** What a draft carries besides the form and the quote: this browser's id and how long the buyer took. */
+/**
+ * What a draft carries besides the form and the quote: this browser's id, how long the buyer took, where the session
+ * landed from (D3420) and the Turnstile token taken for this submit (D3413), each left out when there is none.
+ */
 export interface DraftMeta {
   readonly deviceId: string;
   /** Milliseconds since the page loaded. */
   readonly pageMs: number;
   /** Milliseconds since the buyer first typed in the form. */
   readonly formMs: number;
+  readonly attribution?: DraftAttribution;
+  readonly turnstileToken?: string;
 }
 
 /** A timing as the draft contract takes it: whole milliseconds within 0..`ORDER_TIMING_MAX_MS`. */
@@ -59,5 +65,7 @@ export function buildOrderDraft(
       ...(note !== undefined && { note }),
     },
     orderItems: body.lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    ...(meta.attribution !== undefined && { attribution: meta.attribution }),
+    ...(meta.turnstileToken !== undefined && { turnstileToken: meta.turnstileToken }),
   };
 }
