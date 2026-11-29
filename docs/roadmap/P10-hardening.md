@@ -4,6 +4,8 @@
 
 **Exit criteria (from README):** E2E COD loop green in CI; tenant-isolation and authz tests pass; production deploy with wildcard subdomains + TLS. `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
 
+**Rules for every session in this phase (ADR 0019, CLAUDE.md §3b):** ponytail (smallest complete change, reuse first) and napkin; UI follows root `DESIGN.md` tokens, mobile-first, RTL, real states, WCAG 2.2 AA. The user's rules also hold: one thing per unit, data over constants, no business rules in frontends (ADR 0017), and every deferred finding filed as an issue. Use the UI components the repo already has; no component library is adopted in part (an app-wide adoption is deferred until after P8).
+
 **Session order:** strictly serial: P10.S1 → P10.S2 → P10.S3. No parallel lanes (each session changes cross-cutting files). After P10.S3, tag `v0.10.0` and publish the release per CONTRIBUTING.md. `M.S1` (appendix) is independent and repeatable at any time after P0.S2b, but should not run while a P10 session is open. P10.S1 starts only when **every P1–P9 session is merged** (sessions still waiting for credentials are merged against their mocks).
 
 **Note on inventory rows:** P10 sessions complete no feature-inventory rows; they verify them. The "Inventory rows covered" list says which rows each session exercises. Do not tick rows in P10 unless a row was found unfinished and fixed.

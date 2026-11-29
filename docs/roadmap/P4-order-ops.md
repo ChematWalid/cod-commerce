@@ -4,6 +4,8 @@
 
 **Exit criteria:** Full confirm/cancel/schedule/custom-status loop works with timeline; orders auto-assigned; spam holds and rules work; customers can be banned. `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
 
+**Rules for every session in this phase (ADR 0019, CLAUDE.md §3b):** ponytail (smallest complete change, reuse first) and napkin; UI follows root `DESIGN.md` tokens, mobile-first, RTL, real states, WCAG 2.2 AA. The user's rules also hold: one thing per unit, data over constants, no business rules in frontends (ADR 0017), and every deferred finding filed as an issue. Use the UI components the repo already has; no component library is adopted in part (an app-wide adoption is deferred until after P8).
+
 **Session order and lanes** (all start after P3.S4a is merged)
 - Lane 1: **P4.S1** (order state machine) first. After it merges, **P4.S2**, **P4.S3**, **P4.S4** can run in parallel (P4.S3 also needs P2.S5; P4.S4 also needs P1.S4).
 - Lane 2: **P4.S5** (spam engine) starts right after P3.S4a, in parallel with P4.S1–S4; then **P4.S6** (rule builder) and **P4.S7** (customers; needs P4.S1 and P4.S5) in parallel.

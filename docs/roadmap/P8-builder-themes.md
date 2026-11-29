@@ -3,6 +3,8 @@
 **Phase goal:** a section-based store builder with styles, themes, landing pages, A/B tests and custom domains, all rendered by the multi-tenant Next.js storefront.
 **Exit criteria:** Merchant edits and publishes a store and a landing page; theme switch works; custom domain verified (staging). `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
 
+**Rules for every session in this phase (ADR 0019, CLAUDE.md §3b):** ponytail (smallest complete change, reuse first) and napkin; UI follows root `DESIGN.md` tokens, mobile-first, RTL, real states, WCAG 2.2 AA. The user's rules also hold: one thing per unit, data over constants, no business rules in frontends (ADR 0017), and every deferred finding filed as an issue. Use the UI components the repo already has; no component library is adopted in part (an app-wide adoption is deferred until after P8).
+
 **Session order / lanes**
 - Lane A (critical): P8.S1 (Opus) → P8.S2 → { P8.S3, P8.S4, P8.S5 in parallel } → P8.S6.
 - Lane B: P8.S7 (needs only P8.S1, so it can start right after S1, in parallel with S2–S6) → P8.S8.
@@ -55,8 +57,8 @@
 2. Entities and migrations: Theme, ThemeVersion, PageDoc with draft + published JSON, history (publish creates a version), per-product override link; services publish/discard/revert → commit `feat(builder): draft and published persistence`
 3. Section registry with build-time auto-discovery and a validation step (unknown section types, settings migrations by version) plus two placeholder sections to prove it → commit `feat(builder): section registry auto-discovery`
 4. Builder config API: `GET/PUT /stores/:id/builder/config` (pages, sections, styles, draft), publish, history; permissions; tenant guard → commit `feat(builder): builder config api`
-5. Storefront renderer: SSR of published JSON → React sections, styles → CSS variables, RTL/LTR, per-host theme lookup, ISR/tag-based revalidation on publish, `/store-preview` draft mode with signed token → commit `feat(storefront): json renderer with isr`
-6. Migrate the P3 minimal theme JSON to the new schema with a migration script and default templates for every page (section lists as in "Builder page templates"); all P3 storefront pages render identically → commit `refactor(storefront): migrate minimal theme to new model`
+5. Storefront renderer: SSR of published JSON → React sections, styles → CSS variables (the `DESIGN.md` base tokens merged with the store's overrides), RTL/LTR, per-host theme lookup, ISR/tag-based revalidation on publish, `/store-preview` draft mode with signed token → commit `feat(storefront): json renderer with isr`
+6. Migrate the P3 minimal theme JSON to the new schema with a migration script and default templates for every page (section lists as in "Builder page templates"); the migrated tokens become the `DESIGN.md` base; any P3 value that still differs from `DESIGN.md` is dropped in favour of `DESIGN.md` and shown in before/after screenshots; P3 storefront pages keep their layout and behaviour → commit `refactor(storefront): migrate minimal theme to new model`
 7. Tests (schema validation, version history, renderer snapshots, cache invalidation, isolation) → commit `test(builder): model, api and renderer`
 
 **Deliverables**
@@ -68,7 +70,8 @@
 - [ ] Editing writes only the draft; the storefront serves the last published version until publish; publishing creates a history entry and revalidates only that store's pages.
 - [ ] A per-product override page takes precedence for that product only; others keep the default template.
 - [ ] Adding a new folder under `sections/` registers it without editing any shared list (proved by a test fixture section).
-- [ ] Existing P3 pages (home, products, product, category, search, cart, checkout, success) render with no visual or functional regression after migration.
+- [ ] Existing P3 pages (home, products, product, category, search, cart, checkout, success) render with no functional or layout regression after migration. Their look is the `DESIGN.md` base, and any visual change from P3 is shown in before/after screenshots.
+- [ ] A store override of one token changes only that token; every other value comes from the `DESIGN.md` base (unit test of the merge).
 - [ ] `/store-preview` shows draft content only with a valid signed token; the public host never shows drafts.
 - [ ] Two stores with different themes on different hosts never share cached output.
 - [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
@@ -346,7 +349,7 @@ link and stop without merging.
 - `docs/research/second-pass.md` → "Builder in detail" → "Styles" (Colors, Typography, Buttons & corners, Components, Layout & motion, Page code, Advanced)
 
 **High-level plan**
-1. Token schema extensions on top of the `DESIGN.md` token model, and CSS-variable generation (colours, type scale, radii, spacing, shadows, motion). Each Styles control edits a per-store override of a `DESIGN.md` token, never a new parallel value. Deterministic ordering, tests → commit `feat(builder): style tokens and css variables`
+1. Token schema extensions on top of the `DESIGN.md` token model, and CSS-variable generation (colours, type scale, radii, spacing, shadows, motion). Each Styles control edits a per-store override of a `DESIGN.md` token, never a new parallel value. A token added here is also added to `DESIGN.md` in the same PR, so the two never drift. Deterministic ordering, tests → commit `feat(builder): style tokens and css variables`
 2. Colors panel: brand, accent, canvas Light/Dark, palette generator from brand colour (harmonized) + ready-made Warm/Cool/High-contrast/Soft/Mono, advanced colours, contrast check → commit `feat(builder): colors panel`
 3. Typography panel: Arabic-friendly font pairings (Cairo; Changa·Cairo; Cairo·Tajawal; Rubik·Almarai; Changa·Almarai; Tajawal·Cairo; Reem Kufi·Cairo), RTL/LTR direction, body/heading font, heading weight, body size, section title size, section label style and case; self-hosted font loading → commit `feat(builder): typography panel`
 4. Buttons & corners (Solid/Outline/Soft, size, radius, secondary button, Order button size/weight, buttons on inverse sections) and Layout & motion (Tight/Balanced/Airy, content width, photo corners, shadows, motion None/Subtle/Lively) → commit `feat(builder): buttons, layout and motion panels`
@@ -420,9 +423,9 @@ link and stop without merging.
 - `docs/research/second-pass.md` → "Builder page templates" (default "Custom" theme section lists)
 
 **High-level plan**
-1. Theme package format (manifest: id, name, version, direction, preview images, pages JSON, tokens) and installer that copies a package into a store as a Theme with a ThemeVersion → commit `feat(builder): theme package format and installer`
+1. Theme package format (manifest: id, name, version, direction, preview images, pages JSON, token overrides on the `DESIGN.md` base) and installer that copies a package into a store as a Theme with a ThemeVersion → commit `feat(builder): theme package format and installer`
 2. Author 10 original presets: five designs, each in LTR and Arabic RTL variants (working names Dune, Oasis, Zellij, Atlas, Medina and their `-ar` versions). Each preset is a set of token overrides on the `DESIGN.md` base plus page JSON, built only from P8.S3/S4/S5 sections. Never copy another product's names or look → commit `feat(builder): ten theme presets`
-3. Seed default theme for every new store (hook on store creation from P1.S1) and for existing stores via migration → commit `feat(builder): seed default theme for new stores`
+3. Seed the default theme (the `DESIGN.md` base, no overrides) for every new store (hook on store creation from P1.S1) and for existing stores via migration → commit `feat(builder): seed default theme for new stores`
 4. Themes page: current theme card (History, Preview, Edit → builder), My themes (Try on my store, Apply), Discover (grid → detail page with previews, demo content, versions) → commit `feat(builder): themes page and marketplace`
 5. Apply/try flow: apply a preset keeps content such as logo and store name, snapshots previous design, Revert to previous in one click, history list of theme versions → commit `feat(builder): apply, try and revert`
 6. Tests and screenshots of all 10 presets (desktop/mobile) → commit `test(builder): presets render and revert`

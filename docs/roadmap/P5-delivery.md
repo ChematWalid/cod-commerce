@@ -4,6 +4,8 @@
 
 **Exit criteria (from README):** Private courier loop dispatch→deliver→return works end to end; each real carrier adapter passes its contract tests against a mock. `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
 
+**Rules for every session in this phase (ADR 0019, CLAUDE.md §3b):** ponytail (smallest complete change, reuse first) and napkin; UI follows root `DESIGN.md` tokens, mobile-first, RTL, real states, WCAG 2.2 AA. The user's rules also hold: one thing per unit, data over constants, no business rules in frontends (ADR 0017), and every deferred finding filed as an issue. Use the UI components the repo already has; no component library is adopted in part (an app-wide adoption is deferred until after P8).
+
 **Session order and lanes:** P5.S1 → P5.S2 (serial, each needs the previous merged). After P5.S2, five parallel lanes: P5.S3 (returns), P5.S4 (Yalidine), P5.S5 (Ecotrack), P5.S6 (ZR/NOEST/Maystro), P5.S7 (other carriers). Each lane owns its own plugin folder(s); the only shared edits are one-line registrations in `apps/server` config and the `carriers` plugin's catalogue registry (append your family; keep both lines on conflict). P6.S1 needs P5.S3 only, so P6 can start while P5.S4–S7 are still open.
 
 **Conventions for all P5 sessions**

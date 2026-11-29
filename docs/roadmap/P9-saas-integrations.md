@@ -4,6 +4,8 @@
 
 **Exit criteria (from README):** Trial→plan upgrade in sandbox; quota masking works; pixel test events reach sandbox; AI assistant answers with credits deducted. `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
 
+**Rules for every session in this phase (ADR 0019, CLAUDE.md §3b):** ponytail (smallest complete change, reuse first) and napkin; UI follows root `DESIGN.md` tokens, mobile-first, RTL, real states, WCAG 2.2 AA. The user's rules also hold: one thing per unit, data over constants, no business rules in frontends (ADR 0017), and every deferred finding filed as an issue. Use the UI components the repo already has; no component library is adopted in part (an app-wide adoption is deferred until after P8).
+
 **Session order and lanes**
 - Lane A (billing + AI): P9.S1 → P9.S2 → P9.S7a (also needs P7.S1) → P9.S7b (also needs P8.S2, P8.S7, P2.S2). This is the longest tail before P10: start P9.S1 as soon as P1.S4 and P3.S4a are merged.
 - Lane B (marketing): P9.S3 → P9.S4 (S4 also needs P7.S1, P6.S4).
