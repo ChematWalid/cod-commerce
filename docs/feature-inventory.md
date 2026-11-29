@@ -137,7 +137,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Styles: colours, typography, buttons & corners, components, layout & motion, page code (custom JS) | C | |
 | [ ] | AI design assistant inside builder (Tassya) and via Claude/ChatGPT MCP | I | |
 | [x] | Storefront: home, product list, product page with variant pickers and quantity, cart, category, search | C | `<sub>.tassyir.io/`, `/products`, `/product/:slug`, `/category/:slug`, `/search` |
-| [ ] | COD order form on product page: full name, phone, wilaya → commune, delivery type, live delivery fee and total (cart quote), Buy it now / Add to cart / Confirm order | C | `/store/cart-quote`, `/orders/public` |
+| [x] | COD order form on product page: full name, phone, wilaya → commune, delivery type, live delivery fee and total (cart quote), Buy it now / Add to cart / Confirm order | C | `/store/cart-quote`, `/orders/public` |
 | [ ] | Abandoned checkout capture from form | C | `/orders/abandoned-checkouts/public` |
 | [ ] | Visitor tracking and live beacon (live visitors) | S | `/visitors/track`, `/live/beacon`, `/live/snapshot` |
 | [ ] | Pixels: Meta (pixel + Conversion API with delivered/confirmed/returned events), TikTok (pixel + Events API token), Snapchat, Google Ads, Google Analytics, Google Tag Manager; CAPI health check | I | `?tab=tracking` |
@@ -235,14 +235,14 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [ ] | Account menu: Profile (photo, name, phone), Security (change password), Notification settings (browser push permission, per-event Email/Push toggles for new order, delivered, confirmed, dispatched, returned, cancelled, abandoned checkout, delivery note, assigned to me, scheduled, business updates; Send test), Language, Light/Dark theme | C | Accounts |
 | [x] | Store switcher with "Create Store" | C | Accounts |
 | [ ] | Notification feed entries per order event | C | Notifications |
-| [ ] | Storefront pricing engine: cart-quote with offers applied/skipped + reasons, upsell nudge ("add 1 more, save X"), signed quote token, shipping-quote (base, overweight, waived, speed) | C | Storefront |
+| [x] | Storefront pricing engine: cart-quote with offers applied/skipped + reasons, upsell nudge ("add 1 more, save X"), signed quote token, shipping-quote (base, overweight, waived, speed) | C | Storefront |
 | [x] | Commune data with ONS codes and per-commune home/stop-desk availability | C | Delivery |
-| [ ] | Anti-bot signals on order submit: deviceId, page/form fill time, fbp | C | Spam |
+| [x] | Anti-bot signals on order submit: deviceId, page/form fill time, fbp | C | Spam |
 | [ ] | Spam engine: built-in reasons (TEST_ORDER, JUNK_PHONE…), device fingerprint and 24h velocity, held list by order/by device, "Not spam" releases into orders, "Discard and block device", 30-day expiry | C | Spam |
 | [ ] | Spam rule builder: If (≤10 conditions over order fields, buyer history, device/IP/ad-click/shared-link velocity, fill time, network abroad, in-app browser) Then To Spam / Flag as suspicious / Always accept; ≤25 rules | C | Spam |
 | [ ] | Agent upsell panel on the order page (switch to quantity-offer tier with price delta) + audit diff in timeline | C | Orders |
 | [ ] | Order states and actions: confirm, dispatch (with failure taxonomy), schedule callback, custom status, cancel with numbered reasons + note, restore, duplicate (prefill + recalculated total), mark as spam | C | Orders |
-| [ ] | Order numbering per business (#00000001) | C | Orders |
+| [x] | Order numbering per business (#00000001) | C | Orders |
 | [ ] | Parcel drawer: stepper, Overview/History/Notes, Print label, Undispatch, Update Status (To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned) | C | Tracking |
 | [ ] | Return processing dialog: back to stock / damaged / didn't arrive split, team notes | C | Returns |
 | [ ] | Exchanges limited to carriers that support them (Ecotrack, Yalidine family, ZR, Ecom Delivery) | I | Returns |
