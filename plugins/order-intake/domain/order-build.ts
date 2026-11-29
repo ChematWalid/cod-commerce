@@ -5,11 +5,23 @@ import type { OrderChannel } from '@cod/shared';
  * from the verified quote token, whole DZD, never from the client.
  */
 
-/** One order line at the unit price the token signed: a cart line `l[]` or an add-on `a[]`. */
+/** Which add-on offer an add-on line `a[]` came from, and the cart variant it rides with (null: any order, D2506). */
+export interface AddonIdentity {
+  readonly offerId: string;
+  readonly parentVariantId: string | null;
+}
+
+/**
+ * One order line at the unit price the token signed: a cart line `l[]` (a gift line carries the offer that gifted it,
+ * `g`, D2504), or an add-on `a[]` carrying its `addon`. Both marks keep the line apart in Vendure from a cart line of
+ * the same variant and price.
+ */
 export interface QuotedLine {
   readonly variantId: string;
   readonly quantity: number;
   readonly unitPrice: number;
+  readonly giftOfferId?: string;
+  readonly addon?: AddonIdentity;
 }
 
 /** One order discount `d[]` the token signed: which offer, how much, and the code that unlocked it if any. */
@@ -28,10 +40,14 @@ export interface OrderRecipient {
   readonly address?: string;
 }
 
-/** The order to build: the guest customer, the quoted lines, shipping and discounts, and the total `t` to check. */
+/**
+ * The order to build: the guest customer, the quoted lines, shipping and discounts, the total `t` to check, and the
+ * buyer's note for the delivery when given (#352).
+ */
 export interface OrderBuildRequest {
   readonly customerId: string;
   readonly recipient: OrderRecipient;
+  readonly note?: string;
   readonly lines: readonly QuotedLine[];
   readonly shipping: number;
   readonly discounts: readonly QuotedDiscount[];
@@ -39,8 +55,12 @@ export interface OrderBuildRequest {
   readonly channel: OrderChannel;
 }
 
-/** The Vendure order once built and checked against `t`, in `ArrangingPayment`. */
+/** A product id by the id of each variant the order holds. */
+export type ProductIdsByVariant = Readonly<Record<string, string>>;
+
+/** The Vendure order once built and checked against `t`, in `ArrangingPayment`, with its variants' products. */
 export interface BuiltOrder {
   readonly orderId: string;
   readonly totalWithTax: number;
+  readonly productIds: ProductIdsByVariant;
 }

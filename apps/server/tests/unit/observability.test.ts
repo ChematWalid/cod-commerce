@@ -145,6 +145,25 @@ describe('scrubEvent', () => {
     // Assert
     expect(scrubbed).toEqual({ type: undefined, message: 'boom' });
   });
+
+  it('replaces a token in the request path and the transaction name (#366)', () => {
+    // Arrange
+    const token = 'synthverifytoken0123456789abcdef';
+    const event: ErrorEvent = {
+      type: undefined,
+      message: 'boom',
+      transaction: `POST /auth/verify-email/${token}`,
+      request: { method: 'POST', url: `https://api.example.dz/auth/verify-email/${token}` },
+    };
+
+    // Act
+    const scrubbed = scrubEvent(event);
+
+    // Assert
+    expect(scrubbed.transaction).toBe('POST /auth/verify-email/:token');
+    expect(scrubbed.request?.url).toBe('https://api.example.dz/auth/verify-email/:token');
+    expect(JSON.stringify(scrubbed)).not.toContain(token);
+  });
 });
 
 describe('withRedisCommandNamesOnly', () => {

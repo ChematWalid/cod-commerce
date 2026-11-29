@@ -444,7 +444,7 @@ node -e 'require("fs").writeFileSync(process.argv[1],Buffer.from("iVBORw0KGgoAAA
 Q_UPLOAD='mutation ($file: Upload!) { uploadBusinessLogo(file: $file) { assetId } }'
 upload() { # upload <session> <channel>
   status=$(curl -sS -X POST -D "$work/h" -o "$work/b" --max-time 30 -H "Authorization: Bearer $1" -H "vendure-token: $2" \
-    -F "operations=$(Q="$Q_UPLOAD" node -e 'console.log(JSON.stringify({query:process.env.Q,variables:{file:null}}))')" \
+    -H 'apollo-require-preflight: true' -F "operations=$(Q="$Q_UPLOAD" node -e 'console.log(JSON.stringify({query:process.env.Q,variables:{file:null}}))')" \
     -F 'map={"0":["variables.file"]}' -F "0=@$work/logo.png;type=image/png" -w '%{http_code}' "$admin")
 }
 upload "$a_session" "$channel_a"; assert_js upload '!b.errors && !!b.data.uploadBusinessLogo.assetId' "$work/b"

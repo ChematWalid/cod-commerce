@@ -1,4 +1,5 @@
-import type { InjectionToken, Provider } from '@nestjs/common';
+import { type InjectionToken, Logger, type Provider } from '@nestjs/common';
+import type { AbandonedCheckoutLogger } from '../domain/ports/abandoned-checkout-store.port';
 import { AbandonedCheckoutService, type AbandonedCheckoutPorts } from '../application/abandoned-checkout.service';
 import { CodOrderQueryService, type CodOrderQueryPorts } from '../application/cod-order-query.service';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
@@ -34,7 +35,9 @@ import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
 import { VendureOrderWriter } from './vendure-order-writer';
 import { PgVisitorWriter } from './pg-visitor.writer';
+import { ValkeyPurgeCursor } from './valkey-purge-cursor';
 import { ValkeyVisitorBuffer } from './valkey-visitor-buffer';
+import { OtelVisitorDropMeter } from './visitor-drop.metric';
 import { VisitorRateLimits } from './visitor-rate-limits';
 import { VisitorSessionRepository } from './visitor-session.repository';
 import { IoredisVisitorValkey, VISITOR_VALKEY } from './visitor-valkey';
@@ -68,7 +71,9 @@ const ADAPTERS: Provider[] = [
   TenancyBusinessDirectory,
   IoredisVisitorValkey,
   { provide: VISITOR_VALKEY, useExisting: IoredisVisitorValkey },
+  OtelVisitorDropMeter,
   ValkeyVisitorBuffer,
+  ValkeyPurgeCursor,
   VisitorRateLimits,
   PgVisitorWriter,
   VisitorSessionRepository,
@@ -107,13 +112,25 @@ const QUERY_PORTS = {
   stores: TenancyStoreChannels,
 } as const satisfies Record<keyof CodOrderQueryPorts, InjectionToken>;
 
+/** Injection token of the abandoned checkouts' {@link AbandonedCheckoutLogger}. */
+const ABANDONED_LOGGER: unique symbol = Symbol('AbandonedCheckoutLogger');
+
+const abandonedLogger = (): AbandonedCheckoutLogger => ({
+  warn: (message) => {
+    Logger.warn(message, 'OrderIntakeAbandoned');
+  },
+});
+
 const ABANDONED_PORTS = {
   writer: PgAbandonedCheckoutWriter,
+  pricing: OffersIntakePricing,
   storeBucket: AbandonedStoreBucket,
   rows: AbandonedCheckoutRepository,
   purge: AbandonedCheckoutRepository,
   businesses: TenancyBusinessDirectory,
+  cursor: ValkeyPurgeCursor,
   stores: TenancyStoreChannels,
+  logger: ABANDONED_LOGGER,
 } as const satisfies Record<keyof AbandonedCheckoutPorts, InjectionToken>;
 
 const VISITOR_PORTS = {
@@ -126,11 +143,13 @@ const VISITOR_PORTS = {
 const VISITOR_FLUSH_PORTS = {
   drain: ValkeyVisitorBuffer,
   rows: PgVisitorWriter,
+  drops: OtelVisitorDropMeter,
 } as const satisfies Record<keyof VisitorFlushPorts, InjectionToken>;
 
 const VISITOR_SESSION_PURGE_PORTS = {
   sessions: VisitorSessionRepository,
   businesses: TenancyBusinessDirectory,
+  cursor: ValkeyPurgeCursor,
 } as const satisfies Record<keyof VisitorSessionPurgePorts, InjectionToken>;
 
 /** Every provider of the order intake besides the channel provisioning. */
@@ -140,6 +159,7 @@ export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   fromPorts(IntakeTransaction, TRANSACTION_PORTS),
   fromPorts(IntakeService, SERVICE_PORTS),
   fromPorts(CodOrderQueryService, QUERY_PORTS),
+  { provide: ABANDONED_LOGGER, useFactory: abandonedLogger },
   fromPorts(AbandonedCheckoutService, ABANDONED_PORTS),
   fromPorts(VisitorService, VISITOR_PORTS),
   fromPorts(VisitorFlushService, VISITOR_FLUSH_PORTS),

@@ -51,11 +51,12 @@ export function aVerifiedToken(overrides: Partial<VerifiedQuoteToken> = {}): Ver
   return {
     total: 4_000,
     shipping: 500,
-    lines: [{ variantId: '7', quantity: 1, unitPrice: 3_500, offerIds: [] }],
+    lines: [{ variantId: '7', quantity: 1, unitPrice: 3_500, originalPrice: 3_500, offerIds: [] }],
     addons: [],
     discounts: [],
     applied: [],
     historyPriced: false,
+    delivery: 'resolved',
     ...overrides,
   };
 }

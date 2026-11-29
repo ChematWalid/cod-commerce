@@ -1,0 +1,69 @@
+import type { PricingService, QuotePayload } from '@cod/plugin-offers';
+import { toBusinessId, toStoreId } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { OffersIntakePricing } from '../../infrastructure/offers-pricing.adapter';
+
+const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
+
+/** A signed payload with a tier-priced cart line, a gift line and two add-ons (one riding with a cart variant). */
+const PAYLOAD: QuotePayload = {
+  v: 1,
+  kid: 'k1',
+  b: SCOPE.businessId,
+  s: SCOPE.storeId,
+  h: 'hash',
+  p: 1,
+  bh: 1,
+  exp: 1_800_000_000,
+  t: 8_300,
+  sh: 500,
+  l: [
+    { variantId: '7', qty: 2, unitPrice: 3_000, originalPrice: 3_500, offerIds: ['61'] },
+    { variantId: '8', qty: 1, unitPrice: 0, originalPrice: 1_200, offerIds: ['62'], g: '62' },
+  ],
+  d: [],
+  o: [{ offerId: '61' }, { offerId: '62' }, { offerId: '63' }, { offerId: '64' }],
+  a: [
+    { offerId: '63', variantId: '9', qty: 1, unitPrice: 900, parentVariantId: '7' },
+    { offerId: '64', variantId: '10', qty: 1, unitPrice: 900, parentVariantId: null },
+  ],
+  n: 'nonce',
+};
+
+/** The adapter over a pricing service whose signer accepts every token with {@link PAYLOAD}. */
+function adapter(): OffersIntakePricing {
+  const pricing = { verifyQuoteSignature: () => ({ ok: true, payload: PAYLOAD, historyPriced: true }) };
+  return new OffersIntakePricing(pricing as unknown as PricingService);
+}
+
+describe('the verified token as intake reads it (#353)', () => {
+  it('keeps each cart line list price and the offer that gifted a gift line', () => {
+    // Act
+    const verdict = adapter().verifySignature({ scope: SCOPE, token: 't', request: { lines: [] } as never });
+
+    // Assert
+    if (!verdict.ok) throw new Error('the token was refused');
+    expect(verdict.token.lines).toEqual([
+      { variantId: '7', quantity: 2, unitPrice: 3_000, originalPrice: 3_500, offerIds: ['61'] },
+      { variantId: '8', quantity: 1, unitPrice: 0, originalPrice: 1_200, offerIds: ['62'], giftOfferId: '62' },
+    ]);
+  });
+
+  it('keeps each add-on offer and the cart variant it rides with', () => {
+    // Act
+    const verdict = adapter().verifySignature({ scope: SCOPE, token: 't', request: { lines: [] } as never });
+
+    // Assert
+    if (!verdict.ok) throw new Error('the token was refused');
+    expect(verdict.token.addons).toEqual([
+      { variantId: '9', quantity: 1, unitPrice: 900, offerIds: ['63'], addon: { offerId: '63', parentVariantId: '7' } },
+      {
+        variantId: '10',
+        quantity: 1,
+        unitPrice: 900,
+        offerIds: ['64'],
+        addon: { offerId: '64', parentVariantId: null },
+      },
+    ]);
+  });
+});

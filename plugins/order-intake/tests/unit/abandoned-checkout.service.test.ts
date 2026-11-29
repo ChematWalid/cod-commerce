@@ -4,10 +4,14 @@ import { AbandonedCheckoutService, type AbandonedCheckoutPorts } from '../../app
 import { AbandonedBodyInvalidError } from '../../domain/abandoned-checkout';
 import { ABANDONED_PURGE_BATCH_SIZE, ABANDONED_PURGE_TIMEOUT_MS } from '../../domain/constants';
 import { abandonedPurgeTask } from '../../infrastructure/abandoned-purge.task';
+import { aQuote } from '../support/intake-fixtures';
 import { A_CONTEXT } from '../support/recording-ports';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
 const NOW = new Date('2026-11-29T03:45:00Z');
+/** A variant id the signed store's channel does not sell: another store's. */
+const FOREIGN = '77';
+
 const A_FORM = {
   deviceId: '3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c',
   stopdesk: false,
@@ -29,9 +33,16 @@ function portsWith(steps: string[], backlog = 0, storeOverCap = false, lost = 0)
   let left = backlog;
   return {
     writer: {
-      upsert: () => {
-        steps.push('upsert');
+      upsert: (_ctx, _scope, capture) => {
+        steps.push(`upsert:${capture.items.map((item) => item.variantId).join(',')}`);
         return Promise.resolve();
+      },
+    },
+    pricing: {
+      quote: (_ctx, _scope, request) => {
+        steps.push('quote');
+        const unavailableVariantIds = request.lines.map((line) => line.variantId).filter((id) => id === FOREIGN);
+        return Promise.resolve(aQuote({ unavailableVariantIds, available: unavailableVariantIds.length === 0 }));
       },
     },
     storeBucket: {
@@ -50,7 +61,9 @@ function portsWith(steps: string[], backlog = 0, storeOverCap = false, lost = 0)
       },
     },
     businesses: { businessIdsAfter: (_ctx, after) => Promise.resolve(after === undefined ? [SCOPE.businessId] : []) },
+    cursor: { read: () => Promise.resolve(null), write: () => Promise.resolve() },
     stores: { storeChannelsOf: () => Promise.resolve([]) },
+    logger: { warn: (message) => steps.push(`warn:${message}`) },
   };
 }
 
@@ -65,9 +78,52 @@ describe('the abandoned checkout service (D3422, D3471)', () => {
     const refused = new AbandonedCheckoutService(portsWith(overCap, 0, true)).upsert(A_CONTEXT, SCOPE, A_FORM, NOW);
 
     // Assert
-    expect(steps).toEqual(['consumeStore', 'upsert']);
+    expect(steps).toEqual(['consumeStore', 'quote', 'upsert:12']);
     await expect(refused).rejects.toBeInstanceOf(StoreOverCap);
     expect(overCap).toEqual(['consumeStore']);
+  });
+
+  it('stores only the variants the signed store sells, after the store bucket counted the send (#340)', async () => {
+    // Arrange
+    const steps: string[] = [];
+    const form = {
+      ...A_FORM,
+      orderItems: [
+        { variantId: '12', quantity: 1 },
+        { variantId: FOREIGN, quantity: 3 },
+      ],
+    };
+
+    // Act
+    await new AbandonedCheckoutService(portsWith(steps)).upsert(A_CONTEXT, SCOPE, form, NOW);
+
+    // Assert
+    expect(steps).toEqual(['consumeStore', 'quote', 'upsert:12']);
+  });
+
+  it('writes nothing when no variant of the cart is sold by the signed store (#340)', async () => {
+    // Arrange
+    const steps: string[] = [];
+    const form = { ...A_FORM, orderItems: [{ variantId: FOREIGN, quantity: 1 }] };
+
+    // Act
+    await new AbandonedCheckoutService(portsWith(steps)).upsert(A_CONTEXT, SCOPE, form, NOW);
+
+    // Assert
+    expect(steps).toEqual(['consumeStore', 'quote']);
+  });
+
+  it('drops and logs a send whose variant check fails, rather than storing it unchecked (#340)', async () => {
+    // Arrange
+    const steps: string[] = [];
+    const ports = { ...portsWith(steps), pricing: { quote: () => Promise.reject(new Error('engine broke')) } };
+
+    // Act
+    await new AbandonedCheckoutService(ports).upsert(A_CONTEXT, SCOPE, A_FORM, NOW);
+
+    // Assert
+    expect(steps).toEqual(['consumeStore', expect.stringMatching(/^warn:.*4200000000000000001.*Error/)]);
+    expect(steps.join(' ')).not.toContain(A_FORM.orderClient.phone);
   });
 
   it('refuses an invalid body before it spends a store token', async () => {

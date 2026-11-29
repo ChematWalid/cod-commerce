@@ -88,3 +88,37 @@ export async function queriesOf(suite: FactsSuite, work: () => Promise<unknown>)
 
 /** The database ids of products as the API answered them. */
 export const rawIds = (products: readonly { id: string }[]): string[] => products.map((product) => rawId(product.id));
+
+const OUTBOX_IDLE_POLL_MS = 100;
+const OUTBOX_IDLE_TIMEOUT_MS = 20_000;
+const OUTBOX_BUSY_SQL = `SELECT
+  (SELECT count(*) FROM "outbox_event" WHERE "status" = 'pending') +
+  (SELECT count(*) FROM "outbox_delivery" WHERE "status" IN ('pending', 'enqueued')) AS "busy"`;
+
+/** Waits until the outbox has nothing left to relay or deliver, so no background job sends statements meanwhile. */
+export async function outboxIdle(suite: FactsSuite): Promise<void> {
+  const deadline = Date.now() + OUTBOX_IDLE_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const [row] = await suite.kit.query<{ busy: string }>(OUTBOX_BUSY_SQL);
+    if (Number(row?.busy ?? 0) === 0) return;
+    await new Promise((resolve) => setTimeout(resolve, OUTBOX_IDLE_POLL_MS));
+  }
+  throw new Error('the outbox did not go idle');
+}
+
+/**
+ * The fewest statements `work` sent over `samples` runs. The counter sees every statement of the process, so a
+ * background job (outbox relay, sweeper) can only add to a run; the minimum is the call's own count (#281).
+ */
+export async function fewestQueriesOf(
+  suite: FactsSuite,
+  work: () => Promise<unknown>,
+  samples: number,
+): Promise<QueryCount> {
+  const counts: QueryCount[] = [];
+  for (let run = 0; run < samples; run += 1) counts.push(await queriesOf(suite, work));
+  return {
+    product: Math.min(...counts.map((count) => count.product)),
+    all: Math.min(...counts.map((count) => count.all)),
+  };
+}

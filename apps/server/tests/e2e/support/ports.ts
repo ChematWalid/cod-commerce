@@ -27,4 +27,6 @@ export const E2E_PORTS = {
   p3IntakeIsolation: 3068,
   /** The local Turnstile siteverify stub `p3-intake-isolation.e2e.test.ts` points the intake at. */
   p3IntakeSiteverify: 3069,
+  /** The Apollo CSRF prevention check on GraphQL multipart uploads (#312). */
+  csrfPrevention: 3070,
 } as const;

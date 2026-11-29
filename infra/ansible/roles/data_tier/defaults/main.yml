@@ -6,7 +6,8 @@ data_tier_services: [postgres, pgbouncer, valkey, garage]
 # Data ports stay on loopback; the app reaches them over the compose network, the operator over an SSH tunnel.
 data_tier_bind_addr: 127.0.0.1
 data_tier_pgbouncer_pool_size: 20
-data_tier_valkey_maxmemory: 256mb
+# noeviction: sized for the intake spool's worst case plus queues, limits and the visitor buffer (deploy/README.md).
+data_tier_valkey_maxmemory: 2gb
 data_tier_wait_timeout: 180
 # Pulls over a flaky uplink are retried this many times, 10 s apart.
 data_tier_pull_retries: 5

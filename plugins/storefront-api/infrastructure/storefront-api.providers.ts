@@ -8,6 +8,7 @@ import { StorefrontSearchService } from '../application/storefront-search.servic
 import { CatalogProjectionSource } from './catalog-projection-source';
 import { DeliveryPricingQuoteAdapter } from './delivery-quote.adapter';
 import { OffersCartPricingAdapter } from './offers-cart-pricing.adapter';
+import { PgProjectionLock } from './pg-projection-lock';
 import { ProjectionBackfill } from './projection-backfill';
 import { StorefrontProjectionConsumer } from './projection.consumer';
 import { CatalogStorefrontReads } from './storefront-reads.adapter';
@@ -24,6 +25,7 @@ export const STOREFRONT_API_PROVIDERS: Provider[] = [
   TenancyStorefrontStore,
   CatalogProjectionSource,
   CatalogStorefrontReads,
+  PgProjectionLock,
   {
     provide: TypeOrmProjectionRepository,
     useFactory: (repositories: TenantRepositoryFactory, ids: SnowflakeIdGeneratorPort) =>
@@ -62,8 +64,9 @@ export const STOREFRONT_API_PROVIDERS: Provider[] = [
       stores: TenancyStorefrontStore,
       source: CatalogProjectionSource,
       projection: TypeOrmProjectionRepository,
-    ) => new ProjectionService({ stores, source, projection }),
-    inject: [TenancyStorefrontStore, CatalogProjectionSource, TypeOrmProjectionRepository],
+      locks: PgProjectionLock,
+    ) => new ProjectionService({ stores, source, projection, locks }),
+    inject: [TenancyStorefrontStore, CatalogProjectionSource, TypeOrmProjectionRepository, PgProjectionLock],
   },
   DeliveryPricingQuoteAdapter,
   {

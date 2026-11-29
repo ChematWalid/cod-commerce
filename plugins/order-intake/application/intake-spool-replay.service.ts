@@ -1,8 +1,14 @@
 import type { IntakeHoldReason } from '@cod/shared';
 import { isConnectionFault, isTransientFault } from '../domain/connection-fault';
-import { IntakeDegradedError, SpoolEntryUnholdableError, SpoolScopeMismatchError } from '../domain/errors';
-import type { IntakeResult } from '../domain/intake';
+import {
+  IntakeDegradedError,
+  SpoolEntryUnholdableError,
+  SpoolScopeMismatchError,
+  type SpoolUnholdableReason,
+} from '../domain/errors';
+import type { IntakeResult, VerifiedQuoteToken } from '../domain/intake';
 import { newIntakeHoldOf } from '../domain/intake-hold-record';
+import { holdableToken } from '../domain/intake-pricing';
 import { intakeQuoteRequestOf } from '../domain/intake-request';
 import type { ReplayGuardPort } from '../domain/ports/intake-effects.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
@@ -39,10 +45,10 @@ export interface SpoolReplayRun {
 type Settled = 'replayed' | 'held' | 'refused';
 
 /**
- * How one entry ended: settled, kept for a later run, moved to the dead-letter stream, or Postgres still down (the run
- * stops).
+ * How one entry ended: settled, kept for a later run, kept without its attempt count or dead-letter move because
+ * Valkey refused the write (#356), moved to the dead-letter stream, or Postgres still down (the run stops).
  */
-type EntryOutcome = Settled | 'kept' | 'dead' | 'stopped';
+type EntryOutcome = Settled | 'kept' | 'unrecorded' | 'dead' | 'stopped';
 
 /** What one run did, per outcome; `stopped` is 1 when Postgres failed again and the run gave up. */
 export type SpoolReplayReport = Record<EntryOutcome, number>;
@@ -52,6 +58,12 @@ const REVIEW_REASON = { mismatch: 'SPOOL_REPRICE_MISMATCH', refused: 'SPOOL_REFU
   string,
   IntakeHoldReason
 >;
+
+/** The dead-letter reason of an entry whose token cannot carry a hold, told apart for #358. */
+const UNHOLDABLE_WHY: Readonly<Record<SpoolUnholdableReason, string>> = {
+  unverified: 'its token does not verify',
+  delivery_unresolved: 'its token does not say its delivery resolved (#358)',
+};
 
 const describe = (error: unknown): string => (error instanceof Error ? error.name : typeof error);
 const isPostgresDown = (error: unknown): boolean => error instanceof IntakeDegradedError || isConnectionFault(error);
@@ -72,7 +84,15 @@ export class IntakeSpoolReplayService {
 
   /** Replays until the spool is empty, the deadline passes or Postgres fails again. */
   async replay(ctx: OperationContext, run: SpoolReplayRun): Promise<SpoolReplayReport> {
-    const report: SpoolReplayReport = { replayed: 0, held: 0, refused: 0, kept: 0, dead: 0, stopped: 0 };
+    const report: SpoolReplayReport = {
+      replayed: 0,
+      held: 0,
+      refused: 0,
+      kept: 0,
+      unrecorded: 0,
+      dead: 0,
+      stopped: 0,
+    };
     let after: string | null = null;
     for (let batch = 0; batch < INTAKE_SPOOL_REPLAY_MAX_BATCHES; batch += 1) {
       const entries = await this.ports.spool.oldest(INTAKE_SPOOL_REPLAY_BATCH, after);
@@ -96,7 +116,7 @@ export class IntakeSpoolReplayService {
       settled = await this.settle(ctx, spooled.streamId, entry);
     } catch (error: unknown) {
       if (isPostgresDown(error)) return 'stopped';
-      if (error instanceof SpoolEntryUnholdableError) return this.bury(spooled, 'its token does not verify');
+      if (error instanceof SpoolEntryUnholdableError) return this.bury(spooled, UNHOLDABLE_WHY[error.reason]);
       if (error instanceof SpoolScopeMismatchError) return this.bury(spooled, 'its business does not own its store');
       return this.retryLater(spooled, `it failed (${describe(error)}) for store ${entry.scope.storeId}`);
     }
@@ -108,6 +128,8 @@ export class IntakeSpoolReplayService {
   private async settle(ctx: OperationContext, streamId: string, entry: SpoolEntry): Promise<Settled> {
     const storeCtx = await this.ports.stores.contextOf(entry.scope);
     if (storeCtx === null) return this.holdForReview(ctx, entry, REVIEW_REASON.refused);
+    // The intake would refuse it and the entry would be deleted, yet its buyer was told it was received (#358).
+    if (entry.holdReasons.length > 0) this.holdableToken(entry);
     let result: IntakeResult;
     try {
       result = await this.ports.intake.accept(
@@ -136,7 +158,8 @@ export class IntakeSpoolReplayService {
       case 'held':
         return Promise.resolve('held');
       case 'refused':
-        // The gate refused it (D3427): nothing is written, so no buyer data outlives the entry.
+        // The gate refused it (D3427): nothing is written, so no buyer data outlives the entry. A held entry whose token
+        // cannot carry a hold never gets here: `settle` moves it to the dead-letter stream first (#358).
         this.ports.logger.warn(
           `The spool entry ${streamId} was refused by the spam gate for store ${entry.scope.storeId}`,
         );
@@ -154,17 +177,10 @@ export class IntakeSpoolReplayService {
    */
   private async holdForReview(ctx: OperationContext, entry: SpoolEntry, reason: IntakeHoldReason): Promise<'held'> {
     const { scope, draft, quoteHash, receivedAt } = entry;
-    const verdict = this.ports.pricing.verifySignature({
-      scope,
-      token: draft.quoteToken,
-      request: intakeQuoteRequestOf(draft),
-      at: receivedAt,
-    });
-    if (!verdict.ok) throw new SpoolEntryUnholdableError();
     const hold = newIntakeHoldOf({
       scope,
       quoteHash,
-      token: verdict.token,
+      token: this.holdableToken(entry),
       draft,
       reasons: [...new Set([...entry.holdReasons, reason])],
       signals: entry.signals,
@@ -173,6 +189,22 @@ export class IntakeSpoolReplayService {
     const outcome = await this.ports.placement.hold(ctx, scope, hold);
     if (outcome.kind === 'held') await this.ports.replay.remember(quoteHash, holdClaimRef(outcome.holdId));
     return 'held';
+  }
+
+  /**
+   * The entry's token at its arrival, when it can carry a hold's totals: it verifies, and it says its delivery resolved
+   * (an unresolved delivery signs shipping 0, #358). @throws {@link SpoolEntryUnholdableError} otherwise.
+   */
+  private holdableToken({ scope, draft, receivedAt }: SpoolEntry): VerifiedQuoteToken {
+    const verdict = this.ports.pricing.verifySignature({
+      scope,
+      token: draft.quoteToken,
+      request: intakeQuoteRequestOf(draft),
+      at: receivedAt,
+    });
+    if (!verdict.ok) throw new SpoolEntryUnholdableError('unverified');
+    if (!holdableToken(verdict.token)) throw new SpoolEntryUnholdableError('delivery_unresolved');
+    return verdict.token;
   }
 
   /** Deletes a settled entry; a failed delete is only logged, since the next run finds its claim and deletes it then. */
@@ -186,17 +218,42 @@ export class IntakeSpoolReplayService {
     }
   }
 
-  /** Counts a failed replay; after `INTAKE_SPOOL_MAX_ATTEMPTS` the entry moves to the dead-letter stream. */
-  private async retryLater(spooled: SpooledEntry, why: string): Promise<'kept' | 'dead'> {
-    const attempts = await this.ports.spool.failedAttempt(spooled.streamId);
+  /**
+   * Counts a failed replay; after `INTAKE_SPOOL_MAX_ATTEMPTS` the entry moves to the dead-letter stream. A count Valkey
+   * refuses (out of memory under `noeviction`, #356) leaves the entry in the spool, uncounted, and the run goes on.
+   */
+  private async retryLater(spooled: SpooledEntry, why: string): Promise<'kept' | 'dead' | 'unrecorded'> {
+    let attempts: number;
+    try {
+      attempts = await this.ports.spool.failedAttempt(spooled.streamId);
+    } catch (error: unknown) {
+      return this.keepUnrecorded(spooled, 'its attempt count', error, why);
+    }
     if (attempts >= INTAKE_SPOOL_MAX_ATTEMPTS) return this.bury(spooled, `${why}, ${String(attempts)} times`);
     this.ports.logger.warn(`The spool entry ${spooled.streamId} is kept for the next run: ${why}`);
     return 'kept';
   }
 
-  private async bury(spooled: SpooledEntry, why: string): Promise<'dead'> {
-    await this.ports.spool.deadLetter(spooled, why);
+  /** Moves the entry to the dead-letter stream; a move Valkey refuses leaves it in the spool and the run goes on. */
+  private async bury(spooled: SpooledEntry, why: string): Promise<'dead' | 'unrecorded'> {
+    try {
+      await this.ports.spool.deadLetter(spooled, why);
+    } catch (error: unknown) {
+      return this.keepUnrecorded(spooled, 'its dead-letter move', error, why);
+    }
     this.ports.logger.error(`The spool entry ${spooled.streamId} moved to the dead-letter stream: ${why}`);
     return 'dead';
+  }
+
+  /**
+   * Valkey refused a bookkeeping write (#356): the entry stays in the spool, nothing acknowledged, and the run moves on
+   * to the next one, so one stuck entry never holds back the orders behind it. Nothing is placed twice: a later run
+   * re-checks the claim in the tables before it writes anything.
+   */
+  private keepUnrecorded(spooled: SpooledEntry, what: string, error: unknown, why: string): 'unrecorded' {
+    this.ports.logger.error(
+      `The spool entry ${spooled.streamId} is kept unrecorded: Valkey refused ${what} (${describe(error)}) after ${why}`,
+    );
+    return 'unrecorded';
   }
 }

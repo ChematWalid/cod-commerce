@@ -16,7 +16,7 @@ function limiterAnswering(decision: RateLimitDecision, asked: string[][]): RateL
 }
 
 describe('the abandoned store bucket (D3471)', () => {
-  it('spends a token of the store-wide bucket keyed by the store alone', async () => {
+  it('spends a token of the store-wide bucket keyed by the store alone, then one of the platform bucket', async () => {
     // Arrange
     const asked: string[][] = [];
     const bucket = new AbandonedStoreBucket(
@@ -27,7 +27,10 @@ describe('the abandoned store bucket (D3471)', () => {
     await bucket.consume(SCOPE);
 
     // Assert
-    expect(asked).toEqual([['storefront-abandoned-store-all', SCOPE.storeId]]);
+    expect(asked).toEqual([
+      ['storefront-abandoned-store-all', SCOPE.storeId],
+      ['storefront-abandoned-platform', 'platform'],
+    ]);
   });
 
   it('throws a rate-limited error with the wait when the store is over its cap', async () => {

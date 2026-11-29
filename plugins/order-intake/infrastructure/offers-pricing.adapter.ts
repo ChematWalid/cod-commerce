@@ -2,6 +2,7 @@ import {
   asOperationContext as asOffersContext,
   PricingService,
   PUBLIC_QUOTE_OPTIONS,
+  type QuoteDeliveryClaim,
   type QuotePayload,
   type QuoteVerification,
   type ScopedQuoteOptions,
@@ -9,7 +10,7 @@ import {
 import { DomainError, PRICING_ERROR_CODES, type Quote, type QuoteRequestInput } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { IntakeDraftInvalidError, IntakeStoreUnavailableError } from '../domain/errors';
-import type { IntakeScope, TokenVerdict, VerifiedQuoteToken } from '../domain/intake';
+import type { IntakeScope, TokenAddonLine, TokenCartLine, TokenVerdict, VerifiedQuoteToken } from '../domain/intake';
 import type { IntakePricingMode, IntakePricingPort, TokenCheck } from '../domain/ports/intake-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 
@@ -39,23 +40,35 @@ const OPTIONS_OF_MODE: Readonly<Record<IntakePricingMode, ScopedQuoteOptions>> =
   assume_new_buyer: PUBLIC_QUOTE_OPTIONS,
 };
 
-/** What the token commits to, from its signed payload (ADR 0004): `l`, `a`, `sh`, `d`, `o`, `t` and `bh`. */
-function tokenOf(payload: QuotePayload, historyPriced: boolean): VerifiedQuoteToken {
+type PayloadLine = QuotePayload['l'][number];
+type PayloadAddon = QuotePayload['a'][number];
+
+/** A cart line `l[]` with its list price, and on a gift line the offer that gifted it (`g`, D2504). */
+const cartLineOf = (line: PayloadLine): TokenCartLine => ({
+  variantId: line.variantId,
+  quantity: line.qty,
+  unitPrice: line.unitPrice,
+  originalPrice: line.originalPrice,
+  offerIds: [...line.offerIds],
+  ...(line.g === undefined ? {} : { giftOfferId: line.g }),
+});
+
+/** An add-on line `a[]` with its add-on offer and the cart variant it rides with (D2506). */
+const addonLineOf = (addon: PayloadAddon): TokenAddonLine => ({
+  variantId: addon.variantId,
+  quantity: addon.qty,
+  unitPrice: addon.unitPrice,
+  offerIds: [addon.offerId],
+  addon: { offerId: addon.offerId, parentVariantId: addon.parentVariantId },
+});
+
+/** What the token commits to, from its signed payload (ADR 0004): `l`, `a`, `sh`, `d`, `o`, `t`, `bh` and `dr`. */
+function tokenOf(payload: QuotePayload, historyPriced: boolean, delivery: QuoteDeliveryClaim): VerifiedQuoteToken {
   return {
     total: payload.t,
     shipping: payload.sh,
-    lines: payload.l.map((line) => ({
-      variantId: line.variantId,
-      quantity: line.qty,
-      unitPrice: line.unitPrice,
-      offerIds: [...line.offerIds],
-    })),
-    addons: payload.a.map((addon) => ({
-      variantId: addon.variantId,
-      quantity: addon.qty,
-      unitPrice: addon.unitPrice,
-      offerIds: [addon.offerId],
-    })),
+    lines: payload.l.map(cartLineOf),
+    addons: payload.a.map(addonLineOf),
     discounts: payload.d.map(({ offerId, amount, code }) => ({
       offerId,
       amount,
@@ -63,11 +76,14 @@ function tokenOf(payload: QuotePayload, historyPriced: boolean): VerifiedQuoteTo
     })),
     applied: payload.o.map(({ offerId, code }) => ({ offerId, ...(code === undefined ? {} : { code }) })),
     historyPriced,
+    delivery,
   };
 }
 
 const verdictOf = (verification: QuoteVerification): TokenVerdict =>
-  verification.ok ? { ok: true, token: tokenOf(verification.payload, verification.historyPriced) } : { ok: false };
+  verification.ok
+    ? { ok: true, token: tokenOf(verification.payload, verification.historyPriced, verification.delivery) }
+    : { ok: false };
 
 /**
  * {@link IntakePricingPort} over the offers' `PricingService` (ADR 0004, D3404). The store is always the signed one;

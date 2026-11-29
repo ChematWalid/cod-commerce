@@ -17,7 +17,7 @@ import {
   resetSpool,
   spoolOf,
 } from './intake-spool-kit';
-import { aFirstOrderOffer, aQuotedDraft, intakeSuite, type RestAnswer, submit } from './order-intake-http-kit';
+import { aFirstOrderOffer, aQuotedDraft, intakeSuite, type RestAnswer, sql, submit } from './order-intake-http-kit';
 import { aVariant } from './order-mechanics-kit';
 
 const APP_ENV = 'test-intake-spool';
@@ -98,10 +98,26 @@ describe('the degraded-mode intake spool (D3424)', () => {
 
     // Assert
     expect(answers.every((answer) => answer.status === 202)).toBe(true);
-    expect(first).toEqual({ replayed: 20, held: 0, refused: 0, kept: 0, dead: 0, stopped: 0 });
+    expect(first).toEqual({ replayed: 20, held: 0, refused: 0, kept: 0, unrecorded: 0, dead: 0, stopped: 0 });
     expect(second.replayed).toBe(0);
     expect(await ordersOfHashes(suite.app, hashesOf(drafts))).toBe(20);
     expect(await spoolOf(suite.app).length()).toBe(0);
+  });
+
+  it('replay stores the spooled note and address on the order it creates (#352)', async () => {
+    // Arrange
+    const quoted = await quotedInA(held.plain);
+    const orderClient = { ...quoted.orderClient, address: '12 rue des Oliviers', note: 'Call before 5 pm' };
+    await submitWhilePostgresDown([{ ...quoted, orderClient }]);
+
+    // Act
+    await replaySpool(suite.app);
+
+    // Assert
+    const rows = await sql(suite.app, 'SELECT address, "buyerNote" FROM cod_order WHERE "quoteHash" = $1', [
+      quoteHashOf(quoted.quoteToken),
+    ]);
+    expect(rows).toEqual([{ address: '12 rue des Oliviers', buyerNote: 'Call before 5 pm' }]);
   });
 
   it('replay after an outage longer than the quote TTL still creates every order once', async () => {
@@ -144,7 +160,7 @@ describe('the degraded-mode intake spool (D3424)', () => {
 
     // Assert
     expect(live.status).toBe(201);
-    expect(report).toEqual({ replayed: 0, held: 1, refused: 0, kept: 0, dead: 0, stopped: 0 });
+    expect(report).toEqual({ replayed: 0, held: 1, refused: 0, kept: 0, unrecorded: 0, dead: 0, stopped: 0 });
     const holds = await holdsOf(suite.app, quoteHashOf(spooled.quoteToken));
     expect(holds.map(({ reasons }) => reasons)).toEqual([['SPOOL_REPRICE_MISMATCH']]);
     expect(await ordersOfHashes(suite.app, hashesOf([spooled]))).toBe(0);

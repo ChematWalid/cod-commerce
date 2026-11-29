@@ -13,7 +13,7 @@ import {
 } from '../support/spool-ports';
 
 const VERIFIED = { ok: true, token: aVerifiedToken() } as const;
-const EMPTY_REPORT = { replayed: 0, held: 0, refused: 0, kept: 0, dead: 0, stopped: 0 };
+const EMPTY_REPORT = { replayed: 0, held: 0, refused: 0, kept: 0, unrecorded: 0, dead: 0, stopped: 0 };
 
 /** Pricing that verifies a token only at its arrival instant, and prices a returning buyer at `historyTotal`. */
 function arrivalOnlyPricing(historyTotal: number): IntakePricingPort {

@@ -3,6 +3,12 @@ import type { AddonRejectReason, CodeRejectReason, IntakeHoldReason, OrderChanne
 /** The P3 statuses a `cod_order` row can hold: the Vendure states the minimal order process reaches (D3406). */
 export const COD_ORDER_STATUSES = ['Pending', 'Confirmed', 'Scheduled', 'Cancelled', 'Returned'] as const;
 
+/**
+ * What a `cod_order_item` row is (#353): a cart line the buyer chose (`l[]`), a gift line a buy-x-get-y offer added
+ * (`l[]` with `g`, D2504), or an add-on line (`a[]`, D2506). P4.S3 rebuilds the order's cart from it.
+ */
+export const COD_ORDER_ITEM_KINDS = ['cart', 'gift', 'addon'] as const;
+
 /** The status of an order that never counts toward a buyer's history or per-buyer offer usage (D3416). */
 export const CANCELLED_COD_ORDER_STATUS = 'Cancelled' satisfies (typeof COD_ORDER_STATUSES)[number];
 

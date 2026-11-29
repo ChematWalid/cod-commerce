@@ -24,6 +24,7 @@ const quotePayloadSchema = z.object({
   h: z.string(),
   p: z.union([z.literal(0), z.literal(1)]),
   bh: z.union([z.literal(0), z.literal(1)]).optional(),
+  dr: z.union([z.literal(0), z.literal(1)]).optional(),
   exp: z.number().int(),
   t: wholeDzd,
   sh: wholeDzd,
@@ -56,7 +57,8 @@ const quotePayloadSchema = z.object({
  * total `t`, delivery price `sh`, lines `l`, order discounts `d`, applied offers with their codes `o` (D2445), add-on
  * lines `a` (D2506: offer, variant, quantity, price and parent, never also in `l`, so `t = Σ l + Σ a + sh − Σ d`),
  * expiry `exp` (epoch seconds), nonce `n` and buyer-history flag `bh` (D3403: 1 only when the quote read the buyer's
- * order count and per-buyer uses; absent on older tokens and read as 0). Ids are decimal strings, since snowflakes exceed 2^53; money is whole
+ * order count and per-buyer uses; absent on older tokens and read as 0) and delivery-resolved flag `dr` (#358: 1
+ * only when the fee table priced the destination; absent on older tokens, which then never carry a hold). Ids are decimal strings, since snowflakes exceed 2^53; money is whole
  * DZD.
  */
 export type QuotePayload = z.infer<typeof quotePayloadSchema>;
@@ -78,16 +80,32 @@ export interface SignedQuote {
   readonly expiresAt: number;
 }
 
+/**
+ * What a token says of its delivery (#358): `resolved` (`dr` 1), `unresolved` (`dr` 0: the fee table did not price
+ * the destination and `sh` is 0), or `unsigned` (no `dr`: a token signed before the claim existed).
+ */
+export type QuoteDeliveryClaim = 'resolved' | 'unresolved' | 'unsigned';
+
+const deliveryClaimOf = (payload: QuotePayload): QuoteDeliveryClaim => {
+  if (payload.dr === undefined) return 'unsigned';
+  return payload.dr === 1 ? 'resolved' : 'unresolved';
+};
+
 /** Why a token is refused (D2421); an unknown kid reads as `bad_signature`. */
 export type QuoteRejectReason =
   'malformed' | 'bad_signature' | 'expired' | 'business_mismatch' | 'store_mismatch' | 'cart_mismatch';
 
 /**
  * The verdict on a token: its payload once every check passed, with whether it was priced with the buyer's history
- * (`bh` is 1, D3403), else the first failed check.
+ * (`bh` is 1, D3403) and what it says of its delivery (`dr`, #358), else the first failed check.
  */
 export type QuoteVerification =
-  | { readonly ok: true; readonly payload: QuotePayload; readonly historyPriced: boolean }
+  | {
+      readonly ok: true;
+      readonly payload: QuotePayload;
+      readonly historyPriced: boolean;
+      readonly delivery: QuoteDeliveryClaim;
+    }
   | { readonly ok: false; readonly reason: QuoteRejectReason };
 
 /**
@@ -203,7 +221,7 @@ function checkClaims(payload: QuotePayload, key: string, input: VerifyQuoteToken
   if (payload.s !== expect.storeId) return refused('store_mismatch');
   const phoneKeyOfCart = phoneKeyFor(payload, key, expect.phone);
   if (phoneKeyOfCart === undefined || expect.cartHashFor(phoneKeyOfCart) !== payload.h) return refused('cart_mismatch');
-  return { ok: true, payload, historyPriced: payload.bh === 1 };
+  return { ok: true, payload, historyPriced: payload.bh === 1, delivery: deliveryClaimOf(payload) };
 }
 
 /**

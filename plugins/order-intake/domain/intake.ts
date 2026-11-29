@@ -1,5 +1,5 @@
 import type { IntakeHoldReason, IntakeSignalFlag, PublicOrderAccepted, PublicQuote } from '@cod/shared';
-import type { QuotedDiscount, QuotedLine } from './order-build';
+import type { AddonIdentity, QuotedDiscount, QuotedLine } from './order-build';
 import type { BuyerStoreScope } from './ports/buyer-history.port';
 import type { AppliedOfferRecord } from './rows';
 
@@ -42,16 +42,34 @@ export interface TokenLine extends QuotedLine {
   readonly offerIds: readonly string[];
 }
 
+/** A cart line `l[]`: its list price before line offers (a gift line also carries `giftOfferId`, D2504). */
+export interface TokenCartLine extends TokenLine {
+  readonly originalPrice: number;
+}
+
+/** An add-on line `a[]` (D2506): which add-on offer it came from and the cart variant it rides with. */
+export interface TokenAddonLine extends TokenLine {
+  readonly addon: AddonIdentity;
+}
+
+/**
+ * What a token says of its delivery (`dr`, #358): `resolved` when the fee table priced the destination, `unresolved`
+ * when it did not (`shipping` is 0), `unsigned` for a token signed before the claim existed.
+ */
+export type TokenDelivery = 'resolved' | 'unresolved' | 'unsigned';
+
 /** What a verified quote token commits to (ADR 0004): every amount the order is built at, whole DZD. */
 export interface VerifiedQuoteToken {
   readonly total: number;
   readonly shipping: number;
-  readonly lines: readonly TokenLine[];
-  readonly addons: readonly TokenLine[];
+  readonly lines: readonly TokenCartLine[];
+  readonly addons: readonly TokenAddonLine[];
   readonly discounts: readonly QuotedDiscount[];
   readonly applied: readonly AppliedOfferRecord[];
   /** The token read the buyer's history when it was priced (`bh` is 1, D3403). */
   readonly historyPriced: boolean;
+  /** What the token says of its delivery (#358): only a `resolved` one has a priced `shipping`. */
+  readonly delivery: TokenDelivery;
 }
 
 /** The verdict on a token: what it commits to, or a refusal whose reason the buyer never learns. */

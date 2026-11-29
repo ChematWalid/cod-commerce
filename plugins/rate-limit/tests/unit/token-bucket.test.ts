@@ -48,11 +48,13 @@ describe('RATE_LIMIT_POLICIES', () => {
       'storefront-abandoned': [30, 60],
       'storefront-abandoned-store': [3000, 60],
       'storefront-abandoned-store-all': [600, 60],
+      'storefront-abandoned-platform': [3000, 60],
       'storefront-track-device': [30, 60],
       'storefront-beacon-device': [6, 60],
       'storefront-visitor-ip': [1200, 60],
       'storefront-visitor-signer': [30_000, 60],
       'storefront-visitor-store-all': [30_000, 60],
+      'storefront-visitor-platform': [30_000, 60],
     });
   });
 
@@ -75,6 +77,17 @@ describe('RATE_LIMIT_POLICIES', () => {
     expect(outage).toBe('in-process');
   });
 
+  it('caps the whole platform above any one store, under what the visitor flush drains (#355)', () => {
+    // Arrange
+    const visitorPlatform = RATE_LIMIT_POLICIES['storefront-visitor-platform'];
+    const abandonedPlatform = RATE_LIMIT_POLICIES['storefront-abandoned-platform'];
+
+    // Assert
+    expect(abandonedPlatform.capacity).toBeGreaterThan(RATE_LIMIT_POLICIES['storefront-abandoned-store-all'].capacity);
+    expect(abandonedPlatform.outage).toBe('in-process');
+    expect(visitorPlatform.windowSeconds).toBe(60);
+  });
+
   it('keeps credential policies limiting during an outage and lets the others fail open (D31)', () => {
     const failOpen = Object.entries(RATE_LIMIT_POLICIES)
       .filter(([, policy]) => policy.outage === 'open')
@@ -93,6 +106,7 @@ describe('RATE_LIMIT_POLICIES', () => {
       'storefront-render',
       'storefront-track-device',
       'storefront-visitor-ip',
+      'storefront-visitor-platform',
       'storefront-visitor-signer',
       'storefront-visitor-store-all',
       'subdomain-ip',

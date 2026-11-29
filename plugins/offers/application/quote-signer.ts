@@ -43,7 +43,8 @@ export class QuoteSigner {
 
   /**
    * The token of `priced` for `scope`, committing to `cart` and to whether it was priced with the buyer's history
-   * (`bh`, D3403): 1 only for `read`, so a history-free quote can never pass as a history-priced one.
+   * (`bh`, D3403): 1 only for `read`, so a history-free quote can never pass as a history-priced one. `dr` says whether
+   * the fee table priced the destination (#358): an unresolved delivery's `sh` is 0, and intake never holds such a token.
    *
    * @throws {InvalidQuoteKeysError} when the ring has no key for its active kid.
    */
@@ -57,6 +58,7 @@ export class QuoteSigner {
       bh: historyMode === 'read' ? (1 as const) : (0 as const),
       t: priced.total,
       sh: priced.delivery.price,
+      dr: priced.delivery.resolved ? (1 as const) : (0 as const),
       l: priced.tokenLines.map((line) => ({ ...line, offerIds: [...line.offerIds] })),
       d: [...priced.tokenDiscounts],
       o: [...priced.tokenUses],

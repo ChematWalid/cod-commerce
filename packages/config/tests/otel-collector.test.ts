@@ -71,6 +71,40 @@ describe('otel/collector.yaml (ADR 0015)', () => {
     }
   });
 
+  it('redacts the session token of cache keys on spans and on their cache.hit / cache.miss events (#366)', () => {
+    // Arrange
+    const scrub = collector.processors['transform/scrub'] as {
+      trace_statements: { context: string; statements: string[] }[];
+    };
+    const spanStatements = scrub.trace_statements.filter((g) => g.context === 'span').flatMap((g) => g.statements);
+    const eventStatements = scrub.trace_statements
+      .filter((g) => g.context === 'spanevent')
+      .flatMap((g) => g.statements);
+    const lastSegment = String.raw`"[^:]+$", "?")`;
+
+    // Assert
+    expect(spanStatements).toContain(`replace_pattern(span.attributes["cache.key"], ${lastSegment}`);
+    expect(eventStatements).toContain(
+      String.raw`replace_pattern(spanevent.attributes["key"], ${lastSegment} where IsMatch(spanevent.name, "^cache\\.")`,
+    );
+  });
+
+  it('replaces a token path segment in the span name and every URL attribute (#366)', () => {
+    // Arrange
+    const scrub = collector.processors['transform/scrub'] as { trace_statements: { statements: string[] }[] };
+    const statements = scrub.trace_statements.flatMap((group) => group.statements);
+    const tokenPath = String.raw`"/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$1/:token")`;
+    const targets = [
+      'span.name',
+      ...['url.full', 'http.url', 'http.target', 'url.path', 'http.route'].map(
+        (attribute) => `span.attributes["${attribute}"]`,
+      ),
+    ];
+
+    // Assert
+    for (const target of targets) expect(statements).toContain(`replace_pattern(${target}, ${tokenPath}`);
+  });
+
   it('redacts phone numbers, e-mail and IP addresses in log messages', () => {
     // Arrange
     const scrub = collector.processors['transform/scrub'] as { log_statements: { statements: string[] }[] };
@@ -81,6 +115,8 @@ describe('otel/collector.yaml (ADR 0015)', () => {
     for (const marker of ['"<phone>")', '"<email>")', '"<ip>")']) {
       expect(redactions.some((s) => s.endsWith(marker))).toBe(true);
     }
+    // A token in a logged path (#366).
+    expect(redactions.some((s) => s.includes('/(verify-email|') && s.endsWith('"/$$1/:token")'))).toBe(true);
   });
 
   it('keeps errors and slow traces, samples 10 % of the rest and never keeps a visitor beacon', () => {
