@@ -40,11 +40,12 @@ export interface AbandonedCapture {
 }
 
 /**
- * The buyer an intake placed an order for: the draft's form as a capture (written as a `converted` row when no send
- * came first, D3471), the `cod_order` row the intake wrote and the instant the submit arrived.
+ * The buyer an intake placed an order for: the device and phone that key the row, the `cod_order` row the intake
+ * wrote and the instant the submit arrived. A row it inserts holds nothing more (D3471): `cod_order` keeps the rest.
  */
 export interface AbandonedConversion {
-  readonly capture: AbandonedCapture;
+  readonly deviceId: string;
+  readonly phoneE164: string;
   readonly codOrderId: string;
   readonly at: Date;
 }

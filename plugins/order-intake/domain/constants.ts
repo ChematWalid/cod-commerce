@@ -153,8 +153,14 @@ export const ABANDONED_PURGE_SCHEDULE = '45 3 * * *';
 /** Businesses one purge page reads from tenancy's directory: the most it answers (as `CONVERGE_PAGE_SIZE`). */
 export const ABANDONED_PURGE_BUSINESS_PAGE = 500;
 
-/** Rows one purge statement deletes, lowest ids first: short statements, so a large backlog never holds long locks. */
+/** Rows one purge statement deletes, oldest first: short statements, so a large backlog never holds long locks. */
 export const ABANDONED_PURGE_BATCH_SIZE = 1000;
 
-/** The purge task's timeout: five minutes, as the partition maintenance's; what is left goes to the next run. */
+/** The purge task's timeout: five minutes, as the partition maintenance's. */
 export const ABANDONED_PURGE_TIMEOUT_MS = 300_000;
+
+/**
+ * How long one purge run deletes before it stops between batches: under the task's timeout, which only abandons the
+ * run's promise. Rows left are still past the cutoff at the next daily run, which deletes them.
+ */
+export const ABANDONED_PURGE_BUDGET_MS = 240_000;

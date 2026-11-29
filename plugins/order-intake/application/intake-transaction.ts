@@ -1,5 +1,4 @@
 import type { IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shared';
-import { abandonedCaptureOfDraft } from '../domain/abandoned-rules';
 import { newCodOrderOf } from '../domain/cod-order-record';
 import { IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
@@ -195,7 +194,8 @@ export class IntakeTransaction {
     });
     const codOrderId = await this.ports.orders.insertOrder(ctx, order);
     await this.ports.orders.bumpCounter(ctx, scope, order.order.status);
-    const conversion = { capture: abandonedCaptureOfDraft(placement.draft), codOrderId, at: placement.receivedAt };
+    const { deviceId, orderClient } = placement.draft;
+    const conversion = { deviceId, phoneE164: orderClient.phone, codOrderId, at: placement.receivedAt };
     await this.ports.abandoned.markConverted(ctx, scope, conversion);
     const payload = {
       orderId,

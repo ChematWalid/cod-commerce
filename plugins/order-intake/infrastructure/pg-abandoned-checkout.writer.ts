@@ -37,12 +37,29 @@ const UPSERT_SEND_SQL =
   '"items" = EXCLUDED."items", "fbp" = EXCLUDED."fbp", "updatedAt" = EXCLUDED."updatedAt" ' +
   ONLY_ABANDONED;
 
-/** A conversion: an abandoned row turns converted; with no row, the draft's capture is inserted converted (D3471). */
+/**
+ * A conversion: an abandoned row turns converted; with no row, a minimal converted row is inserted (device, phone,
+ * order and times, the rest blank, D3471), which a later send then leaves alone.
+ */
 const UPSERT_CONVERSION_SQL =
   INSERT_ROW +
   '"status" = EXCLUDED."status", "convertedOrderId" = EXCLUDED."convertedOrderId", ' +
   '"updatedAt" = EXCLUDED."updatedAt" ' +
   ONLY_ABANDONED;
+
+/**
+ * What a minimal converted row holds besides its key: empty values in the NOT NULL columns, never the buyer's form,
+ * which `cod_order` already keeps; such a row is never listed (the list shows `abandoned` rows only).
+ */
+const BLANK_FORM: Omit<AbandonedCapture, 'deviceId' | 'phoneE164'> = {
+  customerName: '',
+  wilayaCode: '',
+  communeOns: 0,
+  address: null,
+  stopdesk: false,
+  items: [],
+  fbp: null,
+};
 
 /** One row's write: the capture, its status, the converting order and when. */
 interface RowWrite {
@@ -66,7 +83,8 @@ export class PgAbandonedCheckoutWriter implements AbandonedCheckoutWriter, Aband
   }
 
   markConverted(ctx: OperationContext, scope: IntakeScope, conversion: AbandonedConversion): Promise<void> {
-    const { capture, codOrderId, at } = conversion;
+    const { deviceId, phoneE164, codOrderId, at } = conversion;
+    const capture = { ...BLANK_FORM, deviceId, phoneE164 };
     const write = { capture, status: CONVERTED_STATUS, convertedOrderId: codOrderId, at };
     return this.run(ctx, UPSERT_CONVERSION_SQL, this.parametersOf(scope, write));
   }

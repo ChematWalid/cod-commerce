@@ -35,6 +35,8 @@ const DAY_MS = 86_400_000;
 /** Draining the store bucket takes one send per token. */
 const CAP_TIMEOUT_MS = 120_000;
 const CAP_BATCH = 50;
+/** Ample time for the purge to walk the test businesses. */
+const PURGE_BUDGET_MS = 60_000;
 const held = {} as { variant: string; bVariant: string };
 
 interface AbandonedRow {
@@ -172,8 +174,14 @@ describe('POST /store/abandoned-checkouts (P3.S4b, D3422)', () => {
     // Assert
     expect(late).toEqual({ status: 200, body: { status: 'abandoned' } });
     expect(await rowsOf(deviceId)).toEqual([
-      expect.objectContaining({ status: 'converted', convertedOrderId: order.id, customerName: 'Amina Buyer' }),
+      expect.objectContaining({ status: 'converted', convertedOrderId: order.id, customerName: '' }),
     ]);
+    const form = await sql(
+      suite.app,
+      'SELECT "wilayaCode", "communeOns", address, items, fbp FROM abandoned_checkout WHERE "deviceId" = $1',
+      [deviceId],
+    );
+    expect(form).toEqual([{ wilayaCode: '', communeOns: 0, address: null, items: [], fbp: null }]);
   });
 });
 
@@ -268,7 +276,9 @@ describe('the abandoned-checkout purge (D3422)', () => {
     const ctx = await suite.app.get(RequestContextService).create({ apiType: 'admin' });
 
     // Act
-    const { deleted } = await suite.app.get(AbandonedCheckoutService).purge(asOperationContext(ctx), new Date());
+    const now = new Date();
+    const run = { now, deadline: new Date(now.getTime() + PURGE_BUDGET_MS), clock: () => new Date() };
+    const { deleted } = await suite.app.get(AbandonedCheckoutService).purge(asOperationContext(ctx), run);
 
     // Assert
     expect(deleted).toBeGreaterThanOrEqual(2);

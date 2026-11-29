@@ -69,7 +69,7 @@ describe('the intake transaction (D3405)', () => {
     expect(steps.slice(steps.indexOf('recordOfferUses'))).not.toContain('buildOrder');
   });
 
-  it("converts the buyer's abandoned checkout from the draft, stamped with the submit's arrival (D3471)", async () => {
+  it("converts the buyer's abandoned checkout by device and phone only, stamped with the submit's arrival (D3471)", async () => {
     // Arrange
     const conversions: AbandonedConversion[] = [];
     const ports = recordingTransactionPorts([]);
@@ -88,21 +88,7 @@ describe('the intake transaction (D3405)', () => {
 
     // Assert
     expect(conversions).toEqual([
-      {
-        codOrderId: '5100000000000000001',
-        at: RECEIVED_AT,
-        capture: {
-          deviceId: aDraft().deviceId,
-          phoneE164: '+213555123456',
-          customerName: 'Amina',
-          wilayaCode: '16',
-          communeOns: 1601,
-          address: null,
-          stopdesk: false,
-          items: [{ variantId: '7', quantity: 1 }],
-          fbp: null,
-        },
-      },
+      { deviceId: aDraft().deviceId, phoneE164: '+213555123456', codOrderId: '5100000000000000001', at: RECEIVED_AT },
     ]);
   });
 

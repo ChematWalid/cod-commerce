@@ -43,6 +43,27 @@ export interface AbandonedPage {
   readonly nextCursor: string | null;
 }
 
+/** One purge run: the instant it is for, when it must stop, and the clock it reads between batches. */
+export interface AbandonedPurgeRun {
+  readonly now: Date;
+  readonly deadline: Date;
+  readonly clock: () => Date;
+}
+
+/** What a purge run did: rows deleted, and 1 when the deadline stopped it before the end. */
+export interface AbandonedPurgeOutcome {
+  deleted: number;
+  unfinished: number;
+}
+
+/** One business's share of a run, and the outcome it adds to. */
+interface BusinessPurge {
+  readonly businessId: string;
+  readonly cutoff: Date;
+  readonly run: AbandonedPurgeRun;
+  readonly progress: AbandonedPurgeOutcome;
+}
+
 const EMPTY_PAGE: AbandonedPage = { items: [], nextCursor: null };
 
 const pageSize = (first: number | undefined): number =>
@@ -105,26 +126,36 @@ export class AbandonedCheckoutService {
     };
   }
 
-  /** Deletes every business's rows last written more than 90 days before `now`; safe to run late and twice. */
-  async purge(ctx: OperationContext, now: Date): Promise<{ deleted: number }> {
-    const cutoff = abandonedPurgeCutoff(now);
-    let deleted = 0;
+  /**
+   * Deletes every business's rows last written more than 90 days before `run.now`, batch by batch; safe to run late and
+   * twice. It checks `run.deadline` before each batch and stops there with `unfinished: 1`: the rest is still past the
+   * cutoff at the next daily run, which deletes it.
+   */
+  async purge(ctx: OperationContext, run: AbandonedPurgeRun): Promise<AbandonedPurgeOutcome> {
+    const cutoff = abandonedPurgeCutoff(run.now);
+    const progress = { deleted: 0, unfinished: 0 };
     let after: string | undefined;
     for (;;) {
       const businessIds = await this.ports.businesses.businessIdsAfter(ctx, after, ABANDONED_PURGE_BUSINESS_PAGE);
-      for (const businessId of businessIds) deleted += await this.purgeBusiness(ctx, businessId, cutoff);
-      if (businessIds.length < ABANDONED_PURGE_BUSINESS_PAGE) return { deleted };
+      for (const businessId of businessIds) {
+        if (!(await this.purgeBusiness(ctx, { businessId, cutoff, run, progress }))) return progress;
+      }
+      if (businessIds.length < ABANDONED_PURGE_BUSINESS_PAGE) return progress;
       after = businessIds.at(-1);
     }
   }
 
-  /** One business's expired rows, batch after batch until a batch comes back short. */
-  private async purgeBusiness(ctx: OperationContext, businessId: string, cutoff: Date): Promise<number> {
-    let deleted = 0;
+  /** One business's expired rows until a batch selects less than a page; false when the deadline came first. */
+  private async purgeBusiness(ctx: OperationContext, job: BusinessPurge): Promise<boolean> {
+    const { businessId, cutoff, run, progress } = job;
     for (;;) {
+      if (run.clock() >= run.deadline) {
+        progress.unfinished = 1;
+        return false;
+      }
       const batch = await this.ports.purge.deleteUpdatedBefore(ctx, businessId, cutoff, ABANDONED_PURGE_BATCH_SIZE);
-      deleted += batch;
-      if (batch < ABANDONED_PURGE_BATCH_SIZE) return deleted;
+      progress.deleted += batch.deleted;
+      if (batch.selected < ABANDONED_PURGE_BATCH_SIZE) return true;
     }
   }
 }

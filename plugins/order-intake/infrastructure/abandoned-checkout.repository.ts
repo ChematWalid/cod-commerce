@@ -11,6 +11,7 @@ import {
 import type {
   AbandonedCheckoutListPort,
   AbandonedCheckoutPurgePort,
+  AbandonedPurgeBatch,
 } from '../domain/ports/abandoned-checkout-store.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { AbandonedCheckoutEntity } from './abandoned-checkout.entity';
@@ -51,7 +52,7 @@ const itemOf = (row: AbandonedCheckoutEntity): AbandonedListItem => ({
 
 /**
  * The merchant list and the purge of `abandoned_checkout` through `TenantRepository` and `tenantQuery` (ADR 0002):
- * every statement names the business. The purge deletes the lowest expired ids one batch at a time.
+ * every statement names the business. The purge deletes the oldest expired rows one batch at a time.
  */
 @Injectable()
 export class AbandonedCheckoutRepository implements AbandonedCheckoutListPort, AbandonedCheckoutPurgePort {
@@ -85,15 +86,24 @@ export class AbandonedCheckoutRepository implements AbandonedCheckoutListPort, A
     });
   }
 
-  async deleteUpdatedBefore(ctx: OperationContext, businessId: string, cutoff: Date, limit: number): Promise<number> {
+  async deleteUpdatedBefore(
+    ctx: OperationContext,
+    businessId: string,
+    cutoff: Date,
+    limit: number,
+  ): Promise<AbandonedPurgeBatch> {
     const scope = tenantScopeOf(ctx, businessId);
+    // Oldest `(updatedAt, id)` first: the `(businessId, updatedAt)` index yields that order without sorting the backlog.
     const expired = await this.rows.find(scope, {
       select: { id: true },
       where: { updatedAt: LessThan(cutoff) },
-      order: { id: 'ASC' },
+      order: { updatedAt: 'ASC', id: 'ASC' },
       take: limit,
     });
-    if (expired.length === 0) return 0;
-    return this.rows.delete(scope, { id: In(expired.map((row) => row.id)), updatedAt: LessThan(cutoff) });
+    if (expired.length === 0) return { selected: 0, deleted: 0 };
+    // The cutoff again: a send may have refreshed a selected row since, and a fresh row is kept.
+    const ids = In(expired.map((row) => row.id));
+    const deleted = await this.rows.delete(scope, { id: ids, updatedAt: LessThan(cutoff) });
+    return { selected: expired.length, deleted };
   }
 }

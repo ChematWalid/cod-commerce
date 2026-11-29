@@ -37,10 +37,21 @@ export interface AbandonedCheckoutListPort {
   list(ctx: OperationContext, query: AbandonedListQuery): Promise<readonly AbandonedListEntry[]>;
 }
 
+/** One purge batch: the expired rows it selected, and how many of them were still expired when deleted. */
+export interface AbandonedPurgeBatch {
+  readonly selected: number;
+  readonly deleted: number;
+}
+
 /** The retention purge's write (D3422), one business and one batch at a time. */
 export interface AbandonedCheckoutPurgePort {
-  /** Deletes up to `limit` of the business's rows last written before `cutoff`, lowest ids first; answers how many. */
-  deleteUpdatedBefore(ctx: OperationContext, businessId: string, cutoff: Date, limit: number): Promise<number>;
+  /** Deletes up to `limit` of the business's rows last written before `cutoff`, oldest `(updatedAt, id)` first. */
+  deleteUpdatedBefore(
+    ctx: OperationContext,
+    businessId: string,
+    cutoff: Date,
+    limit: number,
+  ): Promise<AbandonedPurgeBatch>;
 }
 
 /** The businesses the purge walks: ids only, ascending. */

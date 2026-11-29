@@ -17,8 +17,15 @@ const A_FORM = {
 
 class StoreOverCap extends Error {}
 
-/** Ports that record what they were asked, with `backlog` expired rows in one business. */
-function portsWith(steps: string[], backlog = 0, storeOverCap = false): AbandonedCheckoutPorts {
+/** A deadline no test run reaches, and a clock that stands still before it. */
+const FAR_DEADLINE = new Date('2026-11-29T04:00:00Z');
+const stillClock = (): Date => NOW;
+
+/**
+ * Ports that record what they were asked, with `backlog` expired rows in one business. Each batch deletes `lost` rows
+ * fewer than it selected, as when a send refreshes a row between the select and the delete.
+ */
+function portsWith(steps: string[], backlog = 0, storeOverCap = false, lost = 0): AbandonedCheckoutPorts {
   let left = backlog;
   return {
     writer: {
@@ -36,10 +43,10 @@ function portsWith(steps: string[], backlog = 0, storeOverCap = false): Abandone
     rows: { list: () => Promise.resolve([]) },
     purge: {
       deleteUpdatedBefore: (_ctx, _businessId, _cutoff, limit) => {
-        const batch = Math.min(left, limit);
-        left -= batch;
-        steps.push(`delete:${String(batch)}`);
-        return Promise.resolve(batch);
+        const selected = Math.min(left, limit);
+        left -= selected;
+        steps.push(`delete:${String(selected)}`);
+        return Promise.resolve({ selected, deleted: Math.max(selected - lost, 0) });
       },
     },
     businesses: { businessIdsAfter: (_ctx, after) => Promise.resolve(after === undefined ? [SCOPE.businessId] : []) },
@@ -81,12 +88,42 @@ describe('the abandoned checkout service (D3422, D3471)', () => {
     const backlog = ABANDONED_PURGE_BATCH_SIZE * 2 + 3;
 
     // Act
-    const { deleted } = await new AbandonedCheckoutService(portsWith(steps, backlog)).purge(A_CONTEXT, NOW);
+    const service = new AbandonedCheckoutService(portsWith(steps, backlog));
+    const { deleted } = await service.purge(A_CONTEXT, { now: NOW, deadline: FAR_DEADLINE, clock: stillClock });
 
     // Assert
     expect(deleted).toBe(backlog);
     const size = String(ABANDONED_PURGE_BATCH_SIZE);
     expect(steps).toEqual([`delete:${size}`, `delete:${size}`, 'delete:3']);
+  });
+
+  it('goes on while a batch selected a full page, even when fewer rows were deleted', async () => {
+    // Arrange
+    const steps: string[] = [];
+    const backlog = ABANDONED_PURGE_BATCH_SIZE + 3;
+    const service = new AbandonedCheckoutService(portsWith(steps, backlog, false, 1));
+
+    // Act
+    await service.purge(A_CONTEXT, { now: NOW, deadline: FAR_DEADLINE, clock: stillClock });
+
+    // Assert
+    expect(steps).toEqual([`delete:${String(ABANDONED_PURGE_BATCH_SIZE)}`, 'delete:3']);
+  });
+
+  it('stops between batches at its deadline and reports it did not finish', async () => {
+    // Arrange
+    const steps: string[] = [];
+    const deadline = new Date(NOW.getTime() + 2_000);
+    let tick = 0;
+    const clock = (): Date => new Date(NOW.getTime() + 1_000 * tick++);
+    const service = new AbandonedCheckoutService(portsWith(steps, ABANDONED_PURGE_BATCH_SIZE * 10));
+
+    // Act
+    const outcome = await service.purge(A_CONTEXT, { now: NOW, deadline, clock });
+
+    // Assert
+    expect(steps).toHaveLength(2);
+    expect(outcome).toEqual({ deleted: ABANDONED_PURGE_BATCH_SIZE * 2, unfinished: 1 });
   });
 
   it('runs the purge task under its timeout, so a long backlog never holds the scheduler', () => {
