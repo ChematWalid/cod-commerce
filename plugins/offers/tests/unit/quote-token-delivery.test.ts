@@ -28,7 +28,7 @@ describe('quote token delivery-resolved claim (#358)', () => {
 
     // Assert
     expect(payloadOf(token).dr).toBe(1);
-    expect(verdict).toMatchObject({ ok: true, deliveryResolved: true });
+    expect(verdict).toMatchObject({ ok: true, delivery: 'resolved' });
   });
 
   it('a quote whose delivery did not resolve is still signed, with dr 0', async () => {
@@ -40,10 +40,10 @@ describe('quote token delivery-resolved claim (#358)', () => {
 
     // Assert
     expect(payloadOf(token)).toMatchObject({ dr: 0, sh: 0 });
-    expect(verdict).toMatchObject({ ok: true, deliveryResolved: false });
+    expect(verdict).toMatchObject({ ok: true, delivery: 'unresolved' });
   });
 
-  it('a token without dr verifies as delivery not resolved (fail closed)', async () => {
+  it('a token without dr verifies as delivery unsigned', async () => {
     // Arrange
     const { token, verify } = await quoted(true);
     const withoutDr: Partial<QuotePayload> = { ...payloadOf(token) };
@@ -54,7 +54,7 @@ describe('quote token delivery-resolved claim (#358)', () => {
     const verdict = await verify(legacy);
 
     // Assert
-    expect(verdict).toMatchObject({ ok: true, deliveryResolved: false });
+    expect(verdict).toMatchObject({ ok: true, delivery: 'unsigned' });
   });
 
   it('flipping dr breaks the signature', async () => {
