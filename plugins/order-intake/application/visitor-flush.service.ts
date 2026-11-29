@@ -30,7 +30,8 @@ interface WritableVisit {
 
 /**
  * The flush of the page-view stream into `visitor_event` and `visitor_session` (D3417, D3482): read the oldest
- * entries, write their rows in key order (so overlapping runs lock rows in one order), then delete them. At least once: a crash between the write and the delete re-reads the entries, and both
+ * entries, write their rows in key order (so overlapping runs lock rows in one order), then delete them. At least
+ * once: a crash between the write and the delete re-reads the entries, and both
  * writes are idempotent (an event is keyed by its stream entry id, a session upsert only widens its first and last
  * seen), so running it twice keeps the same rows.
  */

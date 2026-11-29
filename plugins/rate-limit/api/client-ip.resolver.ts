@@ -27,7 +27,8 @@ export interface RateLimitKey {
  * The handler policies a signed request that names no buyer moves onto a per-signer, per-store bucket, and that
  * bucket's policy. Cacheable catalog reads go to the high `storefront-render` bucket (D3213); storefront quotes go to
  * their own `storefront-quote-store` bucket, never the render one (D3302), abandoned-checkout sends to
- * `storefront-abandoned-store` (D3422), and page views and beacons to `storefront-visitor-signer` (D3410). A strict policy (login, reset, OTP, tokens, sign-up) is absent: it must never
+ * `storefront-abandoned-store` (D3422), and page views and beacons to `storefront-visitor-signer` (D3410). A strict
+ * policy (login, reset, OTP, tokens, sign-up) is absent: it must never
  * be loosened just because the storefront sent no buyer address.
  */
 const SIGNER_BUCKETS: ReadonlyMap<RateLimitPolicyName, RateLimitPolicyName> = new Map<

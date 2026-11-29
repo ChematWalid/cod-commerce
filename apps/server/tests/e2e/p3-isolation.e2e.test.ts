@@ -61,12 +61,8 @@ const PROJECTION_WAIT_MS = 120_000;
 const POLL_MS = 500;
 const SEED_TIMEOUT_MS = 600_000;
 /** The storefront cells (P3.S2, P3.S3) and the intake plugin's: order submit (P3.S4a), abandoned and visitors (S4b). */
-const P3_STOREFRONT_CASES = [
-  ...STOREFRONT_ISOLATION_CASES,
-  ...STOREFRONT_INTAKE_CASES,
-  ...STOREFRONT_ABANDONED_CASES,
-  ...STOREFRONT_VISITOR_CASES,
-];
+// prettier-ignore
+const P3_STOREFRONT_CASES = [...STOREFRONT_ISOLATION_CASES, ...STOREFRONT_INTAKE_CASES, ...STOREFRONT_ABANDONED_CASES, ...STOREFRONT_VISITOR_CASES];
 
 const UPDATE_GLOBAL_LANGUAGES = gql`
   mutation {

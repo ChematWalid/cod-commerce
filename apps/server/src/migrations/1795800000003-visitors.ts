@@ -2,8 +2,9 @@ import type { MigrationInterface, QueryRunner } from "typeorm";
 
 /**
  * P3.S4b (D3417, D3475, D3483): visitor tracking. `visitor_session` holds one row per business, store and device (the
- * flush upsert's conflict target), with the 90-day purge's `(businessId, lastSeenAt)` index. `visitor_event` is partitioned by day on `occurredAt`, its primary key the range column
- * and the beacon stream entry id; the SQL below is a literal copy of `VISITOR_EVENT_SCHEMA` (plugins/order-intake).
+ * flush upsert's conflict target), with the 90-day purge's `(businessId, lastSeenAt)` index. `visitor_event` is
+ * partitioned by day on `occurredAt`, its primary key the range column and the beacon stream entry id; the SQL below
+ * is a literal copy of `VISITOR_EVENT_SCHEMA` (plugins/order-intake).
  * Partitions come from the maintenance the migrate role runs after migrations.
  */
 export class Visitors1795800000003 implements MigrationInterface {

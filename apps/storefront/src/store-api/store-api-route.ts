@@ -85,7 +85,7 @@ const ORDER_ROUTE: PostRoute = {
   codedRefusals: [RELAY_STATUS.forbidden],
 };
 
-/** The abandoned checkout (D3422): only its 200 with the row's id and status, re-serialized from the contract. */
+/** The abandoned checkout (D3422): only its 200 `{ status: 'abandoned' }`, re-serialized from the contract. */
 const ABANDONED_ROUTE: PostRoute = {
   upstream: INTAKE_API_ROUTES.abandoned,
   successes: new Map<number, AnswerSchema>([[RELAY_STATUS.ok, abandonedCheckoutAnsweredSchema]]),

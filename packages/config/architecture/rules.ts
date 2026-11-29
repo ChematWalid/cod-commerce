@@ -7,10 +7,7 @@ const FRAMEWORK_MODULES = '^(@nestjs|@vendure)/|^typeorm(/|$)|node_modules/(@nes
 /** The tenancy entry point that exposes the superadmin context and the unscoped business directory. */
 const TENANCY_PROVISIONING_ENTRY = '^plugins/tenancy/provisioning[.]ts$';
 
-/**
- * The platform plugins whose entry points the others may import from infrastructure/ and api/ (D121); platform-health
- * for its readiness report, which the intake spool replay waits on (D3424).
- */
+/** Platform plugins whose entry points infrastructure/ and api/ may import (D121; platform-health: D3488). */
 const PLATFORM_ENTRY =
   '^plugins/(platform-jobs|platform-outbox|platform-partitions|platform-secrets|platform-flags|platform-health)/index[.]ts$';
 
