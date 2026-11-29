@@ -138,6 +138,16 @@ groups:
         annotations:
           summary: Valkey uses more than 80 % of maxmemory
           description: Valkey is close to refusing writes (noeviction), which stops queues. Drain or raise maxmemory.
+      # The visitor buffer writes nothing above 50 % of maxmemory (#356), below the cache's 60 %: page views and live
+      # counts are being lost while Valkey's memory is held by something else.
+      - alert: VisitorWritesShed
+        expr: sum(rate(visitor_events_dropped_total{reason="memory"}[10m])) > 0
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: Visitor page views are dropped because Valkey is above half its maxmemory
+          description: Analytics and live counts are incomplete. Find what holds Valkey's memory (spool, queues, cache) before it reaches 80 %.
       - alert: PostgresConnectionsHigh
         expr: max(sum(postgresql_backends) / max(postgresql_connection_max)) > 0.8
         for: 10m

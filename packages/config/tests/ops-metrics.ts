@@ -8,7 +8,8 @@
 export type OtlpKind = 'gauge' | 'counter' | 'updown' | 'histogram';
 
 /** Where an emitted metric comes from, so the test can prove it exists. */
-export type MetricSource = 'instrumentation-http' | 'runtime-node' | 'redis' | 'postgresql' | 'httpcheck';
+export type MetricSource =
+  'instrumentation-http' | 'runtime-node' | 'redis' | 'postgresql' | 'httpcheck' | 'order-intake';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -44,6 +45,8 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'postgresql', name: 'postgresql.db_size', unit: 'By', kind: 'updown' },
   { source: 'httpcheck', name: 'httpcheck.status', unit: '1', kind: 'updown' },
   { source: 'httpcheck', name: 'httpcheck.error', unit: '{error}', kind: 'updown' },
+  // Counters the order intake creates on the platform meter (plugins/order-intake/domain/visitor-constants.ts, #356).
+  { source: 'order-intake', name: 'visitor_events_dropped_total', unit: '{event}', kind: 'counter' },
 ];
 
 /** OTLP units the Prometheus translation spells out; `{…}` annotations are dropped. */
