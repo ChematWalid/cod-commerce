@@ -10,8 +10,9 @@ import {
 } from '../domain/visitor-constants';
 
 /**
- * Daily: deletes the visitor sessions whose device was last seen more than 90 days ago, in every business (D3483), for
- * at most `VISITOR_SESSION_PURGE_BUDGET_MS`; a run cut short leaves the rest to the next one.
+ * Every ten minutes (#355): deletes the visitor sessions whose device was last seen more than 90 days ago, in every
+ * business (D3483), for at most `VISITOR_SESSION_PURGE_BUDGET_MS`; a run cut short leaves the rest to the next one,
+ * which starts after the business it reached (#357).
  */
 export const visitorSessionPurgeTask: ScheduledTask = catchUpTask({
   id: VISITOR_SESSION_PURGE_TASK_ID,

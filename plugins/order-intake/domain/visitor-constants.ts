@@ -116,14 +116,26 @@ export const VISITOR_SESSION_RETAIN_DAYS = 90;
 /** The visitor session purge's scheduled task id (D120 heartbeat). */
 export const VISITOR_SESSION_PURGE_TASK_ID = 'visitor-session-purge';
 
-/** Daily at 04:15 UTC, after the abandoned-checkout purge: a missed run is made up by the next. */
-export const VISITOR_SESSION_PURGE_SCHEDULE = '15 4 * * *';
+/**
+ * Minutes between two session purge runs (#355): every ten minutes, so the deletes keep up with the most sessions the
+ * platform cap lets in (see `visitorSessionPurgeCapacityPerDay`), instead of one daily run of four minutes.
+ */
+export const VISITOR_SESSION_PURGE_INTERVAL_MINUTES = 10;
+
+/** Every {@link VISITOR_SESSION_PURGE_INTERVAL_MINUTES} minutes: a missed run is made up by the next. */
+export const VISITOR_SESSION_PURGE_SCHEDULE = `*/${String(VISITOR_SESSION_PURGE_INTERVAL_MINUTES)} * * * *`;
 
 /** Businesses one purge page reads from tenancy's directory: the most it answers. */
 export const VISITOR_SESSION_PURGE_BUSINESS_PAGE = 500;
 
 /** Rows one purge statement deletes, oldest `(lastSeenAt, id)` first: short statements, no long locks. */
-export const VISITOR_SESSION_PURGE_BATCH_SIZE = 1000;
+export const VISITOR_SESSION_PURGE_BATCH_SIZE = 2000;
+
+/**
+ * The longest one purge statement is assumed to take, for the throughput check: a pessimistic second for 2000 rows
+ * found through the `(businessId, lastSeenAt)` index (they usually take a few tens of milliseconds).
+ */
+export const VISITOR_SESSION_PURGE_BATCH_ASSUMED_MS = 1000;
 
 /** The purge task's timeout: five minutes, as the partition maintenance's. */
 export const VISITOR_SESSION_PURGE_TIMEOUT_MS = 300_000;
