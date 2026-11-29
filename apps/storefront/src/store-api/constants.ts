@@ -9,8 +9,10 @@ export const NO_STORE = 'private, no-store';
 
 /** The statuses the store api relay answers with. */
 export const RELAY_STATUS = {
+  ok: 200,
   created: 201,
   accepted: 202,
+  noContent: 204,
   badRequest: 400,
   forbidden: 403,
   notFound: 404,

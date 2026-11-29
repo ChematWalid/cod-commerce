@@ -1,11 +1,13 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
 import { getMetadataArgsStorage } from 'typeorm';
 import { describe, expect, it } from 'vitest';
+import { AbandonedCheckoutEntity } from '../../infrastructure/abandoned-checkout.entity';
 import { CodOrderItemEntity } from '../../infrastructure/cod-order-item.entity';
 import { CodOrderEntity } from '../../infrastructure/cod-order.entity';
 import { IntakeHoldEntity } from '../../infrastructure/intake-hold.entity';
 import { ORDER_INTAKE_ENTITIES } from '../../infrastructure/order-intake-entities';
 import { OrderCounterEntity } from '../../infrastructure/order-counter.entity';
+import { VisitorSessionEntity } from '../../infrastructure/visitor-session.entity';
 
 type EntityClass = abstract new (...args: never[]) => object;
 
@@ -79,16 +81,52 @@ describe('order intake entities', () => {
     expect(indexes).toContainEqual({ columns: ['businessId', 'storeId', 'status'], unique: true, where: undefined });
   });
 
-  it('registers the four tenant tables, each store owned', () => {
+  it('keeps one abandoned checkout per business, store, device and phone, with its list keyset and purge index', () => {
+    // Act
+    const indexes = indexesOf(AbandonedCheckoutEntity);
+
+    // Assert
+    expect(indexes).toContainEqual({
+      columns: ['businessId', 'storeId', 'deviceId', 'phoneE164'],
+      unique: true,
+      where: undefined,
+    });
+    expect(indexes.map((index) => index.columns)).toContainEqual([
+      'businessId',
+      'storeId',
+      'status',
+      'createdAt',
+      'id',
+    ]);
+    expect(indexes.map((index) => index.columns)).toContainEqual(['businessId', 'updatedAt']);
+  });
+
+  it('registers the seven tenant tables, each store owned', () => {
     // Act
     const tables = ORDER_INTAKE_ENTITIES.map(tableOf);
 
     // Assert
-    expect(tables).toEqual(['cod_order', 'cod_order_item', 'order_counter', 'intake_hold']);
+    expect(tables).toEqual([
+      'cod_order',
+      'cod_order_item',
+      'order_counter',
+      'intake_hold',
+      'abandoned_checkout',
+      'visitor_session',
+      'visitor_event',
+    ]);
     for (const entity of ORDER_INTAKE_ENTITIES) {
       expect(entity.prototype).toBeInstanceOf(TenantEntity);
       expect(checksOf(entity)).toEqual(['"storeId" IS NOT NULL']);
     }
+  });
+
+  it('keeps one visitor session per business, store and device (D3417)', () => {
+    // Act
+    const indexes = indexesOf(VisitorSessionEntity);
+
+    // Assert
+    expect(indexes).toContainEqual({ columns: ['businessId', 'storeId', 'deviceId'], unique: true, where: undefined });
   });
 
   it('references an item to its order with the whole scope', () => {

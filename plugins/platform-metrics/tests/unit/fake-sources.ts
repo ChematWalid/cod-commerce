@@ -6,7 +6,7 @@ export const secondsAgo = (seconds: number): Date => new Date(NOW - seconds * 10
 
 const EMPTY: QueueSnapshot = { counts: { waiting: 0, active: 0, failed: 0, delayed: 0 }, jobs: [] };
 
-/** Sources with an empty outbox, no heartbeats and empty pools; each test overrides what it reads. */
+/** Sources with an empty outbox, no heartbeats, empty pools and an empty spool; each test overrides what it reads. */
 export function fakeSources(overrides: Partial<PlatformGaugeSources> = {}): PlatformGaugeSources & {
   readonly errors: string[];
 } {
@@ -16,6 +16,7 @@ export function fakeSources(overrides: Partial<PlatformGaugeSources> = {}): Plat
     pools: ['critical', 'bulk'],
     outbox: { pendingSummary: () => Promise.resolve({ pending: 0, oldest: null }) },
     tasks: { lastSuccess: () => Promise.resolve(new Map()), scheduledTaskIds: () => [] },
+    spool: { length: () => Promise.resolve(0) },
     now: () => NOW,
     logger: { error: (message) => errors.push(message) },
     ...overrides,

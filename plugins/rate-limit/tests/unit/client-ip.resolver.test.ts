@@ -163,6 +163,54 @@ describe('ClientIpResolver with a signed storefront request (D3213)', () => {
     expect(first.key).not.toBe(second.key);
   });
 
+  it.each([
+    [
+      'names no buyer',
+      { kid: 'k2', storeId: '7340032000000001' },
+      'storefront-abandoned-store',
+      'internal:k2:7340032000000001',
+    ],
+    [
+      'names its buyer',
+      { kid: 'k2', storeId: '7340032000000001', clientIp: '198.51.100.7' },
+      'storefront-abandoned',
+      '198.51.100.7',
+    ],
+  ])('keys a signed abandoned checkout that %s on its own bucket (D3422)', (_label, auth, policy, key) => {
+    // Arrange
+    const resolver = new ClientIpResolver('CF-Connecting-IP');
+
+    // Act
+    const limit = resolver.limitKeyOf(signed(auth), 'storefront-abandoned');
+
+    // Assert
+    expect(limit).toEqual({ policy, key });
+  });
+
+  it.each([
+    [
+      'names no buyer',
+      { kid: 'k2', storeId: '7340032000000001' },
+      'storefront-visitor-signer',
+      'internal:k2:7340032000000001',
+    ],
+    [
+      'names its buyer',
+      { kid: 'k2', storeId: '7340032000000001', clientIp: '198.51.100.7' },
+      'storefront-visitor-ip',
+      '198.51.100.7',
+    ],
+  ])('keys a signed page view or beacon that %s on its own bucket (D3410)', (_label, auth, policy, key) => {
+    // Arrange
+    const resolver = new ClientIpResolver('CF-Connecting-IP');
+
+    // Act
+    const limit = resolver.limitKeyOf(signed(auth), 'storefront-visitor-ip');
+
+    // Assert
+    expect(limit).toEqual({ policy, key });
+  });
+
   it('keys a signed render that names no store by its key id alone', () => {
     // Arrange
     const resolver = new ClientIpResolver('CF-Connecting-IP');

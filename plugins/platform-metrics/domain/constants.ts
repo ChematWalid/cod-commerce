@@ -31,9 +31,6 @@ export type QueueJobState = (typeof QUEUE_JOB_STATES)[number];
  */
 export const QUEUE_SAMPLE_LIMIT = 200;
 
-/** The intake spool does not exist before P3.S4: its length is reported as 0 so dashboards and alerts can be built. */
-export const INTAKE_SPOOL_LENGTH_UNTIL_P3S4 = 0;
-
 export const MS_PER_SECOND = 1000;
 
 /** The log context of the plugin. */

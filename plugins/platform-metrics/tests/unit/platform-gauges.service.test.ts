@@ -106,14 +106,27 @@ describe('PlatformGaugesService', () => {
     expect(sources.errors[0]).toContain('database down');
   });
 
-  it('reports the intake spool as empty until the spool exists (P3.S4)', async () => {
+  it('reports the intake spool length its source reads (D3418)', async () => {
     // Arrange
-    const sources = fakeSources();
+    const sources = fakeSources({ spool: { length: () => Promise.resolve(42) } });
 
     // Act
     const readings = await new PlatformGaugesService(sources).read();
 
     // Assert
-    expect(valueOf(readings, 'intake_spool_length')).toBe(0);
+    expect(valueOf(readings, 'intake_spool_length')).toBe(42);
+  });
+
+  it('leaves the intake spool gauge out when its source fails, and reports the others', async () => {
+    // Arrange
+    const sources = fakeSources({ spool: { length: () => Promise.reject(new Error('Connection is closed.')) } });
+
+    // Act
+    const readings = await new PlatformGaugesService(sources).read();
+
+    // Assert
+    expect(valueOf(readings, 'intake_spool_length')).toBeUndefined();
+    expect(valueOf(readings, 'outbox_pending')).toBe(0);
+    expect(sources.errors).toEqual([expect.stringContaining('intake spool gauges')]);
   });
 });

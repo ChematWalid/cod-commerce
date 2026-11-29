@@ -33,6 +33,7 @@ import { deliveryPriceText, OrderSummary } from './order-summary';
 import { buildCartQuoteBody, withStopdesk } from './quote-request';
 import { quotesDeliveryType, radioPrices } from './radio-prices';
 import { useTurnstileFrame } from './turnstile-frame';
+import { useAbandonedCheckout } from './use-abandoned-checkout';
 import { useLiveQuote } from './use-live-quote';
 import { useCommunes, useProvinces } from './use-provinces';
 import { useSubmitOrder } from './use-submit-order';
@@ -260,6 +261,7 @@ export function CodForm(props: CodFormProps): ReactNode {
   );
   const order = useOrder(props, state);
   const form = useFormSubmit(props, state, dispatch, order);
+  useAbandonedCheckout(state.values, order.lines, form.status !== 'submitting');
   const fieldsProps = { props, state, dispatch };
   return (
     <form id={COD_FORM_ID} className="cod-form" noValidate onSubmit={form.submit} onInputCapture={form.markInput}>

@@ -1,5 +1,6 @@
 import { DomainError } from '@cod/shared';
 import { ORDER_INTAKE_ERROR_CODES, STOCK_REFUSAL_STEP } from './constants';
+import type { IntakeScreening } from './intake';
 
 /** A step of building the Vendure order was refused (a variant gone, a state transition denied); rolls the intake back. */
 export class OrderBuildRefusedError extends DomainError {
@@ -89,5 +90,61 @@ export class QuoteClaimConflictError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.QUOTE_CLAIM_CONFLICT;
   constructor() {
     super('The quote hash was claimed concurrently');
+  }
+}
+
+/**
+ * Postgres could not be reached while an intake was being placed (D3424). It carries the screening in effect when the
+ * fault struck (the store bucket's reason included), so a spooled submit is never counted or sent to siteverify twice
+ * and keeps every hold reason; `cause` is the connection error.
+ */
+export class IntakeDegradedError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.DEGRADED;
+  /** Whether the shared store bucket already counted the submit (D3442), so the spool does not count it again. */
+  readonly storeCounted: boolean;
+  constructor(
+    readonly screening: IntakeScreening,
+    options: { readonly cause: unknown; readonly storeCounted: boolean },
+  ) {
+    super('The intake could not reach Postgres');
+    this.cause = options.cause;
+    this.storeCounted = options.storeCounted;
+  }
+}
+
+/**
+ * Why an intake answers 503: the spool is off, the token cannot be checked without the database, the submit is over a
+ * rate bucket (D3493), or Valkey failed or the spool is full.
+ */
+export type IntakeUnavailableReason = 'spool_disabled' | 'token_unverified' | 'over_limit' | 'spool_unavailable';
+
+/** An intake that can neither be placed nor spooled (D3424): an empty `503`, the form keeps the buyer's data. */
+export class IntakeUnavailableError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.UNAVAILABLE;
+  constructor(
+    readonly reason: IntakeUnavailableReason,
+    options?: { readonly cause: unknown },
+  ) {
+    super(`The intake is unavailable (${reason})`);
+    if (options !== undefined) this.cause = options.cause;
+  }
+}
+
+/** A spooled token the signer refuses at its own arrival time (D3424): it cannot carry a hold's totals, so it is kept. */
+export class SpoolEntryUnholdableError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.SPOOL_ENTRY_UNHOLDABLE;
+  constructor() {
+    super('The spooled token does not verify at its arrival');
+  }
+}
+
+/**
+ * A spool entry names a store its business does not own (ADR 0002): it was not written by this intake, which takes
+ * both from the signed request, so it is never placed or held in either business; it goes to the dead letters.
+ */
+export class SpoolScopeMismatchError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.SPOOL_SCOPE_MISMATCH;
+  constructor() {
+    super('The spool entry names a store its business does not own');
   }
 }

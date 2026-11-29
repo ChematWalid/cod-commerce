@@ -114,6 +114,13 @@ function tooManyRequestsAnswer(upstream: Response): Response {
 }
 
 async function successAnswer(upstream: Response, route: PostRoute): Promise<Response> {
+  if (route.noContent === true) {
+    // A Response with a body cannot carry 204, so the empty answer is built here rather than relayed.
+    if (upstream.status === RELAY_STATUS.noContent) return emptyResponse(RELAY_STATUS.noContent);
+    // An unexpected body is never read: release it so the upstream connection is freed.
+    await upstream.body?.cancel();
+    return emptyResponse(RELAY_STATUS.badGateway);
+  }
   if (route.successes === undefined) {
     return jsonResponse(upstream.status, await upstream.text(), upstream.headers.get('date'));
   }

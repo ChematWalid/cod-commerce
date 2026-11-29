@@ -45,6 +45,14 @@ describe('RATE_LIMIT_POLICIES', () => {
       'storefront-intake-device': [5, 60],
       'storefront-intake-ip': [60, 60],
       'storefront-intake-store': [300, 60],
+      'storefront-abandoned': [30, 60],
+      'storefront-abandoned-store': [3000, 60],
+      'storefront-abandoned-store-all': [600, 60],
+      'storefront-track-device': [30, 60],
+      'storefront-beacon-device': [6, 60],
+      'storefront-visitor-ip': [1200, 60],
+      'storefront-visitor-signer': [30_000, 60],
+      'storefront-visitor-store-all': [30_000, 60],
     });
   });
 
@@ -59,6 +67,14 @@ describe('RATE_LIMIT_POLICIES', () => {
     expect(outages).toEqual(['in-process', 'in-process']);
   });
 
+  it('keeps the store-wide abandoned-checkout cap limiting from memory during an outage (D3471)', () => {
+    // Act
+    const outage = RATE_LIMIT_POLICIES['storefront-abandoned-store-all'].outage;
+
+    // Assert
+    expect(outage).toBe('in-process');
+  });
+
   it('keeps credential policies limiting during an outage and lets the others fail open (D31)', () => {
     const failOpen = Object.entries(RATE_LIMIT_POLICIES)
       .filter(([, policy]) => policy.outage === 'open')
@@ -67,11 +83,18 @@ describe('RATE_LIMIT_POLICIES', () => {
     expect(failOpen.sort()).toEqual([
       'provinces-ip',
       'register-ip',
+      'storefront-abandoned',
+      'storefront-abandoned-store',
+      'storefront-beacon-device',
       'storefront-intake-device',
       'storefront-intake-ip',
       'storefront-intake-store',
       'storefront-read',
       'storefront-render',
+      'storefront-track-device',
+      'storefront-visitor-ip',
+      'storefront-visitor-signer',
+      'storefront-visitor-store-all',
       'subdomain-ip',
     ]);
   });

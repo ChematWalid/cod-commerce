@@ -8,6 +8,7 @@ export const INTAKE_HOLD_REASONS = [
   'RATE_LIMIT_IP',
   'RATE_LIMIT_STORE',
   'SPOOL_REPRICE_MISMATCH',
+  'SPOOL_REFUSED',
 ] as const;
 
 /** One of the {@link INTAKE_HOLD_REASONS}. */

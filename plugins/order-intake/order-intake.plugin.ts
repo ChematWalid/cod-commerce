@@ -1,14 +1,24 @@
 import { OffersPlugin } from '@cod/plugin-offers';
+import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
+import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { AbandonedCheckoutController } from './api/abandoned-checkout.controller';
+import { AbandonedCheckoutsResolver } from './api/abandoned.resolver';
 import { CodOrdersResolver } from './api/cod-orders.resolver';
+import { LiveSnapshotResolver } from './api/live.resolver';
 import { OrderIntakeController } from './api/order-intake.controller';
 import { orderIntakeAdminApiSchema } from './api/schema';
+import { VisitorsController } from './api/visitors.controller';
+import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
+import { configureIntakeSpoolReplay } from './infrastructure/intake-spool-replay.task';
+import { INTAKE_SPOOL_PROVIDERS } from './infrastructure/intake-spool.providers';
 import { ORDER_INTAKE_ENTITIES } from './infrastructure/order-intake-entities';
 import { ORDER_INTAKE_PROVIDERS } from './infrastructure/order-intake.providers';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './infrastructure/plugin-options';
+import { configureVisitorTasks } from './infrastructure/visitor-flush.task';
 import { configureOrderMechanics } from './infrastructure/vendure/configure-order-mechanics';
 import { OrderChannelConvergeService } from './infrastructure/vendure/order-channel-converge.service';
 import { OrderChannelProvisioning } from './infrastructure/vendure/order-channel-provisioning';
@@ -23,11 +33,25 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
  * read-model tables (ADR 0002), signs the store route and calls the store-creation hook that provisions each channel's
  * COD order rows (D3407); the configuration step installs the ADR 0004/0009 order mechanics (D3406). The offers price
  * and verify the quote and read the buyer history from `cod_order` (D3416); the outbox carries `order.placed`. The Admin
- * API's `codOrders` lists `cod_order` for merchants under rbac's `orders.view` (D3419). This module only wires the
+ * API's `codOrders` lists `cod_order` for merchants under rbac's `orders.view` (D3419). A form left unsubmitted is kept
+ * as an `abandoned_checkout` row (`POST /store/abandoned-checkouts`), converted by the intake, listed by
+ * `abandonedCheckouts` and purged after 90 days (D3422). Storefront page views and beacons
+ * (`POST /store/visitors/track`, `POST /store/live/beacon`) go to a Valkey buffer that feeds the merchant's
+ * `liveSnapshot`; page views are flushed every 30 seconds into `visitor_event` and `visitor_session`, purged after 30
+ * and 90 days (D3417, D3423, D3483). A submit Postgres cannot take is kept in a Valkey spool under the
+ * `intake.spool.enabled` flag, answered 202 and replayed once `/readyz` is green (D3424). This module only wires the
  * layers.
  */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, RateLimitPlugin, OffersPlugin, PlatformOutboxPlugin],
+  imports: [
+    PluginCommonModule,
+    TenancyPlugin,
+    RateLimitPlugin,
+    OffersPlugin,
+    PlatformOutboxPlugin,
+    PlatformPartitionsPlugin,
+    PlatformFlagsPlugin,
+  ],
   entities: ORDER_INTAKE_ENTITIES,
   providers: [
     { provide: ORDER_INTAKE_OPTIONS, useFactory: (): OrderIntakePluginOptions => OrderIntakePlugin.requireOptions() },
@@ -36,11 +60,16 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     OrderChannelConvergeService,
     OrderIntakeLifecycleHook,
     ...ORDER_INTAKE_PROVIDERS,
+    ...INTAKE_SPOOL_PROVIDERS,
   ],
   exports: [OrderChannelConvergeService],
-  controllers: [OrderIntakeController],
-  adminApiExtensions: { schema: orderIntakeAdminApiSchema, resolvers: [CodOrdersResolver] },
-  configuration: configureOrderMechanics,
+  controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
+  adminApiExtensions: {
+    schema: orderIntakeAdminApiSchema,
+    resolvers: [CodOrdersResolver, AbandonedCheckoutsResolver, LiveSnapshotResolver],
+  },
+  configuration: (config) =>
+    configureIntakeSpoolReplay(configureVisitorTasks(configureAbandonedPurge(configureOrderMechanics(config)))),
   compatibility: '^3.8.0',
 })
 // A Vendure plugin is a decorated class; `init` keeps its options where the providers read them.

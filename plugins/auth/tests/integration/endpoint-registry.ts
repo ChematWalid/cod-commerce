@@ -1,18 +1,10 @@
 import { AUTH_ERROR_CODES } from '@cod/shared';
 import { HttpStatus } from '@nestjs/common';
 import { inputFor } from './register-test-kit';
+import type { Access, OperationEntry } from './operation-entry';
+import { SHOP_OPERATIONS } from './shop-operation-registry';
 
-/** Who may call a handler: anyone, any signed-in administrator (`Owner`), or one who may update the business. */
-export type Access = 'public' | 'owner' | 'business-update';
-
-/** One GraphQL operation of the plugin, with a call that is valid in shape and carries nothing real. */
-export interface OperationEntry {
-  readonly api: 'admin' | 'shop';
-  readonly operation: string;
-  readonly access: Access;
-  readonly document: string;
-  readonly variables: Readonly<Record<string, unknown>>;
-}
+export type { Access, OperationEntry } from './operation-entry';
 
 /** What a signed-out caller gets for a fixture: a status and, for a refusal, the stable domain error code. */
 export interface ExpectedAnswer {
@@ -36,7 +28,6 @@ export interface RouteEntry {
 const PASSWORD_VARIABLES = { currentPassword: 'synthetic-current', newPassword: 'synthetic-next-password' };
 const TOKEN_VARIABLES = { token: 'synthetic-token' };
 const ADMIN = 'admin';
-const SHOP = 'shop';
 
 /** Every GraphQL operation the plugin's resolvers declare, on the Admin and the Shop API. */
 export const OPERATION_REGISTRY: readonly OperationEntry[] = [
@@ -162,31 +153,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
     document: 'mutation ($input: UpdateActiveAdministratorInput!) { updateActiveAdministrator(input: $input) { id } }',
     variables: { input: { firstName: 'Nobody' } },
   },
-  { api: SHOP, operation: 'logout', access: 'public', document: 'mutation { logout { success } }', variables: {} },
-  {
-    api: SHOP,
-    operation: 'requestPasswordReset',
-    access: 'public',
-    document:
-      'mutation ($emailAddress: String!) { requestPasswordReset(emailAddress: $emailAddress) { ... on Success { success } } }',
-    variables: { emailAddress: 'nobody@example.test' },
-  },
-  {
-    api: SHOP,
-    operation: 'updateCustomerPassword',
-    access: 'owner',
-    document:
-      'mutation ($currentPassword: String!, $newPassword: String!) { updateCustomerPassword(currentPassword: $currentPassword, newPassword: $newPassword) { __typename } }',
-    variables: PASSWORD_VARIABLES,
-  },
-  {
-    api: SHOP,
-    operation: 'requestUpdateCustomerEmailAddress',
-    access: 'owner',
-    document:
-      'mutation ($password: String!, $newEmailAddress: String!) { requestUpdateCustomerEmailAddress(password: $password, newEmailAddress: $newEmailAddress) { __typename } }',
-    variables: { password: 'synthetic-current', newEmailAddress: 'nobody@example.test' },
-  },
+  ...SHOP_OPERATIONS,
 ];
 
 const OAUTH_START = '/auth/oauth/:provider/start';

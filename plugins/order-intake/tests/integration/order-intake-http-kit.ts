@@ -15,12 +15,14 @@ import {
   PricingService,
   PUBLIC_QUOTE_OPTIONS,
 } from '@cod/plugin-offers';
+import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { OUTBOX_SCHEMAS, PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PartitionMaintenanceService, PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import {
+  type PartitionedTableSchema,
   type PublicOrderAccepted,
   type PublicOrderDraftInput,
   publicOrderDraftSchema,
@@ -44,6 +46,7 @@ import { OrderService, RequestContextService, type VendureConfig } from '@vendur
 import { afterAll, beforeAll } from 'vitest';
 import { intakeQuoteRequestOf } from '../../domain/intake-request';
 import type { IntakeChallengeOptions } from '../../infrastructure/plugin-options';
+import { VISITOR_EVENT_SCHEMA } from '../../infrastructure/visitor-event-schema';
 import { OrderIntakePlugin } from '../../order-intake.plugin';
 import {
   SIGNED_CLIENT_IP_TEST_HEADER,
@@ -76,13 +79,15 @@ export interface IntakeSuiteOptions {
   readonly extra?: NonNullable<VendureConfig['plugins']>;
   /** Read when the server boots, so a stub started in an earlier `beforeAll` can lend its address. */
   readonly challenge?: IntakeChallengeOptions;
+  /** Partitioned tables the extra plugins need, such as rbac's activity log. */
+  readonly partitionedSchemas?: readonly PartitionedTableSchema[];
 }
 
 /** A test server with the intake behind the stand-in signature, geo's towns and the default fee tables. */
 function intakeEnvironment(
   snowflakeWorkerId: number,
   appEnv: string,
-  { extra = [], challenge }: IntakeSuiteOptions,
+  { extra = [], challenge, partitionedSchemas = [] }: IntakeSuiteOptions,
 ): ReturnType<typeof createPluginTestEnvironment> {
   const environment = createPluginTestEnvironment({
     plugins: [
@@ -90,6 +95,7 @@ function intakeEnvironment(
       RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: '' }),
       TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId }),
       PlatformJobsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
+      PlatformFlagsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
       PlatformOutboxPlugin,
       CatalogPlugin,
       OffersPlugin.init({ quoteKeys: quoteKeysFromEnv() }),
@@ -101,7 +107,11 @@ function intakeEnvironment(
     ],
     db: loadPluginTestDbConfig(process.env),
   });
-  withPartitionedSchemas(environment.server, OUTBOX_SCHEMAS, PartitionMaintenanceService);
+  withPartitionedSchemas(
+    environment.server,
+    [...OUTBOX_SCHEMAS, VISITOR_EVENT_SCHEMA, ...partitionedSchemas],
+    PartitionMaintenanceService,
+  );
   return environment;
 }
 
@@ -124,14 +134,29 @@ export function intakeSuite(snowflakeWorkerId: number, appEnv: string, options: 
 }
 
 /** `POST /store/orders` signed for `storeId`, from `clientIp` when given. */
-export async function submit(
-  app: INestApplication,
-  storeId: string,
-  body: unknown,
-  clientIp?: string,
-): Promise<RestAnswer> {
+export function submit(app: INestApplication, storeId: string, body: unknown, clientIp?: string): Promise<RestAnswer> {
+  return signedPost(app, { path: ORDERS_PATH, storeId, body, ...(clientIp === undefined ? {} : { clientIp }) });
+}
+
+/** A store route call: the path, the store the stand-in signature covers, the body and the named buyer address. */
+export interface SignedPost {
+  readonly path: string;
+  readonly storeId: string;
+  readonly body: unknown;
+  readonly clientIp?: string;
+}
+
+/** A POST to a signed store route on the suite's server. */
+export async function signedPost(app: INestApplication, post: SignedPost): Promise<RestAnswer> {
+  const response = await signedFetch(app, post);
+  const text = await response.text();
+  return { status: response.status, body: text === '' ? null : (JSON.parse(text) as unknown) };
+}
+
+/** A POST to a signed store route, answered as the raw response, for a test that reads its headers. */
+export function signedFetch(app: INestApplication, { path, storeId, body, clientIp }: SignedPost): Promise<Response> {
   const { port } = (app.getHttpServer() as Server).address() as AddressInfo;
-  const response = await fetch(`http://localhost:${String(port)}${ORDERS_PATH}`, {
+  return fetch(`http://localhost:${String(port)}${path}`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -140,8 +165,6 @@ export async function submit(
     },
     body: JSON.stringify(body),
   });
-  const text = await response.text();
-  return { status: response.status, body: text === '' ? null : (JSON.parse(text) as unknown) };
 }
 
 /** What a draft varies: the cart, the buyer's phone, the device and extra fields. */

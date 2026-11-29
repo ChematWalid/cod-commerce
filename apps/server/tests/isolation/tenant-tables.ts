@@ -96,14 +96,19 @@ export const STOREFRONT_TABLE_COUNTS = {
 } as const;
 
 /**
- * The order intake tables (P3.S4, ADR 0009 §9, D3411): the COD read model, its lines, the per-store status counts and
- * the held intakes. The order intake P3 world places an order and holds an intake in each business.
+ * The order intake tables (P3.S4, ADR 0009 §9, D3411, D3422): the COD read model, its lines, the per-store status
+ * counts, the held intakes, the abandoned checkouts and the flushed visits (D3417). The order intake P3 world places an
+ * order and holds an intake in each business; the abandoned rows come from the storefront isolation cells
+ * (`storefront-abandoned.ts`), the visitor rows from the page-view cells once the flush ran.
  */
 export const ORDER_INTAKE_TABLE_COUNTS = {
   cod_order: BY_BUSINESS('cod_order'),
   cod_order_item: BY_BUSINESS('cod_order_item'),
   order_counter: BY_BUSINESS('order_counter'),
   intake_hold: BY_BUSINESS('intake_hold'),
+  abandoned_checkout: BY_BUSINESS('abandoned_checkout'),
+  visitor_session: BY_BUSINESS('visitor_session'),
+  visitor_event: BY_BUSINESS('visitor_event'),
 } as const;
 
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */

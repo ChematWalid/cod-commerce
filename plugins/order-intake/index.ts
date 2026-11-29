@@ -9,3 +9,5 @@ export {
   type OrderChannelConvergeReport,
   OrderChannelConvergeService,
 } from './infrastructure/vendure/order-channel-converge.service';
+export { VISITOR_EVENT_SCHEMA } from './infrastructure/visitor-event-schema';
+export { VisitorFlushService } from './application/visitor-flush.service';

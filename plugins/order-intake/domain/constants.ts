@@ -126,9 +126,15 @@ export const ORDER_INTAKE_ERROR_CODES = {
   STORE_UNAVAILABLE: 'order-intake.store-unavailable',
   RACE_LOST: 'order-intake.race-lost',
   QUOTE_CLAIM_CONFLICT: 'order-intake.quote-claim-conflict',
+  DEGRADED: 'order-intake.degraded',
+  UNAVAILABLE: 'order-intake.unavailable',
+  SPOOL_ENTRY_UNHOLDABLE: 'order-intake.spool-entry-unholdable',
+  SPOOL_SCOPE_MISMATCH: 'order-intake.spool-scope-mismatch',
   COD_ORDER_CURSOR_INVALID: 'order-intake.cod-order-cursor-invalid',
   COD_ORDER_FILTER_INVALID: 'order-intake.cod-order-filter-invalid',
   COD_ORDER_STORE_REFUSED: 'order-intake.cod-order-store-refused',
+  ABANDONED_BODY_INVALID: 'abandoned.invalid-body',
+  VISITOR_BODY_INVALID: 'visitor.invalid-body',
 } as const;
 
 /** Intake answers are one buyer's and never cached, as the storefront quotes (D3303). */
@@ -139,3 +145,27 @@ export const COD_ORDER_PAGE_DEFAULT = 50;
 
 /** The most rows one `codOrders` page holds, whatever the caller asks (D3419). */
 export const COD_ORDER_PAGE_MAX = 100;
+
+/** Days an `abandoned_checkout` row is kept after its last send or conversion (D3422, system-design retention). */
+export const ABANDONED_RETENTION_DAYS = 90;
+
+/** The abandoned-checkout purge's scheduled task id (D120 heartbeat). */
+export const ABANDONED_PURGE_TASK_ID = 'abandoned-checkout-purge';
+
+/** Daily at 03:45 UTC, a quiet hour: a missed run is made up by the next, which finds every row past the cutoff. */
+export const ABANDONED_PURGE_SCHEDULE = '45 3 * * *';
+
+/** Businesses one purge page reads from tenancy's directory: the most it answers (as `CONVERGE_PAGE_SIZE`). */
+export const ABANDONED_PURGE_BUSINESS_PAGE = 500;
+
+/** Rows one purge statement deletes, oldest first: short statements, so a large backlog never holds long locks. */
+export const ABANDONED_PURGE_BATCH_SIZE = 1000;
+
+/** The purge task's timeout: five minutes, as the partition maintenance's. */
+export const ABANDONED_PURGE_TIMEOUT_MS = 300_000;
+
+/**
+ * How long one purge run deletes before it stops between batches: under the task's timeout, which only abandons the
+ * run's promise. Rows left are still past the cutoff at the next daily run, which deletes them.
+ */
+export const ABANDONED_PURGE_BUDGET_MS = 240_000;

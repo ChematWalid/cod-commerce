@@ -18,6 +18,13 @@ export interface TaskSuccessPort {
   scheduledTaskIds(): readonly string[];
 }
 
+/**
+ * The intake spool's length (D3418): order intake provides it under a shared token, so this plugin never imports it.
+ */
+export interface SpoolLengthPort {
+  length(): Promise<number>;
+}
+
 /** Where a failed read is reported; the other gauges are still collected. */
 export interface MetricsLogger {
   error(message: string): void;
@@ -29,6 +36,7 @@ export interface PlatformGaugeSources {
   readonly pools: readonly QueuePool[];
   readonly outbox: OutboxBacklogPort;
   readonly tasks: TaskSuccessPort;
+  readonly spool: SpoolLengthPort;
   readonly now: () => number;
   readonly logger: MetricsLogger;
 }

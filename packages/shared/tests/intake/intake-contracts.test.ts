@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { DOMAIN_EVENT_NAMES } from '../../src/events/domain-event-names';
 import { orderPlacedPayloadSchema } from '../../src/events/order-placed';
 import {
+  abandonedCheckoutAnsweredSchema,
   abandonedCheckoutBodySchema,
   ATTRIBUTION_FIELD_MAX,
+  COMMUNE_ONS_MAX,
   INTAKE_API_ROUTES,
   liveBeaconBodySchema,
   orderQuoteUsedSchema,
@@ -136,6 +138,23 @@ describe('capture bodies', () => {
     // Assert
     expect(abandonedCheckoutBodySchema.safeParse(withoutCommune).success).toBe(false);
     expect(abandonedCheckoutBodySchema.safeParse(input).success).toBe(true);
+  });
+
+  it('abandoned body refuses a commune code past the stored integer range', () => {
+    // Arrange
+    const input = abandonedInput();
+    const client = input['orderClient'] as Record<string, unknown>;
+    // Act
+    const atMax = { ...input, orderClient: { ...client, townOns: String(COMMUNE_ONS_MAX) } };
+    const past = { ...input, orderClient: { ...client, townOns: String(COMMUNE_ONS_MAX + 1) } };
+    // Assert
+    expect(abandonedCheckoutBodySchema.safeParse(atMax).success).toBe(true);
+    expect(abandonedCheckoutBodySchema.safeParse(past).success).toBe(false);
+  });
+
+  it('abandoned answer says only abandoned: no row id, never converted (D3466)', () => {
+    expect(abandonedCheckoutAnsweredSchema.parse({ status: 'abandoned', id: '1' })).toEqual({ status: 'abandoned' });
+    expect(abandonedCheckoutAnsweredSchema.safeParse({ status: 'converted' }).success).toBe(false);
   });
 
   it('abandoned body normalises phone', () => {

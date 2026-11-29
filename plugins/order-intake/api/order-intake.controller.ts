@@ -4,7 +4,7 @@ import { type PublicOrderAccepted, QUOTE_MISMATCH_CODE, QUOTE_USED_CODE } from '
 import { Body, Controller, Header, HttpCode, HttpStatus, Post, Req, UseFilters } from '@nestjs/common';
 import { Allow, Permission, type RequestContext } from '@vendure/core';
 import { parseIntakeDraft } from '../application/intake-draft';
-import { IntakeService } from '../application/intake.service';
+import { IntakeSpoolService } from '../application/intake-spool.service';
 import { INTAKE_REFUSED_CODE, INTAKE_CACHE_CONTROL } from '../domain/constants';
 import type { IntakeClient, IntakeResult } from '../domain/intake';
 import { asOperationContext } from '../domain/ports/operation-context.port';
@@ -46,11 +46,12 @@ function intakeClientOf(request: ClientRequest): IntakeClient {
 @StorefrontScoped()
 @UseFilters(IntakeErrorFilter)
 export class OrderIntakeController {
-  constructor(private readonly intake: IntakeService) {}
+  constructor(private readonly intake: IntakeSpoolService) {}
 
   /**
    * Places a COD order from a quoted draft: 201 with the pending order, 409 `QUOTE_MISMATCH` with a fresh quote, 409
-   * `QUOTE_USED`, 400 `order.invalid-draft`, or an empty 404 for a refused store.
+   * `QUOTE_USED`, 400 `order.invalid-draft`, an empty 404 for a refused store, 202 `{ status: 'received' }` when
+   * Postgres is unreachable and the spool kept it, or an empty 503 when it cannot (D3424).
    */
   @Post('orders')
   @Allow(Permission.Public)

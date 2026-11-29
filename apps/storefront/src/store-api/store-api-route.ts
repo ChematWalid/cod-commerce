@@ -1,4 +1,5 @@
 import {
+  abandonedCheckoutAnsweredSchema,
   INTAKE_API_ROUTES,
   orderQuoteMismatchSchema,
   orderQuoteUsedSchema,
@@ -58,12 +59,14 @@ export interface AnswerSchema {
 
 /**
  * A POST the relay accepts: the api path it calls and what of its answers reaches the browser. Without `successes`
- * any success relays as sent; with it only the listed statuses, each re-serialized from its schema. A 409 relays only
- * when it matches `conflict`, and a coded refusal besides 400 and 422 only when its status is in `codedRefusals`.
+ * any success relays as sent; with it only the listed statuses, each re-serialized from its schema; with `noContent`
+ * only an empty 204. A 409 relays only when it matches `conflict`, and a coded refusal besides 400 and 422 only when
+ * its status is in `codedRefusals`.
  */
 export interface PostRoute {
   readonly upstream: string;
   readonly successes?: ReadonlyMap<number, AnswerSchema>;
+  readonly noContent?: true;
   readonly conflict?: AnswerSchema;
   readonly codedRefusals?: readonly number[];
 }
@@ -82,14 +85,23 @@ const ORDER_ROUTE: PostRoute = {
   codedRefusals: [RELAY_STATUS.forbidden],
 };
 
+/** The abandoned checkout (D3422): only its 200 `{ status: 'abandoned' }`, re-serialized from the contract. */
+const ABANDONED_ROUTE: PostRoute = {
+  upstream: INTAKE_API_ROUTES.abandoned,
+  successes: new Map<number, AnswerSchema>([[RELAY_STATUS.ok, abandonedCheckoutAnsweredSchema]]),
+};
+
+/** Visitor tracking (D3417, D3423): only the api's empty 204, which carries nothing to check. */
+const VISITOR_ROUTE = { noContent: true } as const;
+
 /** The POST routes of the same-origin store api, keyed by their catch-all segments. */
 const POST_ROUTES: Readonly<Record<string, PostRoute>> = {
   [relayKeyOf(STOREFRONT_RELAY_PATHS.shippingQuote)]: { upstream: STOREFRONT_API_ROUTES.shippingQuote },
   [relayKeyOf(STOREFRONT_RELAY_PATHS.cartQuote)]: { upstream: STOREFRONT_API_ROUTES.cartQuote },
   [relayKeyOf(STOREFRONT_RELAY_PATHS.orders)]: ORDER_ROUTE,
-  [relayKeyOf(STOREFRONT_RELAY_PATHS.abandoned)]: { upstream: INTAKE_API_ROUTES.abandoned },
-  [relayKeyOf(STOREFRONT_RELAY_PATHS.visitorsTrack)]: { upstream: INTAKE_API_ROUTES.visitorsTrack },
-  [relayKeyOf(STOREFRONT_RELAY_PATHS.liveBeacon)]: { upstream: INTAKE_API_ROUTES.liveBeacon },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.abandoned)]: ABANDONED_ROUTE,
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.visitorsTrack)]: { upstream: INTAKE_API_ROUTES.visitorsTrack, ...VISITOR_ROUTE },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.liveBeacon)]: { upstream: INTAKE_API_ROUTES.liveBeacon, ...VISITOR_ROUTE },
 };
 
 /** The POST route behind the decoded segments of `/api/store/<segments>`, or `null` for anything outside the table. */

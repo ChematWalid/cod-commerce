@@ -2,6 +2,7 @@ import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { IntakeTransaction, type Placement } from '../../application/intake-transaction';
 import { acceptedAnswerOf } from '../../domain/accepted-answer';
+import type { AbandonedConversion } from '../../domain/abandoned-checkout';
 import { REPLAY_WINDOW_MS } from '../../domain/constants';
 import type { IntakeClaim } from '../../domain/intake';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
@@ -61,10 +62,34 @@ describe('the intake transaction (D3405)', () => {
       'setOrderNumber',
       'insertCodOrder',
       'bumpCounter',
+      'markConverted',
       'addOutbox',
     ];
     expect(steps.slice(-tail.length)).toEqual(tail);
     expect(steps.slice(steps.indexOf('recordOfferUses'))).not.toContain('buildOrder');
+  });
+
+  it("converts the buyer's abandoned checkout by device and phone only, stamped with the submit's arrival (D3471)", async () => {
+    // Arrange
+    const conversions: AbandonedConversion[] = [];
+    const ports = recordingTransactionPorts([]);
+    const transaction = new IntakeTransaction({
+      ...ports,
+      abandoned: {
+        markConverted: (_ctx, _scope, conversion) => {
+          conversions.push(conversion);
+          return Promise.resolve();
+        },
+      },
+    });
+
+    // Act
+    await transaction.place(A_CONTEXT, aPlacement());
+
+    // Assert
+    expect(conversions).toEqual([
+      { deviceId: aDraft().deviceId, phoneE164: '+213555123456', codOrderId: '5100000000000000001', at: RECEIVED_AT },
+    ]);
   });
 
   it('rolls back to a lost race when the buyer ordered since pricing', async () => {

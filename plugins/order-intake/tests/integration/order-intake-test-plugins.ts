@@ -1,5 +1,6 @@
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { OffersPlugin } from '@cod/plugin-offers';
+import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { OUTBOX_SCHEMAS, PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PartitionMaintenanceService, PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
@@ -9,6 +10,7 @@ import { parseQuoteKeys, quoteKeyRing, type QuoteKeyRing } from '@cod/shared/quo
 import { createPluginTestEnvironment, loadPluginTestDbConfig, withPartitionedSchemas } from '@cod/testing';
 import type { PartitionedTableSchema } from '@cod/shared';
 import type { VendureConfig } from '@vendure/core';
+import { VISITOR_EVENT_SCHEMA } from '../../infrastructure/visitor-event-schema';
 import { OrderIntakePlugin } from '../../order-intake.plugin';
 
 const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
@@ -50,6 +52,7 @@ export function orderIntakeTestEnvironment(
       RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: '' }),
       TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId }),
       PlatformJobsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
+      PlatformFlagsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
       PlatformOutboxPlugin,
       ...foreign.plugins,
       CatalogPlugin,
@@ -60,7 +63,7 @@ export function orderIntakeTestEnvironment(
   });
   withPartitionedSchemas(
     environment.server,
-    [...OUTBOX_SCHEMAS, ...foreign.partitionedSchemas],
+    [...OUTBOX_SCHEMAS, VISITOR_EVENT_SCHEMA, ...foreign.partitionedSchemas],
     PartitionMaintenanceService,
   );
   return environment;
