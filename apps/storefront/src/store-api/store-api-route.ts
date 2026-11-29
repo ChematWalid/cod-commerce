@@ -1,4 +1,5 @@
 import {
+  abandonedCheckoutAnsweredSchema,
   INTAKE_API_ROUTES,
   orderQuoteMismatchSchema,
   orderQuoteUsedSchema,
@@ -82,12 +83,18 @@ const ORDER_ROUTE: PostRoute = {
   codedRefusals: [RELAY_STATUS.forbidden],
 };
 
+/** The abandoned checkout (D3422): only its 200 with the row's id and status, re-serialized from the contract. */
+const ABANDONED_ROUTE: PostRoute = {
+  upstream: INTAKE_API_ROUTES.abandoned,
+  successes: new Map<number, AnswerSchema>([[RELAY_STATUS.ok, abandonedCheckoutAnsweredSchema]]),
+};
+
 /** The POST routes of the same-origin store api, keyed by their catch-all segments. */
 const POST_ROUTES: Readonly<Record<string, PostRoute>> = {
   [relayKeyOf(STOREFRONT_RELAY_PATHS.shippingQuote)]: { upstream: STOREFRONT_API_ROUTES.shippingQuote },
   [relayKeyOf(STOREFRONT_RELAY_PATHS.cartQuote)]: { upstream: STOREFRONT_API_ROUTES.cartQuote },
   [relayKeyOf(STOREFRONT_RELAY_PATHS.orders)]: ORDER_ROUTE,
-  [relayKeyOf(STOREFRONT_RELAY_PATHS.abandoned)]: { upstream: INTAKE_API_ROUTES.abandoned },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.abandoned)]: ABANDONED_ROUTE,
   [relayKeyOf(STOREFRONT_RELAY_PATHS.visitorsTrack)]: { upstream: INTAKE_API_ROUTES.visitorsTrack },
   [relayKeyOf(STOREFRONT_RELAY_PATHS.liveBeacon)]: { upstream: INTAKE_API_ROUTES.liveBeacon },
 };

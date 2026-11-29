@@ -1,6 +1,7 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
 import { getMetadataArgsStorage } from 'typeorm';
 import { describe, expect, it } from 'vitest';
+import { AbandonedCheckoutEntity } from '../../infrastructure/abandoned-checkout.entity';
 import { CodOrderItemEntity } from '../../infrastructure/cod-order-item.entity';
 import { CodOrderEntity } from '../../infrastructure/cod-order.entity';
 import { IntakeHoldEntity } from '../../infrastructure/intake-hold.entity';
@@ -79,12 +80,32 @@ describe('order intake entities', () => {
     expect(indexes).toContainEqual({ columns: ['businessId', 'storeId', 'status'], unique: true, where: undefined });
   });
 
-  it('registers the four tenant tables, each store owned', () => {
+  it('keeps one abandoned checkout per business, store, device and phone, with its list keyset and purge index', () => {
+    // Act
+    const indexes = indexesOf(AbandonedCheckoutEntity);
+
+    // Assert
+    expect(indexes).toContainEqual({
+      columns: ['businessId', 'storeId', 'deviceId', 'phoneE164'],
+      unique: true,
+      where: undefined,
+    });
+    expect(indexes.map((index) => index.columns)).toContainEqual([
+      'businessId',
+      'storeId',
+      'status',
+      'createdAt',
+      'id',
+    ]);
+    expect(indexes.map((index) => index.columns)).toContainEqual(['businessId', 'updatedAt']);
+  });
+
+  it('registers the five tenant tables, each store owned', () => {
     // Act
     const tables = ORDER_INTAKE_ENTITIES.map(tableOf);
 
     // Assert
-    expect(tables).toEqual(['cod_order', 'cod_order_item', 'order_counter', 'intake_hold']);
+    expect(tables).toEqual(['cod_order', 'cod_order_item', 'order_counter', 'intake_hold', 'abandoned_checkout']);
     for (const entity of ORDER_INTAKE_ENTITIES) {
       expect(entity.prototype).toBeInstanceOf(TenantEntity);
       expect(checksOf(entity)).toEqual(['"storeId" IS NOT NULL']);

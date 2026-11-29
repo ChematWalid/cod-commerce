@@ -61,6 +61,7 @@ describe('the intake transaction (D3405)', () => {
       'setOrderNumber',
       'insertCodOrder',
       'bumpCounter',
+      'markConverted',
       'addOutbox',
     ];
     expect(steps.slice(-tail.length)).toEqual(tail);

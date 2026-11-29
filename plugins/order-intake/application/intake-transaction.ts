@@ -4,6 +4,7 @@ import { IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
 import type { NewIntakeHold } from '../domain/intake-hold-record';
 import { orderLinesOf } from '../domain/accepted-answer';
+import type { AbandonedConversionPort } from '../domain/ports/abandoned-checkout-store.port';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
 import type { IntakeHoldStore } from '../domain/ports/intake-hold-store.port';
 import type { OfferUsagePort, OrderNumberPort, OrderPlacedPublisher } from '../domain/ports/intake-effects.port';
@@ -21,6 +22,7 @@ export interface IntakeTransactionPorts {
   readonly numbers: OrderNumberPort;
   readonly usage: OfferUsagePort;
   readonly events: OrderPlacedPublisher;
+  readonly abandoned: AbandonedConversionPort;
 }
 
 /** One verified, priced intake to place: the token, the draft, and the buyer history it was priced with. */
@@ -173,7 +175,10 @@ export class IntakeTransaction {
     return orderNumber;
   }
 
-  /** The read model, the store's pending count and the `order.placed` event: inserts and narrow upserts only. */
+  /**
+   * The read model, the store's pending count, the buyer's abandoned checkout marked converted (D3422) and the
+   * `order.placed` event: inserts and narrow single-row writes only.
+   */
   private async record(
     ctx: OperationContext,
     placement: Placement,
@@ -189,6 +194,8 @@ export class IntakeTransaction {
     });
     const codOrderId = await this.ports.orders.insertOrder(ctx, order);
     await this.ports.orders.bumpCounter(ctx, scope, order.order.status);
+    const { deviceId, orderClient } = placement.draft;
+    await this.ports.abandoned.markConverted(ctx, scope, { deviceId, phoneE164: orderClient.phone, codOrderId });
     const payload = {
       orderId,
       orderNumber,

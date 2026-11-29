@@ -1,6 +1,7 @@
 import { StorefrontStoreRefusedError } from '@cod/plugin-tenancy';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
 import { Logger } from '@vendure/core';
+import { AbandonedBodyInvalidError } from '../domain/abandoned-checkout';
 import { INTAKE_CACHE_CONTROL } from '../domain/constants';
 import { IntakeDraftInvalidError, IntakeStoreUnavailableError } from '../domain/errors';
 
@@ -38,7 +39,9 @@ interface FilterResponse {
 /** The answer a caught error gets: only order-intake answers and errors carry a body. */
 export function intakeRefusalOf(error: unknown): IntakeRefusal {
   if (error instanceof IntakeAnswer) return { status: error.status, body: error.body };
-  if (error instanceof IntakeDraftInvalidError) return { status: HttpStatus.BAD_REQUEST, body: { code: error.code } };
+  if (error instanceof IntakeDraftInvalidError || error instanceof AbandonedBodyInvalidError) {
+    return { status: HttpStatus.BAD_REQUEST, body: { code: error.code } };
+  }
   if (error instanceof IntakeStoreUnavailableError || error instanceof StorefrontStoreRefusedError) {
     return { status: HttpStatus.NOT_FOUND };
   }
@@ -47,9 +50,9 @@ export function intakeRefusalOf(error: unknown): IntakeRefusal {
 }
 
 /**
- * The one error mapping of `POST /store/orders` (copy of the storefront quote mapping): a refused draft answers 400
- * `{ code: 'order.invalid-draft' }`; a refused or unavailable store an empty 404, so a caller cannot tell an unknown
- * store from a foreign one; the intake's own answers their status and body; anything else an empty 500, logged by
+ * The one error mapping of `POST /store/orders` and `POST /store/abandoned-checkouts` (copy of the storefront quote
+ * mapping): a refused draft or abandoned body answers 400 `{ code }` (`order.invalid-draft`, `abandoned.invalid-body`);
+ * a refused or unavailable store an empty 404, so a caller cannot tell an unknown store from a foreign one; the intake's own answers their status and body; anything else an empty 500, logged by
  * class name only (its message could hold SQL or a value). Nothing is cached.
  */
 @Catch()

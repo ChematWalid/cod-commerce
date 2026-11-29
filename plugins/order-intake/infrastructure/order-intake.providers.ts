@@ -1,8 +1,10 @@
 import type { InjectionToken, Provider } from '@nestjs/common';
+import { AbandonedCheckoutService, type AbandonedCheckoutPorts } from '../application/abandoned-checkout.service';
 import { CodOrderQueryService, type CodOrderQueryPorts } from '../application/cod-order-query.service';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
 import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
+import { AbandonedCheckoutRepository } from './abandoned-checkout.repository';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CodOrderListRepository } from './cod-order-list.repository';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
@@ -10,12 +12,14 @@ import { OffersBuyerHistoryAdapter } from './offers-buyer-history.adapter';
 import { OffersIntakePricing } from './offers-pricing.adapter';
 import { OffersOrderUsage } from './offer-usage.adapter';
 import { TenancyOrderNumbers } from './order-number.adapter';
+import { TenancyBusinessDirectory } from './tenancy-business-directory.adapter';
 import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
 import { OutboxOrderPlaced } from './order-placed.outbox';
 import { SPAM_GATE } from '../domain/spam-gate';
 import { TypeOrmIntakeHoldStore } from './intake-hold.writer';
 import { IntakeRateLimits } from './intake-rate-limits';
 import { INTAKE_CHALLENGE, INTAKE_SCREENING_ADAPTERS } from './intake-screening.providers';
+import { PgAbandonedCheckoutWriter } from './pg-abandoned-checkout.writer';
 import { PgOrderCounter } from './pg-order-counter';
 import { OtelQuoteMismatchMeter } from './quote-mismatch.metric';
 import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
@@ -41,6 +45,9 @@ const ADAPTERS: Provider[] = [
   OtelQuoteMismatchMeter,
   ValkeyReplayGuard,
   TypeOrmIntakeHoldStore,
+  PgAbandonedCheckoutWriter,
+  AbandonedCheckoutRepository,
+  TenancyBusinessDirectory,
   ...INTAKE_SCREENING_ADAPTERS,
 ];
 
@@ -69,6 +76,7 @@ const TRANSACTION_PORTS = {
   numbers: TenancyOrderNumbers,
   usage: OffersOrderUsage,
   events: OutboxOrderPlaced,
+  abandoned: AbandonedCheckoutRepository,
 } as const satisfies Record<keyof IntakeTransactionPorts, InjectionToken>;
 
 const SERVICE_PORTS = {
@@ -91,6 +99,14 @@ const QUERY_PORTS = {
   stores: TenancyStoreChannels,
 } as const satisfies Record<keyof CodOrderQueryPorts, InjectionToken>;
 
+const ABANDONED_PORTS = {
+  writer: PgAbandonedCheckoutWriter,
+  rows: AbandonedCheckoutRepository,
+  purge: AbandonedCheckoutRepository,
+  businesses: TenancyBusinessDirectory,
+  stores: TenancyStoreChannels,
+} as const satisfies Record<keyof AbandonedCheckoutPorts, InjectionToken>;
+
 /** Every provider of the order intake besides the channel provisioning. */
 export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   ...ADAPTERS,
@@ -98,4 +114,5 @@ export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   fromPorts(IntakeTransaction, TRANSACTION_PORTS),
   fromPorts(IntakeService, SERVICE_PORTS),
   fromPorts(CodOrderQueryService, QUERY_PORTS),
+  fromPorts(AbandonedCheckoutService, ABANDONED_PORTS),
 ];

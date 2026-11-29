@@ -76,6 +76,16 @@ export const STOREFRONT_INTAKE_DEVICE_CAPACITY = 5;
 export const STOREFRONT_INTAKE_IP_CAPACITY = 60;
 /** Order submits per minute in one store, all buyers together (D3410); over it the intake is held, never 429. */
 export const STOREFRONT_INTAKE_STORE_CAPACITY = 300;
+/**
+ * Abandoned-checkout sends per minute from one buyer address (D3422): the form sends once per debounced change of its
+ * name, phone, wilaya or commune, so a real buyer sends a handful. Over it the send answers 429.
+ */
+export const STOREFRONT_ABANDONED_IP_CAPACITY = 30;
+/**
+ * Abandoned-checkout sends per minute of one store whose signed request names no buyer address: every buyer of the
+ * store shares this bucket then, and each store has its own (the `storefront-quote-store` pattern, D3302).
+ */
+export const STOREFRONT_ABANDONED_STORE_CAPACITY = 3000;
 /** What a signed request without a client address is keyed by, before its key id (D3213). */
 export const INTERNAL_CLIENT_KEY_PREFIX = 'internal:';
 

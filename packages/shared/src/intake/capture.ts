@@ -19,11 +19,19 @@ export const abandonedCheckoutBodySchema = z.object({
   orderItems: draftLinesSchema,
 });
 
+/** An abandoned checkout body as a client writes it. */
+export type AbandonedCheckoutBodyInput = z.input<typeof abandonedCheckoutBodySchema>;
 /** A parsed abandoned checkout body. */
 export type AbandonedCheckoutBody = z.output<typeof abandonedCheckoutBodySchema>;
 
-/** The answer to an abandoned checkout: the row upserted. */
-export const abandonedCheckoutAnsweredSchema = z.object({ id: z.string().min(1), status: z.literal('abandoned') });
+/**
+ * The answer to an abandoned checkout (`200`): the row upserted, or the device's row for that phone left as it was
+ * because the buyer's order already converted it (a converted row is final, D3422).
+ */
+export const abandonedCheckoutAnsweredSchema = z.object({
+  id: z.string().min(1),
+  status: z.enum(['abandoned', 'converted']),
+});
 
 /** An abandoned checkout answer. */
 export type AbandonedCheckoutAnswered = z.output<typeof abandonedCheckoutAnsweredSchema>;

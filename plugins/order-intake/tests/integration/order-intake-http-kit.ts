@@ -21,6 +21,7 @@ import { PartitionMaintenanceService, PlatformPartitionsPlugin } from '@cod/plug
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import {
+  type PartitionedTableSchema,
   type PublicOrderAccepted,
   type PublicOrderDraftInput,
   publicOrderDraftSchema,
@@ -76,13 +77,15 @@ export interface IntakeSuiteOptions {
   readonly extra?: NonNullable<VendureConfig['plugins']>;
   /** Read when the server boots, so a stub started in an earlier `beforeAll` can lend its address. */
   readonly challenge?: IntakeChallengeOptions;
+  /** Partitioned tables the extra plugins need, such as rbac's activity log. */
+  readonly partitionedSchemas?: readonly PartitionedTableSchema[];
 }
 
 /** A test server with the intake behind the stand-in signature, geo's towns and the default fee tables. */
 function intakeEnvironment(
   snowflakeWorkerId: number,
   appEnv: string,
-  { extra = [], challenge }: IntakeSuiteOptions,
+  { extra = [], challenge, partitionedSchemas = [] }: IntakeSuiteOptions,
 ): ReturnType<typeof createPluginTestEnvironment> {
   const environment = createPluginTestEnvironment({
     plugins: [
@@ -101,7 +104,7 @@ function intakeEnvironment(
     ],
     db: loadPluginTestDbConfig(process.env),
   });
-  withPartitionedSchemas(environment.server, OUTBOX_SCHEMAS, PartitionMaintenanceService);
+  withPartitionedSchemas(environment.server, [...OUTBOX_SCHEMAS, ...partitionedSchemas], PartitionMaintenanceService);
   return environment;
 }
 
@@ -124,14 +127,25 @@ export function intakeSuite(snowflakeWorkerId: number, appEnv: string, options: 
 }
 
 /** `POST /store/orders` signed for `storeId`, from `clientIp` when given. */
-export async function submit(
+export function submit(app: INestApplication, storeId: string, body: unknown, clientIp?: string): Promise<RestAnswer> {
+  return signedPost(app, { path: ORDERS_PATH, storeId, body, ...(clientIp === undefined ? {} : { clientIp }) });
+}
+
+/** A store route call: the path, the store the stand-in signature covers, the body and the named buyer address. */
+export interface SignedPost {
+  readonly path: string;
+  readonly storeId: string;
+  readonly body: unknown;
+  readonly clientIp?: string;
+}
+
+/** A POST to a signed store route on the suite's server. */
+export async function signedPost(
   app: INestApplication,
-  storeId: string,
-  body: unknown,
-  clientIp?: string,
+  { path, storeId, body, clientIp }: SignedPost,
 ): Promise<RestAnswer> {
   const { port } = (app.getHttpServer() as Server).address() as AddressInfo;
-  const response = await fetch(`http://localhost:${String(port)}${ORDERS_PATH}`, {
+  const response = await fetch(`http://localhost:${String(port)}${path}`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',

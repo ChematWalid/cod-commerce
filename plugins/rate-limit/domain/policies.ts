@@ -19,6 +19,8 @@ import {
   OTP_DAILY_CAPACITY,
   PROVINCES_IP_CAPACITY,
   REGISTER_IP_CAPACITY,
+  STOREFRONT_ABANDONED_IP_CAPACITY,
+  STOREFRONT_ABANDONED_STORE_CAPACITY,
   STOREFRONT_QUOTE_IP_CAPACITY,
   STOREFRONT_QUOTE_STORE_CAPACITY,
   STOREFRONT_INTAKE_DEVICE_CAPACITY,
@@ -114,6 +116,10 @@ export const RATE_LIMIT_POLICIES = {
   'storefront-intake-device': perMinute(STOREFRONT_INTAKE_DEVICE_CAPACITY, 'open'),
   'storefront-intake-ip': perMinute(STOREFRONT_INTAKE_IP_CAPACITY, 'open'),
   'storefront-intake-store': perMinute(STOREFRONT_INTAKE_STORE_CAPACITY, 'open'),
+  // Abandoned-checkout sends by buyer address, or by signer and store when the signature names no buyer (D3422). A
+  // capture is best effort, so they fail open: a Valkey outage never drops one.
+  'storefront-abandoned': perMinute(STOREFRONT_ABANDONED_IP_CAPACITY, 'open'),
+  'storefront-abandoned-store': perMinute(STOREFRONT_ABANDONED_STORE_CAPACITY, 'open'),
 } as const satisfies Record<string, RateLimitPolicy>;
 
 /** One of the {@link RATE_LIMIT_POLICIES}. */

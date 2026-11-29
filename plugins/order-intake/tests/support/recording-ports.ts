@@ -113,6 +113,12 @@ export function recordingTransactionPorts(steps: StepLog, claim: IntakeClaim | n
         return Promise.resolve();
       },
     },
+    abandoned: {
+      markConverted: () => {
+        steps.push('markConverted');
+        return Promise.resolve();
+      },
+    },
   };
 }
 

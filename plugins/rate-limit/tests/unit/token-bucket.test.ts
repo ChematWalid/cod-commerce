@@ -45,6 +45,8 @@ describe('RATE_LIMIT_POLICIES', () => {
       'storefront-intake-device': [5, 60],
       'storefront-intake-ip': [60, 60],
       'storefront-intake-store': [300, 60],
+      'storefront-abandoned': [30, 60],
+      'storefront-abandoned-store': [3000, 60],
     });
   });
 
@@ -67,6 +69,8 @@ describe('RATE_LIMIT_POLICIES', () => {
     expect(failOpen.sort()).toEqual([
       'provinces-ip',
       'register-ip',
+      'storefront-abandoned',
+      'storefront-abandoned-store',
       'storefront-intake-device',
       'storefront-intake-ip',
       'storefront-intake-store',

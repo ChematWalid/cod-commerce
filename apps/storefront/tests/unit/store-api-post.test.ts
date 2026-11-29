@@ -143,6 +143,26 @@ describe('same-origin store api POST', () => {
     ]);
   });
 
+  it('relays the abandoned checkout 200 on its contract only, and an off-contract success as 502', async () => {
+    // Arrange
+    const upserted = { id: '7400000000000000001', status: 'abandoned' };
+    const answers = [
+      Response.json({ ...upserted, extra: 1 }),
+      Response.json({ id: '' }),
+      Response.json(upserted, { status: 201 }),
+    ];
+    const { deps } = depsWith(() => Promise.resolve(answers.shift() ?? new Response(null, { status: 500 })));
+    // Act
+    const statuses: unknown[] = [];
+    for (let index = 0; index < 3; index += 1) {
+      const call = postCall('abandoned-checkouts', '{}');
+      const response = await handleStoreApiPost(call.request, call.segments, deps);
+      statuses.push(response.status === 200 ? [200, await response.json()] : response.status);
+    }
+    // Assert
+    expect(statuses).toEqual([[200, upserted], 502, 502]);
+  });
+
   it('relays the live order intake with the client storeId removed and the host store signed', async () => {
     // Arrange
     const accepted = acceptedOrderFixture();

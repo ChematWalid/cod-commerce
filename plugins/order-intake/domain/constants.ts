@@ -129,6 +129,7 @@ export const ORDER_INTAKE_ERROR_CODES = {
   COD_ORDER_CURSOR_INVALID: 'order-intake.cod-order-cursor-invalid',
   COD_ORDER_FILTER_INVALID: 'order-intake.cod-order-filter-invalid',
   COD_ORDER_STORE_REFUSED: 'order-intake.cod-order-store-refused',
+  ABANDONED_BODY_INVALID: 'abandoned.invalid-body',
 } as const;
 
 /** Intake answers are one buyer's and never cached, as the storefront quotes (D3303). */
@@ -139,3 +140,15 @@ export const COD_ORDER_PAGE_DEFAULT = 50;
 
 /** The most rows one `codOrders` page holds, whatever the caller asks (D3419). */
 export const COD_ORDER_PAGE_MAX = 100;
+
+/** Days an `abandoned_checkout` row is kept after its last send or conversion (D3422, system-design retention). */
+export const ABANDONED_RETENTION_DAYS = 90;
+
+/** The abandoned-checkout purge's scheduled task id (D120 heartbeat). */
+export const ABANDONED_PURGE_TASK_ID = 'abandoned-checkout-purge';
+
+/** Daily at 03:45 UTC, a quiet hour: a missed run is made up by the next, which finds every row past the cutoff. */
+export const ABANDONED_PURGE_SCHEDULE = '45 3 * * *';
+
+/** Businesses one purge page reads from tenancy's directory: the most it answers (as `CONVERGE_PAGE_SIZE`). */
+export const ABANDONED_PURGE_BUSINESS_PAGE = 500;
