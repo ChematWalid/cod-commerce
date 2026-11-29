@@ -47,7 +47,10 @@ export class SaleableStockCheck {
     for (const { variant, quantity } of demand) {
       const saleable = await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
       if (quantity > saleable)
-        throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, `variant ${String(variant.id)} has ${String(saleable)} left`);
+        throw new OrderBuildRefusedError(
+          STOCK_REFUSAL_STEP,
+          `variant ${String(variant.id)} has ${String(saleable)} left`,
+        );
     }
   }
 }
