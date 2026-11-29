@@ -11,9 +11,19 @@ import type { AppliedOfferRecord } from './rows';
 /** The signed store an intake runs for (D3401): never a body id. */
 export type IntakeScope = BuyerStoreScope;
 
-/** What the request carried besides the draft: the signed client address, the Turnstile token and the arrival time. */
+/**
+ * Who sent a submit, as the internal signature covers it (D3444): the buyer address the storefront named, if any, and
+ * the key id that signed the request. The intake keys its (store, IP) bucket by the address, or by the signer when the
+ * storefront named none, so a client can never escape that bucket by rotating its device id.
+ */
+export interface IntakeClient {
+  readonly ip: string | null;
+  readonly signer: string;
+}
+
+/** What the request carried besides the draft: the signed client, the Turnstile token and the arrival time. */
 export interface IntakeRequestSignals {
-  readonly clientIp: string | null;
+  readonly client: IntakeClient;
   readonly turnstileToken?: string;
   readonly receivedAt: Date;
 }

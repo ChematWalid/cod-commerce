@@ -1,5 +1,5 @@
 import type { ChallengeOutcome, IntakeHoldReason } from '@cod/shared';
-import type { IntakeScope, IntakeScreening } from '../intake';
+import type { IntakeClient, IntakeScope, IntakeScreening } from '../intake';
 
 /**
  * The checks of a submit (D3404, D3442): the client buckets and Turnstile before its token is verified, the shared
@@ -11,7 +11,7 @@ export interface IntakeGuardsPort {
   consumeClientBuckets(
     scope: IntakeScope,
     deviceId: string,
-    clientIp: string | null,
+    client: IntakeClient,
   ): Promise<readonly IntakeHoldReason[]>;
 
   /** Counts the submit in the store bucket; answers its hold reason when it is over. */
@@ -24,12 +24,12 @@ export interface IntakeGuardsPort {
 /**
  * The intake buckets (D3410, D3442): one token from the (store, device) and (store, IP) buckets of every submit, and
  * one from the shared store bucket only for a submit nothing else holds and whose token verified, so a flood of
- * forged submits cannot drain the store's bucket. The (store, IP) bucket is skipped when the signed request names no
- * valid client address. Never throws a 429.
+ * forged submits cannot drain the store's bucket. The (store, IP) bucket falls back to the signer when the signed
+ * request names no valid client address (D3444). Never throws a 429.
  */
 export interface IntakeBucketsPort {
   /** Takes from the client's buckets; answers the hold reason of every one that was already empty. */
-  consumeClient(scope: IntakeScope, deviceId: string, clientIp: string | null): Promise<readonly IntakeHoldReason[]>;
+  consumeClient(scope: IntakeScope, deviceId: string, client: IntakeClient): Promise<readonly IntakeHoldReason[]>;
 
   /** Takes from the store bucket; answers its hold reason when it was already empty. */
   consumeStore(scope: IntakeScope): Promise<readonly IntakeHoldReason[]>;

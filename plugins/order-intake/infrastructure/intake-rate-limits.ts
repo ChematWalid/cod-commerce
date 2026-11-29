@@ -1,8 +1,13 @@
-import { canonicalClientAddress, RateLimiter, type RateLimitPolicyName } from '@cod/plugin-rate-limit';
+import {
+  canonicalClientAddress,
+  INTERNAL_CLIENT_KEY_PREFIX,
+  RateLimiter,
+  type RateLimitPolicyName,
+} from '@cod/plugin-rate-limit';
 import type { IntakeHoldReason } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { INTAKE_BUCKET_HOLD_REASONS } from '../domain/constants';
-import type { IntakeScope } from '../domain/intake';
+import type { IntakeClient, IntakeScope } from '../domain/intake';
 import type { IntakeBucketsPort } from '../domain/ports/intake-guards.port';
 
 /** One bucket a submit is counted in: its policy, its key and the hold reason when it is empty. */
@@ -13,25 +18,27 @@ interface IntakeBucket {
 }
 
 /**
- * The client buckets of one submit (D3410); every key starts with the store, so stores never share a bucket. The IP
- * is keyed as the platform limiter keys it (D3443: an IPv6 client by its /64), and a value that is no address skips
- * the IP bucket.
+ * Who the (store, IP) bucket counts (D3443, D3444): the canonical client address, as the platform limiter keys it (an
+ * IPv6 client by its /64), else the signer, as `ClientIpResolver` keys a signed call that names no buyer. Never
+ * skipped: with only the client-chosen device id left, one client rotating it would never be held, and every forged
+ * token it sent would be re-quoted (D3439).
  */
-function clientBucketsOf(scope: IntakeScope, deviceId: string, clientIp: string | null): IntakeBucket[] {
-  const device: IntakeBucket = {
+const ipKeyOf = (client: IntakeClient): string =>
+  (client.ip === null ? null : canonicalClientAddress(client.ip)) ?? `${INTERNAL_CLIENT_KEY_PREFIX}${client.signer}`;
+
+/** The client buckets of one submit (D3410); every key starts with the store, so stores never share a bucket. */
+const clientBucketsOf = (scope: IntakeScope, deviceId: string, client: IntakeClient): IntakeBucket[] => [
+  {
     policy: 'storefront-intake-device',
     key: `${scope.storeId}:${deviceId}`,
     reason: INTAKE_BUCKET_HOLD_REASONS.device,
-  };
-  const address = clientIp === null ? null : canonicalClientAddress(clientIp);
-  if (address === null) return [device];
-  const ip: IntakeBucket = {
+  },
+  {
     policy: 'storefront-intake-ip',
-    key: `${scope.storeId}:${address}`,
+    key: `${scope.storeId}:${ipKeyOf(client)}`,
     reason: INTAKE_BUCKET_HOLD_REASONS.ip,
-  };
-  return [device, ip];
-}
+  },
+];
 
 /** The store's own bucket, shared by every buyer of the store (D3410). */
 const storeBucketOf = (scope: IntakeScope): IntakeBucket => ({
@@ -49,8 +56,8 @@ const storeBucketOf = (scope: IntakeScope): IntakeBucket => ({
 export class IntakeRateLimits implements IntakeBucketsPort {
   constructor(private readonly limiter: RateLimiter) {}
 
-  consumeClient(scope: IntakeScope, deviceId: string, clientIp: string | null): Promise<readonly IntakeHoldReason[]> {
-    return this.overOf(clientBucketsOf(scope, deviceId, clientIp));
+  consumeClient(scope: IntakeScope, deviceId: string, client: IntakeClient): Promise<readonly IntakeHoldReason[]> {
+    return this.overOf(clientBucketsOf(scope, deviceId, client));
   }
 
   consumeStore(scope: IntakeScope): Promise<readonly IntakeHoldReason[]> {

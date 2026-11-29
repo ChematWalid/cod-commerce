@@ -21,7 +21,7 @@ import {
 } from '../support/recording-ports';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
-const SIGNALS = { clientIp: '198.51.100.7', receivedAt: new Date('2026-11-28T12:00:00Z') };
+const SIGNALS = { client: { ip: '198.51.100.7', signer: 'test' }, receivedAt: new Date('2026-11-28T12:00:00Z') };
 
 /** What a test changes in the service's fakes: the order writer, what the screening finds and the gate. */
 interface ServiceFakes extends GuardFindings {

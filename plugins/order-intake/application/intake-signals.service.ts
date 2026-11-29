@@ -1,5 +1,5 @@
 import type { ChallengeOutcome, IntakeHoldReason, IntakeSignalFlag } from '@cod/shared';
-import type { IntakeScope, IntakeScreening } from '../domain/intake';
+import type { IntakeClient, IntakeScope, IntakeScreening } from '../domain/intake';
 import type { IntakeBucketsPort, IntakeChallengePort, IntakeGuardsPort } from '../domain/ports/intake-guards.port';
 
 /** What the screening counts and asks through. */
@@ -30,9 +30,9 @@ export class IntakeSignalsService implements IntakeGuardsPort {
   consumeClientBuckets(
     scope: IntakeScope,
     deviceId: string,
-    clientIp: string | null,
+    client: IntakeClient,
   ): Promise<readonly IntakeHoldReason[]> {
-    return this.ports.buckets.consumeClient(scope, deviceId, clientIp);
+    return this.ports.buckets.consumeClient(scope, deviceId, client);
   }
 
   consumeStoreBucket(scope: IntakeScope): Promise<readonly IntakeHoldReason[]> {

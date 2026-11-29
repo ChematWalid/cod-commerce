@@ -1,12 +1,12 @@
 import type { ClientRequest } from '@cod/plugin-rate-limit';
-import { StorefrontCtx, StorefrontScoped, storefrontStoreOf } from '@cod/plugin-tenancy';
+import { StorefrontCtx, StorefrontScoped, StorefrontStoreRefusedError, storefrontStoreOf } from '@cod/plugin-tenancy';
 import { type PublicOrderAccepted, QUOTE_MISMATCH_CODE, QUOTE_USED_CODE } from '@cod/shared';
 import { Body, Controller, Header, HttpCode, HttpStatus, Post, Req, UseFilters } from '@nestjs/common';
 import { Allow, Permission, type RequestContext } from '@vendure/core';
 import { parseIntakeDraft } from '../application/intake-draft';
 import { IntakeService } from '../application/intake.service';
 import { INTAKE_REFUSED_CODE, INTAKE_CACHE_CONTROL } from '../domain/constants';
-import type { IntakeResult } from '../domain/intake';
+import type { IntakeClient, IntakeResult } from '../domain/intake';
 import { asOperationContext } from '../domain/ports/operation-context.port';
 import { IntakeAnswer, IntakeErrorFilter } from './intake-error-mapping';
 
@@ -25,6 +25,16 @@ function answerOf(result: IntakeResult): PublicOrderAccepted {
     case 'spooled':
       throw new IntakeAnswer(HttpStatus.ACCEPTED, { status: 'received' });
   }
+}
+
+/**
+ * The signed client of `request` (D3444). The store guard already required the internal signature, so an unsigned
+ * request is refused like any other store refusal rather than counted under no signer.
+ */
+function intakeClientOf(request: ClientRequest): IntakeClient {
+  const signed = request.internalAuth;
+  if (signed === undefined) throw new StorefrontStoreRefusedError();
+  return { ip: signed.clientIp ?? null, signer: signed.kid };
 }
 
 /**
@@ -55,7 +65,7 @@ export class OrderIntakeController {
     const { businessId, storeId } = storefrontStoreOf(ctx);
     const draft = parseIntakeDraft(body);
     const result = await this.intake.accept(asOperationContext(ctx), { businessId, storeId }, draft, {
-      clientIp: request.internalAuth?.clientIp ?? null,
+      client: intakeClientOf(request),
       receivedAt,
       ...(draft.turnstileToken === undefined ? {} : { turnstileToken: draft.turnstileToken }),
     });

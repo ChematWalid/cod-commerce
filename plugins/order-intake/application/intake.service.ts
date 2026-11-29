@@ -196,7 +196,7 @@ export class IntakeService {
 
   /** The client buckets, then Turnstile: both before verification, so a tampered token is counted too (D3404). */
   private async screen({ scope, draft, signals }: Submit): Promise<IntakeScreening> {
-    const overBuckets = await this.ports.guards.consumeClientBuckets(scope, draft.deviceId, signals.clientIp);
+    const overBuckets = await this.ports.guards.consumeClientBuckets(scope, draft.deviceId, signals.client);
     const challenge = await this.ports.guards.challenge(scope, signals.turnstileToken);
     return { holdReasons: [...overBuckets, ...challenge.holdReasons], signals: challenge.signals };
   }

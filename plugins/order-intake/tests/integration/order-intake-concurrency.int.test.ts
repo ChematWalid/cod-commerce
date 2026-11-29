@@ -24,6 +24,8 @@ const held = {} as { hot: string; firstOnly: string };
 const storeB = () => suite.fixtures.b.stores[0];
 /** A distinct buyer phone per index, so no submit waits on another's phone lock. */
 const phoneOf = (index: number): string => `0555${String(100_000 + index).padStart(6, '0')}`;
+/** A distinct buyer address per index, so no submit shares another's (store, IP) intake bucket (D3444). */
+const buyerIpOf = (index: number): string => `198.51.100.${String(index + 1)}`;
 const numberOf = (track: string | null): number => Number((track ?? '').replace('#', ''));
 
 /** `count` buyers, each with their own token, submitting the hot product in B at once. */
@@ -33,7 +35,9 @@ async function hotSubmits(count: number, offset: number): Promise<RestAnswer[]> 
       aQuotedDraft(suite.app, suite.fixtures.b, storeB(), { variantId: held.hot, phone: phoneOf(offset + index) }),
     ),
   );
-  return Promise.all(drafts.map(({ draft }) => submit(suite.app, storeB().id, draft)));
+  return Promise.all(
+    drafts.map(({ draft }, index) => submit(suite.app, storeB().id, draft, buyerIpOf(offset + index))),
+  );
 }
 
 const businessLast = async (businessId: string): Promise<number> =>

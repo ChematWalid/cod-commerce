@@ -71,7 +71,7 @@ describe('the intake screening (D3410, D3413)', () => {
     const service = serviceWith(challengeAnswering('passed'));
 
     // Act
-    const overBuckets = await service.consumeClientBuckets(SCOPE, 'device-1', '198.51.100.7');
+    const overBuckets = await service.consumeClientBuckets(SCOPE, 'device-1', { ip: '198.51.100.7', signer: 'test' });
 
     // Assert
     expect(overBuckets).toEqual(['RATE_LIMIT_IP']);
