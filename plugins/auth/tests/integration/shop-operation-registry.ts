@@ -48,8 +48,7 @@ export const SHOP_OPERATIONS: readonly OperationEntry[] = [
   {
     api: SHOP,
     operation: 'updateCustomerEmailAddress',
-    // Stock `@Allow(Owner)` lets a signed-out caller in as owner-only: the change token alone names the user (D3460).
-    access: 'public',
+    access: 'owner',
     document: 'mutation ($token: String!) { updateCustomerEmailAddress(token: $token) { __typename } }',
     variables: TOKEN_VARIABLES,
   },
