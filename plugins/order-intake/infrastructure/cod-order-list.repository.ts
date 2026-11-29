@@ -1,8 +1,13 @@
 import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import type { SelectQueryBuilder } from 'typeorm';
-import type { CodOrderListEntry, CodOrderListItem, CodOrderListQuery } from '../domain/cod-order-list';
+import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
+import type {
+  CodOrderListEntry,
+  CodOrderListItem,
+  CodOrderListQuery,
+  CodOrderListScope,
+} from '../domain/cod-order-list';
 import type { CodOrderListPort } from '../domain/ports/cod-order-list.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { CodOrderEntity } from './cod-order.entity';
@@ -48,16 +53,27 @@ const itemOf = (row: CodOrderEntity): CodOrderListItem => ({
   statusSince: row.statusSince,
 });
 
-/** Narrows a business-scoped select to the query's stores, status, assignee and keyset position. */
+/** `storeId IN (:all) OR (storeId IN (:assigned) AND assigneeId = :me)`, each side only when it names a store. */
+const inScope = (scope: CodOrderListScope): Brackets =>
+  new Brackets((where: WhereExpressionBuilder) => {
+    if (scope.allStoreIds.length > 0) {
+      where.orWhere(`${ALIAS}.storeId IN (:...allStoreIds)`, { allStoreIds: [...scope.allStoreIds] });
+    }
+    const { assigned } = scope;
+    if (assigned === undefined || assigned.storeIds.length === 0) return;
+    where.orWhere(`(${ALIAS}.storeId IN (:...assignedStoreIds) AND ${ALIAS}.assigneeId = :assigneeId)`, {
+      assignedStoreIds: [...assigned.storeIds],
+      assigneeId: assigned.administratorId,
+    });
+  });
+
+/** Narrows a business-scoped select to the query's scope, status and keyset position. */
 function narrowed(
   select: SelectQueryBuilder<CodOrderEntity>,
   query: CodOrderListQuery,
 ): SelectQueryBuilder<CodOrderEntity> {
-  select.andWhere(`${ALIAS}.storeId IN (:...storeIds)`, { storeIds: [...query.storeIds] });
+  select.andWhere(inScope(query.scope));
   if (query.status !== undefined) select.andWhere(`${ALIAS}.status = :status`, { status: query.status });
-  if (query.assigneeId !== undefined) {
-    select.andWhere(`${ALIAS}.assigneeId = :assigneeId`, { assigneeId: query.assigneeId });
-  }
   if (query.after !== undefined) {
     select.andWhere(`(${ALIAS}.createdAt, ${ALIAS}.id) < (CAST(:afterAt AS timestamptz), CAST(:afterId AS bigint))`, {
       afterAt: query.after.at,

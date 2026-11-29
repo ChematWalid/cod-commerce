@@ -10,6 +10,7 @@ import { OffersBuyerHistoryAdapter } from './offers-buyer-history.adapter';
 import { OffersIntakePricing } from './offers-pricing.adapter';
 import { OffersOrderUsage } from './offer-usage.adapter';
 import { TenancyOrderNumbers } from './order-number.adapter';
+import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
 import { OutboxOrderPlaced } from './order-placed.outbox';
 import { SPAM_GATE } from '../domain/spam-gate';
 import { TypeOrmIntakeHoldStore } from './intake-hold.writer';
@@ -28,6 +29,7 @@ const ADAPTERS: Provider[] = [
   VendureOrderWriter,
   CodOrderHistoryRepository,
   CodOrderListRepository,
+  TenancyStoreChannels,
   OffersBuyerHistoryAdapter,
   PgOrderCounter,
   TypeOrmCodOrderStore,
@@ -86,6 +88,7 @@ const SIGNALS_PORTS = {
 
 const QUERY_PORTS = {
   orders: CodOrderListRepository,
+  stores: TenancyStoreChannels,
 } as const satisfies Record<keyof CodOrderQueryPorts, InjectionToken>;
 
 /** Every provider of the order intake besides the channel provisioning. */

@@ -109,6 +109,58 @@ describe('codOrders lists the cod_order read model for merchants', () => {
     expect(page.items[0]?.assigneeId).toBe(memberId);
   });
 
+  it('orders.view on one store never lists another store of the business', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const memberId = await kit.signInAsSplitMember(a, ['orders.view'], ['orders.create']);
+    const [first, second] = a.stores;
+    await kit.seed({
+      id: '9401',
+      business: a,
+      store: first,
+      createdAt: '2026-11-29T13:00:00.000000Z',
+      assigneeId: memberId,
+    });
+    await kit.seed({
+      id: '9402',
+      business: a,
+      store: second,
+      createdAt: '2026-11-29T13:00:00.000000Z',
+      assigneeId: memberId,
+    });
+
+    // Act
+    const named = await failureOf(kit.codOrders({ storeId: second.id }));
+    const everyStore = await kit.codOrders({ first: 100 });
+
+    // Assert
+    expect(named.codes).toEqual([FORBIDDEN]);
+    expect(named.data).toBeNull();
+    expect(everyStore.items.map((item) => item.id)).toEqual(['9401']);
+  });
+
+  it('orders.view-all on one store does not widen another store past assigned rows', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const memberId = await kit.signInAsSplitMember(a, ['orders.view', 'orders.view-all'], ['orders.view']);
+    const [first, second] = a.stores;
+    const at = '2026-11-29T14:00:00.000000Z';
+    await kit.seed({ id: '9501', business: a, store: first, createdAt: at });
+    await kit.seed({ id: '9502', business: a, store: second, createdAt: at });
+    await kit.seed({ id: '9503', business: a, store: second, createdAt: at, assigneeId: memberId });
+
+    // Act
+    const everyStore = await kit.codOrders({ first: 100 });
+    const secondStore = await kit.codOrders({ storeId: second.id, first: 100 });
+
+    // Assert
+    const everyId = everyStore.items.map((item) => item.id);
+    expect(everyId).toEqual(expect.arrayContaining(['9501', '9503']));
+    expect(everyId).not.toContain('9502');
+    expect(everyStore.items.filter((item) => item.storeId === second.id).map((item) => item.id)).toEqual(['9503']);
+    expect(secondStore.items.map((item) => item.id)).toEqual(['9503']);
+  });
+
   it('a member without orders.view is refused', async () => {
     // Arrange
     await kit.signInAsMember(fixtures.a, ['orders.create']);

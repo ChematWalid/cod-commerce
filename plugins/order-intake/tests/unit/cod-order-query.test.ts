@@ -10,7 +10,9 @@ import {
   encodeCodOrderCursor,
 } from '../../domain/cod-order-list';
 import { COD_ORDER_PAGE_MAX } from '../../domain/constants';
+import type { CodOrderCaller, CodOrderStoreChannel } from '../../domain/cod-order-reach';
 import type { CodOrderListPort } from '../../domain/ports/cod-order-list.port';
+import type { CodOrderStoreChannelsPort } from '../../domain/ports/cod-order-store-channels.port';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 
 const CTX = asOperationContext({});
@@ -18,6 +20,16 @@ const BUSINESS = '4100000000000000001';
 const STORE = '4200000000000000001';
 const OTHER_STORE = '4200000000000000002';
 const FOREIGN_STORE = '4300000000000000001';
+const STORE_CHANNEL = '2';
+const OTHER_CHANNEL = '3';
+const ADMINISTRATOR = '12';
+const STORES: readonly CodOrderStoreChannel[] = [
+  { storeId: STORE, channelId: STORE_CHANNEL },
+  { storeId: OTHER_STORE, channelId: OTHER_CHANNEL },
+];
+
+/** The business's stores, as tenancy maps them onto channels. */
+const storeChannels: CodOrderStoreChannelsPort = { storeChannelsOf: () => Promise.resolve(STORES) };
 
 const entryOf = (id: string): CodOrderListEntry => ({
   item: { id } as CodOrderListEntry['item'],
@@ -36,12 +48,23 @@ class RecordingList implements CodOrderListPort {
   }
 }
 
-const requestWith = (overrides: Partial<CodOrderListRequest> = {}): CodOrderListRequest => ({
+/** An owner-like caller: `orders.view` and `orders.view-all` on both stores. */
+const callerWith = (overrides: Partial<CodOrderCaller> = {}): CodOrderCaller => ({
   businessId: BUSINESS,
   reachableStoreIds: [STORE, OTHER_STORE],
-  visibility: { kind: 'all' },
+  viewChannelIds: [STORE_CHANNEL, OTHER_CHANNEL],
+  viewAllChannelIds: [STORE_CHANNEL, OTHER_CHANNEL],
+  administratorId: ADMINISTRATOR,
   ...overrides,
 });
+
+const requestWith = (overrides: Partial<CodOrderListRequest> = {}): CodOrderListRequest => ({
+  caller: callerWith(),
+  ...overrides,
+});
+
+const serviceOver = (orders: CodOrderListPort): CodOrderQueryService =>
+  new CodOrderQueryService({ orders, stores: storeChannels });
 
 describe('the merchant cod_order list (D3419)', () => {
   it('a cursor round-trips and a foreign text is refused', () => {
@@ -68,8 +91,8 @@ describe('the merchant cod_order list (D3419)', () => {
     const short = new RecordingList(2);
 
     // Act
-    const firstPage = await new CodOrderQueryService({ orders: full }).list(CTX, requestWith({ first: 2 }));
-    const lastPage = await new CodOrderQueryService({ orders: short }).list(CTX, requestWith({ first: 2 }));
+    const firstPage = await serviceOver(full).list(CTX, requestWith({ first: 2 }));
+    const lastPage = await serviceOver(short).list(CTX, requestWith({ first: 2 }));
 
     // Assert
     expect(full.queries[0]?.limit).toBe(3);
@@ -84,44 +107,82 @@ describe('the merchant cod_order list (D3419)', () => {
     const orders = new RecordingList(0);
 
     // Act
-    await new CodOrderQueryService({ orders }).list(CTX, requestWith({ first: 10_000 }));
+    await serviceOver(orders).list(CTX, requestWith({ first: 10_000 }));
 
     // Assert
     expect(orders.queries[0]).toEqual({
       businessId: BUSINESS,
-      storeIds: [STORE, OTHER_STORE],
+      scope: { allStoreIds: [STORE, OTHER_STORE] },
       limit: COD_ORDER_PAGE_MAX + 1,
     });
   });
 
-  it('a named store must be reachable, and an unassigned caller reads only its own rows', async () => {
+  it('a named store must be reachable, and a caller without view-all reads only its own rows', async () => {
     // Arrange
     const orders = new RecordingList(0);
-    const service = new CodOrderQueryService({ orders });
-    const visibility = { kind: 'assigned', administratorId: '12' } as const;
+    const service = serviceOver(orders);
+    const viewOnly = callerWith({ viewAllChannelIds: [] });
 
     // Act
-    await service.list(CTX, requestWith({ storeId: OTHER_STORE, status: 'Pending', visibility }));
+    await service.list(CTX, requestWith({ caller: viewOnly, storeId: OTHER_STORE, status: 'Pending' }));
     const foreign = service.list(CTX, requestWith({ storeId: FOREIGN_STORE }));
 
     // Assert
-    expect(orders.queries[0]).toMatchObject({ storeIds: [OTHER_STORE], status: 'Pending', assigneeId: '12' });
+    expect(orders.queries[0]).toMatchObject({
+      scope: { allStoreIds: [], assigned: { storeIds: [OTHER_STORE], administratorId: ADMINISTRATOR } },
+      status: 'Pending',
+    });
     await expect(foreign).rejects.toThrow(CodOrderStoreRefusedError);
     expect(orders.queries).toHaveLength(1);
   });
 
-  it('refuses an unknown status and reads nothing for a caller with no reachable store', async () => {
+  it('orders.view held on one store never opens another reachable store', async () => {
+    // Arrange
+    const orders = new RecordingList(0);
+    const service = serviceOver(orders);
+    const caller = callerWith({ viewChannelIds: [STORE_CHANNEL], viewAllChannelIds: [STORE_CHANNEL] });
+
+    // Act
+    const named = service.list(CTX, requestWith({ caller, storeId: OTHER_STORE }));
+    await service.list(CTX, requestWith({ caller }));
+
+    // Assert
+    await expect(named).rejects.toThrow(CodOrderStoreRefusedError);
+    expect(orders.queries).toEqual([expect.objectContaining({ scope: { allStoreIds: [STORE] } })]);
+  });
+
+  it('orders.view-all widens only the stores whose channel grants it', async () => {
+    // Arrange
+    const orders = new RecordingList(0);
+    const caller = callerWith({ viewAllChannelIds: [STORE_CHANNEL] });
+
+    // Act
+    await serviceOver(orders).list(CTX, requestWith({ caller }));
+    await serviceOver(orders).list(CTX, requestWith({ caller, storeId: OTHER_STORE }));
+
+    // Assert
+    const assigned = { storeIds: [OTHER_STORE], administratorId: ADMINISTRATOR };
+    expect(orders.queries.map((query) => query.scope)).toEqual([
+      { allStoreIds: [STORE], assigned },
+      { allStoreIds: [], assigned },
+    ]);
+  });
+
+  it('refuses an unknown status and reads nothing for a caller with no reachable store or row', async () => {
     // Arrange
     const orders = new RecordingList(1);
-    const service = new CodOrderQueryService({ orders });
+    const service = serviceOver(orders);
 
     // Act
     const unknownStatus = service.list(CTX, requestWith({ status: 'Shipped' }));
-    const noStores = await service.list(CTX, requestWith({ reachableStoreIds: [] }));
+    const noStores = await service.list(CTX, requestWith({ caller: callerWith({ reachableStoreIds: [] }) }));
+    const nobody = callerWith({ viewAllChannelIds: [], administratorId: undefined });
+    const noAssignee = await service.list(CTX, requestWith({ caller: nobody }));
 
     // Assert
     await expect(unknownStatus).rejects.toThrow(CodOrderFilterInvalidError);
     expect(noStores).toEqual({ items: [], nextCursor: null });
+    expect(noAssignee).toEqual({ items: [], nextCursor: null });
     expect(orders.queries).toHaveLength(0);
   });
 });

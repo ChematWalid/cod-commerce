@@ -46,18 +46,18 @@ export interface CodOrderListEntry {
   readonly cursor: CodOrderCursor;
 }
 
-/** Which rows the caller may see (D3419): every row of the business, or only the rows assigned to the caller. */
-export type CodOrderVisibility =
-  { readonly kind: 'all' } | { readonly kind: 'assigned'; readonly administratorId: string };
+/** The rows a page may show (D3446): every row of `allStoreIds`, and the caller's own rows of `assigned.storeIds`. */
+export interface CodOrderListScope {
+  readonly allStoreIds: readonly string[];
+  readonly assigned?: { readonly storeIds: readonly string[]; readonly administratorId: string };
+}
 
 /** A validated page request, as the list port runs it. */
 export interface CodOrderListQuery {
   readonly businessId: string;
-  /** The stores whose rows may appear; never empty. */
-  readonly storeIds: readonly string[];
+  /** The rows that may appear; it names at least one store. */
+  readonly scope: CodOrderListScope;
   readonly status?: CodOrderStatus;
-  /** Only rows assigned to this administrator. */
-  readonly assigneeId?: string;
   /** Only rows after this position. */
   readonly after?: CodOrderCursor;
   readonly limit: number;

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import type { PermissionKey } from '@cod/shared';
+import { type PermissionKey, vendurePermissionName } from '@cod/shared';
 import {
+  asChannel,
   type BusinessFixture,
   createMember,
   type CredentialsFixture,
@@ -26,6 +27,51 @@ const SET_ACCESS = gql`
     }
   }
 `;
+
+const ACTIVE_CHANNEL = gql`
+  query {
+    activeChannel {
+      id
+    }
+  }
+`;
+const CREATE_CHANNEL_ROLE = gql`
+  mutation ($input: CreateRoleInput!) {
+    createRole(input: $input) {
+      id
+    }
+  }
+`;
+const ADMINISTRATOR_ROLES = gql`
+  query ($email: String!) {
+    administrators(options: { filter: { emailAddress: { eq: $email } } }) {
+      items {
+        id
+        user {
+          roles {
+            id
+          }
+        }
+      }
+    }
+  }
+`;
+const UPDATE_ADMINISTRATOR = gql`
+  mutation ($input: UpdateAdministratorInput!) {
+    updateAdministrator(input: $input) {
+      id
+    }
+  }
+`;
+
+interface AdministratorRoles {
+  readonly administrators: {
+    readonly items: readonly { readonly id: string; readonly user: { readonly roles: readonly { id: string }[] } }[];
+  };
+}
+
+/** The Vendure names of catalog permission keys, as a raw `CreateRoleInput` takes them. */
+const vendureNames = (grants: readonly PermissionKey[]): string[] => grants.map(vendurePermissionName);
 
 /** The `codOrders` query with every argument (D3419). */
 export const COD_ORDERS = gql`
@@ -135,5 +181,43 @@ export class CodOrdersKit {
     });
     await this.signIn(member, business.stores[0]);
     return administratorId;
+  }
+
+  /**
+   * Signs in, on the business's first store, as a new member whose roles differ by store: `onFirst` on the first
+   * store only and `onSecond` on the second only, as rbac's per-store-set assignments project them onto channels
+   * (raw Vendure roles, as the superadmin); answers the member's administrator id.
+   */
+  async signInAsSplitMember(
+    business: BusinessFixture,
+    onFirst: readonly PermissionKey[],
+    onSecond: readonly PermissionKey[],
+  ): Promise<string> {
+    const [first, second] = business.stores;
+    const member = await createMember(this.app, this.client, {
+      code: `s-${randomBytes(4).toString('hex')}`,
+      business,
+      store: second,
+      permissions: vendureNames(onSecond),
+    });
+    const { activeChannel } = await asChannel(this.client, first.channelToken, () =>
+      this.client.query<{ activeChannel: { id: string } }>(ACTIVE_CHANNEL),
+    );
+    const code = `f-${randomBytes(4).toString('hex')}`;
+    const { createRole } = await this.client.query<{ createRole: { id: string } }>(CREATE_CHANNEL_ROLE, {
+      input: { code, description: code, permissions: vendureNames(onFirst), channelIds: [activeChannel.id] },
+    });
+    const { administrators } = await this.client.query<AdministratorRoles>(ADMINISTRATOR_ROLES, {
+      email: member.email,
+    });
+    const [administrator] = administrators.items;
+    if (administrator === undefined) throw new Error(`No administrator for ${member.email}`);
+    const roleIds = [...administrator.user.roles.map((role) => role.id), createRole.id];
+    await this.client.query(UPDATE_ADMINISTRATOR, { input: { id: administrator.id, roleIds } });
+    const [row] = await sqlOf(this.app)<{ id: number }>('SELECT id FROM administrator WHERE "emailAddress" = $1', [
+      member.email,
+    ]);
+    await this.signIn(member, first);
+    return String(row?.id);
   }
 }

@@ -15,8 +15,8 @@ import {
   CodOrderCursorInvalidError,
   CodOrderFilterInvalidError,
   CodOrderStoreRefusedError,
-  type CodOrderVisibility,
 } from '../domain/cod-order-list';
+import type { CodOrderCaller } from '../domain/cod-order-reach';
 import { asOperationContext } from '../domain/ports/operation-context.port';
 import { COD_ORDER_PERMISSIONS } from './permissions';
 
@@ -28,11 +28,21 @@ interface CodOrdersArgs {
   readonly first?: number | null;
 }
 
-// Custom permissions extend the enum at runtime only, so the compiler cannot know this name.
+// Custom permissions extend the enum at runtime only, so the compiler cannot know these names.
+const VIEW = vendurePermissionName(COD_ORDER_PERMISSIONS.view) as unknown as Permission;
 const VIEW_ALL = vendurePermissionName(COD_ORDER_PERMISSIONS.viewAll) as unknown as Permission;
 const NO_RELATIONS: never[] = [];
 
 const orUndefined = <T>(value: T | null | undefined): T | undefined => value ?? undefined;
+
+/**
+ * The channels on which the session holds `permission`. `@requirePermission` checks the request's channel only, and
+ * roles are granted per store set, so the list decides each store from its own channel (pattern of `storeActorOf`).
+ */
+function channelsHolding(ctx: RequestContext, permission: Permission): string[] {
+  const channels = ctx.session?.user?.channelPermissions ?? [];
+  return channels.filter((channel) => channel.permissions.includes(permission)).map((channel) => String(channel.id));
+}
 
 /**
  * The one error mapping of the order list: a refused store answers like other tenant misses (`FORBIDDEN`, D3423), a
@@ -59,19 +69,17 @@ export class CodOrdersResolver {
   ) {}
 
   /**
-   * A keyset page of the business's COD orders, newest first. A `storeId` must be a store the caller can reach;
-   * without it every reachable store shows. Without `orders.view-all` only the rows assigned to the caller show.
+   * A keyset page of the business's COD orders, newest first. A `storeId` must be a store where the caller holds
+   * `orders.view`; without it every such store shows. A store shows only the rows assigned to the caller unless they
+   * hold `orders.view-all` on that store (D3446).
    */
   @Query()
   @requirePermission(COD_ORDER_PERMISSIONS.view)
   async codOrders(@Ctx() ctx: RequestContext, @Args() args: CodOrdersArgs): Promise<CodOrderPage> {
-    const { businessId, storeIds } = tenantOf(ctx);
-    const visibility = await this.visibilityOf(ctx);
+    const caller = await this.callerOf(ctx);
     return withCodOrderErrors(() =>
       this.orders.list(asOperationContext(ctx), {
-        businessId,
-        reachableStoreIds: storeIds,
-        visibility,
+        caller,
         storeId: orUndefined(args.storeId),
         status: orUndefined(args.status),
         after: orUndefined(args.after),
@@ -80,13 +88,19 @@ export class CodOrdersResolver {
     );
   }
 
-  /** @throws ForbiddenError when no administrator stands behind a session that lacks `orders.view-all`. */
-  private async visibilityOf(ctx: RequestContext): Promise<CodOrderVisibility> {
-    if (ctx.userHasPermissions([VIEW_ALL])) return { kind: 'all' };
+  /** @throws ForbiddenError when no administrator stands behind the session. */
+  private async callerOf(ctx: RequestContext): Promise<CodOrderCaller> {
+    const { businessId, storeIds } = tenantOf(ctx);
     const userId = ctx.activeUserId;
     const administrator =
       userId === undefined ? undefined : await this.administrators.findOneByUserId(ctx, userId, NO_RELATIONS);
     if (administrator === undefined) throw new ForbiddenError();
-    return { kind: 'assigned', administratorId: String(administrator.id) };
+    return {
+      businessId,
+      reachableStoreIds: storeIds,
+      viewChannelIds: channelsHolding(ctx, VIEW),
+      viewAllChannelIds: channelsHolding(ctx, VIEW_ALL),
+      administratorId: String(administrator.id),
+    };
   }
 }
