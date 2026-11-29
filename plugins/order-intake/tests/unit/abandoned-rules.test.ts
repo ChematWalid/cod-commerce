@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { AbandonedBodyInvalidError } from '../../domain/abandoned-checkout';
-import { abandonedCaptureOf, abandonedPurgeCutoff } from '../../domain/abandoned-rules';
+import {
+  abandonedCaptureOf,
+  abandonedPurgeCutoff,
+  abandonedQuoteRequestOf,
+  withSellableItems,
+} from '../../domain/abandoned-rules';
 
 const DEVICE_ID = '3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c';
 
@@ -94,5 +99,56 @@ describe('abandoned checkout rules (D3422)', () => {
 
     // Assert
     expect(cutoff.toISOString()).toBe('2026-08-31T03:45:00.000Z');
+  });
+});
+
+describe('abandoned items the signed store sells (#340)', () => {
+  const twoLines = () =>
+    abandonedCaptureOf({
+      ...aBody(),
+      orderItems: [
+        { variantId: '12', quantity: 2 },
+        { variantId: '99', quantity: 1 },
+      ],
+    });
+
+  it('asks the store for its cart lines alone: no destination, phone, code or add-on', () => {
+    // Arrange
+    const capture = twoLines();
+
+    // Act
+    const request = abandonedQuoteRequestOf(capture);
+
+    // Assert
+    expect(request).toEqual({
+      channel: 'storefront',
+      lines: [
+        { variantId: '12', quantity: 2 },
+        { variantId: '99', quantity: 1 },
+      ],
+    });
+  });
+
+  it('drops a variant the store does not sell and keeps the rest', () => {
+    // Arrange
+    const capture = twoLines();
+
+    // Act
+    const kept = withSellableItems(capture, ['99']);
+
+    // Assert
+    expect(kept?.items).toEqual([{ variantId: '12', quantity: 2 }]);
+    expect(kept?.phoneE164).toBe(capture.phoneE164);
+  });
+
+  it('keeps nothing when no variant of the cart is sold by the store', () => {
+    // Arrange
+    const capture = twoLines();
+
+    // Act
+    const kept = withSellableItems(capture, ['12', '99']);
+
+    // Assert
+    expect(kept).toBeNull();
   });
 });

@@ -113,6 +113,7 @@ const QUERY_PORTS = {
 
 const ABANDONED_PORTS = {
   writer: PgAbandonedCheckoutWriter,
+  pricing: OffersIntakePricing,
   storeBucket: AbandonedStoreBucket,
   rows: AbandonedCheckoutRepository,
   purge: AbandonedCheckoutRepository,

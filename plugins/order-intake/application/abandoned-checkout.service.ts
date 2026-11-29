@@ -1,5 +1,10 @@
 import type { AbandonedListItem } from '../domain/abandoned-checkout';
-import { abandonedCaptureOf, abandonedPurgeCutoff } from '../domain/abandoned-rules';
+import {
+  abandonedCaptureOf,
+  abandonedPurgeCutoff,
+  abandonedQuoteRequestOf,
+  withSellableItems,
+} from '../domain/abandoned-rules';
 import { decodeCodOrderCursor, encodeCodOrderCursor } from '../domain/cod-order-list';
 import { type CodOrderCaller, codOrderScopeOf } from '../domain/cod-order-reach';
 import {
@@ -18,6 +23,7 @@ import type {
   AbandonedStoreBucketPort,
 } from '../domain/ports/abandoned-checkout-store.port';
 import type { CodOrderStoreChannelsPort } from '../domain/ports/cod-order-store-channels.port';
+import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { PurgeCursorPort } from '../domain/ports/purge-cursor.port';
 import { type PurgeOutcome, type PurgeRun, rotatingPurge } from './rotating-purge';
@@ -25,6 +31,8 @@ import { type PurgeOutcome, type PurgeRun, rotatingPurge } from './rotating-purg
 /** What the abandoned checkouts read and write through. */
 export interface AbandonedCheckoutPorts {
   readonly writer: AbandonedCheckoutWriter;
+  /** The store-channel variant check of the offers engine: which cart variants the signed store sells (#340). */
+  readonly pricing: Pick<IntakePricingPort, 'quote'>;
   readonly storeBucket: AbandonedStoreBucketPort;
   readonly rows: AbandonedCheckoutListPort;
   readonly purge: AbandonedCheckoutPurgePort;
@@ -77,7 +85,8 @@ export class AbandonedCheckoutService {
 
   /**
    * Upserts the signed store's row for the body's device and phone (D3422), once the body passed the contract and
-   * spent a token of the store-wide bucket (D3471).
+   * spent a token of the store-wide bucket (D3471). Only the items whose variant the store's own channel sells are
+   * stored; a send none of whose variants it sells writes nothing (#340). The answer is the same either way (D3466).
    *
    * @throws {@link AbandonedBodyInvalidError} when the shared contract refuses the body
    * @throws the store bucket's rate-limited error when the store is over its cap
@@ -85,7 +94,10 @@ export class AbandonedCheckoutService {
   async upsert(ctx: OperationContext, scope: IntakeScope, body: unknown, at: Date): Promise<void> {
     const capture = abandonedCaptureOf(body);
     await this.ports.storeBucket.consume(scope);
-    await this.ports.writer.upsert(ctx, scope, capture, at);
+    const quote = await this.ports.pricing.quote(ctx, scope, abandonedQuoteRequestOf(capture), 'assume_new_buyer');
+    const sellable = withSellableItems(capture, quote.unavailableVariantIds);
+    if (sellable === null) return;
+    await this.ports.writer.upsert(ctx, scope, sellable, at);
   }
 
   /**
