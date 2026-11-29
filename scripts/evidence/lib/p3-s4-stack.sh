@@ -61,6 +61,9 @@ ev_stack_env() {
   export DEMO_HOST=demo.localhost SECOND_HOST=second.localhost EN_HOST=demo2.localhost
   export DEMO_NAME='Demo Store' SECOND_NAME='Second Store' EN_NAME='Demo Store 2'
   APP_SERVICES=(api worker storefront)
+  # The app roles wait for the migration; on a host whose disk is saturated that alone has taken over 8 minutes.
+  UP_TIMEOUT_SECONDS=${EV_UP_TIMEOUT_SECONDS:-1200}
+  HEALTHY_WAIT_SECONDS=900
   ev_collect_secrets
 }
 
@@ -104,7 +107,7 @@ ev_collect_secrets() {
 container_of() { docker compose ps -aq "$1"; }
 
 wait_healthy() {
-  local deadline=$((SECONDS + 420)) svc pending
+  local deadline=$((SECONDS + HEALTHY_WAIT_SECONDS)) svc pending
   while ((SECONDS < deadline)); do
     pending=""
     for svc in "$@"; do
@@ -113,7 +116,7 @@ wait_healthy() {
     [[ -z "$pending" ]] && return 0
     sleep 3
   done
-  fail "not healthy after 420s:$pending"
+  fail "not healthy after ${HEALTHY_WAIT_SECONDS}s:$pending"
 }
 
 # The siteverify stub joins the project's network, so the api reaches it by name; the host reaches it for its control calls.
@@ -127,7 +130,7 @@ start_stub() {
 # The image, from a tree that matches the commit the README names. Docs, the evidence folders, the browser workflow and
 # the test folders are no input: they never reach what the image runs.
 ev_image_commit() {
-  local -a image_inputs=(. ':!docs' ':!scripts/evidence' ':!.superpowers' ':!apps/server/tests' ':!apps/storefront/tests' ':!plugins/*/tests' ':!.github/workflows/browser.yml')
+  local -a image_inputs=(. ':!docs' ':!scripts/evidence' ':!.superpowers' ':!apps/server/tests' ':!apps/storefront/tests' ':!plugins/*/tests' ':!plugins/*/tests/*' ':!.github/workflows/browser.yml')
   local dirty
   dirty=$(git status --porcelain -- "${image_inputs[@]}")
   [[ -z "$dirty" ]] || fail "uncommitted changes outside the evidence folders:
@@ -158,7 +161,7 @@ ev_stack_up() {
   if [[ "${EV_REUSE_STACK:-}" == 1 ]]; then
     echo "reusing the running stack (EV_REUSE_STACK=1)"
     start_stub
-    timeout 480 docker compose up -d "$@" "${APP_SERVICES[@]}"
+    timeout "$UP_TIMEOUT_SECONDS" docker compose up -d "$@" "${APP_SERVICES[@]}"
   else
     docker rm -f "$STUB_CONTAINER" >/dev/null 2>&1 || true
     timeout 300 docker compose down -v --remove-orphans
@@ -168,9 +171,9 @@ ev_stack_up() {
     wait_healthy postgres
     start_stub
     (($# == 0)) || timeout 300 docker compose up -d "$@"
-    if ! timeout 480 docker compose up -d "${APP_SERVICES[@]}"; then
+    if ! timeout "$UP_TIMEOUT_SECONDS" docker compose up -d "${APP_SERVICES[@]}"; then
       timeout 300 docker compose rm -fsv "${APP_SERVICES[@]}" migrate pgbouncer
-      timeout 480 docker compose up -d "${APP_SERVICES[@]}"
+      timeout "$UP_TIMEOUT_SECONDS" docker compose up -d "${APP_SERVICES[@]}"
     fi
   fi
   wait_healthy api worker storefront

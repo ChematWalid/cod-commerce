@@ -24,10 +24,12 @@ api_post /shop-api - "$RESET_BODY" "$SHOP_IP"; expect_status "shop reset" 200
 assert_js "shop reset" "!b.errors&&b.data.resetPassword.errorCode==='PASSWORD_RESET_TOKEN_INVALID_ERROR'" "$work/b"
 emit_post "$f" "resetPassword with a token nobody holds: the stock refusal, not limited" /shop-api
 signed_burst /shop-api "$RESET_BODY" - "$SHOP_IP" "$SHOP_BURST_MAX" "body.includes('\"$RATE_LIMITED\"')"
-((BURST_CALLS > TOKEN_REDEEM_CAPACITY)) || fail "the reset burst was refused after $BURST_CALLS calls"
+# The call above spent the address's first token, so the burst's call N is the address's call N + 1.
+SHOP_REFUSED_CALL=$((BURST_CALLS + 1))
+((SHOP_REFUSED_CALL > TOKEN_REDEEM_CAPACITY)) || fail "the reset burst was refused at the address's call $SHOP_REFUSED_CALL"
 assert_js "shop reset limited" "b.errors[0].extensions.code==='$RATE_LIMITED'&&b.errors[0].extensions.retryAfterSeconds>0" "$work/b"
 command grep -qiE '^retry-after: [1-9][0-9]*' "$work/h" || fail "the Shop reset refusal has no Retry-After"
-emit_post "$f" "Call $BURST_CALLS of resetPassword from one address within a minute (the first $((BURST_CALLS - 1)) were answered): RATE_LIMITED with Retry-After" /shop-api
+emit_post "$f" "Call $SHOP_REFUSED_CALL of resetPassword from one address within a minute (the first $((SHOP_REFUSED_CALL - 1)), the one above included, were answered): RATE_LIMITED with Retry-After" /shop-api
 api_post /shop-api - "$RESET_BODY" "$SHOP_OTHER_IP"; expect_status "shop reset elsewhere" 200
 assert_js "shop reset elsewhere" '!b.errors' "$work/b"
 emit_post "$f" "The same call from another address at once: answered (the bucket is the address's)" /shop-api

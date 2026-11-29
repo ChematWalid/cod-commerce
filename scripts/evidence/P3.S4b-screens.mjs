@@ -36,14 +36,14 @@ function abandonedSend(page) {
 
 async function checkAbandoned(response, label) {
   if (response.status() !== 200) fail(`${label}: the abandoned checkout answered ${response.status()}`);
-  const answer = JSON.stringify(await response.json());
-  if (answer !== '{"status":"abandoned"}') fail(`${label}: the abandoned checkout answered ${answer}`);
+  // The form sends with `keepalive`, whose response body the browser's devtools protocol never hands over (reading it
+  // waits forever); the relay's body is in api/storefront-relay-abandoned.md.
   const sent = response.request().postDataJSON();
   if (sent?.orderClient?.name !== facts.buyer.name || !Array.isArray(sent.orderItems))
     fail(`${label}: the abandoned checkout did not carry the buyer and the items`);
   if (JSON.stringify(sent).includes('total')) fail(`${label}: the abandoned checkout carried a total`);
   kit.note(
-    'checkout: once name, phone, wilaya and commune were filled the form sent one abandoned checkout (buyer and items, no total) and the relay answered 200 {"status":"abandoned"}',
+    'checkout: once name, phone, wilaya and commune were filled the form sent one abandoned checkout (buyer and items, no total) and the relay answered 200',
   );
 }
 
@@ -71,9 +71,10 @@ async function receivedScreens(page, store, name) {
   await kit.fillCheckout(page, store);
   const status = await kit.submit(page, name('received'));
   if (status !== RECEIVED) fail(`${name('received')}: the order answered ${status}, wanted ${RECEIVED}`);
-  await page.locator('.success-message').waitFor({ timeout: 30_000 });
-  const text = await page.evaluate(() => document.body.innerText);
-  if (!text.includes(t['success.received'])) fail(`${name('received')}: no '${t['success.received']}'`);
+  // The shell is cached and server-rendered with the generic line; the browser swaps in the tab's own order on hydration.
+  await page
+    .waitForFunction((line) => document.body.innerText.includes(line), t['success.received'], { timeout: 30_000 })
+    .catch(() => fail(`${name('received')}: no '${t['success.received']}'`));
   if ((await page.getByTestId('order-number').count()) !== 0)
     fail(`${name('received')}: a received order shows a number`);
   kit.note(

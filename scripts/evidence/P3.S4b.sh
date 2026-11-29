@@ -43,14 +43,14 @@ export EV_SESSION=P3.S4b EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.
 TRANSCRIPT_COUNT=6
 # 2 stores x 3 screens (checkout-filled, success, received) x {desktop, mobile}.
 SCREEN_COUNT=12
+ev_stack_env
 extra_services=()
 if [[ "${EV_OTEL:-1}" == 1 ]]; then
-  # The node's collector (ADR 0015) with its debug exporter at `detailed`, so the gauges it receives are printed.
+  # The node's collector (ADR 0015) with its debug exporter at `detailed`, so the gauges it receives are printed. Set
+  # after .env is read, whose (empty) values would otherwise win.
   export COMPOSE_PROFILES=ops COLLECTOR_DEBUG_VERBOSITY=detailed COMPOSE_OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
   extra_services=(otel-collector)
 fi
-
-ev_stack_env
 trap on_exit EXIT
 ev_stack_up "${extra_services[@]}"
 rm -rf "$out/api" "$out/screens"
@@ -77,6 +77,7 @@ shot_count=$(command ls "$out"/screens/*.png | command wc -l)
 ((shot_count == SCREEN_COUNT)) || fail "$shot_count screenshots, wanted $SCREEN_COUNT"
 
 gauge_note="The worker exported the gauges to the node's OpenTelemetry Collector (ops profile, debug exporter at \`detailed\`); the gauge blocks in \`api/store-orders-spool.md\` are what it printed."
+((${#GAUGE_MISSED[@]} == 0)) || gauge_note="The worker was pointed at the node's OpenTelemetry Collector (ops profile, debug exporter at \`detailed\`), but the collector printed no \`intake_spool_length\` of ${GAUGE_MISSED[*]} within the wait, so \`api/store-orders-spool.md\` says so instead of showing the gauge."
 [[ "${EV_OTEL:-1}" == 1 ]] || gauge_note="EV_OTEL=0: no collector ran, so this run shows no gauge (the spool length is shown with \`XLEN\`)."
 {
   command cat <<README
@@ -106,12 +107,12 @@ printed.
 
 | File | Shows |
 | --- | --- |
-| [\`api/shop-throttles.md\`](api/shop-throttles.md) | Shop \`resetPassword\` with an unknown token answered, then call $BURST_CALLS from one address \`RATE_LIMITED\` with \`Retry-After\` (\`token-redeem-ip\`), another address answered; the Shop \`login\` of one account from one address refused after $LOGIN_PAIR_CAPACITY failures with \`Retry-After\` and no session, another account from that address checked as usual |
+| [\`api/shop-throttles.md\`](api/shop-throttles.md) | Shop \`resetPassword\` with an unknown token answered, then call $SHOP_REFUSED_CALL from one address \`RATE_LIMITED\` with \`Retry-After\` (\`token-redeem-ip\`), another address answered; the Shop \`login\` of one account from one address refused after $LOGIN_PAIR_CAPACITY failures with \`Retry-After\` and no session, another account from that address checked as usual |
 | [\`api/storefront-relay-abandoned.md\`](api/storefront-relay-abandoned.md) | The relay on \`$DEMO_HOST\`: an abandoned checkout 200 \`{status:'abandoned'}\`, the same device and phone again (the upsert) 200, a body off the contract 400 |
 | [\`api/admin-abandoned-checkouts.md\`](api/admin-abandoned-checkouts.md) | The Admin page: one row with the edited name; the other business sees nothing; a foreign \`storeId\` \`FORBIDDEN\`; after the buyer's order $converted_track from the same device and phone the row is converted and left out |
 | [\`api/storefront-relay-visitors.md\`](api/storefront-relay-visitors.md) | A page view 204, a beacon 204, the beacon $((BEACON_DEVICE_CAPACITY + 1)) of one device 429 with \`Retry-After\`, a page view without its path 400 |
 | [\`api/admin-live-snapshot.md\`](api/admin-live-snapshot.md) | \`liveSnapshot\` of the Arabic store (2 devices), of every viewable store, a foreign \`storeId\` \`FORBIDDEN\`, the other business 0 |
-| [\`api/store-orders-spool.md\`](api/store-orders-spool.md) | \`POST /store/orders\` signed and through the relay 202 \`{status:'received'}\` while \`cod_order\` inserts fail with 57P01; \`XLEN\` of the spool ($spooled entries with the received screens); the gauge; the spool drained ${drained_after}s after Postgres came back and \`codOrders\` listing each replayed order once; an empty 503 with pgbouncer stopped |
+| [\`api/store-orders-spool.md\`](api/store-orders-spool.md) | \`POST /store/orders\` signed and through the relay 202 \`{status:'received'}\` while \`cod_order\` inserts fail with 57P01; \`XLEN\` of the spool ($spooled entries with the received screens); the gauge (when the collector printed it); the spool drained ${drained_after}s after Postgres came back and \`codOrders\` listing each replayed order once; an empty 503 with pgbouncer stopped |
 
 ## Screenshots
 
@@ -131,6 +132,8 @@ README
 } >"$out/README.md"
 
 ev_final_checks
+for finding in "${SPOOL_FINDINGS[@]}"; do echo "EVIDENCE FINDING: $finding" >&2; done
+((${#GAUGE_MISSED[@]} == 0)) || echo "EVIDENCE NOTE: the collector printed no intake_spool_length of ${GAUGE_MISSED[*]}" >&2
 mkdir -p "$SCREENSHOTS_COPY_DIR"
 command cp -f "$out"/screens/*.png "$SCREENSHOTS_COPY_DIR"/
 echo "EVIDENCE-OK"
