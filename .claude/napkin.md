@@ -11,7 +11,9 @@
    Do instead: keep the tree clean (commit or switch) until the log shows the big `transferring context: …MB … done`; only then edit again.
 2. **[2026-11-29] Host is often saturated (load 30+); heavy jobs collide across sessions**
    Do instead: wrap stack/image runs in `flock -w 3600 /tmp/cod-heavy-jobs.lock timeout … bash …` and run them in the background.
-3. **[2026-11-29] Before/after screenshots need a live seeded stack**
+3. **[2026-11-30] The stack lib kills `docker compose build` after 1500 s; a loaded host needs ~40 min**
+   Do instead: `design.sh` builds with `EV_BUILD_TIMEOUT_SECONDS` (default 5400) and tags `evidence-<commit>`, then reuses it.
+4. **[2026-11-29] Before/after screenshots need a live seeded stack**
    Do instead: `scripts/evidence/design.sh up` once (builds HEAD, seeds), then `design.sh shots <dir>` per change, `design.sh down` at the end.
 
 ## Shell & Command Reliability

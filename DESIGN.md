@@ -21,9 +21,9 @@ Rules:
 - The storefront derives every other colour (surface, hairline, muted text, focus ring) from the three theme colours
   with `color-mix()`, so a second theme (`STOREFRONT_THEME=compact`, or a P8 store theme) restyles everything without
   a code change.
-- The only fixed colours are the semantic ones (danger, success, warning) and the label on the primary colour
-  (`--color-on-primary`, white). A theme's `colorPrimary` must reach 4.5:1 against white; the schema does not check it
-  yet, so the P8 builder must.
+- The only fixed colours are the semantic ones (danger, success, warning). The label on the primary colour
+  (`--color-on-primary`) is computed by the renderer (`onPrimaryColorOf`): white or ink, whichever contrasts more with
+  the theme's `colorPrimary`, so a light primary a merchant picks still gets a readable order button.
 - Styles use logical properties only (`inline`/`block`, `start`/`end`), so one stylesheet serves RTL and LTR (ADR 0005).
 - Frontends hold no business rules (ADR 0017): design changes never move a price, a rule or a validation into the UI.
 
@@ -54,7 +54,7 @@ Contrast: primary on canvas 6.3:1, white on primary 6.5:1, ink on canvas 16.8:1,
 | `--color-danger` | `#b42318` | field errors, failed notices (6.3:1 on canvas) |
 | `--color-success` | `#067647` | confirmation, "delivery available" |
 | `--color-warning` | `#93370d` | soft warnings (price changed) |
-| `--color-on-primary` | `#ffffff` | label on the primary button |
+| `--color-on-primary` | `#ffffff` or `#1a1a1a`, by the primary's luminance | label on the primary button |
 
 ### Dashboard (`DASHBOARD_THEME`)
 Light: canvas `oklch(0.965 0.004 100)` (warm off-white), raised cards white, ink primary `oklch(0.2 0 0)` (the black
