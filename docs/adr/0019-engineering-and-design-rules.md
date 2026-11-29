@@ -54,6 +54,20 @@ The skills sit alongside these rules and never replace them:
 - **Every deferred finding becomes a complete GitHub issue the same day**, never only a note in a handoff.
 - **No AI attribution** in commits, PR titles or PR bodies (CLAUDE.md §4).
 
+### 5. Where a skill and a user rule pull apart (user decisions, 2026-11-29)
+Deciders: user. Settled:
+1. **Splitting.** The user's rule decides *when* to split a unit: when it has two reasons to change, or when it passes the ~40-line function or ~300-line file limit. Ponytail decides *how*: no wrapper or layer that has only one caller.
+2. **Data over constants.** The user's categories always live in data: divisions, prices, currency, formats, legal texts, carriers, and theme tokens. Ponytail's "keep values in the form the platform gives you" applies to every other value.
+3. **Tests.** The user's test rules win: tests first, integration tests per endpoint, two-business isolation tests and §3a.14 evidence. Ponytail only blocks tests beyond those rules.
+4. **TSDoc.** It stays on public functions and endpoints, one line where that is enough. Ponytail governs inline comments.
+
+Settled without a conflict:
+- The plugin layers and ports (§3a.1, §3a.7) are the structure ponytail says to keep.
+- The component library rule (section 4) replaces ponytail's dependency rule for UI libraries.
+- Shopify gives the structure and feel, never its name, logo or copy.
+
+**Any new conflict between a skill and a user rule not settled above is escalated to the user; agents never pick a side.**
+
 ### How the rules are enforced
 - CLAUDE.md §3b "Required skills and rules" names the skills every session loads (this PR).
 - Every session's acceptance criteria in `docs/roadmap/P4-*.md` through `P10-*.md` gain three lines: "ponytail-review clean", "UI matches DESIGN.md (screenshots at mobile and desktop widths)" and "napkin updated". Each phase's exit criteria gain `/ponytail-audit`. This lands in the roadmap PR that follows this ADR on 2026-11-29.

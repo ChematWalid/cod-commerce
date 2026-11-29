@@ -107,7 +107,13 @@ Applies to every session, lane, reviewer and fixer from P4 on.
    - every deferred finding becomes a complete GitHub issue the same day;
    - no AI attribution (§4).
    **Component library (user, 2026-11-29):** "A component library, once adopted, is used everywhere (admin + storefront), not in one-off places. Adopt one only as an app-wide decision. If the full adoption isn't needed now, defer it to an issue rather than adopting it partially." That adoption is deferred until after P8, so until then use what the repo has.
-5. **Gates:**
+5. **Skill vs user rule (user, 2026-11-29; ADR 0019 §5):**
+   - The user's rule decides when to split (two reasons to change, or over the size limits); ponytail decides how (no single-caller wrapper or layer).
+   - The data-over-constants categories and theme tokens always live in data.
+   - The user's test rules win.
+   - TSDoc stays on public functions and endpoints, one line where enough.
+   - Any new conflict between a skill and a user rule is escalated to the user; never pick a side.
+6. **Gates:**
    - run `/ponytail-review` on every PR;
    - run `/ponytail-audit` at each phase end, before the `phase/P{n}` → `main` PR;
    - UI PRs carry screenshots at mobile and desktop widths (§3a.14), checked against `DESIGN.md` (§3a.17);
