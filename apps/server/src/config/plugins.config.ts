@@ -136,7 +136,6 @@ function smtpOptions(env: AppEnv): SmtpOptions {
   return { ...relay, auth: { user: env.SMTP_USERNAME, pass: env.SMTP_PASSWORD } };
 }
 
-/** The account plugin with its secret and the mail side: SMTP settings and the wording (D32). */
 /**
  * The Turnstile settings sign-up and the order intake both check tokens with (D3412), or nothing while
  * `TURNSTILE_ENABLED` is false.
@@ -154,6 +153,7 @@ function turnstileOptions(env: AppEnv): Pick<AuthPluginOptions, 'challenge'> {
   };
 }
 
+/** The account plugin with its secret and the mail side: SMTP settings and the wording (D32). */
 const authPlugin = (env: AppEnv): VendurePluginEntry =>
   AuthPlugin.init({
     tokenSecret: env.AUTH_TOKEN_SECRET,
