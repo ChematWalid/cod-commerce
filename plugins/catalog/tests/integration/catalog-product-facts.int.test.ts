@@ -2,12 +2,14 @@ import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { describe, expect, it } from 'vitest';
 import { CatalogStoreChannelMismatchError, type CoreId, toCoreId } from '../../index';
 import { rawId, UPDATE_PRODUCT } from './catalog-kit';
-import { contextOn, defaultContext, factsSuite, queriesOf, rawIds, scopeOf } from './facts-kit';
+import { contextOn, defaultContext, factsSuite, fewestQueriesOf, outboxIdle, rawIds, scopeOf } from './facts-kit';
 import { createTaxonomy } from './taxonomy-kit';
 
 const suite = factsSuite(1020, { plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
 const FACTS_BATCH = 100;
 const FEW_IDS = 10;
+/** Runs per measurement: background statements only add, so the minimum of a few runs is the read's own (#281). */
+const COUNT_SAMPLES = 3;
 /** Products are created this many at a time: one GraphQL call each, a few in flight. */
 const CREATE_WAVE = 10;
 
@@ -106,12 +108,22 @@ describe('CatalogProductFactsReader (D2308)', () => {
     // One read first, so caches that fill once per context (channel, tenant session) count in neither measurement:
     // in CI's catalog-2 part this file can be the first to touch them, and the first read then paid 2 extra statements.
     await suite.reader.factsOf(ctx, scope, ids.slice(0, 1));
+    // Creating the batch queued outbox work whose relay would otherwise send statements during the measurements.
+    await outboxIdle(suite);
 
     // Act
-    const few = await queriesOf(suite, () => suite.reader.factsOf(ctx, scope, ids.slice(0, FEW_IDS)));
-    const many = await queriesOf(suite, async () => {
-      read = (await suite.reader.factsOf(ctx, scope, ids)).length;
-    });
+    const few = await fewestQueriesOf(
+      suite,
+      () => suite.reader.factsOf(ctx, scope, ids.slice(0, FEW_IDS)),
+      COUNT_SAMPLES,
+    );
+    const many = await fewestQueriesOf(
+      suite,
+      async () => {
+        read = (await suite.reader.factsOf(ctx, scope, ids)).length;
+      },
+      COUNT_SAMPLES,
+    );
 
     // Assert
     expect(read).toBe(FACTS_BATCH);
