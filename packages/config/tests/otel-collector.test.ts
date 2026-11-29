@@ -77,7 +77,9 @@ describe('otel/collector.yaml (ADR 0015)', () => {
       trace_statements: { context: string; statements: string[] }[];
     };
     const spanStatements = scrub.trace_statements.filter((g) => g.context === 'span').flatMap((g) => g.statements);
-    const eventStatements = scrub.trace_statements.filter((g) => g.context === 'spanevent').flatMap((g) => g.statements);
+    const eventStatements = scrub.trace_statements
+      .filter((g) => g.context === 'spanevent')
+      .flatMap((g) => g.statements);
     const lastSegment = String.raw`"[^:]+$", "?")`;
 
     // Assert
@@ -92,9 +94,12 @@ describe('otel/collector.yaml (ADR 0015)', () => {
     const scrub = collector.processors['transform/scrub'] as { trace_statements: { statements: string[] }[] };
     const statements = scrub.trace_statements.flatMap((group) => group.statements);
     const tokenPath = String.raw`"/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$1/:token")`;
-    const targets = ['span.name', ...['url.full', 'http.url', 'http.target', 'url.path', 'http.route'].map(
-      (attribute) => `span.attributes["${attribute}"]`,
-    )];
+    const targets = [
+      'span.name',
+      ...['url.full', 'http.url', 'http.target', 'url.path', 'http.route'].map(
+        (attribute) => `span.attributes["${attribute}"]`,
+      ),
+    ];
 
     // Assert
     for (const target of targets) expect(statements).toContain(`replace_pattern(${target}, ${tokenPath}`);
