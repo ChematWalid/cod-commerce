@@ -93,6 +93,12 @@ export const STOREFRONT_ABANDONED_STORE_CAPACITY = 3000;
  */
 export const STOREFRONT_ABANDONED_STORE_ALL_CAPACITY = 600;
 /**
+ * Abandoned-checkout sends per minute into the whole platform, every store together (#355): each send can write a row
+ * kept 90 days, so this bounds how fast the shared Postgres disk can be filled through every store at once. Five
+ * stores at their own cap reach it; a real platform's unsubmitted forms stay far below.
+ */
+export const STOREFRONT_ABANDONED_PLATFORM_CAPACITY = 3000;
+/**
  * Storefront page views per minute from one device in one store (D3410): one per page the buyer opens, so a real buyer
  * never comes near it. Over it the track answers 429.
  */
@@ -115,6 +121,12 @@ export const STOREFRONT_VISITOR_SIGNER_CAPACITY = 30_000;
  * beacon stream take from it. Fifteen thousand visitors on one store's pages at once still fit.
  */
 export const STOREFRONT_VISITOR_STORE_ALL_CAPACITY = 30_000;
+/**
+ * Page views per minute into the whole platform, every store together (#355): each one becomes a `visitor_event` row
+ * and may create a `visitor_session` row, so this bounds the rows the flush writes. It stays under what the flush
+ * drains (40 batches of 500 every 30 s), so the shared stream cannot pile up behind a flood.
+ */
+export const STOREFRONT_VISITOR_PLATFORM_CAPACITY = 30_000;
 /** What a signed request without a client address is keyed by, before its key id (D3213). */
 export const INTERNAL_CLIENT_KEY_PREFIX = 'internal:';
 

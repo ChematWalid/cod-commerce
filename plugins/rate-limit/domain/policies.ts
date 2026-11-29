@@ -20,6 +20,7 @@ import {
   PROVINCES_IP_CAPACITY,
   REGISTER_IP_CAPACITY,
   STOREFRONT_ABANDONED_IP_CAPACITY,
+  STOREFRONT_ABANDONED_PLATFORM_CAPACITY,
   STOREFRONT_ABANDONED_STORE_ALL_CAPACITY,
   STOREFRONT_ABANDONED_STORE_CAPACITY,
   STOREFRONT_QUOTE_IP_CAPACITY,
@@ -31,6 +32,7 @@ import {
   STOREFRONT_BEACON_DEVICE_CAPACITY,
   STOREFRONT_TRACK_DEVICE_CAPACITY,
   STOREFRONT_VISITOR_IP_CAPACITY,
+  STOREFRONT_VISITOR_PLATFORM_CAPACITY,
   STOREFRONT_VISITOR_SIGNER_CAPACITY,
   STOREFRONT_VISITOR_STORE_ALL_CAPACITY,
   STOREFRONT_RENDER_CAPACITY,
@@ -129,6 +131,9 @@ export const RATE_LIMIT_POLICIES = {
   // Every abandoned-checkout send of a store, whatever its address (D3471). It keeps limiting from memory during an
   // outage: each send writes a row kept 90 days, so the cap must hold while the per-address buckets fail open.
   'storefront-abandoned-store-all': perMinute(STOREFRONT_ABANDONED_STORE_ALL_CAPACITY, 'in-process'),
+  // Every abandoned-checkout send of every store (#355), keyed by one platform key: the per-store caps multiplied by
+  // the number of stores must not outrun the disk. It keeps limiting from memory, as the store-wide cap.
+  'storefront-abandoned-platform': perMinute(STOREFRONT_ABANDONED_PLATFORM_CAPACITY, 'in-process'),
   // Storefront page views and beacons (D3410, D3477): per (store, device) through the order intake's adapter, per buyer
   // address (or per signer and store) through `@RateLimit`, and per store. They answer 429 and fail open: during an
   // outage the visitor buffer drops the hit anyway, so nothing is written unlimited.
@@ -137,6 +142,9 @@ export const RATE_LIMIT_POLICIES = {
   'storefront-visitor-ip': perMinute(STOREFRONT_VISITOR_IP_CAPACITY, 'open'),
   'storefront-visitor-signer': perMinute(STOREFRONT_VISITOR_SIGNER_CAPACITY, 'open'),
   'storefront-visitor-store-all': perMinute(STOREFRONT_VISITOR_STORE_ALL_CAPACITY, 'open'),
+  // Every page view of every store (#355), keyed by one platform key: the rows the flush writes stay bounded however
+  // many stores a flood spreads over. It fails open: during an outage the buffer drops the hit anyway.
+  'storefront-visitor-platform': perMinute(STOREFRONT_VISITOR_PLATFORM_CAPACITY, 'open'),
 } as const satisfies Record<string, RateLimitPolicy>;
 
 /** One of the {@link RATE_LIMIT_POLICIES}. */

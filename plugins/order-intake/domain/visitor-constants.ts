@@ -15,6 +15,12 @@ export const LIVE_KEY_PART = 'live';
  */
 export const VISITOR_STREAM_MAX = 100_000;
 
+/**
+ * The key of the platform-wide buckets, `storefront-visitor-platform` and `storefront-abandoned-platform` (#355): one
+ * bucket for every store together.
+ */
+export const PLATFORM_BUCKET_KEY = 'platform';
+
 /** A device counts as live for this long after its last beacon or page view (D3423). */
 export const LIVE_TTL_SECONDS = 60;
 
