@@ -14,7 +14,9 @@ const LIST_PRICE = 3_500;
 const ADDON_PRICE = 1_200;
 const NOTE = 'Call before 5 pm\nThe blue door';
 const ADDRESS = '12 rue des Oliviers';
-const held = {} as { plain: string; addon: string };
+const GIFT_OFFER = '9100000000000000062';
+const ADDON_OFFER = '9100000000000000063';
+const held = {} as { plain: string; addon: string; plainProduct: string; addonProduct: string };
 
 const storeA = (): StoreFixture => suite.fixtures.a.stores[0];
 const clientWith = (fields: Partial<PublicOrderDraftInput['orderClient']>): Partial<PublicOrderDraftInput> => ({
@@ -31,15 +33,50 @@ async function buyerFactsOf(id: string): Promise<Record<string, unknown> | undef
   return row;
 }
 
-/** The line facts #353 adds, for the `cod_order` row `id`, cart lines first. */
+/** The line facts #353 adds, for the `cod_order` row `id`: cart lines, then gifts, then add-ons. */
 const itemFactsOf = (id: string): Promise<Record<string, unknown>[]> =>
   sql(
     suite.app,
-    `SELECT "variantId"::text AS "variantId", kind, "unitPrice", "originalUnitPrice", "giftOfferId"::text AS
-       "giftOfferId", "addonOfferId"::text AS "addonOfferId", "parentVariantId"::text AS "parentVariantId"
-       FROM cod_order_item WHERE "codOrderId" = $1 ORDER BY kind DESC, id`,
+    `SELECT "variantId"::text AS "variantId", "productId"::text AS "productId", kind, "unitPrice",
+       "originalUnitPrice", "giftOfferId"::text AS "giftOfferId", "addonOfferId"::text AS "addonOfferId",
+       "parentVariantId"::text AS "parentVariantId"
+       FROM cod_order_item WHERE "codOrderId" = $1
+       ORDER BY CASE kind WHEN 'cart' THEN 0 WHEN 'gift' THEN 1 WHEN 'addon' THEN 2 END, id`,
     [id],
   );
+
+/** The product of the variant `variantId`. */
+async function productOf(variantId: string): Promise<string> {
+  const [row] = await sql<{ id: string }>(
+    suite.app,
+    'SELECT "productId"::text AS id FROM product_variant WHERE id = $1',
+    [variantId],
+  );
+  if (row === undefined) throw new Error(`variant ${variantId} is missing`);
+  return row.id;
+}
+
+/** How a line reads, from `cod_order_item` or a Vendure line alike, sorted so the two compare as sets. */
+type LineKey = [variantId: string, unitPrice: unknown, giftOfferId: unknown, addonOfferId: unknown];
+const sortedKeys = (keys: LineKey[]): LineKey[] =>
+  [...keys].sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
+
+/** The Vendure lines of the `cod_order` row `codOrderId` next to its `cod_order_item` rows, and the order total. */
+async function vendureAndStoredLines(codOrderId: string) {
+  const order = await vendureOrder((await buyerFactsOf(codOrderId))?.['orderId']);
+  const vendure = order.lines.map((line): LineKey => {
+    const { quotedUnitPrice, giftOfferId, addonOfferId } = line.customFields;
+    return [String(line.productVariant.id), quotedUnitPrice, giftOfferId, addonOfferId];
+  });
+  const keyOf = (item: Record<string, unknown>): LineKey => [
+    String(item['variantId']),
+    item['unitPrice'],
+    item['giftOfferId'],
+    item['addonOfferId'],
+  ];
+  const stored = (await itemFactsOf(codOrderId)).map(keyOf);
+  return { vendure: sortedKeys(vendure), stored: sortedKeys(stored), total: order.totalWithTax };
+}
 
 /** The Vendure order `orderId` as store A sees it. */
 async function vendureOrder(orderId: unknown) {
@@ -67,15 +104,27 @@ const tokenWithAddon = (addonOfferId: string): VerifiedQuoteToken => ({
   historyPriced: true,
 });
 
-/** Places a verified add-on token through the intake transaction itself (the storefront sends no add-ons yet). */
-async function placeWithAddon(addonOfferId: string): Promise<string> {
+/** A token of one cart line at 3000, plus a gift and an add-on of the same variant at the same price when asked. */
+function sameVariantToken(withGift: boolean): VerifiedQuoteToken {
+  const line = { variantId: held.plain, quantity: 1, unitPrice: 3_000, originalPrice: LIST_PRICE, offerIds: [] };
+  const lines = withGift ? [line, { ...line, offerIds: [GIFT_OFFER], giftOfferId: GIFT_OFFER }] : [line];
+  const addon = { offerId: ADDON_OFFER, parentVariantId: held.plain };
+  const addons = [{ variantId: held.plain, quantity: 1, unitPrice: 3_000, offerIds: [ADDON_OFFER], addon }];
+  return { ...tokenWithAddon(ADDON_OFFER), total: 3_000 * (lines.length + 1) + 500, lines, addons };
+}
+
+/**
+ * Places a verified token through the intake transaction itself (the storefront sends no add-ons yet), for a buyer
+ * `phone` that has not ordered yet.
+ */
+async function placeToken(token: VerifiedQuoteToken, phone: string): Promise<string> {
   const store = storeA();
-  const extra = clientWith({ phone: '0555777001', address: ADDRESS, note: NOTE });
+  const extra = clientWith({ phone, address: ADDRESS, note: NOTE });
   const draft = publicOrderDraftSchema.parse(aDraftOf({ variantId: held.plain, extra }));
   const placement: Placement = {
     scope: { businessId: toBusinessId(suite.fixtures.a.businessId), storeId: toStoreId(store.id) },
     quoteHash: randomBytes(32).toString('hex'),
-    token: tokenWithAddon(addonOfferId),
+    token,
     draft,
     channel: 'storefront',
     signals: [],
@@ -91,6 +140,8 @@ async function placeWithAddon(addonOfferId: string): Promise<string> {
 beforeAll(async () => {
   held.plain = await aVariant(suite.app, storeA(), 'Kaftan', LIST_PRICE);
   held.addon = await aVariant(suite.app, storeA(), 'Scarf', ADDON_PRICE);
+  held.plainProduct = await productOf(held.plain);
+  held.addonProduct = await productOf(held.addon);
 });
 
 describe('what a placed order keeps of the submit (#352, #353)', () => {
@@ -136,6 +187,7 @@ describe('what a placed order keeps of the submit (#352, #353)', () => {
     expect(await itemFactsOf(body.id)).toEqual([
       {
         variantId: held.plain,
+        productId: held.plainProduct,
         kind: 'cart',
         unitPrice: LIST_PRICE,
         originalUnitPrice: LIST_PRICE,
@@ -168,15 +220,16 @@ describe('what a placed order keeps of the submit (#352, #353)', () => {
 
   it('an order with an add-on keeps the add-on identity and the cart list price, in cod_order_item and Vendure', async () => {
     // Arrange
-    const addonOfferId = '9100000000000000063';
+    const addonOfferId = ADDON_OFFER;
 
     // Act
-    const codOrderId = await placeWithAddon(addonOfferId);
+    const codOrderId = await placeToken(tokenWithAddon(addonOfferId), '0555777001');
 
     // Assert
     expect(await itemFactsOf(codOrderId)).toEqual([
       {
         variantId: held.plain,
+        productId: held.plainProduct,
         kind: 'cart',
         unitPrice: 3_000,
         originalUnitPrice: LIST_PRICE,
@@ -186,6 +239,7 @@ describe('what a placed order keeps of the submit (#352, #353)', () => {
       },
       {
         variantId: held.addon,
+        productId: held.addonProduct,
         kind: 'addon',
         unitPrice: ADDON_PRICE,
         originalUnitPrice: null,
@@ -212,5 +266,34 @@ describe('what a placed order keeps of the submit (#352, #353)', () => {
       ]),
     );
     expect(order.totalWithTax).toBe(4_700);
+  });
+
+  it('an add-on of the cart variant at the same price stays its own Vendure line', async () => {
+    // Act
+    const codOrderId = await placeToken(sameVariantToken(false), '0555777002');
+
+    // Assert
+    const { vendure, stored, total } = await vendureAndStoredLines(codOrderId);
+    expect(vendure).toHaveLength(2);
+    expect(vendure).toEqual(stored);
+    expect(total).toBe(sameVariantToken(false).total);
+  });
+
+  it('a gift and an add-on of the cart variant at the same price stay three Vendure lines', async () => {
+    // Act
+    const codOrderId = await placeToken(sameVariantToken(true), '0555777003');
+
+    // Assert
+    const { vendure, stored, total } = await vendureAndStoredLines(codOrderId);
+    expect(vendure).toHaveLength(3);
+    expect(vendure).toEqual(stored);
+    expect(stored.map(([, , gift, addon]) => [gift, addon])).toEqual(
+      expect.arrayContaining([
+        [null, null],
+        [GIFT_OFFER, null],
+        [null, ADDON_OFFER],
+      ]),
+    );
+    expect(total).toBe(sameVariantToken(true).total);
   });
 });
