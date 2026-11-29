@@ -123,6 +123,26 @@ mint them in CI, paste them into chat or echo them in a step.
 - The pre-deploy hook sees every secret in its environment, so it never traces (`set -x`) or prints its
   environment.
 
+## Valkey memory (noeviction)
+
+Valkey runs `noeviction`, as BullMQ requires: once `used_memory` reaches `maxmemory`, every write is refused, the
+queues and rate limits with it. `maxmemory` is **2 GB** (`VALKEY_MAXMEMORY` in compose, `data_tier_valkey_maxmemory` in
+Ansible), sized from what the keys can hold (#356):
+
+| Keys | At most | Guard |
+|---|---|---|
+| Intake spool (D3487) | ~100 MB full of typical entries, ~1.05 GB full of worst-case ones (50 000 × 21 KB) | count cap, 5 000 per store; never shed |
+| BullMQ queues, rate limits, replay cache, sessions | ~200 MB | — |
+| Visitor stream (`visitors:beacon`) | 16 000 entries × 3.75 KB ≈ 61 MB (64 MiB budget) | byte-bounded fields; no visitor write above 50 % of `maxmemory` |
+| Storefront shared cache (ADR 0006) | up to 60 % of `maxmemory` | no cache write above 60 % |
+
+The order of giving way is fixed: visitor writes stop at 50 %, cache writes at 60 %, and the remaining 40 % (800 MB)
+plus whatever the cache frees as its entries expire (≤ 6 h) is left to the spool and the queues. The worst-case spool,
+the queues and the visitor stream together (~1.3 GB) fit under 2 GB. `ValkeyMemoryHigh` notifies at 60 % and
+`ValkeyMemoryCritical` pages at 80 % (`ops/alerts/rules.yml`). The host must keep 2 GB of RAM for Valkey beyond
+Postgres and the app containers; on a smaller host lower `VALKEY_MAXMEMORY` and accept that a worst-case spool can then
+fill it.
+
 ## Checking the config locally
 
 From a git worktree, Kamal cannot read the commit, so pass `--version`. The values are placeholders:
