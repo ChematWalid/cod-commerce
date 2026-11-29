@@ -106,7 +106,7 @@ Applies to every session, lane, reviewer and fixer from P4 on.
    - ADR 0018 phase branches;
    - every deferred finding becomes a complete GitHub issue the same day;
    - no AI attribution (§4).
-   **Component library (user, 2026-11-29):** "A component library, once adopted, is used everywhere (admin + storefront), not in one-off places. Adopt one only as an app-wide decision. If the full adoption isn't needed now, defer it to an issue rather than adopting it partially." That adoption (#432) is deferred until after P8, so until then use what the repo has.
+   **Component library (user, 2026-11-29):** "A component library, once adopted, is used everywhere (admin + storefront), not in one-off places. Adopt one only as an app-wide decision. If the full adoption isn't needed now, defer it to an issue rather than adopting it partially." The rule covers data libraries too. The current adoption, TanStack Query in the storefront (#432), is deferred until after P8, so until then use what the repo has.
 5. **Skill vs user rule (user, 2026-11-29; ADR 0019 §5):**
    - The user's rule decides when to split (two reasons to change, or over the size limits); ponytail decides how (no single-caller wrapper or layer).
    - The data-over-constants categories and theme tokens always live in data.
