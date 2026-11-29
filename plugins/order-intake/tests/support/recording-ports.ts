@@ -112,19 +112,24 @@ export function recordingTransactionPorts(steps: StepLog): IntakeTransactionPort
   };
 }
 
-/**
- * Buckets that find `overBuckets` (none by default) and a Turnstile that finds `challengeHolds` (none by default),
- * recording each call.
- */
-export function recordingGuards(
-  steps: StepLog,
-  overBuckets: readonly IntakeHoldReason[] = [],
-  challengeHolds: readonly IntakeHoldReason[] = [],
-): IntakeGuardsPort {
+/** What {@link recordingGuards} finds: the client buckets over, the store bucket over and Turnstile's holds. */
+export interface GuardFindings {
+  readonly overBuckets?: readonly IntakeHoldReason[];
+  readonly overStore?: readonly IntakeHoldReason[];
+  readonly challengeHolds?: readonly IntakeHoldReason[];
+}
+
+/** Buckets and a Turnstile that find `findings` (nothing by default), recording each call. */
+export function recordingGuards(steps: StepLog, findings: GuardFindings = {}): IntakeGuardsPort {
+  const { overBuckets = [], overStore = [], challengeHolds = [] } = findings;
   return {
-    consumeBuckets: () => {
-      steps.push('consumeBuckets');
+    consumeClientBuckets: () => {
+      steps.push('consumeClientBuckets');
       return Promise.resolve(overBuckets);
+    },
+    consumeStoreBucket: () => {
+      steps.push('consumeStoreBucket');
+      return Promise.resolve(overStore);
     },
     challenge: () => {
       steps.push('challenge');

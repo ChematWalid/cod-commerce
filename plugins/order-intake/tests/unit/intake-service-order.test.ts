@@ -1,4 +1,4 @@
-import { type IntakeHoldReason, toBusinessId, toStoreId } from '@cod/shared';
+import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { IntakeService } from '../../application/intake.service';
 import { IntakeTransaction } from '../../application/intake-transaction';
@@ -11,6 +11,7 @@ import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
 import {
   A_CONTEXT,
   A_HOLD_ID,
+  type GuardFindings,
   recordingGuards,
   recordingOrders,
   recordingPricing,
@@ -22,10 +23,9 @@ import {
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
 const SIGNALS = { clientIp: '198.51.100.7', receivedAt: new Date('2026-11-28T12:00:00Z') };
 
-/** What a test changes in the service's fakes: the order writer, the buckets found over and the gate. */
-interface ServiceFakes {
+/** What a test changes in the service's fakes: the order writer, what the screening finds and the gate. */
+interface ServiceFakes extends GuardFindings {
   readonly writer?: OrderWriterPort;
-  readonly overBuckets?: readonly IntakeHoldReason[];
   readonly gate?: SpamGate;
 }
 
@@ -35,7 +35,7 @@ function serviceWith(steps: StepLog, verdict: TokenVerdict, fakes: ServiceFakes 
   return new IntakeService({
     pricing: recordingPricing(steps, verdict),
     orders: recordingOrders(steps),
-    guards: recordingGuards(steps, fakes.overBuckets),
+    guards: recordingGuards(steps, fakes),
     gate: fakes.gate ?? new DefaultSpamGate(),
     replay: {
       peek: () => Promise.resolve(null),
@@ -80,7 +80,7 @@ describe('the intake service (D3404)', () => {
 
     // Assert
     expect(result.kind).toBe('accepted');
-    expect(steps.indexOf('consumeBuckets')).toBeLessThan(steps.indexOf('challenge'));
+    expect(steps.indexOf('consumeClientBuckets')).toBeLessThan(steps.indexOf('challenge'));
     expect(steps.indexOf('challenge')).toBeLessThan(steps.indexOf('verify'));
   });
 
@@ -93,10 +93,61 @@ describe('the intake service (D3404)', () => {
 
     // Assert
     expect(result.kind).toBe('mismatch');
-    expect(steps).toContain('consumeBuckets');
+    expect(steps).toContain('consumeClientBuckets');
     expect(steps).toContain('challenge');
     expect(steps).toContain('quote:assume_new_buyer');
     expect(steps).not.toContain('quote:read');
+  });
+
+  it('counts a verified submit in the store bucket only after its token verified', async () => {
+    // Arrange
+    const steps: StepLog = [];
+
+    // Act
+    await serviceWith(steps, { ok: true, token: aVerifiedToken() }).accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    expect(steps.indexOf('verify')).toBeLessThan(steps.indexOf('consumeStoreBucket'));
+  });
+
+  it('never counts a refused token in the shared store bucket', async () => {
+    // Arrange
+    const steps: StepLog = [];
+
+    // Act
+    await serviceWith(steps, { ok: false }).accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    expect(steps).not.toContain('consumeStoreBucket');
+  });
+
+  it.each([
+    ['an over client bucket', { overBuckets: ['RATE_LIMIT_IP'] }],
+    ['a failed Turnstile', { challengeHolds: ['TURNSTILE_FAILED'] }],
+  ] as const)('never counts a submit already held by %s in the store bucket', async (_case, findings) => {
+    // Arrange
+    const steps: StepLog = [];
+    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, findings);
+
+    // Act
+    const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    expect(result.kind).toBe('held');
+    expect(steps).not.toContain('consumeStoreBucket');
+  });
+
+  it('holds a verified submit the store bucket finds over without pricing it', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, { overStore: ['RATE_LIMIT_STORE'] });
+
+    // Act
+    const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    expect(result).toMatchObject({ kind: 'held', answer: { id: A_HOLD_ID, track: null } });
+    expect(steps.some((step) => step.startsWith('quote:'))).toBe(false);
   });
 
   it('answers a stock refusal with a fresh history-priced quote', async () => {

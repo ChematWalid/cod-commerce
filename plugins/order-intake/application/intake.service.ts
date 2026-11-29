@@ -69,8 +69,9 @@ const REFUSED: IntakeResult = { kind: 'refused' };
 /**
  * Order intake (ADR 0004 "Intake verification", D3404, D3405, D3409): a buyer's signed submit becomes one pending
  * order at the token's prices, or a 409 with the quote the buyer can order at, or the answer of the claim that
- * already spent the token. Before the transaction: replay check, buckets and Turnstile (every submit counted, before
- * any engine work), token verification, pricing with and without the buyer's history. Then one transaction.
+ * already spent the token. Before the transaction: replay check, client buckets and Turnstile (every submit counted,
+ * before any engine work), token verification, the store bucket (D3442), pricing with and without the buyer's history.
+ * Then one transaction.
  */
 export class IntakeService {
   constructor(private readonly ports: IntakeServicePorts) {}
@@ -108,7 +109,17 @@ export class IntakeService {
       return verdict.ok ? this.heldBeforePricing({ ...submit, token: verdict.token, screening }) : REFUSED;
     }
     if (!verdict.ok) return this.mismatch(submit, 'assume_new_buyer');
-    return this.priceAndPlace({ ...submit, token: verdict.token, screening }, 'ungated');
+    return this.countedInStore({ ...submit, token: verdict.token, screening });
+  }
+
+  /**
+   * The shared store bucket counts only a verified submit nothing else holds (D3442): a flood of forged tokens, or of
+   * submits its own device or IP bucket already holds, can never drain it and hold every real buyer of the store.
+   */
+  private async countedInStore(submit: VerifiedSubmit): Promise<IntakeResult> {
+    const overStore = await this.ports.guards.consumeStoreBucket(submit.scope);
+    if (overStore.length === 0) return this.priceAndPlace(submit, 'ungated');
+    return this.heldBeforePricing({ ...submit, screening: { ...submit.screening, holdReasons: overStore } });
   }
 
   /**
@@ -183,9 +194,9 @@ export class IntakeService {
     return verdict.ok ? verdict.token : null;
   }
 
-  /** The buckets, then Turnstile: both before verification, so a tampered token is counted too (D3404). */
+  /** The client buckets, then Turnstile: both before verification, so a tampered token is counted too (D3404). */
   private async screen({ scope, draft, signals }: Submit): Promise<IntakeScreening> {
-    const overBuckets = await this.ports.guards.consumeBuckets(scope, draft.deviceId, signals.clientIp);
+    const overBuckets = await this.ports.guards.consumeClientBuckets(scope, draft.deviceId, signals.clientIp);
     const challenge = await this.ports.guards.challenge(scope, signals.turnstileToken);
     return { holdReasons: [...overBuckets, ...challenge.holdReasons], signals: challenge.signals };
   }

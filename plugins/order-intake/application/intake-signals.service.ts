@@ -20,15 +20,23 @@ const SCREENING_BY_OUTCOME: Readonly<Record<ChallengeOutcome, IntakeScreening>> 
 };
 
 /**
- * The intake's screening (D3410, D3413): the buckets and Turnstile, turned into hold reasons and signals. It never
+ * The intake's screening (D3410, D3413, D3442): the buckets and Turnstile, turned into hold reasons and signals. It never
  * refuses: an over-limit bucket or a failed token holds the intake; an outage, a missing token or a disabled challenge
  * is only recorded for the spam review, so a Cloudflare outage or an in-app webview never loses an order.
  */
 export class IntakeSignalsService implements IntakeGuardsPort {
   constructor(private readonly ports: IntakeSignalsPorts) {}
 
-  consumeBuckets(scope: IntakeScope, deviceId: string, clientIp: string | null): Promise<readonly IntakeHoldReason[]> {
-    return this.ports.buckets.consume(scope, deviceId, clientIp);
+  consumeClientBuckets(
+    scope: IntakeScope,
+    deviceId: string,
+    clientIp: string | null,
+  ): Promise<readonly IntakeHoldReason[]> {
+    return this.ports.buckets.consumeClient(scope, deviceId, clientIp);
+  }
+
+  consumeStoreBucket(scope: IntakeScope): Promise<readonly IntakeHoldReason[]> {
+    return this.ports.buckets.consumeStore(scope);
   }
 
   async challenge(scope: IntakeScope, turnstileToken: string | undefined): Promise<IntakeScreening> {

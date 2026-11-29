@@ -1,4 +1,4 @@
-import { RateLimiter, type RateLimitPolicyName } from '@cod/plugin-rate-limit';
+import { RATE_LIMIT_POLICIES, RateLimiter, type RateLimitPolicyName } from '@cod/plugin-rate-limit';
 import { TURNSTILE_ACTIONS } from '@cod/shared';
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll } from 'vitest';
@@ -64,6 +64,28 @@ export async function spendBucket(
     allowed.push((await limiter.consume(policy, key)).allowed);
   }
   return allowed;
+}
+
+/** Empties `key`'s bucket of `policy`, then puts `left` tokens back: a bucket a busy minute nearly spent. */
+export async function drainBucket(
+  app: INestApplication,
+  policy: RateLimitPolicyName,
+  key: string,
+  left: number,
+): Promise<void> {
+  const limiter = app.get(RateLimiter);
+  for (let spent = 0; spent <= RATE_LIMIT_POLICIES[policy].capacity; spent += 1) {
+    if (!(await limiter.consume(policy, key)).allowed) break;
+  }
+  for (let refunded = 0; refunded < left; refunded += 1) await limiter.refund(policy, key);
+}
+
+/** Fills `key`'s bucket of `policy` back up, so later cases start from a fresh minute. */
+export async function refillBucket(app: INestApplication, policy: RateLimitPolicyName, key: string): Promise<void> {
+  const limiter = app.get(RateLimiter);
+  for (let refunded = 0; refunded < RATE_LIMIT_POLICIES[policy].capacity; refunded += 1) {
+    await limiter.refund(policy, key);
+  }
 }
 
 /** The hold rows of `quoteHash`: why each was held and what was recorded. */

@@ -15,10 +15,12 @@ import {
 } from './order-intake-http-kit';
 import {
   challengeStub,
+  drainBucket,
   FAILING_ANSWER,
   holdsOf,
   passingAnswerFor,
   placedEventsOf,
+  refillBucket,
   spendBucket,
   TURNSTILE_TOKEN,
 } from './intake-holds-kit';
@@ -219,5 +221,37 @@ describe('holds at intake (D3410, D3411, D3413)', () => {
     expect(answer).toEqual({ status: 403, body: { code: 'order.refused' } });
     expect(quotes).not.toHaveBeenCalled();
     expect(await holdsOf(suite.app, quoteHashOf(tampered.quoteToken))).toEqual([]);
+  });
+
+  describe('the shared store bucket (D3442)', () => {
+    const FLOOD = 20;
+    const FLOOD_IP = '198.51.100.99';
+
+    afterEach(async () => {
+      await refillBucket(suite.app, 'storefront-intake-store', storeA().id);
+    });
+
+    it('a flood of tampered submits from one over-IP client never holds a fresh buyer with RATE_LIMIT_STORE', async () => {
+      // Arrange
+      answerWith(passingAnswerFor(storeA().id));
+      await drainBucket(suite.app, 'storefront-intake-store', storeA().id, 3);
+      await spendBucket(suite.app, 'storefront-intake-ip', `${storeA().id}:${FLOOD_IP}`, 60);
+      const quotedForged = await quotedInA({ extra: { turnstileToken: undefined } });
+      const forged = { ...quotedForged, quoteToken: `${quotedForged.quoteToken.slice(0, -2)}xx` };
+      const flood: number[] = [];
+      for (let sent = 0; sent < FLOOD; sent += 1) {
+        flood.push((await submit(suite.app, storeA().id, { ...forged, deviceId: randomUUID() }, FLOOD_IP)).status);
+      }
+      const draft = await quotedInA();
+
+      // Act
+      const answer = await submit(suite.app, storeA().id, draft, '203.0.113.42');
+
+      // Assert
+      expect(flood.every((status) => status === 403)).toBe(true);
+      expect(answer.status).toBe(201);
+      expect(accepted(answer).track).not.toBeNull();
+      expect(await holdsOf(suite.app, quoteHashOf(draft.quoteToken))).toEqual([]);
+    });
   });
 });

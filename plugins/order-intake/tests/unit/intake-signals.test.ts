@@ -19,7 +19,13 @@ function challengeAnswering(outcome: ChallengeOutcome, enabled = true): IntakeCh
 }
 
 const serviceWith = (challenge: IntakeChallengePort): IntakeSignalsService =>
-  new IntakeSignalsService({ buckets: { consume: () => Promise.resolve(['RATE_LIMIT_IP']) }, challenge });
+  new IntakeSignalsService({
+    buckets: {
+      consumeClient: () => Promise.resolve(['RATE_LIMIT_IP']),
+      consumeStore: () => Promise.resolve(['RATE_LIMIT_STORE']),
+    },
+    challenge,
+  });
 
 describe('the intake screening (D3410, D3413)', () => {
   it('holds a failed Turnstile and checks the token against the signed store', async () => {
@@ -60,14 +66,25 @@ describe('the intake screening (D3410, D3413)', () => {
     expect(screening).toEqual({ holdReasons: [], signals: [] });
   });
 
-  it('answers the buckets that are over as hold reasons', async () => {
+  it('answers the client buckets that are over as hold reasons', async () => {
     // Arrange
     const service = serviceWith(challengeAnswering('passed'));
 
     // Act
-    const overBuckets = await service.consumeBuckets(SCOPE, 'device-1', '198.51.100.7');
+    const overBuckets = await service.consumeClientBuckets(SCOPE, 'device-1', '198.51.100.7');
 
     // Assert
     expect(overBuckets).toEqual(['RATE_LIMIT_IP']);
+  });
+
+  it('answers an over store bucket as a hold reason', async () => {
+    // Arrange
+    const service = serviceWith(challengeAnswering('passed'));
+
+    // Act
+    const overStore = await service.consumeStoreBucket(SCOPE);
+
+    // Assert
+    expect(overStore).toEqual(['RATE_LIMIT_STORE']);
   });
 });
