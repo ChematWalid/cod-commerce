@@ -45,7 +45,8 @@ wait_gauge() { # wait_gauge <value> <since> -> GAUGE_BLOCK
   local deadline=$((SECONDS + GAUGE_WAIT_SECONDS))
   while :; do
     GAUGE_BLOCK=$(gauge_block "$2")
-    [[ "$(printf '%s\n' "$GAUGE_BLOCK" | command awk '/^ *Value: /{ v = $2 } END { print v }')" == "$1" ]] && return 0
+    # The debug exporter prints a gauge as a double (`Value: 6.000000`), so the value is compared as a number.
+    [[ "$(printf '%s\n' "$GAUGE_BLOCK" | command awk '/^ *Value: /{ v = $2 } END { if (v != "") print v + 0 }')" == "$1" ]] && return 0
     ((SECONDS < deadline)) || return 1
     sleep 10
   done
