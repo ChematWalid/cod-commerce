@@ -86,6 +86,12 @@ export const STOREFRONT_ABANDONED_IP_CAPACITY = 30;
  * store shares this bucket then, and each store has its own (the `storefront-quote-store` pattern, D3302).
  */
 export const STOREFRONT_ABANDONED_STORE_CAPACITY = 3000;
+/**
+ * Abandoned-checkout sends per minute into one store, all buyers and addresses together (D3471): device ids are the
+ * client's choice and the address bucket can be multiplied with proxies, so this caps the rows one store can be
+ * flooded with. Ten a second is far above a real store's unsubmitted forms.
+ */
+export const STOREFRONT_ABANDONED_STORE_ALL_CAPACITY = 600;
 /** What a signed request without a client address is keyed by, before its key id (D3213). */
 export const INTERNAL_CLIENT_KEY_PREFIX = 'internal:';
 

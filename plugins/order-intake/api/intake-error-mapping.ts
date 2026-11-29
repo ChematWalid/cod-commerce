@@ -52,8 +52,9 @@ export function intakeRefusalOf(error: unknown): IntakeRefusal {
 /**
  * The one error mapping of `POST /store/orders` and `POST /store/abandoned-checkouts` (copy of the storefront quote
  * mapping): a refused draft or abandoned body answers 400 `{ code }` (`order.invalid-draft`, `abandoned.invalid-body`);
- * a refused or unavailable store an empty 404, so a caller cannot tell an unknown store from a foreign one; the intake's own answers their status and body; anything else an empty 500, logged by
- * class name only (its message could hold SQL or a value). Nothing is cached.
+ * a refused or unavailable store an empty 404, so a caller cannot tell an unknown store from a foreign one; the
+ * intake's own answers their status and body; anything else an empty 500, logged by class name only (its message could
+ * hold SQL or a value). Nothing is cached.
  */
 @Catch()
 export class IntakeErrorFilter implements ExceptionFilter {

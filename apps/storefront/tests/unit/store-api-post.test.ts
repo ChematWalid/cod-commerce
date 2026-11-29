@@ -143,12 +143,12 @@ describe('same-origin store api POST', () => {
     ]);
   });
 
-  it('relays the abandoned checkout 200 on its contract only, and an off-contract success as 502', async () => {
+  it('relays the abandoned checkout 200 as status only, and an off-contract success as 502 (D3466)', async () => {
     // Arrange
-    const upserted = { id: '7400000000000000001', status: 'abandoned' };
+    const upserted = { status: 'abandoned' };
     const answers = [
-      Response.json({ ...upserted, extra: 1 }),
-      Response.json({ id: '' }),
+      Response.json({ ...upserted, id: '7400000000000000001' }),
+      Response.json({ status: 'converted' }),
       Response.json(upserted, { status: 201 }),
     ];
     const { deps } = depsWith(() => Promise.resolve(answers.shift() ?? new Response(null, { status: 500 })));

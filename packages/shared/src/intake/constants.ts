@@ -18,3 +18,10 @@ export type OrderChannel = (typeof ORDER_CHANNELS)[number];
 
 /** A quote hash: the lowercase hex SHA-256 of the quote token (D3409). */
 export const QUOTE_HASH_PATTERN = /^[0-9a-f]{64}$/;
+
+/**
+ * The largest commune code an abandoned checkout stores: its `communeOns` column is a Postgres `integer`, as
+ * `cod_order`'s, so a longer digit string is refused at the contract (400), never at the insert (500). Real ONS codes
+ * are four to six digits.
+ */
+export const COMMUNE_ONS_MAX = 2_147_483_647;

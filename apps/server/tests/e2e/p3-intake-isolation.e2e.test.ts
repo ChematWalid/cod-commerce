@@ -1,6 +1,6 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { GeoSeedService } from '@cod/plugin-geo';
-import type { PublicOrderAccepted } from '@cod/shared';
+import { INTAKE_API_ROUTES, type PublicOrderAccepted } from '@cod/shared';
 import { parseInternalKeys } from '@cod/shared/internal-auth';
 import { createTestEnvironment } from '@vendure/testing';
 import gql from 'graphql-tag';
@@ -74,6 +74,21 @@ const COD_ORDERS = gql`
   }
 `;
 
+const ABANDONED_CHECKOUTS = gql`
+  query ($storeId: String) {
+    abandonedCheckouts(storeId: $storeId, first: 100) {
+      items {
+        storeId
+        customerName
+      }
+    }
+  }
+`;
+
+interface AbandonedCheckoutsAnswer {
+  readonly abandonedCheckouts: { readonly items: readonly { storeId: string; customerName: string }[] };
+}
+
 interface CodOrdersAnswer {
   readonly codOrders: { readonly items: readonly { id: string; storeId: string; status: string }[] };
 }
@@ -91,8 +106,8 @@ async function errorCodesOf(call: Promise<unknown>): Promise<readonly string[]> 
  * The P3.S4a two-business intake criterion through the full server (Task 16): each business's storefront orders,
  * holds and counts in its own business only. The same phone becomes one guest customer per business; order numbers
  * run per business; every intake row and `order.placed` event carries its business; a hold and orders on B leave A's
- * holds and counters alone; A's `codOrders` never lists B's orders and refuses B's store; a body naming B's store and
- * business places in the signed store; a Turnstile token issued on B's challenge page fails on A.
+ * holds and counters alone; A's `codOrders` and `abandonedCheckouts` never list B's rows and refuse B's store; a body
+ * naming B's store and business places in the signed store; a Turnstile token issued on B's challenge page fails on A.
  */
 describe('P3 isolation: a business orders, holds and lists only its own intakes', () => {
   const env = e2eEnv({ env: ENV });
@@ -240,6 +255,37 @@ describe('P3 isolation: a business orders, holds and lists only its own intakes'
     const bIds = placed.b.map((order) => order.id);
     expect(own.codOrders.items.map((item) => [item.id, item.status])).toEqual([[placed.a[0]?.id, 'Pending']]);
     expect(every.codOrders.items.filter((item) => bIds.includes(item.id) || item.storeId === b.storeId)).toEqual([]);
+    expect(foreign).toEqual(['FORBIDDEN']);
+  });
+
+  it("lists only A's abandoned checkouts in A's abandonedCheckouts, and refuses B's store (D3468)", async () => {
+    // Arrange
+    const sendAbandoned = (business: IntakeBusiness, name: string) =>
+      ports.send({
+        path: INTAKE_API_ROUTES.abandoned,
+        method: 'POST',
+        signing: { kind: 'signed', storeId: business.storeId },
+        body: {
+          deviceId: randomUUID(),
+          stopdesk: false,
+          orderClient: { name, phone: otherPhone(9), provinceCode: '16', townOns: '1601' },
+          orderItems: [{ variantId: '1', quantity: 1 }],
+        },
+      });
+    await sendAbandoned(a, 'Abandoned of A');
+    await sendAbandoned(b, 'Abandoned of B');
+    await adminClient.asUserWithCredentials(a.ownerEmail, PASSWORD);
+    adminClient.setChannelToken(a.channelToken);
+
+    // Act
+    const every = await adminClient.query<AbandonedCheckoutsAnswer>(ABANDONED_CHECKOUTS, {});
+    const foreign = await errorCodesOf(adminClient.query(ABANDONED_CHECKOUTS, { storeId: b.storeId }));
+
+    // Assert
+    const names = every.abandonedCheckouts.items.map((item) => item.customerName);
+    expect(names).toContain('Abandoned of A');
+    expect(names).not.toContain('Abandoned of B');
+    expect(every.abandonedCheckouts.items.filter((item) => item.storeId === b.storeId)).toEqual([]);
     expect(foreign).toEqual(['FORBIDDEN']);
   });
 

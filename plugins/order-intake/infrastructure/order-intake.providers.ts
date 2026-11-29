@@ -5,6 +5,7 @@ import { IntakeService, type IntakeServicePorts } from '../application/intake.se
 import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
 import { AbandonedCheckoutRepository } from './abandoned-checkout.repository';
+import { AbandonedStoreBucket } from './abandoned-store-bucket';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CodOrderListRepository } from './cod-order-list.repository';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
@@ -47,6 +48,7 @@ const ADAPTERS: Provider[] = [
   TypeOrmIntakeHoldStore,
   PgAbandonedCheckoutWriter,
   AbandonedCheckoutRepository,
+  AbandonedStoreBucket,
   TenancyBusinessDirectory,
   ...INTAKE_SCREENING_ADAPTERS,
 ];
@@ -76,7 +78,7 @@ const TRANSACTION_PORTS = {
   numbers: TenancyOrderNumbers,
   usage: OffersOrderUsage,
   events: OutboxOrderPlaced,
-  abandoned: AbandonedCheckoutRepository,
+  abandoned: PgAbandonedCheckoutWriter,
 } as const satisfies Record<keyof IntakeTransactionPorts, InjectionToken>;
 
 const SERVICE_PORTS = {
@@ -101,6 +103,7 @@ const QUERY_PORTS = {
 
 const ABANDONED_PORTS = {
   writer: PgAbandonedCheckoutWriter,
+  storeBucket: AbandonedStoreBucket,
   rows: AbandonedCheckoutRepository,
   purge: AbandonedCheckoutRepository,
   businesses: TenancyBusinessDirectory,

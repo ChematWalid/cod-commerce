@@ -1,14 +1,20 @@
-import type { AbandonedListItem, AbandonedUpserted } from '../domain/abandoned-checkout';
+import type { AbandonedListItem } from '../domain/abandoned-checkout';
 import { abandonedCaptureOf, abandonedPurgeCutoff } from '../domain/abandoned-rules';
 import { decodeCodOrderCursor, encodeCodOrderCursor } from '../domain/cod-order-list';
 import { type CodOrderCaller, codOrderScopeOf } from '../domain/cod-order-reach';
-import { ABANDONED_PURGE_BUSINESS_PAGE, COD_ORDER_PAGE_DEFAULT, COD_ORDER_PAGE_MAX } from '../domain/constants';
+import {
+  ABANDONED_PURGE_BATCH_SIZE,
+  ABANDONED_PURGE_BUSINESS_PAGE,
+  COD_ORDER_PAGE_DEFAULT,
+  COD_ORDER_PAGE_MAX,
+} from '../domain/constants';
 import type { IntakeScope } from '../domain/intake';
 import type {
   AbandonedBusinessDirectoryPort,
   AbandonedCheckoutListPort,
   AbandonedCheckoutPurgePort,
   AbandonedCheckoutWriter,
+  AbandonedStoreBucketPort,
 } from '../domain/ports/abandoned-checkout-store.port';
 import type { CodOrderStoreChannelsPort } from '../domain/ports/cod-order-store-channels.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
@@ -16,6 +22,7 @@ import type { OperationContext } from '../domain/ports/operation-context.port';
 /** What the abandoned checkouts read and write through. */
 export interface AbandonedCheckoutPorts {
   readonly writer: AbandonedCheckoutWriter;
+  readonly storeBucket: AbandonedStoreBucketPort;
   readonly rows: AbandonedCheckoutListPort;
   readonly purge: AbandonedCheckoutPurgePort;
   readonly businesses: AbandonedBusinessDirectoryPort;
@@ -59,12 +66,16 @@ export class AbandonedCheckoutService {
   constructor(private readonly ports: AbandonedCheckoutPorts) {}
 
   /**
-   * Upserts the signed store's row for the body's device and phone (D3422).
+   * Upserts the signed store's row for the body's device and phone (D3422), once the body passed the contract and
+   * spent a token of the store-wide bucket (D3471).
    *
    * @throws {@link AbandonedBodyInvalidError} when the shared contract refuses the body
+   * @throws the store bucket's rate-limited error when the store is over its cap
    */
-  async upsert(ctx: OperationContext, scope: IntakeScope, body: unknown, at: Date): Promise<AbandonedUpserted> {
-    return this.ports.writer.upsert(ctx, scope, abandonedCaptureOf(body), at);
+  async upsert(ctx: OperationContext, scope: IntakeScope, body: unknown, at: Date): Promise<void> {
+    const capture = abandonedCaptureOf(body);
+    await this.ports.storeBucket.consume(scope);
+    await this.ports.writer.upsert(ctx, scope, capture, at);
   }
 
   /**
@@ -101,10 +112,19 @@ export class AbandonedCheckoutService {
     let after: string | undefined;
     for (;;) {
       const businessIds = await this.ports.businesses.businessIdsAfter(ctx, after, ABANDONED_PURGE_BUSINESS_PAGE);
-      for (const businessId of businessIds)
-        deleted += await this.ports.purge.deleteUpdatedBefore(ctx, businessId, cutoff);
+      for (const businessId of businessIds) deleted += await this.purgeBusiness(ctx, businessId, cutoff);
       if (businessIds.length < ABANDONED_PURGE_BUSINESS_PAGE) return { deleted };
       after = businessIds.at(-1);
+    }
+  }
+
+  /** One business's expired rows, batch after batch until a batch comes back short. */
+  private async purgeBusiness(ctx: OperationContext, businessId: string, cutoff: Date): Promise<number> {
+    let deleted = 0;
+    for (;;) {
+      const batch = await this.ports.purge.deleteUpdatedBefore(ctx, businessId, cutoff, ABANDONED_PURGE_BATCH_SIZE);
+      deleted += batch;
+      if (batch < ABANDONED_PURGE_BATCH_SIZE) return deleted;
     }
   }
 }

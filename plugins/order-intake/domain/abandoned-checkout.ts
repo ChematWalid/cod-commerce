@@ -39,17 +39,14 @@ export interface AbandonedCapture {
   readonly fbp: string | null;
 }
 
-/** The row a send upserted: its id and status after the write. */
-export interface AbandonedUpserted {
-  readonly id: string;
-  readonly status: AbandonedStatus;
-}
-
-/** The buyer an intake placed an order for, and the `cod_order` row it wrote. */
+/**
+ * The buyer an intake placed an order for: the draft's form as a capture (written as a `converted` row when no send
+ * came first, D3471), the `cod_order` row the intake wrote and the instant the submit arrived.
+ */
 export interface AbandonedConversion {
-  readonly deviceId: string;
-  readonly phoneE164: string;
+  readonly capture: AbandonedCapture;
   readonly codOrderId: string;
+  readonly at: Date;
 }
 
 /** A row of the merchant list (D3419): the buyer's form as last sent; never the device or the ad cookie. */

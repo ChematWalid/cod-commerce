@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AbandonedBodyInvalidError } from '../../domain/abandoned-checkout';
-import { abandonedCaptureOf, abandonedPurgeCutoff } from '../../domain/abandoned-rules';
+import { abandonedCaptureOf, abandonedCaptureOfDraft, abandonedPurgeCutoff } from '../../domain/abandoned-rules';
+import { aDraft } from '../support/intake-fixtures';
 
 const DEVICE_ID = '3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c';
 
@@ -75,6 +76,26 @@ describe('abandoned checkout rules (D3422)', () => {
     expect(capture).not.toHaveProperty('total');
     expect(capture).not.toHaveProperty('storeId');
     expect(capture.items).toEqual([{ variantId: '12', quantity: 1 }]);
+  });
+
+  it('refuses a commune code past the stored integer range instead of failing the insert', () => {
+    // Act
+    const outcome = () => abandonedCaptureOf(withClient({ townOns: '99999999999' }));
+
+    // Assert
+    expect(outcome).toThrow(AbandonedBodyInvalidError);
+  });
+
+  it("captures a placed order's draft as a send would (D3471)", () => {
+    // Arrange
+    const draft = aDraft({ fbp: 'fb.1.1.1', orderClient: { ...aDraft().orderClient, address: 'Rue 1' } });
+
+    // Act
+    const capture = abandonedCaptureOfDraft(draft);
+
+    // Assert
+    expect(capture).toMatchObject({ deviceId: draft.deviceId, phoneE164: '+213555123456', address: 'Rue 1' });
+    expect(capture.fbp).toBe('fb.1.1.1');
   });
 
   it('purges rows last written more than 90 days ago', () => {

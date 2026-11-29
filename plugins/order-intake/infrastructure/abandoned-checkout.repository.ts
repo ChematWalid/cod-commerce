@@ -1,20 +1,16 @@
 import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { LessThan } from 'typeorm';
+import { In, LessThan } from 'typeorm';
 import {
   ABANDONED_STATUS,
-  type AbandonedConversion,
   type AbandonedListEntry,
   type AbandonedListItem,
   type AbandonedListQuery,
-  CONVERTED_STATUS,
 } from '../domain/abandoned-checkout';
-import type { IntakeScope } from '../domain/intake';
 import type {
   AbandonedCheckoutListPort,
   AbandonedCheckoutPurgePort,
-  AbandonedConversionPort,
 } from '../domain/ports/abandoned-checkout-store.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { AbandonedCheckoutEntity } from './abandoned-checkout.entity';
@@ -54,28 +50,15 @@ const itemOf = (row: AbandonedCheckoutEntity): AbandonedListItem => ({
 });
 
 /**
- * The conversion, the merchant list and the purge of `abandoned_checkout` through `TenantRepository` and
- * `tenantQuery` (ADR 0002): every statement names the business.
+ * The merchant list and the purge of `abandoned_checkout` through `TenantRepository` and `tenantQuery` (ADR 0002):
+ * every statement names the business. The purge deletes the lowest expired ids one batch at a time.
  */
 @Injectable()
-export class AbandonedCheckoutRepository
-  implements AbandonedConversionPort, AbandonedCheckoutListPort, AbandonedCheckoutPurgePort
-{
+export class AbandonedCheckoutRepository implements AbandonedCheckoutListPort, AbandonedCheckoutPurgePort {
   private readonly rows: TenantRepository<AbandonedCheckoutEntity>;
 
   constructor(repositories: TenantRepositoryFactory) {
     this.rows = repositories.for(AbandonedCheckoutEntity);
-  }
-
-  async markConverted(ctx: OperationContext, scope: IntakeScope, conversion: AbandonedConversion): Promise<void> {
-    const where = {
-      storeId: scope.storeId,
-      deviceId: conversion.deviceId,
-      phoneE164: conversion.phoneE164,
-      status: ABANDONED_STATUS,
-    };
-    const patch = { status: CONVERTED_STATUS, convertedOrderId: conversion.codOrderId, updatedAt: new Date() };
-    await this.rows.update(tenantScopeOf(ctx, scope.businessId), where, patch);
   }
 
   async list(ctx: OperationContext, query: AbandonedListQuery): Promise<readonly AbandonedListEntry[]> {
@@ -102,7 +85,15 @@ export class AbandonedCheckoutRepository
     });
   }
 
-  deleteUpdatedBefore(ctx: OperationContext, businessId: string, cutoff: Date): Promise<number> {
-    return this.rows.delete(tenantScopeOf(ctx, businessId), { updatedAt: LessThan(cutoff) });
+  async deleteUpdatedBefore(ctx: OperationContext, businessId: string, cutoff: Date, limit: number): Promise<number> {
+    const scope = tenantScopeOf(ctx, businessId);
+    const expired = await this.rows.find(scope, {
+      select: { id: true },
+      where: { updatedAt: LessThan(cutoff) },
+      order: { id: 'ASC' },
+      take: limit,
+    });
+    if (expired.length === 0) return 0;
+    return this.rows.delete(scope, { id: In(expired.map((row) => row.id)), updatedAt: LessThan(cutoff) });
   }
 }

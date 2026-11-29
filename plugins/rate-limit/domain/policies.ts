@@ -20,6 +20,7 @@ import {
   PROVINCES_IP_CAPACITY,
   REGISTER_IP_CAPACITY,
   STOREFRONT_ABANDONED_IP_CAPACITY,
+  STOREFRONT_ABANDONED_STORE_ALL_CAPACITY,
   STOREFRONT_ABANDONED_STORE_CAPACITY,
   STOREFRONT_QUOTE_IP_CAPACITY,
   STOREFRONT_QUOTE_STORE_CAPACITY,
@@ -120,6 +121,9 @@ export const RATE_LIMIT_POLICIES = {
   // capture is best effort, so they fail open: a Valkey outage never drops one.
   'storefront-abandoned': perMinute(STOREFRONT_ABANDONED_IP_CAPACITY, 'open'),
   'storefront-abandoned-store': perMinute(STOREFRONT_ABANDONED_STORE_CAPACITY, 'open'),
+  // Every abandoned-checkout send of a store, whatever its address (D3471). It keeps limiting from memory during an
+  // outage: each send writes a row kept 90 days, so the cap must hold while the per-address buckets fail open.
+  'storefront-abandoned-store-all': perMinute(STOREFRONT_ABANDONED_STORE_ALL_CAPACITY, 'in-process'),
 } as const satisfies Record<string, RateLimitPolicy>;
 
 /** One of the {@link RATE_LIMIT_POLICIES}. */

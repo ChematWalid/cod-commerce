@@ -140,12 +140,16 @@ export interface SignedPost {
 }
 
 /** A POST to a signed store route on the suite's server. */
-export async function signedPost(
-  app: INestApplication,
-  { path, storeId, body, clientIp }: SignedPost,
-): Promise<RestAnswer> {
+export async function signedPost(app: INestApplication, post: SignedPost): Promise<RestAnswer> {
+  const response = await signedFetch(app, post);
+  const text = await response.text();
+  return { status: response.status, body: text === '' ? null : (JSON.parse(text) as unknown) };
+}
+
+/** A POST to a signed store route, answered as the raw response, for a test that reads its headers. */
+export function signedFetch(app: INestApplication, { path, storeId, body, clientIp }: SignedPost): Promise<Response> {
   const { port } = (app.getHttpServer() as Server).address() as AddressInfo;
-  const response = await fetch(`http://localhost:${String(port)}${path}`, {
+  return fetch(`http://localhost:${String(port)}${path}`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -154,8 +158,6 @@ export async function signedPost(
     },
     body: JSON.stringify(body),
   });
-  const text = await response.text();
-  return { status: response.status, body: text === '' ? null : (JSON.parse(text) as unknown) };
 }
 
 /** What a draft varies: the cart, the buyer's phone, the device and extra fields. */

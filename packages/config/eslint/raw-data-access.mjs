@@ -122,9 +122,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // One raw statement bound to the scope's business and store: the `order_counter` upsert `ON CONFLICT ("businessId",
   // "storeId", "status") DO UPDATE`, so a store's first concurrent orders never abort on a unique violation (D3432).
   '**/plugins/order-intake/infrastructure/pg-order-counter.ts',
-  // One raw statement bound to the scope's business and store: the `abandoned_checkout` upsert `ON CONFLICT
-  // ("businessId", "storeId", "deviceId", "phoneE164") DO UPDATE ... WHERE status = 'abandoned'`, so two sends of one
-  // form never race into a unique violation and a converted row stays converted (D3422).
+  // Two raw statements bound to the scope's business and store: the `abandoned_checkout` send and conversion upserts
+  // `ON CONFLICT ("businessId", "storeId", "deviceId", "phoneE164") DO UPDATE ... WHERE status = 'abandoned'`, so sends
+  // and the order's conversion never race into a unique violation and a converted row stays converted (D3466, D3471).
   '**/plugins/order-intake/infrastructure/pg-abandoned-checkout.writer.ts',
   // Reads job rows of both catalog-import job tables across businesses (ids, scope, status, actor, times; never a
   // payload) for the worker and the job reconciler; every write goes through TenantRepository (P2.S2 Task 6, D2212).

@@ -47,6 +47,7 @@ describe('RATE_LIMIT_POLICIES', () => {
       'storefront-intake-store': [300, 60],
       'storefront-abandoned': [30, 60],
       'storefront-abandoned-store': [3000, 60],
+      'storefront-abandoned-store-all': [600, 60],
     });
   });
 
@@ -59,6 +60,14 @@ describe('RATE_LIMIT_POLICIES', () => {
 
     // Assert
     expect(outages).toEqual(['in-process', 'in-process']);
+  });
+
+  it('keeps the store-wide abandoned-checkout cap limiting from memory during an outage (D3471)', () => {
+    // Act
+    const outage = RATE_LIMIT_POLICIES['storefront-abandoned-store-all'].outage;
+
+    // Assert
+    expect(outage).toBe('in-process');
   });
 
   it('keeps credential policies limiting during an outage and lets the others fail open (D31)', () => {

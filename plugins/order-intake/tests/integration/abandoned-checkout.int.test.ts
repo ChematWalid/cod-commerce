@@ -1,15 +1,25 @@
 import { randomUUID } from 'node:crypto';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
+import { RATE_LIMIT_POLICIES } from '@cod/plugin-rate-limit';
 import { INTAKE_API_ROUTES } from '@cod/shared';
 import { failureOf, type StoreFixture } from '@cod/testing';
 import { ConfigService, RequestContextService } from '@vendure/core';
-import gql from 'graphql-tag';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { AbandonedCheckoutService } from '../../application/abandoned-checkout.service';
 import { ABANDONED_PURGE_TASK_ID } from '../../domain/constants';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
+import { ABANDONED_CHECKOUTS, type AbandonedPageView } from './abandoned-checkout-kit';
 import { CodOrdersKit } from './cod-orders-kit';
-import { accepted, aQuotedDraft, intakeSuite, type RestAnswer, signedPost, sql, submit } from './order-intake-http-kit';
+import {
+  accepted,
+  aQuotedDraft,
+  intakeSuite,
+  type RestAnswer,
+  signedFetch,
+  signedPost,
+  sql,
+  submit,
+} from './order-intake-http-kit';
 import { aVariant } from './order-mechanics-kit';
 
 const suite = intakeSuite(984, 'test-abandoned-checkout', {
@@ -22,33 +32,10 @@ const FORBIDDEN = 'FORBIDDEN';
 /** No store has this id: snowflakes are far larger. */
 const UNKNOWN_STORE_ID = '1';
 const DAY_MS = 86_400_000;
+/** Draining the store bucket takes one send per token. */
+const CAP_TIMEOUT_MS = 120_000;
+const CAP_BATCH = 50;
 const held = {} as { variant: string; bVariant: string };
-
-const ABANDONED_CHECKOUTS = gql`
-  query ($storeId: String, $after: String, $first: Int) {
-    abandonedCheckouts(storeId: $storeId, after: $after, first: $first) {
-      items {
-        id
-        storeId
-        status
-        customerName
-        phoneE164
-        items {
-          variantId
-          quantity
-        }
-      }
-      nextCursor
-    }
-  }
-`;
-
-interface AbandonedPageView {
-  readonly abandonedCheckouts: {
-    readonly items: readonly { readonly id: string; readonly storeId: string; readonly customerName: string }[];
-    readonly nextCursor: string | null;
-  };
-}
 
 interface AbandonedRow {
   readonly id: string;
@@ -72,6 +59,9 @@ const aForm = (deviceId: string, variantId: string, name = 'Amina Buyer'): Recor
 
 const send = (store: StoreFixture, body: unknown): Promise<RestAnswer> =>
   signedPost(suite.app, { path: INTAKE_API_ROUTES.abandoned, storeId: store.id, body });
+
+const sendRaw = (store: StoreFixture, body: unknown): Promise<Response> =>
+  signedFetch(suite.app, { path: INTAKE_API_ROUTES.abandoned, storeId: store.id, body });
 
 const rowsOf = (deviceId: string): Promise<AbandonedRow[]> =>
   sql<AbandonedRow>(
@@ -111,18 +101,21 @@ describe('POST /store/abandoned-checkouts (P3.S4b, D3422)', () => {
     const second = await send(storeA(), aForm(deviceId, held.variant, 'Amina Benali'));
 
     // Assert
-    expect([first.status, second.status]).toEqual([200, 200]);
-    expect(second.body).toEqual(first.body);
-    expect(first.body).toMatchObject({ status: 'abandoned' });
+    expect(first).toEqual({ status: 200, body: { status: 'abandoned' } });
+    expect(second).toEqual(first);
     const rows = await rowsOf(deviceId);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ customerName: 'Amina Benali', storeId: storeA().id });
   });
 
-  it('refuses a form without a valid phone, and keeps a row in the signed store whatever the body names', async () => {
+  it('refuses a form without a valid phone or with a commune past the integer range, and keeps a row in the signed store whatever the body names', async () => {
     // Arrange
     const deviceId = randomUUID();
     const invalid = { ...aForm(randomUUID(), held.variant), orderClient: { name: 'X', phone: '12' } };
+    const longCommune = {
+      ...aForm(randomUUID(), held.variant),
+      orderClient: { name: 'X', phone: PHONE, provinceCode: '16', townOns: '99999999999' },
+    };
     const foreignIds = {
       ...aForm(deviceId, held.variant),
       storeId: storeB().id,
@@ -131,10 +124,12 @@ describe('POST /store/abandoned-checkouts (P3.S4b, D3422)', () => {
 
     // Act
     const refused = await send(storeA(), invalid);
+    const tooLong = await send(storeA(), longCommune);
     const kept = await send(storeA(), foreignIds);
 
     // Assert
     expect(refused).toEqual({ status: 400, body: { code: 'abandoned.invalid-body' } });
+    expect(tooLong).toEqual(refused);
     expect(kept.status).toBe(200);
     expect(await rowsOf(deviceId)).toEqual([
       expect.objectContaining({ businessId: suite.fixtures.a.businessId, storeId: storeA().id }),
@@ -158,7 +153,27 @@ describe('POST /store/abandoned-checkouts (P3.S4b, D3422)', () => {
     // Assert
     const [row] = await rowsOf(deviceId);
     expect(row).toMatchObject({ status: 'converted', convertedOrderId: order.id, customerName: 'Amina Buyer' });
-    expect(resent).toEqual({ status: 200, body: { id: row?.id, status: 'converted' } });
+    expect(resent).toEqual({ status: 200, body: { status: 'abandoned' } });
+  });
+
+  it('an abandoned send that lands after the order stays converted', async () => {
+    // Arrange
+    const deviceId = randomUUID();
+    const { draft } = await aQuotedDraft(suite.app, suite.fixtures.a, storeA(), {
+      variantId: held.variant,
+      phone: PHONE,
+      deviceId,
+    });
+
+    // Act
+    const order = accepted(await submit(suite.app, storeA().id, draft));
+    const late = await send(storeA(), aForm(deviceId, held.variant, 'Late Send'));
+
+    // Assert
+    expect(late).toEqual({ status: 200, body: { status: 'abandoned' } });
+    expect(await rowsOf(deviceId)).toEqual([
+      expect.objectContaining({ status: 'converted', convertedOrderId: order.id, customerName: 'Amina Buyer' }),
+    ]);
   });
 });
 
@@ -197,6 +212,50 @@ describe('abandonedCheckouts lists the abandoned rows for merchants (D3419, D342
     expect(foreign.data).toBeNull();
     expect(unknown.codes).toEqual([FORBIDDEN]);
   });
+});
+
+describe('a member without orders.view-all (D3468)', () => {
+  it('a member with orders.view but not orders.view-all gets an empty page', async () => {
+    // Arrange
+    const kit = new CodOrdersKit(suite.app, suite.environment.adminClient);
+    await send(storeA(), aForm(randomUUID(), held.variant, 'Buyer hidden from the member'));
+    await kit.signInAsMember(suite.fixtures.a, ['orders.view']);
+
+    // Act
+    const page = await kit.client.query<AbandonedPageView>(ABANDONED_CHECKOUTS, { storeId: storeA().id });
+
+    // Assert
+    expect(page.abandonedCheckouts).toEqual({ items: [], nextCursor: null });
+  });
+});
+
+describe('the store-wide abandoned-checkout cap (D3471)', () => {
+  it(
+    'answers 429 with Retry-After once the store spent its bucket, whatever the device',
+    async () => {
+      // Arrange: A's second store, so the drained bucket touches no other case. The bucket refills while the sends run,
+      // so they go in parallel batches and the first 429 must come well before twice its capacity.
+      const store = suite.fixtures.a.stores[1];
+      const capacity = RATE_LIMIT_POLICIES['storefront-abandoned-store-all'].capacity;
+      const batch = (): Promise<Response[]> =>
+        Promise.all(Array.from({ length: CAP_BATCH }, () => sendRaw(store, aForm(randomUUID(), held.variant))));
+
+      // Act
+      let sent = 0;
+      let over: Response | undefined;
+      while (over === undefined && sent < capacity * 2) {
+        const answers = await batch();
+        sent += answers.length;
+        over = answers.find((answer) => answer.status !== 200);
+      }
+
+      // Assert
+      expect(sent).toBeGreaterThan(capacity);
+      expect(over?.status).toBe(429);
+      expect(Number(over?.headers.get('retry-after'))).toBeGreaterThan(0);
+    },
+    CAP_TIMEOUT_MS,
+  );
 });
 
 describe('the abandoned-checkout purge (D3422)', () => {

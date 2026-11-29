@@ -1,11 +1,16 @@
 import { z } from 'zod';
 import { FBP_MAX_LENGTH } from '../storefront/checkout-constants';
-import { PATH_MAX } from './constants';
+import { COMMUNE_ONS_MAX, PATH_MAX } from './constants';
 import { attributionSchema, draftLinesSchema, optionalAttributionSchema, orderClientSchema } from './order-draft';
 import { safeIntakeText } from './safe-text';
 
 /** A storefront path as a visitor sees it. */
 const pathSchema = safeIntakeText(PATH_MAX).min(1);
+
+/** The buyer block of an abandoned checkout: the draft's without the note, its commune within the stored range. */
+const abandonedClientSchema = orderClientSchema
+  .omit({ note: true })
+  .refine((client) => Number(client.townOns) <= COMMUNE_ONS_MAX, { path: ['townOns'] });
 
 /**
  * `POST /store/abandoned-checkouts`: a form that has a valid name, phone, wilaya and commune but was not submitted
@@ -15,7 +20,7 @@ export const abandonedCheckoutBodySchema = z.object({
   deviceId: z.uuid(),
   fbp: safeIntakeText(FBP_MAX_LENGTH).optional(),
   stopdesk: z.boolean(),
-  orderClient: orderClientSchema.omit({ note: true }),
+  orderClient: abandonedClientSchema,
   orderItems: draftLinesSchema,
 });
 
@@ -25,13 +30,10 @@ export type AbandonedCheckoutBodyInput = z.input<typeof abandonedCheckoutBodySch
 export type AbandonedCheckoutBody = z.output<typeof abandonedCheckoutBodySchema>;
 
 /**
- * The answer to an abandoned checkout (`200`): the row upserted, or the device's row for that phone left as it was
- * because the buyer's order already converted it (a converted row is final, D3422).
+ * The answer to an abandoned checkout (`200`): always `abandoned`, with no row id, so a caller who guesses a device and
+ * phone never learns whether that buyer ordered (a converted row stays converted, D3466).
  */
-export const abandonedCheckoutAnsweredSchema = z.object({
-  id: z.string().min(1),
-  status: z.enum(['abandoned', 'converted']),
-});
+export const abandonedCheckoutAnsweredSchema = z.object({ status: z.literal('abandoned') });
 
 /** An abandoned checkout answer. */
 export type AbandonedCheckoutAnswered = z.output<typeof abandonedCheckoutAnsweredSchema>;
