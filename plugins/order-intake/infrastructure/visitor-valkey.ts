@@ -7,7 +7,7 @@ import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './plugin-op
 /** One stream entry as `XRANGE` answers it: the entry id and its fields, name then value. */
 export type StreamEntry = [id: string, fields: string[]];
 
-/** The Valkey commands the visitor buffer runs, so its unit test passes a fake. */
+/** The Valkey commands the visitor buffer and the purge cursors run, so their unit tests pass a fake. */
 export interface VisitorValkey {
   xadd(stream: string, maxLength: number, fields: readonly string[]): Promise<unknown>;
   zadd(key: string, score: number, member: string): Promise<unknown>;
@@ -16,6 +16,11 @@ export interface VisitorValkey {
   zcard(key: string): Promise<number>;
   xrange(stream: string, count: number): Promise<StreamEntry[]>;
   xdel(stream: string, ids: readonly string[]): Promise<unknown>;
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string, expireSeconds: number): Promise<unknown>;
+  del(key: string): Promise<unknown>;
+  /** The `INFO memory` reply, for the memory guard that sheds visitor writes before the spool's (#356). */
+  infoMemory(): Promise<string>;
 }
 
 /** Injection token of the {@link VisitorValkey} the buffer uses. */
@@ -71,6 +76,22 @@ export class IoredisVisitorValkey implements VisitorValkey, OnApplicationShutdow
 
   xdel(stream: string, ids: readonly string[]): Promise<unknown> {
     return this.redis.xdel(stream, ...ids);
+  }
+
+  get(key: string): Promise<string | null> {
+    return this.redis.get(key);
+  }
+
+  set(key: string, value: string, expireSeconds: number): Promise<unknown> {
+    return this.redis.set(key, value, 'EX', expireSeconds);
+  }
+
+  del(key: string): Promise<unknown> {
+    return this.redis.del(key);
+  }
+
+  infoMemory(): Promise<string> {
+    return this.redis.info('memory');
   }
 
   onApplicationShutdown(): void {

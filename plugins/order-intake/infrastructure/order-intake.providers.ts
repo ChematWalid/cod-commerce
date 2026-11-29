@@ -34,6 +34,7 @@ import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
 import { VendureOrderWriter } from './vendure-order-writer';
 import { PgVisitorWriter } from './pg-visitor.writer';
+import { ValkeyPurgeCursor } from './valkey-purge-cursor';
 import { ValkeyVisitorBuffer } from './valkey-visitor-buffer';
 import { VisitorRateLimits } from './visitor-rate-limits';
 import { VisitorSessionRepository } from './visitor-session.repository';
@@ -69,6 +70,7 @@ const ADAPTERS: Provider[] = [
   IoredisVisitorValkey,
   { provide: VISITOR_VALKEY, useExisting: IoredisVisitorValkey },
   ValkeyVisitorBuffer,
+  ValkeyPurgeCursor,
   VisitorRateLimits,
   PgVisitorWriter,
   VisitorSessionRepository,
@@ -113,6 +115,7 @@ const ABANDONED_PORTS = {
   rows: AbandonedCheckoutRepository,
   purge: AbandonedCheckoutRepository,
   businesses: TenancyBusinessDirectory,
+  cursor: ValkeyPurgeCursor,
   stores: TenancyStoreChannels,
 } as const satisfies Record<keyof AbandonedCheckoutPorts, InjectionToken>;
 
@@ -131,6 +134,7 @@ const VISITOR_FLUSH_PORTS = {
 const VISITOR_SESSION_PURGE_PORTS = {
   sessions: VisitorSessionRepository,
   businesses: TenancyBusinessDirectory,
+  cursor: ValkeyPurgeCursor,
 } as const satisfies Record<keyof VisitorSessionPurgePorts, InjectionToken>;
 
 /** Every provider of the order intake besides the channel provisioning. */

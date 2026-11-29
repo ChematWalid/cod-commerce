@@ -14,6 +14,7 @@ const NOW = new Date('2026-11-29T04:15:00.000Z');
 const FAR = new Date('2026-11-30T00:00:00.000Z');
 const DAY_MS = 86_400_000;
 const still = (): Date => NOW;
+const NO_CURSOR = { read: () => Promise.resolve(null), write: () => Promise.resolve() };
 
 /** Two businesses, each with `backlog` expired sessions, deleted batch by batch; records each call. */
 function aPurge(backlog: number) {
@@ -34,7 +35,7 @@ function aPurge(backlog: number) {
     businessIdsAfter: (_ctx: unknown, after: string | undefined) =>
       Promise.resolve(after === undefined ? ['41', '42'] : []),
   };
-  return { service: new VisitorSessionPurgeService({ sessions, businesses }), calls };
+  return { service: new VisitorSessionPurgeService({ sessions, businesses, cursor: NO_CURSOR }), calls };
 }
 
 describe('the visitor session purge (D3483)', () => {
