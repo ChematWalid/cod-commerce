@@ -120,7 +120,8 @@ describe('the cash-on-delivery checkout in a browser', () => {
       await page.locator('.cart-lines').waitFor({ timeout: QUOTE_SETTLE_MS });
 
       // Assert
-      await expect(page.getByTestId('cart-line-price').count()).resolves.toBe(1);
+      // The list renders before its lines' prices: poll the count instead of reading it once.
+      await expect.poll(() => page.getByTestId('cart-line-price').count(), { timeout: QUOTE_SETTLE_MS }).toBe(1);
       await page.goto(urlOf(ARABIC_HOST, '/checkout'));
       await page.locator('#cod-form').waitFor();
       await page.locator(`.summary-lines li[data-variant-id="${variantId ?? ''}"]`).waitFor();
