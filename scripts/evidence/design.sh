@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Screenshots of the design system work (DESIGN.md): the storefront (home, product with the COD form, cart, checkout
+# empty and filled, the validation errors) and the merchant dashboard (login, products, orders, light and dark), Arabic
+# (RTL) and English, desktop 1280 and phone 375. Reuses the P3.S4 evidence stack (lib/p3-s4-stack.sh: compose project
+# cod-evidence, host ports +20000, demo seed, one checkout product per store). Never touches `cod` or `cod-verify`.
+#
+#   bash scripts/evidence/design.sh up            # build the image of HEAD, start and seed the stack, leave it up
+#   bash scripts/evidence/design.sh shots <dir>   # rebuild the image of HEAD, restart the app roles, shoot into <dir>
+#   bash scripts/evidence/design.sh down          # remove the stack and its volumes
+#
+# Data is synthetic; the owner signs in with the .env.example placeholder password, never a real one.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+# shellcheck source=../lib/wait-http.sh
+. scripts/lib/wait-http.sh
+# shellcheck source=lib/p3-s4-stack.sh
+. scripts/evidence/lib/p3-s4-stack.sh
+# shellcheck source=lib/p3-s4-http.sh
+. scripts/evidence/lib/p3-s4-http.sh
+# shellcheck source=lib/p3-s4-catalog.sh
+. scripts/evidence/lib/p3-s4-catalog.sh
+
+export EV_SESSION=design EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
+STATE_DIR=${EV_DESIGN_STATE:-/tmp/cod-design-evidence}
+ev_stack_env
+
+case "${1:-}" in
+  up)
+    trap on_exit EXIT
+    ev_stack_up
+    ev_signins
+    ev_catalog
+    mkdir -p "$STATE_DIR"
+    command cp "$EV_STORES_JSON" "$STATE_DIR/stores.json"
+    trap - EXIT
+    rm -rf "$work"
+    echo "stack up; stores in $STATE_DIR/stores.json"
+    ;;
+  shots)
+    [[ -n "${2:-}" ]] || fail "usage: design.sh shots <dir>"
+    ev_image_commit
+    ev_build_or_reuse
+    timeout "$UP_TIMEOUT_SECONDS" docker compose up -d --no-deps api storefront
+    wait_healthy api storefront
+    wait_http 200 "$api/readyz" 120 || fail "api /readyz"
+    wait_http 200 "$site/livez" 60 || fail "storefront /livez"
+    reset_limits
+    EV_STORES_JSON=$STATE_DIR/stores.json timeout 1200 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \
+      scripts/evidence/design-screens.mjs "$STOREFRONT_HOST_PORT" "$API_HOST_PORT" "$2"
+    rm -rf "$work"
+    ;;
+  down)
+    trap on_exit EXIT
+    ;;
+  *) fail "usage: design.sh up|shots <dir>|down" ;;
+esac
