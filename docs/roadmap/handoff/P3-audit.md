@@ -43,6 +43,8 @@ The audit filed every finding as a GitHub issue, fixed the must-fix items before
 | #323 | A deployed storefront refuses an untrusted edge unless an explicit, logged override is set; runbook checklist (D3535). The issue said "due before the phase PR"; nothing deploys before #313, so it landed here | #374 | adversarial, approved |
 | #362 | Storefront projection writers take transaction-scoped advisory locks; deliveries wait at most 3 s, then retry (D3540) | #372 | 1 review, 1 fix round |
 | #348 | The flaky dry-run leak check compares parsed values, not raw JSON with timestamps | #372 | 1 review |
+| #281 | The catalog facts statement-count test measures after the outbox drains, as the fewest of three runs; it failed twice on the audit PR head | #382 | — |
+| CI | `integration (others)` hit its 10-minute limit; `team` gets its own part | #381 | — |
 
 ## Deferred (label and reason)
 
@@ -104,6 +106,10 @@ The `after-P2` and P1 audit issues (#113–#281) and the roadmap session issues 
 - P4.S3 makes `quoteHash` nullable (#354) and should add the ADR 0016 list indexes (#335).
 - P4.S5's hold release must re-price and refuse an unresolved delivery (D3532). P4's abandoned list must resolve variant ids through the row's own store (#340).
 - Spool dead letters now carry a #358 reason for unholdable entries.
+
+## Landing
+- Phase PR #380 (`phase/P3-audit` → `main`) merged as squash `84ffac34` on 2026-11-29 after 66/66 checks green, including the browser run.
+- Its first head had two runner timeouts and the #281 failure; both were fixed forward in #381 and #382.
 
 ## Verification
 - **Local:** unit tests, lint and typecheck of every touched package. That includes order-intake (241), offers (698), rate-limit (99), storefront-api (162), all storefront unit tests (751) and `test:arch`.
