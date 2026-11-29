@@ -10,7 +10,7 @@ import {
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SECTION_REGISTRY } from '../../src/theme/registry';
-import { renderPage, type ThemePageData } from '../../src/theme/render-page';
+import { onPrimaryColorOf, renderPage, type ThemePageData } from '../../src/theme/render-page';
 import { themeSource } from '../../src/theme/theme-source';
 
 const STORE: StorefrontStore = storefrontStoreSchema.parse({
@@ -109,6 +109,21 @@ describe('theme renderer', () => {
   it('writes the theme tokens as CSS custom properties of the page', () => {
     const html = render(COMPACT_THEME);
     expect(html).toContain('--color-primary:#7c3aed');
+    expect(html).toContain('--color-on-primary:#ffffff');
+  });
+
+  it.each([
+    ['#0b6b4f', '#ffffff'],
+    ['#7c3aed', '#ffffff'],
+    ['#000000', '#ffffff'],
+    ['#facc15', '#1a1a1a'],
+    ['#7dd3fc', '#1a1a1a'],
+    ['#ffffff', '#1a1a1a'],
+  ])('labels a %s primary in %s, whichever contrasts more', (primary, label) => {
+    // Act
+    const chosen = onPrimaryColorOf(primary);
+    // Assert
+    expect(chosen).toBe(label);
   });
 });
 

@@ -14,8 +14,8 @@ body {
   --color-muted: color-mix(in srgb, var(--color-text) 70%, var(--color-background));
   --color-primary-soft: color-mix(in srgb, var(--color-primary) 10%, var(--color-background));
   --color-focus: var(--color-primary);
-  /* Semantic colours and the label on the primary colour: fixed, AA on any light canvas. */
-  --color-on-primary: #ffffff;
+  /* Semantic colours: fixed, AA on any light canvas. The label on the primary (--color-on-primary) comes from the
+     renderer, white or ink by the primary's luminance. */
   --color-danger: #b42318;
   --color-success: #067647;
   --color-warning: #93370d;
