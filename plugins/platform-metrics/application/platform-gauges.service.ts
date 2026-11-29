@@ -1,6 +1,6 @@
 import type { QueuePool } from '@cod/shared';
 import { ageSeconds } from '../domain/age';
-import { INTAKE_SPOOL_LENGTH_UNTIL_P3S4, METRIC_NAMES, type MetricName, QUEUE_JOB_STATES } from '../domain/constants';
+import { METRIC_NAMES, type MetricName, QUEUE_JOB_STATES } from '../domain/constants';
 import { queueGaugesOf, type QueueSnapshot } from '../domain/queue-gauges';
 import type { PlatformGaugeSources } from './ports';
 
@@ -19,8 +19,8 @@ const reading = (metric: MetricName, value: number, attributes: Record<string, s
 
 /**
  * Reads the platform gauges of ADR 0015 that no request path emits: the outbox backlog, the scheduler heartbeats
- * (the D120 numbers, until now only a staff query) and the queue depth per pool and job name. A source that fails
- * is logged and left out of this collection; the others are still reported.
+ * (the D120 numbers, until now only a staff query), the queue depth per pool and job name, and the intake spool's
+ * length (D3418). A source that fails is logged and left out of this collection; the others are still reported.
  */
 export class PlatformGaugesService {
   constructor(private readonly sources: PlatformGaugeSources) {}
@@ -31,8 +31,11 @@ export class PlatformGaugesService {
       this.guarded('outbox backlog', () => this.outboxReadings()),
       this.guarded('scheduler heartbeats', () => this.taskReadings()),
       ...this.sources.pools.map((pool) => this.guarded(`queue pool ${pool}`, () => this.poolReadings(pool))),
+      this.guarded('intake spool', async () => [
+        reading(METRIC_NAMES.intakeSpoolLength, await this.sources.spool.length()),
+      ]),
     ]);
-    return [...parts.flat(), reading(METRIC_NAMES.intakeSpoolLength, INTAKE_SPOOL_LENGTH_UNTIL_P3S4)];
+    return parts.flat();
   }
 
   private async guarded(source: string, read: () => Promise<GaugeReading[]>): Promise<GaugeReading[]> {
