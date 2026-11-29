@@ -12,6 +12,7 @@ import {
   sql,
   submit,
 } from './order-intake-http-kit';
+import { drainBucket, holdsOf, refillBucket } from './intake-holds-kit';
 import { aVariant } from './order-mechanics-kit';
 
 // CI only (one local integration file per task, ADR 0018): the D3405 races on a real Postgres.
@@ -88,6 +89,38 @@ describe('concurrent intakes (D3405, D3409)', () => {
     expect(accepted(first).id).toBe(accepted(second).id);
     expect(await codOrdersWhere(suite.app, '"quoteHash"', quoteHashOf(draft.quoteToken))).toBe(1);
     expect(await businessLast(suite.fixtures.b.businessId)).toBe(before + 1);
+  });
+
+  it('a duplicate the device bucket holds is adopted by its clean twin, which places the one order (D3450)', async () => {
+    // Arrange
+    const guard = suite.app.get(ValkeyReplayGuard);
+    const peek = vi.spyOn(guard, 'peek').mockResolvedValue(null);
+    const deviceId = randomUUID();
+    const bucket = `${storeB().id}:${deviceId}`;
+    await drainBucket(suite.app, 'storefront-intake-device', bucket, 1);
+    const spec = { variantId: held.hot, deviceId, phone: phoneOf(990) };
+    const { draft } = await aQuotedDraft(suite.app, suite.fixtures.b, storeB(), spec);
+    const quoteHash = quoteHashOf(draft.quoteToken);
+
+    // Act: one copy takes the bucket's last token, the other is held RATE_LIMIT_DEVICE and races its twin
+    const answers = await Promise.all([
+      submit(suite.app, storeB().id, draft),
+      submit(suite.app, storeB().id, draft),
+    ]).finally(() => {
+      peek.mockRestore();
+    });
+    const replay = await submit(suite.app, storeB().id, draft);
+    await refillBucket(suite.app, 'storefront-intake-device', bucket);
+
+    // Assert
+    expect(answers.map((answer) => answer.status)).toEqual([201, 201]);
+    expect(await codOrdersWhere(suite.app, '"quoteHash"', quoteHash)).toBe(1);
+    expect(await holdsOf(suite.app, quoteHash)).toEqual([]);
+    const placed = answers.map(accepted).filter((answer) => answer.track !== null);
+    expect(placed.length).toBeGreaterThan(0);
+    expect(new Set(placed.map((answer) => answer.id)).size).toBe(1);
+    expect(replay.status).toBe(201);
+    expect(accepted(replay)).toMatchObject({ id: placed[0]?.id, track: placed[0]?.track });
   });
 
   it('two parallel first orders of one phone give one first-order discount', async () => {

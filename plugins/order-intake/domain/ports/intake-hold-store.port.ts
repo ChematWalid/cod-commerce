@@ -1,3 +1,4 @@
+import type { IntakeScope } from '../intake';
 import type { NewIntakeHold } from '../intake-hold-record';
 import type { OperationContext } from './operation-context.port';
 
@@ -9,4 +10,7 @@ export interface IntakeHoldStore {
    * @throws QuoteClaimConflictError when a concurrent intake claimed the same quote hash first.
    */
   insert(ctx: OperationContext, hold: NewIntakeHold): Promise<string>;
+
+  /** Deletes the hold `holdId` of the store; the caller holds its quote-hash lock (D3450). */
+  delete(ctx: OperationContext, scope: IntakeScope, holdId: string): Promise<void>;
 }

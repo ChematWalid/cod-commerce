@@ -61,18 +61,22 @@ export function recordingWriter(steps: StepLog): OrderWriterPort {
 /** The id the recording hold store gives every hold. */
 export const A_HOLD_ID = '5200000000000000001';
 
-/** A hold store that records each insert and the hold it was given. */
+/** A hold store that records each insert and each deletion with the id it was given. */
 export function recordingHolds(steps: StepLog): IntakeHoldStore {
   return {
     insert: () => {
       steps.push('insertHold');
       return Promise.resolve(A_HOLD_ID);
     },
+    delete: (_ctx, _scope, holdId) => {
+      steps.push(`deleteHold:${holdId}`);
+      return Promise.resolve();
+    },
   };
 }
 
-/** Every port of the intake transaction, recording into `steps`. */
-export function recordingTransactionPorts(steps: StepLog): IntakeTransactionPorts {
+/** Every port of the intake transaction, recording into `steps`; the read model finds `claim` (none by default). */
+export function recordingTransactionPorts(steps: StepLog, claim: IntakeClaim | null = null): IntakeTransactionPorts {
   return {
     transactions: {
       run: (ctx, _scope, work) =>
@@ -88,7 +92,7 @@ export function recordingTransactionPorts(steps: StepLog): IntakeTransactionPort
           },
         }),
     },
-    orders: recordingOrders(steps),
+    orders: recordingOrders(steps, claim),
     holds: recordingHolds(steps),
     writer: recordingWriter(steps),
     numbers: {

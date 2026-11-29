@@ -10,7 +10,7 @@ import type { OfferUsagePort, OrderNumberPort, OrderPlacedPublisher } from '../d
 import type { IntakeTransactionPort, IntakeTx } from '../domain/ports/intake-transaction.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { OrderWriterPort } from '../domain/ports/order-writer.port';
-import { sameBuyerSnapshot } from '../domain/replay';
+import { adoptsHold, sameBuyerSnapshot } from '../domain/replay';
 
 /** What the intake transaction writes through. */
 export interface IntakeTransactionPorts {
@@ -115,14 +115,26 @@ export class IntakeTransaction {
 
   /** The quote lock and claim re-check, then the buyer lock and history re-check (D3405, D3409). */
   private async claimAndLockBuyer(tx: IntakeTx, placement: Placement): Promise<IntakeClaim | null> {
-    const { scope, quoteHash, draft, token } = placement;
-    await tx.lockQuote(quoteHash);
-    const claim = await this.ports.orders.findClaim(tx.ctx, scope, quoteHash);
+    const { scope, draft, token } = placement;
+    const claim = await this.standingClaim(tx, placement);
     if (claim !== null) return claim;
     const phone = draft.orderClient.phone;
     await tx.lockBuyer(phone);
     const now = await this.ports.orders.buyerSnapshot(tx.ctx, scope, phone, snapshotOfferIds(token));
     if (!sameBuyerSnapshot(now, placement.pricedWith)) throw new IntakeRaceLostError('buyer');
+    return null;
+  }
+
+  /**
+   * Under the quote lock, the claim that keeps this placement from placing, or null. A hold its own duplicate wrote is
+   * deleted and the placement goes on in the same transaction (D3450); any other claim stands.
+   */
+  private async standingClaim(tx: IntakeTx, placement: Placement): Promise<IntakeClaim | null> {
+    const { scope, quoteHash, draft, receivedAt } = placement;
+    await tx.lockQuote(quoteHash);
+    const claim = await this.ports.orders.findClaim(tx.ctx, scope, quoteHash);
+    if (claim === null || !adoptsHold(claim, draft.deviceId, receivedAt)) return claim;
+    await this.ports.holds.delete(tx.ctx, scope, claim.id);
     return null;
   }
 

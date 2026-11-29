@@ -8,6 +8,7 @@ import {
 import { toBusinessId } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { QuoteClaimConflictError } from '../domain/errors';
+import type { IntakeScope } from '../domain/intake';
 import type { NewIntakeHold } from '../domain/intake-hold-record';
 import type { IntakeHoldStore } from '../domain/ports/intake-hold-store.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
@@ -48,5 +49,10 @@ export class TypeOrmIntakeHoldStore implements IntakeHoldStore {
       throw error;
     }
     return id;
+  }
+
+  async delete(ctx: OperationContext, scope: IntakeScope, holdId: string): Promise<void> {
+    const tenant = new RequestTenantScope(toRequestContext(ctx), scope.businessId);
+    await this.holds.delete(tenant, { storeId: scope.storeId, id: holdId });
   }
 }
