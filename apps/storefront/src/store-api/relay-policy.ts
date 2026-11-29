@@ -21,7 +21,8 @@ export function emptyResponse(status: number): Response {
   return new Response(null, { status, headers: { 'Cache-Control': NO_STORE } });
 }
 
-function jsonResponse(status: number, text: string, upstreamDate?: string | null): Response {
+/** A JSON answer no intermediary keeps, with the upstream `Date` when given. */
+export function jsonResponse(status: number, text: string, upstreamDate?: string | null): Response {
   const headers = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': NO_STORE });
   if (upstreamDate) headers.set('Date', upstreamDate);
   return new Response(text, { status, headers });

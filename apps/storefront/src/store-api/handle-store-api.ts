@@ -1,14 +1,12 @@
-import { STOREFRONT_API_ROUTES } from '@cod/shared';
 import type { NextRequest } from 'next/server';
 import type { ResolvedStore } from '../tenancy/store-resolver';
 import { clientIpOf } from './client-ip';
-import { NO_STORE, RELAY_BODY_LIMIT_BYTES, RELAY_STATUS } from './constants';
-import { provinceCodesOf } from './province-codes';
-import type { CachedUpstreamAnswer } from './provinces-cache';
+import { RELAY_BODY_LIMIT_BYTES, RELAY_STATUS } from './constants';
+import { type ProvincesDeps, provincesAnswer } from './provinces-answer';
 import { readCappedBody } from './read-capped-body';
-import { emptyResponse, forwardedJsonOf, postRefusalOf, relayPostAnswer } from './relay-policy';
-import { forwardedQueryOf, STORE_ID_PARAM } from './store-api-query';
-import { postRouteOf, type ProvincesRoute, provincesRouteOf, upstreamPathOf } from './store-api-route';
+import { emptyResponse, forwardedJsonOf, jsonResponse, postRefusalOf, relayPostAnswer } from './relay-policy';
+import { forwardedQueryOf } from './store-api-query';
+import { postRouteOf, provincesRouteOf, upstreamPathOf } from './store-api-route';
 import { errorClassOf } from '../log/client-issue';
 
 /** What an upstream call carries besides its path. */
@@ -24,24 +22,16 @@ export interface UpstreamInit {
  * What the handler reads: the store of the request's host, the api, the cached provinces read, and whether the edge
  * address is trusted.
  */
-export interface StoreApiDeps {
+export interface StoreApiDeps extends ProvincesDeps {
   resolveStore(request: NextRequest): Promise<ResolvedStore | null>;
   fetchUpstream(path: string, init: UpstreamInit): Promise<Response>;
-  loadProvinces(storeId: string, path: string): Promise<CachedUpstreamAnswer>;
   trustEdgeIp(): boolean;
-}
-
-function jsonAnswer(status: number, body: string): Response {
-  return new Response(body, {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': NO_STORE },
-  });
 }
 
 async function relay(upstream: Response): Promise<Response> {
   if (upstream.status === RELAY_STATUS.notFound) return emptyResponse(RELAY_STATUS.notFound);
   if (!upstream.ok) return emptyResponse(RELAY_STATUS.badGateway);
-  return jsonAnswer(upstream.status, await upstream.text());
+  return jsonResponse(upstream.status, await upstream.text());
 }
 
 function logUpstreamFailure(path: string, error: unknown): void {
@@ -77,42 +67,6 @@ async function storeOrAnswer(request: NextRequest, deps: StoreApiDeps): Promise<
 }
 
 /**
- * Whether the store's cached province list holds `code`. A by-code read is cached per code, so asking only for listed
- * codes keeps a flood of made-up codes on one cached list read instead of one signed api call each (D3314).
- *
- * @throws ProvinceListShapeError when the cached list is not a province list
- */
-async function storeListsProvince(storeId: string, code: string, query: string, deps: StoreApiDeps): Promise<boolean> {
-  const list = await deps.loadProvinces(storeId, `${STOREFRONT_API_ROUTES.provinces}?${query}`);
-  if (list.status === RELAY_STATUS.notFound) return false;
-  return provinceCodesOf(list.body).has(code);
-}
-
-/**
- * `provinces*` through the per-store cache; the query is only the host's store, which the api checks (D3305). A code
- * outside the store's list is 404 with no by-code read.
- */
-async function provincesAnswer(
-  request: NextRequest,
-  route: ProvincesRoute,
-  store: ResolvedStore,
-  deps: StoreApiDeps,
-): Promise<Response> {
-  const claimed = request.nextUrl.searchParams.get(STORE_ID_PARAM);
-  if (claimed !== null && claimed !== store.storeId) return emptyResponse(RELAY_STATUS.badRequest);
-  const query = new URLSearchParams({ [STORE_ID_PARAM]: store.storeId }).toString();
-  return await guarded(route.path, async () => {
-    if (route.code !== null && !(await storeListsProvince(store.storeId, route.code, query, deps))) {
-      return emptyResponse(RELAY_STATUS.notFound);
-    }
-    const answer = await deps.loadProvinces(store.storeId, `${route.path}?${query}`);
-    return answer.status === RELAY_STATUS.notFound
-      ? emptyResponse(answer.status)
-      : jsonAnswer(answer.status, answer.body);
-  });
-}
-
-/**
  * `GET /api/store/<segments>` for the store's own pages: the store comes from the request `Host` through the same
  * resolver as the proxy, the upstream path from a typed table, the query from an allow-list. A path outside the
  * table or an unknown host is 404, a `storeId` of another store 400, all with an empty body and no upstream call;
@@ -129,7 +83,9 @@ export async function handleStoreApiRequest(
   if (path === null) return emptyResponse(RELAY_STATUS.notFound);
   const store = await storeOrAnswer(request, deps);
   if (store instanceof Response) return store;
-  if (provincesRoute !== null) return await provincesAnswer(request, provincesRoute, store, deps);
+  if (provincesRoute !== null) {
+    return await guarded(provincesRoute.path, () => provincesAnswer(request, provincesRoute, store, deps));
+  }
   const forwarded = forwardedQueryOf(request.nextUrl.searchParams, store.storeId);
   if (!forwarded.ok) return emptyResponse(RELAY_STATUS.badRequest);
   const upstreamPath = forwarded.query === '' ? path : `${path}?${forwarded.query}`;
