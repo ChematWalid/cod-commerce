@@ -45,8 +45,8 @@ const INTERNALS = [/\bselect\b.+\bfrom\b/i, /QueryFailedError/, /EntityNotFound/
 const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 
 /**
- * True when any value of the answer carries one of `prices`: a number equal to it, or a string holding it as a whole
- * number. The error filter's ISO `timestamp` is skipped, since its milliseconds (`.622Z`) look like a price (#348);
+ * True when any value or key of the answer carries one of `prices`: a number equal to it, or a string holding it as
+ * a whole number. The error filter's ISO `timestamp` is skipped, since its milliseconds (`.622Z`) look like a price (#348);
  * every other string, messages and paths included, is still searched.
  */
 function carriesAnyPrice(value: unknown, prices: readonly number[], key?: string): boolean {
@@ -57,7 +57,9 @@ function carriesAnyPrice(value: unknown, prices: readonly number[], key?: string
   }
   if (Array.isArray(value)) return value.some((item) => carriesAnyPrice(item, prices));
   if (typeof value === 'object' && value !== null) {
-    return Object.entries(value).some(([name, item]) => carriesAnyPrice(item, prices, name));
+    return Object.entries(value).some(
+      ([name, item]) => carriesAnyPrice(name, prices) || carriesAnyPrice(item, prices, name),
+    );
   }
   return false;
 }
