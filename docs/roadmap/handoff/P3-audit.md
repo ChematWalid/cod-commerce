@@ -96,8 +96,8 @@ Each issue got a comment with its reason, plus the `after-P3` label. Phase label
 ### Older open issues
 The `after-P2` and P1 audit issues (#113–#281) and the roadmap session issues (#20–#65) are unchanged. They were triaged at the P1 and P2 phase ends, and P3 changes none of their reasons. No P3 change touched their code paths in a way the audit flagged.
 
-## For the user to confirm
-- **ADR 0015 amendment item 4 (tokens, #366).** It was added to the 2026-11-29 amendment after the user accepted that amendment. It records what #374 built, and needs the user's confirmation.
+## Confirmed by the user
+- **ADR 0015 amendment item 4 (tokens, #366).** It was added to the 2026-11-29 amendment after the user accepted that amendment. It records what #374 built. The user confirmed it on 2026-11-29.
 
 ## What P4 inherits (read before P4.S1)
 - `cod_order` now keeps `address`, `buyerNote` and `overweightFeeShown`.
