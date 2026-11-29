@@ -1,5 +1,6 @@
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { OffersPlugin } from '@cod/plugin-offers';
+import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { OUTBOX_SCHEMAS, PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PartitionMaintenanceService, PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
@@ -51,6 +52,7 @@ export function orderIntakeTestEnvironment(
       RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: '' }),
       TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId }),
       PlatformJobsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
+      PlatformFlagsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
       PlatformOutboxPlugin,
       ...foreign.plugins,
       CatalogPlugin,

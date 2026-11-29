@@ -26,3 +26,9 @@ export function sameBuyerSnapshot(left: BuyerSnapshot, right: BuyerSnapshot): bo
   if (left.orderCount !== right.orderCount || left.uses.size !== right.uses.size) return false;
   return [...left.uses].every(([offerId, uses]) => right.uses.get(offerId) === uses);
 }
+
+/** The claim reference the replay cache keeps for a placed order (D3409). */
+export const orderClaimRef = (codOrderId: string): string => `order:${codOrderId}`;
+
+/** The claim reference the replay cache keeps for a held intake (D3409). */
+export const holdClaimRef = (holdId: string): string => `hold:${holdId}`;

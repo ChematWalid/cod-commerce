@@ -15,6 +15,7 @@ import {
   PricingService,
   PUBLIC_QUOTE_OPTIONS,
 } from '@cod/plugin-offers';
+import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { OUTBOX_SCHEMAS, PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PartitionMaintenanceService, PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
@@ -94,6 +95,7 @@ function intakeEnvironment(
       RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: '' }),
       TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId }),
       PlatformJobsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
+      PlatformFlagsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
       PlatformOutboxPlugin,
       CatalogPlugin,
       OffersPlugin.init({ quoteKeys: quoteKeysFromEnv() }),

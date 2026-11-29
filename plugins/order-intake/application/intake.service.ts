@@ -1,10 +1,10 @@
-import { type IntakeHoldReason, type PublicOrderDraft, type QuoteRequestInput, toPublicQuote } from '@cod/shared';
+import { type IntakeHoldReason, type PublicOrderDraft, toPublicQuote } from '@cod/shared';
 import { acceptedAnswerOf } from '../domain/accepted-answer';
+import { isConnectionFault } from '../domain/connection-fault';
 import { STOREFRONT_INTAKE_CHANNEL } from '../domain/constants';
-import { OrderBuildRefusedError } from '../domain/errors';
+import { IntakeDegradedError, OrderBuildRefusedError } from '../domain/errors';
 import type {
   BuyerSnapshot,
-  IntakeClaim,
   IntakeRequestSignals,
   IntakeResult,
   IntakeScope,
@@ -20,8 +20,9 @@ import type { MismatchMeter, ReplayGuardPort } from '../domain/ports/intake-effe
 import type { IntakeGuardsPort } from '../domain/ports/intake-guards.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
-import { replaysClaim } from '../domain/replay';
+import { holdClaimRef, orderClaimRef } from '../domain/replay';
 import type { SpamGate, SpamGateVerdict } from '../domain/spam-gate';
+import { IntakeClaims, type Submit } from './intake-claims';
 import {
   type HoldOutcome,
   type IntakeTransaction,
@@ -40,26 +41,11 @@ export interface IntakeServicePorts {
   readonly placement: IntakeTransaction;
 }
 
-/** One submit as the steps share it: the store, the draft, its hash and quote request, and the request signals. */
-interface Submit {
-  readonly ctx: OperationContext;
-  readonly scope: IntakeScope;
-  readonly draft: PublicOrderDraft;
-  readonly quoteHash: string;
-  readonly request: QuoteRequestInput;
-  readonly signals: IntakeRequestSignals;
-}
-
 /** A submit whose token verified: what it commits to and the screening findings. */
 interface VerifiedSubmit extends Submit {
   readonly token: VerifiedQuoteToken;
   readonly screening: IntakeScreening;
 }
-
-/** The claim reference the replay cache keeps for a placed order (D3409). */
-const orderRef = (codOrderId: string): string => `order:${codOrderId}`;
-/** The claim reference the replay cache keeps for a held intake (D3409). */
-const holdRef = (holdId: string): string => `hold:${holdId}`;
 
 /** Whether the gate already weighed the intake, so it is not asked twice. */
 type Gating = 'gated' | 'ungated';
@@ -71,10 +57,15 @@ const REFUSED: IntakeResult = { kind: 'refused' };
  * order at the token's prices, or a 409 with the quote the buyer can order at, or the answer of the claim that
  * already spent the token. Before the transaction: replay check, client buckets and Turnstile (every submit counted,
  * before any engine work), token verification, the store bucket (D3442), pricing with and without the buyer's history.
- * Then one transaction.
+ * Then one transaction. A step that finds Postgres unreachable throws {@link IntakeDegradedError} with the screening,
+ * for the spool to keep the submit (D3424).
  */
 export class IntakeService {
-  constructor(private readonly ports: IntakeServicePorts) {}
+  private readonly claims: IntakeClaims;
+
+  constructor(private readonly ports: IntakeServicePorts) {
+    this.claims = new IntakeClaims(ports);
+  }
 
   /** The answer to `draft` in the signed store `scope`; `replay` is set when the spool replays a submit (D3424). */
   // eslint-disable-next-line max-params -- the plan's five-part contract: who, where, what, how it arrived, replay
@@ -92,10 +83,22 @@ export class IntakeService {
       quoteHash: quoteHashOf(draft.quoteToken),
       request: intakeQuoteRequestOf(draft),
       signals,
+      ...(replay === undefined ? {} : { replay }),
     };
-    const earlier = await this.earlierClaim(submit);
+    const earlier = await this.claims.earlier(submit);
     if (earlier !== null) return earlier;
-    const screening = await this.screen(submit);
+    const screening = replay?.screening ?? (await this.screen(submit));
+    try {
+      return await this.screened(submit, screening);
+    } catch (error: unknown) {
+      if (isConnectionFault(error)) throw new IntakeDegradedError(screening, { cause: error });
+      throw error;
+    }
+  }
+
+  /** A screened submit: verified (at its arrival on a replay), then held, refused, or priced and placed. */
+  private async screened(submit: Submit, screening: IntakeScreening): Promise<IntakeResult> {
+    const { ctx, scope, draft, replay } = submit;
     const verdict = await this.ports.pricing.verify(ctx, {
       scope,
       token: draft.quoteToken,
@@ -114,9 +117,11 @@ export class IntakeService {
 
   /**
    * The shared store bucket counts only a verified submit nothing else holds (D3442): a flood of forged tokens, or of
-   * submits its own device or IP bucket already holds, can never drain it and hold every real buyer of the store.
+   * submits its own device or IP bucket already holds, can never drain it and hold every real buyer of the store. A
+   * replay is not counted: its submit arrived during the outage, and a drained spool must not hold the store's buyers.
    */
   private async countedInStore(submit: VerifiedSubmit): Promise<IntakeResult> {
+    if (submit.replay !== undefined) return this.priceAndPlace(submit, 'ungated');
     const overStore = await this.ports.guards.consumeStoreBucket(submit.scope);
     if (overStore.length === 0) return this.priceAndPlace(submit, 'ungated');
     return this.heldBeforePricing({ ...submit, screening: { ...submit.screening, holdReasons: overStore } });
@@ -157,41 +162,9 @@ export class IntakeService {
       receivedAt: signals.receivedAt,
     });
     const outcome: HoldOutcome = await this.ports.placement.hold(ctx, scope, hold);
-    if (outcome.kind === 'claimed') return this.claimAnswer(submit, outcome.claim, token);
-    await this.ports.replay.remember(quoteHash, holdRef(outcome.holdId));
+    if (outcome.kind === 'claimed') return this.claims.answer(submit, outcome.claim, token);
+    await this.ports.replay.remember(quoteHash, holdClaimRef(outcome.holdId));
     return { kind: 'held', answer: { id: outcome.holdId, ...hold.answer } };
-  }
-
-  /** The answer of an earlier claim of the token, or null when none claimed it (D3409). */
-  private async earlierClaim(submit: Submit): Promise<IntakeResult | null> {
-    const cached = await this.ports.replay.peek(submit.quoteHash);
-    const claim = await this.ports.orders.findClaim(submit.ctx, submit.scope, submit.quoteHash);
-    if (claim !== null) return this.claimAnswer(submit, claim, null);
-    // A cached claim the tables do not show was rolled back or is not yet visible: never place over it.
-    return cached === null ? null : { kind: 'used' };
-  }
-
-  /**
-   * The claim's answer for the same device within the window, else `used`. A placed order's 201 is rebuilt from the
-   * token, which the claim verified when it was placed (checked again at that instant, without the database).
-   */
-  private claimAnswer(submit: Submit, claim: IntakeClaim, token: VerifiedQuoteToken | null): IntakeResult {
-    if (!replaysClaim(claim, submit.draft.deviceId, submit.signals.receivedAt)) return { kind: 'used' };
-    if (claim.kind === 'hold') return { kind: 'held', answer: claim.answer };
-    const verified = token ?? this.tokenAt(submit, claim.createdAt);
-    if (verified === null) return { kind: 'used' };
-    const answer = acceptedAnswerOf({ id: claim.id, track: claim.orderNumber, token: verified, draft: submit.draft });
-    return { kind: 'accepted', answer };
-  }
-
-  private tokenAt(submit: Submit, at: Date): VerifiedQuoteToken | null {
-    const verdict = this.ports.pricing.verifySignature({
-      scope: submit.scope,
-      token: submit.draft.quoteToken,
-      request: submit.request,
-      at,
-    });
-    return verdict.ok ? verdict.token : null;
   }
 
   /** The client buckets, then Turnstile: both before verification, so a tampered token is counted too (D3404). */
@@ -246,8 +219,8 @@ export class IntakeService {
 
   private async placementAnswer(submit: VerifiedSubmit, outcome: PlacementOutcome): Promise<IntakeResult> {
     if (outcome.kind === 'race_lost') return this.mismatch(submit, 'read');
-    if (outcome.kind === 'claimed') return this.claimAnswer(submit, outcome.claim, submit.token);
-    await this.ports.replay.remember(submit.quoteHash, orderRef(outcome.codOrderId));
+    if (outcome.kind === 'claimed') return this.claims.answer(submit, outcome.claim, submit.token);
+    await this.ports.replay.remember(submit.quoteHash, orderClaimRef(outcome.codOrderId));
     const answer = acceptedAnswerOf({
       id: outcome.codOrderId,
       track: outcome.orderNumber,

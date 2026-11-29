@@ -1,0 +1,74 @@
+import type { PublicOrderDraft } from '@cod/shared';
+import { IntakeDegradedError, IntakeUnavailableError } from '../domain/errors';
+import type { IntakeRequestSignals, IntakeResult, IntakeScope, IntakeScreening } from '../domain/intake';
+import { intakeQuoteRequestOf } from '../domain/intake-request';
+import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
+import type { IntakeSpoolFlagPort, IntakeSpoolPort } from '../domain/ports/intake-spool.port';
+import type { OperationContext } from '../domain/ports/operation-context.port';
+import { spoolEntryOf } from '../domain/spool';
+import type { IntakeService } from './intake.service';
+
+/** The intake as the spool drives it: a submit, or a replay of one (D3424). */
+export interface IntakeAcceptPort {
+  accept: IntakeService['accept'];
+}
+
+/** What the spool path reads and writes through. */
+export interface IntakeSpoolServicePorts {
+  readonly intake: IntakeAcceptPort;
+  readonly pricing: IntakePricingPort;
+  readonly spool: IntakeSpoolPort;
+  readonly flag: IntakeSpoolFlagPort;
+}
+
+/** A submit the intake could not place, with what its screening found. */
+interface DegradedSubmit {
+  readonly scope: IntakeScope;
+  readonly draft: PublicOrderDraft;
+  readonly signals: IntakeRequestSignals;
+  readonly screening: IntakeScreening;
+}
+
+/**
+ * The store route's intake with the degraded mode of system-design §2.2 (D3424): a submit the intake could not place
+ * because Postgres was unreachable is kept in the Valkey spool and answered 202, to be replayed once Postgres is back.
+ * Only a token whose signature and expiry the signer accepts alone (no database) is kept. With the flag
+ * `intake.spool.enabled` off, a token that does not verify, or Valkey down too, the answer is an empty 503.
+ */
+export class IntakeSpoolService {
+  constructor(private readonly ports: IntakeSpoolServicePorts) {}
+
+  /** The intake's answer to the submit, or `spooled` when Postgres was unreachable and the spool kept it. */
+  async accept(
+    ctx: OperationContext,
+    scope: IntakeScope,
+    draft: PublicOrderDraft,
+    signals: IntakeRequestSignals,
+  ): Promise<IntakeResult> {
+    try {
+      return await this.ports.intake.accept(ctx, scope, draft, signals);
+    } catch (error: unknown) {
+      if (!(error instanceof IntakeDegradedError)) throw error;
+      return this.spool({ scope, draft, signals, screening: error.screening }, error);
+    }
+  }
+
+  private async spool(submit: DegradedSubmit, fault: IntakeDegradedError): Promise<IntakeResult> {
+    const { scope, draft, signals } = submit;
+    if (!(await this.ports.flag.enabled(scope))) throw new IntakeUnavailableError('spool_disabled', { cause: fault });
+    const verdict = this.ports.pricing.verifySignature({
+      scope,
+      token: draft.quoteToken,
+      request: intakeQuoteRequestOf(draft),
+      at: signals.receivedAt,
+    });
+    // A 409 with a fresh quote needs the database; a token the signer alone refuses is not worth keeping.
+    if (!verdict.ok) throw new IntakeUnavailableError('token_unverified', { cause: fault });
+    try {
+      await this.ports.spool.append(spoolEntryOf(submit));
+    } catch (error: unknown) {
+      throw new IntakeUnavailableError('spool_unavailable', { cause: error });
+    }
+    return { kind: 'spooled' };
+  }
+}

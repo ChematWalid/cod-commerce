@@ -28,9 +28,13 @@ export interface IntakeRequestSignals {
   readonly receivedAt: Date;
 }
 
-/** A spooled submit replayed after a Postgres outage: its token is checked at the instant it arrived (D3424). */
+/**
+ * A spooled submit replayed after a Postgres outage (D3424): its token is checked at the instant it arrived, and the
+ * screening it got at submit time stands in for the buckets and Turnstile, which are never asked again.
+ */
 export interface SpoolReplay {
   readonly receivedAt: Date;
+  readonly screening: IntakeScreening;
 }
 
 /** One line the token signed (`l[]` or `a[]`) with the offers that priced it. */

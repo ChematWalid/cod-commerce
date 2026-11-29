@@ -1,4 +1,5 @@
 import { OffersPlugin } from '@cod/plugin-offers';
+import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
@@ -12,6 +13,8 @@ import { OrderIntakeController } from './api/order-intake.controller';
 import { orderIntakeAdminApiSchema } from './api/schema';
 import { VisitorsController } from './api/visitors.controller';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
+import { configureIntakeSpoolReplay } from './infrastructure/intake-spool-replay.task';
+import { INTAKE_SPOOL_PROVIDERS } from './infrastructure/intake-spool.providers';
 import { ORDER_INTAKE_ENTITIES } from './infrastructure/order-intake-entities';
 import { ORDER_INTAKE_PROVIDERS } from './infrastructure/order-intake.providers';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './infrastructure/plugin-options';
@@ -35,7 +38,9 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
  * `abandonedCheckouts` and purged after 90 days (D3422). Storefront page views and beacons
  * (`POST /store/visitors/track`, `POST /store/live/beacon`) go to a Valkey buffer that feeds the merchant's
  * `liveSnapshot`; page views are flushed every 30 seconds into `visitor_event` and `visitor_session`, purged after 30
- * and 90 days (D3417, D3423, D3483). This module only wires the layers.
+ * and 90 days (D3417, D3423, D3483). A submit Postgres cannot take is kept in a Valkey spool under the
+ * `intake.spool.enabled` flag, answered 202 and replayed once `/readyz` is green (D3424). This module only wires the
+ * layers.
  */
 @VendurePlugin({
   imports: [
@@ -45,6 +50,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     OffersPlugin,
     PlatformOutboxPlugin,
     PlatformPartitionsPlugin,
+    PlatformFlagsPlugin,
   ],
   entities: ORDER_INTAKE_ENTITIES,
   providers: [
@@ -54,6 +60,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     OrderChannelConvergeService,
     OrderIntakeLifecycleHook,
     ...ORDER_INTAKE_PROVIDERS,
+    ...INTAKE_SPOOL_PROVIDERS,
   ],
   exports: [OrderChannelConvergeService],
   controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
@@ -61,7 +68,8 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     schema: orderIntakeAdminApiSchema,
     resolvers: [CodOrdersResolver, AbandonedCheckoutsResolver, LiveSnapshotResolver],
   },
-  configuration: (config) => configureVisitorTasks(configureAbandonedPurge(configureOrderMechanics(config))),
+  configuration: (config) =>
+    configureIntakeSpoolReplay(configureVisitorTasks(configureAbandonedPurge(configureOrderMechanics(config)))),
   compatibility: '^3.8.0',
 })
 // A Vendure plugin is a decorated class; `init` keeps its options where the providers read them.

@@ -11,6 +11,7 @@ import {
 } from '../application/visitor-session-purge.service';
 import { VisitorService, type VisitorPorts } from '../application/visitor.service';
 import { AbandonedCheckoutRepository } from './abandoned-checkout.repository';
+import { fromPorts } from './from-ports';
 import { AbandonedStoreBucket } from './abandoned-store-bucket';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CodOrderListRepository } from './cod-order-list.repository';
@@ -74,23 +75,6 @@ const ADAPTERS: Provider[] = [
   VisitorsBootstrap,
   ...INTAKE_SCREENING_ADAPTERS,
 ];
-
-/**
- * A use case built from a port bundle whose keys are paired with their providers by name, never by position (pattern
- * of the offers' providers): a key missing from `tokens` fails typecheck.
- */
-function fromPorts<Ports extends object>(
-  type: new (ports: Ports) => object,
-  tokens: Readonly<Record<keyof Ports, InjectionToken>>,
-): Provider {
-  const keys = Object.keys(tokens) as (keyof Ports)[];
-  return {
-    provide: type,
-    useFactory: (...values: unknown[]) =>
-      new type(Object.fromEntries(keys.map((key, index) => [key, values[index]])) as Ports),
-    inject: keys.map((key) => tokens[key]),
-  };
-}
 
 const TRANSACTION_PORTS = {
   transactions: TenantIntakeTransaction,

@@ -1,5 +1,6 @@
 import { DomainError } from '@cod/shared';
 import { ORDER_INTAKE_ERROR_CODES, STOCK_REFUSAL_STEP } from './constants';
+import type { IntakeScreening } from './intake';
 
 /** A step of building the Vendure order was refused (a variant gone, a state transition denied); rolls the intake back. */
 export class OrderBuildRefusedError extends DomainError {
@@ -89,5 +90,43 @@ export class QuoteClaimConflictError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.QUOTE_CLAIM_CONFLICT;
   constructor() {
     super('The quote hash was claimed concurrently');
+  }
+}
+
+/**
+ * Postgres could not be reached while an intake was being placed (D3424). It carries what the screening found before
+ * the fault, so a spooled submit is never counted or sent to siteverify twice; `cause` is the connection error.
+ */
+export class IntakeDegradedError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.DEGRADED;
+  constructor(
+    readonly screening: IntakeScreening,
+    options: { readonly cause: unknown },
+  ) {
+    super('The intake could not reach Postgres');
+    this.cause = options.cause;
+  }
+}
+
+/** Why an intake answers 503: the spool is off, the token cannot be checked without the database, or Valkey failed. */
+export type IntakeUnavailableReason = 'spool_disabled' | 'token_unverified' | 'spool_unavailable';
+
+/** An intake that can neither be placed nor spooled (D3424): an empty `503`, the form keeps the buyer's data. */
+export class IntakeUnavailableError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.UNAVAILABLE;
+  constructor(
+    readonly reason: IntakeUnavailableReason,
+    options?: { readonly cause: unknown },
+  ) {
+    super(`The intake is unavailable (${reason})`);
+    if (options !== undefined) this.cause = options.cause;
+  }
+}
+
+/** A spooled token the signer refuses at its own arrival time (D3424): it cannot carry a hold's totals, so it is kept. */
+export class SpoolEntryUnholdableError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.SPOOL_ENTRY_UNHOLDABLE;
+  constructor() {
+    super('The spooled token does not verify at its arrival');
   }
 }
