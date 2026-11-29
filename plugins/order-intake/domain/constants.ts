@@ -126,7 +126,16 @@ export const ORDER_INTAKE_ERROR_CODES = {
   STORE_UNAVAILABLE: 'order-intake.store-unavailable',
   RACE_LOST: 'order-intake.race-lost',
   QUOTE_CLAIM_CONFLICT: 'order-intake.quote-claim-conflict',
+  COD_ORDER_CURSOR_INVALID: 'order-intake.cod-order-cursor-invalid',
+  COD_ORDER_FILTER_INVALID: 'order-intake.cod-order-filter-invalid',
+  COD_ORDER_STORE_REFUSED: 'order-intake.cod-order-store-refused',
 } as const;
 
 /** Intake answers are one buyer's and never cached, as the storefront quotes (D3303). */
 export const INTAKE_CACHE_CONTROL = 'private, no-store';
+
+/** Rows a merchant `codOrders` page holds when the caller names no size (D3419). */
+export const COD_ORDER_PAGE_DEFAULT = 50;
+
+/** The most rows one `codOrders` page holds, whatever the caller asks (D3419). */
+export const COD_ORDER_PAGE_MAX = 100;

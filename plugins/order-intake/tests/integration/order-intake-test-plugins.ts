@@ -7,6 +7,8 @@ import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { parseQuoteKeys, quoteKeyRing, type QuoteKeyRing } from '@cod/shared/quote-keys';
 import { createPluginTestEnvironment, loadPluginTestDbConfig, withPartitionedSchemas } from '@cod/testing';
+import type { PartitionedTableSchema } from '@cod/shared';
+import type { VendureConfig } from '@vendure/core';
 import { OrderIntakePlugin } from '../../order-intake.plugin';
 
 const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
@@ -24,6 +26,14 @@ export function quoteKeysFromEnv(): QuoteKeyRing {
   return quoteKeyRing(parseQuoteKeys(keys), activeKid);
 }
 
+/** Plugins a file adds beyond the intake chain (rbac and its partitioned activity log, D3419), passed per file. */
+export interface OrderIntakeForeignModules {
+  readonly plugins: NonNullable<VendureConfig['plugins']>;
+  readonly partitionedSchemas: readonly PartitionedTableSchema[];
+}
+
+const NO_FOREIGN_MODULES: OrderIntakeForeignModules = { plugins: [], partitionedSchemas: [] };
+
 /**
  * A Vendure test server with the order intake and the modules it imports, configured the way the server does:
  * tenancy scopes the read-model tables, the offers take the buyer history the intake registers (D3416), and the
@@ -32,6 +42,7 @@ export function quoteKeysFromEnv(): QuoteKeyRing {
 export function orderIntakeTestEnvironment(
   snowflakeWorkerId: number,
   appEnv: string,
+  foreign: OrderIntakeForeignModules = NO_FOREIGN_MODULES,
 ): ReturnType<typeof createPluginTestEnvironment> {
   const environment = createPluginTestEnvironment({
     plugins: [
@@ -40,12 +51,17 @@ export function orderIntakeTestEnvironment(
       TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId }),
       PlatformJobsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
       PlatformOutboxPlugin,
+      ...foreign.plugins,
       CatalogPlugin,
       OffersPlugin.init({ quoteKeys: quoteKeysFromEnv() }),
       OrderIntakePlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
     ],
     db: loadPluginTestDbConfig(process.env),
   });
-  withPartitionedSchemas(environment.server, OUTBOX_SCHEMAS, PartitionMaintenanceService);
+  withPartitionedSchemas(
+    environment.server,
+    [...OUTBOX_SCHEMAS, ...foreign.partitionedSchemas],
+    PartitionMaintenanceService,
+  );
   return environment;
 }

@@ -1,8 +1,10 @@
 import type { InjectionToken, Provider } from '@nestjs/common';
+import { CodOrderQueryService, type CodOrderQueryPorts } from '../application/cod-order-query.service';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
 import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
+import { CodOrderListRepository } from './cod-order-list.repository';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
 import { OffersBuyerHistoryAdapter } from './offers-buyer-history.adapter';
 import { OffersIntakePricing } from './offers-pricing.adapter';
@@ -25,6 +27,7 @@ const ADAPTERS: Provider[] = [
   SaleableStockCheck,
   VendureOrderWriter,
   CodOrderHistoryRepository,
+  CodOrderListRepository,
   OffersBuyerHistoryAdapter,
   PgOrderCounter,
   TypeOrmCodOrderStore,
@@ -81,10 +84,15 @@ const SIGNALS_PORTS = {
   challenge: INTAKE_CHALLENGE,
 } as const satisfies Record<keyof IntakeSignalsPorts, InjectionToken>;
 
+const QUERY_PORTS = {
+  orders: CodOrderListRepository,
+} as const satisfies Record<keyof CodOrderQueryPorts, InjectionToken>;
+
 /** Every provider of the order intake besides the channel provisioning. */
 export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   ...ADAPTERS,
   fromPorts(IntakeSignalsService, SIGNALS_PORTS),
   fromPorts(IntakeTransaction, TRANSACTION_PORTS),
   fromPorts(IntakeService, SERVICE_PORTS),
+  fromPorts(CodOrderQueryService, QUERY_PORTS),
 ];

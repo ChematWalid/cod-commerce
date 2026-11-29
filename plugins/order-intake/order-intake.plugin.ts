@@ -3,7 +3,9 @@ import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { CodOrdersResolver } from './api/cod-orders.resolver';
 import { OrderIntakeController } from './api/order-intake.controller';
+import { orderIntakeAdminApiSchema } from './api/schema';
 import { ORDER_INTAKE_ENTITIES } from './infrastructure/order-intake-entities';
 import { ORDER_INTAKE_PROVIDERS } from './infrastructure/order-intake.providers';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './infrastructure/plugin-options';
@@ -20,8 +22,9 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
  * its token is verified (D3410, D3413), and a spam gate decides accept, hold or refuse (D3411). Tenancy scopes the
  * read-model tables (ADR 0002), signs the store route and calls the store-creation hook that provisions each channel's
  * COD order rows (D3407); the configuration step installs the ADR 0004/0009 order mechanics (D3406). The offers price
- * and verify the quote and read the buyer history from `cod_order` (D3416); the outbox carries `order.placed`. This
- * module only wires the layers.
+ * and verify the quote and read the buyer history from `cod_order` (D3416); the outbox carries `order.placed`. The Admin
+ * API's `codOrders` lists `cod_order` for merchants under rbac's `orders.view` (D3419). This module only wires the
+ * layers.
  */
 @VendurePlugin({
   imports: [PluginCommonModule, TenancyPlugin, RateLimitPlugin, OffersPlugin, PlatformOutboxPlugin],
@@ -36,6 +39,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
   ],
   exports: [OrderChannelConvergeService],
   controllers: [OrderIntakeController],
+  adminApiExtensions: { schema: orderIntakeAdminApiSchema, resolvers: [CodOrdersResolver] },
   configuration: configureOrderMechanics,
   compatibility: '^3.8.0',
 })
