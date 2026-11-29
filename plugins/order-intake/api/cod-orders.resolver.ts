@@ -2,22 +2,11 @@ import { requirePermission } from '@cod/plugin-rbac/guard';
 import { tenantOf } from '@cod/plugin-tenancy';
 import { vendurePermissionName } from '@cod/shared';
 import { Args, Query, Resolver } from '@nestjs/graphql';
-import {
-  AdministratorService,
-  Ctx,
-  ForbiddenError,
-  type Permission,
-  type RequestContext,
-  UserInputError,
-} from '@vendure/core';
+import { AdministratorService, Ctx, ForbiddenError, type Permission, type RequestContext } from '@vendure/core';
 import { CodOrderQueryService, type CodOrderPage } from '../application/cod-order-query.service';
-import {
-  CodOrderCursorInvalidError,
-  CodOrderFilterInvalidError,
-  CodOrderStoreRefusedError,
-} from '../domain/cod-order-list';
 import type { CodOrderCaller } from '../domain/cod-order-reach';
 import { asOperationContext } from '../domain/ports/operation-context.port';
+import { withCodOrderErrors } from './cod-order-error-mapping';
 import { COD_ORDER_PERMISSIONS } from './permissions';
 
 /** The `codOrders` arguments as GraphQL hands them: an absent argument may come as `null`. */
@@ -44,22 +33,6 @@ function channelsHolding(ctx: RequestContext, permission: Permission): string[] 
   return channels.filter((channel) => channel.permissions.includes(permission)).map((channel) => String(channel.id));
 }
 
-/**
- * The one error mapping of the order list: a refused store answers like other tenant misses (`FORBIDDEN`, D3423), a
- * cursor or filter the list does not know a validation error; anything else is rethrown unchanged.
- */
-async function withCodOrderErrors<T>(work: () => Promise<T>): Promise<T> {
-  try {
-    return await work();
-  } catch (error: unknown) {
-    if (error instanceof CodOrderStoreRefusedError) throw new ForbiddenError();
-    if (error instanceof CodOrderCursorInvalidError || error instanceof CodOrderFilterInvalidError) {
-      throw new UserInputError(error.code);
-    }
-    throw error;
-  }
-}
-
 /** The merchant list of COD orders on the Admin API (D3419): reads only `cod_order`, never Vendure's orders. */
 @Resolver()
 export class CodOrdersResolver {
@@ -76,10 +49,9 @@ export class CodOrdersResolver {
   @Query()
   @requirePermission(COD_ORDER_PERMISSIONS.view)
   async codOrders(@Ctx() ctx: RequestContext, @Args() args: CodOrdersArgs): Promise<CodOrderPage> {
-    const caller = await this.callerOf(ctx);
-    return withCodOrderErrors(() =>
+    return withCodOrderErrors(async () =>
       this.orders.list(asOperationContext(ctx), {
-        caller,
+        caller: await this.callerOf(ctx),
         storeId: orUndefined(args.storeId),
         status: orUndefined(args.status),
         after: orUndefined(args.after),
