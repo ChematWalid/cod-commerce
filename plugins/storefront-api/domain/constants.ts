@@ -50,3 +50,9 @@ export const QUOTE_REQUEST_INVALID_CODE = 'storefront.invalid-quote-request';
 
 /** What every quote answer, refusals included, says to caches: a quote is one buyer's, priced now (D3303). */
 export const QUOTE_CACHE_CONTROL = 'private, no-store';
+
+/**
+ * How long an outbox delivery of the projection waits for its lock before it gives up and is retried (D3540): a
+ * blocked delivery holds a pooled worker connection, so it must not wait out a whole store rebuild.
+ */
+export const PROJECTION_DELIVERY_LOCK_TIMEOUT_MS = 3_000;

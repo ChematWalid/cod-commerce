@@ -29,7 +29,8 @@ const sameStore = (expected: StoreScope, actual: StoreScope): boolean =>
  *
  * Every method first takes its lock in `writeCtx` (#362): a product's lock before that product is read, the store's
  * before a store-wide read. Concurrent deliveries of one product then read in commit order, so an older read can
- * never overwrite a newer row, and a rebuild never drops a row a delivery wrote while it walked.
+ * never overwrite a newer row, and a rebuild never drops a row a delivery wrote while it walked. Deliveries wait a
+ * bounded time and throw `ProjectionLockBusyError` (retried by the outbox); rebuild and backfill wait unbounded.
  */
 export class ProjectionService {
   constructor(private readonly ports: ProjectionPorts) {}
@@ -58,7 +59,8 @@ export class ProjectionService {
    * settings change may have flipped it (D3205).
    */
   async relistStore(writeCtx: OperationContext, scope: StoreScope): Promise<ProjectionSkip | undefined> {
-    await this.ports.locks.lockStore(writeCtx, scope);
+    // A relist runs in an outbox delivery: a bounded wait, retried by the outbox, never a held pooled connection.
+    await this.ports.locks.lockStore(writeCtx, scope, 'bounded');
     const store = await this.storeFor(scope);
     if (store === undefined) return 'store-unavailable';
     await this.ports.projection.relist(writeCtx, scope, store.soldOutBehavior);
@@ -67,7 +69,7 @@ export class ProjectionService {
 
   /** Builds the rows of a store that has none yet; answers how many products were read, or why it did nothing. */
   async backfillIfEmpty(writeCtx: OperationContext, scope: StoreScope): Promise<number | ProjectionSkip> {
-    await this.ports.locks.lockStore(writeCtx, scope);
+    await this.ports.locks.lockStore(writeCtx, scope, 'unbounded');
     if ((await this.ports.projection.count(writeCtx, scope)) > 0) return 0;
     return this.rebuildStore(writeCtx, scope);
   }
@@ -78,7 +80,7 @@ export class ProjectionService {
    * many products were read.
    */
   async rebuildStore(writeCtx: OperationContext, scope: StoreScope): Promise<number | ProjectionSkip> {
-    await this.ports.locks.lockStore(writeCtx, scope);
+    await this.ports.locks.lockStore(writeCtx, scope, 'unbounded');
     const store = await this.storeFor(scope);
     if (store === undefined) return 'store-unavailable';
     const walked: string[] = [];

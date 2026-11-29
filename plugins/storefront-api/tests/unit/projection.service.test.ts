@@ -215,12 +215,12 @@ describe('ProjectionService locks (#362)', () => {
     // Assert
     const productKey = `product:${STORE_A.storeId}/7`;
     expect(locks.taken).toEqual([
-      { key: productKey, readsBefore: 0 },
-      { key: productKey, readsBefore: 1 },
+      { key: productKey, readsBefore: 0, wait: 'bounded' },
+      { key: productKey, readsBefore: 1, wait: 'bounded' },
     ]);
   });
 
-  it('locks the store before a rebuild walks the catalog and before a relist', async () => {
+  it('locks the store before a rebuild walks the catalog (waiting unbounded) and before a relist (bounded)', async () => {
     // Arrange
     const { catalog, locks, service } = setUp();
     catalog.put(STORE_A, source('7'));
@@ -232,8 +232,8 @@ describe('ProjectionService locks (#362)', () => {
     // Assert
     const storeKey = `store:${STORE_A.storeId}`;
     expect(locks.taken).toEqual([
-      { key: storeKey, readsBefore: 0 },
-      { key: storeKey, readsBefore: 1 },
+      { key: storeKey, readsBefore: 0, wait: 'unbounded' },
+      { key: storeKey, readsBefore: 1, wait: 'bounded' },
     ]);
   });
 

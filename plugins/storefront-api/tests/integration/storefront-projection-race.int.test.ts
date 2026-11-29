@@ -23,6 +23,8 @@ import { idsOf, storefrontSuite } from './storefront-kit';
 const suite = storefrontSuite(947, { plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
 const POLL_MS = 50;
 const DEADLINE_MS = 20_000;
+/** The low 32 bits: `pg_locks` splits a 64-bit advisory key into `classid` (high half) and `objid` (low half). */
+const LOW_32_BITS = 4294967295;
 
 /** Polls until `holds` answers true, or fails after the deadline. */
 async function until(holds: () => Promise<boolean>): Promise<void> {
@@ -63,7 +65,8 @@ const someoneWaitsOn = async (keySql: string, parameters: readonly string[]): Pr
   const waiting = await suite.kit.query<{ pid: number }>(
     `SELECT l.pid FROM pg_locks l, (SELECT ${keySql} AS k) AS lock_key
      WHERE l.locktype = 'advisory' AND NOT l.granted AND l.objsubid = 1
-       AND l.classid::bigint = ((lock_key.k >> 32) & 4294967295) AND l.objid::bigint = (lock_key.k & 4294967295)`,
+       AND l.classid::bigint = ((lock_key.k >> 32) & ${String(LOW_32_BITS)})
+       AND l.objid::bigint = (lock_key.k & ${String(LOW_32_BITS)})`,
     parameters,
   );
   return waiting.length > 0;
@@ -160,7 +163,9 @@ describe('the storefront projection under concurrent writers (#362)', () => {
     const locks = kit.app.get(PgProjectionLock);
 
     // Act / Assert
-    await expect(locks.lockStore(ctx, scope)).rejects.toBeInstanceOf(ProjectionLockOutsideTransactionError);
+    await expect(locks.lockStore(ctx, scope, 'unbounded')).rejects.toBeInstanceOf(
+      ProjectionLockOutsideTransactionError,
+    );
     await expect(locks.lockProduct(ctx, scope, '1')).rejects.toBeInstanceOf(ProjectionLockOutsideTransactionError);
   });
 });

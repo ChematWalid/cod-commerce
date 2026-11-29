@@ -1,11 +1,12 @@
 import type { OperationContext } from '../../domain/ports/operation-context';
-import type { ProjectionLockPort } from '../../domain/ports/projection-lock.port';
+import type { ProjectionLockPort, ProjectionLockWait } from '../../domain/ports/projection-lock.port';
 import type { StoreScope } from '../../domain/store-scope';
 
 /** One lock taken, and how many catalog reads had happened when it was granted. */
 export interface TakenLock {
   readonly key: string;
   readonly readsBefore: number;
+  readonly wait: ProjectionLockWait;
 }
 
 interface HeldLock {
@@ -26,11 +27,11 @@ export class FakeProjectionLocks implements ProjectionLockPort {
   constructor(private readonly reads: readonly string[]) {}
 
   lockProduct(ctx: OperationContext, scope: StoreScope, productId: string): Promise<void> {
-    return this.take(ctx, `product:${scope.storeId}/${productId}`);
+    return this.take(ctx, `product:${scope.storeId}/${productId}`, 'bounded');
   }
 
-  lockStore(ctx: OperationContext, scope: StoreScope): Promise<void> {
-    return this.take(ctx, `store:${scope.storeId}`);
+  lockStore(ctx: OperationContext, scope: StoreScope, wait: ProjectionLockWait): Promise<void> {
+    return this.take(ctx, `store:${scope.storeId}`, wait);
   }
 
   /** Ends the transaction of `ctx`: frees every lock it holds. */
@@ -42,7 +43,7 @@ export class FakeProjectionLocks implements ProjectionLockPort {
     }
   }
 
-  private async take(ctx: OperationContext, key: string): Promise<void> {
+  private async take(ctx: OperationContext, key: string, wait: ProjectionLockWait): Promise<void> {
     for (let lock = this.held.get(key); lock !== undefined && lock.ctx !== ctx; lock = this.held.get(key)) {
       await lock.released;
     }
@@ -53,6 +54,6 @@ export class FakeProjectionLocks implements ProjectionLockPort {
       });
       this.held.set(key, { ctx, released, release });
     }
-    this.taken.push({ key, readsBefore: this.reads.length });
+    this.taken.push({ key, readsBefore: this.reads.length, wait });
   }
 }
