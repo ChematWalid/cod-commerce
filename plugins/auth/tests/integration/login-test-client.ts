@@ -108,7 +108,8 @@ export class LoginTestClient {
     form.set('0', new Blob([file.bytes], { type: file.claimedType }), file.name);
     const response = await fetch(this.url('/admin-api'), {
       method: 'POST',
-      headers: headersFor(caller, false),
+      // Apollo refuses a multipart request without this header (its CSRF prevention, #312).
+      headers: { ...headersFor(caller, false), 'apollo-require-preflight': 'true' },
       body: form,
     });
     const body = (await response.json()) as Pick<GraphqlAnswer, 'data'> & { errors?: GraphqlError[] };

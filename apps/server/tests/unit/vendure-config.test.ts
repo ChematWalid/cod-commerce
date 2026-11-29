@@ -73,6 +73,14 @@ describe('buildVendureConfig', () => {
     expect(api.entityOptions?.moneyStrategy?.precision).toBe(0);
   });
 
+  it.each(ROLES)('#312: %s turns on Apollo CSRF prevention, so a simple multipart request is refused', (role) => {
+    // Act
+    const config = configFor(role);
+
+    // Assert
+    expect(config.apiOptions.csrfPrevention).toBe(true);
+  });
+
   it('api connects through pgbouncer, migrate directly', () => {
     const api = configFor('api');
     const migrate = configFor('migrate');
