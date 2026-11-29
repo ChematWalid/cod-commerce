@@ -23,6 +23,10 @@ export class CodOrderItemEntity extends TenantEntity {
   @Column(CORE_ID_COLUMN)
   variantId!: string;
 
+  /** The variant's product when the order was placed (#353, P4.S5); null on rows recorded before it was kept. */
+  @Column({ ...CORE_ID_COLUMN, nullable: true })
+  productId!: string | null;
+
   @Column({ type: 'integer' })
   quantity!: number;
 

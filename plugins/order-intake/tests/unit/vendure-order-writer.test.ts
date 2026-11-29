@@ -124,10 +124,11 @@ interface Handed {
   readonly customFields: unknown[];
 }
 
-/** A writer over a Vendure that accepts every step and records what it was handed. */
-function recordingWriter(handed: Handed): VendureOrderWriter {
+/** A writer over a Vendure that accepts every step, records what it was handed and arranges `arranged`. */
+function recordingWriter(handed: Handed, arranged: Order = AN_ORDER): VendureOrderWriter {
   const orders = {
     ...(fakeOrders({}) as unknown as Record<string, unknown>),
+    transitionToState: () => Promise.resolve(arranged),
     addItemsToOrder: (_ctx: unknown, _id: unknown, items: unknown[]) => {
       handed.items.push(...items);
       return Promise.resolve({ errorResults: [] });
@@ -141,28 +142,41 @@ function recordingWriter(handed: Handed): VendureOrderWriter {
 }
 
 describe('what the Vendure order keeps of the intake (#352, #353)', () => {
-  it('marks an add-on line with its offer and parent variant, and leaves a cart line unmarked', async () => {
+  it('marks a gift line with its offer and an add-on line with its offer and parent, leaving a cart line unmarked', async () => {
     // Arrange
     const handed: Handed = { items: [], customFields: [] };
+    const gift = { variantId: '31', quantity: 1, unitPrice: 1500, giftOfferId: '62' };
     const addon = { variantId: '32', quantity: 1, unitPrice: 0, addon: { offerId: '63', parentVariantId: '31' } };
-    const request = { ...REQUEST, lines: [...REQUEST.lines, addon] };
+    const request = { ...REQUEST, lines: [...REQUEST.lines, gift, addon], total: 4900 };
+    const arranged = { id: '21', totalWithTax: 4900, lines: [] } as unknown as Order;
 
     // Act
-    await recordingWriter(handed).buildOrder(A_CONTEXT, request);
+    await recordingWriter(handed, arranged).buildOrder(A_CONTEXT, request);
 
     // Assert
+    const unmarked = { giftOfferId: null, addonOfferId: null, addonParentVariantId: null };
     expect(handed.items).toEqual([
-      {
-        productVariantId: '31',
-        quantity: 2,
-        customFields: { quotedUnitPrice: 1500, addonOfferId: null, addonParentVariantId: null },
-      },
+      { productVariantId: '31', quantity: 2, customFields: { quotedUnitPrice: 1500, ...unmarked } },
+      { productVariantId: '31', quantity: 1, customFields: { quotedUnitPrice: 1500, ...unmarked, giftOfferId: '62' } },
       {
         productVariantId: '32',
         quantity: 1,
-        customFields: { quotedUnitPrice: 0, addonOfferId: '63', addonParentVariantId: '31' },
+        customFields: { quotedUnitPrice: 0, ...unmarked, addonOfferId: '63', addonParentVariantId: '31' },
       },
     ]);
+  });
+
+  it('answers the product of each ordered variant, read from the arranged order', async () => {
+    // Arrange
+    const variant = (id: string, productId: string) => ({ productVariant: { id, productId } });
+    const lines = [variant('31', '71'), variant('32', '72')];
+    const arranged = { id: '21', totalWithTax: REQUEST.total, lines } as unknown as Order;
+
+    // Act
+    const built = await recordingWriter({ items: [], customFields: [] }, arranged).buildOrder(A_CONTEXT, REQUEST);
+
+    // Assert
+    expect(built.productIds).toEqual({ '31': '71', '32': '72' });
   });
 
   it('stores the buyer note on the order, and null when there is none', async () => {

@@ -29,10 +29,22 @@ const aSource = (overrides: Partial<CodOrderSource> = {}): CodOrderSource => ({
   signals: [],
   buyerOrdersBefore: 0,
   receivedAt: new Date('2026-11-28T12:00:00Z'),
+  productIds: {},
   ...overrides,
 });
 
 describe('the read model of a placed order (#352, #353)', () => {
+  it('keeps the product of each line, and null for a variant whose product is unknown', () => {
+    // Arrange
+    const source = aSource({ token: MIXED_TOKEN, productIds: { '7': '71', '9': '73' } });
+
+    // Act
+    const { items } = newCodOrderOf(source);
+
+    // Assert
+    expect(items.map((item) => item.productId)).toEqual(['71', null, '73']);
+  });
+
   it('keeps the buyer note, the address as typed and the overweight fee the form showed', () => {
     // Arrange
     const orderClient = { ...CLIENT, address: '12 rue des Oliviers', note: 'Call before 5 pm' };

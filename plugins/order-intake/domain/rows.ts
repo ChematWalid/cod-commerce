@@ -85,6 +85,8 @@ export interface CodOrderItemRow extends ReadModelScope {
   readonly id: string;
   readonly codOrderId: string;
   readonly variantId: string;
+  /** The variant's product when the order was placed, for per-product lookups (P4.S5 duplicates, ADR 0016). */
+  readonly productId: string | null;
   readonly quantity: number;
   readonly unitPrice: number;
   readonly totalPrice: number;

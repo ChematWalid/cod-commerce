@@ -10,6 +10,7 @@ import type { IntakeHoldStore } from '../domain/ports/intake-hold-store.port';
 import type { OfferUsagePort, OrderNumberPort, OrderPlacedPublisher } from '../domain/ports/intake-effects.port';
 import type { IntakeTransactionPort, IntakeTx } from '../domain/ports/intake-transaction.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
+import type { BuiltOrder } from '../domain/order-build';
 import type { OrderWriterPort } from '../domain/ports/order-writer.port';
 import { adoptsHold, sameBuyerSnapshot } from '../domain/replay';
 
@@ -109,9 +110,9 @@ export class IntakeTransaction {
   private async inTransaction(tx: IntakeTx, placement: Placement): Promise<PlacementOutcome> {
     const claim = await this.claimAndLockBuyer(tx, placement);
     if (claim !== null) return { kind: 'claimed', claim };
-    const orderId = await this.buildOrder(tx.ctx, placement);
-    const orderNumber = await this.allocateAndNumber(tx.ctx, placement, orderId);
-    const codOrderId = await this.record(tx.ctx, placement, orderId, orderNumber);
+    const built = await this.buildOrder(tx.ctx, placement);
+    const orderNumber = await this.allocateAndNumber(tx.ctx, placement, built.orderId);
+    const codOrderId = await this.record(tx.ctx, placement, built, orderNumber);
     return { kind: 'placed', codOrderId, orderNumber };
   }
 
@@ -141,7 +142,7 @@ export class IntakeTransaction {
   }
 
   /** The guest customer and the Vendure order at the token's prices, in `ArrangingPayment` (ADR 0004). */
-  private async buildOrder(ctx: OperationContext, { scope, draft, token, channel }: Placement): Promise<string> {
+  private async buildOrder(ctx: OperationContext, { scope, draft, token, channel }: Placement): Promise<BuiltOrder> {
     const { orderClient } = draft;
     const recipient = {
       name: orderClient.name,
@@ -151,7 +152,7 @@ export class IntakeTransaction {
       ...(orderClient.address === undefined ? {} : { address: orderClient.address }),
     };
     const customerId = await this.ports.writer.ensureGuest(ctx, scope.businessId, recipient);
-    const built = await this.ports.writer.buildOrder(ctx, {
+    return this.ports.writer.buildOrder(ctx, {
       customerId,
       recipient,
       ...(orderClient.note === undefined ? {} : { note: orderClient.note }),
@@ -161,7 +162,6 @@ export class IntakeTransaction {
       total: token.total,
       channel,
     });
-    return built.orderId;
   }
 
   /** The offers' total uses, then the stock allocation, `Pending` and the number: the last lock-taking statements. */
@@ -183,13 +183,14 @@ export class IntakeTransaction {
   private async record(
     ctx: OperationContext,
     placement: Placement,
-    orderId: string,
+    { orderId, productIds }: BuiltOrder,
     orderNumber: string,
   ): Promise<string> {
     const { scope, token, quoteHash } = placement;
     const order = newCodOrderOf({
       ...placement,
       orderId,
+      productIds,
       orderNumber,
       buyerOrdersBefore: placement.pricedWith.orderCount,
     });

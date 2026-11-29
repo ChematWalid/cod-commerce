@@ -27,7 +27,7 @@ async function placeRecording(placement: Placement): Promise<Written> {
     ...ports.writer,
     buildOrder: (_ctx: unknown, request: OrderBuildRequest) => {
       written.build = request;
-      return Promise.resolve({ orderId: '21', totalWithTax: request.total });
+      return Promise.resolve({ orderId: '21', totalWithTax: request.total, productIds: { '7': '71' } });
     },
   };
   const orders = {
@@ -74,5 +74,6 @@ describe('what the intake transaction writes of the draft and the token (#352, #
     expect(written.build?.note).toBeUndefined();
     expect(written.build?.lines[1]).toMatchObject({ variantId: '9', unitPrice: 900, addon: ADDON });
     expect(written.record?.items[1]).toMatchObject({ kind: 'addon', addonOfferId: '63', parentVariantId: '7' });
+    expect(written.record?.items[0]).toMatchObject({ kind: 'cart', productId: '71' });
   });
 });

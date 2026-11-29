@@ -2,6 +2,7 @@ import type { IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shar
 import { discountTotalOf, orderLinesOf } from './accepted-answer';
 import { STOREFRONT_ORDER_SOURCE } from './constants';
 import type { IntakeScope, TokenAddonLine, TokenCartLine, VerifiedQuoteToken } from './intake';
+import type { ProductIdsByVariant } from './order-build';
 import type { CodOrderItemRow, CodOrderRow } from './rows';
 
 /** A `cod_order` row before the store gives it an id. */
@@ -27,6 +28,8 @@ export interface CodOrderSource {
   readonly signals: readonly IntakeSignalFlag[];
   readonly buyerOrdersBefore: number;
   readonly receivedAt: Date;
+  /** The product of each variant, as the built Vendure order holds it. */
+  readonly productIds: ProductIdsByVariant;
 }
 
 /** The words a merchant search matches: the number, the buyer's name and phone, lower-cased. */
@@ -83,11 +86,18 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
   };
 }
 
-/** The columns every line row shares: the scope, the variant, the quantity at the signed price and its offers. */
-function lineRowOf(scope: IntakeScope, line: TokenCartLine | TokenAddonLine) {
+/** What every line row is built in: the order's scope and its variants' products. */
+interface LineContext {
+  readonly scope: IntakeScope;
+  readonly productIds: ProductIdsByVariant;
+}
+
+/** The columns every line row shares: the scope, the variant and its product, the quantity at the signed price. */
+function lineRowOf({ scope, productIds }: LineContext, line: TokenCartLine | TokenAddonLine) {
   return {
     ...scope,
     variantId: line.variantId,
+    productId: productIds[line.variantId] ?? null,
     quantity: line.quantity,
     unitPrice: line.unitPrice,
     totalPrice: line.unitPrice * line.quantity,
@@ -96,8 +106,8 @@ function lineRowOf(scope: IntakeScope, line: TokenCartLine | TokenAddonLine) {
 }
 
 /** A cart line `l[]` as a row: a gift line when an offer gifted it (`g`), with its list price before line offers. */
-const cartItemOf = (scope: IntakeScope, line: TokenCartLine): NewCodOrderItemRow => ({
-  ...lineRowOf(scope, line),
+const cartItemOf = (context: LineContext, line: TokenCartLine): NewCodOrderItemRow => ({
+  ...lineRowOf(context, line),
   kind: line.giftOfferId === undefined ? 'cart' : 'gift',
   originalUnitPrice: line.originalPrice,
   giftOfferId: line.giftOfferId ?? null,
@@ -106,8 +116,8 @@ const cartItemOf = (scope: IntakeScope, line: TokenCartLine): NewCodOrderItemRow
 });
 
 /** An add-on line `a[]` as a row: its add-on offer and the cart variant it rides with; the token signs no list price. */
-const addonItemOf = (scope: IntakeScope, line: TokenAddonLine): NewCodOrderItemRow => ({
-  ...lineRowOf(scope, line),
+const addonItemOf = (context: LineContext, line: TokenAddonLine): NewCodOrderItemRow => ({
+  ...lineRowOf(context, line),
   kind: 'addon',
   originalUnitPrice: null,
   giftOfferId: null,
@@ -120,12 +130,13 @@ const addonItemOf = (scope: IntakeScope, line: TokenAddonLine): NewCodOrderItemR
  * add-ons, each keeping what P4.S3 rebuilds the order's cart from (#353).
  */
 export function newCodOrderOf(source: CodOrderSource): NewCodOrder {
-  const { scope, token } = source;
+  const { scope, token, productIds } = source;
+  const context = { scope, productIds };
   return {
     order: orderRowOf(source),
     items: [
-      ...token.lines.map((line) => cartItemOf(scope, line)),
-      ...token.addons.map((line) => addonItemOf(scope, line)),
+      ...token.lines.map((line) => cartItemOf(context, line)),
+      ...token.addons.map((line) => addonItemOf(context, line)),
     ],
   };
 }

@@ -11,6 +11,8 @@ declare module '@vendure/core/dist/entity/custom-entity-fields' {
   interface CustomOrderLineFields {
     /** The line's unit price after line-level offers (`l[].unitPrice`, `a[]`); absent on a dashboard-made line. */
     quotedUnitPrice?: number | null;
+    /** On a gift line (`l[].g`, D2504): the offer that gifted it, so it never merges with a paid line (#353). */
+    giftOfferId?: string | null;
     /** On an add-on line (`a[]`, D2506): the add-on offer it came from, so it never merges with a cart line (#353). */
     addonOfferId?: string | null;
     /** On an add-on line: the cart variant it rides with; null on an any-order add-on and on every other line. */
@@ -49,6 +51,12 @@ export const ORDER_LINE_CUSTOM_FIELDS: CustomFieldConfig[] = [
     min: 0,
     ...INTAKE_ONLY,
     ...label('Quoted unit price', 'Prix unitaire devisé', 'سعر الوحدة المعروض'),
+  },
+  {
+    name: 'giftOfferId',
+    type: 'string',
+    ...INTAKE_ONLY,
+    ...label('Gift offer', 'Offre cadeau', 'عرض الهدية'),
   },
   {
     name: 'addonOfferId',

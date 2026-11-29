@@ -42,10 +42,9 @@ export interface TokenLine extends QuotedLine {
   readonly offerIds: readonly string[];
 }
 
-/** A cart line `l[]`: its list price before line offers, and on a gift line the offer that gifted it (`g`, D2504). */
+/** A cart line `l[]`: its list price before line offers (a gift line also carries `giftOfferId`, D2504). */
 export interface TokenCartLine extends TokenLine {
   readonly originalPrice: number;
-  readonly giftOfferId?: string;
 }
 
 /** An add-on line `a[]` (D2506): which add-on offer it came from and the cart variant it rides with. */

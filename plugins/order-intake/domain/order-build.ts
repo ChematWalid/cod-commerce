@@ -11,11 +11,16 @@ export interface AddonIdentity {
   readonly parentVariantId: string | null;
 }
 
-/** One order line at the unit price the token signed: a cart line `l[]`, or an add-on `a[]` carrying its `addon`. */
+/**
+ * One order line at the unit price the token signed: a cart line `l[]` (a gift line carries the offer that gifted it,
+ * `g`, D2504), or an add-on `a[]` carrying its `addon`. Both marks keep the line apart in Vendure from a cart line of
+ * the same variant and price.
+ */
 export interface QuotedLine {
   readonly variantId: string;
   readonly quantity: number;
   readonly unitPrice: number;
+  readonly giftOfferId?: string;
   readonly addon?: AddonIdentity;
 }
 
@@ -50,8 +55,12 @@ export interface OrderBuildRequest {
   readonly channel: OrderChannel;
 }
 
-/** The Vendure order once built and checked against `t`, in `ArrangingPayment`. */
+/** A product id by the id of each variant the order holds. */
+export type ProductIdsByVariant = Readonly<Record<string, string>>;
+
+/** The Vendure order once built and checked against `t`, in `ArrangingPayment`, with its variants' products. */
 export interface BuiltOrder {
   readonly orderId: string;
   readonly totalWithTax: number;
+  readonly productIds: ProductIdsByVariant;
 }

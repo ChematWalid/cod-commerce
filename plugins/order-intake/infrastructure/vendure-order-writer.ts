@@ -14,7 +14,7 @@ import {
   STOCK_REFUSAL_STEP,
 } from '../domain/constants';
 import { OrderBuildRefusedError, OrderTotalMismatchError } from '../domain/errors';
-import type { BuiltOrder, OrderBuildRequest, OrderRecipient } from '../domain/order-build';
+import type { BuiltOrder, OrderBuildRequest, OrderRecipient, ProductIdsByVariant } from '../domain/order-build';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { OrderWriterPort } from '../domain/ports/order-writer.port';
 import { serializeQuoteDiscounts } from '../domain/quote-discounts';
@@ -75,7 +75,7 @@ export class VendureOrderWriter implements OrderWriterPort {
     const arranged = orderOf('ArrangingPayment', arranging);
     if (arranged.totalWithTax !== request.total)
       throw new OrderTotalMismatchError(request.total, arranged.totalWithTax);
-    return { orderId: String(id), totalWithTax: arranged.totalWithTax };
+    return { orderId: String(id), totalWithTax: arranged.totalWithTax, productIds: productIdsOf(arranged) };
   }
 
   /** Re-checks stock under the stock-level lock (a lost race refuses at `stock`), then adds the COD payment. */
@@ -106,6 +106,7 @@ export class VendureOrderWriter implements OrderWriterPort {
       quantity: line.quantity,
       customFields: {
         quotedUnitPrice: line.unitPrice,
+        giftOfferId: line.giftOfferId ?? null,
         addonOfferId: line.addon?.offerId ?? null,
         addonParentVariantId: line.addon?.parentVariantId ?? null,
       },
@@ -140,6 +141,13 @@ export class VendureOrderWriter implements OrderWriterPort {
       throw new OrderBuildRefusedError('setShippingMethod', 'the store has no COD delivery method');
     return String(method.id);
   }
+}
+
+/** The product of each variant the arranged order holds (its lines come with their variants). */
+function productIdsOf(order: Order): ProductIdsByVariant {
+  return Object.fromEntries(
+    order.lines.map((line) => [String(line.productVariant.id), String(line.productVariant.productId)]),
+  );
 }
 
 /**
