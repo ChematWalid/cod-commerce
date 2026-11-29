@@ -1,10 +1,11 @@
+import type { JobAttempt } from '@cod/shared';
 import { OUTBOX_CONSUMER_NAME_FORMAT, OUTBOX_CONSUMER_NAME_MAX_LENGTH } from '../domain/constants';
 import { OutboxConsumerInvalidError, OutboxConsumerUnknownError, OutboxRegistryClosedError } from '../domain/errors';
 import type { OutboxConsumer, OutboxDeliveryJobData } from '../domain/outbox-event';
-import type { JobAttemptInfo, OutboxQueuesPort } from './ports';
+import type { OutboxQueuesPort } from './ports';
 
 /** What runs a delivery job; the {@link DeliveryRunner} binds itself here. */
-export type DeliveryDispatch = (data: OutboxDeliveryJobData, job: JobAttemptInfo) => Promise<void>;
+export type DeliveryDispatch = (data: OutboxDeliveryJobData, job: JobAttempt) => Promise<void>;
 
 /**
  * The consumers of this process (D105). Plugins register in `onModuleInit`; the registry closes at bootstrap. The first
@@ -53,7 +54,7 @@ export class OutboxConsumerRegistry {
     this.dispatch = dispatch;
   }
 
-  private run(data: OutboxDeliveryJobData, job: JobAttemptInfo): Promise<void> {
+  private run(data: OutboxDeliveryJobData, job: JobAttempt): Promise<void> {
     if (this.dispatch === undefined) return Promise.reject(new Error('The outbox delivery runner is not bound'));
     return this.dispatch(data, job);
   }
