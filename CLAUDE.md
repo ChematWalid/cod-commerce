@@ -99,7 +99,15 @@ Applies to every session, lane, reviewer and fixer from P4 on.
    - deletion beats addition.
    Mark a known-limit shortcut in code as `shortcut: <limit>, <when to upgrade>`. Never cut tenant isolation, validation, security or accessibility.
 3. **Design:** all UI follows `DESIGN.md` (Shopify-inspired, our own branding) through theme tokens in data, never hard-coded values. UI must be mobile-first and RTL for Arabic, in the ADR 0005 languages (dashboard ar/en, storefront ar/fr/en). It has real loading, empty and error states and meets WCAG 2.2 AA. Until `DESIGN.md` lands, reuse the existing tokens, invent no new values, and note the gap in the handoff.
-4. **Gates:**
+4. **User rules stay in force next to the skills:**
+   - one thing per unit (§3a.3);
+   - data over constants (user, 2026-11-27): divisions, prices, carrier rates, currency and formats, legal texts, carriers and theme tokens live in data or settings, never code constants;
+   - frontends hold no business rules (§3a.16);
+   - ADR 0018 phase branches;
+   - every deferred finding becomes a complete GitHub issue the same day;
+   - no AI attribution (§4).
+   **Component library (user, 2026-11-29):** "A component library, once adopted, is used everywhere (admin + storefront), not in one-off places. Adopt one only as an app-wide decision. If the full adoption isn't needed now, defer it to an issue rather than adopting it partially." That adoption is deferred until after P8, so until then use what the repo has.
+5. **Gates:**
    - run `/ponytail-review` on every PR;
    - run `/ponytail-audit` at each phase end, before the `phase/P{n}` → `main` PR;
    - UI PRs carry screenshots at mobile and desktop widths (§3a.14), checked against `DESIGN.md` (§3a.17);
