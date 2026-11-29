@@ -35,6 +35,12 @@ export const REDACTED_QUERY_VALUE = '?';
 /** The span attributes that carry a URL, a path or a route, under the old and new HTTP semantic conventions. */
 export const URL_ATTRIBUTES = ['url.full', 'http.url', 'http.target', 'url.path', 'http.route'] as const;
 
+/**
+ * The new-convention query string attribute (no leading `?`): dropped whole, as the collector does, since any parameter
+ * may carry a token or a buyer field.
+ */
+export const URL_QUERY_ATTRIBUTE = 'url.query';
+
 const LAST_KEY_SEGMENT = /[^:]+$/;
 const TOKEN_PATH_SEGMENT = new RegExp(`/(${TOKEN_PATH_PAGES.join('|')})/[^/?#]+`, 'g');
 const TOKEN_QUERY_VALUE = /([?&]token=)[^&#]*/g;
@@ -56,9 +62,11 @@ const redactString = (
   redact: (text: string) => string,
 ): AttributeValue | undefined => (typeof value === 'string' ? redact(value) : value);
 
-/** The span attributes with the cache key and every URL attribute redacted; the others are kept as they are. */
+/** The span attributes with the cache key and every URL attribute redacted and `url.query` dropped; the rest kept. */
 export function redactSpanAttributes(attributes: Attributes): Attributes {
-  const redacted: Attributes = { ...attributes };
+  const redacted: Attributes = Object.fromEntries(
+    Object.entries(attributes).filter(([name]) => name !== URL_QUERY_ATTRIBUTE),
+  );
   if (CACHE_KEY_ATTRIBUTE in redacted) {
     redacted[CACHE_KEY_ATTRIBUTE] = redactString(redacted[CACHE_KEY_ATTRIBUTE], redactCacheKey);
   }

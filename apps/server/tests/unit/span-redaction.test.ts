@@ -118,6 +118,20 @@ describe('redactedSpan', () => {
     expect(JSON.stringify(redacted)).not.toContain(VERIFY_TOKEN);
   });
 
+  it('drops the new-convention url.query attribute, which may carry a token', () => {
+    // Arrange
+    const span = spanOf('GET /dashboard/verify-email', {
+      'url.path': '/dashboard/verify-email',
+      'url.query': `lang=ar&token=${VERIFY_TOKEN}`,
+    });
+
+    // Act
+    const redacted = redactedSpan(span);
+
+    // Assert
+    expect(redacted.attributes).toEqual({ 'url.path': '/dashboard/verify-email' });
+  });
+
   it('keeps the event key of a non-cache event and the span context', () => {
     // Arrange
     const span = spanOf('job', {}, [{ time: [1, 1], name: 'job.added', attributes: { key: 'dispatch:42' } }]);
