@@ -427,9 +427,9 @@ configs:
           check_interval: 1s
           limit_mib: 120
           spike_limit_mib: 25
-        # What may identify a buyer never leaves the node: query strings, request and response headers, client addresses,
-        # SQL literals, Redis arguments, and phone numbers, e-mail and IP addresses in log messages. Metric labels never
-        # carry a business, store or order id (ADR 0015 cardinality rule).
+        # What may identify a buyer, or authenticate as anyone, never leaves the node: query strings, request and response
+        # headers, client addresses, session and e-mail tokens, SQL literals, Redis arguments, and phone numbers, e-mail and
+        # IP addresses in log messages. Metric labels never carry a business, store or order id (ADR 0015 cardinality rule).
         transform/scrub:
           error_mode: ignore
           trace_statements:
@@ -448,12 +448,29 @@ configs:
                 # job's arguments its data): only the command name is kept.
                 - replace_pattern(span.attributes["db.statement"], "(?s)^(\\S+).*$$", "$$$$1") where IsMatch(span.attributes["db.system"], "^(redis|valkey)$$") or IsMatch(span.attributes["db.system.name"], "^(redis|valkey)$$")
                 - replace_pattern(span.attributes["db.query.text"], "(?s)^(\\S+).*$$", "$$$$1") where IsMatch(span.attributes["db.system"], "^(redis|valkey)$$") or IsMatch(span.attributes["db.system.name"], "^(redis|valkey)$$")
+                # Bearer secrets never leave the node (#366; the server redacts them first, this is the backstop). Vendure's
+                # cache hooks record the cache key, which for a session is vendure-session-cache:<session token>, on the
+                # CacheService span and its cache.hit / cache.miss event; a token in a path (POST /auth/verify-email/:token)
+                # rides in the span name and every URL attribute.
+                - replace_pattern(span.attributes["cache.key"], "[^:]+$$", "?")
+                - replace_pattern(span.name, "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
+                - replace_pattern(span.attributes["url.full"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
+                - replace_pattern(span.attributes["http.url"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
+                - replace_pattern(span.attributes["http.target"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
+                - replace_pattern(span.attributes["url.path"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
+                - replace_pattern(span.attributes["http.route"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
+            - context: spanevent
+              statements:
+                - replace_pattern(spanevent.attributes["key"], "[^:]+$$", "?") where IsMatch(spanevent.name, "^cache\\.")
           log_statements:
             - context: log
               statements:
                 - delete_key(log.attributes, "url.query")
                 - delete_matching_keys(log.attributes, "^http\\.(request|response)\\.header\\..*")
                 - delete_matching_keys(log.attributes, "^(client\\.address|net\\.peer\\.ip|http\\.client_ip|enduser\\..*)$$")
+                - replace_pattern(log.attributes["url.full"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
+                - replace_pattern(log.attributes["url.path"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
+                - replace_pattern(log.attributes["http.target"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
                 # Log messages may leave the node (D3525) without a phone number, an e-mail address or an IPv4 address.
                 - replace_pattern(log.body, "(?:\\+|\\b00)213[ .-]?[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
                 - replace_pattern(log.body, "\\b0[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
