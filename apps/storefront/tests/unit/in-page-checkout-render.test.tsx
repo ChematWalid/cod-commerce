@@ -173,7 +173,9 @@ describe('in-page checkout on the product page', () => {
   it('uses no inline style, so the theme logical properties lay it out in both directions', () => {
     // Act
     const html = renderCheckout({ locale: 'ar' }) + summaryHtml('ar');
-    const css = readFileSync(new URL('../../src/theme/theme.css', import.meta.url), 'utf8');
+    const css = ['tokens', 'layout', 'catalog', 'checkout']
+      .map((name) => readFileSync(new URL(`../../src/theme/styles/${name}.css`, import.meta.url), 'utf8'))
+      .join('\n');
     // Assert
     expect(html).not.toContain('style=');
     expect(css).not.toMatch(/(margin|padding|border)-(left|right)|[^-](left|right)\s*:|text-align:\s*(left|right)/);
