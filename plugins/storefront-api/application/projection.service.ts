@@ -1,5 +1,6 @@
 import { PROJECTION_REBUILD_PAGE_SIZE } from '../domain/constants';
 import type { OperationContext } from '../domain/ports/operation-context';
+import type { ProjectionLockPort } from '../domain/ports/projection-lock.port';
 import type { ProjectionRepositoryPort } from '../domain/ports/projection-repository.port';
 import type { ProjectionSourcePort } from '../domain/ports/projection-source.port';
 import type { StorefrontStore, StorefrontStorePort } from '../domain/ports/storefront-store.port';
@@ -11,6 +12,7 @@ export interface ProjectionPorts {
   readonly stores: StorefrontStorePort;
   readonly source: ProjectionSourcePort;
   readonly projection: ProjectionRepositoryPort;
+  readonly locks: ProjectionLockPort;
 }
 
 /** Why a projection change did nothing: the store is gone, inactive, or not the business's. */
@@ -24,6 +26,10 @@ const sameStore = (expected: StoreScope, actual: StoreScope): boolean =>
  * (catalog visibility, D3201), writes through `writeCtx`, the outbox delivery's transaction. Each method answers
  * `'store-unavailable'` when the store is unknown, archived, of a suspended business or of another business than
  * `scope` says, and then writes nothing.
+ *
+ * Every method first takes its lock in `writeCtx` (#362): a product's lock before that product is read, the store's
+ * before a store-wide read. Concurrent deliveries of one product then read in commit order, so an older read can
+ * never overwrite a newer row, and a rebuild never drops a row a delivery wrote while it walked.
  */
 export class ProjectionService {
   constructor(private readonly ports: ProjectionPorts) {}
@@ -34,6 +40,7 @@ export class ProjectionService {
     scope: StoreScope,
     productId: string,
   ): Promise<ProjectionSkip | undefined> {
+    await this.ports.locks.lockProduct(writeCtx, scope, productId);
     const store = await this.storeFor(scope);
     if (store === undefined) return 'store-unavailable';
     await this.writeProduct(writeCtx, store, productId);
@@ -42,6 +49,7 @@ export class ProjectionService {
 
   /** Drops the row of a deleted product; needs no read. */
   async removeProduct(writeCtx: OperationContext, scope: StoreScope, productId: string): Promise<void> {
+    await this.ports.locks.lockProduct(writeCtx, scope, productId);
     await this.ports.projection.remove(writeCtx, scope, productId);
   }
 
@@ -50,6 +58,7 @@ export class ProjectionService {
    * settings change may have flipped it (D3205).
    */
   async relistStore(writeCtx: OperationContext, scope: StoreScope): Promise<ProjectionSkip | undefined> {
+    await this.ports.locks.lockStore(writeCtx, scope);
     const store = await this.storeFor(scope);
     if (store === undefined) return 'store-unavailable';
     await this.ports.projection.relist(writeCtx, scope, store.soldOutBehavior);
@@ -58,6 +67,7 @@ export class ProjectionService {
 
   /** Builds the rows of a store that has none yet; answers how many products were read, or why it did nothing. */
   async backfillIfEmpty(writeCtx: OperationContext, scope: StoreScope): Promise<number | ProjectionSkip> {
+    await this.ports.locks.lockStore(writeCtx, scope);
     if ((await this.ports.projection.count(writeCtx, scope)) > 0) return 0;
     return this.rebuildStore(writeCtx, scope);
   }
@@ -68,6 +78,7 @@ export class ProjectionService {
    * many products were read.
    */
   async rebuildStore(writeCtx: OperationContext, scope: StoreScope): Promise<number | ProjectionSkip> {
+    await this.ports.locks.lockStore(writeCtx, scope);
     const store = await this.storeFor(scope);
     if (store === undefined) return 'store-unavailable';
     const walked: string[] = [];
