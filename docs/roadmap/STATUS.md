@@ -64,7 +64,7 @@ This is a multi-store cash-on-delivery commerce SaaS for Algeria, built on **Ven
   - root `DESIGN.md`, a Shopify-inspired token system written with the `awesome-design-md` skill, governs all UI;
   - the `.claude/napkin.md` runbook.
   Every P4–P10 session's acceptance criteria carry the three gates. P8 themes and presets build on the `DESIGN.md` token model (decision block at the top of `P8-builder-themes.md`). The user chose "safe fixes only" for the first audit, `docs/audits/2026-11-ponytail-design-audit.md` (umbrella issue #389, the post-P3 ponytail and design audit).
-- **2026-11-29 (user): component libraries are app-wide or not at all.** Adoption, in the admin and the storefront together, is deferred until after P8 (issue "Adopt <library> app-wide"). Until then every phase uses the components the repo already has.
+- **2026-11-29 (user): component libraries are app-wide or not at all.** Adoption, in the admin and the storefront together, is deferred until after P8 (#432 (adopt TanStack Query app-wide; the admin already uses it, the storefront follows)). Until then every phase uses the components the repo already has.
 
 ## Key results so far (details in `docs/adr/`)
 - **ADR 0010:** Option 1, the Vendure React dashboard plus our extensions. Path convention is `plugins/<name>/dashboard/`.
