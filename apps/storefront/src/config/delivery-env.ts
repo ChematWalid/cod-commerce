@@ -73,6 +73,18 @@ export function deliveryEnvIssues(env: NodeJS.Dict<string>): string[] {
   ].filter((issue): issue is string => issue !== undefined);
 }
 
+/**
+ * Whether `env` is a deployed environment booted with the edge untrusted under the DNS-only override, so the boot
+ * can say so (#323): every buyer of a store then shares one quote bucket.
+ */
+export function runsWithUntrustedEdgeOverride(env: NodeJS.Dict<string>): boolean {
+  return (
+    !isLocal(env) &&
+    valueOf(env, 'STOREFRONT_TRUST_EDGE_IP') !== 'true' &&
+    valueOf(env, 'STOREFRONT_ALLOW_UNTRUSTED_EDGE_IP') === 'true'
+  );
+}
+
 /** Whether `env` trusts `CF-Connecting-IP` (the storefront runs behind Cloudflare, D3213); unset means no. */
 export function readTrustEdgeIp(env: NodeJS.Dict<string>): boolean {
   return valueOf(env, 'STOREFRONT_TRUST_EDGE_IP') === 'true';
