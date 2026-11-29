@@ -1,4 +1,4 @@
-import type { Caller, MatrixRequest } from './http';
+import type { Caller, MatrixRequest, UploadedFile } from './http';
 import { type Expectation, type IsolationCase, type IsolationEntity, ownChannel, victimChannel } from './matrix';
 import type { BusinessWorld } from './world-types';
 
@@ -16,11 +16,15 @@ const FORBIDDEN = 403;
 /** One Admin API operation, aimed at the rows of `T`. */
 export interface SweptOperation<T> {
   readonly name: string;
+  /** Tells a second call of the same operation apart in cell ids and titles (e.g. `dry-run`). */
+  readonly variant?: string;
   readonly entity: IsolationEntity;
   readonly document: string;
   readonly variables: (target: T) => Record<string, unknown>;
   /** What the attacker gets back naming the victim's rows; absent for an operation that names no row. */
   readonly foreign?: Expectation;
+  /** A file sent as a GraphQL multipart upload at `$file` (a CSV import, D3142); absent for a JSON call. */
+  readonly upload?: () => UploadedFile;
 }
 
 /** One REST route, aimed at the rows of `T`. */
@@ -28,9 +32,13 @@ export interface SweptRoute<T> {
   readonly method: MatrixRequest['method'];
   /** The route as the controller declares it, e.g. `/catalog/packs/:productId`. */
   readonly route: string;
+  /** Tells a second call of the same route apart in cell ids and titles (e.g. `dry-run`). */
+  readonly variant?: string;
   readonly entity: IsolationEntity;
   readonly path: (target: T) => string;
   readonly body?: (target: T) => Record<string, unknown>;
+  /** A raw body and its content type in place of JSON (a CSV import, D3142). */
+  readonly raw?: () => { readonly body: string; readonly contentType: string };
   /** What the attacker gets back naming the victim's rows; absent for a route that names no row. */
   readonly foreign?: Expectation;
 }
@@ -58,23 +66,47 @@ export const operationRequest = (
   { caller, channel }: { readonly caller: Caller; readonly channel: Channel },
 ): MatrixRequest => ({ method: 'POST', path: '/admin-api', caller, channel, body: { query: document, variables } });
 
+/** A swept operation as `caller` on `channel`, naming `target`'s rows; a multipart upload when it sends a file. */
+function sweptOperationRequest<T>(
+  op: SweptOperation<T>,
+  target: T,
+  who: { readonly caller: Caller; readonly channel: Channel },
+): MatrixRequest {
+  const request = operationRequest(op.document, op.variables(target), who);
+  if (op.upload === undefined) return request;
+  const body = { query: op.document, variables: { ...op.variables(target), file: null } };
+  return { ...request, body, upload: op.upload() };
+}
+
 /** A route as `caller` on `channel`, naming `target`'s rows. */
 function routeRequest<T>(route: SweptRoute<T>, target: T, who: { caller: Caller; channel: Channel }): MatrixRequest {
-  return {
+  const request: MatrixRequest = {
     method: route.method,
     path: route.path(target),
     caller: who.caller,
     channel: who.channel,
     body: route.body?.(target),
   };
+  const raw = route.raw?.();
+  return raw === undefined ? request : { ...request, rawBody: raw.body, headers: { 'content-type': raw.contentType } };
 }
 
 /** A route as the matrix and the unit test name it: `METHOD /path`. */
 export const routeName = (route: { readonly method: string; readonly route: string }): string =>
   `${route.method} ${route.route}`;
 
-const routeId = (prefix: string, route: { readonly method: string; readonly route: string }): string =>
-  `${prefix}.${route.method.toLowerCase()}-${route.route}`;
+/** A variant's part of a cell id (`.dry-run`), empty for the endpoint's main call. */
+const variantPart = (variant: string | undefined): string => (variant === undefined ? '' : `.${variant}`);
+/** An endpoint as a cell title names it, with its variant. */
+const calledAs = (endpoint: string, variant: string | undefined): string =>
+  variant === undefined ? endpoint : `${endpoint} (${variant})`;
+
+const routeId = (
+  prefix: string,
+  route: { readonly method: string; readonly route: string; readonly variant?: string },
+): string => `${prefix}.${route.method.toLowerCase()}-${route.route}${variantPart(route.variant)}`;
+const operationId = (prefix: string, op: { readonly name: string; readonly variant?: string }): string =>
+  `${prefix}.${op.name}${variantPart(op.variant)}`;
 
 const accessOf = (document: string): 'read by id' | 'write' => (document.startsWith('query') ? 'read by id' : 'write');
 
@@ -122,14 +154,14 @@ function notFoundCells<T>(endpoints: SweptEndpoints<T>, family: NotFoundFamily):
     const { foreign } = op;
     if (foreign === undefined) return [];
     const cell: IsolationCase = {
-      id: `${prefix}.${op.name}.${family.suffix}`,
+      id: `${operationId(prefix, op)}.${family.suffix}`,
       entity: op.entity,
       endpoint: op.name,
       access: accessOf(op.document),
-      title: titleOf(op.name, op.entity),
+      title: titleOf(calledAs(op.name, op.variant), op.entity),
       request: (a, b) => {
         const { caller, channel, target } = family.reach(a, b);
-        return operationRequest(op.document, op.variables(targetOf(target)), { caller, channel });
+        return sweptOperationRequest(op, targetOf(target), { caller, channel });
       },
       expect: foreign,
       reverse: true,
@@ -144,7 +176,7 @@ function notFoundCells<T>(endpoints: SweptEndpoints<T>, family: NotFoundFamily):
       entity: route.entity,
       endpoint: routeName(route),
       access: route.method === 'GET' ? 'read by id' : 'write',
-      title: titleOf(routeName(route), route.entity),
+      title: titleOf(calledAs(routeName(route), route.variant), route.entity),
       request: (a, b) => {
         const { caller, channel, target } = family.reach(a, b);
         return routeRequest(route, restTargetOf(target), { caller, channel });
@@ -174,14 +206,14 @@ const REFUSALS: readonly Refusal[] = [
 function refusedCells<T>(endpoints: SweptEndpoints<T>, refusal: Refusal): IsolationCase[] {
   const { prefix, targetOf, restTargetOf } = endpoints;
   const ops = endpoints.operations.map((op): IsolationCase => ({
-    id: `${prefix}.${op.name}.${refusal.suffix}`,
+    id: `${operationId(prefix, op)}.${refusal.suffix}`,
     entity: op.entity,
     endpoint: op.name,
     access: 'victim channel',
-    title: `${refusal.who} calls ${op.name}: FORBIDDEN`,
+    title: `${refusal.who} calls ${calledAs(op.name, op.variant)}: FORBIDDEN`,
     request: (a, b) => {
       const { caller, channel, target } = refusal.reach(a, b);
-      return operationRequest(op.document, op.variables(targetOf(target)), { caller, channel });
+      return sweptOperationRequest(op, targetOf(target), { caller, channel });
     },
     expect: { kind: 'forbidden' },
     reverse: true,
@@ -191,7 +223,7 @@ function refusedCells<T>(endpoints: SweptEndpoints<T>, refusal: Refusal): Isolat
     entity: route.entity,
     endpoint: routeName(route),
     access: 'victim channel',
-    title: `${refusal.who} calls ${routeName(route)}: ${String(FORBIDDEN)}`,
+    title: `${refusal.who} calls ${calledAs(routeName(route), route.variant)}: ${String(FORBIDDEN)}`,
     request: (a, b) => {
       const { caller, channel, target } = refusal.reach(a, b);
       return routeRequest(route, restTargetOf(target), { caller, channel });

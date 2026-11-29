@@ -1,0 +1,8 @@
+import type { CodOrderListEntry, CodOrderListQuery } from '../cod-order-list';
+import type { OperationContext } from './operation-context.port';
+
+/** Reads pages of the `cod_order` read model for merchants (ADR 0009 §9, D3419); never Vendure's `Order` table. */
+export interface CodOrderListPort {
+  /** Up to `query.limit` rows of the business, newest first by `(createdAt, id)`, each with its keyset position. */
+  list(ctx: OperationContext, query: CodOrderListQuery): Promise<readonly CodOrderListEntry[]>;
+}

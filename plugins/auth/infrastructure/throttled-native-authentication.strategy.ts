@@ -8,7 +8,9 @@ import {
 import { normalizeEmail } from '@cod/shared';
 import type { Type } from '@nestjs/common';
 import {
+  type AuthenticationStrategy,
   type Injector,
+  NATIVE_AUTH_STRATEGY_NAME,
   type NativeAuthenticationData,
   NativeAuthenticationStrategy,
   type RequestContext,
@@ -108,4 +110,12 @@ export class ThrottledNativeAuthenticationStrategy extends NativeAuthenticationS
     ctx.req?.res?.setHeader(RETRY_AFTER_HEADER, String(retryAfterSeconds));
     throw new RateLimitedError(retryAfterSeconds, LOGIN_RATE_LIMITED_MESSAGE);
   }
+}
+
+/** `strategies` with the stock password strategy replaced by the throttled one, first (D29; the Shop's: D3421). */
+export function withThrottledNative(strategies: readonly AuthenticationStrategy[]): AuthenticationStrategy[] {
+  return [
+    new ThrottledNativeAuthenticationStrategy(),
+    ...strategies.filter((strategy) => strategy.name !== NATIVE_AUTH_STRATEGY_NAME),
+  ];
 }

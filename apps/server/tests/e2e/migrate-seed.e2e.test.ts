@@ -1,3 +1,6 @@
+import { DeliveryDefaultsConvergeService } from '@cod/plugin-delivery-pricing';
+import { GeoSeedService } from '@cod/plugin-geo';
+import { OrderChannelConvergeService } from '@cod/plugin-order-intake';
 import { RbacConvergeService } from '@cod/plugin-rbac';
 import { PartitionMaintenanceService } from '@cod/plugin-platform-partitions';
 import { Logger, preBootstrapConfig, resetConfig } from '@vendure/core';
@@ -122,6 +125,8 @@ describe('migrate role', () => {
       seed: { changes: [] },
       rbacConverged: { businesses: 0, changed: 0 },
       teamConverged: { businesses: 0, created: 0, skipped: 0 },
+      deliveryDefaults: { stores: 0, linked: 0 },
+      orderChannels: { stores: 0, provisioned: 0 },
     });
     const after = await snapshot(url);
     expect(after).toEqual(before);
@@ -154,6 +159,36 @@ describe('migrate role', () => {
     } finally {
       converged.mockRestore();
       maintained.mockRestore();
+    }
+  });
+
+  // D3112: existing stores get their default delivery fee table here, after the geo seed.
+  it('converges the default delivery fee tables once per run, after the geo seed', async () => {
+    const geo = vi.spyOn(GeoSeedService.prototype, 'converge');
+    const linked = vi.spyOn(DeliveryDefaultsConvergeService.prototype, 'convergeAll');
+    try {
+      await runMigrate(env);
+
+      expect(linked).toHaveBeenCalledTimes(1);
+      expect(geo.mock.invocationCallOrder[0]).toBeLessThan(linked.mock.invocationCallOrder[0] ?? 0);
+    } finally {
+      geo.mockRestore();
+      linked.mockRestore();
+    }
+  });
+
+  // D3407: stores made before P3.S4 get their COD order methods here, after their default delivery fee table.
+  it('converges the COD order methods of every store once per run, after the delivery defaults', async () => {
+    const linked = vi.spyOn(DeliveryDefaultsConvergeService.prototype, 'convergeAll');
+    const provisioned = vi.spyOn(OrderChannelConvergeService.prototype, 'convergeAll');
+    try {
+      await runMigrate(env);
+
+      expect(provisioned).toHaveBeenCalledTimes(1);
+      expect(linked.mock.invocationCallOrder[0]).toBeLessThan(provisioned.mock.invocationCallOrder[0] ?? 0);
+    } finally {
+      linked.mockRestore();
+      provisioned.mockRestore();
     }
   });
 

@@ -1,11 +1,16 @@
-import { TEST_PLATFORM_DOMAIN } from './auth-test-environment';
+import { TURNSTILE_ACTIONS } from '@cod/shared';
+import { ConfigService } from '@vendure/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { TEST_PLATFORM_DOMAIN } from './auth-test-environment';
 import { BOT_CHALLENGE } from '../../application/tokens';
 import type { BotChallengePort } from '../../domain/ports/bot-challenge.port';
 import { AUTH_TOKEN_HEADER } from './login-test-client';
-import { codeOf, createRegisterTestKit, inputFor, uniqueIp } from './register-test-kit';
+import { codeOf, createRegisterTestKit, inputFor, type RegisterTestKit, uniqueIp } from './register-test-kit';
+import { type SiteverifyStub, startSiteverifyStub } from './siteverify-stub';
 
 const REGISTER_IP_LIMIT = 20;
+const CHALLENGE_SERVER_PORT = 3051;
+const CHALLENGE_HOST = 'challenge.example.test';
 const PUBLIC_CONFIG = 'query { authPublicConfig { oauthEnabled oauthProviders challengeUrl platformDomain } }';
 
 const { server, client, register, counts, administratorsNamed, start } = createRegisterTestKit();
@@ -172,5 +177,71 @@ describe('REST and public config', () => {
     };
     expect(await rest.json()).toEqual(expected);
     expect(graphql.data?.['authPublicConfig']).toEqual(expected);
+  });
+});
+
+// Last in the file: the second server re-initialises the auth plugin's options, which the first one has already read.
+describe('Turnstile answer check (#150)', () => {
+  let stub: SiteverifyStub;
+  let guarded: RegisterTestKit;
+
+  beforeAll(async () => {
+    stub = await startSiteverifyStub();
+    guarded = createRegisterTestKit({
+      challenge: {
+        secretKey: 'synthetic-turnstile-secret',
+        challengeUrl: `https://${CHALLENGE_HOST}/challenge`,
+        siteverifyUrl: stub.url(),
+      },
+      port: CHALLENGE_SERVER_PORT,
+      attachToDatabase: String(server.app.get(ConfigService).dbConnectionOptions.database),
+    });
+    await guarded.start();
+  }, 120_000);
+
+  afterAll(async () => {
+    await guarded.server.destroy();
+    await stub.close();
+  });
+
+  it('refuses with 403 a success reported for another hostname, and creates nothing', async () => {
+    // Arrange
+    stub.answerWith({ success: true, hostname: 'other.example', action: TURNSTILE_ACTIONS.signup });
+    const before = await guarded.counts();
+
+    // Act
+    const response = await guarded.client.rest('/auth/register', inputFor({ challengeToken: 'synthetic-foreign' }), {
+      ip: uniqueIp(),
+    });
+
+    // Assert
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: 'auth.challenge-failed' });
+    expect(stub.tokens).toContain('synthetic-foreign');
+    expect(await guarded.counts()).toEqual(before);
+  });
+
+  it('refuses a token earned on the order form', async () => {
+    // Arrange
+    stub.answerWith({ success: true, hostname: CHALLENGE_HOST, action: TURNSTILE_ACTIONS.codSubmit });
+
+    // Act
+    const answer = await guarded.register(inputFor({ challengeToken: 'synthetic-cod-token' }));
+
+    // Assert
+    expect(codeOf(answer)).toBe('auth.challenge-failed');
+  });
+
+  it('lets through a success for the challenge host and the sign-up action', async () => {
+    // Arrange
+    stub.answerWith({ success: true, hostname: CHALLENGE_HOST, action: TURNSTILE_ACTIONS.signup });
+    const input = inputFor({ challengeToken: 'synthetic-signup-token' });
+
+    // Act
+    const response = await guarded.client.rest('/auth/register', input, { ip: uniqueIp() });
+
+    // Assert
+    expect(response.status).toBe(201);
+    expect(await guarded.administratorsNamed(input['email'] as string)).toHaveLength(1);
   });
 });

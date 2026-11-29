@@ -6,6 +6,11 @@ const DAY_SECONDS = 86_400;
 export const ACCOUNT_CAPACITY = 10;
 /** Requests per minute one client IP may make to an account-facing endpoint; high for shared mobile networks (D29). */
 export const IP_CAPACITY = 60;
+/**
+ * Reads per minute one client IP may make of the public wilaya list (D3117): a buyer's page reads the list and a
+ * wilaya or two, behind shared mobile addresses; the storefront server reads the signed route, which is not limited.
+ */
+export const PROVINCES_IP_CAPACITY = 120;
 /** Sign-ups per hour from one IP (D29). */
 export const REGISTER_IP_CAPACITY = 20;
 
@@ -37,6 +42,81 @@ export const CATALOG_BULK_EDIT_ACTOR_CAPACITY = 120;
 export const CATALOG_BULK_EDIT_BUSINESS_CAPACITY = 600;
 /** Pack price previews one administrator may ask for per hour, as the editor recomputes (D2217). */
 export const CATALOG_PACK_PREVIEW_ACTOR_CAPACITY = 600;
+
+/**
+ * Storefront server renders one signing key may make per minute for one store (D3213): signed catalog reads that
+ * name no buyer, mostly cached. Every storefront instance shares the store's bucket instead of the buyers'
+ * per-address ones, and each store has its own, so one flooded store cannot starve the others.
+ */
+export const STOREFRONT_RENDER_CAPACITY = 6000;
+/**
+ * Public storefront catalog reads one buyer address may make per minute (D3213): list, product, collection and
+ * search pages behind the storefront's cache, so a real buyer never comes near it.
+ */
+export const STOREFRONT_READ_IP_CAPACITY = 600;
+/**
+ * Storefront quotes (shipping and cart, D3302) one buyer address may ask for per minute: each one reads the DB and is
+ * never cached, and a buyer's form asks again on every change (debounced), behind shared mobile addresses.
+ */
+export const STOREFRONT_QUOTE_IP_CAPACITY = 120;
+/**
+ * Storefront quotes per minute of one store whose signed request names no buyer address (D3302): every buyer of the
+ * store shares this bucket then, and each store has its own.
+ */
+export const STOREFRONT_QUOTE_STORE_CAPACITY = 3000;
+/**
+ * Order submits per minute from one device in one store (D3410, system-design L397): a buyer re-tries a few times at
+ * most. Over it the intake is held for review, never answered 429.
+ */
+export const STOREFRONT_INTAKE_DEVICE_CAPACITY = 5;
+/**
+ * Order submits per minute from one buyer address in one store (D3410): high, since a carrier NAT pool shares one
+ * address during an ad spike (system-design L373). Over it the intake is held, never answered 429.
+ */
+export const STOREFRONT_INTAKE_IP_CAPACITY = 60;
+/** Order submits per minute in one store, all buyers together (D3410); over it the intake is held, never 429. */
+export const STOREFRONT_INTAKE_STORE_CAPACITY = 300;
+/**
+ * Abandoned-checkout sends per minute from one buyer address (D3422): the form sends once per debounced change of its
+ * name, phone, wilaya or commune, so a real buyer sends a handful. Over it the send answers 429.
+ */
+export const STOREFRONT_ABANDONED_IP_CAPACITY = 30;
+/**
+ * Abandoned-checkout sends per minute of one store whose signed request names no buyer address: every buyer of the
+ * store shares this bucket then, and each store has its own (the `storefront-quote-store` pattern, D3302).
+ */
+export const STOREFRONT_ABANDONED_STORE_CAPACITY = 3000;
+/**
+ * Abandoned-checkout sends per minute into one store, all buyers and addresses together (D3471): device ids are the
+ * client's choice and the address bucket can be multiplied with proxies, so this caps the rows one store can be
+ * flooded with. Ten a second is far above a real store's unsubmitted forms.
+ */
+export const STOREFRONT_ABANDONED_STORE_ALL_CAPACITY = 600;
+/**
+ * Storefront page views per minute from one device in one store (D3410): one per page the buyer opens, so a real buyer
+ * never comes near it. Over it the track answers 429.
+ */
+export const STOREFRONT_TRACK_DEVICE_CAPACITY = 30;
+/** Live beacons per minute from one device in one store (D3410): the page sends one every 30 seconds while visible. */
+export const STOREFRONT_BEACON_DEVICE_CAPACITY = 6;
+/**
+ * Page views and beacons per minute from one buyer address (D3410): high, since a carrier NAT pool shares one address
+ * during an ad spike and every open page beacons twice a minute.
+ */
+export const STOREFRONT_VISITOR_IP_CAPACITY = 1200;
+/**
+ * Page views and beacons per minute of one store whose signed request names no buyer address: every buyer of the store
+ * shares this bucket then, and each store has its own (the `storefront-quote-store` pattern, D3302).
+ */
+export const STOREFRONT_VISITOR_SIGNER_CAPACITY = 30_000;
+/**
+ * Page views and beacons per minute into one store, all devices and addresses together (D3477): device ids are the
+ * client's choice and the address bucket can be multiplied with proxies, so this caps what one store's live set and the
+ * beacon stream take from it. Fifteen thousand visitors on one store's pages at once still fit.
+ */
+export const STOREFRONT_VISITOR_STORE_ALL_CAPACITY = 30_000;
+/** What a signed request without a client address is keyed by, before its key id (D3213). */
+export const INTERNAL_CLIENT_KEY_PREFIX = 'internal:';
 
 /** Wrong or right code guesses per day one account may make, whatever the resends (D44). */
 export const OTP_DAILY_CAPACITY = 50;

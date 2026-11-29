@@ -93,3 +93,13 @@ No spike (spike F (f)/(g) pending until P3.S5). The Cloudflare facts above were 
 | PoPs listed in Algiers and Annaba | cloudflare.com/network/ |
 
 Still unverified: Algerian mobile CGNAT behaviour; which Algerian ISPs reach the Algiers/Annaba PoPs (measured with spike G before P10.S3).
+
+## Amendment (2026-11-28): Turnstile on sign-up, and what a passing answer must echo (#150, #202; P3.S4 D3412–D3414)
+
+**Status**: Accepted (2026-11-28, standing user authorization for P3; confirmed by the user 2026-11-29 at the P3 phase end)
+
+1. **Scope.** Turnstile covers the COD submit **and merchant sign-up** (ADR 0008, D35), from the same single widget on the same single hostname `challenge.<platform>` (the host of `TURNSTILE_CHALLENGE_URL`), so it stays within the Free plan's 10-hostname limit. The two flows use distinct Turnstile actions, `cod_submit` and `signup` (`TURNSTILE_ACTIONS` in `@cod/shared`).
+2. **Answer check.** `siteverify` success alone is not enough: the answer's `hostname` must equal the challenge host and its `action` the flow's action, or the token counts as `failed`. A COD token is also bound to its store: the challenge page renders the widget with `cData` = the store id of the resolved parent origin, and intake requires that `cdata` (a mismatch or a missing value is `failed`). Sign-up passes no `cdata`. One pure classifier (`classifySiteverify`) serves both callers; each keeps its own HTTP call and timeout. A 5xx, an unreadable 2xx or `internal-error` is `unavailable`.
+3. **Outcomes per flow.** Sign-up fails closed on `failed` (403 `auth.challenge-failed`) and open on `unavailable` (error log; D35 unchanged). Intake never hard-rejects: `failed` becomes a hold reason, `unavailable` a recorded signal (D3413).
+4. **Testing.** Cloudflare's dummy keys answer with hostname `example.com` and no action, so they cannot pass this check; local and CI tests use a stub siteverify through `TURNSTILE_SITEVERIFY_URL` (D3431).
+5. **Follow-up.** No sign-up screen exists yet, so embedding the widget in the dashboard sign-up is left to an `after-P3` issue (D3414); the server check lands in P3.S4.

@@ -76,3 +76,14 @@ No dedicated spike. These P0.S2a findings shaped the Decision:
 | One BullMQ queue for all Vendure queues | ADR 0013 Evidence (spike D) | queue gauges grouped by job name |
 | `lastExecutedAt` written in local time unless `TZ=UTC` | ADR 0013 Evidence (spike D) | all dashboards and alerts assume UTC timestamps; business views convert to Africa/Algiers |
 | A single-product intake burst queues on Vendure's stock-row lock | ADR 0009 addendum | `orders_intake` latency is broken down by phase (quote, stock allocation, commit) in P3.S4 traces |
+
+## Amendment (2026-11-29): what the PII scrub covers (P3.S5a D3525)
+
+**Status**: Accepted (2026-11-29, accepted by the user at the P3 phase end). Decision D3525 of `docs/roadmap/P3-decisions.md`.
+
+Sharpens "PII scrubbing on; buyer phone/name never sent" in the Decision above, as built in P3.S5a:
+
+1. **Spans.** The collector's `transform/scrub` keeps only the command name of Redis/Valkey `db.statement` / `db.query.text` (old and new semantic conventions). The server configures Vendure's ioredis instrumentation in place with a command-name-only serializer, because the default one records EVALSHA arguments (rate-limit keys hold client IPs, BullMQ job data holds buyer fields).
+2. **Logs.** Log messages may leave the node. The collector replaces Algerian phone numbers (`0[5-7]…`, `+213` / `00213`), e-mail addresses and IPv4 addresses in `log.body` with `<phone>`, `<email>` and `<ip>`. This pattern redaction is **best effort**: a phone written another way, a name or a street address can still pass, so code must not log buyer fields in the first place. Log lines also lose node-internal IPv4 addresses.
+3. **Sentry.** `beforeSend` on the server and the storefront drops `breadcrumbs` and `extra` as well as the default PII.
+4. **Proof.** `scripts/ops/otel-scrub-check.sh` sends synthetic spans and a log through the live compose collector and fails on any leak (P3.S5a evidence step `scrub`).

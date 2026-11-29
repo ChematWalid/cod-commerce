@@ -1,0 +1,164 @@
+import { TenantTransaction } from '@cod/plugin-tenancy';
+import type { BusinessId } from '@cod/shared';
+import type { BusinessFixture, StoreFixture } from '@cod/testing';
+import type { INestApplicationContext } from '@nestjs/common';
+import {
+  ChannelService,
+  type Order,
+  OrderService,
+  LanguageCode,
+  ProductService,
+  ProductVariantService,
+  type RequestContext,
+  RequestContextService,
+  StockLocationService,
+  TransactionalConnection,
+} from '@vendure/core';
+import { asOperationContext } from '../../domain/ports/operation-context.port';
+import type { BuiltOrder, OrderBuildRequest } from '../../domain/order-build';
+import { VendureOrderWriter } from '../../infrastructure/vendure-order-writer';
+
+type VariantInput = Parameters<ProductVariantService['create']>[1][number];
+/** Stock is not tracked, as the catalog makes variants (store channels have no stock location of their own). */
+// GlobalFlag lives in @vendure/common, which this package does not depend on; the value is its `FALSE` member.
+// eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment
+const UNTRACKED = 'FALSE' as VariantInput['trackInventory'];
+// eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment
+const TRACKED = 'TRUE' as VariantInput['trackInventory'];
+
+/** The buyer every order of the suite ships to. */
+export const BUYER = { name: 'Amina Buyer', phoneE164: '+213555000001', provinceCode: '16', townOns: '1601' } as const;
+
+/** Test-only SQL (test files are outside the data access gate). */
+export const sqlOf =
+  (app: INestApplicationContext) =>
+  <T>(statement: string, parameters: readonly unknown[] = []): Promise<T[]> =>
+    app.get(TransactionalConnection).rawConnection.query<T[]>(statement, [...parameters]);
+
+/** A context on `store`'s own channel, as the storefront guard hands intake one. */
+export async function storeContext(
+  app: INestApplicationContext,
+  store: StoreFixture,
+  apiType: 'shop' | 'admin' = 'shop',
+): Promise<RequestContext> {
+  const channel = await app.get(ChannelService).getChannelFromToken(store.channelToken);
+  return app.get(RequestContextService).create({ apiType, channelOrToken: channel });
+}
+
+/** The price and stock of a test variant. */
+type VariantFields = Pick<VariantInput, 'price' | 'trackInventory' | 'stockOnHand'>;
+
+/** A product of one variant with `fields` in `store`, made through Vendure's services; its variant id. */
+async function aProductVariant(
+  app: INestApplicationContext,
+  store: StoreFixture,
+  name: string,
+  fields: VariantFields,
+): Promise<string> {
+  const ctx = await storeContext(app, store, 'admin');
+  const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${store.id}`;
+  const translation = { languageCode: LanguageCode.en, name, slug, description: '' };
+  const product = await app.get(ProductService).create(ctx, { translations: [translation] });
+  const [variant] = await app
+    .get(ProductVariantService)
+    .create(ctx, [{ productId: product.id, sku: slug, translations: [translation], ...fields }]);
+  if (variant === undefined) throw new Error(`${name} has no variant`);
+  return String(variant.id);
+}
+
+/** A variant at `listPrice` in `store` that does not track stock, as the catalog makes them; its id. */
+export const aVariant = (
+  app: INestApplicationContext,
+  store: StoreFixture,
+  name: string,
+  listPrice: number,
+): Promise<string> => aProductVariant(app, store, name, { price: listPrice, trackInventory: UNTRACKED });
+
+/** A variant at `listPrice` in `store` that tracks stock and holds `stockOnHand` units; its id. */
+export const aTrackedVariant = (
+  app: INestApplicationContext,
+  store: StoreFixture,
+  name: string,
+  stock: { readonly listPrice: number; readonly stockOnHand: number },
+): Promise<string> =>
+  aProductVariant(app, store, name, {
+    price: stock.listPrice,
+    trackInventory: TRACKED,
+    stockOnHand: stock.stockOnHand,
+  });
+
+/** A stock location of `store`'s own channel, so stock entered there is saleable on that channel. */
+export async function aStockLocation(app: INestApplicationContext, store: StoreFixture): Promise<void> {
+  const ctx = await storeContext(app, store, 'admin');
+  await app.get(StockLocationService).create(ctx, { name: `Shelf ${store.id}` });
+}
+
+/** What an intake-like run did: the order it built, and whether the request context it started from was marked. */
+export interface WriterRun {
+  readonly built: BuiltOrder;
+  readonly requestContext: RequestContext;
+}
+
+/**
+ * Builds `request` the way intake does (D3405): one tenant transaction on the store's channel, the guest customer,
+ * the build, the COD payment on the transaction's own context, then `Pending`.
+ */
+export async function placeThroughWriter(
+  app: INestApplicationContext,
+  business: BusinessFixture,
+  store: StoreFixture,
+  request: Omit<OrderBuildRequest, 'customerId'>,
+): Promise<WriterRun> {
+  const requestContext = await storeContext(app, store);
+  const writer = app.get(VendureOrderWriter);
+  const scope = { businessId: business.businessId as BusinessId };
+  const built = await app.get(TenantTransaction).run(requestContext, scope, async (txCtx) => {
+    const tx = asOperationContext(txCtx);
+    const customerId = await writer.ensureGuest(tx, business.businessId, request.recipient);
+    const order = await writer.buildOrder(tx, { ...request, customerId });
+    await writer.addCodPayment(tx, order.orderId);
+    await writer.transitionPending(tx, order.orderId);
+    return order;
+  });
+  return { built, requestContext };
+}
+
+/**
+ * Two intakes of `requests` that both build their order (and pass Vendure's unlocked stock check at
+ * `ArrangingPayment`) before either adds its COD payment: the race of two buyers for the last units.
+ */
+export async function raceThroughWriter(
+  app: INestApplicationContext,
+  business: BusinessFixture,
+  store: StoreFixture,
+  requests: readonly Omit<OrderBuildRequest, 'customerId'>[],
+): Promise<PromiseSettledResult<BuiltOrder>[]> {
+  const writer = app.get(VendureOrderWriter);
+  const scope = { businessId: business.businessId as BusinessId };
+  let arrive = (): void => undefined;
+  let built = 0;
+  const allBuilt = new Promise<void>((resolve) => {
+    arrive = () => {
+      built += 1;
+      if (built === requests.length) resolve();
+    };
+  });
+  const placeOne = async (request: Omit<OrderBuildRequest, 'customerId'>): Promise<BuiltOrder> =>
+    app.get(TenantTransaction).run(await storeContext(app, store), scope, async (txCtx) => {
+      const tx = asOperationContext(txCtx);
+      const customerId = await writer.ensureGuest(tx, business.businessId, request.recipient);
+      const order = await writer.buildOrder(tx, { ...request, customerId }).finally(arrive);
+      await allBuilt;
+      await writer.addCodPayment(tx, order.orderId);
+      await writer.transitionPending(tx, order.orderId);
+      return order;
+    });
+  return Promise.allSettled(requests.map(placeOne));
+}
+
+/** The order `orderId` with its lines, read on `ctx`'s channel. */
+export async function orderOf(app: INestApplicationContext, ctx: RequestContext, orderId: string): Promise<Order> {
+  const order = await app.get(OrderService).findOne(ctx, orderId);
+  if (order === undefined) throw new Error(`order ${orderId} is missing`);
+  return order;
+}

@@ -6,7 +6,7 @@ Detail per screen (fields, columns, dialogs, endpoints): [research/dashboard-cap
 Legend: **C** = Core, **S** = Secondary, **I** = Integration (external service). Checkbox = implemented and verified in our clone.
 Routes are relative to `/[locale]/dashboard/:businessId`. `S:` = `/stores/:storeId`.
 
-Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) → 1..n Stores (storefront on `<sub>.tassyir.io` or a custom domain). Algerian cash-on-delivery: 58 wilayas → communes, home vs stop-desk delivery, DZD. Dashboard in EN/AR (RTL); storefront in AR/FR/EN. The same Next.js app serves the dashboard and the storefronts (by host).
+Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) → 1..n Stores (storefront on `<sub>.tassyir.io` or a custom domain). Algerian cash-on-delivery: 69 wilayas (58 until law 26-06 of April 2026) → communes, home vs stop-desk delivery, DZD. Dashboard in EN/AR (RTL); storefront in AR/FR/EN. The same Next.js app serves the dashboard and the storefronts (by host).
 
 ---
 
@@ -102,11 +102,11 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Carrier accounts list (agent, system, status), edit, refund rates, delete | C | `/delivery` |
 | [ ] | Connect carrier from catalogue: Yalidine platform (Yalidine, Economiqua, Goupex, WeCan…), Ecotrack platform (DHD, Anderson, TSL, Navex, 48HR…), Maystro, ZR Express, NOEST, Elogistia, Ecom Delivery, Zimou, Osen; Private Courier | I | adapter per "system" |
 | [ ] | Multiple accounts per carrier; choose carrier per order; default per store | C | |
-| [ ] | Delivery pricing options: name, carrier, overweight charge, per-wilaya home and stop-desk prices for 58 wilayas, apply-to-all, per-wilaya delivery toggle, overrides, sync defaults from carrier | C | `/delivery?tab=pricing` |
+| [ ] | Delivery pricing options: name, carrier, overweight charge, per-wilaya home and stop-desk prices for 58 wilayas (69 since law 26-06), apply-to-all, per-wilaya delivery toggle, overrides, sync defaults from carrier | C | `/delivery?tab=pricing` |
 | [ ] | Dispatch to carrier API, tracking number back, carrier rejection reason | I | |
 | [ ] | Status sync from carriers (webhook/polling) | I | |
 | [ ] | Carrier cash collection and payouts tracking | C | finance |
-| [ ] | Wilaya and commune reference data | C | `/provinces`, `/provinces/code/:code` |
+| [x] | Wilaya and commune reference data | C | `/provinces`, `/provinces/code/:code` |
 
 ## 7. Products, catalog, offers
 
@@ -122,7 +122,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [x] | Offers: quantity offer, free delivery, product discount, discount codes, buy X get Y, order discount, add-on (pre/post purchase upsell) | C | `S:/offers` |
 | [ ] | A/B tests: landing page vs product page, lifecycle | S | `S:/ab-tests` |
 | [ ] | Landing pages per product (plan-limited) | C | builder `product` pages |
-| [ ] | Sold-out behaviour: keep showing or hide; stop/resume orders | C | store settings |
+| [x] | Sold-out behaviour: keep showing or hide; stop/resume orders | C | store settings |
 
 ## 8. Store, themes, builder, storefront
 
@@ -136,10 +136,10 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Sections: announcement bar, header, footer, hero banner, image with text, rich text, scrolling banner, story, back to top, collapsible content, follow block, before & after, cards, collections grid, product grid, reviews, offer deadline (countdown), FAQ, chat buttons (WhatsApp/Messenger/call), trust badges, custom HTML; show/hide, reorder, actions | C | |
 | [ ] | Styles: colours, typography, buttons & corners, components, layout & motion, page code (custom JS) | C | |
 | [ ] | AI design assistant inside builder (Tassya) and via Claude/ChatGPT MCP | I | |
-| [ ] | Storefront: home, product list, product page with variant pickers and quantity, cart, category, search | C | `<sub>.tassyir.io/`, `/products`, `/product/:slug`, `/category/:slug`, `/search` |
-| [ ] | COD order form on product page: full name, phone, wilaya → commune, delivery type, live delivery fee and total (cart quote), Buy it now / Add to cart / Confirm order | C | `/store/cart-quote`, `/orders/public` |
-| [ ] | Abandoned checkout capture from form | C | `/orders/abandoned-checkouts/public` |
-| [ ] | Visitor tracking and live beacon (live visitors) | S | `/visitors/track`, `/live/beacon`, `/live/snapshot` |
+| [x] | Storefront: home, product list, product page with variant pickers and quantity, cart, category, search | C | `<sub>.tassyir.io/`, `/products`, `/product/:slug`, `/category/:slug`, `/search` |
+| [x] | COD order form on product page: full name, phone, wilaya → commune, delivery type, live delivery fee and total (cart quote), Buy it now / Add to cart / Confirm order | C | `/store/cart-quote`, `/orders/public` |
+| [x] | Abandoned checkout capture from form | C | `/orders/abandoned-checkouts/public` |
+| [x] | Visitor tracking and live beacon (live visitors) | S | `/visitors/track`, `/live/beacon`, `/live/snapshot` |
 | [ ] | Pixels: Meta (pixel + Conversion API with delivered/confirmed/returned events), TikTok (pixel + Events API token), Snapchat, Google Ads, Google Analytics, Google Tag Manager; CAPI health check | I | `?tab=tracking` |
 | [ ] | Product catalog feed URL for Meta/TikTok/Snapchat/Google Merchant | S | |
 
@@ -235,14 +235,14 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [ ] | Account menu: Profile (photo, name, phone), Security (change password), Notification settings (browser push permission, per-event Email/Push toggles for new order, delivered, confirmed, dispatched, returned, cancelled, abandoned checkout, delivery note, assigned to me, scheduled, business updates; Send test), Language, Light/Dark theme | C | Accounts |
 | [x] | Store switcher with "Create Store" | C | Accounts |
 | [ ] | Notification feed entries per order event | C | Notifications |
-| [ ] | Storefront pricing engine: cart-quote with offers applied/skipped + reasons, upsell nudge ("add 1 more, save X"), signed quote token, shipping-quote (base, overweight, waived, speed) | C | Storefront |
-| [ ] | Commune data with ONS codes and per-commune home/stop-desk availability | C | Delivery |
-| [ ] | Anti-bot signals on order submit: deviceId, page/form fill time, fbp | C | Spam |
+| [x] | Storefront pricing engine: cart-quote with offers applied/skipped + reasons, upsell nudge ("add 1 more, save X"), signed quote token, shipping-quote (base, overweight, waived, speed) | C | Storefront |
+| [x] | Commune data with ONS codes and per-commune home/stop-desk availability | C | Delivery |
+| [x] | Anti-bot signals on order submit: deviceId, page/form fill time, fbp | C | Spam |
 | [ ] | Spam engine: built-in reasons (TEST_ORDER, JUNK_PHONE…), device fingerprint and 24h velocity, held list by order/by device, "Not spam" releases into orders, "Discard and block device", 30-day expiry | C | Spam |
 | [ ] | Spam rule builder: If (≤10 conditions over order fields, buyer history, device/IP/ad-click/shared-link velocity, fill time, network abroad, in-app browser) Then To Spam / Flag as suspicious / Always accept; ≤25 rules | C | Spam |
 | [ ] | Agent upsell panel on the order page (switch to quantity-offer tier with price delta) + audit diff in timeline | C | Orders |
 | [ ] | Order states and actions: confirm, dispatch (with failure taxonomy), schedule callback, custom status, cancel with numbered reasons + note, restore, duplicate (prefill + recalculated total), mark as spam | C | Orders |
-| [ ] | Order numbering per business (#00000001) | C | Orders |
+| [x] | Order numbering per business (#00000001) | C | Orders |
 | [ ] | Parcel drawer: stepper, Overview/History/Notes, Print label, Undispatch, Update Status (To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned) | C | Tracking |
 | [ ] | Return processing dialog: back to stock / damaged / didn't arrive split, team notes | C | Returns |
 | [ ] | Exchanges limited to carriers that support them (Ecotrack, Yalidine family, ZR, Ecom Delivery) | I | Returns |

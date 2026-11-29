@@ -4,8 +4,11 @@ import { CatalogPlugin } from '@cod/plugin-catalog';
 import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
 import { CollectionsRulesPlugin } from '@cod/plugin-collections-rules';
+import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
+import { GeoPlugin } from '@cod/plugin-geo';
 import { MerchantShellPlugin } from '@cod/plugin-merchant-shell';
 import { OffersPlugin } from '@cod/plugin-offers';
+import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformHealthPlugin } from '@cod/plugin-platform-health';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
@@ -15,6 +18,7 @@ import { parseKekRing, PlatformSecretsPlugin } from '@cod/plugin-platform-secret
 import { PlatformWebhooksPlugin } from '@cod/plugin-platform-webhooks';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { RbacPlugin } from '@cod/plugin-rbac';
+import { StorefrontApiPlugin } from '@cod/plugin-storefront-api';
 import { TeamPlugin } from '@cod/plugin-team';
 import { TemplatePlugin } from '@cod/plugin-template';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
@@ -28,6 +32,8 @@ import { authEmailTemplates } from '../email';
 import { assetServerPlugin } from './asset-storage.config';
 import { isDeployed } from './deployed-env';
 import { MigrateNoSchedulerPlugin } from './migrate-no-scheduler.plugin';
+import { observabilityPlugins } from './observability.config';
+import { storefrontTargetOf } from './storefront-revalidate-env';
 import { DASHBOARD_ROUTE } from './dashboard-route';
 import type { AppEnv, ServerRole } from './env';
 import { bullMqOptions, redisOptionsFromUrl } from './redis.config';
@@ -62,6 +68,7 @@ const healthPlugin = (env: AppEnv, role: ServerRole): VendurePluginEntry =>
     redisUrl: env.REDIS_URL,
     workerHealthPort: env.WORKER_HEALTH_PORT,
     serveWorkerHealth: role === 'worker',
+    role,
   });
 
 /** Guards the Shop API, /store and /_internal on every host with the internal signature (D112). */
@@ -129,6 +136,23 @@ function smtpOptions(env: AppEnv): SmtpOptions {
   return { ...relay, auth: { user: env.SMTP_USERNAME, pass: env.SMTP_PASSWORD } };
 }
 
+/**
+ * The Turnstile settings sign-up and the order intake both check tokens with (D3412), or nothing while
+ * `TURNSTILE_ENABLED` is false.
+ */
+function turnstileOptions(env: AppEnv): Pick<AuthPluginOptions, 'challenge'> {
+  if (!env.TURNSTILE_ENABLED || env.TURNSTILE_SECRET_KEY === undefined || env.TURNSTILE_CHALLENGE_URL === undefined) {
+    return {};
+  }
+  return {
+    challenge: {
+      secretKey: env.TURNSTILE_SECRET_KEY,
+      challengeUrl: env.TURNSTILE_CHALLENGE_URL,
+      siteverifyUrl: env.TURNSTILE_SITEVERIFY_URL,
+    },
+  };
+}
+
 /** The account plugin with its secret and the mail side: SMTP settings and the wording (D32). */
 const authPlugin = (env: AppEnv): VendurePluginEntry =>
   AuthPlugin.init({
@@ -139,15 +163,7 @@ const authPlugin = (env: AppEnv): VendurePluginEntry =>
     },
     dashboardUrl: env.AUTH_DASHBOARD_URL,
     platformDomain: env.PLATFORM_DOMAIN,
-    ...(env.TURNSTILE_ENABLED && env.TURNSTILE_SECRET_KEY !== undefined && env.TURNSTILE_CHALLENGE_URL !== undefined
-      ? {
-          challenge: {
-            secretKey: env.TURNSTILE_SECRET_KEY,
-            challengeUrl: env.TURNSTILE_CHALLENGE_URL,
-            siteverifyUrl: env.TURNSTILE_SITEVERIFY_URL,
-          },
-        }
-      : {}),
+    ...turnstileOptions(env),
     ...oauthOptions(env),
   });
 
@@ -169,21 +185,45 @@ const catalogImportPlugin = (env: AppEnv): VendurePluginEntry =>
   });
 
 /**
+ * The storefront's public catalog API, with the storefront its revalidations go to, the domain its purges name and
+ * the Cloudflare zone they go to (`loadEnv` checked that the token and the zone come together).
+ */
+const storefrontApiPlugin = (env: AppEnv): VendurePluginEntry => {
+  const storefront = storefrontTargetOf(env);
+  const { CLOUDFLARE_API_TOKEN: apiToken, CLOUDFLARE_ZONE_ID: zoneId } = env;
+  return StorefrontApiPlugin.init({
+    platformDomain: env.PLATFORM_DOMAIN,
+    ...(storefront === undefined ? {} : { storefront }),
+    ...(apiToken === undefined || zoneId === undefined ? {} : { cloudflare: { apiToken, zoneId } }),
+  });
+};
+
+/**
  * RBAC, auth, catalog, offers, collections and Team, in this order: Team builds on the services of the others (D206)
  * and registers its order-manager check in the catalog module, so Catalog configures after Auth and before Team
  * (D2137); the offers (D2402) and then the collections (P2.S3) import the catalog module and configure after it.
  * The catalog feature plugins (packs and import) come after Team and write through catalog's exported facade (D2200).
+ * Geo comes first: global reference data, not tenant data (D3103), the wilayas and communes delivery pricing reads.
+ * Delivery pricing follows geo and the offers whose seams it uses (P3.S1). Order intake comes last: it prices through
+ * the offers and serves under the storefront's signed `/store` routes (P3.S4).
  */
 function memberPlugins(env: AppEnv): VendurePluginEntry[] {
   return [
+    GeoPlugin,
     RbacPlugin,
     authPlugin(env),
     CatalogPlugin,
     OffersPlugin.init({ quoteKeys: quoteKeyRing(parseQuoteKeys(env.QUOTE_HMAC_KEYS), env.QUOTE_HMAC_ACTIVE_KID) }),
     CollectionsRulesPlugin,
+    // The storefront's public catalog reads the catalog and the collections, so it configures after both (P3.S2); it
+    // revalidates the storefront it is pointed at (D3211).
+    storefrontApiPlugin(env),
     TeamPlugin.init({ dashboardUrl: env.AUTH_DASHBOARD_URL }),
     CatalogPacksPlugin,
     catalogImportPlugin(env),
+    DeliveryPricingPlugin,
+    // Every submit is counted in the rate limiter's intake buckets and checked with the sign-up Turnstile keys (D3412).
+    OrderIntakePlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV, ...turnstileOptions(env) }),
   ];
 }
 
@@ -227,6 +267,7 @@ export function buildPlugins(env: AppEnv, role: ServerRole): VendurePluginEntry[
     ...tenantDataPlugins(env),
     ...memberPlugins(env),
     assetServerPlugin(env),
+    ...observabilityPlugins(env, role),
   ];
   if (role !== 'api') {
     // Last on `migrate`, so it runs after `DefaultSchedulerPlugin`'s configuration (D122, SRV-12).

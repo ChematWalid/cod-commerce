@@ -1,0 +1,359 @@
+/* The theme's base styles. Logical properties only, so one stylesheet serves rtl and ltr stores (ADR 0005). Colours,
+   radius and font come from the theme tokens as custom properties on .theme-root. */
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+
+body {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.theme-root {
+  min-block-size: 100svh;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-family);
+}
+
+.theme-root a {
+  color: inherit;
+}
+
+.section {
+  padding-inline: 1rem;
+}
+
+.announcement-bar {
+  margin: 0;
+  margin-inline: -1rem;
+  padding-block: 0.5rem;
+  background: var(--color-primary);
+  color: #ffffff;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1rem;
+}
+
+.store-name {
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  gap: 1rem;
+}
+
+.hero-banner,
+.success-message {
+  padding-block: 3rem;
+  text-align: center;
+}
+
+.hero-banner h1,
+.success-message h1 {
+  margin-block: 0 1rem;
+  font-size: 1.75rem;
+}
+
+.button {
+  display: inline-block;
+  padding-block: 0.625rem;
+  padding-inline: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  color: #ffffff;
+  text-decoration: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-root .button {
+  color: #ffffff;
+}
+
+/* A quieter store button (remove, secondary actions): the primary colour as outline and text. */
+.theme-root .button-secondary {
+  padding-block: 0.375rem;
+  padding-inline: 0.75rem;
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.trust-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding-block: 2rem;
+  padding-inline: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.site-footer {
+  padding-block: 2rem;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.product-cards,
+.collection-tiles,
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product-grid[data-columns='2'] .product-cards {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.product-card,
+.collection-tiles a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-decoration: none;
+}
+
+/* The image fills the card's column and the name sits under it, also in a wide column (the compact theme's two). */
+.product-card > a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.product-card img {
+  inline-size: 100%;
+}
+
+.theme-root img {
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius);
+}
+
+.old-price {
+  margin-inline-start: 0.5rem;
+  opacity: 0.6;
+}
+
+.sold-out-badge {
+  align-self: start;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: 0.75rem;
+}
+
+.listing-nav,
+.sort-links,
+.option-group,
+.quantity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 1rem;
+}
+
+.option-group button[aria-pressed='true'] {
+  outline: 2px solid var(--color-primary);
+}
+
+/* The COD form: one column, logical properties only, so Arabic (RTL) and French/English (LTR) share the rules. */
+.cod-form {
+  display: grid;
+  /* minmax(0, 1fr): a field's intrinsic width (a text input's size) must not widen the column past a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  max-inline-size: 32rem;
+}
+
+.cod-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.cod-form input,
+.cod-form select,
+.cod-form textarea {
+  /* Text inputs default to content-box: their padding and border would push them past the column. */
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+/* The framed Turnstile challenge: the widget's own size (300 x 65), not the browser's default 300 x 150 iframe. */
+.turnstile-frame {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 300px;
+  block-size: 65px;
+  border: 0;
+}
+
+.field-error,
+.checkout-notice {
+  color: #b42318;
+  font-size: 0.875rem;
+}
+
+.checkout-retry {
+  margin-inline-start: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.delivery-options {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.delivery-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.delivery-options input {
+  inline-size: auto;
+}
+
+.delivery-price {
+  margin-inline-start: auto;
+  font-weight: 600;
+}
+
+.order-summary dl,
+.summary-lines {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-row,
+.summary-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.summary-row dd {
+  margin: 0;
+}
+
+.summary-row:last-child {
+  font-weight: 700;
+}
+
+/* A cart line: image, name, then quantity, price and remove in one row that wraps on a narrow screen. */
+.cart-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cart-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 1rem;
+  border-block-end: 1px solid color-mix(in srgb, currentcolor 15%, transparent);
+}
+
+.cart-line img {
+  flex: none;
+}
+
+.cart-line-info {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.cart-line-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.cart-line .quantity {
+  padding-block: 0;
+}
+
+.cart-line-price {
+  min-inline-size: 6rem;
+  font-weight: 600;
+  text-align: end;
+}
+
+/* The discount code: the field and its apply button side by side, then one row per code with its remove. */
+.discount-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.discount-code-entry {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.discount-code-entry input {
+  flex: 1 1 0;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+.discount-codes {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.discount-codes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

@@ -4,8 +4,19 @@ export { RequestStoreSettings } from './api/request-store-settings';
 export { platformStaffPermission, tenantBusinessPermission } from './api/permissions';
 export { TenantScoped } from './api/tenant-scoped.decorator';
 export { TenantGuard } from './api/tenant.guard';
-export { ID_GENERATOR as SNOWFLAKE_ID_GENERATOR, TENANT_LIFECYCLE_REGISTRAR } from './application/tokens';
+export { StorefrontStoreGuard } from './api/storefront-store.guard';
+export { StorefrontStoreContexts } from './api/storefront-store-contexts';
+export { StorefrontCtx, StorefrontScoped } from './api/storefront-ctx.decorator';
+export { storefrontStoreOf } from './api/storefront-store-of';
+export { StorefrontStoreRefusedError } from './api/storefront-store-refused.filter';
+export type { StorefrontStoreContext } from './domain/storefront-store';
+export {
+  ID_GENERATOR as SNOWFLAKE_ID_GENERATOR,
+  STORE_REFERENCE_CHECK_REGISTRAR,
+  TENANT_LIFECYCLE_REGISTRAR,
+} from './application/tokens';
 export type { TenantLifecycleRegistrar } from './application/tenant-lifecycle.registry';
+export type { StoreReferenceCheckRegistrar } from './application/store-reference.registry';
 export { CreateStoreService } from './application/create-store.service';
 export { GetBusinessService } from './application/get-business.service';
 export { StoreNamesService } from './application/store-names.service';
@@ -17,10 +28,21 @@ export {
   type ProvisionedBusiness,
   ProvisionBusinessService,
 } from './application/provision-business.service';
-export { BusinessStoreDirectory, type BusinessSummary } from './domain/ports/business-store-directory.port';
+export {
+  BusinessStoreDirectory,
+  type BusinessSummary,
+  type StoreDeliveryLink,
+} from './domain/ports/business-store-directory.port';
+export { StoreDeliveryDefaults } from './domain/ports/store-delivery-defaults.port';
 export { type StoreSettings, StoreSettingsReader } from './domain/ports/store-settings-reader.port';
 export type {
+  StoreReferenceCheck,
+  StoreReferenceKind,
+  StoreReferenceScope,
+} from './domain/ports/store-reference-check.port';
+export type {
   BusinessProvisionedEvent,
+  StoreChangedEvent,
   StoreCreatedEvent,
   TenantLifecycleHook,
 } from './domain/ports/tenant-lifecycle.port';

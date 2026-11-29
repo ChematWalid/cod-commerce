@@ -1,0 +1,3 @@
+platform-api-rehearsal-rehearsal-2 localhost:5055/example/platform:rehearsal-2 Up 2 minutes (healthy)
+platform-storefront-rehearsal-rehearsal-2 localhost:5055/example/platform:rehearsal-2 Up 2 minutes (healthy)
+platform-worker-rehearsal-rehearsal-2 localhost:5055/example/platform:rehearsal-2 Up About a minute (healthy)

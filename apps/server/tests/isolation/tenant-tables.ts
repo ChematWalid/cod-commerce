@@ -75,8 +75,44 @@ export const CATALOG_IMPORT_TABLE_COUNTS = {
   catalog_product_origin: BY_BUSINESS('catalog_product_origin'),
 } as const;
 
-/** Every counted table: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
-const ALL_TABLE_COUNTS = {
+/**
+ * The delivery-pricing tables (P3.S1, D3125): the P3 world creates two groups with their wilaya rows and a commune
+ * override on each business's first store. The geo tables are global reference data (D3103), outside the census.
+ */
+export const DELIVERY_PRICING_TABLE_COUNTS = {
+  delivery_fee_group: BY_BUSINESS('delivery_fee_group'),
+  delivery_fee_rate: BY_BUSINESS('delivery_fee_rate'),
+  delivery_fee_commune_rate: BY_BUSINESS('delivery_fee_commune_rate'),
+} as const;
+
+/**
+ * The storefront tables (P3.S2, D3205, D3220): the P3 world's products reach the per-store projection through the
+ * outbox, and its first storefront search seeds the business's Darija synonyms. Only the P3 census expects them filled:
+ * the P2 world never searches.
+ */
+export const STOREFRONT_TABLE_COUNTS = {
+  storefront_product: BY_BUSINESS('storefront_product'),
+  storefront_search_synonym: BY_BUSINESS('storefront_search_synonym'),
+} as const;
+
+/**
+ * The order intake tables (P3.S4, ADR 0009 §9, D3411, D3422): the COD read model, its lines, the per-store status
+ * counts, the held intakes, the abandoned checkouts and the flushed visits (D3417). The order intake P3 world places an
+ * order and holds an intake in each business; the abandoned rows come from the storefront isolation cells
+ * (`storefront-abandoned.ts`), the visitor rows from the page-view cells once the flush ran.
+ */
+export const ORDER_INTAKE_TABLE_COUNTS = {
+  cod_order: BY_BUSINESS('cod_order'),
+  cod_order_item: BY_BUSINESS('cod_order_item'),
+  order_counter: BY_BUSINESS('order_counter'),
+  intake_hold: BY_BUSINESS('intake_hold'),
+  abandoned_checkout: BY_BUSINESS('abandoned_checkout'),
+  visitor_session: BY_BUSINESS('visitor_session'),
+  visitor_event: BY_BUSINESS('visitor_event'),
+} as const;
+
+/** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
+const P2_TABLE_COUNTS = {
   ...TENANT_TABLE_COUNTS,
   ...CATALOG_TABLE_COUNTS,
   ...OFFERS_TABLE_COUNTS,
@@ -85,6 +121,12 @@ const ALL_TABLE_COUNTS = {
   ...CATALOG_PACKS_TABLE_COUNTS,
   ...CATALOG_IMPORT_TABLE_COUNTS,
 };
+
+/** The tables only the P3 world fills: delivery pricing's (P3.S1), the storefront's (P3.S2), the intake's (P3.S4). */
+const P3_TABLE_COUNTS = { ...DELIVERY_PRICING_TABLE_COUNTS, ...STOREFRONT_TABLE_COUNTS, ...ORDER_INTAKE_TABLE_COUNTS };
+
+/** Every counted table: the P2 world's and the P3 world's. */
+const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS };
 
 export type TenantTable = keyof typeof ALL_TABLE_COUNTS;
 
@@ -101,9 +143,21 @@ export const TENANT_TABLES = Object.keys(TENANT_TABLE_COUNTS) as TenantTable[];
  * The P1 tables, the catalog's, the offers', the collections', the packs' and the import's, less the retired ones: the
  * P2 world fills each.
  */
-export const P2_TENANT_TABLES = (Object.keys(ALL_TABLE_COUNTS) as TenantTable[]).filter(
+export const P2_TENANT_TABLES = (Object.keys(P2_TABLE_COUNTS) as TenantTable[]).filter(
   (table) => !RETIRED_TABLES.includes(table),
 );
+
+/** The delivery-pricing tables (P3.S1): the delivery-pricing P3 world fills each. */
+export const DELIVERY_PRICING_TABLES = Object.keys(DELIVERY_PRICING_TABLE_COUNTS) as TenantTable[];
+
+/** The storefront tables (P3.S2): the storefront P3 world fills each. */
+export const STOREFRONT_TABLES = Object.keys(STOREFRONT_TABLE_COUNTS) as TenantTable[];
+
+/** The order intake tables (P3.S4): the order intake P3 world fills each. */
+export const ORDER_INTAKE_TABLES = Object.keys(ORDER_INTAKE_TABLE_COUNTS) as TenantTable[];
+
+/** The P3 tables (P3.S1, P3.S2, P3.S4): each P3 world fills its own lane's, none is in P2's. */
+export const P3_TENANT_TABLES = Object.keys(P3_TABLE_COUNTS) as TenantTable[];
 
 /** Runs one SQL statement with parameters; the e2e test passes TypeORM's, the evidence runner a `pg` client's. */
 export interface SqlRunner {

@@ -32,7 +32,19 @@ describe('signQuote', () => {
     expect(result).toEqual({
       ok: true,
       payload: { ...body, v: 1, kid: 'k1', exp: ISSUED_AT + QUOTE_TTL_SECONDS, n: NONCE },
+      historyPriced: false,
     });
+  });
+
+  it('reads bh 1 as history priced and an absent or zero bh as not', () => {
+    // Arrange
+    const tokens = [aToken(aBody({ bh: 1 })), aToken(aBody({ bh: 0 })), aToken(aBody())];
+
+    // Act
+    const verdicts = tokens.map((token) => verifyQuoteToken(aVerifyInput(token)));
+
+    // Assert
+    expect(verdicts.map((verdict) => verdict.ok && verdict.historyPriced)).toEqual([true, false, false]);
   });
 
   it('keeps a snowflake id above 2^53 exact in b and s', () => {

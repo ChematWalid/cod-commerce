@@ -90,6 +90,10 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/platform-secrets/infrastructure/retired-kek-scan.ts',
   // `feature_flag` and `feature_flag_override` are platform tables: staff-managed configuration with no owner (D108, D116).
   '**/plugins/platform-flags/infrastructure/typeorm-flag-store.ts',
+  // `geo_province` and `geo_town` are global reference tables with no tenant: the seed upserts them (D3103, D3116).
+  '**/plugins/geo/infrastructure/typeorm-geo-seed.store.ts',
+  // Reads every row of the same global geo tables for the public provinces routes, once per process (D3103, D3130).
+  '**/plugins/geo/infrastructure/typeorm-geo-reference.reader.ts',
   // Hands the raw connection to the two readiness probes below; it runs no query itself.
   '**/plugins/platform-health/platform-health.plugin.ts',
   // Runs only `SELECT 1`: no table at all.
@@ -113,6 +117,19 @@ export const RAW_DATA_ACCESS_FILES = [
   'apps/server/src/roles/migrate.role.ts',
   // Runs only the advisory lock that serialises saves and recomputes of one pack product (P2.S2 Task 4 review, D2241).
   '**/plugins/catalog-packs/infrastructure/pg-pack-lock.ts',
+  // Runs only the intake's transaction advisory locks on the quote hash and the buyer phone (P3.S4, D3405).
+  '**/plugins/order-intake/infrastructure/tenant-intake-transaction.adapter.ts',
+  // One raw statement bound to the scope's business and store: the `order_counter` upsert `ON CONFLICT ("businessId",
+  // "storeId", "status") DO UPDATE`, so a store's first concurrent orders never abort on a unique violation (D3432).
+  '**/plugins/order-intake/infrastructure/pg-order-counter.ts',
+  // Two raw statements bound to the scope's business and store: the `abandoned_checkout` send and conversion upserts
+  // `ON CONFLICT ("businessId", "storeId", "deviceId", "phoneE164") DO UPDATE ... WHERE status = 'abandoned'`, so sends
+  // and the order's conversion never race into a unique violation and a converted row stays converted (D3466, D3471).
+  '**/plugins/order-intake/infrastructure/pg-abandoned-checkout.writer.ts',
+  // Two raw statements of the beacon flush, each bound to one business of the batch: the `visitor_event` insert
+  // `ON CONFLICT ("occurredAt", "streamId") DO NOTHING` and the `visitor_session` upsert `ON CONFLICT ("businessId",
+  // "storeId", "deviceId") DO UPDATE`, so the at-least-once flush written twice keeps the same rows (D3478).
+  '**/plugins/order-intake/infrastructure/pg-visitor.writer.ts',
   // Reads job rows of both catalog-import job tables across businesses (ids, scope, status, actor, times; never a
   // payload) for the worker and the job reconciler; every write goes through TenantRepository (P2.S2 Task 6, D2212).
   '**/plugins/catalog-import/infrastructure/postgres-job-scan.ts',

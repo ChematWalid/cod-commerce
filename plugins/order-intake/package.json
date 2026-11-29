@@ -1,0 +1,50 @@
+{
+  "name": "@cod/plugin-order-intake",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Cash-on-delivery order intake: the signed store submit becomes one pending Vendure order, its cod_order read model and one order.placed event (P3.S4).",
+  "exports": {
+    ".": {
+      "@cod/source": "./index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --configLoader runner",
+    "test:integration": "vitest run --configLoader runner -c vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@cod/plugin-offers": "workspace:*",
+    "@cod/plugin-platform-flags": "workspace:*",
+    "@cod/plugin-platform-health": "workspace:*",
+    "@cod/plugin-platform-jobs": "workspace:*",
+    "@cod/plugin-platform-outbox": "workspace:*",
+    "@cod/plugin-platform-partitions": "workspace:*",
+    "@cod/plugin-rate-limit": "workspace:*",
+    "@cod/plugin-rbac": "workspace:*",
+    "@cod/plugin-tenancy": "workspace:*",
+    "@cod/shared": "workspace:*",
+    "@nestjs/common": "12.4.0",
+    "@nestjs/graphql": "14.0.3",
+    "@opentelemetry/api": "1.9.1",
+    "@vendure/core": "3.8.1",
+    "graphql-tag": "2.12.7",
+    "ioredis": "5.11.1",
+    "typeorm": "0.3.31",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cod/config": "workspace:*",
+    "@cod/plugin-catalog": "workspace:*",
+    "@cod/plugin-delivery-pricing": "workspace:*",
+    "@cod/plugin-geo": "workspace:*",
+    "@cod/testing": "workspace:*",
+    "@types/node": "24.19.2",
+    "@vendure/testing": "3.8.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
+    "vitest": "5.1.0"
+  }
+}

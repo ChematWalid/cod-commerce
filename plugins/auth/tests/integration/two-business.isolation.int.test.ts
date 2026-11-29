@@ -197,8 +197,14 @@ describe("A's writes never touch B", () => {
   });
 });
 
+/**
+ * Left to their own checks: `uploadBusinessLogo` below, and Shop `updateCustomerEmailAddress`, whose stock
+ * `@Allow(Owner)` lets a signed-out caller in as owner-only because the change token alone names the user (D3460).
+ */
+const NOT_SIGNED_OUT_FORBIDDEN = new Set(['uploadBusinessLogo', 'updateCustomerEmailAddress']);
+
 describe('every non-public handler refuses a signed-out caller', () => {
-  it.each(GUARDED_OPERATIONS.filter((entry) => entry.operation !== 'uploadBusinessLogo'))(
+  it.each(GUARDED_OPERATIONS.filter((entry) => !NOT_SIGNED_OUT_FORBIDDEN.has(entry.operation)))(
     '$api $operation is FORBIDDEN',
     async ({ api, document, variables }) => {
       // Act

@@ -50,10 +50,19 @@ export const CATALOG_HEAVY_FILES = [
 ] as const;
 /** The packages whose suite runs as a file-group part plus a rest-of-suite part, with the group's files. */
 const FILE_SPLITS: Readonly<Record<string, readonly string[]>> = { [CATALOG]: CATALOG_HEAVY_FILES };
-/** Collections have a part of their own too: `others` stays near its budget (D2328). */
+/**
+ * Collections have parts of their own too: `others` stays near its budget (D2328). One part ran 7.2-9.5 min and was
+ * cancelled at its ten-minute limit (#280), so it runs in two shards.
+ */
 const COLLECTIONS = '@cod/plugin-collections-rules';
 /** The offers have a part of their own too: five Vendure test-server suites would overrun `others` (D2433). */
 const OFFERS = '@cod/plugin-offers';
+/** Geo has a part of its own: `others` timed out at ten minutes once geo and delivery pricing joined it (#305). */
+const GEO = '@cod/plugin-geo';
+/** Delivery pricing runs in two shards: seven Vendure test-server suites, near ten minutes as one part (#305). */
+const DELIVERY_PRICING = '@cod/plugin-delivery-pricing';
+/** Order intake has a part of its own: its test-server suites (mechanics, intake, concurrency) grow through P3.S4. */
+const ORDER_INTAKE = '@cod/plugin-order-intake';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -78,6 +87,9 @@ const othersExclusions = [
   CATALOG_IMPORT,
   COLLECTIONS,
   OFFERS,
+  GEO,
+  DELIVERY_PRICING,
+  ORDER_INTAKE,
 ]
   .map((name) => `--filter=!${name}`)
   .join(' ');
@@ -96,10 +108,15 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'platform-2', command: groupedCommand(PLATFORM_2) },
   { part: 'catalog-1', command: fileGroupCommand(CATALOG, CATALOG_HEAVY_FILES) },
   { part: 'catalog-2', command: restOfSuiteCommand(CATALOG, CATALOG_HEAVY_FILES) },
-  { part: 'collections-rules', command: unshardedCommand(COLLECTIONS) },
+  { part: 'collections-rules-1', command: shardedCommand(COLLECTIONS, 1) },
+  { part: 'collections-rules-2', command: shardedCommand(COLLECTIONS, 2) },
   { part: 'offers', command: unshardedCommand(OFFERS) },
   { part: 'catalog-packs', command: unshardedCommand(CATALOG_PACKS) },
   { part: 'catalog-import', command: unshardedCommand(CATALOG_IMPORT) },
+  { part: 'geo', command: unshardedCommand(GEO) },
+  { part: 'delivery-pricing-1', command: shardedCommand(DELIVERY_PRICING, 1) },
+  { part: 'delivery-pricing-2', command: shardedCommand(DELIVERY_PRICING, 2) },
+  { part: 'order-intake', command: unshardedCommand(ORDER_INTAKE) },
 ];
 
 /** True when a whole-suite `turbo` part runs `name`'s suite, alone or grouped: no shard and no file arguments. */

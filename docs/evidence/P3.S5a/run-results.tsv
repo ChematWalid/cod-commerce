@@ -1,0 +1,6 @@
+image	PASS	324	2026-11-28T11:00Z	env IC_SKIP_BUILD=1 bash scripts/ops/image-check.sh
+restore	PASS	1341	2026-11-28T11:22Z	bash scripts/ops/restore-test.sh
+k6	PASS	249	2026-11-28T11:26Z	bash scripts/ops/k6-check.sh
+otel	PASS	297	2026-11-28T11:31Z	bash scripts/evidence/P3.S5a-otel.sh
+chaos	FAIL	559	2026-11-28T11:40Z	bash scripts/ops/chaos-local.sh
+scrub	PASS	32	2026-11-28T12:19Z	bash scripts/ops/otel-scrub-check.sh

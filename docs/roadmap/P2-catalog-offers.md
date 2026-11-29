@@ -116,7 +116,7 @@ link and stop without merging.
 | **Branch** | `feat/p2-s2-packs-import` |
 | **GitHub issue** | `P2.S2 Packs, import & export` (label `phase-2`, milestone `P2 Catalog & offers`) |
 | **Prerequisites** | P2.S1 merged. |
-| **Parallel-safe** | Yes with P2.S3, P2.S4, P3.S5. Owns `plugins/catalog-packs/` (new folder; do not edit `plugins/catalog` beyond registering the type) and `plugins/catalog-import/`. |
+| **Parallel-safe** | Yes with P2.S3, P2.S4, P3.S5a, P3.S5b. Owns `plugins/catalog-packs/` (new folder; do not edit `plugins/catalog` beyond registering the type) and `plugins/catalog-import/`. |
 | **Model / size** | Sonnet · M |
 | **External needs** | None. Link import uses a fixture HTML scraper; AI polish and image clean-up are no-op hooks for P9.S7b. |
 
@@ -188,7 +188,7 @@ link and stop without merging.
 | **Branch** | `feat/p2-s3-collections` |
 | **GitHub issue** | `P2.S3 Collections with conditions` (label `phase-2`, milestone `P2 Catalog & offers`) |
 | **Prerequisites** | P2.S1 merged. |
-| **Parallel-safe** | Yes with P2.S2, P2.S4, P3.S5. Owns `plugins/collections-rules/`. |
+| **Parallel-safe** | Yes with P2.S2, P2.S4, P3.S5a, P3.S5b. Owns `plugins/collections-rules/`. |
 | **Model / size** | Sonnet · S |
 | **External needs** | None. |
 
@@ -256,7 +256,7 @@ link and stop without merging.
 | **Branch** | `feat/p2-s4-offer-engine` |
 | **GitHub issue** | `P2.S4 Pricing & offer engine core` (label `phase-2`, milestone `P2 Catalog & offers`) |
 | **Prerequisites** | P2.S1 merged. |
-| **Parallel-safe** | Yes with P2.S2, P2.S3, P3.S5. Owns `plugins/offers/` (entity, engine, token) and `packages/shared/src/pricing.ts`. No HTTP endpoints. |
+| **Parallel-safe** | Yes with P2.S2, P2.S3, P3.S5a, P3.S5b. Owns `plugins/offers/` (entity, engine, token) and `packages/shared/src/pricing.ts`. No HTTP endpoints. |
 | **Model / size** | Opus · L |
 | **External needs** | None. Shipping quote is an injectable function (real one from P3.S1). |
 
@@ -279,7 +279,7 @@ link and stop without merging.
 3. Engine core: pipeline (unit prices via the `UnitPriceResolver` port — default = variant price; register P2.S2's pack resolver here if P2.S2 is already merged → eligibility filter → per-kind calculators → combination resolution → totals) as pure functions taking offers + request + `shippingQuote(request)` injected; kinds quantity (tiers, percent|total price mode, preselected, per-tier free delivery), free_delivery (from N pieces or amount, home/desk/both, wilaya list), product_discount (percent|fixed, cap, targets product/variant/collection), discount codes (code lookup, per-code limit, `rejectedCodes` with reason), order_discount (percent|fixed, cap, minimum amount/pieces) → commit `feat(offers): pricing engine with five offer kinds`.
 4. Eligibility and rules: audience everyone|first|returning (via injected buyer-history function), channels, wilayas, delivery methods, schedule (Algeria time UTC+1), usage limits, `combinesWith` {order, product, delivery}; best-offer selection when not combinable; `skipped` reasons (e.g. `no_tier_reached`, `not_started`, `ended`, `audience`, `channel`, `wilaya`, `usage_limit`, `not_combinable`) → commit `feat(offers): eligibility, schedule, limits and combination rules`.
 5. Nudge + suggestions: compute `nudge {type: next_tier, offerId, units, tierQuantity, saving}` from the next reachable quantity tier; suggestions list for unmet free-delivery thresholds → commit `feat(offers): upsell nudge and suggestions`.
-6. Quote token per ADR 0004: sign/verify (`qt1.`, HMAC-SHA256, key from env with rotation id), fields v/b/s/h/exp/t/sh/l/d/a, cart hash, expiry check, tamper tests; `verifyQuote(token, cart)` for P3.S4 → commit `feat(offers): hmac quote token sign and verify`.
+6. Quote token per ADR 0004: sign/verify (`qt1.`, HMAC-SHA256, key from env with rotation id), fields v/b/s/h/exp/t/sh/l/d/a, cart hash, expiry check, tamper tests; `verifyQuote(token, cart)` for P3.S4a → commit `feat(offers): hmac quote token sign and verify`.
 7. Exhaustive tests incl. fixtures replicating the worked examples → commit `test(offers): worked examples and edge cases`.
 
 **Deliverables**
@@ -301,7 +301,7 @@ link and stop without merging.
 - Multi-tenant check: `PricingService.quote` called with store A's id never loads store B's offers or codes; a token signed for store A fails verification when presented with store B.
 
 **Out of scope**
-- HTTP endpoints `/store/cart-quote`, `/store/shipping-quote` (P3.S3 and P3.S1), BXGY and add-on kinds and the offers admin UI (P2.S5), order creation (P3.S4), real shipping fee resolution (P3.S1).
+- HTTP endpoints `/store/cart-quote`, `/store/shipping-quote` (P3.S3 and P3.S1), BXGY and add-on kinds and the offers admin UI (P2.S5), order creation (P3.S4a), real shipping fee resolution (P3.S1).
 
 **Kickoff prompt**
 ```
@@ -330,7 +330,7 @@ link and stop without merging.
 | **Branch** | `feat/p2-s5-offers-admin` |
 | **GitHub issue** | `P2.S5 Offer kinds BXGY/add-on & offers admin` (label `phase-2`, milestone `P2 Catalog & offers`) |
 | **Prerequisites** | P2.S4 merged. |
-| **Parallel-safe** | Yes with P2.S2, P2.S3, P3.S2, P3.S5. Owns `plugins/offers/src/kinds/{bxgy,addon}`, `plugins/offers/dashboard/`. |
+| **Parallel-safe** | Yes with P2.S2, P2.S3, P3.S2, P3.S5a, P3.S5b. Owns `plugins/offers/src/kinds/{bxgy,addon}`, `plugins/offers/dashboard/`. |
 | **Model / size** | Sonnet · L |
 | **External needs** | None. |
 
@@ -349,8 +349,8 @@ link and stop without merging.
 
 **High-level plan**
 1. Engine: BXGY calculator (buy targets, get targets same/other, buy N get M, gift price free|percent|fixed, max times per order, gift as removable line with `giftOf` metadata) and add-on calculator (candidate products 1–5, price modes, pieces per order, placement `order_form|thank_you`, accepted-state input in `QuoteRequest.addons`), with combination and nudge integration → commit `feat(offers): bxgy and addon calculators`.
-2. Post-order add-on application API (`addAddonToOrder(orderId, addonId)` allowed only while order unconfirmed, repricing through the engine and emitting `OfferApplied`) as a service for P4.S1/P3.S4 to call; define `OfferApplied` event in `packages/shared/events` if absent → commit `feat(offers): post-order add-on service and OfferApplied event`.
-3. Lifecycle & codes API: create draft, update, publish (validates targets exist and schedule), pause, resume, archive, duplicate; code generation (uppercase, per-code limit, bulk Generate); performance aggregate query (orders, deliveredRevenue, discountGiven — reads order data when available, zeros until P3.S4/P4.S1); `GET offers/app-types` returning the 7 built-in kinds with a registry for future app-defined kinds → commit `feat(offers): lifecycle, codes, stats and app-types endpoints`.
+2. Post-order add-on application API (`addAddonToOrder(orderId, addonId)` allowed only while order unconfirmed, repricing through the engine and emitting `OfferApplied`) as a service for P4.S1/P3.S4a to call; define `OfferApplied` event in `packages/shared/events` if absent → commit `feat(offers): post-order add-on service and OfferApplied event`.
+3. Lifecycle & codes API: create draft, update, publish (validates targets exist and schedule), pause, resume, archive, duplicate; code generation (uppercase, per-code limit, bulk Generate); performance aggregate query (orders, deliveredRevenue, discountGiven — reads order data when available, zeros until P3.S4a/P4.S1); `GET offers/app-types` returning the 7 built-in kinds with a registry for future app-defined kinds → commit `feat(offers): lifecycle, codes, stats and app-types endpoints`.
 4. Dashboard list (status tabs, kind chips, performance columns) and "Create offer" dialog with goal cards (sell more, delivery, stock, influencers) and 7 kinds → commit `feat(offers): offers list and create dialog`.
 5. Per-kind editors + shared sections; target pickers (variant/product/collection); live Summary card and Arabic order-form preview using the engine with a sample price (RTL preview component from admin-shell i18n) → commit `feat(offers): per-kind editors, summary and arabic preview`.
 6. Product edit-page "Offers" section (list offers on the product, "Add a quantity offer") contributed to the P2.S1 editor via extension point; Arabic translations for all new strings → commit `feat(offers): product offers section and translations`.

@@ -10,7 +10,13 @@ import { InvitedAccountService } from '../application/invited-account.service';
 import { OAuthSignInService } from '../application/oauth-sign-in.service';
 import { PasswordResetService } from '../application/password-reset.service';
 import { RegisterMerchantService } from '../application/register-merchant.service';
-import { ACCOUNT_IDENTITY, BOT_CHALLENGE, PAYLOAD_SEALER, SESSION_TERMINATOR } from '../application/tokens';
+import {
+  ACCOUNT_IDENTITY,
+  ACCOUNT_THROTTLE,
+  BOT_CHALLENGE,
+  PAYLOAD_SEALER,
+  SESSION_TERMINATOR,
+} from '../application/tokens';
 import type { BotChallengePort } from '../domain/ports/bot-challenge.port';
 import type { ClockPort } from '../domain/ports/clock.port';
 import type { PayloadSealerPort } from '../domain/ports/payload-sealer.port';
@@ -30,6 +36,8 @@ interface FlowSettings {
   readonly dashboardUrl: () => string;
   readonly clock: ClockPort;
   readonly oauthEnabled: () => boolean;
+  /** The host of the challenge page; empty while the challenge is off. */
+  readonly challengeHostname: () => string;
 }
 
 type RegisterDependencies = [
@@ -42,7 +50,7 @@ type RegisterDependencies = [
   OAuthSignInService,
 ];
 
-function registerMerchant({ dashboardUrl, oauthEnabled }: FlowSettings): Provider {
+function registerMerchant({ dashboardUrl, oauthEnabled, challengeHostname }: FlowSettings): Provider {
   return {
     provide: RegisterMerchantService,
     useFactory: (...[challenge, identity, claims, provisioning, tokens, emails, oauth]: RegisterDependencies) =>
@@ -58,6 +66,7 @@ function registerMerchant({ dashboardUrl, oauthEnabled }: FlowSettings): Provide
         tokens,
         emails,
         dashboardUrl: dashboardUrl(),
+        challengeHostname: challengeHostname(),
         ...(oauthEnabled() ? { oauth } : {}),
       }),
     inject: [
@@ -169,6 +178,7 @@ export function accountFlowProviders(settings: FlowSettings): Provider[] {
     AccountThrottle,
     VendureAccountSessions,
     { provide: ACCOUNT_IDENTITY, useExisting: VendureAccountIdentity },
+    { provide: ACCOUNT_THROTTLE, useExisting: AccountThrottle },
     registerMerchant(settings),
     emailVerification(settings),
     passwordReset(settings),

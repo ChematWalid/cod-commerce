@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { QUOTE_NONCE_BYTES, type PricingChannel } from '@cod/shared';
 import { InvalidQuoteKeysError, type QuoteKeyRing } from '@cod/shared/quote-keys';
+import type { BuyerHistoryMode } from '../domain/buyer-history-mode';
 import type { PricingDestination } from '../domain/cart';
 import type { PricedQuote } from '../domain/engine/priced-quote';
 import { MS_PER_SECOND } from '../domain/constants';
@@ -41,17 +42,19 @@ export class QuoteSigner {
   constructor(private readonly deps: QuoteSignerDeps) {}
 
   /**
-   * The token of `priced` for `scope`, committing to `cart`.
+   * The token of `priced` for `scope`, committing to `cart` and to whether it was priced with the buyer's history
+   * (`bh`, D3403): 1 only for `read`, so a history-free quote can never pass as a history-priced one.
    *
    * @throws {InvalidQuoteKeysError} when the ring has no key for its active kid.
    */
-  sign(scope: StoreScope, priced: PricedQuote, cart: TokenCart): SignedQuote {
+  sign(scope: StoreScope, priced: PricedQuote, cart: TokenCart, historyMode: BuyerHistoryMode): SignedQuote {
     const phone = priced.phoneUsed ? cart.phone : null;
     const payload = {
       b: scope.businessId,
       s: scope.storeId,
       h: cartHash({ ...cart, phoneKey: phone === null ? null : phoneKey(this.activeKey(), phone) }),
       p: phone === null ? (0 as const) : (1 as const),
+      bh: historyMode === 'read' ? (1 as const) : (0 as const),
       t: priced.total,
       sh: priced.delivery.price,
       l: priced.tokenLines.map((line) => ({ ...line, offerIds: [...line.offerIds] })),
@@ -59,15 +62,19 @@ export class QuoteSigner {
       o: [...priced.tokenUses],
       a: [...priced.tokenAddons],
     };
-    return signQuote({ ring: this.deps.ring, payload, issuedAt: this.epochSeconds(), nonce: this.deps.nonce() });
+    const issuedAt = this.epochSeconds(this.deps.clock.now());
+    return signQuote({ ring: this.deps.ring, payload, issuedAt, nonce: this.deps.nonce() });
   }
 
-  /** The verdict on `token` for `scope` and the submitted `cart`, at the clock's instant; never throws on a token. */
-  verify(scope: StoreScope, token: string, cart: TokenCart): QuoteVerification {
+  /**
+   * The verdict on `token` for `scope` and the submitted `cart`, at `at` when given (the spool replay checks a token at
+   * the instant the submit was received, D3424), else at the clock's instant; never throws on a token.
+   */
+  verify(scope: StoreScope, token: string, cart: TokenCart, at?: Date): QuoteVerification {
     return verifyQuoteToken({
       ring: this.deps.ring,
       token,
-      now: this.epochSeconds(),
+      now: this.epochSeconds(at ?? this.deps.clock.now()),
       expect: {
         businessId: scope.businessId,
         storeId: scope.storeId,
@@ -84,7 +91,7 @@ export class QuoteSigner {
     return key;
   }
 
-  private epochSeconds(): number {
-    return Math.floor(this.deps.clock.now().getTime() / MS_PER_SECOND);
+  private epochSeconds(instant: Date): number {
+    return Math.floor(instant.getTime() / MS_PER_SECOND);
   }
 }

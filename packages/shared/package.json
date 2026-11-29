@@ -8,6 +8,10 @@
       "@cod/source": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./intake": {
+      "@cod/source": "./src/intake/index.ts",
+      "default": "./dist/intake/index.js"
+    },
     "./internal-auth": {
       "@cod/source": "./src/internal-auth/index.ts",
       "default": "./dist/internal-auth/index.js"
@@ -21,7 +25,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "i18n:check": "vitest run tests/i18n/i18n-check.test.ts"
+    "i18n:check": "vitest run tests/i18n/i18n-check.test.ts tests/i18n/storefront-catalogue-check.test.ts"
   },
   "dependencies": {
     "zod": "4.6.7"

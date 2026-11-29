@@ -21,3 +21,10 @@ apps/server/src/gql
 **/test-results
 apps/server/.vendure
 .vendure/
+# Deploy secrets files (#315 item 4): Kamal secrets (names only, but never in a layer), OpenTofu variables, the
+# Ansible vault and the real inventory.
+.kamal/secrets*
+!.kamal/secrets.example
+**/*.tfvars
+infra/ansible/group_vars/*/vault.yml
+infra/ansible/inventory/staging.yml

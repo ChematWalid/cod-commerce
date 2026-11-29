@@ -17,7 +17,23 @@ import {
   IP_CAPACITY,
   MINUTE_WINDOW_SECONDS,
   OTP_DAILY_CAPACITY,
+  PROVINCES_IP_CAPACITY,
   REGISTER_IP_CAPACITY,
+  STOREFRONT_ABANDONED_IP_CAPACITY,
+  STOREFRONT_ABANDONED_STORE_ALL_CAPACITY,
+  STOREFRONT_ABANDONED_STORE_CAPACITY,
+  STOREFRONT_QUOTE_IP_CAPACITY,
+  STOREFRONT_QUOTE_STORE_CAPACITY,
+  STOREFRONT_INTAKE_DEVICE_CAPACITY,
+  STOREFRONT_INTAKE_IP_CAPACITY,
+  STOREFRONT_INTAKE_STORE_CAPACITY,
+  STOREFRONT_READ_IP_CAPACITY,
+  STOREFRONT_BEACON_DEVICE_CAPACITY,
+  STOREFRONT_TRACK_DEVICE_CAPACITY,
+  STOREFRONT_VISITOR_IP_CAPACITY,
+  STOREFRONT_VISITOR_SIGNER_CAPACITY,
+  STOREFRONT_VISITOR_STORE_ALL_CAPACITY,
+  STOREFRONT_RENDER_CAPACITY,
   TEAM_ACTOR_MAIL_CAPACITY,
   TEAM_INVITE_BUSINESS_CAPACITY,
 } from './constants';
@@ -70,6 +86,8 @@ export const RATE_LIMIT_POLICIES = {
   'current-password-ip': perMinute(IP_CAPACITY, 'in-process'),
   'register-ip': { capacity: REGISTER_IP_CAPACITY, windowSeconds: HOUR_WINDOW_SECONDS, outage: 'open' },
   'subdomain-ip': perMinute(IP_CAPACITY, 'open'),
+  // Public wilaya and commune reference data (D3117): nothing to guess, so it fails open.
+  'provinces-ip': perMinute(PROVINCES_IP_CAPACITY, 'open'),
   // Team invitations (D205): the public accept and preview routes by address, the mail they send by business and actor.
   'invitation-accept-ip': perMinute(IP_CAPACITY, 'in-process'),
   'team-invite-business': mailPerHour(TEAM_INVITE_BUSINESS_CAPACITY),
@@ -91,6 +109,34 @@ export const RATE_LIMIT_POLICIES = {
   'catalog-bulk-edit-actor': perHour(CATALOG_BULK_EDIT_ACTOR_CAPACITY),
   'catalog-bulk-edit-business': perHour(CATALOG_BULK_EDIT_BUSINESS_CAPACITY),
   'catalog-pack-preview-actor': perHour(CATALOG_PACK_PREVIEW_ACTOR_CAPACITY),
+  // Signed storefront renders that name no buyer, keyed by signing key (D3213); reads only, so they fail open.
+  'storefront-render': perMinute(STOREFRONT_RENDER_CAPACITY, 'open'),
+  // Public storefront catalog reads by buyer address (D3213); reads only, so they fail open.
+  'storefront-read': perMinute(STOREFRONT_READ_IP_CAPACITY, 'open'),
+  // Storefront shipping and cart quotes by buyer address, or by store when the signature names no buyer (D3302). Each
+  // one reads the DB uncached, so they keep limiting from memory during an outage.
+  'storefront-quote': perMinute(STOREFRONT_QUOTE_IP_CAPACITY, 'in-process'),
+  'storefront-quote-store': perMinute(STOREFRONT_QUOTE_STORE_CAPACITY, 'in-process'),
+  // Order submits by (store, device), (store, buyer address) and store (D3410). The order intake consumes them and
+  // holds an over-limit submit instead of refusing it; they fail open, so a Valkey outage never holds an order.
+  'storefront-intake-device': perMinute(STOREFRONT_INTAKE_DEVICE_CAPACITY, 'open'),
+  'storefront-intake-ip': perMinute(STOREFRONT_INTAKE_IP_CAPACITY, 'open'),
+  'storefront-intake-store': perMinute(STOREFRONT_INTAKE_STORE_CAPACITY, 'open'),
+  // Abandoned-checkout sends by buyer address, or by signer and store when the signature names no buyer (D3422). A
+  // capture is best effort, so they fail open: a Valkey outage never drops one.
+  'storefront-abandoned': perMinute(STOREFRONT_ABANDONED_IP_CAPACITY, 'open'),
+  'storefront-abandoned-store': perMinute(STOREFRONT_ABANDONED_STORE_CAPACITY, 'open'),
+  // Every abandoned-checkout send of a store, whatever its address (D3471). It keeps limiting from memory during an
+  // outage: each send writes a row kept 90 days, so the cap must hold while the per-address buckets fail open.
+  'storefront-abandoned-store-all': perMinute(STOREFRONT_ABANDONED_STORE_ALL_CAPACITY, 'in-process'),
+  // Storefront page views and beacons (D3410, D3477): per (store, device) through the order intake's adapter, per buyer
+  // address (or per signer and store) through `@RateLimit`, and per store. They answer 429 and fail open: during an
+  // outage the visitor buffer drops the hit anyway, so nothing is written unlimited.
+  'storefront-track-device': perMinute(STOREFRONT_TRACK_DEVICE_CAPACITY, 'open'),
+  'storefront-beacon-device': perMinute(STOREFRONT_BEACON_DEVICE_CAPACITY, 'open'),
+  'storefront-visitor-ip': perMinute(STOREFRONT_VISITOR_IP_CAPACITY, 'open'),
+  'storefront-visitor-signer': perMinute(STOREFRONT_VISITOR_SIGNER_CAPACITY, 'open'),
+  'storefront-visitor-store-all': perMinute(STOREFRONT_VISITOR_STORE_ALL_CAPACITY, 'open'),
 } as const satisfies Record<string, RateLimitPolicy>;
 
 /** One of the {@link RATE_LIMIT_POLICIES}. */

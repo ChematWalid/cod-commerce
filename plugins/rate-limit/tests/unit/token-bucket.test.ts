@@ -21,6 +21,7 @@ describe('RATE_LIMIT_POLICIES', () => {
       'current-password-ip': [60, 60],
       'register-ip': [20, 3600],
       'subdomain-ip': [60, 60],
+      'provinces-ip': [120, 60],
       'invitation-accept-ip': [60, 60],
       'team-invite-business': [100, 3600],
       'team-invite-actor': [30, 3600],
@@ -37,7 +38,41 @@ describe('RATE_LIMIT_POLICIES', () => {
       'catalog-bulk-edit-actor': [120, 3600],
       'catalog-bulk-edit-business': [600, 3600],
       'catalog-pack-preview-actor': [600, 3600],
+      'storefront-render': [6000, 60],
+      'storefront-read': [600, 60],
+      'storefront-quote': [120, 60],
+      'storefront-quote-store': [3000, 60],
+      'storefront-intake-device': [5, 60],
+      'storefront-intake-ip': [60, 60],
+      'storefront-intake-store': [300, 60],
+      'storefront-abandoned': [30, 60],
+      'storefront-abandoned-store': [3000, 60],
+      'storefront-abandoned-store-all': [600, 60],
+      'storefront-track-device': [30, 60],
+      'storefront-beacon-device': [6, 60],
+      'storefront-visitor-ip': [1200, 60],
+      'storefront-visitor-signer': [30_000, 60],
+      'storefront-visitor-store-all': [30_000, 60],
     });
+  });
+
+  it('keeps the storefront quotes limiting from memory during an outage, because each one reads the DB (D3302)', () => {
+    // Act
+    const outages = [
+      RATE_LIMIT_POLICIES['storefront-quote'].outage,
+      RATE_LIMIT_POLICIES['storefront-quote-store'].outage,
+    ];
+
+    // Assert
+    expect(outages).toEqual(['in-process', 'in-process']);
+  });
+
+  it('keeps the store-wide abandoned-checkout cap limiting from memory during an outage (D3471)', () => {
+    // Act
+    const outage = RATE_LIMIT_POLICIES['storefront-abandoned-store-all'].outage;
+
+    // Assert
+    expect(outage).toBe('in-process');
   });
 
   it('keeps credential policies limiting during an outage and lets the others fail open (D31)', () => {
@@ -45,7 +80,23 @@ describe('RATE_LIMIT_POLICIES', () => {
       .filter(([, policy]) => policy.outage === 'open')
       .map(([name]) => name);
 
-    expect(failOpen.sort()).toEqual(['register-ip', 'subdomain-ip']);
+    expect(failOpen.sort()).toEqual([
+      'provinces-ip',
+      'register-ip',
+      'storefront-abandoned',
+      'storefront-abandoned-store',
+      'storefront-beacon-device',
+      'storefront-intake-device',
+      'storefront-intake-ip',
+      'storefront-intake-store',
+      'storefront-read',
+      'storefront-render',
+      'storefront-track-device',
+      'storefront-visitor-ip',
+      'storefront-visitor-signer',
+      'storefront-visitor-store-all',
+      'subdomain-ip',
+    ]);
   });
 });
 

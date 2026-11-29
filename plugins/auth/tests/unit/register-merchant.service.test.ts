@@ -1,3 +1,4 @@
+import { TURNSTILE_ACTIONS } from '@cod/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { IssuedAccountToken } from '../../application/account-token.service';
 import { RegisterMerchantService, type RegisterMerchantPorts } from '../../application/register-merchant.service';
@@ -12,6 +13,7 @@ import type { BotChallengeOutcome } from '../../domain/ports/bot-challenge.port'
 import type { OperationContext } from '../../domain/ports/operation-context';
 
 const CTX = {} as OperationContext;
+const CHALLENGE_HOST = 'challenge.example.test';
 const TRANSACTIONAL = { transactional: true } as unknown as OperationContext;
 const VALID = {
   email: '  Owner@Example.TEST ',
@@ -76,6 +78,7 @@ function harness(options: { challenge?: BotChallengeOutcome; taken?: boolean } =
     tokens: { issue: mocks.issue },
     emails: { enqueue: mocks.enqueue },
     dashboardUrl: 'https://dash.example.test/dashboard/',
+    challengeHostname: CHALLENGE_HOST,
   };
   return { service: new RegisterMerchantService(ports), mocks, calls, emails };
 }
@@ -187,6 +190,20 @@ describe('RegisterMerchantService', () => {
     // Assert
     await expect(registering).rejects.toBeInstanceOf(ChallengeFailedError);
     expect(mocks.inTransaction).not.toHaveBeenCalled();
+  });
+
+  it('asks the challenge for a sign-up token earned on the challenge host', async () => {
+    // Arrange
+    const { service, mocks } = harness();
+
+    // Act
+    await service.register(CTX, { ...VALID, challengeToken: 'synthetic-challenge' });
+
+    // Assert
+    expect(mocks.verify).toHaveBeenCalledWith('synthetic-challenge', {
+      hostname: CHALLENGE_HOST,
+      action: TURNSTILE_ACTIONS.signup,
+    });
   });
 
   it('proceeds when the challenge provider is unavailable', async () => {

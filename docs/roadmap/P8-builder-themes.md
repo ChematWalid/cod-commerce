@@ -6,7 +6,7 @@
 **Session order / lanes**
 - Lane A (critical): P8.S1 (Opus) → P8.S2 → { P8.S3, P8.S4, P8.S5 in parallel } → P8.S6.
 - Lane B: P8.S7 (needs only P8.S1, so it can start right after S1, in parallel with S2–S6) → P8.S8.
-- Lane C: P8.S9 (needs only P3.S2 and the P3.S5 staging environment) can run at any time, in parallel with everything in P8.
+- Lane C: P8.S9 (needs only P3.S2 and the P3.S5b staging environment) can run at any time, in parallel with everything in P8.
 - P8.S1 is the only session that must run alone inside P8. P8 sessions can also run next to P6.* and P7.*.
 
 **Shared conventions for the whole phase** (P8.S1 creates them, later sessions follow them)
@@ -37,7 +37,7 @@
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; handoffs `P3.S2`, `P3.S3`, and `P3.S4` if already merged (P3.S4 may still be open: it runs in parallel; rebase on it before the PR if it merges first)
+- `docs/roadmap/CONTRIBUTING.md`; handoffs `P3.S2`, `P3.S3`, `P3.S4a` and `P3.S4b` if already merged (they may still be open: they run in parallel; rebase on them before the PR if they merge first)
 - `docs/research/second-pass.md` → "Builder in detail" (shared section groups), "Builder page templates" (per-template section lists, per-product "Customize for this product only")
 - `docs/research/api-surface.md` → "Added in the second pass" (`/store-preview`, storefront public API); `docs/research/dashboard-captures.md` → "Themes"
 - ADRs on tenancy/multi-tenant storefront in `docs/adr/`
@@ -524,14 +524,14 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
-- `docs/roadmap/CONTRIBUTING.md`; handoffs `P8.S7`, `P3.S4` (visitor ids), and `P7.S1` if merged (metric definitions in `packages/shared`; P7.S1 is not a prerequisite — if absent, define locally confirmation rate = confirmed/placed and delivery rate = delivered/finished, as P7.S1 step 1 specifies, and leave a TODO to switch)
+- `docs/roadmap/CONTRIBUTING.md`; handoffs `P8.S7`, `P3.S4b` (visitor ids), and `P7.S1` if merged (metric definitions in `packages/shared`; P7.S1 is not a prerequisite — if absent, define locally confirmation rate = confirmed/placed and delivery rate = delivered/finished, as P7.S1 step 1 specifies, and leave a TODO to switch)
 - `docs/research/dashboard-captures.md` → "A/B Testing `/stores/:storeId/ab-tests`"; `docs/feature-inventory.md` section X (A/B test wizard)
 - `docs/research/second-pass.md` → "Landing pages (performed)" for the pages that compete
 
 **High-level plan**
 1. Entities `AbTest` (status draft/running/paused/ended, product, name, winner metric, winnerVariantId), `AbVariant` (product page or landing page id, traffic %), assignment table; split validation (sums to 100, 2+ variants) → commit `feat(ab-tests): entities and validation`
 2. 4-step wizard UI: pick product → pick competing pages (product page vs its landing pages) → traffic split sliders → winner metric (conversion, AOV, confirmation rate, delivery rate) + test name → commit `feat(ab-tests): creation wizard`
-3. Storefront assignment: deterministic sticky split by visitor id cookie (from P3.S4), rendering the assigned page on the product URL with no flicker and no cache poisoning (vary by assignment), bot exclusion → commit `feat(storefront): sticky traffic split`
+3. Storefront assignment: deterministic sticky split by visitor id cookie (from P3.S4b), rendering the assigned page on the product URL with no flicker and no cache poisoning (vary by assignment), bot exclusion → commit `feat(storefront): sticky traffic split`
 4. Metrics aggregation per variant from visitors and orders (visitors, orders, conversion, AOV, confirmation rate, delivery rate via order events; reuse P7.S1 definitions), with sample-size note → commit `feat(ab-tests): metrics aggregation`
 5. Lifecycle actions start / pause / end / declare winner (winner receives 100% and the test ends) and list page with status and leading variant → commit `feat(ab-tests): lifecycle and list page`
 6. Tests incl. split distribution, stickiness, isolation → commit `test(ab-tests): split, metrics and isolation`
@@ -581,10 +581,10 @@ link and stop without merging.
 | **Goal** | Let merchants change their free subdomain and connect, verify and promote custom domains, with host routing and automatic TLS through Cloudflare for SaaS. |
 | **Branch** | `feat/p8-s9-domains` |
 | **GitHub issue** | `P8.S9 Subdomains & custom domains` (label `phase-8`, milestone `P8 Builder & themes`) |
-| **Prerequisites** | P3.S2, P3.S5 |
+| **Prerequisites** | P3.S2, P3.S5b |
 | **Parallel-safe** | Yes — with all P8 sessions. Owns `plugins/domains/**`, the store-settings "Domains" tab, the `apps/storefront` host-resolution module used by `proxy.ts` (`src/host/**`), and deploy/cloudflare/** (custom-hostname client + docs). |
 | **Model / size** | Opus · M |
-| **External needs** | 🔑 The staging environment from P3.S5 and a Cloudflare API token scoped to custom hostnames on the staging zone. Until provided: `*.localhost` plus a manual-verification stub that marks a domain verified from a dev-only endpoint, and the mocked Cloudflare client. |
+| **External needs** | 🔑 The staging environment from P3.S5b and a Cloudflare API token scoped to custom hostnames on the staging zone. Until provided: `*.localhost` plus a manual-verification stub that marks a domain verified from a dev-only endpoint, and the mocked Cloudflare client. |
 
 **Inventory rows covered** (exact text from `docs/feature-inventory.md`):
 - Free subdomain (availability check, change)
@@ -596,7 +596,7 @@ link and stop without merging.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P3.S2` (host resolution), `P1.S1` (stores and hosts)
 - `docs/research/dashboard-captures.md` → "Store settings `/stores/:storeId/store_settings`" → Domains (`/domains?storeId`, subdomain Change, Connect domain)
 - `docs/research/second-pass.md` → "Onboarding" (live "is available" subdomain check); `docs/feature-inventory.md` section X (Custom domain inline connect)
-- ADRs on multi-tenancy and host routing in `docs/adr/`: 0002, 0006 (host map), 0012 (edge, TLS, custom domains); handoff `P3.S5` (Cloudflare modules, staging zone); `docs/architecture/system-design.md` §3 (edge), `infrastructure.md` §2
+- ADRs on multi-tenancy and host routing in `docs/adr/`: 0002, 0006 (host map), 0012 (edge, TLS, custom domains); handoff `P3.S5a` (Cloudflare modules, staging zone); `docs/architecture/system-design.md` §3 (edge), `infrastructure.md` §2
 
 **Audit issues to close** (from `docs/audits/P1-audit.md`; the session fixes each one, test first, or moves it to a named later session with the reason in its handoff)
 - #159 TEN-12 (low): fix(tenancy): tighten the custom_domain stub and index it
@@ -620,7 +620,7 @@ link and stop without merging.
 - [ ] Make primary redirects other hosts to it; disable makes the host return 404; re-enable restores it.
 - [ ] A custom hostname is created at Cloudflare only after the domain passes our ownership TXT check; disabling a domain removes routing immediately and deletes the Cloudflare hostname after 7 days.
 - [ ] A domain already attached to another business cannot be connected (clear error, no leak of who owns it).
-- [ ] On the P3.S5 staging zone (when the token is available) a verified custom domain is served over HTTPS with a Cloudflare-issued certificate; result documented with evidence.
+- [ ] On the P3.S5b staging zone (when the token is available) a verified custom domain is served over HTTPS with a Cloudflare-issued certificate; result documented with evidence.
 - [ ] Without the staging domain, the `*.localhost` flow and the manual verification stub pass.
 
 **Verification**
@@ -629,7 +629,7 @@ link and stop without merging.
 - Multi-tenant: business B cannot list, verify, delete or hijack business A's domains; host routing never serves store A for B's host.
 
 **Out of scope**
-- Domain purchase/registrar integration; email hosting; production zone, fallback origin and custom-hostname setup (P10.S3); staging infrastructure itself (P3.S5).
+- Domain purchase/registrar integration; email hosting; production zone, fallback origin and custom-hostname setup (P10.S3); staging infrastructure itself (P3.S5a, P3.S5b).
 
 **Kickoff prompt** (paste into a fresh Claude session in the repo)
 ```

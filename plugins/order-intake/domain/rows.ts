@@ -1,0 +1,103 @@
+import type {
+  Attribution,
+  IntakeHoldReason,
+  IntakeSignalFlag,
+  OrderChannel,
+  PublicOrderAccepted,
+  PublicOrderDraft,
+} from '@cod/shared';
+import type { COD_ORDER_STATUSES } from './constants';
+
+/*
+ * The read-model rows as `application/` sees them (ADR 0009 §9, D3411, D3416): plain shapes with no TypeORM. Ids are
+ * decimal strings (Postgres `bigint` and Vendure core ids alike); money is whole DZD.
+ */
+
+/** One of the {@link COD_ORDER_STATUSES}. */
+export type CodOrderStatus = (typeof COD_ORDER_STATUSES)[number];
+
+/** One offer an order applied, as the quote token signed it (ADR 0004 `o`, D2445): the per-buyer usage source. */
+export interface AppliedOfferRecord {
+  readonly offerId: string;
+  readonly code?: string;
+}
+
+/** The scope every read-model row carries (ADR 0002): the business, and the store the order was placed in. */
+export interface ReadModelScope {
+  readonly businessId: string;
+  readonly storeId: string;
+}
+
+/** A `cod_order` row: one COD order, written in the transaction that places or changes it. */
+export interface CodOrderRow extends ReadModelScope {
+  readonly id: string;
+  readonly orderId: string;
+  /** `#00000001`; null only on a hold release path (P4.S5). */
+  readonly orderNumber: string | null;
+  readonly status: CodOrderStatus;
+  readonly isSpam: boolean;
+  readonly assigneeId: string | null;
+  readonly wilayaCode: string;
+  readonly communeOns: number;
+  readonly deliveryType: string;
+  readonly phoneE164: string;
+  readonly customerName: string;
+  readonly itemCount: number;
+  readonly total: number;
+  readonly discountTotal: number;
+  readonly hasDiscount: boolean;
+  readonly offerIds: readonly string[];
+  readonly source: string;
+  readonly channel: OrderChannel;
+  readonly attribution: Attribution | null;
+  readonly deviceId: string | null;
+  readonly pageMs: number | null;
+  readonly formMs: number | null;
+  readonly fbp: string | null;
+  readonly signals: readonly IntakeSignalFlag[];
+  readonly carrierAccountId: string | null;
+  readonly trackingStatus: string | null;
+  readonly lastStatusAt: Date;
+  readonly scheduledAt: Date | null;
+  readonly createdAt: Date;
+  readonly statusSince: Date;
+  readonly searchText: string;
+  readonly quoteHash: string;
+  /** The buyer's orders in the store before this one, read under the phone lock at intake (D2442, D3405). */
+  readonly buyerOrdersBefore: number;
+  readonly appliedOffers: readonly AppliedOfferRecord[];
+}
+
+/** A `cod_order_item` row: one ordered line at the price the order was placed at. */
+export interface CodOrderItemRow extends ReadModelScope {
+  readonly id: string;
+  readonly codOrderId: string;
+  readonly variantId: string;
+  readonly quantity: number;
+  readonly unitPrice: number;
+  readonly totalPrice: number;
+  readonly offerIds: readonly string[];
+}
+
+/** An `order_counter` row: how many orders of one store sit in one status, for the tab counts. */
+export interface OrderCounterRow extends ReadModelScope {
+  readonly status: CodOrderStatus;
+  readonly count: number;
+}
+
+/** The parsed draft a hold keeps for the spam review: the phone in E.164, the Turnstile token dropped (D3429). */
+export type HeldDraft = Omit<PublicOrderDraft, 'turnstileToken'>;
+
+/** An `intake_hold` row (D3411): a held intake, with no Vendure order, number or outbox row. */
+export interface IntakeHoldRow extends ReadModelScope {
+  readonly id: string;
+  readonly quoteHash: string;
+  readonly deviceId: string;
+  readonly reasons: readonly IntakeHoldReason[];
+  readonly signals: readonly IntakeSignalFlag[];
+  readonly draft: HeldDraft;
+  /** The held 201 exactly as sent, so a replay within the window returns it unchanged (D3409). */
+  readonly answer: PublicOrderAccepted;
+  readonly expiresAt: Date;
+  readonly createdAt: Date;
+}
