@@ -77,8 +77,9 @@ export class ValkeyVisitorBuffer implements VisitorBufferPort, VisitorDrainPort,
     return this.valkey.zcard(live);
   }
 
-  async oldest(count: number): Promise<readonly BufferedVisit[]> {
-    const entries = await this.valkey.xrange(this.streamKey(), count);
+  async oldest(count: number, after: string | null): Promise<readonly BufferedVisit[]> {
+    const start = after === null ? '-' : `(${after}`;
+    const entries = await this.valkey.xrange(this.streamKey(), start, count);
     return entries.map(([streamId, fields]) => ({ streamId, hit: visitorHitFromFields(fields) }));
   }
 

@@ -14,7 +14,8 @@ export interface VisitorValkey {
   expire(key: string, seconds: number): Promise<unknown>;
   zremrangebyscore(key: string, below: number): Promise<unknown>;
   zcard(key: string): Promise<number>;
-  xrange(stream: string, count: number): Promise<StreamEntry[]>;
+  /** Up to `count` entries from `start` (`-`, or `(id` for the entries after `id`). */
+  xrange(stream: string, start: string, count: number): Promise<StreamEntry[]>;
   xdel(stream: string, ids: readonly string[]): Promise<unknown>;
   get(key: string): Promise<string | null>;
   set(key: string, value: string, expireSeconds: number): Promise<unknown>;
@@ -70,8 +71,8 @@ export class IoredisVisitorValkey implements VisitorValkey, OnApplicationShutdow
     return this.redis.zcard(key);
   }
 
-  xrange(stream: string, count: number): Promise<StreamEntry[]> {
-    return this.redis.xrange(stream, '-', '+', 'COUNT', count);
+  xrange(stream: string, start: string, count: number): Promise<StreamEntry[]> {
+    return this.redis.xrange(stream, start, '+', 'COUNT', count);
   }
 
   xdel(stream: string, ids: readonly string[]): Promise<unknown> {

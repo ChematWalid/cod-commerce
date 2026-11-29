@@ -10,8 +10,11 @@ export interface VisitorBufferPort {
 
 /** The beacon buffer's read side, for the flush. */
 export interface VisitorDrainPort {
-  /** Up to `count` of the oldest buffered entries. @throws when Valkey cannot be read: the run fails and retries. */
-  oldest(count: number): Promise<readonly BufferedVisit[]>;
+  /**
+   * Up to `count` of the oldest buffered entries after the entry `after` (from the first when `null`).
+   * @throws when Valkey cannot be read: the run fails and retries.
+   */
+  oldest(count: number, after: string | null): Promise<readonly BufferedVisit[]>;
   /** Deletes the given entries once their rows are written. */
   remove(streamIds: readonly string[]): Promise<void>;
 }

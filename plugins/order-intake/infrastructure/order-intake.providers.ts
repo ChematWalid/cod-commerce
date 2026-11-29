@@ -131,6 +131,7 @@ const VISITOR_PORTS = {
 const VISITOR_FLUSH_PORTS = {
   drain: ValkeyVisitorBuffer,
   rows: PgVisitorWriter,
+  drops: OtelVisitorDropMeter,
 } as const satisfies Record<keyof VisitorFlushPorts, InjectionToken>;
 
 const VISITOR_SESSION_PURGE_PORTS = {

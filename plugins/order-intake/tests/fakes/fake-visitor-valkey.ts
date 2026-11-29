@@ -47,8 +47,12 @@ export class FakeVisitorValkey implements VisitorValkey {
     return this.run(() => this.sets.get(key)?.size ?? 0);
   }
 
-  xrange(stream: string, count: number): Promise<StreamEntry[]> {
-    return this.run(() => (this.streams.get(stream) ?? []).slice(0, count));
+  xrange(stream: string, start: string, count: number): Promise<StreamEntry[]> {
+    return this.run(() => {
+      const entries = this.streams.get(stream) ?? [];
+      const from = start === '-' ? 0 : entries.findIndex(([id]) => `(${id}` === start) + 1;
+      return entries.slice(from, from + count);
+    });
   }
 
   xdel(stream: string, ids: readonly string[]): Promise<unknown> {

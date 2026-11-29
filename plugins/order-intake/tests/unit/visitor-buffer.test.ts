@@ -107,7 +107,7 @@ describe('the Valkey visitor buffer (D3417, D3423)', () => {
     await buffer.record(aHit(device(3), { kind: 'track' }));
 
     // Act
-    const oldest = await buffer.oldest(1);
+    const oldest = await buffer.oldest(1, null);
 
     // Assert
     expect(valkey.streams.get(STREAM)).toHaveLength(2);
@@ -151,7 +151,7 @@ describe('the Valkey visitor buffer (D3417, D3423)', () => {
     valkey.streams.set(STREAM, [['1-1', ['k', 'beacon', 'b', 'not-an-id']]]);
 
     // Act
-    const oldest = await buffer.oldest(10);
+    const oldest = await buffer.oldest(10, null);
 
     // Assert
     expect(oldest).toEqual([{ streamId: '1-1', hit: null }]);
@@ -199,7 +199,7 @@ describe('the Valkey visitor buffer (D3417, D3423)', () => {
     valkey.down = true;
 
     // Act
-    const reads = [buffer.count(STORE_A, NOW), buffer.oldest(1)];
+    const reads = [buffer.count(STORE_A, NOW), buffer.oldest(1, null)];
 
     // Assert
     for (const read of reads) await expect(read).rejects.toThrow();

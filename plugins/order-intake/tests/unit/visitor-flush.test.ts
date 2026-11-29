@@ -4,7 +4,7 @@ import { asOperationContext } from '../../domain/ports/operation-context.port';
 import type { VisitorRowWriterPort } from '../../domain/ports/visitor.port';
 import type { VisitorHit, VisitorSessionUpdate } from '../../domain/visitor';
 import { visitorFieldsOf } from '../../domain/visitor-codec';
-import { VISITOR_FLUSH_BATCH } from '../../domain/visitor-constants';
+import { VISITOR_FLUSH_BATCH, VISITOR_FLUSH_STORE_EVENT_BUDGET } from '../../domain/visitor-constants';
 import type { OrderIntakePluginOptions } from '../../infrastructure/plugin-options';
 import { ValkeyVisitorBuffer } from '../../infrastructure/valkey-visitor-buffer';
 import { FakeVisitorValkey } from '../fakes/fake-visitor-valkey';
@@ -52,7 +52,7 @@ function aFlush(): {
   const valkey = new FakeVisitorValkey();
   const buffer = new ValkeyVisitorBuffer(valkey, OPTIONS, NO_DROPS);
   const rows = new RecordingRows();
-  return { flush: new VisitorFlushService({ drain: buffer, rows }), buffer, valkey, rows };
+  return { flush: new VisitorFlushService({ drain: buffer, rows, drops: NO_DROPS }), buffer, valkey, rows };
 }
 
 describe('the beacon flush (D3417)', () => {
@@ -66,7 +66,7 @@ describe('the beacon flush (D3417)', () => {
     const report = await flush.flush(CTX, NOW);
 
     // Assert
-    expect(report).toEqual({ written: 2, dropped: 0 });
+    expect(report).toEqual({ written: 2, dropped: 0, overBudget: 0 });
     expect(rows.events.size).toBe(2);
     expect(rows.sessions).toHaveLength(2);
     expect(valkey.streams.get(STREAM)).toEqual([]);
@@ -102,7 +102,7 @@ describe('the beacon flush (D3417)', () => {
 
     // Assert
     expect([...rows.events.keys()]).toEqual(['10-0', '5-0']);
-    expect(report).toEqual({ written: 2, dropped: 1 });
+    expect(report).toEqual({ written: 2, dropped: 1, overBudget: 0 });
     expect(rows.sessions).toHaveLength(2);
   });
 
@@ -116,7 +116,7 @@ describe('the beacon flush (D3417)', () => {
     const report = await flush.flush(CTX, NOW);
 
     // Assert
-    expect(report).toEqual({ written: 0, dropped: 2 });
+    expect(report).toEqual({ written: 0, dropped: 2, overBudget: 0 });
     expect(rows.events.size).toBe(0);
     expect(valkey.streams.get(STREAM)).toEqual([]);
   });
@@ -132,5 +132,41 @@ describe('the beacon flush (D3417)', () => {
     // Assert
     expect(report.written).toBe(VISITOR_FLUSH_BATCH + 3);
     expect(rows.events.size).toBe(VISITOR_FLUSH_BATCH + 3);
+  });
+
+  it("drops one store's page views past its budget for the run, counts them, and still empties the stream", async () => {
+    // Arrange
+    const valkey = new FakeVisitorValkey();
+    const counted: [string, number][] = [];
+    const drops = { dropped: (reason: string, count: number) => counted.push([reason, count]) };
+    const buffer = new ValkeyVisitorBuffer(valkey, OPTIONS, drops);
+    const rows = new RecordingRows();
+    const flush = new VisitorFlushService({ drain: buffer, rows, drops });
+    const flood = VISITOR_FLUSH_STORE_EVENT_BUDGET + 7;
+    for (let n = 0; n < flood; n += 1) await buffer.record(aHit(n));
+
+    // Act
+    const report = await flush.flush(CTX, NOW);
+
+    // Assert
+    expect(report).toEqual({ written: VISITOR_FLUSH_STORE_EVENT_BUDGET, dropped: 0, overBudget: 7 });
+    expect(rows.sessions).toHaveLength(VISITOR_FLUSH_STORE_EVENT_BUDGET);
+    expect(counted).toEqual([['store_budget', 7]]);
+    expect(valkey.streams.get(STREAM)).toEqual([]);
+  });
+
+  it('upserts a device seen in two batches of one run once', async () => {
+    // Arrange
+    const { flush, buffer, rows } = aFlush();
+    await buffer.record(aHit(1));
+    for (let n = 2; n <= VISITOR_FLUSH_BATCH; n += 1) await buffer.record(aHit(n));
+    await buffer.record(aHit(1, new Date(NOW.getTime() + 1000)));
+
+    // Act
+    await flush.flush(CTX, NOW);
+
+    // Assert
+    expect(rows.sessions).toHaveLength(VISITOR_FLUSH_BATCH);
+    expect(rows.events.size).toBe(VISITOR_FLUSH_BATCH + 1);
   });
 });

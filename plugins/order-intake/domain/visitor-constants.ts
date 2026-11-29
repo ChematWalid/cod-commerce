@@ -91,6 +91,13 @@ export const VISITOR_FLUSH_BATCH = 500;
 /** Batches one run drains at most; a larger backlog goes to the next run, 30 seconds later. */
 export const VISITOR_FLUSH_MAX_BATCHES = 40;
 
+/**
+ * Page views of one store one flush run writes at most (#355); the rest of that store's entries in the run are deleted
+ * unwritten and counted in `visitor_events_dropped_total`. Ten thousand a minute is far above a real store's traffic,
+ * and keeps one flooded store from taking the drain, the event table and the session table from the others.
+ */
+export const VISITOR_FLUSH_STORE_EVENT_BUDGET = 5000;
+
 /** The flush task's timeout: shorter than its period, so two runs of one instance never overlap for long. */
 export const VISITOR_FLUSH_TIMEOUT_MS = 25_000;
 
