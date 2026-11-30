@@ -6,10 +6,25 @@
 **Rules for every session in this phase (ADR 0019, CLAUDE.md §3b):** ponytail (smallest complete change, reuse first) and napkin; UI follows root `DESIGN.md` tokens, mobile-first, RTL, real states, WCAG 2.2 AA. The user's rules also hold: one thing per unit, data over constants, no business rules in frontends (ADR 0017), and every deferred finding filed as an issue. Use the UI components the repo already has; no component library is adopted in part (an app-wide adoption is deferred until after P8).
 
 **Session order / lanes**
-- Lane A (critical): P8.S1 (Opus) → P8.S2 → { P8.S3, P8.S4, P8.S5 in parallel } → P8.S6.
+- Lane A (critical): editor-engine decision (#474, below) → P8.S1 (Opus) → P8.S2 → { P8.S3, P8.S4, P8.S5 in parallel } → P8.S6.
 - Lane B: P8.S7 (needs only P8.S1, so it can start right after S1, in parallel with S2–S6) → P8.S8.
 - Lane C: P8.S9 (needs only P3.S2 and the P3.S5b staging environment) can run at any time, in parallel with everything in P8.
 - P8.S1 is the only session that must run alone inside P8. P8 sessions can also run next to P6.* and P7.*.
+
+**Decision step before any P8 build (user, 2026-11-30, #474): editor engine or our own**
+Before P8.S1 or P8.S2 builds anything, one session evaluates whether to adopt an open-source editor engine (candidates: Puck, Craft.js, GrapesJS) or to build our own editor.
+- **Criteria:**
+  - RTL (Arabic) in the editor UI and in its output;
+  - multi-tenant storage on our own model (draft, published, history per store);
+  - Next.js SSR/ISR of the saved JSON through our renderer;
+  - `DESIGN.md` theme tokens and the section registry with auto-discovery;
+  - a licence that allows commercial SaaS use;
+  - maintenance activity;
+  - accessibility (WCAG 2.2 AA);
+  - the user's library rule: once adopted, a library is used everywhere it applies, never in part (ADR 0019 §4).
+- **Output:** a short ADR with a recommendation (adopt X, or build), and a multiple-choice question to the user. The user decides; the session does not.
+- **Still ours either way:** sections, theme tokens, multi-store storage, draft/publish/history, the storefront renderer, permissions and tenant isolation.
+- If an engine is adopted, the P8.S1 and P8.S2 plans are adjusted to it before they start (see the note in P8.S2).
 
 **Decision (user, 2026-11-29, ADR 0019): themes build on the `DESIGN.md` token model**
 - Root `DESIGN.md` is the design system for all UI: Shopify-inspired, our own branding, written with the `awesome-design-md` skill. Its tokens (colour, type, spacing, radii, shadows, motion) are the base of every store theme.
@@ -116,6 +131,8 @@ link and stop without merging.
 | **Parallel-safe** | Yes — with P8.S7 and P8.S9. Owns `plugins/builder/dashboard/editor/**` and the `/stores/:id/builder/:page` route. S3/S4/S5 depend on its panel-host and tab contracts, so do not change them afterwards. |
 | **Model / size** | Sonnet · L |
 | **External needs** | None. |
+
+**Scope depends on the editor-engine decision (#474).** If the user adopts an engine, this session wires it in, and the canvas, drag/reorder, settings panel host and undo/redo come from that engine instead of being written here. The scope shrinks to match, and the plan is rewritten before work starts. The section registry, the storage model and the publish flow stay ours.
 
 **Inventory rows covered** (exact text from `docs/feature-inventory.md`):
 - Visual builder: pages (Home, Product pages incl. per-product landing pages, Collection, Checkout, Success, Search), desktop/mobile preview, undo/redo, preview, publish, draft vs published
