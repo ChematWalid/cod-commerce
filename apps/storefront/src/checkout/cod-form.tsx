@@ -219,7 +219,7 @@ function QuoteBlock({ props, order, state, form }: QuoteBlockProps): ReactNode {
 
 /** The form's submit: every field is validated, then the order is placed once the quote allows it. */
 function useFormSubmit(props: CodFormProps, state: FormState, dispatch: Dispatch<FormAction>, order: Order) {
-  const turnstile = useTurnstileFrame(props.challengeOrigin, props.labels.securityCheck);
+  const turnstile = useTurnstileFrame(props.challengeOrigin, props.labels.securityCheck, props.locale);
   const submitter = useSubmitOrder(turnstile.takeToken);
   const verdict = quoteVerdict(order.quotes.selected);
   const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
