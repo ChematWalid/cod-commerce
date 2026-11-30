@@ -8,7 +8,7 @@ import { ADD_TO_CART, digitsOf, fillForm, openOrderableProduct, urlOf } from './
 /** Where the screenshots go (`SCREENSHOT_DIR`): this package's git-ignored `test-results`. */
 const SCREENSHOT_DIR = process.env['SCREENSHOT_DIR'] ?? join(__dirname, '../../test-results');
 
-/** The demo seed's Arabic store, which lists the demo products, and its English second store, which lists none. */
+/** The demo seed's Arabic store and its English second store, each with the demo products in its own language. */
 const ARABIC_HOST = 'demo.localhost';
 const ENGLISH_HOST = 'demo2.localhost';
 /** Algiers: a wilaya every store's default fee table prices, home and desk. */
