@@ -12,13 +12,15 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 ## Execution & Validation (Highest Priority)
 1. **[2026-11-29] Shell commands on `/mnt/drive3` can exceed the 2-minute tool timeout**
    Do instead: run `git worktree add`, `git fetch` and repo-wide `find` in the background, or use `git ls-files` / `git grep` instead of `find` and recursive grep (the main checkout has huge `node_modules`).
-2. **[2026-11-29] Evidence image builds copy the working tree, not the commit**
-   Do instead: keep the tree clean (commit or switch) until the build log passes `COPY . .`; only then edit again.
-3. **[2026-11-30] The stack lib kills `docker compose build` after 1500 s; a loaded host needs ~40 min**
+2. **[2026-11-29] Evidence runs read the worktree's HEAD and tree for their whole run, not only at build time**
+   Do instead: never switch branches or edit tracked files in a worktree while `design.sh` (or any `ev_stack_up`) runs; pin it to the built commit (`git switch --detach <sha>`), or use a second worktree.
+3. **[2026-11-30] Dashboard routes are store-scoped and register late**
+   Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows.
+4. **[2026-11-30] The stack lib kills `docker compose build` after 1500 s; a loaded host needs ~40 min**
    Do instead: `scripts/evidence/design.sh` builds with `EV_BUILD_TIMEOUT_SECONDS` (default 5400), tags `evidence-<commit>`, then reuses it.
-4. **[2026-11-29] Host is often saturated (load 30+); heavy jobs collide across sessions**
+5. **[2026-11-29] Host is often saturated (load 30+); heavy jobs collide across sessions**
    Do instead: wrap stack/image runs in `flock -w 3600 /tmp/cod-heavy-jobs.lock timeout … bash …` and run them in the background.
-5. **[2026-11-29] Before/after screenshots need a live seeded stack**
+6. **[2026-11-29] Before/after screenshots need a live seeded stack**
    Do instead: `scripts/evidence/design.sh up` once, then `design.sh shots <dir>` per change, `design.sh down` at the end.
 
 ## Shell & Command Reliability
