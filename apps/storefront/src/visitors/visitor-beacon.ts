@@ -2,6 +2,7 @@ import { PATH_MAX, STOREFRONT_RELAY_PATHS } from '@cod/shared';
 import type { DraftAttribution } from '../checkout/attribution';
 import { type DeviceIdStorage, deviceIdOf } from '../checkout/device-id';
 import { VISITOR_BEACON_INTERVAL_MS } from './constants';
+import { logClientIssue } from '../log/client-issue';
 
 /** What the beacon runs on: the relay post, the browser's device id, attribution, path, visibility and timers. */
 export interface VisitorBeaconDeps {
@@ -28,11 +29,6 @@ export interface VisitorBeacon {
   pageView(): void;
 }
 
-function logSendFailure(error: unknown): void {
-  const errorClass = error instanceof Error ? error.name : typeof error;
-  console.warn(JSON.stringify({ level: 'warn', event: 'storefront.visitors.send_failed', errorClass }));
-}
-
 /** The page view body of the current path, with the session's attribution when it has one. */
 function trackBodyOf(deps: VisitorBeaconDeps, path: string): Record<string, unknown> {
   const attribution = deps.attribution();
@@ -48,7 +44,9 @@ export function createVisitorBeacon(deps: VisitorBeaconDeps): VisitorBeacon {
   let unsubscribe: (() => void) | null = null;
   const path = (): string => deps.currentPath().slice(0, PATH_MAX);
   const send = (relayPath: string, body: Record<string, unknown>): void => {
-    deps.post(relayPath, body).catch(logSendFailure);
+    deps.post(relayPath, body).catch((error: unknown) => {
+      logClientIssue('storefront.visitors.send_failed', error);
+    });
   };
   const beaconNow = (): void => {
     send(STOREFRONT_RELAY_PATHS.liveBeacon, { deviceId: deps.deviceId(), path: path() });

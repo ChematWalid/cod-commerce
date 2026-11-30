@@ -5,6 +5,7 @@ import {
   type InternalSigningKey,
 } from '@cod/shared/internal-auth';
 import type { RequestHandler, Request, Response } from 'express';
+import { header, readBody } from '../application/bounded-body';
 
 /** Who signed an accepted request, and the store, client address and country the signature covered. */
 export interface InternalAuthContext {
@@ -36,45 +37,6 @@ export interface InternalOnlyOptions {
 }
 
 const defaultNow = (): number => Math.floor(Date.now() / 1000);
-
-/** A header's value; a repeated header is joined by Node, which fails the signature. */
-function header(req: Request, name: string): string | undefined {
-  const value = req.headers[name];
-  return Array.isArray(value) ? value.join(',') : value;
-}
-
-/** How many times the body limit an oversized body may stream before the connection is dropped. */
-const DRAIN_CEILING_FACTOR = 4;
-
-/**
- * The body, or `undefined` when it is larger than `limit`. A body announced as too large is not read at all; one
- * that grows past the limit while streaming is drained without being kept, because leaving the loop would destroy
- * the socket and the 413 could be lost as a reset. The drain stops at {@link DRAIN_CEILING_FACTOR} times the limit,
- * where the stream is destroyed: a caller that never stops sending cannot hold the connection open.
- */
-async function readBody(req: Request, limit: number): Promise<Buffer | undefined> {
-  if (Number(header(req, 'content-length') ?? 0) > limit) {
-    return undefined;
-  }
-  const chunks: Buffer[] = [];
-  let size = 0;
-  let tooLarge = false;
-  for await (const chunk of req as AsyncIterable<Buffer | string>) {
-    const buffer = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
-    size += buffer.length;
-    if (size > limit) {
-      tooLarge = true;
-      chunks.length = 0;
-    }
-    if (size > limit * DRAIN_CEILING_FACTOR) {
-      break;
-    }
-    if (!tooLarge) {
-      chunks.push(buffer);
-    }
-  }
-  return tooLarge ? undefined : Buffer.concat(chunks);
-}
 
 /** The parsed JSON body, `{}` when there is none to parse, or `undefined` when it is not valid JSON. */
 function parseBody(req: Request, body: Buffer): unknown {
