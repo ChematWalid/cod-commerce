@@ -19,7 +19,8 @@
     "@nestjs/common": "12.4.0",
     "@nestjs/core": "12.4.0",
     "@vendure/core": "3.8.1",
-    "ioredis": "5.11.1"
+    "ioredis": "5.11.1",
+    "lru-cache": "11.5.3"
   },
   "devDependencies": {
     "@cod/config": "workspace:*",
