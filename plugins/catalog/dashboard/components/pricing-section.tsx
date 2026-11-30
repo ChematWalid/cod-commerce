@@ -23,7 +23,7 @@ function PricingNotes({ form, warnings }: PricingSectionProps): ReactNode {
         <p className="text-muted-foreground text-xs">{i18n._('catalog.editor-price-hint')}</p>
       )}
       {warnings.map((code) => (
-        <p key={code} role="status" className="text-warning text-sm">
+        <p key={code} role="status" className="cod-text-warning text-sm">
           {i18n._(code)}
         </p>
       ))}

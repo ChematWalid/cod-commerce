@@ -35,7 +35,6 @@ function DefaultSwitch({ flag }: { readonly flag: FlagDto }): ReactNode {
   const update = useUpdateFlag(flag.key);
   return (
     <Switch
-      className="cod-flags-switch"
       data-testid={`flag-default-${flag.key}`}
       aria-label={i18n._('flags.default-switch', { flag: flag.key })}
       checked={flag.defaultEnabled}

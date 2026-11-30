@@ -20,7 +20,7 @@ export function SwitchRow({ label, hint, checked, disabled, onChange }: SwitchRo
       </div>
       <Switch
         id={id}
-        className="cod-catalog-switch shrink-0"
+        className="shrink-0"
         checked={checked}
         disabled={disabled}
         onCheckedChange={(on) => {
