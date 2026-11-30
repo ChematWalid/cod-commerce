@@ -29,7 +29,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 8. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
 9. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
-   Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, wait for all ~32 checks, squash), and wait until >= 30 checks are registered before trusting `gh pr checks --watch`.
+   Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, then squash only once all 32 checks are registered and green: at 30 the merge is still BLOCKED).
 10. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**
     Do instead: open independent PRs from `origin/main`; if stacked, `git merge origin/main` locally (never force-push), keep your side of the code, take `main`'s lockfile and re-run `pnpm install`. Never `gh pr merge --delete-branch` a base branch with open stacked PRs: GitHub closes them instead of retargeting.
 
@@ -47,7 +47,9 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: give scratch modules unique names (`auditlib.py`) and run `python3 -I`.
 6. **[2026-11-29] `git fetch` can fail once with "Could not resolve host: github.com"**
    Do instead: retry once; DNS recovers within seconds (`getent hosts github.com` to check).
-7. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
+7. **[2026-11-30] `curl … | grep -q` under `set -o pipefail` fails even on a match (curl exits 23 when grep closes the pipe)**
+   Do instead: `page=$(curl -fsS … || true)` then `[[ "$page" == *needle* ]]`.
+8. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
    Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
 
 ## Domain Behavior Guardrails
@@ -60,7 +62,9 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: read `--color-*` tokens in CSS, never hex literals; derived colours via `color-mix()` in the storefront token stylesheet (DESIGN.md §1); `--color-on-primary` comes from the renderer; new token fields must be optional (`z.strictObject`), so stored themes still parse.
 4. **[2026-11-29] Dashboard theme goes through `vendureDashboardPlugin({ theme })`, file `*.vite.ts`**
    Do instead: edit `apps/server/src/config/dashboard-theme.vite.ts`; `*.vite.ts` is excluded from the server build. Plugin CSS uses `var(--radius-*)` and the shell's shared rules, never copies.
-5. **[2026-11-29] Storefront CSS tests match exact selector lists**
+5. **[2026-11-30] A store page's `<html lang>` is always the platform's `ar` on the server (D3221); the store language is on `<div class="locale-root" lang=…>`**
+   Do instead: check `<div lang="xx"` in served HTML, never `<html lang>`; evidence shots of one store per language use `design.sh store-shots`.
+6. **[2026-11-29] Storefront CSS tests match exact selector lists**
    Do instead: keep `.cod-form input,\n.cod-form select,\n.cod-form textarea`, `.button:disabled`, `.cart-line`, `.discount-code*` selectors as they are when restyling.
 
 ## User Directives
