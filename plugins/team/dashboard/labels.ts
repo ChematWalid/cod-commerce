@@ -51,8 +51,3 @@ export function storesTextOf(access: StoreAccessView, language: string, translat
   if (access.kind === 'all') return translate('team.store-access-all');
   return access.names.length === 0 ? EMPTY_VALUE : listOf(access.names, language);
 }
-
-/** Whole DZD with the display language's grouping and Latin digits, as amounts are written in Algeria. */
-export function formatDzd(amount: number, language: string): string {
-  return new Intl.NumberFormat(language === 'ar' ? 'ar-DZ' : 'en', { numberingSystem: 'latn' }).format(amount);
-}

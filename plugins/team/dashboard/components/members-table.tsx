@@ -1,4 +1,5 @@
 import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -13,7 +14,7 @@ import {
 import type { ComponentType, ReactNode } from 'react';
 import type { RoleOptionDto, TeamMemberDto } from '../dto';
 import { EMPTY_VALUE } from '../constants';
-import { formatDzd, listOf, memberRoleLabel, storesTextOf, useUiLanguage } from '../labels';
+import { listOf, memberRoleLabel, storesTextOf, useUiLanguage } from '../labels';
 import {
   COLUMN_LABEL_IDS,
   columnsFor,
@@ -67,7 +68,7 @@ function RolesCell({ member, roleOptions }: CellProps): ReactNode {
 
 function SalaryCell({ member }: CellProps): ReactNode {
   const language = useUiLanguage();
-  return member.baseSalary === null ? EMPTY_VALUE : <LtrRun>{formatDzd(member.baseSalary, language)}</LtrRun>;
+  return member.baseSalary === null ? EMPTY_VALUE : <LtrRun>{formatAmount(member.baseSalary, language)}</LtrRun>;
 }
 
 function StatusCell({ member }: CellProps): ReactNode {

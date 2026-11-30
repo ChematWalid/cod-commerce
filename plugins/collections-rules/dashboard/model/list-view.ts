@@ -55,11 +55,6 @@ export function errorMessageIdOf(error: unknown): string {
   return code !== undefined && COLLECTIONS_CODES.has(code) ? code : GENERIC_ERROR_MESSAGE_ID;
 }
 
-/** Whole DZD with the display language's grouping and Latin digits, as amounts are written in Algeria. */
-export function formatDzd(amount: number, language: string): string {
-  return new Intl.NumberFormat(language === 'ar' ? 'ar-DZ' : 'en', { numberingSystem: 'latn' }).format(amount);
-}
-
 /** The page to show: `page`, or the last one when fewer rows are left than it needs (after a delete, say). */
 export function pageWithin(page: number, totalItems: number): number {
   const pages = Math.max(1, Math.ceil(totalItems / COLLECTION_LIST_PAGE_SIZE));

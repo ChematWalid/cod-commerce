@@ -1,12 +1,12 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation } from '@tanstack/react-query';
 import { Button, toast } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { PACK_PREVIEW_TEST_ID, PACK_PRICE_TEST_ID } from '../constants';
 import { packFailureMessageId } from '../hooks/use-pack-save';
-import { formatDzd } from '../model/format-dzd';
 import { type PackForm, type PackInput, packFormErrors, packInputOf, previewDescribes } from '../model/pack-form';
 import { type CatalogPackPreviewDto, previewCatalogPack } from '../queries';
 
@@ -22,7 +22,7 @@ interface PackPreviewProps {
 function Amount({ amount }: { readonly amount: number }): ReactNode {
   const { i18n } = useLingui();
   const language = i18n.locale.split(/[-_]/)[0] ?? i18n.locale;
-  return <LtrRun>{`${formatDzd(amount, language)} ${i18n._('packs.currency')}`}</LtrRun>;
+  return <LtrRun>{`${formatAmount(amount, language)} ${i18n._('packs.currency')}`}</LtrRun>;
 }
 
 /** What the server computed for the form as it stands. */

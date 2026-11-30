@@ -1,9 +1,9 @@
 import type { OfferPreview } from '@cod/shared';
+import { formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { SUMMARY_CARD_TEST_ID } from '../constants';
 import type { OfferEditorForm } from '../model/editor-form';
-import { formatWhole } from '../model/list-view';
 import { type SummaryLine, summaryOf } from '../model/summary';
 
 export interface SummaryCardProps {
@@ -16,7 +16,7 @@ function valuesOf(line: SummaryLine, language: string): Record<string, string> {
   return Object.fromEntries(
     Object.entries(line.values ?? {}).map(([name, value]) => [
       name,
-      typeof value === 'number' ? formatWhole(value, language) : value,
+      typeof value === 'number' ? formatAmount(value, language) : value,
     ]),
   );
 }
