@@ -120,10 +120,6 @@ msgid "offers.dates-no-end"
 msgstr "بلا نهاية"
 
 #. js-lingui-explicit-id
-msgid "offers.currency"
-msgstr "د.ج"
-
-#. js-lingui-explicit-id
 msgid "offers.column-title"
 msgstr "العرض"
 

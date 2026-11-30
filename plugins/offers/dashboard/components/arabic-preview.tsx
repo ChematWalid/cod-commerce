@@ -1,6 +1,6 @@
 import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import type { OfferPreview, PreviewScenario, QuoteLine } from '@cod/shared';
-import { formatAmount } from '@cod/shared';
+import { formatAmount, formatDzdAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -11,13 +11,9 @@ import { warningMessageIdOf } from '../model/preview-warnings';
 /** The order form's language: amounts are grouped as in Algeria, in Latin digits. */
 const PREVIEW_LANGUAGE = 'ar';
 
-/** An amount in dinars, kept in reading order inside the Arabic text and never broken across lines. */
+/** An amount in dinars as the storefront writes it, isolated inside the Arabic text and never broken across lines. */
 function Money({ amount }: { readonly amount: number }): ReactNode {
-  return (
-    <span className="whitespace-nowrap">
-      <LtrRun>{formatAmount(amount, PREVIEW_LANGUAGE)}</LtrRun> {PREVIEW_COPY.currency}
-    </span>
-  );
+  return <bdi>{formatDzdAmount(amount, PREVIEW_LANGUAGE)}</bdi>;
 }
 
 /** A gift or add-on line's tag; a plain line has none. */

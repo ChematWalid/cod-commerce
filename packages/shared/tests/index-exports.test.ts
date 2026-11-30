@@ -54,6 +54,7 @@ const RUNTIME_EXPORTS = [
   'formatMessage',
   'formatDzd',
   'formatAmount',
+  'formatDzdAmount',
   'wholeNumberOf',
   'pageCountOf',
   'formatMoney',

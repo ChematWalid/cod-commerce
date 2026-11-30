@@ -189,8 +189,8 @@ describe('offers admin', () => {
 
   it('updates the preview total when a tier percent changes', async () => {
     const productId = await sampleProduct();
-    const atTen = await previewAmount(page, UNIT_AT_TEN_PERCENT);
-    const atTwenty = await previewAmount(page, UNIT_AT_TWENTY_PERCENT);
+    const atTen = previewAmount(UNIT_AT_TEN_PERCENT);
+    const atTwenty = previewAmount(UNIT_AT_TWENTY_PERCENT);
     await open(page, newOfferPath('quantity', productId));
     await expect.poll(() => previewText(page)).toContain(atTen);
 
@@ -202,7 +202,7 @@ describe('offers admin', () => {
 
   it('keeps every preview line inside its side card on a desktop screen', async () => {
     const productId = await sampleProduct();
-    const atTen = await previewAmount(page, UNIT_AT_TEN_PERCENT);
+    const atTen = previewAmount(UNIT_AT_TEN_PERCENT);
     await open(page, newOfferPath('quantity', productId));
     await expect.poll(() => previewText(page)).toContain(atTen);
 

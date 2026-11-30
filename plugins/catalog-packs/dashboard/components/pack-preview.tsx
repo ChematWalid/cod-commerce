@@ -1,6 +1,6 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
-import { formatAmount } from '@cod/shared';
+import { formatDzdAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation } from '@tanstack/react-query';
 import { Button, toast } from '@vendure/dashboard';
@@ -18,11 +18,11 @@ interface PackPreviewProps {
   readonly storedPrice: number;
 }
 
-/** An amount in whole DZD in the display language, kept left-to-right. */
+/** An amount in whole DZD in the display language, with its currency, on one line. */
 function Amount({ amount }: { readonly amount: number }): ReactNode {
   const { i18n } = useLingui();
   const language = i18n.locale.split(/[-_]/)[0] ?? i18n.locale;
-  return <LtrRun>{`${formatAmount(amount, language)} ${i18n._('packs.currency')}`}</LtrRun>;
+  return <bdi>{formatDzdAmount(amount, language)}</bdi>;
 }
 
 /** What the server computed for the form as it stands. */

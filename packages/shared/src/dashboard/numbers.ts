@@ -1,4 +1,5 @@
 import { INT_COLUMN_MAX } from '../catalog/constants';
+import { formatDzd, formatNumber, type StorefrontLocale } from '../storefront/i18n/catalogue';
 
 /**
  * Number helpers every plugin dashboard shares. They live here rather than in the merchant shell's `shell-api`
@@ -6,9 +7,20 @@ import { INT_COLUMN_MAX } from '../catalog/constants';
  * `@vendure/dashboard`, which `shell-api` reaches.
  */
 
-/** A whole amount or count with the display language's grouping and Latin digits, as amounts are written in Algeria. */
+/** The dashboard speaks Arabic or English: its display language as one of the shared number formats. */
+const localeOf = (language: string): StorefrontLocale => (language === 'ar' ? 'ar' : 'en');
+
+/**
+ * A whole amount or count as the storefront writes it in the display language (`formatNumber`: Latin digits, the
+ * language's group separator from data).
+ */
 export function formatAmount(amount: number, language: string): string {
-  return new Intl.NumberFormat(language === 'ar' ? 'ar-DZ' : 'en', { numberingSystem: 'latn' }).format(amount);
+  return formatNumber(localeOf(language), amount);
+}
+
+/** A whole-DZD amount with its currency, on one line, as the storefront writes it (`formatDzd`): `12 500 د.ج`. */
+export function formatDzdAmount(amount: number, language: string): string {
+  return formatDzd(localeOf(language), amount);
 }
 
 const WHOLE_NUMBER = /^\d+$/;

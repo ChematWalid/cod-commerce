@@ -89,7 +89,6 @@ function HeaderRow(): ReactNode {
 function OfferRow({ offer, held, onAction }: Omit<OfferTableProps, 'offers'> & { readonly offer: OfferRowDto }) {
   const { i18n } = useLingui();
   const cells = performanceCellsOf(offer.performance, useLanguage());
-  const currency = i18n._('offers.currency');
   return (
     <TableRow data-testid={OFFER_ROW_TEST_ID} data-offer-id={offer.id}>
       <TableCell className="font-medium whitespace-normal [overflow-wrap:anywhere]">{offer.title}</TableCell>
@@ -107,10 +106,10 @@ function OfferRow({ offer, held, onAction }: Omit<OfferTableProps, 'offers'> & {
         <span dir="ltr">{cells.orders}</span>
       </TableCell>
       <TableCell className={LARGE_ONLY}>
-        <span dir="ltr">{`${cells.deliveredRevenue} ${currency}`}</span>
+        <bdi>{cells.deliveredRevenue}</bdi>
       </TableCell>
       <TableCell className={LARGE_ONLY}>
-        <span dir="ltr">{`${cells.discountGiven} ${currency}`}</span>
+        <bdi>{cells.discountGiven}</bdi>
       </TableCell>
       <TableCell className="text-end">
         <RowActions offer={offer} held={held} onAction={onAction} />
