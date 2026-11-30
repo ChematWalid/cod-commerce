@@ -42,5 +42,6 @@ export const DEFAULT_THEME: Theme = {
     checkout: [announcement, header, defineSection('in-page-checkout'), defineSection('trust-badges'), footer],
     success: [announcement, header, defineSection('success-message'), footer],
     search: [announcement, header, defineSection('product-grid'), footer],
+    'not-found': [announcement, header, defineSection('not-found-message'), footer],
   },
 };
