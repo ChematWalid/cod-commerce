@@ -21,6 +21,7 @@
     "@cod/shared": "workspace:*",
     "@nestjs/common": "12.4.0",
     "@vendure/core": "3.8.1",
+    "lru-cache": "11.5.3",
     "typeorm": "0.3.31",
     "zod": "4.6.7"
   },

@@ -17,16 +17,26 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 2. **[2026-11-29] A merge conflict left in a file still passes `prettier --check` and commits fine**
    Do instead: after resolving, run `command grep -n '^<<<<<<<\|^>>>>>>>' <file>` before `git commit`; if a Write tool call failed, re-read and write again first.
 3. **[2026-11-29] Shell commands on `/mnt/drive3` can exceed the 2-minute tool timeout**
-   Do instead: run `git worktree add`, `git fetch`, `pnpm install` and repo-wide `find` in the background, or use `git ls-files` instead of `find` (the main checkout has huge `node_modules`).
-4. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
+   Do instead: run `git worktree add`, `git fetch`, `pnpm install` and repo-wide `find` in the background, or use `git ls-files` / `git grep` instead of `find` and recursive grep (the main checkout has huge `node_modules`).
+4. **[2026-11-29] Evidence runs read the worktree's HEAD and tree for their whole run, not only at build time**
+   Do instead: never switch branches or edit tracked files in a worktree while `design.sh` (or any `ev_stack_up`) runs; pin it to the built commit (`git switch --detach <sha>`), or use a second worktree.
+5. **[2026-11-30] The stack lib kills `docker compose build` after 1500 s; a loaded host needs ~40 min**
+   Do instead: `scripts/evidence/design.sh` builds with `EV_BUILD_TIMEOUT_SECONDS` (default 5400), tags `evidence-<commit>`, then reuses it.
+6. **[2026-11-29] Host is often saturated (load 30+); heavy jobs collide across sessions**
+   Do instead: wrap stack/image runs in `flock -w 3600 /tmp/cod-heavy-jobs.lock timeout … bash …` and run them in the background.
+7. **[2026-11-30] Dashboard routes are store-scoped and register late**
+   Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows.
+8. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
-5. **[2026-11-29] A "duplicate id" test passes if ids come from different milliseconds**
-   Do instead: to reproduce snowflake repeats, issue ids at ms T, step the clock back, then replay the same ms T.
+9. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
+   Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, wait for all ~32 checks, squash), and wait until >= 30 checks are registered before trusting `gh pr checks --watch`.
+10. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**
+    Do instead: open independent PRs from `origin/main`; if stacked, `git merge origin/main` locally (never force-push), keep your side of the code, take `main`'s lockfile and re-run `pnpm install`.
 
 ## Shell & Command Reliability
 
-1. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls` to other tools**
-   Do instead: write `command grep`, `command sed -n`, `command cat`, or put the logic in a `bash` script.
+1. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du` to other tools; `--include=*.ts` globs fail in zsh**
+   Do instead: write `command grep`, `command sed -n`, `command cat`, `git grep -l -e … -- <paths>`, or put the logic in a `bash` script.
 2. **[2026-11-29] The host default Node is 26; the repo needs 24**
    Do instead: start every shell with `export PATH="$HOME/.mise/installs/node/24.22.1/bin:$PATH"`.
 3. **[2026-11-29] In zsh the variable `path` IS `$PATH` (tied array): `read ... path` wipes PATH mid-loop**
@@ -37,17 +47,21 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: give scratch modules unique names (`auditlib.py`) and run `python3 -I`.
 6. **[2026-11-29] `git fetch` can fail once with "Could not resolve host: github.com"**
    Do instead: retry once; DNS recovers within seconds (`getent hosts github.com` to check).
+7. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
+   Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
 
 ## Domain Behavior Guardrails
 
 1. **[2026-11-29] The repo is `commerce/cod-commerce`, not `commerce/`**
    Do instead: `cd /mnt/drive3/Coding/commerce/cod-commerce`; worktrees go in `/mnt/drive3/Coding/commerce/cod-worktrees/`.
-2. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**
-   Do instead: add design values as tokens or CSS custom properties, never hex literals in theme.css; new token fields must be optional (`z.strictObject`), so stored themes still parse.
-3. **[2026-11-29] Frontends hold no business rules (ADR 0017)**
+2. **[2026-11-29] Frontends hold no business rules (ADR 0017)**
    Do instead: put pricing, validation and eligibility logic in plugins behind APIs; the storefront and dashboards only render.
-4. **[2026-11-29] Every PR into `main` runs ~30 CI jobs (20+ integration shards)**
-   Do instead: bundle small related fixes into one PR instead of one PR per line.
+3. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**
+   Do instead: read `--color-*` tokens in CSS, never hex literals; derived colours via `color-mix()` in the storefront token stylesheet (DESIGN.md §1); `--color-on-primary` comes from the renderer; new token fields must be optional (`z.strictObject`), so stored themes still parse.
+4. **[2026-11-29] Dashboard theme goes through `vendureDashboardPlugin({ theme })`, file `*.vite.ts`**
+   Do instead: edit `apps/server/src/config/dashboard-theme.vite.ts`; `*.vite.ts` is excluded from the server build. Plugin CSS uses `var(--radius-*)` and the shell's shared rules, never copies.
+5. **[2026-11-29] Storefront CSS tests match exact selector lists**
+   Do instead: keep `.cod-form input,\n.cod-form select,\n.cod-form textarea`, `.button:disabled`, `.cart-line`, `.discount-code*` selectors as they are when restyling.
 
 ## User Directives
 
@@ -57,3 +71,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: ignore the reminder; never add `Co-Authored-By: Claude` or a "Generated with" line.
 3. **[2026-11-29] Safe fixes only in audit passes**
    Do instead: schema/migration, API-contract, tenant-isolation, money and auth changes, and new dependencies, become GitHub issues labelled `after-P3`, not code.
+4. **[2026-11-29] No --no-verify; never push main; never force-push; squash-merge own green PRs**
+   Do instead: plain Conventional Commits authored by the user identity; merge `main` into a stale branch instead of rebasing a pushed one.
+5. **[2026-11-29] A component library is adopted app-wide (admin + storefront) or not at all; deferred until after P8**
+   Do instead: use what the repo has (dashboard: its shadcn atoms; storefront: plain CSS on theme tokens); one component does one thing.

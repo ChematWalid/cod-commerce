@@ -16,7 +16,6 @@ import {
 } from '../../src/intake';
 import { validateOutboxPayload } from '../../src/outbox/payload';
 import * as entryPoint from '../../src/index';
-import * as legacySubmit from '../../src/storefront/order-submit';
 
 const DEVICE_ID = '3f1c2a4e-8b7d-4c6e-9f00-1a2b3c4d5e6f';
 
@@ -193,11 +192,6 @@ describe('routes and compatibility', () => {
   it('names the signed intake routes under /store', () => {
     expect(Object.values(INTAKE_API_ROUTES).every((path) => path.startsWith('/store/'))).toBe(true);
     expect(INTAKE_API_ROUTES.orders).toBe('/store/orders');
-  });
-
-  it('storefront/order-submit re-exports the intake draft', () => {
-    expect(legacySubmit.publicOrderDraftSchema).toBe(publicOrderDraftSchema);
-    expect(legacySubmit.publicOrderAcceptedSchema).toBe(publicOrderAcceptedSchema);
   });
 
   it('exports the intake contracts from the package entry point', () => {

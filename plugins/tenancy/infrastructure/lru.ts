@@ -1,3 +1,4 @@
+import { LRUCache } from 'lru-cache';
 import { HOST_LRU_MAX_ENTRIES, HOST_LRU_TTL_MS } from '../domain/constants';
 import type { HostCachePort } from '../domain/ports/host-cache.port';
 import type { StoreResolution } from '../domain/store-resolution';
@@ -9,49 +10,31 @@ export interface LruHostCacheOptions {
   readonly now?: () => number;
 }
 
-interface Entry {
-  readonly value: StoreResolution;
-  readonly expiresAt: number;
-}
-
-/** The process-local tier. A `Map` iterates in insertion order, so re-inserting on read keeps it LRU. */
+/** The process-local tier: least recently used hosts leave past `maxEntries`, and every entry after `ttlMs`. */
 export class LruHostCache implements HostCachePort {
-  private readonly entries = new Map<string, Entry>();
-  private readonly maxEntries: number;
-  private readonly ttlMs: number;
-  private readonly now: () => number;
+  private readonly entries: LRUCache<string, StoreResolution>;
 
   constructor({ maxEntries, ttlMs, now }: LruHostCacheOptions = {}) {
-    this.maxEntries = maxEntries ?? HOST_LRU_MAX_ENTRIES;
-    this.ttlMs = ttlMs ?? HOST_LRU_TTL_MS;
-    this.now = now ?? Date.now;
+    this.entries = new LRUCache({
+      max: maxEntries ?? HOST_LRU_MAX_ENTRIES,
+      // lru-cache expires once age > ttl; the minus one keeps expiry at exactly ttlMs (clocks are whole ms).
+      ttl: (ttlMs ?? HOST_LRU_TTL_MS) - 1,
+      ttlResolution: 0,
+      perf: { now: now ?? Date.now },
+    });
   }
 
   get(host: string): Promise<StoreResolution | null> {
-    const entry = this.entries.get(host);
-    if (entry === undefined) return Promise.resolve(null);
-    this.entries.delete(host);
-    if (this.now() >= entry.expiresAt) return Promise.resolve(null);
-    this.entries.set(host, entry);
-    return Promise.resolve(entry.value);
+    return Promise.resolve(this.entries.get(host) ?? null);
   }
 
   set(host: string, value: StoreResolution): Promise<void> {
-    this.entries.delete(host);
-    this.entries.set(host, { value, expiresAt: this.now() + this.ttlMs });
-    this.evictOverflow();
+    this.entries.set(host, value);
     return Promise.resolve();
   }
 
   delete(hosts: readonly string[]): Promise<void> {
     hosts.forEach((host) => this.entries.delete(host));
     return Promise.resolve();
-  }
-
-  private evictOverflow(): void {
-    for (const oldest of this.entries.keys()) {
-      if (this.entries.size <= this.maxEntries) return;
-      this.entries.delete(oldest);
-    }
   }
 }

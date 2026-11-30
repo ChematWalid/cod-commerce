@@ -11,7 +11,6 @@ import type { UnitOfWorkPort } from '../application/ports/unit-of-work.port';
 import {
   AI_SWITCH,
   CATALOG_IMPORT,
-  IMAGE_CLEANUP,
   LINK_JOBS,
   LINK_SCRAPER,
   PRODUCT_ACTIVITY,
@@ -24,7 +23,6 @@ import { FlagAiSwitch } from './ai-kill-switch';
 import { CatalogProductTextAdapter } from './catalog-product-text.adapter';
 import { FixtureLinkScraper } from './fixture-link-scraper';
 import { HttpLinkScraper } from './http-link-scraper';
-import { IdentityImageCleanup } from './identity-image-cleanup';
 import { IdentityPolisher } from './identity-polisher';
 import { type CatalogImportPluginOptions, requireCatalogImportOptions } from './plugin-options';
 import { TypeOrmLinkJobStore } from './typeorm-link-job.store';
@@ -42,7 +40,6 @@ export const LINK_IMPORT_PROVIDERS: Provider[] = [
   { provide: AI_SWITCH, useClass: FlagAiSwitch },
   { provide: PRODUCT_POLISHER, useClass: IdentityPolisher },
   { provide: PRODUCT_TEXTS, useClass: CatalogProductTextAdapter },
-  { provide: IMAGE_CLEANUP, useFactory: (ai: AiSwitchPort) => new IdentityImageCleanup(ai), inject: [AI_SWITCH] },
   {
     provide: LinkImportService,
     // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
