@@ -1,3 +1,5 @@
+import { isPlatformLanguageCode } from '@cod/shared';
+
 /**
  * The `postMessage` protocol between the challenge page (`challenge.<platformDomain>`) and the checkout frame on a
  * store page (D3415). The page posts `{ type: token, token }` to the store's exact origin, `token: ''` when the widget's
@@ -12,6 +14,14 @@ export const TURNSTILE_MESSAGE_TYPES = {
 
 /** The query parameter that names the store origin the challenge page posts its token to. */
 export const CHALLENGE_PARENT_PARAM = 'parent';
+
+/** The query parameter that names the store page's language, which the widget speaks when it has to show. */
+export const CHALLENGE_LANGUAGE_PARAM = 'lang';
+
+/** The widget language for the `lang` query value: a platform language, else Turnstile's own choice (`auto`). */
+export function widgetLanguageOf(raw: unknown): string {
+  return typeof raw === 'string' && isPlatformLanguageCode(raw) ? raw : 'auto';
+}
 
 /** The label of the challenge host under the platform domain; `challenge` is a reserved store subdomain. */
 export const CHALLENGE_SUBDOMAIN = 'challenge';
