@@ -1,5 +1,6 @@
 import { type LineDisplay, parseLineDisplay } from '../cart/line-display';
 import { clampQuantity } from './quantity';
+import { logClientIssue } from '../log/client-issue';
 
 /** The `localStorage` key of the cart; the version changes with its shape. */
 export const CART_STORAGE_KEY = 'cod.cart.v1';
@@ -25,11 +26,6 @@ export interface CartStorage {
 }
 
 const VARIANT_ID_FORMAT = /^[1-9][0-9]{0,18}$/;
-
-function logCartIssue(event: string, error: unknown): void {
-  const errorClass = error instanceof Error ? error.name : typeof error;
-  console.warn(JSON.stringify({ level: 'warn', event, errorClass }));
-}
 
 function isCartLine(value: unknown): value is CartLine {
   if (typeof value !== 'object' || value === null) return false;
@@ -61,7 +57,7 @@ export function cartLinesOf(text: string | null): CartLine[] {
     return parseLines(text);
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
-    logCartIssue('storefront.cart.unreadable', error);
+    logClientIssue('storefront.cart.unreadable', error);
     return [];
   }
 }
@@ -135,7 +131,7 @@ export function browserCartStorage(): CartStorage | null {
   try {
     return window.localStorage;
   } catch (error) {
-    logCartIssue('storefront.cart.storage_unavailable', error);
+    logClientIssue('storefront.cart.storage_unavailable', error);
     return null;
   }
 }
