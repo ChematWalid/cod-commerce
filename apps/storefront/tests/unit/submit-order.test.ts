@@ -33,7 +33,7 @@ function formState(overrides: Partial<FormValues> = {}): FormState {
     deliveryType: 'home',
     ...overrides,
   };
-  return { values, errors: {}, requireAddress: false };
+  return { values, errors: {}, requireAddress: false, submitted: false };
 }
 
 const bodyOf = (state: FormState): StorefrontCartQuoteBodyInput => {

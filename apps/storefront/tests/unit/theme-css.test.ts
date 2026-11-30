@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /** The theme's stylesheets, in the order theme.css imports them. */
-const STYLESHEETS = ['tokens', 'layout', 'catalog', 'checkout'];
+const STYLESHEETS = ['tokens', 'layout', 'catalog', 'checkout', 'cart'];
 const css = STYLESHEETS.map((name) =>
   readFileSync(new URL(`../../src/theme/styles/${name}.css`, import.meta.url), 'utf8'),
 ).join('\n');

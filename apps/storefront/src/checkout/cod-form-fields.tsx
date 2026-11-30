@@ -31,6 +31,7 @@ export interface TextFieldProps {
   readonly field: 'name' | 'phone' | 'address' | 'note';
   readonly label: string;
   readonly value: string;
+  readonly required: boolean;
   readonly error: string | undefined;
   readonly onEdit: (value: string) => void;
   readonly onBlur: () => void;
@@ -44,11 +45,11 @@ const AUTOCOMPLETE: Readonly<Record<TextFieldProps['field'], string>> = {
 };
 
 /** One text field with its label and error; the phone gets a phone keyboard, the note a text area. */
-export function TextField({ field, label, value, error, onEdit, onBlur }: TextFieldProps): ReactNode {
+export function TextField({ field, label, value, required, error, onEdit, onBlur }: TextFieldProps): ReactNode {
   const shared = {
     id: fieldId(field),
     name: field,
-    required: field !== 'note',
+    required,
     value,
     autoComplete: AUTOCOMPLETE[field],
     onBlur,
