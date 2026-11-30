@@ -3,7 +3,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { isStorePagePath, STORE_NOT_FOUND_PAGE_PATH } from '../../src/tenancy/store-page-path';
 
-/** The store's route folder (`%5Ft`, escaped once more for the URL): every page or route under it is a buyer path the proxy must let through. */
+/**
+ * The store's route folder (`%5Ft`, escaped once more for the URL): every page or route under it is a buyer path the
+ * proxy must let through.
+ */
 const STORE_ROUTES = fileURLToPath(new URL('../../app/%255Ft/[locale]/[storeId]/[binding]', import.meta.url));
 
 /** A buyer path of every page and route file under the store folder, a dynamic segment filled with a sample slug. */
