@@ -52,14 +52,14 @@ export interface DemoProductSeedPorts {
   seedStore(target: DemoStoreTarget): Promise<readonly string[]>;
 }
 
-/** The store a business was provisioned with: snowflakes grow, so the lowest id is the oldest store. */
-function firstStoreOf(stores: readonly DemoStore[]): DemoStore | undefined {
-  return [...stores].sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1))[0];
+/** A business's stores, oldest first: snowflakes grow, so ids sort by age. */
+function oldestFirst(stores: readonly DemoStore[]): readonly DemoStore[] {
+  return [...stores].sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
 }
 
 /**
- * Gives the first store of each demo business its two demo collections and ten synthetic products with images (D2129,
- * P3.S2). The catalog and the collections skip what a store already holds, so a second run creates nothing.
+ * Gives every store of each demo business its two demo collections and ten synthetic products with images, in the
+ * store's own language (D2129, P3.S2), so each language has a store with its own catalogue. The catalog and the collections skip what a store already holds, so a second run creates nothing.
  *
  * @returns the collection slugs and SKUs it created, in business order
  */
@@ -71,9 +71,9 @@ export async function seedDemoProducts(
   for (const email of ownerEmails) {
     const businessId = await ports.businessOf(email);
     if (businessId === undefined) continue;
-    const store = firstStoreOf(await ports.storesOf(toBusinessId(businessId)));
-    if (store === undefined) continue;
-    created.push(...(await ports.seedStore({ businessId: toBusinessId(businessId), store, ownerEmail: email })));
+    for (const store of oldestFirst(await ports.storesOf(toBusinessId(businessId)))) {
+      created.push(...(await ports.seedStore({ businessId: toBusinessId(businessId), store, ownerEmail: email })));
+    }
   }
   return created;
 }
