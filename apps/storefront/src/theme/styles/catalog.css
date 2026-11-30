@@ -146,6 +146,13 @@
   gap: var(--space-3);
 }
 
+/* The selected variant's photo as a thumbnail: the gallery already shows the large images. */
+.variant-picker > img {
+  inline-size: 5rem;
+  block-size: 5rem;
+  object-fit: cover;
+}
+
 .variant-picker > .button {
   inline-size: 100%;
 }
