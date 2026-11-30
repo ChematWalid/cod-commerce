@@ -16,8 +16,12 @@ msgid "offers.loading"
 msgstr "Loading…"
 
 #. js-lingui-explicit-id
+msgid "offers.empty-title"
+msgstr "No offers yet"
+
+#. js-lingui-explicit-id
 msgid "offers.empty"
-msgstr "No offers yet. Create one to reward bigger orders."
+msgstr "Create an offer to reward bigger orders."
 
 #. js-lingui-explicit-id
 msgid "offers.no-match"
@@ -114,10 +118,6 @@ msgstr "No dates"
 #. js-lingui-explicit-id
 msgid "offers.dates-no-end"
 msgstr "no end"
-
-#. js-lingui-explicit-id
-msgid "offers.currency"
-msgstr "DZD"
 
 #. js-lingui-explicit-id
 msgid "offers.column-title"

@@ -59,7 +59,7 @@
 4. Quota service per billing cycle: count orders excluding duplicates, blocked and exchanges; 80% alert (notification event), grace period object, `allowance` shape from data-model → commit `feat(billing): order quota with alert and grace`
 5. Masking: over-quota / expired orders accepted with `isMasked`, status "waiting"; phone masked in every read path (lists, detail, export, API, WhatsApp, carrier dispatch blocked); on upgrade a job unmasks all at once → commit `feat(billing): masked waiting orders and bulk unmask`
 6. Apply gates: finance Advanced only, team Basic+, 25 tracked items Starter/Basic, landing pages per product, stores, employees, active offers → commit `feat(billing): plan gates across plugins`
-7. Dashboard Plan & Billing tab (current plan, "Choose a plan" dialog Monthly/12 months, What's included, This month's orders bar), trial banner "Free trial — ends on …" → commit `feat(billing): plan and billing screen`
+7. Dashboard Plan & Billing tab (current plan, "Choose a plan" dialog Monthly/12 months, What's included, This month's orders bar), trial banner "Free trial — ends on …" (its own `layout` provider: the P1 placeholder slot was removed on 2026-11-30, PR #466) → commit `feat(billing): plan and billing screen`
 
 **Deliverables:** `plugins/billing` (entities, services, jobs, GraphQL, dashboard extension); migrations; shared `requireFeature`; gate calls in other plugins; seed script for plans.
 

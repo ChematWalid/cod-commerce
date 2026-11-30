@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 import {
   ActionBarItem,
   Button,
+  EmptyState,
   FullWidthPageBlock,
   Page,
   PageActionBar,
@@ -93,16 +94,28 @@ function ListBody(props: {
   readonly pastLastPage: boolean;
   readonly held: ReadonlySet<string>;
   readonly onAction: OnAction;
+  readonly emptyAction: ReactNode;
 }): ReactNode {
   const { i18n } = useLingui();
   const { offers } = props;
   if (offers.isError) return <p role="alert">{i18n._(listErrorMessageId(offers.error))}</p>;
   if (!offers.isSuccess || props.pastLastPage) return <p>{i18n._('offers.loading')}</p>;
-  if (offers.data.items.length === 0) {
+  if (offers.data.items.length === 0 && props.narrowed) {
     return (
       <p data-testid={OFFERS_EMPTY_TEST_ID} className="text-muted-foreground py-8 text-center text-sm">
-        {i18n._(props.narrowed ? 'offers.no-match' : 'offers.empty')}
+        {i18n._('offers.no-match')}
       </p>
+    );
+  }
+  if (offers.data.items.length === 0) {
+    return (
+      <EmptyState
+        data-testid={OFFERS_EMPTY_TEST_ID}
+        title={i18n._('offers.empty-title')}
+        description={i18n._('offers.empty')}
+      >
+        {props.emptyAction}
+      </EmptyState>
     );
   }
   return <OfferTable offers={offers.data.items} held={props.held} onAction={props.onAction} />;
@@ -112,6 +125,8 @@ interface OfferListProps {
   readonly scope: StoreScope | null;
   readonly held: ReadonlySet<string>;
   readonly onAction: OnAction;
+  /** What the empty list offers: Create offer, for holders of the create key. */
+  readonly emptyAction: ReactNode;
 }
 
 interface ListFiltersProps {
@@ -143,7 +158,7 @@ function ListFilters({ scope, state, setState }: ListFiltersProps): ReactNode {
 }
 
 /** The status tabs, the kind chips, the table of the page asked for and the pager. */
-function OfferList({ scope, held, onAction }: OfferListProps): ReactNode {
+function OfferList({ scope, held, onAction, emptyAction }: OfferListProps): ReactNode {
   const [state, setState] = useState<OfferListState>(INITIAL_LIST_STATE);
   const query = listQueryOf(state);
   const offers = useOffers(scope, query);
@@ -157,6 +172,7 @@ function OfferList({ scope, held, onAction }: OfferListProps): ReactNode {
         pastLastPage={pastLastPage}
         held={held}
         onAction={onAction}
+        emptyAction={emptyAction}
       />
       <ListPager
         {...PAGER_PROPS}
@@ -170,8 +186,16 @@ function OfferList({ scope, held, onAction }: OfferListProps): ReactNode {
   );
 }
 
-/** "Create offer" and its dialog; the page shows them to holders of the create key only. */
-function CreateOffer({ storeAlias, scope }: { readonly storeAlias: string; readonly scope: StoreScope | null }) {
+/**
+ * "Create offer" and its dialog; the page shows them to holders of the create key only. `testId` marks the title row's
+ * button, so the empty state's second one does not clash with it.
+ */
+function CreateOffer(props: {
+  readonly storeAlias: string;
+  readonly scope: StoreScope | null;
+  readonly testId?: string;
+}) {
+  const { storeAlias, scope } = props;
   const { i18n } = useLingui();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -179,7 +203,7 @@ function CreateOffer({ storeAlias, scope }: { readonly storeAlias: string; reado
   return (
     <>
       <Button
-        data-testid={CREATE_OFFER_TEST_ID}
+        data-testid={props.testId}
         onClick={() => {
           setOpen(true);
         }}
@@ -215,13 +239,18 @@ export function OfferListPage({ store }: ShellPageProps): ReactNode {
       {held.has(CREATE_OFFERS_KEY) && (
         <PageActionBar>
           <ActionBarItem itemId={CREATE_ACTION_ID}>
-            <CreateOffer storeAlias={storeAlias} scope={scope} />
+            <CreateOffer storeAlias={storeAlias} scope={scope} testId={CREATE_OFFER_TEST_ID} />
           </ActionBarItem>
         </PageActionBar>
       )}
       <PageLayout>
         <FullWidthPageBlock blockId={LIST_BLOCK_ID}>
-          <OfferList scope={scope} held={held} onAction={rows.onAction} />
+          <OfferList
+            scope={scope}
+            held={held}
+            onAction={rows.onAction}
+            emptyAction={held.has(CREATE_OFFERS_KEY) && <CreateOffer storeAlias={storeAlias} scope={scope} />}
+          />
         </FullWidthPageBlock>
       </PageLayout>
       <ConfirmCommandDialog

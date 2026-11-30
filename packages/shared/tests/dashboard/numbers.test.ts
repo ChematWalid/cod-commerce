@@ -1,13 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { formatAmount, INT_COLUMN_MAX, pageCountOf, wholeNumberOf } from '../../src/index';
+import { formatAmount, formatDzdAmount, INT_COLUMN_MAX, pageCountOf, wholeNumberOf } from '../../src/index';
 
 describe('formatAmount', () => {
   it.each([
     ['en', '12,500'],
-    ['ar', '12.500'],
-  ])('groups a whole amount with Latin digits in %s', (language, text) => {
+    ['ar', '12\u202f500'],
+    ['ar-DZ', '12\u202f500'],
+  ])('groups a whole amount with Latin digits as the storefront writes it in %s', (language, text) => {
     // Act
     const formatted = formatAmount(12_500, language);
+
+    // Assert
+    expect(formatted).toBe(text);
+  });
+});
+
+describe('formatDzdAmount', () => {
+  it.each([
+    ['en', '12,500\u00a0DA'],
+    ['ar', '12\u202f500\u00a0د.ج'],
+  ])('writes a DZD amount with its currency on one line in %s', (language, text) => {
+    // Act
+    const formatted = formatDzdAmount(12_500, language);
 
     // Assert
     expect(formatted).toBe(text);

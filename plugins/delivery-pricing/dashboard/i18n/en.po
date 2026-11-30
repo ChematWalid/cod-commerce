@@ -45,7 +45,7 @@ msgstr "Pricing option"
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.column-carrier"
-msgstr "Delivery agent"
+msgstr "Carrier"
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.column-created"

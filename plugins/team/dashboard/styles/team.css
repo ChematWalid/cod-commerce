@@ -7,8 +7,10 @@
   overflow-y: auto;
 }
 
-/* Four tabs with counts wrap on a phone instead of pushing the page sideways. */
+/* Four tabs with counts scroll inside their row on a phone instead of pushing the page sideways. Wrapping them failed:
+   each tab is sized to the list's full height, so a second row spilled out over the search. */
 .cod-team-tabs {
-  flex-wrap: wrap;
-  height: auto;
+  max-width: 100%;
+  overflow-x: auto;
+  justify-content: flex-start;
 }

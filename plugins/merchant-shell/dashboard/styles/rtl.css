@@ -22,10 +22,19 @@ html[dir='rtl']
   rotate: 90deg;
 }
 
-/* The stock active-row marker is pinned to the physical left, which puts it at the inline end in RTL. Move it to the start. */
-html[dir='rtl'] [data-sidebar] [class*='before:absolute']::before {
+/* The stock active-row marker sits on the pill's physical left edge, where the rounded corner clips it and it reads as a
+   separate line (and at the inline end in RTL). Inset it inside the pill, at the inline start. */
+[data-sidebar] [class*='before:absolute']::before {
   left: auto;
-  inset-inline-start: 0;
+  inset-inline-start: 0.25rem;
+}
+
+/* A disabled primary button at half opacity turned grey on grey in dark mode (Save on General settings). Muted fill and
+   muted text instead: readable in both schemes, and still plainly inactive. */
+[data-slot='button'].bg-primary:disabled {
+  background-color: var(--color-muted);
+  color: var(--color-muted-foreground);
+  opacity: 1;
 }
 
 /* The stock sidebar marks a leaf active on a prefix match, so a group's own page, its first child (D80, e.g. `/cod-orders`),
@@ -99,4 +108,10 @@ html[dir='rtl'] [data-slot='switch-thumb'][data-checked] {
    warning foreground is AA in light and dark. */
 .cod-text-warning {
   color: var(--warning-subtle-foreground);
+}
+
+/* A page's primary action stays at the inline end of its title row, also when a long title pushes it onto its own line
+   on a phone (the stock header left it at the start there). */
+[data-slot='page-header-actions'] {
+  margin-inline-start: auto;
 }

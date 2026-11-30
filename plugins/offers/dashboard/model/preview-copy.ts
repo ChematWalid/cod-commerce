@@ -13,7 +13,6 @@ export const PREVIEW_COPY = {
   freeDelivery: 'توصيل مجاني',
   saving: 'وفّرت',
   total: 'المجموع',
-  currency: 'دج',
   nextTier: 'أضف {units} للحصول على سعر أفضل',
 } as const;
 

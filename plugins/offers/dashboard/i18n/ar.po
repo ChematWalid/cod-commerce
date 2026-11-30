@@ -16,8 +16,12 @@ msgid "offers.loading"
 msgstr "جارٍ التحميل…"
 
 #. js-lingui-explicit-id
+msgid "offers.empty-title"
+msgstr "لا توجد عروض بعد"
+
+#. js-lingui-explicit-id
 msgid "offers.empty"
-msgstr "لا توجد عروض بعد. أنشئ عرضًا لتشجيع الطلبات الأكبر."
+msgstr "أنشئ عرضًا لتشجيع الطلبات الأكبر."
 
 #. js-lingui-explicit-id
 msgid "offers.no-match"
@@ -114,10 +118,6 @@ msgstr "بدون تواريخ"
 #. js-lingui-explicit-id
 msgid "offers.dates-no-end"
 msgstr "بلا نهاية"
-
-#. js-lingui-explicit-id
-msgid "offers.currency"
-msgstr "د.ج"
 
 #. js-lingui-explicit-id
 msgid "offers.column-title"

@@ -13,8 +13,8 @@ import {
   MERCHANT_NOT_FOUND_TEST_ID,
   NOTIFICATIONS_PLACEHOLDER_TEST_ID,
   STORE_SWITCHER_TEST_ID,
-  TRIAL_BANNER_TEST_ID,
 } from '@cod/plugin-merchant-shell';
+import { VERIFY_BANNER_TEST_ID } from '@cod/plugin-auth';
 import { ASSISTANT_NAME } from '@cod/shared';
 import { type Browser, type BrowserContext, chromium, type Page, type Request } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -184,17 +184,15 @@ describe('top bar and account menu', () => {
 
     it('renders the placeholders, and clicking them sends no request', async () => {
       const requests: Request[] = [];
-      await byTestId(page, TRIAL_BANNER_TEST_ID).waitFor();
+      await byTestId(page, CREDITS_PLACEHOLDER_TEST_ID).waitFor();
       page.on('request', (request) => requests.push(request));
 
       for (const id of PLACEHOLDER_IDS) {
         await expect(byTestId(page, id).isVisible()).resolves.toBe(true);
         await byTestId(page, id).click({ force: true });
       }
-      await byTestId(page, TRIAL_BANNER_TEST_ID).click();
 
       expect(await byTestId(page, ASSISTANT_PLACEHOLDER_TEST_ID).innerText()).toContain(ASSISTANT_NAME);
-      expect(await byTestId(page, TRIAL_BANNER_TEST_ID).innerText()).not.toMatch(/\d/);
       expect(await byTestId(page, CREDITS_PLACEHOLDER_TEST_ID).innerText()).not.toMatch(/\d/);
       await page.waitForTimeout(NO_REQUEST_QUIET_PERIOD_MS);
       expect(requests.map((request) => request.url())).toEqual([]);
@@ -247,14 +245,13 @@ describe('top bar and account menu', () => {
       expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
     });
 
-    it('hides the stock user menu and the trial banner stays off a not-found page', async () => {
+    it('hides the stock user menu, also on a not-found page', async () => {
       await expect(page.locator(STOCK_USER_MENU).count()).resolves.toBe(1);
       await expect(page.locator(STOCK_USER_MENU).isVisible()).resolves.toBe(false);
 
       await open(page, '/orders');
 
       await byTestId(page, MERCHANT_NOT_FOUND_TEST_ID).waitFor();
-      await expect(byTestId(page, TRIAL_BANNER_TEST_ID).count()).resolves.toBe(0);
     });
 
     it('hides credits and the assistant below the sm breakpoint, and keeps the rest', async () => {
@@ -267,6 +264,23 @@ describe('top bar and account menu', () => {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(0);
     });
+
+    it('folds the verify-email form behind Enter code on a phone, and the bar can be dismissed', async () => {
+      await page.setViewportSize(MOBILE_VIEWPORT);
+      const banner = byTestId(page, VERIFY_BANNER_TEST_ID);
+      const toggle = banner.getByRole('button', { name: 'Enter code' });
+      const code = banner.getByRole('textbox', { name: 'Verification code' });
+      await toggle.waitFor();
+
+      await expect(toggle.getAttribute('aria-expanded')).resolves.toBe('false');
+      await expect(code.isVisible()).resolves.toBe(false);
+      await toggle.click();
+      await expect(toggle.getAttribute('aria-expanded')).resolves.toBe('true');
+      await expect(code.isVisible()).resolves.toBe(true);
+      await banner.getByRole('button', { name: 'Dismiss' }).click();
+
+      await expect(banner.count()).resolves.toBe(0);
+    });
   });
 
   describe('for platform staff', () => {
@@ -278,7 +292,6 @@ describe('top bar and account menu', () => {
       await expect(page.locator(STOCK_USER_MENU).isVisible()).resolves.toBe(true);
       await expect(byTestId(page, ACCOUNT_MENU_TEST_ID).count()).resolves.toBe(0);
       for (const id of PLACEHOLDER_IDS) await expect(byTestId(page, id).count(), id).resolves.toBe(0);
-      await expect(byTestId(page, TRIAL_BANNER_TEST_ID).count()).resolves.toBe(0);
     });
   });
 });

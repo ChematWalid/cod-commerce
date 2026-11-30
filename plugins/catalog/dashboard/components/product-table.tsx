@@ -1,5 +1,5 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
-import { formatAmount } from '@cod/shared';
+import { LtrRun, PhoneDetails, ThumbnailPlaceholder } from '@cod/plugin-merchant-shell/shell-api';
+import { formatDzdAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -45,11 +45,16 @@ function ProductCell({
   return (
     <span className="flex items-center gap-3">
       {preview === undefined ? (
-        <span aria-hidden className="cod-catalog-thumb bg-muted" />
+        <ThumbnailPlaceholder className="cod-catalog-thumb" />
       ) : (
         <img src={preview} alt="" className="cod-catalog-thumb object-cover" />
       )}
-      <span className="font-medium [overflow-wrap:anywhere]">{product.title}</span>
+      <span className="grid min-w-0 gap-0.5">
+        <span className="font-medium break-words">{product.title}</span>
+        <PhoneDetails>
+          <PriceCell price={product.price} />
+        </PhoneDetails>
+      </span>
     </span>
   );
 }
@@ -72,7 +77,7 @@ function StatusCell({ product }: { readonly product: CatalogProductRowDto }): Re
 function PriceCell({ price }: { readonly price: number }): ReactNode {
   const { i18n } = useLingui();
   const language = i18n.locale.split(/[-_]/)[0] ?? i18n.locale;
-  return <LtrRun>{`${formatAmount(price, language)} ${i18n._('catalog.currency')}`}</LtrRun>;
+  return <bdi>{formatDzdAmount(price, language)}</bdi>;
 }
 
 function HeaderRow({ selection }: Pick<ProductTableProps, 'selection'>): ReactNode {

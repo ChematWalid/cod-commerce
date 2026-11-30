@@ -1,6 +1,7 @@
+import { ListSearch, ListToolbar } from '@cod/plugin-merchant-shell/shell-api';
 import { PRODUCT_SEARCH_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@vendure/dashboard';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
 import { PRODUCT_SEARCH_TEST_ID } from '../constants';
 import type { CatalogNamedDto } from '../dto';
@@ -70,13 +71,10 @@ export function ListFilters({ state, collections, brands, tags, onChange }: List
     tagId: tags,
   };
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Input
-        type="search"
+    <ListToolbar>
+      <ListSearch
         data-testid={PRODUCT_SEARCH_TEST_ID}
-        className="w-full sm:w-64"
-        aria-label={i18n._('catalog.search')}
-        placeholder={i18n._('catalog.search')}
+        label={i18n._('catalog.search')}
         maxLength={PRODUCT_SEARCH_MAX}
         value={state.search}
         onChange={(event) => {
@@ -94,6 +92,6 @@ export function ListFilters({ state, collections, brands, tags, onChange }: List
           }}
         />
       ))}
-    </div>
+    </ListToolbar>
   );
 }

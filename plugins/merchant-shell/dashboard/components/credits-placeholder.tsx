@@ -26,7 +26,7 @@ export function CreditsPlaceholder(): ReactNode {
         data-testid={CREDITS_PLACEHOLDER_TEST_ID}
         data-handoff={PLACEHOLDER_HANDOFF_SESSIONS.credits}
         aria-describedby={hintId}
-        className="hidden gap-2 sm:inline-flex"
+        className="hidden gap-2 disabled:opacity-100 sm:inline-flex"
       >
         <Coins aria-hidden className="size-4 shrink-0" />
         {i18n._('shell.topbar.credits')}

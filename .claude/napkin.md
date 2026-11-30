@@ -51,6 +51,10 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: `page=$(curl -fsS … || true)` then `[[ "$page" == *needle* ]]`.
 8. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
    Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
+8. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
+   Do instead: keep the evidence stack's api up, run `apps/server` `vite dev` with the Dockerfile's build-stage
+   placeholder env plus `TZ=UTC`, `API_PORT` pointing at a tiny same-origin proxy (`/dashboard` → vite, rest → api
+   :23100; the api's CORS refuses the vite origin), and shoot with Playwright. First page load takes ~1 min.
 
 ## Domain Behavior Guardrails
 

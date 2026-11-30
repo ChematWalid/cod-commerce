@@ -52,12 +52,12 @@ export function GeneralSettingsPage(): ReactNode {
       <PageTitle>{i18n._('shell.nav.settings.general')}</PageTitle>
       <PageLayout>
         {business.data !== undefined && (
-          <PageBlock column="main" blockId={BUSINESS_BLOCK_ID} title={i18n._('shell.settings.business.title')}>
+          <PageBlock column="full" blockId={BUSINESS_BLOCK_ID} title={i18n._('shell.settings.business.title')}>
             <BusinessProfileCard business={business.data} canEdit={access.editBusiness} />
           </PageBlock>
         )}
         {store.data !== undefined && store.data !== null && (
-          <PageBlock column="main" blockId={STORE_BLOCK_ID} title={i18n._('shell.settings.store.title')}>
+          <PageBlock column="full" blockId={STORE_BLOCK_ID} title={i18n._('shell.settings.store.title')}>
             <StoreProfileCard
               store={store.data}
               canEdit={access.editStore}
@@ -67,7 +67,7 @@ export function GeneralSettingsPage(): ReactNode {
           </PageBlock>
         )}
         {loadFailed && (
-          <PageBlock column="main" blockId={STATUS_BLOCK_ID} layout="bare">
+          <PageBlock column="full" blockId={STATUS_BLOCK_ID} layout="bare">
             <p role="alert" data-testid={SETTINGS_LOAD_ERROR_TEST_ID} className="text-destructive text-sm">
               {i18n._('shell.settings.load-failed')}
             </p>
