@@ -1,6 +1,5 @@
-import { type TenantScope } from '@cod/shared';
+import { describeFailure, type TenantScope } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { describeFailure } from '../../application/delivery-runner';
 import { OutboxService } from '../../application/outbox.service';
 import type { OutboxAnnouncerPort, OutboxStorePort } from '../../application/ports';
 import { OUTBOX_LAST_ERROR_MAX_LENGTH } from '../../domain/constants';
@@ -62,7 +61,7 @@ describe('describeFailure', () => {
   it('keeps the error class name and code, never the message', () => {
     class LeakyError extends Error {}
 
-    const text = describeFailure(new LeakyError('Key (email)=(a@b.c) already exists'));
+    const text = describeFailure(new LeakyError('Key (email)=(a@b.c) already exists'), OUTBOX_LAST_ERROR_MAX_LENGTH);
 
     expect(text).toBe('LeakyError (unexpected)');
   });
@@ -71,6 +70,6 @@ describe('describeFailure', () => {
     class Long extends Error {}
     Object.defineProperty(Long, 'name', { value: 'L'.repeat(OUTBOX_LAST_ERROR_MAX_LENGTH + 100) });
 
-    expect(describeFailure(new Long('x'))).toHaveLength(OUTBOX_LAST_ERROR_MAX_LENGTH);
+    expect(describeFailure(new Long('x'), OUTBOX_LAST_ERROR_MAX_LENGTH)).toHaveLength(OUTBOX_LAST_ERROR_MAX_LENGTH);
   });
 });

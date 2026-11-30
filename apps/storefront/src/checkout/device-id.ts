@@ -1,4 +1,5 @@
 import { DEVICE_ID_STORAGE_KEY } from './constants';
+import { logClientIssue } from '../log/client-issue';
 
 /** The part of `Storage` the device id uses, so tests pass a fake. */
 export interface DeviceIdStorage {
@@ -24,8 +25,7 @@ export function deviceIdOf(storage: DeviceIdStorage | null, newId: () => string 
   try {
     storage?.setItem(DEVICE_ID_STORAGE_KEY, id);
   } catch (error) {
-    const errorClass = error instanceof Error ? error.name : typeof error;
-    console.warn(JSON.stringify({ level: 'warn', event: 'storefront.checkout.device_id_unsaved', errorClass }));
+    logClientIssue('storefront.checkout.device_id_unsaved', error);
   }
   return id;
 }

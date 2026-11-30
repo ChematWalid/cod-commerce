@@ -18,5 +18,4 @@ export const LINK_SCRAPER = Symbol('catalog-import.LinkScraper');
 export const LINK_JOBS = Symbol('catalog-import.LinkJobs');
 export const AI_SWITCH = Symbol('catalog-import.AiSwitch');
 export const PRODUCT_POLISHER = Symbol('catalog-import.ProductPolisher');
-export const IMAGE_CLEANUP = Symbol('catalog-import.ImageCleanup');
 export const PRODUCT_TEXTS = Symbol('catalog-import.ProductTexts');
