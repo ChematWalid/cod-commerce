@@ -1,7 +1,7 @@
 import { useLingui } from '@lingui/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, AlertDescription, AlertTitle, Button, toast } from '@vendure/dashboard';
-import { type PropsWithChildren, type ReactNode, useEffect, useReducer, useState } from 'react';
+import { Button, toast } from '@vendure/dashboard';
+import { type PropsWithChildren, type ReactNode, useEffect, useId, useReducer, useState } from 'react';
 import { fetchAccountStatus, resendEmailVerification } from '../auth-operations';
 import { ACCOUNT_STATUS_QUERY_KEY, VERIFY_BANNER_TEST_ID } from '../constants';
 import { errorMessageId } from '../error-messages';
@@ -52,24 +52,82 @@ function ResendButton({ resendAvailableAt }: { readonly resendAvailableAt: strin
   );
 }
 
-function VerifyNotice({ resendAvailableAt }: { readonly resendAvailableAt: string | null }): ReactNode {
+/** The code form and the resend button. Inline from `md`; on a phone shown only while `open`. */
+function VerifyControls(props: {
+  readonly id: string;
+  readonly open: boolean;
+  readonly resendAvailableAt: string | null;
+}): ReactNode {
   const { i18n } = useLingui();
   const queryClient = useQueryClient();
   const onVerified = (): void => {
     toast.success(i18n._('Your email is verified'));
     void queryClient.invalidateQueries({ queryKey: ACCOUNT_STATUS_QUERY_KEY });
   };
+  const shown = props.open ? 'flex' : 'hidden';
   return (
-    <Alert data-testid={VERIFY_BANNER_TEST_ID} className="m-4 w-auto">
-      <AlertTitle>{i18n._('Verify your email')}</AlertTitle>
-      <AlertDescription>
-        <p>{i18n._('We sent you a link and a code. Click the link, or enter the code here.')}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <OtpForm onVerified={onVerified} />
-          <ResendButton resendAvailableAt={resendAvailableAt} />
-        </div>
-      </AlertDescription>
-    </Alert>
+    <div id={props.id} className={`${shown} w-full flex-wrap items-center gap-2 max-md:order-last md:flex md:w-auto`}>
+      <OtpForm onVerified={onVerified} />
+      <ResendButton resendAvailableAt={props.resendAvailableAt} />
+    </div>
+  );
+}
+
+/** The bar's text: the title, and from `lg` the explanation beside it. */
+function VerifyMessage(): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <p className="min-w-0 flex-1">
+      <span className="font-medium">{i18n._('Verify your email')}</span>{' '}
+      <span className="text-muted-foreground hidden lg:inline">
+        {i18n._('We sent you a link and a code. Click the link, or enter the code here.')}
+      </span>
+    </p>
+  );
+}
+
+/**
+ * One slim bar above the page; on a phone the code form opens on demand, so the bar stays a single line. Dismissed for
+ * this visit only: the next sign-in asks again until the email is verified.
+ */
+function VerifyNotice({ resendAvailableAt }: { readonly resendAvailableAt: string | null }): ReactNode {
+  const { i18n } = useLingui();
+  const controlsId = useId();
+  const [open, setOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
+  return (
+    <section
+      data-testid={VERIFY_BANNER_TEST_ID}
+      aria-label={i18n._('Verify your email')}
+      className="bg-muted/50 flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 text-sm"
+    >
+      <VerifyMessage />
+      <Button
+        type="button"
+        size="sm"
+        className="md:hidden"
+        aria-expanded={open}
+        aria-controls={controlsId}
+        onClick={() => {
+          setOpen((shown) => !shown);
+        }}
+      >
+        {i18n._('Enter code')}
+      </Button>
+      <VerifyControls id={controlsId} open={open} resendAvailableAt={resendAvailableAt} />
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={i18n._('Dismiss')}
+        onClick={() => {
+          setDismissed(true);
+        }}
+      >
+        <span aria-hidden>×</span>
+      </Button>
+    </section>
   );
 }
 

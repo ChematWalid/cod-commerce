@@ -25,7 +25,7 @@ export function AssistantPlaceholder(): ReactNode {
         data-testid={ASSISTANT_PLACEHOLDER_TEST_ID}
         data-handoff={PLACEHOLDER_HANDOFF_SESSIONS.assistant}
         aria-describedby={hintId}
-        className="hidden gap-2 sm:inline-flex"
+        className="hidden gap-2 disabled:opacity-100 sm:inline-flex"
       >
         <Sparkles aria-hidden className="size-4 shrink-0" />
         {ASSISTANT_NAME}

@@ -13,7 +13,6 @@ import {
   MERCHANT_NOT_FOUND_TEST_ID,
   NOTIFICATIONS_PLACEHOLDER_TEST_ID,
   STORE_SWITCHER_TEST_ID,
-  TRIAL_BANNER_TEST_ID,
 } from '@cod/plugin-merchant-shell';
 import { ASSISTANT_NAME } from '@cod/shared';
 import { type Browser, type BrowserContext, chromium, type Page, type Request } from 'playwright-core';
@@ -184,17 +183,15 @@ describe('top bar and account menu', () => {
 
     it('renders the placeholders, and clicking them sends no request', async () => {
       const requests: Request[] = [];
-      await byTestId(page, TRIAL_BANNER_TEST_ID).waitFor();
+      await byTestId(page, CREDITS_PLACEHOLDER_TEST_ID).waitFor();
       page.on('request', (request) => requests.push(request));
 
       for (const id of PLACEHOLDER_IDS) {
         await expect(byTestId(page, id).isVisible()).resolves.toBe(true);
         await byTestId(page, id).click({ force: true });
       }
-      await byTestId(page, TRIAL_BANNER_TEST_ID).click();
 
       expect(await byTestId(page, ASSISTANT_PLACEHOLDER_TEST_ID).innerText()).toContain(ASSISTANT_NAME);
-      expect(await byTestId(page, TRIAL_BANNER_TEST_ID).innerText()).not.toMatch(/\d/);
       expect(await byTestId(page, CREDITS_PLACEHOLDER_TEST_ID).innerText()).not.toMatch(/\d/);
       await page.waitForTimeout(NO_REQUEST_QUIET_PERIOD_MS);
       expect(requests.map((request) => request.url())).toEqual([]);
@@ -247,14 +244,13 @@ describe('top bar and account menu', () => {
       expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
     });
 
-    it('hides the stock user menu and the trial banner stays off a not-found page', async () => {
+    it('hides the stock user menu, also on a not-found page', async () => {
       await expect(page.locator(STOCK_USER_MENU).count()).resolves.toBe(1);
       await expect(page.locator(STOCK_USER_MENU).isVisible()).resolves.toBe(false);
 
       await open(page, '/orders');
 
       await byTestId(page, MERCHANT_NOT_FOUND_TEST_ID).waitFor();
-      await expect(byTestId(page, TRIAL_BANNER_TEST_ID).count()).resolves.toBe(0);
     });
 
     it('hides credits and the assistant below the sm breakpoint, and keeps the rest', async () => {
@@ -278,7 +274,6 @@ describe('top bar and account menu', () => {
       await expect(page.locator(STOCK_USER_MENU).isVisible()).resolves.toBe(true);
       await expect(byTestId(page, ACCOUNT_MENU_TEST_ID).count()).resolves.toBe(0);
       for (const id of PLACEHOLDER_IDS) await expect(byTestId(page, id).count(), id).resolves.toBe(0);
-      await expect(byTestId(page, TRIAL_BANNER_TEST_ID).count()).resolves.toBe(0);
     });
   });
 });

@@ -10,7 +10,6 @@ import { MerchantRouteGuard } from './components/merchant-route-guard';
 import { NotificationsPlaceholder } from './components/notifications-placeholder';
 import { PlatformStaffFlag } from './components/platform-staff-flag';
 import { StoreSwitcher } from './components/store-switcher';
-import { TrialBanner } from './components/trial-banner';
 import {
   ACCOUNT_TOOLBAR_ITEM_ID,
   ASSISTANT_TOOLBAR_ITEM_ID,
@@ -22,8 +21,6 @@ import {
   PLATFORM_STAFF_FLAG_PROVIDER_ID,
   STOCK_ALERTS_TOOLBAR_ITEM_ID,
   STORE_SWITCHER_TOOLBAR_ITEM_ID,
-  TRIAL_BANNER_PROVIDER_ID,
-  TRIAL_BANNER_PROVIDER_ORDER,
 } from './constants';
 import { buildMerchantNav } from './model/nav-config';
 import { SHELL_NAV_ICONS } from './nav/icons';
@@ -58,11 +55,5 @@ defineDashboardExtension({
     { id: DOCUMENT_TITLE_PROVIDER_ID, component: DocumentTitleBrand },
     { id: PLATFORM_STAFF_FLAG_PROVIDER_ID, component: PlatformStaffFlag },
     { id: MERCHANT_ROUTE_GUARD_PROVIDER_ID, location: 'layout', component: MerchantRouteGuard },
-    {
-      id: TRIAL_BANNER_PROVIDER_ID,
-      location: 'layout',
-      order: TRIAL_BANNER_PROVIDER_ORDER,
-      component: TrialBanner,
-    },
   ],
 });
