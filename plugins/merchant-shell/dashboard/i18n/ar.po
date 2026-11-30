@@ -288,10 +288,6 @@ msgid "shell.topbar.coming-soon"
 msgstr "قريبًا"
 
 #. js-lingui-explicit-id
-msgid "shell.trial-banner.placeholder"
-msgstr "ستظهر هنا تفاصيل فترتك التجريبية."
-
-#. js-lingui-explicit-id
 msgid "shell.account.menu"
 msgstr "قائمة الحساب"
 

@@ -57,7 +57,7 @@ export function OtpForm({ onVerified }: { readonly onVerified: () => void }): Re
           setCode(event.target.value);
         }}
       />
-      <Button type="submit" variant="secondary" disabled={pending}>
+      <Button type="submit" disabled={pending}>
         {i18n._('Verify')}
       </Button>
       {errorId !== null && (

@@ -95,10 +95,6 @@ export const NOTIFICATIONS_TOOLBAR_ITEM_ID = 'merchant-notifications';
 export const ACCOUNT_TOOLBAR_ITEM_ID = 'merchant-account';
 export const STOCK_ALERTS_TOOLBAR_ITEM_ID = 'alerts';
 
-/** The provider behind the trial banner. It sorts after the route guard (order 0), so it renders inside it. */
-export const TRIAL_BANNER_PROVIDER_ID = 'merchant-shell-trial-banner';
-export const TRIAL_BANNER_PROVIDER_ORDER = 1;
-
 /** Markers of the top bar's controls. */
 export const ACCOUNT_MENU_TEST_ID = 'account-menu';
 export const ACCOUNT_PROFILE_TEST_ID = 'account-menu-profile';
@@ -109,7 +105,6 @@ export const ACCOUNT_LOGOUT_TEST_ID = 'account-menu-logout';
 export const CREDITS_PLACEHOLDER_TEST_ID = 'credits-placeholder';
 export const ASSISTANT_PLACEHOLDER_TEST_ID = 'assistant-placeholder';
 export const NOTIFICATIONS_PLACEHOLDER_TEST_ID = 'notifications-placeholder';
-export const TRIAL_BANNER_TEST_ID = 'trial-banner';
 
 /** The id of an option inside the account menu, by group: `account-menu-language-ar`, `account-menu-theme-dark`. */
 export const accountOptionTestId = (group: string, value: string): string => `${group}-${value}`;
@@ -136,7 +131,6 @@ export type AccountMenuTheme = (typeof ACCOUNT_MENU_THEMES)[number];
  * the owner swaps the component, keeping the test id.
  */
 export const PLACEHOLDER_HANDOFF_SESSIONS = {
-  trialBanner: 'P9.S1',
   credits: 'P9.S2',
   notifications: 'P7.S3',
   assistant: 'P9.S7a',
