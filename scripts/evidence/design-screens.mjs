@@ -73,6 +73,9 @@ async function storefrontScreens(page, store, name) {
   await kit.open(page, store, '/checkout');
   await page.locator('#cod-form').waitFor();
   await touchEveryField(page);
+  // Confirm on the incomplete form opens the error summary at its top (#454).
+  await page.locator('#cod-form button[type="submit"]').click();
+  await page.locator('.error-summary').waitFor();
   await frame(page, '#cod-form');
   await kit.shoot(page, store, name('checkout-errors'));
   if (store.productSlug) {
