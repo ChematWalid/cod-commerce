@@ -67,8 +67,9 @@
     box-shadow var(--duration-fast) var(--ease);
 }
 
-/* The phone is typed left to right (`dir="ltr"`); its own end edge lines it up with the fields of an Arabic form. */
-[dir='rtl'] .cod-form input[type='tel'] {
+/* The phone is typed left to right (`dir="ltr"`); its own end edge lines it up with the fields of an Arabic form.
+   `:dir(rtl)` reads the store's direction: `<html dir>` is always the platform's, so a French form matched too. */
+.cod-form:dir(rtl) input[type='tel'] {
   text-align: end;
 }
 
