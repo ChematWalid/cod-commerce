@@ -1,10 +1,10 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import { type DragEvent, type KeyboardEvent, type ReactNode, useState } from 'react';
 import { MANUAL_PRODUCT_ROW_TEST_ID } from '../constants';
-import { formatDzd } from '../model/list-view';
 import { type ManualProduct, moveBy, moveTo, reorderKeyDelta, withoutProduct } from '../model/manual-order';
-import { LtrRun } from './ltr-run';
 
 /** The drag data format: plain text, the one every browser accepts (Firefox starts no drag without data). */
 const DRAG_FORMAT = 'text/plain';
@@ -82,7 +82,7 @@ function ProductRow(props: RowProps): ReactNode {
       <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">
         <bdi>{product.title}</bdi>
       </span>
-      <LtrRun>{formatDzd(product.price, i18n.locale)}</LtrRun>
+      <LtrRun>{formatAmount(product.price, i18n.locale)}</LtrRun>
       {editable && (
         <Button
           type="button"

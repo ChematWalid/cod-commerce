@@ -4,7 +4,6 @@ import { DELETE_PRODUCTS_KEY, EDIT_PRODUCTS_KEY } from '../../dashboard/constant
 import {
   GENERIC_ERROR_MESSAGE_ID,
   FORBIDDEN_MESSAGE_ID,
-  formatDzd,
   listErrorMessageId,
   rowActionsOf,
   STORE_SWITCHED_MESSAGE_ID,
@@ -50,18 +49,5 @@ describe('list error messages', () => {
 
     // Assert
     expect(messageId).toBe(id);
-  });
-});
-
-describe('prices', () => {
-  it.each([
-    ['en', '12,500'],
-    ['ar', '12.500'],
-  ])('groups whole DZD with Latin digits in %s', (language, text) => {
-    // Act
-    const formatted = formatDzd(12_500, language);
-
-    // Assert
-    expect(formatted).toBe(text);
   });
 });

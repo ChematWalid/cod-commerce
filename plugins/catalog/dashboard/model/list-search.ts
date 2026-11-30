@@ -1,4 +1,4 @@
-import { CATALOG_PAGE_SIZE, type ProductListQueryInput, type ProductListTab } from '@cod/shared';
+import { CATALOG_PAGE_SIZE, pageCountOf, type ProductListQueryInput, type ProductListTab } from '@cod/shared';
 
 /** What the merchant chose on the product list: a tab, a search, three filters and a 1-based page. */
 export interface ProductListState {
@@ -47,11 +47,6 @@ export function listQueryOf(state: ProductListState, pageSize: number = CATALOG_
     skip: (state.page - 1) * pageSize,
     take: pageSize,
   };
-}
-
-/** How many pages `total` products fill; an empty list still has its one page. */
-export function pageCountOf(total: number, pageSize: number = CATALOG_PAGE_SIZE): number {
-  return Math.max(1, Math.ceil(total / pageSize));
 }
 
 /**

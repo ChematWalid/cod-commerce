@@ -1,4 +1,10 @@
-import { OFFER_PAGE_SIZE, OFFER_STATUSES, type OfferListOptionsInput, type OfferStatus } from '@cod/shared';
+import {
+  OFFER_PAGE_SIZE,
+  OFFER_STATUSES,
+  type OfferListOptionsInput,
+  type OfferStatus,
+  pageCountOf,
+} from '@cod/shared';
 
 /** The list's tabs: All (every status, archived included), then one tab per status. */
 export const OFFER_LIST_TABS = ['all', ...OFFER_STATUSES] as const;
@@ -40,11 +46,6 @@ export function listQueryOf(state: OfferListState, pageSize: number = OFFER_PAGE
     skip: (state.page - 1) * pageSize,
     take: pageSize,
   };
-}
-
-/** How many pages `total` offers fill; an empty list still has its one page. */
-export function pageCountOf(total: number, pageSize: number = OFFER_PAGE_SIZE): number {
-  return Math.max(1, Math.ceil(total / pageSize));
 }
 
 /**

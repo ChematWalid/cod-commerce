@@ -1,5 +1,5 @@
-import { catalogNameKey, type ProductStatus, type ProductType } from '@cod/shared';
-import { type EditorForm, type SettingsDraft, type VariantDraft, wholeNumberOf } from './editor-form';
+import { catalogNameKey, type ProductStatus, type ProductType, wholeNumberOf } from '@cod/shared';
+import { type EditorForm, type SettingsDraft, type VariantDraft } from './editor-form';
 import { isPackForm, withoutPackComputed } from './editor-pack';
 import { type OptionDraft, type OptionsDraft, resetsVariants } from './options-draft';
 

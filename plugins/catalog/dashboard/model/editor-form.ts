@@ -1,9 +1,9 @@
 import {
   CATALOG_ERROR_CODES,
-  INT_COLUMN_MAX,
   MAX_PRODUCT_HIGHLIGHTS,
   type ProductStatus,
   type ProductType,
+  wholeNumberOf,
 } from '@cod/shared';
 import type { CatalogProductDto, CatalogVariantDto } from '../dto';
 import { isPackComputed } from './editor-pack';
@@ -69,20 +69,6 @@ export type EditorFormErrors = Partial<Record<EditorField, string>>;
 export const TITLE_REQUIRED_MESSAGE_ID = 'catalog.error-title-required';
 export const WHOLE_NUMBER_MESSAGE_ID = 'catalog.error-whole-number';
 export const OPTION_VALUES_REQUIRED_MESSAGE_ID = 'catalog.error-option-values-required';
-
-const WHOLE_NUMBER = /^\d+$/;
-
-/**
- * The whole, non-negative number typed in `text` (money in DZD, grams, centimetres), `null` for an empty field, or
- * `undefined` when the text is no such number (ADR 0004).
- */
-export function wholeNumberOf(text: string): number | null | undefined {
-  const trimmed = text.trim();
-  if (trimmed === '') return null;
-  if (!WHOLE_NUMBER.test(trimmed)) return undefined;
-  const value = Number(trimmed);
-  return value <= INT_COLUMN_MAX ? value : undefined;
-}
 
 const textOf = (value: string | number | null): string => (value === null ? '' : String(value));
 

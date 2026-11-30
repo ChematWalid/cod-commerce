@@ -1,11 +1,12 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { RoleOptionDto, TeamMemberDto } from '../dto';
 import { EMPTY_VALUE } from '../constants';
-import { formatDzd, listOf, memberRoleLabel, storesTextOf, useUiLanguage } from '../labels';
+import { listOf, memberRoleLabel, storesTextOf, useUiLanguage } from '../labels';
 import { displayNameOf, statusOf, storeAccessOf } from '../member-view-model';
-import { LtrRun } from './ltr-run';
 
 interface MemberDetailsDialogProps {
   readonly member: TeamMemberDto | null;
@@ -44,7 +45,7 @@ function Details({
       <Row labelId="team.column-stores">{storesTextOf(storeAccessOf(member), language, (id) => i18n._(id))}</Row>
       {member.baseSalary !== null && (
         <Row labelId="team.column-salary">
-          <LtrRun>{formatDzd(member.baseSalary, language)}</LtrRun>
+          <LtrRun>{formatAmount(member.baseSalary, language)}</LtrRun>
         </Row>
       )}
       <Row labelId="team.field-limit">

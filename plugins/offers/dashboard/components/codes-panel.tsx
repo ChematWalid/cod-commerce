@@ -1,5 +1,5 @@
-import { TextField } from '@cod/plugin-merchant-shell/shell-api';
-import { CODE_MAX_LENGTH, GENERATED_CODE_PREFIX_MAX, type GenerateCodesInput } from '@cod/shared';
+import { LtrRun, TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { CODE_MAX_LENGTH, formatAmount, type GenerateCodesInput, GENERATED_CODE_PREFIX_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button, toast } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
@@ -7,9 +7,7 @@ import { addOfferCode, generateOfferCodes, type OfferCodeDto, removeOfferCode, u
 import { CODES_PANEL_TEST_ID } from '../constants';
 import { useCodeCommand } from '../hooks/use-code-command';
 import { type CodeInput, codeInputOf, generateInputOf } from '../model/code-inputs';
-import { formatWhole } from '../model/list-view';
 import type { StoreScope } from '../queries';
-import { LtrRun } from './ltr-run';
 
 export interface CodesPanelProps {
   readonly scope: StoreScope | null;
@@ -30,11 +28,11 @@ interface CodeRowProps {
 
 function CodeRow({ code, onRemove, disabled }: CodeRowProps): ReactNode {
   const { i18n } = useLingui();
-  const count = formatWhole(code.usageCount, i18n.locale);
+  const count = formatAmount(code.usageCount, i18n.locale);
   const usage =
     code.usageLimit === null
       ? i18n._('offers.codes-usage-unlimited', { count })
-      : i18n._('offers.codes-usage', { count, limit: formatWhole(code.usageLimit, i18n.locale) });
+      : i18n._('offers.codes-usage', { count, limit: formatAmount(code.usageLimit, i18n.locale) });
   return (
     <li className="flex items-center justify-between gap-2 text-sm">
       <span className="flex items-center gap-3">

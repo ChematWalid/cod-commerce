@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -17,7 +18,6 @@ import type { ReactNode } from 'react';
 import { COLLECTION_ROW_TEST_ID } from '../constants';
 import type { StoreCollectionDto } from '../dto';
 import { type CollectionRowAction, MODE_LABEL_IDS, ROW_ACTION_LABEL_IDS, rowActionsOf } from '../model/list-view';
-import { LtrRun } from './ltr-run';
 
 /** Hidden on a phone, so the collection, its visibility and the actions fit without a sideways scroll. */
 const WIDE_ONLY = 'hidden md:table-cell';

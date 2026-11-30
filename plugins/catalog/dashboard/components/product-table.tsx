@@ -1,3 +1,5 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -13,9 +15,8 @@ import type { ProductStatus } from '@cod/shared';
 import type { ReactNode } from 'react';
 import { EMPTY_VALUE, PRODUCT_ROW_TEST_ID, SOLD_OUT_BADGE_TEST_ID } from '../constants';
 import type { CatalogProductRowDto } from '../dto';
-import { formatDzd, STATUS_LABEL_IDS } from '../model/list-view';
+import { STATUS_LABEL_IDS } from '../model/list-view';
 import { soldOutBadgesOf } from '../model/sold-out-view';
-import { LtrRun } from './ltr-run';
 import { RowActions, type RowCommand } from './row-actions';
 import { SelectPageHead, SelectRowCell, type TableSelection } from './selection-cells';
 
@@ -71,7 +72,7 @@ function StatusCell({ product }: { readonly product: CatalogProductRowDto }): Re
 function PriceCell({ price }: { readonly price: number }): ReactNode {
   const { i18n } = useLingui();
   const language = i18n.locale.split(/[-_]/)[0] ?? i18n.locale;
-  return <LtrRun>{`${formatDzd(price, language)} ${i18n._('catalog.currency')}`}</LtrRun>;
+  return <LtrRun>{`${formatAmount(price, language)} ${i18n._('catalog.currency')}`}</LtrRun>;
 }
 
 function HeaderRow({ selection }: Pick<ProductTableProps, 'selection'>): ReactNode {

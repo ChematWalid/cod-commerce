@@ -1,4 +1,10 @@
-import { PRICING_ERROR_CODES, type OfferMethod, type OfferPerformance, type OfferStatus } from '@cod/shared';
+import {
+  formatAmount,
+  type OfferMethod,
+  type OfferPerformance,
+  type OfferStatus,
+  PRICING_ERROR_CODES,
+} from '@cod/shared';
 import { CREATE_OFFERS_KEY, DELETE_OFFERS_KEY, EDIT_OFFERS_KEY } from '../constants';
 import type { OfferRowDto } from '../dto';
 import type { OfferListTab } from './list-search';
@@ -88,19 +94,14 @@ export function listErrorMessageId(error: unknown): string {
   return code !== undefined && OFFER_CODES.has(code) ? code : GENERIC_ERROR_MESSAGE_ID;
 }
 
-/** Whole numbers with the display language's grouping and Latin digits, as amounts are written in Algeria. */
-export function formatWhole(amount: number, language: string): string {
-  return new Intl.NumberFormat(language === 'ar' ? 'ar-DZ' : 'en', { numberingSystem: 'latn' }).format(amount);
-}
-
 /** The performance columns of a row (D2514): orders, and the two DZD sums, each grouped for `language`. */
 export function performanceCellsOf(
   performance: OfferPerformance,
   language: string,
 ): Readonly<Record<keyof OfferPerformance, string>> {
   return {
-    orders: formatWhole(performance.orders, language),
-    deliveredRevenue: formatWhole(performance.deliveredRevenue, language),
-    discountGiven: formatWhole(performance.discountGiven, language),
+    orders: formatAmount(performance.orders, language),
+    deliveredRevenue: formatAmount(performance.deliveredRevenue, language),
+    discountGiven: formatAmount(performance.discountGiven, language),
   };
 }

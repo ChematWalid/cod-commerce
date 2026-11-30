@@ -1,10 +1,10 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import type { QuantityPriceMode, QuantityTier } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { PERCENT_CHIPS } from '../model/quantity-tiers';
 import { CheckRow } from './check-row';
-import { LtrRun } from './ltr-run';
 import { NumberField } from './number-field';
 
 export interface TierRowProps {

@@ -1,10 +1,11 @@
+import { formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, toast } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
 import { MEMBERS_QUERY_KEY } from '../constants';
 import type { TeamMemberDto } from '../dto';
-import { formatDzd, useUiLanguage } from '../labels';
+import { useUiLanguage } from '../labels';
 import { displayNameOf } from '../member-view-model';
 import { payMember } from '../queries';
 import { ErrorAlert, FormFooter } from './form-footer';
@@ -36,7 +37,7 @@ function PayForm({ member, onClose }: { readonly member: TeamMemberDto; readonly
   const language = useUiLanguage();
   const [key] = useState(() => crypto.randomUUID());
   const pay = usePay(member.id, onClose);
-  const amount = formatDzd(member.baseSalary ?? 0, language);
+  const amount = formatAmount(member.baseSalary ?? 0, language);
   return (
     <>
       <DialogHeader>

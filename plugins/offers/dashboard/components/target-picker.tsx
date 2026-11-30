@@ -1,14 +1,14 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import type { OfferTargetRole } from '@cod/shared';
+import { formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button, Input, Label } from '@vendure/dashboard';
 import { type ReactNode, useId, useState } from 'react';
 import { useTargetProduct, useTargetProducts } from '../editor-queries';
 import type { TargetProductDto } from '../dto';
 import type { TargetDraft } from '../model/editor-form';
-import { formatWhole } from '../model/list-view';
 import { targetsOfRole, withoutTarget, withTarget } from '../model/target-list';
 import type { StoreScope } from '../queries';
-import { LtrRun } from './ltr-run';
 
 export interface TargetPickerProps {
   readonly scope: StoreScope | null;
@@ -87,7 +87,7 @@ function VariantChoices(props: PickHandlers & { readonly scope: StoreScope | nul
       {(product.data?.variants ?? []).map((variant) => (
         <li key={variant.id} className="flex items-center justify-between gap-2 text-sm">
           <span>
-            {variant.name} · <LtrRun>{formatWhole(variant.price, i18n.locale)}</LtrRun>
+            {variant.name} · <LtrRun>{formatAmount(variant.price, i18n.locale)}</LtrRun>
           </span>
           <Button
             variant="outline"
@@ -119,7 +119,7 @@ function ProductResult(props: ProductResultProps): ReactNode {
     <li className="grid gap-1">
       <div className="flex items-center justify-between gap-2 text-sm">
         <span>
-          {product.title} · <LtrRun>{formatWhole(product.price, i18n.locale)}</LtrRun>
+          {product.title} · <LtrRun>{formatAmount(product.price, i18n.locale)}</LtrRun>
         </span>
         <span className="flex gap-1">
           <Button

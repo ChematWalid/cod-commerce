@@ -1,10 +1,10 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Button, Switch, TableCell, TableRow } from '@vendure/dashboard';
 import { Fragment, type ReactNode, useState } from 'react';
 import { flagDescription } from '../flag-description';
 import { useUpdateFlag } from '../hooks/use-flag-mutations';
 import type { FlagDto } from '../queries';
-import { LtrRun } from './ltr-run';
 import { OverrideList } from './override-list';
 import { RolloutField } from './rollout-field';
 

@@ -1,4 +1,10 @@
-import { type StoreScope, storePathFor, type SwitchableStoreView } from '@cod/plugin-merchant-shell/shell-api';
+import {
+  ConfirmDeleteDialog,
+  ListPager,
+  storePathFor,
+  type StoreScope,
+  type SwitchableStoreView,
+} from '@cod/plugin-merchant-shell/shell-api';
 import { FEE_GROUP_LIST_PAGE_SIZE, FEE_GROUP_NAME_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -18,9 +24,24 @@ import { useDeletePricing } from '../hooks/use-pricing-writes';
 import { errorMessageIdOf, pageWithin, type PricingListQuery, type PricingRowAction } from '../model/list-view';
 import { useFeeGroups } from '../queries';
 import { CopyDialog } from './copy-dialog';
-import { DeleteDialog } from './delete-dialog';
-import { LtrRun } from './ltr-run';
 import { PricingTable } from './pricing-table';
+
+const PAGER_PROPS = {
+  pageSize: FEE_GROUP_LIST_PAGE_SIZE,
+  previousId: 'delivery-pricing.page-previous',
+  nextId: 'delivery-pricing.page-next',
+} as const;
+
+/** What the delete confirmation shows: the group's name and the catalogue ids. */
+const DELETE_DIALOG_PROPS = {
+  nameOf: (group: FeeGroupSummaryDto) => group.name,
+  messageIds: {
+    title: 'delivery-pricing.delete-heading',
+    body: 'delivery-pricing.delete-body',
+    cancel: 'delivery-pricing.cancel',
+    confirm: 'delivery-pricing.action-delete',
+  },
+};
 
 interface PricingListProps {
   readonly store: SwitchableStoreView;
@@ -36,37 +57,6 @@ function StoreFilter({ store }: { readonly store: SwitchableStoreView }): ReactN
     <div className="grid gap-1">
       <Label htmlFor={id}>{i18n._('delivery-pricing.store-filter')}</Label>
       <Input id={id} className="max-w-xs" value={store.name} readOnly />
-    </div>
-  );
-}
-
-function Pager({ page, total, onPage }: { page: number; total: number; onPage: (page: number) => void }) {
-  const { i18n } = useLingui();
-  const pages = Math.max(1, Math.ceil(total / FEE_GROUP_LIST_PAGE_SIZE));
-  if (pages === 1) return null;
-  return (
-    <div className="flex items-center justify-end gap-2 text-sm">
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={page <= 1}
-        onClick={() => {
-          onPage(page - 1);
-        }}
-      >
-        {i18n._('delivery-pricing.page-previous')}
-      </Button>
-      <LtrRun>{`${String(page)} / ${String(pages)}`}</LtrRun>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={page >= pages}
-        onClick={() => {
-          onPage(page + 1);
-        }}
-      >
-        {i18n._('delivery-pricing.page-next')}
-      </Button>
     </div>
   );
 }
@@ -177,8 +167,9 @@ function RowDialogs({ rows }: { readonly rows: ReturnType<typeof useRowActions> 
           }}
         />
       )}
-      <DeleteDialog
-        group={rows.deleting}
+      <ConfirmDeleteDialog
+        item={rows.deleting}
+        {...DELETE_DIALOG_PROPS}
         pending={rows.remove.isPending}
         onConfirm={(group) => {
           rows.remove.mutate(group.id);
@@ -209,7 +200,8 @@ export function PricingList({ store, scope, held }: PricingListProps): ReactNode
         }}
       />
       <ListBody groups={groups} searched={deferred.search.trim() !== ''} held={held} onAction={rows.onAction} />
-      <Pager
+      <ListPager
+        {...PAGER_PROPS}
         page={query.page}
         total={groups.data?.totalItems ?? 0}
         onPage={(page) => {

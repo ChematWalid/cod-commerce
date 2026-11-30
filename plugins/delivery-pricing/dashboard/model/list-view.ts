@@ -1,4 +1,4 @@
-import { DELIVERY_PRICING_ERROR_CODES, FEE_GROUP_LIST_PAGE_SIZE } from '@cod/shared';
+import { DELIVERY_PRICING_ERROR_CODES, FEE_GROUP_LIST_PAGE_SIZE, pageCountOf } from '@cod/shared';
 import { CREATE_PRICING_KEY, DELETE_PRICING_KEY, EDIT_PRICING_KEY, VIEW_PRICING_KEY } from '../constants';
 
 export const GENERIC_ERROR_MESSAGE_ID = 'delivery-pricing.error-generic';
@@ -44,7 +44,7 @@ export function listInputOf(query: PricingListQuery): { skip: number; take: numb
 
 /** The page to show once the list holds `total` groups: the last one when `page` is past it. */
 export function pageWithin(page: number, total: number): number {
-  return Math.min(page, Math.max(1, Math.ceil(total / FEE_GROUP_LIST_PAGE_SIZE)));
+  return Math.min(page, pageCountOf(total, FEE_GROUP_LIST_PAGE_SIZE));
 }
 
 /** The catalogue id of the carrier cell: "No carrier" until carriers exist (P5.S1). */

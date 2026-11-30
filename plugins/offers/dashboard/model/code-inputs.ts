@@ -1,5 +1,4 @@
-import type { GenerateCodesInput } from '@cod/shared';
-import { wholeNumberOf } from './kind-editors';
+import { type GenerateCodesInput, wholeNumberOf } from '@cod/shared';
 
 /** One code as `addOfferCodes` takes it; the server trims, upper-cases and checks it (D2406). */
 export interface CodeInput {

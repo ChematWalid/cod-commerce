@@ -1,12 +1,12 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import type { OfferPreview, PreviewScenario, QuoteLine } from '@cod/shared';
+import { formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { ARABIC_PREVIEW_TEST_ID } from '../constants';
-import { formatWhole } from '../model/list-view';
 import { nextTierText, PREVIEW_COPY } from '../model/preview-copy';
 import { warningMessageIdOf } from '../model/preview-warnings';
-import { LtrRun } from './ltr-run';
 
 /** The order form's language: amounts are grouped as in Algeria, in Latin digits. */
 const PREVIEW_LANGUAGE = 'ar';
@@ -15,7 +15,7 @@ const PREVIEW_LANGUAGE = 'ar';
 function Money({ amount }: { readonly amount: number }): ReactNode {
   return (
     <span className="whitespace-nowrap">
-      <LtrRun>{formatWhole(amount, PREVIEW_LANGUAGE)}</LtrRun> {PREVIEW_COPY.currency}
+      <LtrRun>{formatAmount(amount, PREVIEW_LANGUAGE)}</LtrRun> {PREVIEW_COPY.currency}
     </span>
   );
 }
@@ -36,7 +36,7 @@ function PreviewLine({ line }: { readonly line: QuoteLine }): ReactNode {
     <li className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <LineTag line={line} />
-        {PREVIEW_COPY.quantity}: <LtrRun>{formatWhole(line.quantity, PREVIEW_LANGUAGE)}</LtrRun>
+        {PREVIEW_COPY.quantity}: <LtrRun>{formatAmount(line.quantity, PREVIEW_LANGUAGE)}</LtrRun>
         {' · '}
         {PREVIEW_COPY.unitPrice}: <Money amount={line.unitPrice} />
         {line.unitPrice < line.originalPrice && (
@@ -70,7 +70,7 @@ function ScenarioTotals({ scenario }: { readonly scenario: PreviewScenario }): R
       </div>
       {quote.nudge !== null && (
         <p className="text-muted-foreground text-xs">
-          {nextTierText(formatWhole(quote.nudge.units, PREVIEW_LANGUAGE))}
+          {nextTierText(formatAmount(quote.nudge.units, PREVIEW_LANGUAGE))}
         </p>
       )}
     </div>

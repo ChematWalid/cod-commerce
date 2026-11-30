@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { ACTIVITY_ACTIONS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -21,7 +22,6 @@ import {
 } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { targetNameOf, targetTypeMessageIdOf } from '../activity-target';
-import { LtrRun } from '../components/ltr-run';
 import { ACTIVITY_LOG_NAV_TITLE, ACTIVITY_LOG_PATH, ACTIVITY_LOG_QUERY_KEY, LOADING_MESSAGE_ID } from '../constants';
 import { errorMessageId } from '../error-messages';
 import { type ActivityLogItemDto, fetchActivityLog } from '../queries';

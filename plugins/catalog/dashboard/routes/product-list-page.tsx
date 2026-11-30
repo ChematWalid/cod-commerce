@@ -1,5 +1,11 @@
-import { ACTIVE_STORE_ALIAS, type ShellPageProps, storePathFor } from '@cod/plugin-merchant-shell/shell-api';
-import { CATALOG_PRODUCT_LIST_BLOCK_ID, CATALOG_PRODUCT_LIST_PAGE_ID } from '@cod/shared';
+import {
+  ACTIVE_STORE_ALIAS,
+  ConfirmDeleteDialog,
+  ListPager,
+  type ShellPageProps,
+  storePathFor,
+} from '@cod/plugin-merchant-shell/shell-api';
+import { CATALOG_PAGE_SIZE, CATALOG_PRODUCT_LIST_BLOCK_ID, CATALOG_PRODUCT_LIST_PAGE_ID } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
@@ -12,9 +18,7 @@ import {
   PageTitle,
 } from '@vendure/dashboard';
 import { type ReactNode, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { DeleteDialog } from '../components/delete-dialog';
 import { ListFilters } from '../components/list-filters';
-import { ListPager } from '../components/list-pager';
 import { ProductTable } from '../components/product-table';
 import type { TableSelection } from '../components/selection-cells';
 import { SoldOutBar } from '../components/sold-out-bar';
@@ -54,6 +58,23 @@ import {
   useHeldPermissions,
   useMediaPreviews,
 } from '../queries';
+
+const PAGER_PROPS = {
+  pageSize: CATALOG_PAGE_SIZE,
+  previousId: 'catalog.page-previous',
+  nextId: 'catalog.page-next',
+} as const;
+
+/** What the delete confirmation shows: the product's name and the catalogue ids. */
+const DELETE_DIALOG_PROPS = {
+  nameOf: (product: CatalogProductRowDto) => product.title,
+  messageIds: {
+    title: 'catalog.delete-title',
+    body: 'catalog.delete-body',
+    cancel: 'catalog.cancel',
+    confirm: 'catalog.action-delete',
+  },
+};
 
 /** The list's state; the search reaches the query deferred, so typing stays responsive. */
 function useListState() {
@@ -211,6 +232,7 @@ function ProductList({ list, selection, scope, held, onCommand }: ProductListPro
         selection={selection}
       />
       <ListPager
+        {...PAGER_PROPS}
         page={list.state.page}
         total={products.data?.totalItems ?? 0}
         onPage={(page) => {
@@ -262,8 +284,9 @@ export function ProductListPage({ store }: ShellPageProps): ReactNode {
           <ProductList list={list} selection={selection} scope={scope} held={held} onCommand={rows.onCommand} />
         </FullWidthPageBlock>
       </PageLayout>
-      <DeleteDialog
-        product={rows.deleting}
+      <ConfirmDeleteDialog
+        item={rows.deleting}
+        {...DELETE_DIALOG_PROPS}
         pending={rows.command.isPending}
         onConfirm={(product) => {
           rows.command.mutate({ command: 'delete', productId: product.id });

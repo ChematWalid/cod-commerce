@@ -1,13 +1,7 @@
 import { COLLECTION_LIST_PAGE_SIZE, COLLECTIONS_ERROR_CODES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { DELETE_COLLECTIONS_KEY } from '../../dashboard/constants';
-import {
-  errorMessageIdOf,
-  isolatedText,
-  orderedCollections,
-  pageWithin,
-  rowActionsOf,
-} from '../../dashboard/model/list-view';
+import { errorMessageIdOf, orderedCollections, pageWithin, rowActionsOf } from '../../dashboard/model/list-view';
 import { StoreSwitchedError } from '../../dashboard/model/store-bound-fetch';
 
 const row = (id: string, position: number) => ({ id, position });
@@ -65,13 +59,5 @@ describe('collection list view', () => {
     expect(afterDelete).toBe(1);
     expect(stillThere).toBe(2);
     expect(nothingLeft).toBe(1);
-  });
-
-  it('isolates merchant text put inside a translated sentence', () => {
-    // Act
-    const name = isolatedText('Summer 2026!');
-
-    // Assert
-    expect(name).toBe('\u2068Summer 2026!\u2069');
   });
 });
