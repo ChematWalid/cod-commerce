@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { OFFER_APP_TYPES } from '../../domain/app-types';
 import { defaultConfigOf } from '../../dashboard/model/default-configs';
 import type { TargetDraft } from '../../dashboard/model/editor-form';
-import { addTargetOfRole, KIND_EDITOR_IDS, readConfig, wholeNumberOf } from '../../dashboard/model/kind-editors';
+import { addTargetOfRole, KIND_EDITOR_IDS, readConfig } from '../../dashboard/model/kind-editors';
 
 describe('per-kind editors', () => {
   it('has an editor for every app type id', () => {
@@ -30,7 +30,7 @@ describe('per-kind editors', () => {
     expect(targets[0]).toBe(buy);
   });
 
-  it('reads a configuration over its defaults and typed whole numbers', () => {
+  it('reads a configuration over its defaults', () => {
     // Act
     const config = readConfig({ value: 25, stray: true }, { valueType: 'percent', value: 10, cap: null });
     const broken = readConfig('not an object', { valueType: 'percent', value: 10, cap: null });
@@ -38,11 +38,5 @@ describe('per-kind editors', () => {
     // Assert
     expect(config).toEqual({ valueType: 'percent', value: 25, cap: null, stray: true });
     expect(broken).toEqual({ valueType: 'percent', value: 10, cap: null });
-    expect([wholeNumberOf(' 12 '), wholeNumberOf(''), wholeNumberOf('1.5'), wholeNumberOf('-3')]).toEqual([
-      12,
-      null,
-      undefined,
-      undefined,
-    ]);
   });
 });

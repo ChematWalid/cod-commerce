@@ -42,12 +42,3 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 export function readConfig<Config extends object>(config: unknown, defaults: Config): Config {
   return isRecord(config) ? { ...defaults, ...config } : defaults;
 }
-
-const WHOLE_NUMBER = /^\d+$/;
-
-/** A typed whole number: `null` when blank, `undefined` when it is not a whole number. */
-export function wholeNumberOf(text: string): number | null | undefined {
-  const trimmed = text.trim();
-  if (trimmed === '') return null;
-  return WHOLE_NUMBER.test(trimmed) ? Number(trimmed) : undefined;
-}

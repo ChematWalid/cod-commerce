@@ -1,6 +1,5 @@
 import {
   type CombinesWith,
-  INT_COLUMN_MAX,
   type OfferAppType,
   type OfferEligibility,
   type OfferMethod,
@@ -8,6 +7,7 @@ import {
   PRICING_ERROR_CODES,
   type PublishProblem,
   type TargetRefType,
+  wholeNumberOf,
 } from '@cod/shared';
 import type { OfferViewDto } from '../dto';
 import { algeriaInputOf, instantOfAlgeriaInput } from './algeria-time';
@@ -117,15 +117,10 @@ export function appTypeIdOf(offer: Pick<OfferViewDto, 'kind' | 'method'>, appTyp
   return (exact ?? appTypes.find((type) => type.kind === offer.kind))?.id ?? offer.kind;
 }
 
-const WHOLE_NUMBER = /^\d+$/;
-
 /** A typed usage limit: `null` when blank, `undefined` when it is not a whole number from 1 (D2535). */
 export function usageLimitOf(text: string): number | null | undefined {
-  const trimmed = text.trim();
-  if (trimmed === '') return null;
-  if (!WHOLE_NUMBER.test(trimmed)) return undefined;
-  const value = Number(trimmed);
-  return value >= 1 && value <= INT_COLUMN_MAX ? value : undefined;
+  const value = wholeNumberOf(text);
+  return value === 0 ? undefined : value;
 }
 
 /** The start as an instant: `null` when the offer starts on publish. */

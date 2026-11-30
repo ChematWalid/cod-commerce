@@ -620,6 +620,10 @@ msgid "offers.editor-error-dates"
 msgstr "راجع التواريخ: يجب أن يكون الانتهاء بعد البدء وألا يكون في الماضي."
 
 #. js-lingui-explicit-id
+msgid "offers.error-whole-number"
+msgstr "أدخل عددًا صحيحًا دون فواصل عشرية."
+
+#. js-lingui-explicit-id
 msgid "offers.editor-error-limit"
 msgstr "الحدود أعداد صحيحة تبدأ من 1."
 

@@ -1,7 +1,6 @@
 import {
   CATALOG_PRODUCT_QUERY_KEY,
   CATALOG_PRODUCTS_QUERY_KEY,
-  INT_COLUMN_MAX,
   PACK_MAX_COMPONENTS,
   PACK_MAX_PERCENT_DISCOUNT,
   PACK_MIN_COMPONENTS,
@@ -9,6 +8,7 @@ import {
   type PackPricingMode,
   type PackVariantMode,
   type PackWeightMode,
+  wholeNumberOf,
 } from '@cod/shared';
 
 /** A component line as the block edits it; the title is shown only, the server reads the ids. */
@@ -76,10 +76,8 @@ export const SHARED_OPTION_MESSAGE_ID = 'packs.error-shared-option';
  */
 export const PACK_SAVE_INVALIDATES = [CATALOG_PRODUCT_QUERY_KEY, CATALOG_PRODUCTS_QUERY_KEY] as const;
 
-const WHOLE_NUMBER = /^[0-9]+$/;
-
 /** A typed whole number that an `integer` column holds. */
-const isAmount = (text: string): boolean => WHOLE_NUMBER.test(text.trim()) && Number(text.trim()) <= INT_COLUMN_MAX;
+const isAmount = (text: string): boolean => typeof wholeNumberOf(text) === 'number';
 
 const amountOf = (text: string): number => Number(text.trim());
 
