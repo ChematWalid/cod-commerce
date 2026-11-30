@@ -22,8 +22,10 @@ describe('loadEnv', () => {
     });
   });
 
-  it('sizes the pool per role', () => {
-    expect(loadEnv({ ...valid, ROLE: 'worker' }).DB_POOL_MAX).toBe(5);
+  it('sizes the pool per role, a worker to the jobs its queue pools run at once (#482)', () => {
+    expect(loadEnv({ ...valid, ROLE: 'worker' }).DB_POOL_MAX).toBe(66);
+    expect(loadEnv({ ...valid, ROLE: 'worker', WORKER_POOL: 'critical' }).DB_POOL_MAX).toBe(18 + 27);
+    expect(loadEnv({ ...valid, ROLE: 'worker', WORKER_POOL: 'bulk' }).DB_POOL_MAX).toBe(21 + 27);
     expect(loadEnv({ ...valid, ROLE: 'migrate' }).DB_POOL_MAX).toBe(2);
     expect(loadEnv({ ...valid, DB_POOL_MAX: '25' }).DB_POOL_MAX).toBe(25);
   });

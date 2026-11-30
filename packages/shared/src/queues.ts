@@ -90,6 +90,27 @@ export function activeQueuesFor(pool: WorkerPool): readonly QueueName[] {
   return (Object.keys(QUEUES) as QueueName[]).filter((name) => QUEUES[name].pool === pool);
 }
 
+/**
+ * The most jobs a worker of `pool` runs at once (docs/ops/capacity.md): Vendure's BullMQ strategy runs one BullMQ
+ * worker per distinct concurrency value of a queue pool, shared by every queue with that value.
+ */
+export function concurrentJobsOf(pool: WorkerPool): number {
+  const pools: readonly QueuePool[] = pool === 'all' ? QUEUE_POOLS : [pool];
+  let jobs = 0;
+  for (const each of pools) {
+    const specs = Object.values(QUEUES).filter((spec) => spec.pool === each);
+    for (const concurrency of new Set(specs.map((spec) => spec.concurrency))) jobs += concurrency;
+  }
+  return jobs;
+}
+
+/** An export reads this many products at once outside a transaction (catalog-import `EXPORT_READ_BATCH`, D2282). */
+export const EXPORT_READ_BURST = 25;
+/** The scheduler's tasks and the readiness probe, beside the jobs. */
+export const WORKER_HOUSEKEEPING_DB_CONNECTIONS = 2;
+/** Database connections a worker keeps beside one per running job (docs/ops/capacity.md). */
+export const WORKER_EXTRA_DB_CONNECTIONS = EXPORT_READ_BURST + WORKER_HOUSEKEEPING_DB_CONNECTIONS;
+
 /** Prefixes of durable job ids; BullMQ refuses ids that are integers or contain `:`. */
 export const DURABLE_JOB_KINDS = {
   outboxRelay: 'ob',

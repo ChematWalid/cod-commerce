@@ -19,8 +19,11 @@ At Launch one worker runs both pools (`WORKER_POOL=all`): **39 jobs at once**.
 
 ## Pool sizes
 
-A running job holds at most one connection while it is in a transaction (#260, D2282). The catalog export reads
-25 products at once outside a transaction (`EXPORT_READ_BATCH`, #270 item 10), a burst of 25 more connections.
+A running job holds at most one connection while it is in a transaction (#260, D2282). Some jobs also read on a
+second, short-lived connection while they hold it (the storefront projection, D3540); that is safe only while the
+pool has more connections than jobs can hold at once, which is why the pool follows the queue concurrency (#482).
+The catalog export reads 25 products at once outside a transaction (`EXPORT_READ_BATCH`, #270 item 10), a burst of
+25 more connections.
 
 | Role | `DB_POOL_MAX` | Why |
 |---|---|---|
@@ -28,6 +31,11 @@ A running job holds at most one connection while it is in a transaction (#260, D
 | worker | 66 (`WORKER_DB_POOL_MAX`) | 39 jobs + 25 for one export burst + 2 (scheduler task, readiness probe) |
 | migrate | 2 | one migration run, one advisory lock |
 | storefront | — | no database: it reads through the api |
+
+Without `DB_POOL_MAX` the worker derives the same size from the queue registry and its `WORKER_POOL`
+(`concurrentJobsOf` + `WORKER_EXTRA_DB_CONNECTIONS` in `packages/shared/src/queues.ts`): 66 for `all`, 45 for
+`critical`, 48 for `bulk`. A smaller pool makes jobs wait for a connection until pg-pool's 5 s connect timeout, which
+failed catalog imports while a sibling store's projection work ran (#482).
 
 Two exports at once (the `imports-exports` worker runs 2) would ask for 50 burst connections; the second burst waits
 in the `pg` pool, which is safe because those reads hold no transaction. Raising the pool to cover it is not worth
