@@ -34,7 +34,7 @@ describe('PricingService held uses (D2445)', () => {
     tables.codeRows.push({ ...scopeA, value: aCode(offer.id, 'INFLU10') });
 
     // Act
-    const quote = await service.quote(stores.contextOf(scopeA), aRequest(1, { codes: CODES }));
+    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, aRequest(1, { codes: CODES }));
 
     // Assert
     expect(quote.lines[0]?.unitPrice).toBe(4_410);
@@ -49,7 +49,9 @@ describe('PricingService held uses (D2445)', () => {
     const code = aCode(offer.id, 'INFLU10', { usageLimit: 1 });
     tables.codeRows.push({ ...scopeA, value: code });
     const ctx = stores.contextOf(scopeA);
-    const intake = payloadOf((await service.quote(ctx, aRequest(1, { codes: CODES }))).quoteToken ?? '');
+    const intake = payloadOf(
+      (await service.quoteForScope(ctx, scopeA, aRequest(1, { codes: CODES }))).quoteToken ?? '',
+    );
     tables.codeRows[0] = { ...scopeA, value: { ...code, usageCount: 1 } };
 
     // Act
@@ -72,7 +74,7 @@ describe('PricingService held uses (D2445)', () => {
     const offer = anActiveOffer({ kind: 'free_delivery', config: {}, targets: [], totalUsageLimit: 1 });
     seed(scopeA, offer);
     const ctx = stores.contextOf(scopeA);
-    const intake = payloadOf((await service.quote(ctx, aRequest(1))).quoteToken ?? '');
+    const intake = payloadOf((await service.quoteForScope(ctx, scopeA, aRequest(1))).quoteToken ?? '');
     tables.offerRows[0] = { ...scopeA, value: { ...offer, usageCount: 1 } };
 
     // Act
@@ -97,7 +99,7 @@ describe('PricingService held uses (D2445)', () => {
     const offer = anActiveOffer({ config, targets: PRODUCT_1_TARGET, totalUsageLimit: 1 });
     seed(scopeA, offer);
     const ctx = stores.contextOf(scopeA);
-    const intake = payloadOf((await service.quote(ctx, aRequest(2))).quoteToken ?? '');
+    const intake = payloadOf((await service.quoteForScope(ctx, scopeA, aRequest(2))).quoteToken ?? '');
     tables.offerRows[0] = { ...scopeA, value: { ...offer, usageCount: 1 } };
 
     // Act

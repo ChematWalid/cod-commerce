@@ -39,7 +39,7 @@ describe('PricingSnapshotSource (D2424)', () => {
     const service = new PricingService({ stores, snapshots: source, signer, kinds });
 
     // Act
-    const quote = await service.quote(stores.contextOf(scopeA), aRequest(2));
+    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, aRequest(2));
 
     // Assert
     expect(quote.total).toBe(8_820);
