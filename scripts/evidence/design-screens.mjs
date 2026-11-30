@@ -93,11 +93,33 @@ async function storefrontScreens(page, store, name) {
   await kit.shoot(page, store, name('404'));
 }
 
-/** `fullPage` shots are taken at CSS pixels, so a long phone page stays under the size limit. */
+/**
+ * The page's height with everything below the fold: the dashboard scrolls an inner container, not the document, so
+ * each element counts from its own top (plus a gutter for the container's bottom margin).
+ */
+const contentHeightOf = (page) =>
+  page.evaluate(() =>
+    Math.ceil(
+      Math.max(
+        ...[...globalThis.document.querySelectorAll('*')].map(
+          (each) => each.getBoundingClientRect().top + each.scrollHeight,
+        ),
+      ) + 16,
+    ),
+  );
+
+/** A whole-page shot: the viewport grows to the content for the shot, at CSS pixels so a phone page stays small. */
+async function fullPageShot(page, path) {
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: viewport.width, height: await contentHeightOf(page) });
+  await page.screenshot({ path, scale: 'css' });
+  await page.setViewportSize(viewport);
+}
+
 async function dashboardShot(page, file, fullPage = false) {
   await kit.settle(page);
   const path = join(outDir, `${file}.png`);
-  await page.screenshot(fullPage ? { path, fullPage, scale: 'css' } : { path });
+  await (fullPage ? fullPageShot(page, path) : page.screenshot({ path }));
   const size = statSync(path).size;
   if (size > MAX_BYTES) throw new Error(`${path} is ${size} bytes, over ${MAX_BYTES}`);
   console.log(`shot ${file}.png ${size}`);
