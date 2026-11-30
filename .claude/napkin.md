@@ -22,6 +22,10 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
 5. **[2026-11-29] A "duplicate id" test passes if ids come from different milliseconds**
    Do instead: to reproduce snowflake repeats, issue ids at ms T, step the clock back, then replay the same ms T.
+6. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
+   Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, wait for all ~32 checks, squash), and wait until >= 30 checks are registered before trusting `gh pr checks --watch`.
+7. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**
+   Do instead: open independent PRs from `origin/main`; if stacked, `git merge origin/main` locally (never force-push), keep your side of the code, take `main`'s lockfile and re-run `pnpm install`.
 
 ## Shell & Command Reliability
 
@@ -37,6 +41,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: give scratch modules unique names (`auditlib.py`) and run `python3 -I`.
 6. **[2026-11-29] `git fetch` can fail once with "Could not resolve host: github.com"**
    Do instead: retry once; DNS recovers within seconds (`getent hosts github.com` to check).
+7. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
+   Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
 
 ## Domain Behavior Guardrails
 
