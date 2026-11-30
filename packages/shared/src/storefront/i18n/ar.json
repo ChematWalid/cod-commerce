@@ -108,6 +108,7 @@
   "checkout.throttled": "محاولات كثيرة. يرجى الانتظار قليلًا ثم المحاولة مجددًا.",
   "checkout.throttledFor": "محاولات كثيرة. يرجى الانتظار {seconds} ثانية ثم المحاولة مجددًا.",
   "checkout.securityCheck": "التحقق الأمني",
+  "checkout.errorSummary": "يرجى التحقق من هذه الحقول",
   "checkout.buyNow": "اطلب الآن",
   "checkout.confirm": "تأكيد الطلب",
   "checkout.error.name.empty": "أدخل اسمك الكامل",
@@ -133,5 +134,6 @@
   "footer.rights": "© {year} {store}. جميع الحقوق محفوظة.",
   "notFound.title": "الصفحة غير موجودة",
   "notFound.body": "هذه الصفحة غير موجودة أو لم تعد متاحة.",
+  "notFound.home": "العودة إلى الصفحة الرئيسية",
   "money.dzd": "{amount}\u00a0د.ج"
 }

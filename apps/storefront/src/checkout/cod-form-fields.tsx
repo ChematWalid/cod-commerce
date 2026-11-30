@@ -8,6 +8,11 @@ function placeName(locale: StorefrontLocale, place: { name: string; arabicName: 
   return locale === 'ar' ? place.arabicName : place.name;
 }
 
+/** The id of a field's control, which the error summary links to. */
+export function fieldId(field: CheckoutField): string {
+  return `cod-${field}`;
+}
+
 function FieldError({ field, error }: { field: CheckoutField; error: string | undefined }): ReactNode {
   if (error === undefined) return null;
   return (
@@ -26,6 +31,7 @@ export interface TextFieldProps {
   readonly field: 'name' | 'phone' | 'address' | 'note';
   readonly label: string;
   readonly value: string;
+  readonly required: boolean;
   readonly error: string | undefined;
   readonly onEdit: (value: string) => void;
   readonly onBlur: () => void;
@@ -39,9 +45,11 @@ const AUTOCOMPLETE: Readonly<Record<TextFieldProps['field'], string>> = {
 };
 
 /** One text field with its label and error; the phone gets a phone keyboard, the note a text area. */
-export function TextField({ field, label, value, error, onEdit, onBlur }: TextFieldProps): ReactNode {
+export function TextField({ field, label, value, required, error, onEdit, onBlur }: TextFieldProps): ReactNode {
   const shared = {
+    id: fieldId(field),
     name: field,
+    required,
     value,
     autoComplete: AUTOCOMPLETE[field],
     onBlur,
@@ -80,18 +88,23 @@ export interface WilayaSelectProps {
   readonly value: WilayaCode | null;
   readonly error: string | undefined;
   readonly onSelect: (code: WilayaCode | null) => void;
+  readonly onBlur: () => void;
 }
 
 /** The wilayas the store delivers to, from the geo data; nothing to choose until they load. */
-export function WilayaSelect({ locale, label, provinces, value, error, onSelect }: WilayaSelectProps): ReactNode {
+export function WilayaSelect(props: WilayaSelectProps): ReactNode {
+  const { locale, label, provinces, value, error, onSelect, onBlur } = props;
   const list = provinces.status === 'ready' ? provinces.data : [];
   return (
     <label data-field="wilaya">
       <span>{label}</span>
       <select
+        id={fieldId('wilaya')}
         name="wilaya"
+        required
         value={value ?? ''}
         disabled={list.length === 0}
+        onBlur={onBlur}
         {...errorAttributes('wilaya', error)}
         onChange={(event) => {
           onSelect(list.find((province) => province.code === event.target.value)?.code ?? null);
@@ -118,6 +131,7 @@ export interface CommuneSelectProps {
   readonly value: CommuneChoice | null;
   readonly error: string | undefined;
   readonly onSelect: (commune: CommuneChoice | null) => void;
+  readonly onBlur: () => void;
 }
 
 function communeOf(town: Town): CommuneChoice {
@@ -126,15 +140,18 @@ function communeOf(town: Town): CommuneChoice {
 
 /** The communes of the chosen wilaya, a desk-equipped one labelled so; disabled until a wilaya's communes load. */
 export function CommuneSelect(props: CommuneSelectProps): ReactNode {
-  const { locale, label, deskAvailable, towns, value, error, onSelect } = props;
+  const { locale, label, deskAvailable, towns, value, error, onSelect, onBlur } = props;
   const list = towns.status === 'ready' ? towns.data : [];
   return (
     <label data-field="commune">
       <span>{label}</span>
       <select
+        id={fieldId('commune')}
         name="commune"
+        required
         value={value?.townOns ?? ''}
         disabled={list.length === 0}
+        onBlur={onBlur}
         {...errorAttributes('commune', error)}
         onChange={(event) => {
           const town = list.find((candidate) => String(candidate.codeOns) === event.target.value);
