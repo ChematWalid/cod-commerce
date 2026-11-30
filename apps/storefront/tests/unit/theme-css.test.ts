@@ -38,14 +38,15 @@ describe('theme stylesheet', () => {
     expect(disabled).toMatch(/cursor:\s*not-allowed/);
   });
 
-  it('lays a cart line out as one wrapping row, not as a product card in the card grid', () => {
+  it('lays a cart line out as image and name over one actions row, not as a product card in the card grid', () => {
     // Act
     const line = ruleBody('.cart-line');
     // Assert
     expect(css).not.toMatch(/\.cart-lines\s*\{[^}]*minmax\(10rem/);
     expect(css).not.toMatch(/\.gallery,\s*\.cart-lines/);
-    expect(line).toMatch(/display:\s*flex/);
-    expect(line).toMatch(/flex-wrap:\s*wrap/);
+    expect(line).toMatch(/display:\s*grid/);
+    expect(line).toMatch(/'image info'\s*'actions actions'/);
+    expect(ruleBody('.cart-line-price')).toMatch(/margin-inline-start:\s*auto/);
   });
 
   it('puts the apply button beside the code field and gives the store buttons a secondary style', () => {

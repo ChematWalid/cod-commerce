@@ -89,8 +89,16 @@
   border-radius: var(--radius);
 }
 
+/* The price and the old price on one line, the old one wrapping whole under it on a narrow card. */
+.price-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  margin: 0;
+}
+
 .old-price {
-  margin-inline-start: var(--space-2);
   color: var(--color-muted);
   font-weight: 400;
 }
@@ -235,6 +243,21 @@
 .listing-nav {
   justify-content: center;
   padding-block: var(--space-6);
+}
+
+/* Sort chips stay on one row: a phone scrolls them sideways rather than wrap one chip alone onto a second line. */
+.sort-links {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Room for the focus ring, which the scroll box would clip. */
+  padding-inline: var(--space-1);
+  margin-inline: calc(var(--space-1) * -1);
+}
+
+.sort-links a {
+  flex: none;
+  white-space: nowrap;
 }
 
 .quantity button {

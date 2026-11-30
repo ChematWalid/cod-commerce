@@ -86,7 +86,7 @@ function VariantImage({ variant, fallback }: { variant: VariantChoice | undefine
 function VariantPrice({ variant }: { variant: VariantChoice | undefined }): ReactNode {
   if (variant === undefined) return null;
   return (
-    <p className="price">
+    <p className="price price-line">
       <span data-testid="variant-price">{variant.price}</span>
       {variant.oldPrice === null ? null : <s className="old-price">{variant.oldPrice}</s>}
     </p>

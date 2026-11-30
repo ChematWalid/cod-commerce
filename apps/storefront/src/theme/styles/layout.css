@@ -80,13 +80,12 @@
   background: var(--color-primary);
 }
 
-/* The header sticks to the top on scroll; its translucent canvas keeps the page readable under it. */
+/* The header sticks to the top on scroll, on the opaque canvas: no page content shows through it. */
 .section-header {
   position: sticky;
   inset-block-start: 0;
   z-index: 10;
-  background: color-mix(in srgb, var(--color-background) 92%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--color-background);
   border-block-end: 1px solid var(--color-hairline);
 }
 
@@ -100,8 +99,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-1) var(--space-4);
   min-block-size: 3.5rem;
+  padding-block: var(--space-2);
 }
 
 .store-name {
@@ -110,11 +110,13 @@
   text-decoration: none;
 }
 
+/* The links' own padding hangs outside the row on both sides: wrapped under the store name, their text lines up
+   with it, and the last link's text with the content edge. */
 .site-nav {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-inline-end: calc(var(--space-3) * -1);
+  margin-inline: calc(var(--space-3) * -1);
 }
 
 .site-nav a {

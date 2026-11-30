@@ -1,7 +1,7 @@
 'use client';
 
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { CHALLENGE_PARENT_PARAM, TURNSTILE_MESSAGE_TYPES } from '../challenge/messages';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { CHALLENGE_PARENT_PARAM, isMessageRecord, TURNSTILE_MESSAGE_TYPES } from '../challenge/messages';
 import { TurnstileTokens } from './turnstile-token';
 import type { TurnstileTokenSource } from './use-submit-order';
 
@@ -22,13 +22,22 @@ function challengeSrc(challengeOrigin: string, parent: string): string {
   return `${new URL('/', challengeOrigin).toString()}?${query.toString()}`;
 }
 
+/** Whether `event` is the challenge page saying its widget appeared (`true`) or went (`false`); `null` otherwise. */
+export function shownOf(event: MessageEvent, challengeOrigin: string): boolean | null {
+  if (event.origin !== challengeOrigin || !isMessageRecord(event.data)) return null;
+  return event.data['type'] === TURNSTILE_MESSAGE_TYPES.shown ? event.data['shown'] === true : null;
+}
+
 /**
  * Frames the challenge page (`challenge.<platformDomain>`, ADR 0012: the Turnstile script never loads on store
  * pages) and listens for its tokens, from that origin only. A token is spent per submit and the widget reset for the
- * next one (D3441 (6)); without a challenge, or past `TURNSTILE_WAIT_MS`, a submit goes without a token (D3413).
+ * next one (D3441 (6)); without a challenge, or past `TURNSTILE_WAIT_MS`, a submit goes without a token (D3413). The
+ * frame loads at once but takes no room until the page says its widget shows, so a widget that never renders (a
+ * blocked script, a failed challenge) leaves no empty box in the form.
  */
 export function useTurnstileFrame(challengeOrigin: string | null, title: string): TurnstileFrame {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const [shown, setShown] = useState(false);
   const parent = useSyncExternalStore(noSubscription, pageOrigin, noOrigin);
   const tokens = useMemo(
     () => (challengeOrigin === null ? null : new TurnstileTokens(challengeOrigin)),
@@ -43,6 +52,8 @@ export function useTurnstileFrame(challengeOrigin: string | null, title: string)
     });
     const listener = (event: MessageEvent): void => {
       tokens.receive(event);
+      const widgetShown = shownOf(event, challengeOrigin);
+      if (widgetShown !== null) setShown(widgetShown);
     };
     window.addEventListener('message', listener);
     return () => {
@@ -55,6 +66,7 @@ export function useTurnstileFrame(challengeOrigin: string | null, title: string)
       <iframe
         ref={frameRef}
         className="turnstile-frame"
+        data-shown={shown ? '' : undefined}
         loading="eager"
         title={title}
         src={challengeSrc(challengeOrigin, parent)}

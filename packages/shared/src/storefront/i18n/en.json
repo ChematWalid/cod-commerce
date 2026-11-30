@@ -90,6 +90,7 @@
   "checkout.throttled": "Too many tries. Please wait a moment and try again.",
   "checkout.throttledFor": "Too many tries. Please wait {seconds} s and try again.",
   "checkout.securityCheck": "Security check",
+  "checkout.errorSummary": "Please check these fields",
   "checkout.buyNow": "Order now",
   "checkout.confirm": "Confirm order",
   "checkout.error.name.empty": "Enter your full name",

@@ -19,6 +19,7 @@ import type { CodFormLabels } from './cod-form-labels';
 import { COD_FORM_ID } from './constants';
 import { DeliveryOptions } from './delivery-options';
 import { DiscountCode } from './discount-code';
+import { ErrorSummary } from './error-summary';
 import {
   type CheckoutErrorKey,
   deliveryAvailability,
@@ -111,6 +112,9 @@ function PlaceFields({ props, state, dispatch }: FieldsProps): ReactNode {
         onSelect={(provinceCode) => {
           dispatch({ type: 'selectWilaya', provinceCode });
         }}
+        onBlur={() => {
+          dispatch({ type: 'blur', field: 'wilaya' });
+        }}
       />
       <CommuneSelect
         locale={locale}
@@ -121,6 +125,9 @@ function PlaceFields({ props, state, dispatch }: FieldsProps): ReactNode {
         error={errorText(errors.commune)}
         onSelect={(commune) => {
           dispatch({ type: 'selectCommune', commune });
+        }}
+        onBlur={() => {
+          dispatch({ type: 'blur', field: 'commune' });
         }}
       />
     </>
@@ -265,6 +272,7 @@ export function CodForm(props: CodFormProps): ReactNode {
   const fieldsProps = { props, state, dispatch };
   return (
     <form id={COD_FORM_ID} className="cod-form" noValidate onSubmit={form.submit} onInputCapture={form.markInput}>
+      <ErrorSummary title={labels.errorSummary} errors={state.errors} messages={labels.errors} />
       <TextFields {...fieldsProps} fields={['name', 'phone']} />
       <PlaceFields {...fieldsProps} />
       <DeliveryOptions

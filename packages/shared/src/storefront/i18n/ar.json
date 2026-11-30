@@ -108,6 +108,7 @@
   "checkout.throttled": "محاولات كثيرة. يرجى الانتظار قليلًا ثم المحاولة مجددًا.",
   "checkout.throttledFor": "محاولات كثيرة. يرجى الانتظار {seconds} ثانية ثم المحاولة مجددًا.",
   "checkout.securityCheck": "التحقق الأمني",
+  "checkout.errorSummary": "يرجى التحقق من هذه الحقول",
   "checkout.buyNow": "اطلب الآن",
   "checkout.confirm": "تأكيد الطلب",
   "checkout.error.name.empty": "أدخل اسمك الكامل",
