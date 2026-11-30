@@ -42,7 +42,11 @@ case "${1:-}" in
     ev_signins
     ev_catalog
     mkdir -p "$STATE_DIR"
-    command cp "$EV_STORES_JSON" "$STATE_DIR/stores.json"
+    # The French store (second business) joins the screens with the seed's own products.
+    FR_STORE_ID=$second_store node -e '
+const fs = require("fs"); const facts = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); const e = process.env;
+facts.stores.push({ key: "fr", host: e.SECOND_HOST, name: e.SECOND_NAME, locale: "fr", storeId: e.FR_STORE_ID, dir: "ltr" });
+fs.writeFileSync(process.argv[2], JSON.stringify(facts, null, 2));' "$EV_STORES_JSON" "$STATE_DIR/stores.json"
     trap - EXIT
     rm -rf "$work"
     echo "stack up; stores in $STATE_DIR/stores.json"

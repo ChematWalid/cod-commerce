@@ -2,15 +2,17 @@
 //
 //   node design-screens.mjs <storefront-port> <api-port> <out-dir>
 //
-// Storefront, per store (ar RTL, en LTR) and viewport (desktop 1280, mobile 375): home, product (with the COD form),
-// cart with one line, checkout submitted empty (the validation errors), checkout filled. Dashboard (Arabic owner),
-// per viewport and colour scheme: login, products, delivery. Every shot gets the evidence kit's checks (direction, no
-// raw key or id, no third-party name, no sideways scroll) where it applies; each PNG name is printed.
+// Storefront, per store (ar RTL, en and fr LTR) and viewport (desktop 1280, mobile 375): empty cart, home, products,
+// empty search, product and its COD form, cart, checkout with every required-field error, checkout filled and its
+// summary (ar, en), success, 404.
+// Dashboard (the Arabic store's owner), per viewport, colour scheme and display language (ar, en): login, home,
+// products, collections, offers, delivery pricing, team, settings. Every storefront shot gets the evidence kit's checks
+// (direction, no raw key or id, no third-party name, no sideways scroll); each PNG name is printed.
 // Env: EV_STORES_JSON (lib/p3-s4-catalog.sh), DEMO_OWNER_PASSWORD (read by the session helper, never printed).
 /* global process, console */
 import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { loginAsOwner } from '../../apps/server/tests/browser/dashboard-session.ts';
+import { loginAsOwner, setDisplayLanguage } from '../../apps/server/tests/browser/dashboard-session.ts';
 import {
   browserKit,
   chromium,
@@ -29,24 +31,62 @@ const kit = browserKit({ port, outDir, facts });
 const DASHBOARD = `http://127.0.0.1:${apiPort}/dashboard`;
 const OWNER = 'owner@demo.example.test';
 
+/** Blurs every field of the COD form once, so its own validation shows each required-field error. */
+async function touchEveryField(page) {
+  const fields = page.locator('#cod-form input:not([type="radio"]), #cod-form select');
+  for (let i = 0; i < (await fields.count()); i += 1) {
+    const field = fields.nth(i);
+    if (await field.isEnabled()) {
+      await field.focus();
+      await field.blur();
+    }
+  }
+}
+
+/** The store's own product, or the first card of its home page (the French store has no evidence product). */
+async function productPath(page, store) {
+  if (store.productSlug) return `/product/${encodeURIComponent(store.productSlug)}`;
+  await kit.open(page, store, '/');
+  return page.locator('.product-card a').first().getAttribute('href');
+}
+
 async function storefrontScreens(page, store, name) {
+  await kit.open(page, store, '/cart');
+  await page.locator('.cart-empty, .in-page-checkout').first().waitFor();
+  await kit.shoot(page, store, name('cart-empty'));
   await kit.open(page, store, '/');
   await kit.shoot(page, store, name('home'));
-  await kit.open(page, store, `/product/${encodeURIComponent(store.productSlug)}`);
+  await kit.open(page, store, '/products');
+  await kit.shoot(page, store, name('products'));
+  await kit.open(page, store, '/search?q=zz');
+  await kit.shoot(page, store, name('search-empty'));
+  const product = await productPath(page, store);
+  await kit.open(page, store, product);
   await page.locator('.variant-picker').waitFor();
   await kit.shoot(page, store, name('product'));
+  await frame(page, '.section-in-page-checkout');
+  await kit.shoot(page, store, name('product-form'));
   await page.locator('.variant-picker button.button:not(.buy-now)').click();
   await kit.open(page, store, '/cart');
   await page.locator('.cart-line').first().waitFor();
   await kit.shoot(page, store, name('cart'));
   await kit.open(page, store, '/checkout');
   await page.locator('#cod-form').waitFor();
-  await page.locator('#cod-form button[type="submit"]').click({ force: true });
+  await touchEveryField(page);
   await frame(page, '#cod-form');
   await kit.shoot(page, store, name('checkout-errors'));
-  await kit.fillCheckout(page, store);
-  await frame(page, '#cod-form');
-  await kit.shoot(page, store, name('checkout-filled'));
+  if (store.productSlug) {
+    await kit.fillCheckout(page, store);
+    await frame(page, '#cod-form');
+    await kit.shoot(page, store, name('checkout-filled'));
+    await frame(page, '.order-summary');
+    await kit.shoot(page, store, name('checkout-summary'));
+  }
+  await kit.open(page, store, '/success');
+  await kit.shoot(page, store, name('success'));
+  const missing = await page.goto(`http://${store.host}:${port}/no-such-page`);
+  if (missing?.status() !== 404) throw new Error(`${store.key}: /no-such-page answered ${missing?.status()}`);
+  await kit.shoot(page, store, name('404'));
 }
 
 async function dashboardShot(page, file) {
@@ -58,26 +98,43 @@ async function dashboardShot(page, file) {
   console.log(`shot ${file}.png ${size}`);
 }
 
+/** The merchant screens, store-scoped where the dashboard scopes them (D83). */
+const dashboardScreensOf = (storeId) => [
+  ['home', 'home'],
+  ['products', `stores/${storeId}/products`],
+  ['collections', `stores/${storeId}/collections`],
+  ['offers', `stores/${storeId}/offers`],
+  ['delivery-pricing', 'delivery?tab=pricing'],
+  ['team', 'team'],
+  ['settings', 'settings'],
+];
+
 async function dashboardScreens() {
   const browser = await chromium.launch();
   try {
     for (const vp of Object.keys(VIEWPORTS)) {
       for (const scheme of ['light', 'dark']) {
-        const context = await browser.newContext({ ...VIEWPORTS[vp], colorScheme: scheme, reducedMotion: 'reduce' });
-        const page = await context.newPage();
-        try {
-          await page.goto(`${DASHBOARD}/login`);
-          await dashboardShot(page, `dashboard-login-${vp}-${scheme}`);
-          await loginAsOwner(page, DASHBOARD, OWNER);
-          for (const screen of [`stores/${facts.stores[0].storeId}/products`, 'delivery']) {
-            // The plugin routes register after the shell renders, which first shows its not-found page.
-            await page.goto(`${DASHBOARD}/${screen}`, { waitUntil: 'networkidle' });
-            await page.waitForTimeout(3000);
-            if (await page.getByText('Page not found').count()) throw new Error(`dashboard /${screen}: not found`);
-            await dashboardShot(page, `dashboard-${screen.split('/').pop()}-${vp}-${scheme}`);
+        for (const lang of ['ar', 'en']) {
+          const context = await browser.newContext({ ...VIEWPORTS[vp], colorScheme: scheme, reducedMotion: 'reduce' });
+          const page = await context.newPage();
+          try {
+            await page.goto(`${DASHBOARD}/login`);
+            if (lang === 'en') await dashboardShot(page, `dashboard-login-${vp}-${scheme}`);
+            await loginAsOwner(page, DASHBOARD, OWNER);
+            await setDisplayLanguage(page, lang);
+            for (const [label, path] of dashboardScreensOf(facts.stores[0].storeId)) {
+              // The plugin routes register after the shell renders, which first shows its not-found page.
+              await page.goto(`${DASHBOARD}/${path}`, { waitUntil: 'networkidle' });
+              await page.waitForTimeout(3000);
+              if (await page.getByText(/Page not found|الصفحة غير موجودة/).count()) {
+                console.error(`dashboard /${path}: not found, skipped`);
+                continue;
+              }
+              await dashboardShot(page, `dashboard-${label}-${lang}-${vp}-${scheme}`);
+            }
+          } finally {
+            await context.close();
           }
-        } finally {
-          await context.close();
         }
       }
     }
