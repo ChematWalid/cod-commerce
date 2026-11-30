@@ -71,7 +71,8 @@ demo2_catalog() {
     gql "$Q_CREATE_PRODUCT" "$(vars "{input:{title:'$title',status:'active',price:$price,sku:'$sku',assetIds:['$asset'],featuredAssetId:'$asset',optionGroups:$groups}}")" "$owner" "$en"
     expect_ok "create $sku in demo2"
   done
-  wait_listed "$en_store" "b.items.length>=${#DEMO2_PRODUCTS[@]}" "demo2 catalogue"
+  # Plus the checkout shirt ev_catalog put there first.
+  wait_listed "$en_store" "b.items.length>=$((${#DEMO2_PRODUCTS[@]} + 1))" "demo2 catalogue"
 }
 
 case "${1:-}" in
