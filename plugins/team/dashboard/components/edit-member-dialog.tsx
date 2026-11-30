@@ -54,7 +54,7 @@ function EditForm({ member, held, onClose }: EditMemberDialogProps & { readonly 
       <DialogHeader>
         <DialogTitle>{i18n._('team.edit-title', { name: displayNameOf(member) })}</DialogTitle>
       </DialogHeader>
-      <div className="cod-team-dialog-body grid gap-4">
+      <div className="cod-dialog-scroll-body grid gap-4">
         {grant.loading && <p>{i18n._(LOADING_MESSAGE_ID)}</p>}
         <GrantFields
           draft={draft}
@@ -87,7 +87,7 @@ export function EditMemberDialog({ member, held, onClose }: EditMemberDialogProp
         if (!next) onClose();
       }}
     >
-      <DialogContent className="cod-team-dialog sm:max-w-lg">
+      <DialogContent className="cod-dialog-scroll sm:max-w-lg">
         {member !== null && <EditForm key={member.id} member={member} held={held} onClose={onClose} />}
       </DialogContent>
     </Dialog>

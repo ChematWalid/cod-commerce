@@ -77,7 +77,7 @@ function InviteForm({ held, onClose }: Omit<InviteDialogProps, 'open'>): ReactNo
       <DialogHeader>
         <DialogTitle>{i18n._('team.invite-title')}</DialogTitle>
       </DialogHeader>
-      <div className="cod-team-dialog-body grid gap-4">
+      <div className="cod-dialog-scroll-body grid gap-4">
         {grant.loading && <p>{i18n._(LOADING_MESSAGE_ID)}</p>}
         <EmailField
           value={draft.email}
@@ -110,7 +110,7 @@ export function InviteDialog({ open, held, onClose }: InviteDialogProps): ReactN
         if (!next) onClose();
       }}
     >
-      <DialogContent className="cod-team-dialog sm:max-w-lg">
+      <DialogContent className="cod-dialog-scroll sm:max-w-lg">
         {open && <InviteForm held={held} onClose={onClose} />}
       </DialogContent>
     </Dialog>
