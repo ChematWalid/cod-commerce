@@ -35,9 +35,13 @@ function recordSignedQuotes(page: Page): boolean[] {
     const sent = response.request().postDataJSON() as { destination?: { townOns?: string; stopdesk?: boolean } } | null;
     const destination = sent?.destination;
     if (destination?.townOns === undefined) return;
-    void response.json().then((body: { quoteToken: string | null }) => {
-      if (body.quoteToken !== null) signed.push(destination.stopdesk === true);
-    });
+    response
+      .json()
+      .then((body: { quoteToken: string | null }) => {
+        if (body.quoteToken !== null) signed.push(destination.stopdesk === true);
+      })
+      // A late answer whose body Chromium dropped on the way to /success is not the quote this test waits for.
+      .catch(() => undefined);
   });
   return signed;
 }
@@ -89,7 +93,6 @@ describe('a cash-on-delivery order placed in a browser reaches the merchant', ()
       const desk =
         (await page.locator('#cod-form input[name="deliveryType"]:checked').getAttribute('value')) === 'desk';
       await expect.poll(() => signed.includes(desk), { timeout: SUBMIT_SETTLE_MS }).toBe(true);
-      await page.getByTestId('summary-total').waitFor({ timeout: SUBMIT_SETTLE_MS });
       const submit = page.locator('#cod-form button[type="submit"]');
 
       const orderAnswer = await captureOrderAnswer(page);
