@@ -1,4 +1,5 @@
 import {
+  CATALOG_IMPORT_JOB_ERROR_CODES,
   IMPORT_MAX_BYTES,
   IMPORT_MAX_CELL_CHARS,
   IMPORT_MAX_COLUMNS,
@@ -12,17 +13,8 @@ export const IMPORTS_EXPORTS_QUEUE = 'imports-exports' as const;
 /** One job of a business runs at a time on the queue (ADR 0013, D2212). */
 export const IMPORTS_EXPORTS_BUSINESS_LIMIT = 1;
 
-/** Fixed codes a failed job row stores; exception text is never stored (D2210). */
-export const JOB_ERROR_CODES = {
-  /** The payload's business or store differs from the row's. */
-  SCOPE_MISMATCH: 'catalog-import.job-scope-mismatch',
-  /** The store is archived or its business suspended: catalog refuses its context. */
-  STORE_UNAVAILABLE: 'catalog-import.job-store-unavailable',
-  /** The handler failed on its last attempt. */
-  FAILED: 'catalog-import.job-failed',
-  /** The row stayed `running` past {@link RUNNING_STALE_MS}: its worker died. */
-  STALLED: 'catalog-import.job-stalled',
-} as const;
+/** Fixed codes a failed job row stores (D2210); shared, so the dashboard can name each one. */
+export const JOB_ERROR_CODES = CATALOG_IMPORT_JOB_ERROR_CODES;
 
 /** One of the {@link JOB_ERROR_CODES} values. */
 export type JobErrorCode = (typeof JOB_ERROR_CODES)[keyof typeof JOB_ERROR_CODES];

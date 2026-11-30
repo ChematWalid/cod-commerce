@@ -67,7 +67,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 3. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**
    Do instead: read `--color-*` tokens in CSS, never hex literals; derived colours via `color-mix()` in the storefront token stylesheet (DESIGN.md §1); `--color-on-primary` comes from the renderer; new token fields must be optional (`z.strictObject`), so stored themes still parse.
 4. **[2026-11-29] Dashboard theme goes through `vendureDashboardPlugin({ theme })`, file `*.vite.ts`**
-   Do instead: edit `apps/server/src/config/dashboard-theme.vite.ts`; `*.vite.ts` is excluded from the server build. Plugin CSS uses `var(--radius-*)` and the shell's shared rules, never copies.
+   Do instead: edit `apps/server/src/config/dashboard-theme.vite.ts`; `*.vite.ts` is excluded from the server build. Plugin CSS uses `var(--radius-*)` and the shell's shared rules, never copies. `dashboard-styles.test.ts` reads any `#123`-like text in `plugins/*/dashboard` (even an issue number in a comment) as a colour literal: cite issues outside dashboard files.
 5. **[2026-11-30] A store page's `<html lang>` is always the platform's `ar` on the server (D3221); the store language is on `<div class="locale-root" lang=…>`**
    Do instead: check `<div lang="xx"` in served HTML, never `<html lang>`; evidence shots of one store per language use `design.sh store-shots`.
 6. **[2026-11-30] Worker `timeout exceeded when trying to connect` = pool smaller than the jobs holding transactions (#482)**

@@ -18,6 +18,18 @@ export const CATALOG_IMPORT_ERROR_CODES = {
   AI_DISABLED: 'catalog-import.ai-disabled',
 } as const;
 
+/** Fixed codes a failed import or export job stores; exception text is never stored (D2210). */
+export const CATALOG_IMPORT_JOB_ERROR_CODES = {
+  /** The payload's business or store differs from the row's. */
+  SCOPE_MISMATCH: 'catalog-import.job-scope-mismatch',
+  /** The store is archived or its business suspended: catalog refuses its context. */
+  STORE_UNAVAILABLE: 'catalog-import.job-store-unavailable',
+  /** The handler failed on its last attempt. */
+  FAILED: 'catalog-import.job-failed',
+  /** The row stayed `running` past its stale limit: its worker died. */
+  STALLED: 'catalog-import.job-stalled',
+} as const;
+
 /** One of the {@link CATALOG_IMPORT_ERROR_CODES} values. */
 export type CatalogImportErrorCode = (typeof CATALOG_IMPORT_ERROR_CODES)[keyof typeof CATALOG_IMPORT_ERROR_CODES];
 

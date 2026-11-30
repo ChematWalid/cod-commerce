@@ -1,4 +1,4 @@
-import { CATALOG_IMPORT_ERROR_CODES, CATALOG_IMPORT_ROW_REASONS } from '@cod/shared';
+import { CATALOG_IMPORT_ERROR_CODES, CATALOG_IMPORT_JOB_ERROR_CODES, CATALOG_IMPORT_ROW_REASONS } from '@cod/shared';
 
 export const GENERIC_ERROR_MESSAGE_ID = 'catalog-import.error-generic';
 export const FORBIDDEN_MESSAGE_ID = 'catalog-import.error-forbidden';
@@ -12,10 +12,13 @@ export const UNKNOWN_REASON_MESSAGE_ID = 'catalog-import.reason-unknown';
 const FORBIDDEN_CODE = 'FORBIDDEN';
 
 /**
- * Codes the dashboard shows as messages of the same id: the import API's. Another code (a catalog validation refusal
- * of one bulk-edited product) reads as the generic message.
+ * Codes the dashboard shows as messages of the same id: the import API's and a failed job's. Another code (a catalog
+ * validation refusal of one bulk-edited product) reads as the generic message.
  */
-export const SHOWN_ERROR_CODES: readonly string[] = Object.values(CATALOG_IMPORT_ERROR_CODES);
+export const SHOWN_ERROR_CODES: readonly string[] = [
+  ...Object.values(CATALOG_IMPORT_ERROR_CODES),
+  ...Object.values(CATALOG_IMPORT_JOB_ERROR_CODES),
+];
 const SHOWN_CODES: ReadonlySet<string> = new Set(SHOWN_ERROR_CODES);
 const ROW_REASONS: ReadonlySet<string> = new Set(Object.values(CATALOG_IMPORT_ROW_REASONS));
 

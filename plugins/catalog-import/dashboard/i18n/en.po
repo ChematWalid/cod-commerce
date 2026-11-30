@@ -436,6 +436,22 @@ msgid "catalog-import.invalid-input"
 msgstr "Some values are not valid."
 
 #. js-lingui-explicit-id
+msgid "catalog-import.job-failed"
+msgstr "This import or export stopped on a server error. Try again; products an import already saved stay saved."
+
+#. js-lingui-explicit-id
+msgid "catalog-import.job-stalled"
+msgstr "This import or export stopped responding and was cancelled. Try again; products an import already saved stay saved."
+
+#. js-lingui-explicit-id
+msgid "catalog-import.job-store-unavailable"
+msgstr "This store is archived or its business is suspended, so the import or export did not run."
+
+#. js-lingui-explicit-id
+msgid "catalog-import.job-scope-mismatch"
+msgstr "This import or export could not run. Start it again."
+
+#. js-lingui-explicit-id
 msgid "catalog-import.job-not-found"
 msgstr "This import or export was not found."
 
