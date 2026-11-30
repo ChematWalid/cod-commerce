@@ -1,7 +1,9 @@
+import { z } from 'zod';
 import type { PlatformLanguageCode } from '../../platform/platform-defaults';
 import ar from './ar.json';
 import en from './en.json';
 import fr from './fr.json';
+import numberFormatData from './number-format.json';
 
 /** A storefront language: the store's language decides it, never the buyer's browser (ADR 0005). */
 export type StorefrontLocale = PlatformLanguageCode;
@@ -31,8 +33,20 @@ export const STOREFRONT_CATALOGUES: Readonly<Record<StorefrontLocale, Readonly<R
   en,
 };
 
-/** The BCP 47 tag numbers and plurals are formatted with, per store language. */
-const INTL_LOCALES: Readonly<Record<StorefrontLocale, string>> = { ar: 'ar-DZ', fr: 'fr-DZ', en: 'en' };
+const numberFormatSchema = z.strictObject({
+  /** The BCP 47 tag Intl places digit groups and picks plural forms with. */
+  intlLocale: z.string().min(1),
+  /** What separates digit groups: never `.` or `,` where a reader could take it for a decimal mark (`3.200 د.ج`). */
+  groupSeparator: z.string().min(1),
+});
+
+/**
+ * How each store language writes numbers, read from `number-format.json`: data, never code, like every money format
+ * (ADR 0019 §4). Checked when the module loads, so a bad edit fails fast.
+ */
+const NUMBER_FORMATS: Readonly<Record<StorefrontLocale, z.output<typeof numberFormatSchema>>> = z
+  .strictObject({ ar: numberFormatSchema, fr: numberFormatSchema, en: numberFormatSchema })
+  .parse(numberFormatData);
 
 const PLACEHOLDER = /\{([a-zA-Z][a-zA-Z0-9]*)\}/g;
 
@@ -44,16 +58,21 @@ export function storefrontMessages(locale: StorefrontLocale): StorefrontMessages
   return STOREFRONT_CATALOGUES[locale] as StorefrontMessages;
 }
 
-/** A number with Latin digits and the language's grouping, as amounts are written in Algeria. */
+/**
+ * A whole number with Latin digits, as amounts are written in Algeria: Intl places the digit groups for the language,
+ * `number-format.json` gives their separator (`12 500` in Arabic and French, `12,500` in English).
+ */
 export function formatNumber(locale: StorefrontLocale, value: number): string {
-  return new Intl.NumberFormat(INTL_LOCALES[locale], { numberingSystem: 'latn', maximumFractionDigits: 0 }).format(
-    value,
-  );
+  const { intlLocale, groupSeparator } = NUMBER_FORMATS[locale];
+  return new Intl.NumberFormat(intlLocale, { numberingSystem: 'latn', maximumFractionDigits: 0 })
+    .formatToParts(value)
+    .map((part) => (part.type === 'group' ? groupSeparator : part.value))
+    .join('');
 }
 
 function pluralText(locale: StorefrontLocale, message: PluralMessage, count: unknown): string {
   if (typeof count !== 'number') return message.other;
-  const category = new Intl.PluralRules(INTL_LOCALES[locale]).select(count);
+  const category = new Intl.PluralRules(NUMBER_FORMATS[locale].intlLocale).select(count);
   return message[category] ?? message.other;
 }
 
@@ -85,15 +104,16 @@ const CURRENCY_MESSAGES: Readonly<Record<string, StorefrontMessageKey>> = { DZD:
 
 /**
  * A whole amount of `currency` as the store's language writes it (D3312): the currency comes from the quote, never
- * from the code. A currency without a catalogue message is written `1,200 EUR`.
+ * from the code. A currency without a catalogue message is written `1,200 EUR`. The amount never wraps from its
+ * currency.
  */
 export function formatMoney(locale: StorefrontLocale, amount: number, currency: string): string {
   const number = formatNumber(locale, amount);
   const key = Object.hasOwn(CURRENCY_MESSAGES, currency) ? CURRENCY_MESSAGES[currency] : undefined;
-  return key === undefined ? `${number} ${currency}` : formatMessage(locale, key, { amount: number });
+  return key === undefined ? `${number}\u00a0${currency}` : formatMessage(locale, key, { amount: number });
 }
 
-/** A whole-DZD amount as the store's language writes it: `12 500 DA`, `12,500 DA`, `12.500 د.ج`. */
+/** A whole-DZD amount as the store's language writes it, on one line: `12 500 DA`, `12,500 DA`, `12 500 د.ج`. */
 export function formatDzd(locale: StorefrontLocale, amount: number): string {
   return formatMoney(locale, amount, 'DZD');
 }

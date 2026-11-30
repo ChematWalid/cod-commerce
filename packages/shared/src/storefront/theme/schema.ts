@@ -22,6 +22,7 @@ export const SECTION_TYPES = [
   'description',
   'collection-header',
   'success-message',
+  'not-found-message',
   'footer',
 ] as const;
 
@@ -29,7 +30,7 @@ export const SECTION_TYPES = [
 export type SectionType = (typeof SECTION_TYPES)[number];
 
 /** The storefront pages a theme lays out. */
-export const THEME_PAGES = ['home', 'product', 'collection', 'checkout', 'success', 'search'] as const;
+export const THEME_PAGES = ['home', 'product', 'collection', 'checkout', 'success', 'search', 'not-found'] as const;
 
 /** One of the {@link THEME_PAGES}. */
 export type ThemePage = (typeof THEME_PAGES)[number];
@@ -84,6 +85,7 @@ export const themeSchema = z.strictObject({
     checkout: pageSectionsSchema,
     success: pageSectionsSchema,
     search: pageSectionsSchema,
+    'not-found': pageSectionsSchema,
   }),
 });
 

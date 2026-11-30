@@ -29,5 +29,6 @@ export const COMPACT_THEME: Theme = {
     checkout: [header, defineSection('in-page-checkout'), footer],
     success: [defineSection('success-message'), footer],
     search: [header, defineSection('product-grid', { columns: 2 }), footer],
+    'not-found': [header, defineSection('not-found-message'), footer],
   },
 };

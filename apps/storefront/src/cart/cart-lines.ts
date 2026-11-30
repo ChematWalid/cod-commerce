@@ -1,5 +1,6 @@
 import type { PublicQuote } from '@cod/shared';
 import type { CartLine } from '../client/cart-store';
+import { isolated } from '../i18n/bidi';
 import { DISPLAY_NAME_SEPARATOR } from './constants';
 
 /** A cart line as the cart page shows it: the snapshot's names and image, and the quote's price for it. */
@@ -42,9 +43,15 @@ export function cartLineViews(
   }));
 }
 
-/** A line's name as the cart and the summary write it ("Wool Scarf · Red"); the name alone without a variant label. */
+/**
+ * A line's name as the cart and the summary write it ("Wool Scarf · Red"); the name alone without a variant label.
+ * Each part is isolated, so a Latin name beside an Arabic option keeps the separator between them.
+ */
 export function lineTitle({ name, variantLabel }: Pick<CartLineView, 'name' | 'variantLabel'>): string {
-  return [name, variantLabel].filter((part) => part !== '').join(DISPLAY_NAME_SEPARATOR);
+  return [name, variantLabel]
+    .filter((part) => part !== '')
+    .map(isolated)
+    .join(DISPLAY_NAME_SEPARATOR);
 }
 
 /** The summary name of each cart line ("Wool Scarf · Red"), by variant id; `fallbackName` for a line without one. */

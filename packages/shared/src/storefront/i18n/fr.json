@@ -115,5 +115,6 @@
   "footer.rights": "© {year} {store}. Tous droits réservés.",
   "notFound.title": "Page introuvable",
   "notFound.body": "Cette page n’existe pas ou n’est plus disponible.",
-  "money.dzd": "{amount} DA"
+  "notFound.home": "Retour à l’accueil",
+  "money.dzd": "{amount}\u00a0DA"
 }

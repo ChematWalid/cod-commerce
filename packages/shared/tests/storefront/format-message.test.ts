@@ -52,19 +52,24 @@ describe('storefront catalogue formatter', () => {
     expect(plainSpaces(formatMessage('fr', 'cart.items', { count: 12500 }))).toContain('12 500');
   });
 
-  it('formats DZD with Latin digits and grouping in Arabic', () => {
-    // Act
-    const text = formatDzd('ar', 12500);
-    // Assert
-    expect(text).toMatch(/12.500/u);
-    expect(text).toContain('د.ج');
+  it.each([
+    ['ar', 3200, '3\u202f200\u00a0د.ج'],
+    ['ar', 1234567, '1\u202f234\u202f567\u00a0د.ج'],
+    ['fr', 12500, '12\u202f500\u00a0DA'],
+    ['en', 12500, '12,500\u00a0DA'],
+    ['en', 999, '999\u00a0DA'],
+  ] as const)('writes %s DZD %i with Latin digits as %j', (locale, amount, expected) => {
+    expect(formatDzd(locale, amount)).toBe(expected);
   });
 
-  it('formats DZD the French way', () => {
-    expect(plainSpaces(formatDzd('fr', 12500))).toBe('12 500 DA');
-  });
+  it.each(['ar', 'fr'] as const)(
+    'never groups %s digits with a dot or comma, which reads as a decimal mark',
+    (locale) => {
+      expect(formatDzd(locale, 3200)).not.toMatch(/\d[.,]\d/u);
+    },
+  );
 
-  it('formats DZD the English way', () => {
-    expect(formatDzd('en', 12500)).toBe('12,500 DA');
+  it.each(['ar', 'fr', 'en'] as const)('keeps a %s amount and its currency on one line', (locale) => {
+    expect(formatDzd(locale, 1234567)).not.toMatch(/[ \t\n]/u);
   });
 });

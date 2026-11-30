@@ -133,5 +133,6 @@
   "footer.rights": "© {year} {store}. جميع الحقوق محفوظة.",
   "notFound.title": "الصفحة غير موجودة",
   "notFound.body": "هذه الصفحة غير موجودة أو لم تعد متاحة.",
-  "money.dzd": "{amount} د.ج"
+  "notFound.home": "العودة إلى الصفحة الرئيسية",
+  "money.dzd": "{amount}\u00a0د.ج"
 }
