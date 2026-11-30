@@ -26,6 +26,8 @@ export interface TurnstileWidgetProps {
   readonly cData: string;
   /** The store page's exact origin, the only target of the token (never `'*'`). */
   readonly parentOrigin: string;
+  /** The store page's language (`ar`, `fr`, `en`), or `auto`. */
+  readonly language: string;
 }
 
 /** Runs the widget again when the parent store page, and only that origin, asks for a new token (D3441 (6)). */
@@ -63,7 +65,7 @@ function useShownToParent(parentOrigin: string, container: RefObject<HTMLDivElem
  * The Turnstile widget of the challenge page (D3415). Each token, and `''` when it expires or the widget fails, is
  * posted to the parent store page's exact origin; a reset asked by that origin runs the widget again for a new token.
  */
-export function TurnstileWidget({ siteKey, action, cData, parentOrigin }: TurnstileWidgetProps): ReactNode {
+export function TurnstileWidget({ siteKey, action, cData, parentOrigin, language }: TurnstileWidgetProps): ReactNode {
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const post = useCallback(
@@ -81,11 +83,14 @@ export function TurnstileWidget({ siteKey, action, cData, parentOrigin }: Turnst
       sitekey: siteKey,
       action,
       cData,
+      // The widget takes room only when the visitor must interact; a passed check shows nothing in the form.
+      appearance: 'interaction-only',
+      language,
       callback: post,
       'expired-callback': cleared,
       'error-callback': cleared,
     });
-  }, [siteKey, action, cData, post]);
+  }, [siteKey, action, cData, language, post]);
   useResetFromParent(parentOrigin, widgetId);
   useShownToParent(parentOrigin, container);
   return (
