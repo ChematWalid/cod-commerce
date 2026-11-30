@@ -7,7 +7,7 @@
 // per viewport and colour scheme: login, products, delivery. Every shot gets the evidence kit's checks (direction, no
 // raw key or id, no third-party name, no sideways scroll) where it applies; each PNG name is printed.
 // Env: EV_STORES_JSON (lib/p3-s4-catalog.sh), DEMO_OWNER_PASSWORD (read by the session helper, never printed).
-/* global process, console */
+/* global process, console, document */
 import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { loginAsOwner } from '../../apps/server/tests/browser/dashboard-session.ts';
@@ -69,10 +69,12 @@ async function dashboardScreens() {
           await page.goto(`${DASHBOARD}/login`);
           await dashboardShot(page, `dashboard-login-${vp}-${scheme}`);
           await loginAsOwner(page, DASHBOARD, OWNER);
-          for (const screen of ['products', 'delivery']) {
-            await page.goto(`${DASHBOARD}/${screen}`, { waitUntil: 'domcontentloaded' });
-            await page.locator('main').first().waitFor();
-            await dashboardShot(page, `dashboard-${screen}-${vp}-${scheme}`);
+          for (const screen of [`stores/${facts.stores[0].storeId}/products`, 'delivery']) {
+            // The plugin routes register after the shell renders, which first shows its not-found page.
+            await page.goto(`${DASHBOARD}/${screen}`, { waitUntil: 'networkidle' });
+            await page.waitForTimeout(3000);
+            if (await page.getByText('Page not found').count()) throw new Error(`dashboard /${screen}: not found`);
+            await dashboardShot(page, `dashboard-${screen.split('/').pop()}-${vp}-${scheme}`);
           }
         } finally {
           await context.close();
@@ -85,5 +87,6 @@ async function dashboardScreens() {
 }
 
 mkdirSync(outDir, { recursive: true });
-await forEveryStoreAndViewport(facts, kit, storefrontScreens);
+// DESIGN_SCREENS=dashboard shoots the dashboard only.
+if (process.env.DESIGN_SCREENS !== 'dashboard') await forEveryStoreAndViewport(facts, kit, storefrontScreens);
 await dashboardScreens();
