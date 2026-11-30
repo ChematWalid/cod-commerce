@@ -12,13 +12,14 @@ const SECOND_MS = 1_000;
 /** A token quoted in store A for two pieces, and the service and contexts to verify it with. */
 async function quotedInStoreA() {
   const pricing = setUpPricing();
-  const token = (await pricing.service.quote(pricing.stores.contextOf(scopeA), aRequest(2))).quoteToken ?? '';
+  const token =
+    (await pricing.service.quoteForScope(pricing.stores.contextOf(scopeA), scopeA, aRequest(2))).quoteToken ?? '';
   const verifyIn = (scope: StoreScope, cart: QuoteRequestInput = aRequest(2), candidate = token) =>
     pricing.service.verifyQuoteForScope(pricing.stores.contextOf(scope), scope, candidate, cart);
   return { ...pricing, token, verifyIn };
 }
 
-describe('PricingService.verifyQuote', () => {
+describe('PricingService.verifyQuoteForScope', () => {
   it('fails a token whose cart quantity changed as cart_mismatch', async () => {
     // Arrange
     const { verifyIn } = await quotedInStoreA();
@@ -87,17 +88,6 @@ describe('PricingService.verifyQuote', () => {
 
     // Act
     const verifying = service.verifyQuoteForScope(stores.contextOf(scopeA2), scopeA, token, aRequest(2));
-
-    // Assert
-    await expect(verifying).rejects.toBeInstanceOf(NoActiveStoreError);
-  });
-
-  it('refuses verifyQuote without a resolved tenant as NoActiveStoreError', async () => {
-    // Arrange
-    const { service, stores, token } = await quotedInStoreA();
-
-    // Act
-    const verifying = service.verifyQuote(stores.contextOf(scopeA, { resolvedTenant: false }), token, aRequest(2));
 
     // Assert
     await expect(verifying).rejects.toBeInstanceOf(NoActiveStoreError);

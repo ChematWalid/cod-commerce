@@ -47,7 +47,7 @@ The skills sit alongside these rules and never replace them:
 - **One thing per unit.** Each component, module or function does only one thing (CLAUDE.md §3a.3).
 - **Component libraries are app-wide or not at all** (user, 2026-11-29):
   - "A component library, once adopted, is used everywhere (admin + storefront), not in one-off places. Adopt one only as an app-wide decision. If the full adoption isn't needed now, defer it to an issue rather than adopting it partially."
-  - The app-wide adoption is deferred until the app is finished "or the time is right". It is a roadmap item after P8. Until then, every phase uses what the repo already has.
+  - The app-wide adoption is deferred until the app is finished "or the time is right". It is a roadmap item after P8. The same rule covers data libraries: #432 adopts TanStack Query in the storefront, matching the admin. Until then, every phase uses what the repo already has.
 - **Data over constants** (user, 2026-11-27). The product serves one country, Algeria. Anything that may change outside our control lives in the database, a seed converged on `migrate`, or a platform setting, never in a code constant. That covers administrative divisions, prices and carrier rates, currency and money format, phone and address formats, legal texts and limits, carrier lists and theme tokens.
 - **Frontends hold no business rules** (ADR 0017, CLAUDE.md §3a.16).
 - **Phase-branch workflow** (ADR 0018).

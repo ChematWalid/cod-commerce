@@ -1,25 +1,9 @@
-import { DomainError, toBusinessId } from '@cod/shared';
+import { describeFailure, isLastAttempt, type JobAttempt, toBusinessId } from '@cod/shared';
 import { INBOUND_LAST_ERROR_MAX_LENGTH } from '../domain/constants';
 import { InboundPayloadGoneError, InboundWebhookMissingError } from '../domain/errors';
 import { type InboundJobData, type InboundWebhookRecord, isTerminalInbound } from '../domain/inbound-webhook-handler';
 import type { InboundWebhookHandlerRegistry } from './handler-registry';
 import type { InboundEnvironment, InboundPorts, InboundWebhookKey, InboundWebhookRow } from './ports';
-
-/** Where a job stands in its retries, as the queue reports it. */
-export interface InboundJobAttempt {
-  readonly attempts: number;
-  readonly retries: number;
-}
-
-/**
- * What a row keeps of a failure: the error class and its domain code, cut to the column. Never the message, which can
- * quote the body or a personal value.
- */
-export function describeFailure(error: unknown): string {
-  const kind = error instanceof Error ? error.constructor.name : typeof error;
-  const code = error instanceof DomainError ? error.code : 'unexpected';
-  return `${kind} (${code})`.slice(0, INBOUND_LAST_ERROR_MAX_LENGTH);
-}
 
 const recordOf = (row: InboundWebhookRow, payload: Buffer): InboundWebhookRecord => ({
   id: row.id,
@@ -46,7 +30,7 @@ export class InboundProcessor {
   ) {}
 
   /** The processor of the `inbound-webhooks` queue. */
-  async run(data: InboundJobData, job: InboundJobAttempt): Promise<void> {
+  async run(data: InboundJobData, job: JobAttempt): Promise<void> {
     const businessId = toBusinessId(data.businessId);
     const key: InboundWebhookKey = { id: data.inboundId, receivedAt: new Date(data.receivedAt) };
     if (!(await this.beginAttempt(data, key))) return;
@@ -75,15 +59,10 @@ export class InboundProcessor {
     });
   }
 
-  private async fail(
-    error: unknown,
-    data: InboundJobData,
-    key: InboundWebhookKey,
-    job: InboundJobAttempt,
-  ): Promise<void> {
-    const text = describeFailure(error);
+  private async fail(error: unknown, data: InboundJobData, key: InboundWebhookKey, job: JobAttempt): Promise<void> {
+    const text = describeFailure(error, INBOUND_LAST_ERROR_MAX_LENGTH);
     // The queue stores and logs what is thrown, so a retry gets the same message-free text the row keeps.
-    if (job.attempts <= job.retries) throw new Error(text);
+    if (!isLastAttempt(job)) throw new Error(text);
     await this.ports.scopes.plain(toBusinessId(data.businessId), (scope) =>
       this.ports.store.finish(
         scope,

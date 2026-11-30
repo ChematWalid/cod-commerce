@@ -11,7 +11,7 @@ export interface SheetRow {
   readonly cells: readonly string[];
 }
 
-/** The rows a reader read; `truncated` when it stopped at `maxRows` with more to read. */
+/** The non-blank rows a reader read (D2271); `truncated` when it stopped at `maxRows` with more to read. */
 export interface SheetRows {
   readonly rows: readonly SheetRow[];
   readonly truncated: boolean;

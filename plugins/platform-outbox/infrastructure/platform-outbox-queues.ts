@@ -1,7 +1,7 @@
 import { PlatformQueues } from '@cod/plugin-platform-jobs';
-import type { QueueName } from '@cod/shared';
+import type { JobAttempt, QueueName } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import type { JobAttemptInfo, OutboxQueuesPort } from '../application/ports';
+import type { OutboxQueuesPort } from '../application/ports';
 import type { OutboxDeliveryJobData, OutboxRelayJobData } from '../domain/outbox-event';
 import { OUTBOX_RELAY_QUEUE } from '../domain/constants';
 
@@ -20,7 +20,7 @@ export class PlatformOutboxQueues implements OutboxQueuesPort {
 
   defineDeliveryQueue(
     queue: QueueName,
-    process: (data: OutboxDeliveryJobData, job: JobAttemptInfo) => Promise<void>,
+    process: (data: OutboxDeliveryJobData, job: JobAttempt) => Promise<void>,
   ): void {
     this.queues.define<OutboxDeliveryJobData>(queue, process);
   }

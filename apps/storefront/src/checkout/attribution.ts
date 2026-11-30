@@ -1,5 +1,6 @@
 import { attributionSchema, type PublicOrderDraftInput } from '@cod/shared';
 import { AD_ID_QUERY_PARAMS, ATTRIBUTION_QUERY_FIELDS, ATTRIBUTION_STORAGE_KEY } from './constants';
+import { logClientIssue } from '../log/client-issue';
 
 /** A draft's attribution block as the client writes it; the server clips and cleans it (D3429). */
 export type DraftAttribution = NonNullable<PublicOrderDraftInput['attribution']>;
@@ -14,11 +15,6 @@ export interface Landing {
 export interface AttributionStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
-}
-
-function logAttributionIssue(event: string, error: unknown): void {
-  const errorClass = error instanceof Error ? error.name : typeof error;
-  console.warn(JSON.stringify({ level: 'warn', event, errorClass }));
 }
 
 /** The referrer when it is another site; the store's own pages say nothing about where the buyer came from. */
@@ -67,7 +63,7 @@ function saved(storage: AttributionStorage | null, attribution: DraftAttribution
   try {
     storage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(attribution));
   } catch (error) {
-    logAttributionIssue('storefront.checkout.attribution_unsaved', error);
+    logClientIssue('storefront.checkout.attribution_unsaved', error);
   }
 }
 
@@ -91,7 +87,7 @@ export function attributionStorage(): AttributionStorage | null {
   try {
     return window.sessionStorage;
   } catch (error) {
-    logAttributionIssue('storefront.checkout.session_unavailable', error);
+    logClientIssue('storefront.checkout.session_unavailable', error);
     return null;
   }
 }

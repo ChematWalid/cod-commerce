@@ -1,6 +1,7 @@
 import { abandonedCheckoutBodySchema, type AbandonedCheckoutBodyInput, STOREFRONT_RELAY_PATHS } from '@cod/shared';
 import type { FormValues } from './form-state';
 import type { QuoteLine } from './quote-request';
+import { logClientIssue } from '../log/client-issue';
 
 /*
  * The abandoned checkout send (D3422): once the form's name, phone, wilaya and commune are valid by the shared
@@ -54,11 +55,6 @@ export function abandonedSendOf(
   };
 }
 
-function logAbandonedFailure(error?: unknown): void {
-  const errorClass = error === undefined ? undefined : error instanceof Error ? error.name : typeof error;
-  console.warn(JSON.stringify({ level: 'warn', event: 'storefront.checkout.abandoned_failed', errorClass }));
-}
-
 /** Posts one body to the same-origin relay; a refusal or a throw is logged, never raised. */
 export function relayAbandonedPost(fetchImpl: typeof fetch): (body: AbandonedCheckoutBodyInput) => Promise<void> {
   return async (body) => {
@@ -69,9 +65,9 @@ export function relayAbandonedPost(fetchImpl: typeof fetch): (body: AbandonedChe
         credentials: 'same-origin',
         body: JSON.stringify(body),
       });
-      if (!response.ok) logAbandonedFailure();
+      if (!response.ok) logClientIssue('storefront.checkout.abandoned_failed');
     } catch (error) {
-      logAbandonedFailure(error);
+      logClientIssue('storefront.checkout.abandoned_failed', error);
     }
   };
 }
