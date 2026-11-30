@@ -26,6 +26,11 @@ A running job holds at most one connection while it is in a transaction (#260, D
 |---|---|---|
 | api | 10 (`API_DB_POOL_MAX`) | requests are short; Vendure's default per process |
 | worker | 66 (`WORKER_DB_POOL_MAX`) | 39 jobs + 25 for one export burst + 2 (scheduler task, readiness probe) |
+
+Without `DB_POOL_MAX` the worker derives the same size from the queue registry and its `WORKER_POOL`
+(`concurrentJobsOf` + `WORKER_EXTRA_DB_CONNECTIONS` in `packages/shared/src/queues.ts`): 66 for `all`, 45 for
+`critical`, 48 for `bulk`. A smaller pool makes jobs wait for a connection until pg-pool's 5 s connect timeout, which
+failed catalog imports while a sibling store's projection work ran (#482).
 | migrate | 2 | one migration run, one advisory lock |
 | storefront | — | no database: it reads through the api |
 

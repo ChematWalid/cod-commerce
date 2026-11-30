@@ -42,7 +42,7 @@ function fakePorts(): DemoProductSeedPorts & { readonly seeded: DemoStoreTarget[
 }
 
 describe('seedDemoProducts', () => {
-  it('seeds the first store of each demo business', async () => {
+  it('seeds every store of each demo business, oldest first', async () => {
     // Arrange
     const ports = fakePorts();
 
@@ -54,9 +54,10 @@ describe('seedDemoProducts', () => {
       ports.seeded.map((target) => [target.businessId, target.store.id, target.store.channelId, target.ownerEmail]),
     ).toEqual([
       ['101', '1001', 11, 'owner@a.example.test'],
+      ['101', '1002', 12, 'owner@a.example.test'],
       ['202', '2001', 21, 'owner@b.example.test'],
     ]);
-    expect(created).toEqual(['SKU-1001', 'SKU-2001']);
+    expect(created).toEqual(['SKU-1001', 'SKU-1002', 'SKU-2001']);
   });
 
   it('skips an owner without a business and a business without a store', async () => {

@@ -1,9 +1,12 @@
 import {
+  concurrentJobsOf,
   InvalidDatabaseUrlError,
   RESERVED_WORKER_ID_MAX,
   RESERVED_WORKER_ID_MIN,
   toPostgresFields,
+  WORKER_EXTRA_DB_CONNECTIONS,
   WORKER_POOLS,
+  type WorkerPool,
 } from '@cod/shared';
 import { InvalidInternalKeysError, parseInternalKeys, type InternalSigningKey } from '@cod/shared/internal-auth';
 import { z } from 'zod';
@@ -37,8 +40,12 @@ export const LOG_LEVELS = ['error', 'warn', 'info', 'verbose', 'debug'] as const
 /** One of the {@link LOG_LEVELS}. */
 export type LogLevelName = (typeof LOG_LEVELS)[number];
 
-/** Connections each role keeps open per process unless `DB_POOL_MAX` says otherwise. */
-const DEFAULT_POOL_MAX_BY_ROLE = { api: 10, worker: 5, migrate: 2 } as const satisfies Record<ServerRole, number>;
+/**
+ * Connections each role keeps open per process unless `DB_POOL_MAX` says otherwise. A worker gets one per job its
+ * queues run at once plus its extras: a smaller pool times out the jobs and imports waiting for a connection (#482).
+ */
+const defaultPoolMax = (role: ServerRole, workerPool: WorkerPool): number =>
+  role === 'worker' ? concurrentJobsOf(workerPool) + WORKER_EXTRA_DB_CONNECTIONS : { api: 10, migrate: 2 }[role];
 
 const MIN_COOKIE_SECRET_LENGTH = 32;
 const MIN_SUPERADMIN_PASSWORD_LENGTH = 8;
@@ -249,7 +256,7 @@ const envSchema = baseSchema
     ...authDefaults(env, isDeployed(env)),
     ...catalogImportDefaults(env),
     PLATFORM_DOMAIN: env.PLATFORM_DOMAIN ?? DEFAULT_PLATFORM_DOMAIN,
-    DB_POOL_MAX: env.DB_POOL_MAX ?? DEFAULT_POOL_MAX_BY_ROLE[env.ROLE],
+    DB_POOL_MAX: env.DB_POOL_MAX ?? defaultPoolMax(env.ROLE, env.WORKER_POOL),
   }));
 
 /** The validated, typed environment of the server. */
