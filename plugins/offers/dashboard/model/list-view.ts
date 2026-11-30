@@ -1,5 +1,6 @@
 import {
   formatAmount,
+  formatDzdAmount,
   type OfferMethod,
   type OfferPerformance,
   type OfferStatus,
@@ -94,14 +95,14 @@ export function listErrorMessageId(error: unknown): string {
   return code !== undefined && OFFER_CODES.has(code) ? code : GENERIC_ERROR_MESSAGE_ID;
 }
 
-/** The performance columns of a row (D2514): orders, and the two DZD sums, each grouped for `language`. */
+/** The performance columns of a row (D2514): orders, and the two DZD sums with their currency, for `language`. */
 export function performanceCellsOf(
   performance: OfferPerformance,
   language: string,
 ): Readonly<Record<keyof OfferPerformance, string>> {
   return {
     orders: formatAmount(performance.orders, language),
-    deliveredRevenue: formatAmount(performance.deliveredRevenue, language),
-    discountGiven: formatAmount(performance.discountGiven, language),
+    deliveredRevenue: formatDzdAmount(performance.deliveredRevenue, language),
+    discountGiven: formatDzdAmount(performance.discountGiven, language),
   };
 }

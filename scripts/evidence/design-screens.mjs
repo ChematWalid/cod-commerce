@@ -5,7 +5,8 @@
 // Storefront, per store (ar RTL, en and fr LTR) and viewport (desktop 1280, mobile 375): empty cart, home, products,
 // empty search, product and its COD form, cart, checkout with every required-field error, checkout filled and its
 // summary (ar, en), success, 404.
-// Dashboard (the Arabic store's owner), per viewport, colour scheme and display language (ar, en): login, home,
+// Dashboard (the Arabic store's owner), per viewport, colour scheme and display language (ar, en): login (and the
+// Arabic login, signed out after choosing Arabic), the phone's sidebar drawer, Team and Settings also whole, home,
 // products, collections, offers, delivery pricing, team, settings. Every storefront shot gets the evidence kit's checks
 // (direction, no raw key or id, no third-party name, no sideways scroll); each PNG name is printed.
 // Env: EV_STORES_JSON (lib/p3-s4-catalog.sh), DEMO_OWNER_PASSWORD (read by the session helper, never printed).
@@ -92,10 +93,33 @@ async function storefrontScreens(page, store, name) {
   await kit.shoot(page, store, name('404'));
 }
 
-async function dashboardShot(page, file) {
+/**
+ * The page's height with everything below the fold: the dashboard scrolls an inner container, not the document, so
+ * each element counts from its own top (plus a gutter for the container's bottom margin).
+ */
+const contentHeightOf = (page) =>
+  page.evaluate(() =>
+    Math.ceil(
+      Math.max(
+        ...[...globalThis.document.querySelectorAll('*')].map(
+          (each) => each.getBoundingClientRect().top + each.scrollHeight,
+        ),
+      ) + 16,
+    ),
+  );
+
+/** A whole-page shot: the viewport grows to the content for the shot, at CSS pixels so a phone page stays small. */
+async function fullPageShot(page, path) {
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: viewport.width, height: await contentHeightOf(page) });
+  await page.screenshot({ path, scale: 'css' });
+  await page.setViewportSize(viewport);
+}
+
+async function dashboardShot(page, file, fullPage = false) {
   await kit.settle(page);
   const path = join(outDir, `${file}.png`);
-  await page.screenshot({ path });
+  await (fullPage ? fullPageShot(page, path) : page.screenshot({ path }));
   const size = statSync(path).size;
   if (size > MAX_BYTES) throw new Error(`${path} is ${size} bytes, over ${MAX_BYTES}`);
   console.log(`shot ${file}.png ${size}`);
@@ -111,6 +135,31 @@ const dashboardScreensOf = (storeId) => [
   ['team', 'team'],
   ['settings', 'settings'],
 ];
+
+/** Pages also shot whole, below the fold included. */
+const FULL_PAGE_SCREENS = new Set(['team', 'settings']);
+
+/** The phone's sidebar drawer, opened from the top bar. */
+async function drawerShot(page, name) {
+  await page.goto(`${DASHBOARD}/home`, { waitUntil: 'networkidle' });
+  await page.locator('[data-sidebar="trigger"]').first().click();
+  await page.locator('[data-sidebar="sidebar"][data-mobile="true"]').waitFor();
+  await dashboardShot(page, name);
+}
+
+/**
+ * The login page in Arabic: signed out (the session token and the session cookie dropped), the display language the
+ * session just chose stays in the browser's user settings.
+ */
+async function arabicLoginShot(page, context, name) {
+  await page.evaluate(() => {
+    globalThis.localStorage.removeItem('vendure-session-token');
+  });
+  await context.clearCookies();
+  await page.goto(`${DASHBOARD}/login`);
+  await page.locator('input[type="password"]').waitFor();
+  await dashboardShot(page, name);
+}
 
 async function dashboardScreens() {
   const browser = await chromium.launch();
@@ -134,7 +183,12 @@ async function dashboardScreens() {
                 continue;
               }
               await dashboardShot(page, `dashboard-${label}-${lang}-${vp}-${scheme}`);
+              if (FULL_PAGE_SCREENS.has(label)) {
+                await dashboardShot(page, `dashboard-${label}-full-${lang}-${vp}-${scheme}`, true);
+              }
             }
+            if (vp === 'mobile') await drawerShot(page, `dashboard-drawer-${lang}-${vp}-${scheme}`);
+            if (lang === 'ar') await arabicLoginShot(page, context, `dashboard-login-ar-${vp}-${scheme}`);
           } finally {
             await context.close();
           }

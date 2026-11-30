@@ -357,7 +357,7 @@ msgstr "القيمة"
 
 #. js-lingui-explicit-id
 msgid "catalog-import.currency"
-msgstr "دج"
+msgstr "د.ج"
 
 #. js-lingui-explicit-id
 msgid "catalog-import.bulk-nothing-changed"

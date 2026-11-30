@@ -1,3 +1,4 @@
+import { formatAmount } from '@cod/shared';
 import type { Page } from 'playwright-core';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { adminApi } from './store-switcher-fixtures';
@@ -134,9 +135,8 @@ export async function removeOffer(page: Page, id: string): Promise<void> {
   else await adminApi(page, 'mutation ($id: String!) { archiveOffer(id: $id) { id } }', { id });
 }
 
-/** A whole amount as the Arabic preview writes it, formatted by the browser's own Intl (ar-DZ, Latin digits). */
-export const previewAmount = (page: Page, amount: number): Promise<string> =>
-  page.evaluate((value) => new Intl.NumberFormat('ar-DZ', { numberingSystem: 'latn' }).format(value), amount);
+/** A whole amount as the Arabic preview writes it: the shared Arabic number format. */
+export const previewAmount = (amount: number): string => formatAmount(amount, 'ar');
 
 /** The page's visible text without the licence footer. */
 export const textWithoutLicence = (page: Page): Promise<string> =>

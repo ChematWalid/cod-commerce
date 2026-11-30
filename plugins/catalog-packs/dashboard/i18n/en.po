@@ -89,7 +89,7 @@ msgstr "Pack weight"
 
 #. js-lingui-explicit-id
 msgid "packs.currency"
-msgstr "DZD"
+msgstr "DA"
 
 #. js-lingui-explicit-id
 msgid "packs.grams"

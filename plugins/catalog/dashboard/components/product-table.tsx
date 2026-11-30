@@ -1,5 +1,5 @@
 import { LtrRun, PhoneDetails, ThumbnailPlaceholder } from '@cod/plugin-merchant-shell/shell-api';
-import { formatAmount } from '@cod/shared';
+import { formatDzdAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -77,7 +77,7 @@ function StatusCell({ product }: { readonly product: CatalogProductRowDto }): Re
 function PriceCell({ price }: { readonly price: number }): ReactNode {
   const { i18n } = useLingui();
   const language = i18n.locale.split(/[-_]/)[0] ?? i18n.locale;
-  return <LtrRun>{`${formatAmount(price, language)} ${i18n._('catalog.currency')}`}</LtrRun>;
+  return <bdi>{formatDzdAmount(price, language)}</bdi>;
 }
 
 function HeaderRow({ selection }: Pick<ProductTableProps, 'selection'>): ReactNode {

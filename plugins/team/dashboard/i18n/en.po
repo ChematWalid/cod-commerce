@@ -280,10 +280,6 @@ msgid "team.commission-value"
 msgstr "Value"
 
 #. js-lingui-explicit-id
-msgid "team.amount-dzd"
-msgstr "{amount} DZD"
-
-#. js-lingui-explicit-id
 msgid "team.limit-title"
 msgstr "Set limit for {name}"
 

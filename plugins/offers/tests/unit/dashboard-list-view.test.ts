@@ -52,7 +52,7 @@ describe('offer list search', () => {
 });
 
 describe('offer list columns', () => {
-  it('formats performance columns from the DTO', () => {
+  it('formats performance columns from the DTO, the sums with their currency', () => {
     // Arrange
     const performance = { orders: 1_200, deliveredRevenue: 1_234_500, discountGiven: 9_800 };
 
@@ -61,8 +61,16 @@ describe('offer list columns', () => {
     const arabic = performanceCellsOf(performance, 'ar');
 
     // Assert
-    expect(english).toEqual({ orders: '1,200', deliveredRevenue: '1,234,500', discountGiven: '9,800' });
-    expect(arabic).toEqual({ orders: '1.200', deliveredRevenue: '1.234.500', discountGiven: '9.800' });
+    expect(english).toEqual({
+      orders: '1,200',
+      deliveredRevenue: '1,234,500\u00a0DA',
+      discountGiven: '9,800\u00a0DA',
+    });
+    expect(arabic).toEqual({
+      orders: '1\u202f200',
+      deliveredRevenue: '1\u202f234\u202f500\u00a0د.ج',
+      discountGiven: '9\u202f800\u00a0د.ج',
+    });
   });
 
   it('shows the code count beside the codes method only', () => {

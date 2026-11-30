@@ -1,5 +1,5 @@
 import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
-import { formatAmount } from '@cod/shared';
+import { formatDzdAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
@@ -20,10 +20,9 @@ interface CommissionPickerProps {
 }
 
 function ValueText({ config }: { readonly config: CommissionConfigDto }): ReactNode {
-  const { i18n } = useLingui();
   const language = useUiLanguage();
   if (config.valueKind === 'percent') return <LtrRun>{`${commissionValueText('percent', config.value)} %`}</LtrRun>;
-  return i18n._('team.amount-dzd', { amount: formatAmount(config.value, language) });
+  return <bdi>{formatDzdAmount(config.value, language)}</bdi>;
 }
 
 function ChosenRow(
