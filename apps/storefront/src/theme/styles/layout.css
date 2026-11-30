@@ -45,14 +45,17 @@
 }
 
 @media (min-width: 64rem) {
-  /* The photos stay in view below the sticky header while the taller info and order form scroll beside them. */
   .theme-root[data-page='product'] .section-gallery {
     grid-column: main;
     grid-row: span 3;
-    align-self: start;
+    padding-inline-end: var(--space-6);
+  }
+
+  /* The photos stay in view below the sticky header while the taller info and order form scroll beside them, and let
+     go at the end of the gallery's own rows, so they never cover the sections after the form. */
+  .theme-root[data-page='product'] .section-gallery .gallery {
     position: sticky;
     inset-block-start: 6rem;
-    padding-inline-end: var(--space-6);
   }
 
   .theme-root[data-page='product'] .section-product-info,

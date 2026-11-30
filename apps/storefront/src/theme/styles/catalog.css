@@ -258,7 +258,8 @@
   mask-image: linear-gradient(to right, #000 calc(100% - var(--gutter)), transparent);
 }
 
-[dir='rtl'] .sort-links {
+/* :dir() reads the store's own direction (the locale root's `dir`); `<html dir>` is always the platform's. */
+.sort-links:dir(rtl) {
   mask-image: linear-gradient(to left, #000 calc(100% - var(--gutter)), transparent);
 }
 
