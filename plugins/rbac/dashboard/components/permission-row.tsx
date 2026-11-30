@@ -26,7 +26,6 @@ export function PermissionRow({ permission, checked, onChange }: PermissionRowPr
       </label>
       <Switch
         id={id}
-        className="cod-rbac-switch"
         checked={checked}
         onCheckedChange={(on) => {
           onChange(permission.key, on);

@@ -28,10 +28,10 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows.
 8. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
-9. **[2026-11-29] Every PR into `main` runs ~30 CI jobs and main moves often; merges need a window**
-   Do instead: bundle small related fixes into one PR; merge only in the window the coordinator gives, update the branch, wait for green, squash.
-10. **[2026-11-29] A "duplicate id" test passes if ids come from different milliseconds**
-    Do instead: to reproduce snowflake repeats, issue ids at ms T, step the clock back, then replay the same ms T.
+9. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
+   Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, wait for all ~32 checks, squash), and wait until >= 30 checks are registered before trusting `gh pr checks --watch`.
+10. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**
+    Do instead: open independent PRs from `origin/main`; if stacked, `git merge origin/main` locally (never force-push), keep your side of the code, take `main`'s lockfile and re-run `pnpm install`. Never `gh pr merge --delete-branch` a base branch with open stacked PRs: GitHub closes them instead of retargeting.
 
 ## Shell & Command Reliability
 
@@ -47,6 +47,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: give scratch modules unique names (`auditlib.py`) and run `python3 -I`.
 6. **[2026-11-29] `git fetch` can fail once with "Could not resolve host: github.com"**
    Do instead: retry once; DNS recovers within seconds (`getent hosts github.com` to check).
+7. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
+   Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
 
 ## Domain Behavior Guardrails
 

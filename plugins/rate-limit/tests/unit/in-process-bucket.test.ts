@@ -57,6 +57,20 @@ describe('InProcessBucket', () => {
     expect(bucket.lockout('pair').retryAfterSeconds).toBe(60);
   });
 
+  it('drops an idle bucket once its window has passed', () => {
+    // Arrange
+    const clock = new ManualClock();
+    const bucket = new InProcessBucket(clock.now);
+    bucket.consume('login-ip', 'ip');
+
+    // Act
+    clock.advanceSeconds(24 * 3600);
+    bucket.refund('login-ip', 'ip');
+
+    // Assert
+    expect(bucket.size).toBe(0);
+  });
+
   it('stays bounded when many distinct keys arrive', () => {
     // Arrange
     const clock = new ManualClock();

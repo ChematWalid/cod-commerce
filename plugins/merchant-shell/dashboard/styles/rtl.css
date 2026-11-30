@@ -80,3 +80,23 @@ html:not([data-platform-staff]) [data-sidebar='footer'] {
 html[dir='rtl'] [data-slot='switch-thumb'][data-checked] {
   translate: calc(-100% + 2px) 0;
 }
+
+/* A dialog whose header and footer stay put while a long body scrolls, also on a phone (rbac, team). */
+.cod-dialog-scroll {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2rem);
+}
+
+.cod-dialog-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-inline: 2px;
+}
+
+/* Warning text the merchant must read (pricing warnings): the stock `text-warning` is 2.9:1 on the page; the subtle
+   warning foreground is AA in light and dark. */
+.cod-text-warning {
+  color: var(--warning-subtle-foreground);
+}

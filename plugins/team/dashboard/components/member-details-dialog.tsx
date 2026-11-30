@@ -67,7 +67,7 @@ export function MemberDetailsDialog({ member, roleOptions, onClose }: MemberDeta
         if (!next) onClose();
       }}
     >
-      <DialogContent className="cod-team-dialog sm:max-w-lg">
+      <DialogContent className="cod-dialog-scroll sm:max-w-lg">
         {member !== null && (
           <>
             <DialogHeader>

@@ -79,7 +79,7 @@ export function SetLimitDialog({ member, onClose }: SetLimitDialogProps): ReactN
         if (!next) onClose();
       }}
     >
-      <DialogContent className="cod-team-dialog sm:max-w-md">
+      <DialogContent className="cod-dialog-scroll sm:max-w-md">
         {member !== null && <LimitForm key={member.id} member={member} onClose={onClose} />}
       </DialogContent>
     </Dialog>
