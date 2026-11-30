@@ -74,10 +74,21 @@ describe('storefront proxy', () => {
     // Arrange
     const headers = { host: 'demo.localhost:3001' };
     // Act
-    const path = await rewrittenPath('/p/shoe', headers);
+    const path = await rewrittenPath('/product/shoe', headers);
     // Assert
-    expect(path).toBe(`/_t/ar/1001/${DEMO_BINDING}/p/shoe`);
+    expect(path).toBe(`/_t/ar/1001/${DEMO_BINDING}/product/shoe`);
   });
+
+  it.each(['/no-such-page', '/product', '/product/a/b', '/p/shoe'])(
+    'answers %s, a path the store has no page for, with its own not-found page and status 404',
+    async (path) => {
+      // Act
+      const response = await proxy(storefrontRequest(path, { host: 'second.localhost' }));
+      // Assert
+      expect(new URL(getRewrittenUrl(response) ?? '').pathname).toBe(`/_t/fr/2002/${SECOND_BINDING}/missing`);
+      expect(response.status).toBe(404);
+    },
+  );
 
   it('rewrites the root of a known host without a trailing slash', async () => {
     await expect(rewrittenPath('/', { host: 'second.localhost' })).resolves.toBe(`/_t/fr/2002/${SECOND_BINDING}`);

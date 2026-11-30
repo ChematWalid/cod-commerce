@@ -1,4 +1,6 @@
 import type { StorefrontLocale, StorefrontProduct } from '@cod/shared';
+import { lineTitle } from '../cart/cart-lines';
+import { DISPLAY_NAME_SEPARATOR } from '../cart/constants';
 import { t } from '../i18n/messages';
 import type { SubmitNoticeLabels } from './checkout-notice';
 import type { DeliveryOptionsLabels } from './delivery-options';
@@ -81,7 +83,7 @@ export function variantNamesOf(product: StorefrontProduct): Readonly<Record<stri
   const optionNames = new Map(product.optionGroups.flatMap((group) => group.options.map((o) => [o.code, o.name])));
   const entries = product.variants.map((variant) => {
     const options = variant.optionCodes.flatMap((code) => optionNames.get(code) ?? []);
-    return [variant.id, [product.name, ...options].join(' · ')] as const;
+    return [variant.id, lineTitle({ name: product.name, variantLabel: options.join(DISPLAY_NAME_SEPARATOR) })] as const;
   });
   return Object.fromEntries(entries);
 }

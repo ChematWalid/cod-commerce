@@ -121,7 +121,7 @@ describe('formatMoney (D3312)', () => {
   });
 
   it('writes another currency with its code', () => {
-    expect(formatMoney('en', 1200, 'EUR')).toBe('1,200 EUR');
+    expect(formatMoney('en', 1200, 'EUR')).toBe('1,200\u00a0EUR');
   });
 });
 
