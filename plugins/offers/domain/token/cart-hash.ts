@@ -1,6 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { QUOTE_PHONE_KEY_LABEL, type PricingChannel } from '@cod/shared';
 import type { PricingDestination } from '../cart';
+import { normaliseCode } from '../engine/codes';
 import { canonicalJson } from './canonical';
 
 /** One cart line as the token commits to it: the variant and how many. */
@@ -65,8 +66,7 @@ function addonsKeyOf(addons: readonly CartHashAddon[] = []): { addons?: [string,
 }
 
 /** Codes as the engine reads them: trimmed, upper-cased, each once, sorted (D2406). */
-const normalisedCodes = (codes: readonly string[]): string[] =>
-  [...new Set(codes.map((code) => code.trim().toUpperCase()))].sort();
+const normalisedCodes = (codes: readonly string[]): string[] => [...new Set(codes.map(normaliseCode))].sort();
 
 /** The destination with a trimmed commune, or `null` when none is chosen. */
 function canonicalDestination(destination: PricingDestination): object | null {

@@ -65,11 +65,9 @@ export async function readSource(
   return reader.read(bytes, { maxRows: IMPORT_READ_ROWS, deadlineAt: clock() + IMPORT_PARSE_DEADLINE_MS, now: clock });
 }
 
-const isBlank = (row: SheetRow): boolean => row.cells.every((cell) => cell.trim() === '');
-
-/** The data rows after the header line `headerRow` (0-based), blank rows left out. */
+/** The data rows after the header line `headerRow` (0-based); the reader already left blank rows out. */
 export function dataRowsOf(rows: readonly SheetRow[], headerRow: number): SheetRow[] {
-  return rows.filter((row) => row.number > headerRow + 1 && !isBlank(row));
+  return rows.filter((row) => row.number > headerRow + 1);
 }
 
 /** The header line's cells. */

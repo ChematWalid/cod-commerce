@@ -1,5 +1,6 @@
 import { storefrontRevalidateBodySchema } from '@cod/shared';
 import { INTERNAL_AUTH_HEADERS, type InternalSigningKey, verifyInternalRequest } from '@cod/shared/internal-auth';
+import { errorClassOf } from '../log/client-issue';
 
 /** Largest body the route reads: 100 tags of at most 30 characters fit well below it. */
 export const REVALIDATE_MAX_BODY_BYTES = 8_192;
@@ -71,7 +72,7 @@ function refusalOf(request: Request, body: string, deps: RevalidateDeps): string
   try {
     keys = deps.keys();
   } catch (error: unknown) {
-    return `the internal keys are unusable (${error instanceof Error ? error.name : typeof error})`;
+    return `the internal keys are unusable (${errorClassOf(error)})`;
   }
   const url = new URL(request.url);
   const verified = verifyInternalRequest(
