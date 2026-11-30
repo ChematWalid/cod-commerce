@@ -28,7 +28,8 @@ const NESTED_PAGE = '/cod-orders/spam';
 /** The Orders group's own page, its first child (D80), whose path is a prefix of `NESTED_PAGE`. */
 const GROUP_PAGE = '/cod-orders';
 const ACTIVE_LINK = `[data-sidebar="content"] a[href$="${NESTED_PAGE}"]`;
-const AT_EDGE = '0px';
+/** The marker sits 0.25rem inside the pill at the inline start (#466), so the rounded corner never clips it. */
+const AT_START = '4px';
 const MIRRORED = '-1 1';
 const OPEN_ROTATION = '90deg';
 
@@ -164,11 +165,11 @@ describe('merchant shell appearance', () => {
       const page = await visit('light');
       await setDisplayLanguage(page, 'ar');
       await open(page, NESTED_PAGE);
-      await expect(markerOffsets(page, ACTIVE_LINK)).resolves.toMatchObject({ right: AT_EDGE });
-      expect((await markerOffsets(page, ACTIVE_LINK)).left).not.toBe(AT_EDGE);
+      await expect(markerOffsets(page, ACTIVE_LINK)).resolves.toMatchObject({ right: AT_START });
+      expect((await markerOffsets(page, ACTIVE_LINK)).left).not.toBe(AT_START);
 
       await setDisplayLanguage(page, 'en');
-      await expect(markerOffsets(page, ACTIVE_LINK)).resolves.toMatchObject({ left: AT_EDGE });
+      await expect(markerOffsets(page, ACTIVE_LINK)).resolves.toMatchObject({ left: AT_START });
     });
 
     it.each(THEMES)(
