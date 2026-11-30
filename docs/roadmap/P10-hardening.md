@@ -2,7 +2,9 @@
 
 **Phase goal:** prove the whole product works end to end, close security and performance gaps, and put it in production.
 
-**Exit criteria (from README):** E2E COD loop green in CI; tenant-isolation and authz tests pass; production deploy with wildcard subdomains + TLS.
+**Exit criteria (from README):** E2E COD loop green in CI; tenant-isolation and authz tests pass; production deploy with wildcard subdomains + TLS. `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
+
+**Rules for every session in this phase (ADR 0019, CLAUDE.md §3b):** ponytail (smallest complete change, reuse first) and napkin; UI follows root `DESIGN.md` tokens, mobile-first, RTL, real states, WCAG 2.2 AA. The user's rules also hold: one thing per unit, data over constants, no business rules in frontends (ADR 0017), and every deferred finding filed as an issue. Use the UI components the repo already has; no component library is adopted in part (an app-wide adoption is deferred until after P8).
 
 **Session order:** strictly serial: P10.S1 → P10.S2 → P10.S3. No parallel lanes (each session changes cross-cutting files). After P10.S3, tag `v0.10.0` and publish the release per CONTRIBUTING.md. `M.S1` (appendix) is independent and repeatable at any time after P0.S2b, but should not run while a P10 session is open. P10.S1 starts only when **every P1–P9 session is merged** (sessions still waiting for credentials are merged against their mocks).
 
@@ -52,6 +54,9 @@
 - [ ] Isolation spec: business B user/API key requesting any of A's order, product, customer, store or export ids gets 404/403 and sees none of A's rows in lists or search.
 - [ ] Suite runs in under 15 minutes in CI; failing runs upload trace + video artifacts.
 - [ ] 10 consecutive CI runs on `main` produce no flake (record in handoff).
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Run the suite 3 times locally and 3 times in CI; confirm failure artifacts by deliberately breaking one assertion on a scratch branch.
@@ -125,6 +130,9 @@ link and stop without merging.
 - [ ] Dependency audit has no unresolved high/critical findings; remaining are listed with an issue.
 - [ ] On a 5 M-order seed the stack sustains the Growth-spike targets from infrastructure.md §3: 140 rps quotes with p95 < 250 ms, 18 rps intake with p95 < 600 ms, 63 rps storefront origin HTML, 113 rps dashboard list queries with p95 < 500 ms; storefront edge hit ratio ≥ 85 % with a unique `fbclid` per virtual user; intake from a few shared IPs produces holds, not rejections.
 - [ ] Every finding is either fixed or has a GitHub issue linked in the handoff.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Full unit/integration suite plus the P10.S1 E2E suite green after fixes.
@@ -192,6 +200,9 @@ link and stop without merging.
 - [ ] Restore drill executed: a backup restored to staging and the E2E smoke passes against it (evidence in handoff).
 - [ ] Alerts fire in a staged failure test (stop the worker; queue-stuck alert triggers).
 - [ ] No secrets in repo, images or logs (secret-scan job green).
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification**
 - Run the P10.S1 E2E smoke subset against production (synthetic test store) after deploy.
@@ -253,6 +264,9 @@ link and stop without merging.
 - [ ] The core migration is reviewed in the PR; the staging old-image check passed, or the PR states that production needs a maintenance window with the intake spool on.
 - [ ] CI is green including E2E; DB migrations run forward on a copy of staging data.
 - [ ] ADR addendum merged in the same PR.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 
 **Verification:** full test and E2E run; dashboard and storefront smoke in the browser; multi-tenant isolation spec from P10.S1 passes.
 
