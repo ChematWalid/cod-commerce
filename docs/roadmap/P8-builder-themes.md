@@ -12,19 +12,19 @@
 - P8.S1 is the only session that must run alone inside P8. P8 sessions can also run next to P6.* and P7.*.
 
 **Decision step before any P8 build (user, 2026-11-30, #474): editor engine or our own**
-Before P8.S1 or P8.S2 builds anything, one session evaluates whether to adopt an open-source editor engine (candidates: Puck, Craft.js, GrapesJS) or to build our own editor.
+Before P8.S1 or P8.S2 builds anything, one session (its own issue, #474) evaluates whether to adopt an open-source editor engine (candidates: Puck, Craft.js, GrapesJS) or to build our own editor.
 - **Criteria:**
   - RTL (Arabic) in the editor UI and in its output;
   - multi-tenant storage on our own model (draft, published, history per store);
   - Next.js SSR/ISR of the saved JSON through our renderer;
   - `DESIGN.md` theme tokens and the section registry with auto-discovery;
   - a licence that allows commercial SaaS use;
-  - maintenance activity;
+  - maintenance activity and bundle size;
   - accessibility (WCAG 2.2 AA);
-  - the user's library rule: once adopted, a library is used everywhere it applies, never in part (ADR 0019 §4).
+  - the user's library rule: once adopted, a library is used everywhere it applies, never in part (ADR 0019 §4). That includes the P8.S7 landing-page block editor. Whether an editor engine falls under the deferral of app-wide component-library adoption until after P8 (line 6) is part of the question to the user.
 - **Output:** a short ADR with a recommendation (adopt X, or build), and a multiple-choice question to the user. The user decides; the session does not.
 - **Still ours either way:** sections, theme tokens, multi-store storage, draft/publish/history, the storefront renderer, permissions and tenant isolation.
-- If an engine is adopted, the P8.S1 and P8.S2 plans are adjusted to it before they start (see the note in P8.S2).
+- If an engine is adopted, the P8.S1, P8.S2 and P8.S7 plans are adjusted to it before they start (see the note in P8.S2).
 
 **Decision (user, 2026-11-29, ADR 0019): themes build on the `DESIGN.md` token model**
 - Root `DESIGN.md` is the design system for all UI: Shopify-inspired, our own branding, written with the `awesome-design-md` skill. Its tokens (colour, type, spacing, radii, shadows, motion) are the base of every store theme.
