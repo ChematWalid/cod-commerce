@@ -50,7 +50,7 @@ function ProductCell({
         <img src={preview} alt="" className="cod-catalog-thumb object-cover" />
       )}
       <span className="grid min-w-0 gap-0.5">
-        <span className="font-medium break-words">{product.title}</span>
+        <span className="font-medium [overflow-wrap:anywhere]">{product.title}</span>
         <PhoneDetails>
           <PriceCell price={product.price} />
         </PhoneDetails>

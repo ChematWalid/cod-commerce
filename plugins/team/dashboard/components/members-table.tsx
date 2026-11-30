@@ -50,9 +50,9 @@ interface MembersTableProps extends MemberRowHandlers {
 type CellProps = MembersTableProps & { readonly member: TeamMemberDto };
 
 /**
- * The name (wrapped between words; an invitee with no name yet shows the email in its place) and the email (cut short
- * with an ellipsis, in full on hover and in the member's details); on a phone, the roles
- * and store access under them, whose own columns are hidden there.
+ * The name (wrapped between words, and inside a long one rather than push the table past a phone; an invitee with no
+ * name yet shows the email in its place) and the email (cut short with an ellipsis, in full on hover and in the
+ * member's details); on a phone, the roles and store access under them, whose own columns are hidden there.
  */
 function EmployeeCell(props: CellProps): ReactNode {
   const { member } = props;
@@ -63,7 +63,7 @@ function EmployeeCell(props: CellProps): ReactNode {
           {member.email}
         </span>
       ) : (
-        <span className="font-medium break-words">{displayNameOf(member)}</span>
+        <span className="font-medium [overflow-wrap:anywhere]">{displayNameOf(member)}</span>
       )}
       {member.name !== null && (
         <span title={member.email} style={LTR_BLOCK} className="text-muted-foreground truncate text-xs rtl:text-end">
