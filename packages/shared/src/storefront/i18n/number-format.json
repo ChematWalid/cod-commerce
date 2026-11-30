@@ -1,0 +1,5 @@
+{
+  "ar": { "intlLocale": "ar-DZ", "groupSeparator": " " },
+  "fr": { "intlLocale": "fr-DZ", "groupSeparator": " " },
+  "en": { "intlLocale": "en", "groupSeparator": "," }
+}

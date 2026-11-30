@@ -36,7 +36,7 @@ describe('cart line row', () => {
     // Act
     const html = rowHtml();
     // Assert
-    expect(html).toContain('<span class="cart-line-name">Wool Scarf · Red</span>');
+    expect(html).toContain('<span class="cart-line-name">\u2068Wool Scarf\u2069 · \u2068Red\u2069</span>');
     expect(html).not.toContain('Wool ScarfRed');
   });
 
