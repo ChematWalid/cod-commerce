@@ -93,7 +93,7 @@ msgstr "Preview opens once the storefront is available."
 
 #. js-lingui-explicit-id
 msgid "catalog.currency"
-msgstr "DZD"
+msgstr "DA"
 
 #. js-lingui-explicit-id
 msgid "catalog.delete-title"

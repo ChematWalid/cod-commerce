@@ -7,8 +7,8 @@ import { formatDzd, formatNumber, type StorefrontLocale } from '../storefront/i1
  * `@vendure/dashboard`, which `shell-api` reaches.
  */
 
-/** The dashboard speaks Arabic or English: its display language as one of the shared number formats. */
-const localeOf = (language: string): StorefrontLocale => (language === 'ar' ? 'ar' : 'en');
+/** The dashboard speaks Arabic or English: its display language (`ar`, `ar-DZ`, `en`…) as a shared number format. */
+const localeOf = (language: string): StorefrontLocale => (language.split(/[-_]/)[0] === 'ar' ? 'ar' : 'en');
 
 /**
  * A whole amount or count as the storefront writes it in the display language (`formatNumber`: Latin digits, the

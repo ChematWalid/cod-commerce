@@ -5,6 +5,7 @@ describe('formatAmount', () => {
   it.each([
     ['en', '12,500'],
     ['ar', '12\u202f500'],
+    ['ar-DZ', '12\u202f500'],
   ])('groups a whole amount with Latin digits as the storefront writes it in %s', (language, text) => {
     // Act
     const formatted = formatAmount(12_500, language);
