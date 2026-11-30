@@ -22,6 +22,10 @@ export const OUTAGE_RETRY_MS = 2000;
 export const LOG_INTERVAL_MS = 30_000;
 /** How long boot waits for the first connection before carrying on without one. */
 export const STARTUP_WAIT_MS = 1000;
+/** Command timeouts in a row after which the socket counts as hung and is replaced. */
+export const HUNG_SOCKET_TIMEOUTS = 5;
+/** The message of ioredis' `commandTimeout` rejection. */
+const COMMAND_TIMED_OUT = 'Command timed out';
 
 const LOCK_PREFIX = `${KEY_PREFIX}:lockout`;
 const RESPECT_BREAKER = 'respect';
@@ -102,6 +106,7 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
   private retryValkeyAtMs = 0;
   private lastLoggedAtMs = Number.NEGATIVE_INFINITY;
   private suppressedErrors = 0;
+  private consecutiveTimeouts = 0;
 
   constructor(
     private readonly redis: LimiterRedis,
@@ -249,16 +254,28 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
       return undefined;
     }
     try {
-      return await command();
+      const result = await command();
+      this.consecutiveTimeouts = 0;
+      return result;
     } catch (error: unknown) {
       this.retryValkeyAtMs = this.now() + OUTAGE_RETRY_MS;
       this.report(error);
-      // A socket that stopped answering still reads as connected; reconnecting replaces it.
-      if (this.redis.status === 'ready') {
-        this.redis.disconnect(true);
-      }
+      this.replaceHungSocket(error);
       return undefined;
     }
+  }
+
+  /**
+   * A socket that stopped answering still reads as connected, so it is replaced, but only after several timeouts
+   * in a row: a reconnect rejects every in-flight check, and one slow command is not a hung socket (same rule as
+   * platform-jobs' `PlatformValkey`).
+   */
+  private replaceHungSocket(error: unknown): void {
+    if (!(error instanceof Error) || error.message !== COMMAND_TIMED_OUT) return;
+    this.consecutiveTimeouts += 1;
+    if (this.consecutiveTimeouts < HUNG_SOCKET_TIMEOUTS || this.redis.status !== 'ready') return;
+    this.consecutiveTimeouts = 0;
+    this.redis.disconnect(true);
   }
 
   private report(error: unknown): void {

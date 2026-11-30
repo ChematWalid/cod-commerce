@@ -38,6 +38,11 @@ describe('device id', () => {
     expect(deviceIdOf(null, () => NEW_ID)).toBe(NEW_ID);
   });
 
+  it('answers the same id for the whole page when the browser has no storage', () => {
+    // A retry after a lost 201 must replay as the same device, not place a second order (D3409).
+    expect(deviceIdOf(null)).toBe(deviceIdOf(null));
+  });
+
   it('answers the new id when the storage refuses the write', () => {
     // Arrange
     const storage = memoryStorage();
