@@ -35,7 +35,6 @@
   /* minmax(0, 1fr): a field's intrinsic width (a text input's size) must not widen the column past a phone screen. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  max-inline-size: 32rem;
 }
 
 .cod-form label {
