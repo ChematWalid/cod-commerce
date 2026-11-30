@@ -29,7 +29,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 8. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
 9. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
-   Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, then squash only once all 32 checks are registered and green: at 30 the merge is still BLOCKED).
+   Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, then squash only once all 32 checks are registered and green: at 30 the merge is still BLOCKED). Still BLOCKED with every check green: the ruleset wants each review thread resolved (Copilot opens some); list them with `gh api graphql` `reviewThreads`, fix or answer, then `resolveReviewThread`.
 10. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**
     Do instead: open independent PRs from `origin/main`; if stacked, `git merge origin/main` locally (never force-push), keep your side of the code, take `main`'s lockfile and re-run `pnpm install`. Never `gh pr merge --delete-branch` a base branch with open stacked PRs: GitHub closes them instead of retargeting.
 
