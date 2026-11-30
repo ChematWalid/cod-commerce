@@ -30,9 +30,17 @@ export function deliveryPriceText(locale: StorefrontLocale, quote: PublicQuote, 
   return delivery.freeShipping || delivery.price === 0 ? free : formatMoney(locale, delivery.price, quote.currency);
 }
 
-function Row({ label, value, testId }: { label: string; value: string; testId: string }): ReactNode {
+interface RowProps {
+  readonly label: string;
+  readonly value: string;
+  readonly testId: string;
+  /** The order total, shown larger on a rule; hidden totals leave no row styled as one. */
+  readonly total?: boolean;
+}
+
+function Row({ label, value, testId, total = false }: RowProps): ReactNode {
   return (
-    <div className="summary-row">
+    <div className={total ? 'summary-row summary-total' : 'summary-row'}>
       <dt>{label}</dt>
       <dd data-testid={testId}>{value}</dd>
     </div>
@@ -88,7 +96,7 @@ export function OrderSummary({
         {delivery === null || totalsHidden ? null : (
           <Row label={labels.delivery} value={delivery} testId="summary-delivery" />
         )}
-        {totalsHidden ? null : <Row label={labels.total} value={money(quote.total)} testId="summary-total" />}
+        {totalsHidden ? null : <Row label={labels.total} value={money(quote.total)} testId="summary-total" total />}
       </dl>
       <Nudge locale={locale} quote={quote} />
       {totalsHidden ? null : (

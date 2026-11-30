@@ -1,0 +1,267 @@
+/* Page layout, bars, hero, buttons and badges (DESIGN.md §5-§6). Logical properties only (ADR 0005). */
+/* Page layout (DESIGN.md §6): a centred content column with full-bleed bars. The product page puts the gallery
+   beside the info and the order form from 64rem; section order stays the theme's. */
+.theme-root {
+  display: grid;
+  grid-template-columns:
+    [full-start] minmax(var(--gutter), 1fr)
+    [content-start main-start] minmax(0, calc(var(--content-max) * 0.55))
+    [main-end aside-start] minmax(0, calc(var(--content-max) * 0.45))
+    [aside-end content-end] minmax(var(--gutter), 1fr)
+    [full-end];
+  grid-auto-flow: row dense;
+  align-content: start;
+}
+
+.section {
+  grid-column: content;
+  min-inline-size: 0;
+}
+
+.section + .section {
+  margin-block-start: var(--space-6);
+}
+
+/* A section with nothing to show (a gallery without images) takes no room and no gap. */
+.section:empty {
+  display: none;
+}
+
+.section-announcement-bar,
+.section-header,
+.section-footer {
+  grid-column: full;
+  padding-inline: max(var(--gutter), (100% - var(--content-max)) / 2);
+}
+
+.section-announcement-bar + .section,
+.section-header + .section {
+  margin-block-start: var(--space-4);
+}
+
+.section-header + .section-header,
+.section-announcement-bar + .section-header {
+  margin-block-start: 0;
+}
+
+@media (min-width: 64rem) {
+  .theme-root[data-page='product'] .section-gallery {
+    grid-column: main;
+    grid-row: span 3;
+    padding-inline-end: var(--space-6);
+  }
+
+  .theme-root[data-page='product'] .section-product-info,
+  .theme-root[data-page='product'] .section-in-page-checkout {
+    grid-column: aside;
+  }
+
+  /* Gallery and info start on the same line whatever their order in the theme. */
+  .theme-root[data-page='product'] .section-gallery,
+  .theme-root[data-page='product'] .section-product-info {
+    margin-block-start: var(--space-4);
+  }
+
+  .theme-root[data-page='product'] .section-product-info + .section-in-page-checkout {
+    margin-block-start: var(--space-5);
+  }
+}
+
+.announcement-bar {
+  margin: 0;
+  padding-block: var(--space-2);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+.section-announcement-bar {
+  background: var(--color-primary);
+}
+
+/* The header sticks to the top on scroll; its translucent canvas keeps the page readable under it. */
+.section-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--color-background) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-block-end: 1px solid var(--color-hairline);
+}
+
+:root:has(.section-header) {
+  /* The sticky header wraps to two rows at 320 px: focus and anchors must land below it. */
+  scroll-padding-block-start: 6rem;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-block-size: 3.5rem;
+}
+
+.store-name {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-inline-end: calc(var(--space-3) * -1);
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .site-nav a:hover {
+    background: var(--color-surface);
+  }
+}
+
+.hero-banner,
+.success-message {
+  padding-block: var(--space-7);
+  padding-inline: var(--space-4);
+  text-align: center;
+}
+
+.hero-banner {
+  border-radius: calc(var(--radius) * 2);
+  background: var(--color-primary-soft);
+}
+
+.hero-banner h1,
+.success-message h1 {
+  margin-block: 0 var(--space-3);
+  font-size: var(--text-display);
+}
+
+.hero-banner p {
+  max-inline-size: 40rem;
+  margin-block: 0 var(--space-5);
+  margin-inline: auto;
+  color: var(--color-muted);
+  font-size: var(--text-lg);
+}
+
+.theme-root h2 {
+  margin-block: 0 var(--space-4);
+  font-size: var(--text-xl);
+}
+
+/* Buttons are pills (square in a theme whose radius is none), 44 px tall, one primary per view. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-block-size: var(--control-height);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  text-decoration: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+
+/* Here, not on .button: the theme's `a { color: inherit }` would otherwise win on a link styled as a button. */
+.theme-root .button {
+  color: var(--color-on-primary);
+}
+
+@media (hover: hover) {
+  .button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-primary) 88%, var(--color-text));
+  }
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* A quieter store button (remove, secondary actions): the primary colour as outline and text. */
+.theme-root .button-secondary {
+  padding-block: var(--space-1);
+  padding-inline: var(--space-4);
+  background: transparent;
+  color: var(--color-primary);
+}
+
+@media (hover: hover) {
+  .theme-root .button-secondary:hover:not(:disabled) {
+    background: var(--color-primary-soft);
+  }
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.trust-badges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+.trust-badges li {
+  display: grid;
+  place-items: center;
+  min-block-size: 4rem;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+}
+
+@media (min-width: 48rem) {
+  .trust-badges {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.section + .section-footer {
+  margin-block-start: var(--space-8);
+}
+
+.section-footer {
+  border-block-start: 1px solid var(--color-hairline);
+}
+
+.site-footer {
+  padding-block: var(--space-6);
+  color: var(--color-muted);
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+.site-footer p {
+  margin: 0;
+}
