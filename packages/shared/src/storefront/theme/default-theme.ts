@@ -11,9 +11,9 @@ const footer = defineSection('footer');
 export const DEFAULT_THEME: Theme = {
   version: 0,
   tokens: {
-    colorPrimary: '#0f766e',
-    colorText: '#1f2937',
-    colorBackground: '#ffffff',
+    colorPrimary: '#0b6b4f',
+    colorText: '#1a1a1a',
+    colorBackground: '#fbfbf5',
     radius: 'sm',
     font: 'plex-arabic',
   },

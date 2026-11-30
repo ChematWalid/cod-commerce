@@ -1,4 +1,3 @@
-import './styles/flags.css';
 import { defineDashboardExtension } from '@vendure/dashboard';
 import { Flag } from 'lucide-react';
 import { PLATFORM_SECTION_ID, PLATFORM_SECTION_TITLE } from './constants';

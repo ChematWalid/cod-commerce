@@ -67,7 +67,7 @@ export function PaySalaryDialog({ member, onClose }: PaySalaryDialogProps): Reac
         if (!next) onClose();
       }}
     >
-      <DialogContent className="cod-team-dialog sm:max-w-md">
+      <DialogContent className="cod-dialog-scroll sm:max-w-md">
         {member !== null && <PayForm key={member.id} member={member} onClose={onClose} />}
       </DialogContent>
     </Dialog>

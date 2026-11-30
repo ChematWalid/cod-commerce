@@ -121,7 +121,7 @@ function RowNotes(props: WilayaRowProps): ReactNode {
         </p>
       )}
       {!row.deliveryEnabled && props.communesOn > 0 && (
-        <p role="status" className="text-warning text-xs md:col-span-full">
+        <p role="status" className="cod-text-warning text-xs md:col-span-full">
           {i18n._('delivery-pricing.communes-still-on', { count: props.communesOn })}
         </p>
       )}

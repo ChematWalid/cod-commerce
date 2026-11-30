@@ -1,5 +1,6 @@
-/* The theme's base styles. Logical properties only, so one stylesheet serves rtl and ltr stores (ADR 0005). Colours,
-   radius and font come from the theme tokens as custom properties on .theme-root. */
+/* The theme's base styles (DESIGN.md). Logical properties only, so one stylesheet serves rtl and ltr stores (ADR 0005).
+   The three theme colours, the radius and the font come from the theme JSON as custom properties on .theme-root; every
+   other colour is derived from them here, so a second theme restyles the whole store without a code change. */
 @import '@fontsource/ibm-plex-sans-arabic/400.css';
 @import '@fontsource/ibm-plex-sans-arabic/600.css';
 
@@ -9,14 +10,94 @@ body {
 }
 
 .theme-root {
+  /* Derived colours (DESIGN.md §2): mixes of the theme's text, background and primary. */
+  --color-surface: color-mix(in srgb, var(--color-text) 3%, var(--color-background));
+  --color-raised: color-mix(in srgb, #ffffff 70%, var(--color-background));
+  --color-hairline: color-mix(in srgb, var(--color-text) 14%, var(--color-background));
+  --color-control: color-mix(in srgb, var(--color-text) 50%, var(--color-background));
+  --color-muted: color-mix(in srgb, var(--color-text) 70%, var(--color-background));
+  --color-primary-soft: color-mix(in srgb, var(--color-primary) 10%, var(--color-background));
+  --color-focus: var(--color-primary);
+  /* Semantic colours: fixed, AA on any light canvas. The label on the primary (--color-on-primary) comes from the
+     renderer, white or ink by the primary's luminance. */
+  --color-danger: #b42318;
+  --color-success: #067647;
+  --color-warning: #93370d;
+  /* Type scale (DESIGN.md §3). */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: clamp(1.5rem, 1.25rem + 1.1vw, 2rem);
+  --text-display: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  /* Space, size, radius, elevation, motion (DESIGN.md §4). */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --gutter: var(--space-4);
+  --content-max: 72rem;
+  --control-height: 2.75rem;
+  /* Pills, except in a theme whose radius is none. */
+  --radius-pill: calc(var(--radius) * 100);
+  --shadow-card: 0 0 0 1px var(--color-hairline), 0 1px 2px rgb(0 0 0 / 4%), 0 2px 6px rgb(0 0 0 / 4%);
+  --shadow-overlay: 0 0 0 1px var(--color-hairline), 0 8px 24px rgb(0 0 0 / 10%);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
   min-block-size: 100svh;
   background: var(--color-background);
   color: var(--color-text);
   font-family: var(--font-family);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizelegibility;
+}
+
+@media (min-width: 48rem) {
+  .theme-root {
+    --gutter: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+}
+
+.theme-root h1,
+.theme-root h2,
+.theme-root h3 {
+  line-height: 1.25;
+  font-weight: 600;
+  text-wrap: balance;
 }
 
 .theme-root a {
   color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.theme-root :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.theme-root .price,
+.theme-root .old-price,
+.theme-root .delivery-price,
+.theme-root .cart-line-price,
+.theme-root .summary-row dd {
+  font-variant-numeric: tabular-nums;
 }
 
 .section {
@@ -28,7 +109,7 @@ body {
   margin-inline: -1rem;
   padding-block: 0.5rem;
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   text-align: center;
   font-size: 0.875rem;
 }
@@ -72,7 +153,7 @@ body {
   border-radius: var(--radius);
   background: var(--color-primary);
   border: 1px solid var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   text-decoration: none;
   font: inherit;
   font-weight: 600;
@@ -80,7 +161,7 @@ body {
 }
 
 .theme-root .button {
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 /* A quieter store button (remove, secondary actions): the primary colour as outline and text. */

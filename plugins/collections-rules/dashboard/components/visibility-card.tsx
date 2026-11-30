@@ -18,7 +18,7 @@ export function VisibilityCard({ form, disabled, onChange }: CardProps): ReactNo
       <Switch
         id={id}
         data-testid={COLLECTION_VISIBLE_TEST_ID}
-        className="cod-collections-switch shrink-0"
+        className="shrink-0"
         checked={form.visible}
         disabled={disabled}
         onCheckedChange={(visible) => {

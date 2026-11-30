@@ -20,12 +20,13 @@ const value = (name: string): StoreResolution => ({
 describe('LruHostCache', () => {
   it('forgets an entry after its time to live', async () => {
     // Arrange
-    let now = 0;
+    // From 1, not 0: lru-cache reads a start time of 0 as "no time to live".
+    let now = 1;
     const cache = new LruHostCache({ maxEntries: 10, ttlMs: 100, now: () => now });
     await cache.set('a', value('a'));
 
     // Act
-    now = 100;
+    now = 101;
 
     // Assert
     await expect(cache.get('a')).resolves.toBeNull();

@@ -1,3 +1,4 @@
+import { LRUCache } from 'lru-cache';
 import { STORE_AVAILABILITY_MAX_ENTRIES, STORE_AVAILABILITY_TTL_MS } from '../domain/constants';
 import type { AvailabilityCache } from '../domain/ports/availability-cache.port';
 import type { TownAvailability } from '../domain/ports/town-availability.port';
@@ -9,42 +10,26 @@ export interface LruAvailabilityCacheOptions {
   readonly now?: () => number;
 }
 
-interface Entry {
-  readonly value: TownAvailability | null;
-  readonly expiresAt: number;
-}
-
-/**
- * The process-local cache of narrowed wilayas, copied from tenancy's `LruHostCache`: a `Map` iterates in insertion
- * order, so re-inserting on read keeps it LRU, and the oldest entries leave past `maxEntries`.
- */
+/** The process-local cache of narrowed wilayas: least recently read keys leave past `maxEntries`. */
 export class LruAvailabilityCache implements AvailabilityCache {
-  private readonly entries = new Map<string, Entry>();
-  private readonly maxEntries: number;
-  private readonly ttlMs: number;
-  private readonly now: () => number;
+  // Boxed because lru-cache cannot store `null`, which here caches "not narrowed".
+  private readonly entries: LRUCache<string, { readonly value: TownAvailability | null }>;
 
   constructor({ maxEntries, ttlMs, now }: LruAvailabilityCacheOptions = {}) {
-    this.maxEntries = maxEntries ?? STORE_AVAILABILITY_MAX_ENTRIES;
-    this.ttlMs = ttlMs ?? STORE_AVAILABILITY_TTL_MS;
-    this.now = now ?? Date.now;
+    this.entries = new LRUCache({
+      max: maxEntries ?? STORE_AVAILABILITY_MAX_ENTRIES,
+      // lru-cache expires once age > ttl; the minus one keeps expiry at exactly ttlMs (clocks are whole ms).
+      ttl: (ttlMs ?? STORE_AVAILABILITY_TTL_MS) - 1,
+      ttlResolution: 0,
+      perf: { now: now ?? Date.now },
+    });
   }
 
   get(key: string): TownAvailability | null | undefined {
-    const entry = this.entries.get(key);
-    if (entry === undefined) return undefined;
-    this.entries.delete(key);
-    if (this.now() >= entry.expiresAt) return undefined;
-    this.entries.set(key, entry);
-    return entry.value;
+    return this.entries.get(key)?.value;
   }
 
   set(key: string, value: TownAvailability | null): void {
-    this.entries.delete(key);
-    this.entries.set(key, { value, expiresAt: this.now() + this.ttlMs });
-    for (const oldest of this.entries.keys()) {
-      if (this.entries.size <= this.maxEntries) return;
-      this.entries.delete(oldest);
-    }
+    this.entries.set(key, { value });
   }
 }

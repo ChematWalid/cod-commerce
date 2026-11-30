@@ -97,7 +97,7 @@ function EnabledField({
   return (
     <div className="flex items-center justify-between gap-3">
       <Label htmlFor={id}>{i18n._('flags.override-enabled')}</Label>
-      <Switch id={id} className="cod-flags-switch" checked={checked} onCheckedChange={onChange} />
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
     </div>
   );
 }
@@ -156,7 +156,7 @@ export function OverrideDialog({ open, flagKey, onClose }: OverrideDialogProps):
         if (!next) onClose();
       }}
     >
-      <DialogContent className="cod-flags-dialog sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         {open && <OverrideForm flagKey={flagKey} onClose={onClose} />}
       </DialogContent>
     </Dialog>

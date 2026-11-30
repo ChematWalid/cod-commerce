@@ -29,6 +29,7 @@
     "@vendure/core": "3.8.1",
     "graphql-tag": "2.12.7",
     "ioredis": "5.11.1",
+    "lru-cache": "11.5.3",
     "typeorm": "0.3.31"
   },
   "devDependencies": {

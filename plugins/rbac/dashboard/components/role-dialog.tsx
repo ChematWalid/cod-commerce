@@ -219,7 +219,7 @@ function RoleForm({ role, roles, onClose }: RoleFormProps): ReactNode {
       <DialogHeader>
         <DialogTitle>{i18n._(role === null ? 'rbac.new-role' : 'rbac.edit-role')}</DialogTitle>
       </DialogHeader>
-      <div className="cod-rbac-dialog-body grid gap-4">
+      <div className="cod-dialog-scroll-body grid gap-4">
         <RoleTextFields {...{ name, description, nameError }} onName={setName} onDescription={setDescription} />
         <StartFromSelect roles={roles} value={draft.startFromRoleId} onChange={startFrom} />
         <AreaList draft={draft} onChange={setDraft} />
@@ -247,7 +247,7 @@ export function RoleDialog({ open, role, roles, onClose }: RoleDialogProps): Rea
         if (!next) onClose();
       }}
     >
-      <DialogContent className="cod-rbac-dialog sm:max-w-2xl">
+      <DialogContent className="cod-dialog-scroll sm:max-w-2xl">
         {open && <RoleForm key={role?.id ?? 'new'} role={role} roles={roles} onClose={onClose} />}
       </DialogContent>
     </Dialog>
