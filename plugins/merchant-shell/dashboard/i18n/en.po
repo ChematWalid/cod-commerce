@@ -193,7 +193,7 @@ msgstr "Spam protection"
 
 #. js-lingui-explicit-id
 msgid "shell.coming-soon"
-msgstr "A page coming soon. It will appear here once it is ready."
+msgstr "This section arrives in a later update. The rest of your dashboard works as usual."
 
 #. js-lingui-explicit-id
 msgid "Store address"

@@ -193,7 +193,7 @@ msgstr "الحماية من الطلبات المشبوهة"
 
 #. js-lingui-explicit-id
 msgid "shell.coming-soon"
-msgstr "هذه الصفحة قيد الإعداد وستظهر هنا عند جاهزيتها."
+msgstr "يصل هذا القسم في تحديث قادم. باقي لوحة التحكم يعمل كالمعتاد."
 
 #. js-lingui-explicit-id
 msgid "Store address"
