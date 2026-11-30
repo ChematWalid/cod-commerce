@@ -125,11 +125,15 @@ async function drawerShot(page, name) {
   await dashboardShot(page, name);
 }
 
-/** The login page in Arabic: the session token dropped, the display language the session just chose stays. */
-async function arabicLoginShot(page, name) {
+/**
+ * The login page in Arabic: signed out (the session token and the session cookie dropped), the display language the
+ * session just chose stays in the browser's user settings.
+ */
+async function arabicLoginShot(page, context, name) {
   await page.evaluate(() => {
-    localStorage.removeItem('vendure-session-token');
+    globalThis.localStorage.removeItem('vendure-session-token');
   });
+  await context.clearCookies();
   await page.goto(`${DASHBOARD}/login`);
   await page.locator('input[type="password"]').waitFor();
   await dashboardShot(page, name);
@@ -162,7 +166,7 @@ async function dashboardScreens() {
               }
             }
             if (vp === 'mobile') await drawerShot(page, `dashboard-drawer-${lang}-${vp}-${scheme}`);
-            if (lang === 'ar') await arabicLoginShot(page, `dashboard-login-ar-${vp}-${scheme}`);
+            if (lang === 'ar') await arabicLoginShot(page, context, `dashboard-login-ar-${vp}-${scheme}`);
           } finally {
             await context.close();
           }
