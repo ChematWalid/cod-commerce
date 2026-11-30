@@ -109,3 +109,9 @@ html[dir='rtl'] [data-slot='switch-thumb'][data-checked] {
 .cod-text-warning {
   color: var(--warning-subtle-foreground);
 }
+
+/* A page's primary action stays at the inline end of its title row, also when a long title pushes it onto its own line
+   on a phone (the stock header left it at the start there). */
+[data-slot='page-header-actions'] {
+  margin-inline-start: auto;
+}

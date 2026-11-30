@@ -1,23 +1,18 @@
 import {
   ConfirmDeleteDialog,
   ListPager,
+  ListSearch,
+  ListToolbar,
   storePathFor,
   type StoreScope,
   type SwitchableStoreView,
 } from '@cod/plugin-merchant-shell/shell-api';
 import { FEE_GROUP_LIST_PAGE_SIZE, FEE_GROUP_NAME_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Link, useNavigate } from '@tanstack/react-router';
-import { Button, Input, Label } from '@vendure/dashboard';
+import { useNavigate } from '@tanstack/react-router';
+import { Input, Label } from '@vendure/dashboard';
 import { type ReactNode, useDeferredValue, useEffect, useId, useState } from 'react';
-import {
-  ADD_PRICING_TEST_ID,
-  CREATE_PRICING_KEY,
-  NEW_PRICING_PATH,
-  PRICING_EMPTY_TEST_ID,
-  PRICING_LIST_TEST_ID,
-  pricingPathOf,
-} from '../constants';
+import { PRICING_EMPTY_TEST_ID, PRICING_LIST_TEST_ID, pricingPathOf } from '../constants';
 import type { FeeGroupSummaryDto } from '../dto';
 import { useDuplicatePricing } from '../hooks/use-bulk-writes';
 import { useDeletePricing } from '../hooks/use-pricing-writes';
@@ -54,9 +49,9 @@ function StoreFilter({ store }: { readonly store: SwitchableStoreView }): ReactN
   const { i18n } = useLingui();
   const id = useId();
   return (
-    <div className="grid gap-1">
+    <div className="grid w-full gap-1 sm:w-auto">
       <Label htmlFor={id}>{i18n._('delivery-pricing.store-filter')}</Label>
-      <Input id={id} className="max-w-xs" value={store.name} readOnly />
+      <Input id={id} className="w-full sm:w-64" value={store.name} readOnly />
     </div>
   );
 }
@@ -117,36 +112,25 @@ function usePageWithinTotal(
 
 interface ToolbarProps {
   readonly store: SwitchableStoreView;
-  readonly held: ReadonlySet<string>;
   readonly search: string;
   readonly onSearch: (search: string) => void;
 }
 
-/** The store filter and the name search at the start, Add pricing option at the end (create key only). */
-function Toolbar({ store, held, search, onSearch }: ToolbarProps): ReactNode {
+/** The store filter and the name search; Add pricing option sits in the page's title row. */
+function Toolbar({ store, search, onSearch }: ToolbarProps): ReactNode {
   const { i18n } = useLingui();
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <StoreFilter store={store} />
-        <Input
-          type="search"
-          className="max-w-xs"
-          aria-label={i18n._('delivery-pricing.search')}
-          placeholder={i18n._('delivery-pricing.search')}
-          maxLength={FEE_GROUP_NAME_MAX}
-          value={search}
-          onChange={(event) => {
-            onSearch(event.target.value);
-          }}
-        />
-      </div>
-      {held.has(CREATE_PRICING_KEY) && (
-        <Button data-testid={ADD_PRICING_TEST_ID} render={<Link to={storePathFor(NEW_PRICING_PATH, store.id)} />}>
-          {i18n._('delivery-pricing.add')}
-        </Button>
-      )}
-    </div>
+    <ListToolbar>
+      <StoreFilter store={store} />
+      <ListSearch
+        label={i18n._('delivery-pricing.search')}
+        maxLength={FEE_GROUP_NAME_MAX}
+        value={search}
+        onChange={(event) => {
+          onSearch(event.target.value);
+        }}
+      />
+    </ListToolbar>
   );
 }
 
@@ -182,7 +166,7 @@ function RowDialogs({ rows }: { readonly rows: ReturnType<typeof useRowActions> 
   );
 }
 
-/** The Delivery pricing tab: the store filter, the search, Add pricing option, the table and its pager (captured). */
+/** The Delivery pricing tab: the store filter, the search, the table and its pager (captured). */
 export function PricingList({ store, scope, held }: PricingListProps): ReactNode {
   const [query, setQuery] = useState<PricingListQuery>({ page: 1, search: '' });
   const deferred = useDeferredValue(query);
@@ -193,7 +177,6 @@ export function PricingList({ store, scope, held }: PricingListProps): ReactNode
     <div className="grid gap-4" data-testid={PRICING_LIST_TEST_ID} data-store-id={store.id}>
       <Toolbar
         store={store}
-        held={held}
         search={query.search}
         onSearch={(search) => {
           setQuery({ page: 1, search });

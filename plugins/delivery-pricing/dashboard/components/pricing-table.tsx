@@ -1,3 +1,4 @@
+import { PhoneDetails } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -77,11 +78,12 @@ function GroupRow({ group, ...props }: Omit<PricingTableProps, 'groups'> & { gro
   const { formatDate } = useLocalFormat();
   return (
     <TableRow data-testid={PRICING_ROW_TEST_ID} data-group-id={group.id}>
-      <TableCell className="font-medium whitespace-normal [overflow-wrap:anywhere]">
+      <TableCell className="font-medium break-words whitespace-normal">
         <span className="flex flex-wrap items-center gap-2">
           {group.name}
           {group.isPlatformDefault && <Badge variant="outline">{i18n._('delivery-pricing.platform-badge')}</Badge>}
         </span>
+        <PhoneDetails>{i18n._(carrierLabelIdOf(group.carrierId))}</PhoneDetails>
       </TableCell>
       <TableCell className={WIDE_ONLY}>{i18n._(carrierLabelIdOf(group.carrierId))}</TableCell>
       <TableCell className={WIDE_ONLY}>{formatDate(group.createdAt, { dateStyle: 'medium' })}</TableCell>

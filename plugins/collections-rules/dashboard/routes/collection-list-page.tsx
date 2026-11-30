@@ -2,6 +2,8 @@ import {
   ACTIVE_STORE_ALIAS,
   ConfirmDeleteDialog,
   ListPager,
+  ListSearch,
+  ListToolbar,
   type ShellPageProps,
   storePathFor,
 } from '@cod/plugin-merchant-shell/shell-api';
@@ -12,7 +14,6 @@ import {
   ActionBarItem,
   Button,
   FullWidthPageBlock,
-  Input,
   Page,
   PageActionBar,
   PageLayout,
@@ -103,17 +104,16 @@ function CollectionList(
   usePageWithinTotal(collections.data?.totalItems, setQuery);
   return (
     <div className="grid gap-4" data-testid={COLLECTION_LIST_TEST_ID} data-store-id={props.scope?.storeId}>
-      <Input
-        type="search"
-        className="max-w-sm"
-        aria-label={i18n._('collections.search')}
-        placeholder={i18n._('collections.search')}
-        maxLength={COLLECTION_TITLE_MAX}
-        value={query.search}
-        onChange={(event) => {
-          setQuery({ page: 1, search: event.target.value });
-        }}
-      />
+      <ListToolbar>
+        <ListSearch
+          label={i18n._('collections.search')}
+          maxLength={COLLECTION_TITLE_MAX}
+          value={query.search}
+          onChange={(event) => {
+            setQuery({ page: 1, search: event.target.value });
+          }}
+        />
+      </ListToolbar>
       <ListBody
         collections={collections}
         searched={deferred.search.trim() !== ''}

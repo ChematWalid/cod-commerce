@@ -1,7 +1,6 @@
 import { ListPager } from '@cod/plugin-merchant-shell/shell-api';
 import { MEMBERS_PAGE_SIZE, type MemberTab } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Link } from '@tanstack/react-router';
 import {
   ActionBarItem,
   Button,
@@ -15,7 +14,7 @@ import { type ReactNode, useDeferredValue, useEffect, useState } from 'react';
 import { MembersTable } from '../components/members-table';
 import { MembersToolbar } from '../components/members-toolbar';
 import { TeamDialogs, type TeamDialogState } from '../components/team-dialogs';
-import { LOADING_MESSAGE_ID, ROLES_TAB_PATH, TEAM_PAGE_TEST_ID, VIEW_ROLES_KEY } from '../constants';
+import { LOADING_MESSAGE_ID, TEAM_PAGE_TEST_ID, VIEW_ROLES_KEY } from '../constants';
 import type { TeamMemberDto } from '../dto';
 import { errorMessageId } from '../error-messages';
 import { isMemberCommand, needsConfirmation, useMemberCommand } from '../hooks/use-member-commands';
@@ -32,7 +31,6 @@ const PAGER_PROPS = {
 const PAGE_ID = 'team-members';
 const BLOCK_ID = 'team-members-list';
 const INVITE_ACTION_ID = 'team-invite';
-const ROLES_ACTION_ID = 'team-roles-link';
 
 /** The list's tab, search and page; a new tab or search starts again at page 1. */
 function useListQuery() {
@@ -86,20 +84,21 @@ function useRowActions(setDialog: (state: TeamDialogState) => void) {
   };
 }
 
-function TeamActionBar({ held, onInvite }: { readonly held: ReadonlySet<string>; readonly onInvite: () => void }) {
+function InviteButton({ onInvite }: { readonly onInvite: () => void }): ReactNode {
   const { i18n } = useLingui();
+  return <Button onClick={onInvite}>{i18n._('team.invite-button')}</Button>;
+}
+
+/**
+ * The title row's action: Invite, the page's primary. A plain function, not a component: `Page` finds its action bar
+ * among its direct children by element type.
+ */
+function teamActionBarOf(held: ReadonlySet<string>, onInvite: () => void): ReactNode {
   return (
     <PageActionBar>
-      {held.has(VIEW_ROLES_KEY) && (
-        <ActionBarItem itemId={ROLES_ACTION_ID}>
-          <Button variant="outline" render={<Link to={ROLES_TAB_PATH} />}>
-            {i18n._('team.nav-roles')}
-          </Button>
-        </ActionBarItem>
-      )}
       {canInvite(held) && (
         <ActionBarItem itemId={INVITE_ACTION_ID}>
-          <Button onClick={onInvite}>{i18n._('team.invite-button')}</Button>
+          <InviteButton onInvite={onInvite} />
         </ActionBarItem>
       )}
     </PageActionBar>
@@ -136,16 +135,13 @@ export function TeamMembersPage(): ReactNode {
   return (
     <Page pageId={PAGE_ID}>
       <PageTitle>{i18n._('team.nav-members')}</PageTitle>
-      <TeamActionBar
-        held={held}
-        onInvite={() => {
-          setDialog({ kind: 'invite' });
-        }}
-      />
+      {teamActionBarOf(held, () => {
+        setDialog({ kind: 'invite' });
+      })}
       <PageLayout>
         <FullWidthPageBlock blockId={BLOCK_ID}>
           <div className="grid gap-4" data-testid={TEAM_PAGE_TEST_ID}>
-            <MembersToolbar {...list} counts={members.data?.counts} />
+            <MembersToolbar {...list} counts={members.data?.counts} canViewRoles={held.has(VIEW_ROLES_KEY)} />
             <MembersBody members={members} held={held} rows={rows} roleOptions={roleOptions} />
             <ListPager {...PAGER_PROPS} page={list.page} total={members.data?.total ?? 0} onPage={list.onPage} />
           </div>

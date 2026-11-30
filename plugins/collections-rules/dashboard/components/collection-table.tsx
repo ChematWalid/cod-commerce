@@ -1,4 +1,4 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, PhoneDetails, ThumbnailPlaceholder } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -33,16 +33,27 @@ interface CollectionTableProps {
   readonly onCommand: (action: CollectionRowAction, collection: StoreCollectionDto) => void;
 }
 
-/** The image and the title; the title is merchant text, shown as typed. */
+/** The image and the title (merchant text, shown as typed); on a phone the type and product count under it. */
 function TitleCell({ collection }: { readonly collection: StoreCollectionDto }): ReactNode {
+  const { i18n } = useLingui();
   return (
     <span className="flex items-center gap-3">
       {collection.featuredAsset === null ? (
-        <span aria-hidden className="cod-collections-thumb bg-muted" />
+        <ThumbnailPlaceholder className="cod-collections-thumb" />
       ) : (
         <img src={collection.featuredAsset.preview} alt="" className="cod-collections-thumb object-cover" />
       )}
-      <bdi className="font-medium [overflow-wrap:anywhere]">{collection.title}</bdi>
+      <span className="grid min-w-0 gap-0.5">
+        <span className="font-medium break-words">
+          <bdi>{collection.title}</bdi>
+        </span>
+        <PhoneDetails>
+          <span>{i18n._(MODE_LABEL_IDS[collection.mode])}</span>
+          <span>
+            {i18n._('collections.column-products')} <LtrRun>{String(collection.productCount)}</LtrRun>
+          </span>
+        </PhoneDetails>
+      </span>
     </span>
   );
 }
@@ -85,7 +96,7 @@ function CollectionRow(props: Omit<CollectionTableProps, 'collections'> & { read
   const { collection } = props;
   return (
     <TableRow data-testid={COLLECTION_ROW_TEST_ID} data-collection-id={collection.id}>
-      <TableCell className={START}>
+      <TableCell className={`${START} whitespace-normal`}>
         <TitleCell collection={collection} />
       </TableCell>
       <TableCell className={`${WIDE_ONLY} ${START}`}>{i18n._(MODE_LABEL_IDS[collection.mode])}</TableCell>
