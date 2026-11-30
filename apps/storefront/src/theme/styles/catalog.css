@@ -250,9 +250,9 @@
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
-  /* Room for the focus ring, which the scroll box would clip. */
-  padding-inline: var(--space-1);
-  margin-inline: calc(var(--space-1) * -1);
+  /* The row scrolls from screen edge to screen edge, its chips still starting at the content edge. */
+  padding-inline: var(--gutter);
+  margin-inline: calc(var(--gutter) * -1);
 }
 
 .sort-links a {
