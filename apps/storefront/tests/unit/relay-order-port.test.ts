@@ -61,6 +61,11 @@ describe('relay order port', () => {
     expect(await port.post(DRAFT)).toEqual({ kind: 'throttled', retryAfterSeconds: 30 });
   });
 
+  it('drops a Retry-After above the relay bound, as the relay does', async () => {
+    const { port } = portAnswering(new Response(null, { status: 429, headers: { 'retry-after': '99999' } }));
+    expect(await port.post(DRAFT)).toEqual({ kind: 'throttled', retryAfterSeconds: null });
+  });
+
   it('reads a 429 without a usable Retry-After as throttled without a wait', async () => {
     const { port } = portAnswering(new Response(null, { status: 429 }));
     expect(await port.post(DRAFT)).toEqual({ kind: 'throttled', retryAfterSeconds: null });

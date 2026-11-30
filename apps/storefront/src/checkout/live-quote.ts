@@ -1,4 +1,5 @@
 import type { PublicQuote, StorefrontCartQuoteBodyInput } from '@cod/shared';
+import { logClientIssue } from '../log/client-issue';
 
 /** The timers the machine runs on; the browser passes `window`'s, tests a clock they advance by hand. */
 export interface QuoteClock {
@@ -55,11 +56,6 @@ export interface LiveQuoteDeps {
 }
 
 const IDLE: LiveQuoteSnapshot = { status: 'idle', quote: null, body: null, receivedAt: null, serverDate: null };
-
-function logQuoteFailure(error: unknown): void {
-  const errorClass = error instanceof Error ? error.name : typeof error;
-  console.warn(JSON.stringify({ level: 'warn', event: 'storefront.checkout.quote_failed', errorClass }));
-}
 
 /** The machine behind {@link createLiveQuote}; its methods are bound, so React can take them as callbacks. */
 class LiveQuoteMachine implements LiveQuote {
@@ -147,7 +143,7 @@ class LiveQuoteMachine implements LiveQuote {
         this.settle(call, body, answer);
       },
       (error: unknown) => {
-        if (call === this.sequence) logQuoteFailure(error);
+        if (call === this.sequence) logClientIssue('storefront.checkout.quote_failed', error);
         this.settle(call, body, { ok: false });
       },
     );

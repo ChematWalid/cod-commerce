@@ -9,6 +9,7 @@ import {
   RETRY_AFTER_SECONDS_PATTERN,
 } from './constants';
 import type { AnswerSchema, PostRoute } from './store-api-route';
+import { parseJsonOrUndefined } from '../json/parse-json';
 
 /** The `Sec-Fetch-Site` value a browser sends on a same-origin fetch. */
 const SAME_ORIGIN_FETCH = 'same-origin';
@@ -20,7 +21,8 @@ export function emptyResponse(status: number): Response {
   return new Response(null, { status, headers: { 'Cache-Control': NO_STORE } });
 }
 
-function jsonResponse(status: number, text: string, upstreamDate?: string | null): Response {
+/** A JSON answer no intermediary keeps, with the upstream `Date` when given. */
+export function jsonResponse(status: number, text: string, upstreamDate?: string | null): Response {
   const headers = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': NO_STORE });
   if (upstreamDate) headers.set('Date', upstreamDate);
   return new Response(text, { status, headers });
@@ -59,22 +61,12 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parsedJson(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch (error: unknown) {
-    // A malformed body is the client's mistake, refused with 400; nothing worth logging.
-    if (error instanceof SyntaxError) return undefined;
-    throw error;
-  }
-}
-
 /**
  * The body sent upstream: the client's JSON object without the keys that could name a store (`storeId`,
  * `businessId`), re-serialized. Anything but a JSON object is refused. The api validates the rest.
  */
 export function forwardedJsonOf(text: string): { readonly ok: true; readonly body: string } | { readonly ok: false } {
-  const parsed = parsedJson(text);
+  const parsed = parseJsonOrUndefined(text);
   if (!isPlainObject(parsed)) return { ok: false };
   const kept = Object.entries(parsed).filter(([key]) => !CLIENT_STORE_KEYS.includes(key));
   return { ok: true, body: JSON.stringify(Object.fromEntries(kept)) };
@@ -86,14 +78,14 @@ function codeOf(value: unknown): string | null {
 }
 
 async function refusalAnswer(upstream: Response): Promise<Response> {
-  const code = codeOf(parsedJson(await upstream.text()));
+  const code = codeOf(parseJsonOrUndefined(await upstream.text()));
   if (code === null) return emptyResponse(RELAY_STATUS.badGateway);
   return jsonResponse(upstream.status, JSON.stringify({ code }));
 }
 
 /** The upstream body re-serialized from `schema` (unknown keys dropped), or an empty 502 when it does not match. */
 async function checkedAnswer(upstream: Response, schema: AnswerSchema): Promise<Response> {
-  const checked = schema.safeParse(parsedJson(await upstream.text()));
+  const checked = schema.safeParse(parseJsonOrUndefined(await upstream.text()));
   if (!checked.success) return emptyResponse(RELAY_STATUS.badGateway);
   return jsonResponse(upstream.status, JSON.stringify(checked.data), upstream.headers.get('date'));
 }

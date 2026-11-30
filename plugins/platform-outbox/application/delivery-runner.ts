@@ -1,4 +1,13 @@
-import { type BusinessId, DomainError, isOutboxTopic, type OutboxTopic, toBusinessId } from '@cod/shared';
+import {
+  type BusinessId,
+  describeFailure,
+  DomainError,
+  isLastAttempt,
+  isOutboxTopic,
+  type JobAttempt,
+  type OutboxTopic,
+  toBusinessId,
+} from '@cod/shared';
 import { OUTBOX_LAST_ERROR_MAX_LENGTH } from '../domain/constants';
 import { isTerminalDelivery } from '../domain/delivery-status';
 import { OutboxDeliveryMissingError, OutboxParkError } from '../domain/errors';
@@ -10,17 +19,7 @@ import type {
   OutboxEventRecord,
 } from '../domain/outbox-event';
 import type { OutboxConsumerRegistry } from './consumer-registry';
-import type { JobAttemptInfo, OutboxEnvironment, OutboxPorts } from './ports';
-
-/**
- * What a delivery keeps of a failure: the error class and its domain code, cut to the column. Never the message, which
- * can quote payload or personal values (D105).
- */
-export function describeFailure(error: unknown): string {
-  const kind = error instanceof Error ? error.constructor.name : typeof error;
-  const code = error instanceof DomainError ? error.code : 'unexpected';
-  return `${kind} (${code})`.slice(0, OUTBOX_LAST_ERROR_MAX_LENGTH);
-}
+import type { OutboxEnvironment, OutboxPorts } from './ports';
 
 function deliveryOf(data: OutboxDeliveryJobData, event: OutboxEventRecord, attempt: number): OutboxDelivery {
   return {
@@ -53,7 +52,7 @@ export class DeliveryRunner {
   }
 
   /** The processor of every consumer queue. */
-  async run(data: OutboxDeliveryJobData, job: JobAttemptInfo): Promise<void> {
+  async run(data: OutboxDeliveryJobData, job: JobAttempt): Promise<void> {
     const businessId = toBusinessId(data.businessId);
     const eventKey: OutboxEventKey = { id: data.outboxId, createdAt: new Date(data.createdAt) };
     const key: OutboxDeliveryKey = { createdAt: eventKey.createdAt, outboxId: data.outboxId, consumer: data.consumer };
@@ -91,13 +90,13 @@ export class DeliveryRunner {
     error: unknown,
     data: OutboxDeliveryJobData,
     key: OutboxDeliveryKey,
-    job: JobAttemptInfo,
+    job: JobAttempt,
   ): Promise<void> {
     const parked = error instanceof OutboxParkError;
-    const last = job.attempts > job.retries;
+    const last = isLastAttempt(job);
     // The queue stores and logs what is thrown, so a retry gets the same message-free text a delivery keeps (D105).
-    if (!parked && !last) throw new Error(describeFailure(error));
-    const lastError = describeFailure(error);
+    if (!parked && !last) throw new Error(describeFailure(error, OUTBOX_LAST_ERROR_MAX_LENGTH));
+    const lastError = describeFailure(error, OUTBOX_LAST_ERROR_MAX_LENGTH);
     await this.ports.scopes.plain(toBusinessId(data.businessId), (scope) =>
       this.ports.store.finishDelivery(
         scope,
