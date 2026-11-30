@@ -3,5 +3,5 @@
  * reverse, keeps its own order and never pulls the punctuation around it to the wrong side.
  */
 export function isolated(text: string): string {
-  return `⁨${text}⁩`;
+  return `\u2068${text}\u2069`;
 }
