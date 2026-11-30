@@ -30,7 +30,6 @@
     "@cod/config": "workspace:*",
     "@cod/plugin-rate-limit": "workspace:*",
     "@cod/testing": "workspace:*",
-    "@nestjs/core": "12.4.0",
     "@types/node": "24.19.2",
     "typescript": "5.9.3",
     "vite": "7.3.7",

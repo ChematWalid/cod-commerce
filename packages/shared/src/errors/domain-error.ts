@@ -10,3 +10,13 @@ export abstract class DomainError extends Error {
     this.name = new.target.name;
   }
 }
+
+/**
+ * What a stored row keeps of a failure: the error class and its domain code, cut to `maxLength`. Never the message,
+ * which can quote a payload or a personal value (D105).
+ */
+export function describeFailure(error: unknown, maxLength: number): string {
+  const kind = error instanceof Error ? error.constructor.name : typeof error;
+  const code = error instanceof DomainError ? error.code : 'unexpected';
+  return `${kind} (${code})`.slice(0, maxLength);
+}

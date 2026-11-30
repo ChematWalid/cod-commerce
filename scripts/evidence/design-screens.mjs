@@ -7,7 +7,7 @@
 // per viewport and colour scheme: login, products, delivery. Every shot gets the evidence kit's checks (direction, no
 // raw key or id, no third-party name, no sideways scroll) where it applies; each PNG name is printed.
 // Env: EV_STORES_JSON (lib/p3-s4-catalog.sh), DEMO_OWNER_PASSWORD (read by the session helper, never printed).
-/* global process, console, document */
+/* global process, console */
 import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { loginAsOwner } from '../../apps/server/tests/browser/dashboard-session.ts';

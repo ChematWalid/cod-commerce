@@ -1,4 +1,4 @@
-import type { BusinessId, OutboxPayload, QueueName, TenantScope } from '@cod/shared';
+import type { BusinessId, JobAttempt, OutboxPayload, QueueName, TenantScope } from '@cod/shared';
 import type { DeliveryStatus } from '../domain/delivery-status';
 import type {
   OutboxDeliveryJobData,
@@ -8,12 +8,6 @@ import type {
   OutboxEventRecord,
   OutboxRelayJobData,
 } from '../domain/outbox-event';
-
-/** Where a job stands in its retries, as the queue reports it. */
-export interface JobAttemptInfo {
-  readonly attempts: number;
-  readonly retries: number;
-}
 
 /** A row `add` inserts. */
 export interface NewOutboxEvent extends OutboxEventKey {
@@ -79,10 +73,7 @@ export interface OutboxQueuesPort {
   enqueueRelay(data: OutboxRelayJobData): Promise<void>;
   enqueueDelivery(queue: QueueName, data: OutboxDeliveryJobData): Promise<void>;
   /** Creates `queue` with one processor. Only during `onModuleInit`. */
-  defineDeliveryQueue(
-    queue: QueueName,
-    process: (data: OutboxDeliveryJobData, job: JobAttemptInfo) => Promise<void>,
-  ): void;
+  defineDeliveryQueue(queue: QueueName, process: (data: OutboxDeliveryJobData, job: JobAttempt) => Promise<void>): void;
 }
 
 /** Where the outbox says what needs a person's eye. */
