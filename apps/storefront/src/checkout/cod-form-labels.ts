@@ -1,4 +1,6 @@
 import type { StorefrontLocale, StorefrontProduct } from '@cod/shared';
+import { lineTitle } from '../cart/cart-lines';
+import { DISPLAY_NAME_SEPARATOR } from '../cart/constants';
 import { t } from '../i18n/messages';
 import type { SubmitNoticeLabels } from './checkout-notice';
 import type { DeliveryOptionsLabels } from './delivery-options';
@@ -20,6 +22,8 @@ export interface CodFormLabels
   readonly cod: string;
   readonly confirm: string;
   readonly retry: string;
+  /** The heading of the list of the form's errors. */
+  readonly errorSummary: string;
   /** The title of the framed Turnstile challenge, for screen readers. */
   readonly securityCheck: string;
   /** The summary name of a cart line stored without a display snapshot. */
@@ -60,6 +64,7 @@ export function codFormLabelsOf(locale: StorefrontLocale): CodFormLabels {
     throttled: t(locale, 'checkout.throttled'),
     submitFailed: t(locale, 'checkout.submitFailed'),
     securityCheck: t(locale, 'checkout.securityCheck'),
+    errorSummary: t(locale, 'checkout.errorSummary'),
     code: t(locale, 'checkout.code'),
     codeApply: t(locale, 'checkout.codeApply'),
     codeRemove: t(locale, 'cart.remove'),
@@ -78,7 +83,7 @@ export function variantNamesOf(product: StorefrontProduct): Readonly<Record<stri
   const optionNames = new Map(product.optionGroups.flatMap((group) => group.options.map((o) => [o.code, o.name])));
   const entries = product.variants.map((variant) => {
     const options = variant.optionCodes.flatMap((code) => optionNames.get(code) ?? []);
-    return [variant.id, [product.name, ...options].join(' · ')] as const;
+    return [variant.id, lineTitle({ name: product.name, variantLabel: options.join(DISPLAY_NAME_SEPARATOR) })] as const;
   });
   return Object.fromEntries(entries);
 }

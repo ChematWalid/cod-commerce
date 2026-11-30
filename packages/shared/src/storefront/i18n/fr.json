@@ -90,6 +90,7 @@
   "checkout.throttled": "Trop de tentatives. Veuillez patienter un instant puis réessayer.",
   "checkout.throttledFor": "Trop de tentatives. Veuillez patienter {seconds} s puis réessayer.",
   "checkout.securityCheck": "Vérification de sécurité",
+  "checkout.errorSummary": "Veuillez vérifier ces champs",
   "checkout.buyNow": "Commander maintenant",
   "checkout.confirm": "Confirmer la commande",
   "checkout.error.name.empty": "Saisissez votre nom complet",
@@ -115,5 +116,6 @@
   "footer.rights": "© {year} {store}. Tous droits réservés.",
   "notFound.title": "Page introuvable",
   "notFound.body": "Cette page n’existe pas ou n’est plus disponible.",
-  "money.dzd": "{amount} DA"
+  "notFound.home": "Retour à l’accueil",
+  "money.dzd": "{amount}\u00a0DA"
 }
