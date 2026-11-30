@@ -18,12 +18,13 @@ describe('LruAvailabilityCache', () => {
 
   it('forgets an entry once its time to live has passed', () => {
     // Arrange
-    let now = 0;
+    // From 1, not 0: lru-cache reads a start time of 0 as "no time to live".
+    let now = 1;
     const cache = new LruAvailabilityCache({ ttlMs: 30, now: () => now });
     cache.set('s:16', NARROWED);
 
     // Act
-    now = 30;
+    now = 31;
 
     // Assert
     expect(cache.get('s:16')).toBeUndefined();
