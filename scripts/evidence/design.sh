@@ -54,7 +54,11 @@ demo_store_in() { # demo_store_in <locale> <stores-json-out>
   gql "$Q_STORE_LANGUAGE" "$(vars "{id:'$demo_store',input:{language:'$1'}}")" "$owner" "$demo"
   expect_ok "demo store language $1"
   local deadline=$((SECONDS + 180))
-  until curl -fsS -H "Host: $DEMO_HOST" "$site/" | command grep -q "lang=\"$1\""; do
+  local page=''
+  # The store's language is on its wrapper div; <html> always starts in the platform's Arabic (D3221).
+  until [[ "$page" == *"<div lang=\"$1\""* ]]; do
+    page=$(curl -fsS -H "Host: $DEMO_HOST" "$site/" || true)
+    [[ "$page" == *"<div lang=\"$1\""* ]] && break
     ((SECONDS < deadline)) || fail "the demo store is not served in $1 after 180 s"
     sleep 3
   done
