@@ -55,6 +55,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: keep the evidence stack's api up, run `apps/server` `vite dev` with the Dockerfile's build-stage
    placeholder env plus `TZ=UTC`, `API_PORT` pointing at a tiny same-origin proxy (`/dashboard` → vite, rest → api
    :23100; the api's CORS refuses the vite origin), and shoot with Playwright. First page load takes ~1 min.
+10. **[2026-11-30] `design.sh up` in a fresh worktree fails after the ~5-min image build: no `.env`, then "shared package is not built"**
+    Do instead: before `design.sh`, run `cp .env.example .env`, `pnpm install --frozen-lockfile --prefer-offline` and `pnpm --filter @cod/shared build` in that worktree.
 
 ## Domain Behavior Guardrails
 
@@ -74,6 +76,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: in browser tests wait for a signed `cart-quote` answer naming the commune (and the checked method) before clicking Confirm, never for `isEnabled()`.
 8. **[2026-11-30] `break-words` (`overflow-wrap: break-word`) never lowers a table cell's min-content; one long word widens a phone table**
    Do instead: use `[overflow-wrap:anywhere]` for names in phone table cells; measure with `table.style.width = 'min-content'` per column when a table overflows.
+9. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl`; `[dir='rtl'] …` CSS matches French and English stores too**
+   Do instead: write `.thing:dir(rtl)`, which reads the store's own `dir` on the locale root.
 
 ## User Directives
 
