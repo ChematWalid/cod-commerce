@@ -4,6 +4,7 @@ import { defaultClientConditions, defineConfig, type Plugin, searchForWorkspaceR
 import { dashboardBrandingPlugin } from './src/config/dashboard-branding.vite.js';
 import { dashboardDevApi } from './src/config/dashboard-dev-api.js';
 import { DASHBOARD_BASE_PATH } from './src/config/dashboard-route.js';
+import { DASHBOARD_THEME } from './src/config/dashboard-theme.vite.js';
 
 /**
  * Workspace packages are read from their source, like the host-run server does. `vendureDashboardPlugin`
@@ -32,6 +33,8 @@ export default defineConfig(({ mode }) => {
         // The built dashboard calls the api that serves it; `vite dev` calls the host-run api (API_HOST, API_PORT).
         api: production ? { host: 'auto', port: 'auto' } : dashboardDevApi(process.env),
         gqlOutputPath: './src/gql',
+        // Colours and radius of DESIGN.md, as data.
+        theme: DASHBOARD_THEME,
         // The plugin guesses the folder from where @vendure/core resolves, which under pnpm is the store; the
         // workspace plugins are linked into this package's node_modules, so it must scan this one.
         pluginPackageScanner: { nodeModulesRoot: fileURLToPath(new URL('./node_modules', import.meta.url)) },
