@@ -10,6 +10,8 @@ const PTTL_NO_KEY = -2;
 export class ScriptedRedis {
   status = 'ready';
   failing = false;
+  /** The message a failing command rejects with: a refused connection by default. */
+  failure = VALKEY_DOWN;
   commands = 0;
   /** Lock key to its expiry, in the test clock's milliseconds. */
   private readonly locks = new Map<string, number>();
@@ -62,7 +64,7 @@ export class ScriptedRedis {
   private run<T>(answer: () => T): Promise<T> {
     this.commands += 1;
     if (this.failing) {
-      return Promise.reject(new Error(VALKEY_DOWN));
+      return Promise.reject(new Error(this.failure));
     }
     this.status = 'ready';
     return Promise.resolve(answer());

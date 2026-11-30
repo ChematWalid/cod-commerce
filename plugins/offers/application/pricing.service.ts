@@ -107,10 +107,9 @@ const tokenCartOf = (request: QuoteRequest): TokenCart => ({
 });
 
 /**
- * Prices carts of a store into signed quotes, verifies quote tokens and prices order changes (ADR 0004, D2408). The
- * `quote`, `verifyQuote` and `repriceOrder` methods take the store from the tenant the guard resolved; the `…ForScope`
- * core is for trusted callers without a guarded request (jobs, tests, evidence) and still refuses a context that is
- * not on the store's own channel. No HTTP here: P3.S3 and P2.S5 wrap it.
+ * Prices carts of a store into signed quotes, verifies quote tokens and prices order changes (ADR 0004, D2408). Each
+ * `…ForScope` method takes the store from its caller and refuses a context that is not on the store's own channel;
+ * `repriceOrder` takes it from the tenant the guard resolved. No HTTP here: P3.S3 and P2.S5 wrap it.
  *
  * The request's `channel` (D2420) is asserted by the caller, not derived from `ctx`: offer eligibility by channel is
  * only as trustworthy as the wrapper that sets it. Each API surface must overwrite the body's `channel` with its own
@@ -118,11 +117,6 @@ const tokenCartOf = (request: QuoteRequest): TokenCart => ({
  */
 export class PricingService {
   constructor(private readonly deps: PricingServiceDeps) {}
-
-  /** The quote of `request` in the request's active store, order-form add-ons only. @throws {@link NoActiveStoreError}. */
-  async quote(ctx: OperationContext, request: QuoteRequestInput): Promise<Quote> {
-    return (await this.price(ctx, await this.activeStore(ctx), request, CHECKOUT)).quote;
-  }
 
   /**
    * The quote of `request` in `scope` (D2425: without a token when a line is unavailable), pricing the add-ons of
@@ -140,11 +134,6 @@ export class PricingService {
   ): Promise<Quote> {
     await this.assertChannel(ctx, scope);
     return (await this.price(ctx, scope, request, options)).quote;
-  }
-
-  /** The verdict on `token` for `cart` in the request's active store. @throws {@link NoActiveStoreError}. */
-  async verifyQuote(ctx: OperationContext, token: string, cart: QuoteRequestInput): Promise<QuoteVerification> {
-    return this.deps.signer.verify(await this.activeStore(ctx), token, tokenCartOf(parseRequest(cart)));
   }
 
   /**

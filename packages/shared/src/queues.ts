@@ -115,6 +115,19 @@ export interface DurableJobData {
   readonly delayMs?: number;
 }
 
+/** Where a job is in its retries, as a processor sees it. */
+export interface JobAttempt {
+  /** The number of this run, counting from 1. */
+  readonly attempts: number;
+  /** The most re-runs after the first one (`attempts` in the queue registry minus one). */
+  readonly retries: number;
+}
+
+/** True when this run is the job's last: a failure now is final, so the processor should park or fail the work. */
+export function isLastAttempt(job: JobAttempt): boolean {
+  return job.attempts > job.retries;
+}
+
 /** Thrown when a durable job id part is empty or contains `:`. */
 export class InvalidDurableJobIdError extends DomainError {
   readonly code = 'queues.invalid-durable-job-id';

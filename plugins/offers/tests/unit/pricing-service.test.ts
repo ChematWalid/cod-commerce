@@ -11,16 +11,16 @@ const TWO_PIECES_10_PERCENT = { priceMode: 'percent', tiers: [{ quantity: 2, pri
 /** The quantity offer of the worked examples: 10 % off from two pieces of product 1. */
 const aTwoPieceOffer = () => anActiveOffer({ config: TWO_PIECES_10_PERCENT, targets: PRODUCT_1_TARGET });
 
-describe('PricingService.quote', () => {
-  it('quotes and signs a token that verifyQuote accepts', async () => {
+describe('PricingService.quoteForScope', () => {
+  it('quotes and signs a token that verifyQuoteForScope accepts', async () => {
     // Arrange
     const { service, stores, seed } = setUpPricing();
     seed(scopeA, aTwoPieceOffer());
     const ctx = stores.contextOf(scopeA);
 
     // Act
-    const quote = await service.quote(ctx, aRequest(2));
-    const verdict = await service.verifyQuote(ctx, quote.quoteToken ?? '', aRequest(2));
+    const quote = await service.quoteForScope(ctx, scopeA, aRequest(2));
+    const verdict = await service.verifyQuoteForScope(ctx, scopeA, quote.quoteToken ?? '', aRequest(2));
 
     // Assert
     expect(quote).toMatchObject({ available: true, subtotal: 8_820, total: 8_820, unavailableVariantIds: [] });
@@ -40,7 +40,7 @@ describe('PricingService.quote', () => {
     });
 
     // Act
-    const quote = await service.quote(stores.contextOf(scopeA), request);
+    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, request);
 
     // Assert
     expect(quote).toMatchObject({ available: false, quoteToken: null, expiresAt: null });
@@ -56,7 +56,7 @@ describe('PricingService.quote', () => {
     const request = { ...aRequest(2), businessId: scopeB.businessId, storeId: scopeB.storeId } as QuoteRequestInput;
 
     // Act
-    const quote = await service.quote(stores.contextOf(scopeA), request);
+    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, request);
 
     // Assert
     expect(quote.total).toBe(8_820);
@@ -72,7 +72,7 @@ describe('PricingService.quote', () => {
     const request = { ...aRequest(), lines } as QuoteRequestInput;
 
     // Act
-    const quote = await service.quote(stores.contextOf(scopeA), request);
+    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, request);
 
     // Assert
     expect(quote.lines[0]).toMatchObject({ productId: '2', unitPrice: 3_000, discounts: [] });
@@ -91,31 +91,19 @@ describe('PricingService.quote', () => {
     await expect(quoting).rejects.toBeInstanceOf(NoActiveStoreError);
   });
 
-  it('refuses quote without a resolved tenant as NoActiveStoreError', async () => {
-    // Arrange
-    const { service, stores } = setUpPricing();
-    const ctx = stores.contextOf(scopeA, { resolvedTenant: false });
-
-    // Act
-    const quoting = service.quote(ctx, aRequest());
-
-    // Assert
-    await expect(quoting).rejects.toBeInstanceOf(NoActiveStoreError);
-  });
-
   it('verifies a quote whose token has p 1 only with the same phone in another format', async () => {
     // Arrange
     const { service, stores, seed } = setUpPricing();
     const config = { valueType: 'percent', value: 10, appliesTo: 'targets' };
     seed(scopeA, anActiveOffer({ kind: 'product_discount', config, targets: PRODUCT_1_TARGET, perBuyerLimit: 1 }));
     const ctx = stores.contextOf(scopeA);
-    const quote = await service.quote(ctx, aRequest(1, { phone: '0555123456' }));
+    const quote = await service.quoteForScope(ctx, scopeA, aRequest(1, { phone: '0555123456' }));
     const token = quote.quoteToken ?? '';
 
     // Act
-    const samePhone = await service.verifyQuote(ctx, token, aRequest(1, { phone: '+213555123456' }));
-    const otherPhone = await service.verifyQuote(ctx, token, aRequest(1, { phone: '+213555654321' }));
-    const noPhone = await service.verifyQuote(ctx, token, aRequest(1));
+    const samePhone = await service.verifyQuoteForScope(ctx, scopeA, token, aRequest(1, { phone: '+213555123456' }));
+    const otherPhone = await service.verifyQuoteForScope(ctx, scopeA, token, aRequest(1, { phone: '+213555654321' }));
+    const noPhone = await service.verifyQuoteForScope(ctx, scopeA, token, aRequest(1));
 
     // Assert
     expect(quote.lines[0]?.unitPrice).toBe(4_410);
@@ -130,10 +118,15 @@ describe('PricingService.quote', () => {
     const { service, stores, seed } = setUpPricing();
     seed(scopeA, aTwoPieceOffer());
     const ctx = stores.contextOf(scopeA);
-    const quote = await service.quote(ctx, aRequest(2, { phone: '0555123456' }));
+    const quote = await service.quoteForScope(ctx, scopeA, aRequest(2, { phone: '0555123456' }));
 
     // Act
-    const verdict = await service.verifyQuote(ctx, quote.quoteToken ?? '', aRequest(2, { phone: '0555999999' }));
+    const verdict = await service.verifyQuoteForScope(
+      ctx,
+      scopeA,
+      quote.quoteToken ?? '',
+      aRequest(2, { phone: '0555999999' }),
+    );
 
     // Assert
     expect(payloadOf(quote.quoteToken ?? '').p).toBe(0);
@@ -147,7 +140,7 @@ describe('PricingService.quote', () => {
     seed(scopeA, aTwoPieceOffer(), broken);
 
     // Act
-    const quote = await service.quote(stores.contextOf(scopeA), aRequest(2));
+    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, aRequest(2));
 
     // Assert
     expect(quote.lines[0]?.unitPrice).toBe(4_410);

@@ -1,18 +1,8 @@
-import type { DurableJobData, QueueName } from '@cod/shared';
+import type { DurableJobData, JobAttempt, QueueName } from '@cod/shared';
 import { continuationJobId } from '../domain/continuation-job-id';
 
-/** Where a job is in its retries, as a processor sees it. */
-export interface JobAttempt {
-  /** The number of this run, counting from 1. */
-  readonly attempts: number;
-  /** The most re-runs after the first one (`attempts` in the queue registry minus one). */
-  readonly retries: number;
-}
-
-/** True when this run is the job's last: a failure now is final, so the processor should park or fail the work. */
-export function isLastAttempt(job: JobAttempt): boolean {
-  return job.attempts > job.retries;
-}
+// The rule lives in @cod/shared so application layers, which may not import a platform entry (D121), share it.
+export { isLastAttempt, type JobAttempt } from '@cod/shared';
 
 /** The processor of one queue. It sees the job's data and its place in the retries, never a Vendure `Job`. */
 export type QueueProcessor<Data extends DurableJobData> = (data: Data, job: JobAttempt) => Promise<void>;
