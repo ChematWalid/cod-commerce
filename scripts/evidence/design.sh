@@ -93,14 +93,14 @@ fs.writeFileSync(process.argv[2], JSON.stringify(facts, null, 2));' "$EV_STORES_
     [[ -n "${2:-}" ]] || fail "usage: design.sh store-shots <dir>"
     app_up
     ev_signins
+    # The demo store goes back to Arabic even when a run fails halfway.
+    trap 'demo_store_in ar "$work/stores-ar.json" || true; rm -rf "$work"' EXIT
     for locale in ar fr en; do
       demo_store_in "$locale" "$work/stores-$locale.json"
       EV_STORES_JSON=$work/stores-$locale.json DESIGN_SCREENS=storefront timeout 1200 node \
         --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/evidence/design-screens.mjs \
         "$STOREFRONT_HOST_PORT" "$API_HOST_PORT" "$2"
     done
-    demo_store_in ar "$work/stores-ar.json"
-    rm -rf "$work"
     ;;
   down)
     trap on_exit EXIT
