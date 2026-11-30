@@ -29,11 +29,12 @@ html[dir='rtl']
   inset-inline-start: 0.25rem;
 }
 
-/* A disabled primary button at half opacity turned grey on grey in dark mode (Save on General settings). Muted fill and
-   muted text instead: readable in both schemes, and still plainly inactive. */
+/* A disabled primary button at half opacity turned grey on grey in dark mode (Save on General settings). Muted text
+   (about 6:1, AA) on a muted fill instead, outlined so the button keeps its shape: the fill alone is barely off the page. */
 [data-slot='button'].bg-primary:disabled {
   background-color: var(--color-muted);
   color: var(--color-muted-foreground);
+  box-shadow: inset 0 0 0 1px var(--color-border);
   opacity: 1;
 }
 

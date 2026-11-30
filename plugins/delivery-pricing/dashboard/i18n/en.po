@@ -29,7 +29,7 @@ msgstr "Search pricing options"
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.add"
-msgstr "Add pricing option"
+msgstr "Add option"
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.empty"

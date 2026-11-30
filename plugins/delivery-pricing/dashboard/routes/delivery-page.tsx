@@ -90,7 +90,10 @@ function useStoreTabs(store: SwitchableStoreView | undefined): StoreTabs {
   return { scope, held, tabs, tab: shownTabOf(search.tab, tabs) };
 }
 
-/** Add pricing option, in the title row on the pricing tab, for holders of the create key. */
+/**
+ * Add option (a pricing option): in the title row on the pricing tab, for holders of the create key. The short label
+ * keeps it beside "Delivery & shipping" on a phone, as on the other list pages.
+ */
 function AddPricingButton({ store }: { readonly store: SwitchableStoreView }): ReactNode {
   const { i18n } = useLingui();
   return (

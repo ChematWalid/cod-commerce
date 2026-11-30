@@ -29,7 +29,7 @@ msgstr "ابحث في خيارات التسعير"
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.add"
-msgstr "إضافة خيار تسعير"
+msgstr "إضافة خيار"
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.empty"
