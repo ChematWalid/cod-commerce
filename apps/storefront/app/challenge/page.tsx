@@ -2,7 +2,7 @@ import { TURNSTILE_ACTIONS } from '@cod/shared';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
-import { CHALLENGE_PARENT_PARAM } from '../../src/challenge/messages';
+import { CHALLENGE_LANGUAGE_PARAM, CHALLENGE_PARENT_PARAM, widgetLanguageOf } from '../../src/challenge/messages';
 import { parentOriginOf } from '../../src/challenge/parent-origin';
 import { TurnstileWidget } from '../../src/challenge/turnstile-widget';
 import { turnstileChallenge } from '../../src/config/storefront-env';
@@ -23,7 +23,8 @@ async function activeStoreIdOf(host: NormalizedHost): Promise<string | null> {
 
 async function ChallengeContent({ searchParams }: ChallengePageProps): Promise<ReactNode> {
   // The query is read first: it makes the page per request, so no prerender bakes in the build's environment.
-  const raw = (await searchParams)[CHALLENGE_PARENT_PARAM];
+  const query = await searchParams;
+  const raw = query[CHALLENGE_PARENT_PARAM];
   const challenge = turnstileChallenge();
   if (challenge === null) notFound();
   const parent = await parentOriginOf(typeof raw === 'string' ? raw : null, activeStoreIdOf, {
@@ -36,6 +37,7 @@ async function ChallengeContent({ searchParams }: ChallengePageProps): Promise<R
       action={TURNSTILE_ACTIONS.codSubmit}
       cData={parent.storeId}
       parentOrigin={parent.origin}
+      language={widgetLanguageOf(query[CHALLENGE_LANGUAGE_PARAM])}
     />
   );
 }
