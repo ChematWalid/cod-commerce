@@ -66,6 +66,11 @@
     box-shadow var(--duration-fast) var(--ease);
 }
 
+/* The phone is typed left to right (`dir="ltr"`); its own end edge lines it up with the fields of an Arabic form. */
+[dir='rtl'] .cod-form input[type='tel'] {
+  text-align: end;
+}
+
 .cod-form input:focus-visible,
 .cod-form select:focus-visible,
 .cod-form textarea:focus-visible {
