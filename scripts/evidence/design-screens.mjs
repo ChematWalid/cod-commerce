@@ -5,7 +5,8 @@
 // Storefront, per store (ar RTL, en and fr LTR) and viewport (desktop 1280, mobile 375): empty cart, home, products,
 // empty search, product and its COD form, cart, checkout with every required-field error, checkout filled and its
 // summary (ar, en), success, 404.
-// Dashboard (the Arabic store's owner), per viewport, colour scheme and display language (ar, en): login, home,
+// Dashboard (the Arabic store's owner), per viewport, colour scheme and display language (ar, en): login (and the
+// Arabic login, signed out after choosing Arabic), the phone's sidebar drawer, Team and Settings also whole, home,
 // products, collections, offers, delivery pricing, team, settings. Every storefront shot gets the evidence kit's checks
 // (direction, no raw key or id, no third-party name, no sideways scroll); each PNG name is printed.
 // Env: EV_STORES_JSON (lib/p3-s4-catalog.sh), DEMO_OWNER_PASSWORD (read by the session helper, never printed).
@@ -89,10 +90,11 @@ async function storefrontScreens(page, store, name) {
   await kit.shoot(page, store, name('404'));
 }
 
-async function dashboardShot(page, file) {
+/** `fullPage` shots are taken at CSS pixels, so a long phone page stays under the size limit. */
+async function dashboardShot(page, file, fullPage = false) {
   await kit.settle(page);
   const path = join(outDir, `${file}.png`);
-  await page.screenshot({ path });
+  await page.screenshot(fullPage ? { path, fullPage, scale: 'css' } : { path });
   const size = statSync(path).size;
   if (size > MAX_BYTES) throw new Error(`${path} is ${size} bytes, over ${MAX_BYTES}`);
   console.log(`shot ${file}.png ${size}`);
@@ -108,6 +110,27 @@ const dashboardScreensOf = (storeId) => [
   ['team', 'team'],
   ['settings', 'settings'],
 ];
+
+/** Pages also shot whole, below the fold included. */
+const FULL_PAGE_SCREENS = new Set(['team', 'settings']);
+
+/** The phone's sidebar drawer, opened from the top bar. */
+async function drawerShot(page, name) {
+  await page.goto(`${DASHBOARD}/home`, { waitUntil: 'networkidle' });
+  await page.locator('[data-sidebar="trigger"]').first().click();
+  await page.locator('[data-sidebar="sidebar"][data-mobile="true"]').waitFor();
+  await dashboardShot(page, name);
+}
+
+/** The login page in Arabic: the session token dropped, the display language the session just chose stays. */
+async function arabicLoginShot(page, name) {
+  await page.evaluate(() => {
+    localStorage.removeItem('vendure-session-token');
+  });
+  await page.goto(`${DASHBOARD}/login`);
+  await page.locator('input[type="password"]').waitFor();
+  await dashboardShot(page, name);
+}
 
 async function dashboardScreens() {
   const browser = await chromium.launch();
@@ -131,7 +154,12 @@ async function dashboardScreens() {
                 continue;
               }
               await dashboardShot(page, `dashboard-${label}-${lang}-${vp}-${scheme}`);
+              if (FULL_PAGE_SCREENS.has(label)) {
+                await dashboardShot(page, `dashboard-${label}-full-${lang}-${vp}-${scheme}`, true);
+              }
             }
+            if (vp === 'mobile') await drawerShot(page, `dashboard-drawer-${lang}-${vp}-${scheme}`);
+            if (lang === 'ar') await arabicLoginShot(page, `dashboard-login-ar-${vp}-${scheme}`);
           } finally {
             await context.close();
           }
