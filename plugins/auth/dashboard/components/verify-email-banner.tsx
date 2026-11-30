@@ -73,22 +73,32 @@ function VerifyControls(props: {
   );
 }
 
-/** The bar's text: the title, and from `lg` the explanation beside it. */
+/** The bar's text: the title, and the explanation beside it from `lg` (read to screen readers at every width). */
 function VerifyMessage(): ReactNode {
   const { i18n } = useLingui();
   return (
     <p className="min-w-0 flex-1">
       <span className="font-medium">{i18n._('Verify your email')}</span>{' '}
-      <span className="text-muted-foreground hidden lg:inline">
+      <span className="text-muted-foreground sr-only lg:not-sr-only lg:inline">
         {i18n._('We sent you a link and a code. Click the link, or enter the code here.')}
       </span>
     </p>
   );
 }
 
+function DismissButton({ onDismiss }: { readonly onDismiss: () => void }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._('Dismiss')} onClick={onDismiss}>
+      <span aria-hidden>×</span>
+    </Button>
+  );
+}
+
 /**
- * One slim bar above the page; on a phone the code form opens on demand, so the bar stays a single line. Dismissed for
- * this visit only: the next sign-in asks again until the email is verified.
+ * One slim bar above the page; on a phone the code form opens on demand, so the bar stays a single line (the open form
+ * is drawn on its own line after the dismiss button but read right after its toggle). Dismissed for this visit only:
+ * the next sign-in asks again until the email is verified.
  */
 function VerifyNotice({ resendAvailableAt }: { readonly resendAvailableAt: string | null }): ReactNode {
   const { i18n } = useLingui();
@@ -105,6 +115,7 @@ function VerifyNotice({ resendAvailableAt }: { readonly resendAvailableAt: strin
       <VerifyMessage />
       <Button
         type="button"
+        variant="outline"
         size="sm"
         className="md:hidden"
         aria-expanded={open}
@@ -116,17 +127,11 @@ function VerifyNotice({ resendAvailableAt }: { readonly resendAvailableAt: strin
         {i18n._('Enter code')}
       </Button>
       <VerifyControls id={controlsId} open={open} resendAvailableAt={resendAvailableAt} />
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={i18n._('Dismiss')}
-        onClick={() => {
+      <DismissButton
+        onDismiss={() => {
           setDismissed(true);
         }}
-      >
-        <span aria-hidden>×</span>
-      </Button>
+      />
     </section>
   );
 }

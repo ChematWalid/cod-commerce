@@ -14,6 +14,7 @@ import {
   NOTIFICATIONS_PLACEHOLDER_TEST_ID,
   STORE_SWITCHER_TEST_ID,
 } from '@cod/plugin-merchant-shell';
+import { VERIFY_BANNER_TEST_ID } from '@cod/plugin-auth';
 import { ASSISTANT_NAME } from '@cod/shared';
 import { type Browser, type BrowserContext, chromium, type Page, type Request } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -262,6 +263,23 @@ describe('top bar and account menu', () => {
       await expect(byTestId(page, ACCOUNT_MENU_TEST_ID).isVisible()).resolves.toBe(true);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(0);
+    });
+
+    it('folds the verify-email form behind Enter code on a phone, and the bar can be dismissed', async () => {
+      await page.setViewportSize(MOBILE_VIEWPORT);
+      const banner = byTestId(page, VERIFY_BANNER_TEST_ID);
+      const toggle = banner.getByRole('button', { name: 'Enter code' });
+      const code = banner.getByRole('textbox', { name: 'Verification code' });
+      await toggle.waitFor();
+
+      await expect(toggle.getAttribute('aria-expanded')).resolves.toBe('false');
+      await expect(code.isVisible()).resolves.toBe(false);
+      await toggle.click();
+      await expect(toggle.getAttribute('aria-expanded')).resolves.toBe('true');
+      await expect(code.isVisible()).resolves.toBe(true);
+      await banner.getByRole('button', { name: 'Dismiss' }).click();
+
+      await expect(banner.count()).resolves.toBe(0);
     });
   });
 
