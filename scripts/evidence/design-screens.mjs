@@ -125,12 +125,15 @@ async function dashboardShot(page, file, fullPage = false) {
   console.log(`shot ${file}.png ${size}`);
 }
 
-/** The merchant screens, store-scoped where the dashboard scopes them (D83). */
-const dashboardScreensOf = (storeId) => [
+/**
+ * The merchant screens, at the URLs the sidebar links to: a store-scoped page under `stores/active/` (D82), which the
+ * stock sidebar marks active. A `stores/<id>/` URL opens the same page but leaves its entry unmarked.
+ */
+const DASHBOARD_SCREENS = [
   ['home', 'home'],
-  ['products', `stores/${storeId}/products`],
-  ['collections', `stores/${storeId}/collections`],
-  ['offers', `stores/${storeId}/offers`],
+  ['products', 'stores/active/products'],
+  ['collections', 'stores/active/collections'],
+  ['offers', 'stores/active/offers'],
   ['delivery-pricing', 'delivery?tab=pricing'],
   ['team', 'team'],
   ['settings', 'settings'],
@@ -174,7 +177,7 @@ async function dashboardScreens() {
             if (lang === 'en') await dashboardShot(page, `dashboard-login-${vp}-${scheme}`);
             await loginAsOwner(page, DASHBOARD, OWNER);
             await setDisplayLanguage(page, lang);
-            for (const [label, path] of dashboardScreensOf(facts.stores[0].storeId)) {
+            for (const [label, path] of DASHBOARD_SCREENS) {
               // The plugin routes register after the shell renders, which first shows its not-found page.
               await page.goto(`${DASHBOARD}/${path}`, { waitUntil: 'networkidle' });
               await page.waitForTimeout(3000);
