@@ -1,4 +1,10 @@
-import { ACTIVE_STORE_ALIAS, LtrRun, type ShellPageProps, storePathFor } from '@cod/plugin-merchant-shell/shell-api';
+import {
+  ACTIVE_STORE_ALIAS,
+  ConfirmDeleteDialog,
+  ListPager,
+  type ShellPageProps,
+  storePathFor,
+} from '@cod/plugin-merchant-shell/shell-api';
 import { COLLECTION_LIST_PAGE_SIZE, COLLECTION_TITLE_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -14,7 +20,6 @@ import {
 } from '@vendure/dashboard';
 import { type ReactNode, useDeferredValue, useEffect, useState } from 'react';
 import { CollectionTable } from '../components/collection-table';
-import { DeleteDialog } from '../components/delete-dialog';
 import {
   COLLECTION_LIST_PAGE_ID,
   COLLECTION_LIST_TEST_ID,
@@ -32,45 +37,25 @@ import { type CollectionRowAction, errorMessageIdOf, orderedCollections, pageWit
 import type { StoreScope } from '../model/store-query';
 import { type CollectionListQuery, useStoreCollections } from '../queries';
 
+const PAGER_PROPS = {
+  pageSize: COLLECTION_LIST_PAGE_SIZE,
+  previousId: 'collections.page-previous',
+  nextId: 'collections.page-next',
+} as const;
+
+/** What the delete confirmation shows: the collection's name and the catalogue ids. */
+const DELETE_DIALOG_PROPS = {
+  nameOf: (collection: StoreCollectionDto) => collection.title,
+  messageIds: {
+    title: 'collections.delete-heading',
+    body: 'collections.delete-body',
+    cancel: 'collections.cancel',
+    confirm: 'collections.action-delete',
+  },
+};
+
 const LIST_BLOCK_ID = 'collections-list';
 const CREATE_ACTION_ID = 'collections-create';
-
-/** Previous and next, shown only when the list holds more than one page. */
-function Pager(props: {
-  readonly query: CollectionListQuery;
-  readonly total: number;
-  readonly onPage: (page: number) => void;
-}) {
-  const { i18n } = useLingui();
-  const pages = Math.max(1, Math.ceil(props.total / COLLECTION_LIST_PAGE_SIZE));
-  const { page } = props.query;
-  if (pages === 1) return null;
-  return (
-    <div className="flex items-center justify-end gap-2 text-sm">
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={page <= 1}
-        onClick={() => {
-          props.onPage(page - 1);
-        }}
-      >
-        {i18n._('collections.page-previous')}
-      </Button>
-      <LtrRun>{`${String(page)} / ${String(pages)}`}</LtrRun>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={page >= pages}
-        onClick={() => {
-          props.onPage(page + 1);
-        }}
-      >
-        {i18n._('collections.page-next')}
-      </Button>
-    </div>
-  );
-}
 
 interface ListBodyProps {
   readonly collections: ReturnType<typeof useStoreCollections>;
@@ -135,8 +120,9 @@ function CollectionList(
         held={props.held}
         onCommand={props.onCommand}
       />
-      <Pager
-        query={query}
+      <ListPager
+        {...PAGER_PROPS}
+        page={query.page}
         total={collections.data?.totalItems ?? 0}
         onPage={(page) => {
           setQuery({ ...query, page });
@@ -187,8 +173,9 @@ export function CollectionListPage({ store }: ShellPageProps): ReactNode {
           <CollectionList scope={scope} held={held} onCommand={rows.onCommand} />
         </FullWidthPageBlock>
       </PageLayout>
-      <DeleteDialog
-        collection={rows.deleting}
+      <ConfirmDeleteDialog
+        item={rows.deleting}
+        {...DELETE_DIALOG_PROPS}
         pending={rows.remove.isPending}
         onConfirm={(collection) => {
           rows.remove.mutate(collection.id);

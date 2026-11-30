@@ -1,4 +1,5 @@
-import { ACTIVE_STORE_ALIAS, type ShellPageProps, storePathFor } from '@cod/plugin-merchant-shell/shell-api';
+import { ACTIVE_STORE_ALIAS, ListPager, type ShellPageProps, storePathFor } from '@cod/plugin-merchant-shell/shell-api';
+import { OFFER_PAGE_SIZE } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useNavigate } from '@tanstack/react-router';
 import {
@@ -10,11 +11,10 @@ import {
   PageLayout,
   PageTitle,
 } from '@vendure/dashboard';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useState } from 'react';
 import { ConfirmCommandDialog, type PendingConfirmation } from '../components/confirm-command-dialog';
 import { CreateOfferDialog } from '../components/create-offer-dialog';
 import { KindChips } from '../components/kind-chips';
-import { ListPager } from '../components/list-pager';
 import { OfferTable } from '../components/offer-table';
 import { StatusTabs } from '../components/status-tabs';
 import {
@@ -40,6 +40,12 @@ import {
 } from '../model/list-search';
 import { listErrorMessageId, type OfferRowAction } from '../model/list-view';
 import { type StoreScope, useHeldPermissions, useOfferAppTypes, useOffers } from '../queries';
+
+const PAGER_PROPS = {
+  pageSize: OFFER_PAGE_SIZE,
+  previousId: 'offers.page-previous',
+  nextId: 'offers.page-next',
+} as const;
 
 /** The page's id for the dashboard's page extensions; offers has no shared page id yet. */
 const OFFER_LIST_PAGE_ID = 'offers-list-page';
@@ -108,30 +114,43 @@ interface OfferListProps {
   readonly onAction: OnAction;
 }
 
+interface ListFiltersProps {
+  readonly scope: StoreScope | null;
+  readonly state: OfferListState;
+  readonly setState: Dispatch<SetStateAction<OfferListState>>;
+}
+
+/** The status tabs and the kind chips above the table. */
+function ListFilters({ scope, state, setState }: ListFiltersProps): ReactNode {
+  const appTypes = useOfferAppTypes(scope);
+  return (
+    <div className="grid gap-3">
+      <StatusTabs
+        tab={state.tab}
+        onTab={(tab) => {
+          setState((current) => withFilter(current, { tab }));
+        }}
+      />
+      <KindChips
+        chips={kindChipsOf(appTypes.data ?? [])}
+        kind={state.kind}
+        onKind={(kind) => {
+          setState((current) => withFilter(current, { kind }));
+        }}
+      />
+    </div>
+  );
+}
+
 /** The status tabs, the kind chips, the table of the page asked for and the pager. */
 function OfferList({ scope, held, onAction }: OfferListProps): ReactNode {
   const [state, setState] = useState<OfferListState>(INITIAL_LIST_STATE);
   const query = listQueryOf(state);
   const offers = useOffers(scope, query);
-  const appTypes = useOfferAppTypes(scope);
   const pastLastPage = useLastPageClamp(state, setState, offers.data?.totalItems);
   return (
     <div className="grid gap-4" data-testid={OFFER_LIST_TEST_ID} data-store-id={scope?.storeId}>
-      <div className="grid gap-3">
-        <StatusTabs
-          tab={state.tab}
-          onTab={(tab) => {
-            setState((current) => withFilter(current, { tab }));
-          }}
-        />
-        <KindChips
-          chips={kindChipsOf(appTypes.data ?? [])}
-          kind={state.kind}
-          onKind={(kind) => {
-            setState((current) => withFilter(current, { kind }));
-          }}
-        />
-      </div>
+      <ListFilters scope={scope} state={state} setState={setState} />
       <ListBody
         offers={offers}
         narrowed={isNarrowed(query)}
@@ -140,6 +159,7 @@ function OfferList({ scope, held, onAction }: OfferListProps): ReactNode {
         onAction={onAction}
       />
       <ListPager
+        {...PAGER_PROPS}
         page={state.page}
         total={offers.data?.totalItems ?? 0}
         onPage={(page) => {

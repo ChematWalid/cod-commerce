@@ -1,4 +1,5 @@
-import type { MemberTab } from '@cod/shared';
+import { ListPager } from '@cod/plugin-merchant-shell/shell-api';
+import { MEMBERS_PAGE_SIZE, type MemberTab } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import {
@@ -12,7 +13,7 @@ import {
 } from '@vendure/dashboard';
 import { type ReactNode, useDeferredValue, useEffect, useState } from 'react';
 import { MembersTable } from '../components/members-table';
-import { MembersPager, MembersToolbar } from '../components/members-toolbar';
+import { MembersToolbar } from '../components/members-toolbar';
 import { TeamDialogs, type TeamDialogState } from '../components/team-dialogs';
 import { LOADING_MESSAGE_ID, ROLES_TAB_PATH, TEAM_PAGE_TEST_ID, VIEW_ROLES_KEY } from '../constants';
 import type { TeamMemberDto } from '../dto';
@@ -21,6 +22,12 @@ import { isMemberCommand, needsConfirmation, useMemberCommand } from '../hooks/u
 import { clampedPage } from '../member-paging';
 import { canInvite, type MemberAction } from '../member-view-model';
 import { useHeldPermissions, useRoleOptions, useTeamMembers } from '../queries';
+
+const PAGER_PROPS = {
+  pageSize: MEMBERS_PAGE_SIZE,
+  previousId: 'team.page-previous',
+  nextId: 'team.page-next',
+} as const;
 
 const PAGE_ID = 'team-members';
 const BLOCK_ID = 'team-members-list';
@@ -140,7 +147,7 @@ export function TeamMembersPage(): ReactNode {
           <div className="grid gap-4" data-testid={TEAM_PAGE_TEST_ID}>
             <MembersToolbar {...list} counts={members.data?.counts} />
             <MembersBody members={members} held={held} rows={rows} roleOptions={roleOptions} />
-            <MembersPager page={list.page} total={members.data?.total ?? 0} onPage={list.onPage} />
+            <ListPager {...PAGER_PROPS} page={list.page} total={members.data?.total ?? 0} onPage={list.onPage} />
           </div>
         </FullWidthPageBlock>
       </PageLayout>

@@ -1,6 +1,6 @@
-import { MEMBERS_PAGE_SIZE } from '@cod/shared';
+import { MEMBERS_PAGE_SIZE, pageCountOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { clampedPage, pageCountOf } from '../../dashboard/member-paging';
+import { clampedPage } from '../../dashboard/member-paging';
 
 describe('member paging', () => {
   it('counts one page for an empty tab and rounds a partial page up', () => {
@@ -8,7 +8,7 @@ describe('member paging', () => {
     const totals = [0, MEMBERS_PAGE_SIZE, MEMBERS_PAGE_SIZE + 1];
 
     // Act
-    const pages = totals.map(pageCountOf);
+    const pages = totals.map((total) => pageCountOf(total, MEMBERS_PAGE_SIZE));
 
     // Assert
     expect(pages).toEqual([1, 1, 2]);

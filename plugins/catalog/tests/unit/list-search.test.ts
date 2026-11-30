@@ -1,11 +1,10 @@
-import { CATALOG_PAGE_SIZE, productListQuerySchema } from '@cod/shared';
+import { CATALOG_PAGE_SIZE, pageCountOf, productListQuerySchema } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
   clampPage,
   INITIAL_LIST_STATE,
   isNarrowed,
   listQueryOf,
-  pageCountOf,
   type ProductListState,
   withFilter,
   withPage,
@@ -75,7 +74,7 @@ describe('list search', () => {
     [CATALOG_PAGE_SIZE + 1, 2],
   ])('counts %i products as %i pages', (total, pages) => {
     // Act
-    const count = pageCountOf(total);
+    const count = pageCountOf(total, CATALOG_PAGE_SIZE);
 
     // Assert
     expect(count).toBe(pages);

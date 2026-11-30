@@ -24,3 +24,8 @@ export function wholeNumberOf(text: string, max: number = INT_COLUMN_MAX): numbe
   const value = Number(trimmed);
   return value <= max ? value : undefined;
 }
+
+/** How many pages `total` rows fill at `pageSize` a page; an empty list still has its one page. */
+export function pageCountOf(total: number, pageSize: number): number {
+  return Math.max(1, Math.ceil(total / pageSize));
+}

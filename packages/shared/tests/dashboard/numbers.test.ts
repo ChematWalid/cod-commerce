@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAmount, INT_COLUMN_MAX, wholeNumberOf } from '../../src/index';
+import { formatAmount, INT_COLUMN_MAX, pageCountOf, wholeNumberOf } from '../../src/index';
 
 describe('formatAmount', () => {
   it.each([
@@ -39,5 +39,16 @@ describe('wholeNumberOf', () => {
 
     // Assert
     expect(values).toEqual([INT_COLUMN_MAX, undefined, undefined]);
+  });
+});
+
+describe('pageCountOf', () => {
+  it.each([
+    [0, 1],
+    [1, 1],
+    [20, 1],
+    [21, 2],
+  ])('counts %i rows of 20 a page as %i pages', (total, pages) => {
+    expect(pageCountOf(total, 20)).toBe(pages);
   });
 });
