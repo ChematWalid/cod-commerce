@@ -1,10 +1,12 @@
 /**
  * The `postMessage` protocol between the challenge page (`challenge.<platformDomain>`) and the checkout frame on a
  * store page (D3415). The page posts `{ type: token, token }` to the store's exact origin, `token: ''` when the widget's
- * token expired; the checkout posts `{ type: reset }` to the challenge origin after spending a token (D3441 (6)).
+ * token expired, and `{ type: shown, shown }` when the widget appears or goes; the checkout posts `{ type: reset }` to
+ * the challenge origin after spending a token (D3441 (6)).
  */
 export const TURNSTILE_MESSAGE_TYPES = {
   token: 'cod-turnstile',
+  shown: 'cod-turnstile-shown',
   reset: 'cod-turnstile-reset',
 } as const;
 

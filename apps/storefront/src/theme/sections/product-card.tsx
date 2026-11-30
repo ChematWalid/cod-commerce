@@ -30,8 +30,10 @@ export function ProductCard({ card, locale }: ProductCardProps): ReactNode {
         )}
         <span className="product-name">{card.name}</span>
       </Link>
-      <span className="price">{formatDzd(locale, card.price)}</span>
-      {card.oldPrice === null ? null : <s className="old-price">{formatDzd(locale, card.oldPrice)}</s>}
+      <p className="price-line">
+        <span className="price">{formatDzd(locale, card.price)}</span>
+        {card.oldPrice === null ? null : <s className="old-price">{formatDzd(locale, card.oldPrice)}</s>}
+      </p>
       {card.soldOut ? <span className="sold-out-badge">{t(locale, 'product.soldOut')}</span> : null}
     </li>
   );

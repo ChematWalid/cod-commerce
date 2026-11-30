@@ -19,6 +19,7 @@ import type { CodFormLabels } from './cod-form-labels';
 import { COD_FORM_ID } from './constants';
 import { DeliveryOptions } from './delivery-options';
 import { DiscountCode } from './discount-code';
+import { ErrorSummary } from './error-summary';
 import {
   type CheckoutErrorKey,
   deliveryAvailability,
@@ -27,6 +28,7 @@ import {
   type FormState,
   initialFormState,
   isFormComplete,
+  isRequired,
 } from './form-state';
 import { quoteRefusesOrder, quoteVerdict } from './live-quote';
 import { deliveryPriceText, OrderSummary } from './order-summary';
@@ -111,6 +113,9 @@ function PlaceFields({ props, state, dispatch }: FieldsProps): ReactNode {
         onSelect={(provinceCode) => {
           dispatch({ type: 'selectWilaya', provinceCode });
         }}
+        onBlur={() => {
+          dispatch({ type: 'blur', field: 'wilaya' });
+        }}
       />
       <CommuneSelect
         locale={locale}
@@ -121,6 +126,9 @@ function PlaceFields({ props, state, dispatch }: FieldsProps): ReactNode {
         error={errorText(errors.commune)}
         onSelect={(commune) => {
           dispatch({ type: 'selectCommune', commune });
+        }}
+        onBlur={() => {
+          dispatch({ type: 'blur', field: 'commune' });
         }}
       />
     </>
@@ -143,6 +151,7 @@ function TextFields({ props, state, dispatch, fields }: FieldsProps & { fields: 
         field={field}
         label={labels[field]}
         value={state.values[field]}
+        required={isRequired(field, state)}
         error={key === undefined ? undefined : labels.errors[key]}
         onEdit={(value) => {
           dispatch({ type: 'edit', field, value });
@@ -241,7 +250,8 @@ function FormFooter({ props, order, form }: { props: CodFormProps; order: Order;
       <SubmitNoticeLine locale={locale} labels={labels} submit={form} />
       <p>{labels.cod}</p>
       {form.challengeFrame}
-      <button type="submit" className="button" disabled={!form.verdict.canSubmit || submitting} aria-busy={submitting}>
+      {/* Tappable while the form is incomplete, so a tap says what is missing (#454); the submit itself waits. */}
+      <button type="submit" className="button" disabled={submitting} aria-busy={submitting}>
         {labels.confirm}
       </button>
     </>
@@ -265,6 +275,9 @@ export function CodForm(props: CodFormProps): ReactNode {
   const fieldsProps = { props, state, dispatch };
   return (
     <form id={COD_FORM_ID} className="cod-form" noValidate onSubmit={form.submit} onInputCapture={form.markInput}>
+      {state.submitted ? (
+        <ErrorSummary title={labels.errorSummary} errors={state.errors} messages={labels.errors} />
+      ) : null}
       <TextFields {...fieldsProps} fields={['name', 'phone']} />
       <PlaceFields {...fieldsProps} />
       <DeliveryOptions
