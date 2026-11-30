@@ -10,6 +10,7 @@ import { Header } from './sections/header';
 import { HeroBanner } from './sections/hero-banner';
 import { ImageWithText } from './sections/image-with-text';
 import { InPageCheckout } from './sections/in-page-checkout';
+import { NotFoundMessage } from './sections/not-found-message';
 import { ProductGrid } from './sections/product-grid';
 import { ProductInfo } from './sections/product-info';
 import { SuccessMessage } from './sections/success-message';
@@ -36,5 +37,6 @@ export const SECTION_REGISTRY: SectionRegistry = {
   description: Description,
   'collection-header': CollectionHeader,
   'success-message': SuccessMessage,
+  'not-found-message': NotFoundMessage,
   footer: Footer,
 };
