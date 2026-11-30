@@ -253,6 +253,13 @@
   /* The row scrolls from screen edge to screen edge, its chips still starting at the content edge. */
   padding-inline: var(--gutter);
   margin-inline: calc(var(--gutter) * -1);
+  /* The end gutter fades out, so a chip half under it reads as "scroll for more", not as cut off; at the end of the
+     scroll only the empty gutter is faded. */
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--gutter)), transparent);
+}
+
+[dir='rtl'] .sort-links {
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--gutter)), transparent);
 }
 
 .sort-links a {
@@ -340,7 +347,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .gallery li:first-child {
+  /* The first photo spans the row, the rest go in pairs; a last photo without a pair spans the row too, never half empty. */
+  .gallery li:first-child,
+  .gallery li:last-child:nth-child(even) {
     grid-column: 1 / -1;
   }
 }
