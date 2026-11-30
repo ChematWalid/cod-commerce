@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import type { OfferTargetRole } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button, Input, Label } from '@vendure/dashboard';
@@ -8,7 +9,6 @@ import type { TargetDraft } from '../model/editor-form';
 import { formatWhole } from '../model/list-view';
 import { targetsOfRole, withoutTarget, withTarget } from '../model/target-list';
 import type { StoreScope } from '../queries';
-import { LtrRun } from './ltr-run';
 
 export interface TargetPickerProps {
   readonly scope: StoreScope | null;

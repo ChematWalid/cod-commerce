@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import type { DeliveryFeeCsvChange } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
@@ -6,7 +7,6 @@ import { CSV_ISSUES_TEST_ID, CSV_PREVIEW_TEST_ID, EMPTY_VALUE } from '../constan
 import type { CsvImportDto } from '../dto';
 import { csvCellsOf, csvIssueMessageIdOf, shownChangesOf } from '../model/csv-preview';
 import { wilayaNameOf } from '../model/place-names';
-import { LtrRun } from './ltr-run';
 
 const HEAD_IDS = [
   'delivery-pricing.column-wilaya',

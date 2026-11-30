@@ -1,9 +1,9 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { MAX_PRODUCT_HIGHLIGHTS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { useCatalogHighlights } from '../editor-queries';
 import { CheckList } from './check-list';
-import { LtrRun } from './ltr-run';
 import type { ScopedSectionProps } from './section-props';
 
 /** The store's selling points this product shows, at most six (AC3); a seventh cannot be ticked. */

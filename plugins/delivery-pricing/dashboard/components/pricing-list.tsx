@@ -1,4 +1,4 @@
-import { type StoreScope, storePathFor, type SwitchableStoreView } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, storePathFor, type StoreScope, type SwitchableStoreView } from '@cod/plugin-merchant-shell/shell-api';
 import { FEE_GROUP_LIST_PAGE_SIZE, FEE_GROUP_NAME_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -19,7 +19,6 @@ import { errorMessageIdOf, pageWithin, type PricingListQuery, type PricingRowAct
 import { useFeeGroups } from '../queries';
 import { CopyDialog } from './copy-dialog';
 import { DeleteDialog } from './delete-dialog';
-import { LtrRun } from './ltr-run';
 import { PricingTable } from './pricing-table';
 
 interface PricingListProps {

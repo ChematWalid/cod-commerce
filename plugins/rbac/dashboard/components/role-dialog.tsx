@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import {
   PERMISSION_AREAS,
   PERMISSION_CATALOG,
@@ -40,7 +41,6 @@ import {
   withStartFrom,
 } from '../role-draft';
 import { AreaPermissions } from './area-permissions';
-import { LtrRun } from './ltr-run';
 
 const NAME_INVALID_MESSAGE_ID = 'rbac.name-invalid';
 const TOTAL_PERMISSIONS = PERMISSION_CATALOG.length;

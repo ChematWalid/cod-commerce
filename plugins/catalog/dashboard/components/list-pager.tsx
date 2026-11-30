@@ -1,8 +1,8 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { pageCountOf } from '../model/list-search';
-import { LtrRun } from './ltr-run';
 
 interface ListPagerProps {
   readonly page: number;

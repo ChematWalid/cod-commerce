@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -5,7 +6,6 @@ import type { RoleOptionDto, TeamMemberDto } from '../dto';
 import { EMPTY_VALUE } from '../constants';
 import { formatDzd, listOf, memberRoleLabel, storesTextOf, useUiLanguage } from '../labels';
 import { displayNameOf, statusOf, storeAccessOf } from '../member-view-model';
-import { LtrRun } from './ltr-run';
 
 interface MemberDetailsDialogProps {
   readonly member: TeamMemberDto | null;

@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -15,7 +16,6 @@ import { EMPTY_VALUE, PRODUCT_ROW_TEST_ID, SOLD_OUT_BADGE_TEST_ID } from '../con
 import type { CatalogProductRowDto } from '../dto';
 import { formatDzd, STATUS_LABEL_IDS } from '../model/list-view';
 import { soldOutBadgesOf } from '../model/sold-out-view';
-import { LtrRun } from './ltr-run';
 import { RowActions, type RowCommand } from './row-actions';
 import { SelectPageHead, SelectRowCell, type TableSelection } from './selection-cells';
 

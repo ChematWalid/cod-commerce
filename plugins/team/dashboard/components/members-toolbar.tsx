@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { MEMBER_SEARCH_MAX_LENGTH, type MemberTab } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button, Input, Tabs, TabsList, TabsTrigger } from '@vendure/dashboard';
@@ -5,7 +6,6 @@ import type { ReactNode } from 'react';
 import type { TeamMemberCountsDto } from '../dto';
 import { pageCountOf } from '../member-paging';
 import { tabsOf } from '../member-view-model';
-import { LtrRun } from './ltr-run';
 
 const NO_COUNTS: TeamMemberCountsDto = { all: 0, active: 0, pending: 0, inactive: 0 };
 

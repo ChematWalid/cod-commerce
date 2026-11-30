@@ -1,4 +1,5 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import type { WilayaCode } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge, Button, Checkbox, Input, Switch } from '@vendure/dashboard';
@@ -8,7 +9,6 @@ import { communePanelOf } from '../model/commune-form';
 import { wilayaNameOf } from '../model/place-names';
 import { type PricingRow, type RowChange, rowOverridden } from '../model/pricing-form';
 import { CommunePanel } from './commune-panel';
-import { LtrRun } from './ltr-run';
 
 /** The shared grid of the wilaya rows and their header: stacked on a phone, one line from `md` up. */
 export const WILAYA_GRID = 'grid gap-2 md:grid-cols-[minmax(9rem,1.4fr)_1fr_1fr_auto_auto_auto] md:items-center';

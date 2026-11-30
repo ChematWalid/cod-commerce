@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import type { OfferPreview, PreviewScenario, QuoteLine } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge } from '@vendure/dashboard';
@@ -6,7 +7,6 @@ import { ARABIC_PREVIEW_TEST_ID } from '../constants';
 import { formatWhole } from '../model/list-view';
 import { nextTierText, PREVIEW_COPY } from '../model/preview-copy';
 import { warningMessageIdOf } from '../model/preview-warnings';
-import { LtrRun } from './ltr-run';
 
 /** The order form's language: amounts are grouped as in Algeria, in Latin digits. */
 const PREVIEW_LANGUAGE = 'ar';

@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Badge, Button, Input, Switch } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -11,7 +12,6 @@ import {
 } from '../model/commune-form';
 import { townNameOf } from '../model/place-names';
 import type { PricingRow } from '../model/pricing-form';
-import { LtrRun } from './ltr-run';
 
 /** The commune rows' grid: stacked on a phone, one line from `md` up. */
 export const COMMUNE_GRID = 'grid gap-2 md:grid-cols-[minmax(8rem,1.4fr)_1fr_1fr_auto_auto] md:items-center';

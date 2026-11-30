@@ -1,4 +1,4 @@
-import { ACTIVE_STORE_ALIAS, type ShellPageProps, storePathFor } from '@cod/plugin-merchant-shell/shell-api';
+import { ACTIVE_STORE_ALIAS, LtrRun, type ShellPageProps, storePathFor } from '@cod/plugin-merchant-shell/shell-api';
 import { COLLECTION_LIST_PAGE_SIZE, COLLECTION_TITLE_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -15,7 +15,6 @@ import {
 import { type ReactNode, useDeferredValue, useEffect, useState } from 'react';
 import { CollectionTable } from '../components/collection-table';
 import { DeleteDialog } from '../components/delete-dialog';
-import { LtrRun } from '../components/ltr-run';
 import {
   COLLECTION_LIST_PAGE_ID,
   COLLECTION_LIST_TEST_ID,

@@ -1,4 +1,4 @@
-import { TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, TextField } from '@cod/plugin-merchant-shell/shell-api';
 import { CODE_MAX_LENGTH, GENERATED_CODE_PREFIX_MAX, type GenerateCodesInput } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button, toast } from '@vendure/dashboard';
@@ -9,7 +9,6 @@ import { useCodeCommand } from '../hooks/use-code-command';
 import { type CodeInput, codeInputOf, generateInputOf } from '../model/code-inputs';
 import { formatWhole } from '../model/list-view';
 import type { StoreScope } from '../queries';
-import { LtrRun } from './ltr-run';
 
 export interface CodesPanelProps {
   readonly scope: StoreScope | null;

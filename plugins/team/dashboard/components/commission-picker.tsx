@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
@@ -5,7 +6,6 @@ import { commissionNoticeIdOf, commissionValueText } from '../commission-draft';
 import type { CommissionBasisDto, CommissionConfigDto } from '../dto';
 import { basisLabelOf, formatDzd, useUiLanguage } from '../labels';
 import { CommissionInlineForm } from './commission-inline-form';
-import { LtrRun } from './ltr-run';
 
 interface CommissionPickerProps {
   readonly configs: readonly CommissionConfigDto[];

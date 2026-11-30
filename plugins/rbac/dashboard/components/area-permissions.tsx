@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import {
   type AreaLevel,
   areaLevelOf,
@@ -9,7 +10,6 @@ import { useLingui } from '@lingui/react';
 import { AccordionContent, AccordionItem, AccordionTrigger, RadioGroup, RadioGroupItem } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
 import { labelIn, useUiLanguage } from '../labels';
-import { LtrRun } from './ltr-run';
 import { PermissionRow } from './permission-row';
 
 const AREA_LEVELS: readonly AreaLevel[] = ['none', 'view', 'full'];

@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -22,7 +23,6 @@ import {
   statusOf,
   storeAccessOf,
 } from '../member-view-model';
-import { LtrRun } from './ltr-run';
 import { MemberRowActions, type MemberRowHandlers } from './member-row-actions';
 
 /** Hidden on a phone, so the name, the status and the actions fit without a sideways scroll. */

@@ -1,10 +1,10 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Badge, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
 import { SCOPE_MESSAGE_IDS } from '../constants';
 import { useRemoveOverride } from '../hooks/use-flag-mutations';
 import type { FlagDto, FlagOverrideDto } from '../queries';
-import { LtrRun } from './ltr-run';
 import { OverrideDialog } from './override-dialog';
 
 interface OverrideRowProps {

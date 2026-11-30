@@ -1,3 +1,4 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { PERMISSION_CATALOG } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
@@ -19,7 +20,6 @@ import type { ReactNode } from 'react';
 import { CREATE_ROLE_KEY, DELETE_ROLE_KEY, EDIT_ROLE_KEY } from '../constants';
 import { roleNameIn, useUiLanguage } from '../labels';
 import type { BusinessRoleDto } from '../queries';
-import { LtrRun } from './ltr-run';
 
 const TOTAL_PERMISSIONS = PERMISSION_CATALOG.length;
 const HEADER_IDS = ['rbac.column-role', 'rbac.column-members', 'rbac.column-access'];
