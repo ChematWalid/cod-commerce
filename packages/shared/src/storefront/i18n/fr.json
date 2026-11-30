@@ -90,6 +90,7 @@
   "checkout.throttled": "Trop de tentatives. Veuillez patienter un instant puis réessayer.",
   "checkout.throttledFor": "Trop de tentatives. Veuillez patienter {seconds} s puis réessayer.",
   "checkout.securityCheck": "Vérification de sécurité",
+  "checkout.errorSummary": "Veuillez vérifier ces champs",
   "checkout.buyNow": "Commander maintenant",
   "checkout.confirm": "Confirmer la commande",
   "checkout.error.name.empty": "Saisissez votre nom complet",

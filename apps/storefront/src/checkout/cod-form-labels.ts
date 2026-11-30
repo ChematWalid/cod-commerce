@@ -22,6 +22,8 @@ export interface CodFormLabels
   readonly cod: string;
   readonly confirm: string;
   readonly retry: string;
+  /** The heading of the list of the form's errors. */
+  readonly errorSummary: string;
   /** The title of the framed Turnstile challenge, for screen readers. */
   readonly securityCheck: string;
   /** The summary name of a cart line stored without a display snapshot. */
@@ -62,6 +64,7 @@ export function codFormLabelsOf(locale: StorefrontLocale): CodFormLabels {
     throttled: t(locale, 'checkout.throttled'),
     submitFailed: t(locale, 'checkout.submitFailed'),
     securityCheck: t(locale, 'checkout.securityCheck'),
+    errorSummary: t(locale, 'checkout.errorSummary'),
     code: t(locale, 'checkout.code'),
     codeApply: t(locale, 'checkout.codeApply'),
     codeRemove: t(locale, 'cart.remove'),

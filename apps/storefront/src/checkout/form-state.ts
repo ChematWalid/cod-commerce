@@ -35,11 +35,13 @@ export type CheckoutErrorKey = Extract<StorefrontMessageKey, `checkout.error.${s
 /** The error shown under each field, if any. */
 export type FieldErrors = Readonly<Partial<Record<CheckoutField, CheckoutErrorKey>>>;
 
-/** The form: the values, the errors shown, and whether this store asks for an address. */
+/** The form: the values, the errors shown, whether this store asks for an address, and whether Confirm was tapped. */
 export interface FormState {
   readonly values: FormValues;
   readonly errors: FieldErrors;
   readonly requireAddress: boolean;
+  /** Set by the first Confirm: from then on the error summary lists every error the form shows. */
+  readonly submitted: boolean;
 }
 
 /** A free-text field of the form. */
@@ -74,6 +76,7 @@ export function initialFormState({ defaultDeliveryType, requireAddress }: FormSt
     },
     errors: {},
     requireAddress,
+    submitted: false,
   };
 }
 
@@ -103,6 +106,12 @@ const TEXT_RULES: Readonly<Record<'name' | 'address' | 'note', { readonly max: n
     address: { max: BUYER_ADDRESS_MAX, required: true },
     note: { max: BUYER_NOTE_MAX, required: false },
   };
+
+/** Whether the buyer must fill `field`: the note never, the address only when the store asks for it. */
+export function isRequired(field: CheckoutField, state: FormState): boolean {
+  if (field === 'address') return state.requireAddress;
+  return field === 'name' || field === 'note' ? TEXT_RULES[field].required : true;
+}
 
 function textFieldError(field: 'name' | 'address' | 'note', state: FormState): CheckoutErrorKey | undefined {
   if (field === 'address' && !state.requireAddress) return undefined;
@@ -185,7 +194,7 @@ export function formReducer(state: FormState, action: FormAction): FormState {
         ? withValues(state, { deliveryType: action.deliveryType })
         : state;
     case 'validateAll':
-      return { ...state, errors: allErrors(state) };
+      return { ...state, errors: allErrors(state), submitted: true };
   }
 }
 

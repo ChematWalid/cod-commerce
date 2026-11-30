@@ -6,6 +6,7 @@ import {
   formReducer,
   type FormState,
   initialFormState,
+  isRequired,
   isFormComplete,
 } from '../../src/checkout/form-state';
 
@@ -146,5 +147,34 @@ describe('cod form reducer', () => {
     // Assert
     expect(isFormComplete(state)).toBe(true);
     expect(isFormComplete(start())).toBe(false);
+  });
+});
+
+describe('Confirm on an incomplete form (#454)', () => {
+  it('shows every required error at once and opens the error summary', () => {
+    // Act
+    const state = run(start(), { type: 'validateAll' });
+    // Assert
+    expect(state.submitted).toBe(true);
+    expect(Object.keys(state.errors)).toEqual(['name', 'phone', 'wilaya', 'commune']);
+  });
+
+  it('keeps the summary closed while the buyer only blurs fields', () => {
+    expect(run(start(), { type: 'blur', field: 'name' }).submitted).toBe(false);
+  });
+});
+
+describe('isRequired', () => {
+  it('requires every field but the note, and the address only when the store asks for it', () => {
+    // Arrange
+    const withAddress = initialFormState({ defaultDeliveryType: 'home', requireAddress: true });
+    // Act
+    const required = (['name', 'phone', 'wilaya', 'commune', 'note'] as const).map((field) =>
+      isRequired(field, start()),
+    );
+    // Assert
+    expect(required).toEqual([true, true, true, true, false]);
+    expect(isRequired('address', start())).toBe(false);
+    expect(isRequired('address', withAddress)).toBe(true);
   });
 });

@@ -25,6 +25,7 @@ const STATE: FormState = {
   },
   errors: {},
   requireAddress: false,
+  submitted: false,
 };
 
 function bodyOf(state: FormState): StorefrontCartQuoteBodyInput {

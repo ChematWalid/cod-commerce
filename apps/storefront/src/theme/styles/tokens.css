@@ -92,6 +92,9 @@ body {
 .theme-root .old-price,
 .theme-root .delivery-price,
 .theme-root .cart-line-price,
-.theme-root .summary-row dd {
+.theme-root .summary-row dd,
+.theme-root .summary-lines li span:not(:first-child) {
   font-variant-numeric: tabular-nums;
+  /* An amount and its currency stay on one line (an orphan د.ج reads as a separate word). */
+  white-space: nowrap;
 }
