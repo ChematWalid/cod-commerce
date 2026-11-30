@@ -12,10 +12,10 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 
 ## Execution & Validation (Highest Priority)
 
-1. **[2026-11-29] The main checkout is shared by parallel sessions**
+1. **[2026-11-30] The `browser` workflow never runs on PRs; green PR checks let it go red on `main` for 8 merges (#471)**
+   Do instead: before squash-merging any UI or browser-test change into `main`, `gh workflow run browser --ref <branch>` and wait for all four jobs green; reproduce a CI-only layout failure by logging measurements from the test in that run (no 40-min local build).
+2. **[2026-11-29] The main checkout is shared by parallel sessions**
    Do instead: work in your own `git worktree add ../cod-worktrees/<name> -b <branch> origin/main`; never stash, reset or switch branches in `cod-commerce/`.
-2. **[2026-11-29] A merge conflict left in a file still passes `prettier --check` and commits fine**
-   Do instead: after resolving, run `command grep -n '^<<<<<<<\|^>>>>>>>' <file>` before `git commit`; if a Write tool call failed, re-read and write again first.
 3. **[2026-11-29] Shell commands on `/mnt/drive3` can exceed the 2-minute tool timeout**
    Do instead: run `git worktree add`, `git fetch`, `pnpm install` and repo-wide `find` in the background, or use `git ls-files` / `git grep` instead of `find` and recursive grep (the main checkout has huge `node_modules`).
 4. **[2026-11-29] Evidence runs read the worktree's HEAD and tree for their whole run, not only at build time**
@@ -51,7 +51,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: `page=$(curl -fsS … || true)` then `[[ "$page" == *needle* ]]`.
 8. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
    Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
-8. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
+9. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
    Do instead: keep the evidence stack's api up, run `apps/server` `vite dev` with the Dockerfile's build-stage
    placeholder env plus `TZ=UTC`, `API_PORT` pointing at a tiny same-origin proxy (`/dashboard` → vite, rest → api
    :23100; the api's CORS refuses the vite origin), and shoot with Playwright. First page load takes ~1 min.
@@ -70,6 +70,10 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: check `<div lang="xx"` in served HTML, never `<html lang>`; evidence shots of one store per language use `design.sh store-shots`.
 6. **[2026-11-29] Storefront CSS tests match exact selector lists**
    Do instead: keep `.cod-form input,\n.cod-form select,\n.cod-form textarea`, `.button:disabled`, `.cart-line`, `.discount-code*` selectors as they are when restyling.
+7. **[2026-11-30] The COD form's Confirm is always enabled (#454); a tap before the chosen method's signed quote is held does nothing**
+   Do instead: in browser tests wait for a signed `cart-quote` answer naming the commune (and the checked method) before clicking Confirm, never for `isEnabled()`.
+8. **[2026-11-30] `break-words` (`overflow-wrap: break-word`) never lowers a table cell's min-content; one long word widens a phone table**
+   Do instead: use `[overflow-wrap:anywhere]` for names in phone table cells; measure with `table.style.width = 'min-content'` per column when a table overflows.
 
 ## User Directives
 
