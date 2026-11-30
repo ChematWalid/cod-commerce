@@ -12,8 +12,8 @@ export const UNKNOWN_REASON_MESSAGE_ID = 'catalog-import.reason-unknown';
 const FORBIDDEN_CODE = 'FORBIDDEN';
 
 /**
- * Codes the dashboard shows as messages of the same id: the import API's and a failed job's (#482). Another code (a
- * catalog validation refusal of one bulk-edited product) reads as the generic message.
+ * Codes the dashboard shows as messages of the same id: the import API's and a failed job's. Another code (a catalog
+ * validation refusal of one bulk-edited product) reads as the generic message.
  */
 export const SHOWN_ERROR_CODES: readonly string[] = [
   ...Object.values(CATALOG_IMPORT_ERROR_CODES),
