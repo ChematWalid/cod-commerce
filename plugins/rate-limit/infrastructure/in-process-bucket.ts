@@ -1,3 +1,4 @@
+import { LRUCache } from 'lru-cache';
 import { LOCKOUT_MEMORY_SECONDS, MS_PER_SECOND } from '../domain/constants';
 import type { LockoutStatus, RateLimitDecision } from '../domain/decision';
 import { NOT_LOCKED } from '../domain/decision';
@@ -5,40 +6,13 @@ import { nextLockoutSeconds } from '../domain/lockout';
 import { RATE_LIMIT_POLICIES, type RateLimitPolicyName } from '../domain/policies';
 import { type BucketState, idleExpiryMs, returnToken, takeToken } from '../domain/token-bucket';
 
-/** Most buckets and lockouts kept in memory; above it, idle ones go first and then the oldest. */
+/** Most buckets and lockouts kept in memory; above it, the least recently used go first. */
 const DEFAULT_MAX_ENTRIES = 10_000;
-
-interface StoredBucket {
-  readonly state: BucketState;
-  readonly expiresAtMs: number;
-}
 
 interface StoredLockout {
   readonly lockedUntilMs: number;
   readonly durationSeconds: number;
   readonly forgetAtMs: number;
-}
-
-/** Drops expired entries and then the oldest until at most `limit` remain. Maps iterate in insertion order. */
-function prune<T extends { readonly expiresAtMs: number }>(
-  entries: Map<string, T>,
-  limit: number,
-  nowMs: number,
-): void {
-  if (entries.size <= limit) {
-    return;
-  }
-  for (const [key, entry] of entries) {
-    if (entry.expiresAtMs <= nowMs) {
-      entries.delete(key);
-    }
-  }
-  for (const key of entries.keys()) {
-    if (entries.size <= limit) {
-      return;
-    }
-    entries.delete(key);
-  }
 }
 
 /**
@@ -47,13 +21,18 @@ function prune<T extends { readonly expiresAtMs: number }>(
  * N times the limit during an outage.
  */
 export class InProcessBucket {
-  private readonly buckets = new Map<string, StoredBucket>();
-  private readonly lockouts = new Map<string, StoredLockout & { readonly expiresAtMs: number }>();
+  private readonly buckets: LRUCache<string, BucketState>;
+  private readonly lockouts: LRUCache<string, StoredLockout>;
 
   constructor(
     private readonly now: () => number = Date.now,
-    private readonly maxEntries: number = DEFAULT_MAX_ENTRIES,
-  ) {}
+    maxEntries: number = DEFAULT_MAX_ENTRIES,
+  ) {
+    // Each entry gets its own ttl on set, and an expired one reads as absent.
+    const options = { max: maxEntries, ttlResolution: 0, perf: { now } };
+    this.buckets = new LRUCache(options);
+    this.lockouts = new LRUCache(options);
+  }
 
   /** Buckets and lockouts currently held. */
   get size(): number {
@@ -65,11 +44,8 @@ export class InProcessBucket {
     const nowMs = this.now();
     const definition = RATE_LIMIT_POLICIES[policy];
     const bucketKey = `${policy}:${key}`;
-    const { decision, state } = takeToken(this.buckets.get(bucketKey)?.state, definition, nowMs);
-    // Re-inserted so that the map's order is the order of last use.
-    this.buckets.delete(bucketKey);
-    this.buckets.set(bucketKey, { state, expiresAtMs: nowMs + idleExpiryMs(definition) });
-    prune(this.buckets, this.maxEntries, nowMs);
+    const { decision, state } = takeToken(this.buckets.get(bucketKey), definition, nowMs);
+    this.buckets.set(bucketKey, state, { ttl: idleExpiryMs(definition) });
     return decision;
   }
 
@@ -78,12 +54,11 @@ export class InProcessBucket {
     const nowMs = this.now();
     const definition = RATE_LIMIT_POLICIES[policy];
     const bucketKey = `${policy}:${key}`;
-    const state = returnToken(this.buckets.get(bucketKey)?.state, definition, nowMs);
+    const state = returnToken(this.buckets.get(bucketKey), definition, nowMs);
     if (state === undefined) {
       return;
     }
-    this.buckets.delete(bucketKey);
-    this.buckets.set(bucketKey, { state, expiresAtMs: nowMs + idleExpiryMs(definition) });
+    this.buckets.set(bucketKey, state, { ttl: idleExpiryMs(definition) });
   }
 
   /**
@@ -96,9 +71,7 @@ export class InProcessBucket {
     const durationSeconds = nextLockoutSeconds(Math.max(this.lastLockoutSeconds(key), knownPreviousSeconds));
     const lockedUntilMs = nowMs + durationSeconds * MS_PER_SECOND;
     const forgetAtMs = lockedUntilMs + LOCKOUT_MEMORY_SECONDS * MS_PER_SECOND;
-    this.lockouts.delete(key);
-    this.lockouts.set(key, { lockedUntilMs, durationSeconds, forgetAtMs, expiresAtMs: forgetAtMs });
-    prune(this.lockouts, this.maxEntries, nowMs);
+    this.lockouts.set(key, { lockedUntilMs, durationSeconds, forgetAtMs }, { ttl: forgetAtMs - nowMs });
     return { locked: true, retryAfterSeconds: durationSeconds };
   }
 
@@ -118,9 +91,7 @@ export class InProcessBucket {
     const lockedUntilMs = Math.max(previous?.lockedUntilMs ?? 0, nowMs + remainingSeconds * MS_PER_SECOND);
     const forgetAtMs = lockedUntilMs + LOCKOUT_MEMORY_SECONDS * MS_PER_SECOND;
     const longest = Math.max(previous?.durationSeconds ?? 0, remainingSeconds);
-    this.lockouts.delete(key);
-    this.lockouts.set(key, { lockedUntilMs, durationSeconds: longest, forgetAtMs, expiresAtMs: forgetAtMs });
-    prune(this.lockouts, this.maxEntries, nowMs);
+    this.lockouts.set(key, { lockedUntilMs, durationSeconds: longest, forgetAtMs }, { ttl: forgetAtMs - nowMs });
   }
 
   /** Whether `key` is locked out now, and for how many more seconds. */
