@@ -144,6 +144,6 @@ async function dashboardScreens() {
 }
 
 mkdirSync(outDir, { recursive: true });
-// DESIGN_SCREENS=dashboard shoots the dashboard only.
+// DESIGN_SCREENS=dashboard shoots the dashboard only, DESIGN_SCREENS=storefront the storefront only.
 if (process.env.DESIGN_SCREENS !== 'dashboard') await forEveryStoreAndViewport(facts, kit, storefrontScreens);
-await dashboardScreens();
+if (process.env.DESIGN_SCREENS !== 'storefront') await dashboardScreens();
