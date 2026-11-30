@@ -1,4 +1,4 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, PhoneDetails } from '@cod/plugin-merchant-shell/shell-api';
 import { formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
@@ -29,6 +29,8 @@ import { MemberRowActions, type MemberRowHandlers } from './member-row-actions';
 /** Hidden on a phone, so the name, the status and the actions fit without a sideways scroll. */
 const WIDE_ONLY = 'hidden md:table-cell';
 const WIDE_ONLY_COLUMNS: ReadonlySet<MemberColumn> = new Set(['roles', 'orders', 'stores', 'joined']);
+/** An email reads left to right in Arabic too; the stock stylesheet ignores `dir`, so the style says it. */
+const LTR_BLOCK = { direction: 'ltr', unicodeBidi: 'isolate' } as const;
 /** A long status ("Invitation expired") wraps inside its badge instead of widening the table past a phone. */
 const WRAPPING_BADGE = 'h-auto whitespace-normal text-center';
 
@@ -47,15 +49,35 @@ interface MembersTableProps extends MemberRowHandlers {
 
 type CellProps = MembersTableProps & { readonly member: TeamMemberDto };
 
-function EmployeeCell({ member }: CellProps): ReactNode {
+/**
+ * The name (wrapped between words; an invitee with no name yet shows the email in its place) and the email (cut short
+ * with an ellipsis, in full on hover and in the member's details); on a phone, the roles
+ * and store access under them, whose own columns are hidden there.
+ */
+function EmployeeCell(props: CellProps): ReactNode {
+  const { member } = props;
   return (
-    <span className="grid gap-0.5 [overflow-wrap:anywhere]">
-      <span className="font-medium">{displayNameOf(member)}</span>
+    <span className="grid max-w-48 gap-0.5 sm:max-w-64">
+      {member.name === null ? (
+        <span title={member.email} style={LTR_BLOCK} className="truncate font-medium rtl:text-end">
+          {member.email}
+        </span>
+      ) : (
+        <span className="font-medium break-words">{displayNameOf(member)}</span>
+      )}
       {member.name !== null && (
-        <span className="text-muted-foreground text-xs">
-          <LtrRun>{member.email}</LtrRun>
+        <span title={member.email} style={LTR_BLOCK} className="text-muted-foreground truncate text-xs rtl:text-end">
+          {member.email}
         </span>
       )}
+      <PhoneDetails>
+        <span>
+          <RolesCell {...props} />
+        </span>
+        <span>
+          <StoresCell {...props} />
+        </span>
+      </PhoneDetails>
     </span>
   );
 }
@@ -93,7 +115,8 @@ function StoresCell({ member }: CellProps): ReactNode {
 
 function JoinedCell({ member }: CellProps): ReactNode {
   const { formatDate } = useLocalFormat();
-  return member.joinedAt === null ? EMPTY_VALUE : formatDate(member.joinedAt, { dateStyle: 'medium' });
+  if (member.joinedAt === null) return EMPTY_VALUE;
+  return <span className="whitespace-nowrap">{formatDate(member.joinedAt, { dateStyle: 'medium' })}</span>;
 }
 
 function ActionsCell({ member, held, onAction, onPay }: CellProps): ReactNode {

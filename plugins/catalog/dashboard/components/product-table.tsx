@@ -1,4 +1,4 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, PhoneDetails, ThumbnailPlaceholder } from '@cod/plugin-merchant-shell/shell-api';
 import { formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
@@ -45,11 +45,16 @@ function ProductCell({
   return (
     <span className="flex items-center gap-3">
       {preview === undefined ? (
-        <span aria-hidden className="cod-catalog-thumb bg-muted" />
+        <ThumbnailPlaceholder className="cod-catalog-thumb" />
       ) : (
         <img src={preview} alt="" className="cod-catalog-thumb object-cover" />
       )}
-      <span className="font-medium [overflow-wrap:anywhere]">{product.title}</span>
+      <span className="grid min-w-0 gap-0.5">
+        <span className="font-medium break-words">{product.title}</span>
+        <PhoneDetails>
+          <PriceCell price={product.price} />
+        </PhoneDetails>
+      </span>
     </span>
   );
 }
