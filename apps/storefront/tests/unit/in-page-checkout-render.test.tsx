@@ -138,7 +138,7 @@ describe('in-page checkout on the product page', () => {
     expect(html).toContain('Commune');
     expect(html).toContain('Home delivery');
     expect(html).toContain('Desk pickup');
-    expect(html).toMatch(/<button type="submit"[^>]*disabled=""/);
+    expect(html).toMatch(/<button type="submit" class="button" aria-busy="false">/);
     expect(html).not.toContain('order-form-shell');
   });
 

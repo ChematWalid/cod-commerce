@@ -1,6 +1,7 @@
 'use client';
 
-import { formatMoney, type StorefrontLocale } from '@cod/shared';
+import { formatMoney, STOREFRONT_PAGE_PATHS, type StorefrontLocale } from '@cod/shared';
+import Link from 'next/link';
 import { type ReactNode, useMemo, useSyncExternalStore } from 'react';
 import { buildCartQuoteBody, type QuoteFormValues } from '../checkout/quote-request';
 import { useLiveQuote } from '../checkout/use-live-quote';
@@ -19,6 +20,8 @@ import { cartLineViews } from './cart-lines';
 /** The cart page's labels in the store's language, written by the server. */
 export interface CartPageLabels extends CartLineRowLabels {
   readonly empty: string;
+  /** The empty cart's way back to the products. */
+  readonly continueShopping: string;
   readonly subtotal: string;
   /** The name of a line stored without a display snapshot. */
   readonly lineFallback: string;
@@ -34,6 +37,8 @@ export interface CartPageProps {
    * prices the same lines with the destination, so a second quote would only cost a request.
    */
   readonly priced: boolean;
+  /** What follows a cart with lines (the cart page's link to checkout); an empty cart shows its own way back. */
+  readonly next?: ReactNode;
 }
 
 /** The server renders the empty cart: the cart lives in the browser only. */
@@ -55,13 +60,25 @@ function editCart(edit: (storage: NonNullable<ReturnType<typeof browserCartStora
 
 /**
  * The cart kept in this browser: each line with its snapshot name and image, a quantity stepper and remove; prices
- * and the subtotal are fields of a server quote (ADR 0017), never computed here.
+ * and the subtotal are fields of a server quote (ADR 0017), never computed here. An empty cart says so and links back
+ * to the products, with no way to checkout.
  */
-export function CartPage({ locale, labels, assetBase, priced }: CartPageProps): ReactNode {
+function EmptyCart({ labels }: { labels: CartPageLabels }): ReactNode {
+  return (
+    <div className="cart-empty">
+      <p>{labels.empty}</p>
+      <Link href={STOREFRONT_PAGE_PATHS.products} className="button">
+        {labels.continueShopping}
+      </Link>
+    </div>
+  );
+}
+
+export function CartPage({ locale, labels, assetBase, priced, next }: CartPageProps): ReactNode {
   const lines = useCartLines();
   const body = useMemo(() => (priced ? buildCartQuoteBody(NO_DESTINATION, lines, NO_CODES) : null), [priced, lines]);
   const { quote } = useLiveQuote(body).snapshot;
-  if (lines.length === 0) return <p className="cart-empty">{labels.empty}</p>;
+  if (lines.length === 0) return <EmptyCart labels={labels} />;
   return (
     <div className="cart-page">
       <ul className="cart-lines">
@@ -88,6 +105,7 @@ export function CartPage({ locale, labels, assetBase, priced }: CartPageProps): 
           <span data-testid="cart-subtotal">{formatMoney(locale, quote.subtotal, quote.currency)}</span>
         </p>
       )}
+      {next}
     </div>
   );
 }

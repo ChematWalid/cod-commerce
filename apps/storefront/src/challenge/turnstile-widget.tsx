@@ -43,6 +43,22 @@ function useResetFromParent(parentOrigin: string, widgetId: RefObject<string | n
   }, [parentOrigin, widgetId]);
 }
 
+/** Tells the parent store page whether the widget takes any room, so it shows no empty frame before or without one. */
+function useShownToParent(parentOrigin: string, container: RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    const element = container.current;
+    if (element === null) return undefined;
+    const observer = new ResizeObserver(() => {
+      const shown = element.offsetHeight > 0;
+      window.parent.postMessage({ type: TURNSTILE_MESSAGE_TYPES.shown, shown }, parentOrigin);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [parentOrigin, container]);
+}
+
 /**
  * The Turnstile widget of the challenge page (D3415). Each token, and `''` when it expires or the widget fails, is
  * posted to the parent store page's exact origin; a reset asked by that origin runs the widget again for a new token.
@@ -71,6 +87,7 @@ export function TurnstileWidget({ siteKey, action, cData, parentOrigin }: Turnst
     });
   }, [siteKey, action, cData, post]);
   useResetFromParent(parentOrigin, widgetId);
+  useShownToParent(parentOrigin, container);
   return (
     <>
       <Script src={TURNSTILE_SCRIPT_URL} strategy="afterInteractive" onReady={renderWidget} />

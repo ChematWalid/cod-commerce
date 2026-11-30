@@ -19,7 +19,8 @@
   margin: 0;
 }
 
-.in-page-checkout > .button {
+.in-page-checkout > .button,
+.cart-page > .button {
   inline-size: 100%;
 }
 
@@ -66,6 +67,11 @@
     box-shadow var(--duration-fast) var(--ease);
 }
 
+/* The phone is typed left to right (`dir="ltr"`); its own end edge lines it up with the fields of an Arabic form. */
+[dir='rtl'] .cod-form input[type='tel'] {
+  text-align: end;
+}
+
 .cod-form input:focus-visible,
 .cod-form select:focus-visible,
 .cod-form textarea:focus-visible {
@@ -109,11 +115,44 @@
   border: 0;
 }
 
+/* Loaded but folded until the challenge page reports a widget: no empty box when it never renders. */
+.turnstile-frame:not([data-shown]) {
+  block-size: 0;
+}
+
 .field-error,
 .checkout-notice {
   color: var(--color-danger);
   font-size: var(--text-sm);
   font-weight: 400;
+}
+
+/* The form's errors at its top, each a link to its field. */
+.error-summary {
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4);
+  border-inline-start: 3px solid var(--color-danger);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.error-summary h3 {
+  margin-block: 0 var(--space-2);
+  color: var(--color-text);
+  font-size: var(--text-base);
+}
+
+.error-summary ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.error-summary a {
+  color: inherit;
 }
 
 .checkout-notice {
@@ -239,6 +278,10 @@
   min-inline-size: 0;
 }
 
+.summary-lines li span:not(:first-child) {
+  flex: none;
+}
+
 .summary-row dt {
   color: var(--color-muted);
 }
@@ -274,64 +317,6 @@
 
 .summary-cod {
   color: var(--color-success);
-  font-weight: 600;
-}
-
-/* A cart line: image, name, then quantity, price and remove in one row that wraps on a narrow screen. */
-.cart-lines {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cart-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-  padding-block: var(--space-4);
-  border-block-end: 1px solid var(--color-hairline);
-}
-
-.cart-line img {
-  flex: none;
-  inline-size: 4.5rem;
-  block-size: 4.5rem;
-  object-fit: cover;
-}
-
-.cart-line-info {
-  flex: 1 1 12rem;
-  min-inline-size: 0;
-}
-
-.cart-line-name {
-  font-weight: 600;
-}
-
-.cart-line-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.cart-line .quantity {
-  padding-block: 0;
-}
-
-.cart-line-price {
-  min-inline-size: 6rem;
-  font-weight: 600;
-  text-align: end;
-}
-
-.cart-subtotal {
-  display: flex;
-  justify-content: space-between;
-  margin: 0;
-  font-size: var(--text-lg);
   font-weight: 600;
 }
 

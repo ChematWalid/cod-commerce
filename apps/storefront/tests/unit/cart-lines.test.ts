@@ -63,7 +63,11 @@ describe('cart line views', () => {
     // Act
     const names = lineNamesOf(lines, FALLBACK);
     // Assert
-    expect(names).toEqual({ '6001': 'Wool Scarf · Red', '6002': 'Wool Scarf', '6003': FALLBACK });
+    expect(names).toEqual({
+      '6001': '\u2068Wool Scarf\u2069 · \u2068Red\u2069',
+      '6002': '\u2068Wool Scarf\u2069',
+      '6003': `\u2068${FALLBACK}\u2069`,
+    });
   });
 
   it('joins the product name and the variant label with the summary separator, or shows the name alone', () => {
@@ -71,7 +75,7 @@ describe('cart line views', () => {
     const withVariant = lineTitle({ name: 'Wool Scarf', variantLabel: 'Red' });
     const withoutVariant = lineTitle({ name: 'Wool Scarf', variantLabel: '' });
     // Assert
-    expect(withVariant).toBe('Wool Scarf · Red');
-    expect(withoutVariant).toBe('Wool Scarf');
+    expect(withVariant).toBe('\u2068Wool Scarf\u2069 · \u2068Red\u2069');
+    expect(withoutVariant).toBe('\u2068Wool Scarf\u2069');
   });
 });

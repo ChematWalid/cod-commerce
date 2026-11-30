@@ -4,9 +4,11 @@ import { BUYER_IP_QUERY_PARAM } from '../store-api/client-ip';
 import { CDN_CACHE_CONTROL_HEADER, cdnCacheControlOf, isUncachedPage } from './cdn-cache-control';
 import { normalizeHost, type NormalizedHost } from './host';
 import { isInternalPath, NOT_FOUND_PATH } from './internal-paths';
+import { isStorePagePath, STORE_NOT_FOUND_PAGE_PATH } from './store-page-path';
 import type { ResolvedStore } from './store-resolver';
 
 const MOVED_PERMANENTLY = 301;
+const NOT_FOUND = 404;
 
 /** Signs the host binding of a store on a host (D3202); the proxy binds it to the active internal key. */
 export type HostBinder = (storeId: string, host: NormalizedHost) => string;
@@ -32,10 +34,11 @@ function primaryHostUrl(request: NextRequest, store: ResolvedStore): URL {
 
 /**
  * Answers a request for a store: a 301 to its primary host when asked on another one, otherwise a rewrite to its
- * internal path in the store's default locale, with the edge caching rule of the page and never a cookie. No store,
- * or a public request for an internal or malformed path, rewrites to the not-found page. The edge's `buyerIp`, when
- * trusted, is handed to uncached pages only (search), so they can sign it into their api calls (D3213); a value the
- * client put in the query is always removed.
+ * internal path in the store's default locale, with the edge caching rule of the page and never a cookie. A path the
+ * storefront has no page for gets the store's own not-found page, status 404. No store, or a public request for an
+ * internal or malformed path, rewrites to the platform's not-found page. The edge's `buyerIp`, when trusted, is
+ * handed to uncached pages only (search), so they can sign it into their api calls (D3213); a value the client put in
+ * the query is always removed.
  */
 export function rewriteToTenantPath(
   request: NextRequest,
@@ -53,9 +56,10 @@ export function rewriteToTenantPath(
   if (normalizeHost(request.headers.get('host')) !== store.primaryHost) {
     return NextResponse.redirect(primaryHostUrl(request, store), MOVED_PERMANENTLY);
   }
-  url.pathname = toTenantPath(store, pathname, bindHost);
+  const known = isStorePagePath(pathname);
+  url.pathname = toTenantPath(store, known ? pathname : STORE_NOT_FOUND_PAGE_PATH, bindHost);
   if (buyerIp !== undefined && isUncachedPage(pathname)) url.searchParams.set(BUYER_IP_QUERY_PARAM, buyerIp);
-  const response = NextResponse.rewrite(url);
+  const response = NextResponse.rewrite(url, known ? undefined : { status: NOT_FOUND });
   response.headers.set(CDN_CACHE_CONTROL_HEADER, cdnCacheControlOf(pathname));
   return response;
 }

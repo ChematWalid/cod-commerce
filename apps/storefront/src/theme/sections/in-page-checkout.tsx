@@ -12,6 +12,7 @@ import type { SectionProps, ThemePageData } from '../section-props';
 function cartPageLabelsOf(locale: StorefrontLocale): CartPageLabels {
   return {
     empty: t(locale, 'cart.empty'),
+    continueShopping: t(locale, 'cart.continue'),
     remove: t(locale, 'cart.remove'),
     subtotal: t(locale, 'cart.subtotal'),
     lineFallback: t(locale, 'cart.lineFallback'),
@@ -21,9 +22,25 @@ function cartPageLabelsOf(locale: StorefrontLocale): CartPageLabels {
   };
 }
 
-/** The cart lines; on the cart page priced by their own quote, on checkout by the COD form's summary. */
-function CartSummary({ locale, priced }: { locale: StorefrontLocale; priced: boolean }): ReactNode {
-  return <CartPage locale={locale} labels={cartPageLabelsOf(locale)} assetBase={assetBase()} priced={priced} />;
+/**
+ * The cart lines; on the cart page priced by their own quote and followed by the link to checkout, on checkout priced
+ * by the COD form's summary.
+ */
+function CartSummary({ locale, step }: { locale: StorefrontLocale; step: 'cart' | 'checkout' }): ReactNode {
+  const toCheckout = (
+    <Link href={STOREFRONT_PAGE_PATHS.checkout} className="button">
+      {t(locale, 'cart.checkout')}
+    </Link>
+  );
+  return (
+    <CartPage
+      locale={locale}
+      labels={cartPageLabelsOf(locale)}
+      assetBase={assetBase()}
+      priced={step === 'cart'}
+      next={step === 'cart' ? toCheckout : undefined}
+    />
+  );
 }
 
 const NO_LINE_NAMES: Readonly<Record<string, string>> = {};
@@ -63,14 +80,8 @@ export function InPageCheckout({ section, data }: SectionProps): ReactNode {
   return (
     <div className="in-page-checkout">
       <h2>{t(locale, step === 'cart' ? 'cart.title' : 'checkout.title')}</h2>
-      {step === 'product' ? null : <CartSummary locale={locale} priced={step === 'cart'} />}
-      {step === 'cart' ? (
-        <Link href={STOREFRONT_PAGE_PATHS.checkout} className="button">
-          {t(locale, 'cart.checkout')}
-        </Link>
-      ) : (
-        <OrderForm data={data} settings={settings} />
-      )}
+      {step === 'product' ? null : <CartSummary locale={locale} step={step} />}
+      {step === 'cart' ? null : <OrderForm data={data} settings={settings} />}
     </div>
   );
 }
