@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(new URL('../../src/theme/theme.css', import.meta.url), 'utf8');
+/** The theme's stylesheets, in the order theme.css imports them. */
+const STYLESHEETS = ['tokens', 'layout', 'catalog', 'checkout'];
+const css = STYLESHEETS.map((name) =>
+  readFileSync(new URL(`../../src/theme/styles/${name}.css`, import.meta.url), 'utf8'),
+).join('\n');
+const entry = readFileSync(new URL('../../src/theme/theme.css', import.meta.url), 'utf8');
 
 /** The declarations of the first rule whose selector list is exactly `selector`. */
 function ruleBody(selector: string): string {
@@ -10,6 +15,13 @@ function ruleBody(selector: string): string {
 }
 
 describe('theme stylesheet', () => {
+  it('imports every theme stylesheet, in order', () => {
+    // Act
+    const imported = [...entry.matchAll(/@import '\.\/styles\/([a-z-]+)\.css';/g)].map((match) => match[1]);
+    // Assert
+    expect(imported).toEqual(STYLESHEETS);
+  });
+
   it('keeps the form text inputs inside the column, padding included, like the selects', () => {
     // Act
     const fields = ruleBody('.cod-form input,\n.cod-form select,\n.cod-form textarea');

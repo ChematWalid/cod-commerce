@@ -13,7 +13,7 @@ merchants who run the stores, often from a phone too. Every rule below starts fr
 |---|---|---|
 | Per-store theme: colours, radius, font, page section order and settings | theme JSON v0 — `packages/shared/src/storefront/theme/` (`themeSchema`, `DEFAULT_THEME`, `COMPACT_THEME`) | the theme author; the builder in P8, per store |
 | Section components | `apps/storefront/src/theme/registry.ts` (`SECTION_REGISTRY`) | a new section = one schema entry + one registry entry |
-| Storefront system scale (type, space, shadow, motion, derived colours) | the token block at the top of `apps/storefront/src/theme/theme.css`, computed from the theme JSON tokens | this file first, then the CSS |
+| Storefront system scale (type, space, shadow, motion, derived colours) | `apps/storefront/src/theme/styles/tokens.css` (imported by `theme.css` with `layout.css`, `catalog.css`, `checkout.css`), computed from the theme JSON tokens | this file first, then the CSS |
 | Dashboard colours | `apps/server/src/config/dashboard-theme.vite.ts` (`DASHBOARD_THEME`, light and dark), given to `vendureDashboardPlugin({ theme })` | this file first, then the data module |
 
 Rules:
@@ -133,8 +133,9 @@ Every interactive component has: rest, hover (pointer devices only), focus-visib
 - Product page: gallery then info then the COD form on phones; gallery and info side by side from 64rem with the
   form under the info.
 - Grids: product cards 2 columns on phones, 3 from 48rem, 4 from 64rem (or the section's `columns` setting).
-- The COD checkout is one column, max 32rem, with the order summary first on phones (the buyer sees the total before
-  typing) and beside the form from 64rem.
+- The COD checkout is one column inside a raised panel (max 36rem): fields, delivery cards, then the order summary
+  right above the confirm button, so the buyer sees the total before confirming. DOM order is reading order; CSS never
+  reorders it.
 
 ## 7. Voice
 
