@@ -30,6 +30,14 @@ describe('canonicalClientAddress', () => {
     expect(key).toBe(expected);
   });
 
+  it.each(['64:ff9b::192.0.2.33', '64:ff9b::192.0.2.33%eth0'])('keys the NAT64 address %s by its /64', (address) => {
+    // Act
+    const key = canonicalClientAddress(address);
+
+    // Assert
+    expect(key).toBe('64:ff9b:0:0::/64');
+  });
+
   it.each(['', 'not-an-ip', '203.0.113', '2001:db8::/64', '01.2.3.4', '2001:db8:::1', '1:2:3:4:5:6:7:8:9'])(
     'answers null for %j, which is not an address',
     (value) => {
