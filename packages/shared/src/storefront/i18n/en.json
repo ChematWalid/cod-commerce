@@ -116,5 +116,5 @@
   "notFound.title": "Page not found",
   "notFound.body": "This page does not exist or is no longer available.",
   "notFound.home": "Back to the home page",
-  "money.dzd": "{amount} DA"
+  "money.dzd": "{amount}\u00a0DA"
 }

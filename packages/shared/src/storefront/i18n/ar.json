@@ -134,5 +134,5 @@
   "notFound.title": "الصفحة غير موجودة",
   "notFound.body": "هذه الصفحة غير موجودة أو لم تعد متاحة.",
   "notFound.home": "العودة إلى الصفحة الرئيسية",
-  "money.dzd": "{amount} د.ج"
+  "money.dzd": "{amount}\u00a0د.ج"
 }
