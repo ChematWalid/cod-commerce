@@ -39,6 +39,17 @@ export class SaleableStockCheck {
 
   /** Refuses the order at the `stock` step when a variant no longer has the units its lines ask for. */
   async assertStillSaleable(ctx: RequestContext, order: Order): Promise<void> {
+    const short = await this.firstShortfall(ctx, order);
+    if (short !== null) throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, short);
+  }
+
+  /** True when every variant still has the units the order's lines ask for; order-ops' restore check (D4112). */
+  async isSaleable(ctx: RequestContext, order: Order): Promise<boolean> {
+    return (await this.firstShortfall(ctx, order)) === null;
+  }
+
+  /** The first variant short of the order's demand, described, or null when none is. */
+  private async firstShortfall(ctx: RequestContext, order: Order): Promise<string | null> {
     const demand = demandOf(order);
     await this.stockLevels.lockStockLevelsForVariants(
       ctx,
@@ -46,11 +57,8 @@ export class SaleableStockCheck {
     );
     for (const { variant, quantity } of demand) {
       const saleable = await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
-      if (quantity > saleable)
-        throw new OrderBuildRefusedError(
-          STOCK_REFUSAL_STEP,
-          `variant ${String(variant.id)} has ${String(saleable)} left`,
-        );
+      if (quantity > saleable) return `variant ${String(variant.id)} has ${String(saleable)} left`;
     }
+    return null;
   }
 }

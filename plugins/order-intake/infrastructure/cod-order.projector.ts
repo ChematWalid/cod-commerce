@@ -40,6 +40,8 @@ export type CodOrderProjectionOutcome =
       readonly storeId: string;
       readonly from: CodOrderState;
       readonly statusChanged: boolean;
+      /** True when this projection kept the order's first confirm time (`order.confirmed` is written once). */
+      readonly firstConfirm: boolean;
     }
   | { readonly kind: 'not-found' };
 
@@ -130,7 +132,8 @@ export class CodOrderProjector {
         const counterScope = { businessId: scope.businessId, storeId: toStoreId(storeId) };
         await this.counter.move(asOperationContext(ctx), counterScope, row.status, change.to);
       }
-      return { kind: 'projected', codOrderId: row.id, storeId, from: row.status, statusChanged };
+      const firstConfirm = 'confirmedAt' in patch;
+      return { kind: 'projected', codOrderId: row.id, storeId, from: row.status, statusChanged, firstConfirm };
     });
   }
 

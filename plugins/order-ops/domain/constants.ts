@@ -6,6 +6,11 @@ export const ORDER_OPS_ERROR_CODES = {
   CANCEL_REASON_ARCHIVED: 'order-ops.cancel-reason-archived',
   CANCEL_REASON_UNKNOWN: 'order-ops.cancel-reason-unknown',
   PRE_CONFIRM_CHECK_FAILED: 'order-ops.pre-confirm-check-failed',
+  /** A restore refused because a line's variant no longer has the units (D4112, 422 `RESTORE_OUT_OF_STOCK`). */
+  RESTORE_OUT_OF_STOCK: 'order-ops.restore-out-of-stock',
+  /** A restore refused because Vendure's own `cancelOrder` set every line to 0 (ADR 0009 §1). */
+  RESTORE_LINES_CANCELLED: 'order-ops.restore-lines-cancelled',
+  COD_ORDER_ROW_MISSING: 'order-ops.cod-order-row-missing',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */

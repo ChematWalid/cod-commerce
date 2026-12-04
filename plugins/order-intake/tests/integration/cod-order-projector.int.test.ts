@@ -58,6 +58,7 @@ describe('cod order projector', () => {
       storeId: store.id,
       from: 'Pending',
       statusChanged: true,
+      firstConfirm: true,
     });
     expect(await kit.rowOf(order.id)).toMatchObject({
       status: 'Confirmed',
@@ -87,7 +88,7 @@ describe('cod order projector', () => {
     const again = await projector().project(scope, storesOf(a), { ...change, at: LATER, confirmedAt: LATER });
 
     // Assert
-    expect(again).toMatchObject({ kind: 'projected', from: 'Confirmed', statusChanged: false });
+    expect(again).toMatchObject({ kind: 'projected', from: 'Confirmed', statusChanged: false, firstConfirm: false });
     expect(await kit.rowOf(order.id)).toMatchObject({ statusSince: CONFIRMED_AT, confirmedAt: CONFIRMED_AT });
     expect(await kit.countOf(a, store, 'Pending')).toBe(counts.pending);
     expect(await kit.countOf(a, store, 'Confirmed')).toBe(counts.confirmed);

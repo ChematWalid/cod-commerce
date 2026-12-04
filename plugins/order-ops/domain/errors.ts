@@ -36,6 +36,17 @@ export class CancelReasonArchivedError extends DomainError {
   }
 }
 
+/**
+ * A placed order of a store moved in Vendure but has no `cod_order` row: the read model drifted. The move is rolled
+ * back rather than left unprojected.
+ */
+export class CodOrderRowMissingError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.COD_ORDER_ROW_MISSING;
+  constructor(readonly orderId: string) {
+    super(`Order ${orderId} has no cod_order row`);
+  }
+}
+
 /** The chosen reason is not one of the business's; a foreign or malformed id answers the same. */
 export class CancelReasonUnknownError extends DomainError {
   readonly code = ORDER_OPS_ERROR_CODES.CANCEL_REASON_UNKNOWN;

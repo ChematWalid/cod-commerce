@@ -1,7 +1,7 @@
 // The public entry of the order intake: only the server registers the plugin and runs its channel converge on
 // `migrate` (D3407); the storefront app calls its REST routes through the same-origin relay (ADR 0017) and never
 // imports it. Order-ops' infrastructure projects its state changes onto `cod_order` and reads it through the
-// projector and the reader (D4100, D4109).
+// projector and the reader (D4100, D4109), and re-checks a restored order's stock with the saleable check (D4112).
 export { OrderIntakePlugin } from './order-intake.plugin';
 export type { OrderIntakePluginOptions } from './infrastructure/plugin-options';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context.port';
@@ -25,3 +25,4 @@ export {
   type CodOrderView,
 } from './infrastructure/cod-order.reader';
 export type { ReadModelScope } from './domain/rows';
+export { SaleableStockCheck } from './infrastructure/vendure/saleable-stock';
