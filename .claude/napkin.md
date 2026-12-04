@@ -32,8 +32,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, then squash only once all 32 checks are registered and green: at 30 the merge is still BLOCKED). Still BLOCKED with every check green: the ruleset wants each review thread resolved (Copilot opens some); list them with `gh api graphql` `reviewThreads`, fix or answer, then `resolveReviewThread`.
 9. **[2026-12-04] Several agents committing in one worktree sweep each other's edits into their commits**
    Do instead: each agent stages only its own paths (`git add <paths>` or `git commit --only <paths>`), never `git add -A`/`commit -a`; give UI and evidence agents separate files or a detached worktree.
-10. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**
-    Do instead: open independent PRs from `origin/main`; if stacked, `git merge origin/main` locally (never force-push), keep your side of the code, take `main`'s lockfile and re-run `pnpm install`. Never `gh pr merge --delete-branch` a base branch with open stacked PRs: GitHub closes them instead of retargeting.
+10. **[2026-12-04] Typecheck and tests pass but the Docker image build fails: they resolve sibling plugins through `@cod/source` (source), the build through `dist/*.d.ts`**
+    Do instead: a `declare module` augmentation (e.g. Vendure `CustomOrderStates`) must sit in a file the entry `index.ts` re-exports, or packages built against `dist` never see it; before a PR run `pnpm --filter "@cod/server..." run build` once when a plugin consumes another plugin's types.
 
 ## Shell & Command Reliability
 
