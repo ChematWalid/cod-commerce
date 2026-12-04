@@ -122,6 +122,8 @@ describe('the order actions over REST and GraphQL (P4.S1 Task 9)', () => {
       ['order-ops.confirm-blocked', 'stock.out'],
       ['order-ops.confirm-blocked', 'order-ops.pre-confirm-check-failed'],
     ]);
+    // A failed check reads as a sentence, never its catalogue id.
+    expect(fieldsOf(answers[2] ?? { status: 0, body: {} })['message']).toMatch(/could not run/);
     expect(await kit.rowOf(blocked.codOrderId)).toMatchObject({ status: 'Pending' });
     expect(await kit.rowOf(failed.codOrderId)).toMatchObject({ status: 'Pending' });
   });
@@ -156,11 +158,20 @@ describe('the order actions over REST and GraphQL (P4.S1 Task 9)', () => {
     const set = await kit.rest('PATCH', `/orders/${order.codOrderId}`, { status: 'Called twice' });
     const label = await kit.rest('PATCH', `/orders/${order.codOrderId}`, { status: 'Fragile' });
     const unknown = await kit.rest('PATCH', `/orders/${order.codOrderId}`, { status: 'dispatched' });
+    const held = await kit.rowOf(order.codOrderId);
+    const confirmed = await kit.rest('POST', `/orders/confirm/${order.codOrderId}`);
+    const timeline = fieldsOf(await kit.http().rest('GET', `/orders/${order.codOrderId}/timeline`));
 
     // Assert
     expect(fieldsOf(set)['customStatus']).toEqual({ id: status['id'], name: 'Called twice', color: 'amber' });
     expect(statusesOf([label, unknown])).toEqual([422, 422]);
-    expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Pending', customStatusId: status['id'] });
+    expect(held).toMatchObject({ status: 'Pending', customStatusId: status['id'] });
+    // A label set while pending is stale once the order moves (D4126).
+    expect(fieldsOf(confirmed)).toMatchObject({ status: 'confirmed', customStatus: null });
+    expect(timeline['events']).toEqual([
+      expect.objectContaining({ kind: 'edit', to: null, actorKind: 'staff', changedFields: ['customStatusId'] }),
+      expect.objectContaining({ kind: 'status', from: 'pending', to: 'confirmed', changedFields: [] }),
+    ]);
   });
 
   it('trusts the device once through the outbox however often asked, and refuses an order with no device', async () => {

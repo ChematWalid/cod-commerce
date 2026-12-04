@@ -1,4 +1,4 @@
-import type { CodOrderState, CUSTOM_STATUS_KINDS, StatusColor, TenantScope } from '@cod/shared';
+import type { CUSTOM_STATUS_KINDS, StatusColor, TenantScope } from '@cod/shared';
 
 /** One of the `CUSTOM_STATUS_KINDS`: an order status, or a label on the Tracking page. */
 export type CustomStatusKind = (typeof CUSTOM_STATUS_KINDS)[number];
@@ -11,8 +11,6 @@ export interface CustomStatusRow {
   readonly description: string;
   readonly color: StatusColor;
   readonly isActive: boolean;
-  /** The state it sits on; null when it may sit on any. */
-  readonly baseState: CodOrderState | null;
 }
 
 /** A custom status to add. */

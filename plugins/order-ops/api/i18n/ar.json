@@ -10,6 +10,7 @@
     "order-ops-comment-limit-reached": "بلغ هذا الطلب الحد الأقصى للملاحظات.",
     "order-ops-order-status-unknown": "لا يمكن تعيين هذه الحالة للطلب.",
     "order-ops-confirm-blocked": "لا يمكن تأكيد هذا الطلب: {{ reason }}",
+    "order-ops-pre-confirm-check-failed": "لا يمكن تأكيد هذا الطلب الآن: تعذر إجراء فحص ما قبل التأكيد. حاول مرة أخرى.",
     "order-ops-device-missing": "لا يوجد جهاز مرتبط بهذا الطلب.",
     "order-ops-order-not-pending": "هذا الطلب لم يعد قيد الانتظار.",
     "order-ops-illegal-transition": "لا يمكن نقل الطلب إلى هذه الحالة من حالته الحالية.",

@@ -53,7 +53,6 @@ export const orderOpsAdminApiSchema = gql`
   input UpdateCustomStatusInput {
     name: String
     color: String
-    kind: String
     description: String
     isActive: Boolean
   }
@@ -97,7 +96,7 @@ export const orderOpsAdminApiSchema = gql`
     duration: Float!
   }
 
-  "One timeline row: API statuses, the acting administrator's id, and a comment row's comment id."
+  "One timeline row: API statuses, the acting administrator's id, and its ids, times and changed field names."
   type CodOrderTimelineEvent {
     at: DateTime!
     kind: String!
@@ -106,6 +105,9 @@ export const orderOpsAdminApiSchema = gql`
     actorKind: String!
     actorId: String
     commentId: String
+    cancelReasonId: String
+    scheduledAt: DateTime
+    changedFields: [String!]!
   }
 
   type CodOrderTimeline {

@@ -11,6 +11,7 @@ import {
   toSnowflake,
 } from '@cod/shared';
 import { cancelReasonOf } from '../domain/cancel-policy';
+import { editEntryOf } from '../domain/changed-fields';
 import { NO_REASON_GIVEN } from '../domain/constants';
 import {
   IllegalTransitionError,
@@ -22,6 +23,8 @@ import {
 } from '../domain/errors';
 import type { CancelReasonStore } from '../domain/ports/cancel-reason-store.port';
 import type { CustomStatusStore } from '../domain/ports/custom-status-store.port';
+import type { CommentAuthorPort } from '../domain/ports/order-comment-store.port';
+import type { OrderTimelineWriter } from '../domain/ports/order-event-store.port';
 import type {
   ActionOrder,
   ActionOrderReader,
@@ -52,11 +55,12 @@ interface FlagRow {
   readonly summary: string;
 }
 
-/** An activity row: the state entered (null for no move), the changed fields and the summary. */
+/** An activity row: the state entered (null for no move), the changed fields, the summary and a flag write's flags. */
 interface ActivityRow {
   readonly to: CodOrderState | null;
   readonly changedFields: ChangedField[];
   readonly summary: string;
+  readonly flags?: OrderFlags;
 }
 
 /** What the order actions read and write through. */
@@ -70,6 +74,9 @@ export interface OrderActionsPorts {
   readonly statuses: CustomStatusStore;
   readonly settings: OrderSettingsStore;
   readonly activity: OrderActivityPort;
+  readonly timeline: OrderTimelineWriter;
+  /** The administrator behind the request, named on an edit's timeline row. */
+  readonly authors: CommentAuthorPort;
 }
 
 /** An order after an action, as the lists show it (ADR 0003: the public id, never Vendure's). */
@@ -189,7 +196,11 @@ export class OrderActionsService {
     const order = await this.orderOf(caller, id);
     if (order.deviceId === null) throw new OrderDeviceMissingError();
     if (await this.ports.devices.trust(caller.scope, order, order.deviceId)) {
-      await this.record(caller.scope, order, { to: null, changedFields: ['deviceId'], summary: 'Order device trusted' });
+      await this.record(caller.scope, order, {
+        to: null,
+        changedFields: ['deviceId'],
+        summary: 'Order device trusted',
+      });
     }
     return this.resultOf(caller, id);
   }
@@ -233,7 +244,8 @@ export class OrderActionsService {
       // Vendure refuses `to → to` once a sibling committed it; read the row again to tell that from a real refusal.
       const now = await this.ports.orders.find(scope, [order.storeId], order.id);
       if (now?.status === to) return;
-      if (now !== null && now.status !== order.status) throw new OrderMoveConflictError(order.orderId, order.status, to);
+      if (now !== null && now.status !== order.status)
+        throw new OrderMoveConflictError(order.orderId, order.status, to);
       throw error;
     }
     const summary = SUMMARY_OF_MOVE[to] ?? 'Order status changed';
@@ -242,13 +254,17 @@ export class OrderActionsService {
 
   private async flag(scope: TenantScope, order: ActionOrder, flags: OrderFlags, row: FlagRow): Promise<void> {
     await this.ports.flags.set(scope, order, flags);
-    await this.record(scope, order, { to: null, changedFields: [row.field], summary: row.summary });
+    await this.record(scope, order, { to: null, changedFields: [row.field], summary: row.summary, flags });
   }
 
-  /** One activity row: a move names its states, a flag none. */
-  private record(scope: TenantScope, order: ActionOrder, row: ActivityRow): Promise<void> {
+  /** One activity row: a move names its states; a flag none, plus an `edit` timeline row (a move's row is the hook's). */
+  private async record(scope: TenantScope, order: ActionOrder, row: ActivityRow): Promise<void> {
     const { to, changedFields, summary } = row;
-    return this.ports.activity.recordOrder(scope, {
+    if (to === null) {
+      const entry = editEntryOf(order, await this.ports.authors.authorOf(scope), changedFields, row.flags);
+      await this.ports.timeline.append(scope, entry);
+    }
+    await this.ports.activity.recordOrder(scope, {
       action: to === null ? ACTIVITY_ACTIONS.ORDER_UPDATED : ACTIVITY_ACTIONS.ORDER_STATUS_CHANGED,
       summary,
       storeId: order.storeId,

@@ -23,12 +23,14 @@ import { OrderMoveRecorder } from './order-move-recorder';
 const heldLinesOf = (order: Order) =>
   order.lines.filter((line) => line.quantity > 0).map((line) => ({ orderLineId: line.id, quantity: line.quantity }));
 
-/** The use case's action for this order; else an administrator's own call (a superadmin) as staff; else the platform's. */
+/**
+ * The use case's action for this order; else an administrator's own call (a superadmin) as staff with no id, since
+ * `actorId` holds administrator ids and the session only names a user; else the platform's.
+ */
 function actionOf(ctx: RequestContext, orderId: string): OrderOpsAction {
   const action = currentOrderOpsAction(orderId);
   if (action !== SYSTEM_ACTION || ctx.activeUserId === undefined) return action;
-  // eslint-disable-next-line cod-ids/no-numeric-id -- Vendure core id: an int4 column value, exact as a number
-  return { actorKind: 'staff', actorId: Number(ctx.activeUserId) };
+  return { actorKind: 'staff', actorId: null };
 }
 
 /**

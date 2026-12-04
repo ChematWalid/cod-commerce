@@ -19,7 +19,6 @@ const status = (name: string) => ({
   description: '',
   color: 'blue' as const,
   isActive: true,
-  baseState: null,
 });
 
 /** The business-wide settings tables on a real Postgres: rows, constraints and two-business isolation (ADR 0002). */
@@ -115,7 +114,7 @@ describe('order-ops settings stores', () => {
     expect(await statuses().find(BUSINESS_A, foreign)).toBeNull();
     expect(duplicate).toBe(NAME_TAKEN);
     expect(foreignUpdated).toBe(false);
-    expect(await statuses().find(BUSINESS_B, foreign)).toMatchObject({ isActive: true, baseState: null });
+    expect(await statuses().find(BUSINESS_B, foreign)).toMatchObject({ isActive: true, name: 'Waiting' });
   });
 
   it('answers the defaults until a business saves, then only that business sees its settings', async () => {

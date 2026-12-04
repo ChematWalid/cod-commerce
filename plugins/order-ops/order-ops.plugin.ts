@@ -19,8 +19,10 @@ import { OrderOpsTranslations } from './api/order-ops-translations';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { orderOpsAdminApiSchema } from './api/schema';
 import { SettingsActions } from './api/settings-actions';
+import { SettingsGate } from './api/settings-gate';
 import { SettingsController } from './api/settings.controller';
 import { SettingsResolver } from './api/settings.resolver';
+import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
@@ -63,6 +65,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...SETTINGS_PROVIDERS,
     ...ORDER_ACTIONS_PROVIDERS,
     ...DUPLICATE_PROVIDERS,
+    SettingsGate,
     SettingsActions,
     ActionStores,
     OrderActions,
@@ -70,7 +73,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     OrderOpsTranslations,
     OrderDuplicates,
   ],
-  exports: [PRE_CONFIRM_CHECKS],
+  exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER],
   controllers: ORDER_OPS_REST_CONTROLLERS,
   adminApiExtensions: {
     schema: orderOpsAdminApiSchema,

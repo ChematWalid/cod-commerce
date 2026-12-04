@@ -99,10 +99,12 @@ interface FieldsProps {
   readonly form: StatusForm;
   readonly errors: ReadonlySet<FormField>;
   readonly pending: boolean;
+  /** The kind is fixed once created: orders may hold an order status. */
+  readonly kindLocked: boolean;
   readonly change: (update: Partial<StatusForm>) => void;
 }
 
-function StatusFields({ form, errors, pending, change }: FieldsProps): ReactNode {
+function StatusFields({ form, errors, pending, kindLocked, change }: FieldsProps): ReactNode {
   const { i18n } = useLingui();
   return (
     <>
@@ -133,7 +135,7 @@ function StatusFields({ form, errors, pending, change }: FieldsProps): ReactNode
       />
       <KindField
         value={form.kind}
-        disabled={pending}
+        disabled={pending || kindLocked}
         onChange={(kind) => {
           change({ kind });
         }}
@@ -160,7 +162,13 @@ export function StatusDialog({ scope, editor, onClose }: StatusDialogProps): Rea
       onSave={onSave}
       onClose={onClose}
     >
-      <StatusFields form={form} errors={errors} pending={pending} change={change} />
+      <StatusFields
+        form={form}
+        errors={errors}
+        pending={pending}
+        kindLocked={editor.mode !== 'create'}
+        change={change}
+      />
     </EditorDialog>
   );
 }

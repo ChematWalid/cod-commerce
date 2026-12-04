@@ -107,6 +107,7 @@ describe('runPreConfirmChecks', () => {
     class QueryFailedError extends Error {
       readonly code = '23505';
     }
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test rejects with a non-Error on purpose
     const failing = (error: unknown): Check => ({ id: 'stock', check: () => Promise.reject(error) });
 
     // Act

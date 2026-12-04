@@ -9,7 +9,7 @@ const instant = z.iso.datetime({ offset: true });
 const state = z.enum(COD_ORDER_STATES);
 
 /**
- * The payload of an `order.status_changed` outbox event (`DOMAIN_EVENT_NAMES.OrderStatusChanged`, D4104): flat
+ * The payload of an `order.status_changed` outbox event (the topic is the contract, D4104): flat
  * scalars, so it passes `validateOutboxPayload`. `orderId` is the Vendure order, `codOrderId` the public id.
  */
 export const orderStatusChangedPayloadSchema = z.strictObject({
@@ -22,7 +22,7 @@ export const orderStatusChangedPayloadSchema = z.strictObject({
   actorKind: z.enum(ORDER_ACTOR_KINDS),
 });
 
-/** The payload of an `order.confirmed` outbox event (`DOMAIN_EVENT_NAMES.OrderConfirmed`): first confirm only. */
+/** The payload of an `order.confirmed` outbox event: first confirm only. */
 export const orderConfirmedPayloadSchema = z.strictObject({
   orderId: coreIdSchema,
   codOrderId: idSchema,

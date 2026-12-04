@@ -81,8 +81,15 @@ export const customStatusCreateSchema = z.strictObject({
   isActive: customStatusFields.isActive.default(true),
 });
 
-/** `PATCH /custom-status/:id`: at least one field. */
-export const customStatusPatchSchema = z.strictObject(customStatusFields).partial().refine(hasAKey);
+/**
+ * `PATCH /custom-status/:id`: at least one field. The kind is fixed at creation: orders may hold an order status, and
+ * turning it into a label would leave a label on them.
+ */
+export const customStatusPatchSchema = z
+  .strictObject(customStatusFields)
+  .omit({ kind: true })
+  .partial()
+  .refine(hasAKey);
 
 const cancelReasonFields = {
   name: textSchema(STATUS_NAME_MAX_LENGTH),

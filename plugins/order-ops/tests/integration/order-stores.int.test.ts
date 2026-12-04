@@ -15,7 +15,7 @@ const STORE_A2 = '8103';
 /** One order id both businesses claim, to prove the business filter alone keeps them apart. */
 const ORDER = '9101';
 const ORDER_2 = '9102';
-const LIMIT = 50;
+const LIMIT = { limit: 50 };
 
 const comment = (storeId: string, body: string, createdAt: Date) => ({
   storeId,
@@ -107,11 +107,13 @@ describe('order-ops order stores', () => {
 
     // Act
     const listed = await events().listOf(BUSINESS_A, [STORE_A, STORE_B], ORDER, LIMIT);
-    const latest = await events().listOf(BUSINESS_A, [STORE_A, STORE_B], ORDER, 1);
+    const latest = await events().listOf(BUSINESS_A, [STORE_A, STORE_B], ORDER, { limit: 1 });
+    const statuses = await events().listOf(BUSINESS_A, [STORE_A, STORE_B], ORDER, { ...LIMIT, kind: 'status' });
 
     // Assert
     expect(listed.map((row) => row.kind)).toEqual(['comment', 'status']);
     expect(latest.map((row) => row.kind)).toEqual(['status']);
+    expect(statuses.map((row) => row.kind)).toEqual(['status']);
     expect(listed[1]).toMatchObject({
       storeId: STORE_A,
       from: 'Pending',

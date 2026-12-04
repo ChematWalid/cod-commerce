@@ -121,6 +121,19 @@ describe('order answers', () => {
     expect(publicOrderAcceptedSchema.parse({ ...acceptedAnswer(), mock: true })).not.toHaveProperty('mock');
   });
 
+  it("never shows the buyer a merchant's custom status or label: the base status only (P4.S1)", () => {
+    // Arrange: the only buyer surface naming an order's status today (no tracking page before P5)
+    const staffOnly = { customStatus: { id: '9', name: 'Called twice', color: 'amber' }, customStatusId: '9' };
+
+    // Act
+    const shown = publicOrderAcceptedSchema.parse({ ...acceptedAnswer(), ...staffOnly });
+
+    // Assert
+    expect(shown).not.toHaveProperty('customStatus');
+    expect(shown).not.toHaveProperty('customStatusId');
+    expect(Object.keys(publicOrderAcceptedSchema.shape).filter((key) => /status|label/i.test(key))).toEqual(['status']);
+  });
+
   it('reads the spooled and quote-used answers', () => {
     expect(publicOrderSpooledSchema.parse({ status: 'received' })).toEqual({ status: 'received' });
     expect(orderQuoteUsedSchema.safeParse({ code: 'QUOTE_USED' }).success).toBe(true);

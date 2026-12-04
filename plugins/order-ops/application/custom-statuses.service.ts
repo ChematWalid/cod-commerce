@@ -32,16 +32,15 @@ export class CustomStatusesService {
     return this.ports.statuses.list(scope);
   }
 
-  /** Adds a status on no base state. @throws {NameTakenError} for a name the business uses for that kind. */
+  /** Adds a status. @throws {NameTakenError} for a name the business uses for that kind. */
   async create(scope: TenantScope, input: CustomStatusCreate): Promise<CustomStatusRow> {
-    const status = { ...input, baseState: null };
-    const id = await this.ports.statuses.insert(scope, status);
+    const id = await this.ports.statuses.insert(scope, input);
     await this.record(scope, 'created', {
       customStatusId: toSnowflake(id),
       name: input.name,
       changedFields: [...CUSTOM_STATUS_ACTIVITY_FIELDS],
     });
-    return { ...status, id };
+    return { ...input, id };
   }
 
   /**
@@ -55,7 +54,7 @@ export class CustomStatusesService {
     if (current === null) throw new CustomStatusUnknownError();
     const changedFields = changedFieldsOf(current, patch, CUSTOM_STATUS_ACTIVITY_FIELDS);
     if (changedFields.length === 0) return current;
-    const changes = pickFields(patch, changedFields);
+    const changes = pickFields<CustomStatusRow>(patch, changedFields);
     await this.ports.statuses.update(scope, id, changes);
     const updated = { ...current, ...changes };
     await this.record(scope, 'updated', { customStatusId: toSnowflake(id), name: updated.name, changedFields });

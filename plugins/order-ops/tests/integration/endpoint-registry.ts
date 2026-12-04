@@ -140,9 +140,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     '/orders/schedule/:id',
     'orders.schedule',
     (id) => `/orders/schedule/${id}`,
-    () => ({
-      scheduleDate: tomorrow(),
-    }),
+    () => ({ scheduleDate: tomorrow() }),
   ),
   onOrder(
     'PATCH /orders/:id',
@@ -211,7 +209,7 @@ const orderOperation = (
 const COMMENT_FIELDS = 'id body authorId createdAt';
 /** The fields of a timeline answer. */
 export const TIMELINE_FIELDS =
-  'statusHistory { date status duration } events { at kind from to actorKind actorId commentId }';
+  'statusHistory { date status duration } events { at kind from to actorKind actorId commentId cancelReasonId scheduledAt changedFields }';
 
 const REASON_FIELDS = 'id name color askForNote archived sortOrder';
 const STATUS_FIELDS = 'id kind name description color isActive';

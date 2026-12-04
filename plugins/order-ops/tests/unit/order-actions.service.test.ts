@@ -9,7 +9,10 @@ import {
   InMemoryOrderSettingsStore,
 } from '../fakes/in-memory-settings';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+import { InMemoryNotes } from '../fakes/in-memory-notes';
+import { timelineWriterOf } from '../../application/order-timeline-writer';
 
+const NOW = new Date('2026-12-04T10:00:00.000Z');
 const A = { businessId: toBusinessId('1') };
 const B = { businessId: toBusinessId('2') };
 const ORDER = '1001';
@@ -24,14 +27,17 @@ describe('OrderActionsService', () => {
   let statuses: InMemoryCustomStatusStore;
   let settings: InMemoryOrderSettingsStore;
   let service: OrderActionsService;
+  let notes: InMemoryNotes;
 
   beforeEach(() => {
     orders = new InMemoryOrders();
     reasons = new InMemoryCancelReasonStore();
     statuses = new InMemoryCustomStatusStore();
     settings = new InMemoryOrderSettingsStore();
+    notes = new InMemoryNotes();
     const ports = { orders, moves: orders, flags: orders, preConfirm: orders, devices: orders, activity: orders };
-    service = new OrderActionsService({ ...ports, reasons, statuses, settings });
+    const timeline = timelineWriterOf(notes, () => NOW);
+    service = new OrderActionsService({ ...ports, reasons, statuses, settings, timeline, authors: notes });
     orders.add(A, aPendingOrder(ORDER));
   });
 
@@ -167,11 +173,38 @@ describe('OrderActionsService', () => {
       ['orders.order.status-changed', ['status', 'scheduledAt']],
       ['orders.order.updated', ['scheduledAt']],
     ]);
+    // The move's timeline row is the process hook's; the reschedule writes its own edit row.
+    expect(notes.events.map((kept) => kept.row)).toEqual([
+      {
+        id: expect.any(String) as string,
+        storeId: '1',
+        codOrderId: ORDER,
+        kind: 'edit',
+        from: null,
+        to: null,
+        actorKind: 'staff',
+        actorId: 7,
+        payload: { changedFields: ['scheduledAt'], scheduledAt: later },
+        occurredAt: NOW,
+      },
+    ]);
+  });
+
+  it('writes an edit timeline row naming fields only for a spam flag or a trusted device', async () => {
+    // Act
+    await service.markSpam(caller, ORDER);
+    await service.trustDevice(caller, ORDER);
+
+    // Assert
+    expect(notes.events.map((kept) => [kept.row.kind, kept.row.payload])).toEqual([
+      ['edit', { changedFields: ['isSpam'] }],
+      ['edit', { changedFields: ['deviceId'] }],
+    ]);
   });
 
   it('sets an active custom order status by name and shows its colour; a label or unknown name is refused', async () => {
     // Arrange
-    const base = { description: '', isActive: true, baseState: null } as const;
+    const base = { description: '', isActive: true } as const;
     const id = await statuses.insert(A, { ...base, kind: 'order', name: 'Called twice', color: 'amber' });
     await statuses.insert(A, { ...base, kind: 'label', name: 'Fragile', color: 'red' });
 
@@ -185,6 +218,9 @@ describe('OrderActionsService', () => {
     await expect(label).rejects.toMatchObject({ code: C.ORDER_STATUS_UNKNOWN });
     await expect(unknown).rejects.toMatchObject({ code: C.ORDER_STATUS_UNKNOWN });
     expect(orders.activities.map((row) => row.diff.changedFields)).toEqual([['customStatusId']]);
+    expect(notes.events.map((kept) => kept.row.payload)).toEqual([
+      { changedFields: ['customStatusId'], customStatusId: id },
+    ]);
   });
 
   it('marks a pending order as spam once and refuses any other state', async () => {

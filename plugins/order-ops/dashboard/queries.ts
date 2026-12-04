@@ -64,9 +64,12 @@ export function useOrderSettings(scope: StoreScope | null) {
   );
 }
 
-/** Creates a custom status (active), or saves an existing one's fields when `id` is set. */
-export const saveCustomStatus = (scope: StoreScope | null, id: string | null, input: StatusForm): Promise<unknown> =>
-  id === null ? mutate(scope, CREATE_STATUS, { input }) : mutate(scope, UPDATE_STATUS, { id, input });
+/** Creates a custom status (active), or saves an existing one's fields when `id` is set; the kind is fixed once made. */
+export function saveCustomStatus(scope: StoreScope | null, id: string | null, input: StatusForm): Promise<unknown> {
+  if (id === null) return mutate(scope, CREATE_STATUS, { input });
+  const { name, description, color } = input;
+  return mutate(scope, UPDATE_STATUS, { id, input: { name, description, color } });
+}
 
 /** Shows or hides a custom status without deleting it. */
 export const setCustomStatusActive = (scope: StoreScope | null, id: string, isActive: boolean): Promise<unknown> =>

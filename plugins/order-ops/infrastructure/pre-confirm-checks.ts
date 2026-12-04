@@ -16,7 +16,9 @@ export const PRE_CONFIRM_CHECKS = Symbol('PRE_CONFIRM_CHECKS');
 
 /**
  * A check run before an order is confirmed: `ctx` is on the order's store channel, in the confirm's transaction;
- * `order` carries its lines. It also runs for the `pre-confirm` look-ahead, so it takes no row lock (D4122).
+ * `order` carries its lines. It also runs for the `pre-confirm` look-ahead, so it takes no row lock (D4122). A `block`
+ * reason and a `warn` message are i18n catalogue ids (e.g. `stock.out`), never free text: clients translate them, and
+ * the confirm refusal's message names the reason as given.
  */
 export type OrderPreConfirmCheck = PreConfirmCheck<RequestContext, TenantScope, ActionOrder>;
 

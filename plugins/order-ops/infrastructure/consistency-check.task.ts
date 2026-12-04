@@ -29,6 +29,8 @@ function countDrift(drifted: number): void {
  * state words, no personal data) for the first {@link CONSISTENCY_DRIFT_LOG_MAX}, then once with the total, and counts
  * them. shortcut: a full scan every night, upgrade to a per-business sample
  * once the table passes ~1M rows.
+ * shortcut: compares the status only, never `order_counter` (the tab counts, which `DROP_COUNTER_SQL` can drift
+ * silently); add a `GROUP BY` count comparison when a count mismatch is first reported.
  * @returns how many orders were scanned and how many drifted.
  */
 export async function checkConsistency(

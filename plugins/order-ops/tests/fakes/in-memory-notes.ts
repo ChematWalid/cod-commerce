@@ -6,7 +6,12 @@ import type {
   OrderCommentRow,
   OrderCommentStore,
 } from '../../domain/ports/order-comment-store.port';
-import type { NewOrderEvent, OrderEventRow, OrderEventStore } from '../../domain/ports/order-event-store.port';
+import type {
+  NewOrderEvent,
+  OrderEventQuery,
+  OrderEventRow,
+  OrderEventStore,
+} from '../../domain/ports/order-event-store.port';
 
 interface Kept<T> {
   readonly businessId: string;
@@ -66,12 +71,12 @@ export class InMemoryNotes implements OrderCommentStore, OrderEventStore, Commen
     scope: TenantScope,
     storeIds: readonly string[],
     codOrderId: string,
-    limit: number,
+    { limit, kind }: OrderEventQuery,
   ): Promise<readonly OrderEventRow[]> {
     const rows = this.events
       .filter(({ businessId, row }) => businessId === scope.businessId && row.codOrderId === codOrderId)
       .map((kept) => kept.row)
-      .filter((row) => storeIds.includes(row.storeId))
+      .filter((row) => storeIds.includes(row.storeId) && (kind === undefined || row.kind === kind))
       .sort((left, right) => left.occurredAt.getTime() - right.occurredAt.getTime());
     return Promise.resolve(rows.slice(-limit));
   }

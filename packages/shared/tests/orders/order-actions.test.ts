@@ -97,6 +97,10 @@ describe('custom status and cancel reason settings', () => {
     expect(customStatusPatchSchema.safeParse({ isActive: false }).success).toBe(true);
   });
 
+  it('refuses to change a custom status kind once created, since orders may hold it', () => {
+    expect(customStatusPatchSchema.safeParse({ kind: 'label' }).success).toBe(false);
+  });
+
   it('refuses a custom status named like an API status, which a set-status would route instead', () => {
     for (const name of ['pending', 'confirmed', 'canceled', 'dispatched', ' returned ']) {
       expect(customStatusCreateSchema.safeParse({ name, color: 'red' }).success).toBe(false);

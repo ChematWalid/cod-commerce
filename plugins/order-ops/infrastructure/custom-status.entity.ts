@@ -1,10 +1,5 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
-import {
-  type CodOrderState,
-  STATUS_DESCRIPTION_MAX_LENGTH,
-  STATUS_NAME_MAX_LENGTH,
-  type StatusColor,
-} from '@cod/shared';
+import { STATUS_DESCRIPTION_MAX_LENGTH, STATUS_NAME_MAX_LENGTH, type StatusColor } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { CustomStatusKind } from '../domain/ports/custom-status-store.port';
 import { BUSINESS_WIDE_CHECK } from './tenant-checks';
@@ -34,7 +29,4 @@ export class CustomStatusEntity extends TenantEntity {
 
   @Column({ type: 'boolean', default: true })
   isActive!: boolean;
-
-  @Column({ type: 'text', nullable: true })
-  baseState!: CodOrderState | null;
 }

@@ -49,9 +49,9 @@ describe('order status event payloads', () => {
 });
 
 describe('order status names and topics (D4104)', () => {
-  it('names the domain events', () => {
-    expect(DOMAIN_EVENT_NAMES.OrderStatusChanged).toBe('order.status-changed');
-    expect(DOMAIN_EVENT_NAMES.OrderConfirmed).toBe('order.confirmed');
+  it('names order moves by their outbox topics only, so no second name can drift from them', () => {
+    expect(DOMAIN_EVENT_NAMES).not.toHaveProperty('OrderStatusChanged');
+    expect(DOMAIN_EVENT_NAMES).not.toHaveProperty('OrderConfirmed');
     expect(DOMAIN_EVENT_NAMES.DeviceTrusted).toBe('device.trusted');
   });
 

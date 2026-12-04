@@ -162,7 +162,7 @@ describe('order-ops transition effects', () => {
     );
   });
 
-  it('records an administrator moving the order without a use case as staff', async () => {
+  it('records an administrator moving the order without a use case as staff, never with their user id', async () => {
     // Arrange
     const { transitions, recorder } = fakes();
     const data = { ...dataOf(1), ctx: { activeUserId: 9 } as unknown as RequestContext };
@@ -174,7 +174,7 @@ describe('order-ops transition effects', () => {
     expect(recorder.record).toHaveBeenCalledWith(
       data.ctx,
       expect.anything(),
-      expect.objectContaining({ action: { actorKind: 'staff', actorId: 9 } }),
+      expect.objectContaining({ action: { actorKind: 'staff', actorId: null } }),
     );
   });
 

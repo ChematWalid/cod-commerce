@@ -27,7 +27,7 @@ describe('CustomStatusesService', () => {
     const created = await service.create(A, STATUS);
 
     // Assert
-    expect(created).toMatchObject({ ...STATUS, baseState: null });
+    expect(created).toMatchObject(STATUS);
     expect(activity.recorded).toEqual([
       {
         action: 'orders.custom-status.created',

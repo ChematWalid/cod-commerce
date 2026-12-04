@@ -3,6 +3,8 @@ import { ACTION_REACH } from '../application/action-caller';
 import { OrderActionsService } from '../application/order-actions.service';
 import { OrderCommentsService } from '../application/order-comments.service';
 import { OrderTimelineService } from '../application/order-timeline.service';
+import { ORDER_TIMELINE_WRITER, timelineWriterOf } from '../application/order-timeline-writer';
+import type { OrderTimelineWriter } from '../domain/ports/order-event-store.port';
 import { ActionReach } from './action-reach.adapter';
 import { TypeOrmCancelReasonStore } from './cancel-reason.repository';
 import { CodOrderRows } from './cod-order-rows.adapter';
@@ -27,6 +29,8 @@ type ActionDeps = [
   TypeOrmCustomStatusStore,
   TypeOrmOrderSettingsStore,
   SettingsActivityAdapter,
+  OrderTimelineWriter,
+  CommentAuthor,
 ];
 
 /** What the order comments use case is built over, in `inject` order. */
@@ -39,8 +43,8 @@ type CommentDeps = [
 ];
 
 /**
- * The order actions, timeline and comments use cases over their adapters, and the pre-confirm registrar other plugins
- * inject (D4105).
+ * The order actions, timeline and comments use cases over their adapters, the pre-confirm registrar (D4105) and the
+ * timeline writer (P4.S4's assignment rows) other plugins inject.
  */
 export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   OrderStoreChannels,
@@ -51,19 +55,17 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   PreConfirmChecks,
   { provide: PRE_CONFIRM_CHECKS, useExisting: PreConfirmChecks },
   {
+    provide: ORDER_TIMELINE_WRITER,
+    useFactory: (events: TypeOrmOrderEventStore) => timelineWriterOf(events),
+    inject: [TypeOrmOrderEventStore],
+  },
+  {
     provide: OrderActionsService,
-    useFactory: (...[rows, moves, preConfirm, devices, reasons, statuses, settings, activity]: ActionDeps) =>
-      new OrderActionsService({
-        orders: rows,
-        flags: rows,
-        moves,
-        preConfirm,
-        devices,
-        reasons,
-        statuses,
-        settings,
-        activity,
-      }),
+    useFactory: (...deps: ActionDeps) => {
+      const [rows, moves, preConfirm, devices, reasons, statuses, settings, activity, timeline, authors] = deps;
+      const ports = { orders: rows, flags: rows, moves, preConfirm, devices, reasons, statuses, settings, activity };
+      return new OrderActionsService({ ...ports, timeline, authors });
+    },
     inject: [
       CodOrderRows,
       VendureOrderMoves,
@@ -73,6 +75,8 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
       TypeOrmCustomStatusStore,
       TypeOrmOrderSettingsStore,
       SettingsActivityAdapter,
+      ORDER_TIMELINE_WRITER,
+      CommentAuthor,
     ],
   },
   CommentAuthor,

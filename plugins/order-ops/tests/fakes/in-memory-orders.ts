@@ -68,8 +68,9 @@ export class InMemoryOrders
     if (!isLegalTransition(order.status, to)) throw new IllegalTransitionError(order.status, to);
     this.moves.push({ id: order.id, to, details });
     const cancel = to === 'Cancelled' ? (details.cancel?.reasonId ?? null) : null;
-    const scheduledAt = to === 'Scheduled' ? (details.scheduledAt ?? null) : order.scheduledAt;
-    this.replace(scope, { ...order, status: to, cancelReasonId: cancel, scheduledAt });
+    const scheduledAt = to === 'Scheduled' ? (details.scheduledAt ?? null) : null;
+    const customStatusId = details.customStatusId ?? null;
+    this.replace(scope, { ...order, status: to, cancelReasonId: cancel, scheduledAt, customStatusId });
     return Promise.resolve();
   }
 

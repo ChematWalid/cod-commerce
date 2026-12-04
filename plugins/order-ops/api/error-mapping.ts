@@ -44,6 +44,12 @@ const variablesOf = (error: DomainError): Record<string, string> =>
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */
 export const messageKeyOf = (code: string): string => `error.${code.replace('.', '-')}`;
 
+/** The message key of a refusal: a confirm blocked by a check that failed has its own sentence, not the raw id. */
+const errorMessageKeyOf = (error: DomainError): string =>
+  error instanceof OrderConfirmBlockedError && error.reason === C.PRE_CONFIRM_CHECK_FAILED
+    ? messageKeyOf(C.PRE_CONFIRM_CHECK_FAILED)
+    : messageKeyOf(error.code);
+
 /** The HTTP status of a domain error; a code this API does not answer with is a fault of the server (500). */
 export function restStatusOf(error: DomainError): HttpStatus {
   return STATUS_OF_CODE.get(error.code) ?? HttpStatus.INTERNAL_SERVER_ERROR;
@@ -53,7 +59,7 @@ export function restStatusOf(error: DomainError): HttpStatus {
 export class OrderOpsApiError extends I18nError {
   constructor(error: DomainError) {
     // Info: refusals of the caller's input, not faults of the server.
-    super(messageKeyOf(error.code), variablesOf(error), error.code, LogLevel.Info);
+    super(errorMessageKeyOf(error), variablesOf(error), error.code, LogLevel.Info);
   }
 }
 
@@ -85,7 +91,7 @@ export class OrderOpsRestErrorFilter implements ExceptionFilter<DomainError> {
       code: error.code,
       message: internal
         ? INTERNAL_MESSAGE
-        : ((req as Partial<I18nRequest>).t?.(messageKeyOf(error.code), variables) ?? error.code),
+        : ((req as Partial<I18nRequest>).t?.(errorMessageKeyOf(error), variables) ?? error.code),
       ...variables,
       path: pathOf(req.url),
     });

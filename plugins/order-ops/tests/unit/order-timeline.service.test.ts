@@ -76,31 +76,35 @@ describe('OrderTimelineService', () => {
     ]);
   });
 
-  it('lists every row oldest first in API statuses, naming a comment by id and never another payload fact', async () => {
+  it('lists every row oldest first in API statuses, with ids, times and field names but never a note', async () => {
     // Arrange
     const cancel = anEvent({ from: 'Pending', to: 'Cancelled', occurredAt: at('2026-12-01T11:00:00Z') });
-    await notes.append(A, { ...cancel, payload: { cancelNote: 'buyer details' } });
+    await notes.append(A, { ...cancel, payload: { cancelReasonId: '55', cancelNote: 'buyer details' } });
     await notes.append(
       A,
       anEvent({ kind: 'comment', payload: { commentId: '42' }, occurredAt: at('2026-12-01T10:20:00Z') }),
     );
     await notes.append(A, anEvent({ from: 'Pending', to: 'Confirmed', actorId: null, actorKind: 'system' }));
+    const edit = { changedFields: ['scheduledAt'], scheduledAt: '2026-12-03T09:00:00.000Z' };
+    await notes.append(A, anEvent({ kind: 'edit', payload: edit, occurredAt: at('2026-12-01T10:30:00Z') }));
 
     // Act
     const { events } = await service.timeline(caller, ORDER, at('2026-12-01T12:00:00Z'));
 
     // Assert
+    const none = { commentId: null, cancelReasonId: null, scheduledAt: null, changedFields: [] };
     expect(events).toEqual([
       {
+        ...none,
         at: at('2026-12-01T10:00:00Z'),
         kind: 'status',
         from: 'pending',
         to: 'confirmed',
         actorKind: 'system',
         actorId: null,
-        commentId: null,
       },
       {
+        ...none,
         at: at('2026-12-01T10:20:00Z'),
         kind: 'comment',
         from: null,
@@ -110,15 +114,44 @@ describe('OrderTimelineService', () => {
         commentId: '42',
       },
       {
+        ...none,
+        at: at('2026-12-01T10:30:00Z'),
+        kind: 'edit',
+        from: null,
+        to: null,
+        actorKind: 'staff',
+        actorId: '7',
+        scheduledAt: at('2026-12-03T09:00:00Z'),
+        changedFields: ['scheduledAt'],
+      },
+      {
+        ...none,
         at: at('2026-12-01T11:00:00Z'),
         kind: 'status',
         from: 'pending',
         to: 'canceled',
         actorKind: 'staff',
         actorId: '7',
-        commentId: null,
+        cancelReasonId: '55',
       },
     ]);
+    expect(JSON.stringify(events)).not.toContain('buyer details');
+  });
+
+  it('keeps the status history whole when comments fill the timeline cap', async () => {
+    // Arrange
+    await notes.append(A, anEvent({ from: 'Pending', to: 'Confirmed', occurredAt: at('2026-12-01T10:05:00Z') }));
+    for (let minute = 0; minute < ORDER_TIMELINE_MAX_EVENTS; minute += 1) {
+      const occurredAt = new Date(at('2026-12-01T10:10:00Z').getTime() + minute * MINUTE_MS);
+      await notes.append(A, anEvent({ kind: 'comment', payload: { commentId: String(minute) }, occurredAt }));
+    }
+
+    // Act
+    const { statusHistory } = await service.timeline(caller, ORDER, at('2026-12-03T10:00:00Z'));
+
+    // Assert
+    expect(statusHistory.map((stage) => stage.status)).toEqual(['pending', 'confirmed']);
+    expect(statusHistory[1]?.date).toEqual(at('2026-12-01T10:05:00Z'));
   });
 
   it("answers not found for an unknown id, another store's and another business's order alike", async () => {

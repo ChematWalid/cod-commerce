@@ -18,14 +18,13 @@ import { onUniqueViolation } from './unique-violation';
 
 const nameTaken = (): NameTakenError => new NameTakenError();
 
-const toRow = ({ id, kind, name, description, color, isActive, baseState }: CustomStatusEntity): CustomStatusRow => ({
+const toRow = ({ id, kind, name, description, color, isActive }: CustomStatusEntity): CustomStatusRow => ({
   id,
   kind,
   name,
   description,
   color,
   isActive,
-  baseState,
 });
 
 /** {@link CustomStatusStore} on `TenantRepository` (ADR 0002): business-wide rows, `storeId` null. */

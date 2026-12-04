@@ -10,6 +10,7 @@
     "order-ops-comment-limit-reached": "This order has reached its comment limit.",
     "order-ops-order-status-unknown": "This status cannot be set on an order.",
     "order-ops-confirm-blocked": "This order cannot be confirmed: {{ reason }}",
+    "order-ops-pre-confirm-check-failed": "This order cannot be confirmed now: a check before confirming could not run. Try again.",
     "order-ops-device-missing": "This order has no device to trust.",
     "order-ops-order-not-pending": "This order is no longer pending.",
     "order-ops-illegal-transition": "The order cannot move to this status from its current one.",
