@@ -14,6 +14,8 @@ export const orderIntakeAdminApiSchema = gql`
     storeId: String!
     status: String!
     isSpam: Boolean!
+    "Another pending order of the same phone and variant lies within the duplicate window (D4512)."
+    isDuplicate: Boolean!
     assigneeId: String
     wilayaCode: String!
     communeOns: Int!
@@ -66,8 +68,8 @@ export const orderIntakeAdminApiSchema = gql`
   }
 
   extend type Query {
-    "A page of the business's COD orders, newest first; \`after\` is the \`nextCursor\` of the previous page."
-    codOrders(storeId: String, status: String, after: String, first: Int = ${String(COD_ORDER_PAGE_DEFAULT)}): CodOrderPage!
+    "A page of the business's COD orders, newest first; \`after\` is the \`nextCursor\` of the previous page, \`isDuplicate\` keeps only (or drops) duplicates."
+    codOrders(storeId: String, status: String, isDuplicate: Boolean, after: String, first: Int = ${String(COD_ORDER_PAGE_DEFAULT)}): CodOrderPage!
     "A page of the business's abandoned checkouts, newest first (D3422); converted ones are left out."
     abandonedCheckouts(storeId: String, after: String, first: Int = ${String(COD_ORDER_PAGE_DEFAULT)}): AbandonedCheckoutPage!
     "The devices seen within the last minute on the store, or on every store the caller may view (D3423)."

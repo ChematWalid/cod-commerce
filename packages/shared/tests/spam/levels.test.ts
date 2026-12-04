@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { distinctDigitsOf, isTestName, SPAM_LEVELS, spamHoldsAt, type SpamSample } from '../../src/spam';
+import {
+  distinctDigitsOf,
+  isTestName,
+  SPAM_DUPLICATE_WINDOW_HOURS,
+  SPAM_LEVELS,
+  spamHoldsAt,
+  type SpamSample,
+} from '../../src/spam';
 
 /** Fixed submissions, each a fact set the evaluator would see; the level decides which are held. */
 const FIXTURES: readonly SpamSample[] = [
@@ -78,5 +85,13 @@ describe('junk phone and test name', () => {
 
   it.each(['Testa Amina', 'Amina Benali', 'contest'])('reads %j as a real name', (name) => {
     expect(isTestName(name)).toBe(false);
+  });
+});
+
+describe('the duplicate window (D4512)', () => {
+  it('is a whole number of hours read from the levels data', () => {
+    // Assert
+    expect(Number.isInteger(SPAM_DUPLICATE_WINDOW_HOURS)).toBe(true);
+    expect(SPAM_DUPLICATE_WINDOW_HOURS).toBeGreaterThanOrEqual(1);
   });
 });

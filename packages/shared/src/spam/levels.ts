@@ -34,6 +34,7 @@ const levelsFileSchema = z.strictObject({
     summaryTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u),
     timezone: z.string().min(1),
   }),
+  duplicateWindowHours: z.number().int().min(1),
   testNameWords: z.array(z.string().min(1)).min(1),
 });
 
@@ -48,6 +49,9 @@ export const SPAM_LEVELS: Readonly<Record<SpamLevel, SpamLevelThresholds>> = {
 
 /** The spam settings of a store that saved none (D4505): level, daily summary on/off, its local time and zone. */
 export const SPAM_SETTINGS_DEFAULTS: Readonly<z.output<typeof levelsFileSchema>['defaults']> = LEVELS_FILE.defaults;
+
+/** Hours either side of an order within which a twin (same phone, same variant, pending) makes it a duplicate (D4512). */
+export const SPAM_DUPLICATE_WINDOW_HOURS: number = LEVELS_FILE.duplicateWindowHours;
 
 const TEST_NAME_WORDS: ReadonlySet<string> = new Set(LEVELS_FILE.testNameWords.map((word) => word.toLowerCase()));
 

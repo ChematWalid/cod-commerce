@@ -16,6 +16,7 @@ export interface CodOrderListRequest {
   readonly caller: CodOrderCaller;
   readonly storeId?: string;
   readonly status?: string;
+  readonly isDuplicate?: boolean;
   readonly after?: string;
   readonly first?: number;
 }
@@ -60,6 +61,7 @@ export class CodOrderQueryService {
       scope,
       limit: limit + 1,
       ...(request.status === undefined ? {} : { status: codOrderStatusOf(request.status) }),
+      ...(request.isDuplicate === undefined ? {} : { isDuplicate: request.isDuplicate }),
       ...(request.after === undefined ? {} : { after: decodeCodOrderCursor(request.after) }),
     };
     const entries = await this.ports.orders.list(ctx, query);

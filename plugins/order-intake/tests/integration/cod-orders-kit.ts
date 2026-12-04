@@ -75,12 +75,13 @@ const vendureNames = (grants: readonly PermissionKey[]): string[] => grants.map(
 
 /** The `codOrders` query with every argument (D3419). */
 export const COD_ORDERS = gql`
-  query ($storeId: String, $status: String, $after: String, $first: Int) {
-    codOrders(storeId: $storeId, status: $status, after: $after, first: $first) {
+  query ($storeId: String, $status: String, $after: String, $first: Int, $isDuplicate: Boolean) {
+    codOrders(storeId: $storeId, status: $status, after: $after, first: $first, isDuplicate: $isDuplicate) {
       items {
         id
         storeId
         status
+        isDuplicate
         assigneeId
         orderNumber
         total
@@ -96,6 +97,7 @@ export interface CodOrderItemView {
   readonly id: string;
   readonly storeId: string;
   readonly status: string;
+  readonly isDuplicate: boolean;
   readonly assigneeId: string | null;
 }
 
@@ -112,6 +114,10 @@ export interface CodOrderSeed {
   readonly createdAt: string;
   readonly assigneeId?: string;
   readonly status?: string;
+  /** The buyer's E.164 phone; one shared number when absent. */
+  readonly phone?: string;
+  /** The variant of the order's one line; no line when absent. */
+  readonly variantId?: string;
 }
 
 /** The server, its Admin API client and the arrangements the `codOrders` tests share. */
@@ -128,7 +134,7 @@ export class CodOrdersKit {
          "wilayaCode", "communeOns", "deliveryType", "phoneE164", "customerName", "itemCount", "total",
          "discountTotal", "hasDiscount", "offerIds", "source", "channel", "signals", "lastStatusAt", "createdAt",
          "statusSince", "searchText", "quoteHash", "buyerOrdersBefore", "appliedOffers")
-       VALUES ($1, $2, $3, $4, $5, $6, $7, '16', 1601, 'home', '+213555000001', 'Buyer', 1, 9100, 0, false, '{}',
+       VALUES ($1, $2, $3, $4, $5, $6, $7, '16', 1601, 'home', $10, 'Buyer', 1, 9100, 0, false, '{}',
          'storefront', 'storefront', '{}', $8, $8, $8, 'buyer', $9, 0, '[]')`,
       [
         seed.id,
@@ -140,7 +146,15 @@ export class CodOrdersKit {
         seed.assigneeId ?? null,
         seed.createdAt,
         seed.id.padStart(64, '0'),
+        seed.phone ?? '+213555000001',
       ],
+    );
+    if (seed.variantId === undefined) return;
+    await sqlOf(this.app)(
+      `INSERT INTO cod_order_item ("id", "businessId", "storeId", "codOrderId", "variantId", "quantity", "unitPrice",
+         "totalPrice", "offerIds")
+       VALUES ($1, $2, $3, $1, $4, 1, 9100, 9100, '{}')`,
+      [seed.id, seed.business.businessId, seed.store.id, seed.variantId],
     );
   }
 
