@@ -1,4 +1,4 @@
-import type { IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shared';
+import type { AcceptRisk, HoldReason, IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shared';
 import { discountTotalOf, orderLinesOf } from './accepted-answer';
 import { STOREFRONT_ORDER_SOURCE } from './constants';
 import type { IntakeScope, TokenAddonLine, TokenCartLine, VerifiedQuoteToken } from './intake';
@@ -30,7 +30,13 @@ export interface CodOrderSource {
   readonly receivedAt: Date;
   /** The product of each variant, as the built Vendure order holds it. */
   readonly productIds: ProductIdsByVariant;
+  /** The gate's suspicious flag (D4605); absent on a plain accept and on a released hold. */
+  readonly risk?: AcceptRisk | undefined;
 }
+
+/** A flag's reasons as stored: `RULE:<ruleId>` for a rule (D4610 g), the bare code for any other reason. */
+export const riskReasonsOf = (reasons: readonly HoldReason[]): string[] =>
+  reasons.map(({ code, params }) => (params?.['ruleId'] === undefined ? code : `${code}:${String(params['ruleId'])}`));
 
 /** The words a merchant search matches: the number, the buyer's name and phone, lower-cased. */
 const searchTextOf = (source: CodOrderSource): string =>
@@ -58,6 +64,8 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
     orderNumber: source.orderNumber,
     status: 'Pending',
     isSpam: false,
+    riskLevel: source.risk?.level ?? null,
+    riskReasons: source.risk === undefined ? null : riskReasonsOf(source.risk.reasons),
     assigneeId: null,
     ...buyerFactsOf(draft),
     itemCount: orderLinesOf(token).reduce((sum, line) => sum + line.quantity, 0),

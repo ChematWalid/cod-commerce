@@ -16,6 +16,10 @@ export const orderIntakeAdminApiSchema = gql`
     isSpam: Boolean!
     "Another pending order of the same phone and variant lies within the duplicate window (D4512)."
     isDuplicate: Boolean!
+    "\`suspicious\` when a flag rule matched at intake (D4605); null otherwise."
+    riskLevel: String
+    "Why it was flagged: \`RULE:<ruleId>\` per matched rule; empty when not flagged."
+    riskReasons: [String!]!
     assigneeId: String
     wilayaCode: String!
     communeOns: Int!

@@ -1,4 +1,4 @@
-import type { IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shared';
+import type { AcceptRisk, IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shared';
 import { newCodOrderOf } from '../domain/cod-order-record';
 import { HoldAlreadyHandledError, IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
@@ -37,6 +37,8 @@ export interface Placement {
   readonly signals: readonly IntakeSignalFlag[];
   readonly pricedWith: BuyerSnapshot;
   readonly receivedAt: Date;
+  /** The gate's suspicious flag (D4605), recorded on the order; a release carries none (D4603). */
+  readonly risk?: AcceptRisk | undefined;
   /**
    * The hold this placement releases (D4507): deleted first, in the same transaction, and it must still be there, else
    * the placement throws {@link HoldAlreadyHandledError} and nothing is written.

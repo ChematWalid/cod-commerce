@@ -1,5 +1,6 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
 import {
+  type AcceptRisk,
   type Attribution,
   BUYER_ADDRESS_MAX,
   BUYER_NOTE_MAX,
@@ -40,6 +41,14 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'boolean', default: false })
   isSpam!: boolean;
+
+  /** `suspicious` when a flag rule matched at intake (D4605); null otherwise. */
+  @Column({ type: 'text', nullable: true })
+  riskLevel!: AcceptRisk['level'] | null;
+
+  /** `RULE:<ruleId>` per matched flag rule (D4610 g); null whenever `riskLevel` is. */
+  @Column({ type: 'text', array: true, nullable: true })
+  riskReasons!: string[] | null;
 
   @Column({ type: 'bigint', nullable: true })
   assigneeId!: string | null;

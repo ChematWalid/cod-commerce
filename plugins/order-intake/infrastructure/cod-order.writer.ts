@@ -80,6 +80,7 @@ export class TypeOrmCodOrderStore implements CodOrderStore {
       offerIds: [...order.offerIds],
       signals: [...order.signals],
       appliedOffers: [...order.appliedOffers],
+      riskReasons: order.riskReasons === null ? null : [...order.riskReasons],
     };
     try {
       await this.orders.insert(tenant, row);
