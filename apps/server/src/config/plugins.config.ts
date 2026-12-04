@@ -226,7 +226,7 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     DeliveryPricingPlugin,
     // Every submit is counted in the rate limiter's intake buckets and checked with the sign-up Turnstile keys (D3412).
     OrderIntakePlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV, ...turnstileOptions(env) }),
-    SpamPlugin,
+    SpamPlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV }),
   ];
 }
 

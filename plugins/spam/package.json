@@ -18,7 +18,9 @@
   "dependencies": {
     "@cod/plugin-tenancy": "workspace:*",
     "@cod/shared": "workspace:*",
+    "@nestjs/common": "12.4.0",
     "@vendure/core": "3.8.1",
+    "ioredis": "5.11.1",
     "typeorm": "0.3.31"
   },
   "devDependencies": {

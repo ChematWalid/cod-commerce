@@ -108,8 +108,11 @@ export interface OrderCounterRow extends ReadModelScope {
   readonly count: number;
 }
 
-/** The parsed draft a hold keeps for the spam review: the phone in E.164, the Turnstile token dropped (D3429). */
-export type HeldDraft = Omit<PublicOrderDraft, 'turnstileToken'>;
+/**
+ * The parsed draft a hold keeps for the spam review: the phone in E.164, the Turnstile token (D3429) and the raw user
+ * agent (D4516) dropped.
+ */
+export type HeldDraft = Omit<PublicOrderDraft, 'turnstileToken' | 'userAgent'>;
 
 /** An `intake_hold` row (D3411): a held intake, with no Vendure order, number or outbox row. */
 export interface IntakeHoldRow extends ReadModelScope {

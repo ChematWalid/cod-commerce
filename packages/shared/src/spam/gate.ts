@@ -68,7 +68,7 @@ export interface HeldOrderRecord {
   readonly storeId: StoreId;
   readonly createdAt: Date;
   readonly expiresAt: Date;
-  readonly draft: Omit<PublicOrderDraft, 'turnstileToken'>;
+  readonly draft: Omit<PublicOrderDraft, 'turnstileToken' | 'userAgent'>;
   readonly reasons: readonly HoldReason[];
   readonly device: HeldDevice | null;
 }

@@ -20,10 +20,14 @@ export interface IntakeHoldSource {
   readonly receivedAt: Date;
 }
 
-/** The draft a hold keeps: everything but the Turnstile token, which is never persisted (D3429). */
+/**
+ * The draft a hold keeps: everything but the Turnstile token, which is never persisted (D3429), and the raw user
+ * agent; the hold keeps only what the spam engine read from it (D4516).
+ */
 export function heldDraftOf(draft: PublicOrderDraft): HeldDraft {
   const held = { ...draft };
   delete held.turnstileToken;
+  delete held.userAgent;
   return held;
 }
 

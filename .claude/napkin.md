@@ -74,11 +74,11 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: never hard-code a worker `DB_POOL_MAX`; it derives from `concurrentJobsOf(WORKER_POOL)` in `packages/shared/src/queues.ts`. A job that holds a transaction must not read on a second pooled connection (D2282, #485).
 7. **[2026-11-29] Storefront CSS tests match exact selector lists**
    Do instead: keep `.cod-form input,\n.cod-form select,\n.cod-form textarea`, `.button:disabled`, `.cart-line`, `.discount-code*` selectors as they are when restyling.
-7. **[2026-11-30] The COD form's Confirm is always enabled (#454); a tap before the chosen method's signed quote is held does nothing**
+8. **[2026-11-30] The COD form's Confirm is always enabled (#454); a tap before the chosen method's signed quote is held does nothing**
    Do instead: in browser tests wait for a signed `cart-quote` answer naming the commune (and the checked method) before clicking Confirm, never for `isEnabled()`.
-8. **[2026-11-30] `break-words` (`overflow-wrap: break-word`) never lowers a table cell's min-content; one long word widens a phone table**
+9. **[2026-11-30] `break-words` (`overflow-wrap: break-word`) never lowers a table cell's min-content; one long word widens a phone table**
    Do instead: use `[overflow-wrap:anywhere]` for names in phone table cells; measure with `table.style.width = 'min-content'` per column when a table overflows.
-9. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl`; `[dir='rtl'] …` CSS matches French and English stores too**
+10. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl`; `[dir='rtl'] …` CSS matches French and English stores too**
    Do instead: write `.thing:dir(rtl)`, which reads the store's own `dir` on the locale root.
 
 ## User Directives

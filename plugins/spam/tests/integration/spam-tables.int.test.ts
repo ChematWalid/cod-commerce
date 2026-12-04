@@ -24,8 +24,12 @@ const { server } = createPluginTestEnvironment({
   plugins: [
     // Tenancy keys its limiter by `req.ip`: these tests send no client address header.
     RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: '' }),
-    TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId: SNOWFLAKE_WORKER_ID }),
-    SpamPlugin,
+    TenancyPlugin.init({
+      redisUrl: TEST_REDIS_URL,
+      platformDomain: 'localhost',
+      snowflakeWorkerId: SNOWFLAKE_WORKER_ID,
+    }),
+    SpamPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv: 'test-spam-tables' }),
   ],
   db: loadPluginTestDbConfig(process.env),
 });
@@ -64,7 +68,9 @@ describe('spam tables', () => {
       timezone: 'Africa/Algiers',
       lastSummaryOn: null,
     });
-    await repositories().for(SpamBlockEntity).insert(a, { id: '2', kind: 'phone', value: PHONE, reason: 'fake_orders', createdAt: AT });
+    await repositories()
+      .for(SpamBlockEntity)
+      .insert(a, { id: '2', kind: 'phone', value: PHONE, reason: 'fake_orders', createdAt: AT });
     await repositories().for(TrustedDeviceEntity).insert(a, { id: '3', deviceKey: DEVICE, createdAt: AT });
     await repositories().for(AllowedPhoneEntity).insert(a, { id: '4', phoneE164: PHONE, createdAt: AT });
 

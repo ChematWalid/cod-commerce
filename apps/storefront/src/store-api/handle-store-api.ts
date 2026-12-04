@@ -1,3 +1,4 @@
+import { USER_AGENT_MAX_LENGTH } from '@cod/shared';
 import type { NextRequest } from 'next/server';
 import type { ResolvedStore } from '../tenancy/store-resolver';
 import { clientIpOf } from './client-ip';
@@ -6,7 +7,7 @@ import { type ProvincesDeps, provincesAnswer } from './provinces-answer';
 import { readCappedBody } from './read-capped-body';
 import { emptyResponse, forwardedJsonOf, jsonResponse, postRefusalOf, relayPostAnswer } from './relay-policy';
 import { forwardedQueryOf } from './store-api-query';
-import { postRouteOf, provincesRouteOf, upstreamPathOf } from './store-api-route';
+import { type PostRoute, postRouteOf, provincesRouteOf, upstreamPathOf } from './store-api-route';
 import { errorClassOf } from '../log/client-issue';
 
 /** What an upstream call carries besides its path. */
@@ -97,14 +98,22 @@ export async function handleStoreApiRequest(
   );
 }
 
+/** The request `User-Agent` clipped to what a draft keeps, over any client value; none removes the client's. */
+const userAgentOverride = (request: NextRequest): Record<string, string | undefined> => ({
+  userAgent: request.headers.get('user-agent')?.slice(0, USER_AGENT_MAX_LENGTH),
+});
+
 /** The JSON text to forward, or the status that refuses the body: 413 past the cap, 400 when not a JSON object. */
-async function relayBodyOf(request: NextRequest): Promise<{ ok: true; body: string } | { ok: false; status: number }> {
+async function relayBodyOf(
+  request: NextRequest,
+  route: PostRoute,
+): Promise<{ ok: true; body: string } | { ok: false; status: number }> {
   const read = await readCappedBody(request.body, RELAY_BODY_LIMIT_BYTES);
   if (!read.ok) {
     const status = read.reason === 'too_large' ? RELAY_STATUS.payloadTooLarge : RELAY_STATUS.badRequest;
     return { ok: false, status };
   }
-  const forwarded = forwardedJsonOf(read.text);
+  const forwarded = forwardedJsonOf(read.text, route.stampsUserAgent ? userAgentOverride(request) : {});
   return forwarded.ok ? forwarded : { ok: false, status: RELAY_STATUS.badRequest };
 }
 
@@ -112,8 +121,8 @@ async function relayBodyOf(request: NextRequest): Promise<{ ok: true; body: stri
  * `POST /api/store/<segments>` (shipping quote, cart quote, order, and the capture routes) for the store's own pages. Before any upstream
  * call, store resolution included: a path outside the table is 404, a foreign origin 403, a query 400, a body that
  * is not JSON 415, past `RELAY_BODY_LIMIT_BYTES` 413 (read as a stream, whatever `Content-Length` says) and not a
- * JSON object 400. A client `storeId`/`businessId` is removed; the host's store is signed. The api's answer goes
- * through `relayPostAnswer`.
+ * JSON object 400. A client `storeId`/`businessId` is removed; the host's store is signed. The order route carries
+ * the request `User-Agent` in the body, never the client's (D4502). The api's answer goes through `relayPostAnswer`.
  */
 export async function handleStoreApiPost(
   request: NextRequest,
@@ -124,7 +133,7 @@ export async function handleStoreApiPost(
   if (route === null) return emptyResponse(RELAY_STATUS.notFound);
   const refusal = postRefusalOf(request);
   if (refusal !== null) return emptyResponse(refusal);
-  const body = await relayBodyOf(request);
+  const body = await relayBodyOf(request, route);
   if (!body.ok) return emptyResponse(body.status);
   const store = await storeOrAnswer(request, deps);
   if (store instanceof Response) return store;
