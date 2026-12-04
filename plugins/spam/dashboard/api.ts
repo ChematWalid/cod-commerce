@@ -10,7 +10,7 @@ async function refusalOf(response: Response): Promise<SpamApiError> {
   // A proxy can answer an error page instead of JSON: the status alone still tells the UI what to say.
   const body: unknown = await response.json().catch(() => null);
   const record = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
-  return new SpamApiError(response.status, textOf(record['code']), textOf(record['reason']));
+  return new SpamApiError(response.status, textOf(record['code']), textOf(record['reason']), record['issues']);
 }
 
 /** The query string of the defined values, `?a=1&b=2`, or empty. */

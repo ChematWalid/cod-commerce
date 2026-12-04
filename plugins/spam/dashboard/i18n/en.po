@@ -430,3 +430,655 @@ msgstr "Other"
 #. js-lingui-explicit-id
 msgid "spam.settings-saved"
 msgstr "Spam protection saved"
+
+#. js-lingui-explicit-id
+msgid "spam.rules-title"
+msgstr "Your rules"
+
+#. js-lingui-explicit-id
+msgid "spam.rules-description"
+msgstr "Decide what happens to an order that matches. Rules run in this order, and the first match decides."
+
+#. js-lingui-explicit-id
+msgid "spam.error-rule-not-found"
+msgstr "This rule no longer exists. Go back to your rules."
+
+#. js-lingui-explicit-id
+msgid "spam.error-rules-full"
+msgstr "You have reached the limit of rules for this store. Delete one to add another."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.new"
+msgstr "New rule"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.cap"
+msgstr "You have reached the limit of {max} rules. Delete one to add another."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.empty"
+msgstr "No rules yet. Add one, or start from a ready-made rule."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.templates-title"
+msgstr "Start from a ready-made rule"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.toggle"
+msgstr "Turn the rule {name} on or off"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.move-up"
+msgstr "Move {name} up"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.move-down"
+msgstr "Move {name} down"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.up"
+msgstr "Up"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.down"
+msgstr "Down"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.moved"
+msgstr "{name} is now number {position} of {count}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.edit"
+msgstr "Edit"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.view"
+msgstr "View"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.delete"
+msgstr "Delete"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.delete-named"
+msgstr "Delete the rule {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.delete-title"
+msgstr "Delete this rule?"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.delete-body"
+msgstr "{name} will stop applying to new orders. Orders it already held stay as they are."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.deleted"
+msgstr "Rule deleted"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.new-heading"
+msgstr "New rule"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.block-title"
+msgstr "Rule"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.back"
+msgstr "Back to your rules"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.saved"
+msgstr "Rule saved"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.unsaved"
+msgstr "You have unsaved changes"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.discard"
+msgstr "Discard"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.save"
+msgstr "Save rule"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.leave-title"
+msgstr "Leave without saving?"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.leave-body"
+msgstr "Your changes to this rule will be lost."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.leave-stay"
+msgstr "Keep editing"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.leave-go"
+msgstr "Leave"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.name-label"
+msgstr "Rule name"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.enabled-label"
+msgstr "Rule is on"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.enabled-hint"
+msgstr "A rule that is off stays in the list but is never applied."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.conditions-title"
+msgstr "When an order matches all of these"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.conditions-hint"
+msgstr "Every condition must hold for the rule to apply."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.conditions-empty"
+msgstr "No conditions yet. Add one."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.condition-add"
+msgstr "Add a condition"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.conditions-cap"
+msgstr "A rule can have at most {max} conditions."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.condition-n"
+msgstr "Condition {n}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.condition-field"
+msgstr "What to check"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.condition-op"
+msgstr "How to compare"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.condition-remove"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field-soon"
+msgstr "not available yet"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field-unknown"
+msgstr "This condition uses something this version does not know. Remove it or change it."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field-unavailable-hint"
+msgstr "Not available yet: {needs}. A rule cannot be saved with it."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.fix-issues"
+msgstr "{count, plural, one {Fix # problem below} other {Fix # problems below}}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.issue-generic"
+msgstr "This entry is not valid."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action-legend"
+msgstr "What happens to a matching order"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action-spam-hint"
+msgstr "The order is held for you to review, and the buyer is not told."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action-flag-hint"
+msgstr "The order goes through and is marked suspicious so you can look at it."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action-accept-hint"
+msgstr "The order goes through even if the standard checks would hold it."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.cannot-hold"
+msgstr "To Spam is off while the rule checks {fields}, which can only flag or accept."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-remove"
+msgstr "Remove {value}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-add"
+msgstr "Add"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.list-hint"
+msgstr "Press Enter to add. Separate several with commas or new lines. Up to {max}."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.list-full"
+msgstr "The list is full ({max} values). Remove one to add another."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-range"
+msgstr "{min} to {max}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-windowed"
+msgstr "{count} within {window}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-range-hint"
+msgstr "From {min} to {max}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.range-from"
+msgstr "From"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.range-to"
+msgstr "To"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.windowed-count"
+msgstr "At least"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.windowed-window"
+msgstr "Within"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-unsupported"
+msgstr "This value cannot be edited here:"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-input"
+msgstr "Values for {field}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-wilayas"
+msgstr "Wilayas"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-options"
+msgstr "Choices for {field}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-number"
+msgstr "Number for {field}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.group.order"
+msgstr "The order"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.group.history"
+msgstr "The buyer's history"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.group.identity"
+msgstr "Device and connection"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.name"
+msgstr "Buyer name"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.address"
+msgstr "Address"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.phone"
+msgstr "Phone number"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.wilaya"
+msgstr "Wilaya"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.product"
+msgstr "Product"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.quantity"
+msgstr "Quantity"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.delivery"
+msgstr "Delivery type"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.source"
+msgstr "Where the buyer came from"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.delivered"
+msgstr "Orders delivered to this buyer"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.returned"
+msgstr "Orders returned by this buyer"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.device_orders"
+msgstr "Orders from the device"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.device_phones"
+msgstr "Different numbers from the device"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.device_ad_clicks"
+msgstr "Ad clicks from the device"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.shared_link"
+msgstr "Opened through a shared link"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.ip_orders"
+msgstr "Orders from the same connection"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.fill_time"
+msgstr "Seconds to fill the form"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.network"
+msgstr "Connection location"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.app"
+msgstr "App or browser"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.contains"
+msgstr "contains"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.contains_word"
+msgstr "contains the word"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.in_list"
+msgstr "is one of"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.starts_with"
+msgstr "starts with"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.gte"
+msgstr "is at least"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.lte"
+msgstr "is at most"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.between"
+msgstr "is between"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.is"
+msgstr "is"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.has_any"
+msgstr "includes any of"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.abroad"
+msgstr "is outside Algeria"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.home"
+msgstr "Home delivery"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.desk"
+msgstr "Pickup desk"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.facebook"
+msgstr "Facebook"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.instagram"
+msgstr "Instagram"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.tiktok"
+msgstr "TikTok"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.snapchat"
+msgstr "Snapchat"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.google"
+msgstr "Google"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.direct"
+msgstr "Direct visit"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.other"
+msgstr "Other"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.messenger"
+msgstr "Messenger"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.telegram"
+msgstr "Telegram"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.other_app"
+msgstr "Another app"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.browser"
+msgstr "A regular browser"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.window.10m"
+msgstr "10 minutes"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.window.1h"
+msgstr "1 hour"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.window.6h"
+msgstr "6 hours"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.window.24h"
+msgstr "24 hours"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.window.7d"
+msgstr "7 days"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.product"
+msgstr "the order does not tell which product it holds yet"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.delivered"
+msgstr "delivered and returned statuses are not recorded on orders yet"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.returned"
+msgstr "delivered and returned statuses are not recorded on orders yet"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.device_ad_clicks"
+msgstr "the storefront does not report ad clicks yet"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.shared_link"
+msgstr "the storefront does not report shared links yet"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.ip_orders"
+msgstr "connections are not counted yet"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.network"
+msgstr "the buyer's country is not known yet"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action.spam"
+msgstr "To Spam"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action.flag"
+msgstr "Flag as suspicious"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action.accept"
+msgstr "Always accept"
+
+#. js-lingui-explicit-id
+msgid "spam.template.junk-names.name"
+msgstr "Junk-looking names"
+
+#. js-lingui-explicit-id
+msgid "spam.template.junk-names.hint"
+msgstr "Holds orders whose name contains keyboard mashing such as asdf or qwerty."
+
+#. js-lingui-explicit-id
+msgid "spam.template.bulk-one-wilaya.name"
+msgstr "Big quantity in one wilaya"
+
+#. js-lingui-explicit-id
+msgid "spam.template.bulk-one-wilaya.hint"
+msgstr "Holds large quantities sent to one wilaya. Set the wilaya and the quantity for your store."
+
+#. js-lingui-explicit-id
+msgid "spam.template.many-from-device.name"
+msgstr "Many orders from one device"
+
+#. js-lingui-explicit-id
+msgid "spam.template.many-from-device.hint"
+msgstr "Holds repeated orders from the same device within a short time."
+
+#. js-lingui-explicit-id
+msgid "spam.template.in-app-fast-fill.name"
+msgstr "In-app browser and a very fast form"
+
+#. js-lingui-explicit-id
+msgid "spam.template.in-app-fast-fill.hint"
+msgstr "Flags orders from social apps where the form was filled in a few seconds."
+
+#. js-lingui-explicit-id
+msgid "spam.template.phone-prefixes.name"
+msgstr "Phone prefixes to watch"
+
+#. js-lingui-explicit-id
+msgid "spam.template.phone-prefixes.hint"
+msgstr "Flags numbers that start with a prefix you list. Replace the examples with your own."
+
+#. js-lingui-explicit-id
+msgid "spam.template.fast-fill.name"
+msgstr "Form filled in seconds"
+
+#. js-lingui-explicit-id
+msgid "spam.template.fast-fill.hint"
+msgstr "Flags orders where the form was filled in a few seconds, as a bot would."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.name-required"
+msgstr "Give the rule a name."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.name-too-long"
+msgstr "The name can have at most {max} characters."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.no-conditions"
+msgstr "Add at least one condition."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.too-many-conditions"
+msgstr "A rule can have at most {max} conditions."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.unknown-field"
+msgstr "This version does not know the condition {field}. Remove it."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field-unavailable"
+msgstr "{field} cannot be used yet: {needs}."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field-cannot-hold"
+msgstr "{field} can only flag or accept an order. Choose another action or remove this condition."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.unknown-op"
+msgstr "{field} cannot be compared this way."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.invalid-value"
+msgstr "This value is not valid."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.empty-list"
+msgstr "Add at least one value."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.list-too-long"
+msgstr "A list can have at most {max} values."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.list-too-large"
+msgstr "The list is too long: at most {max} characters in all."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.empty-value"
+msgstr "A value cannot be empty."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-too-short"
+msgstr "Each value needs at least {min} characters."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-too-long"
+msgstr "Each value can have at most {max} characters."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.duplicate-value"
+msgstr "The same value is listed twice."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.invalid-phone"
+msgstr "One of the numbers is not an Algerian phone number."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.invalid-prefix"
+msgstr "A prefix is digits only, with an optional + at the start."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.out-of-range"
+msgstr "Use a number from {min} to {max}."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.range-inverted"
+msgstr "The first number must not be larger than the second."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.unknown-option"
+msgstr "{option} is not one of the choices."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.unknown-window"
+msgstr "{window} is not one of the time windows."

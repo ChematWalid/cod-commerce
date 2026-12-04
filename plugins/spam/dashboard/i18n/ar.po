@@ -430,3 +430,655 @@ msgstr "سبب آخر"
 #. js-lingui-explicit-id
 msgid "spam.settings-saved"
 msgstr "حُفظت إعدادات الحماية"
+
+#. js-lingui-explicit-id
+msgid "spam.rules-title"
+msgstr "قواعدك"
+
+#. js-lingui-explicit-id
+msgid "spam.rules-description"
+msgstr "حدّد ما يحدث للطلب الذي تنطبق عليه القاعدة. تُطبَّق القواعد بهذا الترتيب، وأول قاعدة تنطبق هي التي تحسم."
+
+#. js-lingui-explicit-id
+msgid "spam.error-rule-not-found"
+msgstr "لم تعد هذه القاعدة موجودة. ارجع إلى قواعدك."
+
+#. js-lingui-explicit-id
+msgid "spam.error-rules-full"
+msgstr "بلغت الحد الأقصى للقواعد في هذا المتجر. احذف قاعدة لإضافة أخرى."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.new"
+msgstr "قاعدة جديدة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.cap"
+msgstr "بلغت الحد الأقصى وهو {max} قاعدة. احذف قاعدة لإضافة أخرى."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.empty"
+msgstr "لا توجد قواعد بعد. أضف قاعدة أو ابدأ من قاعدة جاهزة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.templates-title"
+msgstr "ابدأ من قاعدة جاهزة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.toggle"
+msgstr "تشغيل أو إيقاف القاعدة {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.move-up"
+msgstr "نقل {name} للأعلى"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.move-down"
+msgstr "نقل {name} للأسفل"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.up"
+msgstr "أعلى"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.down"
+msgstr "أسفل"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.moved"
+msgstr "{name} أصبحت الآن رقم {position} من {count}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.edit"
+msgstr "تعديل"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.view"
+msgstr "عرض"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.delete"
+msgstr "حذف"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.delete-named"
+msgstr "حذف القاعدة {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.delete-title"
+msgstr "حذف هذه القاعدة؟"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.delete-body"
+msgstr "{name} ستتوقف عن العمل على الطلبات الجديدة. الطلبات التي أوقفتها سابقًا تبقى كما هي."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.deleted"
+msgstr "حُذفت القاعدة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.new-heading"
+msgstr "قاعدة جديدة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.block-title"
+msgstr "القاعدة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.back"
+msgstr "العودة إلى قواعدك"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.saved"
+msgstr "حُفظت القاعدة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.unsaved"
+msgstr "لديك تغييرات غير محفوظة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.discard"
+msgstr "تجاهل التغييرات"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.save"
+msgstr "حفظ القاعدة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.leave-title"
+msgstr "المغادرة دون حفظ؟"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.leave-body"
+msgstr "ستضيع تغييراتك على هذه القاعدة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.leave-stay"
+msgstr "متابعة التعديل"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.leave-go"
+msgstr "مغادرة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.name-label"
+msgstr "اسم القاعدة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.enabled-label"
+msgstr "القاعدة مفعّلة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.enabled-hint"
+msgstr "القاعدة المتوقفة تبقى في القائمة لكنها لا تُطبَّق أبدًا."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.conditions-title"
+msgstr "عندما يطابق الطلب كل ما يلي"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.conditions-hint"
+msgstr "يجب أن تتحقق كل الشروط حتى تنطبق القاعدة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.conditions-empty"
+msgstr "لا توجد شروط بعد. أضف شرطًا."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.condition-add"
+msgstr "إضافة شرط"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.conditions-cap"
+msgstr "يمكن أن تحتوي القاعدة على {max} شروط كحد أقصى."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.condition-n"
+msgstr "الشرط {n}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.condition-field"
+msgstr "ما الذي يُفحص"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.condition-op"
+msgstr "طريقة المقارنة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.condition-remove"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field-soon"
+msgstr "غير متاح بعد"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field-unknown"
+msgstr "هذا الشرط يستخدم شيئًا لا تعرفه هذه النسخة. أزله أو غيّره."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field-unavailable-hint"
+msgstr "غير متاح بعد: {needs}. لا يمكن حفظ قاعدة تحتوي عليه."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.fix-issues"
+msgstr "{count, plural, zero {لا مشاكل} one {أصلح مشكلة واحدة أدناه} two {أصلح مشكلتين أدناه} few {أصلح # مشاكل أدناه} many {أصلح # مشكلة أدناه} other {أصلح # مشكلة أدناه}}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.issue-generic"
+msgstr "هذا الإدخال غير صالح."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action-legend"
+msgstr "ما يحدث للطلب المطابق"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action-spam-hint"
+msgstr "يُوقَف الطلب لتراجعه أنت، ولا يُخبَر المشتري."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action-flag-hint"
+msgstr "يمرّ الطلب ويُوضع عليه علامة مشبوه لتلقي نظرة عليه."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action-accept-hint"
+msgstr "يمرّ الطلب حتى لو كانت الفحوص المعتادة ستوقفه."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.cannot-hold"
+msgstr "خيار «إلى الطلبات المشبوهة» متوقف ما دامت القاعدة تفحص {fields}، فهذا الفحص يمكنه فقط وضع علامة أو القبول."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-remove"
+msgstr "إزالة {value}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-add"
+msgstr "إضافة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.list-hint"
+msgstr "اضغط Enter للإضافة. افصل بين عدة قيم بفاصلة أو بسطر جديد. حتى {max} قيمة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.list-full"
+msgstr "القائمة ممتلئة ({max} قيمة). أزل قيمة لإضافة أخرى."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-range"
+msgstr "من {min} إلى {max}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-windowed"
+msgstr "{count} خلال {window}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-range-hint"
+msgstr "من {min} إلى {max}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.range-from"
+msgstr "من"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.range-to"
+msgstr "إلى"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.windowed-count"
+msgstr "على الأقل"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.windowed-window"
+msgstr "خلال"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-unsupported"
+msgstr "لا يمكن تعديل هذه القيمة هنا:"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-input"
+msgstr "قيم {field}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-wilayas"
+msgstr "الولايات"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-options"
+msgstr "خيارات {field}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-number"
+msgstr "رقم {field}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.group.order"
+msgstr "الطلب"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.group.history"
+msgstr "سجل المشتري"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.group.identity"
+msgstr "الجهاز والاتصال"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.name"
+msgstr "اسم المشتري"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.address"
+msgstr "العنوان"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.phone"
+msgstr "رقم الهاتف"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.product"
+msgstr "المنتج"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.quantity"
+msgstr "الكمية"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.delivery"
+msgstr "نوع التوصيل"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.source"
+msgstr "مصدر المشتري"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.delivered"
+msgstr "الطلبات المسلّمة لهذا المشتري"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.returned"
+msgstr "الطلبات التي أرجعها هذا المشتري"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.device_orders"
+msgstr "طلبات من الجهاز"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.device_phones"
+msgstr "أرقام مختلفة من الجهاز"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.device_ad_clicks"
+msgstr "نقرات إعلانية من الجهاز"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.shared_link"
+msgstr "فُتح عبر رابط مشارَك"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.ip_orders"
+msgstr "طلبات من الاتصال نفسه"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.fill_time"
+msgstr "ثواني ملء النموذج"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.network"
+msgstr "موقع الاتصال"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field.app"
+msgstr "التطبيق أو المتصفح"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.contains"
+msgstr "يحتوي على"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.contains_word"
+msgstr "يحتوي على الكلمة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.in_list"
+msgstr "هو أحد"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.starts_with"
+msgstr "يبدأ بـ"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.gte"
+msgstr "لا يقل عن"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.lte"
+msgstr "لا يزيد عن"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.between"
+msgstr "بين"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.is"
+msgstr "هو"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.has_any"
+msgstr "يتضمن أيًّا من"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.abroad"
+msgstr "خارج الجزائر"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.home"
+msgstr "التوصيل إلى المنزل"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.desk"
+msgstr "الاستلام من المكتب"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.facebook"
+msgstr "فيسبوك"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.instagram"
+msgstr "إنستغرام"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.tiktok"
+msgstr "تيك توك"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.snapchat"
+msgstr "سناب شات"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.google"
+msgstr "غوغل"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.direct"
+msgstr "زيارة مباشرة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.other"
+msgstr "أخرى"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.messenger"
+msgstr "ماسنجر"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.telegram"
+msgstr "تيليغرام"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.other_app"
+msgstr "تطبيق آخر"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.option.browser"
+msgstr "متصفح عادي"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.window.10m"
+msgstr "10 دقائق"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.window.1h"
+msgstr "ساعة واحدة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.window.6h"
+msgstr "6 ساعات"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.window.24h"
+msgstr "24 ساعة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.window.7d"
+msgstr "7 أيام"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.product"
+msgstr "الطلب لا يحدد بعد المنتج الذي يحتويه"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.delivered"
+msgstr "حالتا التسليم والإرجاع غير مسجلتين على الطلبات بعد"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.returned"
+msgstr "حالتا التسليم والإرجاع غير مسجلتين على الطلبات بعد"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.device_ad_clicks"
+msgstr "واجهة المتجر لا ترسل النقرات الإعلانية بعد"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.shared_link"
+msgstr "واجهة المتجر لا ترسل الروابط المشاركة بعد"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.ip_orders"
+msgstr "الاتصالات غير محسوبة بعد"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.needs.network"
+msgstr "بلد المشتري غير معروف بعد"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action.spam"
+msgstr "إلى الطلبات المشبوهة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action.flag"
+msgstr "وضع علامة مشبوه"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.action.accept"
+msgstr "قبول دائمًا"
+
+#. js-lingui-explicit-id
+msgid "spam.template.junk-names.name"
+msgstr "أسماء تبدو عشوائية"
+
+#. js-lingui-explicit-id
+msgid "spam.template.junk-names.hint"
+msgstr "توقف الطلبات التي يحتوي اسمها على ضرب عشوائي على لوحة المفاتيح مثل asdf أو qwerty."
+
+#. js-lingui-explicit-id
+msgid "spam.template.bulk-one-wilaya.name"
+msgstr "كمية كبيرة في ولاية واحدة"
+
+#. js-lingui-explicit-id
+msgid "spam.template.bulk-one-wilaya.hint"
+msgstr "توقف الكميات الكبيرة المرسلة إلى ولاية واحدة. حدّد الولاية والكمية المناسبتين لمتجرك."
+
+#. js-lingui-explicit-id
+msgid "spam.template.many-from-device.name"
+msgstr "طلبات كثيرة من جهاز واحد"
+
+#. js-lingui-explicit-id
+msgid "spam.template.many-from-device.hint"
+msgstr "توقف الطلبات المتكررة من الجهاز نفسه خلال وقت قصير."
+
+#. js-lingui-explicit-id
+msgid "spam.template.in-app-fast-fill.name"
+msgstr "متصفح داخل تطبيق ونموذج سريع جدًا"
+
+#. js-lingui-explicit-id
+msgid "spam.template.in-app-fast-fill.hint"
+msgstr "تضع علامة على الطلبات القادمة من تطبيقات التواصل حين يُملأ النموذج في ثوانٍ قليلة."
+
+#. js-lingui-explicit-id
+msgid "spam.template.phone-prefixes.name"
+msgstr "بادئات هاتف تستحق المراقبة"
+
+#. js-lingui-explicit-id
+msgid "spam.template.phone-prefixes.hint"
+msgstr "تضع علامة على الأرقام التي تبدأ ببادئة تحددها. استبدل الأمثلة ببادئاتك."
+
+#. js-lingui-explicit-id
+msgid "spam.template.fast-fill.name"
+msgstr "نموذج مملوء في ثوانٍ"
+
+#. js-lingui-explicit-id
+msgid "spam.template.fast-fill.hint"
+msgstr "تضع علامة على الطلبات التي مُلئ نموذجها في ثوانٍ قليلة، كما يفعل برنامج آلي."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.name-required"
+msgstr "أعطِ القاعدة اسمًا."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.name-too-long"
+msgstr "يمكن أن يحتوي الاسم على {max} حرفًا كحد أقصى."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.no-conditions"
+msgstr "أضف شرطًا واحدًا على الأقل."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.too-many-conditions"
+msgstr "يمكن أن تحتوي القاعدة على {max} شروط كحد أقصى."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.unknown-field"
+msgstr "هذه النسخة لا تعرف الشرط {field}. أزله."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field-unavailable"
+msgstr "لا يمكن استخدام {field} بعد: {needs}."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.field-cannot-hold"
+msgstr "{field} يمكنه فقط وضع علامة على الطلب أو قبوله. اختر إجراءً آخر أو أزل هذا الشرط."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.unknown-op"
+msgstr "لا يمكن مقارنة {field} بهذه الطريقة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.invalid-value"
+msgstr "هذه القيمة غير صالحة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.empty-list"
+msgstr "أضف قيمة واحدة على الأقل."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.list-too-long"
+msgstr "يمكن أن تحتوي القائمة على {max} قيمة كحد أقصى."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.list-too-large"
+msgstr "القائمة طويلة جدًا: {max} حرفًا كحد أقصى في المجموع."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.empty-value"
+msgstr "لا يمكن أن تكون القيمة فارغة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-too-short"
+msgstr "كل قيمة تحتاج إلى {min} أحرف على الأقل."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-too-long"
+msgstr "يمكن أن تحتوي كل قيمة على {max} حرفًا كحد أقصى."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.duplicate-value"
+msgstr "القيمة نفسها مذكورة مرتين."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.invalid-phone"
+msgstr "أحد الأرقام ليس رقم هاتف جزائريًا."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.invalid-prefix"
+msgstr "البادئة أرقام فقط، مع + اختيارية في البداية."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.out-of-range"
+msgstr "استخدم رقمًا من {min} إلى {max}."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.range-inverted"
+msgstr "يجب ألا يكون الرقم الأول أكبر من الثاني."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.unknown-option"
+msgstr "{option} ليس من الخيارات المتاحة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.unknown-window"
+msgstr "{window} ليست من الفترات الزمنية المتاحة."
