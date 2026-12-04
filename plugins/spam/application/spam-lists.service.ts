@@ -1,6 +1,10 @@
 import {
   type AllowedPhoneView,
   MAX_TRUSTED_DEVICES,
+  type OrderBanBody,
+  type OrderBanView,
+  type OrderUnbanBody,
+  type OrderUnbanView,
   maskPhone,
   type SpamBlockView,
   type SpamPage,
@@ -9,7 +13,7 @@ import {
   type TrustedDeviceView,
 } from '@cod/shared';
 import { TrustedDevicesFullError } from '../domain/errors';
-import type { SpamBlockRow } from '../domain/spam-block';
+import { blockTargetOf, type SpamBlockRow } from '../domain/spam-block';
 import { coversBusiness, requireBusiness } from '../domain/spam-reach';
 import type { BuyerBans } from './buyer-bans.service';
 import type { SpamCaller } from './held-orders.service';
@@ -21,7 +25,7 @@ export interface SpamListsPorts {
   readonly allowed: SpamListStore;
   readonly trusted: SpamListStore;
   readonly blocks: Pick<SpamBlockStore, 'list'>;
-  readonly bans: Pick<BuyerBans, 'unbanById'>;
+  readonly bans: Pick<BuyerBans, 'ban' | 'unban' | 'unbanById'>;
 }
 
 const pageOf = <T extends { readonly id: string }>(items: readonly T[], limit: number): SpamPage<T> => ({
@@ -49,6 +53,19 @@ export class SpamListsService {
       rows.map((row) => this.blockView(caller, row)),
       page.limit,
     );
+  }
+
+  /** Bans a phone or device in every store of the business (`customer.banned` once); a repeat keeps the row. */
+  async ban(caller: SpamCaller, body: OrderBanBody): Promise<OrderBanView> {
+    requireBusiness(caller.reach, caller.reach.manage);
+    const { block, created } = await this.ports.bans.ban(caller.scope, blockTargetOf(body), body.reason);
+    return { block: this.blockView(caller, block), created };
+  }
+
+  /** Lifts the ban on a phone or device in every store (`customer.unbanned` once); false when none was there. */
+  async unban(caller: SpamCaller, body: OrderUnbanBody): Promise<OrderUnbanView> {
+    requireBusiness(caller.reach, caller.reach.manage);
+    return { unbanned: (await this.ports.bans.unban(caller.scope, blockTargetOf(body))) !== null };
   }
 
   /** Lifts block `id` (and writes `customer.unbanned`); false when the business holds no such block. */

@@ -7,6 +7,7 @@ import { BUYER_STANDING, type BuyerStandingPort } from './application/ports/buye
 import { DEVICE_VELOCITY, type DeviceVelocityPort } from './application/ports/device-velocity.port';
 import { SPAM_LEVEL, type SpamLevelPort } from './application/ports/spam-level.port';
 import { SpamEvaluator } from './application/spam-evaluator';
+import { BansController } from './api/bans.controller';
 import { HeldOrdersController } from './api/held-orders.controller';
 import { SpamCallers } from './api/spam-callers';
 import { SpamListsController } from './api/spam-lists.controller';
@@ -50,7 +51,7 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
     ...SPAM_REVIEW_PROVIDERS,
     SpamCallers,
   ],
-  controllers: [HeldOrdersController, SpamSettingsController, SpamListsController],
+  controllers: [HeldOrdersController, SpamSettingsController, SpamListsController, BansController],
   compatibility: '^3.8.0',
 })
 export class SpamPlugin implements OnModuleInit {

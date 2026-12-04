@@ -194,3 +194,14 @@ export const allowedPhoneBodySchema = z.strictObject({ phone: buyerPhoneSchema }
 
 /** `POST /spam/trusted-devices`: a team device the business never holds. */
 export const trustedDeviceBodySchema = z.strictObject({ deviceKey: deviceKeySchema });
+
+/** What `POST /orders/ban` answers: the block row (phone masked like the list) and whether this call made it. */
+export interface OrderBanView {
+  readonly block: SpamBlockView;
+  readonly created: boolean;
+}
+
+/** What `POST /orders/unban` answers: whether a block was lifted (false: none was there). */
+export interface OrderUnbanView {
+  readonly unbanned: boolean;
+}

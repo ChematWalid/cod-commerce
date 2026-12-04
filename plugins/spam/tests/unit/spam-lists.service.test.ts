@@ -37,7 +37,11 @@ const serviceOf = (allowed = memoryList(), trusted = memoryList()) =>
     allowed,
     trusted,
     blocks: { list: () => Promise.resolve([]) },
-    bans: { unbanById: () => Promise.resolve(null) },
+    bans: {
+      ban: () => Promise.reject(new Error('not used')),
+      unban: () => Promise.resolve(null),
+      unbanById: () => Promise.resolve(null),
+    },
   });
 
 describe('spam lists service (D4506)', () => {
@@ -53,6 +57,8 @@ describe('spam lists service (D4506)', () => {
       service.trust(oneStore, 'device'),
       service.untrust(oneStore, '1'),
       service.unblock(oneStore, '1'),
+      service.ban(oneStore, { phone: '+213555555555', reason: 'fake_orders' }),
+      service.unban(oneStore, { deviceKey: 'device' }),
     ];
 
     // Assert
