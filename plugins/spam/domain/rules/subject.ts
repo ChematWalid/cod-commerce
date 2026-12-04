@@ -17,9 +17,12 @@ export interface RuleSubject {
   readonly delivery: 'home' | 'desk';
   /** The traffic source (`sources.json`); `direct` when the storefront captured no attribution. */
   readonly source: string;
-  /** Seconds from the first input to the submit; unknown when the form saw no input (the storefront sends 0). */
+  /**
+   * Seconds from the first input to the submit; 0 when the form saw no input (the storefront sends 0, D4611), so a
+   * fast-fill rule matches a scripted submit. Unknown only for a submit that carries no timing (a past order).
+   */
   readonly fillSeconds: number | null;
-  /** The in-app browser of the user agent (`browser` for none); unknown without a user agent. */
+  /** The in-app browser of the user agent (`browser` for none); unknown without a user agent or with an empty one. */
   readonly app: string | null;
   /** The device's counts per window; unknown when velocity is unavailable (fail open, never 0). */
   readonly velocity: RuleVelocity | null;
@@ -27,7 +30,7 @@ export interface RuleSubject {
 
 /** The {@link RuleSubject} of `draft`, with the device's `velocity` (null when unavailable). */
 export function ruleSubjectOf(draft: PublicOrderDraft, velocity: RuleVelocity | null): RuleSubject {
-  const { orderClient } = draft;
+  const { orderClient, userAgent } = draft;
   return {
     name: orderClient.name,
     address: orderClient.address ?? null,
@@ -36,8 +39,8 @@ export function ruleSubjectOf(draft: PublicOrderDraft, velocity: RuleVelocity | 
     quantity: draft.orderItems.reduce((sum, { quantity }) => sum + quantity, 0),
     delivery: draft.stopdesk ? 'desk' : 'home',
     source: trafficSourceOf(draft.attribution),
-    fillSeconds: draft.formMs > 0 ? draft.formMs / MS_PER_SECOND : null,
-    app: draft.userAgent === undefined ? null : deviceOfUserAgent(draft.userAgent).inApp,
+    fillSeconds: draft.formMs / MS_PER_SECOND,
+    app: userAgent === undefined || userAgent === '' ? null : deviceOfUserAgent(userAgent).inApp,
     velocity,
   };
 }

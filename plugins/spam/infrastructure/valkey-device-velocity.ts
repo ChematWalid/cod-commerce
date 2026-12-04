@@ -5,6 +5,7 @@ import type { DeviceVelocityPort, VelocitySubmit } from '../application/ports/de
 import { VELOCITY_KEY_PART, VELOCITY_WINDOW_MS } from '../domain/constants';
 import {
   type DeviceVelocity,
+  VELOCITY_MAX_KEPT,
   VELOCITY_RETENTION_MS,
   VELOCITY_RULE_WINDOWS,
   type WindowCounts,
@@ -20,7 +21,8 @@ const windowsOf = ([, ...rule]: readonly number[]): WindowCounts =>
 
 /**
  * {@link DeviceVelocityPort} on Valkey sorted sets (D4503, D4604): per business and device key, the submits, numbers
- * and wilayas scored by time, trimmed to the longest rule window (7 days) and kept that long after the last submit.
+ * and wilayas scored by time, trimmed to the longest rule window (7 days) and to the newest `VELOCITY_MAX_KEPT` (D4613),
+ * and kept that long after the last submit.
  * Each window is a `ZCOUNT` in the same transaction, so the built-in counts stay exactly 24 h. A Valkey fault is
  * logged and answered `null` (fail open): velocity never stops an order.
  */
@@ -41,7 +43,13 @@ export class ValkeyDeviceVelocity implements DeviceVelocityPort {
           { key: `${key}:phones`, member: submit.phoneE164 },
           { key: `${key}:wilayas`, member: submit.provinceCode },
         ],
-        { score: at, cutoff: at - VELOCITY_RETENTION_MS, ttlSeconds: VELOCITY_RETENTION_MS / MS_PER_SECOND, since },
+        {
+          score: at,
+          cutoff: at - VELOCITY_RETENTION_MS,
+          ttlSeconds: VELOCITY_RETENTION_MS / MS_PER_SECOND,
+          since,
+          keep: VELOCITY_MAX_KEPT,
+        },
       );
       return {
         counts: { submissions24h: submits[0] ?? 0, phones24h: phones[0] ?? 0, wilayas24h: wilayas[0] ?? 0 },

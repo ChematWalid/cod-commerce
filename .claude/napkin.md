@@ -29,7 +29,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 8. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
 9. **[2026-12-04] Several agents committing in one worktree sweep each other's edits into their commits**
-   Do instead: each agent stages only its own paths (`git add <paths>` or `git commit --only <paths>`), never `git add -A`/`commit -a`; give UI and evidence agents separate files or a detached worktree.
+   Do instead: each agent stages only its own paths (`git add <paths>` or `git commit --only <paths>`), never `git add -A`/`commit -a`; give UI and evidence agents separate files or a detached worktree. For a file both agents edited, stage only your hunks (`git diff <file>` → keep your hunks in a scratch patch → `git apply --cached`), then plain `git commit` after checking `git diff --cached --stat`.
 10. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**
     Do instead: open independent PRs from `origin/main`; if stacked, `git merge origin/main` locally (never force-push), keep your side of the code, take `main`'s lockfile and re-run `pnpm install`. Never `gh pr merge --delete-branch` a base branch with open stacked PRs: GitHub closes them instead of retargeting.
 

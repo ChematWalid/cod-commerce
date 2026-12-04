@@ -1,7 +1,8 @@
-import { toBusinessId } from '@cod/shared';
+import { SPAM_LEVELS, SPAM_RULE_SCHEMA, toBusinessId } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VelocitySubmit } from '../../application/ports/device-velocity.port';
+import { VELOCITY_MAX_KEPT } from '../../domain/rules/velocity-windows';
 import { ValkeyDeviceVelocity } from '../../infrastructure/valkey-device-velocity';
 import { FakeVelocityValkey } from '../fakes/fake-velocity-valkey';
 
@@ -94,6 +95,41 @@ describe('device velocity (D4503)', () => {
     // Assert
     expect([...valkey.expiries.values()]).toEqual([604_800, 604_800, 604_800]);
     expect([...valkey.expiries.keys()].every((key) => key.startsWith(`test:spam:velocity:9101:${DEVICE}:`))).toBe(true);
+  });
+
+  it('keeps only the newest submits any rule or built-in limit can ask for, per set (D4613)', async () => {
+    // Arrange
+    const valkey = new FakeVelocityValkey();
+    const velocity = velocityOn(valkey);
+    for (let minute = 0; minute < VELOCITY_MAX_KEPT + 3; minute += 1) {
+      await velocity.record(A, submitAt(minute / 60, `+21355500${String(1000 + minute)}`));
+    }
+
+    // Act
+    const counts = await velocity.record(A, submitAt(2));
+
+    // Assert
+    expect(valkey.sets.get(`test:spam:velocity:9101:${DEVICE}:submits`)?.size).toBe(VELOCITY_MAX_KEPT);
+    expect(counts?.counts.submissions24h).toBe(VELOCITY_MAX_KEPT);
+    expect(counts?.windows.device_phones['24h']).toBe(VELOCITY_MAX_KEPT);
+  });
+
+  it('caps the sets at no less than the largest rule count and every built-in limit plus one', () => {
+    // Arrange
+    const ruleMax = SPAM_RULE_SCHEMA.fields
+      .filter(({ id }) => id === 'device_orders' || id === 'device_phones')
+      .flatMap(({ ops }) => ops.map(({ value }) => (value.type === 'windowed_count' ? value.max : 0)));
+    const builtIn = Object.values(SPAM_LEVELS).flatMap((level) => [
+      level.maxSubmissions24h ?? 0,
+      level.maxPhones24h ?? 0,
+      level.maxWilayas24h ?? 0,
+    ]);
+
+    // Act
+    const needed = Math.max(...ruleMax, ...builtIn.map((limit) => limit + 1));
+
+    // Assert
+    expect(VELOCITY_MAX_KEPT).toBe(needed);
   });
 
   it('fails open: no counts and a logged warning when Valkey is down, never a throw', async () => {

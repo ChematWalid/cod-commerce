@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { SpamRuleDraft, SpamRuleView } from '@cod/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { fieldOf } from '../isolation/http';
 import { acceptedOf, type IntakeBusiness } from '../isolation/intake-world';
 import { JUNK_PHONE, restAs, type SpamBusiness, spamSuite, submitFrom } from '../isolation/spam-world';
 import { E2E_PORTS } from './support/ports';
@@ -13,6 +14,10 @@ const BIG_IN_ALGIERS: SpamRuleDraft = {
   action: 'spam',
   conditions: [IN_ALGIERS, { field: 'quantity', op: 'gte', value: 5 }],
 };
+const COD_ORDER_RISK = `query ($storeId: String) {
+  codOrders(storeId: $storeId, first: 100) { items { id riskLevel riskReasons } }
+}`;
+const channelOf = (store: IntakeBusiness) => ({ label: store.label, token: store.channelToken });
 /** Synthetic mobiles, one per submit, so no duplicate or phone velocity mixes in. */
 let phoneSeq = 0;
 const nextPhone = (): string => `05550004${String((phoneSeq += 1)).padStart(2, '0')}`;
@@ -20,7 +25,8 @@ const nextPhone = (): string => `05550004${String((phoneSeq += 1)).padStart(2, '
 /**
  * P4.S6 rule evaluation through the full server (D4603, D4610 b): each store's rules weigh its storefront submits in
  * order. A To Spam match is held with `RULE` and its rule id (no order number spent), Always accept stops a built-in
- * hold, a device velocity window counts, and a rule of one store never touches another store or business B.
+ * hold, a Flag match is placed and listed as suspicious, a device velocity window counts, and a rule of one store never
+ * touches another store or business B.
  */
 describe('P4 spam rules evaluated on storefront submits', () => {
   const spam = spamSuite('p4-spam-rules-eval', E2E_PORTS.p4SpamRulesEval);
@@ -71,13 +77,42 @@ describe('P4 spam rules evaluated on storefront submits', () => {
   });
 
   it("never applies store A1's rule to store A2 or to business B", async () => {
+    // Arrange
+    await ruleIn(a, a.stores[0], { ...BIG_IN_ALGIERS, name: 'Only in A1' });
+
     // Act
+    const inA1 = await heldWith(a.stores[0], { quantity: 5 });
     const inA2 = await trackOf(a.stores[1], { quantity: 5 });
     const inB = await trackOf(b.stores[0], { quantity: 5 });
 
     // Assert
+    expect(inA1).toMatchObject({ track: null, reasons: ['RULE'] });
     expect(inA2).not.toBeNull();
     expect(inB).not.toBeNull();
+  });
+
+  it('places an order a Flag rule matches, listed in codOrders as suspicious with the rule (D4605)', async () => {
+    // Arrange
+    const store = a.stores[0];
+    const flag = await ruleIn(a, store, {
+      name: 'Two units in Algiers',
+      enabled: true,
+      action: 'flag',
+      conditions: [IN_ALGIERS, { field: 'quantity', op: 'gte', value: 2 }],
+    });
+
+    // Act
+    const { id, track } = acceptedOf(await submitFrom(spam, store, { phone: nextPhone(), quantity: 2 }));
+    const listed = await spam.http.graphql(a.owner, COD_ORDER_RISK, { storeId: store.storeId }, channelOf(store));
+
+    // Assert
+    expect(track).not.toBeNull();
+    const { items } = fieldOf(listed, 'codOrders') as { items: { id: string }[] };
+    expect(items.find((item) => item.id === id)).toEqual({
+      id,
+      riskLevel: 'suspicious',
+      riskReasons: [`RULE:${flag.id}`],
+    });
   });
 
   it('lets Always accept place a junk number the built-in JUNK_PHONE holds in the store without it', async () => {

@@ -16,13 +16,15 @@ export interface VelocitySlide {
   readonly cutoff: number;
   readonly ttlSeconds: number;
   readonly since: readonly number[];
+  /** The newest members a set keeps; older ones are dropped. */
+  readonly keep: number;
 }
 
 /** The Valkey command velocity runs, so its unit tests pass a fake. */
 export interface VelocityValkey {
   /**
-   * In one transaction, per set: adds `member` at `score`, drops members scored below `cutoff`, keeps the set
-   * `ttlSeconds` and answers, for each of `since`, how many members are scored at or above it.
+   * In one transaction, per set: adds `member` at `score`, drops members scored below `cutoff` and all but the newest
+   * `keep`, keeps the set `ttlSeconds` and answers, for each of `since`, how many members are scored at or above it.
    */
   slide(windows: readonly VelocityWindow[], slide: VelocitySlide): Promise<number[][]>;
 }
@@ -30,9 +32,9 @@ export interface VelocityValkey {
 /** Injection token of the {@link VelocityValkey}. */
 export const VELOCITY_VALKEY: unique symbol = Symbol('VelocityValkey');
 
-/** The commands of one set besides its ZCOUNTs: ZADD, ZREMRANGEBYSCORE, then the ZCOUNTs, then EXPIRE. */
-const FIXED_COMMANDS_PER_SET = 3;
-const ZCOUNT_OFFSET = 2;
+/** The commands of one set besides its ZCOUNTs: ZADD, ZREMRANGEBYSCORE, ZREMRANGEBYRANK, the ZCOUNTs, then EXPIRE. */
+const FIXED_COMMANDS_PER_SET = 4;
+const ZCOUNT_OFFSET = 3;
 
 /**
  * Velocity's own ioredis client (D4503, the visitor buffer's pattern): no offline queue, no retries and a short
@@ -56,11 +58,14 @@ export class IoredisVelocityValkey implements VelocityValkey, OnApplicationShutd
 
   async slide(
     windows: readonly VelocityWindow[],
-    { score, cutoff, ttlSeconds, since }: VelocitySlide,
+    { score, cutoff, ttlSeconds, since, keep }: VelocitySlide,
   ): Promise<number[][]> {
     const transaction = this.redis.multi();
     for (const { key, member } of windows) {
-      transaction.zadd(key, score, member).zremrangebyscore(key, '-inf', `(${String(cutoff)}`);
+      transaction
+        .zadd(key, score, member)
+        .zremrangebyscore(key, '-inf', `(${String(cutoff)}`)
+        .zremrangebyrank(key, 0, -(keep + 1));
       for (const from of since) transaction.zcount(key, from, '+inf');
       transaction.expire(key, ttlSeconds);
     }

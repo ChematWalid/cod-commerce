@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { toBusinessId } from '@cod/shared';
 import { Redis } from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { VELOCITY_MAX_KEPT } from '../../domain/rules/velocity-windows';
 import { ValkeyDeviceVelocity } from '../../infrastructure/valkey-device-velocity';
 import { IoredisVelocityValkey } from '../../infrastructure/velocity-valkey';
 
@@ -72,6 +73,35 @@ describe('Valkey device velocity', () => {
     // Assert
     expect(counted?.windows.device_orders['7d']).toBe(1);
     expect(await inspector.zcard(`${APP_ENV}:spam:velocity:9101:${deviceKey}:submits`)).toBe(1);
+  });
+
+  it('trims each set to the newest VELOCITY_MAX_KEPT members in the same transaction (D4613)', async () => {
+    // Arrange
+    const deviceKey = randomUUID();
+    const submit = (minute: number) =>
+      velocity.record(SCOPE, {
+        deviceKey,
+        phoneE164: `+21355500${String(1000 + minute)}`,
+        provinceCode: '16',
+        at: new Date(T0 + minute * 60_000),
+      });
+    for (let minute = 0; minute < VELOCITY_MAX_KEPT + 3; minute += 1) await submit(minute);
+
+    // Act
+    const counted = await submit(VELOCITY_MAX_KEPT + 3);
+    const key = `${APP_ENV}:spam:velocity:9101:${deviceKey}`;
+
+    // Assert
+    expect(await inspector.zcard(`${key}:submits`)).toBe(VELOCITY_MAX_KEPT);
+    expect(await inspector.zcard(`${key}:phones`)).toBe(VELOCITY_MAX_KEPT);
+    expect(await inspector.zscore(`${key}:phones`, '+213555001000')).toBeNull();
+    expect(counted?.counts).toEqual({ submissions24h: VELOCITY_MAX_KEPT, phones24h: VELOCITY_MAX_KEPT, wilayas24h: 1 });
+    expect(counted?.windows.device_orders).toEqual({
+      '1h': VELOCITY_MAX_KEPT,
+      '6h': VELOCITY_MAX_KEPT,
+      '24h': VELOCITY_MAX_KEPT,
+      '7d': VELOCITY_MAX_KEPT,
+    });
   });
 
   it('answers null instead of throwing when Valkey cannot be reached', async () => {

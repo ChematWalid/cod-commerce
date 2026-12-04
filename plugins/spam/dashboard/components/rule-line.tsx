@@ -47,7 +47,7 @@ function RuleHeader(props: RuleLineProps): ReactNode {
       <Switch
         className="ms-auto shrink-0"
         checked={rule.enabled}
-        disabled={!props.canManage || props.busy}
+        disabled={!props.canManage || props.busy || rule.invalid === true}
         aria-label={i18n._('spam.rule.toggle', { name: rule.name })}
         onCheckedChange={() => {
           props.onToggle(rule);
@@ -125,14 +125,22 @@ function RuleControls(props: RuleLineProps): ReactNode {
   );
 }
 
-/** One rule in the list: its place, name, action, what it checks in plain words, and its controls. */
+/**
+ * One rule in the list: its place, name, action, what it checks in plain words, and its controls. A rule the server
+ * can no longer read says so instead, and stays off until deleted.
+ */
 export function RuleLine(props: RuleLineProps): ReactNode {
+  const { i18n } = useLingui();
   const { words, rule } = props;
   const summary = words.joinClauses(clausesOf(rule.conditions, props.schema, words.summary));
   return (
     <li data-testid={RULE_ROW_TEST_ID} data-enabled={rule.enabled} className="grid gap-2 rounded-md border p-3">
       <RuleHeader {...props} />
-      <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">{summary}</p>
+      {rule.invalid === true ? (
+        <p className="text-sm font-medium">{i18n._('spam.rule.unreadable')}</p>
+      ) : (
+        <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">{summary}</p>
+      )}
       <RuleControls {...props} />
     </li>
   );

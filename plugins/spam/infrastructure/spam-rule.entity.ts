@@ -22,7 +22,7 @@ export class SpamRuleEntity extends TenantEntity {
   @Column({ type: 'text' })
   action!: SpamRuleAction;
 
-  /** As saved (`SpamRuleCondition[]`); read back through `spamRuleConditionsSchema`, as jsonb holds what was stored. */
+  /** As saved (`SpamRuleCondition[]`); read back through `ruleDraftSchema`, as jsonb holds what was stored. */
   @Column({ type: 'jsonb' })
   conditions!: unknown;
 

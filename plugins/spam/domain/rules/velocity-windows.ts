@@ -1,4 +1,4 @@
-import { SPAM_RULE_LIMITS, SPAM_RULE_SCHEMA } from '@cod/shared';
+import { SPAM_LEVELS, SPAM_RULE_LIMITS, SPAM_RULE_SCHEMA } from '@cod/shared';
 import { VELOCITY_WINDOW_MS } from '../constants';
 import type { VelocityCounts } from '../held-device';
 
@@ -38,3 +38,19 @@ export const VELOCITY_RULE_WINDOWS: readonly { readonly id: string; readonly ms:
 
 /** How long a device's submits are kept: the longest rule window, never under the built-in 24 h (D4604, 7 days). */
 export const VELOCITY_RETENTION_MS = Math.max(VELOCITY_WINDOW_MS, ...VELOCITY_RULE_WINDOWS.map(({ ms }) => ms));
+
+const ruleCountMaxes = SPAM_RULE_SCHEMA.fields
+  .filter(({ id }) => (VELOCITY_RULE_FIELDS as readonly string[]).includes(id))
+  .flatMap(({ ops }) => ops.flatMap(({ value }) => (value.type === 'windowed_count' ? [value.max] : [])));
+
+/** A built-in limit holds above it (`count > limit`), so it needs one more member than the limit to tell. */
+const builtInNeeds = Object.values(SPAM_LEVELS)
+  .flatMap(({ maxSubmissions24h, maxPhones24h, maxWilayas24h }) => [maxSubmissions24h, maxPhones24h, maxWilayas24h])
+  .flatMap((limit) => (limit === null ? [] : [limit + 1]));
+
+/**
+ * The most members a device's set keeps, newest first (D4613): the largest count a rule can ask for and every built-in
+ * limit plus one, so a flood device costs bounded memory while every comparison still decides the same. A count is
+ * therefore never shown above this.
+ */
+export const VELOCITY_MAX_KEPT = Math.max(...ruleCountMaxes, ...builtInNeeds);

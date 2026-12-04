@@ -6,8 +6,9 @@ import {
 } from '@cod/plugin-tenancy';
 import {
   isSnowflake,
+  ruleDraftSchema,
+  SPAM_RULE_ACTIONS,
   type SpamRuleDraft,
-  spamRuleConditionsSchema,
   type SpamRuleView,
   type StoreId,
   type TenantScope,
@@ -16,14 +17,17 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { SpamRuleStore } from '../application/ports/spam-rules.port';
 import { SpamRuleEntity } from './spam-rule.entity';
 
-const viewOf = ({ id, name, enabled, action, conditions, position }: SpamRuleEntity): SpamRuleView => ({
-  id,
-  name,
-  enabled,
-  action,
-  conditions: spamRuleConditionsSchema.parse(conditions),
-  position,
-});
+/**
+ * The view of one stored row, checked again as a draft: a row the schema no longer accepts (unknown action, a field
+ * or value refused since it was saved) is marked `invalid`, off and without conditions, never thrown, so one bad row
+ * neither stops the other rules at the gate nor hides the list from the merchant who must delete it.
+ */
+function viewOf({ id, name, enabled, action, conditions, position }: SpamRuleEntity): SpamRuleView {
+  const draft = ruleDraftSchema.safeParse({ name, enabled, action, conditions });
+  if (draft.success) return { ...draft.data, id, position };
+  const shownAction = SPAM_RULE_ACTIONS.includes(action) ? action : 'flag';
+  return { id, name, enabled: false, action: shownAction, conditions: [], position, invalid: true };
+}
 
 /**
  * {@link SpamRuleStore} over `spam_rule` through `TenantRepository` (ADR 0002): every read and write names the scope's
