@@ -22,8 +22,8 @@ export interface CancelReasonStore {
   list(scope: TenantScope): Promise<readonly CancelReasonRow[]>;
   /** The reason `id`, or null when the business has none with that id. */
   find(scope: TenantScope, id: string): Promise<CancelReasonRow | null>;
-  /** Adds a reason and returns its id; rejects (unique violation) when the business has one of that name. */
+  /** Adds a reason and returns its id. @throws {NameTakenError} when the business has one of that name. */
   insert(scope: TenantScope, reason: NewCancelReason): Promise<string>;
-  /** Changes the reason `id`; false when the business has none with that id. */
+  /** Changes the reason `id`; false for no such id of the business. @throws {NameTakenError} on a used name. */
   update(scope: TenantScope, id: string, patch: CancelReasonPatch): Promise<boolean>;
 }

@@ -1,14 +1,15 @@
 import { PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_ORDER_SETTINGS } from '../../domain/constants';
+import { DEFAULT_ORDER_SETTINGS, ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { TypeOrmCancelReasonStore } from '../../infrastructure/cancel-reason.repository';
 import { TypeOrmCustomStatusStore } from '../../infrastructure/custom-status.repository';
 import { TypeOrmOrderSettingsStore } from '../../infrastructure/order-settings.repository';
 import { BUSINESS_A, BUSINESS_B, orderOpsTestEnvironment, sqlStateOf } from './order-ops-kit';
 
 const BOOT_TIMEOUT_MS = 120_000;
-const UNIQUE_VIOLATION = '23505';
+/** What the stores answer for a name the unique index refuses (the driver error never leaves them). */
+const NAME_TAKEN = ORDER_OPS_ERROR_CODES.NAME_TAKEN;
 const CHECK_VIOLATION = '23514';
 
 const reason = (name: string, sortOrder = 0) => ({ name, color: 'red' as const, askForNote: false, sortOrder });
@@ -65,7 +66,7 @@ describe('order-ops settings stores', () => {
     const state = await sqlStateOf(reasons().insert(BUSINESS_A, reason('twice')));
 
     // Assert
-    expect(state).toBe(UNIQUE_VIOLATION);
+    expect(state).toBe(NAME_TAKEN);
   });
 
   it('archives a reason through an update', async () => {
@@ -112,7 +113,7 @@ describe('order-ops settings stores', () => {
     // Assert
     expect(listed.map((row) => row.id)).toEqual([own, label]);
     expect(await statuses().find(BUSINESS_A, foreign)).toBeNull();
-    expect(duplicate).toBe(UNIQUE_VIOLATION);
+    expect(duplicate).toBe(NAME_TAKEN);
     expect(foreignUpdated).toBe(false);
     expect(await statuses().find(BUSINESS_B, foreign)).toMatchObject({ isActive: true, baseState: null });
   });

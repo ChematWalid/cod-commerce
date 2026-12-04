@@ -12,6 +12,9 @@ export interface OrderSettingsRow {
 export interface OrderSettingsStore {
   /** The saved settings, or `DEFAULT_ORDER_SETTINGS` when the business saved none. */
   get(scope: TenantScope): Promise<OrderSettingsRow>;
-  /** Saves `patch` over the current settings (the defaults when none are saved). */
+  /**
+   * Saves `patch` over the current settings (the defaults when none are saved). An existing row is locked until the
+   * transaction ends. @throws {OrderSettingsConflictError} when a concurrent first save of the business won.
+   */
   save(scope: TenantScope, patch: Partial<OrderSettingsRow>): Promise<void>;
 }

@@ -77,3 +77,35 @@ export class CancelReasonUnknownError extends DomainError {
     super('No such cancel reason');
   }
 }
+
+/** The custom status is not one of the business's; a foreign or malformed id answers the same. */
+export class CustomStatusUnknownError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.CUSTOM_STATUS_UNKNOWN;
+  constructor() {
+    super('No such custom status');
+  }
+}
+
+/** The business already has a cancel reason (or a custom status of that kind) with this name. */
+export class NameTakenError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.NAME_TAKEN;
+  constructor() {
+    super('This name is already used');
+  }
+}
+
+/** A request body or argument breaks its shared schema; names no value, so nothing sent is echoed. */
+export class InvalidInputError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.INVALID_INPUT;
+  constructor() {
+    super('Some of the details are not valid');
+  }
+}
+
+/** Two first saves of one business's order settings raced and this one lost; nothing was written. */
+export class OrderSettingsConflictError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.SETTINGS_CONFLICT;
+  constructor() {
+    super('The order settings changed at the same time');
+  }
+}

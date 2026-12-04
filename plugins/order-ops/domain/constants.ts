@@ -17,6 +17,12 @@ export const ORDER_OPS_ERROR_CODES = {
   /** The order's channels belong to more than one store, so its read-model row is ambiguous. */
   ORDER_STORE_AMBIGUOUS: 'order-ops.order-store-ambiguous',
   COD_ORDER_ROW_MISSING: 'order-ops.cod-order-row-missing',
+  CUSTOM_STATUS_UNKNOWN: 'order-ops.custom-status-unknown',
+  /** A cancel reason or custom status name the business already uses (unique index, 409). */
+  NAME_TAKEN: 'order-ops.name-taken',
+  INVALID_INPUT: 'order-ops.invalid-input',
+  /** Two first saves of a business's settings raced; the loser may retry. */
+  SETTINGS_CONFLICT: 'order-ops.settings-conflict',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */
@@ -43,3 +49,6 @@ export const DEFAULT_ORDER_SETTINGS = {
   useLabelStatuses: false,
   suggestedSeededAt: null,
 } as const;
+
+/** Longest user agent a settings activity row keeps, as rbac's own rows. */
+export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;

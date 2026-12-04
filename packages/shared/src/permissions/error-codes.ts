@@ -45,6 +45,12 @@ export const ACTIVITY_ACTIONS = {
   CATALOG_PRODUCTS_IMPORTED: 'catalog.products.import',
   CATALOG_PRODUCT_LINK_IMPORTED: 'catalog.products.link-import',
   CATALOG_PRODUCTS_EXPORTED: 'catalog.products.export',
+  CANCEL_REASON_CREATED: 'orders.cancel-reason.created',
+  CANCEL_REASON_UPDATED: 'orders.cancel-reason.updated',
+  CANCEL_REASON_ARCHIVED: 'orders.cancel-reason.archived',
+  CUSTOM_STATUS_CREATED: 'orders.custom-status.created',
+  CUSTOM_STATUS_UPDATED: 'orders.custom-status.updated',
+  ORDER_SETTINGS_UPDATED: 'orders.settings.updated',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */

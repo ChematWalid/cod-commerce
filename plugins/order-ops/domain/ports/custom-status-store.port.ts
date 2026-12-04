@@ -27,8 +27,8 @@ export interface CustomStatusStore {
   list(scope: TenantScope): Promise<readonly CustomStatusRow[]>;
   /** The status `id`, or null when the business has none with that id. */
   find(scope: TenantScope, id: string): Promise<CustomStatusRow | null>;
-  /** Adds a status and returns its id; rejects (unique violation) when the business has one of that kind and name. */
+  /** Adds a status and returns its id. @throws {NameTakenError} when the business has one of that kind and name. */
   insert(scope: TenantScope, status: NewCustomStatus): Promise<string>;
-  /** Changes the status `id`; false when the business has none with that id. */
+  /** Changes the status `id`; false for no such id of the business. @throws {NameTakenError} on a used name. */
   update(scope: TenantScope, id: string, patch: CustomStatusPatch): Promise<boolean>;
 }

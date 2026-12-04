@@ -12,7 +12,11 @@ import type {
   CancelReasonStore,
   NewCancelReason,
 } from '../domain/ports/cancel-reason-store.port';
+import { NameTakenError } from '../domain/errors';
 import { CancelReasonEntity } from './cancel-reason.entity';
+import { onUniqueViolation } from './unique-violation';
+
+const nameTaken = (): NameTakenError => new NameTakenError();
 
 const toRow = ({ id, name, color, askForNote, archived, sortOrder }: CancelReasonEntity): CancelReasonRow => ({
   id,
@@ -46,11 +50,11 @@ export class TypeOrmCancelReasonStore implements CancelReasonStore {
 
   async insert(scope: TenantScope, reason: NewCancelReason): Promise<string> {
     const id = this.ids.next();
-    await this.reasons.insert(scope, { ...reason, id, archived: false, storeId: null });
+    await onUniqueViolation(this.reasons.insert(scope, { ...reason, id, archived: false, storeId: null }), nameTaken);
     return id;
   }
 
   async update(scope: TenantScope, id: string, patch: CancelReasonPatch): Promise<boolean> {
-    return (await this.reasons.update(scope, { id }, patch)) > 0;
+    return (await onUniqueViolation(this.reasons.update(scope, { id }, patch), nameTaken)) > 0;
   }
 }

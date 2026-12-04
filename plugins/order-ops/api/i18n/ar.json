@@ -1,0 +1,9 @@
+{
+  "error": {
+    "order-ops-invalid-input": "بعض البيانات غير صالحة.",
+    "order-ops-cancel-reason-unknown": "سبب الإلغاء غير موجود.",
+    "order-ops-custom-status-unknown": "الحالة غير موجودة.",
+    "order-ops-name-taken": "هذا الاسم مستعمل من قبل.",
+    "order-ops-settings-conflict": "تم تغيير الإعدادات في نفس الوقت. حاول مرة أخرى."
+  }
+}

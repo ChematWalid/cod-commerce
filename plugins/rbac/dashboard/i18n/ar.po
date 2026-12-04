@@ -280,6 +280,30 @@ msgid "catalog.products.export"
 msgstr "تصدير منتجات"
 
 #. js-lingui-explicit-id
+msgid "orders.cancel-reason.created"
+msgstr "إنشاء سبب إلغاء"
+
+#. js-lingui-explicit-id
+msgid "orders.cancel-reason.updated"
+msgstr "تعديل سبب إلغاء"
+
+#. js-lingui-explicit-id
+msgid "orders.cancel-reason.archived"
+msgstr "أرشفة سبب إلغاء"
+
+#. js-lingui-explicit-id
+msgid "orders.custom-status.created"
+msgstr "إنشاء حالة مخصصة"
+
+#. js-lingui-explicit-id
+msgid "orders.custom-status.updated"
+msgstr "تعديل حالة مخصصة"
+
+#. js-lingui-explicit-id
+msgid "orders.settings.updated"
+msgstr "تعديل إعدادات الطلبات"
+
+#. js-lingui-explicit-id
 msgid "rbac.role-not-found"
 msgstr "هذا الدور لم يعد موجودًا."
 

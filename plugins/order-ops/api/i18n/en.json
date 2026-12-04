@@ -1,0 +1,9 @@
+{
+  "error": {
+    "order-ops-invalid-input": "Some of the details are not valid.",
+    "order-ops-cancel-reason-unknown": "Cancel reason not found.",
+    "order-ops-custom-status-unknown": "Status not found.",
+    "order-ops-name-taken": "This name is already used.",
+    "order-ops-settings-conflict": "The settings were changed at the same time. Try again."
+  }
+}

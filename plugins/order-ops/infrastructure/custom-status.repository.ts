@@ -12,7 +12,11 @@ import type {
   CustomStatusStore,
   NewCustomStatus,
 } from '../domain/ports/custom-status-store.port';
+import { NameTakenError } from '../domain/errors';
 import { CustomStatusEntity } from './custom-status.entity';
+import { onUniqueViolation } from './unique-violation';
+
+const nameTaken = (): NameTakenError => new NameTakenError();
 
 const toRow = ({ id, kind, name, description, color, isActive, baseState }: CustomStatusEntity): CustomStatusRow => ({
   id,
@@ -47,11 +51,11 @@ export class TypeOrmCustomStatusStore implements CustomStatusStore {
 
   async insert(scope: TenantScope, status: NewCustomStatus): Promise<string> {
     const id = this.ids.next();
-    await this.statuses.insert(scope, { ...status, id, storeId: null });
+    await onUniqueViolation(this.statuses.insert(scope, { ...status, id, storeId: null }), nameTaken);
     return id;
   }
 
   async update(scope: TenantScope, id: string, patch: CustomStatusPatch): Promise<boolean> {
-    return (await this.statuses.update(scope, { id }, patch)) > 0;
+    return (await onUniqueViolation(this.statuses.update(scope, { id }, patch), nameTaken)) > 0;
   }
 }

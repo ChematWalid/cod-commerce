@@ -280,6 +280,30 @@ msgid "catalog.products.export"
 msgstr "Products exported"
 
 #. js-lingui-explicit-id
+msgid "orders.cancel-reason.created"
+msgstr "Cancel reason created"
+
+#. js-lingui-explicit-id
+msgid "orders.cancel-reason.updated"
+msgstr "Cancel reason updated"
+
+#. js-lingui-explicit-id
+msgid "orders.cancel-reason.archived"
+msgstr "Cancel reason archived"
+
+#. js-lingui-explicit-id
+msgid "orders.custom-status.created"
+msgstr "Custom status created"
+
+#. js-lingui-explicit-id
+msgid "orders.custom-status.updated"
+msgstr "Custom status updated"
+
+#. js-lingui-explicit-id
+msgid "orders.settings.updated"
+msgstr "Order settings updated"
+
+#. js-lingui-explicit-id
 msgid "rbac.role-not-found"
 msgstr "This role no longer exists."
 
