@@ -11,7 +11,7 @@
     "order-ops-order-status-unknown": "لا يمكن تعيين هذه الحالة للطلب.",
     "order-ops-confirm-blocked": "لا يمكن تأكيد هذا الطلب: {{ reason }}",
     "order-ops-device-missing": "لا يوجد جهاز مرتبط بهذا الطلب.",
-    "order-ops-order-not-pending": "لا يمكن وضع علامة مزعج إلا على طلب قيد الانتظار.",
+    "order-ops-order-not-pending": "هذا الطلب لم يعد قيد الانتظار.",
     "order-ops-illegal-transition": "لا يمكن نقل الطلب إلى هذه الحالة من حالته الحالية.",
     "order-ops-move-conflict": "تم تغيير الطلب في نفس الوقت. أعد تحميله وحاول مرة أخرى.",
     "order-ops-cancel-reason-required": "اختر سبب الإلغاء.",
@@ -22,6 +22,7 @@
     "order-ops-cancel-fulfilment-first": "ألغِ شحنة الطلب أولاً.",
     "order-ops-order-out-of-stock": "لا يمكن إنشاء الطلب: بعض المنتجات غير متوفرة أو نفد مخزونها.",
     "order-ops-delivery-unavailable": "المتجر لا يوصل إلى هذه البلدية.",
-    "order-ops-order-changed": "تغيرت طلبات المشتري أو العروض في هذه الأثناء. راجع المجاميع وحاول مرة أخرى."
+    "order-ops-order-changed": "تغيرت طلبات المشتري أو العروض في هذه الأثناء. راجع المجاميع وحاول مرة أخرى.",
+    "order-ops-store-unavailable": "لا يمكن لهذا المتجر استقبال الطلبات حالياً: إنه مؤرشف أو الدفع عند الاستلام غير مُعدّ."
   }
 }

@@ -176,11 +176,13 @@ export const orderOpsAdminApiSchema = gql`
     total: Int!
   }
 
-  "Today's price of the cart, whole DZD."
+  "Today's price of the cart's available lines, whole DZD: final only when unavailableVariantIds is empty and deliveryPriced is true."
   type CodOrderCalculatedTotals {
     total: Int!
     shipping: Int!
     discounts: Int!
+    unavailableVariantIds: [String!]!
+    deliveryPriced: Boolean!
   }
 
   "The duplicate form's start: \`deliveryAgentId\` is null until delivery agents exist (P5)."

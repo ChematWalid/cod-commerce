@@ -61,6 +61,19 @@ describe('the pre-confirm look-ahead (P4.S1 Task 11, D4105)', () => {
     }
   });
 
+  it('answers a confirmed order 409 not pending (D4124)', async () => {
+    // Arrange
+    const order = await kit.place(store());
+    await kit.http().asOwner(a());
+    await kit.rest('POST', `/orders/confirm/${order.codOrderId}`);
+
+    // Act
+    const answer = await kit.http().rest('GET', `/orders/${order.codOrderId}/pre-confirm`);
+
+    // Assert
+    expect([answer.status, fieldsOf(answer)['code']]).toEqual([409, 'order-ops.order-not-pending']);
+  });
+
   it('needs orders.confirm', async () => {
     // Arrange
     const order = await kit.place(store());

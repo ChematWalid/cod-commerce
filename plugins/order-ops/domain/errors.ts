@@ -142,11 +142,11 @@ export class OrderDeviceMissingError extends DomainError {
   }
 }
 
-/** The action applies to a pending order only (mark as spam, D4114). */
+/** The action applies to a pending order only (mark as spam, D4114; the pre-confirm look-ahead, D4124). */
 export class OrderNotPendingError extends DomainError {
   readonly code = ORDER_OPS_ERROR_CODES.ORDER_NOT_PENDING;
   constructor() {
-    super('Only a pending order can be marked as spam');
+    super('This order is no longer pending');
   }
 }
 
@@ -178,7 +178,7 @@ export class OrderMoveRefusedError extends DomainError {
 
 /**
  * A merchant's order (a duplicate, D4110) could not be placed; nothing was written. `code` is
- * `ORDER_OUT_OF_STOCK`, `DELIVERY_UNAVAILABLE` or `ORDER_CHANGED`.
+ * `ORDER_OUT_OF_STOCK`, `DELIVERY_UNAVAILABLE`, `ORDER_CHANGED`, `STORE_UNAVAILABLE` or `INVALID_INPUT` (D4123).
  */
 export class OrderPlacementRefusedError extends DomainError {
   constructor(readonly code: string) {

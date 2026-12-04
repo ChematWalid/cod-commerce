@@ -37,6 +37,8 @@ const COPY: OrderCopy = {
   ],
 };
 
+const TOTALS = { total: 6_100, shipping: 600, discounts: 0, unavailableVariantIds: [], deliveryPriced: true };
+
 /** A placer that prices every cart at today's totals and places each order under the next number, recording both. */
 class RecordingMerchantOrders implements OrderCopyPort, OrderPlacerPort {
   readonly quoted: MerchantOrder[] = [];
@@ -48,7 +50,7 @@ class RecordingMerchantOrders implements OrderCopyPort, OrderPlacerPort {
 
   quote(_scope: TenantScope, _storeId: string, order: MerchantOrder): Promise<OrderTotals> {
     this.quoted.push(order);
-    return Promise.resolve({ total: 6_100, shipping: 600, discounts: 0 });
+    return Promise.resolve(TOTALS);
   }
 
   place(_scope: TenantScope, storeId: string, order: MerchantOrder): Promise<PlacedOrder> {
@@ -79,7 +81,7 @@ describe('DuplicateOrderService (D4110)', () => {
       items: [{ variantId: '7', productId: '70', quantity: 3 }],
       deliveryAgentId: null,
       original: { total: 5_500 },
-      calculated: { total: 6_100, shipping: 600, discounts: 0 },
+      calculated: TOTALS,
       copiedFrom: '#00000001',
     });
     expect(merchant.quoted).toEqual([{ client: CLIENT, lines: prefill.items }]);
@@ -146,5 +148,24 @@ describe('PreConfirmService (D4105)', () => {
     // Assert
     expect(view).toEqual({ warnings: [warning], blocked: { checkId: 'broken', reason: C.PRE_CONFIRM_CHECK_FAILED } });
     expect(orders.moves).toEqual([]);
+  });
+
+  it('refuses an order a confirm cannot reach as not pending, running no check, and looks ahead on a scheduled one', async () => {
+    // Arrange
+    const orders = new InMemoryOrders();
+    orders.add(A, aPendingOrder('1001', { status: 'Confirmed' }));
+    orders.add(A, aPendingOrder('1002', { status: 'Scheduled' }));
+    const service = new PreConfirmService({ orders, preConfirm: orders });
+
+    // Act
+    const [confirmed, scheduled] = await Promise.allSettled([
+      service.check(caller, '1001'),
+      service.check(caller, '1002'),
+    ]);
+
+    // Assert
+    expect(confirmed).toMatchObject({ status: 'rejected', reason: { code: C.ORDER_NOT_PENDING } });
+    expect(scheduled).toMatchObject({ status: 'fulfilled' });
+    expect(orders.preConfirmRuns).toBe(1);
   });
 });

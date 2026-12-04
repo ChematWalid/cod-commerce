@@ -2,9 +2,14 @@ import { type Quote, toBusinessId, toStoreId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { IntakeTransaction, type PlacementOutcome, snapshotOfferIds } from '../application/intake-transaction';
-import { DASHBOARD_INTAKE_CHANNEL } from '../domain/constants';
+import { DASHBOARD_INTAKE_CHANNEL, STORE_SETUP_REFUSAL_STEPS } from '../domain/constants';
 import { type DashboardOrder, dashboardDraftOf, dashboardQuoteRequestOf } from '../domain/dashboard-order';
-import { DashboardOrderRefusedError, OrderBuildRefusedError } from '../domain/errors';
+import {
+  DashboardOrderRefusedError,
+  IntakeDraftInvalidError,
+  IntakeStoreUnavailableError,
+  OrderBuildRefusedError,
+} from '../domain/errors';
 import type { IntakeScope, VerifiedQuoteToken } from '../domain/intake';
 import { asOperationContext, type OperationContext } from '../domain/ports/operation-context.port';
 import type { ReadModelScope } from '../domain/rows';
@@ -49,40 +54,65 @@ export class DashboardOrderPlacer {
     private readonly placement: IntakeTransaction,
   ) {}
 
-  /** The quote of `order` in `scope` at today's prices, as {@link place} would place it. */
-  quote(ctx: RequestContext, store: ReadModelScope, order: DashboardOrder): Promise<Quote> {
-    return this.pricing.quote(asOperationContext(ctx), intakeScopeOf(store), dashboardQuoteRequestOf(order), 'read');
+  /**
+   * The quote of `order` in `scope` at today's prices, as {@link place} would place it.
+   *
+   * @throws {DashboardOrderRefusedError} `store_unavailable` for an archived store, `invalid` for details today's rules
+   * refuse (an old order's buyer, D4123).
+   */
+  async quote(ctx: RequestContext, store: ReadModelScope, order: DashboardOrder): Promise<Quote> {
+    const request = dashboardQuoteRequestOf(order);
+    try {
+      return await this.pricing.quote(asOperationContext(ctx), intakeScopeOf(store), request, 'read');
+    } catch (error: unknown) {
+      if (error instanceof IntakeStoreUnavailableError) throw new DashboardOrderRefusedError('store_unavailable');
+      if (error instanceof IntakeDraftInvalidError) throw new DashboardOrderRefusedError('invalid');
+      throw error;
+    }
   }
 
   /**
    * Places `order` at the total {@link quote} gives now; any price or total a client sent is never read.
+   *
+   * The caller must authorize `store` (the action's permission on it, D4117); the scope comes from an order or store
+   * the caller reached, never a store id taken from a request body. This placer checks nothing of the caller.
    *
    * @throws {DashboardOrderRefusedError} when a line is unavailable or short of stock, the delivery is not priced, or
    * the buyer's history changed while it was priced.
    */
   async place(ctx: RequestContext, store: ReadModelScope, order: DashboardOrder): Promise<DashboardPlacedOrder> {
     const [op, scope] = [asOperationContext(ctx), intakeScopeOf(store)];
-    // Read before pricing, so an order of the buyer that lands meanwhile fails the transaction's re-check (D3405).
-    const before = await this.orders.buyerSnapshot(op, scope, order.client.phone, []);
-    const quote = await this.quote(ctx, store, order);
-    const token = this.tokenOf(scope, order, orderableToken(quote));
-    const uses = await this.orders.buyerSnapshot(op, scope, order.client.phone, snapshotOfferIds(token));
+    // The buyer's orders and offer uses are read before the quote that is placed, as the storefront does (D3405): a
+    // first quote names the offers to read, so a use or order that lands meanwhile fails the transaction's re-check.
+    const offerIds = snapshotOfferIds((await this.priced(ctx, store, order)).token);
+    const pricedWith = await this.orders.buyerSnapshot(op, scope, order.client.phone, offerIds);
+    const { quote, token } = await this.priced(ctx, store, order);
     const outcome = await this.placed(op, scope, {
       token,
       order,
       overweightFee: quote.delivery.overweightFee,
-      pricedWith: { orderCount: before.orderCount, uses: uses.uses },
+      pricedWith,
     });
     if (outcome.kind === 'race_lost') throw new DashboardOrderRefusedError('race_lost');
     if (outcome.kind === 'claimed') throw new Error('A merchant order claims no quote token');
     return { id: outcome.codOrderId, orderNumber: outcome.orderNumber };
   }
 
-  /** The signed token of the server's own quote, read back as the intake reads a buyer's (ADR 0004). */
-  private tokenOf(scope: IntakeScope, order: DashboardOrder, token: string): VerifiedQuoteToken {
-    const verdict = this.pricing.verifySignature({ scope, token, request: dashboardQuoteRequestOf(order) });
+  /** Today's quote of `order` and its signed token, read back as the intake reads a buyer's (ADR 0004). */
+  private async priced(
+    ctx: RequestContext,
+    store: ReadModelScope,
+    order: DashboardOrder,
+  ): Promise<{ quote: Quote; token: VerifiedQuoteToken }> {
+    const quote = await this.quote(ctx, store, order);
+    const request = dashboardQuoteRequestOf(order);
+    const verdict = this.pricing.verifySignature({
+      scope: intakeScopeOf(store),
+      token: orderableToken(quote),
+      request,
+    });
     if (!verdict.ok) throw new Error('The server could not read back its own quote token');
-    return verdict.token;
+    return { quote, token: verdict.token };
   }
 
   private async placed(op: OperationContext, scope: IntakeScope, priced: Priced): Promise<PlacementOutcome> {
@@ -98,9 +128,9 @@ export class DashboardOrderPlacer {
         receivedAt: new Date(),
       });
     } catch (error: unknown) {
-      if (error instanceof OrderBuildRefusedError && error.stockShortfall) {
-        throw new DashboardOrderRefusedError('out_of_stock');
-      }
+      if (!(error instanceof OrderBuildRefusedError)) throw error;
+      if (error.stockShortfall) throw new DashboardOrderRefusedError('out_of_stock');
+      if (STORE_SETUP_REFUSAL_STEPS.includes(error.step)) throw new DashboardOrderRefusedError('store_unavailable');
       throw error;
     }
   }

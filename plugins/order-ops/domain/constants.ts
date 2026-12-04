@@ -31,7 +31,7 @@ export const ORDER_OPS_ERROR_CODES = {
   CONFIRM_BLOCKED: 'order-ops.confirm-blocked',
   /** The order was placed without a device id, so there is no device to trust. */
   DEVICE_MISSING: 'order-ops.device-missing',
-  /** Only a pending order is marked as spam (D4114). */
+  /** Only a pending order is marked as spam (D4114), and only a confirmable one looked ahead at (D4124, 409). */
   ORDER_NOT_PENDING: 'order-ops.order-not-pending',
   /** The order already holds {@link ORDER_COMMENT_MAX_PER_ORDER} comments, deleted ones counted (422). */
   COMMENT_LIMIT_REACHED: 'order-ops.comment-limit-reached',
@@ -43,6 +43,8 @@ export const ORDER_OPS_ERROR_CODES = {
   DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
   /** The buyer ordered, or an offer reached its limit, while a merchant's order was priced; asking again re-prices (409). */
   ORDER_CHANGED: 'order-ops.order-changed',
+  /** A merchant's order is for a store that is archived or not set up for COD (D4123, 409). */
+  STORE_UNAVAILABLE: 'order-ops.store-unavailable',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */

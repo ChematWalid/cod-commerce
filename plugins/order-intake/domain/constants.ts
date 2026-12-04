@@ -80,6 +80,12 @@ export const INTAKE_LOCK_KEYS = { quote: 'intake-quote', buyer: 'intake-buyer' }
 export const STOCK_REFUSAL_STEP = 'stock';
 
 /**
+ * Build steps refused because the store is not set up to take a COD order (no COD delivery method, the COD payment
+ * method disabled): a merchant's order answers "store unavailable" for them, not a fault of the server (D4123).
+ */
+export const STORE_SETUP_REFUSAL_STEPS: readonly string[] = ['setShippingMethod', 'addCodPayment'];
+
+/**
  * How long intake waits for Turnstile's siteverify (D3412): shorter than sign-up's, since the buyer is waiting on the
  * order; a timeout reads as `unavailable`, a signal that never holds the order (D3413).
  */

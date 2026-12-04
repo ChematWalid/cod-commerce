@@ -193,7 +193,7 @@ describe('the order actions over REST and GraphQL (P4.S1 Task 9)', () => {
 
     // Assert
     expect([marked.status, fieldsOf(marked)['isSpam']]).toEqual([200, true]);
-    expect([refused.status, fieldsOf(refused)['code']]).toEqual([422, 'order-ops.order-not-pending']);
+    expect([refused.status, fieldsOf(refused)['code']]).toEqual([409, 'order-ops.order-not-pending']);
     expect(await kit.rowOf(pending.codOrderId)).toMatchObject({ status: 'Pending', isSpam: true });
     expect(await kit.topicsOf(pending.codOrderId)).toEqual(['order.placed']);
   });

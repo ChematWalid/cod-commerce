@@ -23,6 +23,8 @@ const CODE_OF_REFUSAL: Readonly<Record<DashboardOrderRefusal, string>> = {
   out_of_stock: C.ORDER_OUT_OF_STOCK,
   delivery_unavailable: C.DELIVERY_UNAVAILABLE,
   race_lost: C.ORDER_CHANGED,
+  store_unavailable: C.STORE_UNAVAILABLE,
+  invalid: C.INVALID_INPUT,
 };
 
 /**
@@ -44,18 +46,29 @@ export class MerchantOrders implements OrderCopyPort, OrderPlacerPort {
 
   async quote(scope: TenantScope, storeId: string, order: MerchantOrder): Promise<OrderTotals> {
     const ctx = await this.stores.onStore(scope, storeId);
-    const quote = await this.placer.quote(ctx, { businessId: scope.businessId, storeId }, order);
-    return { total: quote.total, shipping: quote.delivery.price, discounts: quote.discountTotal };
+    const quote = await refused(() => this.placer.quote(ctx, { businessId: scope.businessId, storeId }, order));
+    return {
+      total: quote.total,
+      shipping: quote.delivery.price,
+      discounts: quote.discountTotal,
+      unavailableVariantIds: quote.unavailableVariantIds,
+      deliveryPriced: quote.delivery.resolved,
+    };
   }
 
   async place(scope: TenantScope, storeId: string, order: MerchantOrder): Promise<PlacedOrder> {
     const ctx = await this.stores.onStore(scope, storeId);
-    try {
-      return await this.placer.place(ctx, { businessId: scope.businessId, storeId }, order);
-    } catch (error: unknown) {
-      if (error instanceof DashboardOrderRefusedError)
-        throw new OrderPlacementRefusedError(CODE_OF_REFUSAL[error.reason]);
-      throw error;
-    }
+    return refused(() => this.placer.place(ctx, { businessId: scope.businessId, storeId }, order));
+  }
+}
+
+/** Runs `work`, answering intake's refusal as order-ops' own (the one translation, D4123). */
+async function refused<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error: unknown) {
+    if (error instanceof DashboardOrderRefusedError)
+      throw new OrderPlacementRefusedError(CODE_OF_REFUSAL[error.reason]);
+    throw error;
   }
 }

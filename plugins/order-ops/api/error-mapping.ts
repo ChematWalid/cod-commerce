@@ -24,7 +24,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.ORDER_STATUS_UNKNOWN, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.CONFIRM_BLOCKED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.DEVICE_MISSING, HttpStatus.UNPROCESSABLE_ENTITY],
-  [C.ORDER_NOT_PENDING, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.ORDER_NOT_PENDING, HttpStatus.CONFLICT],
   [C.CANCEL_REASON_REQUIRED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.CANCEL_NOTE_REQUIRED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.CANCEL_REASON_ARCHIVED, HttpStatus.UNPROCESSABLE_ENTITY],
@@ -34,6 +34,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.ORDER_OUT_OF_STOCK, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.DELIVERY_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ORDER_CHANGED, HttpStatus.CONFLICT],
+  [C.STORE_UNAVAILABLE, HttpStatus.CONFLICT],
 ]);
 
 /** The values a refusal's message names: a blocked confirm says why; nothing else names a value. */

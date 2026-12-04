@@ -1,3 +1,5 @@
+import { isLegalTransition } from '@cod/shared';
+import { OrderNotPendingError } from '../domain/errors';
 import type { ActionOrderReader, PreConfirmPort } from '../domain/ports/order-actions.port';
 import type { PreConfirmWarning } from '../domain/pre-confirm';
 import { type ActionCaller, callerOrderOf } from './action-caller';
@@ -25,8 +27,13 @@ export interface PreConfirmView {
 export class PreConfirmService {
   constructor(private readonly ports: PreConfirmPorts) {}
 
+  /**
+   * @throws {OrderNotFoundError} for an order out of the caller's reach.
+   * @throws {OrderNotPendingError} for an order a confirm cannot reach (neither pending nor scheduled), checking nothing.
+   */
   async check(caller: ActionCaller, id: string): Promise<PreConfirmView> {
     const order = await callerOrderOf(this.ports.orders, caller, id);
+    if (!isLegalTransition(order.status, 'Confirmed')) throw new OrderNotPendingError();
     const { warnings, blocked } = await this.ports.preConfirm.run(caller.scope, order);
     if (blocked === undefined) return { warnings };
     return { warnings, blocked: { checkId: blocked.checkId, reason: blocked.reason } };
