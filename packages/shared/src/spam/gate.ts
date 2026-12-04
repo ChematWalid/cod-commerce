@@ -81,12 +81,40 @@ export interface HoldReviewScope extends TenantScope {
   readonly storeIds: readonly StoreId[];
 }
 
-/** A page of held submits, newest first: at most `limit`, older than the hold `afterId`, of one device when named. */
-export interface HeldOrderListQuery {
-  readonly limit: number;
-  readonly afterId?: string;
+/** Which held submits a list or a bulk discard names: one device, one reason, a buyer search (all optional). */
+export interface HeldOrderFilter {
   /** The device key ({@link HeldDevice.key}, the client device id) for the By-device view. */
   readonly deviceKey?: string;
+  readonly reason?: IntakeHoldReason;
+  /** Part of the buyer's name; with `searchPhones`, also digits of the buyer's phone. */
+  readonly search?: string;
+  /** True only for a caller who may see phones: a masked reviewer must not find a number by searching it. */
+  readonly searchPhones?: boolean;
+}
+
+/** A page of held submits, newest first: at most `limit`, older than the hold `afterId`, as the filter names them. */
+export interface HeldOrderListQuery extends HeldOrderFilter {
+  readonly limit: number;
+  readonly afterId?: string;
+}
+
+/** A device with held submits (By device): how many, and its newest hold. */
+export interface HeldDeviceRecord {
+  readonly deviceKey: string;
+  readonly heldCount: number;
+  readonly latest: HeldOrderRecord;
+}
+
+/** A page of devices, the one with the newest hold first, older than the hold `afterId`. */
+export interface HeldDeviceListQuery {
+  readonly limit: number;
+  readonly afterId?: string;
+}
+
+/** How many submits a store holds now. */
+export interface HeldStoreCount {
+  readonly storeId: StoreId;
+  readonly heldCount: number;
 }
 
 /**

@@ -1,4 +1,5 @@
 import { OrderIntakePlugin, SpamGateRegistry } from '@cod/plugin-order-intake';
+import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { Inject, type OnModuleInit } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
@@ -6,10 +7,13 @@ import { BUYER_STANDING, type BuyerStandingPort } from './application/ports/buye
 import { DEVICE_VELOCITY, type DeviceVelocityPort } from './application/ports/device-velocity.port';
 import { SPAM_LEVEL, type SpamLevelPort } from './application/ports/spam-level.port';
 import { SpamEvaluator } from './application/spam-evaluator';
+import { HeldOrdersController } from './api/held-orders.controller';
+import { SpamCallers } from './api/spam-callers';
 import { TypeOrmBuyerStanding } from './infrastructure/buyer-standing.repository';
 import { SPAM_OPTIONS, type SpamPluginOptions } from './infrastructure/plugin-options';
 import { SPAM_ENTITIES } from './infrastructure/spam-entities';
 import { SpamGateAdapter } from './infrastructure/spam-gate.adapter';
+import { SPAM_REVIEW_PROVIDERS } from './infrastructure/spam-review.providers';
 import { TypeOrmSpamLevel } from './infrastructure/spam-level.repository';
 import { ValkeyDeviceVelocity } from './infrastructure/valkey-device-velocity';
 import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './infrastructure/velocity-valkey';
@@ -18,10 +22,11 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
  * Spam protection (P4.S5): the per-store protection level, the business block list, trusted devices and never-hold
  * numbers (D4505, D4506), and each device's 24 h velocity on Valkey (D4503). Its evaluator answers order-intake's
  * spam gate, registered in intake's `SpamGateRegistry` at module init (D4501); holds stay in order-intake's
- * `intake_hold` (D4500). This module only wires the layers.
+ * `intake_hold` (D4500) and are reviewed through its `HoldReview` by the REST API here. This module only wires the
+ * layers.
  */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, OrderIntakePlugin],
+  imports: [PluginCommonModule, TenancyPlugin, PlatformOutboxPlugin, OrderIntakePlugin],
   entities: SPAM_ENTITIES,
   providers: [
     { provide: SPAM_OPTIONS, useFactory: (): SpamPluginOptions => SpamPlugin.requireOptions() },
@@ -40,7 +45,10 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
         new SpamGateAdapter(new SpamEvaluator({ standing, settings, velocity })),
       inject: [BUYER_STANDING, SPAM_LEVEL, DEVICE_VELOCITY],
     },
+    ...SPAM_REVIEW_PROVIDERS,
+    SpamCallers,
   ],
+  controllers: [HeldOrdersController],
   compatibility: '^3.8.0',
 })
 export class SpamPlugin implements OnModuleInit {

@@ -1,4 +1,4 @@
-import type { HeldOrderListQuery, HoldReviewScope } from '@cod/shared';
+import type { HeldDeviceListQuery, HeldOrderListQuery, HeldStoreCount, HoldReviewScope } from '@cod/shared';
 import type { IntakeScope } from '../intake';
 import type { NewIntakeHold } from '../intake-hold-record';
 import type { IntakeHoldRow } from '../rows';
@@ -27,4 +27,17 @@ export interface IntakeHoldReader {
 
   /** The hold `holdId` when it belongs to one of the scope's stores, else null. */
   find(ctx: OperationContext, scope: HoldReviewScope, holdId: string): Promise<IntakeHoldRow | null>;
+
+  /** The scope's devices with holds, the newest hold first: each device's hold count and newest hold. */
+  devices(ctx: OperationContext, scope: HoldReviewScope, query: HeldDeviceListQuery): Promise<readonly HeldDeviceRow[]>;
+
+  /** How many holds each of the scope's stores has; a store without any is left out. */
+  counts(ctx: OperationContext, scope: HoldReviewScope): Promise<readonly HeldStoreCount[]>;
+}
+
+/** A device with holds as the reader groups them. */
+export interface HeldDeviceRow {
+  readonly deviceKey: string;
+  readonly heldCount: number;
+  readonly latest: IntakeHoldRow;
 }

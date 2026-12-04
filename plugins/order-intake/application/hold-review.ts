@@ -1,6 +1,9 @@
 import {
+  type HeldDeviceListQuery,
+  type HeldDeviceRecord,
   type HeldOrderListQuery,
   type HeldOrderRecord,
+  type HeldStoreCount,
   type HoldReleaseResult,
   type HoldReviewScope,
   type HoldUnavailableReason,
@@ -72,6 +75,21 @@ export class HoldReview {
   /** A page of the scope's held submits, newest first. */
   async list(ctx: OperationContext, scope: HoldReviewScope, query: HeldOrderListQuery): Promise<HeldOrderRecord[]> {
     return (await this.ports.holds.list(ctx, scope, query)).map(heldOrderRecordOf);
+  }
+
+  /** The scope's devices with held submits, the newest hold first (By device). */
+  async devices(
+    ctx: OperationContext,
+    scope: HoldReviewScope,
+    query: HeldDeviceListQuery,
+  ): Promise<HeldDeviceRecord[]> {
+    const rows = await this.ports.holds.devices(ctx, scope, query);
+    return rows.map((row) => ({ ...row, latest: heldOrderRecordOf(row.latest) }));
+  }
+
+  /** How many submits each of the scope's stores holds now; a store without any is left out. */
+  counts(ctx: OperationContext, scope: HoldReviewScope): Promise<readonly HeldStoreCount[]> {
+    return this.ports.holds.counts(ctx, scope);
   }
 
   /** The held submit `holdId` of the scope, or null. */

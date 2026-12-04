@@ -4,22 +4,61 @@ import {
   type SnowflakeIdGeneratorPort,
   type TenantRepository,
   TenantRepositoryFactory,
+  tenantQuery,
 } from '@cod/plugin-tenancy';
-import { type HeldOrderListQuery, type HoldReviewScope, toBusinessId } from '@cod/shared';
+import {
+  type HeldDeviceListQuery,
+  type HeldOrderFilter,
+  type HeldOrderListQuery,
+  type HeldStoreCount,
+  type HoldReviewScope,
+  isSnowflake,
+  toBusinessId,
+  toStoreId,
+} from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { type FindOptionsWhere, In, LessThan } from 'typeorm';
+import { In, type SelectQueryBuilder } from 'typeorm';
 import { QuoteClaimConflictError } from '../domain/errors';
 import type { IntakeScope } from '../domain/intake';
 import type { NewIntakeHold } from '../domain/intake-hold-record';
-import type { IntakeHoldReader, IntakeHoldStore } from '../domain/ports/intake-hold-store.port';
+import type { HeldDeviceRow, IntakeHoldReader, IntakeHoldStore } from '../domain/ports/intake-hold-store.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { IntakeHoldRow } from '../domain/rows';
 import { isQuoteClaimConflict } from './claim-conflict';
 import { IntakeHoldEntity } from './intake-hold.entity';
 import { toRequestContext } from './request-context';
 
-/** A hold id as Postgres `bigint` takes it; any other text names no hold (and must not reach the cast). */
-const HOLD_ID = /^\d{1,19}$/u;
+const ALIAS = 'hold';
+/** The phone digits a search names once the country or trunk prefix is dropped (`0555…`, `+213 555…`, `555…`). */
+const PHONE_PREFIX = /^(?:213|0)/u;
+const MIN_PHONE_DIGITS = 3;
+/** The characters Postgres `ILIKE` reads as wildcards or as its default escape (`\`). */
+const LIKE_SPECIAL = /[\\%_]/gu;
+
+const containsPattern = (text: string): string => `%${text.replace(LIKE_SPECIAL, (special) => `\\${special}`)}%`;
+
+/** Narrows a business-scoped select to the scope's stores and the filter (D4510, #491: on the server). */
+function filtered(
+  select: SelectQueryBuilder<IntakeHoldEntity>,
+  scope: HoldReviewScope,
+  filter: HeldOrderFilter,
+): SelectQueryBuilder<IntakeHoldEntity> {
+  select.andWhere(`${ALIAS}.storeId IN (:...holdStoreIds)`, { holdStoreIds: [...scope.storeIds] });
+  if (filter.deviceKey !== undefined)
+    select.andWhere(`${ALIAS}.deviceId = :holdDevice`, { holdDevice: filter.deviceKey });
+  if (filter.reason !== undefined)
+    select.andWhere(`:holdReason = ANY(${ALIAS}.reasons)`, { holdReason: filter.reason });
+  const search = filter.search?.trim() ?? '';
+  if (search === '') return select;
+  const digits = search.replace(/\D/gu, '').replace(PHONE_PREFIX, '');
+  const byPhone = filter.searchPhones === true && digits.length >= MIN_PHONE_DIGITS;
+  const name = `${ALIAS}.draft -> 'orderClient' ->> 'name' ILIKE :holdName`;
+  const phone = `${ALIAS}.draft -> 'orderClient' ->> 'phone' LIKE :holdPhone`;
+  return select.andWhere(byPhone ? `(${name} OR ${phone})` : name, {
+    holdName: containsPattern(search),
+    holdPhone: containsPattern(digits),
+  });
+}
 
 /** The row as `application/` reads it; `CHK_intake_hold_store` makes the store present, so a missing one is a fault. */
 function rowOf(entity: IntakeHoldEntity): IntakeHoldRow {
@@ -89,19 +128,52 @@ export class TypeOrmIntakeHoldStore implements IntakeHoldStore, IntakeHoldReader
     scope: HoldReviewScope,
     query: HeldOrderListQuery,
   ): Promise<readonly IntakeHoldRow[]> {
-    if (scope.storeIds.length === 0 || (query.afterId !== undefined && !HOLD_ID.test(query.afterId))) return [];
-    const where: FindOptionsWhere<IntakeHoldEntity> = {
-      storeId: In([...scope.storeIds]),
-      ...(query.afterId === undefined ? {} : { id: LessThan(query.afterId) }),
-      ...(query.deviceKey === undefined ? {} : { deviceId: query.deviceKey }),
-    };
+    if (scope.storeIds.length === 0 || (query.afterId !== undefined && !isSnowflake(query.afterId))) return [];
+    const select = filtered(tenantQuery(this.tenantOf(ctx, scope), this.holds, ALIAS), scope, query);
+    if (query.afterId !== undefined) select.andWhere(`${ALIAS}.id < :holdAfter`, { holdAfter: query.afterId });
     // Snowflake ids grow with time, so the id alone is the newest-first keyset.
-    const rows = await this.holds.find(this.tenantOf(ctx, scope), { where, order: { id: 'DESC' }, take: query.limit });
+    const rows = await select.orderBy(`${ALIAS}.id`, 'DESC').limit(query.limit).getMany();
     return rows.map(rowOf);
   }
 
+  async devices(
+    ctx: OperationContext,
+    scope: HoldReviewScope,
+    query: HeldDeviceListQuery,
+  ): Promise<readonly HeldDeviceRow[]> {
+    if (scope.storeIds.length === 0 || (query.afterId !== undefined && !isSnowflake(query.afterId))) return [];
+    const tenant = this.tenantOf(ctx, scope);
+    const groups = filtered(tenantQuery(tenant, this.holds, ALIAS), scope, {})
+      .select(`${ALIAS}.deviceId`, 'deviceKey')
+      .addSelect('count(*)::int', 'heldCount')
+      .addSelect(`max(${ALIAS}.id)::text`, 'latestId')
+      .groupBy(`${ALIAS}.deviceId`);
+    if (query.afterId !== undefined) groups.having(`max(${ALIAS}.id) < :holdAfter`, { holdAfter: query.afterId });
+    const raw = await groups
+      .orderBy(`max(${ALIAS}.id)`, 'DESC')
+      .limit(query.limit)
+      .getRawMany<{ deviceKey: string; heldCount: number; latestId: string }>();
+    const latest = await this.holds.find(tenant, { where: { id: In(raw.map((group) => group.latestId)) } });
+    const byId = new Map(latest.map((row) => [row.id, rowOf(row)]));
+    return raw.flatMap(({ deviceKey, heldCount, latestId }) => {
+      const row = byId.get(latestId);
+      // A hold released or discarded between the two reads leaves its device for the next page load.
+      return row === undefined ? [] : [{ deviceKey, heldCount, latest: row }];
+    });
+  }
+
+  async counts(ctx: OperationContext, scope: HoldReviewScope): Promise<readonly HeldStoreCount[]> {
+    if (scope.storeIds.length === 0) return [];
+    const raw = await filtered(tenantQuery(this.tenantOf(ctx, scope), this.holds, ALIAS), scope, {})
+      .select(`"${ALIAS}"."storeId"::text`, 'storeId')
+      .addSelect('count(*)::int', 'heldCount')
+      .groupBy(`${ALIAS}.storeId`)
+      .getRawMany<{ storeId: string; heldCount: number }>();
+    return raw.map((row) => ({ storeId: toStoreId(row.storeId), heldCount: row.heldCount }));
+  }
+
   async find(ctx: OperationContext, scope: HoldReviewScope, holdId: string): Promise<IntakeHoldRow | null> {
-    if (scope.storeIds.length === 0 || !HOLD_ID.test(holdId)) return null;
+    if (scope.storeIds.length === 0 || !isSnowflake(holdId)) return null;
     const row = await this.holds.findOne(this.tenantOf(ctx, scope), { id: holdId, storeId: In([...scope.storeIds]) });
     return row === null ? null : rowOf(row);
   }

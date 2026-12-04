@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import { idSchema } from '../ids/id-schema';
+import { INTAKE_HOLD_REASONS } from '../intake/signals';
 import { buyerPhoneSchema } from '../phone/phone';
 import type { StoreId } from '../tenancy/tenant-context';
-import type { HeldDevice, HoldReason } from './gate';
+import type { HeldDevice, HoldReason, HoldUnavailableReason } from './gate';
 import { SPAM_PROTECTION_LEVELS } from './levels';
 
 /** Why a buyer is blocked, as the block dialog offers it (second-pass.md "Customers"). */
@@ -92,4 +94,92 @@ export interface AllowedPhoneView {
 /** `GET /spam/summary`: held submits per store now. */
 export interface SpamSummaryView {
   readonly stores: readonly { readonly storeId: StoreId; readonly heldCount: number }[];
+}
+
+/** Longest page a spam list answers, and the page it answers when none is asked. */
+export const SPAM_PAGE_MAX = 100;
+export const SPAM_PAGE_DEFAULT = 50;
+const SEARCH_MAX = 100;
+
+/** Which held submits a list or `POST /spam/held/discard` names: one store, device or reason, a buyer search. */
+export const heldFilterSchema = z.strictObject({
+  storeId: idSchema.optional(),
+  deviceKey: deviceKeySchema.optional(),
+  reason: z.enum(INTAKE_HOLD_REASONS).optional(),
+  search: z.string().trim().min(1).max(SEARCH_MAX).optional(),
+});
+
+/** A parsed held filter. */
+export type HeldFilter = z.output<typeof heldFilterSchema>;
+
+/** A keyset page as a query string names it: `after` the last id seen, at most `limit` rows. */
+const pageShape = {
+  after: idSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(SPAM_PAGE_MAX).default(SPAM_PAGE_DEFAULT),
+};
+
+/** A keyset page of a spam list. */
+export const spamPageQuerySchema = z.strictObject(pageShape);
+
+/** `GET /spam/held`: the filter and the page. */
+export const heldListQuerySchema = heldFilterSchema.extend(pageShape);
+
+/** `GET /spam/held/devices`: one store or every store of the caller, and the page. */
+export const heldDevicesQuerySchema = z.strictObject({ storeId: idSchema.optional(), ...pageShape });
+
+/** A parsed spam page. */
+export type SpamPageQuery = z.output<typeof spamPageQuerySchema>;
+/** A parsed held list query. */
+export type HeldListQuery = z.output<typeof heldListQuerySchema>;
+/** A parsed devices query. */
+export type HeldDevicesQuery = z.output<typeof heldDevicesQuerySchema>;
+
+/** `POST /spam/held/discard-and-block`: discard a device's held submits and block it business-wide. */
+export const discardAndBlockBodySchema = z.strictObject({
+  deviceKey: deviceKeySchema,
+  reason: z.enum(SPAM_BLOCK_REASONS).default('fake_orders'),
+});
+
+/** A parsed discard-and-block body. */
+export type DiscardAndBlockBody = z.output<typeof discardAndBlockBodySchema>;
+
+/** A page of a spam list, newest first; `nextAfter` is the `after` of the next page, null on the last. */
+export interface SpamPage<T> {
+  readonly items: readonly T[];
+  readonly nextAfter: string | null;
+}
+
+/** A device of the By-device view: its held count and newest held submit (phone masked like the list). */
+export interface HeldDeviceView {
+  readonly deviceKey: string;
+  readonly heldCount: number;
+  readonly latest: HeldOrderView;
+}
+
+/** What "Not spam" answers: the order placed, its number for the toast. */
+export interface HeldReleasedView {
+  readonly codOrderId: string;
+  readonly orderNumber: string;
+}
+
+/** What a discard answers: how many held submits went; with a block, whether the block is new. */
+export interface HeldDiscardedView {
+  readonly discarded: number;
+  readonly blocked?: boolean;
+}
+
+/** The stable codes of the spam API's refusals. */
+export const SPAM_ERROR_CODES = {
+  INVALID_INPUT: 'spam.invalid-input',
+  STORE_FORBIDDEN: 'spam.store-forbidden',
+  BUSINESS_FORBIDDEN: 'spam.business-forbidden',
+  HOLD_NOT_FOUND: 'spam.hold-not-found',
+  HOLD_ALREADY_HANDLED: 'spam.hold-already-handled',
+  HOLD_UNAVAILABLE: 'spam.hold-unavailable',
+} as const;
+
+/** The 409 body of a hold "Not spam" cannot place now; the hold stays. */
+export interface HoldUnavailableAnswer {
+  readonly code: typeof SPAM_ERROR_CODES.HOLD_UNAVAILABLE;
+  readonly reason: HoldUnavailableReason;
 }

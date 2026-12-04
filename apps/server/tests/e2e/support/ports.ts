@@ -31,4 +31,10 @@ export const E2E_PORTS = {
   csrfPrevention: 3070,
   /** P4.S5's spam gate: two businesses' storefront submits weighed by the spam evaluator through the full server. */
   p4SpamGate: 3071,
+  /** P4.S5's held orders API (Task 9): list, by device, not spam, discard, block, summary. */
+  p4SpamHeld: 3072,
+  /** P4.S5's spam settings and lists API (Task 10). */
+  p4SpamLists: 3073,
+  /** P4.S5's ban and unban (Task 11). */
+  p4SpamBan: 3074,
 } as const;
