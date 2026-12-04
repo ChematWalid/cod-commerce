@@ -5,6 +5,7 @@ import {
   SPAM_RULE_SCHEMA,
   SPAM_RULE_TEMPLATES,
 } from '@cod/shared';
+import { HINT_MESSAGE_IDS } from '../model/rule-hints';
 import { labelIdOf, templateHintIdOf, templateNameIdOf } from '../model/rule-labels';
 
 const { fields, groups } = SPAM_RULE_SCHEMA;
@@ -28,4 +29,5 @@ export const DYNAMIC_MESSAGE_IDS: readonly string[] = [
   ...SPAM_RULE_ACTIONS.map((action) => labelIdOf('action', action)),
   ...SPAM_RULE_TEMPLATES.flatMap(({ id }) => [templateNameIdOf(id), templateHintIdOf(id)]),
   ...Object.values(SPAM_RULE_ISSUES),
+  ...HINT_MESSAGE_IDS,
 ];

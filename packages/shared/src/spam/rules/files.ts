@@ -23,6 +23,9 @@ const limitsFileSchema = z.strictObject({
     minMatchedForShare: positiveInt,
     deliveredShare: z.number().gt(0).lt(1),
     broadShare: z.number().gt(0).lt(1),
+    /** The newest orders a backtest reads, within the last `sampleDays`. */
+    sampleMax: positiveInt,
+    sampleDays: positiveInt,
   }),
 });
 

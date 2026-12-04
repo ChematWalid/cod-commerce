@@ -4,6 +4,7 @@ import {
   SPAM_RULE_SCHEMA,
   SPAM_RULE_TEMPLATES,
   spamRuleOrderSchema,
+  type SpamRuleBacktestView,
   type SpamRuleSchemaView,
   type SpamRuleView,
   spamSettingsQuerySchema,
@@ -23,6 +24,7 @@ import {
   UseFilters,
 } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
+import { SpamRuleBacktestService } from '../application/spam-rule-backtest.service';
 import { SpamRulesService } from '../application/spam-rules.service';
 import { SPAM_PERMISSIONS } from './permissions';
 import { SpamCallers } from './spam-callers';
@@ -44,6 +46,7 @@ export class SpamRulesController {
   constructor(
     private readonly callers: SpamCallers,
     @Inject(SpamRulesService) private readonly rules: SpamRulesService,
+    @Inject(SpamRuleBacktestService) private readonly backtests: SpamRuleBacktestService,
   ) {}
 
   /** The store's rules in evaluation order. */
@@ -61,6 +64,17 @@ export class SpamRulesController {
   @requirePermission(SPAM_PERMISSIONS.view)
   schema(): SpamRuleSchemaView {
     return SCHEMA_VIEW;
+  }
+
+  /** How the draft in the body would have judged the store's recent orders (D4606); saves nothing. */
+  @Post('backtest')
+  @HttpCode(HttpStatus.OK)
+  @requirePermission(SPAM_PERMISSIONS.view)
+  backtest(@Ctx() ctx: RequestContext, @Query() query: unknown, @Body() body: unknown): Promise<SpamRuleBacktestView> {
+    return spamCall(async () => {
+      const { storeId } = parsed(spamSettingsQuerySchema, query);
+      return this.backtests.check(await this.callers.of(ctx), storeId, parsedDraft(body), new Date());
+    });
   }
 
   /** Adds a rule after the store's last one; 409 at the store's cap. */

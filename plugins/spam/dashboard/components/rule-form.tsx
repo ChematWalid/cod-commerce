@@ -1,11 +1,13 @@
+import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import type { SpamRuleSchemaView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button, Input, Label, Switch } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
-import { RULE_ADD_CONDITION_TEST_ID, RULE_HINTS_SLOT_ID, RULE_NAME_TEST_ID } from '../constants';
+import { RULE_ADD_CONDITION_TEST_ID, RULE_NAME_TEST_ID } from '../constants';
 import type { RuleWords } from '../hooks/use-rule-words';
 import {
   canAddCondition,
+  draftOf,
   fieldOf,
   fieldsThatCannotHold,
   type RuleForm as RuleFormState,
@@ -18,9 +20,11 @@ import {
 import { type GroupedIssues, issueMessageIdOf, issueValuesOf, type RuleIssue } from '../model/rule-issues';
 import { RuleActionPicker } from './rule-action-picker';
 import { RuleConditionRow } from './rule-condition-row';
+import { RuleHintsPanel } from './rule-hints-panel';
 
 export interface RuleFormProps {
   readonly view: SpamRuleSchemaView;
+  readonly scope: StoreScope;
   readonly form: RuleFormState;
   readonly issues: GroupedIssues;
   readonly words: RuleWords;
@@ -208,8 +212,8 @@ export function RuleFormFields(props: RuleFormProps): ReactNode {
           props.onChange({ ...props.form, action });
         }}
       />
-      {/* The rule-quality hints panel is added here by P4.S6 Task 5; nothing is shown until it exists. */}
-      <div id={RULE_HINTS_SLOT_ID} data-slot="rule-hints" />
+      {/* A new key drops a result that was made for an older draft. */}
+      <RuleHintsPanel key={JSON.stringify(draftOf(props.form))} scope={props.scope} draft={draftOf(props.form)} />
     </form>
   );
 }

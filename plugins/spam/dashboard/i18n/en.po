@@ -516,6 +516,10 @@ msgid "spam.rule.deleted"
 msgstr "Rule deleted"
 
 #. js-lingui-explicit-id
+msgid "spam.rule.unreadable"
+msgstr "This rule can't be read anymore and is off. Delete it, then write it again."
+
+#. js-lingui-explicit-id
 msgid "spam.rule.new-heading"
 msgstr "New rule"
 
@@ -1082,3 +1086,51 @@ msgstr "{option} is not one of the choices."
 #. js-lingui-explicit-id
 msgid "spam.rule.unknown-window"
 msgstr "{window} is not one of the time windows."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-title"
+msgstr "Check this rule"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-scope"
+msgstr "The check replays the rule on your recent orders only. Conditions about the device or the app cannot be checked."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-check"
+msgstr "Check against recent orders"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-checking"
+msgstr "Checking…"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-incomplete"
+msgstr "Finish the rule first: it has problems to fix."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-result"
+msgstr "{matched, plural, one {# of your last {sampleSize} orders matches this rule.} other {# of your last {sampleSize} orders match this rule.}}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-kept"
+msgstr "{percent}% of the {decided} matching orders with an outcome were confirmed or scheduled."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.thin"
+msgstr "Not enough orders to judge this rule: you have {sampleSize}, and at least {min} are needed."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.partial"
+msgstr "{skipped, plural, one {# condition cannot be checked on past orders and was left out.} other {# conditions cannot be checked on past orders and were left out.}} The result covers only the other conditions."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.none-matched"
+msgstr "This rule would not have matched any of your recent orders."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.too-broad"
+msgstr "This rule would have matched {percent}% of your recent orders. Check it is not too broad."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.mostly-kept"
+msgstr "Most orders this rule would have caught were kept: {percent}% of {decided}. Check it is not catching real buyers."

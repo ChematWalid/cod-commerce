@@ -57,6 +57,8 @@ describe('the rule schema files (D4601)', () => {
       minMatchedForShare: 3,
       deliveredShare: 0.2,
       broadShare: 0.3,
+      sampleMax: 500,
+      sampleDays: 90,
     });
   });
 

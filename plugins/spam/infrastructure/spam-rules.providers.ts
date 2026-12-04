@@ -7,8 +7,11 @@ import {
   type SpamRuleStore,
   type SpamRulesLock,
 } from '../application/ports/spam-rules.port';
+import { ORDER_SAMPLES, type OrderSamplesPort } from '../application/ports/order-samples.port';
+import { SpamRuleBacktestService } from '../application/spam-rule-backtest.service';
 import { SpamRulesService } from '../application/spam-rules.service';
 import { GateSpamRules } from './gate-spam-rules';
+import { OrderIntakeOrderSamples } from './order-intake-order-samples.adapter';
 import { PgSpamRulesLock } from './pg-spam-rules-lock';
 import { TypeOrmSpamRules } from './spam-rule.repository';
 
@@ -17,6 +20,12 @@ export const SPAM_RULES_PROVIDERS: Provider[] = [
   { provide: SPAM_RULES, useClass: TypeOrmSpamRules },
   { provide: SPAM_RULES_LOCK, useClass: PgSpamRulesLock },
   { provide: SPAM_GATE_RULES, useClass: GateSpamRules },
+  { provide: ORDER_SAMPLES, useClass: OrderIntakeOrderSamples },
+  {
+    provide: SpamRuleBacktestService,
+    useFactory: (samples: OrderSamplesPort) => new SpamRuleBacktestService(samples),
+    inject: [ORDER_SAMPLES],
+  },
   {
     provide: SpamRulesService,
     useFactory: (rules: SpamRuleStore, lock: SpamRulesLock, transactions: SpamTransactionPort) =>

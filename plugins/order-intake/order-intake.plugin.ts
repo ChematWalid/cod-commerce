@@ -19,6 +19,7 @@ import { configureIntakeSpoolReplay } from './infrastructure/intake-spool-replay
 import { INTAKE_SPOOL_PROVIDERS } from './infrastructure/intake-spool.providers';
 import { SpamGateRegistry } from './infrastructure/spam-gate.registry';
 import { ORDER_INTAKE_ENTITIES } from './infrastructure/order-intake-entities';
+import { OrderSamples } from './infrastructure/order-samples.repository';
 import { ORDER_INTAKE_PROVIDERS } from './infrastructure/order-intake.providers';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './infrastructure/plugin-options';
 import { configureVisitorTasks } from './infrastructure/visitor-flush.task';
@@ -66,7 +67,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     ...ORDER_INTAKE_PROVIDERS,
     ...INTAKE_SPOOL_PROVIDERS,
   ],
-  exports: [OrderChannelConvergeService, SpamGateRegistry, HoldReview],
+  exports: [OrderChannelConvergeService, SpamGateRegistry, HoldReview, OrderSamples],
   controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
   adminApiExtensions: {
     schema: orderIntakeAdminApiSchema,

@@ -21,6 +21,8 @@
     "minDecided": 5,
     "minMatchedForShare": 3,
     "deliveredShare": 0.2,
-    "broadShare": 0.3
+    "broadShare": 0.3,
+    "sampleMax": 500,
+    "sampleDays": 90
   }
 }

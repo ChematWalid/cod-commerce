@@ -22,8 +22,9 @@ export const TEMPLATE_SEARCH_PARAM = 'template';
 /** Page and block ids, so later sessions can add blocks. */
 export const RULE_PAGE_ID = 'spam-rule-page';
 export const RULES_BLOCK_ID = 'spam-rules';
-/** The hints panel of the rule page (Task 5 fills it). */
+/** The hints panel of the rule page (P4.S6 Task 5). */
 export const RULE_HINTS_SLOT_ID = 'spam-rule-hints';
+export const RULE_HINTS_TEST_ID = 'spam-rule-hints-result';
 export const HELD_PAGE_ID = 'spam-held-page';
 export const HELD_BLOCK_ID = 'spam-held-list';
 export const SETTINGS_PAGE_ID = 'spam-settings-page';

@@ -43,6 +43,7 @@ function RuleEditor(props: RuleEditorInput): ReactNode {
             </div>
             <RuleFormFields
               view={props.view}
+              scope={props.scope}
               form={editor.form}
               issues={editor.issues}
               words={editor.words}

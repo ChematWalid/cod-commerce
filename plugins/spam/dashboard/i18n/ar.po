@@ -516,6 +516,10 @@ msgid "spam.rule.deleted"
 msgstr "حُذفت القاعدة"
 
 #. js-lingui-explicit-id
+msgid "spam.rule.unreadable"
+msgstr "لم تعد هذه القاعدة قابلة للقراءة وهي متوقفة. احذفها ثم أنشئها من جديد."
+
+#. js-lingui-explicit-id
 msgid "spam.rule.new-heading"
 msgstr "قاعدة جديدة"
 
@@ -1082,3 +1086,51 @@ msgstr "{option} ليس من الخيارات المتاحة."
 #. js-lingui-explicit-id
 msgid "spam.rule.unknown-window"
 msgstr "{window} ليست من الفترات الزمنية المتاحة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-title"
+msgstr "افحص هذه القاعدة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-scope"
+msgstr "يعيد الفحص تطبيق القاعدة على طلباتك الأخيرة فقط. لا يمكن فحص الشروط المتعلقة بالجهاز أو التطبيق."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-check"
+msgstr "افحص على الطلبات الأخيرة"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-checking"
+msgstr "جارٍ الفحص…"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-incomplete"
+msgstr "أكمل القاعدة أولًا: فيها مشاكل يجب إصلاحها."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-result"
+msgstr "{matched, plural, zero {لا طلب من آخر {sampleSize} طلب يطابق هذه القاعدة.} one {طلب واحد من آخر {sampleSize} طلب يطابق هذه القاعدة.} two {طلبان من آخر {sampleSize} طلب يطابقان هذه القاعدة.} few {# طلبات من آخر {sampleSize} طلب تطابق هذه القاعدة.} many {# طلبًا من آخر {sampleSize} طلب تطابق هذه القاعدة.} other {# طلب من آخر {sampleSize} طلب تطابق هذه القاعدة.}}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hints-kept"
+msgstr "{percent}% من الطلبات المطابقة ذات النتيجة ({decided}) كانت مؤكدة أو مجدولة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.thin"
+msgstr "لا توجد طلبات كافية للحكم على هذه القاعدة: لديك {sampleSize} وتلزم {min} على الأقل."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.partial"
+msgstr "{skipped, plural, zero {لا شرط} one {شرط واحد لا يمكن فحصه على الطلبات السابقة وقد استُبعد.} two {شرطان لا يمكن فحصهما على الطلبات السابقة وقد استُبعدا.} few {# شروط لا يمكن فحصها على الطلبات السابقة وقد استُبعدت.} many {# شرطًا لا يمكن فحصها على الطلبات السابقة وقد استُبعدت.} other {# شرط لا يمكن فحصها على الطلبات السابقة وقد استُبعدت.}} تشمل النتيجة الشروط الأخرى فقط."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.none-matched"
+msgstr "لم تكن هذه القاعدة لتطابق أيًّا من طلباتك الأخيرة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.too-broad"
+msgstr "كانت هذه القاعدة ستطابق {percent}% من طلباتك الأخيرة. تأكد أنها ليست واسعة أكثر من اللازم."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.mostly-kept"
+msgstr "أغلب الطلبات التي كانت القاعدة ستلتقطها أُبقيَ عليها: {percent}% من {decided}. تأكد أنها لا تلتقط مشترين حقيقيين."

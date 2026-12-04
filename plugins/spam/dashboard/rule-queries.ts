@@ -1,5 +1,5 @@
 import { readRequestToken, sendForStore, type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
-import type { SpamRuleSchemaView, SpamRuleView } from '@cod/shared';
+import type { SpamRuleBacktestView, SpamRuleDraft, SpamRuleSchemaView, SpamRuleView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
@@ -25,6 +25,20 @@ export function useSpamRules(scope: StoreScope | null) {
       spamRequest<SpamRuleView[]>(`${RULES_PATH}${queryOf({ storeId: scope?.storeId })}`),
     ),
   );
+}
+
+/** How a draft would have judged the store's recent orders (D4606); saves nothing, so nothing is refetched. */
+export function useRuleBacktest(scope: StoreScope | null) {
+  return useMutation({
+    mutationFn: (draft: SpamRuleDraft) =>
+      sendForStore(scope?.channelToken ?? null, readRequestToken, () =>
+        spamRequest<SpamRuleBacktestView>(
+          `${RULES_PATH}/backtest${queryOf({ storeId: scope?.storeId })}`,
+          'POST',
+          draft,
+        ),
+      ),
+  });
 }
 
 /** One write of the rules API: `suffix` is what follows `/spam/rules` (`''`, `/order` or `/<id>`). */
