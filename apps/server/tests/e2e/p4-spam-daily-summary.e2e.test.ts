@@ -6,7 +6,12 @@ import { E2E_PORTS } from './support/ports';
 
 const BOOT_TIMEOUT_MS = 300_000;
 const ALGIERS_EVENING = { level: 'standard', summaryEnabled: true, summaryTime: '23:30', timezone: 'Africa/Algiers' };
-const NEW_YORK_EVENING = { level: 'standard', summaryEnabled: true, summaryTime: '20:00', timezone: 'America/New_York' };
+const NEW_YORK_EVENING = {
+  level: 'standard',
+  summaryEnabled: true,
+  summaryTime: '20:00',
+  timezone: 'America/New_York',
+};
 const OFF = { level: 'standard', summaryEnabled: false, summaryTime: '20:00', timezone: 'Africa/Algiers' };
 
 /** One `spam.daily-summary` event as the outbox holds it. */

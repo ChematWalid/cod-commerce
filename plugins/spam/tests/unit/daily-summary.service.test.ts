@@ -33,7 +33,9 @@ function aRun(count: number, states: Record<string, SummaryState> = {}) {
   } as unknown as HeldOrdersPort;
   const directory = {
     activeStoresAfter: (after: StoreId | undefined, limit: number) =>
-      Promise.resolve(stores.filter((store) => after === undefined || BigInt(store.storeId) > BigInt(after)).slice(0, limit)),
+      Promise.resolve(
+        stores.filter((store) => after === undefined || BigInt(store.storeId) > BigInt(after)).slice(0, limit),
+      ),
   };
   const service = new DailySummary({
     stores: directory,

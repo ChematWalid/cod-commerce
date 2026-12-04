@@ -32,7 +32,8 @@ import {
 } from './lib/p3-s4-browser.mjs';
 
 const [mode, target, outDir] = process.argv.slice(2);
-if (!['storefront', 'dashboard'].includes(mode) || !target || !outDir) throw new Error('usage: see the header of this file');
+if (!['storefront', 'dashboard'].includes(mode) || !target || !outDir)
+  throw new Error('usage: see the header of this file');
 mkdirSync(outDir, { recursive: true });
 
 // The issue asks for 390 px phones.
@@ -67,7 +68,9 @@ async function storeShoot(kit, page, store, file) {
   const path = join(outDir, `${file}.png`);
   await page.screenshot({ path });
   if (statSync(path).size > MAX_BYTES) fail(`${path} is over ${MAX_BYTES} bytes`);
-  proved('every storefront shot: the locale root carries the store language and direction, no third-party name, no sideways scroll');
+  proved(
+    'every storefront shot: the locale root carries the store language and direction, no third-party name, no sideways scroll',
+  );
   console.log(`shot ${file}.png ${statSync(path).size}`);
 }
 
@@ -82,8 +85,11 @@ async function receivedScreens(kit, page, store, name) {
       timeout: 30_000,
     })
     .catch(() => fail(`${name('received')}: the heading is not '${t['success.receivedTitle']}'`));
-  if ((await page.getByTestId(ORDER_NUMBER_TEST_ID).count()) !== 0) fail(`${name('received')}: a held order shows a number`);
-  proved('received: a held submit (201, track null) opens /success with the "received" heading of its language and no order number');
+  if ((await page.getByTestId(ORDER_NUMBER_TEST_ID).count()) !== 0)
+    fail(`${name('received')}: a held order shows a number`);
+  proved(
+    'received: a held submit (201, track null) opens /success with the "received" heading of its language and no order number',
+  );
   await storeShoot(kit, page, store, name('received'));
 }
 
@@ -151,7 +157,10 @@ async function withWholeContent(page, work) {
     const bottoms = scrollers.map((element) => element.getBoundingClientRect().top + element.scrollHeight);
     return Math.ceil(Math.max(document.documentElement.scrollHeight, ...bottoms));
   });
-  await page.setViewportSize({ width: viewport.width, height: Math.min(Math.max(height, viewport.height), MAX_SHOT_HEIGHT) });
+  await page.setViewportSize({
+    width: viewport.width,
+    height: Math.min(Math.max(height, viewport.height), MAX_SHOT_HEIGHT),
+  });
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   try {
     await work();
@@ -174,7 +183,9 @@ async function dashShoot(page, name, lang) {
   await withWholeContent(page, () => page.screenshot({ path: file }));
   const size = statSync(file).size;
   if (size > MAX_BYTES) fail(`${name}: ${size} bytes, over ${MAX_BYTES}`);
-  proved('every dashboard shot: dir of the display language (ar rtl, en ltr), no sideways scroll, no framework name, no untranslated id');
+  proved(
+    'every dashboard shot: dir of the display language (ar rtl, en ltr), no sideways scroll, no framework name, no untranslated id',
+  );
   console.log(`shot ${name}.png ${size}`);
 }
 

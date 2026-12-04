@@ -116,7 +116,8 @@ describe('a held submit leaves its abandoned checkout on hold (#342, D4509)', ()
     const scope = { businessId: toBusinessId(suite.fixtures.a.businessId), storeId: toStoreId(storeA().id) };
     const buyer = { phoneE164: '+213555123456' };
 
-    // Act
+    // Act: discard deletes the hold, then reopens (a live hold of the same buyer keeps the row on hold)
+    await sql(suite.app, 'DELETE FROM intake_hold WHERE "deviceId" = $1', [deviceId]);
     const writer = suite.app.get(PgAbandonedCheckoutWriter);
     await writer.reopen(ctx, scope, { ...buyer, deviceId }, new Date());
     await writer.reopen(ctx, scope, { ...buyer, deviceId: otherDevice }, new Date());

@@ -26,5 +26,8 @@ export function configureDailySummary(config: RuntimeVendureConfig): RuntimeVend
 /** Logs a store's failed summary with its ids, never the error's message (it may carry values). */
 export function logSummaryFailure(storeId: string, businessId: string, error: unknown): void {
   const reason = error instanceof Error ? error.name : typeof error;
-  Logger.error(`Daily spam summary failed for store ${storeId} of business ${businessId}: ${reason}`, 'SpamDailySummary');
+  Logger.error(
+    `Daily spam summary failed for store ${storeId} of business ${businessId}: ${reason}`,
+    'SpamDailySummary',
+  );
 }
