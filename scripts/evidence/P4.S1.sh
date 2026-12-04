@@ -9,7 +9,7 @@
 # create-status dialog) in Arabic (RTL) and English, desktop and 375 px; and tears the project down. Never touches `cod`
 # or `cod-verify`.
 #
-#   flock -w 3600 timeout 5400 bash scripts/evidence/P4.S1.sh        (under /tmp/cod-heavy-jobs.lock, see the napkin)
+#   flock -w 3600 /tmp/cod-heavy-jobs.lock timeout 5400 bash scripts/evidence/P4.S1.sh
 #   EV_SKIP_BUILD=1 flock -w 3600 /tmp/cod-heavy-jobs.lock timeout 5400 bash scripts/evidence/P4.S1.sh
 #
 # EV_KEEP_ON_FAIL=1 leaves a failed run's stack up. Host side it needs the built shared package
@@ -56,6 +56,8 @@ run_screens empty
 . scripts/evidence/P4.S1-api.sh
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
+((${#MISMATCHES[@]} == 0)) || fail "${#MISMATCHES[@]} assertions of the API section were wrong:
+$(printf '%s\n' "${MISMATCHES[@]}")"
 run_screens filled
 command cp "$work"/shots/*.png "$out/screens/"
 shot_count=$(command ls "$out"/screens/*.png | command wc -l)
@@ -86,7 +88,7 @@ Every call is the business owner's Admin session (\`Authorization: Bearer\`, red
 | [\`api/cancel-reasons.md\`](api/cancel-reasons.md) | \`GET\` empty, \`POST /suggested\` (seven rows, asked twice), \`POST\` a reason, the duplicate name 409, \`PATCH\`, the empty \`PATCH\` 400, \`DELETE\` (archive), the list with order counts |
 | [\`api/order-settings.md\`](api/order-settings.md) | \`GET\` the defaults, \`PUT\` off the contract 400 (the writes are in \`custom-status.md\`) |
 | [\`api/custom-status.md\`](api/custom-status.md) | \`GET\` empty, \`POST\` an order status and a Tracking label, duplicate 409, an API status name 400, \`PATCH\`, the list; then \`PUT /order-settings\` with both switches on |
-| [\`api/order-actions.md\`](api/order-actions.md) | \`confirm\` and its second call, an unknown id 404, \`cancel\` with the policy on (reason required 422, note required 422, the reason and note 200), the restore, the policy off (a cancel with nothing 200), \`PATCH\` with a custom status by name and a label name refused, \`schedule\` (past 400, tomorrow 200), \`trust-device\` twice, \`mark-spam\` (pending 200, confirmed 422) |
+| [\`api/order-actions.md\`](api/order-actions.md) | \`confirm\` and its second call, an unknown id 404, \`cancel\` with the policy on (reason required 422, note required 422, the reason and note 200), the restore, the policy off (a cancel with nothing 200), \`PATCH\` with a custom status by name and a label name refused, \`schedule\` (past 400, tomorrow 200), \`trust-device\` twice, \`mark-spam\` (pending 200, confirmed 409) |
 | [\`api/order-timeline-comments.md\`](api/order-timeline-comments.md) | The timeline, the comments list, add (201), empty body 400, list, delete (204), delete again 404 |
 | [\`api/order-duplicate.md\`](api/order-duplicate.md) | \`duplicate-prefill\`, \`duplicate\` (201, a new pending order), a priced line refused 400, \`pre-confirm\` |
 | [\`api/order-isolation.md\`](api/order-isolation.md) | The second business's owner: confirm, timeline and a reason edit of the first business's ids all 404, their own lists empty |
