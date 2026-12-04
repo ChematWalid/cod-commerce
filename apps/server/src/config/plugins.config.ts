@@ -44,8 +44,13 @@ export type VendurePluginEntry = NonNullable<VendureConfig['plugins']>[number];
 /** The Valkey key prefix of Vendure's cache, which also holds the sessions; `APP_ENV` is appended to it. */
 export const CACHE_NAMESPACE_PREFIX = 'vendure-cache';
 
-/** The GraphQL query cost above which the api rejects a query. */
-export const HARDEN_MAX_QUERY_COMPLEXITY = 1000;
+/**
+ * The Shop API query cost at which the api rejects a query: twice the heaviest real document, a 48-product list page
+ * (323, measured in `query-complexity.test.ts`, #208), rounded up. Nested pages score far above it (173 080).
+ * `HardenPlugin` skips the Admin API (`isAdminApi`): merchant queries need a session and only Vendure's
+ * `adminListQueryLimit` bounds them; a depth and `take` guard there is a follow-up issue.
+ */
+export const HARDEN_MAX_QUERY_COMPLEXITY = 650;
 
 /**
  * The built dashboard (`build:dashboard`). The same relative path holds from `src/config` (host-run) and
