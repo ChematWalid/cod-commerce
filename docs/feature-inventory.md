@@ -52,8 +52,8 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Export dialog: all / this page; templates Everything / Delivery sheet / Accounting; Excel / CSV | C | `/orders/export` |
 | [ ] | Create order manually: product/variant picker with qty, customer dialog (name, phone, wilaya, commune, address, home/stopdesk), notes | C | `/orders/create` |
 | [ ] | Order detail: items, subtotal/shipping/total, delivery + payment status pills | C | `/orders/:id` |
-| [x] | Timeline of status changes with time spent in each stage | C | data and API in P4.S1; screen in P4.S3 |
-| [x] | Internal comments on orders | C | API in P4.S1; screen in P4.S3 |
+| [ ] | Timeline of status changes with time spent in each stage | C | data and API in P4.S1; screen in P4.S3 (P4.S3 ticks) |
+| [ ] | Internal comments on orders | C | API in P4.S1; screen in P4.S3 (P4.S3 ticks) |
 | [ ] | Buyer record on order (orders / delivered / returned by phone), link to customer, edit contact, ban customer | C | `/orders/client-history?phone` |
 | [ ] | Assignment panel: assignee, how assigned (auto/manual), assignment history | C | |
 | [ ] | Parcel opening allowed / not (per carrier setting) | S | |
@@ -250,7 +250,7 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [ ] | Private courier tied to a team member | C | Delivery |
 | [ ] | Default "Tassyir prices" delivery-fee table; carrier price sync keeps your overrides | C | Delivery |
 | [ ] | Customer detail page: KPIs, orders, addresses, internal note, WhatsApp/Call/Create order, block with reason (+ cancel unshipped) across all stores | C | Customers |
-| [x] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings (P4.S1; tracking use in P5.S2) |
+| [ ] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings done in P4.S1; tracking use in P5.S2 (P5.S2 ticks) |
 | [ ] | Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations | C | Inventory |
 | [ ] | Automatic wallet ledger: stock purchases, return fees, carrier payouts; overdrawn warning; "What's coming" cash forecast | S | Finance |
 | [ ] | Carrier collection with expected vs received and difference category | C | Finance |
