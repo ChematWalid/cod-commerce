@@ -262,3 +262,167 @@ msgstr "Delivery to the buyer's commune has no price, so the order stays held. S
 #. js-lingui-explicit-id
 msgid "spam.error-quote-changed"
 msgstr "The buyer ordered again or an offer ran out. Try again."
+
+#. js-lingui-explicit-id
+msgid "spam.settings-title"
+msgstr "Spam protection"
+
+#. js-lingui-explicit-id
+msgid "spam.protection-title"
+msgstr "Protection level"
+
+#. js-lingui-explicit-id
+msgid "spam.protection-description"
+msgstr "Applies to this store. Held orders wait in Spam for 30 days."
+
+#. js-lingui-explicit-id
+msgid "spam.level-legend"
+msgstr "How strictly to hold suspicious orders"
+
+#. js-lingui-explicit-id
+msgid "spam.level-off"
+msgstr "Off"
+
+#. js-lingui-explicit-id
+msgid "spam.level-off-hint"
+msgstr "No order is held for looking suspicious. Blocked buyers are still refused."
+
+#. js-lingui-explicit-id
+msgid "spam.level-standard"
+msgstr "Standard (recommended)"
+
+#. js-lingui-explicit-id
+msgid "spam.level-standard-hint"
+msgstr "Holds test orders, fake numbers and devices that order too often."
+
+#. js-lingui-explicit-id
+msgid "spam.level-strict"
+msgstr "Strict"
+
+#. js-lingui-explicit-id
+msgid "spam.level-strict-hint"
+msgstr "Holds more: lower limits per device. You check more orders by hand."
+
+#. js-lingui-explicit-id
+msgid "spam.summary-label"
+msgstr "Daily summary"
+
+#. js-lingui-explicit-id
+msgid "spam.summary-hint"
+msgstr "Once a day, a note of how many orders were held."
+
+#. js-lingui-explicit-id
+msgid "spam.summary-time"
+msgstr "Send at"
+
+#. js-lingui-explicit-id
+msgid "spam.save"
+msgstr "Save"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-title"
+msgstr "Your team's devices"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-description"
+msgstr "Orders from these devices are never held, so your team can test the store. Applies to all your stores."
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-empty"
+msgstr "No trusted devices yet."
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-remove"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-remove-title"
+msgstr "Stop trusting this device?"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-remove-body"
+msgstr "{name} can be held again like any buyer."
+
+#. js-lingui-explicit-id
+msgid "spam.device-key"
+msgstr "Device {key}"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-title"
+msgstr "Numbers we never hold"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-description"
+msgstr "Orders from these phone numbers are never held. Applies to all your stores."
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-phone-label"
+msgstr "Phone number"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-phone-add"
+msgstr "Add number"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-phone-invalid"
+msgstr "Enter a phone number such as 0555 12 34 56."
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-empty"
+msgstr "No numbers yet."
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-remove"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-remove-title"
+msgstr "Remove this number?"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-remove-body"
+msgstr "Orders from {name} can be held again."
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-title"
+msgstr "Blocked devices and numbers"
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-description"
+msgstr "These can't order in any of your stores."
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-empty"
+msgstr "Nothing is blocked."
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-unblock"
+msgstr "Unblock"
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-unblock-title"
+msgstr "Unblock?"
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-unblock-body"
+msgstr "{name} can order again in all your stores."
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-refused-delivery"
+msgstr "Refused delivery"
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-fake-orders"
+msgstr "Fake orders"
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-abusive"
+msgstr "Abusive"
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-other"
+msgstr "Other"
+
+#. js-lingui-explicit-id
+msgid "spam.settings-saved"
+msgstr "Spam protection saved"

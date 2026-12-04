@@ -262,3 +262,167 @@ msgstr "التوصيل إلى بلدية الزبون بلا سعر، لذا ي�
 #. js-lingui-explicit-id
 msgid "spam.error-quote-changed"
 msgstr "طلب الزبون مجددًا أو انتهى عرض. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "spam.settings-title"
+msgstr "الحماية من الطلبات المشبوهة"
+
+#. js-lingui-explicit-id
+msgid "spam.protection-title"
+msgstr "مستوى الحماية"
+
+#. js-lingui-explicit-id
+msgid "spam.protection-description"
+msgstr "ينطبق على هذا المتجر. تنتظر الطلبات الموقوفة في قسم الطلبات المشبوهة 30 يومًا."
+
+#. js-lingui-explicit-id
+msgid "spam.level-legend"
+msgstr "مدى الصرامة في إيقاف الطلبات المشبوهة"
+
+#. js-lingui-explicit-id
+msgid "spam.level-off"
+msgstr "متوقفة"
+
+#. js-lingui-explicit-id
+msgid "spam.level-off-hint"
+msgstr "لا يُوقف أي طلب بسبب الاشتباه. يبقى الزبائن المحظورون مرفوضين."
+
+#. js-lingui-explicit-id
+msgid "spam.level-standard"
+msgstr "عادية (موصى بها)"
+
+#. js-lingui-explicit-id
+msgid "spam.level-standard-hint"
+msgstr "توقف الطلبات التجريبية والأرقام الوهمية والأجهزة التي تطلب كثيرًا."
+
+#. js-lingui-explicit-id
+msgid "spam.level-strict"
+msgstr "صارمة"
+
+#. js-lingui-explicit-id
+msgid "spam.level-strict-hint"
+msgstr "توقف أكثر: حدود أقل لكل جهاز. ستراجع طلبات أكثر بنفسك."
+
+#. js-lingui-explicit-id
+msgid "spam.summary-label"
+msgstr "الملخص اليومي"
+
+#. js-lingui-explicit-id
+msgid "spam.summary-hint"
+msgstr "مرة في اليوم، إشعار بعدد الطلبات الموقوفة."
+
+#. js-lingui-explicit-id
+msgid "spam.summary-time"
+msgstr "وقت الإرسال"
+
+#. js-lingui-explicit-id
+msgid "spam.save"
+msgstr "حفظ"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-title"
+msgstr "أجهزة فريقك"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-description"
+msgstr "لا تُوقف الطلبات من هذه الأجهزة، ليتمكن فريقك من تجربة المتجر. ينطبق على كل متاجرك."
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-empty"
+msgstr "لا توجد أجهزة موثوقة بعد."
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-remove"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-remove-title"
+msgstr "إيقاف الثقة بهذا الجهاز؟"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-remove-body"
+msgstr "يمكن إيقاف طلبات {name} مجددًا مثل أي زبون."
+
+#. js-lingui-explicit-id
+msgid "spam.device-key"
+msgstr "الجهاز {key}"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-title"
+msgstr "أرقام لا نوقفها أبدًا"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-description"
+msgstr "لا تُوقف الطلبات من هذه الأرقام أبدًا. ينطبق على كل متاجرك."
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-phone-label"
+msgstr "رقم الهاتف"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-phone-add"
+msgstr "إضافة الرقم"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-phone-invalid"
+msgstr "أدخل رقم هاتف مثل 0555 12 34 56."
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-empty"
+msgstr "لا توجد أرقام بعد."
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-remove"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-remove-title"
+msgstr "إزالة هذا الرقم؟"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-remove-body"
+msgstr "يمكن إيقاف الطلبات من {name} مجددًا."
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-title"
+msgstr "الأجهزة والأرقام المحظورة"
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-description"
+msgstr "لا يمكنها الطلب في أي من متاجرك."
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-empty"
+msgstr "لا يوجد أي حظر."
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-unblock"
+msgstr "رفع الحظر"
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-unblock-title"
+msgstr "رفع الحظر؟"
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-unblock-body"
+msgstr "سيتمكن {name} من الطلب مجددًا في كل متاجرك."
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-refused-delivery"
+msgstr "رفض الاستلام"
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-fake-orders"
+msgstr "طلبات وهمية"
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-abusive"
+msgstr "سلوك مسيء"
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-other"
+msgstr "سبب آخر"
+
+#. js-lingui-explicit-id
+msgid "spam.settings-saved"
+msgstr "حُفظت إعدادات الحماية"
