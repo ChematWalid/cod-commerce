@@ -1,4 +1,4 @@
-import { ConfirmDeleteDialog } from '@cod/plugin-merchant-shell/shell-api';
+import { ConfirmDeleteDialog, LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Button, useLocalFormat } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
@@ -38,7 +38,9 @@ function Line<Row extends ListRow>(props: SpamListBlockProps<Row> & { row: Row; 
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
       <div className="grid gap-0.5">
-        <bdi className="font-medium [overflow-wrap:anywhere]">{name}</bdi>
+        <bdi className="font-medium [overflow-wrap:anywhere]">
+          <LtrRun>{name}</LtrRun>
+        </bdi>
         <span className="text-muted-foreground text-xs">
           {props.detailOf === undefined ? null : `${props.detailOf(row)} · `}
           <time dateTime={row.createdAt}>{formatDate(row.createdAt, { dateStyle: 'medium' })}</time>

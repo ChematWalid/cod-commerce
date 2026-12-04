@@ -129,7 +129,7 @@ msgstr "الموقوفة: {held}"
 
 #. js-lingui-explicit-id
 msgid "spam.device-last-order"
-msgstr "آخر طلب: {name}"
+msgstr "آخر طلب:"
 
 #. js-lingui-explicit-id
 msgid "spam.device-show-orders"
@@ -177,7 +177,7 @@ msgstr "يبدو طلبًا تجريبيًا"
 
 #. js-lingui-explicit-id
 msgid "spam.reason-junk-phone"
-msgstr "رقم هاتف غير مرجّح: {distinctDigits} أرقام مختلفة"
+msgstr "رقم هاتف غير مرجّح: {distinctDigits, plural, zero {# أرقام مختلفة} one {رقم واحد مختلف} two {رقمان مختلفان} few {# أرقام مختلفة} many {# رقمًا مختلفًا} other {# رقم مختلف}}"
 
 #. js-lingui-explicit-id
 msgid "spam.reason-device-velocity"
@@ -325,7 +325,7 @@ msgstr "أجهزة فريقك"
 
 #. js-lingui-explicit-id
 msgid "spam.trusted-description"
-msgstr "لا تُوقف الطلبات من هذه الأجهزة، ليتمكن فريقك من تجربة المتجر. ينطبق على كل متاجرك."
+msgstr "تتخطى الطلبات من هذه الأجهزة فحوصات السبام، ليتمكن فريقك من تجربة المتجر. ينطبق على كل متاجرك."
 
 #. js-lingui-explicit-id
 msgid "spam.trusted-empty"
@@ -353,7 +353,7 @@ msgstr "أرقام لا نوقفها أبدًا"
 
 #. js-lingui-explicit-id
 msgid "spam.allowed-description"
-msgstr "لا تُوقف الطلبات من هذه الأرقام أبدًا. ينطبق على كل متاجرك."
+msgstr "تتخطى الطلبات من هذه الأرقام فحوصات السبام. ينطبق على كل متاجرك."
 
 #. js-lingui-explicit-id
 msgid "spam.allowed-phone-label"

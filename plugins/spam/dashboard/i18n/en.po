@@ -129,7 +129,7 @@ msgstr "Held: {held}"
 
 #. js-lingui-explicit-id
 msgid "spam.device-last-order"
-msgstr "Last order: {name}"
+msgstr "Last order:"
 
 #. js-lingui-explicit-id
 msgid "spam.device-show-orders"
@@ -177,7 +177,7 @@ msgstr "Looks like a test order"
 
 #. js-lingui-explicit-id
 msgid "spam.reason-junk-phone"
-msgstr "Unlikely phone number: {distinctDigits} different digits"
+msgstr "Unlikely phone number: {distinctDigits, plural, one {# different digit} other {# different digits}}"
 
 #. js-lingui-explicit-id
 msgid "spam.reason-device-velocity"
@@ -325,7 +325,7 @@ msgstr "Your team's devices"
 
 #. js-lingui-explicit-id
 msgid "spam.trusted-description"
-msgstr "Orders from these devices are never held, so your team can test the store. Applies to all your stores."
+msgstr "Orders from these devices skip the spam checks, so your team can test the store. Applies to all your stores."
 
 #. js-lingui-explicit-id
 msgid "spam.trusted-empty"
@@ -353,7 +353,7 @@ msgstr "Numbers we never hold"
 
 #. js-lingui-explicit-id
 msgid "spam.allowed-description"
-msgstr "Orders from these phone numbers are never held. Applies to all your stores."
+msgstr "Orders from these phone numbers skip the spam checks. Applies to all your stores."
 
 #. js-lingui-explicit-id
 msgid "spam.allowed-phone-label"

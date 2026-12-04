@@ -28,6 +28,8 @@ interface HeldToolbarProps {
   readonly state: HeldListState;
   readonly stores: readonly StoreOption[];
   readonly onChange: (change: Partial<HeldListState>) => void;
+  /** What sits beside the view tabs (the settings link). */
+  readonly trailing?: ReactNode;
 }
 
 const VIEW_LABEL_IDS: Readonly<Record<HeldView, string>> = {
@@ -39,6 +41,11 @@ const VIEW_LABEL_IDS: Readonly<Record<HeldView, string>> = {
 function StoreFilter({ state, stores, onChange }: HeldToolbarProps): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
+  const picked = stores.find((store) => store.id === state.storeId);
+  const shown =
+    picked === undefined
+      ? i18n._('spam.all-stores')
+      : i18n._('spam.store-option', { name: picked.name, count: picked.heldCount });
   return (
     <div className="grid w-full gap-1 sm:w-auto">
       <Label htmlFor={id}>{i18n._('spam.store-filter')}</Label>
@@ -49,7 +56,7 @@ function StoreFilter({ state, stores, onChange }: HeldToolbarProps): ReactNode {
         }}
       >
         <SelectTrigger id={id} className="w-full sm:w-64">
-          <SelectValue />
+          <SelectValue>{shown}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL_STORES}>{i18n._('spam.all-stores')}</SelectItem>
@@ -104,7 +111,10 @@ export function HeldToolbar(props: HeldToolbarProps): ReactNode {
   const { state, onChange } = props;
   return (
     <div className="grid gap-3">
-      <ViewTabs view={state.view} onChange={onChange} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ViewTabs view={state.view} onChange={onChange} />
+        {props.trailing}
+      </div>
       <ListToolbar>
         <StoreFilter {...props} />
         {state.view === 'list' && (

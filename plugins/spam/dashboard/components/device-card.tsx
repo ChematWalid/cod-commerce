@@ -53,10 +53,13 @@ function DeviceFacts({ view }: { readonly view: HeldDeviceView }): ReactNode {
             })}
       </p>
       <p className="text-sm">
-        {i18n._('spam.device-last-order', { name: view.latest.customer.name })}{' '}
-        <time dateTime={createdAt} className="text-muted-foreground">
-          {formatDate(createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
-        </time>
+        {i18n._('spam.device-last-order')} <bdi>{view.latest.customer.name}</bdi>
+        {' · '}
+        <bdi>
+          <time dateTime={createdAt} className="text-muted-foreground">
+            {formatDate(createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
+          </time>
+        </bdi>
       </p>
     </>
   );

@@ -76,29 +76,32 @@ function Confirmations({ actions }: { readonly actions: ReturnType<typeof useHel
   );
 }
 
-/** Spam settings (managers) and Discard all (when the list shows rows), in the title row. */
+/** Discard all (managers, when the list shows rows), in the title row; the page bar keeps one action on a phone. */
 function TitleActions(props: { readonly canManage: boolean; readonly hasRows: boolean; readonly onAll: () => void }) {
   const { i18n } = useLingui();
-  const navigate = useNavigate();
-  if (!props.canManage) return null;
+  if (!props.canManage || !props.hasRows) return null;
   return (
     <PageActionBar>
-      <ActionBarItem itemId="spam-settings-link">
-        <Button
-          variant="outline"
-          onClick={() => void navigate({ to: storePathFor(SPAM_SETTINGS_PATH, ACTIVE_STORE_ALIAS) })}
-        >
-          {i18n._('spam.settings-link')}
+      <ActionBarItem itemId="spam-discard-all">
+        <Button variant="destructive" data-testid={DISCARD_ALL_TEST_ID} onClick={props.onAll}>
+          {i18n._('spam.action-discard-all')}
         </Button>
       </ActionBarItem>
-      {props.hasRows && (
-        <ActionBarItem itemId="spam-discard-all">
-          <Button variant="destructive" data-testid={DISCARD_ALL_TEST_ID} onClick={props.onAll}>
-            {i18n._('spam.action-discard-all')}
-          </Button>
-        </ActionBarItem>
-      )}
     </PageActionBar>
+  );
+}
+
+/** The link to the settings screen, beside the view tabs so both views and every width show it. */
+function SettingsLink(): ReactNode {
+  const { i18n } = useLingui();
+  const navigate = useNavigate();
+  return (
+    <Button
+      variant="outline"
+      onClick={() => void navigate({ to: storePathFor(SPAM_SETTINGS_PATH, ACTIVE_STORE_ALIAS) })}
+    >
+      {i18n._('spam.settings-link')}
+    </Button>
   );
 }
 
@@ -127,7 +130,12 @@ function HeldViews({ state, change, canManage, actions, queries }: HeldViewsProp
   const shared = { canManage, busy: actions.busy, narrowed: queries.narrowed };
   return (
     <div className="grid gap-4">
-      <HeldToolbar state={state} stores={stores.options} onChange={change} />
+      <HeldToolbar
+        state={state}
+        stores={stores.options}
+        onChange={change}
+        trailing={canManage ? <SettingsLink /> : null}
+      />
       {state.view === 'list' ? (
         <HeldList
           {...shared}
