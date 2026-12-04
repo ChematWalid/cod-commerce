@@ -2,7 +2,7 @@ import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import { Redis } from 'ioredis';
 import { REPLAY_CACHE_KEY_PART, REPLAY_CACHE_TIMEOUT_MS, REPLAY_CACHE_TTL_SECONDS } from '../domain/constants';
-import type { ReplayGuardPort } from '../domain/ports/intake-effects.port';
+import type { ReplayGuardPort, ReplayRewritePort } from '../domain/ports/intake-effects.port';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './plugin-options';
 
 const LOG_CONTEXT = 'OrderIntakeReplayCache';
@@ -13,7 +13,7 @@ const LOG_CONTEXT = 'OrderIntakeReplayCache';
  * costs one short wait and the claim tables answer; a fault is logged by class name, never thrown.
  */
 @Injectable()
-export class ValkeyReplayGuard implements ReplayGuardPort, OnApplicationShutdown {
+export class ValkeyReplayGuard implements ReplayGuardPort, ReplayRewritePort, OnApplicationShutdown {
   private readonly redis: Redis;
 
   constructor(@Inject(ORDER_INTAKE_OPTIONS) private readonly options: OrderIntakePluginOptions) {
@@ -42,6 +42,14 @@ export class ValkeyReplayGuard implements ReplayGuardPort, OnApplicationShutdown
       await this.redis.set(this.keyOf(quoteHash), ref, 'EX', REPLAY_CACHE_TTL_SECONDS, 'NX');
     } catch (error: unknown) {
       this.report('write', error);
+    }
+  }
+
+  async rewrite(quoteHash: string, ref: string): Promise<void> {
+    try {
+      await this.redis.set(this.keyOf(quoteHash), ref, 'EX', REPLAY_CACHE_TTL_SECONDS);
+    } catch (error: unknown) {
+      this.report('rewrite', error);
     }
   }
 

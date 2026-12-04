@@ -287,7 +287,7 @@ describe('the intake service (D3404)', () => {
         inserted.push(hold);
         return Promise.resolve(A_HOLD_ID);
       },
-      delete: () => Promise.resolve(),
+      delete: () => Promise.resolve(true),
     };
     const service = serviceWith([], { ok: true, token: aVerifiedToken() }, { gate, holds });
 

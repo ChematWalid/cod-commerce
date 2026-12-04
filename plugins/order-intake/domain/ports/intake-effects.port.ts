@@ -41,6 +41,12 @@ export interface ReplayGuardPort {
   remember(quoteHash: string, ref: string): Promise<void>;
 }
 
+/** Rewrites a cached claim once it changed: a released hold's `hold:<id>` becomes its order's `order:<id>` (D4507). */
+export interface ReplayRewritePort {
+  /** Caches `ref` for the hash whatever was cached; a failed write is logged, never thrown. */
+  rewrite(quoteHash: string, ref: string): Promise<void>;
+}
+
 /** Counts an honoured token whose recompute differs from its total (D3418). */
 export interface MismatchMeter {
   increment(): void;

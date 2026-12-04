@@ -150,7 +150,7 @@ function claimingHolds(steps: StepLog, postgres: FakePostgres): IntakeHoldStore 
       postgres.claims.set(hold.quoteHash, { kind: 'hold', id, deviceId, reasons, createdAt, answer });
       return Promise.resolve(id);
     },
-    delete: () => Promise.resolve(),
+    delete: () => Promise.resolve(true),
   };
 }
 

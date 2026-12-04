@@ -1,6 +1,6 @@
 import type { IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shared';
 import { newCodOrderOf } from '../domain/cod-order-record';
-import { IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
+import { HoldAlreadyHandledError, IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
 import type { NewIntakeHold } from '../domain/intake-hold-record';
 import { orderLinesOf } from '../domain/accepted-answer';
@@ -37,6 +37,11 @@ export interface Placement {
   readonly signals: readonly IntakeSignalFlag[];
   readonly pricedWith: BuyerSnapshot;
   readonly receivedAt: Date;
+  /**
+   * The hold this placement releases (D4507): deleted first, in the same transaction, and it must still be there, else
+   * the placement throws {@link HoldAlreadyHandledError} and nothing is written.
+   */
+  readonly releasesHoldId?: string;
 }
 
 /** How a placement ended: placed, already claimed by a concurrent intake, or a lost buyer or usage race. */
@@ -113,7 +118,13 @@ export class IntakeTransaction {
   }
 
   private async inTransaction(tx: IntakeTx, placement: Placement): Promise<PlacementOutcome> {
+    const released = placement.releasesHoldId;
+    // The row lock queues a concurrent release or discard behind this one; it then deletes nothing (D4507).
+    if (released !== undefined && !(await this.ports.holds.delete(tx.ctx, placement.scope, released)))
+      throw new HoldAlreadyHandledError();
     const claim = await this.claimAndLockBuyer(tx, placement);
+    // A release's fresh token was never handed out, so a claim of it can only be another release of the same hold.
+    if (claim !== null && released !== undefined) throw new HoldAlreadyHandledError();
     if (claim !== null) return { kind: 'claimed', claim };
     const built = await this.buildOrder(tx.ctx, placement);
     const orderNumber = await this.allocateAndNumber(tx.ctx, placement, built.orderId);
@@ -135,15 +146,15 @@ export class IntakeTransaction {
 
   /**
    * Under the quote lock, the claim that keeps this placement from placing, or null. A hold its own duplicate wrote is
-   * deleted and the placement goes on in the same transaction (D3450); any other claim stands.
+   * deleted and the placement goes on in the same transaction (D3450); any other claim stands, and so does a hold a
+   * concurrent release or discard deleted first (D4507), so a token never places a second order.
    */
   private async standingClaim(tx: IntakeTx, placement: Placement): Promise<IntakeClaim | null> {
     const { scope, quoteHash, draft, receivedAt } = placement;
     await tx.lockQuote(quoteHash);
     const claim = await this.ports.orders.findClaim(tx.ctx, scope, quoteHash);
     if (claim === null || !adoptsHold(claim, draft.deviceId, receivedAt)) return claim;
-    await this.ports.holds.delete(tx.ctx, scope, claim.id);
-    return null;
+    return (await this.ports.holds.delete(tx.ctx, scope, claim.id)) ? null : claim;
   }
 
   /** The guest customer and the Vendure order at the token's prices, in `ArrangingPayment` (ADR 0004). */

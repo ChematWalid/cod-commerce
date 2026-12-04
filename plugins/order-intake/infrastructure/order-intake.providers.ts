@@ -2,6 +2,7 @@ import { type InjectionToken, Logger, type Provider } from '@nestjs/common';
 import type { AbandonedCheckoutLogger } from '../domain/ports/abandoned-checkout-store.port';
 import { AbandonedCheckoutService, type AbandonedCheckoutPorts } from '../application/abandoned-checkout.service';
 import { CodOrderQueryService, type CodOrderQueryPorts } from '../application/cod-order-query.service';
+import { HoldReview, type HoldReviewPorts } from '../application/hold-review';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
 import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
@@ -42,6 +43,7 @@ import { VisitorRateLimits } from './visitor-rate-limits';
 import { VisitorSessionRepository } from './visitor-session.repository';
 import { IoredisVisitorValkey, VISITOR_VALKEY } from './visitor-valkey';
 import { VisitorsBootstrap } from './visitors-bootstrap';
+import { TenancySpoolStoreContexts } from './spool-store-contexts';
 import { SaleableStockCheck } from './vendure/saleable-stock';
 
 /**
@@ -102,6 +104,17 @@ const SERVICE_PORTS = {
   placement: IntakeTransaction,
 } as const satisfies Record<keyof IntakeServicePorts, InjectionToken>;
 
+const HOLD_REVIEW_PORTS = {
+  holds: TypeOrmIntakeHoldStore,
+  stores: TenancySpoolStoreContexts,
+  pricing: OffersIntakePricing,
+  orders: TypeOrmCodOrderStore,
+  placement: IntakeTransaction,
+  transactions: TenantIntakeTransaction,
+  abandoned: PgAbandonedCheckoutWriter,
+  replay: ValkeyReplayGuard,
+} as const satisfies Record<keyof HoldReviewPorts, InjectionToken>;
+
 const SIGNALS_PORTS = {
   buckets: IntakeRateLimits,
   challenge: INTAKE_CHALLENGE,
@@ -158,6 +171,7 @@ export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   fromPorts(IntakeSignalsService, SIGNALS_PORTS),
   fromPorts(IntakeTransaction, TRANSACTION_PORTS),
   fromPorts(IntakeService, SERVICE_PORTS),
+  fromPorts(HoldReview, HOLD_REVIEW_PORTS),
   fromPorts(CodOrderQueryService, QUERY_PORTS),
   { provide: ABANDONED_LOGGER, useFactory: abandonedLogger },
   fromPorts(AbandonedCheckoutService, ABANDONED_PORTS),

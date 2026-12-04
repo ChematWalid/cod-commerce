@@ -70,7 +70,7 @@ export function recordingHolds(steps: StepLog): IntakeHoldStore {
     },
     delete: (_ctx, _scope, holdId) => {
       steps.push(`deleteHold:${holdId}`);
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
   };
 }

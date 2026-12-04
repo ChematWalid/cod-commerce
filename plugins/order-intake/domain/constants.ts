@@ -132,6 +132,7 @@ export const ORDER_INTAKE_ERROR_CODES = {
   STORE_UNAVAILABLE: 'order-intake.store-unavailable',
   RACE_LOST: 'order-intake.race-lost',
   QUOTE_CLAIM_CONFLICT: 'order-intake.quote-claim-conflict',
+  HOLD_ALREADY_HANDLED: 'order-intake.hold-already-handled',
   DEGRADED: 'order-intake.degraded',
   UNAVAILABLE: 'order-intake.unavailable',
   SPOOL_ENTRY_UNHOLDABLE: 'order-intake.spool-entry-unholdable',

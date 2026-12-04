@@ -1,4 +1,11 @@
-import type { HeldDevice, HoldReason, IntakeSignalFlag, PublicOrderDraft } from '@cod/shared';
+import {
+  type HeldDevice,
+  type HeldOrderRecord,
+  type HoldReason,
+  type IntakeSignalFlag,
+  type PublicOrderDraft,
+  toStoreId,
+} from '@cod/shared';
 import { type AnswerBody, answerBodyOf } from './accepted-answer';
 import { INTAKE_HOLD_RETENTION_DAYS } from './constants';
 import type { IntakeScope, VerifiedQuoteToken } from './intake';
@@ -60,5 +67,22 @@ export function newIntakeHoldOf(source: IntakeHoldSource): NewIntakeHold {
     answer: answerBodyOf({ track: null, token, draft }),
     expiresAt: new Date(receivedAt.getTime() + INTAKE_HOLD_RETENTION_DAYS * MS_PER_DAY),
     createdAt: receivedAt,
+  };
+}
+
+/** A hold as the spam review reads it (D4500): each reason with its params, the device, the held draft. */
+export function heldOrderRecordOf(row: IntakeHoldRow): HeldOrderRecord {
+  const params = row.reasonParams ?? {};
+  return {
+    id: row.id,
+    storeId: toStoreId(row.storeId),
+    createdAt: row.createdAt,
+    expiresAt: row.expiresAt,
+    draft: row.draft,
+    reasons: row.reasons.map((code) => {
+      const facts = params[code];
+      return facts === undefined ? { code } : { code, params: facts };
+    }),
+    device: row.device,
   };
 }

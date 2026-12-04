@@ -73,8 +73,42 @@ export interface HeldOrderRecord {
   readonly device: HeldDevice | null;
 }
 
-/** What releasing a hold did (D4507): placed it, found it gone (released or discarded already), or could not re-quote. */
+/**
+ * Who reviews holds (D4510): the caller's business and the stores of it where the caller may; a hold of any other
+ * business or store reads as unknown.
+ */
+export interface HoldReviewScope extends TenantScope {
+  readonly storeIds: readonly StoreId[];
+}
+
+/** A page of held submits, newest first: at most `limit`, older than the hold `afterId`, of one device when named. */
+export interface HeldOrderListQuery {
+  readonly limit: number;
+  readonly afterId?: string;
+  /** The device key ({@link HeldDevice.key}, the client device id) for the By-device view. */
+  readonly deviceKey?: string;
+}
+
+/**
+ * Why a hold cannot be released now (D4507), for the UI to say: the store takes no orders, a line is gone or sold out,
+ * the delivery to the buyer's commune is not priced, or the buyer ordered or an offer ran out meanwhile (try again).
+ */
+export const HOLD_UNAVAILABLE_REASONS = [
+  'store_unavailable',
+  'cart_unavailable',
+  'delivery_unavailable',
+  'quote_changed',
+] as const;
+
+/** One of {@link HOLD_UNAVAILABLE_REASONS}. */
+export type HoldUnavailableReason = (typeof HOLD_UNAVAILABLE_REASONS)[number];
+
+/**
+ * What releasing a hold did (D4507): placed it as a pending order; found no such hold in the caller's scope (404);
+ * lost to a concurrent release or discard (409); or could not re-quote it, and the hold stays (409).
+ */
 export type HoldReleaseResult =
-  | { readonly kind: 'released'; readonly orderId: string; readonly orderNumber: string }
-  | { readonly kind: 'gone' }
-  | { readonly kind: 'unavailable' };
+  | { readonly kind: 'released'; readonly codOrderId: string; readonly orderNumber: string }
+  | { readonly kind: 'not_found' }
+  | { readonly kind: 'already_handled' }
+  | { readonly kind: 'unavailable'; readonly reason: HoldUnavailableReason };
