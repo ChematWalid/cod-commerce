@@ -6,6 +6,7 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
 import type { NewOrderEvent, OrderEventRow, OrderEventStore } from '../domain/ports/order-event-store.port';
 import { OrderEventEntity } from './order-event.entity';
 
@@ -30,8 +31,12 @@ export class TypeOrmOrderEventStore implements OrderEventStore {
     await this.events.insert(scope, { ...event, id: this.ids.next() });
   }
 
-  async listOf(scope: TenantScope, codOrderId: string): Promise<readonly OrderEventRow[]> {
-    const rows = await this.events.find(scope, { where: { codOrderId }, order: { occurredAt: 'ASC', id: 'ASC' } });
+  async listOf(scope: TenantScope, storeIds: readonly string[], codOrderId: string): Promise<readonly OrderEventRow[]> {
+    if (storeIds.length === 0) return [];
+    const rows = await this.events.find(scope, {
+      where: { codOrderId, storeId: In([...storeIds]) },
+      order: { occurredAt: 'ASC', id: 'ASC' },
+    });
     return rows.map(toRow);
   }
 }

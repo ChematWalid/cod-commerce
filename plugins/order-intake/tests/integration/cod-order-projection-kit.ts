@@ -17,6 +17,10 @@ export interface OrderSeed {
   readonly cancelReasonId?: string;
 }
 
+/** Every store id of `businesses`: a caller who reaches all of them. */
+export const storesOf = (...businesses: readonly BusinessFixture[]): string[] =>
+  businesses.flatMap((business) => business.stores.map((store) => store.id));
+
 /** The `cod_order` rows, items and counters the projector and reader tests read, seeded as raw rows. */
 export function projectionKit(app: INestApplicationContext, firstId: number) {
   const sql = sqlOf(app);

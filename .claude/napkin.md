@@ -79,7 +79,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 9. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl`; `[dir='rtl'] …` CSS matches French and English stores too**
    Do instead: write `.thing:dir(rtl)`, which reads the store's own `dir` on the locale root.
 10. **[2026-12-04] Hand-written migrations drift; `migration:generate` needs a DB at HEAD's schema**
-    Do instead: from `apps/server`, a throwaway script `createDatabase(name)` (tests/e2e/support/test-database) → `runMigrations(buildVendureConfig(env,'migrate'))` → `generateMigration` + `normalizeGeneratedMigration`, then re-run to see "No changes". A unique `@Index(['businessId'])` on a `TenantEntity` collides with its inherited plain index name: give it an explicit name.
+    Do instead: from `apps/server`, a throwaway script `createDatabase(name)` (tests/e2e/support/test-database) → `runMigrations(buildVendureConfig(env,'migrate'))` → `generateMigration` + `normalizeGeneratedMigration`, then re-run to see "No changes". A unique `@Index(['businessId'])` on a `TenantEntity` collides with its inherited plain index name: give it an explicit name. An index on a hot table goes in its own migration with `transaction = false` + `CONCURRENTLY` (ADR 0016 §5), but its `down` stays plain: TypeORM's undo always wraps `down` in a transaction.
 
 ## User Directives
 

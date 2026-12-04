@@ -10,8 +10,11 @@ const BOOT_TIMEOUT_MS = 120_000;
 const CHECK_VIOLATION = '23514';
 const STORE_A = '8101';
 const STORE_B = '8102';
+/** Business A's second store, to prove the store filter keeps a member limited to store A out. */
+const STORE_A2 = '8103';
 /** One order id both businesses claim, to prove the business filter alone keeps them apart. */
 const ORDER = '9101';
+const ORDER_2 = '9102';
 
 const comment = (storeId: string, body: string, createdAt: Date) => ({
   storeId,
@@ -54,7 +57,7 @@ describe('order-ops order stores', () => {
     await comments().insert(BUSINESS_B, comment(STORE_B, 'foreign', new Date('2026-12-01T09:00:00Z')));
 
     // Act
-    const listed = await comments().list(BUSINESS_A, ORDER);
+    const listed = await comments().list(BUSINESS_A, [STORE_A], ORDER);
 
     // Assert
     expect(listed.map((row) => row.id)).toEqual([earlier, later]);
@@ -67,14 +70,29 @@ describe('order-ops order stores', () => {
     const foreign = await comments().insert(BUSINESS_B, comment(STORE_B, 'kept', new Date()));
 
     // Act
-    const deleted = await comments().softDelete(BUSINESS_A, ORDER, own, new Date());
-    const again = await comments().softDelete(BUSINESS_A, ORDER, own, new Date());
-    const foreignDeleted = await comments().softDelete(BUSINESS_A, ORDER, foreign, new Date());
+    const deleted = await comments().softDelete(
+      BUSINESS_A,
+      [STORE_A, STORE_B],
+      { codOrderId: ORDER, id: own },
+      new Date(),
+    );
+    const again = await comments().softDelete(
+      BUSINESS_A,
+      [STORE_A, STORE_B],
+      { codOrderId: ORDER, id: own },
+      new Date(),
+    );
+    const foreignDeleted = await comments().softDelete(
+      BUSINESS_A,
+      [STORE_A, STORE_B],
+      { codOrderId: ORDER, id: foreign },
+      new Date(),
+    );
 
     // Assert
     expect([deleted, again, foreignDeleted]).toEqual([true, false, false]);
-    expect((await comments().list(BUSINESS_A, ORDER)).map((row) => row.id)).not.toContain(own);
-    expect((await comments().list(BUSINESS_B, ORDER)).map((row) => row.id)).toContain(foreign);
+    expect((await comments().list(BUSINESS_A, [STORE_A], ORDER)).map((row) => row.id)).not.toContain(own);
+    expect((await comments().list(BUSINESS_B, [STORE_B], ORDER)).map((row) => row.id)).toContain(foreign);
   });
 
   it("appends timeline rows into this month's partition and lists only the business's, oldest first", async () => {
@@ -87,7 +105,7 @@ describe('order-ops order stores', () => {
     await events().append(BUSINESS_B, statusEvent(STORE_B, later));
 
     // Act
-    const listed = await events().listOf(BUSINESS_A, ORDER);
+    const listed = await events().listOf(BUSINESS_A, [STORE_A, STORE_B], ORDER);
 
     // Assert
     expect(listed.map((row) => row.kind)).toEqual(['comment', 'status']);
@@ -99,6 +117,27 @@ describe('order-ops order stores', () => {
       payload: { cancelReasonId: null },
       occurredAt: later,
     });
+  });
+
+  it("keeps a business's other store out: no comment listed or deleted, no timeline row listed", async () => {
+    // Arrange: one order of the business's store A2, read by a member limited to store A
+    const at = new Date();
+    const hidden = await comments().insert(BUSINESS_A, {
+      ...comment(STORE_A2, 'other store', at),
+      codOrderId: ORDER_2,
+    });
+    await events().append(BUSINESS_A, { ...statusEvent(STORE_A2, at), codOrderId: ORDER_2 });
+
+    // Act
+    const listed = await comments().list(BUSINESS_A, [STORE_A], ORDER_2);
+    const deleted = await comments().softDelete(BUSINESS_A, [STORE_A], { codOrderId: ORDER_2, id: hidden }, at);
+    const timeline = await events().listOf(BUSINESS_A, [STORE_A], ORDER_2);
+    const none = await events().listOf(BUSINESS_A, [], ORDER_2);
+
+    // Assert: hidden and untouched, and still there for a member of store A2
+    expect([listed, deleted, timeline, none]).toEqual([[], false, [], []]);
+    expect((await comments().list(BUSINESS_A, [STORE_A2], ORDER_2)).map((row) => row.id)).toEqual([hidden]);
+    expect(await events().listOf(BUSINESS_A, [STORE_A2], ORDER_2)).toHaveLength(1);
   });
 
   it('refuses a comment or timeline row without a store', async () => {

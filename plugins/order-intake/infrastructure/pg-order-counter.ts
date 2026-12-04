@@ -1,6 +1,6 @@
 import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
 import { Inject, Injectable } from '@nestjs/common';
-import { TransactionalConnection } from '@vendure/core';
+import { Logger, TransactionalConnection } from '@vendure/core';
 import type { IntakeScope } from '../domain/intake';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { CodOrderStatus } from '../domain/rows';
@@ -21,6 +21,8 @@ const DROP_COUNTER_SQL =
   'UPDATE "order_counter" SET "count" = "count" - 1 ' +
   'WHERE "businessId" = $1 AND "storeId" = $2 AND "status" = $3 AND "count" > 0';
 
+const LOG_CONTEXT = 'OrderIntakeCounter';
+
 /** The per-store status counts of the read model (D3432), bumped in the intake transaction. */
 @Injectable()
 export class PgOrderCounter {
@@ -36,20 +38,30 @@ export class PgOrderCounter {
   }
 
   /**
-   * Moves one order of the store from `from` to `to` (D4100). The two counter rows are locked in status order, so two
-   * opposite moves of one store wait on each other instead of deadlocking.
+   * Moves one order of the store from `from` to `to` (D4100). The two counter rows are locked in byte order of their
+   * status (not `localeCompare`, which follows the process's ICU locale), so two opposite moves of one store wait on
+   * each other instead of deadlocking. The order holds only within one move: a transaction that moves several orders
+   * keeps every lock it took and can deadlock with another such transaction, so bulk callers project one order per
+   * transaction.
    */
   async move(ctx: OperationContext, scope: IntakeScope, from: CodOrderStatus, to: CodOrderStatus): Promise<void> {
     const steps = [
       { status: from, run: () => this.drop(ctx, scope, from) },
       { status: to, run: () => this.bump(ctx, scope, to) },
-    ].sort((a, b) => a.status.localeCompare(b.status));
+    ].sort((a, b) => (a.status < b.status ? -1 : 1));
     for (const step of steps) await step.run();
   }
 
+  /** A decrement that finds no counted order is drift (Task 12's check looks for it), never a silent no-op. */
   private async drop(ctx: OperationContext, scope: IntakeScope, status: CodOrderStatus): Promise<void> {
-    await this.connection
+    const [, dropped] = await this.connection
       .getRepository(toRequestContext(ctx), OrderCounterEntity)
-      .query(DROP_COUNTER_SQL, [scope.businessId, scope.storeId, status]);
+      .query<[unknown[], number]>(DROP_COUNTER_SQL, [scope.businessId, scope.storeId, status]);
+    if (dropped > 0) return;
+    Logger.warn(
+      `Order counter drift: no counted order to move out of business ${scope.businessId}, store ${scope.storeId}, ` +
+        `status ${status}`,
+      LOG_CONTEXT,
+    );
   }
 }

@@ -22,7 +22,9 @@ export interface CodOrderProjection {
   readonly orderId: string;
   readonly to: CodOrderState;
   readonly at: Date;
+  /** Written as given: the caller checks it is one of the business's custom statuses (`CustomStatusStore.find`). */
   readonly customStatusId?: string | null;
+  /** `reasonId` is written as given: the caller checks it is one of the business's reasons (`CancelReasonStore.find`). */
   readonly cancel?: CodOrderCancel | null;
   readonly scheduledAt?: Date | null;
   /** Kept only on the first confirm: a row that has one keeps it. */
@@ -30,7 +32,7 @@ export interface CodOrderProjection {
   readonly isSpam?: boolean;
 }
 
-/** What a projection found: the row and the status it left, or no row of the scope's business. */
+/** What a projection found: the row and the status it left, or no row of the scope's business in the given stores. */
 export type CodOrderProjectionOutcome =
   | {
       readonly kind: 'projected';
@@ -84,7 +86,8 @@ export function projectionPatchOf(
 /**
  * Projects order-ops' state changes onto the `cod_order` read model (ADR 0009 §9, D4100) and moves the order between
  * the store's status counts, in the caller's transaction (or one of its own when the caller has none). The row is
- * locked first and the two counter rows in status order, so concurrent moves of one store cannot deadlock.
+ * locked first and the two counter rows in status order, so concurrent moves of one store cannot deadlock. That order
+ * holds per projection only: a bulk caller projects one order per transaction, never several in one.
  */
 @Injectable()
 export class CodOrderProjector {
@@ -100,15 +103,22 @@ export class CodOrderProjector {
   }
 
   /**
-   * Applies `change` to the business's order `change.orderId`. A status equal to the current one moves no count and
-   * keeps `statusSince`, so a repeated projection changes nothing; another business's or an unknown order is
-   * `not-found` and changes nothing.
+   * Applies `change` to the business's order `change.orderId` when it belongs to one of `storeIds` (the caller's
+   * reachable stores, from `tenantOf(ctx).storeIds` or its per-store permission set). A status equal to the current one
+   * moves no count and keeps `statusSince`, so a repeated projection changes nothing; another business's or store's or
+   * an unknown order is `not-found` and changes nothing.
    */
-  project(scope: RequestTenantScope, change: CodOrderProjection): Promise<CodOrderProjectionOutcome> {
+  async project(
+    scope: RequestTenantScope,
+    storeIds: readonly string[],
+    change: CodOrderProjection,
+  ): Promise<CodOrderProjectionOutcome> {
+    if (storeIds.length === 0) return NOT_FOUND;
     return this.connection.withTransaction(scope.ctx, async (ctx) => {
       const tenant = new RequestTenantScope(ctx, scope.businessId);
       const row = await tenantQuery(tenant, this.orders, 'o')
         .andWhere('o.orderId = :orderId', { orderId: change.orderId })
+        .andWhere('o.storeId IN (:...storeIds)', { storeIds: [...storeIds] })
         .setLock('pessimistic_write')
         .getOne();
       if (row === null) return NOT_FOUND;

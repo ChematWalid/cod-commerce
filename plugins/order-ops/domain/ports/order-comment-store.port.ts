@@ -13,12 +13,19 @@ export interface OrderCommentRow {
 /** A comment to add. */
 export type NewOrderComment = Omit<OrderCommentRow, 'id'>;
 
-/** The business's order comments; every call reads and writes only `scope.businessId`'s rows. */
+/** One comment `id` of the order `codOrderId`. */
+export type OrderCommentKey = Pick<OrderCommentRow, 'codOrderId' | 'id'>;
+
+/**
+ * The business's order comments; every call reads and writes only `scope.businessId`'s rows, and a call that takes
+ * `storeIds` (the caller's reachable stores, from `tenantOf(ctx).storeIds` or its per-store permission set) only the
+ * rows of those stores.
+ */
 export interface OrderCommentStore {
-  /** The order's comments that are not deleted, oldest first. */
-  list(scope: TenantScope, codOrderId: string): Promise<readonly OrderCommentRow[]>;
+  /** The order's comments that are not deleted, oldest first; none outside `storeIds`. */
+  list(scope: TenantScope, storeIds: readonly string[], codOrderId: string): Promise<readonly OrderCommentRow[]>;
   /** Adds a comment and returns its id. */
   insert(scope: TenantScope, comment: NewOrderComment): Promise<string>;
-  /** Marks the order's comment `id` deleted at `at`; false when there is no such live comment. */
-  softDelete(scope: TenantScope, codOrderId: string, id: string, at: Date): Promise<boolean>;
+  /** Marks the comment `key` names deleted at `at`; false when there is no such live comment in `storeIds`. */
+  softDelete(scope: TenantScope, storeIds: readonly string[], key: OrderCommentKey, at: Date): Promise<boolean>;
 }

@@ -29,6 +29,6 @@ export type NewOrderEvent = Omit<OrderEventRow, 'id'>;
 export interface OrderEventStore {
   /** Appends one row; the table is append-only for the application. */
   append(scope: TenantScope, event: NewOrderEvent): Promise<void>;
-  /** The order's rows, oldest first. */
-  listOf(scope: TenantScope, codOrderId: string): Promise<readonly OrderEventRow[]>;
+  /** The order's rows in `storeIds` (the caller's reachable stores), oldest first. */
+  listOf(scope: TenantScope, storeIds: readonly string[], codOrderId: string): Promise<readonly OrderEventRow[]>;
 }

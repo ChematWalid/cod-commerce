@@ -1,13 +1,14 @@
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CodOrderReader } from '../../infrastructure/cod-order.reader';
-import { projectionKit } from './cod-order-projection-kit';
+import { projectionKit, storesOf } from './cod-order-projection-kit';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 
 const BOOT_TIMEOUT_MS = 120_000;
 const SNOWFLAKE_WORKER_ID = 967;
 const REASON = '501';
 const OTHER_REASON = '502';
+const STORE_REASON = '503';
 
 /** The reader order-ops loads `cod_order` through (D4100, M2), on a real Postgres with two businesses. */
 describe('cod order reader', () => {
@@ -32,7 +33,7 @@ describe('cod order reader', () => {
     const order = await kit.seedOrder(a, a.stores[1]);
 
     // Act
-    const view = await reader().findById(await kit.scopeOf(a), order.id);
+    const view = await reader().findById(await kit.scopeOf(a), storesOf(a), order.id);
 
     // Assert
     expect(view).toEqual({
@@ -57,8 +58,8 @@ describe('cod order reader', () => {
     const foreign = await kit.seedOrder(b, b.stores[0]);
 
     // Act
-    const crossed = await reader().findById(await kit.scopeOf(a), foreign.id);
-    const unknown = await reader().findById(await kit.scopeOf(a), '999999');
+    const crossed = await reader().findById(await kit.scopeOf(a), storesOf(a, b), foreign.id);
+    const unknown = await reader().findById(await kit.scopeOf(a), storesOf(a), '999999');
 
     // Assert
     expect([crossed, unknown]).toEqual([null, null]);
@@ -73,8 +74,8 @@ describe('cod order reader', () => {
     await kit.seedOrder(b, b.stores[0], { status: 'Cancelled', cancelReasonId: REASON });
 
     // Act
-    const inA = await reader().countByCancelReason(await kit.scopeOf(a));
-    const inB = await reader().countByCancelReason(await kit.scopeOf(b));
+    const inA = await reader().countByCancelReason(await kit.scopeOf(a), storesOf(a, b));
+    const inB = await reader().countByCancelReason(await kit.scopeOf(b), storesOf(a, b));
 
     // Assert
     const byReason = (counts: typeof inA) =>
@@ -84,5 +85,25 @@ describe('cod order reader', () => {
       { cancelReasonId: OTHER_REASON, count: 1 },
     ]);
     expect(inB).toEqual([{ cancelReasonId: REASON, count: 1 }]);
+  });
+
+  it("answers nothing of the business's other store to a member limited to one store", async () => {
+    // Arrange
+    const { a } = fixtures;
+    const [reached, other] = [a.stores[0], a.stores[1]];
+    const hidden = await kit.seedOrder(a, other, { status: 'Cancelled', cancelReasonId: STORE_REASON });
+    await kit.seedOrder(a, reached, { status: 'Cancelled', cancelReasonId: STORE_REASON });
+    const scope = await kit.scopeOf(a);
+
+    // Act
+    const found = await reader().findById(scope, [reached.id], hidden.id);
+    const noStores = await reader().findById(scope, [], hidden.id);
+    const counts = await reader().countByCancelReason(scope, [reached.id]);
+
+    // Assert
+    expect([found, noStores]).toEqual([null, null]);
+    expect(counts.filter((count) => count.cancelReasonId === STORE_REASON)).toEqual([
+      { cancelReasonId: STORE_REASON, count: 1 },
+    ]);
   });
 });

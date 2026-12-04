@@ -1,6 +1,7 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import type { CodOrderState, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
 import type { CodOrderItemKind } from '../domain/rows';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { CodOrderEntity } from './cod-order.entity';
@@ -56,9 +57,13 @@ export class CodOrderReader {
     this.items = repositories.for(CodOrderItemEntity);
   }
 
-  /** The business's order with public id `id` and its lines, or null for another business's or an unknown id. */
-  async findById(scope: TenantScope, id: string): Promise<CodOrderView | null> {
-    const row = await this.orders.findOne(scope, { id });
+  /**
+   * The business's order with public id `id` and its lines when it belongs to one of `storeIds` (the caller's reachable
+   * stores); null for another business's or store's or an unknown id.
+   */
+  async findById(scope: TenantScope, storeIds: readonly string[], id: string): Promise<CodOrderView | null> {
+    if (storeIds.length === 0) return null;
+    const row = await this.orders.findOne(scope, { id, storeId: In([...storeIds]) });
     if (row === null) return null;
     const lines = await this.items.find(scope, { where: { codOrderId: row.id }, order: { id: 'ASC' } });
     return {
@@ -77,11 +82,13 @@ export class CodOrderReader {
     };
   }
 
-  /** For each cancel reason of the business that orders record, how many do. */
-  async countByCancelReason(scope: TenantScope): Promise<readonly CancelReasonCount[]> {
+  /** For each cancel reason of the business that orders of `storeIds` record, how many do. */
+  async countByCancelReason(scope: TenantScope, storeIds: readonly string[]): Promise<readonly CancelReasonCount[]> {
+    if (storeIds.length === 0) return [];
     const rows = await tenantQuery(scope, this.orders, 'o')
       .select('o.cancelReasonId', 'cancelReasonId')
       .addSelect('COUNT(*)::int', 'count')
+      .andWhere('o.storeId IN (:...storeIds)', { storeIds: [...storeIds] })
       .andWhere('o.cancelReasonId IS NOT NULL')
       .groupBy('o.cancelReasonId')
       .getRawMany<CancelReasonCount>();
