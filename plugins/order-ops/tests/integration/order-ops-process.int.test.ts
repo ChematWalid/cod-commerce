@@ -8,7 +8,6 @@ import {
   OrderStateMachine,
   type OrderStateTransitionError,
 } from '@vendure/core';
-import gql from 'graphql-tag';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { sql } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import {
@@ -41,27 +40,16 @@ describe('the merged COD order process (ADR 0009 §1, D4111)', () => {
   const nextOf = (state: string): string[] =>
     suite.app.get(OrderStateMachine).getNextStates({ state } as Order) as string[];
 
-  it('offers each COD state exactly the moves of the shared transition table', () => {
-    // Act
-    const cod = ['Pending', 'Scheduled', 'Confirmed', 'Cancelled'] as const;
-
+  it('offers every COD state exactly the moves of the shared transition table', () => {
     // Assert
-    for (const state of cod) expect(sorted(nextOf(state)), state).toEqual(sorted(ORDER_TRANSITIONS[state]));
+    for (const state of COD_ORDER_STATES) {
+      expect(sorted(nextOf(state)), state).toEqual(sorted(ORDER_TRANSITIONS[state]));
+    }
   });
 
-  it('snapshots the states whose defaults COD replaced, and repeats no state anywhere', () => {
-    // Act
-    const snapshot = Object.fromEntries(
-      ['PaymentAuthorized', 'Shipped', 'Delivered', 'Returned'].map((state) => [state, nextOf(state)]),
-    );
-
+  it('leaves an authorized payment only the placement, and repeats no state anywhere', () => {
     // Assert
-    expect(snapshot).toEqual({
-      PaymentAuthorized: ['Pending', 'Cancelled'],
-      Shipped: ['PartiallyDelivered', 'Delivered', 'Returned'],
-      Delivered: [],
-      Returned: [],
-    });
+    expect(nextOf('PaymentAuthorized')).toEqual(['Pending']);
     for (const state of [...COD_ORDER_STATES, ...VENDURE_STATES])
       expect(new Set(nextOf(state)).size, state).toBe(nextOf(state).length);
   });
@@ -205,28 +193,51 @@ describe('order-ops process hooks (D4107, D4109, D4112)', () => {
   it('projects a superadmin transitionOrderToState through the order channel', async () => {
     // Arrange
     const order = await kit.place(store(), variantId);
-    const { adminClient } = suite.environment;
-    await adminClient.asSuperAdmin();
 
     // Act
-    const answer = await adminClient.query<{ transitionOrderToState: { __typename: string; state?: string } }>(
-      gql`
-        mutation Move($id: ID!, $state: String!) {
-          transitionOrderToState(id: $id, state: $state) {
-            __typename
-            ... on Order {
-              state
-            }
-          }
-        }
-      `,
-      { id: order.orderId, state: 'Scheduled' },
-    );
+    const answer = await kit.moveAsSuperAdmin(order.orderId, 'Scheduled');
 
     // Assert
-    expect(answer.transitionOrderToState).toEqual({ __typename: 'Order', state: 'Scheduled' });
+    expect(answer).toEqual({ __typename: 'Order', state: 'Scheduled' });
     expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Scheduled', scheduledAt: null });
-    expect(await kit.eventsOf(order.codOrderId)).toEqual(['Pending>Scheduled/system']);
+    expect(await kit.eventsOf(order.codOrderId)).toEqual(['Pending>Scheduled/staff']);
+  });
+
+  it('refuses to cancel or un-confirm an order a fulfilment holds, and moves no stock', async () => {
+    // Arrange
+    const order = await kit.place(store(), variantId, 2);
+    await kit.move(store(), order.orderId, 'Confirmed');
+    await kit.fulfil(store(), order.orderId);
+    const before = await kit.stockOf(variantId);
+
+    // Act
+    const cancel = await kit.move(store(), order.orderId, 'Cancelled');
+    const unconfirm = await kit.move(store(), order.orderId, 'Pending');
+
+    // Assert
+    expect(refusalOf(cancel)).toBe(ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST);
+    expect(refusalOf(unconfirm)).toBe(ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST);
+    expect(await kit.stockOf(variantId)).toEqual(before);
+    expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Confirmed' });
+  });
+
+  it('lets one of two concurrent cancels through: stock released once, one timeline row, one set of events', async () => {
+    // Arrange
+    const order = await kit.place(store(), variantId, 2);
+    const before = await kit.stockOf(variantId);
+
+    // Act
+    const results = await Promise.allSettled([
+      kit.move(store(), order.orderId, 'Cancelled'),
+      kit.move(store(), order.orderId, 'Cancelled'),
+    ]);
+
+    // Assert
+    const moved = results.filter((result) => result.status === 'fulfilled' && refusalOf(result.value) === undefined);
+    expect(moved).toHaveLength(1);
+    expect(await kit.stockOf(variantId)).toEqual({ ...before, allocated: before.allocated - 2 });
+    expect(await kit.eventsOf(order.codOrderId)).toEqual(['Pending>Cancelled/system']);
+    expect(await kit.topicsOf(order.codOrderId)).toEqual(['order.placed', 'order.status_changed', 'order.canceled']);
   });
 
   it('rolls the whole move back when its outbox write fails', async () => {

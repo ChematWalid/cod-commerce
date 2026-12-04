@@ -36,7 +36,11 @@ export function projectionOf(move: OrderMove): CodOrderProjection {
   };
 }
 
-/** The flat facts the move's timeline row keeps: the cancel, or the callback time; null for a plain move. */
+/**
+ * The flat facts the move's timeline row keeps: the cancel, or the callback time; null for a plain move. The cancel's
+ * free-text note is staff-written and may hold buyer details: it stays here, tenant-scoped, out of the outbox and logs,
+ * so the note length cap and buyer erasure must cover `order_event.payload` as well as `cod_order.cancelNote`.
+ */
 function eventPayloadOf(move: OrderMove): NewOrderEvent['payload'] {
   if (move.to === 'Cancelled') {
     const { reasonId, note, source } = cancelOf(move);

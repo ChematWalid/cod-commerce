@@ -1,5 +1,5 @@
 import type { SaleableStockCheck } from '@cod/plugin-order-intake';
-import type { Order, OrderTransitionData, RequestContext, StockMovementService } from '@vendure/core';
+import type { Order, OrderService, OrderTransitionData, RequestContext, StockMovementService } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { withOrderOpsAction } from '../../infrastructure/vendure/order-ops-action.context';
@@ -8,13 +8,15 @@ import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-tran
 
 const ctx = {} as RequestContext;
 
-function fakes(saleable = true) {
+function fakes(saleable = true, fulfilmentStates: string[] = []) {
   const stock = { createReleasesForOrderLines: vi.fn(), createAllocationsForOrderLines: vi.fn() };
   const check = { isSaleable: vi.fn().mockResolvedValue(saleable) };
+  const orders = { getOrderFulfillments: vi.fn().mockResolvedValue(fulfilmentStates.map((state) => ({ state }))) };
   const recorder = { record: vi.fn() };
   const transitions = new OrderOpsTransitions(
     stock as unknown as StockMovementService,
     check as unknown as SaleableStockCheck,
+    orders as unknown as OrderService,
     recorder as unknown as OrderMoveRecorder,
   );
   return { stock, check, recorder, transitions };
@@ -62,6 +64,31 @@ describe('order-ops transition guard', () => {
     // Assert
     expect(refusal).toBe(expected);
   });
+
+  it.each([
+    ['Confirmed', 'Cancelled'],
+    ['Confirmed', 'Pending'],
+  ] as const)('refuses %s to %s while a fulfilment holds the units', async (from, to) => {
+    // Arrange
+    const { transitions } = fakes(true, ['Cancelled', 'Pending']);
+
+    // Act
+    const refusal = await transitions.refusalOf(from, to, dataOf(2));
+
+    // Assert
+    expect(refusal).toBe(ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST);
+  });
+
+  it('lets a cancel through once every fulfilment is cancelled', async () => {
+    // Arrange
+    const { transitions } = fakes(true, ['Cancelled']);
+
+    // Act
+    const refusal = await transitions.refusalOf('Confirmed', 'Cancelled', dataOf(2));
+
+    // Assert
+    expect(refusal).toBeUndefined();
+  });
 });
 
 describe('order-ops transition effects', () => {
@@ -107,16 +134,48 @@ describe('order-ops transition effects', () => {
     expect(stock.createAllocationsForOrderLines).toHaveBeenCalledWith(ctx, [{ orderLineId: 1, quantity: 2 }]);
   });
 
-  it('records the action a use case set around the transition', async () => {
+  it('records the action a use case set around the transition of that order', async () => {
     // Arrange
     const { transitions, recorder } = fakes();
-    const action = { actorKind: 'staff' as const, actorId: 7, scheduledAt: new Date('2026-12-05T09:00:00Z') };
+    const action = { orderId: '42', actorKind: 'staff' as const, actorId: 7, scheduledAt: new Date('2026-12-05') };
 
     // Act
     await withOrderOpsAction(action, () => transitions.afterMove('Pending', 'Scheduled', dataOf(1)));
 
     // Assert
     expect(recorder.record).toHaveBeenCalledWith(ctx, expect.anything(), expect.objectContaining({ action }));
+  });
+
+  it("records a nested move of another order as the platform's, not with the outer action", async () => {
+    // Arrange
+    const { transitions, recorder } = fakes();
+    const action = { orderId: '41', actorKind: 'staff' as const, actorId: 7, customStatusId: '9' };
+
+    // Act
+    await withOrderOpsAction(action, () => transitions.afterMove('Pending', 'Cancelled', dataOf(1)));
+
+    // Assert
+    expect(recorder.record).toHaveBeenCalledWith(
+      ctx,
+      expect.anything(),
+      expect.objectContaining({ action: { actorKind: 'system' } }),
+    );
+  });
+
+  it('records an administrator moving the order without a use case as staff', async () => {
+    // Arrange
+    const { transitions, recorder } = fakes();
+    const data = { ...dataOf(1), ctx: { activeUserId: 9 } as unknown as RequestContext };
+
+    // Act
+    await transitions.afterMove('Pending', 'Scheduled', data);
+
+    // Assert
+    expect(recorder.record).toHaveBeenCalledWith(
+      data.ctx,
+      expect.anything(),
+      expect.objectContaining({ action: { actorKind: 'staff', actorId: 9 } }),
+    );
   });
 
   it('lets a failing record reject, so Vendure rolls the transition back', async () => {

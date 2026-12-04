@@ -12,17 +12,20 @@ const hooksOf = (): OrderOpsTransitions => {
  * The order-ops part of the COD order process (ADR 0009 §1, D4111), merged after Vendure's default process and order
  * intake's. Only deltas are declared: Vendure concatenates a state's moves without de-duplicating, so a state intake or
  * the default already lists is not repeated. `replace` drops the defaults COD has no use for: an authorized COD
- * payment is never settled, modified or topped up before the order is placed, and a shipped or delivered order is
- * never cancelled (a carrier problem is a return). `onTransitionStart` refuses a restore that cannot happen;
- * `onTransitionEnd` runs the effects in the transition's own transaction ({@link OrderOpsTransitions}).
+ * payment is only ever placed (`→ Pending`, in intake's transaction; its stock is never ours to release), and a
+ * shipped, partly shipped or delivered order is never cancelled or modified (a carrier problem is a return).
+ * `onTransitionStart` refuses a move that cannot happen; `onTransitionEnd` runs the effects in the transition's own
+ * transaction ({@link OrderOpsTransitions}).
  */
 export const orderOpsProcess: OrderProcess<'Returned'> = {
   transitions: {
-    PaymentAuthorized: { to: ['Pending', 'Cancelled'], mergeStrategy: 'replace' },
+    PaymentAuthorized: { to: ['Pending'], mergeStrategy: 'replace' },
     Scheduled: { to: ['Pending', 'Confirmed', 'Cancelled'] },
     Confirmed: { to: ['Pending', 'Cancelled', 'PartiallyShipped', 'Shipped'] },
     Cancelled: { to: ['Pending'] },
+    PartiallyShipped: { to: ['Shipped', 'PartiallyDelivered', 'Delivered'], mergeStrategy: 'replace' },
     Shipped: { to: ['PartiallyDelivered', 'Delivered', 'Returned'], mergeStrategy: 'replace' },
+    PartiallyDelivered: { to: ['Delivered'], mergeStrategy: 'replace' },
     Delivered: { to: [], mergeStrategy: 'replace' },
     Returned: { to: [] },
   },

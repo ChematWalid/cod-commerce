@@ -1,6 +1,14 @@
 import type { StoreFixture } from '@cod/testing';
 import type { INestApplication } from '@nestjs/common';
-import { type Order, OrderService, type OrderState, type OrderStateTransitionError } from '@vendure/core';
+import {
+  isGraphQlErrorResult,
+  manualFulfillmentHandler,
+  type Order,
+  OrderService,
+  type OrderState,
+  type OrderStateTransitionError,
+} from '@vendure/core';
+import gql from 'graphql-tag';
 import {
   accepted,
   aQuotedDraft,
@@ -9,7 +17,7 @@ import {
   sql,
   submit,
 } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import { storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { orderOf, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import type { OrderOpsAction } from '../../domain/order-moves';
 import { ORDER_EVENT_SCHEMA } from '../../infrastructure/order-event-schema';
 import { withOrderOpsAction } from '../../infrastructure/vendure/order-ops-action.context';
@@ -35,11 +43,14 @@ export interface StockRow {
 export function orderProcessKit(suite: IntakeSuite) {
   const app = (): INestApplication => suite.app;
 
-  /** Places `quantity` of `variantId` in `store` through `POST /store/orders`, as a buyer does. */
+  /** Places `quantity` of `variantId` in `store` (of business A or B) through `POST /store/orders`, as a buyer does. */
   const place = async (store: StoreFixture, variantId: string, quantity = 1): Promise<PlacedOrder> => {
-    const { draft } = await aQuotedDraft(app(), suite.fixtures.a, store, { variantId, quantity });
+    const { a, b } = suite.fixtures;
+    const { draft } = await aQuotedDraft(app(), b.stores.includes(store) ? b : a, store, { variantId, quantity });
     const answer = await submit(app(), store.id, draft);
-    if (answer.status !== 201) throw new Error(`placement answered ${String(answer.status)}`);
+    if (answer.status !== 201) {
+      throw new Error(`placement answered ${String(answer.status)}: ${JSON.stringify(answer.body)}`);
+    }
     const codOrderId = accepted(answer).id;
     const [row] = await sql<{ orderId: number }>(app(), 'SELECT "orderId" FROM cod_order WHERE id = $1', [codOrderId]);
     return { codOrderId, orderId: String(row?.orderId) };
@@ -54,7 +65,46 @@ export function orderProcessKit(suite: IntakeSuite) {
   ): Promise<Order | OrderStateTransitionError> => {
     const ctx = await storeContext(app(), store, 'admin');
     const work = () => app().get(OrderService).transitionToState(ctx, orderId, state);
-    return action === undefined ? work() : withOrderOpsAction(action, work);
+    return action === undefined ? work() : withOrderOpsAction({ ...action, orderId }, work);
+  };
+
+  /** Moves the order as the superadmin through the admin API's `transitionOrderToState`; the answer's type and state. */
+  const moveAsSuperAdmin = async (orderId: string, state: OrderState) => {
+    const { adminClient } = suite.environment;
+    await adminClient.asSuperAdmin();
+    const answer = await adminClient.query<{ transitionOrderToState: { __typename: string; state?: string } }>(
+      gql`
+        mutation Move($id: ID!, $state: String!) {
+          transitionOrderToState(id: $id, state: $state) {
+            __typename
+            ... on Order {
+              state
+            }
+          }
+        }
+      `,
+      { id: orderId, state },
+    );
+    return answer.transitionOrderToState;
+  };
+
+  /** Ships every unit of the order in one manual fulfilment, left `Pending` (Vendure records the sale there). */
+  const fulfil = async (store: StoreFixture, orderId: string): Promise<void> => {
+    const ctx = await storeContext(app(), store, 'admin');
+    const { lines } = await orderOf(app(), ctx, orderId);
+    const result = await app()
+      .get(OrderService)
+      .createFulfillment(ctx, {
+        lines: lines.map((line) => ({ orderLineId: line.id, quantity: line.quantity })),
+        handler: {
+          code: manualFulfillmentHandler.code,
+          arguments: [
+            { name: 'method', value: 'courier' },
+            { name: 'trackingCode', value: 'TEST-1' },
+          ],
+        },
+      });
+    if (isGraphQlErrorResult(result)) throw new Error(`fulfilment refused: ${result.message}`);
   };
 
   const stockOf = async (variantId: string): Promise<StockRow> =>
@@ -105,5 +155,17 @@ export function orderProcessKit(suite: IntakeSuite) {
     ),
   });
 
-  return { place, move, stockOf, rowOf, eventsOf, topicsOf, countsOf };
+  /** What the order process may write of a business: its rows, counts, timeline and outbox ids (not dispatch state). */
+  const businessRowsOf = async (businessId: string) => ({
+    orders: await sql(
+      app(),
+      `SELECT id, status, "statusSince", "cancelSource", "customStatusId" FROM cod_order WHERE "businessId" = $1 ORDER BY id`,
+      [businessId],
+    ),
+    counts: await sql(app(), 'SELECT id, "count" FROM order_counter WHERE "businessId" = $1 ORDER BY id', [businessId]),
+    events: await sql(app(), 'SELECT id, "to" FROM order_event WHERE "businessId" = $1 ORDER BY id', [businessId]),
+    outbox: await sql(app(), 'SELECT id, topic FROM outbox_event WHERE "businessId" = $1 ORDER BY id', [businessId]),
+  });
+
+  return { place, move, moveAsSuperAdmin, fulfil, stockOf, rowOf, eventsOf, topicsOf, countsOf, businessRowsOf };
 }

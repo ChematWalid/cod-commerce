@@ -2,19 +2,34 @@ import { SaleableStockCheck } from '@cod/plugin-order-intake';
 import { Injectable } from '@nestjs/common';
 import {
   type Order,
+  OrderService,
   type OrderState,
   type OrderTransitionData,
   type RequestContext,
   StockMovementService,
 } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
-import { isCodOrderState, type StockEffect, stockEffectOf } from '../../domain/order-moves';
+import {
+  isCodOrderState,
+  type OrderOpsAction,
+  type StockEffect,
+  SYSTEM_ACTION,
+  stockEffectOf,
+} from '../../domain/order-moves';
 import { currentOrderOpsAction } from './order-ops-action.context';
 import { OrderMoveRecorder } from './order-move-recorder';
 
 /** The lines that still hold units: a line Vendure's own `cancelOrder` set to 0 has nothing allocated. */
 const heldLinesOf = (order: Order) =>
   order.lines.filter((line) => line.quantity > 0).map((line) => ({ orderLineId: line.id, quantity: line.quantity }));
+
+/** The use case's action for this order; else an administrator's own call (a superadmin) as staff; else the platform's. */
+function actionOf(ctx: RequestContext, orderId: string): OrderOpsAction {
+  const action = currentOrderOpsAction(orderId);
+  if (action !== SYSTEM_ACTION || ctx.activeUserId === undefined) return action;
+  // eslint-disable-next-line cod-ids/no-numeric-id -- Vendure core id: an int4 column value, exact as a number
+  return { actorKind: 'staff', actorId: Number(ctx.activeUserId) };
+}
 
 /**
  * The guard and the effects of the COD order process (ADR 0009 §1): what `onTransitionStart` refuses, and what
@@ -26,15 +41,18 @@ export class OrderOpsTransitions {
   constructor(
     private readonly stock: StockMovementService,
     private readonly saleable: SaleableStockCheck,
+    private readonly orders: OrderService,
     private readonly recorder: OrderMoveRecorder,
   ) {}
 
   /**
-   * The refusal code of a restore (`Cancelled → Pending`) that cannot happen, or undefined to let the move run: every
-   * line was cancelled by Vendure's `cancelOrder`, or a line's variant no longer has its units (D4112). The legal
-   * moves themselves are the merged transitions; the confirm checks run in the confirm use case, not here.
+   * The refusal code of a move that cannot happen, or undefined to let it run: a cancel or un-confirm while a
+   * fulfilment holds the units, or a restore (`Cancelled → Pending`) whose lines Vendure's `cancelOrder` cancelled or
+   * whose variant no longer has the units (D4112). The legal moves themselves are the merged transitions; the confirm
+   * checks run in the confirm use case, not here.
    */
   async refusalOf(from: OrderState, to: OrderState, { ctx, order }: OrderTransitionData): Promise<string | undefined> {
+    if (await this.fulfilmentHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST;
     if (from !== 'Cancelled' || to !== 'Pending') return undefined;
     if (heldLinesOf(order).length === 0) return ORDER_OPS_ERROR_CODES.RESTORE_LINES_CANCELLED;
     return (await this.saleable.isSaleable(ctx, order)) ? undefined : ORDER_OPS_ERROR_CODES.RESTORE_OUT_OF_STOCK;
@@ -47,8 +65,21 @@ export class OrderOpsTransitions {
   async afterMove(from: OrderState, to: OrderState, { ctx, order }: OrderTransitionData): Promise<void> {
     if (!isCodOrderState(from) || !isCodOrderState(to)) return;
     await this.moveStock(ctx, order, stockEffectOf(from, to));
-    const move = { orderId: String(order.id), from, to, at: new Date(), action: currentOrderOpsAction() };
-    await this.recorder.record(ctx, order, move);
+    const orderId = String(order.id);
+    await this.recorder.record(ctx, order, { orderId, from, to, at: new Date(), action: actionOf(ctx, orderId) });
+  }
+
+  /**
+   * True when the move would release or keep allocated units a live fulfilment already sold: Vendure records the sale
+   * when the fulfilment goes `Pending` (the order stays `Confirmed`), and our release does not net it out. Cancelling
+   * the fulfilment first restores the allocation, after which the move is correct. A Vendure-native cancel zeroed the
+   * lines and netted the stock itself, so it is let through.
+   */
+  private async fulfilmentHolds(from: OrderState, to: OrderState, ctx: RequestContext, order: Order): Promise<boolean> {
+    const cancels = to === 'Cancelled' && isCodOrderState(from) && heldLinesOf(order).length > 0;
+    if (!cancels && !(from === 'Confirmed' && to === 'Pending')) return false;
+    const fulfilments = await this.orders.getOrderFulfillments(ctx, order);
+    return fulfilments.some((fulfilment) => fulfilment.state !== 'Cancelled');
   }
 
   /** Releases or re-allocates only the lines that hold units, so a Vendure-cancelled line is never released twice. */

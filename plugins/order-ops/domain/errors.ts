@@ -47,6 +47,29 @@ export class CodOrderRowMissingError extends DomainError {
   }
 }
 
+/**
+ * The order's `cod_order` row was not in the move's `from` state, or already in its `to` state: another transition of
+ * the order committed first (a double click, two staff). Thrown so this one rolls back with its stock moves.
+ */
+export class OrderMoveConflictError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.MOVE_CONFLICT;
+  constructor(
+    readonly orderId: string,
+    readonly from: CodOrderState,
+    readonly to: CodOrderState,
+  ) {
+    super(`Order ${orderId} is no longer ${from}; its move to ${to} lost to another`);
+  }
+}
+
+/** The order's channels belong to more than one store; it is not projected onto a guessed one. */
+export class OrderStoreAmbiguousError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.ORDER_STORE_AMBIGUOUS;
+  constructor(readonly orderId: string) {
+    super(`Order ${orderId} is on the channels of more than one store`);
+  }
+}
+
 /** The chosen reason is not one of the business's; a foreign or malformed id answers the same. */
 export class CancelReasonUnknownError extends DomainError {
   readonly code = ORDER_OPS_ERROR_CODES.CANCEL_REASON_UNKNOWN;

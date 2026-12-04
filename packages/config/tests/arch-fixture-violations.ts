@@ -62,6 +62,11 @@ export const BAD_FIXTURE_VIOLATIONS: readonly ArchitectureViolation[] = [
   ),
   violation('order-intake-entry-infra-only', 'api/uses-order-intake-package.ts', ORDER_INTAKE_ENTRY),
   violation('order-intake-entry-infra-only', 'application/uses-order-intake-package.ts', ORDER_INTAKE_ENTRY),
+  violation(
+    'no-intake-test-kits-outside-order-ops-tests',
+    'tests/unit/uses-intake-kit.ts',
+    'plugins/order-intake/tests/integration/placing-kit.ts',
+  ),
   // order-ops reaches the cod_order read model through intake's entry from infrastructure/ only (D4100).
   {
     rule: 'order-intake-entry-infra-only',

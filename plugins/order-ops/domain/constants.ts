@@ -10,6 +10,12 @@ export const ORDER_OPS_ERROR_CODES = {
   RESTORE_OUT_OF_STOCK: 'order-ops.restore-out-of-stock',
   /** A restore refused because Vendure's own `cancelOrder` set every line to 0 (ADR 0009 §1). */
   RESTORE_LINES_CANCELLED: 'order-ops.restore-lines-cancelled',
+  /** A cancel or un-confirm refused while a fulfilment holds the units: Vendure sold them; cancel the fulfilment first. */
+  CANCEL_FULFILMENT_FIRST: 'order-ops.cancel-fulfilment-first',
+  /** Another transition of the same order committed first; this one rolled back with its stock moves (409). */
+  MOVE_CONFLICT: 'order-ops.move-conflict',
+  /** The order's channels belong to more than one store, so its read-model row is ambiguous. */
+  ORDER_STORE_AMBIGUOUS: 'order-ops.order-store-ambiguous',
   COD_ORDER_ROW_MISSING: 'order-ops.cod-order-row-missing',
 } as const;
 
