@@ -1,6 +1,7 @@
 import { abandonedCheckoutBodySchema, type QuoteRequestInput } from '@cod/shared';
 import { AbandonedBodyInvalidError, type AbandonedCapture } from './abandoned-checkout';
 import { ABANDONED_RETENTION_DAYS } from './constants';
+import type { HeldDraft } from './rows';
 
 const MS_PER_DAY = 86_400_000;
 
@@ -21,6 +22,22 @@ export function abandonedCaptureOf(raw: unknown): AbandonedCapture {
     customerName: orderClient.name,
     wilayaCode: orderClient.provinceCode,
     // The contract keeps the commune to digits (TOWN_ONS_PATTERN), so it reads as a whole number.
+    communeOns: Number(orderClient.townOns),
+    address: orderClient.address ?? null,
+    stopdesk,
+    items: orderItems.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    fbp: fbp ?? null,
+  };
+}
+
+/** What a held submit's form captures (#342): the draft's buyer, destination and cart, as a send would store them. */
+export function abandonedCaptureOfDraft(draft: HeldDraft): AbandonedCapture {
+  const { deviceId, fbp, stopdesk, orderClient, orderItems } = draft;
+  return {
+    deviceId,
+    phoneE164: orderClient.phone,
+    customerName: orderClient.name,
+    wilayaCode: orderClient.provinceCode,
     communeOns: Number(orderClient.townOns),
     address: orderClient.address ?? null,
     stopdesk,

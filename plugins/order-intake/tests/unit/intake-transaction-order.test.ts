@@ -2,9 +2,10 @@ import { type IntakeHoldReason, toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { IntakeTransaction, type Placement } from '../../application/intake-transaction';
 import { acceptedAnswerOf } from '../../domain/accepted-answer';
-import type { AbandonedConversion } from '../../domain/abandoned-checkout';
+import type { AbandonedCapture, AbandonedConversion } from '../../domain/abandoned-checkout';
 import { REPLAY_WINDOW_MS } from '../../domain/constants';
 import type { IntakeClaim } from '../../domain/intake';
+import { newIntakeHoldOf } from '../../domain/intake-hold-record';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
 import { A_CONTEXT, A_HOLD_ID, recordingTransactionPorts, type StepLog } from '../support/recording-ports';
 
@@ -40,6 +41,19 @@ const aHoldClaim = (
   createdAt: new Date(RECEIVED_AT.getTime() - msBefore),
   answer: acceptedAnswerOf({ id: A_HOLD_ID, track: null, token: aVerifiedToken(), draft: aDraft() }),
 });
+
+/** A hold of {@link aDraft} held as a test order. */
+const aHold = () =>
+  newIntakeHoldOf({
+    scope: SCOPE,
+    quoteHash: QUOTE_HASH,
+    token: aVerifiedToken(),
+    draft: aDraft(),
+    reasons: [{ code: 'TEST_ORDER' }],
+    device: null,
+    signals: [],
+    receivedAt: RECEIVED_AT,
+  });
 
 describe('the intake transaction (D3405)', () => {
   it('takes the quote and buyer locks first and stock and the number last', async () => {
@@ -84,6 +98,7 @@ describe('the intake transaction (D3405)', () => {
     const transaction = new IntakeTransaction({
       ...ports,
       abandoned: {
+        ...ports.abandoned,
         markConverted: (_ctx, _scope, conversion) => {
           conversions.push(conversion);
           return Promise.resolve();
@@ -98,6 +113,62 @@ describe('the intake transaction (D3405)', () => {
     expect(conversions).toEqual([
       { deviceId: aDraft().deviceId, phoneE164: '+213555123456', codOrderId: '5100000000000000001', at: RECEIVED_AT },
     ]);
+  });
+
+  it("marks the buyer's abandoned checkout on hold in the hold's own transaction, from the held form (#342)", async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const marks: { capture: AbandonedCapture; at: Date }[] = [];
+    const ports = recordingTransactionPorts(steps);
+    const transaction = new IntakeTransaction({
+      ...ports,
+      abandoned: {
+        ...ports.abandoned,
+        markOnHold: (_ctx, _scope, capture, at) => {
+          steps.push('markOnHold');
+          marks.push({ capture, at });
+          return Promise.resolve();
+        },
+      },
+    });
+    const draft = aDraft();
+
+    // Act
+    const outcome = await transaction.hold(A_CONTEXT, SCOPE, aHold());
+
+    // Assert
+    expect(outcome).toEqual({ kind: 'held', holdId: A_HOLD_ID });
+    expect(steps).toEqual(['lockQuote', 'findClaim', 'insertHold', 'markOnHold']);
+    const { orderClient } = draft;
+    expect(marks).toEqual([
+      {
+        capture: {
+          deviceId: draft.deviceId,
+          phoneE164: orderClient.phone,
+          customerName: orderClient.name,
+          wilayaCode: orderClient.provinceCode,
+          communeOns: Number(orderClient.townOns),
+          address: orderClient.address ?? null,
+          stopdesk: draft.stopdesk,
+          items: draft.orderItems.map(({ variantId, quantity }) => ({ variantId, quantity })),
+          fbp: draft.fbp ?? null,
+        },
+        at: RECEIVED_AT,
+      },
+    ]);
+  });
+
+  it('marks nothing on hold when a concurrent claim of the token wins', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const transaction = new IntakeTransaction(recordingTransactionPorts(steps, aHoldClaim(OTHER_DEVICE, 1_000)));
+
+    // Act
+    const outcome = await transaction.hold(A_CONTEXT, SCOPE, aHold());
+
+    // Assert
+    expect(outcome.kind).toBe('claimed');
+    expect(steps).toEqual(['lockQuote', 'findClaim']);
   });
 
   it('rolls back to a lost race when the buyer ordered since pricing', async () => {

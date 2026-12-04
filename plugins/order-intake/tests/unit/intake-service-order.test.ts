@@ -220,7 +220,13 @@ describe('the intake service (D3404)', () => {
     // Assert
     expect(result).toMatchObject({ kind: 'held', answer: { id: A_HOLD_ID, track: null, total: 4_000 } });
     expect(steps.filter((step) => step.startsWith('quote:') || PLACING_STEPS.includes(step))).toEqual([]);
-    expect(steps.slice(-4)).toEqual(['lockQuote', 'findClaim', 'insertHold', `remember:hold:${A_HOLD_ID}`]);
+    expect(steps.slice(-5)).toEqual([
+      'lockQuote',
+      'findClaim',
+      'insertHold',
+      'markOnHold',
+      `remember:hold:${A_HOLD_ID}`,
+    ]);
   });
 
   it('refuses an intake the gate rejects without writing anything', async () => {

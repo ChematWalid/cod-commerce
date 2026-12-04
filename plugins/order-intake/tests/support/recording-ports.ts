@@ -118,6 +118,14 @@ export function recordingTransactionPorts(steps: StepLog, claim: IntakeClaim | n
         steps.push('markConverted');
         return Promise.resolve();
       },
+      markOnHold: () => {
+        steps.push('markOnHold');
+        return Promise.resolve();
+      },
+      reopen: () => {
+        steps.push('reopen');
+        return Promise.resolve();
+      },
     },
   };
 }

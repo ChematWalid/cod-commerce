@@ -4,6 +4,7 @@ import { IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
 import type { NewIntakeHold } from '../domain/intake-hold-record';
 import { orderLinesOf } from '../domain/accepted-answer';
+import { abandonedCaptureOfDraft } from '../domain/abandoned-rules';
 import type { AbandonedConversionPort } from '../domain/ports/abandoned-checkout-store.port';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
 import type { IntakeHoldStore } from '../domain/ports/intake-hold-store.port';
@@ -79,7 +80,9 @@ export class IntakeTransaction {
 
   /**
    * Writes a held intake in its own short transaction (D3409, D3411), under the same quote-hash lock and claim re-check
-   * as a placement, so a hold and an order can never both claim one token; a concurrent claim's answer wins.
+   * as a placement, so a hold and an order can never both claim one token; a concurrent claim's answer wins. The
+   * buyer's abandoned checkout goes on hold with it, so the merchant never sees a buyer told "received" as abandoned
+   * (#342).
    */
   async hold(ctx: OperationContext, scope: IntakeScope, hold: NewIntakeHold): Promise<HoldOutcome> {
     try {
@@ -87,7 +90,9 @@ export class IntakeTransaction {
         await tx.lockQuote(hold.quoteHash);
         const claim = await this.ports.orders.findClaim(tx.ctx, scope, hold.quoteHash);
         if (claim !== null) return { kind: 'claimed', claim };
-        return { kind: 'held', holdId: await this.ports.holds.insert(tx.ctx, hold) };
+        const holdId = await this.ports.holds.insert(tx.ctx, hold);
+        await this.ports.abandoned.markOnHold(tx.ctx, scope, abandonedCaptureOfDraft(hold.draft), hold.createdAt);
+        return { kind: 'held', holdId };
       });
     } catch (error: unknown) {
       if (error instanceof QuoteClaimConflictError)
