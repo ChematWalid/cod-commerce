@@ -1,0 +1,18 @@
+import type { Provider } from '@nestjs/common';
+import { SPAM_TRANSACTIONS, type SpamTransactionPort } from '../application/ports/spam-blocks.port';
+import { SPAM_RULES, SPAM_RULES_LOCK, type SpamRuleStore, type SpamRulesLock } from '../application/ports/spam-rules.port';
+import { SpamRulesService } from '../application/spam-rules.service';
+import { PgSpamRulesLock } from './pg-spam-rules-lock';
+import { TypeOrmSpamRules } from './spam-rule.repository';
+
+/** A store's spam rules (P4.S6): the adapters behind their ports and the Nest-free use case built from them. */
+export const SPAM_RULES_PROVIDERS: Provider[] = [
+  { provide: SPAM_RULES, useClass: TypeOrmSpamRules },
+  { provide: SPAM_RULES_LOCK, useClass: PgSpamRulesLock },
+  {
+    provide: SpamRulesService,
+    useFactory: (rules: SpamRuleStore, lock: SpamRulesLock, transactions: SpamTransactionPort) =>
+      new SpamRulesService({ rules, lock, transactions }),
+    inject: [SPAM_RULES, SPAM_RULES_LOCK, SPAM_TRANSACTIONS],
+  },
+];

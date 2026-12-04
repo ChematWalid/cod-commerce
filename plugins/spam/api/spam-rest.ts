@@ -1,4 +1,10 @@
-import { type HeldReleasedView, type HoldReleaseResult, SPAM_ERROR_CODES } from '@cod/shared';
+import {
+  type HeldReleasedView,
+  type HoldReleaseResult,
+  ruleDraftSchema,
+  SPAM_ERROR_CODES,
+  type SpamRuleDraft,
+} from '@cod/shared';
 import {
   type ArgumentsHost,
   BadRequestException,
@@ -12,12 +18,19 @@ import {
 } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import type { z } from 'zod';
-import { SpamBusinessRefusedError, SpamStoreRefusedError, TrustedDevicesFullError } from '../domain/errors';
+import {
+  SpamBusinessRefusedError,
+  SpamRuleNotFoundError,
+  SpamRuleOrderError,
+  SpamRulesFullError,
+  SpamStoreRefusedError,
+  TrustedDevicesFullError,
+} from '../domain/errors';
 
 /**
  * The one error mapping of the spam REST API (§3a.8): input that fails its schema is 400 with the field paths (never
- * the values), a store or business the caller holds no grant on is 403, an unknown hold or row is 404, a full trusted
- * device list is 409. Anything else is a fault: logged here by type and stack, answered as a bare 500 that never
+ * the values), a store or business the caller holds no grant on is 403, an unknown hold, row or rule is 404, a full
+ * trusted device list or rule list is 409. Anything else is a fault: logged here by type and stack, answered as a bare 500 that never
  * quotes a database message.
  */
 export function parsed<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
@@ -25,6 +38,29 @@ export function parsed<T extends z.ZodType>(schema: T, input: unknown): z.output
   if (result.success) return result.data;
   const fields = result.error.issues.map((issue) => issue.path.join('.'));
   throw new BadRequestException({ code: SPAM_ERROR_CODES.INVALID_INPUT, fields });
+}
+
+/** One refusal of a rule draft: where, its stable code (`SPAM_RULE_ISSUES`, else `zod.<code>`) and its params. */
+interface RuleIssueBody {
+  readonly path: string;
+  readonly code: string;
+  readonly params?: unknown;
+}
+
+/**
+ * {@link parsed} for a rule draft (D4601): the 400 also lists each refusal's stable code and params, which the
+ * dashboard translates; never the value nor zod's prose.
+ */
+export function parsedDraft(input: unknown): SpamRuleDraft {
+  const result = ruleDraftSchema.safeParse(input);
+  if (result.success) return result.data;
+  const issues = result.error.issues.map((issue): RuleIssueBody => {
+    const path = issue.path.join('.');
+    if (issue.code !== 'custom') return { path, code: `zod.${issue.code}` };
+    return issue.params === undefined ? { path, code: issue.message } : { path, code: issue.message, params: issue.params };
+  });
+  const fields = issues.map((issue) => issue.path);
+  throw new BadRequestException({ code: SPAM_ERROR_CODES.INVALID_INPUT, fields, issues });
 }
 
 const LOG_CONTEXT = 'SpamApi';
@@ -42,17 +78,25 @@ function faultOf(error: unknown): InternalServerErrorException {
   return new InternalServerErrorException({ code: INTERNAL_CODE });
 }
 
-/** Runs a handler body, turning the spam refusals into 403 and a full trusted device list into 409. */
+/** The HTTP answer of a spam refusal, or null for an error that is not one. */
+function refusalOf(error: unknown): HttpException | null {
+  if (error instanceof SpamStoreRefusedError || error instanceof SpamBusinessRefusedError) {
+    return new ForbiddenException({ code: error.code });
+  }
+  if (error instanceof TrustedDevicesFullError || error instanceof SpamRulesFullError) {
+    return new ConflictException({ code: error.code });
+  }
+  if (error instanceof SpamRuleNotFoundError) return notFound(error.code);
+  if (error instanceof SpamRuleOrderError) return new BadRequestException({ code: error.code, fields: ['ids'] });
+  return error instanceof HttpException ? error : null;
+}
+
+/** Runs a handler body, turning the spam refusals into their 4xx answer and anything else into a logged 500. */
 export async function spamCall<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error: unknown) {
-    if (error instanceof SpamStoreRefusedError || error instanceof SpamBusinessRefusedError) {
-      throw new ForbiddenException({ code: error.code });
-    }
-    if (error instanceof TrustedDevicesFullError) throw new ConflictException({ code: error.code });
-    if (error instanceof HttpException) throw error;
-    throw faultOf(error);
+    throw refusalOf(error) ?? faultOf(error);
   }
 }
 

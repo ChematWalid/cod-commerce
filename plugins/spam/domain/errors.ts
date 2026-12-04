@@ -18,6 +18,33 @@ export class TrustedDevicesFullError extends DomainError {
   }
 }
 
+/** The store already holds the most rules `limits.json` allows (409, D4600). */
+export class SpamRulesFullError extends DomainError {
+  readonly code = SPAM_ERROR_CODES.RULES_FULL;
+
+  constructor() {
+    super('The store holds the most spam rules allowed');
+  }
+}
+
+/** The store holds no such rule: another store's or business's rule reads the same (404). */
+export class SpamRuleNotFoundError extends DomainError {
+  readonly code = SPAM_ERROR_CODES.RULE_NOT_FOUND;
+
+  constructor() {
+    super('The store holds no such spam rule');
+  }
+}
+
+/** A new rule order that is not every rule of the store exactly once (400 on `ids`). */
+export class SpamRuleOrderError extends DomainError {
+  readonly code = SPAM_ERROR_CODES.INVALID_INPUT;
+
+  constructor() {
+    super('A rule order must name every rule of the store once');
+  }
+}
+
 /** A business-wide spam change needs the grant on every store of the business (D4506, 403). */
 export class SpamBusinessRefusedError extends DomainError {
   readonly code = SPAM_ERROR_CODES.BUSINESS_FORBIDDEN;

@@ -23,7 +23,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 5. **[2026-11-30] The stack lib kills `docker compose build` after 1500 s; a loaded host needs ~40 min**
    Do instead: `scripts/evidence/design.sh` builds with `EV_BUILD_TIMEOUT_SECONDS` (default 5400), tags `evidence-<commit>`, then reuses it.
 6. **[2026-11-29] Host is often saturated (load 30+); heavy jobs collide across sessions**
-   Do instead: wrap stack/image runs in `flock -w 3600 /tmp/cod-heavy-jobs.lock timeout … bash …` and run them in the background.
+   Do instead: wrap stack/image runs in `flock -w 3600 /tmp/cod-heavy-jobs.lock timeout … bash …` and run them in the background. Never run `pnpm test:arch` beside an e2e boot: its ESLint config-load hooks (30 s) and workspace scans time out; run it alone (`--fileParallelism=false` for a rerun of the failed files).
 7. **[2026-11-30] Dashboard routes are store-scoped and register late**
    Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows.
 8. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**

@@ -14,6 +14,9 @@ const conditionSchema = z.strictObject({ field: z.string(), op: z.string(), valu
 /** A condition of a rule; `value` is checked against the schema's value type for its field and op. */
 export type SpamRuleCondition = z.output<typeof conditionSchema>;
 
+/** The shape of a stored rule's conditions, to read a jsonb column back; the values were checked when saved. */
+export const spamRuleConditionsSchema = z.array(conditionSchema);
+
 const FIELDS_BY_ID = new Map(SPAM_RULE_SCHEMA.fields.map((field) => [field.id, field]));
 
 /** The refusal of one condition, or `null`; `action` decides whether a field that cannot hold is allowed. */
