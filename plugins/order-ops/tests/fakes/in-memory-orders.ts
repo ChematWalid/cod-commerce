@@ -22,6 +22,7 @@ export const aPendingOrder = (id: string, over: Partial<ActionOrder> = {}): Acti
   orderNumber: '#00000001',
   status: 'Pending',
   statusSince: new Date('2026-01-01T00:00:00Z'),
+  createdAt: new Date('2026-01-01T00:00:00Z'),
   deviceId: '00000000-0000-4000-8000-000000000001',
   isSpam: false,
   customStatusId: null,

@@ -16,6 +16,12 @@ export type NewOrderComment = Omit<OrderCommentRow, 'id'>;
 /** One comment `id` of the order `codOrderId`. */
 export type OrderCommentKey = Pick<OrderCommentRow, 'codOrderId' | 'id'>;
 
+/** Who writes a comment: the Vendure administrator behind the request. */
+export interface CommentAuthorPort {
+  /** @throws Error for a request with no administrator: comment routes are staff only. */
+  authorOf(scope: TenantScope): Promise<number>;
+}
+
 /**
  * The business's order comments; every call reads and writes only `scope.businessId`'s rows, and a call that takes
  * `storeIds` (the caller's reachable stores, from `tenantOf(ctx).storeIds` or its per-store permission set) only the

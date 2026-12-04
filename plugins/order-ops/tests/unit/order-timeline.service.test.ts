@@ -1,0 +1,122 @@
+import { toBusinessId } from '@cod/shared';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { ActionCaller } from '../../application/order-actions.service';
+import { OrderTimelineService } from '../../application/order-timeline.service';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import type { NewOrderEvent } from '../../domain/ports/order-event-store.port';
+import { InMemoryNotes } from '../fakes/in-memory-notes';
+import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+
+const A = { businessId: toBusinessId('1') };
+const B = { businessId: toBusinessId('2') };
+const ORDER = '1001';
+const caller: ActionCaller = { scope: A, storeIds: ['1'] };
+const at = (iso: string): Date => new Date(iso);
+const MINUTE_MS = 60_000;
+
+const anEvent = (over: Partial<NewOrderEvent>): NewOrderEvent => ({
+  storeId: '1',
+  codOrderId: ORDER,
+  kind: 'status',
+  from: null,
+  to: null,
+  actorId: 7,
+  actorKind: 'staff',
+  payload: null,
+  occurredAt: at('2026-12-01T10:00:00Z'),
+  ...over,
+});
+
+describe('OrderTimelineService', () => {
+  let orders: InMemoryOrders;
+  let notes: InMemoryNotes;
+  let service: OrderTimelineService;
+
+  beforeEach(() => {
+    orders = new InMemoryOrders();
+    notes = new InMemoryNotes();
+    service = new OrderTimelineService({ orders, events: notes });
+    orders.add(A, aPendingOrder(ORDER, { createdAt: at('2026-12-01T10:00:00Z') }));
+  });
+
+  it('builds the status history from creation and the status rows, each stage lasting until the next', async () => {
+    // Arrange: rows read out of order, a comment between them
+    await notes.append(A, anEvent({ from: 'Confirmed', to: 'Cancelled', occurredAt: at('2026-12-01T11:00:00Z') }));
+    await notes.append(A, anEvent({ from: 'Pending', to: 'Confirmed', occurredAt: at('2026-12-01T10:10:00Z') }));
+    await notes.append(
+      A,
+      anEvent({ kind: 'comment', payload: { commentId: '42' }, occurredAt: at('2026-12-01T10:20:00Z') }),
+    );
+
+    // Act
+    const { statusHistory } = await service.timeline(caller, ORDER, at('2026-12-01T12:00:00Z'));
+
+    // Assert
+    expect(statusHistory).toEqual([
+      { date: at('2026-12-01T10:00:00Z'), status: 'pending', duration: 10 * MINUTE_MS },
+      { date: at('2026-12-01T10:10:00Z'), status: 'confirmed', duration: 50 * MINUTE_MS },
+      { date: at('2026-12-01T11:00:00Z'), status: 'canceled', duration: 60 * MINUTE_MS },
+    ]);
+  });
+
+  it('lists every row oldest first in API statuses, naming a comment by id and never another payload fact', async () => {
+    // Arrange
+    const cancel = anEvent({ from: 'Pending', to: 'Cancelled', occurredAt: at('2026-12-01T11:00:00Z') });
+    await notes.append(A, { ...cancel, payload: { cancelNote: 'buyer details' } });
+    await notes.append(
+      A,
+      anEvent({ kind: 'comment', payload: { commentId: '42' }, occurredAt: at('2026-12-01T10:20:00Z') }),
+    );
+    await notes.append(A, anEvent({ from: 'Pending', to: 'Confirmed', actorId: null, actorKind: 'system' }));
+
+    // Act
+    const { events } = await service.timeline(caller, ORDER, at('2026-12-01T12:00:00Z'));
+
+    // Assert
+    expect(events).toEqual([
+      {
+        at: at('2026-12-01T10:00:00Z'),
+        kind: 'status',
+        from: 'pending',
+        to: 'confirmed',
+        actorKind: 'system',
+        actorId: null,
+        commentId: null,
+      },
+      {
+        at: at('2026-12-01T10:20:00Z'),
+        kind: 'comment',
+        from: null,
+        to: null,
+        actorKind: 'staff',
+        actorId: '7',
+        commentId: '42',
+      },
+      {
+        at: at('2026-12-01T11:00:00Z'),
+        kind: 'status',
+        from: 'pending',
+        to: 'canceled',
+        actorKind: 'staff',
+        actorId: '7',
+        commentId: null,
+      },
+    ]);
+  });
+
+  it("answers not found for an unknown id, another store's and another business's order alike", async () => {
+    // Arrange
+    orders.add(B, aPendingOrder('2002'));
+    orders.add(A, aPendingOrder('3003', { storeId: '2' }));
+
+    // Act
+    const answers = await Promise.allSettled(['9999', '2002', '3003'].map((id) => service.timeline(caller, id)));
+
+    // Assert
+    expect(answers.map((answer) => answer.status === 'rejected' && (answer.reason as { code: string }).code)).toEqual([
+      C.ORDER_NOT_FOUND,
+      C.ORDER_NOT_FOUND,
+      C.ORDER_NOT_FOUND,
+    ]);
+  });
+});

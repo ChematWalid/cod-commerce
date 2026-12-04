@@ -1,9 +1,14 @@
 import type { Provider } from '@nestjs/common';
 import { OrderActionsService } from '../application/order-actions.service';
+import { OrderCommentsService } from '../application/order-comments.service';
+import { OrderTimelineService } from '../application/order-timeline.service';
 import { TypeOrmCancelReasonStore } from './cancel-reason.repository';
 import { CodOrderRows } from './cod-order-rows.adapter';
+import { CommentAuthor } from './comment-author.adapter';
 import { TypeOrmCustomStatusStore } from './custom-status.repository';
 import { DeviceTrustOutbox } from './device-trust.outbox';
+import { TypeOrmOrderCommentStore } from './order-comment.repository';
+import { TypeOrmOrderEventStore } from './order-event.repository';
 import { TypeOrmOrderSettingsStore } from './order-settings.repository';
 import { OrderStoreChannels } from './order-store-channels';
 import { PRE_CONFIRM_CHECKS, PreConfirmChecks } from './pre-confirm-checks';
@@ -22,7 +27,19 @@ type ActionDeps = [
   SettingsActivityAdapter,
 ];
 
-/** The order actions use case over its adapters, and the pre-confirm registrar other plugins inject (D4105). */
+/** What the order comments use case is built over, in `inject` order. */
+type CommentDeps = [
+  CodOrderRows,
+  TypeOrmOrderCommentStore,
+  TypeOrmOrderEventStore,
+  CommentAuthor,
+  SettingsActivityAdapter,
+];
+
+/**
+ * The order actions, timeline and comments use cases over their adapters, and the pre-confirm registrar other plugins
+ * inject (D4105).
+ */
 export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   OrderStoreChannels,
   CodOrderRows,
@@ -54,5 +71,17 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
       TypeOrmOrderSettingsStore,
       SettingsActivityAdapter,
     ],
+  },
+  CommentAuthor,
+  {
+    provide: OrderTimelineService,
+    useFactory: (orders: CodOrderRows, events: TypeOrmOrderEventStore) => new OrderTimelineService({ orders, events }),
+    inject: [CodOrderRows, TypeOrmOrderEventStore],
+  },
+  {
+    provide: OrderCommentsService,
+    useFactory: (...[orders, comments, events, authors, activity]: CommentDeps) =>
+      new OrderCommentsService({ orders, comments, events, authors, activity }),
+    inject: [CodOrderRows, TypeOrmOrderCommentStore, TypeOrmOrderEventStore, CommentAuthor, SettingsActivityAdapter],
   },
 ];

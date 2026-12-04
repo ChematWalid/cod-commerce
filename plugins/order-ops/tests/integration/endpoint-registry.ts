@@ -12,6 +12,8 @@ export interface TargetIds {
   readonly orderId: string;
   readonly reasonId: string;
   readonly statusId: string;
+  /** A live comment on that order. */
+  readonly commentId: string;
 }
 
 /**
@@ -61,15 +63,24 @@ const own = (method: RouteEntry['method'], route: string, access: PermissionKey,
   ...(body === undefined ? {} : { body }),
 });
 
-const onOrder = (route: string, access: PermissionKey, url: (id: string) => string, body?: Body): RouteEntry => ({
-  method: route.startsWith('PATCH') ? 'PATCH' : 'POST',
-  route: route.replace(/^PATCH /, ''),
-  access,
-  foreign: 'not-found',
-  notFound: C.ORDER_NOT_FOUND,
-  url: (ids) => url(ids.orderId),
-  ...(body === undefined ? {} : { body }),
-});
+/** A route on the target's order; `route` may start with its method (`POST` when it does not). */
+const onOrder = (
+  route: string,
+  access: PermissionKey,
+  url: (id: string, ids: TargetIds) => string,
+  body?: Body,
+): RouteEntry => {
+  const [method, path] = route.includes(' ') ? route.split(' ') : ['POST', route];
+  return {
+    method: method as RouteEntry['method'],
+    route: path ?? route,
+    access,
+    foreign: 'not-found',
+    notFound: C.ORDER_NOT_FOUND,
+    url: (ids) => url(ids.orderId, ids),
+    ...(body === undefined ? {} : { body }),
+  };
+};
 
 /** Every REST route the plugin's controllers declare. */
 export const ROUTE_REGISTRY: readonly RouteEntry[] = [
@@ -129,6 +140,19 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   ),
   onOrder('/orders/:id/trust-device', 'orders.edit', (id) => `/orders/${id}/trust-device`),
   onOrder('/orders/:id/mark-spam', 'orders.edit', (id) => `/orders/${id}/mark-spam`),
+  onOrder('GET /orders/:id/timeline', VIEW, (id) => `/orders/${id}/timeline`),
+  onOrder('GET /orders/:id/comments', VIEW, (id) => `/orders/${id}/comments`),
+  onOrder(
+    '/orders/:id/comments',
+    'orders.comment',
+    (id) => `/orders/${id}/comments`,
+    () => ({ body: 'Sweep' }),
+  ),
+  onOrder(
+    'DELETE /orders/:id/comments/:commentId',
+    'orders.comments.delete',
+    (id, ids) => `/orders/${id}/comments/${ids.commentId}`,
+  ),
 ];
 
 const ownOperation = (operation: string, access: PermissionKey, document: string): OperationEntry => ({
@@ -139,11 +163,18 @@ const ownOperation = (operation: string, access: PermissionKey, document: string
   variables: () => ({}),
 });
 
-/** A mutation on the target's order; `extra` declares and passes one more `String!` argument. */
-const orderMutation = (
+/**
+ * An operation on the target's order (a mutation answering the order by default); `extra` declares and passes one more
+ * `String!` argument.
+ */
+const orderOperation = (
   operation: string,
   access: PermissionKey,
-  extra?: { readonly name: string; readonly value: () => string },
+  extra?: { readonly name: string; readonly value: (ids: TargetIds) => string },
+  shape: { readonly type: 'query' | 'mutation'; readonly selection: string } = {
+    type: 'mutation',
+    selection: ` { ${RESULT_FIELDS} }`,
+  },
 ): OperationEntry => {
   const declared = extra === undefined ? '' : `, $${extra.name}: String!`;
   const passed = extra === undefined ? '' : `, ${extra.name}: $${extra.name}`;
@@ -152,10 +183,15 @@ const orderMutation = (
     access,
     foreign: 'not-found',
     notFound: C.ORDER_NOT_FOUND,
-    document: `mutation ($id: String!${declared}) { ${operation}(id: $id${passed}) { ${RESULT_FIELDS} } }`,
-    variables: (ids) => ({ id: ids.orderId, ...(extra === undefined ? {} : { [extra.name]: extra.value() }) }),
+    document: `${shape.type} ($id: String!${declared}) { ${operation}(id: $id${passed})${shape.selection} }`,
+    variables: (ids) => ({ id: ids.orderId, ...(extra === undefined ? {} : { [extra.name]: extra.value(ids) }) }),
   };
 };
+
+const COMMENT_FIELDS = 'id body authorId createdAt';
+/** The fields of a timeline answer. */
+export const TIMELINE_FIELDS =
+  'statusHistory { date status duration } events { at kind from to actorKind actorId commentId }';
 
 const REASON_FIELDS = 'id name color askForNote archived sortOrder';
 const STATUS_FIELDS = 'id kind name description color isActive';
@@ -203,12 +239,26 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
     document: `mutation ($id: String!) { updateCustomStatus(id: $id, input: { name: "Taken over" }) { id } }`,
     variables: (ids) => ({ id: ids.statusId }),
   },
-  orderMutation('confirmCodOrder', 'orders.confirm'),
-  orderMutation('cancelCodOrder', 'orders.cancel'),
-  orderMutation('setCodOrderStatus', VIEW, { name: 'status', value: () => 'confirmed' }),
-  orderMutation('scheduleCodOrder', 'orders.schedule', { name: 'scheduleDate', value: tomorrow }),
-  orderMutation('trustCodOrderDevice', 'orders.edit'),
-  orderMutation('markCodOrderSpam', 'orders.edit'),
+  orderOperation('confirmCodOrder', 'orders.confirm'),
+  orderOperation('cancelCodOrder', 'orders.cancel'),
+  orderOperation('setCodOrderStatus', VIEW, { name: 'status', value: () => 'confirmed' }),
+  orderOperation('scheduleCodOrder', 'orders.schedule', { name: 'scheduleDate', value: tomorrow }),
+  orderOperation('trustCodOrderDevice', 'orders.edit'),
+  orderOperation('markCodOrderSpam', 'orders.edit'),
+  orderOperation('codOrderTimeline', VIEW, undefined, { type: 'query', selection: ` { ${TIMELINE_FIELDS} }` }),
+  orderOperation('codOrderComments', VIEW, undefined, { type: 'query', selection: ` { ${COMMENT_FIELDS} }` }),
+  orderOperation(
+    'addCodOrderComment',
+    'orders.comment',
+    { name: 'body', value: () => 'Sweep' },
+    { type: 'mutation', selection: ` { ${COMMENT_FIELDS} }` },
+  ),
+  orderOperation(
+    'deleteCodOrderComment',
+    'orders.comments.delete',
+    { name: 'commentId', value: (ids) => ids.commentId },
+    { type: 'mutation', selection: '' },
+  ),
 ];
 
 export const operationKey = (entry: OperationEntry): string => entry.operation;

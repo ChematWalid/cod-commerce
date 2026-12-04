@@ -14,7 +14,10 @@ const kit = orderActionsKit(suite);
 const FOREIGN_ROUTES = ROUTE_REGISTRY.filter((entry) => entry.foreign === 'not-found');
 const FOREIGN_OPERATIONS = OPERATION_REGISTRY.filter((entry) => entry.foreign === 'not-found');
 
-/** Everything of a business an order-ops call could write: orders, counts, timeline, outbox, settings, activity. */
+/**
+ * Everything of a business an order-ops call could write: orders, counts, timeline, outbox, settings, comments,
+ * activity.
+ */
 const footprintOf = async (business: BusinessFixture) => ({
   ...(await kit.businessRowsOf(business.businessId)),
   settings: await kit.http().sql(
@@ -22,6 +25,9 @@ const footprintOf = async (business: BusinessFixture) => ({
      UNION ALL SELECT 'status', id, name, "isActive"::text FROM custom_status WHERE "businessId" = $1 ORDER BY 1, 2`,
     [business.businessId],
   ),
+  comments: await kit
+    .http()
+    .sql('SELECT id, "deletedAt" FROM order_comment WHERE "businessId" = $1 ORDER BY id', [business.businessId]),
   activity: await kit
     .http()
     .sql('SELECT id FROM activity_log WHERE "businessId" = $1 ORDER BY id', [business.businessId]),
@@ -38,10 +44,12 @@ async function targetsOf(business: BusinessFixture): Promise<TargetIds> {
   await kit.http().asOwner(business);
   const reason = await kit.http().rest('POST', '/cancel-reasons', { name: 'Kept', color: 'red' });
   const status = await kit.http().rest('POST', '/custom-status', { name: 'Kept', color: 'red' });
+  const comment = await kit.http().rest('POST', `/orders/${order.codOrderId}/comments`, { body: 'Kept' });
   return {
     orderId: order.codOrderId,
     reasonId: String(fieldsOf(reason)['id']),
     statusId: String(fieldsOf(status)['id']),
+    commentId: String(fieldsOf(comment)['id']),
   };
 }
 

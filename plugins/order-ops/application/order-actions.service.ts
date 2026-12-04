@@ -94,6 +94,17 @@ export interface OrderActionResult {
   readonly warnings: readonly PreConfirmWarning[];
 }
 
+/** The order `id` within the caller's stores. @throws {OrderNotFoundError} for another's or an unknown id. */
+export async function callerOrderOf(
+  orders: ActionOrderReader,
+  { scope, storeIds }: ActionCaller,
+  id: string,
+): Promise<ActionOrder> {
+  const order = await orders.find(scope, storeIds, id);
+  if (order === null) throw new OrderNotFoundError();
+  return order;
+}
+
 const SUMMARY_OF_MOVE: Partial<Record<CodOrderState, string>> = {
   Confirmed: 'Order confirmed',
   Cancelled: 'Order cancelled',
@@ -196,10 +207,8 @@ export class OrderActionsService {
     return this.resultOf(caller, id);
   }
 
-  private async orderOf({ scope, storeIds }: ActionCaller, id: string): Promise<ActionOrder> {
-    const order = await this.ports.orders.find(scope, storeIds, id);
-    if (order === null) throw new OrderNotFoundError();
-    return order;
+  private orderOf(caller: ActionCaller, id: string): Promise<ActionOrder> {
+    return callerOrderOf(this.ports.orders, caller, id);
   }
 
   /** The cancel to record: reason ids are looked up among the business's own, so a foreign id is unknown. */

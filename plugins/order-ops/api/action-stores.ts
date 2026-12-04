@@ -1,7 +1,14 @@
-import { asOperationContext, PlatformStoreLookup, tenantOf } from '@cod/plugin-tenancy';
+import {
+  asOperationContext,
+  PlatformStoreLookup,
+  RequestTenantScope,
+  TenantTransaction,
+  tenantOf,
+} from '@cod/plugin-tenancy';
 import { type PermissionKey, vendurePermissionName } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import type { RequestContext } from '@vendure/core';
+import { ForbiddenError, type RequestContext } from '@vendure/core';
+import type { ActionCaller } from '../application/order-actions.service';
 
 /**
  * The stores an order action may reach. `@requirePermission` checks the active channel only and roles are granted per
@@ -9,7 +16,10 @@ import type { RequestContext } from '@vendure/core';
  */
 @Injectable()
 export class ActionStores {
-  constructor(private readonly lookup: PlatformStoreLookup) {}
+  constructor(
+    private readonly lookup: PlatformStoreLookup,
+    private readonly transactions: TenantTransaction,
+  ) {}
 
   /** The caller's reachable stores on whose channel the session holds `permission`. */
   async holding(ctx: RequestContext, permission: PermissionKey): Promise<string[]> {
@@ -24,5 +34,19 @@ export class ActionStores {
     return stores
       .filter((store) => storeIds.includes(store.id) && channelIds.has(String(store.channelId)))
       .map((store) => String(store.id));
+  }
+
+  /**
+   * Runs `work` in one tenant transaction as the caller limited to the stores holding `permission`.
+   *
+   * @throws ForbiddenError when the session holds `permission` on none of the caller's stores.
+   */
+  async run<T>(ctx: RequestContext, permission: PermissionKey, work: (caller: ActionCaller) => Promise<T>): Promise<T> {
+    const storeIds = await this.holding(ctx, permission);
+    if (storeIds.length === 0) throw new ForbiddenError();
+    const { businessId } = tenantOf(ctx);
+    return this.transactions.run(ctx, { businessId }, (txCtx) =>
+      work({ scope: new RequestTenantScope(txCtx, businessId), storeIds }),
+    );
   }
 }

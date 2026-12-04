@@ -28,7 +28,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows.
 8. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
-   Plugin integration suites all bind port 3050 and (via `withPartitionedSchemas`) one DB `e2e_partitioned_schema_ts`: run one at a time, wait on `ss -ltn | grep ':3050 '` (never `ps | grep vitest`: it matches your own wait loop).
+   Plugin integration suites all bind port 3050 and (via `withPartitionedSchemas`) one DB `e2e_partitioned_schema_ts`: run one at a time, wait on `ss -ltn | grep ':3050 '` (never `ps | grep vitest`: it matches your own wait loop). A suite failing in setup with `relation "zone" does not exist` (all tests skipped) is a shared-DB setup race: rerun it once before debugging.
 9. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
    Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, then squash only once all 32 checks are registered and green: at 30 the merge is still BLOCKED). Still BLOCKED with every check green: the ruleset wants each review thread resolved (Copilot opens some); list them with `gh api graphql` `reviewThreads`, fix or answer, then `resolveReviewThread`.
 10. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**

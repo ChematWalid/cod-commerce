@@ -33,6 +33,8 @@ export const ORDER_OPS_ERROR_CODES = {
   DEVICE_MISSING: 'order-ops.device-missing',
   /** Only a pending order is marked as spam (D4114). */
   ORDER_NOT_PENDING: 'order-ops.order-not-pending',
+  /** No live comment of the order has this id: a deleted, another order's or another business's alike (404). */
+  COMMENT_NOT_FOUND: 'order-ops.comment-not-found',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */

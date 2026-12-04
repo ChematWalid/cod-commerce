@@ -16,6 +16,8 @@ export interface ActionOrder {
   readonly orderNumber: string | null;
   readonly status: CodOrderState;
   readonly statusSince: Date;
+  /** When the order was placed: its `statusHistory` starts here, in `pending` (D4107). */
+  readonly createdAt: Date;
   readonly deviceId: string | null;
   readonly isSpam: boolean;
   readonly customStatusId: string | null;

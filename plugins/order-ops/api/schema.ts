@@ -90,6 +90,37 @@ export const orderOpsAdminApiSchema = gql`
     warnings: [PreConfirmWarning!]!
   }
 
+  "One \`statusHistory\` stage: when it began, its API status, its length in ms (the current stage until now)."
+  type CodOrderStatusStage {
+    date: DateTime!
+    status: String!
+    duration: Float!
+  }
+
+  "One timeline row: API statuses, the acting administrator's id, and a comment row's comment id."
+  type CodOrderTimelineEvent {
+    at: DateTime!
+    kind: String!
+    from: String
+    to: String
+    actorKind: String!
+    actorId: String
+    commentId: String
+  }
+
+  type CodOrderTimeline {
+    statusHistory: [CodOrderStatusStage!]!
+    events: [CodOrderTimelineEvent!]!
+  }
+
+  "A staff comment; \`authorId\` is the administrator who wrote it."
+  type CodOrderComment {
+    id: String!
+    body: String!
+    authorId: String!
+    createdAt: DateTime!
+  }
+
   input CancelCodOrderInput {
     cancelReasonId: String
     note: String
@@ -99,6 +130,8 @@ export const orderOpsAdminApiSchema = gql`
     cancelReasons: [CancelReason!]!
     customStatuses: [CustomStatus!]!
     orderSettings: OrderSettings!
+    codOrderTimeline(id: String!): CodOrderTimeline!
+    codOrderComments(id: String!): [CodOrderComment!]!
   }
 
   extend type Mutation {
@@ -117,5 +150,8 @@ export const orderOpsAdminApiSchema = gql`
     scheduleCodOrder(id: String!, scheduleDate: String!): CodOrderActionResult!
     trustCodOrderDevice(id: String!): CodOrderActionResult!
     markCodOrderSpam(id: String!): CodOrderActionResult!
+    addCodOrderComment(id: String!, body: String!): CodOrderComment!
+    "Soft-deletes the comment; true once deleted."
+    deleteCodOrderComment(id: String!, commentId: String!): Boolean!
   }
 `;

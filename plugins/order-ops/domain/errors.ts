@@ -150,6 +150,14 @@ export class OrderNotPendingError extends DomainError {
   }
 }
 
+/** The order has no live comment with this id; a deleted, another order's or another business's answers the same. */
+export class OrderCommentNotFoundError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.COMMENT_NOT_FOUND;
+  constructor() {
+    super('No such comment');
+  }
+}
+
 /**
  * The process hook refused the move (`onTransitionStart`): a restore out of stock or of cancelled lines, or a cancel
  * while a fulfilment holds the units. `code` is the hook's refusal code.

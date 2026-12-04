@@ -12,4 +12,6 @@ export const ORDER_OPS_PERMISSIONS = {
   cancel: 'orders.cancel',
   schedule: 'orders.schedule',
   edit: 'orders.edit',
+  comment: 'orders.comment',
+  commentsDelete: 'orders.comments.delete',
 } as const satisfies Record<string, PermissionKey>;

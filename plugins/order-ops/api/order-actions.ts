@@ -1,4 +1,3 @@
-import { RequestTenantScope, TenantTransaction, tenantOf } from '@cod/plugin-tenancy';
 import {
   cancelOrderRequestSchema,
   type PermissionKey,
@@ -6,7 +5,7 @@ import {
   setOrderStatusRequestSchema,
 } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { ForbiddenError, type RequestContext } from '@vendure/core';
+import type { RequestContext } from '@vendure/core';
 import { type ActionCaller, type OrderActionResult, OrderActionsService } from '../application/order-actions.service';
 import { OrderNotFoundError } from '../domain/errors';
 import { ActionStores } from './action-stores';
@@ -37,7 +36,6 @@ export class OrderActions {
   constructor(
     private readonly service: OrderActionsService,
     private readonly stores: ActionStores,
-    private readonly transactions: TenantTransaction,
   ) {}
 
   confirm(ctx: RequestContext, id: unknown): Promise<OrderActionResult> {
@@ -71,18 +69,8 @@ export class OrderActions {
   }
 
   /** @throws ForbiddenError when the session holds `permission` on none of the caller's stores. */
-  private async run(
-    ctx: RequestContext,
-    permission: PermissionKey,
-    id: unknown,
-    work: Work,
-  ): Promise<OrderActionResult> {
+  private run(ctx: RequestContext, permission: PermissionKey, id: unknown, work: Work): Promise<OrderActionResult> {
     const orderId = idOf(id, () => new OrderNotFoundError());
-    const storeIds = await this.stores.holding(ctx, permission);
-    if (storeIds.length === 0) throw new ForbiddenError();
-    const { businessId } = tenantOf(ctx);
-    return this.transactions.run(ctx, { businessId }, (txCtx) =>
-      work({ scope: new RequestTenantScope(txCtx, businessId), storeIds }, orderId),
-    );
+    return this.stores.run(ctx, permission, (caller) => work(caller, orderId));
   }
 }
