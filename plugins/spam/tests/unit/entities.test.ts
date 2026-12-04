@@ -28,12 +28,17 @@ describe('spam entities', () => {
     expect(registered).toEqual(SPAM_ENTITIES);
   });
 
-  it('requires a store on settings only; blocks, trusted devices and allowed numbers are business-wide (D4506)', () => {
+  it('requires a store on settings and none on blocks, trusted devices and allowed numbers (D4506)', () => {
     // Act
     const checks = SPAM_ENTITIES.map((entity) => checksOf(entity));
 
     // Assert
-    expect(checks).toEqual([['"storeId" IS NOT NULL'], [], [], []]);
+    expect(checks).toEqual([
+      ['"storeId" IS NOT NULL'],
+      ['"storeId" IS NULL'],
+      ['"storeId" IS NULL'],
+      ['"storeId" IS NULL'],
+    ]);
   });
 
   it('keeps one row per store, per blocked value, per trusted device and per allowed number in a business', () => {
