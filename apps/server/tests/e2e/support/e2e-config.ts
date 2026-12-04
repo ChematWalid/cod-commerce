@@ -115,6 +115,8 @@ export function buildE2eConfig(overrides: Partial<VendureConfig>, options: E2eCo
       ...buildDbConfig(env, role),
       ...toPostgresFields(env.DATABASE_URL_DIRECT),
       synchronize: false,
+      // A migration with `transaction = false` (CONCURRENTLY, ADR 0016 §5) is refused under TypeORM's default "all".
+      migrationsTransactionMode: 'each',
       migrationsRun: role === 'api',
     },
   };

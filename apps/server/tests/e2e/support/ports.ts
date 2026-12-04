@@ -29,4 +29,6 @@ export const E2E_PORTS = {
   p3IntakeSiteverify: 3069,
   /** The Apollo CSRF prevention check on GraphQL multipart uploads (#312). */
   csrfPrevention: 3070,
+  /** P4.S1's order-ops rows: two businesses with a placed order each, acting on, commenting and settling their own. */
+  p4OrderOpsIsolation: 3071,
 } as const;
