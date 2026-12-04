@@ -15,6 +15,7 @@ const STORE_A2 = '8103';
 /** One order id both businesses claim, to prove the business filter alone keeps them apart. */
 const ORDER = '9101';
 const ORDER_2 = '9102';
+const LIMIT = 50;
 
 const comment = (storeId: string, body: string, createdAt: Date) => ({
   storeId,
@@ -105,10 +106,12 @@ describe('order-ops order stores', () => {
     await events().append(BUSINESS_B, statusEvent(STORE_B, later));
 
     // Act
-    const listed = await events().listOf(BUSINESS_A, [STORE_A, STORE_B], ORDER);
+    const listed = await events().listOf(BUSINESS_A, [STORE_A, STORE_B], ORDER, LIMIT);
+    const latest = await events().listOf(BUSINESS_A, [STORE_A, STORE_B], ORDER, 1);
 
     // Assert
     expect(listed.map((row) => row.kind)).toEqual(['comment', 'status']);
+    expect(latest.map((row) => row.kind)).toEqual(['status']);
     expect(listed[1]).toMatchObject({
       storeId: STORE_A,
       from: 'Pending',
@@ -131,13 +134,15 @@ describe('order-ops order stores', () => {
     // Act
     const listed = await comments().list(BUSINESS_A, [STORE_A], ORDER_2);
     const deleted = await comments().softDelete(BUSINESS_A, [STORE_A], { codOrderId: ORDER_2, id: hidden }, at);
-    const timeline = await events().listOf(BUSINESS_A, [STORE_A], ORDER_2);
-    const none = await events().listOf(BUSINESS_A, [], ORDER_2);
+    const timeline = await events().listOf(BUSINESS_A, [STORE_A], ORDER_2, LIMIT);
+    const counted = await comments().countOf(BUSINESS_A, [STORE_A], ORDER_2);
+    const none = await events().listOf(BUSINESS_A, [], ORDER_2, LIMIT);
 
     // Assert: hidden and untouched, and still there for a member of store A2
-    expect([listed, deleted, timeline, none]).toEqual([[], false, [], []]);
+    expect([listed, deleted, timeline, none, counted]).toEqual([[], false, [], [], 0]);
     expect((await comments().list(BUSINESS_A, [STORE_A2], ORDER_2)).map((row) => row.id)).toEqual([hidden]);
-    expect(await events().listOf(BUSINESS_A, [STORE_A2], ORDER_2)).toHaveLength(1);
+    expect(await events().listOf(BUSINESS_A, [STORE_A2], ORDER_2, LIMIT)).toHaveLength(1);
+    expect(await comments().countOf(BUSINESS_A, [STORE_A2], ORDER_2)).toBe(1);
   });
 
   it('refuses a comment or timeline row without a store', async () => {

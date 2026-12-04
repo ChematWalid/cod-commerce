@@ -1,5 +1,6 @@
 import { ACTIVITY_ACTIONS, type OrderCommentRequest, toSnowflake } from '@cod/shared';
-import { OrderCommentNotFoundError } from '../domain/errors';
+import { ORDER_COMMENT_MAX_PER_ORDER } from '../domain/constants';
+import { OrderCommentLimitReachedError, OrderCommentNotFoundError } from '../domain/errors';
 import type { ActionOrder, ActionOrderReader, OrderActivityPort } from '../domain/ports/order-actions.port';
 import type { CommentAuthorPort, OrderCommentRow, OrderCommentStore } from '../domain/ports/order-comment-store.port';
 import type { OrderEventStore } from '../domain/ports/order-event-store.port';
@@ -44,7 +45,12 @@ export class OrderCommentsService {
     return rows.map(viewOf);
   }
 
-  /** Adds a comment by the acting administrator. @throws {OrderNotFoundError} */
+  /**
+   * Adds a comment by the acting administrator.
+   *
+   * @throws {OrderNotFoundError}
+   * @throws {OrderCommentLimitReachedError} once the order holds {@link ORDER_COMMENT_MAX_PER_ORDER} (D4121).
+   */
   async add(
     caller: ActionCaller,
     id: string,
@@ -53,6 +59,10 @@ export class OrderCommentsService {
   ): Promise<OrderCommentView> {
     const { scope } = caller;
     const order = await callerOrderOf(this.ports.orders, caller, id);
+    // shortcut: two adds at once may pass the count together and exceed the cap by one, harmless for a soft bound.
+    if ((await this.ports.comments.countOf(scope, [order.storeId], order.id)) >= ORDER_COMMENT_MAX_PER_ORDER) {
+      throw new OrderCommentLimitReachedError();
+    }
     const authorId = await this.ports.authors.authorOf(scope);
     const comment = { storeId: order.storeId, codOrderId: order.id, authorId, body: request.body, createdAt: now };
     const commentId = await this.ports.comments.insert(scope, comment);

@@ -63,6 +63,20 @@ describe('set status and comment requests', () => {
     expect(setOrderStatusRequestSchema.safeParse({ status: 'a\u0000b' }).success).toBe(false);
     expect(orderCommentRequestSchema.safeParse({ body: 'x'.repeat(ORDER_COMMENT_MAX_LENGTH + 1) }).success).toBe(false);
   });
+
+  it('refuses a lone surrogate in any text field', () => {
+    const lone = 'a\uD800b';
+    expect(orderCommentRequestSchema.safeParse({ body: lone }).success).toBe(false);
+    expect(cancelOrderRequestSchema.safeParse({ note: lone }).success).toBe(false);
+    expect(customStatusCreateSchema.safeParse({ name: lone, color: 'red' }).success).toBe(false);
+    expect(customStatusCreateSchema.safeParse({ name: 'A', color: 'red', description: lone }).success).toBe(false);
+    expect(orderCommentRequestSchema.safeParse({ body: 'emoji 😀 ok' }).success).toBe(true);
+  });
+
+  it('refuses a bidi override in a custom status description', () => {
+    expect(customStatusCreateSchema.safeParse({ name: 'A', color: 'red', description: 'x‮y' }).success).toBe(false);
+    expect(customStatusPatchSchema.safeParse({ description: 'x⁦y' }).success).toBe(false);
+  });
 });
 
 describe('custom status and cancel reason settings', () => {

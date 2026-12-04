@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import { ORDER_STATUSES } from '../statuses/order-statuses';
-import { hasBidiControl, hasControlCharacter } from '../text/control-characters';
+import { hasBidiControl, hasControlCharacter, hasLoneSurrogate } from '../text/control-characters';
 import { STATUS_COLORS } from './status-colors';
 
 /** Longest custom status or cancel reason name, and so the longest `status` a set-status request names. */
@@ -19,14 +19,18 @@ export const CUSTOM_STATUS_KINDS = ['order', 'label'] as const;
 
 const DAY_MS = 86_400_000;
 
-/** Trimmed, non-empty text of at most `max` characters, with no control or bidi override character. */
+/** No control, bidi override or lone surrogate character (D2144); line breaks only where `multiLine`. */
+const isCleanText = (value: string, multiLine = false): boolean =>
+  !hasControlCharacter(value, { allowLineBreaks: multiLine }) && !hasBidiControl(value) && !hasLoneSurrogate(value);
+
+/** Trimmed, non-empty text of at most `max` characters, with no control, bidi override or lone surrogate character. */
 function textSchema(max: number, multiLine = false) {
   return z
     .string()
     .trim()
     .min(1)
     .max(max)
-    .refine((value) => !hasControlCharacter(value, { allowLineBreaks: multiLine }) && !hasBidiControl(value));
+    .refine((value) => isCleanText(value, multiLine));
 }
 
 const isFutureWithinReach = (iso: string): boolean => {
@@ -63,7 +67,7 @@ const customStatusFields = {
     .string()
     .trim()
     .max(STATUS_DESCRIPTION_MAX_LENGTH)
-    .refine((value) => !hasControlCharacter(value)),
+    .refine((value) => isCleanText(value)),
   color: z.enum(STATUS_COLORS),
   kind: z.enum(CUSTOM_STATUS_KINDS),
   isActive: z.boolean(),

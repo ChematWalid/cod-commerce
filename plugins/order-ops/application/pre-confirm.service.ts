@@ -16,7 +16,11 @@ export interface PreConfirmView {
 
 /**
  * Runs the pre-confirm checks on an order within the caller's reach without confirming it (D4105), so the agent sees
- * the warnings before acting. A failed check's error message stays in the log, never in the answer.
+ * the warnings before acting. A failed check's error name and code stay in the log, never in the answer.
+ *
+ * The look-ahead runs in the caller's tenant transaction like the confirm (D4122): a check must not take a lock it
+ * would hold for the request (a `pessimistic_write` on stock rows), since the dashboard may call this as often as it
+ * opens the dialog. A check that needs a lock takes it only when confirming.
  */
 export class PreConfirmService {
   constructor(private readonly ports: PreConfirmPorts) {}

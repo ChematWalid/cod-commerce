@@ -7,6 +7,7 @@
     "order-ops-settings-conflict": "The settings were changed at the same time. Try again.",
     "order-ops-order-not-found": "Order not found.",
     "order-ops-comment-not-found": "Comment not found.",
+    "order-ops-comment-limit-reached": "This order has reached its comment limit.",
     "order-ops-order-status-unknown": "This status cannot be set on an order.",
     "order-ops-confirm-blocked": "This order cannot be confirmed: {{ reason }}",
     "order-ops-device-missing": "This order has no device to trust.",

@@ -2,7 +2,7 @@ import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
 import { OrderCommentsService } from '../../application/order-comments.service';
-import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { ORDER_OPS_ERROR_CODES as C, ORDER_COMMENT_MAX_PER_ORDER } from '../../domain/constants';
 import { InMemoryNotes } from '../fakes/in-memory-notes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 
@@ -87,6 +87,23 @@ describe('OrderCommentsService', () => {
     expect(answers.map(codeOf)).toEqual([C.COMMENT_NOT_FOUND, C.COMMENT_NOT_FOUND, C.COMMENT_NOT_FOUND]);
     expect(orders.activities).toHaveLength(activities);
     expect(await service.list(caller, '1002')).toHaveLength(1);
+  });
+
+  it('refuses a comment once the order holds the most it may, deleted ones counted, writing nothing', async () => {
+    // Arrange
+    for (let index = 0; index < ORDER_COMMENT_MAX_PER_ORDER - 1; index += 1) {
+      await service.add(caller, ORDER, { body: `Note ${String(index)}` }, NOW);
+    }
+    const last = await service.add(caller, ORDER, { body: 'Last one' }, NOW);
+    await service.remove(caller, ORDER, last.id, NOW);
+    const [comments, events] = [notes.comments.length, notes.events.length];
+
+    // Act
+    const refused = await Promise.allSettled([service.add(caller, ORDER, { body: 'One too many' }, NOW)]);
+
+    // Assert
+    expect(refused.map(codeOf)).toEqual([C.COMMENT_LIMIT_REACHED]);
+    expect([notes.comments.length, notes.events.length]).toEqual([comments, events]);
   });
 
   it("answers not found on another business's or store's order for every call, writing nothing", async () => {

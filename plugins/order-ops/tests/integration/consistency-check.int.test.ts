@@ -96,7 +96,9 @@ describe('read model consistency check (ADR 0009 Consequences, P4.S1 Task 12)', 
     for (let i = 0; i < RANDOM_MOVES; i += 1) {
       const order = placed[Math.floor(random() * placed.length)] as PlacedOrder;
       const from = known.get(order.orderId) as OrderState;
-      const options = WALK_STATES.filter((to) => (ORDER_TRANSITIONS[from as 'Pending'] as readonly string[]).includes(to));
+      const options = WALK_STATES.filter((to) =>
+        (ORDER_TRANSITIONS[from as 'Pending'] as readonly string[]).includes(to),
+      );
       const to = options[Math.floor(random() * options.length)] as OrderState;
       const result = await kit.move(store(), order.orderId, to);
       if ('transitionError' in result) throw new Error(`${from} to ${to} refused: ${result.transitionError}`);
@@ -121,8 +123,9 @@ describe('read model consistency check (ADR 0009 Consequences, P4.S1 Task 12)', 
 
     // Assert
     expect(corrupted.drifted).toBe(1);
-    expect(warn).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledTimes(2);
     expect(String(warn.mock.calls[0]?.[0])).toContain(`order ${victim.orderId} `);
+    expect(String(warn.mock.calls[1]?.[0])).toContain('1 orders');
     warn.mockRestore();
   }, 600_000);
 });

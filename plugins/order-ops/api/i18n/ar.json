@@ -7,6 +7,7 @@
     "order-ops-settings-conflict": "تم تغيير الإعدادات في نفس الوقت. حاول مرة أخرى.",
     "order-ops-order-not-found": "الطلب غير موجود.",
     "order-ops-comment-not-found": "الملاحظة غير موجودة.",
+    "order-ops-comment-limit-reached": "بلغ هذا الطلب الحد الأقصى للملاحظات.",
     "order-ops-order-status-unknown": "لا يمكن تعيين هذه الحالة للطلب.",
     "order-ops-confirm-blocked": "لا يمكن تأكيد هذا الطلب: {{ reason }}",
     "order-ops-device-missing": "لا يوجد جهاز مرتبط بهذا الطلب.",

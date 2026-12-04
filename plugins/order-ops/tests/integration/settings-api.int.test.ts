@@ -79,6 +79,35 @@ describe('order-ops settings over REST', () => {
     expect(await kit.activityCount(fixtures.a, ACTIVITY_ACTIONS.ORDER_SETTINGS_UPDATED)).toBe(1);
   });
 
+  it('refuses every write to a member holding store.settings.edit on one store of two (D4120)', async () => {
+    // Arrange
+    const { a } = fixtures;
+    await kit.asOwner(a);
+    const reason = fieldsOf(await kit.rest('POST', '/cancel-reasons', { name: 'store-limited', color: 'red' }));
+    const status = fieldsOf(await kit.rest('POST', '/custom-status', { name: 'store-limited', color: 'red' }));
+    const before = await kit.rest('GET', '/order-settings');
+    await kit.asMember(a, ['store.settings.edit', 'orders.view'], [a.stores[0]]);
+
+    // Act
+    const writes = await Promise.all([
+      kit.rest('POST', '/cancel-reasons', { name: 'limited', color: 'red' }),
+      kit.rest('POST', '/cancel-reasons/suggested'),
+      kit.rest('PATCH', `/cancel-reasons/${String(reason['id'])}`, { name: 'limited' }),
+      kit.rest('DELETE', `/cancel-reasons/${String(reason['id'])}`),
+      kit.rest('POST', '/custom-status', { name: 'limited', color: 'red' }),
+      kit.rest('PATCH', `/custom-status/${String(status['id'])}`, { name: 'limited' }),
+      kit.rest('PUT', '/order-settings', { requireCancelReason: true, useLabelStatuses: true }),
+    ]);
+    const after = await kit.rest('GET', '/order-settings');
+    const reasons = rowsOf(await kit.rest('GET', '/cancel-reasons'));
+
+    // Assert
+    expect(writes.map((answer) => answer.status)).toEqual([403, 403, 403, 403, 403, 403, 403]);
+    expect(after.body).toEqual(before.body);
+    expect(reasons.find((row) => row['id'] === reason['id'])).toMatchObject({ name: 'store-limited', archived: false });
+    expect(reasons.some((row) => row['name'] === 'limited')).toBe(false);
+  });
+
   it('seeds the suggested reasons exactly once, even for two calls at once', async () => {
     // Arrange
     const { a, b } = fresh;

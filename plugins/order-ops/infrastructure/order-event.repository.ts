@@ -31,12 +31,18 @@ export class TypeOrmOrderEventStore implements OrderEventStore {
     await this.events.insert(scope, { ...event, id: this.ids.next() });
   }
 
-  async listOf(scope: TenantScope, storeIds: readonly string[], codOrderId: string): Promise<readonly OrderEventRow[]> {
+  async listOf(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    codOrderId: string,
+    limit: number,
+  ): Promise<readonly OrderEventRow[]> {
     if (storeIds.length === 0) return [];
     const rows = await this.events.find(scope, {
       where: { codOrderId, storeId: In([...storeIds]) },
-      order: { occurredAt: 'ASC', id: 'ASC' },
+      order: { occurredAt: 'DESC', id: 'DESC' },
+      take: limit,
     });
-    return rows.map(toRow);
+    return rows.reverse().map(toRow);
   }
 }

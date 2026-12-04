@@ -31,7 +31,7 @@ export interface PreConfirmWarning {
 
 /**
  * Why the confirm is refused. A check that failed blocks with {@link ORDER_OPS_ERROR_CODES.PRE_CONFIRM_CHECK_FAILED}
- * and its error message in `failure`, for the caller to log.
+ * and its error's class name and code in `failure` (never the message), for the caller to log.
  */
 export interface PreConfirmBlock {
   readonly checkId: string;
@@ -53,9 +53,15 @@ async function settle<Ctx, Scope, Order>(
   try {
     return await check.check(ctx, scope, order);
   } catch (error) {
-    const failure = error instanceof Error ? error.message : String(error);
-    return { checkId: check.id, reason: ORDER_OPS_ERROR_CODES.PRE_CONFIRM_CHECK_FAILED, failure };
+    return { checkId: check.id, reason: ORDER_OPS_ERROR_CODES.PRE_CONFIRM_CHECK_FAILED, failure: failureOf(error) };
   }
+}
+
+/** An error's class name and string `code`: a message may quote buyer values (a phone in a driver error), so never it. */
+function failureOf(error: unknown): string {
+  if (!(error instanceof Error)) return 'non-error';
+  const code: unknown = (error as { code?: unknown }).code;
+  return typeof code === 'string' ? `${error.constructor.name} code=${code}` : error.constructor.name;
 }
 
 /**

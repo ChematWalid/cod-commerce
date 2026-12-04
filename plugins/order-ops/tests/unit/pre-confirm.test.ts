@@ -101,4 +101,22 @@ describe('runPreConfirmChecks', () => {
       failure: expect.any(String) as string,
     });
   });
+
+  it("keeps a failed check's error name and code only, never its message, which may quote buyer values", async () => {
+    // Arrange
+    class QueryFailedError extends Error {
+      readonly code = '23505';
+    }
+    const failing = (error: unknown): Check => ({ id: 'stock', check: () => Promise.reject(error) });
+
+    // Act
+    const failures = await Promise.all(
+      [new QueryFailedError('phone 0555123456 taken'), new Error('address Rue 1'), 'plain text'].map(
+        async (error) => (await runPreConfirmChecks([failing(error)], input)).blocked?.failure,
+      ),
+    );
+
+    // Assert
+    expect(failures).toEqual(['QueryFailedError code=23505', 'Error', 'non-error']);
+  });
 });

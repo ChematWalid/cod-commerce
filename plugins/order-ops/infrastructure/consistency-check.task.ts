@@ -6,6 +6,7 @@ import {
   CONSISTENCY_CHECK_SCHEDULE,
   CONSISTENCY_CHECK_TASK_ID,
   CONSISTENCY_CHECK_TIMEOUT_MS,
+  CONSISTENCY_DRIFT_LOG_MAX,
   CONSISTENCY_DRIFT_METRIC,
   CONSISTENCY_METER_NAME,
 } from '../domain/constants';
@@ -25,7 +26,8 @@ function countDrift(drifted: number): void {
 
 /**
  * Scans every `cod_order` joined to its Vendure order in keyset pages, warns once per drifted order (ids and the two
- * state words, no personal data) and counts them. shortcut: a full scan every night, upgrade to a per-business sample
+ * state words, no personal data) for the first {@link CONSISTENCY_DRIFT_LOG_MAX}, then once with the total, and counts
+ * them. shortcut: a full scan every night, upgrade to a per-business sample
  * once the table passes ~1M rows.
  * @returns how many orders were scanned and how many drifted.
  */
@@ -43,12 +45,19 @@ export async function checkConsistency(
     scanned += page.length;
     for (const row of driftOf(page)) {
       drifted += 1;
+      if (drifted > CONSISTENCY_DRIFT_LOG_MAX) continue;
       Logger.warn(
         `Read model drift: business ${row.businessId} order ${row.orderId} cod_order=${row.codStatus} vendure=${row.vendureState}`,
         LOG_CONTEXT,
       );
     }
     after = last.id;
+  }
+  if (drifted > 0) {
+    Logger.warn(
+      `Read model drift: ${String(drifted)} orders, the first ${String(CONSISTENCY_DRIFT_LOG_MAX)} listed`,
+      LOG_CONTEXT,
+    );
   }
   countDrift(drifted);
   return { scanned, drifted };

@@ -30,6 +30,8 @@ export interface CommentAuthorPort {
 export interface OrderCommentStore {
   /** The order's comments that are not deleted, oldest first; none outside `storeIds`. */
   list(scope: TenantScope, storeIds: readonly string[], codOrderId: string): Promise<readonly OrderCommentRow[]>;
+  /** How many comments the order has ever had in `storeIds`, deleted ones counted. */
+  countOf(scope: TenantScope, storeIds: readonly string[], codOrderId: string): Promise<number>;
   /** Adds a comment and returns its id. */
   insert(scope: TenantScope, comment: NewOrderComment): Promise<string>;
   /** Marks the comment `key` names deleted at `at`; false when there is no such live comment in `storeIds`. */

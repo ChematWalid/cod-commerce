@@ -45,6 +45,11 @@ export class TypeOrmOrderCommentStore implements OrderCommentStore {
     return rows.map(toRow);
   }
 
+  async countOf(scope: TenantScope, storeIds: readonly string[], codOrderId: string): Promise<number> {
+    if (storeIds.length === 0) return 0;
+    return this.comments.count(scope, { codOrderId, storeId: In([...storeIds]) });
+  }
+
   async insert(scope: TenantScope, comment: NewOrderComment): Promise<string> {
     const id = this.ids.next();
     await this.comments.insert(scope, { ...comment, id, deletedAt: null });

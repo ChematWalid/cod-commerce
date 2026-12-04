@@ -2,7 +2,7 @@ import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
 import { OrderTimelineService } from '../../application/order-timeline.service';
-import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { ORDER_OPS_ERROR_CODES as C, ORDER_TIMELINE_MAX_EVENTS } from '../../domain/constants';
 import type { NewOrderEvent } from '../../domain/ports/order-event-store.port';
 import { InMemoryNotes } from '../fakes/in-memory-notes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
@@ -37,6 +37,23 @@ describe('OrderTimelineService', () => {
     notes = new InMemoryNotes();
     service = new OrderTimelineService({ orders, events: notes });
     orders.add(A, aPendingOrder(ORDER, { createdAt: at('2026-12-01T10:00:00Z') }));
+  });
+
+  it('answers only the latest rows, oldest first, once the order has more than the timeline shows', async () => {
+    // Arrange
+    const extra = 3;
+    for (let minute = 0; minute < ORDER_TIMELINE_MAX_EVENTS + extra; minute += 1) {
+      const occurredAt = new Date(at('2026-12-01T10:00:00Z').getTime() + minute * MINUTE_MS);
+      await notes.append(A, anEvent({ kind: 'comment', payload: { commentId: String(minute) }, occurredAt }));
+    }
+
+    // Act
+    const { events } = await service.timeline(caller, ORDER, at('2026-12-02T10:00:00Z'));
+
+    // Assert
+    expect(events).toHaveLength(ORDER_TIMELINE_MAX_EVENTS);
+    expect(events[0]?.commentId).toBe(String(extra));
+    expect(events.at(-1)?.commentId).toBe(String(ORDER_TIMELINE_MAX_EVENTS + extra - 1));
   });
 
   it('builds the status history from creation and the status rows, each stage lasting until the next', async () => {

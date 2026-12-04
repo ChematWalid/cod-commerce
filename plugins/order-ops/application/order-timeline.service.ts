@@ -1,4 +1,5 @@
 import { apiStatusOf, type OrderActorKind, type OrderStatus } from '@cod/shared';
+import { ORDER_TIMELINE_MAX_EVENTS } from '../domain/constants';
 import type { ActionOrderReader } from '../domain/ports/order-actions.port';
 import type { OrderEventKind, OrderEventRow, OrderEventStore } from '../domain/ports/order-event-store.port';
 import { type StatusChange, type StatusStage, statusHistoryOf } from '../domain/status-history';
@@ -43,14 +44,17 @@ const eventOf = ({ occurredAt, kind, from, to, actorKind, actorId, payload }: Or
   };
 };
 
-/** An order's timeline from its `order_event` rows and its creation (D4103, D4107), within the caller's stores. */
+/**
+ * An order's timeline from its latest `order_event` rows and its creation (D4103, D4107, D4121), within the caller's
+ * stores.
+ */
 export class OrderTimelineService {
   constructor(private readonly ports: OrderTimelinePorts) {}
 
   /** @throws {OrderNotFoundError} for another business's or store's or an unknown order. */
   async timeline(caller: ActionCaller, id: string, now = new Date()): Promise<OrderTimeline> {
     const order = await callerOrderOf(this.ports.orders, caller, id);
-    const rows = await this.ports.events.listOf(caller.scope, [order.storeId], order.id);
+    const rows = await this.ports.events.listOf(caller.scope, [order.storeId], order.id, ORDER_TIMELINE_MAX_EVENTS);
     const changes = rows.flatMap((row): StatusChange[] =>
       row.kind === 'status' && row.to !== null ? [{ at: row.occurredAt, to: row.to }] : [],
     );

@@ -150,6 +150,14 @@ export class OrderNotPendingError extends DomainError {
   }
 }
 
+/** The order already holds the most comments it may (D4121); nothing was written. */
+export class OrderCommentLimitReachedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.COMMENT_LIMIT_REACHED;
+  constructor() {
+    super('This order has reached its comment limit');
+  }
+}
+
 /** The order has no live comment with this id; a deleted, another order's or another business's answers the same. */
 export class OrderCommentNotFoundError extends DomainError {
   readonly code = ORDER_OPS_ERROR_CODES.COMMENT_NOT_FOUND;

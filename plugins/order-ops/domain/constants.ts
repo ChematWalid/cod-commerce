@@ -33,6 +33,8 @@ export const ORDER_OPS_ERROR_CODES = {
   DEVICE_MISSING: 'order-ops.device-missing',
   /** Only a pending order is marked as spam (D4114). */
   ORDER_NOT_PENDING: 'order-ops.order-not-pending',
+  /** The order already holds {@link ORDER_COMMENT_MAX_PER_ORDER} comments, deleted ones counted (422). */
+  COMMENT_LIMIT_REACHED: 'order-ops.comment-limit-reached',
   /** No live comment of the order has this id: a deleted, another order's or another business's alike (404). */
   COMMENT_NOT_FOUND: 'order-ops.comment-not-found',
   /** A merchant's order has a line that is unavailable or short of stock (D4110, 422). */
@@ -48,6 +50,15 @@ export const NO_REASON_GIVEN = 'no-reason-given';
 
 /** What an `order_event` row records: a status change, an edit, a comment or an assignment (D4103). */
 export const ORDER_EVENT_KINDS = ['status', 'edit', 'comment', 'assignment'] as const;
+
+/**
+ * Comments one order may hold, deleted ones counted, so a scripted add/delete loop cannot grow its timeline without
+ * bound (D4121).
+ */
+export const ORDER_COMMENT_MAX_PER_ORDER = 200;
+
+/** Latest `order_event` rows one timeline read answers (D4121): the comment cap plus far more moves than an order makes. */
+export const ORDER_TIMELINE_MAX_EVENTS = 500;
 
 /** The partitioned timeline table (D4103, ADR 0016 §3). */
 export const ORDER_EVENT_TABLE = 'order_event';
@@ -74,6 +85,8 @@ export const CONSISTENCY_CHECK_SCHEDULE = '30 3 * * *';
 export const CONSISTENCY_CHECK_TIMEOUT_MS = 600_000;
 /** Rows one keyset page of the check reads. */
 export const CONSISTENCY_CHECK_BATCH_SIZE = 2000;
+/** Drifted orders one run names in the log; the rest only count in its total line (a mass drift writes no flood). */
+export const CONSISTENCY_DRIFT_LOG_MAX = 100;
 /** The OTel counter of drifted orders found per run, on the platform meter. */
 export const CONSISTENCY_DRIFT_METRIC = 'order_read_model_drift_total';
 export const CONSISTENCY_METER_NAME = 'cod-platform';

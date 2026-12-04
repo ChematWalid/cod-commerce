@@ -35,6 +35,14 @@ export class InMemoryNotes implements OrderCommentStore, OrderEventStore, Commen
     return Promise.resolve(live.map((kept) => kept.row));
   }
 
+  countOf(scope: TenantScope, storeIds: readonly string[], codOrderId: string): Promise<number> {
+    const all = this.comments.filter(
+      ({ businessId, row }) =>
+        businessId === scope.businessId && row.codOrderId === codOrderId && storeIds.includes(row.storeId),
+    );
+    return Promise.resolve(all.length);
+  }
+
   insert(scope: TenantScope, comment: NewOrderComment): Promise<string> {
     const id = this.nextId();
     this.comments.push({ businessId: scope.businessId, row: { ...comment, id }, deletedAt: null });
@@ -54,13 +62,18 @@ export class InMemoryNotes implements OrderCommentStore, OrderEventStore, Commen
     return Promise.resolve();
   }
 
-  listOf(scope: TenantScope, storeIds: readonly string[], codOrderId: string): Promise<readonly OrderEventRow[]> {
+  listOf(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    codOrderId: string,
+    limit: number,
+  ): Promise<readonly OrderEventRow[]> {
     const rows = this.events
       .filter(({ businessId, row }) => businessId === scope.businessId && row.codOrderId === codOrderId)
       .map((kept) => kept.row)
       .filter((row) => storeIds.includes(row.storeId))
       .sort((left, right) => left.occurredAt.getTime() - right.occurredAt.getTime());
-    return Promise.resolve(rows);
+    return Promise.resolve(rows.slice(-limit));
   }
 
   private nextId(): string {

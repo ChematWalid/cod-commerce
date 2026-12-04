@@ -16,7 +16,7 @@ export const PRE_CONFIRM_CHECKS = Symbol('PRE_CONFIRM_CHECKS');
 
 /**
  * A check run before an order is confirmed: `ctx` is on the order's store channel, in the confirm's transaction;
- * `order` carries its lines.
+ * `order` carries its lines. It also runs for the `pre-confirm` look-ahead, so it takes no row lock (D4122).
  */
 export type OrderPreConfirmCheck = PreConfirmCheck<RequestContext, TenantScope, ActionOrder>;
 
@@ -28,7 +28,8 @@ export interface PreConfirmCheckRegistrar {
 
 /**
  * The registered pre-confirm checks, run once per confirm (D4105). No check lets the confirm through as before; a
- * check that throws blocks, and is logged with its failure (the order's public id and the check id, no buyer data).
+ * check that throws blocks, and is logged with the order's public id, the check id and the error's class name and code
+ * (never its message, which may quote buyer data).
  */
 @Injectable()
 export class PreConfirmChecks implements PreConfirmPort, PreConfirmCheckRegistrar {
