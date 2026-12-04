@@ -83,6 +83,14 @@ describe('custom status and cancel reason settings', () => {
     expect(customStatusPatchSchema.safeParse({ isActive: false }).success).toBe(true);
   });
 
+  it('refuses a custom status named like an API status, which a set-status would route instead', () => {
+    for (const name of ['pending', 'confirmed', 'canceled', 'dispatched', ' returned ']) {
+      expect(customStatusCreateSchema.safeParse({ name, color: 'red' }).success).toBe(false);
+      expect(customStatusPatchSchema.safeParse({ name }).success).toBe(false);
+    }
+    expect(customStatusCreateSchema.safeParse({ name: 'Pending callback', color: 'red' }).success).toBe(true);
+  });
+
   it('validates cancel reasons the same way', () => {
     expect(cancelReasonCreateSchema.parse({ name: 'Too far', color: 'gray' })).toEqual({
       name: 'Too far',

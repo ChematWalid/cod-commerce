@@ -1,52 +1,65 @@
+import { codOrderScopeOf, listCallerOf } from '@cod/plugin-order-intake';
 import {
   asOperationContext,
   PlatformStoreLookup,
   RequestTenantScope,
+  storeActorOf,
   TenantTransaction,
   tenantOf,
 } from '@cod/plugin-tenancy';
 import { type PermissionKey, vendurePermissionName } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { ForbiddenError, type RequestContext } from '@vendure/core';
-import type { ActionCaller } from '../application/order-actions.service';
+import { AdministratorService, ForbiddenError, type Permission, type RequestContext } from '@vendure/core';
+import type { ActionCaller } from '../application/action-caller';
+
+const NO_RELATIONS: never[] = [];
 
 /**
- * The stores an order action may reach. `@requirePermission` checks the active channel only and roles are granted per
- * store set, so each store is decided from its own channel's permissions (pattern of intake's `listCallerOf`).
+ * The orders an order action may reach: the order list's reach (D3446, intake's `codOrderScopeOf`) narrowed to the
+ * stores whose channel holds the action's permission (D4117). `@requirePermission` checks the active channel only and
+ * roles are granted per store set, so each store is decided from its own channel's permissions.
  */
 @Injectable()
 export class ActionStores {
   constructor(
     private readonly lookup: PlatformStoreLookup,
     private readonly transactions: TenantTransaction,
+    private readonly administrators: AdministratorService,
   ) {}
 
-  /** The caller's reachable stores on whose channel the session holds `permission`. */
-  async holding(ctx: RequestContext, permission: PermissionKey): Promise<string[]> {
-    const { businessId, storeIds } = tenantOf(ctx);
-    const name: string = vendurePermissionName(permission);
-    const channelIds = new Set(
-      (ctx.session?.user?.channelPermissions ?? [])
-        .filter((channel) => (channel.permissions as string[]).includes(name))
-        .map((channel) => String(channel.id)),
-    );
-    const stores = await this.lookup.findStoreAccess(asOperationContext(ctx), businessId);
-    return stores
-      .filter((store) => storeIds.includes(store.id) && channelIds.has(String(store.channelId)))
-      .map((store) => String(store.id));
-  }
-
   /**
-   * Runs `work` in one tenant transaction as the caller limited to the stores holding `permission`.
+   * Runs `work` in one tenant transaction as the caller limited to the orders they may list on the stores holding
+   * `permission`.
    *
-   * @throws ForbiddenError when the session holds `permission` on none of the caller's stores.
+   * @throws ForbiddenError when no store holds both `permission` and `orders.view`.
    */
   async run<T>(ctx: RequestContext, permission: PermissionKey, work: (caller: ActionCaller) => Promise<T>): Promise<T> {
-    const storeIds = await this.holding(ctx, permission);
-    if (storeIds.length === 0) throw new ForbiddenError();
+    const reach = await this.reachOf(ctx, permission);
+    if (reach === undefined) throw new ForbiddenError();
     const { businessId } = tenantOf(ctx);
     return this.transactions.run(ctx, { businessId }, (txCtx) =>
-      work({ scope: new RequestTenantScope(txCtx, businessId), storeIds }),
+      work({ ...reach, scope: new RequestTenantScope(txCtx, businessId) }),
     );
+  }
+
+  private async reachOf(ctx: RequestContext, permission: PermissionKey): Promise<Omit<ActionCaller, 'scope'> | undefined> {
+    // Custom permissions extend the enum at runtime only, so the compiler cannot know the name.
+    const holding = storeActorOf(ctx, vendurePermissionName(permission) as unknown as Permission).channelIds.map(String);
+    const stores = (await this.lookup.findStoreAccess(asOperationContext(ctx), tenantOf(ctx).businessId))
+      .filter((store) => holding.includes(String(store.channelId)))
+      .map((store) => ({ storeId: String(store.id), channelId: String(store.channelId) }));
+    const list = listCallerOf(ctx);
+    const assignedOnly = list.viewChannelIds.some((id) => !list.viewAllChannelIds.includes(id));
+    const administratorId = assignedOnly ? await this.administratorIdOf(ctx) : undefined;
+    const scope = codOrderScopeOf({ ...list, administratorId }, stores);
+    if (scope === undefined) return undefined;
+    return { storeIds: [...scope.allStoreIds, ...(scope.assigned?.storeIds ?? [])], assigned: scope.assigned };
+  }
+
+  private async administratorIdOf(ctx: RequestContext): Promise<string | undefined> {
+    const userId = ctx.activeUserId;
+    const administrator =
+      userId === undefined ? undefined : await this.administrators.findOneByUserId(ctx, userId, NO_RELATIONS);
+    return administrator === undefined ? undefined : String(administrator.id);
   }
 }

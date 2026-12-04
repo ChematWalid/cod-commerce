@@ -44,6 +44,7 @@ describe('cod order reader', () => {
       status: 'Pending',
       statusSince: new Date('2026-01-01T00:00:00.000Z'),
       deviceId: '00000000-0000-4000-8000-000000000001',
+      assigneeId: null,
       isSpam: false,
       customerName: 'Buyer',
       phone: '+213555000001',

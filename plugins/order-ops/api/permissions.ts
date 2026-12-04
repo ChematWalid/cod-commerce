@@ -3,7 +3,8 @@ import type { PermissionKey } from '@cod/shared';
 /**
  * The catalog keys order-ops' handlers require (D4102, D4113): no new key. The settings are read with `orders.view`,
  * since an agent who may only cancel still needs the reasons, and written with `store.settings.edit`. Cancel and
- * restore share `orders.cancel`; a custom status, the spam flag and a trusted device need `orders.edit`.
+ * restore share `orders.cancel`, schedule and unschedule `orders.schedule` (D4118); every order handler also needs
+ * `orders.view` on the order's store (D4117); a custom status, the spam flag and a trusted device need `orders.edit`.
  */
 export const ORDER_OPS_PERMISSIONS = {
   view: 'orders.view',

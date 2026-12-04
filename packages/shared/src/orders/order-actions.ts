@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
+import { ORDER_STATUSES } from '../statuses/order-statuses';
 import { hasBidiControl, hasControlCharacter } from '../text/control-characters';
 import { STATUS_COLORS } from './status-colors';
 
@@ -53,8 +54,11 @@ export const setOrderStatusRequestSchema = z.strictObject({ status: textSchema(S
 /** `POST /orders/:id/comments`. */
 export const orderCommentRequestSchema = z.strictObject({ body: textSchema(ORDER_COMMENT_MAX_LENGTH, true) });
 
+const isApiStatus = (value: string): boolean => (ORDER_STATUSES as readonly string[]).includes(value);
+
 const customStatusFields = {
-  name: textSchema(STATUS_NAME_MAX_LENGTH),
+  // A set-status naming an API status runs that status's action, so a custom status so named could never be set.
+  name: textSchema(STATUS_NAME_MAX_LENGTH).refine((value) => !isApiStatus(value)),
   description: z
     .string()
     .trim()

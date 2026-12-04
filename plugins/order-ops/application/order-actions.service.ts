@@ -16,7 +16,7 @@ import {
   IllegalTransitionError,
   OrderConfirmBlockedError,
   OrderDeviceMissingError,
-  OrderNotFoundError,
+  OrderMoveConflictError,
   OrderNotPendingError,
   OrderStatusUnknownError,
 } from '../domain/errors';
@@ -36,6 +36,7 @@ import type {
 import type { OrderSettingsStore } from '../domain/ports/order-settings-store.port';
 import type { PreConfirmWarning } from '../domain/pre-confirm';
 import { transitionStep } from '../domain/transitions';
+import { type ActionCaller, callerOrderOf } from './action-caller';
 
 type ChangedField = (typeof ORDER_ACTIVITY_FIELDS)[number];
 
@@ -71,12 +72,6 @@ export interface OrderActionsPorts {
   readonly activity: OrderActivityPort;
 }
 
-/** Who acts: the business scope and the stores on which they hold the action's permission. */
-export interface ActionCaller {
-  readonly scope: TenantScope;
-  readonly storeIds: readonly string[];
-}
-
 /** An order after an action, as the lists show it (ADR 0003: the public id, never Vendure's). */
 export interface OrderActionResult {
   readonly id: string;
@@ -92,17 +87,6 @@ export interface OrderActionResult {
   readonly isSpam: boolean;
   /** The pre-confirm warnings of a confirm that moved the order; empty otherwise. */
   readonly warnings: readonly PreConfirmWarning[];
-}
-
-/** The order `id` within the caller's stores. @throws {OrderNotFoundError} for another's or an unknown id. */
-export async function callerOrderOf(
-  orders: ActionOrderReader,
-  { scope, storeIds }: ActionCaller,
-  id: string,
-): Promise<ActionOrder> {
-  const order = await orders.find(scope, storeIds, id);
-  if (order === null) throw new OrderNotFoundError();
-  return order;
 }
 
 const SUMMARY_OF_MOVE: Partial<Record<CodOrderState, string>> = {
@@ -144,12 +128,18 @@ export class OrderActionsService {
   }
 
   /** Brings a cancelled order back to pending (the restore). @throws {IllegalTransitionError} from any other state. */
-  async restore(caller: ActionCaller, id: string): Promise<OrderActionResult> {
-    const order = await this.orderOf(caller, id);
-    if (order.status === 'Pending') return this.resultOf(caller, id);
-    if (order.status !== 'Cancelled') throw new IllegalTransitionError(order.status, 'Pending');
-    await this.move(caller.scope, order, 'Pending', { details: {}, changed: ['status'] });
-    return this.resultOf(caller, id);
+  restore(caller: ActionCaller, id: string): Promise<OrderActionResult> {
+    return this.backToPending(caller, id, 'Cancelled');
+  }
+
+  /** Takes a scheduled order back to pending (D4118). @throws {IllegalTransitionError} from any other state. */
+  unschedule(caller: ActionCaller, id: string): Promise<OrderActionResult> {
+    return this.backToPending(caller, id, 'Scheduled');
+  }
+
+  /** The order's state, for routing a `pending` request to restore or unschedule. */
+  async statusOf(caller: ActionCaller, id: string): Promise<CodOrderState> {
+    return (await this.orderOf(caller, id)).status;
   }
 
   /** Schedules a callback; a scheduled order only gets the new time. */
@@ -198,17 +188,22 @@ export class OrderActionsService {
   async trustDevice(caller: ActionCaller, id: string): Promise<OrderActionResult> {
     const order = await this.orderOf(caller, id);
     if (order.deviceId === null) throw new OrderDeviceMissingError();
-    await this.ports.devices.trust(caller.scope, order, order.deviceId);
-    await this.record(caller.scope, order, {
-      to: null,
-      changedFields: ['deviceTrusted'],
-      summary: 'Order device trusted',
-    });
+    if (await this.ports.devices.trust(caller.scope, order, order.deviceId)) {
+      await this.record(caller.scope, order, { to: null, changedFields: ['deviceId'], summary: 'Order device trusted' });
+    }
     return this.resultOf(caller, id);
   }
 
   private orderOf(caller: ActionCaller, id: string): Promise<ActionOrder> {
     return callerOrderOf(this.ports.orders, caller, id);
+  }
+
+  private async backToPending(caller: ActionCaller, id: string, from: CodOrderState): Promise<OrderActionResult> {
+    const order = await this.orderOf(caller, id);
+    if (order.status === 'Pending') return this.resultOf(caller, id);
+    if (order.status !== from) throw new IllegalTransitionError(order.status, 'Pending');
+    await this.move(caller.scope, order, 'Pending', { details: {}, changed: ['status'] });
+    return this.resultOf(caller, id);
   }
 
   /** The cancel to record: reason ids are looked up among the business's own, so a foreign id is unknown. */
@@ -229,8 +224,18 @@ export class OrderActionsService {
     };
   }
 
+  /** Moves and records; a move a sibling request already made changes nothing (D4119). */
   private async move(scope: TenantScope, order: ActionOrder, to: CodOrderState, write: MoveWrite): Promise<void> {
-    await this.ports.moves.move(scope, order, to, write.details);
+    try {
+      await this.ports.moves.move(scope, order, to, write.details);
+    } catch (error) {
+      if (!(error instanceof IllegalTransitionError)) throw error;
+      // Vendure refuses `to → to` once a sibling committed it; read the row again to tell that from a real refusal.
+      const now = await this.ports.orders.find(scope, [order.storeId], order.id);
+      if (now?.status === to) return;
+      if (now !== null && now.status !== order.status) throw new OrderMoveConflictError(order.orderId, order.status, to);
+      throw error;
+    }
     const summary = SUMMARY_OF_MOVE[to] ?? 'Order status changed';
     await this.record(scope, order, { to, changedFields: write.changed, summary });
   }

@@ -80,9 +80,13 @@ export class SettingsApiKit {
 
   /**
    * Signs in as a new member whose one role holds exactly `grants` on `stores` (every store when omitted), granted by
-   * the owner through rbac's API (copy of the offers kit).
+   * the owner through rbac's API (copy of the offers kit); answers the member's administrator id.
    */
-  async asMember(business: BusinessFixture, grants: readonly PermissionKey[], stores?: readonly StoreFixture[]) {
+  async asMember(
+    business: BusinessFixture,
+    grants: readonly PermissionKey[],
+    stores?: readonly StoreFixture[],
+  ): Promise<string> {
     const code = `m-${randomBytes(4).toString('hex')}`;
     const member = await createMember(this.app, this.client, {
       code,
@@ -107,6 +111,7 @@ export class SettingsApiKit {
     });
     this.client.setChannelToken(PLUGIN_TEST_DEFAULT_CHANNEL_TOKEN);
     await this.orders.signIn(member, stores?.[0] ?? business.stores[0]);
+    return String(row?.id);
   }
 
   /** A GraphQL call with the client's session and channel. */

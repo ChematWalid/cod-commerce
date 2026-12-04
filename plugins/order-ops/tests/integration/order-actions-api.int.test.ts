@@ -47,7 +47,7 @@ describe('the order actions over REST and GraphQL (P4.S1 Task 9)', () => {
       kit.rest('POST', `/orders/${order.codOrderId}/trust-device`),
       kit.rest('POST', `/orders/${order.codOrderId}/mark-spam`),
     ]);
-    await kit.http().asMember(a(), ['orders.view', 'orders.confirm']);
+    await kit.http().asMember(a(), ['orders.view', 'orders.view-all', 'orders.confirm']);
     const confirmed = await kit.rest('PATCH', `/orders/${order.codOrderId}`, { status: 'confirmed' });
 
     // Assert
@@ -63,7 +63,7 @@ describe('the order actions over REST and GraphQL (P4.S1 Task 9)', () => {
     const there = await kit.place(second);
     await new CodOrdersKit(suite.app, suite.environment.adminClient).signInAsSplitMember(
       a(),
-      ['orders.view', 'orders.confirm'],
+      ['orders.view', 'orders.view-all', 'orders.confirm'],
       ['orders.view'],
     );
 
@@ -163,7 +163,7 @@ describe('the order actions over REST and GraphQL (P4.S1 Task 9)', () => {
     expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Pending', customStatusId: status['id'] });
   });
 
-  it('trusts the device once per call through the outbox, and refuses an order with no device', async () => {
+  it('trusts the device once through the outbox however often asked, and refuses an order with no device', async () => {
     // Arrange
     const [order, deviceless] = [await kit.place(store()), await kit.place(store())];
     await kit.http().sql('UPDATE cod_order SET "deviceId" = NULL WHERE id = $1', [deviceless.codOrderId]);
@@ -171,10 +171,12 @@ describe('the order actions over REST and GraphQL (P4.S1 Task 9)', () => {
 
     // Act
     const trusted = await kit.rest('POST', `/orders/${order.codOrderId}/trust-device`);
+    const again = await kit.rest('POST', `/orders/${order.codOrderId}/trust-device`);
     const refused = await kit.rest('POST', `/orders/${deviceless.codOrderId}/trust-device`);
 
     // Assert
-    expect(statusesOf([trusted, refused])).toEqual([200, 422]);
+    expect(statusesOf([trusted, again, refused])).toEqual([200, 200, 422]);
+    expect(again.body).toEqual(trusted.body);
     expect(await kit.topicsOf(order.codOrderId)).toEqual(['order.placed', 'device.trusted']);
     expect(await kit.topicsOf(deviceless.codOrderId)).toEqual(['order.placed']);
   });

@@ -2,7 +2,7 @@ import { apiStatusOf, type OrderActorKind, type OrderStatus } from '@cod/shared'
 import type { ActionOrderReader } from '../domain/ports/order-actions.port';
 import type { OrderEventKind, OrderEventRow, OrderEventStore } from '../domain/ports/order-event-store.port';
 import { type StatusChange, type StatusStage, statusHistoryOf } from '../domain/status-history';
-import { type ActionCaller, callerOrderOf } from './order-actions.service';
+import { type ActionCaller, callerOrderOf } from './action-caller';
 
 /** What the timeline reads through. */
 export interface OrderTimelinePorts {

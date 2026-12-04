@@ -1,6 +1,6 @@
 import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { ActionCaller } from '../../application/order-actions.service';
+import type { ActionCaller } from '../../application/action-caller';
 import { OrderTimelineService } from '../../application/order-timeline.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import type { NewOrderEvent } from '../../domain/ports/order-event-store.port';

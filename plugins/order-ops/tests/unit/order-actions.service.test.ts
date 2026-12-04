@@ -1,6 +1,7 @@
 import { toBusinessId, toSnowflake } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type ActionCaller, OrderActionsService } from '../../application/order-actions.service';
+import type { ActionCaller } from '../../application/action-caller';
+import { OrderActionsService } from '../../application/order-actions.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import {
   InMemoryCancelReasonStore,
@@ -201,17 +202,63 @@ describe('OrderActionsService', () => {
     expect(orders.activities.map((row) => row.diff.changedFields)).toEqual([['isSpam']]);
   });
 
-  it("trusts the order's device, and refuses an order placed without one", async () => {
+  it("trusts the order's device once, however often asked, and refuses an order placed without one", async () => {
     // Arrange
     orders.add(A, aPendingOrder('1002', { deviceId: null }));
 
     // Act
+    await service.trustDevice(caller, ORDER);
     await service.trustDevice(caller, ORDER);
     const missing = service.trustDevice(caller, '1002');
 
     // Assert
     await expect(missing).rejects.toMatchObject({ code: C.DEVICE_MISSING });
     expect(orders.trusted).toEqual([`${ORDER}:00000000-0000-4000-8000-000000000001`]);
-    expect(orders.activities.map((row) => row.diff.changedFields)).toEqual([['deviceTrusted']]);
+    expect(orders.activities.map((row) => row.diff.changedFields)).toEqual([['deviceId']]);
+  });
+
+  it('reaches only its own orders on a store where the caller sees assigned rows only', async () => {
+    // Arrange
+    const agent: ActionCaller = { ...caller, assigned: { storeIds: ['1'], administratorId: '5' } };
+    orders.add(A, aPendingOrder('1002', { assigneeId: '5' }));
+    orders.add(A, aPendingOrder('1003', { assigneeId: '6' }));
+
+    // Act
+    const answers = await Promise.allSettled([ORDER, '1002', '1003'].map((id) => service.confirm(agent, id)));
+
+    // Assert
+    expect(answers.map((answer) => answer.status)).toEqual(['rejected', 'fulfilled', 'rejected']);
+    expect(answers.map(refusalOf)).toEqual([coded(C.ORDER_NOT_FOUND), undefined, coded(C.ORDER_NOT_FOUND)]);
+  });
+
+  it('answers the order when a sibling request made the same move first, and a conflict for another', async () => {
+    // Arrange
+    orders.add(A, aPendingOrder('1002'));
+    orders.siblingMoves.set(ORDER, 'Confirmed');
+    orders.siblingMoves.set('1002', 'Cancelled');
+
+    // Act
+    const same = await service.confirm(caller, ORDER);
+    const other = service.confirm(caller, '1002');
+
+    // Assert
+    expect(same).toMatchObject({ id: ORDER, status: 'confirmed' });
+    await expect(other).rejects.toMatchObject({ code: C.MOVE_CONFLICT });
+    expect(orders.activities).toEqual([]);
+  });
+
+  it('unschedules a scheduled order back to pending, and refuses a cancelled one', async () => {
+    // Arrange
+    orders.add(A, aPendingOrder('1002', { status: 'Cancelled' }));
+    await service.schedule(caller, ORDER, { scheduleDate: '2027-01-02T10:00:00.000Z' });
+
+    // Act
+    const unscheduled = await service.unschedule(caller, ORDER);
+    const cancelled = service.unschedule(caller, '1002');
+
+    // Assert
+    expect(unscheduled.status).toBe('pending');
+    await expect(cancelled).rejects.toMatchObject({ code: C.ILLEGAL_TRANSITION });
+    expect(orders.moves.map((move) => move.to)).toEqual(['Scheduled', 'Pending']);
   });
 });

@@ -27,6 +27,7 @@ export class CodOrderRows implements ActionOrderReader, OrderFlagsPort {
     const change = { ...flags, orderId: order.orderId, to: order.status, at: new Date() };
     const outcome = await this.projector.project(tenant, [order.storeId], change);
     if (outcome.kind === 'not-found') throw new OrderNotFoundError();
+    // The projector has already written here: only the caller's `TenantTransaction` rollback undoes it.
     if (outcome.statusChanged) throw new OrderMoveConflictError(order.orderId, order.status, order.status);
   }
 }

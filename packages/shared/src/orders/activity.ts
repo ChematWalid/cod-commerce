@@ -11,7 +11,7 @@ export const ORDER_ACTIVITY_FIELDS = [
   'cancelReasonId',
   'cancelNote',
   'isSpam',
-  'deviceTrusted',
+  'deviceId',
   'comments',
 ] as const;
 /** Cancel reason fields a `cancel-reason` activity row may name as changed. */

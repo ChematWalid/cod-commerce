@@ -24,6 +24,7 @@ export const aPendingOrder = (id: string, over: Partial<ActionOrder> = {}): Acti
   statusSince: new Date('2026-01-01T00:00:00Z'),
   createdAt: new Date('2026-01-01T00:00:00Z'),
   deviceId: '00000000-0000-4000-8000-000000000001',
+  assigneeId: null,
   isSpam: false,
   customStatusId: null,
   cancelReasonId: null,
@@ -44,6 +45,8 @@ export class InMemoryOrders
   readonly moves: { id: string; to: CodOrderState; details: MoveDetails }[] = [];
   readonly trusted: string[] = [];
   readonly activities: OrderActivity[] = [];
+  /** Per order id, the state a sibling request commits just before this one moves (Vendure then refuses the move). */
+  readonly siblingMoves = new Map<string, CodOrderState>();
   preConfirmRuns = 0;
   preConfirmOutcome: PreConfirmOutcome = { warnings: [] };
 
@@ -57,6 +60,11 @@ export class InMemoryOrders
   }
 
   move(scope: TenantScope, order: ActionOrder, to: CodOrderState, details: MoveDetails): Promise<void> {
+    const sibling = this.siblingMoves.get(order.id);
+    if (sibling !== undefined) {
+      this.replace(scope, { ...order, status: sibling });
+      throw new IllegalTransitionError(order.status, to);
+    }
     if (!isLegalTransition(order.status, to)) throw new IllegalTransitionError(order.status, to);
     this.moves.push({ id: order.id, to, details });
     const cancel = to === 'Cancelled' ? (details.cancel?.reasonId ?? null) : null;
@@ -75,9 +83,11 @@ export class InMemoryOrders
     return Promise.resolve(this.preConfirmOutcome);
   }
 
-  trust(_scope: TenantScope, order: ActionOrder, deviceId: string): Promise<void> {
-    this.trusted.push(`${order.id}:${deviceId}`);
-    return Promise.resolve();
+  trust(_scope: TenantScope, order: ActionOrder, deviceId: string): Promise<boolean> {
+    const key = `${order.id}:${deviceId}`;
+    if (this.trusted.includes(key)) return Promise.resolve(false);
+    this.trusted.push(key);
+    return Promise.resolve(true);
   }
 
   recordOrder(_scope: TenantScope, activity: OrderActivity): Promise<void> {

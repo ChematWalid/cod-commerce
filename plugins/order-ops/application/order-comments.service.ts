@@ -3,7 +3,7 @@ import { OrderCommentNotFoundError } from '../domain/errors';
 import type { ActionOrder, ActionOrderReader, OrderActivityPort } from '../domain/ports/order-actions.port';
 import type { CommentAuthorPort, OrderCommentRow, OrderCommentStore } from '../domain/ports/order-comment-store.port';
 import type { OrderEventStore } from '../domain/ports/order-event-store.port';
-import { type ActionCaller, callerOrderOf } from './order-actions.service';
+import { type ActionCaller, callerOrderOf } from './action-caller';
 
 /** What the order comments read and write through. */
 export interface OrderCommentsPorts {

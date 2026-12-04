@@ -31,11 +31,15 @@ describe('the order timeline and comments over REST and GraphQL (P4.S1 Task 10)'
     return answers.map((answer) => answer.status);
   };
 
+  // Every order handler also needs `orders.view` on the order's store, and `orders.view-all` for an unassigned one (D4117).
+  const VIEW: PermissionKey[] = ['orders.view', 'orders.view-all'];
+
   it.each<[string, PermissionKey[], number[]]>([
     ['nothing of orders', ['store.settings.edit'], [403, 403, 403, 403]],
-    ['orders.view only', ['orders.view'], [200, 200, 403, 403]],
-    ['orders.comment only', ['orders.comment'], [403, 403, 201, 403]],
-    ['orders.comments.delete only', ['orders.comments.delete'], [403, 403, 403, 204]],
+    ['orders.view only', VIEW, [200, 200, 403, 403]],
+    ['orders.comment without orders.view', ['orders.comment'], [403, 403, 403, 403]],
+    ['orders.comment', [...VIEW, 'orders.comment'], [200, 200, 201, 403]],
+    ['orders.comments.delete', [...VIEW, 'orders.comments.delete'], [200, 200, 403, 204]],
   ])('lets a member holding %s through exactly its handlers', async (_name, grants, expected) => {
     // Arrange
     const order = await kit.place(store());
@@ -57,7 +61,7 @@ describe('the order timeline and comments over REST and GraphQL (P4.S1 Task 10)'
     const there = await kit.place(second);
     await new CodOrdersKit(suite.app, suite.environment.adminClient).signInAsSplitMember(
       a(),
-      ['orders.view', 'orders.comment'],
+      ['orders.view', 'orders.view-all', 'orders.comment'],
       ['orders.view'],
     );
 

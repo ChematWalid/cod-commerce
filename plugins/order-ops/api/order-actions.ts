@@ -6,24 +6,24 @@ import {
 } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
-import { type ActionCaller, type OrderActionResult, OrderActionsService } from '../application/order-actions.service';
+import type { ActionCaller } from '../application/action-caller';
+import { type OrderActionResult, OrderActionsService } from '../application/order-actions.service';
 import { OrderNotFoundError } from '../domain/errors';
 import { ActionStores } from './action-stores';
 import { ORDER_OPS_PERMISSIONS as P } from './permissions';
 import { idOf, parseInput } from './request-body';
 
-type Work = (caller: ActionCaller, id: string) => Promise<OrderActionResult>;
+type Work<T = OrderActionResult> = (caller: ActionCaller, id: string) => Promise<T>;
 
 /** A set-status naming an API status runs that status's action, under that action's permission. */
 interface RoutedStatus {
   readonly permission: PermissionKey;
-  readonly work: (service: OrderActionsService) => Work;
+  readonly work: (service: OrderActionsService, caller: ActionCaller, id: string) => Promise<OrderActionResult>;
 }
 
 const ROUTED_STATUSES: Readonly<Record<string, RoutedStatus>> = {
-  pending: { permission: P.cancel, work: (service) => (caller, id) => service.restore(caller, id) },
-  confirmed: { permission: P.confirm, work: (service) => (caller, id) => service.confirm(caller, id) },
-  canceled: { permission: P.cancel, work: (service) => (caller, id) => service.cancel(caller, id, {}) },
+  confirmed: { permission: P.confirm, work: (service, caller, id) => service.confirm(caller, id) },
+  canceled: { permission: P.cancel, work: (service, caller, id) => service.cancel(caller, id, {}) },
 };
 
 /**
@@ -55,9 +55,21 @@ export class OrderActions {
   /** `pending`, `confirmed` and `canceled` run their own action; any other text names a custom order status. */
   setStatus(ctx: RequestContext, id: unknown, body: unknown): Promise<OrderActionResult> {
     const { status } = parseInput(setOrderStatusRequestSchema, body);
+    if (status === 'pending') return this.toPending(ctx, id);
     const routed = Object.hasOwn(ROUTED_STATUSES, status) ? ROUTED_STATUSES[status] : undefined;
-    if (routed !== undefined) return this.run(ctx, routed.permission, id, routed.work(this.service));
+    if (routed !== undefined) {
+      return this.run(ctx, routed.permission, id, (caller, orderId) => routed.work(this.service, caller, orderId));
+    }
     return this.run(ctx, P.edit, id, (caller, orderId) => this.service.setCustomStatus(caller, orderId, status));
+  }
+
+  /** `pending` restores a cancelled order (`orders.cancel`) and unschedules a scheduled one (`orders.schedule`, D4118). */
+  private async toPending(ctx: RequestContext, id: unknown): Promise<OrderActionResult> {
+    const state = await this.run(ctx, P.view, id, (caller, orderId) => this.service.statusOf(caller, orderId));
+    if (state === 'Scheduled') {
+      return this.run(ctx, P.schedule, id, (caller, orderId) => this.service.unschedule(caller, orderId));
+    }
+    return this.run(ctx, P.cancel, id, (caller, orderId) => this.service.restore(caller, orderId));
   }
 
   markSpam(ctx: RequestContext, id: unknown): Promise<OrderActionResult> {
@@ -69,7 +81,7 @@ export class OrderActions {
   }
 
   /** @throws ForbiddenError when the session holds `permission` on none of the caller's stores. */
-  private run(ctx: RequestContext, permission: PermissionKey, id: unknown, work: Work): Promise<OrderActionResult> {
+  private run<T>(ctx: RequestContext, permission: PermissionKey, id: unknown, work: Work<T>): Promise<T> {
     const orderId = idOf(id, () => new OrderNotFoundError());
     return this.stores.run(ctx, permission, (caller) => work(caller, orderId));
   }

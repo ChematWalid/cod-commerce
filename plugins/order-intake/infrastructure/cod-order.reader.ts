@@ -24,6 +24,7 @@ export interface CodOrderView {
   readonly status: CodOrderState;
   readonly statusSince: Date;
   readonly deviceId: string | null;
+  readonly assigneeId: string | null;
   readonly isSpam: boolean;
   readonly customerName: string;
   readonly phone: string;
@@ -79,6 +80,7 @@ export class CodOrderReader {
       status: row.status,
       statusSince: row.statusSince,
       deviceId: row.deviceId,
+      assigneeId: row.assigneeId,
       isSpam: row.isSpam,
       customerName: row.customerName,
       phone: row.phoneE164,

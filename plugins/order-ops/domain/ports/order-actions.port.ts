@@ -19,6 +19,8 @@ export interface ActionOrder {
   /** When the order was placed: its `statusHistory` starts here, in `pending` (D4107). */
   readonly createdAt: Date;
   readonly deviceId: string | null;
+  /** The administrator the order is assigned to (D3445), the identity an assigned-only caller must match. */
+  readonly assigneeId: string | null;
   readonly isSpam: boolean;
   readonly customStatusId: string | null;
   readonly cancelReasonId: string | null;
@@ -63,9 +65,10 @@ export interface PreConfirmPort {
   run(scope: TenantScope, order: ActionOrder): Promise<PreConfirmOutcome>;
 }
 
-/** Announces that staff trusts the device an order came from (`device.trusted`, D4104). */
+/** Announces that staff trusts the device an order came from (`device.trusted`, D4104), once per order (D4117). */
 export interface DeviceTrustPort {
-  trust(scope: TenantScope, order: ActionOrder, deviceId: string): Promise<void>;
+  /** True when announced now; false when the order's device was already announced. */
+  trust(scope: TenantScope, order: ActionOrder, deviceId: string): Promise<boolean>;
 }
 
 /** One order action as the business activity log records it: names of changed fields only, never values. */

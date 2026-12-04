@@ -1,6 +1,6 @@
 import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { ActionCaller } from '../../application/order-actions.service';
+import type { ActionCaller } from '../../application/action-caller';
 import { OrderCommentsService } from '../../application/order-comments.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { InMemoryNotes } from '../fakes/in-memory-notes';
