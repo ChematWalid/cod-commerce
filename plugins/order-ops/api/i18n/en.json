@@ -4,6 +4,19 @@
     "order-ops-cancel-reason-unknown": "Cancel reason not found.",
     "order-ops-custom-status-unknown": "Status not found.",
     "order-ops-name-taken": "This name is already used.",
-    "order-ops-settings-conflict": "The settings were changed at the same time. Try again."
+    "order-ops-settings-conflict": "The settings were changed at the same time. Try again.",
+    "order-ops-order-not-found": "Order not found.",
+    "order-ops-order-status-unknown": "This status cannot be set on an order.",
+    "order-ops-confirm-blocked": "This order cannot be confirmed: {{ reason }}",
+    "order-ops-device-missing": "This order has no device to trust.",
+    "order-ops-order-not-pending": "Only a pending order can be marked as spam.",
+    "order-ops-illegal-transition": "The order cannot move to this status from its current one.",
+    "order-ops-move-conflict": "The order was changed at the same time. Reload it and try again.",
+    "order-ops-cancel-reason-required": "Choose a cancel reason.",
+    "order-ops-cancel-note-required": "This cancel reason needs a note.",
+    "order-ops-cancel-reason-archived": "This cancel reason is archived.",
+    "order-ops-restore-out-of-stock": "The order cannot be restored: some products are out of stock.",
+    "order-ops-restore-lines-cancelled": "The order cannot be restored: its lines were cancelled.",
+    "order-ops-cancel-fulfilment-first": "Cancel the order's shipment first."
   }
 }

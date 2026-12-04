@@ -5,15 +5,40 @@ import {
   ACTIVITY_ENTITY_TYPES,
   cancelReasonActivityDiffSchema,
   customStatusActivityDiffSchema,
+  orderActivityDiffSchema,
   orderSettingsActivityDiffSchema,
+  type StoreId,
   type TenantScope,
+  toStoreId,
 } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, EventBus, type RequestContext } from '@vendure/core';
 import { ACTIVITY_USER_AGENT_MAX_LENGTH } from '../domain/constants';
+import type { OrderActivity, OrderActivityPort } from '../domain/ports/order-actions.port';
 import type { SettingsActivity, SettingsActivityPort } from '../domain/ports/settings-activity.port';
 
 const NO_RELATIONS: never[] = [];
+
+/** The Vendure administrator behind the request's session, or null for none (the platform). */
+export async function administratorIdOf(
+  administrators: AdministratorService,
+  ctx: RequestContext,
+): Promise<number | null> {
+  const userId = ctx.activeUserId;
+  if (userId === undefined) return null;
+  const administrator = await administrators.findOneByUserId(ctx, userId, NO_RELATIONS);
+  return administrator === undefined ? null : (administrator.id as number);
+}
+
+/** What an activity row says beyond its actor and origin. */
+interface ActivitySubject {
+  readonly entityId: string;
+  readonly diff: Record<string, unknown>;
+  readonly action: string;
+  readonly summary: string;
+  readonly entityType: string;
+  readonly storeId?: StoreId;
+}
 
 /** The row's entity id and its diff, parsed by the strict shared schema so no value beyond field names is logged. */
 function subjectOf(
@@ -36,11 +61,12 @@ function subjectOf(
 }
 
 /**
- * {@link SettingsActivityPort} on rbac's activity log through its blocking event: the row joins the caller's
- * transaction (D66), with the acting administrator, the client address and user agent of the request.
+ * {@link SettingsActivityPort} and {@link OrderActivityPort} on rbac's activity log through its blocking event: the row
+ * joins the caller's transaction (D66), with the acting administrator, the client address and user agent of the
+ * request. Each diff is parsed by its strict shared schema, so no value beyond field names is logged.
  */
 @Injectable()
-export class SettingsActivityAdapter implements SettingsActivityPort {
+export class SettingsActivityAdapter implements SettingsActivityPort, OrderActivityPort {
   constructor(
     private readonly events: EventBus,
     private readonly administrators: AdministratorService,
@@ -48,26 +74,34 @@ export class SettingsActivityAdapter implements SettingsActivityPort {
   ) {}
 
   /** @throws Error for a scope made outside a request: a settings write always has one. */
-  async record(scope: TenantScope, activity: SettingsActivity): Promise<void> {
-    const ctx = requestContextOf(scope);
-    if (ctx === undefined) throw new Error('A settings activity row needs the request that made the change');
-    const agent = ctx.req?.headers['user-agent'];
-    const entry = {
-      ...subjectOf(scope, activity),
+  record(scope: TenantScope, activity: SettingsActivity): Promise<void> {
+    const { action, summary, entityType } = activity;
+    return this.publish(scope, { ...subjectOf(scope, activity), action, summary, entityType });
+  }
+
+  /** One order action's row, on the order's store so a store-limited viewer sees it. */
+  recordOrder(scope: TenantScope, activity: OrderActivity): Promise<void> {
+    const diff = orderActivityDiffSchema.parse(activity.diff);
+    return this.publish(scope, {
+      entityId: diff.codOrderId,
+      diff,
       action: activity.action,
       summary: activity.summary,
-      entityType: activity.entityType,
-      actorAdministratorId: await this.administratorIdOf(ctx),
+      entityType: ACTIVITY_ENTITY_TYPES.ORDER,
+      storeId: toStoreId(activity.storeId),
+    });
+  }
+
+  private async publish(scope: TenantScope, subject: ActivitySubject): Promise<void> {
+    const ctx = requestContextOf(scope);
+    if (ctx === undefined) throw new Error('An activity row needs the request that made the change');
+    const agent = ctx.req?.headers['user-agent'];
+    const entry = {
+      ...subject,
+      actorAdministratorId: await administratorIdOf(this.administrators, ctx),
       ip: ctx.req === undefined ? null : this.ips.resolve(ctx.req),
       userAgent: typeof agent === 'string' ? agent.slice(0, ACTIVITY_USER_AGENT_MAX_LENGTH) : null,
     };
     await this.events.publish(new ActivityRecordEvent(ctx, entry));
-  }
-
-  private async administratorIdOf(ctx: RequestContext): Promise<number | null> {
-    const userId = ctx.activeUserId;
-    if (userId === undefined) return null;
-    const administrator = await this.administrators.findOneByUserId(ctx, userId, NO_RELATIONS);
-    return administrator === undefined ? null : (administrator.id as number);
   }
 }

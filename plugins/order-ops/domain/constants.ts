@@ -23,6 +23,16 @@ export const ORDER_OPS_ERROR_CODES = {
   INVALID_INPUT: 'order-ops.invalid-input',
   /** Two first saves of a business's settings raced; the loser may retry. */
   SETTINGS_CONFLICT: 'order-ops.settings-conflict',
+  /** No order of the caller's stores has this public id: another business's, another store's and unknown alike. */
+  ORDER_NOT_FOUND: 'order-ops.order-not-found',
+  /** A set-status names neither a settable API status nor an active custom order status of the business. */
+  ORDER_STATUS_UNKNOWN: 'order-ops.order-status-unknown',
+  /** A pre-confirm check refused the confirm; its reason rides along (D4105, 422). */
+  CONFIRM_BLOCKED: 'order-ops.confirm-blocked',
+  /** The order was placed without a device id, so there is no device to trust. */
+  DEVICE_MISSING: 'order-ops.device-missing',
+  /** Only a pending order is marked as spam (D4114). */
+  ORDER_NOT_PENDING: 'order-ops.order-not-pending',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */

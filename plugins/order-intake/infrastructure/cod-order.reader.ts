@@ -20,7 +20,9 @@ export interface CodOrderView {
   readonly id: string;
   readonly orderId: string;
   readonly storeId: string;
+  readonly orderNumber: string | null;
   readonly status: CodOrderState;
+  readonly statusSince: Date;
   readonly deviceId: string | null;
   readonly isSpam: boolean;
   readonly customerName: string;
@@ -29,6 +31,9 @@ export interface CodOrderView {
   readonly total: number;
   readonly createdAt: Date;
   readonly customStatusId: string | null;
+  readonly cancelReasonId: string | null;
+  readonly scheduledAt: Date | null;
+  readonly confirmedAt: Date | null;
   readonly items: readonly CodOrderLineView[];
 }
 
@@ -70,7 +75,9 @@ export class CodOrderReader {
       id: row.id,
       orderId: row.orderId,
       storeId: String(row.storeId),
+      orderNumber: row.orderNumber,
       status: row.status,
+      statusSince: row.statusSince,
       deviceId: row.deviceId,
       isSpam: row.isSpam,
       customerName: row.customerName,
@@ -78,6 +85,9 @@ export class CodOrderReader {
       total: row.total,
       createdAt: row.createdAt,
       customStatusId: row.customStatusId,
+      cancelReasonId: row.cancelReasonId,
+      scheduledAt: row.scheduledAt,
+      confirmedAt: row.confirmedAt,
       items: lines.map(lineOf),
     };
   }

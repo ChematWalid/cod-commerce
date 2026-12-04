@@ -1,9 +1,9 @@
 import gql from 'graphql-tag';
 
 /**
- * Order-ops' settings on the Admin API, the same actions as the REST routes. Ids are snowflakes as `String` (ADR
- * 0003). A colour is one of the nine `STATUS_COLORS` names and a kind `order` or `label`, both `String`, checked by the
- * shared schemas. `orderCount` is set on the `cancelReasons` list and the seed's answer only.
+ * Order-ops' settings and order actions on the Admin API, the same actions as the REST routes. Ids are snowflakes as
+ * `String` (ADR 0003). A colour is one of the nine `STATUS_COLORS` names and a kind `order` or `label`, both `String`,
+ * checked by the shared schemas. `orderCount` is set on the `cancelReasons` list and the seed's answer only.
  */
 export const orderOpsAdminApiSchema = gql`
   type CancelReason {
@@ -63,6 +63,38 @@ export const orderOpsAdminApiSchema = gql`
     useLabelStatuses: Boolean!
   }
 
+  type CodOrderCustomStatus {
+    id: String!
+    name: String!
+    color: String!
+  }
+
+  type PreConfirmWarning {
+    checkId: String!
+    message: String!
+    lines: [String!]!
+  }
+
+  "An order after an action; \`id\` is the public order id, \`status\` the API's lowercase status."
+  type CodOrderActionResult {
+    id: String!
+    orderNumber: String
+    storeId: String!
+    status: String!
+    customStatus: CodOrderCustomStatus
+    statusSince: DateTime!
+    scheduledAt: DateTime
+    confirmedAt: DateTime
+    cancelReasonId: String
+    isSpam: Boolean!
+    warnings: [PreConfirmWarning!]!
+  }
+
+  input CancelCodOrderInput {
+    cancelReasonId: String
+    note: String
+  }
+
   extend type Query {
     cancelReasons: [CancelReason!]!
     customStatuses: [CustomStatus!]!
@@ -77,5 +109,13 @@ export const orderOpsAdminApiSchema = gql`
     createCustomStatus(input: CreateCustomStatusInput!): CustomStatus!
     updateCustomStatus(id: String!, input: UpdateCustomStatusInput!): CustomStatus!
     updateOrderSettings(input: OrderSettingsInput!): OrderSettings!
+    confirmCodOrder(id: String!): CodOrderActionResult!
+    cancelCodOrder(id: String!, input: CancelCodOrderInput): CodOrderActionResult!
+    "\`pending\` restores, \`confirmed\` confirms, \`canceled\` cancels; any other text names a custom order status."
+    setCodOrderStatus(id: String!, status: String!): CodOrderActionResult!
+    "\`scheduleDate\` is an ISO 8601 instant in the future."
+    scheduleCodOrder(id: String!, scheduleDate: String!): CodOrderActionResult!
+    trustCodOrderDevice(id: String!): CodOrderActionResult!
+    markCodOrderSpam(id: String!): CodOrderActionResult!
   }
 `;

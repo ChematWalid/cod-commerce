@@ -4,6 +4,19 @@
     "order-ops-cancel-reason-unknown": "سبب الإلغاء غير موجود.",
     "order-ops-custom-status-unknown": "الحالة غير موجودة.",
     "order-ops-name-taken": "هذا الاسم مستعمل من قبل.",
-    "order-ops-settings-conflict": "تم تغيير الإعدادات في نفس الوقت. حاول مرة أخرى."
+    "order-ops-settings-conflict": "تم تغيير الإعدادات في نفس الوقت. حاول مرة أخرى.",
+    "order-ops-order-not-found": "الطلب غير موجود.",
+    "order-ops-order-status-unknown": "لا يمكن تعيين هذه الحالة للطلب.",
+    "order-ops-confirm-blocked": "لا يمكن تأكيد هذا الطلب: {{ reason }}",
+    "order-ops-device-missing": "لا يوجد جهاز مرتبط بهذا الطلب.",
+    "order-ops-order-not-pending": "لا يمكن وضع علامة مزعج إلا على طلب قيد الانتظار.",
+    "order-ops-illegal-transition": "لا يمكن نقل الطلب إلى هذه الحالة من حالته الحالية.",
+    "order-ops-move-conflict": "تم تغيير الطلب في نفس الوقت. أعد تحميله وحاول مرة أخرى.",
+    "order-ops-cancel-reason-required": "اختر سبب الإلغاء.",
+    "order-ops-cancel-note-required": "سبب الإلغاء هذا يتطلب ملاحظة.",
+    "order-ops-cancel-reason-archived": "سبب الإلغاء هذا مؤرشف.",
+    "order-ops-restore-out-of-stock": "لا يمكن استرجاع الطلب: بعض المنتجات غير متوفرة في المخزون.",
+    "order-ops-restore-lines-cancelled": "لا يمكن استرجاع الطلب: تم إلغاء منتجاته.",
+    "order-ops-cancel-fulfilment-first": "ألغِ شحنة الطلب أولاً."
   }
 }

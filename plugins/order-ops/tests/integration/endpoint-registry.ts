@@ -1,0 +1,215 @@
+/**
+ * The registry of every order-ops handler: its route or operation, the permission its guard asks, what another
+ * business gets back, and a call aimed at a target business's ids. The coverage test checks it against the decorators;
+ * the isolation sweep calls every `not-found` entry with another business's ids.
+ */
+import type { PermissionKey } from '@cod/shared';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+
+/** The ids of one business a call names; the sweep fills them with B's and calls as A. */
+export interface TargetIds {
+  /** A pending order's public id. */
+  readonly orderId: string;
+  readonly reasonId: string;
+  readonly statusId: string;
+}
+
+/**
+ * `not-found`: the entry's code, 404 over REST, and nothing of the target changes. `own-only`: the call names no id
+ * and only ever reads or writes the caller's own business (covered by the settings isolation tests).
+ */
+export type ForeignOutcome = 'not-found' | 'own-only';
+
+type Body = (ids: TargetIds) => Readonly<Record<string, unknown>>;
+
+/** One REST route. */
+export interface RouteEntry {
+  readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  readonly route: string;
+  readonly access: PermissionKey;
+  readonly foreign: ForeignOutcome;
+  readonly notFound?: string;
+  readonly url: (ids: TargetIds) => string;
+  readonly body?: Body;
+}
+
+/** One Admin API operation. */
+export interface OperationEntry {
+  readonly operation: string;
+  readonly access: PermissionKey;
+  readonly foreign: ForeignOutcome;
+  readonly notFound?: string;
+  readonly document: string;
+  readonly variables: Body;
+}
+
+const VIEW = 'orders.view';
+const SETTINGS = 'store.settings.edit';
+/** A callback a day ahead, as the shared schema wants (future, within a year). */
+export const tomorrow = (): string => new Date(Date.now() + 86_400_000).toISOString();
+
+/** The fields of an action's answer. */
+export const RESULT_FIELDS =
+  'id orderNumber storeId status customStatus { id name color } statusSince scheduledAt confirmedAt cancelReasonId isSpam warnings { checkId message lines }';
+
+const own = (method: RouteEntry['method'], route: string, access: PermissionKey, body?: Body): RouteEntry => ({
+  method,
+  route,
+  access,
+  foreign: 'own-only',
+  url: () => route,
+  ...(body === undefined ? {} : { body }),
+});
+
+const onOrder = (route: string, access: PermissionKey, url: (id: string) => string, body?: Body): RouteEntry => ({
+  method: route.startsWith('PATCH') ? 'PATCH' : 'POST',
+  route: route.replace(/^PATCH /, ''),
+  access,
+  foreign: 'not-found',
+  notFound: C.ORDER_NOT_FOUND,
+  url: (ids) => url(ids.orderId),
+  ...(body === undefined ? {} : { body }),
+});
+
+/** Every REST route the plugin's controllers declare. */
+export const ROUTE_REGISTRY: readonly RouteEntry[] = [
+  own('GET', '/cancel-reasons', VIEW),
+  own('POST', '/cancel-reasons', SETTINGS, () => ({ name: 'Sweep', color: 'red' })),
+  own('POST', '/cancel-reasons/suggested', SETTINGS),
+  own('GET', '/custom-status', VIEW),
+  own('POST', '/custom-status', SETTINGS, () => ({ name: 'Sweep', color: 'red' })),
+  own('GET', '/order-settings', VIEW),
+  own('PUT', '/order-settings', SETTINGS, () => ({ requireCancelReason: false, useLabelStatuses: false })),
+  {
+    method: 'PATCH',
+    route: '/cancel-reasons/:id',
+    access: SETTINGS,
+    foreign: 'not-found',
+    notFound: C.CANCEL_REASON_UNKNOWN,
+    url: (ids) => `/cancel-reasons/${ids.reasonId}`,
+    body: () => ({ name: 'Taken over' }),
+  },
+  {
+    method: 'DELETE',
+    route: '/cancel-reasons/:id',
+    access: SETTINGS,
+    foreign: 'not-found',
+    notFound: C.CANCEL_REASON_UNKNOWN,
+    url: (ids) => `/cancel-reasons/${ids.reasonId}`,
+  },
+  {
+    method: 'PATCH',
+    route: '/custom-status/:id',
+    access: SETTINGS,
+    foreign: 'not-found',
+    notFound: C.CUSTOM_STATUS_UNKNOWN,
+    url: (ids) => `/custom-status/${ids.statusId}`,
+    body: () => ({ name: 'Taken over' }),
+  },
+  onOrder('/orders/confirm/:id', 'orders.confirm', (id) => `/orders/confirm/${id}`),
+  onOrder(
+    '/orders/cancel/:id',
+    'orders.cancel',
+    (id) => `/orders/cancel/${id}`,
+    () => ({}),
+  ),
+  onOrder(
+    '/orders/schedule/:id',
+    'orders.schedule',
+    (id) => `/orders/schedule/${id}`,
+    () => ({
+      scheduleDate: tomorrow(),
+    }),
+  ),
+  onOrder(
+    'PATCH /orders/:id',
+    VIEW,
+    (id) => `/orders/${id}`,
+    () => ({ status: 'confirmed' }),
+  ),
+  onOrder('/orders/:id/trust-device', 'orders.edit', (id) => `/orders/${id}/trust-device`),
+  onOrder('/orders/:id/mark-spam', 'orders.edit', (id) => `/orders/${id}/mark-spam`),
+];
+
+const ownOperation = (operation: string, access: PermissionKey, document: string): OperationEntry => ({
+  operation,
+  access,
+  foreign: 'own-only',
+  document,
+  variables: () => ({}),
+});
+
+/** A mutation on the target's order; `extra` declares and passes one more `String!` argument. */
+const orderMutation = (
+  operation: string,
+  access: PermissionKey,
+  extra?: { readonly name: string; readonly value: () => string },
+): OperationEntry => {
+  const declared = extra === undefined ? '' : `, $${extra.name}: String!`;
+  const passed = extra === undefined ? '' : `, ${extra.name}: $${extra.name}`;
+  return {
+    operation,
+    access,
+    foreign: 'not-found',
+    notFound: C.ORDER_NOT_FOUND,
+    document: `mutation ($id: String!${declared}) { ${operation}(id: $id${passed}) { ${RESULT_FIELDS} } }`,
+    variables: (ids) => ({ id: ids.orderId, ...(extra === undefined ? {} : { [extra.name]: extra.value() }) }),
+  };
+};
+
+const REASON_FIELDS = 'id name color askForNote archived sortOrder';
+const STATUS_FIELDS = 'id kind name description color isActive';
+
+/** Every Admin API operation the plugin's resolvers declare. */
+export const OPERATION_REGISTRY: readonly OperationEntry[] = [
+  ownOperation('cancelReasons', VIEW, `query { cancelReasons { ${REASON_FIELDS} } }`),
+  ownOperation('customStatuses', VIEW, `query { customStatuses { ${STATUS_FIELDS} } }`),
+  ownOperation('orderSettings', VIEW, 'query { orderSettings { requireCancelReason useLabelStatuses } }'),
+  ownOperation('seedSuggestedCancelReasons', SETTINGS, `mutation { seedSuggestedCancelReasons { id } }`),
+  {
+    ...ownOperation('createCancelReason', SETTINGS, ''),
+    document: `mutation { createCancelReason(input: { name: "Sweep op", color: "red" }) { ${REASON_FIELDS} } }`,
+  },
+  {
+    ...ownOperation('createCustomStatus', SETTINGS, ''),
+    document: `mutation { createCustomStatus(input: { name: "Sweep op", color: "red" }) { ${STATUS_FIELDS} } }`,
+  },
+  {
+    ...ownOperation('updateOrderSettings', SETTINGS, ''),
+    document:
+      'mutation { updateOrderSettings(input: { requireCancelReason: false, useLabelStatuses: false }) { useLabelStatuses } }',
+  },
+  {
+    operation: 'updateCancelReason',
+    access: SETTINGS,
+    foreign: 'not-found',
+    notFound: C.CANCEL_REASON_UNKNOWN,
+    document: `mutation ($id: String!) { updateCancelReason(id: $id, input: { name: "Taken over" }) { id } }`,
+    variables: (ids) => ({ id: ids.reasonId }),
+  },
+  {
+    operation: 'archiveCancelReason',
+    access: SETTINGS,
+    foreign: 'not-found',
+    notFound: C.CANCEL_REASON_UNKNOWN,
+    document: `mutation ($id: String!) { archiveCancelReason(id: $id) { id } }`,
+    variables: (ids) => ({ id: ids.reasonId }),
+  },
+  {
+    operation: 'updateCustomStatus',
+    access: SETTINGS,
+    foreign: 'not-found',
+    notFound: C.CUSTOM_STATUS_UNKNOWN,
+    document: `mutation ($id: String!) { updateCustomStatus(id: $id, input: { name: "Taken over" }) { id } }`,
+    variables: (ids) => ({ id: ids.statusId }),
+  },
+  orderMutation('confirmCodOrder', 'orders.confirm'),
+  orderMutation('cancelCodOrder', 'orders.cancel'),
+  orderMutation('setCodOrderStatus', VIEW, { name: 'status', value: () => 'confirmed' }),
+  orderMutation('scheduleCodOrder', 'orders.schedule', { name: 'scheduleDate', value: tomorrow }),
+  orderMutation('trustCodOrderDevice', 'orders.edit'),
+  orderMutation('markCodOrderSpam', 'orders.edit'),
+];
+
+export const operationKey = (entry: OperationEntry): string => entry.operation;
+export const routeKey = (entry: RouteEntry): string => `${entry.method} ${entry.route}`;

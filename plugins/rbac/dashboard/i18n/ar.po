@@ -304,6 +304,14 @@ msgid "orders.settings.updated"
 msgstr "تعديل إعدادات الطلبات"
 
 #. js-lingui-explicit-id
+msgid "orders.order.status-changed"
+msgstr "تغيير حالة طلب"
+
+#. js-lingui-explicit-id
+msgid "orders.order.updated"
+msgstr "تعديل طلب"
+
+#. js-lingui-explicit-id
 msgid "rbac.role-not-found"
 msgstr "هذا الدور لم يعد موجودًا."
 

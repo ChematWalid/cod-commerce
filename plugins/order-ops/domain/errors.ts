@@ -109,3 +109,53 @@ export class OrderSettingsConflictError extends DomainError {
     super('The order settings changed at the same time');
   }
 }
+
+/** No order of the caller's stores has this public id; another business's or store's answers the same (ADR 0002). */
+export class OrderNotFoundError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.ORDER_NOT_FOUND;
+  constructor() {
+    super('No such order');
+  }
+}
+
+/** A set-status names no settable status: not `pending`, `confirmed`, `canceled`, nor an active custom order status. */
+export class OrderStatusUnknownError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.ORDER_STATUS_UNKNOWN;
+  constructor() {
+    super('This status cannot be set on an order');
+  }
+}
+
+/** A pre-confirm check refused the confirm (D4105); `reason` is the check's, or the failed-check code. */
+export class OrderConfirmBlockedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.CONFIRM_BLOCKED;
+  constructor(readonly reason: string) {
+    super(`The confirm was refused: ${reason}`);
+  }
+}
+
+/** The order carries no device id, so trusting its device means nothing. */
+export class OrderDeviceMissingError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.DEVICE_MISSING;
+  constructor() {
+    super('This order has no device to trust');
+  }
+}
+
+/** The action applies to a pending order only (mark as spam, D4114). */
+export class OrderNotPendingError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.ORDER_NOT_PENDING;
+  constructor() {
+    super('Only a pending order can be marked as spam');
+  }
+}
+
+/**
+ * The process hook refused the move (`onTransitionStart`): a restore out of stock or of cancelled lines, or a cancel
+ * while a fulfilment holds the units. `code` is the hook's refusal code.
+ */
+export class OrderMoveRefusedError extends DomainError {
+  constructor(readonly code: string) {
+    super(`The order move was refused: ${code}`);
+  }
+}

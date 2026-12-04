@@ -2,6 +2,7 @@ import { DomainError } from '@cod/shared';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, I18nError, Logger, LogLevel, parseContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
+import { OrderConfirmBlockedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'OrderOpsApi';
 const C = ORDER_OPS_ERROR_CODES;
@@ -15,7 +16,24 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.CUSTOM_STATUS_UNKNOWN, HttpStatus.NOT_FOUND],
   [C.NAME_TAKEN, HttpStatus.CONFLICT],
   [C.SETTINGS_CONFLICT, HttpStatus.CONFLICT],
+  [C.ORDER_NOT_FOUND, HttpStatus.NOT_FOUND],
+  [C.ILLEGAL_TRANSITION, HttpStatus.CONFLICT],
+  [C.MOVE_CONFLICT, HttpStatus.CONFLICT],
+  [C.ORDER_STATUS_UNKNOWN, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.CONFIRM_BLOCKED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.DEVICE_MISSING, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.ORDER_NOT_PENDING, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.CANCEL_REASON_REQUIRED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.CANCEL_NOTE_REQUIRED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.CANCEL_REASON_ARCHIVED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.RESTORE_OUT_OF_STOCK, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.RESTORE_LINES_CANCELLED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.CANCEL_FULFILMENT_FIRST, HttpStatus.UNPROCESSABLE_ENTITY],
 ]);
+
+/** The values a refusal's message names: a blocked confirm says why; nothing else names a value. */
+const variablesOf = (error: DomainError): Record<string, string> =>
+  error instanceof OrderConfirmBlockedError ? { reason: error.reason } : {};
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */
 export const messageKeyOf = (code: string): string => `error.${code.replace('.', '-')}`;
@@ -29,7 +47,7 @@ export function restStatusOf(error: DomainError): HttpStatus {
 export class OrderOpsApiError extends I18nError {
   constructor(error: DomainError) {
     // Info: refusals of the caller's input, not faults of the server.
-    super(messageKeyOf(error.code), {}, error.code, LogLevel.Info);
+    super(messageKeyOf(error.code), variablesOf(error), error.code, LogLevel.Info);
   }
 }
 
@@ -55,12 +73,14 @@ export class OrderOpsRestErrorFilter implements ExceptionFilter<DomainError> {
     const status = restStatusOf(error);
     const internal = status === HttpStatus.INTERNAL_SERVER_ERROR;
     if (internal) Logger.error(`Domain error with no REST status: ${error.code}`, LOG_CONTEXT);
+    const variables = variablesOf(error);
     res.status(status).json({
       statusCode: status,
       code: error.code,
       message: internal
         ? INTERNAL_MESSAGE
-        : ((req as Partial<I18nRequest>).t?.(messageKeyOf(error.code)) ?? error.code),
+        : ((req as Partial<I18nRequest>).t?.(messageKeyOf(error.code), variables) ?? error.code),
+      ...variables,
       path: pathOf(req.url),
     });
   }

@@ -51,6 +51,10 @@ export const ACTIVITY_ACTIONS = {
   CUSTOM_STATUS_CREATED: 'orders.custom-status.created',
   CUSTOM_STATUS_UPDATED: 'orders.custom-status.updated',
   ORDER_SETTINGS_UPDATED: 'orders.settings.updated',
+  /** A staff action moved an order between states (confirm, cancel, restore, schedule); the diff names the move. */
+  ORDER_STATUS_CHANGED: 'orders.order.status-changed',
+  /** A staff action changed an order without a move (custom status, spam flag, trusted device, a new callback time). */
+  ORDER_UPDATED: 'orders.order.updated',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */

@@ -61,8 +61,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 
 ## Domain Behavior Guardrails
 
-1. **[2026-11-29] The repo is `commerce/cod-commerce`, not `commerce/`**
-   Do instead: `cd /mnt/drive3/Coding/commerce/cod-commerce`; worktrees go in `/mnt/drive3/Coding/commerce/cod-worktrees/`.
+1. **[2026-12-04] Vendure's `OrderService` finds an order (and checks its stock) on `ctx`'s channel only; `@requirePermission` checks the active channel only**
+   Do instead: for an action on a store's order, compute the stores whose channel holds the permission from `ctx.session.user.channelPermissions` (order-ops `ActionStores`), read the order within them (404 otherwise), and run Vendure on `ctx.copy(storeChannel)`, which keeps the transaction.
 2. **[2026-11-29] Frontends hold no business rules (ADR 0017)**
    Do instead: put pricing, validation and eligibility logic in plugins behind APIs; the storefront and dashboards only render.
 3. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**

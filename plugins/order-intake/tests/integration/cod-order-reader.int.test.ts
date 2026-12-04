@@ -40,7 +40,9 @@ describe('cod order reader', () => {
       id: order.id,
       orderId: order.orderId,
       storeId: a.stores[1].id,
+      orderNumber: null,
       status: 'Pending',
+      statusSince: new Date('2026-01-01T00:00:00.000Z'),
       deviceId: '00000000-0000-4000-8000-000000000001',
       isSpam: false,
       customerName: 'Buyer',
@@ -48,6 +50,9 @@ describe('cod order reader', () => {
       total: 9100,
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       customStatusId: null,
+      cancelReasonId: null,
+      scheduledAt: null,
+      confirmedAt: null,
       items: [{ variantId: '7', productId: '3', quantity: 2, unitPrice: 4550, kind: 'cart' }],
     });
   });
