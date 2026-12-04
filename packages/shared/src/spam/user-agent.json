@@ -22,7 +22,8 @@
     { "pattern": "Instagram", "value": "instagram" },
     { "pattern": "musical_ly|TikTok|BytedanceWebview", "value": "tiktok" },
     { "pattern": "Snapchat", "value": "snapchat" },
-    { "pattern": "Telegram", "value": "telegram" }
+    { "pattern": "Telegram", "value": "telegram" },
+    { "pattern": "; wv\\)", "value": "other_app" }
   ],
   "deviceType": [
     { "pattern": "iPad|Tablet", "value": "tablet" },

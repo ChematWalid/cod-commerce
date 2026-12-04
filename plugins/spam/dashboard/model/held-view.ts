@@ -12,6 +12,7 @@ const REASON_MESSAGE_IDS: Readonly<Record<IntakeHoldReason, string>> = {
   JUNK_PHONE: 'spam.reason-junk-phone',
   DEVICE_VELOCITY: 'spam.reason-device-velocity',
   PHONE_VELOCITY: 'spam.reason-phone-velocity',
+  RULE: 'spam.reason-rule',
 };
 
 /** A chip of a held submit: its message id and the values its placeholders take. */

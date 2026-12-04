@@ -188,6 +188,10 @@ msgid "spam.reason-phone-velocity"
 msgstr "أرقام كثيرة من جهاز واحد: {phones24h} خلال 24 ساعة"
 
 #. js-lingui-explicit-id
+msgid "spam.reason-rule"
+msgstr "طابق إحدى قواعد الاحتيال لديك"
+
+#. js-lingui-explicit-id
 msgid "spam.toast-released"
 msgstr "أُضيف إلى طلباتك برقم {number}"
 

@@ -188,6 +188,10 @@ msgid "spam.reason-phone-velocity"
 msgstr "Many numbers from one device: {phones24h} in 24 h"
 
 #. js-lingui-explicit-id
+msgid "spam.reason-rule"
+msgstr "Matched one of your spam rules"
+
+#. js-lingui-explicit-id
 msgid "spam.toast-released"
 msgstr "Added to your orders as {number}"
 
