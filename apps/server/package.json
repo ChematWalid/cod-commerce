@@ -32,6 +32,7 @@
     "@cod/plugin-merchant-shell": "workspace:*",
     "@cod/plugin-offers": "workspace:*",
     "@cod/plugin-order-intake": "workspace:*",
+    "@cod/plugin-order-ops": "workspace:*",
     "@cod/plugin-platform-flags": "workspace:*",
     "@cod/plugin-platform-health": "workspace:*",
     "@cod/plugin-platform-jobs": "workspace:*",
