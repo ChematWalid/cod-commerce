@@ -10,3 +10,25 @@ export const ORDER_OPS_ERROR_CODES = {
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */
 export const NO_REASON_GIVEN = 'no-reason-given';
+
+/** What an `order_event` row records: a status change, an edit, a comment or an assignment (D4103). */
+export const ORDER_EVENT_KINDS = ['status', 'edit', 'comment', 'assignment'] as const;
+
+/** The partitioned timeline table (D4103, ADR 0016 §3). */
+export const ORDER_EVENT_TABLE = 'order_event';
+
+/** Months of `order_event` kept behind the current one (ADR 0016 §3). */
+export const ORDER_EVENT_RETAIN_MONTHS = 24;
+
+/** Months of `order_event` partitions made ahead of the current one, as the activity log's. */
+export const ORDER_EVENT_PREMAKE_MONTHS = 3;
+
+/** Why an expired `order_event` partition is kept: ADR 0016 archives it before the drop, and no archive exists yet. */
+export const ORDER_EVENT_ARCHIVE_PENDING_REASON = 'archive target not built (ADR 0016: order_event export)';
+
+/** A business's order settings before it saves any (second-pass.md "Status settings"). */
+export const DEFAULT_ORDER_SETTINGS = {
+  requireCancelReason: false,
+  useLabelStatuses: false,
+  suggestedSeededAt: null,
+} as const;

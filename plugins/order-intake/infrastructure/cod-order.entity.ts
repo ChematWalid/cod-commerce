@@ -4,6 +4,7 @@ import {
   BUYER_ADDRESS_MAX,
   BUYER_NOTE_MAX,
   type IntakeSignalFlag,
+  type OrderActorKind,
   type OrderChannel,
 } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
@@ -20,10 +21,11 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Entity('cod_order')
 @Check('CHK_cod_order_store', STORE_REQUIRED_CHECK)
 @Index(['businessId', 'storeId', 'id'], { unique: true })
-@Index(['businessId', 'quoteHash'], { unique: true })
+@Index(['businessId', 'quoteHash'], { unique: true, where: '"quoteHash" IS NOT NULL' })
 @Index(['businessId', 'orderNumber'], { unique: true, where: '"orderNumber" IS NOT NULL' })
 @Index(['businessId', 'phoneE164'])
 @Index(['businessId', 'storeId', 'status', 'createdAt', 'id'])
+@Index(['businessId', 'cancelReasonId'])
 export class CodOrderEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -131,13 +133,39 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'text' })
   searchText!: string;
 
-  @Column({ type: 'text' })
-  quoteHash!: string;
+  /** The signed quote the order claimed (D3409); null on an order a merchant placed, which has no token (D4108). */
+  @Column({ type: 'text', nullable: true })
+  quoteHash!: string | null;
 
-  /** The buyer's orders in the store before this one (D2442), the per-buyer history source with `appliedOffers`. */
+  /**
+   * The buyer's orders in the store before this one (D2442), the per-buyer history source with `appliedOffers`. A
+   * dashboard order records the count read under the same buyer lock, like an intake (D4108).
+   */
   @Column({ type: 'integer' })
   buyerOrdersBefore!: number;
 
+  /** The offers the quote applied; a dashboard order records those of its server-built quote, `[]` when none. */
   @Column({ type: 'jsonb' })
   appliedOffers!: AppliedOfferRecord[];
+
+  /*
+   * Order-ops (P4.S1, D4100): the merchant's custom status, the cancel the order is in (cleared by a restore) and the
+   * first confirm. All nullable without a default, so rows recorded before stay as they are.
+   */
+
+  @Column({ type: 'bigint', nullable: true })
+  customStatusId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  cancelReasonId!: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  cancelNote!: string | null;
+
+  /** Who cancelled: an `ORDER_ACTOR_KINDS` value. */
+  @Column({ type: 'text', nullable: true })
+  cancelSource!: OrderActorKind | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  confirmedAt!: Date | null;
 }

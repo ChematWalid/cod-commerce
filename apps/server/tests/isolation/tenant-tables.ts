@@ -111,6 +111,18 @@ export const ORDER_INTAKE_TABLE_COUNTS = {
   visitor_event: BY_BUSINESS('visitor_event'),
 } as const;
 
+/**
+ * The order-ops tables (P4.S1, D4100, D4103): the business's cancel reasons, custom statuses and order settings, the
+ * order comments and the partitioned timeline. Counted from P4 on; the P4 isolation world (Task 14) fills each.
+ */
+export const ORDER_OPS_TABLE_COUNTS = {
+  cancel_reason: BY_BUSINESS('cancel_reason'),
+  custom_status: BY_BUSINESS('custom_status'),
+  order_settings: BY_BUSINESS('order_settings'),
+  order_comment: BY_BUSINESS('order_comment'),
+  order_event: BY_BUSINESS('order_event'),
+} as const;
+
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
 const P2_TABLE_COUNTS = {
   ...TENANT_TABLE_COUNTS,
@@ -125,8 +137,11 @@ const P2_TABLE_COUNTS = {
 /** The tables only the P3 world fills: delivery pricing's (P3.S1), the storefront's (P3.S2), the intake's (P3.S4). */
 const P3_TABLE_COUNTS = { ...DELIVERY_PRICING_TABLE_COUNTS, ...STOREFRONT_TABLE_COUNTS, ...ORDER_INTAKE_TABLE_COUNTS };
 
-/** Every counted table: the P2 world's and the P3 world's. */
-const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS };
+/** The tables only the P4 world fills: order-ops' (P4.S1). */
+const P4_TABLE_COUNTS = { ...ORDER_OPS_TABLE_COUNTS };
+
+/** Every counted table: the P2 world's, the P3 world's and the P4 world's. */
+const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS, ...P4_TABLE_COUNTS };
 
 export type TenantTable = keyof typeof ALL_TABLE_COUNTS;
 
@@ -158,6 +173,12 @@ export const ORDER_INTAKE_TABLES = Object.keys(ORDER_INTAKE_TABLE_COUNTS) as Ten
 
 /** The P3 tables (P3.S1, P3.S2, P3.S4): each P3 world fills its own lane's, none is in P2's. */
 export const P3_TENANT_TABLES = Object.keys(P3_TABLE_COUNTS) as TenantTable[];
+
+/** The order-ops tables (P4.S1). */
+export const ORDER_OPS_TABLES = Object.keys(ORDER_OPS_TABLE_COUNTS) as TenantTable[];
+
+/** The P4 tables: none is in P2's or P3's. */
+export const P4_TENANT_TABLES = Object.keys(P4_TABLE_COUNTS) as TenantTable[];
 
 /** Runs one SQL statement with parameters; the e2e test passes TypeORM's, the evidence runner a `pg` client's. */
 export interface SqlRunner {

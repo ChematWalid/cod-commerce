@@ -1,0 +1,37 @@
+import {
+  SNOWFLAKE_ID_GENERATOR,
+  type SnowflakeIdGeneratorPort,
+  type TenantRepository,
+  TenantRepositoryFactory,
+} from '@cod/plugin-tenancy';
+import type { TenantScope } from '@cod/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import type { NewOrderEvent, OrderEventRow, OrderEventStore } from '../domain/ports/order-event-store.port';
+import { OrderEventEntity } from './order-event.entity';
+
+const toRow = (entity: OrderEventEntity): OrderEventRow => {
+  const { id, storeId, codOrderId, kind, from, to, actorId, actorKind, payload, occurredAt } = entity;
+  return { id, storeId: String(storeId), codOrderId, kind, from, to, actorId, actorKind, payload, occurredAt };
+};
+
+/** {@link OrderEventStore} on `TenantRepository` (ADR 0002), over the monthly-partitioned `order_event`. */
+@Injectable()
+export class TypeOrmOrderEventStore implements OrderEventStore {
+  private readonly events: TenantRepository<OrderEventEntity>;
+
+  constructor(
+    repositories: TenantRepositoryFactory,
+    @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
+  ) {
+    this.events = repositories.for(OrderEventEntity);
+  }
+
+  async append(scope: TenantScope, event: NewOrderEvent): Promise<void> {
+    await this.events.insert(scope, { ...event, id: this.ids.next() });
+  }
+
+  async listOf(scope: TenantScope, codOrderId: string): Promise<readonly OrderEventRow[]> {
+    const rows = await this.events.find(scope, { where: { codOrderId }, order: { occurredAt: 'ASC', id: 'ASC' } });
+    return rows.map(toRow);
+  }
+}

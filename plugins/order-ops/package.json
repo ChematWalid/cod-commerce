@@ -16,11 +16,16 @@
     "test:integration": "vitest run --configLoader runner -c vitest.integration.config.ts"
   },
   "dependencies": {
+    "@cod/plugin-platform-partitions": "workspace:*",
+    "@cod/plugin-tenancy": "workspace:*",
     "@cod/shared": "workspace:*",
-    "@vendure/core": "3.8.1"
+    "@nestjs/common": "12.4.0",
+    "@vendure/core": "3.8.1",
+    "typeorm": "0.3.31"
   },
   "devDependencies": {
     "@cod/config": "workspace:*",
+    "@cod/plugin-rate-limit": "workspace:*",
     "@cod/testing": "workspace:*",
     "@types/node": "24.19.2",
     "@vendure/testing": "3.8.1",
