@@ -15,6 +15,7 @@ import { VisitorsController } from './api/visitors.controller';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
 import { configureIntakeSpoolReplay } from './infrastructure/intake-spool-replay.task';
 import { INTAKE_SPOOL_PROVIDERS } from './infrastructure/intake-spool.providers';
+import { SpamGateRegistry } from './infrastructure/spam-gate.registry';
 import { ORDER_INTAKE_ENTITIES } from './infrastructure/order-intake-entities';
 import { ORDER_INTAKE_PROVIDERS } from './infrastructure/order-intake.providers';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './infrastructure/plugin-options';
@@ -29,7 +30,8 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
  * Cash-on-delivery order intake (P3.S4): a buyer's signed store submit (`POST /store/orders`) becomes one pending
  * Vendure order, its `cod_order` read-model row and one `order.placed` event; a held intake leaves an `intake_hold`
  * row instead (D3411). Every submit is counted in the rate limiter's intake buckets and checked with Turnstile before
- * its token is verified (D3410, D3413), and a spam gate decides accept, hold or refuse (D3411). Tenancy scopes the
+ * its token is verified (D3410, D3413), and a spam gate decides accept, hold or refuse (D3411): the evaluator the spam
+ * plugin registers in the exported `SpamGateRegistry`, else the P3 screening gate (D4501). Tenancy scopes the
  * read-model tables (ADR 0002), signs the store route and calls the store-creation hook that provisions each channel's
  * COD order rows (D3407); the configuration step installs the ADR 0004/0009 order mechanics (D3406). The offers price
  * and verify the quote and read the buyer history from `cod_order` (D3416); the outbox carries `order.placed`. The Admin
@@ -62,7 +64,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     ...ORDER_INTAKE_PROVIDERS,
     ...INTAKE_SPOOL_PROVIDERS,
   ],
-  exports: [OrderChannelConvergeService],
+  exports: [OrderChannelConvergeService, SpamGateRegistry],
   controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
   adminApiExtensions: {
     schema: orderIntakeAdminApiSchema,

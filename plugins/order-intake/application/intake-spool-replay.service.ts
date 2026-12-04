@@ -182,7 +182,8 @@ export class IntakeSpoolReplayService {
       quoteHash,
       token: this.holdableToken(entry),
       draft,
-      reasons: [...new Set([...entry.holdReasons, reason])],
+      reasons: [...new Set([...entry.holdReasons, reason])].map((code) => ({ code })),
+      device: null,
       signals: entry.signals,
       receivedAt,
     });

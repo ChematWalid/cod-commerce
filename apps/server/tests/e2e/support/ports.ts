@@ -29,4 +29,6 @@ export const E2E_PORTS = {
   p3IntakeSiteverify: 3069,
   /** The Apollo CSRF prevention check on GraphQL multipart uploads (#312). */
   csrfPrevention: 3070,
+  /** P4.S5's spam gate: two businesses' storefront submits weighed by the spam evaluator through the full server. */
+  p4SpamGate: 3071,
 } as const;

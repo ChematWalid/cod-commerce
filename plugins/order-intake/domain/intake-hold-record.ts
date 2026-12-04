@@ -1,21 +1,25 @@
-import type { IntakeHoldReason, IntakeSignalFlag, PublicOrderDraft } from '@cod/shared';
+import type { HeldDevice, HoldReason, IntakeSignalFlag, PublicOrderDraft } from '@cod/shared';
 import { type AnswerBody, answerBodyOf } from './accepted-answer';
 import { INTAKE_HOLD_RETENTION_DAYS } from './constants';
 import type { IntakeScope, VerifiedQuoteToken } from './intake';
-import type { HeldDraft, IntakeHoldRow } from './rows';
+import type { HeldDraft, HoldReasonParams, IntakeHoldRow } from './rows';
 
 const MS_PER_DAY = 86_400_000;
 
 /** An `intake_hold` row before the store gives it an id; its answer gets the same id when it is written. */
 export type NewIntakeHold = Omit<IntakeHoldRow, 'id' | 'answer'> & { readonly answer: AnswerBody };
 
-/** What a hold is built from: the verified token, the draft, why it is held and what the screening recorded. */
+/**
+ * What a hold is built from: the verified token, the draft, why it is held (with each reason's facts), the device the
+ * spam engine weighed (null when it did not) and what the screening recorded.
+ */
 export interface IntakeHoldSource {
   readonly scope: IntakeScope;
   readonly quoteHash: string;
   readonly token: VerifiedQuoteToken;
   readonly draft: PublicOrderDraft;
-  readonly reasons: readonly IntakeHoldReason[];
+  readonly reasons: readonly HoldReason[];
+  readonly device: HeldDevice | null;
   readonly signals: readonly IntakeSignalFlag[];
   readonly receivedAt: Date;
 }
@@ -31,6 +35,13 @@ export function heldDraftOf(draft: PublicOrderDraft): HeldDraft {
   return held;
 }
 
+/** The params of `reasons` by code, or null when no reason has any. */
+function reasonParamsOf(reasons: readonly HoldReason[]): HoldReasonParams | null {
+  const withParams = reasons.filter((reason) => reason.params !== undefined);
+  if (withParams.length === 0) return null;
+  return Object.fromEntries(withParams.map(({ code, params }) => [code, params]));
+}
+
 /**
  * A held intake (D3411): the token's totals in the accepted 201 shape with no number (`track: null`), the parsed draft
  * for the spam review, kept {@link INTAKE_HOLD_RETENTION_DAYS} days. No Vendure order, number or outbox row.
@@ -41,7 +52,9 @@ export function newIntakeHoldOf(source: IntakeHoldSource): NewIntakeHold {
     ...scope,
     quoteHash,
     deviceId: draft.deviceId,
-    reasons: [...source.reasons],
+    reasons: [...new Set(source.reasons.map(({ code }) => code))],
+    reasonParams: reasonParamsOf(source.reasons),
+    device: source.device,
     signals: [...source.signals],
     draft: heldDraftOf(draft),
     answer: answerBodyOf({ track: null, token, draft }),

@@ -1,18 +1,27 @@
+import { OrderIntakePlugin, SpamGateRegistry } from '@cod/plugin-order-intake';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
+import { Inject, type OnModuleInit } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
-import { DEVICE_VELOCITY } from './application/ports/device-velocity.port';
+import { BUYER_STANDING, type BuyerStandingPort } from './application/ports/buyer-standing.port';
+import { DEVICE_VELOCITY, type DeviceVelocityPort } from './application/ports/device-velocity.port';
+import { SPAM_LEVEL, type SpamLevelPort } from './application/ports/spam-level.port';
+import { SpamEvaluator } from './application/spam-evaluator';
+import { TypeOrmBuyerStanding } from './infrastructure/buyer-standing.repository';
 import { SPAM_OPTIONS, type SpamPluginOptions } from './infrastructure/plugin-options';
 import { SPAM_ENTITIES } from './infrastructure/spam-entities';
+import { SpamGateAdapter } from './infrastructure/spam-gate.adapter';
+import { TypeOrmSpamLevel } from './infrastructure/spam-level.repository';
 import { ValkeyDeviceVelocity } from './infrastructure/valkey-device-velocity';
 import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './infrastructure/velocity-valkey';
 
 /**
  * Spam protection (P4.S5): the per-store protection level, the business block list, trusted devices and never-hold
- * numbers (D4505, D4506), and each device's 24 h velocity on Valkey (D4503). Holds stay in order-intake's
+ * numbers (D4505, D4506), and each device's 24 h velocity on Valkey (D4503). Its evaluator answers order-intake's
+ * spam gate, registered in intake's `SpamGateRegistry` at module init (D4501); holds stay in order-intake's
  * `intake_hold` (D4500). This module only wires the layers.
  */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin],
+  imports: [PluginCommonModule, TenancyPlugin, OrderIntakePlugin],
   entities: SPAM_ENTITIES,
   providers: [
     { provide: SPAM_OPTIONS, useFactory: (): SpamPluginOptions => SpamPlugin.requireOptions() },
@@ -23,13 +32,24 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
         new ValkeyDeviceVelocity(valkey, options.appEnv),
       inject: [VELOCITY_VALKEY, SPAM_OPTIONS],
     },
+    { provide: BUYER_STANDING, useClass: TypeOrmBuyerStanding },
+    { provide: SPAM_LEVEL, useClass: TypeOrmSpamLevel },
+    {
+      provide: SpamGateAdapter,
+      useFactory: (standing: BuyerStandingPort, settings: SpamLevelPort, velocity: DeviceVelocityPort) =>
+        new SpamGateAdapter(new SpamEvaluator({ standing, settings, velocity })),
+      inject: [BUYER_STANDING, SPAM_LEVEL, DEVICE_VELOCITY],
+    },
   ],
   compatibility: '^3.8.0',
 })
-// A Vendure plugin is a decorated class; `init` keeps its options where the providers read them.
-// eslint-disable-next-line @typescript-eslint/no-extraneous-class
-export class SpamPlugin {
+export class SpamPlugin implements OnModuleInit {
   static options: SpamPluginOptions | undefined;
+
+  constructor(
+    @Inject(SpamGateRegistry) private readonly gates: SpamGateRegistry,
+    @Inject(SpamGateAdapter) private readonly gate: SpamGateAdapter,
+  ) {}
 
   /** Registers the plugin with its options. */
   static init(options: SpamPluginOptions): typeof SpamPlugin {
@@ -43,5 +63,10 @@ export class SpamPlugin {
       throw new Error('SpamPlugin is registered without options: use SpamPlugin.init(...)');
     }
     return SpamPlugin.options;
+  }
+
+  /** Makes the evaluator the gate every storefront submit asks (D4501). */
+  onModuleInit(): void {
+    this.gates.register(this.gate);
   }
 }

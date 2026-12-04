@@ -1,4 +1,4 @@
-import { toBusinessId, toStoreId } from '@cod/shared';
+import { type IntakeHoldReason, toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { IntakeTransaction, type Placement } from '../../application/intake-transaction';
 import { acceptedAnswerOf } from '../../domain/accepted-answer';
@@ -24,11 +24,19 @@ const aPlacement = (): Placement => ({
   receivedAt: RECEIVED_AT,
 });
 
-/** The hold a duplicate of the placement wrote first: by `deviceId`, `msBefore` ms before the placement arrived. */
-const aHoldClaim = (deviceId: string, msBefore: number): IntakeClaim => ({
+/**
+ * The hold a duplicate of the placement wrote first: by `deviceId`, `msBefore` ms before the placement arrived, held
+ * for `reasons` (a failed Turnstile by default).
+ */
+const aHoldClaim = (
+  deviceId: string,
+  msBefore: number,
+  reasons: readonly IntakeHoldReason[] = ['TURNSTILE_FAILED'],
+): IntakeClaim => ({
   kind: 'hold',
   id: A_HOLD_ID,
   deviceId,
+  reasons,
   createdAt: new Date(RECEIVED_AT.getTime() - msBefore),
   answer: acceptedAnswerOf({ id: A_HOLD_ID, track: null, token: aVerifiedToken(), draft: aDraft() }),
 });
@@ -132,6 +140,11 @@ describe('the intake transaction (D3405)', () => {
   it.each([
     ['a hold from another device', aHoldClaim(OTHER_DEVICE, 2_000)],
     ['a hold of the same device outside the replay window', aHoldClaim(aDraft().deviceId, REPLAY_WINDOW_MS + 1)],
+    [
+      'a spam hold of the same device (D4508)',
+      aHoldClaim(aDraft().deviceId, 2_000, ['TURNSTILE_FAILED', 'TEST_ORDER']),
+    ],
+    ['a velocity hold of the same device', aHoldClaim(aDraft().deviceId, 2_000, ['DEVICE_VELOCITY'])],
     [
       'a placed order of the same device',
       {

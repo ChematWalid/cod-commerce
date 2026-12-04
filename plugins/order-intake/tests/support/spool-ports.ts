@@ -146,13 +146,8 @@ function claimingHolds(steps: StepLog, postgres: FakePostgres): IntakeHoldStore 
       postgres.holdContexts.push(ctx);
       const id = `52000000000000${String(postgres.claims.size + 1).padStart(5, '0')}`;
       const answer = { id, ...hold.answer };
-      postgres.claims.set(hold.quoteHash, {
-        kind: 'hold',
-        id,
-        deviceId: hold.deviceId,
-        createdAt: hold.createdAt,
-        answer,
-      });
+      const { deviceId, reasons, createdAt } = hold;
+      postgres.claims.set(hold.quoteHash, { kind: 'hold', id, deviceId, reasons, createdAt, answer });
       return Promise.resolve(id);
     },
     delete: () => Promise.resolve(),

@@ -2,13 +2,13 @@ import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { RequestTenantScope, TenancyPlugin, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
 import { createPluginTestEnvironment, loadPluginTestDbConfig, PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
-import { RequestContextService } from '@vendure/core';
+import { PluginCommonModule, RequestContextService, VendurePlugin } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AllowedPhoneEntity } from '../../infrastructure/allowed-phone.entity';
 import { SpamBlockEntity } from '../../infrastructure/spam-block.entity';
+import { SPAM_ENTITIES } from '../../infrastructure/spam-entities';
 import { SpamSettingsEntity } from '../../infrastructure/spam-settings.entity';
 import { TrustedDeviceEntity } from '../../infrastructure/trusted-device.entity';
-import { SpamPlugin } from '../../spam.plugin';
 
 const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
 /** One snowflake worker id per spam integration file. */
@@ -20,6 +20,15 @@ const PHONE = '+213555123456';
 const DEVICE = '0b6f4c1e-7d1a-4c55-9a43-5f2a3c0e9b11';
 const AT = new Date('2026-12-01T10:00:00Z');
 
+/**
+ * The spam tables alone: `SpamPlugin` imports the order intake for its gate (D4501), whose chain these table tests
+ * do not need; `entities.test.ts` checks the plugin registers exactly these.
+ */
+@VendurePlugin({ imports: [PluginCommonModule], entities: SPAM_ENTITIES })
+// A Vendure plugin is a decorated class; this one only registers the tables.
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class
+class SpamTablesTestPlugin {}
+
 const { server } = createPluginTestEnvironment({
   plugins: [
     // Tenancy keys its limiter by `req.ip`: these tests send no client address header.
@@ -29,7 +38,7 @@ const { server } = createPluginTestEnvironment({
       platformDomain: 'localhost',
       snowflakeWorkerId: SNOWFLAKE_WORKER_ID,
     }),
-    SpamPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv: 'test-spam-tables' }),
+    SpamTablesTestPlugin,
   ],
   db: loadPluginTestDbConfig(process.env),
 });

@@ -1855,6 +1855,9 @@ importers:
 
   plugins/spam:
     dependencies:
+      '@cod/plugin-order-intake':
+        specifier: workspace:*
+        version: link:../order-intake
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy

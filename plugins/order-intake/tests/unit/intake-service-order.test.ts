@@ -1,10 +1,12 @@
-import { toBusinessId, toStoreId } from '@cod/shared';
+import { type SpamGateInput, toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { IntakeService } from '../../application/intake.service';
 import { IntakeTransaction } from '../../application/intake-transaction';
 import { STOCK_REFUSAL_STEP } from '../../domain/constants';
 import { OrderBuildRefusedError } from '../../domain/errors';
 import type { TokenVerdict } from '../../domain/intake';
+import type { NewIntakeHold } from '../../domain/intake-hold-record';
+import type { IntakeHoldStore } from '../../domain/ports/intake-hold-store.port';
 import type { OrderWriterPort } from '../../domain/ports/order-writer.port';
 import { DefaultSpamGate, type SpamGate } from '../../domain/spam-gate';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
@@ -27,6 +29,7 @@ const SIGNALS = { client: { ip: '198.51.100.7', signer: 'test' }, receivedAt: ne
 interface ServiceFakes extends GuardFindings {
   readonly writer?: OrderWriterPort;
   readonly gate?: SpamGate;
+  readonly holds?: IntakeHoldStore;
 }
 
 /** The service over recording fakes; the transaction's steps and the replay cache writes land in `steps` too. */
@@ -45,7 +48,11 @@ function serviceWith(steps: StepLog, verdict: TokenVerdict, fakes: ServiceFakes 
       },
     },
     meter: { increment: () => undefined },
-    placement: new IntakeTransaction({ ...transactionPorts, writer: fakes.writer ?? transactionPorts.writer }),
+    placement: new IntakeTransaction({
+      ...transactionPorts,
+      writer: fakes.writer ?? transactionPorts.writer,
+      holds: fakes.holds ?? transactionPorts.holds,
+    }),
   });
 }
 
@@ -233,7 +240,7 @@ describe('the intake service (D3404)', () => {
   it('holds, instead of placing, a priced intake the gate holds', async () => {
     // Arrange
     const steps: StepLog = [];
-    const gate = gateAnswering({ verdict: 'hold', reasons: ['TURNSTILE_FAILED'] });
+    const gate = gateAnswering({ verdict: 'hold', reasons: [{ code: 'TURNSTILE_FAILED' }], device: null });
     const service = serviceWith(steps, { ok: true, token: aVerifiedToken() }, { gate });
 
     // Act
@@ -243,5 +250,51 @@ describe('the intake service (D3404)', () => {
     expect(result).toMatchObject({ kind: 'held', answer: { id: A_HOLD_ID, track: null } });
     expect(steps).toContain('quote:read');
     expect(steps.filter((step) => PLACING_STEPS.includes(step))).toEqual([]);
+  });
+
+  it('asks the gate with the signed client address and the arrival, and holds with its reasons and device', async () => {
+    // Arrange
+    const asked: SpamGateInput[] = [];
+    const inserted: NewIntakeHold[] = [];
+    const device = {
+      key: aDraft().deviceId,
+      os: 'android',
+      browser: 'chrome',
+      inApp: 'browser',
+      deviceType: 'mobile',
+      submissions24h: 1,
+      phones24h: 1,
+      wilayas24h: 1,
+    };
+    const gate: SpamGate = {
+      evaluate: (_ctx, input) => {
+        asked.push(input);
+        return Promise.resolve({
+          verdict: 'hold',
+          reasons: [{ code: 'TEST_ORDER' }, { code: 'JUNK_PHONE', params: { distinctDigits: 1 } }],
+          device,
+        });
+      },
+    };
+    const holds: IntakeHoldStore = {
+      insert: (_ctx, hold) => {
+        inserted.push(hold);
+        return Promise.resolve(A_HOLD_ID);
+      },
+      delete: () => Promise.resolve(),
+    };
+    const service = serviceWith([], { ok: true, token: aVerifiedToken() }, { gate, holds });
+
+    // Act
+    const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    expect(result).toMatchObject({ kind: 'held', answer: { id: A_HOLD_ID, track: null } });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatchObject({ clientIp: '198.51.100.7', receivedAt: SIGNALS.receivedAt, holdReasons: [] });
+    expect(inserted.map(({ reasons, reasonParams }) => ({ reasons, reasonParams }))).toEqual([
+      { reasons: ['TEST_ORDER', 'JUNK_PHONE'], reasonParams: { JUNK_PHONE: { distinctDigits: 1 } } },
+    ]);
+    expect(inserted[0]?.device).toEqual(device);
   });
 });
