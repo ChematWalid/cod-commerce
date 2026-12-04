@@ -4,6 +4,8 @@
 // projector and the reader (D4100, D4109), re-checks a restored order's stock with the saleable check (D4112), and
 // acts only within the order list's reach (`listCallerOf`, `codOrderScopeOf`, D4117).
 export { OrderIntakePlugin } from './order-intake.plugin';
+// Re-exported so the built `.d.ts` chain loads the `CustomOrderStates` augmentation for packages built against dist.
+export { COD_PENDING_STATE } from './infrastructure/vendure/cod-order-process';
 export type { OrderIntakePluginOptions } from './infrastructure/plugin-options';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context.port';
 export { type OrderChannelConvergeFailure, OrderChannelConvergeFailedError } from './domain/errors';
