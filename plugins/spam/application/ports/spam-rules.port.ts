@@ -18,6 +18,16 @@ export interface SpamRulesLock {
   lockStore(tx: TenantScope, storeId: StoreId): Promise<void>;
 }
 
+/** The rules a gated submit is weighed with (D4603). */
+export interface SpamRulesPort {
+  /**
+   * The store's rules in evaluation order, read per submit (`shortcut: 25 rows, cache when store volume needs it`,
+   * D4610 j); `null` when they cannot be read (already logged), so the submit is weighed without them (fail open).
+   */
+  rulesOf(scope: TenantScope, storeId: StoreId): Promise<readonly SpamRuleView[] | null>;
+}
+
 /** Injection tokens of the ports above. */
 export const SPAM_RULES: unique symbol = Symbol('SpamRuleStore');
 export const SPAM_RULES_LOCK: unique symbol = Symbol('SpamRulesLock');
+export const SPAM_GATE_RULES: unique symbol = Symbol('SpamRulesPort');

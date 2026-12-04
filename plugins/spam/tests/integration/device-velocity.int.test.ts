@@ -33,7 +33,7 @@ describe('Valkey device velocity', () => {
     valkey.onApplicationShutdown();
   });
 
-  it('counts a device over a sliding 24 h and keeps its sets 24 h', async () => {
+  it('keeps the built-in counts to 24 h while the 7 d window still counts a 25 h-old submit (D4610 d)', async () => {
     // Arrange
     const deviceKey = randomUUID();
     const submit = (hours: number, phoneE164: string, provinceCode: string) =>
@@ -42,12 +42,36 @@ describe('Valkey device velocity', () => {
     await submit(10, '+213555000002', '31');
 
     // Act
-    const counts = await submit(25, '+213555000002', '31');
+    const counted = await submit(25, '+213555000002', '31');
     const ttl = await inspector.ttl(`${APP_ENV}:spam:velocity:9101:${deviceKey}:phones`);
 
     // Assert
-    expect(counts).toEqual({ submissions24h: 2, phones24h: 1, wilayas24h: 1 });
-    expect(ttl).toBeGreaterThan(86_000);
+    expect(counted?.counts).toEqual({ submissions24h: 2, phones24h: 1, wilayas24h: 1 });
+    expect(counted?.windows).toEqual({
+      device_orders: { '1h': 1, '6h': 1, '24h': 2, '7d': 3 },
+      device_phones: { '1h': 1, '6h': 1, '24h': 1, '7d': 2 },
+    });
+    expect(ttl).toBeGreaterThan(604_000);
+  });
+
+  it('forgets a submit older than 7 days', async () => {
+    // Arrange
+    const deviceKey = randomUUID();
+    const submit = (hours: number) =>
+      velocity.record(SCOPE, {
+        deviceKey,
+        phoneE164: '+213555000001',
+        provinceCode: '16',
+        at: new Date(T0 + hours * HOUR_MS),
+      });
+    await submit(0);
+
+    // Act
+    const counted = await submit(169);
+
+    // Assert
+    expect(counted?.windows.device_orders['7d']).toBe(1);
+    expect(await inspector.zcard(`${APP_ENV}:spam:velocity:9101:${deviceKey}:submits`)).toBe(1);
   });
 
   it('answers null instead of throwing when Valkey cannot be reached', async () => {

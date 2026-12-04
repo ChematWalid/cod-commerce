@@ -1,69 +1,7 @@
-import {
-  type IntakeHoldReason,
-  type PublicOrderDraft,
-  type SpamGateInput,
-  type SpamLevel,
-  toBusinessId,
-  toStoreId,
-} from '@cod/shared';
+import type { PublicOrderDraft, SpamLevel } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import type { BuyerStanding } from '../../application/ports/buyer-standing.port';
-import type { VelocitySubmit } from '../../application/ports/device-velocity.port';
-import { SpamEvaluator } from '../../application/spam-evaluator';
 import { heldDeviceOf, type VelocityCounts } from '../../domain/held-device';
-
-const TENANT = { businessId: toBusinessId('9101') };
-const STORE = toStoreId('9201');
-const DEVICE = '0b6f4c1e-7d1a-4c55-9a43-5f2a3c0e9b11';
-const RECEIVED_AT = new Date('2026-12-01T10:00:00Z');
-const UA = 'Mozilla/5.0 (Linux; Android 14; SM-A145F) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36';
-const ONE_SUBMIT: VelocityCounts = { submissions24h: 1, phones24h: 1, wilayas24h: 1 };
-
-/** A draft by `name` on `phone` (E.164), from {@link DEVICE} with {@link UA}. */
-const aDraft = (name = 'Amina Buyer', phone = '+213555123456'): PublicOrderDraft => ({
-  quoteToken: 'token',
-  stopdesk: false,
-  codes: [],
-  deviceId: DEVICE,
-  pageMs: 15_000,
-  formMs: 9_000,
-  overweightFeeShown: 0,
-  orderClient: { name, phone, provinceCode: '16', townOns: '1601' },
-  orderItems: [{ variantId: '1', quantity: 1 }],
-  userAgent: UA,
-});
-
-const inputOf = (draft: PublicOrderDraft, holdReasons: readonly IntakeHoldReason[] = []): SpamGateInput => ({
-  scope: { ...TENANT, storeId: STORE },
-  draft,
-  holdReasons,
-  signals: [],
-  clientIp: '198.51.100.7',
-  receivedAt: RECEIVED_AT,
-});
-
-/** What the fakes answer: the buyer's standing, the store level (none stored by default) and the velocity. */
-interface World {
-  readonly standing?: BuyerStanding;
-  readonly level?: SpamLevel | null;
-  readonly counts?: VelocityCounts | null;
-}
-
-/** An evaluator over fakes answering `world`; `recorded` keeps every velocity submit. */
-function evaluatorIn(world: World = {}): { evaluator: SpamEvaluator; recorded: VelocitySubmit[] } {
-  const recorded: VelocitySubmit[] = [];
-  const evaluator = new SpamEvaluator({
-    standing: { standingOf: () => Promise.resolve(world.standing ?? 'none') },
-    settings: { levelOf: () => Promise.resolve(world.level ?? null) },
-    velocity: {
-      record: (_scope, submit) => {
-        recorded.push(submit);
-        return Promise.resolve(world.counts === undefined ? ONE_SUBMIT : world.counts);
-      },
-    },
-  });
-  return { evaluator, recorded };
-}
+import { aDraft, DEVICE, evaluatorIn, inputOf, ONE_SUBMIT, RECEIVED_AT, TENANT } from '../fakes/evaluator-world';
 
 describe('the spam evaluator (D4504, D4505, D4514)', () => {
   it('holds a "test" order with a repeated-digit phone as TEST_ORDER and JUNK_PHONE, with its device', async () => {

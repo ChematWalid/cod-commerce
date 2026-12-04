@@ -191,12 +191,15 @@ export async function holdIn(spam: SpamSuite, store: IntakeBusiness, deviceId: s
   return answer.id;
 }
 
-/** A plain submit of `phone` in `store` from `deviceId`: the raw answer (201 placed or held, 403 refused). */
+/** A plain submit of `quantity` (1) units on `phone` in `store` from `deviceId`: the raw answer (201 placed or held, 403 refused). */
 export async function submitFrom(
   spam: SpamSuite,
   store: IntakeBusiness,
-  spec: { readonly phone: string; readonly deviceId?: string },
+  spec: { readonly phone: string; readonly deviceId?: string; readonly quantity?: number },
 ): Promise<RawResponse> {
-  const draft = await quotedDraft(spam.ports, store, { phone: spec.phone });
+  const draft = await quotedDraft(spam.ports, store, {
+    phone: spec.phone,
+    ...(spec.quantity === undefined ? {} : { quantity: spec.quantity }),
+  });
   return submitTo(spam.ports, store.storeId, { ...draft, deviceId: spec.deviceId ?? randomUUID() });
 }

@@ -35,7 +35,26 @@ describe('device velocity (D4503)', () => {
     const counts = await velocity.record(A, submitAt(2, '+213555000001', '16'));
 
     // Assert
-    expect(counts).toEqual({ submissions24h: 3, phones24h: 2, wilayas24h: 2 });
+    expect(counts?.counts).toEqual({ submissions24h: 3, phones24h: 2, wilayas24h: 2 });
+  });
+
+  it('counts the submits and numbers of each rule window from 1 h to 7 days (D4604)', async () => {
+    // Arrange
+    const velocity = velocityOn(new FakeVelocityValkey());
+    await velocity.record(A, submitAt(0, '+213555000001'));
+    await velocity.record(A, submitAt(100, '+213555000002'));
+    await velocity.record(A, submitAt(166, '+213555000003'));
+    await velocity.record(A, submitAt(169.5, '+213555000003'));
+
+    // Act
+    const counts = await velocity.record(A, submitAt(170, '+213555000004'));
+
+    // Assert
+    expect(counts?.windows).toEqual({
+      device_orders: { '1h': 2, '6h': 3, '24h': 3, '7d': 4 },
+      device_phones: { '1h': 2, '6h': 2, '24h': 2, '7d': 3 },
+    });
+    expect(counts?.counts).toEqual({ submissions24h: 3, phones24h: 2, wilayas24h: 1 });
   });
 
   it('forgets what is older than 24 hours, sliding', async () => {
@@ -48,7 +67,7 @@ describe('device velocity (D4503)', () => {
     const counts = await velocity.record(A, submitAt(25, '+213555000003', '31'));
 
     // Assert
-    expect(counts).toEqual({ submissions24h: 2, phones24h: 2, wilayas24h: 1 });
+    expect(counts?.counts).toEqual({ submissions24h: 2, phones24h: 2, wilayas24h: 1 });
   });
 
   it("never counts business A's submits for the same device in business B", async () => {
@@ -61,10 +80,11 @@ describe('device velocity (D4503)', () => {
     const counts = await velocity.record(B, submitAt(2));
 
     // Assert
-    expect(counts).toEqual({ submissions24h: 1, phones24h: 1, wilayas24h: 1 });
+    expect(counts?.counts).toEqual({ submissions24h: 1, phones24h: 1, wilayas24h: 1 });
+    expect(counts?.windows.device_orders['7d']).toBe(1);
   });
 
-  it('keeps each set 24 hours after its last submit', async () => {
+  it('keeps each set 7 days after its last submit, the longest rule window', async () => {
     // Arrange
     const valkey = new FakeVelocityValkey();
 
@@ -72,7 +92,7 @@ describe('device velocity (D4503)', () => {
     await velocityOn(valkey).record(A, submitAt(0));
 
     // Assert
-    expect([...valkey.expiries.values()]).toEqual([86_400, 86_400, 86_400]);
+    expect([...valkey.expiries.values()]).toEqual([604_800, 604_800, 604_800]);
     expect([...valkey.expiries.keys()].every((key) => key.startsWith(`test:spam:velocity:9101:${DEVICE}:`))).toBe(true);
   });
 

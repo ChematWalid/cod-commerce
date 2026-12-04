@@ -1,7 +1,14 @@
 import type { Provider } from '@nestjs/common';
 import { SPAM_TRANSACTIONS, type SpamTransactionPort } from '../application/ports/spam-blocks.port';
-import { SPAM_RULES, SPAM_RULES_LOCK, type SpamRuleStore, type SpamRulesLock } from '../application/ports/spam-rules.port';
+import {
+  SPAM_GATE_RULES,
+  SPAM_RULES,
+  SPAM_RULES_LOCK,
+  type SpamRuleStore,
+  type SpamRulesLock,
+} from '../application/ports/spam-rules.port';
 import { SpamRulesService } from '../application/spam-rules.service';
+import { GateSpamRules } from './gate-spam-rules';
 import { PgSpamRulesLock } from './pg-spam-rules-lock';
 import { TypeOrmSpamRules } from './spam-rule.repository';
 
@@ -9,6 +16,7 @@ import { TypeOrmSpamRules } from './spam-rule.repository';
 export const SPAM_RULES_PROVIDERS: Provider[] = [
   { provide: SPAM_RULES, useClass: TypeOrmSpamRules },
   { provide: SPAM_RULES_LOCK, useClass: PgSpamRulesLock },
+  { provide: SPAM_GATE_RULES, useClass: GateSpamRules },
   {
     provide: SpamRulesService,
     useFactory: (rules: SpamRuleStore, lock: SpamRulesLock, transactions: SpamTransactionPort) =>

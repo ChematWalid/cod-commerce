@@ -6,6 +6,7 @@ import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { BUYER_STANDING, type BuyerStandingPort } from './application/ports/buyer-standing.port';
 import { DEVICE_VELOCITY, type DeviceVelocityPort } from './application/ports/device-velocity.port';
 import { SPAM_LEVEL, type SpamLevelPort } from './application/ports/spam-level.port';
+import { SPAM_GATE_RULES, type SpamRulesPort } from './application/ports/spam-rules.port';
 import { SpamEvaluator } from './application/spam-evaluator';
 import { BansController } from './api/bans.controller';
 import { HeldOrdersController } from './api/held-orders.controller';
@@ -27,7 +28,7 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
 
 /**
  * Spam protection (P4.S5): the per-store protection level, the business block list, trusted devices and never-hold
- * numbers (D4505, D4506), each store's rules (D4600), and each device's 24 h velocity on Valkey (D4503). Its evaluator answers order-intake's
+ * numbers (D4505, D4506), each store's rules (D4600, D4603), and each device's velocity on Valkey (D4503, D4604). Its evaluator answers order-intake's
  * spam gate, registered in intake's `SpamGateRegistry` at module init (D4501); holds stay in order-intake's
  * `intake_hold` (D4500) and are reviewed through its `HoldReview` by the REST API here. This module only wires the
  * layers.
@@ -48,9 +49,13 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
     { provide: SPAM_LEVEL, useClass: TypeOrmSpamLevel },
     {
       provide: SpamGateAdapter,
-      useFactory: (standing: BuyerStandingPort, settings: SpamLevelPort, velocity: DeviceVelocityPort) =>
-        new SpamGateAdapter(new SpamEvaluator({ standing, settings, velocity })),
-      inject: [BUYER_STANDING, SPAM_LEVEL, DEVICE_VELOCITY],
+      useFactory: (
+        standing: BuyerStandingPort,
+        settings: SpamLevelPort,
+        velocity: DeviceVelocityPort,
+        rules: SpamRulesPort,
+      ) => new SpamGateAdapter(new SpamEvaluator({ standing, settings, velocity, rules })),
+      inject: [BUYER_STANDING, SPAM_LEVEL, DEVICE_VELOCITY, SPAM_GATE_RULES],
     },
     ...SPAM_REVIEW_PROVIDERS,
     ...SPAM_RULES_PROVIDERS,
