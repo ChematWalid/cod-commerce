@@ -1,4 +1,5 @@
 import { ListSearch, ListToolbar } from '@cod/plugin-merchant-shell/shell-api';
+import { SPAM_SEARCH_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -14,14 +15,7 @@ import {
   TabsTrigger,
 } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
-import {
-  ALL_STORES,
-  HELD_SEARCH_MAX,
-  HELD_VIEWS,
-  type HeldListState,
-  type HeldView,
-  isHeldView,
-} from '../model/held-list-state';
+import { ALL_STORES, HELD_VIEWS, type HeldListState, type HeldView, isHeldView } from '../model/held-list-state';
 
 /** A store of the filter: its name and how many submits it holds now. */
 export interface StoreOption {
@@ -116,7 +110,7 @@ export function HeldToolbar(props: HeldToolbarProps): ReactNode {
         {state.view === 'list' && (
           <ListSearch
             label={i18n._('spam.search')}
-            maxLength={HELD_SEARCH_MAX}
+            maxLength={SPAM_SEARCH_MAX}
             value={state.search}
             onChange={(event) => {
               onChange({ search: event.target.value });

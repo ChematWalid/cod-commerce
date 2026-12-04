@@ -91,25 +91,22 @@ export class HeldOrdersService {
     return this.ports.held.discard(caller.scope, caller.reach.manage, holdId);
   }
 
-  /** Discards every hold the filter names in the caller's managed stores; how many went. */
+  /**
+   * Discards up to {@link DISCARD_ROUND} holds the filter names in the caller's managed stores, so one request stays
+   * short; `more` says the caller should call again.
+   */
   async discardAll(caller: SpamCaller, filter: HeldFilter): Promise<HeldDiscardedView> {
     const { storeId, ...rest } = filter;
     const stores = requireStores(caller.reach.manage, storeId);
-    const narrowed = this.filterOf(caller, stores, rest);
+    const round = await this.ports.held.list(caller.scope, stores, {
+      ...this.filterOf(caller, stores, rest),
+      limit: DISCARD_ROUND,
+    });
     let discarded = 0;
-    let afterId: string | undefined;
-    for (;;) {
-      const round = await this.ports.held.list(caller.scope, stores, {
-        ...narrowed,
-        limit: DISCARD_ROUND,
-        ...(afterId === undefined ? {} : { afterId }),
-      });
-      for (const hold of round) {
-        if (await this.ports.held.discard(caller.scope, stores, hold.id)) discarded += 1;
-      }
-      if (round.length < DISCARD_ROUND) return { discarded };
-      afterId = round.at(-1)?.id;
+    for (const hold of round) {
+      if (await this.ports.held.discard(caller.scope, stores, hold.id)) discarded += 1;
     }
+    return { discarded, more: round.length === DISCARD_ROUND };
   }
 
   /**
@@ -119,8 +116,7 @@ export class HeldOrdersService {
   async discardAndBlock(caller: SpamCaller, body: DiscardAndBlockBody): Promise<HeldDiscardedView> {
     requireBusiness(caller.reach, caller.reach.manage);
     const ban = await this.ports.bans.ban(caller.scope, { kind: 'device', value: body.deviceKey }, body.reason);
-    const { discarded } = await this.discardAll(caller, { deviceKey: body.deviceKey });
-    return { discarded, blocked: ban.created };
+    return { ...(await this.discardAll(caller, { deviceKey: body.deviceKey })), blocked: ban.created };
   }
 
   private seesPhone(caller: SpamCaller, storeId: StoreId): boolean {

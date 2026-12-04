@@ -13,7 +13,7 @@ import {
   type TrustedDeviceView,
 } from '@cod/shared';
 import { TrustedDevicesFullError } from '../domain/errors';
-import { blockTargetOf, type SpamBlockRow } from '../domain/spam-block';
+import { type BlockTarget, blockTargetOf, type SpamBlockRow } from '../domain/spam-block';
 import { coversBusiness, requireBusiness } from '../domain/spam-reach';
 import type { BuyerBans } from './buyer-bans.service';
 import type { SpamCaller } from './held-orders.service';
@@ -57,15 +57,14 @@ export class SpamListsService {
 
   /** Bans a phone or device in every store of the business (`customer.banned` once); a repeat keeps the row. */
   async ban(caller: SpamCaller, body: OrderBanBody): Promise<OrderBanView> {
-    requireBusiness(caller.reach, caller.reach.manage);
-    const { block, created } = await this.ports.bans.ban(caller.scope, blockTargetOf(body), body.reason);
+    const target = this.writableTarget(caller, body);
+    const { block, created } = await this.ports.bans.ban(caller.scope, target, body.reason);
     return { block: this.blockView(caller, block), created };
   }
 
   /** Lifts the ban on a phone or device in every store (`customer.unbanned` once); false when none was there. */
   async unban(caller: SpamCaller, body: OrderUnbanBody): Promise<OrderUnbanView> {
-    requireBusiness(caller.reach, caller.reach.manage);
-    return { unbanned: (await this.ports.bans.unban(caller.scope, blockTargetOf(body))) !== null };
+    return { unbanned: (await this.ports.bans.unban(caller.scope, this.writableTarget(caller, body))) !== null };
   }
 
   /** Lifts block `id` (and writes `customer.unbanned`); false when the business holds no such block. */
@@ -123,6 +122,17 @@ export class SpamListsService {
   async untrust(caller: SpamCaller, id: string): Promise<boolean> {
     requireBusiness(caller.reach, caller.reach.manage);
     return this.ports.trusted.delete(caller.scope, id);
+  }
+
+  /**
+   * The ban target, for a caller managing every store; a phone also needs `.view-phone` on every store, else its
+   * answer (`created`, `unbanned`) would tell a masked caller whether a number is blocked. @throws SpamBusinessRefusedError
+   */
+  private writableTarget(caller: SpamCaller, body: OrderBanBody | OrderUnbanBody): BlockTarget {
+    requireBusiness(caller.reach, caller.reach.manage);
+    const target = blockTargetOf(body);
+    if (target.kind === 'phone') requireBusiness(caller.reach, caller.reach.viewPhone);
+    return target;
   }
 
   private seesPhones(caller: SpamCaller): boolean {

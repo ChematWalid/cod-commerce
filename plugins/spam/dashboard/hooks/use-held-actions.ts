@@ -11,15 +11,23 @@ const ltrIsolate = (text: string): string => `⁦${text}⁩`;
 const holdPathOf = (order: HeldOrderView, action: 'release' | 'discard'): string =>
   `/spam/held/${encodeURIComponent(order.id)}/${action}`;
 
-/** Runs a discard write, then closes its confirmation (if any) and says how many went. */
+/**
+ * Runs a discard write, again while the server says more remain (a bulk discard is capped per request), then closes
+ * its confirmation (if any) and says how many went.
+ */
 function useDiscard() {
   const { i18n } = useLingui();
   const write = useSpamWrite<HeldDiscardedView>();
-  const run = (request: SpamWrite, close: () => void = () => undefined): void => {
+  const run = (request: SpamWrite, close: () => void = () => undefined, before = 0): void => {
     write.mutate(request, {
       onSuccess: (answer) => {
+        const count = before + answer.discarded;
+        if (answer.more === true && answer.discarded > 0) {
+          run(request, close, count);
+          return;
+        }
         close();
-        toast.success(i18n._('spam.toast-discarded', { count: answer.discarded }));
+        toast.success(i18n._('spam.toast-discarded', { count }));
       },
     });
   };

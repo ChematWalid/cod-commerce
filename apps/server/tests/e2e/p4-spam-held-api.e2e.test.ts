@@ -155,7 +155,10 @@ describe('P4 spam held API', () => {
     const byOwner = await post(a.owner, a, '/spam/held/discard', { deviceKey: device });
 
     // Assert
-    expect([byMember.body, byOwner.body]).toEqual([{ discarded: 1 }, { discarded: 1 }]);
+    expect([byMember.body, byOwner.body]).toEqual([
+      { discarded: 1, more: false },
+      { discarded: 1, more: false },
+    ]);
     expect(await holdRow(ownA[0] ?? '')).toEqual([]);
     expect(await holdRow(ownA[1] ?? '')).toEqual([]);
     expect(await holdRow(inB)).toHaveLength(1);
@@ -178,8 +181,8 @@ describe('P4 spam held API', () => {
     // Assert
     expect(byMember.status).toBe(403);
     expect([first.body, repeat.body]).toEqual([
-      { discarded: 2, blocked: true },
-      { discarded: 0, blocked: false },
+      { discarded: 2, more: false, blocked: true },
+      { discarded: 0, more: false, blocked: false },
     ]);
     expect([inA2.status, inB.status]).toEqual([403, 201]);
     const events = await spam.sql<{ n: number }>(

@@ -65,6 +65,23 @@ describe('spam lists service (D4506)', () => {
     for (const write of writes) await expect(write).rejects.toBeInstanceOf(SpamBusinessRefusedError);
   });
 
+  it('refuses a ban or unban by phone to a manager who does not see phones on every store', async () => {
+    // Arrange
+    const service = serviceOf();
+    const masked = callerOf({ viewPhone: [S1] });
+
+    // Act
+    const byPhone = [
+      service.ban(masked, { phone: '+213555555555', reason: 'fake_orders' }),
+      service.unban(masked, { phone: '+213555555555' }),
+    ];
+    const byDevice = await service.unban(masked, { deviceKey: 'device' });
+
+    // Assert
+    for (const write of byPhone) await expect(write).rejects.toBeInstanceOf(SpamBusinessRefusedError);
+    expect(byDevice).toEqual({ unbanned: false });
+  });
+
   it('masks never-hold numbers unless the caller sees phones on every store', async () => {
     // Arrange
     const allowed = memoryList();

@@ -9,9 +9,6 @@ export const isHeldView = (value: string): value is HeldView => (HELD_VIEWS as r
 /** The store filter's value for every store of the caller. */
 export const ALL_STORES = 'all';
 
-/** Longest buyer search the held API takes (`heldFilterSchema`). */
-export const HELD_SEARCH_MAX = 100;
-
 /** What the held screen shows: the view, the store, the search and the device "Show orders" narrowed it to. */
 export interface HeldListState {
   readonly view: HeldView;

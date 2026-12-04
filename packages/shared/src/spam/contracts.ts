@@ -99,14 +99,15 @@ export interface SpamSummaryView {
 /** Longest page a spam list answers, and the page it answers when none is asked. */
 export const SPAM_PAGE_MAX = 100;
 export const SPAM_PAGE_DEFAULT = 50;
-const SEARCH_MAX = 100;
+/** Longest buyer search a held list or discard takes. */
+export const SPAM_SEARCH_MAX = 100;
 
 /** Which held submits a list or `POST /spam/held/discard` names: one store, device or reason, a buyer search. */
 export const heldFilterSchema = z.strictObject({
   storeId: idSchema.optional(),
   deviceKey: deviceKeySchema.optional(),
   reason: z.enum(INTAKE_HOLD_REASONS).optional(),
-  search: z.string().trim().min(1).max(SEARCH_MAX).optional(),
+  search: z.string().trim().min(1).max(SPAM_SEARCH_MAX).optional(),
 });
 
 /** A parsed held filter. */
@@ -162,9 +163,13 @@ export interface HeldReleasedView {
   readonly orderNumber: string;
 }
 
-/** What a discard answers: how many held submits went; with a block, whether the block is new. */
+/**
+ * What a discard answers: how many held submits went; for a bulk discard, whether more may remain (call again); with a
+ * block, whether the block is new.
+ */
 export interface HeldDiscardedView {
   readonly discarded: number;
+  readonly more?: boolean;
   readonly blocked?: boolean;
 }
 

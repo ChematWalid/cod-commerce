@@ -43,8 +43,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: write loops to a `.sh` file and run it with `bash`, or never name a variable `path`.
 4. **[2026-11-29] `gh` outside a git repo fails ("not a git repository")**
    Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad.
-5. **[2026-11-29] A Python helper named `build.py` is shadowed by the installed `build` package**
-   Do instead: give scratch modules unique names (`auditlib.py`) and run `python3 -I`.
+5. **[2026-12-04] A running `vitest` transforms source lazily: an edit made during its multi-minute boot is what it tests**
+   Do instead: to watch a test fail first, wait for that run to end before editing the code under test; a test DB name in use by another session fails the whole file ("being accessed by other users"), so rerun later.
 6. **[2026-11-29] `git fetch` can fail once with "Could not resolve host: github.com"**
    Do instead: retry once; DNS recovers within seconds (`getent hosts github.com` to check).
 7. **[2026-11-30] `curl … | grep -q` under `set -o pipefail` fails even on a match (curl exits 23 when grep closes the pipe)**

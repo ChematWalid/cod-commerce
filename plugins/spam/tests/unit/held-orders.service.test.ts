@@ -126,17 +126,23 @@ describe('held orders service', () => {
     expect(page.nextAfter).toBe('2');
   });
 
-  it('discards every hold of a filter across rounds, in managed stores only', async () => {
+  it('discards one capped round per call, says when more remain, in managed stores only', async () => {
     // Arrange
     const many = Array.from({ length: 205 }, (_, index) => aRecord(String(1000 + index), S1));
     const { port, calls } = fakeHeld([...many, aRecord('5', S2)]);
     const service = new HeldOrdersService({ held: port, bans: bansThat(true) });
+    const caller = callerOf({ manage: [S1] });
 
     // Act
-    const result = await service.discardAll(callerOf({ manage: [S1] }), { deviceKey: DEVICE });
+    const rounds = [];
+    for (let call = 0; call < 3; call += 1) rounds.push(await service.discardAll(caller, { deviceKey: DEVICE }));
 
     // Assert
-    expect(result).toEqual({ discarded: 205 });
+    expect(rounds).toEqual([
+      { discarded: 100, more: true },
+      { discarded: 100, more: true },
+      { discarded: 5, more: false },
+    ]);
     expect(calls.discarded).not.toContain('5');
   });
 
@@ -152,6 +158,6 @@ describe('held orders service', () => {
 
     // Assert
     await expect(refused).rejects.toBeInstanceOf(SpamBusinessRefusedError);
-    expect(done).toEqual({ discarded: 2, blocked: true });
+    expect(done).toEqual({ discarded: 2, more: false, blocked: true });
   });
 });
