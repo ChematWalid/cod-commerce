@@ -1,0 +1,264 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "spam.page-title"
+msgstr "Spam"
+
+#. js-lingui-explicit-id
+msgid "spam.view-list"
+msgstr "List"
+
+#. js-lingui-explicit-id
+msgid "spam.view-devices"
+msgstr "By device"
+
+#. js-lingui-explicit-id
+msgid "spam.store-filter"
+msgstr "Store"
+
+#. js-lingui-explicit-id
+msgid "spam.all-stores"
+msgstr "All stores"
+
+#. js-lingui-explicit-id
+msgid "spam.store-option"
+msgstr "{name} ({count})"
+
+#. js-lingui-explicit-id
+msgid "spam.search"
+msgstr "Search by buyer"
+
+#. js-lingui-explicit-id
+msgid "spam.settings-link"
+msgstr "Spam protection settings"
+
+#. js-lingui-explicit-id
+msgid "spam.column-buyer"
+msgstr "Buyer"
+
+#. js-lingui-explicit-id
+msgid "spam.column-reasons"
+msgstr "Why held"
+
+#. js-lingui-explicit-id
+msgid "spam.column-received"
+msgstr "Received"
+
+#. js-lingui-explicit-id
+msgid "spam.column-actions"
+msgstr "Actions"
+
+#. js-lingui-explicit-id
+msgid "spam.wilaya"
+msgstr "Wilaya {code}"
+
+#. js-lingui-explicit-id
+msgid "spam.action-release"
+msgstr "Not spam"
+
+#. js-lingui-explicit-id
+msgid "spam.action-release-of"
+msgstr "Not spam: add the order of {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.action-discard"
+msgstr "Discard"
+
+#. js-lingui-explicit-id
+msgid "spam.action-discard-of"
+msgstr "Discard the order of {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.action-discard-all"
+msgstr "Discard all"
+
+#. js-lingui-explicit-id
+msgid "spam.action-block-device"
+msgstr "Discard and block"
+
+#. js-lingui-explicit-id
+msgid "spam.discard-all-title"
+msgstr "Discard every held order shown?"
+
+#. js-lingui-explicit-id
+msgid "spam.discard-all-body"
+msgstr "Every held order that matches the current store, search and device is deleted. This can't be undone."
+
+#. js-lingui-explicit-id
+msgid "spam.block-device-title"
+msgstr "Discard and block this device?"
+
+#. js-lingui-explicit-id
+msgid "spam.block-device-body"
+msgstr "Held orders from this device: {name}. They are deleted, and the device can no longer order in any of your stores. You can unblock it in Spam protection."
+
+#. js-lingui-explicit-id
+msgid "spam.cancel"
+msgstr "Cancel"
+
+#. js-lingui-explicit-id
+msgid "spam.device-desktop"
+msgstr "Computer"
+
+#. js-lingui-explicit-id
+msgid "spam.device-mobile"
+msgstr "Phone"
+
+#. js-lingui-explicit-id
+msgid "spam.device-tablet"
+msgstr "Tablet"
+
+#. js-lingui-explicit-id
+msgid "spam.device-unknown"
+msgstr "Unknown device"
+
+#. js-lingui-explicit-id
+msgid "spam.device-in-app"
+msgstr "in {app}"
+
+#. js-lingui-explicit-id
+msgid "spam.device-facts"
+msgstr "Held: {held} · Orders in 24 h: {orders} · Numbers: {numbers} · Wilayas: {wilayas}"
+
+#. js-lingui-explicit-id
+msgid "spam.device-held"
+msgstr "Held: {held}"
+
+#. js-lingui-explicit-id
+msgid "spam.device-last-order"
+msgstr "Last order: {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.device-show-orders"
+msgstr "Show orders"
+
+#. js-lingui-explicit-id
+msgid "spam.device-discard-block"
+msgstr "Discard {count} and block device"
+
+#. js-lingui-explicit-id
+msgid "spam.device-filter"
+msgstr "One device"
+
+#. js-lingui-explicit-id
+msgid "spam.device-filter-clear"
+msgstr "Show all"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-turnstile-failed"
+msgstr "Failed the bot check"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-rate-limit-device"
+msgstr "Too many tries from this device"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-rate-limit-ip"
+msgstr "Too many tries from this network"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-rate-limit-store"
+msgstr "Burst of orders on the store"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-spool-reprice"
+msgstr "Price changed while it waited"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-spool-refused"
+msgstr "Could not be placed after waiting"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-test-order"
+msgstr "Looks like a test order"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-junk-phone"
+msgstr "Unlikely phone number: {distinctDigits} different digits"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-device-velocity"
+msgstr "Many orders from one device: {submissions24h} in 24 h"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-phone-velocity"
+msgstr "Many numbers from one device: {phones24h} in 24 h"
+
+#. js-lingui-explicit-id
+msgid "spam.toast-released"
+msgstr "Added to your orders as {number}"
+
+#. js-lingui-explicit-id
+msgid "spam.toast-discarded"
+msgstr "Discarded: {count}"
+
+#. js-lingui-explicit-id
+msgid "spam.empty-title"
+msgstr "No held orders"
+
+#. js-lingui-explicit-id
+msgid "spam.empty"
+msgstr "Suspicious orders wait here for you to check. Nothing is waiting now."
+
+#. js-lingui-explicit-id
+msgid "spam.no-match"
+msgstr "No held orders match. Clear the search or pick all stores."
+
+#. js-lingui-explicit-id
+msgid "spam.loading"
+msgstr "Loading…"
+
+#. js-lingui-explicit-id
+msgid "spam.retry"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
+msgid "spam.show-more"
+msgstr "Show more"
+
+#. js-lingui-explicit-id
+msgid "spam.error-generic"
+msgstr "Something went wrong. Try again in a moment."
+
+#. js-lingui-explicit-id
+msgid "spam.error-forbidden"
+msgstr "You don't have access to this in every store it touches. Ask the business owner."
+
+#. js-lingui-explicit-id
+msgid "spam.error-business-forbidden"
+msgstr "This applies to all your stores: you need spam access in each of them."
+
+#. js-lingui-explicit-id
+msgid "spam.error-not-found"
+msgstr "This was already removed. The list is up to date now."
+
+#. js-lingui-explicit-id
+msgid "spam.error-already-handled"
+msgstr "Someone on your team already handled this order."
+
+#. js-lingui-explicit-id
+msgid "spam.error-invalid"
+msgstr "Check what you typed and try again."
+
+#. js-lingui-explicit-id
+msgid "spam.error-trusted-full"
+msgstr "You trust the most devices allowed. Remove one first."
+
+#. js-lingui-explicit-id
+msgid "spam.error-store-unavailable"
+msgstr "The store isn't taking orders right now, so the order stays held."
+
+#. js-lingui-explicit-id
+msgid "spam.error-cart-unavailable"
+msgstr "A product of this order is gone or sold out, so it stays held."
+
+#. js-lingui-explicit-id
+msgid "spam.error-delivery-unavailable"
+msgstr "Delivery to the buyer's commune has no price, so the order stays held. Set it in Delivery."
+
+#. js-lingui-explicit-id
+msgid "spam.error-quote-changed"
+msgstr "The buyer ordered again or an offer ran out. Try again."

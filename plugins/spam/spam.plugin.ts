@@ -52,6 +52,7 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
     SpamCallers,
   ],
   controllers: [HeldOrdersController, SpamSettingsController, SpamListsController, BansController],
+  dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })
 export class SpamPlugin implements OnModuleInit {
