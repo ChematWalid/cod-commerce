@@ -8,7 +8,7 @@
 // on, and the create-status dialog open with a name typed. Every shot is checked: dir and lang of the document, no raw
 // message key, no third-party name in the page content, no sideways scroll. Env: DEMO_OWNER_PASSWORD (read by the
 // session helper, never printed).
-/* global process, console */
+/* global process, console, document, window -- Node globals, and browser globals inside page.evaluate */
 import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { loginAsOwner, setDisplayLanguage } from '../../apps/server/tests/browser/dashboard-session.ts';
@@ -50,15 +50,20 @@ const fail = (message) => {
 const contentHeightOf = (page) =>
   page.evaluate(() =>
     Math.ceil(
-      Math.max(...[...document.querySelectorAll('*')].map((each) => each.getBoundingClientRect().top + each.scrollHeight)) +
-        16,
+      Math.max(
+        ...[...document.querySelectorAll('*')].map((each) => each.getBoundingClientRect().top + each.scrollHeight),
+      ) + 16,
     ),
   );
 
 async function settle(page) {
-  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => console.error('a request stayed open past 15 s'));
+  await page
+    .waitForLoadState('networkidle', { timeout: 15_000 })
+    .catch(() => console.error('a request stayed open past 15 s'));
   await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({ content: '*, *::before, *::after { caret-color: transparent !important; transition: none !important; }' });
+  await page.addStyleTag({
+    content: '*, *::before, *::after { caret-color: transparent !important; transition: none !important; }',
+  });
 }
 
 /** The checks every shot gets, on the page content (the dashboard's own footer notice is not this plugin's). */

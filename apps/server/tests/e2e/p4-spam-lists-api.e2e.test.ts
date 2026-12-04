@@ -165,7 +165,9 @@ describe('P4 spam settings and lists API', () => {
     // order-ops' `device.trusted` payload (P4.S1 owns the contract): the trusted order, its store and its device id.
     const store = b.stores[0].storeId;
     const deliver = (deviceId: string) =>
-      runDelivery({ codOrderId: store, storeId: store, deviceId }, (delivery, scope) => consumer.handle(delivery, scope));
+      runDelivery({ codOrderId: store, storeId: store, deviceId }, (delivery, scope) =>
+        consumer.handle(delivery, scope),
+      );
 
     // Act
     await deliver(deviceKey);

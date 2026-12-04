@@ -36,7 +36,13 @@ const tomorrow = (): string => new Date(Date.now() + 86_400_000).toISOString();
 
 /** A valid duplicate body: another business's order is 404 before the body is priced. */
 const DUPLICATE_BODY = {
-  orderClient: { name: 'Sweep Buyer', phone: '+213555123456', wilayaCode: '16', communeOns: '1601', deliveryType: 'home' },
+  orderClient: {
+    name: 'Sweep Buyer',
+    phone: '+213555123456',
+    wilayaCode: '16',
+    communeOns: '1601',
+    deliveryType: 'home',
+  },
   orderItems: [{ variantId: '1', quantity: 1 }],
 };
 
@@ -108,21 +114,46 @@ const SETTINGS_ROUTES: readonly Route[] = [
 
 const ACTION_ROUTES: readonly Route[] = [
   onOrder('POST', '/orders/confirm/:id', (t) => `/orders/confirm/${t.orderId}`),
-  onOrder('POST', '/orders/cancel/:id', (t) => `/orders/cancel/${t.orderId}`, () => ({})),
-  onOrder('POST', '/orders/schedule/:id', (t) => `/orders/schedule/${t.orderId}`, () => ({ scheduleDate: tomorrow() })),
-  onOrder('PATCH', '/orders/:id', (t) => `/orders/${t.orderId}`, () => ({ status: 'confirmed' })),
+  onOrder(
+    'POST',
+    '/orders/cancel/:id',
+    (t) => `/orders/cancel/${t.orderId}`,
+    () => ({}),
+  ),
+  onOrder(
+    'POST',
+    '/orders/schedule/:id',
+    (t) => `/orders/schedule/${t.orderId}`,
+    () => ({ scheduleDate: tomorrow() }),
+  ),
+  onOrder(
+    'PATCH',
+    '/orders/:id',
+    (t) => `/orders/${t.orderId}`,
+    () => ({ status: 'confirmed' }),
+  ),
   onOrder('POST', '/orders/:id/trust-device', (t) => `/orders/${t.orderId}/trust-device`),
   onOrder('POST', '/orders/:id/mark-spam', (t) => `/orders/${t.orderId}/mark-spam`),
   onOrder('GET', '/orders/:id/timeline', (t) => `/orders/${t.orderId}/timeline`),
   onOrder('GET', '/orders/:id/comments', (t) => `/orders/${t.orderId}/comments`),
-  onOrder('POST', '/orders/:id/comments', (t) => `/orders/${t.orderId}/comments`, () => ({ body: 'Sweep' })),
+  onOrder(
+    'POST',
+    '/orders/:id/comments',
+    (t) => `/orders/${t.orderId}/comments`,
+    () => ({ body: 'Sweep' }),
+  ),
   onOrder('DELETE', '/orders/:id/comments/:commentId', (t) => `/orders/${t.orderId}/comments/${t.commentId}`),
 ];
 
 /** The duplicate and pre-confirm routes (P4.S1 Task 11). */
 const DUPLICATE_ROUTES: readonly Route[] = [
   onOrder('GET', '/orders/:id/duplicate-prefill', (t) => `/orders/${t.orderId}/duplicate-prefill`),
-  onOrder('POST', '/orders/:id/duplicate', (t) => `/orders/${t.orderId}/duplicate`, () => DUPLICATE_BODY),
+  onOrder(
+    'POST',
+    '/orders/:id/duplicate',
+    (t) => `/orders/${t.orderId}/duplicate`,
+    () => DUPLICATE_BODY,
+  ),
   onOrder('GET', '/orders/:id/pre-confirm', (t) => `/orders/${t.orderId}/pre-confirm`),
 ];
 
@@ -223,10 +254,15 @@ const ACTION_OPERATIONS: readonly Operation[] = [
     { type: 'mutation', selection: ' { id body authorId createdAt }' },
     { name: 'body', value: () => 'Sweep' },
   ),
-  onOrderOperation('deleteCodOrderComment', 'order comment', { type: 'mutation', selection: '' }, {
-    name: 'commentId',
-    value: (t) => t.commentId,
-  }),
+  onOrderOperation(
+    'deleteCodOrderComment',
+    'order comment',
+    { type: 'mutation', selection: '' },
+    {
+      name: 'commentId',
+      value: (t) => t.commentId,
+    },
+  ),
 ];
 
 /** The duplicate and pre-confirm operations (P4.S1 Task 11). */

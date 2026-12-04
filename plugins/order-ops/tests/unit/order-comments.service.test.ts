@@ -22,7 +22,13 @@ describe('OrderCommentsService', () => {
   beforeEach(() => {
     orders = new InMemoryOrders();
     notes = new InMemoryNotes();
-    service = new OrderCommentsService({ orders, comments: notes, events: notes, administrator: notes, activity: orders });
+    service = new OrderCommentsService({
+      orders,
+      comments: notes,
+      events: notes,
+      administrator: notes,
+      activity: orders,
+    });
     orders.add(A, aPendingOrder(ORDER));
   });
 

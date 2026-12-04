@@ -38,7 +38,10 @@ export async function seedOrderOps(
 ): Promise<OrderOpsWorld> {
   const { label } = business;
   const store = business.stores[0];
-  const ctx = await ports.app().get(RequestContextService).create({ apiType: 'admin', channelOrToken: store.channelToken });
+  const ctx = await ports
+    .app()
+    .get(RequestContextService)
+    .create({ apiType: 'admin', channelOrToken: store.channelToken });
   const variantId = await aVariant(ports.app(), Number(ctx.channelId), `Sweep${label}`, PRICES[label]);
   const accepted = await placeIn(
     ports,

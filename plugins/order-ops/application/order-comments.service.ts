@@ -2,7 +2,11 @@ import { ACTIVITY_ACTIONS, type OrderCommentRequest, toSnowflake } from '@cod/sh
 import { ORDER_COMMENT_MAX_PER_ORDER } from '../domain/constants';
 import { OrderCommentLimitReachedError, OrderCommentNotFoundError } from '../domain/errors';
 import type { ActionOrder, ActionOrderReader, OrderActivityPort } from '../domain/ports/order-actions.port';
-import type { ActingAdministratorPort, OrderCommentRow, OrderCommentStore } from '../domain/ports/order-comment-store.port';
+import type {
+  ActingAdministratorPort,
+  OrderCommentRow,
+  OrderCommentStore,
+} from '../domain/ports/order-comment-store.port';
 import type { OrderEventStore } from '../domain/ports/order-event-store.port';
 import { type ActionCaller, callerOrderOf } from './action-caller';
 

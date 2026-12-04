@@ -180,6 +180,22 @@ msgid "rbac.target-catalog-job"
 msgstr "استيراد أو تصدير"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-order"
+msgstr "طلب"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-cancel-reason"
+msgstr "سبب إلغاء"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-custom-status"
+msgstr "حالة مخصصة"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-order-settings"
+msgstr "إعدادات الطلبات"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "النظام"
 

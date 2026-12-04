@@ -20,7 +20,9 @@ export class ActionReach implements ActionReachPort<RequestContext> {
 
   async reachOf(ctx: RequestContext, permission: PermissionKey): Promise<Omit<ActionCaller, 'scope'> | undefined> {
     // Custom permissions extend the enum at runtime only, so the compiler cannot know the name.
-    const holding = storeActorOf(ctx, vendurePermissionName(permission) as unknown as Permission).channelIds.map(String);
+    const holding = storeActorOf(ctx, vendurePermissionName(permission) as unknown as Permission).channelIds.map(
+      String,
+    );
     const stores = (await this.lookup.findStoreAccess(asOperationContext(ctx), tenantOf(ctx).businessId))
       .filter((store) => holding.includes(String(store.channelId)))
       .map((store) => ({ storeId: String(store.id), channelId: String(store.channelId) }));

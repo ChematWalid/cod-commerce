@@ -180,6 +180,22 @@ msgid "rbac.target-catalog-job"
 msgstr "Import or export"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-order"
+msgstr "Order"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-cancel-reason"
+msgstr "Cancellation reason"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-custom-status"
+msgstr "Custom status"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-order-settings"
+msgstr "Order settings"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "System"
 

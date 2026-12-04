@@ -89,6 +89,12 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
     provide: OrderCommentsService,
     useFactory: (...[orders, comments, events, administrator, activity]: CommentDeps) =>
       new OrderCommentsService({ orders, comments, events, administrator, activity }),
-    inject: [CodOrderRows, TypeOrmOrderCommentStore, TypeOrmOrderEventStore, ActingAdministrator, SettingsActivityAdapter],
+    inject: [
+      CodOrderRows,
+      TypeOrmOrderCommentStore,
+      TypeOrmOrderEventStore,
+      ActingAdministrator,
+      SettingsActivityAdapter,
+    ],
   },
 ];
