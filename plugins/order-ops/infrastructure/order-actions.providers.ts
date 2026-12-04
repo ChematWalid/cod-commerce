@@ -1,0 +1,100 @@
+import type { Provider } from '@nestjs/common';
+import { ACTION_REACH } from '../application/action-caller';
+import { OrderActionsService } from '../application/order-actions.service';
+import { OrderCommentsService } from '../application/order-comments.service';
+import { OrderTimelineService } from '../application/order-timeline.service';
+import { ORDER_TIMELINE_WRITER, timelineWriterOf } from '../application/order-timeline-writer';
+import type { OrderTimelineWriter } from '../domain/ports/order-event-store.port';
+import { ActionReach } from './action-reach.adapter';
+import { TypeOrmCancelReasonStore } from './cancel-reason.repository';
+import { CodOrderRows } from './cod-order-rows.adapter';
+import { ActingAdministrator } from './acting-administrator.adapter';
+import { TypeOrmCustomStatusStore } from './custom-status.repository';
+import { DeviceTrustOutbox } from './device-trust.outbox';
+import { TypeOrmOrderCommentStore } from './order-comment.repository';
+import { TypeOrmOrderEventStore } from './order-event.repository';
+import { TypeOrmOrderSettingsStore } from './order-settings.repository';
+import { OrderStoreChannels } from './order-store-channels';
+import { PRE_CONFIRM_CHECKS, PreConfirmChecks } from './pre-confirm-checks';
+import { SettingsActivityAdapter } from './settings-activity.adapter';
+import { VendureOrderMoves } from './vendure/order-move.adapter';
+
+/** What the order actions use case is built over, in `inject` order. */
+type ActionDeps = [
+  CodOrderRows,
+  VendureOrderMoves,
+  PreConfirmChecks,
+  DeviceTrustOutbox,
+  TypeOrmCancelReasonStore,
+  TypeOrmCustomStatusStore,
+  TypeOrmOrderSettingsStore,
+  SettingsActivityAdapter,
+  OrderTimelineWriter,
+  ActingAdministrator,
+];
+
+/** What the order comments use case is built over, in `inject` order. */
+type CommentDeps = [
+  CodOrderRows,
+  TypeOrmOrderCommentStore,
+  TypeOrmOrderEventStore,
+  ActingAdministrator,
+  SettingsActivityAdapter,
+];
+
+/**
+ * The order actions, timeline and comments use cases over their adapters, the pre-confirm registrar (D4105) and the
+ * timeline writer (P4.S4's assignment rows) other plugins inject.
+ */
+export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
+  OrderStoreChannels,
+  { provide: ACTION_REACH, useClass: ActionReach },
+  CodOrderRows,
+  VendureOrderMoves,
+  DeviceTrustOutbox,
+  PreConfirmChecks,
+  { provide: PRE_CONFIRM_CHECKS, useExisting: PreConfirmChecks },
+  {
+    provide: ORDER_TIMELINE_WRITER,
+    useFactory: (events: TypeOrmOrderEventStore) => timelineWriterOf(events),
+    inject: [TypeOrmOrderEventStore],
+  },
+  {
+    provide: OrderActionsService,
+    useFactory: (...deps: ActionDeps) => {
+      const [rows, moves, preConfirm, devices, reasons, statuses, settings, activity, timeline, administrator] = deps;
+      const ports = { orders: rows, flags: rows, moves, preConfirm, devices, reasons, statuses, settings, activity };
+      return new OrderActionsService({ ...ports, timeline, administrator });
+    },
+    inject: [
+      CodOrderRows,
+      VendureOrderMoves,
+      PreConfirmChecks,
+      DeviceTrustOutbox,
+      TypeOrmCancelReasonStore,
+      TypeOrmCustomStatusStore,
+      TypeOrmOrderSettingsStore,
+      SettingsActivityAdapter,
+      ORDER_TIMELINE_WRITER,
+      ActingAdministrator,
+    ],
+  },
+  ActingAdministrator,
+  {
+    provide: OrderTimelineService,
+    useFactory: (orders: CodOrderRows, events: TypeOrmOrderEventStore) => new OrderTimelineService({ orders, events }),
+    inject: [CodOrderRows, TypeOrmOrderEventStore],
+  },
+  {
+    provide: OrderCommentsService,
+    useFactory: (...[orders, comments, events, administrator, activity]: CommentDeps) =>
+      new OrderCommentsService({ orders, comments, events, administrator, activity }),
+    inject: [
+      CodOrderRows,
+      TypeOrmOrderCommentStore,
+      TypeOrmOrderEventStore,
+      ActingAdministrator,
+      SettingsActivityAdapter,
+    ],
+  },
+];

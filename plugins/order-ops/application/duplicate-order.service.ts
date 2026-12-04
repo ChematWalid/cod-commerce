@@ -1,0 +1,93 @@
+import {
+  ACTIVITY_ACTIONS,
+  apiStatusOf,
+  type DashboardOrderClient,
+  type DuplicateOrderRequest,
+  type OrderStatus,
+  toSnowflake,
+} from '@cod/shared';
+import { type DuplicateItem, duplicateCartOf } from '../domain/duplicate';
+import { OrderNotFoundError } from '../domain/errors';
+import type { OrderCopy, OrderCopyPort, OrderPlacerPort, OrderTotals } from '../domain/ports/duplicate-order.port';
+import type { ActionOrder, ActionOrderReader, OrderActivityPort } from '../domain/ports/order-actions.port';
+import { type ActionCaller, callerOrderOf } from './action-caller';
+
+/** What the duplicate reads and writes through. */
+export interface DuplicateOrderPorts {
+  readonly orders: ActionOrderReader;
+  readonly copies: OrderCopyPort;
+  readonly placer: OrderPlacerPort;
+  readonly activity: OrderActivityPort;
+}
+
+/**
+ * The duplicate form's starting point: the order's buyer and cart, no delivery agent (`null` until P5 adds agents),
+ * the total it was placed at and the total the same cart costs today.
+ */
+export interface DuplicatePrefill {
+  readonly client: DashboardOrderClient;
+  readonly items: readonly DuplicateItem[];
+  readonly deliveryAgentId: null;
+  readonly original: { readonly total: number };
+  readonly calculated: OrderTotals;
+  readonly copiedFrom: string | null;
+}
+
+/** The new order a duplicate placed. */
+export interface DuplicatedOrder {
+  readonly id: string;
+  readonly orderNumber: string;
+  readonly status: OrderStatus;
+}
+
+/**
+ * Duplicates an order (D4110): the prefill re-prices the order's cart at today's prices; the duplicate places the
+ * buyer and lines the merchant sends as a new pending order at the server's calculated total, never at a sent price.
+ * Both read the source order within the caller's reach (another's is not found) and run in the caller's transaction,
+ * with one activity row for the new order.
+ */
+export class DuplicateOrderService {
+  constructor(private readonly ports: DuplicateOrderPorts) {}
+
+  async prefill(caller: ActionCaller, id: string): Promise<DuplicatePrefill> {
+    const order = await callerOrderOf(this.ports.orders, caller, id);
+    const copy = await this.copyOf(caller, order);
+    const items = duplicateCartOf(copy.lines);
+    const calculated = await this.ports.placer.quote(caller.scope, order.storeId, {
+      client: copy.client,
+      lines: items,
+    });
+    return {
+      client: copy.client,
+      items,
+      deliveryAgentId: null,
+      original: { total: copy.total },
+      calculated,
+      copiedFrom: copy.orderNumber,
+    };
+  }
+
+  /**
+   * Places the copy in the source order's store.
+   *
+   * shortcut: a double POST places two orders; add an idempotency key when P4.S3 lands the create form.
+   */
+  async duplicate(caller: ActionCaller, id: string, request: DuplicateOrderRequest): Promise<DuplicatedOrder> {
+    const source = await callerOrderOf(this.ports.orders, caller, id);
+    const lines = request.orderItems.map(({ variantId, quantity }) => ({ variantId, quantity }));
+    const placed = await this.ports.placer.place(caller.scope, source.storeId, { client: request.orderClient, lines });
+    await this.ports.activity.recordOrder(caller.scope, {
+      action: ACTIVITY_ACTIONS.ORDER_CREATED,
+      summary: `Order duplicated from ${source.orderNumber ?? source.id}`,
+      storeId: source.storeId,
+      diff: { codOrderId: toSnowflake(placed.id), from: null, to: 'Pending', changedFields: [] },
+    });
+    return { id: placed.id, orderNumber: placed.orderNumber, status: apiStatusOf('Pending') };
+  }
+
+  private async copyOf(caller: ActionCaller, order: ActionOrder): Promise<OrderCopy> {
+    const copy = await this.ports.copies.find(caller.scope, order.id);
+    if (copy === null) throw new OrderNotFoundError();
+    return copy;
+  }
+}

@@ -1,0 +1,91 @@
+import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
+import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
+import { RateLimitPlugin } from '@cod/plugin-rate-limit';
+import { TenancyPlugin } from '@cod/plugin-tenancy';
+import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
+import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { ActionStores } from './api/action-stores';
+import { OrderActions } from './api/order-actions';
+import { OrderActionsController } from './api/order-actions.controller';
+import { OrderActionsResolver } from './api/order-actions.resolver';
+import { OrderDuplicates } from './api/order-duplicates';
+import { OrderDuplicatesController } from './api/order-duplicates.controller';
+import { OrderDuplicatesResolver } from './api/order-duplicates.resolver';
+import { OrderNotes } from './api/order-notes';
+import { OrderNotesController } from './api/order-notes.controller';
+import { OrderNotesResolver } from './api/order-notes.resolver';
+import { OrderOpsTranslations } from './api/order-ops-translations';
+import { RestI18nMiddleware } from './api/rest-i18n.middleware';
+import { orderOpsAdminApiSchema } from './api/schema';
+import { SettingsActions } from './api/settings-actions';
+import { SettingsGate } from './api/settings-gate';
+import { SettingsController } from './api/settings.controller';
+import { SettingsResolver } from './api/settings.resolver';
+import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
+import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
+import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
+import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
+import { ORDER_OPS_ENTITIES } from './infrastructure/order-ops-entities';
+import { ORDER_OPS_PROVIDERS } from './infrastructure/order-ops.providers';
+import { SETTINGS_PROVIDERS } from './infrastructure/settings.providers';
+import { PRE_CONFIRM_CHECKS } from './infrastructure/pre-confirm-checks';
+import { configureOrderOpsProcess } from './infrastructure/vendure/order-ops-process';
+
+/** Every REST controller of order-ops. */
+export const ORDER_OPS_REST_CONTROLLERS = [
+  SettingsController,
+  OrderActionsController,
+  OrderNotesController,
+  OrderDuplicatesController,
+];
+
+/**
+ * The COD order lifecycle after intake (P4.S1): legal transitions on top of order intake's process, status history
+ * and the merchant order actions. Registered after OrderIntakePlugin, whose `cod_order` read model it projects onto
+ * through the intake entry (D4100). Its own tables are the business's cancel reasons, custom statuses and order
+ * settings, the order comments and the monthly-partitioned `order_event` timeline (D4103). Each status change writes
+ * its timeline row and its outbox events (D4104) in the transition's transaction. The merchant order actions run
+ * through Vendure's transitions; staff read an order's timeline and keep comments on it; other plugins add pre-confirm checks through the exported `PRE_CONFIRM_CHECKS`
+ * registrar (D4105); staff duplicate an order through intake's dashboard placer (D4110). Settings writes record rbac's
+ * activity rows (D4113), with the client address `RateLimitPlugin` resolves. This module only wires the layers.
+ */
+@VendurePlugin({
+  imports: [
+    PluginCommonModule,
+    TenancyPlugin,
+    PlatformPartitionsPlugin,
+    PlatformOutboxPlugin,
+    OrderIntakePlugin,
+    RateLimitPlugin,
+  ],
+  entities: ORDER_OPS_ENTITIES,
+  providers: [
+    ...ORDER_OPS_PROVIDERS,
+    ...SETTINGS_PROVIDERS,
+    ...ORDER_ACTIONS_PROVIDERS,
+    ...DUPLICATE_PROVIDERS,
+    SettingsGate,
+    SettingsActions,
+    ActionStores,
+    OrderActions,
+    OrderNotes,
+    OrderOpsTranslations,
+    OrderDuplicates,
+  ],
+  exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER],
+  controllers: ORDER_OPS_REST_CONTROLLERS,
+  adminApiExtensions: {
+    schema: orderOpsAdminApiSchema,
+    resolvers: [SettingsResolver, OrderActionsResolver, OrderNotesResolver, OrderDuplicatesResolver],
+  },
+  configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),
+  compatibility: '^3.8.0',
+  dashboard: './dashboard/index.tsx',
+})
+export class OrderOpsPlugin implements NestModule {
+  /** REST refusals are translated, like GraphQL ones. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RestI18nMiddleware).forRoutes(...ORDER_OPS_REST_CONTROLLERS);
+  }
+}

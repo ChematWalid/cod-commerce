@@ -1,5 +1,6 @@
 import type { IForbiddenRuleType } from 'dependency-cruiser' with { 'resolution-mode': 'import' };
 import { featureEntryInfraOnly } from './feature-entry-rule';
+import { INTAKE_TEST_KITS_RULE } from './intake-test-kits-rule';
 
 /** Framework modules that domain code and `@cod/shared` never depend on, resolved or not (CLAUDE.md §3a.1). */
 const FRAMEWORK_MODULES = '^(@nestjs|@vendure)/|^typeorm(/|$)|node_modules/(@nestjs|@vendure|typeorm)/';
@@ -33,10 +34,8 @@ const CATALOG_PACKS_ENTRY = '^plugins/catalog-packs/index[.]ts$';
 
 /** The geo entry point that exposes its module, the town availability registrar and the town directory (D3118). */
 const GEO_ENTRY = '^plugins/geo/index[.]ts$';
-
 /** The delivery-pricing entry point that exposes its module and, later, the shipping quote service (D3118). */
 const DELIVERY_PRICING_ENTRY = '^plugins/delivery-pricing/index[.]ts$';
-
 /** The order-intake entry point that exposes its module and the migrate role's channel converge (P3.S4). */
 const ORDER_INTAKE_ENTRY = '^plugins/order-intake/index[.]ts$';
 
@@ -100,7 +99,7 @@ export const ARCHITECTURE_RULES: IForbiddenRuleType[] = [
   {
     name: 'no-cross-plugin-internals',
     comment:
-      'A plugin never imports another plugin, except the tenancy (D10) and rate-limit (D28) entry points, the platform entry points (D121), the rbac guard entry (D58), the rbac member-access and auth invitations entries (D206), the catalog entry (D2104), the collections entry (D2317), the offers entry (D2402), the catalog-packs and catalog-import entries (D2200), the geo and delivery-pricing entries (D3118), the order-intake entry (P3.S4), and a dashboard may import the merchant shell\'s shell-api (D83); it uses @cod/shared contracts or domain events. $2 is "dashboard" for a dashboard file and empty otherwise, so only a dashboard matches the shell-api exception.',
+      'A plugin never imports another plugin, except the tenancy (D10) and rate-limit (D28) entry points, the platform entry points (D121), the rbac guard entry (D58), the rbac member-access and auth invitations entries (D206), the catalog entry (D2104), the collections entry (D2317), the offers entry (D2402), the catalog-packs and catalog-import entries (D2200), the geo and delivery-pricing entries (D3118), the order-intake entry (P3.S4), and a dashboard may import the merchant shell\'s shell-api (D83); it uses @cod/shared contracts or domain events. Order-ops tests may also use the order-intake integration kits, the only way to a real placed order (D4116; no-intake-test-kits-outside-order-ops-tests narrows the exception). $2 is "dashboard" for a dashboard file and empty otherwise, so only a dashboard matches the shell-api exception.',
     severity: 'error',
     from: { path: '^plugins/([^/]+)/(?:(dashboard)/)?' },
     to: {
@@ -120,11 +119,12 @@ export const ARCHITECTURE_RULES: IForbiddenRuleType[] = [
         CATALOG_IMPORT_ENTRY,
         GEO_ENTRY,
         DELIVERY_PRICING_ENTRY,
-        ORDER_INTAKE_ENTRY,
+        `${ORDER_INTAKE_ENTRY}|^plugins/order-intake/tests/integration/`,
         `^plugins/${SHELL_API_FILE}$`,
       ],
     },
   },
+  INTAKE_TEST_KITS_RULE,
   {
     name: 'dashboard-no-plugin-core',
     comment:

@@ -1,0 +1,316 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: ar\n"
+
+#. js-lingui-explicit-id
+msgid "order-ops.page-title"
+msgstr "تخصيص الحالات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.statuses-title"
+msgstr "الحالات المخصصة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.statuses-description"
+msgstr "حالات طلبات خاصة بك وتسميات لصفحة التتبع، لكل منها لون."
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-title"
+msgstr "أسباب الإلغاء"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-description"
+msgstr "سبب إلغاء الطلب. يظهر مع كل سبب عدد الطلبات التي استعملته."
+
+#. js-lingui-explicit-id
+msgid "order-ops.use-label-statuses"
+msgstr "استعمال حالات التسمية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.use-label-statuses-hint"
+msgstr "تسميات ملوّنة في صفحة التتبع لا يراها الزبائن. إيقافها يخفيها دون حذفها."
+
+#. js-lingui-explicit-id
+msgid "order-ops.require-reason"
+msgstr "اشتراط سبب عند الإلغاء"
+
+#. js-lingui-explicit-id
+msgid "order-ops.require-reason-hint"
+msgstr "يختار فريقك سبباً قبل إلغاء أي طلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-add"
+msgstr "إضافة حالة مخصصة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-empty-title"
+msgstr "أنشئ أول حالة مخصصة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-empty-body"
+msgstr "تابع خطوات خاصة بك، مثل «لم يرد مرتين»، إلى جانب الحالات الأساسية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-create-title"
+msgstr "حالة مخصصة جديدة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-edit-title"
+msgstr "تعديل الحالة المخصصة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-saved"
+msgstr "تم حفظ الحالة المخصصة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reason-add"
+msgstr "إضافة سبب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-seed"
+msgstr "استعمال الأسباب المقترحة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-empty-title"
+msgstr "لا توجد أسباب إلغاء بعد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-empty-body"
+msgstr "يختار فريقك سببًا عند إلغاء طلب. أضف أسبابك أو ابدأ بالأسباب المقترحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.more-actions-of"
+msgstr "المزيد من الإجراءات لـ {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reason-create-title"
+msgstr "سبب إلغاء جديد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reason-edit-title"
+msgstr "تعديل سبب الإلغاء"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reason-saved"
+msgstr "تم حفظ سبب الإلغاء"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-seeded"
+msgstr "تمت إضافة الأسباب المقترحة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reason-archived"
+msgstr "تمت أرشفة سبب الإلغاء"
+
+#. js-lingui-explicit-id
+msgid "order-ops.settings-saved"
+msgstr "تم حفظ الإعدادات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.archive-title"
+msgstr "أرشفة هذا السبب؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.archive-body"
+msgstr "يبقى {name} على الطلبات السابقة لكن لا يمكن اختياره بعد الآن."
+
+#. js-lingui-explicit-id
+msgid "order-ops.archive"
+msgstr "أرشفة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.archive-of"
+msgstr "أرشفة {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.archived"
+msgstr "مؤرشف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.edit"
+msgstr "تعديل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.edit-of"
+msgstr "تعديل {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.active-of"
+msgstr "مفعّلة: {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel"
+msgstr "إلغاء"
+
+#. js-lingui-explicit-id
+msgid "order-ops.save"
+msgstr "حفظ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.retry"
+msgstr "إعادة المحاولة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.loading"
+msgstr "جارٍ التحميل…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-load"
+msgstr "تعذّر تحميل هذه الإعدادات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-generic"
+msgstr "حدث خطأ. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-forbidden"
+msgstr "ليست لديك صلاحية تغيير هذه الإعدادات. اطلب ذلك من شخص لديه الصلاحية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-store-switched"
+msgstr "تغيّر المتجر. راجع الإعدادات ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-name"
+msgstr "أدخل اسماً."
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-description"
+msgstr "اختصر الوصف."
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-name"
+msgstr "الاسم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-description"
+msgstr "الوصف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-color"
+msgstr "اللون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-kind"
+msgstr "النوع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.kind-order"
+msgstr "حالة طلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.kind-label"
+msgstr "تسمية تتبع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.kind-order-hint"
+msgstr "تُعيَّن للطلبات من صفحة الطلبات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.kind-label-hint"
+msgstr "تسمية ملوّنة في صفحة التتبع لا يراها الزبائن."
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-ask-note"
+msgstr "طلب ملاحظة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-ask-note-hint"
+msgstr "الإلغاء بهذا السبب يتطلب ملاحظة قصيرة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-name"
+msgstr "الاسم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-color"
+msgstr "اللون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-kind"
+msgstr "النوع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-active"
+msgstr "مفعّلة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-actions"
+msgstr "الإجراءات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-note"
+msgstr "ملاحظة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-orders"
+msgstr "الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.asks-note"
+msgstr "يطلب ملاحظة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.no-note"
+msgstr "بدون ملاحظة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-count"
+msgstr "الطلبات: {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-gray"
+msgstr "رمادي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-red"
+msgstr "أحمر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-orange"
+msgstr "برتقالي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-amber"
+msgstr "كهرماني"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-green"
+msgstr "أخضر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-teal"
+msgstr "أزرق مخضر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-blue"
+msgstr "أزرق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-purple"
+msgstr "بنفسجي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-pink"
+msgstr "وردي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.name-taken"
+msgstr "هذا الاسم مستعمل. اختر اسماً آخر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.invalid-input"
+msgstr "بعض البيانات غير صالحة. راجعها ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.settings-conflict"
+msgstr "تغيّرت الإعدادات في الوقت نفسه. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-reason-unknown"
+msgstr "هذا السبب لم يعد موجوداً. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.custom-status-unknown"
+msgstr "هذه الحالة لم تعد موجودة. أعد تحميل الصفحة."

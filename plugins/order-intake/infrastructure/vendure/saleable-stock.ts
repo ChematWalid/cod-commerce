@@ -14,10 +14,10 @@ interface VariantDemand {
   readonly quantity: number;
 }
 
-/** What the order asks of each variant, summed over its lines. */
+/** What the order asks of each variant, summed over its lines that still hold units (Vendure zeroes cancelled ones). */
 function demandOf(order: Order): VariantDemand[] {
   const byVariant = new Map<string, VariantDemand>();
-  for (const line of order.lines) {
+  for (const line of order.lines.filter(({ quantity }) => quantity > 0)) {
     const key = String(line.productVariantId);
     const quantity = (byVariant.get(key)?.quantity ?? 0) + line.quantity;
     byVariant.set(key, { variant: line.productVariant, quantity });
@@ -29,6 +29,9 @@ function demandOf(order: Order): VariantDemand[] {
  * Re-checks an order's stock under the stock-level row locks, held until commit. Vendure's own check at
  * `ArrangingPayment` reads stock unlocked, and its allocation on the payment caps a shortfall instead of refusing it,
  * so two buyers racing for the last unit would both be placed without this.
+ *
+ * Transition-scoped use only: it takes pessimistic stock-level locks in the caller's transaction, so call it from
+ * placement or an order-process hook (`onTransitionStart`), never from a read or a long-running job.
  */
 @Injectable()
 export class SaleableStockCheck {
@@ -39,6 +42,17 @@ export class SaleableStockCheck {
 
   /** Refuses the order at the `stock` step when a variant no longer has the units its lines ask for. */
   async assertStillSaleable(ctx: RequestContext, order: Order): Promise<void> {
+    const short = await this.firstShortfall(ctx, order);
+    if (short !== null) throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, short);
+  }
+
+  /** True when every variant still has the units the order's lines ask for; order-ops' restore check (D4112). */
+  async isSaleable(ctx: RequestContext, order: Order): Promise<boolean> {
+    return (await this.firstShortfall(ctx, order)) === null;
+  }
+
+  /** The first variant short of the order's demand, described, or null when none is. */
+  private async firstShortfall(ctx: RequestContext, order: Order): Promise<string | null> {
     const demand = demandOf(order);
     await this.stockLevels.lockStockLevelsForVariants(
       ctx,
@@ -46,11 +60,8 @@ export class SaleableStockCheck {
     );
     for (const { variant, quantity } of demand) {
       const saleable = await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
-      if (quantity > saleable)
-        throw new OrderBuildRefusedError(
-          STOCK_REFUSAL_STEP,
-          `variant ${String(variant.id)} has ${String(saleable)} left`,
-        );
+      if (quantity > saleable) return `variant ${String(variant.id)} has ${String(saleable)} left`;
     }
+    return null;
   }
 }

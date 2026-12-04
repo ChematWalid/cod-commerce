@@ -12,7 +12,8 @@ export type OrderPlacedOutboxPort = Pick<OutboxService, 'add'>;
 
 /**
  * The `order.placed` outbox event of a placed order (D3405): about its `cod_order` row, in its store, with the quote
- * hash as the dedupe key. The payload is checked against the shared contract first, so a malformed one never commits.
+ * hash as the dedupe key (none for a merchant's order, D4108). The payload is checked against the shared contract first,
+ * so a malformed one never commits.
  */
 export function orderPlacedEvent(scope: IntakeScope, event: OrderPlacedEvent): OutboxEventInput {
   const payload = orderPlacedPayloadSchema.parse(event.payload);
@@ -21,7 +22,7 @@ export function orderPlacedEvent(scope: IntakeScope, event: OrderPlacedEvent): O
     aggregateId: event.codOrderId,
     storeId: scope.storeId,
     payload,
-    dedupeKey: payload.quoteHash,
+    ...(payload.quoteHash === null ? {} : { dedupeKey: payload.quoteHash }),
   };
 }
 

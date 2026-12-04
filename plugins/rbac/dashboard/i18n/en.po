@@ -180,6 +180,22 @@ msgid "rbac.target-catalog-job"
 msgstr "Import or export"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-order"
+msgstr "Order"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-cancel-reason"
+msgstr "Cancellation reason"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-custom-status"
+msgstr "Custom status"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-order-settings"
+msgstr "Order settings"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "System"
 
@@ -278,6 +294,42 @@ msgstr "Product imported from a link"
 #. js-lingui-explicit-id
 msgid "catalog.products.export"
 msgstr "Products exported"
+
+#. js-lingui-explicit-id
+msgid "orders.cancel-reason.created"
+msgstr "Cancel reason created"
+
+#. js-lingui-explicit-id
+msgid "orders.cancel-reason.updated"
+msgstr "Cancel reason updated"
+
+#. js-lingui-explicit-id
+msgid "orders.cancel-reason.archived"
+msgstr "Cancel reason archived"
+
+#. js-lingui-explicit-id
+msgid "orders.custom-status.created"
+msgstr "Custom status created"
+
+#. js-lingui-explicit-id
+msgid "orders.custom-status.updated"
+msgstr "Custom status updated"
+
+#. js-lingui-explicit-id
+msgid "orders.settings.updated"
+msgstr "Order settings updated"
+
+#. js-lingui-explicit-id
+msgid "orders.order.status-changed"
+msgstr "Order status changed"
+
+#. js-lingui-explicit-id
+msgid "orders.order.updated"
+msgstr "Order updated"
+
+#. js-lingui-explicit-id
+msgid "orders.order.created"
+msgstr "Order created"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

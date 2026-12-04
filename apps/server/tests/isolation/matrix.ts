@@ -38,7 +38,13 @@ export type IsolationEntity =
   | 'product origin'
   // P3.S1: delivery pricing.
   | 'delivery fee group'
-  | 'delivery fee commune rate';
+  | 'delivery fee commune rate'
+  // P4.S1: order-ops.
+  | 'cod order'
+  | 'cancel reason'
+  | 'custom status'
+  | 'order comment'
+  | 'order settings';
 
 /** How the attacker reaches for the victim's data; each is a column of the evidence matrix. */
 export type IsolationAccess =

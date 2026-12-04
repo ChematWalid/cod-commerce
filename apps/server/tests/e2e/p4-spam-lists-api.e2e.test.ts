@@ -162,13 +162,17 @@ describe('P4 spam settings and lists API', () => {
     // Arrange
     const deviceKey = randomUUID();
     const consumer = spam.server.app.get(OutboxConsumerRegistry).get('spam-device-trusted');
-    const deliver = (payload: Record<string, unknown>) =>
-      runDelivery(payload, (delivery, scope) => consumer.handle(delivery, scope));
+    // order-ops' `device.trusted` payload (P4.S1 owns the contract): the trusted order, its store and its device id.
+    const store = b.stores[0].storeId;
+    const deliver = (deviceId: string) =>
+      runDelivery({ codOrderId: store, storeId: store, deviceId }, (delivery, scope) =>
+        consumer.handle(delivery, scope),
+      );
 
     // Act
-    await deliver({ deviceKey });
-    await deliver({ deviceKey });
-    const malformed = deliver({ deviceKey: 'not-a-uuid' });
+    await deliver(deviceKey);
+    await deliver(deviceKey);
+    const malformed = deliver('not-a-uuid');
 
     // Assert
     await expect(malformed).rejects.toThrow();
@@ -181,7 +185,7 @@ describe('P4 spam settings and lists API', () => {
 
   /** Writes a `device.trusted` outbox row of B, then runs `handle` on it in a transaction, as the delivery runner does. */
   async function runDelivery(
-    payload: Record<string, unknown>,
+    payload: Readonly<Record<string, string>>,
     handle: (delivery: OutboxDelivery, scope: RequestTenantScope) => Promise<void>,
   ): Promise<void> {
     const app = spam.server.app;
@@ -191,10 +195,8 @@ describe('P4 spam settings and lists API', () => {
       const scope = new RequestTenantScope(txCtx, businessId);
       // A malformed payload never passes the outbox's own check, so only a valid one is written first.
       const written =
-        typeof payload['deviceKey'] === 'string' && payload['deviceKey'] !== 'not-a-uuid'
-          ? await app
-              .get(OutboxService)
-              .add(scope, { topic: 'device.trusted', payload: { deviceKey: payload['deviceKey'] } })
+        payload['deviceId'] !== 'not-a-uuid'
+          ? await app.get(OutboxService).add(scope, { topic: 'device.trusted', payload })
           : { id: '1', createdAt: new Date().toISOString() };
       const delivery: OutboxDelivery = {
         outboxId: written.id,
@@ -203,7 +205,7 @@ describe('P4 spam settings and lists API', () => {
         storeId: null,
         topic: 'device.trusted',
         aggregateId: null,
-        payload: payload as OutboxDelivery['payload'],
+        payload,
         consumer: 'spam-device-trusted',
         idempotencyKey: `${written.id}:spam-device-trusted`,
         attempt: 1,

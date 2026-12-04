@@ -40,6 +40,7 @@ Brief format: [_session-template.md](_session-template.md). Rules: [CONTRIBUTING
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P4.S1-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff notes of P3.S4a (the minimal `Pending` process to extend, `cod_order` read model), P1.S6 (outbox, partition helper), P1.S3 (permissions: confirm, cancel, schedule, comment, give discount); ADR 0009 (order lifecycle on Vendure: states vs custom statuses, payment/fulfillment handling, §8 read model, §9 events), ADR 0016 (outbox, partitioning)
 - `docs/architecture/system-design.md` §2.6 (dashboard confirm → dispatch), §5 (data)
 - `docs/research/second-pass.md` → "Other order actions (performed)" (full action/API table and per-state menu), "Status settings (performed)", "Storefront order → delivered" steps 4–5

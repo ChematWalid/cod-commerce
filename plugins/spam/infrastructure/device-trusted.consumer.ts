@@ -43,7 +43,8 @@ export class DeviceTrustedConsumer implements OnModuleInit {
     const parsed = deviceTrustedPayloadSchema.safeParse(delivery.payload);
     if (!parsed.success) throw new OutboxParkError('the device.trusted payload is malformed');
     try {
-      await this.lists.trustDevice(scope, parsed.data.deviceKey);
+      // The payload is order-ops' contract (P4.S1 owns `device.trusted`); its `deviceId` is the spam device key (D4516).
+      await this.lists.trustDevice(scope, parsed.data.deviceId);
     } catch (error: unknown) {
       if (!(error instanceof TrustedDevicesFullError)) throw error;
       Logger.warn(

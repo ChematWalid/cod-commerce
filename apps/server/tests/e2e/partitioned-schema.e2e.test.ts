@@ -1,4 +1,5 @@
 import { VISITOR_EVENT_SCHEMA } from '@cod/plugin-order-intake';
+import { ORDER_EVENT_SCHEMA } from '@cod/plugin-order-ops';
 import { ACTIVITY_LOG_SCHEMA } from '@cod/plugin-rbac';
 import { INBOUND_WEBHOOK_SCHEMAS } from '@cod/plugin-platform-webhooks';
 import { OUTBOX_SCHEMAS } from '@cod/plugin-platform-outbox';
@@ -23,13 +24,24 @@ import { connectTo, createDatabase, dropDatabase } from './support/test-database
 
 const DATABASE_NAME = `cod_partschema_${String(process.pid)}`;
 const CHECK_SCHEMA = 'schema_check';
-/** The partitioned tables: the outbox pair, the inbound webhooks, the activity log and the visitor events (D3417). */
-const PARTITIONED_TABLES = ['activity_log', 'inbound_webhook', 'outbox_delivery', 'outbox_event', 'visitor_event'];
+/**
+ * The partitioned tables: the outbox pair, the inbound webhooks, the activity log, the visitor events (D3417) and the
+ * order timeline (D4103).
+ */
+const PARTITIONED_TABLES = [
+  'activity_log',
+  'inbound_webhook',
+  'order_event',
+  'outbox_delivery',
+  'outbox_event',
+  'visitor_event',
+];
 const SCHEMAS: readonly PartitionedTableSchema[] = [
   ...OUTBOX_SCHEMAS,
   ...INBOUND_WEBHOOK_SCHEMAS,
   ACTIVITY_LOG_SCHEMA,
   VISITOR_EVENT_SCHEMA,
+  ORDER_EVENT_SCHEMA,
 ];
 const DAY_MS = 86_400_000;
 const DAYS_AHEAD = 7;
@@ -102,7 +114,7 @@ describe('partitioned schema', () => {
     await dropDatabase(DATABASE_NAME);
   });
 
-  it('partitions exactly the five partitioned tables, each by RANGE on its policy column', async () => {
+  it('partitions exactly the six partitioned tables, each by RANGE on its policy column', async () => {
     const { rows } = await client.query<{ table: string; strategy: string; column: string }>(
       `SELECT c.relname AS "table", pt.partstrat AS strategy, a.attname AS "column"
          FROM pg_partitioned_table pt

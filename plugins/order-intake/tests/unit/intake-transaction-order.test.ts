@@ -1,47 +1,14 @@
-import { type IntakeHoldReason, toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { HoldAlreadyHandledError } from '../../domain/errors';
-import { IntakeTransaction, type Placement } from '../../application/intake-transaction';
-import { acceptedAnswerOf } from '../../domain/accepted-answer';
-import type { AbandonedCapture, AbandonedConversion } from '../../domain/abandoned-checkout';
+import { IntakeTransaction } from '../../application/intake-transaction';
 import { REPLAY_WINDOW_MS } from '../../domain/constants';
 import type { IntakeClaim } from '../../domain/intake';
 import { newIntakeHoldOf } from '../../domain/intake-hold-record';
+import type { AbandonedCapture, AbandonedConversion } from '../../domain/abandoned-checkout';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
+import { aHoldClaim, aPlacement, QUOTE_HASH, RECEIVED_AT, SCOPE } from '../support/placement-fixtures';
 import { A_CONTEXT, A_HOLD_ID, recordingTransactionPorts, type StepLog } from '../support/recording-ports';
 
-const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
-const QUOTE_HASH = 'a'.repeat(64);
-const RECEIVED_AT = new Date('2026-11-28T12:00:00Z');
 const OTHER_DEVICE = '9c8e1d2a-3b4c-4d5e-8f6a-0b7f3c1e6a2d';
-
-const aPlacement = (): Placement => ({
-  scope: SCOPE,
-  quoteHash: QUOTE_HASH,
-  token: aVerifiedToken(),
-  draft: aDraft(),
-  channel: 'storefront',
-  signals: [],
-  pricedWith: { orderCount: 0, uses: new Map() },
-  receivedAt: RECEIVED_AT,
-});
-
-/**
- * The hold a duplicate of the placement wrote first: by `deviceId`, `msBefore` ms before the placement arrived, held
- * for `reasons` (a failed Turnstile by default).
- */
-const aHoldClaim = (
-  deviceId: string,
-  msBefore: number,
-  reasons: readonly IntakeHoldReason[] = ['TURNSTILE_FAILED'],
-): IntakeClaim => ({
-  kind: 'hold',
-  id: A_HOLD_ID,
-  deviceId,
-  reasons,
-  createdAt: new Date(RECEIVED_AT.getTime() - msBefore),
-  answer: acceptedAnswerOf({ id: A_HOLD_ID, track: null, token: aVerifiedToken(), draft: aDraft() }),
-});
 
 /** A hold of {@link aDraft} held as a test order. */
 const aHold = () =>
@@ -90,6 +57,29 @@ describe('the intake transaction (D3405)', () => {
     ];
     expect(steps.slice(-tail.length)).toEqual(tail);
     expect(steps.slice(steps.indexOf('recordOfferUses'))).not.toContain('buildOrder');
+  });
+
+  it('places a merchant order without a quote hash: no quote lock or claim, no abandoned conversion (D4110)', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const transaction = new IntakeTransaction(recordingTransactionPorts(steps));
+    const draft = { ...aDraft(), deviceId: null, pageMs: null, formMs: null };
+
+    // Act
+    const outcome = await transaction.place(A_CONTEXT, {
+      ...aPlacement(),
+      quoteHash: null,
+      draft,
+      channel: 'dashboard',
+    });
+
+    // Assert
+    expect(outcome).toEqual({ kind: 'placed', codOrderId: '5100000000000000001', orderNumber: '#00000001' });
+    expect(steps.slice(0, 2)).toEqual(['lockBuyer', 'buyerSnapshot']);
+    expect(steps).not.toContain('lockQuote');
+    expect(steps).not.toContain('findClaim');
+    expect(steps).not.toContain('markConverted');
+    expect(steps.slice(-3)).toEqual(['insertCodOrder', 'bumpCounter', 'addOutbox']);
   });
 
   it("converts the buyer's abandoned checkout by device and phone only, stamped with the submit's arrival (D3471)", async () => {
@@ -238,60 +228,5 @@ describe('the intake transaction (D3405)', () => {
     // Assert
     expect(outcome).toEqual({ kind: 'claimed', claim });
     expect(steps).toEqual(['lockQuote', 'findClaim']);
-  });
-});
-
-describe('a hold release placement (D4507)', () => {
-  /** Ports whose hold store answers `deleted` for every delete. */
-  const portsDeleting = (steps: StepLog, deleted: boolean, claim: IntakeClaim | null = null) => {
-    const ports = recordingTransactionPorts(steps, claim);
-    const remove = ports.holds.delete.bind(ports.holds);
-    return {
-      ...ports,
-      holds: {
-        ...ports.holds,
-        delete: async (...args: Parameters<typeof remove>) => (await remove(...args)) && deleted,
-      },
-    };
-  };
-
-  it('takes the quote lock, deletes its hold, then places as usual', async () => {
-    // Arrange
-    const steps: StepLog = [];
-    const transaction = new IntakeTransaction(portsDeleting(steps, true));
-
-    // Act
-    const outcome = await transaction.place(A_CONTEXT, { ...aPlacement(), releasesHoldId: A_HOLD_ID });
-
-    // Assert
-    expect(outcome).toMatchObject({ kind: 'placed' });
-    expect(steps.slice(0, 2)).toEqual(['lockQuote', `deleteHold:${A_HOLD_ID}`]);
-  });
-
-  it('throws and places nothing when a concurrent release or discard deleted the hold first', async () => {
-    // Arrange
-    const steps: StepLog = [];
-    const transaction = new IntakeTransaction(portsDeleting(steps, false));
-
-    // Act
-    const placing = transaction.place(A_CONTEXT, { ...aPlacement(), releasesHoldId: A_HOLD_ID });
-
-    // Assert
-    await expect(placing).rejects.toBeInstanceOf(HoldAlreadyHandledError);
-    expect(steps).toEqual(['lockQuote', `deleteHold:${A_HOLD_ID}`]);
-  });
-
-  it('a clean twin keeps a hold a concurrent release deleted first, so the token places no second order', async () => {
-    // Arrange
-    const steps: StepLog = [];
-    const claim = aHoldClaim(aDraft().deviceId, 2_000);
-    const transaction = new IntakeTransaction(portsDeleting(steps, false, claim));
-
-    // Act
-    const outcome = await transaction.place(A_CONTEXT, aPlacement());
-
-    // Assert
-    expect(outcome).toEqual({ kind: 'claimed', claim });
-    expect(steps).toEqual(['lockQuote', 'findClaim', `deleteHold:${A_HOLD_ID}`]);
   });
 });

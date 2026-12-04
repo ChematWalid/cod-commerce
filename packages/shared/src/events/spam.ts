@@ -25,12 +25,6 @@ export type CustomerBannedPayload = z.output<typeof customerBannedPayloadSchema>
 /** The payload of `customer.unbanned`: the removed block row, same shape as the ban. */
 export const customerUnbannedPayloadSchema = customerBannedPayloadSchema;
 
-/** The payload of `device.trusted`: the device key the spam engine stops holding (D4511). */
-export const deviceTrustedPayloadSchema = z.strictObject({ deviceKey: deviceKeySchema });
-
-/** A `device.trusted` payload. */
-export type DeviceTrustedPayload = z.output<typeof deviceTrustedPayloadSchema>;
-
 /** The payload of `spam.daily-summary`: one per store and store-local day (`YYYY-MM-DD`), with its held count. */
 export const spamDailySummaryPayloadSchema = z.strictObject({
   storeId: idSchema,

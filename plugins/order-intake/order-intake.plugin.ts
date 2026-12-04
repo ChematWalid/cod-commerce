@@ -14,6 +14,10 @@ import { orderIntakeAdminApiSchema } from './api/schema';
 import { VisitorsController } from './api/visitors.controller';
 import { HoldReview } from './application/hold-review';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
+import { CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
+import { CodOrderProjector } from './infrastructure/cod-order.projector';
+import { CodOrderReader } from './infrastructure/cod-order.reader';
+import { DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
 import { configureIntakeHoldPurge } from './infrastructure/intake-hold-purge.task';
 import { configureIntakeSpoolReplay } from './infrastructure/intake-spool-replay.task';
 import { INTAKE_SPOOL_PROVIDERS } from './infrastructure/intake-spool.providers';
@@ -26,6 +30,7 @@ import { configureOrderMechanics } from './infrastructure/vendure/configure-orde
 import { OrderChannelConvergeService } from './infrastructure/vendure/order-channel-converge.service';
 import { OrderChannelProvisioning } from './infrastructure/vendure/order-channel-provisioning';
 import { OrderIntakeLifecycleHook } from './infrastructure/vendure/order-intake-lifecycle.hook';
+import { SaleableStockCheck } from './infrastructure/vendure/saleable-stock';
 import { StoreChannelContexts } from './infrastructure/vendure/store-channel-contexts';
 
 /**
@@ -66,7 +71,16 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     ...ORDER_INTAKE_PROVIDERS,
     ...INTAKE_SPOOL_PROVIDERS,
   ],
-  exports: [OrderChannelConvergeService, SpamGateRegistry, HoldReview],
+  exports: [
+    OrderChannelConvergeService,
+    CodOrderProjector,
+    CodOrderReader,
+    SaleableStockCheck,
+    DashboardOrderPlacer,
+    CodOrderCopyReader,
+    SpamGateRegistry,
+    HoldReview,
+  ],
   controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
   adminApiExtensions: {
     schema: orderIntakeAdminApiSchema,
