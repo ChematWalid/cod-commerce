@@ -48,7 +48,7 @@ export function ColorPicker({ value, disabled, onChange }: ColorPickerProps): Re
         }}
       >
         {STATUS_COLORS.map((color) => (
-          <label key={color} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm">
+          <label key={color} className="hover:bg-muted flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm transition-colors">
             <RadioGroupItem value={color} />
             <Swatch color={color} />
             {i18n._(COLOR_LABEL_IDS[color])}

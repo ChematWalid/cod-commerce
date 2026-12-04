@@ -86,7 +86,11 @@ function ReasonList({ scope, canEdit, onOpen, onArchive }: ReasonListProps): Rea
   );
   if (reasons.data.length === 0) {
     return (
-      <EmptyState size="compact" title={i18n._('order-ops.reasons-empty-title')}>
+      <EmptyState
+        size="compact"
+        title={i18n._('order-ops.reasons-empty-title')}
+        description={i18n._('order-ops.reasons-empty-body')}
+      >
         {toolbar}
       </EmptyState>
     );

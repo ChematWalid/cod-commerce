@@ -71,7 +71,7 @@ function StatusRow({ status, ...props }: Omit<StatusTableProps, 'statuses'> & Ro
   return (
     <TableRow data-testid={STATUS_ROW_TEST_ID} data-status-id={status.id}>
       <TableCell className="break-words whitespace-normal">
-        <span className="font-medium">{status.name}</span>
+        <span className={status.isActive ? 'font-medium' : 'text-muted-foreground font-medium'}>{status.name}</span>
         {status.description !== '' && <p className="text-muted-foreground text-xs">{status.description}</p>}
         <PhoneDetails>
           <ColorName value={status.color} />
@@ -103,8 +103,9 @@ function StatusRow({ status, ...props }: Omit<StatusTableProps, 'statuses'> & Ro
 
 /** The business's custom statuses: name and description, colour, kind, active, and Edit for an editor. */
 export function StatusTable({ statuses, ...props }: StatusTableProps): ReactNode {
+  const { i18n } = useLingui();
   return (
-    <Table>
+    <Table aria-label={i18n._('order-ops.statuses-title')}>
       <TableHeader>
         <HeaderRow canEdit={props.canEdit} />
       </TableHeader>

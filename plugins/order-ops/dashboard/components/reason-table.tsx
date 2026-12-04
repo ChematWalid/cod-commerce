@@ -1,6 +1,19 @@
 import { PhoneDetails } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
-import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
+import {
+  Badge,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { REASON_ROW_TEST_ID } from '../constants';
 import type { CancelReasonDto } from '../dto';
@@ -36,6 +49,37 @@ function HeaderRow({ canEdit }: { readonly canEdit: boolean }): ReactNode {
   );
 }
 
+/** The rare Archive sits in a row menu (issue 489); choosing it still opens the confirmation. */
+function MoreActions({ reason, onArchive }: { reason: CancelReasonDto; onArchive: ReasonAction }) {
+  const { i18n } = useLingui();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="min-h-11 min-w-11"
+            aria-label={i18n._('order-ops.more-actions-of', { name: reason.name })}
+          />
+        }
+      >
+        <span aria-hidden>⋮</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem
+          onClick={() => {
+            onArchive(reason);
+          }}
+        >
+          {i18n._('order-ops.archive-of', { name: reason.name })}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Edit stays on the row, Archive goes in the menu. */
 function RowActions({
   reason,
   onEdit,
@@ -43,7 +87,7 @@ function RowActions({
 }: Omit<ReasonTableProps, 'reasons' | 'canEdit'> & { reason: CancelReasonDto }) {
   if (reason.archived) return null;
   return (
-    <span className="inline-flex flex-wrap justify-end gap-1">
+    <span className="inline-flex justify-end gap-1">
       <RowButton
         labelId="order-ops.edit"
         namedLabelId="order-ops.edit-of"
@@ -52,14 +96,7 @@ function RowActions({
           onEdit(reason);
         }}
       />
-      <RowButton
-        labelId="order-ops.archive"
-        namedLabelId="order-ops.archive-of"
-        name={reason.name}
-        onClick={() => {
-          onArchive(reason);
-        }}
-      />
+      <MoreActions reason={reason} onArchive={onArchive} />
     </span>
   );
 }
@@ -97,8 +134,9 @@ function ReasonRow({ reason, canEdit, ...actions }: Omit<ReasonTableProps, 'reas
 
 /** The cancel reasons: name, colour, whether they ask for a note, their order count, and Edit/Archive for an editor. */
 export function ReasonTable({ reasons, ...props }: ReasonTableProps): ReactNode {
+  const { i18n } = useLingui();
   return (
-    <Table>
+    <Table aria-label={i18n._('order-ops.reasons-title')}>
       <TableHeader>
         <HeaderRow canEdit={props.canEdit} />
       </TableHeader>

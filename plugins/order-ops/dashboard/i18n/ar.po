@@ -41,7 +41,7 @@ msgstr "يختار فريقك سبباً قبل إلغاء أي طلب."
 
 #. js-lingui-explicit-id
 msgid "order-ops.status-add"
-msgstr "إنشاء حالة مخصصة"
+msgstr "إضافة حالة مخصصة"
 
 #. js-lingui-explicit-id
 msgid "order-ops.status-empty-title"
@@ -74,6 +74,14 @@ msgstr "استعمال الأسباب المقترحة"
 #. js-lingui-explicit-id
 msgid "order-ops.reasons-empty-title"
 msgstr "لا توجد أسباب إلغاء بعد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-empty-body"
+msgstr "يختار فريقك سببًا عند إلغاء طلب. أضف أسبابك أو ابدأ بالأسباب المقترحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.more-actions-of"
+msgstr "المزيد من الإجراءات لـ {name}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.reason-create-title"
@@ -157,7 +165,7 @@ msgstr "حدث خطأ. أعد المحاولة."
 
 #. js-lingui-explicit-id
 msgid "order-ops.error-forbidden"
-msgstr "ليست لديك صلاحية تغيير هذه الإعدادات."
+msgstr "ليست لديك صلاحية تغيير هذه الإعدادات. اطلب ذلك من شخص لديه الصلاحية."
 
 #. js-lingui-explicit-id
 msgid "order-ops.error-store-switched"

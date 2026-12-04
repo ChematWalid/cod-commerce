@@ -41,7 +41,7 @@ msgstr "Your team picks a reason before cancelling an order."
 
 #. js-lingui-explicit-id
 msgid "order-ops.status-add"
-msgstr "Create custom status"
+msgstr "Add custom status"
 
 #. js-lingui-explicit-id
 msgid "order-ops.status-empty-title"
@@ -74,6 +74,14 @@ msgstr "Use suggested reasons"
 #. js-lingui-explicit-id
 msgid "order-ops.reasons-empty-title"
 msgstr "No cancel reasons yet"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-empty-body"
+msgstr "Your team picks one when cancelling an order. Add your own or start from the suggested ones."
+
+#. js-lingui-explicit-id
+msgid "order-ops.more-actions-of"
+msgstr "More actions for {name}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.reason-create-title"
@@ -157,7 +165,7 @@ msgstr "Something went wrong. Try again."
 
 #. js-lingui-explicit-id
 msgid "order-ops.error-forbidden"
-msgstr "You don't have permission to change these settings."
+msgstr "You don't have permission to change these settings. Ask someone with access."
 
 #. js-lingui-explicit-id
 msgid "order-ops.error-store-switched"
@@ -253,7 +261,7 @@ msgstr "Orders: {count}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.color-gray"
-msgstr "Gray"
+msgstr "Grey"
 
 #. js-lingui-explicit-id
 msgid "order-ops.color-red"

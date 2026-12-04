@@ -62,7 +62,7 @@ export function ReadState({ failed, onRetry }: { readonly failed: boolean; reado
       </Button>
     </div>
   ) : (
-    <p aria-busy className="text-muted-foreground text-sm">
+    <p role="status" aria-busy className="text-muted-foreground text-sm">
       {i18n._('order-ops.loading')}
     </p>
   );
