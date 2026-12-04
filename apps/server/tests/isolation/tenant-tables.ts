@@ -111,6 +111,17 @@ export const ORDER_INTAKE_TABLE_COUNTS = {
   visitor_event: BY_BUSINESS('visitor_event'),
 } as const;
 
+/**
+ * The spam tables (P4.S5, D4505, D4506): per-store settings and the business-wide block list, trusted devices and
+ * never-hold numbers. Counted from P4 on; no P3 world fills them.
+ */
+export const SPAM_TABLE_COUNTS = {
+  spam_settings: BY_BUSINESS('spam_settings'),
+  spam_block: BY_BUSINESS('spam_block'),
+  spam_trusted_device: BY_BUSINESS('spam_trusted_device'),
+  spam_allowed_phone: BY_BUSINESS('spam_allowed_phone'),
+} as const;
+
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
 const P2_TABLE_COUNTS = {
   ...TENANT_TABLE_COUNTS,
@@ -125,8 +136,8 @@ const P2_TABLE_COUNTS = {
 /** The tables only the P3 world fills: delivery pricing's (P3.S1), the storefront's (P3.S2), the intake's (P3.S4). */
 const P3_TABLE_COUNTS = { ...DELIVERY_PRICING_TABLE_COUNTS, ...STOREFRONT_TABLE_COUNTS, ...ORDER_INTAKE_TABLE_COUNTS };
 
-/** Every counted table: the P2 world's and the P3 world's. */
-const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS };
+/** Every counted table: the P2 world's, the P3 world's and spam's (P4.S5). */
+const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS, ...SPAM_TABLE_COUNTS };
 
 export type TenantTable = keyof typeof ALL_TABLE_COUNTS;
 
@@ -158,6 +169,9 @@ export const ORDER_INTAKE_TABLES = Object.keys(ORDER_INTAKE_TABLE_COUNTS) as Ten
 
 /** The P3 tables (P3.S1, P3.S2, P3.S4): each P3 world fills its own lane's, none is in P2's. */
 export const P3_TENANT_TABLES = Object.keys(P3_TABLE_COUNTS) as TenantTable[];
+
+/** The spam tables (P4.S5): none is in P2's or P3's. */
+export const SPAM_TABLES = Object.keys(SPAM_TABLE_COUNTS) as TenantTable[];
 
 /** Runs one SQL statement with parameters; the e2e test passes TypeORM's, the evidence runner a `pg` client's. */
 export interface SqlRunner {
