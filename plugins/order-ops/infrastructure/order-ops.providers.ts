@@ -1,6 +1,7 @@
 import type { Provider } from '@nestjs/common';
 import { TypeOrmCancelReasonStore } from './cancel-reason.repository';
 import { TypeOrmCustomStatusStore } from './custom-status.repository';
+import { ConsistencyCheckReader } from './consistency-check.reader';
 import { TypeOrmOrderCommentStore } from './order-comment.repository';
 import { TypeOrmOrderEventStore } from './order-event.repository';
 import { OrderEventsBootstrap } from './order-events-bootstrap';
@@ -18,4 +19,5 @@ export const ORDER_OPS_PROVIDERS: Provider[] = [
   OrderEventsBootstrap,
   OrderMoveRecorder,
   OrderOpsTransitions,
+  ConsistencyCheckReader,
 ];

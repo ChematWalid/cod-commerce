@@ -18,6 +18,7 @@ import { orderOpsAdminApiSchema } from './api/schema';
 import { SettingsActions } from './api/settings-actions';
 import { SettingsController } from './api/settings.controller';
 import { SettingsResolver } from './api/settings.resolver';
+import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
 import { ORDER_OPS_ENTITIES } from './infrastructure/order-ops-entities';
 import { ORDER_OPS_PROVIDERS } from './infrastructure/order-ops.providers';
@@ -64,7 +65,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [SettingsController, OrderActionsContr
     schema: orderOpsAdminApiSchema,
     resolvers: [SettingsResolver, OrderActionsResolver, OrderNotesResolver],
   },
-  configuration: configureOrderOpsProcess,
+  configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),
   compatibility: '^3.8.0',
   dashboard: './dashboard/index.tsx',
 })

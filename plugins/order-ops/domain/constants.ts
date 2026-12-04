@@ -62,5 +62,15 @@ export const DEFAULT_ORDER_SETTINGS = {
   suggestedSeededAt: null,
 } as const;
 
+/** The nightly read-model consistency check (ADR 0009 Consequences); 03:30 UTC, before the abandoned purge. */
+export const CONSISTENCY_CHECK_TASK_ID = 'order-read-model-consistency';
+export const CONSISTENCY_CHECK_SCHEDULE = '30 3 * * *';
+export const CONSISTENCY_CHECK_TIMEOUT_MS = 600_000;
+/** Rows one keyset page of the check reads. */
+export const CONSISTENCY_CHECK_BATCH_SIZE = 2000;
+/** The OTel counter of drifted orders found per run, on the platform meter. */
+export const CONSISTENCY_DRIFT_METRIC = 'order_read_model_drift_total';
+export const CONSISTENCY_METER_NAME = 'cod-platform';
+
 /** Longest user agent a settings activity row keeps, as rbac's own rows. */
 export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
