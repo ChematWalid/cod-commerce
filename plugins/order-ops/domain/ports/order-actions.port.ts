@@ -36,7 +36,7 @@ export interface ActionOrderReader {
 }
 
 /** What a move records beyond its states; who acts is the request's. */
-export type MoveDetails = Pick<OrderOpsAction, 'cancel' | 'scheduledAt' | 'customStatusId'>;
+export type MoveDetails = Pick<OrderOpsAction, 'cancel' | 'scheduledAt'>;
 
 /** Moves an order through the order process (ADR 0009 §1), in the caller's transaction, on the order's store channel. */
 export interface OrderMovePort {

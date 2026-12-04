@@ -8,7 +8,7 @@ import type { OrderTimelineWriter } from '../domain/ports/order-event-store.port
 import { ActionReach } from './action-reach.adapter';
 import { TypeOrmCancelReasonStore } from './cancel-reason.repository';
 import { CodOrderRows } from './cod-order-rows.adapter';
-import { CommentAuthor } from './comment-author.adapter';
+import { ActingAdministrator } from './acting-administrator.adapter';
 import { TypeOrmCustomStatusStore } from './custom-status.repository';
 import { DeviceTrustOutbox } from './device-trust.outbox';
 import { TypeOrmOrderCommentStore } from './order-comment.repository';
@@ -30,7 +30,7 @@ type ActionDeps = [
   TypeOrmOrderSettingsStore,
   SettingsActivityAdapter,
   OrderTimelineWriter,
-  CommentAuthor,
+  ActingAdministrator,
 ];
 
 /** What the order comments use case is built over, in `inject` order. */
@@ -38,7 +38,7 @@ type CommentDeps = [
   CodOrderRows,
   TypeOrmOrderCommentStore,
   TypeOrmOrderEventStore,
-  CommentAuthor,
+  ActingAdministrator,
   SettingsActivityAdapter,
 ];
 
@@ -62,9 +62,9 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   {
     provide: OrderActionsService,
     useFactory: (...deps: ActionDeps) => {
-      const [rows, moves, preConfirm, devices, reasons, statuses, settings, activity, timeline, authors] = deps;
+      const [rows, moves, preConfirm, devices, reasons, statuses, settings, activity, timeline, administrator] = deps;
       const ports = { orders: rows, flags: rows, moves, preConfirm, devices, reasons, statuses, settings, activity };
-      return new OrderActionsService({ ...ports, timeline, authors });
+      return new OrderActionsService({ ...ports, timeline, administrator });
     },
     inject: [
       CodOrderRows,
@@ -76,10 +76,10 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
       TypeOrmOrderSettingsStore,
       SettingsActivityAdapter,
       ORDER_TIMELINE_WRITER,
-      CommentAuthor,
+      ActingAdministrator,
     ],
   },
-  CommentAuthor,
+  ActingAdministrator,
   {
     provide: OrderTimelineService,
     useFactory: (orders: CodOrderRows, events: TypeOrmOrderEventStore) => new OrderTimelineService({ orders, events }),
@@ -87,8 +87,8 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   },
   {
     provide: OrderCommentsService,
-    useFactory: (...[orders, comments, events, authors, activity]: CommentDeps) =>
-      new OrderCommentsService({ orders, comments, events, authors, activity }),
-    inject: [CodOrderRows, TypeOrmOrderCommentStore, TypeOrmOrderEventStore, CommentAuthor, SettingsActivityAdapter],
+    useFactory: (...[orders, comments, events, administrator, activity]: CommentDeps) =>
+      new OrderCommentsService({ orders, comments, events, administrator, activity }),
+    inject: [CodOrderRows, TypeOrmOrderCommentStore, TypeOrmOrderEventStore, ActingAdministrator, SettingsActivityAdapter],
   },
 ];

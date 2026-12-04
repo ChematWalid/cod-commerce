@@ -149,7 +149,7 @@ describe('order-ops transition effects', () => {
   it("records a nested move of another order as the platform's, not with the outer action", async () => {
     // Arrange
     const { transitions, recorder } = fakes();
-    const action = { orderId: '41', actorKind: 'staff' as const, actorId: 7, customStatusId: '9' };
+    const action = { orderId: '41', actorKind: 'staff' as const, actorId: 7 };
 
     // Act
     await withOrderOpsAction(action, () => transitions.afterMove('Pending', 'Cancelled', dataOf(1)));

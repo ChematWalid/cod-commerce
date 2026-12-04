@@ -46,15 +46,12 @@ describe('cod order reader', () => {
       deviceId: '00000000-0000-4000-8000-000000000001',
       assigneeId: null,
       isSpam: false,
-      customerName: 'Buyer',
-      phone: '+213555000001',
-      total: 9100,
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       customStatusId: null,
       cancelReasonId: null,
       scheduledAt: null,
       confirmedAt: null,
-      items: [{ variantId: '7', productId: '3', quantity: 2, unitPrice: 4550, kind: 'cart' }],
+      items: [{ variantId: '7', quantity: 2 }],
     });
   });
 

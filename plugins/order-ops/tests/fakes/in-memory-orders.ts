@@ -69,8 +69,7 @@ export class InMemoryOrders
     this.moves.push({ id: order.id, to, details });
     const cancel = to === 'Cancelled' ? (details.cancel?.reasonId ?? null) : null;
     const scheduledAt = to === 'Scheduled' ? (details.scheduledAt ?? null) : null;
-    const customStatusId = details.customStatusId ?? null;
-    this.replace(scope, { ...order, status: to, cancelReasonId: cancel, scheduledAt, customStatusId });
+    this.replace(scope, { ...order, status: to, cancelReasonId: cancel, scheduledAt, customStatusId: null });
     return Promise.resolve();
   }
 

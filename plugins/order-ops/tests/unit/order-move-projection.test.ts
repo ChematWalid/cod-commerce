@@ -37,7 +37,7 @@ describe('order move projection', () => {
     expect(confirm).toEqual({ orderId: '17', to: 'Confirmed', at: AT, customStatusId: null, confirmedAt: AT });
   });
 
-  it('clears the custom status on every move that names none, and the callback time on leaving Scheduled (D4126)', () => {
+  it('clears the custom status on every move, and the callback time on leaving Scheduled (D4126)', () => {
     // Act
     const confirm = projectionOf(moveOf({ from: 'Scheduled', to: 'Confirmed' }));
     const unschedule = projectionOf(moveOf({ from: 'Scheduled', to: 'Pending' }));
@@ -51,18 +51,16 @@ describe('order move projection', () => {
     expect(fromPending).not.toHaveProperty('scheduledAt');
   });
 
-  it('writes the callback time and the custom status the action names', () => {
+  it('writes the callback time the action names', () => {
     // Arrange
     const scheduledAt = new Date('2026-12-05T09:00:00.000Z');
 
     // Act
-    const projection = projectionOf(
-      moveOf({ to: 'Scheduled', action: { actorKind: 'staff', scheduledAt, customStatusId: '88' } }),
-    );
+    const projection = projectionOf(moveOf({ to: 'Scheduled', action: { actorKind: 'staff', scheduledAt } }));
     const event = statusEventOf(moveOf({ to: 'Scheduled', action: { actorKind: 'staff', scheduledAt } }), '901', '5');
 
     // Assert
-    expect(projection).toMatchObject({ scheduledAt, customStatusId: '88' });
+    expect(projection).toMatchObject({ scheduledAt, customStatusId: null });
     expect(event).toEqual({
       storeId: '5',
       codOrderId: '901',

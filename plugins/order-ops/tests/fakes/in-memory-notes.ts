@@ -1,6 +1,6 @@
 import type { TenantScope } from '@cod/shared';
 import type {
-  CommentAuthorPort,
+  ActingAdministratorPort,
   NewOrderComment,
   OrderCommentKey,
   OrderCommentRow,
@@ -20,12 +20,12 @@ interface Kept<T> {
 }
 
 /** The comment and timeline stores in memory, per business, with administrator 7 as every comment's author. */
-export class InMemoryNotes implements OrderCommentStore, OrderEventStore, CommentAuthorPort {
+export class InMemoryNotes implements OrderCommentStore, OrderEventStore, ActingAdministratorPort {
   readonly comments: Kept<OrderCommentRow>[] = [];
   readonly events: Kept<OrderEventRow>[] = [];
   private lastId = 5000;
 
-  authorOf(): Promise<number> {
+  idOf(): Promise<number> {
     return Promise.resolve(7);
   }
 

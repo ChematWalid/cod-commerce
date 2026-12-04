@@ -2,17 +2,13 @@ import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@co
 import type { CodOrderState, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
-import type { CodOrderItemKind } from '../domain/rows';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { CodOrderEntity } from './cod-order.entity';
 
-/** One line of an order, enough to rebuild its cart (#353) or check its stock. Ids are decimal strings. */
+/** One line of an order, enough to check its stock. Ids are decimal strings. */
 export interface CodOrderLineView {
   readonly variantId: string;
-  readonly productId: string | null;
   readonly quantity: number;
-  readonly unitPrice: number;
-  readonly kind: CodOrderItemKind | null;
 }
 
 /** A `cod_order` row as order-ops reads it (D4100): `id` is the public id, `orderId` the Vendure order. */
@@ -26,10 +22,6 @@ export interface CodOrderView {
   readonly deviceId: string | null;
   readonly assigneeId: string | null;
   readonly isSpam: boolean;
-  readonly customerName: string;
-  readonly phone: string;
-  /** Whole DZD. */
-  readonly total: number;
   readonly createdAt: Date;
   readonly customStatusId: string | null;
   readonly cancelReasonId: string | null;
@@ -44,13 +36,7 @@ export interface CancelReasonCount {
   readonly count: number;
 }
 
-const lineOf = ({ variantId, productId, quantity, unitPrice, kind }: CodOrderItemEntity): CodOrderLineView => ({
-  variantId,
-  productId,
-  quantity,
-  unitPrice,
-  kind,
-});
+const lineOf = ({ variantId, quantity }: CodOrderItemEntity): CodOrderLineView => ({ variantId, quantity });
 
 /** Reads the `cod_order` read model for order-ops (D4100), through `TenantRepository` only (ADR 0002). */
 @Injectable()
@@ -82,9 +68,6 @@ export class CodOrderReader {
       deviceId: row.deviceId,
       assigneeId: row.assigneeId,
       isSpam: row.isSpam,
-      customerName: row.customerName,
-      phone: row.phoneE164,
-      total: row.total,
       createdAt: row.createdAt,
       customStatusId: row.customStatusId,
       cancelReasonId: row.cancelReasonId,

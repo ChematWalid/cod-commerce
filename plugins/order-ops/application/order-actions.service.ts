@@ -23,7 +23,7 @@ import {
 } from '../domain/errors';
 import type { CancelReasonStore } from '../domain/ports/cancel-reason-store.port';
 import type { CustomStatusStore } from '../domain/ports/custom-status-store.port';
-import type { CommentAuthorPort } from '../domain/ports/order-comment-store.port';
+import type { ActingAdministratorPort } from '../domain/ports/order-comment-store.port';
 import type { OrderTimelineWriter } from '../domain/ports/order-event-store.port';
 import type {
   ActionOrder,
@@ -76,7 +76,7 @@ export interface OrderActionsPorts {
   readonly activity: OrderActivityPort;
   readonly timeline: OrderTimelineWriter;
   /** The administrator behind the request, named on an edit's timeline row. */
-  readonly authors: CommentAuthorPort;
+  readonly administrator: ActingAdministratorPort;
 }
 
 /** An order after an action, as the lists show it (ADR 0003: the public id, never Vendure's). */
@@ -261,7 +261,7 @@ export class OrderActionsService {
   private async record(scope: TenantScope, order: ActionOrder, row: ActivityRow): Promise<void> {
     const { to, changedFields, summary } = row;
     if (to === null) {
-      const entry = editEntryOf(order, await this.ports.authors.authorOf(scope), changedFields, row.flags);
+      const entry = editEntryOf(order, await this.ports.administrator.idOf(scope), changedFields, row.flags);
       await this.ports.timeline.append(scope, entry);
     }
     await this.ports.activity.recordOrder(scope, {

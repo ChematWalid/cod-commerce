@@ -2,7 +2,7 @@ import { ACTIVITY_ACTIONS, type OrderCommentRequest, toSnowflake } from '@cod/sh
 import { ORDER_COMMENT_MAX_PER_ORDER } from '../domain/constants';
 import { OrderCommentLimitReachedError, OrderCommentNotFoundError } from '../domain/errors';
 import type { ActionOrder, ActionOrderReader, OrderActivityPort } from '../domain/ports/order-actions.port';
-import type { CommentAuthorPort, OrderCommentRow, OrderCommentStore } from '../domain/ports/order-comment-store.port';
+import type { ActingAdministratorPort, OrderCommentRow, OrderCommentStore } from '../domain/ports/order-comment-store.port';
 import type { OrderEventStore } from '../domain/ports/order-event-store.port';
 import { type ActionCaller, callerOrderOf } from './action-caller';
 
@@ -11,7 +11,7 @@ export interface OrderCommentsPorts {
   readonly orders: ActionOrderReader;
   readonly comments: OrderCommentStore;
   readonly events: OrderEventStore;
-  readonly authors: CommentAuthorPort;
+  readonly administrator: ActingAdministratorPort;
   readonly activity: OrderActivityPort;
 }
 
@@ -63,7 +63,7 @@ export class OrderCommentsService {
     if ((await this.ports.comments.countOf(scope, [order.storeId], order.id)) >= ORDER_COMMENT_MAX_PER_ORDER) {
       throw new OrderCommentLimitReachedError();
     }
-    const authorId = await this.ports.authors.authorOf(scope);
+    const authorId = await this.ports.administrator.idOf(scope);
     const comment = { storeId: order.storeId, codOrderId: order.id, authorId, body: request.body, createdAt: now };
     const commentId = await this.ports.comments.insert(scope, comment);
     await this.ports.events.append(scope, {

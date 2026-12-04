@@ -16,10 +16,10 @@ export type NewOrderComment = Omit<OrderCommentRow, 'id'>;
 /** One comment `id` of the order `codOrderId`. */
 export type OrderCommentKey = Pick<OrderCommentRow, 'codOrderId' | 'id'>;
 
-/** Who writes a comment: the Vendure administrator behind the request. */
-export interface CommentAuthorPort {
-  /** @throws Error for a request with no administrator: comment routes are staff only. */
-  authorOf(scope: TenantScope): Promise<number>;
+/** The Vendure administrator behind the request: the author of a comment or an edit row. */
+export interface ActingAdministratorPort {
+  /** @throws Error for a request with no administrator: comment and order-action routes are staff only. */
+  idOf(scope: TenantScope): Promise<number>;
 }
 
 /**

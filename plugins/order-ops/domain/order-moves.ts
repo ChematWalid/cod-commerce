@@ -17,8 +17,6 @@ export interface OrderOpsAction {
   };
   /** The callback time a `→ Scheduled` move records; absent records none. */
   readonly scheduledAt?: Date | null;
-  /** The custom status the move sets; absent leaves the order's alone. */
-  readonly customStatusId?: string | null;
 }
 
 /** The action of a move no use case announced. */

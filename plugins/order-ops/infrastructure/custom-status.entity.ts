@@ -1,7 +1,11 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
-import { STATUS_DESCRIPTION_MAX_LENGTH, STATUS_NAME_MAX_LENGTH, type StatusColor } from '@cod/shared';
+import {
+  type CustomStatusKind,
+  STATUS_DESCRIPTION_MAX_LENGTH,
+  STATUS_NAME_MAX_LENGTH,
+  type StatusColor,
+} from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import type { CustomStatusKind } from '../domain/ports/custom-status-store.port';
 import { BUSINESS_WIDE_CHECK } from './tenant-checks';
 
 /**
