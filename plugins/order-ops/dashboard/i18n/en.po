@@ -1,0 +1,308 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "order-ops.page-title"
+msgstr "Status customization"
+
+#. js-lingui-explicit-id
+msgid "order-ops.statuses-title"
+msgstr "Custom statuses"
+
+#. js-lingui-explicit-id
+msgid "order-ops.statuses-description"
+msgstr "Your own order statuses and Tracking labels, each with a colour."
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-title"
+msgstr "Cancel reasons"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-description"
+msgstr "Why an order was cancelled. Each reason shows how many orders used it."
+
+#. js-lingui-explicit-id
+msgid "order-ops.use-label-statuses"
+msgstr "Use label statuses"
+
+#. js-lingui-explicit-id
+msgid "order-ops.use-label-statuses-hint"
+msgstr "Coloured labels on the Tracking page, invisible to customers. Turning this off hides them without deleting them."
+
+#. js-lingui-explicit-id
+msgid "order-ops.require-reason"
+msgstr "Require a reason when cancelling"
+
+#. js-lingui-explicit-id
+msgid "order-ops.require-reason-hint"
+msgstr "Your team picks a reason before cancelling an order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-add"
+msgstr "Create custom status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-empty-title"
+msgstr "Create your first custom status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-empty-body"
+msgstr "Follow steps of your own, such as “No answer twice”, next to the built-in statuses."
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-create-title"
+msgstr "New custom status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-edit-title"
+msgstr "Edit custom status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-saved"
+msgstr "Custom status saved"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reason-add"
+msgstr "Add reason"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-seed"
+msgstr "Use suggested reasons"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-empty-title"
+msgstr "No cancel reasons yet"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reason-create-title"
+msgstr "New cancel reason"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reason-edit-title"
+msgstr "Edit cancel reason"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reason-saved"
+msgstr "Cancel reason saved"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reasons-seeded"
+msgstr "Suggested reasons added"
+
+#. js-lingui-explicit-id
+msgid "order-ops.reason-archived"
+msgstr "Cancel reason archived"
+
+#. js-lingui-explicit-id
+msgid "order-ops.settings-saved"
+msgstr "Settings saved"
+
+#. js-lingui-explicit-id
+msgid "order-ops.archive-title"
+msgstr "Archive this reason?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.archive-body"
+msgstr "{name} stays on past orders but can no longer be chosen."
+
+#. js-lingui-explicit-id
+msgid "order-ops.archive"
+msgstr "Archive"
+
+#. js-lingui-explicit-id
+msgid "order-ops.archive-of"
+msgstr "Archive {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.archived"
+msgstr "Archived"
+
+#. js-lingui-explicit-id
+msgid "order-ops.edit"
+msgstr "Edit"
+
+#. js-lingui-explicit-id
+msgid "order-ops.edit-of"
+msgstr "Edit {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.active-of"
+msgstr "Active: {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel"
+msgstr "Cancel"
+
+#. js-lingui-explicit-id
+msgid "order-ops.save"
+msgstr "Save"
+
+#. js-lingui-explicit-id
+msgid "order-ops.retry"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
+msgid "order-ops.loading"
+msgstr "Loading…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-load"
+msgstr "These settings could not be loaded."
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-generic"
+msgstr "Something went wrong. Try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-forbidden"
+msgstr "You don't have permission to change these settings."
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-store-switched"
+msgstr "The store changed. Check the settings and try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-name"
+msgstr "Enter a name."
+
+#. js-lingui-explicit-id
+msgid "order-ops.error-description"
+msgstr "Use a shorter description."
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-name"
+msgstr "Name"
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-description"
+msgstr "Description"
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-color"
+msgstr "Colour"
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-kind"
+msgstr "Type"
+
+#. js-lingui-explicit-id
+msgid "order-ops.kind-order"
+msgstr "Order status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.kind-label"
+msgstr "Tracking label"
+
+#. js-lingui-explicit-id
+msgid "order-ops.kind-order-hint"
+msgstr "Set on orders from the Orders page."
+
+#. js-lingui-explicit-id
+msgid "order-ops.kind-label-hint"
+msgstr "A coloured label on the Tracking page, invisible to customers."
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-ask-note"
+msgstr "Ask for a note"
+
+#. js-lingui-explicit-id
+msgid "order-ops.field-ask-note-hint"
+msgstr "Cancelling with this reason needs a short note."
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-name"
+msgstr "Name"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-color"
+msgstr "Colour"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-kind"
+msgstr "Type"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-active"
+msgstr "Active"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-actions"
+msgstr "Actions"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-note"
+msgstr "Note"
+
+#. js-lingui-explicit-id
+msgid "order-ops.column-orders"
+msgstr "Orders"
+
+#. js-lingui-explicit-id
+msgid "order-ops.asks-note"
+msgstr "Asks for a note"
+
+#. js-lingui-explicit-id
+msgid "order-ops.no-note"
+msgstr "No note"
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-count"
+msgstr "Orders: {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-gray"
+msgstr "Gray"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-red"
+msgstr "Red"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-orange"
+msgstr "Orange"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-amber"
+msgstr "Amber"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-green"
+msgstr "Green"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-teal"
+msgstr "Teal"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-blue"
+msgstr "Blue"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-purple"
+msgstr "Purple"
+
+#. js-lingui-explicit-id
+msgid "order-ops.color-pink"
+msgstr "Pink"
+
+#. js-lingui-explicit-id
+msgid "order-ops.name-taken"
+msgstr "This name is already used. Choose another."
+
+#. js-lingui-explicit-id
+msgid "order-ops.invalid-input"
+msgstr "Some details are not valid. Check them and try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.settings-conflict"
+msgstr "The settings changed at the same time. Try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-reason-unknown"
+msgstr "This reason no longer exists. Reload the page."
+
+#. js-lingui-explicit-id
+msgid "order-ops.custom-status-unknown"
+msgstr "This status no longer exists. Reload the page."
