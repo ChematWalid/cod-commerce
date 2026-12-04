@@ -210,6 +210,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P4.S3-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff notes of P4.S1, P2.S5 (offers), P2.S4 (`PricingService.quote()` / `repriceOrder()`), P3.S1 (shipping quote); ADR 0004 (re-pricing an existing Vendure order to quote-exact totals)
 - `docs/research/dashboard-captures.md` → "Create order `/orders/create`", "Order detail `/orders/:orderId`"
 - `docs/research/second-pass.md` → "Storefront order → delivered" step 4 (offers panel, audit diff "Total 5,700 → 9,620; Items ×1 → ×2"), "Other order actions" (per-state More-actions menu, duplicate prefill banner)
