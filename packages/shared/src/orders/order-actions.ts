@@ -1,0 +1,119 @@
+import { z } from 'zod';
+import { idSchema } from '../ids/id-schema';
+import { hasBidiControl, hasControlCharacter } from '../text/control-characters';
+import { STATUS_COLORS } from './status-colors';
+
+/** Longest custom status or cancel reason name, and so the longest `status` a set-status request names. */
+export const STATUS_NAME_MAX_LENGTH = 60;
+/** Longest custom status description. */
+export const STATUS_DESCRIPTION_MAX_LENGTH = 300;
+/** Longest note a cancel carries. */
+export const CANCEL_NOTE_MAX_LENGTH = 500;
+/** Longest order comment. */
+export const ORDER_COMMENT_MAX_LENGTH = 2000;
+/** How far ahead a callback may be scheduled: a later date is a typo, not a callback. */
+export const SCHEDULE_MAX_DAYS_AHEAD = 365;
+/** What a custom status colours: an order status, or a label on the Tracking page invisible to buyers. */
+export const CUSTOM_STATUS_KINDS = ['order', 'label'] as const;
+
+const DAY_MS = 86_400_000;
+
+/** Trimmed, non-empty text of at most `max` characters, with no control or bidi override character. */
+function textSchema(max: number, multiLine = false) {
+  return z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine((value) => !hasControlCharacter(value, { allowLineBreaks: multiLine }) && !hasBidiControl(value));
+}
+
+const isFutureWithinReach = (iso: string): boolean => {
+  const at = Date.parse(iso);
+  const now = Date.now();
+  return at > now && at <= now + SCHEDULE_MAX_DAYS_AHEAD * DAY_MS;
+};
+
+const hasAKey = (value: object): boolean => Object.keys(value).length > 0;
+
+/** `POST /orders/cancel/:id`: both fields optional; the cancel policy decides whether they are required. */
+export const cancelOrderRequestSchema = z.strictObject({
+  cancelReasonId: idSchema.optional(),
+  note: textSchema(CANCEL_NOTE_MAX_LENGTH, true).optional(),
+});
+
+/** `POST /orders/schedule/:id`: an ISO 8601 instant in the future, at most {@link SCHEDULE_MAX_DAYS_AHEAD} days on. */
+export const scheduleOrderRequestSchema = z.strictObject({
+  scheduleDate: z.iso.datetime({ offset: true }).refine(isFutureWithinReach),
+});
+
+/** `PATCH /orders/:id`: `pending` restores; any other value must name one of the business's custom statuses. */
+export const setOrderStatusRequestSchema = z.strictObject({ status: textSchema(STATUS_NAME_MAX_LENGTH) });
+
+/** `POST /orders/:id/comments`. */
+export const orderCommentRequestSchema = z.strictObject({ body: textSchema(ORDER_COMMENT_MAX_LENGTH, true) });
+
+const customStatusFields = {
+  name: textSchema(STATUS_NAME_MAX_LENGTH),
+  description: z
+    .string()
+    .trim()
+    .max(STATUS_DESCRIPTION_MAX_LENGTH)
+    .refine((value) => !hasControlCharacter(value)),
+  color: z.enum(STATUS_COLORS),
+  kind: z.enum(CUSTOM_STATUS_KINDS),
+  isActive: z.boolean(),
+};
+
+/** `POST /custom-status`. */
+export const customStatusCreateSchema = z.strictObject({
+  ...customStatusFields,
+  description: customStatusFields.description.default(''),
+  kind: customStatusFields.kind.default('order'),
+  isActive: customStatusFields.isActive.default(true),
+});
+
+/** `PATCH /custom-status/:id`: at least one field. */
+export const customStatusPatchSchema = z.strictObject(customStatusFields).partial().refine(hasAKey);
+
+const cancelReasonFields = {
+  name: textSchema(STATUS_NAME_MAX_LENGTH),
+  color: z.enum(STATUS_COLORS),
+  askForNote: z.boolean(),
+};
+
+/** `POST /cancel-reasons`. */
+export const cancelReasonCreateSchema = z.strictObject({
+  ...cancelReasonFields,
+  askForNote: cancelReasonFields.askForNote.default(false),
+});
+
+/** `PATCH /cancel-reasons/:id`: at least one field; archiving is `DELETE`, never a patch. */
+export const cancelReasonPatchSchema = z.strictObject(cancelReasonFields).partial().refine(hasAKey);
+
+/** `PUT /order-settings`: the whole settings row. */
+export const orderSettingsSchema = z.strictObject({
+  requireCancelReason: z.boolean(),
+  useLabelStatuses: z.boolean(),
+});
+
+/** A parsed {@link cancelOrderRequestSchema} body. */
+export type CancelOrderRequest = z.output<typeof cancelOrderRequestSchema>;
+/** A parsed {@link scheduleOrderRequestSchema} body. */
+export type ScheduleOrderRequest = z.output<typeof scheduleOrderRequestSchema>;
+/** A parsed {@link setOrderStatusRequestSchema} body. */
+export type SetOrderStatusRequest = z.output<typeof setOrderStatusRequestSchema>;
+/** A parsed {@link orderCommentRequestSchema} body. */
+export type OrderCommentRequest = z.output<typeof orderCommentRequestSchema>;
+/** A parsed {@link customStatusCreateSchema} body. */
+export type CustomStatusCreate = z.output<typeof customStatusCreateSchema>;
+/** A parsed {@link customStatusPatchSchema} body. */
+export type CustomStatusPatch = z.output<typeof customStatusPatchSchema>;
+/** A parsed {@link cancelReasonCreateSchema} body. */
+export type CancelReasonCreate = z.output<typeof cancelReasonCreateSchema>;
+/** A parsed {@link cancelReasonPatchSchema} body. */
+export type CancelReasonPatch = z.output<typeof cancelReasonPatchSchema>;
+/** A parsed {@link orderSettingsSchema} body. */
+export type OrderSettings = z.output<typeof orderSettingsSchema>;
+/** One of the {@link CUSTOM_STATUS_KINDS}. */
+export type CustomStatusKind = (typeof CUSTOM_STATUS_KINDS)[number];

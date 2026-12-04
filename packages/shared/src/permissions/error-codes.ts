@@ -61,6 +61,10 @@ export const ACTIVITY_ENTITY_TYPES = {
   COMMISSION_CONFIG: 'commission-config',
   PRODUCT: 'product',
   CATALOG_JOB: 'catalog-job',
+  ORDER: 'order',
+  CANCEL_REASON: 'cancel-reason',
+  CUSTOM_STATUS: 'custom-status',
+  ORDER_SETTINGS: 'order-settings',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */

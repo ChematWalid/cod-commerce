@@ -27,6 +27,11 @@ describe('OUTBOX_TOPICS', () => {
       'platform.demo',
       'collection.changed',
       'store.changed',
+      'order.status_changed',
+      'order.canceled',
+      'order.scheduled',
+      'order.restored',
+      'device.trusted',
     ]);
   });
 

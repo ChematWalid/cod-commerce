@@ -1,7 +1,14 @@
-import type { AddonRejectReason, CodeRejectReason, IntakeHoldReason, OrderChannel, SkipReason } from '@cod/shared';
+import {
+  COD_ORDER_STATES,
+  type AddonRejectReason,
+  type CodeRejectReason,
+  type IntakeHoldReason,
+  type OrderChannel,
+  type SkipReason,
+} from '@cod/shared';
 
-/** The P3 statuses a `cod_order` row can hold: the Vendure states the minimal order process reaches (D3406). */
-export const COD_ORDER_STATUSES = ['Pending', 'Confirmed', 'Scheduled', 'Cancelled', 'Returned'] as const;
+/** The statuses a `cod_order` row can hold: the shared Vendure state list (D3406, D4101), dispatch states included. */
+export const COD_ORDER_STATUSES = COD_ORDER_STATES;
 
 /**
  * What a `cod_order_item` row is (#353): a cart line the buyer chose (`l[]`), a gift line a buy-x-get-y offer added

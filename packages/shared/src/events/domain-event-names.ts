@@ -15,6 +15,8 @@ export const DOMAIN_EVENT_NAMES = {
   CollectionChanged: 'collection.changed',
   OfferApplied: 'offer.applied',
   StoreChanged: 'store.changed',
+  OrderStatusChanged: 'order.status-changed',
+  OrderConfirmed: 'order.confirmed',
 } as const;
 
 /** One of the {@link DOMAIN_EVENT_NAMES} values. */
