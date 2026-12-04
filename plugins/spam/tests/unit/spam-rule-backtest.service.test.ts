@@ -25,15 +25,15 @@ const order = (status: string): OrderSample => ({
   deliveryType: 'home',
   attribution: null,
   formMs: null,
-  deviceId: null,
   status,
-  createdAt: NOW,
 });
+const PHONE_DRAFT: SpamRuleDraft = { ...DRAFT, conditions: [{ field: 'phone', op: 'starts_with', value: ['0555'] }] };
 
-const caller = (view: readonly (typeof S1)[]): SpamCaller => ({
+type Store = typeof S1;
+const caller = (manage: readonly Store[], viewPhone: readonly Store[] = [], view = manage): SpamCaller => ({
   scope: SCOPE,
   activeStoreId: S1,
-  reach: { businessStores: [S1, S2], view: [...view], manage: [], viewPhone: [] },
+  reach: { businessStores: [S1, S2], view: [...view], manage: [...manage], viewPhone: [...viewPhone] },
 });
 
 function samples(byStore: Record<string, OrderSample[]>) {
@@ -67,11 +67,31 @@ describe('SpamRuleBacktestService', () => {
     expect(view.sampleSize).toBe(0);
   });
 
-  it('refuses a store the caller cannot view, reading nothing', async () => {
+  it('refuses a store the caller cannot manage, reading nothing', async () => {
     const { port, reads } = samples({ [S2]: [order('Confirmed')] });
     await expect(new SpamRuleBacktestService(port).check(caller([S1]), S2, DRAFT, NOW)).rejects.toBeInstanceOf(
       SpamStoreRefusedError,
     );
     expect(reads).toEqual([]);
+  });
+
+  it('refuses a caller who may only view the store (D4614)', async () => {
+    const { port, reads } = samples({ [S1]: [order('Confirmed')] });
+    const viewer = caller([], [S1], [S1]);
+    await expect(new SpamRuleBacktestService(port).check(viewer, S1, DRAFT, NOW)).rejects.toBeInstanceOf(
+      SpamStoreRefusedError,
+    );
+    expect(reads).toEqual([]);
+  });
+
+  it('checks a buyer-data draft only for a caller who sees full phones on the store, any other draft without', async () => {
+    const { port, reads } = samples({ [S1]: [order('Confirmed')] });
+    const service = new SpamRuleBacktestService(port);
+    await expect(service.check(caller([S1, S2], [S2]), S1, PHONE_DRAFT, NOW)).rejects.toBeInstanceOf(
+      SpamStoreRefusedError,
+    );
+    expect(reads).toEqual([]);
+    await expect(service.check(caller([S1]), S1, DRAFT, NOW)).resolves.toMatchObject({ sampleSize: 1 });
+    await expect(service.check(caller([S1], [S1]), S1, PHONE_DRAFT, NOW)).resolves.toMatchObject({ sampleSize: 1 });
   });
 });

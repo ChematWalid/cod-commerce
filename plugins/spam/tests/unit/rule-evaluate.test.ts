@@ -2,6 +2,7 @@ import type { SpamRuleAction, SpamRuleCondition, SpamRuleView } from '@cod/share
 import { describe, expect, it } from 'vitest';
 import { evaluateRules } from '../../domain/rules/evaluate';
 import type { RuleSubject } from '../../domain/rules/subject';
+import { countedList } from '../fakes/counted-list';
 
 const SUBJECT: RuleSubject = {
   name: 'Amina Benali',
@@ -104,5 +105,18 @@ describe('rule evaluation (D4603, D4610 b)', () => {
     // Assert
     expect(second.decided).toBeNull();
     expect(third.decided).toEqual({ action: 'spam', ruleId: velocity.id });
+  });
+
+  it('prepares each list value once per submit, never once per use', () => {
+    // Arrange
+    const { list, reads } = countedList(['karim', 'zzz', 'yyy']);
+    const named = rule('spam', [{ field: 'name', op: 'contains', value: list }]);
+
+    // Act
+    const verdict = evaluateRules([named], SUBJECT);
+
+    // Assert
+    expect(verdict.decided).toBeNull();
+    expect(reads()).toBe(3);
   });
 });

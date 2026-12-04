@@ -1,7 +1,8 @@
 import type { SnowflakeIdGeneratorPort, TenantRepositoryFactory } from '@cod/plugin-tenancy';
-import { toStoreId } from '@cod/shared';
+import { type SpamRuleView, type StoreId, type TenantScope, toBusinessId, toStoreId } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SpamRuleStore } from '../../application/ports/spam-rules.port';
 import { evaluateRules } from '../../domain/rules/evaluate';
 import { ruleSubjectOf } from '../../domain/rules/subject';
 import { GateSpamRules } from '../../infrastructure/gate-spam-rules';
@@ -18,6 +19,7 @@ const row = (id: string, fields: Record<string, unknown>) => ({
   action: 'spam',
   conditions: [IN_ALGIERS],
   position: Number(id),
+  updatedAt: new Date('2026-12-01T00:00:00Z'),
   storeId: STORE,
   businessId: TENANT.businessId,
   ...fields,
@@ -94,5 +96,75 @@ describe('stored rules that no longer read back (D4610)', () => {
       businessId: TENANT.businessId,
       errorClass: 'TypeError',
     });
+  });
+});
+
+describe("the gate's rule cache (D4615)", () => {
+  const OTHER_STORE = toStoreId('9202');
+  const OTHER_BUSINESS: TenantScope = { businessId: toBusinessId('9102') };
+
+  /** Rules by business and store; every stamp is the same, so only the cache key can keep stores apart. */
+  function storedRules() {
+    const byKey = new Map<string, SpamRuleView[]>();
+    const keyOf = (scope: TenantScope, storeId: StoreId) => `${scope.businessId}:${storeId}`;
+    const counts = { lists: 0, version: 0 };
+    const rule = (id: string, name: string): SpamRuleView => ({
+      id,
+      name,
+      enabled: true,
+      action: 'spam',
+      conditions: [IN_ALGIERS],
+      position: 0,
+    });
+    const store = {
+      list: (scope: TenantScope, storeId: StoreId) => {
+        counts.lists += 1;
+        return Promise.resolve(byKey.get(keyOf(scope, storeId)) ?? []);
+      },
+      stamp: () => Promise.resolve(String(counts.version)),
+    } as unknown as SpamRuleStore;
+    const save = (scope: TenantScope, storeId: StoreId, id: string, name: string) => {
+      byKey.set(keyOf(scope, storeId), [rule(id, name)]);
+      counts.version += 1;
+    };
+    return { store, save, counts };
+  }
+
+  it('reads and checks the rules once while they are unchanged, and again on the next submit after a change', async () => {
+    // Arrange
+    const { store, save, counts } = storedRules();
+    save(TENANT, STORE, '1', 'before');
+    const gate = new GateSpamRules(store);
+
+    // Act
+    const first = await gate.rulesOf(TENANT, STORE);
+    const second = await gate.rulesOf(TENANT, STORE);
+    const listsBeforeChange = counts.lists;
+    save(TENANT, STORE, '1', 'after');
+    const changed = await gate.rulesOf(TENANT, STORE);
+
+    // Assert
+    expect(first?.map(({ name }) => name)).toEqual(['before']);
+    expect(second).toBe(first);
+    expect(listsBeforeChange).toBe(1);
+    expect(changed?.map(({ name }) => name)).toEqual(['after']);
+  });
+
+  it("never serves one store's or business's rules for another, even with the same stamp", async () => {
+    // Arrange
+    const { store, save } = storedRules();
+    save(TENANT, STORE, '1', 'store A1');
+    save(TENANT, OTHER_STORE, '2', 'store A2');
+    save(OTHER_BUSINESS, STORE, '3', 'business B');
+    const gate = new GateSpamRules(store);
+
+    // Act
+    await gate.rulesOf(TENANT, STORE);
+    const otherStore = await gate.rulesOf(TENANT, OTHER_STORE);
+    const otherBusiness = await gate.rulesOf(OTHER_BUSINESS, STORE);
+
+    // Assert
+    expect(otherStore?.map(({ name }) => name)).toEqual(['store A2']);
+    expect(otherBusiness?.map(({ name }) => name)).toEqual(['business B']);
   });
 });

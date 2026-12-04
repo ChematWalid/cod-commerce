@@ -4,6 +4,8 @@ import type { SpamRuleDraft, SpamRuleView, StoreId, TenantScope } from '@cod/sha
 export interface SpamRuleStore {
   /** The store's rules in evaluation order. */
   list(scope: TenantScope, storeId: StoreId): Promise<SpamRuleView[]>;
+  /** A fingerprint of the store's rules that changes whenever one is added, changed, moved or deleted (D4615). */
+  stamp(scope: TenantScope, storeId: StoreId): Promise<string>;
   insert(scope: TenantScope, storeId: StoreId, draft: SpamRuleDraft, position: number): Promise<SpamRuleView>;
   /** Replaces the rule's draft; null when the store holds no rule `id`. */
   update(scope: TenantScope, storeId: StoreId, id: string, draft: SpamRuleDraft): Promise<SpamRuleView | null>;
@@ -21,8 +23,8 @@ export interface SpamRulesLock {
 /** The rules a gated submit is weighed with (D4603). */
 export interface SpamRulesPort {
   /**
-   * The store's rules in evaluation order, read per submit (`shortcut: 25 rows, cache when store volume needs it`,
-   * D4610 j); `null` when they cannot be read (already logged), so the submit is weighed without them (fail open).
+   * The store's valid rules in evaluation order, checked once per change of the store's rule stamp, not per submit
+   * (D4615); `null` when they cannot be read (already logged), so the submit is weighed without them (fail open).
    */
   rulesOf(scope: TenantScope, storeId: StoreId): Promise<readonly SpamRuleView[] | null>;
 }

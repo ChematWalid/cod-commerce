@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  listCharsOf,
   ruleDraftSchema,
   SPAM_RULE_ISSUES,
   SPAM_RULE_LIMITS,
   SPAM_RULE_SCHEMA,
   SPAM_RULE_TEMPLATES,
+  touchesBuyerData,
   WILAYA_COUNT,
 } from '../../src';
 
@@ -244,5 +246,50 @@ describe('wilaya', () => {
     expect(codesOf([wilaya([])])).toEqual([SPAM_RULE_ISSUES.EMPTY_LIST]);
     expect(codesOf([wilaya(['16'])])).toEqual([SPAM_RULE_ISSUES.INVALID_VALUE]);
     expect(codesOf([wilaya([1.5])])).toEqual([SPAM_RULE_ISSUES.INVALID_VALUE]);
+  });
+});
+
+describe('list caps come before any value is read', () => {
+  const contains = (value: unknown): Condition => ({ field: 'name', op: 'contains', value });
+
+  it('refuses a list over the value cap even when its values are invalid', () => {
+    const texts = many(501, (i) => `v${String(i).padStart(4, '0')}`);
+    expect(codesOf([contains(['  ', ...texts.slice(1)])])).toEqual([SPAM_RULE_ISSUES.LIST_TOO_LONG]);
+    expect(codesOf([{ field: 'phone', op: 'in_list', value: many(501, () => 'not a phone') }])).toEqual([
+      SPAM_RULE_ISSUES.LIST_TOO_LONG,
+    ]);
+  });
+
+  it('refuses a list over the character cap even when its values are invalid', () => {
+    const texts = many(250, (i) => `${String(i).padStart(3, '0')}${'x'.repeat(97)}`);
+    expect(codesOf([contains(['  ', ...texts])])).toEqual([SPAM_RULE_ISSUES.LIST_TOO_LARGE]);
+  });
+});
+
+describe('what a draft says about its lists and buyer data', () => {
+  const quantity: Condition = { field: 'quantity', op: 'gte', value: 5 };
+
+  it('marks name, address and phone as buyer data in schema.json', () => {
+    expect(SPAM_RULE_SCHEMA.fields.filter(({ pii }) => pii === true).map(({ id }) => id)).toEqual([
+      'name',
+      'address',
+      'phone',
+    ]);
+  });
+
+  it('says a draft touches buyer data when any condition is on a buyer-data field', () => {
+    expect(touchesBuyerData(draftOf([quantity]))).toBe(false);
+    expect(touchesBuyerData(draftOf([quantity, { field: 'phone', op: 'starts_with', value: ['0555'] }]))).toBe(true);
+    expect(touchesBuyerData(draftOf([{ field: 'address', op: 'contains', value: ['cité'] }]))).toBe(true);
+  });
+
+  it('counts the characters of every text value of every list', () => {
+    const draft = draftOf([
+      { field: 'name', op: 'contains', value: ['abc', 'de'] },
+      { field: 'phone', op: 'in_list', value: ['0551234567'] },
+      { field: 'wilaya', op: 'in_list', value: [16] },
+      quantity,
+    ]);
+    expect(listCharsOf(draft)).toBe(15);
   });
 });

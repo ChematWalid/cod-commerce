@@ -1,5 +1,5 @@
 import type { SpamRuleView } from '@cod/shared';
-import { conditionMatches } from './predicates';
+import { compileCondition } from './predicates';
 import type { RuleSubject } from './subject';
 
 /** What a store's rules say of one submit: the rule that decided it, if any, and the Flag rules it matched before. */
@@ -11,9 +11,9 @@ export interface RuleVerdict {
 /** The verdict of no rule at all. */
 export const NO_RULE_VERDICT: RuleVerdict = { decided: null, flaggedBy: [] };
 
-/** True when the rule has conditions and all of them hold; a rule without any never matches. */
+/** True when the rule has conditions and all of them hold; a rule without any never matches. Compiled once per call. */
 const matches = ({ conditions }: SpamRuleView, subject: RuleSubject): boolean =>
-  conditions.length > 0 && conditions.every((condition) => conditionMatches(condition, subject));
+  conditions.length > 0 && conditions.every((condition) => compileCondition(condition)(subject));
 
 /**
  * Weighs `subject` with a store's `rules` in list order, disabled ones skipped (D4603, D4610 b): the first matching

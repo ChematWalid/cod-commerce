@@ -23,3 +23,6 @@ export const DAILY_SUMMARY_TIMEOUT_MS = 600_000;
 
 /** Active stores one summary page reads from tenancy's directory. */
 export const SUMMARY_STORE_PAGE = 200;
+
+/** How long the gate keeps a store's checked rules without a submit re-stamping them (D4615): bounds the cache. */
+export const GATE_RULES_TTL_MS = 60_000;

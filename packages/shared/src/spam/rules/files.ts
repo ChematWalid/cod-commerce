@@ -63,6 +63,8 @@ const fieldSchema = z.strictObject({
   available: z.boolean(),
   /** Why an unavailable field cannot be used yet; present exactly when `available` is false. */
   needs: z.string().min(1).optional(),
+  /** True: the field is buyer data (name, address, phone), so a backtest on it needs `orders.spam.view-phone` (D4614). */
+  pii: z.boolean().optional(),
   /** False: a rule on this field may flag or accept but never hold (To Spam). */
   canHold: z.boolean(),
   ops: z.array(z.strictObject({ op: z.string().min(1), value: valueDescriptorSchema })).min(1),

@@ -64,3 +64,17 @@ export const ruleDraftSchema = z
 
 /** A parsed rule draft. */
 export type SpamRuleDraft = z.output<typeof ruleDraftSchema>;
+
+/** True when a condition is on a field `schema.json` marks as buyer data (`pii`), so its matches name buyers (D4614). */
+export const touchesBuyerData = ({ conditions }: Pick<SpamRuleDraft, 'conditions'>): boolean =>
+  conditions.some(({ field }) => FIELDS_BY_ID.get(field)?.pii === true);
+
+/** The characters of every text value of the draft's lists, the measure of `maxListCharsBusiness` (D4615). */
+export const listCharsOf = ({ conditions }: Pick<SpamRuleDraft, 'conditions'>): number =>
+  conditions.reduce(
+    (sum, { value }) =>
+      Array.isArray(value)
+        ? value.reduce((chars: number, item: unknown) => chars + (typeof item === 'string' ? item.length : 0), sum)
+        : sum,
+    0,
+  );

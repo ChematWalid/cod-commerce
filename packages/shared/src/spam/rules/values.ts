@@ -20,6 +20,8 @@ export const SPAM_RULE_ISSUES = {
   EMPTY_LIST: 'spam.rule.empty-list',
   LIST_TOO_LONG: 'spam.rule.list-too-long',
   LIST_TOO_LARGE: 'spam.rule.list-too-large',
+  /** The store's rules together would hold more list characters than `maxListCharsBusiness` (D4615). */
+  LISTS_TOO_LARGE: 'spam.rule.lists-too-large',
   EMPTY_VALUE: 'spam.rule.empty-value',
   VALUE_TOO_SHORT: 'spam.rule.value-too-short',
   VALUE_TOO_LONG: 'spam.rule.value-too-long',
@@ -61,18 +63,28 @@ function listIssue(list: readonly unknown[], keys: readonly string[]): SpamRuleI
   return null;
 }
 
-/** Checks each text with `each`, then the list; texts are folded the way matching folds them. */
+const isTextList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+/** A list over {@link maxListValues}, refused before any of its values is parsed. */
+const tooLong = (list: readonly unknown[]): SpamRuleIssue | null =>
+  list.length > maxListValues ? issue(SPAM_RULE_ISSUES.LIST_TOO_LONG, { max: maxListValues }) : null;
+
+/**
+ * Checks the list's size, then each text with `each`, then the list; texts are folded the way matching folds them.
+ * The caps come first, so an oversized list costs no per-value work.
+ */
 function textListIssue(value: unknown, each: (text: string) => SpamRuleIssue | null): SpamRuleIssue | null {
-  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
-    return issue(SPAM_RULE_ISSUES.INVALID_VALUE);
-  }
+  if (!isTextList(value)) return issue(SPAM_RULE_ISSUES.INVALID_VALUE);
   const texts = value;
+  const size = tooLong(texts);
+  if (size !== null) return size;
+  const total = texts.reduce((sum, text) => sum + text.length, 0);
+  if (total > maxListChars) return issue(SPAM_RULE_ISSUES.LIST_TOO_LARGE, { max: maxListChars });
   for (const text of texts) {
     const found = each(text);
     if (found !== null) return found;
   }
-  const total = texts.reduce((sum, text) => sum + text.length, 0);
-  if (total > maxListChars) return issue(SPAM_RULE_ISSUES.LIST_TOO_LARGE, { max: maxListChars });
   return listIssue(texts, texts.map(normalForMatch));
 }
 
@@ -91,16 +103,15 @@ function textIssue(value: unknown, minChars: number): SpamRuleIssue | null {
 }
 
 function phoneIssue(value: unknown): SpamRuleIssue | null {
-  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
-    return issue(SPAM_RULE_ISSUES.INVALID_VALUE);
-  }
+  if (!isTextList(value)) return issue(SPAM_RULE_ISSUES.INVALID_VALUE);
+  const size = tooLong(value);
+  if (size !== null) return size;
   const numbers: string[] = [];
   for (const text of value) {
     const parsed = buyerPhoneSchema.safeParse(text);
     if (!parsed.success) return issue(SPAM_RULE_ISSUES.INVALID_PHONE);
     numbers.push(parsed.data);
   }
-  if (numbers.length > maxListValues) return issue(SPAM_RULE_ISSUES.LIST_TOO_LONG, { max: maxListValues });
   return listIssue(numbers, numbers);
 }
 

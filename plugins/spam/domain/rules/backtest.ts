@@ -1,5 +1,5 @@
-import { type Attribution, SPAM_RULE_LIMITS, type SpamRuleDraft, trafficSourceOf } from '@cod/shared';
-import { conditionMatches } from './predicates';
+import { type Attribution, type SpamRuleDraft, trafficSourceOf } from '@cod/shared';
+import { compileCondition } from './predicates';
 import type { RuleSubject } from './subject';
 import { VELOCITY_RULE_FIELDS } from './velocity-windows';
 
@@ -48,7 +48,8 @@ export function subjectOfSample(sample: BacktestSample): RuleSubject {
     quantity: sample.itemCount,
     delivery: sample.deliveryType === 'stopdesk' ? 'desk' : 'home',
     source: trafficSourceOf(sample.attribution ?? undefined),
-    fillSeconds: sample.formMs !== null && sample.formMs > 0 ? sample.formMs / MS_PER_SECOND : null,
+    // 0 means the form saw no input: 0 seconds, as at the gate (D4611); only a missing timing is unknown.
+    fillSeconds: sample.formMs === null ? null : sample.formMs / MS_PER_SECOND,
     app: null,
     velocity: null,
   };
@@ -56,19 +57,19 @@ export function subjectOfSample(sample: BacktestSample): RuleSubject {
 
 /**
  * Replays `draft` over `samples`: the conditions that cannot be replayed are dropped (and listed by index), the others
- * must all hold. A draft with nothing left to replay matches nothing.
+ * are compiled once and must all hold. A draft with nothing left to replay matches nothing.
  */
 export function backtest(draft: SpamRuleDraft, samples: readonly BacktestSample[]): BacktestCounts {
   const skippedConditions = draft.conditions.flatMap(({ field }, index) =>
     UNREPLAYABLE_FIELDS.has(field) ? [index] : [],
   );
-  const replayed = draft.conditions.filter((_, index) => !skippedConditions.includes(index));
+  const replayed = draft.conditions.filter((_, index) => !skippedConditions.includes(index)).map(compileCondition);
   const matched =
     replayed.length === 0
       ? []
       : samples.filter((sample) => {
           const subject = subjectOfSample(sample);
-          return replayed.every((condition) => conditionMatches(condition, subject));
+          return replayed.every((matches) => matches(subject));
         });
   return {
     sampleSize: samples.length,
@@ -78,9 +79,3 @@ export function backtest(draft: SpamRuleDraft, samples: readonly BacktestSample[
     skippedConditions,
   };
 }
-
-/** The sample window a backtest reads, from `limits.json`: the last `sampleDays` days, newest `sampleMax` orders. */
-export const BACKTEST_WINDOW = {
-  limit: SPAM_RULE_LIMITS.quality.sampleMax,
-  days: SPAM_RULE_LIMITS.quality.sampleDays,
-} as const;

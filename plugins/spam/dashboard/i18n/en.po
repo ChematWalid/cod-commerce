@@ -1048,6 +1048,10 @@ msgid "spam.rule.list-too-large"
 msgstr "The list is too long: at most {max} characters in all."
 
 #. js-lingui-explicit-id
+msgid "spam.rule.lists-too-large"
+msgstr "This store's rules hold too much listed text: at most {max} characters across all its rules. Shorten this list or another rule's."
+
+#. js-lingui-explicit-id
 msgid "spam.rule.empty-value"
 msgstr "A value cannot be empty."
 
@@ -1112,6 +1116,10 @@ msgid "spam.rule.hints-result"
 msgstr "{matched, plural, one {# of your last {sampleSize} orders matches this rule.} other {# of your last {sampleSize} orders match this rule.}}"
 
 #. js-lingui-explicit-id
+msgid "spam.rule.hints-result-hidden"
+msgstr "Your last {sampleSize} orders were checked."
+
+#. js-lingui-explicit-id
 msgid "spam.rule.hints-kept"
 msgstr "{percent}% of the {decided} matching orders with an outcome were confirmed or scheduled."
 
@@ -1126,6 +1134,10 @@ msgstr "{skipped, plural, one {# condition cannot be checked on past orders and 
 #. js-lingui-explicit-id
 msgid "spam.rule.hint.none-matched"
 msgstr "This rule would not have matched any of your recent orders."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.few-matched"
+msgstr "A few of them match, fewer than {min}. The exact numbers stay hidden so no single buyer can be picked out."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.hint.too-broad"

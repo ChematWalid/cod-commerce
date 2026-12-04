@@ -1,7 +1,8 @@
 import { SPAM_RULE_SCHEMA, type SpamRuleCondition } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { conditionMatches, RULE_PREDICATES } from '../../domain/rules/predicates';
+import { compileCondition, conditionMatches, RULE_PREDICATES } from '../../domain/rules/predicates';
 import type { RuleSubject } from '../../domain/rules/subject';
+import { countedList } from '../fakes/counted-list';
 
 /** A buyer in Algiers ordering 5 units home, from Facebook's app, 8 s to fill, 3 submits and 2 numbers in the hour. */
 const SUBJECT: RuleSubject = {
@@ -91,4 +92,28 @@ describe('rule predicates (D4602, D4610 a)', () => {
   ])('never matches $field $op on an unknown fact', (condition) => {
     expect(conditionMatches(condition, UNKNOWN)).toBe(false);
   });
+
+  it.each([
+    ['name', 'contains', ['xyz', 'karim', 'bena']],
+    ['address', 'contains_word', ['nowhere', 'logements']],
+    ['phone', 'in_list', ['0555 12 34 56', '0666000000']],
+    ['phone', 'starts_with', ['0777', '05551']],
+    ['wilaya', 'in_list', [31, 16]],
+  ])(
+    'prepares the values of %s %s once, then matches any number of orders without reading them again',
+    (field, op, values) => {
+      // Arrange
+      const { list, reads } = countedList<unknown>(values);
+      const matches = compileCondition(when(field, op, list));
+      const afterCompile = reads();
+
+      // Act
+      for (let order = 0; order < 100; order += 1) matches(SUBJECT);
+
+      // Assert
+      expect(afterCompile).toBeGreaterThan(0);
+      expect(reads()).toBe(afterCompile);
+      expect(matches(SUBJECT)).toBe(true);
+    },
+  );
 });

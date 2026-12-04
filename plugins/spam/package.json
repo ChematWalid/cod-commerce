@@ -20,6 +20,7 @@
     "@cod/plugin-order-intake": "workspace:*",
     "@cod/plugin-platform-jobs": "workspace:*",
     "@cod/plugin-platform-outbox": "workspace:*",
+    "@cod/plugin-rate-limit": "workspace:*",
     "@cod/plugin-rbac": "workspace:*",
     "@cod/plugin-tenancy": "workspace:*",
     "@cod/shared": "workspace:*",
@@ -36,7 +37,6 @@
   },
   "devDependencies": {
     "@cod/config": "workspace:*",
-    "@cod/plugin-rate-limit": "workspace:*",
     "@cod/testing": "workspace:*",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",

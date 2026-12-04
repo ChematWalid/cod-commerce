@@ -1,3 +1,4 @@
+import { RateLimit } from '@cod/plugin-rate-limit';
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   SPAM_RULE_LIMITS,
@@ -38,7 +39,8 @@ const SCHEMA_VIEW: SpamRuleSchemaView = {
 
 /**
  * A store's spam rules (D4600): `?storeId=`, else the request's active store. Reads need `orders.spam.view` on the
- * store, writes `orders.spam.manage` (D4608). Another store's or business's rule reads as unknown (404).
+ * store, writes and backtests `orders.spam.manage` (D4608, D4614). Another store's or business's rule reads as unknown
+ * (404).
  */
 @Controller('spam/rules')
 @UseFilters(SpamRestFilter)
@@ -66,10 +68,14 @@ export class SpamRulesController {
     return SCHEMA_VIEW;
   }
 
-  /** How the draft in the body would have judged the store's recent orders (D4606); saves nothing. */
+  /**
+   * How the draft in the body would have judged the store's recent orders (D4606); saves nothing. A draft on buyer
+   * data also needs `orders.spam.view-phone`, and few matches are counted as "few" only (D4614).
+   */
   @Post('backtest')
   @HttpCode(HttpStatus.OK)
-  @requirePermission(SPAM_PERMISSIONS.view)
+  @requirePermission(SPAM_PERMISSIONS.manage)
+  @RateLimit('spam-backtest-ip')
   backtest(@Ctx() ctx: RequestContext, @Query() query: unknown, @Body() body: unknown): Promise<SpamRuleBacktestView> {
     return spamCall(async () => {
       const { storeId } = parsed(spamSettingsQuerySchema, query);

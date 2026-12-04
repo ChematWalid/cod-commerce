@@ -2,8 +2,9 @@ import { SPAM_RULE_LIMITS, SPAM_RULE_HINTS, type SpamRuleDraft } from '@cod/shar
 import { describe, expect, it } from 'vitest';
 import { type BacktestSample, backtest } from '../../domain/rules/backtest';
 import { backtestViewOf, hintsOf } from '../../domain/rules/hints';
+import { countedList } from '../fakes/counted-list';
 
-const { thinOrders, minDecided, broadShare } = SPAM_RULE_LIMITS.quality;
+const { thinOrders, minDecided, broadShare, minMatchedForShare } = SPAM_RULE_LIMITS.quality;
 
 const sample = (status: string, itemCount = 1): BacktestSample => ({
   customerName: 'Amine',
@@ -63,6 +64,37 @@ describe('backtest', () => {
     const draft: SpamRuleDraft = { ...big, conditions: [{ field: 'app', op: 'in_list', value: ['tiktok'] }] };
     expect(backtest(draft, window([['Confirmed', 3]]))).toMatchObject({ matched: 0, skippedConditions: [0] });
   });
+
+  it('reads a form that saw no input (formMs 0) as filled in 0 seconds, and one without timing as unknown (D4611)', () => {
+    // Arrange
+    const fast: SpamRuleDraft = { ...big, conditions: [{ field: 'fill_time', op: 'lte', value: 3 }] };
+    const orders = [
+      { ...sample('Confirmed'), formMs: 0 },
+      { ...sample('Confirmed'), formMs: null },
+    ];
+
+    // Act
+    const counts = backtest(fast, orders);
+
+    // Assert
+    expect(counts.matched).toBe(1);
+  });
+
+  it("prepares the draft's lists once, however many orders it replays", () => {
+    // Arrange
+    const readsOver = (orders: number): number => {
+      const { list, reads } = countedList(['karim', 'zzz', 'yyy']);
+      backtest({ ...big, conditions: [{ field: 'name', op: 'contains', value: list }] }, window([], orders));
+      return reads();
+    };
+
+    // Act
+    const one = readsOver(1);
+    const many = readsOver(400);
+
+    // Assert
+    expect(many).toBe(one);
+  });
 });
 
 describe('hintsOf', () => {
@@ -104,6 +136,18 @@ describe('hintsOf', () => {
     expect(codes({ skippedConditions: [1], sampleSize: 3 })).toEqual([SPAM_RULE_HINTS.PARTIAL, SPAM_RULE_HINTS.THIN]);
   });
 
+  it('says "few-matched" with the threshold, and nothing that would give the count away, under the share minimum', () => {
+    expect(hintsOf(counts({ matched: minMatchedForShare - 1, decided: 2, kept: 2 }))).toEqual([
+      { code: SPAM_RULE_HINTS.FEW_MATCHED, params: { min: minMatchedForShare } },
+    ]);
+    expect(codes({ matched: 1, sampleSize: 3, skippedConditions: [0] })).toEqual([
+      SPAM_RULE_HINTS.PARTIAL,
+      SPAM_RULE_HINTS.FEW_MATCHED,
+      SPAM_RULE_HINTS.THIN,
+    ]);
+    expect(codes({ matched: minMatchedForShare, decided: 0 })).toEqual([]);
+  });
+
   it('carries the numbers a message names', () => {
     expect(hintsOf(counts({ matched: 50, decided: 10, kept: 9 }))).toEqual([
       { code: SPAM_RULE_HINTS.TOO_BROAD, params: { percent: 50 } },
@@ -113,6 +157,15 @@ describe('hintsOf', () => {
 });
 
 describe('backtestViewOf', () => {
+  it('hides the counts of 1 to minMatchedForShare - 1 matched orders, never 0 and never at the minimum (D4614)', () => {
+    const view = (matched: number) =>
+      backtestViewOf({ sampleSize: 40, matched, decided: matched, kept: matched, skippedConditions: [] });
+    expect(view(1)).toMatchObject({ matched: null, decided: null, keptShare: null });
+    expect(view(minMatchedForShare - 1)).toMatchObject({ matched: null, decided: null, keptShare: null });
+    expect(view(0)).toMatchObject({ matched: 0, decided: 0, keptShare: null });
+    expect(view(minMatchedForShare)).toMatchObject({ matched: minMatchedForShare, keptShare: 1 });
+  });
+
   it('has no kept share when nothing is decided', () => {
     expect(
       backtestViewOf({ sampleSize: 40, matched: 2, decided: 0, kept: 0, skippedConditions: [] }).keptShare,

@@ -1,8 +1,13 @@
-import { SPAM_RULE_ISSUES } from '@cod/shared';
+import { SPAM_RULE_ISSUES, SPAM_RULE_LIMITS } from '@cod/shared';
 import type { HttpException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { parsedDraft, spamCall } from '../../api/spam-rest';
-import { SpamRuleNotFoundError, SpamRuleOrderError, SpamRulesFullError } from '../../domain/errors';
+import {
+  SpamRuleListsTooLargeError,
+  SpamRuleNotFoundError,
+  SpamRuleOrderError,
+  SpamRulesFullError,
+} from '../../domain/errors';
 
 const answerOf = (attempt: () => unknown): [number, unknown] => {
   try {
@@ -67,6 +72,27 @@ describe('spam REST answers of the rule API', () => {
       [409, { code: 'spam.rules-full' }],
       [404, { code: 'spam.rule-not-found' }],
       [400, { code: 'spam.invalid-input', fields: ['ids'] }],
+    ]);
+  });
+
+  it("answers rules past the store's list-character cap 400 with the issue the builder translates (D4615)", async () => {
+    // Act
+    const answer = await failureOf(() => Promise.reject(new SpamRuleListsTooLargeError()));
+
+    // Assert
+    expect(answer).toEqual([
+      400,
+      {
+        code: 'spam.invalid-input',
+        fields: ['conditions'],
+        issues: [
+          {
+            path: 'conditions',
+            code: SPAM_RULE_ISSUES.LISTS_TOO_LARGE,
+            params: { max: SPAM_RULE_LIMITS.maxListCharsBusiness },
+          },
+        ],
+      },
     ]);
   });
 });

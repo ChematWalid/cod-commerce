@@ -24,6 +24,11 @@ export const SPAM_RULE_HINTS = {
   /** Some conditions could not be replayed on past orders; the result covers the others. */
   PARTIAL: 'partial',
   NONE_MATCHED: 'none-matched',
+  /**
+   * Some orders matched, but fewer than `quality.minMatchedForShare` (`params.min`): the counts are hidden, so a check
+   * never singles out one buyer's order or its outcome (D4614).
+   */
+  FEW_MATCHED: 'few-matched',
   /** The rule would have caught `quality.broadShare` or more of the past orders. */
   TOO_BROAD: 'too-broad',
   /** Most of the decided orders the rule would have caught were kept. */
@@ -43,11 +48,13 @@ export interface SpamRuleHint {
  * `POST /spam/rules/backtest` (D4606): how a draft would have judged the store's recent orders. `decided` counts the
  * matched orders that were kept or lost (pending ones are left out); `keptShare` is null when none is decided.
  * `skippedConditions` are the condition indexes that cannot be replayed on past orders (velocity, in-app browser).
+ * When 1 to `quality.minMatchedForShare - 1` orders matched, `matched`, `decided` and `keptShare` are null and the
+ * hints carry `few-matched` (D4614): a count that small would name a buyer and how their order ended.
  */
 export interface SpamRuleBacktestView {
   readonly sampleSize: number;
-  readonly matched: number;
-  readonly decided: number;
+  readonly matched: number | null;
+  readonly decided: number | null;
   readonly keptShare: number | null;
   readonly skippedConditions: readonly number[];
   readonly hints: readonly SpamRuleHint[];

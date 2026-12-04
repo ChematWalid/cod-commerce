@@ -8,6 +8,7 @@ import {
   hintMessageIdOf,
   hintValuesOf,
   percentOf,
+  resultMessageOf,
 } from '../../dashboard/model/rule-hints';
 
 describe('rule hint messages', () => {
@@ -38,5 +39,18 @@ describe('rule hint messages', () => {
       'spam.error-forbidden',
     );
     expect(checkErrorMessageIdOf(new Error('network'))).toBe('spam.error-generic');
+  });
+
+  it('says how many orders matched, or only how many were checked when the server hides a few matches (D4614)', () => {
+    // Arrange
+    const view = { sampleSize: 40, decided: 3, keptShare: 1, skippedConditions: [], hints: [] };
+
+    // Act
+    const counted = resultMessageOf({ ...view, matched: 12 });
+    const hidden = resultMessageOf({ ...view, matched: null, decided: null, keptShare: null });
+
+    // Assert
+    expect(counted).toEqual({ id: 'spam.rule.hints-result', values: { matched: 12, sampleSize: 40 } });
+    expect(hidden).toEqual({ id: 'spam.rule.hints-result-hidden', values: { sampleSize: 40 } });
   });
 });

@@ -20,6 +20,7 @@ import { Logger } from '@vendure/core';
 import type { z } from 'zod';
 import {
   SpamBusinessRefusedError,
+  SpamRuleListsTooLargeError,
   SpamRuleNotFoundError,
   SpamRuleOrderError,
   SpamRulesFullError,
@@ -57,7 +58,9 @@ export function parsedDraft(input: unknown): SpamRuleDraft {
   const issues = result.error.issues.map((issue): RuleIssueBody => {
     const path = issue.path.join('.');
     if (issue.code !== 'custom') return { path, code: `zod.${issue.code}` };
-    return issue.params === undefined ? { path, code: issue.message } : { path, code: issue.message, params: issue.params };
+    return issue.params === undefined
+      ? { path, code: issue.message }
+      : { path, code: issue.message, params: issue.params };
   });
   const fields = issues.map((issue) => issue.path);
   throw new BadRequestException({ code: SPAM_ERROR_CODES.INVALID_INPUT, fields, issues });
@@ -88,6 +91,10 @@ function refusalOf(error: unknown): HttpException | null {
   }
   if (error instanceof SpamRuleNotFoundError) return notFound(error.code);
   if (error instanceof SpamRuleOrderError) return new BadRequestException({ code: error.code, fields: ['ids'] });
+  if (error instanceof SpamRuleListsTooLargeError) {
+    const issues: RuleIssueBody[] = [{ path: 'conditions', ...error.issue }];
+    return new BadRequestException({ code: error.code, fields: ['conditions'], issues });
+  }
   return error instanceof HttpException ? error : null;
 }
 

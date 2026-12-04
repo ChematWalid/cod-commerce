@@ -1,5 +1,6 @@
 import { OrderIntakePlugin, SpamGateRegistry } from '@cod/plugin-order-intake';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
+import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { Inject, type OnModuleInit } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
@@ -34,7 +35,7 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
  * layers.
  */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, PlatformOutboxPlugin, OrderIntakePlugin],
+  imports: [PluginCommonModule, TenancyPlugin, PlatformOutboxPlugin, OrderIntakePlugin, RateLimitPlugin],
   entities: SPAM_ENTITIES,
   providers: [
     { provide: SPAM_OPTIONS, useFactory: (): SpamPluginOptions => SpamPlugin.requireOptions() },

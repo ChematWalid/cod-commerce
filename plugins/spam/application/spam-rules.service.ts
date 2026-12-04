@@ -1,5 +1,10 @@
-import { SPAM_RULE_LIMITS, type SpamRuleDraft, type SpamRuleView } from '@cod/shared';
-import { SpamRuleNotFoundError, SpamRuleOrderError, SpamRulesFullError } from '../domain/errors';
+import { listCharsOf, SPAM_RULE_LIMITS, type SpamRuleDraft, type SpamRuleView } from '@cod/shared';
+import {
+  SpamRuleListsTooLargeError,
+  SpamRuleNotFoundError,
+  SpamRuleOrderError,
+  SpamRulesFullError,
+} from '../domain/errors';
 import { requireStore } from '../domain/spam-reach';
 import type { SpamCaller } from './held-orders.service';
 import type { SpamTransactionPort } from './ports/spam-blocks.port';
@@ -13,9 +18,19 @@ export interface SpamRulesPorts {
 }
 
 /**
+ * Refuses `draft` when it and the store's `others` would hold more list characters than `maxListCharsBusiness`.
+ * @throws SpamRuleListsTooLargeError
+ */
+function requireListRoom(others: readonly SpamRuleView[], draft: SpamRuleDraft): void {
+  const chars = others.reduce((sum, rule) => sum + listCharsOf(rule), listCharsOf(draft));
+  if (chars > SPAM_RULE_LIMITS.maxListCharsBusiness) throw new SpamRuleListsTooLargeError();
+}
+
+/**
  * A store's spam rules (D4600): reading needs `orders.spam.view` on the store, writing `orders.spam.manage` on it; the
- * request's active store when none is named. Drafts arrive parsed by `ruleDraftSchema` (D4601). Adding and reordering
- * run under the store's lock, so two writers never pass the cap together or interleave positions (D4610 f).
+ * request's active store when none is named. Drafts arrive parsed by `ruleDraftSchema` (D4601). Every write runs under
+ * the store's lock, so two writers never pass the rule or list-character caps together or interleave positions
+ * (D4610 f, D4615).
  */
 export class SpamRulesService {
   constructor(private readonly ports: SpamRulesPorts) {}
@@ -26,24 +41,40 @@ export class SpamRulesService {
     return this.ports.rules.list(caller.scope, store);
   }
 
-  /** Adds a rule after the store's last one. @throws SpamStoreRefusedError, SpamRulesFullError */
+  /**
+   * Adds a rule after the store's last one.
+   * @throws SpamStoreRefusedError, SpamRulesFullError, SpamRuleListsTooLargeError
+   */
   async create(caller: SpamCaller, storeId: string | undefined, draft: SpamRuleDraft): Promise<SpamRuleView> {
     const store = requireStore(caller.reach.manage, storeId ?? caller.activeStoreId);
     return this.ports.transactions.run(caller.scope, async (tx) => {
       await this.ports.lock.lockStore(tx, store);
       const rules = await this.ports.rules.list(tx, store);
       if (rules.length >= SPAM_RULE_LIMITS.maxRules) throw new SpamRulesFullError();
+      requireListRoom(rules, draft);
       const position = (rules.at(-1)?.position ?? -1) + 1;
       return this.ports.rules.insert(tx, store, draft, position);
     });
   }
 
-  /** Replaces rule `id`'s draft. @throws SpamStoreRefusedError, SpamRuleNotFoundError */
-  async update(caller: SpamCaller, storeId: string | undefined, id: string, draft: SpamRuleDraft): Promise<SpamRuleView> {
+  /** Replaces rule `id`'s draft. @throws SpamStoreRefusedError, SpamRuleNotFoundError, SpamRuleListsTooLargeError */
+  async update(
+    caller: SpamCaller,
+    storeId: string | undefined,
+    id: string,
+    draft: SpamRuleDraft,
+  ): Promise<SpamRuleView> {
     const store = requireStore(caller.reach.manage, storeId ?? caller.activeStoreId);
-    const updated = await this.ports.rules.update(caller.scope, store, id, draft);
-    if (updated === null) throw new SpamRuleNotFoundError();
-    return updated;
+    return this.ports.transactions.run(caller.scope, async (tx) => {
+      await this.ports.lock.lockStore(tx, store);
+      const rules = await this.ports.rules.list(tx, store);
+      if (!rules.some((rule) => rule.id === id)) throw new SpamRuleNotFoundError();
+      const others = rules.filter((rule) => rule.id !== id);
+      requireListRoom(others, draft);
+      const updated = await this.ports.rules.update(tx, store, id, draft);
+      if (updated === null) throw new SpamRuleNotFoundError();
+      return updated;
+    });
   }
 
   /** Deletes rule `id`; the others keep their order. @throws SpamStoreRefusedError, SpamRuleNotFoundError */

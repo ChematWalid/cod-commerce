@@ -5,15 +5,16 @@ import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { RULE_HINTS_SLOT_ID, RULE_HINTS_TEST_ID } from '../constants';
 import { useRuleBacktest } from '../rule-queries';
-import { checkErrorMessageIdOf, hintMessageIdOf, hintValuesOf, percentOf } from '../model/rule-hints';
+import { checkErrorMessageIdOf, hintMessageIdOf, hintValuesOf, percentOf, resultMessageOf } from '../model/rule-hints';
 
 /** The counts of the result and each hint under them. */
 function Result({ view }: { readonly view: SpamRuleBacktestView }): ReactNode {
   const { i18n } = useLingui();
+  const result = resultMessageOf(view);
   return (
     <div className="grid gap-2 text-sm" data-testid={RULE_HINTS_TEST_ID}>
-      <p>{i18n._('spam.rule.hints-result', { matched: view.matched, sampleSize: view.sampleSize })}</p>
-      {view.keptShare !== null && (
+      <p>{i18n._(result.id, result.values)}</p>
+      {view.keptShare !== null && view.decided !== null && (
         <p className="text-muted-foreground">
           {i18n._('spam.rule.hints-kept', { decided: view.decided, percent: percentOf(view.keptShare) })}
         </p>

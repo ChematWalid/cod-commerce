@@ -17,9 +17,7 @@ export interface OrderSample {
   readonly deliveryType: string;
   readonly attribution: Attribution | null;
   readonly formMs: number | null;
-  readonly deviceId: string | null;
   readonly status: string;
-  readonly createdAt: Date;
 }
 
 /** Which of a store's orders to read: the newest `limit` created at or after `since`. */
@@ -53,9 +51,7 @@ export class OrderSamples {
         deliveryType: true,
         attribution: true,
         formMs: true,
-        deviceId: true,
         status: true,
-        createdAt: true,
       },
       where: { storeId, createdAt: MoreThanOrEqual(query.since) },
       order: { createdAt: 'DESC' },

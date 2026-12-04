@@ -50,6 +50,16 @@ export class TypeOrmSpamRules implements SpamRuleStore {
     return rows.map(viewOf);
   }
 
+  /** Each rule's id, place and last write; exact, so a reorder or an update in the same millisecond still shows. */
+  async stamp(scope: TenantScope, storeId: StoreId): Promise<string> {
+    const rows = await this.rules.find(scope, {
+      select: { id: true, position: true, updatedAt: true },
+      where: { storeId },
+      order: { position: 'ASC', id: 'ASC' },
+    });
+    return rows.map(({ id, position, updatedAt }) => `${id}:${String(position)}:${updatedAt.toISOString()}`).join(',');
+  }
+
   async insert(scope: TenantScope, storeId: StoreId, draft: SpamRuleDraft, position: number): Promise<SpamRuleView> {
     const now = new Date();
     const row = { ...draft, id: this.ids.next(), storeId, position, createdAt: now, updatedAt: now };

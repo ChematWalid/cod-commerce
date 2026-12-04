@@ -12,6 +12,7 @@ import type { SpamCaller } from '../../application/held-orders.service';
 import type { SpamRuleStore } from '../../application/ports/spam-rules.port';
 import { SpamRulesService } from '../../application/spam-rules.service';
 import {
+  SpamRuleListsTooLargeError,
   SpamRuleNotFoundError,
   SpamRuleOrderError,
   SpamRulesFullError,
@@ -35,9 +36,17 @@ function memoryRules() {
   const state = { locks: [] as StoreId[], inTx: false, next: 1 };
   const ofStore = (storeId: StoreId) =>
     rows.filter((row) => row.storeId === storeId).sort((left, right) => left.position - right.position);
-  const viewOf = ({ storeId: _store, ...view }: Row): SpamRuleView => view;
+  const viewOf = ({ id, name, enabled, action, conditions, position }: Row): SpamRuleView => ({
+    id,
+    name,
+    enabled,
+    action,
+    conditions,
+    position,
+  });
   const store: SpamRuleStore = {
     list: (_scope, storeId) => Promise.resolve(ofStore(storeId).map(viewOf)),
+    stamp: (_scope, storeId) => Promise.resolve(JSON.stringify(ofStore(storeId))),
     insert: (_scope, storeId, draft, position) => {
       const row = { ...draft, id: String(state.next++), position, storeId };
       rows.push(row);
@@ -224,5 +233,32 @@ describe('spam rules service (D4600)', () => {
     // Assert
     expect(listed).toEqual([]);
     for (const write of writes) await expect(write).rejects.toBeInstanceOf(SpamStoreRefusedError);
+  });
+
+  it("refuses a write that takes the store's lists past maxListCharsBusiness, counting its other rules only", async () => {
+    // Arrange
+    const { service, state } = serviceOf();
+    const third = SPAM_RULE_LIMITS.maxListCharsBusiness / 3;
+    const listed = (chars: number): SpamRuleDraft => ({
+      ...DRAFT,
+      conditions: [{ field: 'name', op: 'contains', value: ['x'.repeat(chars)] }],
+    });
+    const first = await service.create(callerOf(), S1, listed(third));
+    await service.create(callerOf(), S1, listed(third));
+    await service.create(callerOf(), S1, listed(third));
+    const elsewhere = await service.create(callerOf(), S2, listed(third));
+    state.locks.length = 0;
+
+    // Act
+    const added = service.create(callerOf(), S1, listed(1));
+    const kept = await service.update(callerOf(), S1, first.id, { ...listed(third), name: 'Same size' });
+    const grown = service.update(callerOf(), S1, first.id, listed(third + 1));
+
+    // Assert
+    await expect(added).rejects.toBeInstanceOf(SpamRuleListsTooLargeError);
+    await expect(grown).rejects.toBeInstanceOf(SpamRuleListsTooLargeError);
+    expect(kept.name).toBe('Same size');
+    expect(elsewhere.position).toBe(0);
+    expect(state.locks).toEqual([S1, S1, S1]);
   });
 });

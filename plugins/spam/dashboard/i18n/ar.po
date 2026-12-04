@@ -1048,6 +1048,10 @@ msgid "spam.rule.list-too-large"
 msgstr "القائمة طويلة جدًا: {max} حرفًا كحد أقصى في المجموع."
 
 #. js-lingui-explicit-id
+msgid "spam.rule.lists-too-large"
+msgstr "قواعد هذا المتجر تحوي نصًا كثيرًا في قوائمها: {max} حرفًا كحد أقصى في كل قواعده. اختصر هذه القائمة أو قائمة قاعدة أخرى."
+
+#. js-lingui-explicit-id
 msgid "spam.rule.empty-value"
 msgstr "لا يمكن أن تكون القيمة فارغة."
 
@@ -1112,6 +1116,10 @@ msgid "spam.rule.hints-result"
 msgstr "{matched, plural, zero {لا طلب من آخر {sampleSize} طلب يطابق هذه القاعدة.} one {طلب واحد من آخر {sampleSize} طلب يطابق هذه القاعدة.} two {طلبان من آخر {sampleSize} طلب يطابقان هذه القاعدة.} few {# طلبات من آخر {sampleSize} طلب تطابق هذه القاعدة.} many {# طلبًا من آخر {sampleSize} طلب تطابق هذه القاعدة.} other {# طلب من آخر {sampleSize} طلب تطابق هذه القاعدة.}}"
 
 #. js-lingui-explicit-id
+msgid "spam.rule.hints-result-hidden"
+msgstr "تم فحص آخر {sampleSize} طلب لديك."
+
+#. js-lingui-explicit-id
 msgid "spam.rule.hints-kept"
 msgstr "{percent}% من الطلبات المطابقة ذات النتيجة ({decided}) كانت مؤكدة أو مجدولة."
 
@@ -1126,6 +1134,10 @@ msgstr "{skipped, plural, zero {لا شرط} one {شرط واحد لا يمكن 
 #. js-lingui-explicit-id
 msgid "spam.rule.hint.none-matched"
 msgstr "لم تكن هذه القاعدة لتطابق أيًّا من طلباتك الأخيرة."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.hint.few-matched"
+msgstr "بعضها يطابق، أقل من {min}. تبقى الأعداد الدقيقة مخفية حتى لا يُعرف أي مشترٍ بعينه."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.hint.too-broad"

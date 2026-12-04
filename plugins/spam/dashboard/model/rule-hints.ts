@@ -1,4 +1,4 @@
-import { SPAM_ERROR_CODES, SPAM_RULE_HINTS, type SpamRuleHint } from '@cod/shared';
+import { SPAM_ERROR_CODES, SPAM_RULE_HINTS, type SpamRuleBacktestView, type SpamRuleHint } from '@cod/shared';
 import { errorMessageIdOf, SpamApiError } from './errors';
 
 /** The catalogue id of a hint's text; the server sends the code and numbers, never prose (D4606). */
@@ -20,3 +20,15 @@ const PERCENT = 100;
 
 /** A share (0 to 1) as the whole percent the text shows. */
 export const percentOf = (share: number): number => Math.round(share * PERCENT);
+
+/** A catalogue id and the values its text takes. */
+export interface HintsMessage {
+  readonly id: string;
+  readonly values: Readonly<Record<string, number>>;
+}
+
+/** The result line: how many orders matched, or only how many were checked when the server hid a few (D4614). */
+export const resultMessageOf = ({ matched, sampleSize }: SpamRuleBacktestView): HintsMessage =>
+  matched === null
+    ? { id: 'spam.rule.hints-result-hidden', values: { sampleSize } }
+    : { id: 'spam.rule.hints-result', values: { matched, sampleSize } };

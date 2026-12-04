@@ -11,10 +11,8 @@ export interface OrderSample {
   readonly deliveryType: string;
   readonly attribution: Attribution | null;
   readonly formMs: number | null;
-  readonly deviceId: string | null;
   /** The order's status as the order intake names it (`Confirmed`, `Cancelled`...). */
   readonly status: string;
-  readonly createdAt: Date;
 }
 
 /** A store's recent orders (D4606): only the scope's business and the named store, never another's. */
