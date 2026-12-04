@@ -13,15 +13,15 @@ import type {
   StoreId,
   TenantScope,
 } from '@cod/shared';
-import { SpamBusinessRefusedError, SpamStoreRefusedError } from '../domain/errors';
 import { heldOrderViewOf } from '../domain/held-order-view';
-import { coversBusiness, type SpamReach, storesFor } from '../domain/spam-reach';
+import { requireBusiness, requireStores, type SpamReach } from '../domain/spam-reach';
 import type { BuyerBans } from './buyer-bans.service';
 import type { HeldOrdersPort } from './ports/held-orders.port';
 
-/** Who calls the spam API: the request's business and what its roles grant, store by store. */
+/** Who calls the spam API: the request's business, its active store and what its roles grant, store by store. */
 export interface SpamCaller {
   readonly scope: TenantScope;
+  readonly activeStoreId: StoreId;
   readonly reach: SpamReach;
 }
 
@@ -38,13 +38,6 @@ const pageOf = <T>(items: readonly T[], limit: number, lastId: string | undefine
   items,
   nextAfter: items.length === limit && lastId !== undefined ? lastId : null,
 });
-
-/** The stores of a request, or a refusal when it names one the caller holds no grant on. */
-function requireStores(granted: readonly StoreId[], storeId: string | undefined): readonly StoreId[] {
-  const stores = storesFor(granted, storeId);
-  if (stores === null) throw new SpamStoreRefusedError();
-  return stores;
-}
 
 /**
  * The held orders review (D4500, D4510): lists and acts on held submits of the stores where the caller holds
@@ -124,7 +117,7 @@ export class HeldOrdersService {
    * is business-wide, so it needs `.manage` on every store. @throws SpamBusinessRefusedError otherwise.
    */
   async discardAndBlock(caller: SpamCaller, body: DiscardAndBlockBody): Promise<HeldDiscardedView> {
-    if (!coversBusiness(caller.reach, caller.reach.manage)) throw new SpamBusinessRefusedError();
+    requireBusiness(caller.reach, caller.reach.manage);
     const ban = await this.ports.bans.ban(caller.scope, { kind: 'device', value: body.deviceKey }, body.reason);
     const { discarded } = await this.discardAll(caller, { deviceKey: body.deviceKey });
     return { discarded, blocked: ban.created };

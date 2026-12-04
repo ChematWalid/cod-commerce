@@ -28,6 +28,12 @@ const levelsFileSchema = z.strictObject({
   off: levelThresholdsSchema,
   standard: levelThresholdsSchema,
   strict: levelThresholdsSchema,
+  defaults: z.strictObject({
+    level: z.enum(SPAM_PROTECTION_LEVELS),
+    summaryEnabled: z.boolean(),
+    summaryTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u),
+    timezone: z.string().min(1),
+  }),
   testNameWords: z.array(z.string().min(1)).min(1),
 });
 
@@ -39,6 +45,9 @@ export const SPAM_LEVELS: Readonly<Record<SpamLevel, SpamLevelThresholds>> = {
   standard: LEVELS_FILE.standard,
   strict: LEVELS_FILE.strict,
 };
+
+/** The spam settings of a store that saved none (D4505): level, daily summary on/off, its local time and zone. */
+export const SPAM_SETTINGS_DEFAULTS: Readonly<z.output<typeof levelsFileSchema>['defaults']> = LEVELS_FILE.defaults;
 
 const TEST_NAME_WORDS: ReadonlySet<string> = new Set(LEVELS_FILE.testNameWords.map((word) => word.toLowerCase()));
 

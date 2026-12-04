@@ -77,6 +77,7 @@ const bansThat = (created: boolean): Pick<BuyerBans, 'ban'> => ({
 
 const callerOf = (reach: Partial<SpamCaller['reach']>): SpamCaller => ({
   scope: SCOPE,
+  activeStoreId: S1,
   reach: { businessStores: [S1, S2], view: [S1, S2], manage: [S1, S2], viewPhone: [], ...reach },
 });
 

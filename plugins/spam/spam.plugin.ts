@@ -9,6 +9,8 @@ import { SPAM_LEVEL, type SpamLevelPort } from './application/ports/spam-level.p
 import { SpamEvaluator } from './application/spam-evaluator';
 import { HeldOrdersController } from './api/held-orders.controller';
 import { SpamCallers } from './api/spam-callers';
+import { SpamListsController } from './api/spam-lists.controller';
+import { SpamSettingsController } from './api/spam-settings.controller';
 import { TypeOrmBuyerStanding } from './infrastructure/buyer-standing.repository';
 import { SPAM_OPTIONS, type SpamPluginOptions } from './infrastructure/plugin-options';
 import { SPAM_ENTITIES } from './infrastructure/spam-entities';
@@ -48,7 +50,7 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
     ...SPAM_REVIEW_PROVIDERS,
     SpamCallers,
   ],
-  controllers: [HeldOrdersController],
+  controllers: [HeldOrdersController, SpamSettingsController, SpamListsController],
   compatibility: '^3.8.0',
 })
 export class SpamPlugin implements OnModuleInit {

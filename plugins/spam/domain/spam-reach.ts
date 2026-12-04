@@ -1,4 +1,5 @@
 import type { StoreId } from '@cod/shared';
+import { SpamBusinessRefusedError, SpamStoreRefusedError } from './errors';
 
 /**
  * What a caller may do with spam, store by store (D4510): the business's active stores and the stores where its roles
@@ -28,4 +29,23 @@ export function storesFor(granted: readonly StoreId[], storeId: string | undefin
   if (storeId === undefined) return granted;
   const named = granted.find((candidate) => candidate === storeId);
   return named === undefined ? null : [named];
+}
+
+/** The store `storeId` when `granted` holds it. @throws SpamStoreRefusedError otherwise */
+export function requireStore(granted: readonly StoreId[], storeId: string): StoreId {
+  const named = granted.find((candidate) => candidate === storeId);
+  if (named === undefined) throw new SpamStoreRefusedError();
+  return named;
+}
+
+/** {@link storesFor}, refusing a store outside the grant. @throws SpamStoreRefusedError */
+export function requireStores(granted: readonly StoreId[], storeId: string | undefined): readonly StoreId[] {
+  const stores = storesFor(granted, storeId);
+  if (stores === null) throw new SpamStoreRefusedError();
+  return stores;
+}
+
+/** Refuses a business-wide change unless `granted` covers every store. @throws SpamBusinessRefusedError */
+export function requireBusiness(reach: SpamReach, granted: readonly StoreId[]): void {
+  if (!coversBusiness(reach, granted)) throw new SpamBusinessRefusedError();
 }

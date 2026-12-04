@@ -176,6 +176,8 @@ export const SPAM_ERROR_CODES = {
   HOLD_NOT_FOUND: 'spam.hold-not-found',
   HOLD_ALREADY_HANDLED: 'spam.hold-already-handled',
   HOLD_UNAVAILABLE: 'spam.hold-unavailable',
+  NOT_FOUND: 'spam.not-found',
+  TRUSTED_DEVICES_FULL: 'spam.trusted-devices-full',
 } as const;
 
 /** The 409 body of a hold "Not spam" cannot place now; the hold stays. */
@@ -183,3 +185,12 @@ export interface HoldUnavailableAnswer {
   readonly code: typeof SPAM_ERROR_CODES.HOLD_UNAVAILABLE;
   readonly reason: HoldUnavailableReason;
 }
+
+/** `GET` and `PUT /spam/settings`: the store, the request's active store when none is named. */
+export const spamSettingsQuerySchema = z.strictObject({ storeId: idSchema.optional() });
+
+/** `POST /spam/allowed-phones`: a number the business never holds, typed in any format. */
+export const allowedPhoneBodySchema = z.strictObject({ phone: buyerPhoneSchema });
+
+/** `POST /spam/trusted-devices`: a team device the business never holds. */
+export const trustedDeviceBodySchema = z.strictObject({ deviceKey: deviceKeySchema });

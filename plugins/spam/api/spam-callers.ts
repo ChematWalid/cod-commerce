@@ -30,12 +30,13 @@ export class SpamCallers {
   constructor(private readonly lookup: PlatformStoreLookup) {}
 
   async of(ctx: RequestContext): Promise<SpamCaller> {
-    const { businessId } = tenantOf(ctx);
+    const { businessId, activeStoreId } = tenantOf(ctx);
     const stores = (await this.lookup.findStoreAccess(asOperationContext(ctx), businessId)).filter(
       (store) => store.status === 'active',
     );
     return {
       scope: new RequestTenantScope(ctx, businessId),
+      activeStoreId,
       reach: {
         businessStores: stores.map((store) => store.id),
         view: storesHolding(ctx, stores, SPAM_PERMISSIONS.view),

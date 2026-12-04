@@ -1,4 +1,4 @@
-import { DomainError, SPAM_ERROR_CODES } from '@cod/shared';
+import { DomainError, MAX_TRUSTED_DEVICES, SPAM_ERROR_CODES } from '@cod/shared';
 
 /** The request names a store where the caller holds no spam grant, another business's included (403). */
 export class SpamStoreRefusedError extends DomainError {
@@ -6,6 +6,15 @@ export class SpamStoreRefusedError extends DomainError {
 
   constructor() {
     super('The caller holds no spam grant on this store');
+  }
+}
+
+/** The business already trusts {@link MAX_TRUSTED_DEVICES} devices (409); one must go before another comes. */
+export class TrustedDevicesFullError extends DomainError {
+  readonly code = SPAM_ERROR_CODES.TRUSTED_DEVICES_FULL;
+
+  constructor() {
+    super(`A business trusts at most ${String(MAX_TRUSTED_DEVICES)} devices`);
   }
 }
 

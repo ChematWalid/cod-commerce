@@ -12,12 +12,12 @@ import {
   type SpamPage,
   type SpamSummaryView,
 } from '@cod/shared';
-import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Param, Post, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { HeldOrdersService } from '../application/held-orders.service';
 import { SPAM_PERMISSIONS } from './permissions';
 import { SpamCallers } from './spam-callers';
-import { notFound, parsed, releasedOf, spamCall } from './spam-rest';
+import { notFound, parsed, releasedOf, SpamRestFilter, spamCall } from './spam-rest';
 
 /**
  * The held orders review (P4.S5, D4500, D4510) for the merchant dashboard and apps (ADR 0017): reads need
@@ -25,6 +25,7 @@ import { notFound, parsed, releasedOf, spamCall } from './spam-rest';
  * businesses read as unknown (404).
  */
 @Controller('spam')
+@UseFilters(SpamRestFilter)
 export class HeldOrdersController {
   constructor(
     private readonly callers: SpamCallers,

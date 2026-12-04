@@ -20,5 +20,6 @@
     "maxPhones24h": 2,
     "maxWilayas24h": 2
   },
+  "defaults": { "level": "standard", "summaryEnabled": true, "summaryTime": "20:00", "timezone": "Africa/Algiers" },
   "testNameWords": ["test", "testing", "essai", "تجربة", "تجريب", "اختبار"]
 }
