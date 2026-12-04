@@ -7,7 +7,7 @@
 # $work/stores.json for P3.S4a-screens.mjs and fills turnstile_tokens for the redaction check.
 
 export ALGIERS=16
-export BUYER_NAME='Test Buyer' BUYER_PHONE=0555123456 BUYER_E164=+213555123456
+export BUYER_NAME='Amina Buyer' BUYER_PHONE=0555123456 BUYER_E164=+213555123456
 export AR_PRODUCT_TITLE='قميص كتان للدفع عند الاستلام' EN_PRODUCT_TITLE='Linen shirt for cash on delivery'
 export CHALLENGE_HOST=challenge.localhost TURNSTILE_ACTION=cod_submit STUB_URL=http://127.0.0.1:$STUB_HOST_PORT
 export DEMO_STORE_ID=$demo_store EN_STORE_ID=$en_store

@@ -6,7 +6,7 @@
 # and `ev_signins`; `ev_catalog` sets ar_variant, en_variant and desk_town and exports EV_STORES_JSON.
 
 export ALGIERS=16
-export BUYER_NAME='Test Buyer' BUYER_PHONE=0555123456 BUYER_E164=+213555123456
+export BUYER_NAME='Amina Buyer' BUYER_PHONE=0555123456 BUYER_E164=+213555123456
 export AR_PRODUCT_TITLE='قميص كتان للدفع عند الاستلام' EN_PRODUCT_TITLE='Linen shirt for cash on delivery'
 export CHALLENGE_HOST=challenge.localhost TURNSTILE_ACTION=cod_submit
 turnstile_tokens=()
