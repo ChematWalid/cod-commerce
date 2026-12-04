@@ -1,7 +1,9 @@
 import type { Provider } from '@nestjs/common';
+import { ACTION_REACH } from '../application/action-caller';
 import { OrderActionsService } from '../application/order-actions.service';
 import { OrderCommentsService } from '../application/order-comments.service';
 import { OrderTimelineService } from '../application/order-timeline.service';
+import { ActionReach } from './action-reach.adapter';
 import { TypeOrmCancelReasonStore } from './cancel-reason.repository';
 import { CodOrderRows } from './cod-order-rows.adapter';
 import { CommentAuthor } from './comment-author.adapter';
@@ -42,6 +44,7 @@ type CommentDeps = [
  */
 export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   OrderStoreChannels,
+  { provide: ACTION_REACH, useClass: ActionReach },
   CodOrderRows,
   VendureOrderMoves,
   DeviceTrustOutbox,
