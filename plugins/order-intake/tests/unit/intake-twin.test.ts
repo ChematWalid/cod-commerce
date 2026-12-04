@@ -18,10 +18,14 @@ const TWIN_ORDER: IntakeClaim = {
   createdAt: RECEIVED_AT,
 };
 
-/** A marker that records each copy entering and answers `twin` when asked. */
+/** A marker that records each copy entering and leaving and answers `twin` when asked. */
 const markerSeeing = (steps: StepLog, twin: boolean): InFlightMarkerPort => ({
   enter: () => {
     steps.push('enterInFlight');
+    return Promise.resolve();
+  },
+  leave: () => {
+    steps.push('leaveInFlight');
     return Promise.resolve();
   },
   twinInFlight: () => Promise.resolve(twin),
@@ -55,7 +59,34 @@ describe('a copy the screening would hold while its twin is in flight (#334, D45
     // Assert
     expect(result).toMatchObject({ kind: 'accepted', answer: { id: TWIN_ORDER.id, track: '#00000007' } });
     expect(steps).toContain('enterInFlight');
+    expect(steps.at(-1)).toBe('leaveInFlight');
     expect(steps).not.toContain('insertHold');
+  });
+
+  it('leaves the in-flight count even when the copy fails, so a retry never waits on it', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    let lookups = 0;
+    const failing: CodOrderStore = {
+      ...recordingOrders(steps),
+      // The replay check reads fine; the twin wait's read fails.
+      findClaim: () => {
+        lookups += 1;
+        return lookups === 1 ? Promise.resolve(null) : Promise.reject(new Error('read model down'));
+      },
+    };
+    const service = serviceWith(
+      steps,
+      { ok: true, token: aVerifiedToken() },
+      { overBuckets: ['RATE_LIMIT_DEVICE'], inflight: markerSeeing(steps, true), orders: failing },
+    );
+
+    // Act
+    const attempt = service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    await expect(attempt).rejects.toThrow('read model down');
+    expect(steps.filter((step) => step.endsWith('InFlight'))).toEqual(['enterInFlight', 'leaveInFlight']);
   });
 
   it('holds as before when no twin is in flight, without waiting', async () => {

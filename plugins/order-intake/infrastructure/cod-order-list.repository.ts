@@ -22,8 +22,8 @@ const CURSOR_AT_SQL = `to_char(${ALIAS}."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM
 /** The raw column carrying whether a row has a duplicate twin. */
 const DUPLICATE_COLUMN = 'is_duplicate';
 /**
- * A pending twin of the same business, phone and variant created within the window either side (D4512). Correlated on
- * the outer row's business, so another business's orders never match; the window is data (`levels.json`).
+ * A pending twin of the same store, phone and variant created within the window either side (D4512). Correlated on
+ * the outer row's business and store, so another business's or store's orders never match; the window is data.
  */
 const DUPLICATE_SQL = `(${ALIAS}.status = 'Pending' AND EXISTS (
   SELECT 1 FROM cod_order twin
@@ -31,7 +31,8 @@ const DUPLICATE_SQL = `(${ALIAS}.status = 'Pending' AND EXISTS (
     AND twin_line."codOrderId" = twin.id
   JOIN cod_order_item own_line ON own_line."businessId" = ${ALIAS}."businessId" AND own_line."storeId" = ${ALIAS}."storeId"
     AND own_line."codOrderId" = ${ALIAS}.id AND own_line."variantId" = twin_line."variantId"
-  WHERE twin."businessId" = ${ALIAS}."businessId" AND twin.id <> ${ALIAS}.id AND twin.status = 'Pending'
+  WHERE twin."businessId" = ${ALIAS}."businessId" AND twin."storeId" = ${ALIAS}."storeId" AND twin.id <> ${ALIAS}.id
+    AND twin.status = 'Pending'
     AND twin."phoneE164" = ${ALIAS}."phoneE164"
     AND twin."createdAt" BETWEEN ${ALIAS}."createdAt" - (CAST(:duplicateWindowHours AS integer) * interval '1 hour')
       AND ${ALIAS}."createdAt" + (CAST(:duplicateWindowHours AS integer) * interval '1 hour')))`;

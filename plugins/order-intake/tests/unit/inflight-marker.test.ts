@@ -9,7 +9,7 @@ afterAll(() => {
 });
 
 describe('the in-flight marker with Valkey down (#334, D4508)', () => {
-  it('fails open: marking never throws and no twin is ever seen, so the copy is held as before', async () => {
+  it('fails open: marking and leaving never throw and no twin is ever seen, so the copy is held as before', async () => {
     // Arrange
     const quoteHash = 'a'.repeat(64);
     const deviceId = '9c8e1d2a-3b4c-4d5e-8f6a-0b7f3c1e6a2d';
@@ -17,6 +17,7 @@ describe('the in-flight marker with Valkey down (#334, D4508)', () => {
     // Act
     await unreachable.enter(quoteHash, deviceId);
     const twin = await unreachable.twinInFlight(quoteHash, deviceId);
+    await unreachable.leave(quoteHash, deviceId);
 
     // Assert
     expect(twin).toBe(false);

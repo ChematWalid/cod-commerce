@@ -123,7 +123,7 @@ export class IntakeTransaction {
     if (released !== undefined && !(await this.ports.holds.delete(tx.ctx, placement.scope, released)))
       throw new HoldAlreadyHandledError();
     const claim = await this.claimAndLockBuyer(tx, placement);
-    // A release's fresh token was never handed out, so a claim of it can only be another release of the same hold.
+    // A release places under its hold's hash, deleted just above: a claim still there is another release's order.
     if (claim !== null && released !== undefined) throw new HoldAlreadyHandledError();
     if (claim !== null) return { kind: 'claimed', claim };
     const built = await this.buildOrder(tx.ctx, placement);

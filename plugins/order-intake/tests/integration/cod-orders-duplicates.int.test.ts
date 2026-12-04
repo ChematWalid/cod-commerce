@@ -33,7 +33,7 @@ describe('codOrders flags duplicate orders', () => {
     await server.destroy();
   });
 
-  it('flags pending orders of one phone and variant inside the window, and no others', async () => {
+  it('flags pending orders of one store, phone and variant inside the window, and no others', async () => {
     // Arrange
     const { a } = fixtures;
     const store = a.stores[0];
@@ -46,6 +46,15 @@ describe('codOrders flags duplicate orders', () => {
     await seed('9605', THREE_DAYS_LATER, {});
     await seed('9606', MORNING, { phone: '+213555000333' });
     await seed('9607', MORNING, { phone: '+213555000333', status: 'Cancelled' });
+    await seed('9609', MORNING, { phone: '+213555000444' });
+    await kit.seed({
+      id: '9608',
+      business: a,
+      store: a.stores[1],
+      createdAt: EVENING,
+      phone: '+213555000444',
+      variantId: SHIRT,
+    });
     await kit.signIn(a.owner, store);
 
     // Act
@@ -61,6 +70,7 @@ describe('codOrders flags duplicate orders', () => {
       '9605': false,
       '9606': false,
       '9607': false,
+      '9609': false,
     });
   });
 
@@ -75,7 +85,7 @@ describe('codOrders flags duplicate orders', () => {
 
     // Assert
     expect(duplicates.items.map((item) => item.id).sort()).toEqual(['9601', '9602']);
-    expect(others.items.map((item) => item.id).sort()).toEqual(['9603', '9604', '9605', '9606', '9607']);
+    expect(others.items.map((item) => item.id).sort()).toEqual(['9603', '9604', '9605', '9606', '9607', '9609']);
   });
 
   it("never lets A's orders mark B's as duplicates, nor B's mark A's", async () => {

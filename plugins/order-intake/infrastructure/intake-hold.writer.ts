@@ -12,12 +12,13 @@ import {
   type HeldOrderListQuery,
   type HeldStoreCount,
   type HoldReviewScope,
+  BUYER_PHONE_FORMAT,
   isSnowflake,
   toBusinessId,
   toStoreId,
 } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { In, type SelectQueryBuilder } from 'typeorm';
+import { In, MoreThan, type SelectQueryBuilder } from 'typeorm';
 import { QuoteClaimConflictError } from '../domain/errors';
 import type { IntakeScope } from '../domain/intake';
 import type { NewIntakeHold } from '../domain/intake-hold-record';
@@ -30,20 +31,24 @@ import { toRequestContext } from './request-context';
 
 const ALIAS = 'hold';
 /** The phone digits a search names once the country or trunk prefix is dropped (`0555…`, `+213 555…`, `555…`). */
-const PHONE_PREFIX = /^(?:213|0)/u;
+const PHONE_PREFIX = new RegExp(`^(?:${BUYER_PHONE_FORMAT.countryCode}|${BUYER_PHONE_FORMAT.trunkPrefix})`, 'u');
 const MIN_PHONE_DIGITS = 3;
 /** The characters Postgres `ILIKE` reads as wildcards or as its default escape (`\`). */
 const LIKE_SPECIAL = /[\\%_]/gu;
 
 const containsPattern = (text: string): string => `%${text.replace(LIKE_SPECIAL, (special) => `\\${special}`)}%`;
 
-/** Narrows a business-scoped select to the scope's stores and the filter (D4510, #491: on the server). */
+/**
+ * Narrows a business-scoped select to the scope's live holds in its stores and the filter (D4510, #491: on the
+ * server); an expired hold awaits the purge and is never reviewed.
+ */
 function filtered(
   select: SelectQueryBuilder<IntakeHoldEntity>,
   scope: HoldReviewScope,
   filter: HeldOrderFilter,
 ): SelectQueryBuilder<IntakeHoldEntity> {
   select.andWhere(`${ALIAS}.storeId IN (:...holdStoreIds)`, { holdStoreIds: [...scope.storeIds] });
+  select.andWhere(`${ALIAS}.expiresAt > now()`);
   if (filter.deviceKey !== undefined)
     select.andWhere(`${ALIAS}.deviceId = :holdDevice`, { holdDevice: filter.deviceKey });
   if (filter.reason !== undefined)
@@ -174,7 +179,11 @@ export class TypeOrmIntakeHoldStore implements IntakeHoldStore, IntakeHoldReader
 
   async find(ctx: OperationContext, scope: HoldReviewScope, holdId: string): Promise<IntakeHoldRow | null> {
     if (scope.storeIds.length === 0 || !isSnowflake(holdId)) return null;
-    const row = await this.holds.findOne(this.tenantOf(ctx, scope), { id: holdId, storeId: In([...scope.storeIds]) });
+    const row = await this.holds.findOne(this.tenantOf(ctx, scope), {
+      id: holdId,
+      storeId: In([...scope.storeIds]),
+      expiresAt: MoreThan(new Date()),
+    });
     return row === null ? null : rowOf(row);
   }
 

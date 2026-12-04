@@ -19,6 +19,7 @@ export const A_CONTEXT = asOperationContext({});
 /** An in-flight marker that never sees a twin copy (#334): every copy is held as it was before. */
 export const NO_TWIN: InFlightMarkerPort = {
   enter: () => Promise.resolve(),
+  leave: () => Promise.resolve(),
   twinInFlight: () => Promise.resolve(false),
 };
 

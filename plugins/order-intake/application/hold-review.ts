@@ -22,10 +22,10 @@ import {
 import type { BuyerSnapshot, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
 import { heldOrderRecordOf } from '../domain/intake-hold-record';
 import { holdableToken } from '../domain/intake-pricing';
-import { intakeQuoteRequestOf, quoteHashOf } from '../domain/intake-request';
+import { intakeQuoteRequestOf } from '../domain/intake-request';
 import type { AbandonedConversionPort } from '../domain/ports/abandoned-checkout-store.port';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
-import type { ReplayGuardPort, ReplayRewritePort } from '../domain/ports/intake-effects.port';
+import type { ReplayRewritePort } from '../domain/ports/intake-effects.port';
 import type { IntakeHoldReader, IntakeHoldStore } from '../domain/ports/intake-hold-store.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
 import type { SpoolStoreContextPort } from '../domain/ports/intake-spool.port';
@@ -44,7 +44,7 @@ export interface HoldReviewPorts {
   readonly placement: Pick<IntakeTransaction, 'place'>;
   readonly transactions: IntakeTransactionPort;
   readonly abandoned: AbandonedConversionPort;
-  readonly replay: ReplayGuardPort & ReplayRewritePort;
+  readonly replay: ReplayRewritePort;
 }
 
 /** The hold's draft at a fresh, verified token, and the buyer history it was priced with. */
@@ -163,20 +163,19 @@ export class HoldReview {
   }
 
   /**
-   * The placement that deletes the hold: the number is taken only when it commits; the replay cache then answers the
-   * held token's re-submit with the order (D3409).
+   * The placement that deletes the hold, under the held token's hash: `cod_order` keeps that claim, so a re-submit of
+   * the held token answers the order even when the replay cache misses (D3409). The fresh token is never handed out.
    */
   private async placeReleased(
     ctx: OperationContext,
     hold: IntakeHoldRow,
     fresh: FreshQuote,
   ): Promise<HoldReleaseResult> {
-    const quoteHash = quoteHashOf(fresh.draft.quoteToken);
     let outcome: PlacementOutcome;
     try {
       outcome = await this.ports.placement.place(ctx, {
         scope: storeScopeOf(hold),
-        quoteHash,
+        quoteHash: hold.quoteHash,
         token: fresh.token,
         draft: fresh.draft,
         channel: STOREFRONT_INTAKE_CHANNEL,
@@ -193,9 +192,7 @@ export class HoldReview {
     }
     if (outcome.kind === 'race_lost') return { kind: 'unavailable', reason: 'quote_changed' };
     if (outcome.kind === 'claimed') return ALREADY_HANDLED;
-    const ref = orderClaimRef(outcome.codOrderId);
-    await this.ports.replay.rewrite(hold.quoteHash, ref);
-    await this.ports.replay.remember(quoteHash, ref);
+    await this.ports.replay.rewrite(hold.quoteHash, orderClaimRef(outcome.codOrderId));
     return { kind: 'released', codOrderId: outcome.codOrderId, orderNumber: outcome.orderNumber };
   }
 }

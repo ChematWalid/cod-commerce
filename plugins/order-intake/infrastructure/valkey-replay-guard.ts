@@ -71,6 +71,16 @@ export class ValkeyReplayGuard
     }
   }
 
+  async leave(quoteHash: string, deviceId: string): Promise<void> {
+    const key = this.inFlightKeyOf(quoteHash, deviceId);
+    try {
+      // The expiry stays on: a count already gone reads -1 for a moment, which only means no twin (fail open).
+      await this.redis.multi().decr(key).expire(key, INFLIGHT_TTL_SECONDS).exec();
+    } catch (error: unknown) {
+      this.report('in-flight leave', error);
+    }
+  }
+
   async twinInFlight(quoteHash: string, deviceId: string): Promise<boolean> {
     try {
       return Number(await this.redis.get(this.inFlightKeyOf(quoteHash, deviceId))) > 1;

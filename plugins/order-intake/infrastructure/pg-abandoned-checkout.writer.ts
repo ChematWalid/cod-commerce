@@ -60,11 +60,16 @@ const UPSERT_CONVERSION_SQL =
 const UPSERT_ON_HOLD_SQL =
   INSERT_ROW + '"status" = EXCLUDED."status", "updatedAt" = EXCLUDED."updatedAt" ' + ONLY_ABANDONED;
 
-/** A discarded hold (D4509): the buyer's on-hold row of the store is abandoned again. */
+/**
+ * A discarded hold (D4509): the buyer's on-hold row of the store is abandoned again, unless another live hold of the
+ * same device and phone still stands behind it.
+ */
 const REOPEN_SQL =
   `UPDATE "abandoned_checkout" SET "status" = '${ABANDONED_STATUS}', "updatedAt" = $5 ` +
   'WHERE "businessId" = $1 AND "storeId" = $2 AND "deviceId" = $3 AND "phoneE164" = $4 ' +
-  `AND "status" = '${ON_HOLD_STATUS}'`;
+  `AND "status" = '${ON_HOLD_STATUS}' AND NOT EXISTS (SELECT 1 FROM "intake_hold" "other" ` +
+  'WHERE "other"."businessId" = $1 AND "other"."storeId" = $2 AND "other"."deviceId" = $3 ' +
+  `AND "other"."draft" -> 'orderClient' ->> 'phone' = $4 AND "other"."expiresAt" > $5)`;
 
 /**
  * What a minimal converted row holds besides its key: empty values in the NOT NULL columns, never the buyer's form,

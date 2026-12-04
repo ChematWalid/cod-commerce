@@ -70,6 +70,18 @@ export class IntakeClaims {
     return { kind: 'accepted', answer };
   }
 
+  /** Runs `work` with the submit counted in flight (#334, D4508), counted out however it ends; a replay is not counted. */
+  async inFlight(submit: Submit, work: () => Promise<IntakeResult>): Promise<IntakeResult> {
+    if (submit.replay !== undefined) return work();
+    const { quoteHash, draft } = submit;
+    await this.ports.inflight.enter(quoteHash, draft.deviceId);
+    try {
+      return await work();
+    } finally {
+      await this.ports.inflight.leave(quoteHash, draft.deviceId);
+    }
+  }
+
   /**
    * The claim of the submit's in-flight twin (#334, D4508), for a copy the screening would hold: waits up to
    * {@link TWIN_CLAIM_WAIT_MS} for it, so the copy answers its twin's order instead of a hold with no number. Null when

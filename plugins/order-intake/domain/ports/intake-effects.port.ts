@@ -55,6 +55,8 @@ export interface ReplayRewritePort {
 export interface InFlightMarkerPort {
   /** Counts this copy in flight. */
   enter(quoteHash: string, deviceId: string): Promise<void>;
+  /** Counts this copy out once its answer is known, so a retry never waits on a copy that is gone. */
+  leave(quoteHash: string, deviceId: string): Promise<void>;
   /** Whether another copy of the submit is in flight. */
   twinInFlight(quoteHash: string, deviceId: string): Promise<boolean>;
 }

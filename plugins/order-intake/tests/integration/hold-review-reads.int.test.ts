@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HoldReview } from '../../application/hold-review';
 import { asOperationContext, type OperationContext } from '../../domain/ports/operation-context.port';
 import { SPAM_GATE, type SpamGate } from '../../domain/spam-gate';
-import { accepted, aQuotedDraft, intakeSuite, submit } from './order-intake-http-kit';
+import { accepted, aQuotedDraft, intakeSuite, sql, submit } from './order-intake-http-kit';
 import { aVariant } from './order-mechanics-kit';
 
 const suite = intakeSuite(978, 'test-hold-review-reads');
@@ -160,5 +160,43 @@ describe('hold review reads: devices and counts', () => {
     );
     expect(oneStore).toEqual([{ storeId: storeA2().id, heldCount: 1 }]);
     expect(forgedB).toEqual([]);
+  });
+});
+
+describe('hold review: expired holds', () => {
+  const allOfA = (): HoldReviewScope => scopeOf(suite.fixtures.a, suite.fixtures.a.stores);
+
+  it('an expired hold is neither listed, counted, found nor released', async () => {
+    // Arrange
+    const hold = { id: '', deviceId: randomUUID() };
+    hold.id = await aHold(suite.fixtures.a, storeA(), variants.a, {
+      deviceId: hold.deviceId,
+      buyer: { name: 'Expired Buyer', phone: '0555000999' },
+    });
+    await sql(suite.app, `UPDATE intake_hold SET "expiresAt" = now() - interval '1 minute' WHERE id = $1`, [hold.id]);
+    const ctx = await adminCtx();
+
+    // Act
+    const listed = await review().list(ctx, allOfA(), { limit: 100, deviceKey: hold.deviceId });
+    const devices = await review().devices(ctx, allOfA(), { limit: 100 });
+    const counts = await review().counts(ctx, allOfA());
+    const found = await review().find(ctx, allOfA(), hold.id);
+    const released = await review().release(ctx, allOfA(), hold.id);
+
+    // Assert
+    expect(listed).toEqual([]);
+    expect(devices.map((device) => device.deviceKey)).not.toContain(hold.deviceId);
+    const countedA = counts.find((count) => count.storeId === storeA().id)?.heldCount ?? 0;
+    const liveA = (
+      await sql<{ n: number }>(
+        suite.app,
+        'SELECT count(*)::int AS n FROM intake_hold WHERE "storeId" = $1 AND "expiresAt" > now()',
+        [storeA().id],
+      )
+    )[0]?.n;
+    expect(countedA).toBe(liveA);
+    expect(found).toBeNull();
+    expect(released).toEqual({ kind: 'not_found' });
+    expect(await sql(suite.app, 'SELECT id FROM intake_hold WHERE id = $1', [hold.id])).toHaveLength(1);
   });
 });

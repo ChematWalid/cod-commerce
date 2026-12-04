@@ -54,34 +54,25 @@ async function aHold(
   store: StoreFixture,
   variantId: string,
   deviceId = randomUUID(),
-): Promise<{ id: string; quoteHash: string; deviceId: string }> {
+): Promise<{ id: string; quoteHash: string; deviceId: string; draft: unknown }> {
   const { draft } = await aQuotedDraft(suite.app, business, store, { variantId, deviceId, phone: '0555123456' });
   holdNextSubmit(deviceId);
   const answer = accepted(await submit(suite.app, store.id, draft));
   if (answer.track !== null) throw new Error('the submit was not held');
-  return { id: answer.id, quoteHash: quoteHashOf(draft.quoteToken), deviceId };
+  return { id: answer.id, quoteHash: quoteHashOf(draft.quoteToken), deviceId, draft };
 }
 
 const holdRows = (id: string) =>
   sql<{ id: string }>(suite.app, 'SELECT id::text AS id FROM intake_hold WHERE id = $1', [id]);
 
-const ordersOfBusiness = async (businessId: string): Promise<number> =>
-  (
-    await sql<{ n: number }>(suite.app, 'SELECT count(*)::int AS n FROM cod_order WHERE "businessId" = $1', [
-      businessId,
-    ])
-  )[0]?.n ?? 0;
+const numberOf = async (query: string, value: string): Promise<number> =>
+  Number((await sql<{ n: string }>(suite.app, query, [value]))[0]?.n ?? 0);
 
-const lastNumberOf = async (businessId: string): Promise<number> =>
-  Number(
-    (
-      await sql<{ last: string }>(
-        suite.app,
-        'SELECT last::text AS last FROM business_order_sequence WHERE "businessId" = $1',
-        [businessId],
-      )
-    )[0]?.last ?? 0,
-  );
+const ordersOfBusiness = (businessId: string): Promise<number> =>
+  numberOf('SELECT count(*)::text AS n FROM cod_order WHERE "businessId" = $1', businessId);
+
+const lastNumberOf = (businessId: string): Promise<number> =>
+  numberOf('SELECT last::text AS n FROM business_order_sequence WHERE "businessId" = $1', businessId);
 
 const abandonedOf = (deviceId: string) =>
   sql<{ status: string; convertedOrderId: string | null }>(
@@ -208,11 +199,28 @@ describe('hold review: release (D4507)', () => {
       [result.codOrderId],
     );
     expect(order).toMatchObject({ status: 'Pending', orderNumber: result.orderNumber, storeId: storeA().id });
-    expect(order?.quoteHash).not.toBe(hold.quoteHash);
+    expect(order?.quoteHash).toBe(hold.quoteHash);
     expect(await placedEventsOf(suite.app, businessId)).toBe(before.events + 1);
     expect(await holdRows(hold.id)).toEqual([]);
     expect(await abandonedOf(deviceId)).toEqual([{ status: 'converted', convertedOrderId: result.codOrderId }]);
     expect(await suite.app.get(ValkeyReplayGuard).peek(hold.quoteHash)).toBe(`order:${result.codOrderId}`);
+  });
+
+  it('the held token re-submitted after a release and a replay-cache miss answers the order, never a second one', async () => {
+    // Arrange
+    const hold = await aHold(suite.fixtures.a, storeA(), variants.a);
+    const businessId = suite.fixtures.a.businessId;
+    const result = await review().release(await adminCtx(), allOfA(), hold.id);
+    if (result.kind !== 'released') throw new Error(`release answered ${result.kind}`);
+    vi.spyOn(suite.app.get(ValkeyReplayGuard), 'peek').mockResolvedValue(null);
+
+    // Act
+    const again = accepted(await submit(suite.app, storeA().id, hold.draft));
+
+    // Assert
+    expect(again).toMatchObject({ id: result.codOrderId, track: result.orderNumber });
+    expect(await numberOf('SELECT count(*)::text AS n FROM cod_order WHERE "quoteHash" = $1', hold.quoteHash)).toBe(1);
+    expect(await lastNumberOf(businessId)).toBe(Number(result.orderNumber.replace('#', '')));
   });
 
   it('two concurrent releases of one hold place exactly one order', async () => {
@@ -269,6 +277,24 @@ describe('hold review: discard (D4509)', () => {
     // Assert
     expect([first, second]).toEqual([true, false]);
     expect(await holdRows(hold.id)).toEqual([]);
+    expect(await abandonedOf(deviceId)).toEqual([{ status: 'abandoned', convertedOrderId: null }]);
+  });
+
+  it("keeps the buyer's abandoned row on hold while another hold of the same device and phone remains", async () => {
+    // Arrange
+    const deviceId = randomUUID();
+    await sendAbandoned(storeA(), variants.a, deviceId);
+    const first = await aHold(suite.fixtures.a, storeA(), variants.a, deviceId);
+    const second = await aHold(suite.fixtures.a, storeA(), variants.a, deviceId);
+    const ctx = await adminCtx();
+
+    // Act
+    await review().discard(ctx, allOfA(), first.id);
+    const whileHeld = await abandonedOf(deviceId);
+    await review().discard(ctx, allOfA(), second.id);
+
+    // Assert
+    expect(whileHeld).toEqual([{ status: 'on_hold', convertedOrderId: null }]);
     expect(await abandonedOf(deviceId)).toEqual([{ status: 'abandoned', convertedOrderId: null }]);
   });
 });

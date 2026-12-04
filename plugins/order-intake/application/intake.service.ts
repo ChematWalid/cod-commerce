@@ -99,9 +99,10 @@ export class IntakeService {
     };
     const earlier = await this.claims.earlier(submit);
     if (earlier !== null) return earlier;
-    if (replay === undefined) await this.ports.inflight.enter(submit.quoteHash, draft.deviceId);
-    const screening = replay?.screening ?? (await this.screen(submit));
-    return this.degradable({ screening, storeCounted: false }, () => this.screened(submit, screening));
+    return this.claims.inFlight(submit, async () => {
+      const screening = replay?.screening ?? (await this.screen(submit));
+      return this.degradable({ screening, storeCounted: false }, () => this.screened(submit, screening));
+    });
   }
 
   /**
@@ -126,12 +127,10 @@ export class IntakeService {
       request: submit.request,
       ...(replay === undefined ? {} : { at: replay.receivedAt }),
     });
-    // A held submit gets no engine work, even with a refused token: the refusal re-quote would hand an over-bucket
-    // caller unlimited evaluations and signed tokens past the quote limiter (D3439). With no token to hold it at, it
-    // is refused (D3441).
-    if (screening.holdReasons.length > 0) {
+    // A held submit gets no engine work, even with a refused token: a refusal re-quote would hand an over-bucket
+    // caller signed tokens past the quote limiter (D3439); with no token to hold it at, it is refused (D3441).
+    if (screening.holdReasons.length > 0)
       return verdict.ok ? this.heldBeforePricing({ ...submit, token: verdict.token, screening }) : REFUSED;
-    }
     if (!verdict.ok) return this.mismatch(submit, 'assume_new_buyer');
     return this.countedInStore({ ...submit, token: verdict.token, screening });
   }
