@@ -441,6 +441,7 @@ link and stop without merging.
 - `docs/research/data-model.md` → "Spam rules" (limits, all fields with ops and value types, thresholds, built-in reasons)
 - `docs/research/dashboard-captures.md` → "Store settings → Spam protection" ("Your rules" + "Start from a ready-made rule" → `/settings/spam-rules/new?template&store`)
 - `docs/research/api-surface.md` → "Customers & spam" (`/spam/rules`, `/spam/rules/schema`)
+- docs/roadmap/plans/P4.S6-plan.md (executable plan)
 
 **High-level plan**
 1. Shared schema module: fields, groups, ops, value types and limits exactly as in data-model.md (`maxRules 25`, `maxConditions 10`, `maxListValues 500`, `nameMax 60`, …) + zod validators → commit `feat(spam): rule schema and limits`
