@@ -23,7 +23,6 @@ export class IntakeHoldPurgeRepository implements IntakeHoldPurgePort {
     limit: number,
   ): Promise<IntakeHoldPurgeBatch> {
     const scope = new RequestTenantScope(toRequestContext(ctx), toBusinessId(businessId));
-    // shortcut: no (businessId, expiresAt) index; a business holds few orders in 30 days, add one if it holds thousands.
     const expired = await this.rows.find(scope, {
       select: { id: true },
       where: { expiresAt: LessThan(now) },

@@ -29,10 +29,10 @@ const verdictOf = (reasons: readonly HoldReason[], device: HeldDevice | null): S
   reasons.length === 0 ? { verdict: 'accept' } : { verdict: 'hold', reasons, device };
 
 /**
- * The spam engine's verdict on one verified submit (D4504, D4505, D4514). A never-hold number or trusted device is
- * accepted before any rule of its own, a blocked number or device refused (nothing written). Otherwise the device's
- * 24 h velocity is counted and the store's level weighs the built-in reasons. The screening's holds (rate limits,
- * Turnstile) always stand, even for an allowed buyer and at level Off: a typed phone must never open the flood path.
+ * The spam engine's verdict on one verified submit (D4504, D4505, D4514). A blocked number or device is refused first
+ * (nothing written), even one also allowed or trusted (D4518); a never-hold number or trusted device is then accepted
+ * before any rule of its own. Otherwise the device's 24 h velocity is counted and the store's level weighs the
+ * built-in reasons. The screening's holds (rate limits, Turnstile) always stand, even for an allowed buyer and at level Off: a typed phone must never open the flood path.
  */
 export class SpamEvaluator {
   constructor(private readonly ports: SpamEvaluatorPorts) {}

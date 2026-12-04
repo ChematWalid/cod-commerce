@@ -5,6 +5,7 @@ import { createPluginTestEnvironment, loadPluginTestDbConfig, PLUGIN_TEST_INITIA
 import { PluginCommonModule, RequestContextService, VendurePlugin } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AllowedPhoneEntity } from '../../infrastructure/allowed-phone.entity';
+import { TypeOrmBuyerStanding } from '../../infrastructure/buyer-standing.repository';
 import { SpamBlockEntity } from '../../infrastructure/spam-block.entity';
 import { SPAM_ENTITIES } from '../../infrastructure/spam-entities';
 import { SpamSettingsEntity } from '../../infrastructure/spam-settings.entity';
@@ -53,6 +54,7 @@ const codeOf = (attempt: Promise<unknown>): Promise<unknown> =>
 describe('spam tables', () => {
   let a: RequestTenantScope;
   let b: RequestTenantScope;
+  let c: RequestTenantScope;
   const repositories = () => server.app.get(TenantRepositoryFactory);
 
   beforeAll(async () => {
@@ -60,6 +62,7 @@ describe('spam tables', () => {
     const ctx = await server.app.get(RequestContextService).create({ apiType: 'admin' });
     a = new RequestTenantScope(ctx, toBusinessId('9101'));
     b = new RequestTenantScope(ctx, toBusinessId('9102'));
+    c = new RequestTenantScope(ctx, toBusinessId('9103'));
   }, BOOT_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -130,5 +133,48 @@ describe('spam tables', () => {
 
     // Assert
     expect(code).toBe(CHECK_VIOLATION);
+  });
+
+  it('refuses a business-wide list row that names a store', async () => {
+    // Act
+    const codes = await Promise.all([
+      codeOf(
+        repositories()
+          .for(SpamBlockEntity)
+          .insert(b, { id: '31', storeId: '9201', kind: 'phone', value: PHONE, reason: 'abusive', createdAt: AT }),
+      ),
+      codeOf(
+        repositories()
+          .for(TrustedDeviceEntity)
+          .insert(b, { id: '32', storeId: '9201', deviceKey: DEVICE, createdAt: AT }),
+      ),
+      codeOf(
+        repositories()
+          .for(AllowedPhoneEntity)
+          .insert(b, { id: '33', storeId: '9201', phoneE164: PHONE, createdAt: AT }),
+      ),
+    ]);
+
+    // Assert
+    expect(codes).toEqual([CHECK_VIOLATION, CHECK_VIOLATION, CHECK_VIOLATION]);
+  });
+
+  it('a block beats an allowed number or a trusted device of the same buyer (D4518)', async () => {
+    // Arrange
+    const phone = '+213661000077';
+    const device = '5d0c9a3e-2b7f-4e61-8c1d-9f3a6b2e4c70';
+    await repositories().for(AllowedPhoneEntity).insert(c, { id: '41', phoneE164: phone, createdAt: AT });
+    await repositories().for(TrustedDeviceEntity).insert(c, { id: '42', deviceKey: device, createdAt: AT });
+    await repositories()
+      .for(SpamBlockEntity)
+      .insert(c, { id: '43', kind: 'device', value: device, reason: 'abusive', createdAt: AT });
+    const standing = new TypeOrmBuyerStanding(repositories());
+
+    // Act
+    const blocked = await standing.standingOf(c, { phoneE164: phone, deviceKey: device });
+    const allowed = await standing.standingOf(c, { phoneE164: phone, deviceKey: DEVICE });
+
+    // Assert
+    expect([blocked, allowed]).toEqual(['blocked', 'allowed']);
   });
 });

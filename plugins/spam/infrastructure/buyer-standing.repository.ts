@@ -22,9 +22,8 @@ export class TypeOrmBuyerStanding implements BuyerStandingPort {
     this.blocks = repositories.for(SpamBlockEntity);
   }
 
+  /** A block wins over an allowed number or trusted device (D4518): a blocked device cannot type an allowed phone. */
   async standingOf(scope: TenantScope, { phoneE164, deviceKey }: SpamBuyer): Promise<BuyerStanding> {
-    if ((await this.allowed.count(scope, { phoneE164 })) > 0) return 'allowed';
-    if ((await this.trusted.count(scope, { deviceKey })) > 0) return 'allowed';
     const blocked = await this.blocks.find(scope, {
       where: [
         { kind: 'phone', value: phoneE164 },
@@ -32,6 +31,8 @@ export class TypeOrmBuyerStanding implements BuyerStandingPort {
       ],
       take: 1,
     });
-    return blocked.length > 0 ? 'blocked' : 'none';
+    if (blocked.length > 0) return 'blocked';
+    if ((await this.allowed.count(scope, { phoneE164 })) > 0) return 'allowed';
+    return (await this.trusted.count(scope, { deviceKey })) > 0 ? 'allowed' : 'none';
   }
 }

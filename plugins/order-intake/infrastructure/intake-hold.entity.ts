@@ -12,6 +12,8 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Entity('intake_hold')
 @Check('CHK_intake_hold_store', STORE_REQUIRED_CHECK)
 @Index(['businessId', 'quoteHash'], { unique: true })
+@Index(['businessId', 'deviceId'])
+@Index(['businessId', 'expiresAt'])
 export class IntakeHoldEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
