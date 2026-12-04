@@ -43,6 +43,7 @@
     "@cod/plugin-platform-webhooks": "workspace:*",
     "@cod/plugin-rate-limit": "workspace:*",
     "@cod/plugin-rbac": "workspace:*",
+    "@cod/plugin-spam": "workspace:*",
     "@cod/plugin-storefront-api": "workspace:*",
     "@cod/plugin-team": "workspace:*",
     "@cod/plugin-template": "workspace:*",

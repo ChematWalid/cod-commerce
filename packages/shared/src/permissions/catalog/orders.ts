@@ -22,4 +22,11 @@ export const ORDERS_PERMISSIONS = [
   sensitive('orders.discount', 'Change order prices and discounts', 'تغيير أسعار الطلبات وخصوماتها'),
   view('orders.customers.view', 'See buyers', 'عرض المشترين'),
   full('orders.customers.manage', 'Manage buyers', 'إدارة المشترين'),
+  view('orders.spam.view', 'See held orders', 'عرض الطلبات المعلّقة'),
+  full('orders.spam.manage', 'Review held orders and block buyers', 'مراجعة الطلبات المعلّقة وحظر المشترين'),
+  sensitive(
+    'orders.spam.view-phone',
+    'See full phone numbers of held orders',
+    'عرض أرقام الهواتف كاملة للطلبات المعلّقة',
+  ),
 ] as const;

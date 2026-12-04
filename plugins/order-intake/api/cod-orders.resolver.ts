@@ -12,6 +12,7 @@ import { COD_ORDER_PERMISSIONS } from './permissions';
 interface CodOrdersArgs {
   readonly storeId?: string | null;
   readonly status?: string | null;
+  readonly isDuplicate?: boolean | null;
   readonly after?: string | null;
   readonly first?: number | null;
 }
@@ -41,6 +42,7 @@ export class CodOrdersResolver {
         caller: await this.callerOf(ctx),
         storeId: orUndefined(args.storeId),
         status: orUndefined(args.status),
+        isDuplicate: orUndefined(args.isDuplicate),
         after: orUndefined(args.after),
         first: orUndefined(args.first),
       }),

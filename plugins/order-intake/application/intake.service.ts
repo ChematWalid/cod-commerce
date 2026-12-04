@@ -1,4 +1,4 @@
-import { type IntakeHoldReason, type PublicOrderDraft, toPublicQuote } from '@cod/shared';
+import { type PublicOrderDraft, type SpamGateVerdict, toPublicQuote } from '@cod/shared';
 import { acceptedAnswerOf } from '../domain/accepted-answer';
 import { isConnectionFault } from '../domain/connection-fault';
 import { STOREFRONT_INTAKE_CHANNEL } from '../domain/constants';
@@ -16,12 +16,12 @@ import { newIntakeHoldOf } from '../domain/intake-hold-record';
 import { decideIntakePricing, holdableToken, quoteDrifted } from '../domain/intake-pricing';
 import { intakeQuoteRequestOf, quoteHashOf } from '../domain/intake-request';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
-import type { MismatchMeter, ReplayGuardPort } from '../domain/ports/intake-effects.port';
+import type { InFlightMarkerPort, MismatchMeter, ReplayGuardPort } from '../domain/ports/intake-effects.port';
 import type { IntakeGuardsPort } from '../domain/ports/intake-guards.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { holdClaimRef, orderClaimRef } from '../domain/replay';
-import type { SpamGate, SpamGateVerdict } from '../domain/spam-gate';
+import type { SpamGate } from '../domain/spam-gate';
 import { IntakeClaims, type Submit } from './intake-claims';
 import {
   type HoldOutcome,
@@ -39,6 +39,7 @@ export interface IntakeServicePorts {
   readonly replay: ReplayGuardPort;
   readonly meter: MismatchMeter;
   readonly placement: IntakeTransaction;
+  readonly inflight: InFlightMarkerPort;
 }
 
 /** A submit whose token verified: what it commits to and the screening findings. */
@@ -54,6 +55,9 @@ interface DegradedState {
   readonly screening: IntakeScreening;
   readonly storeCounted: boolean;
 }
+
+/** A gate verdict that holds: its reasons and the device it weighed. */
+type HoldVerdict = Extract<SpamGateVerdict, { verdict: 'hold' }>;
 
 /** Whether the gate already weighed the intake, so it is not asked twice. */
 type Gating = 'gated' | 'ungated';
@@ -95,8 +99,10 @@ export class IntakeService {
     };
     const earlier = await this.claims.earlier(submit);
     if (earlier !== null) return earlier;
-    const screening = replay?.screening ?? (await this.screen(submit));
-    return this.degradable({ screening, storeCounted: false }, () => this.screened(submit, screening));
+    return this.claims.inFlight(submit, async () => {
+      const screening = replay?.screening ?? (await this.screen(submit));
+      return this.degradable({ screening, storeCounted: false }, () => this.screened(submit, screening));
+    });
   }
 
   /**
@@ -121,12 +127,10 @@ export class IntakeService {
       request: submit.request,
       ...(replay === undefined ? {} : { at: replay.receivedAt }),
     });
-    // A held submit gets no engine work, even with a refused token: the refusal re-quote would hand an over-bucket
-    // caller unlimited evaluations and signed tokens past the quote limiter (D3439). With no token to hold it at, it
-    // is refused (D3441).
-    if (screening.holdReasons.length > 0) {
+    // A held submit gets no engine work, even with a refused token: a refusal re-quote would hand an over-bucket
+    // caller signed tokens past the quote limiter (D3439); with no token to hold it at, it is refused (D3441).
+    if (screening.holdReasons.length > 0)
       return verdict.ok ? this.heldBeforePricing({ ...submit, token: verdict.token, screening }) : REFUSED;
-    }
     if (!verdict.ok) return this.mismatch(submit, 'assume_new_buyer');
     return this.countedInStore({ ...submit, token: verdict.token, screening });
   }
@@ -157,8 +161,16 @@ export class IntakeService {
     return this.gateAnswer(submit, verdict);
   }
 
-  private evaluateGate({ scope, draft, screening }: VerifiedSubmit): Promise<SpamGateVerdict> {
-    return this.ports.gate.evaluate({ scope, draft, holdReasons: screening.holdReasons, signals: screening.signals });
+  /** The gate on the submit, with the buyer address the storefront signed and the arrival (D4501). */
+  private evaluateGate({ ctx, scope, draft, screening, signals }: VerifiedSubmit): Promise<SpamGateVerdict> {
+    return this.ports.gate.evaluate(ctx, {
+      scope,
+      draft,
+      holdReasons: screening.holdReasons,
+      signals: screening.signals,
+      clientIp: signals.client.ip,
+      receivedAt: signals.receivedAt,
+    });
   }
 
   /** A gate that did not accept: refused with nothing written (D3427), or held with its reasons (D3411). */
@@ -166,18 +178,24 @@ export class IntakeService {
     submit: VerifiedSubmit,
     verdict: Exclude<SpamGateVerdict, { verdict: 'accept' }>,
   ): Promise<IntakeResult> {
-    return verdict.verdict === 'reject' ? Promise.resolve(REFUSED) : this.hold(submit, verdict.reasons);
+    return verdict.verdict === 'reject' ? Promise.resolve(REFUSED) : this.hold(submit, verdict);
   }
 
-  /** Writes the hold, then caches its claim; a concurrent claim of the token answers instead (D3409). */
-  private async hold(submit: VerifiedSubmit, reasons: readonly IntakeHoldReason[]): Promise<IntakeResult> {
+  /**
+   * Writes the hold, then caches its claim; a concurrent claim of the token answers instead (D3409), and so does the
+   * claim of a twin copy in flight, so a double tap never answers "received" without the number its twin got (#334).
+   */
+  private async hold(submit: VerifiedSubmit, { reasons, device }: HoldVerdict): Promise<IntakeResult> {
     const { ctx, scope, quoteHash, token, draft, screening, signals } = submit;
+    const twin = await this.claims.twinClaim(submit);
+    if (twin !== null) return this.claims.answer(submit, twin, token);
     const hold = newIntakeHoldOf({
       scope,
       quoteHash,
       token,
       draft,
       reasons,
+      device,
       signals: screening.signals,
       receivedAt: signals.receivedAt,
     });

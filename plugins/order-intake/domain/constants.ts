@@ -66,6 +66,18 @@ export const REPLAY_CACHE_KEY_PART = 'quote:used';
 /** Seconds a replay cache entry lives; the tables stay the truth after it expires (D3409). */
 export const REPLAY_CACHE_TTL_SECONDS = 3600;
 
+/** Valkey key part of the in-flight marker: `{APP_ENV}:intake:inflight:<hash>:<device>` (#334, D4508). */
+export const INFLIGHT_KEY_PART = 'intake:inflight';
+
+/** Seconds an in-flight marker lives: longer than an intake takes, short enough that a later retry is no twin. */
+export const INFLIGHT_TTL_SECONDS = 10;
+
+/** The longest a copy the screening would hold waits for its in-flight twin's claim (#334, D4508). */
+export const TWIN_CLAIM_WAIT_MS = 2000;
+
+/** How often that wait looks for the twin's claim. */
+export const TWIN_CLAIM_POLL_MS = 100;
+
 /** Valkey command timeout of the replay cache: an outage costs one short wait, then the tables answer. */
 export const REPLAY_CACHE_TIMEOUT_MS = 250;
 
@@ -145,6 +157,7 @@ export const ORDER_INTAKE_ERROR_CODES = {
   STORE_UNAVAILABLE: 'order-intake.store-unavailable',
   RACE_LOST: 'order-intake.race-lost',
   QUOTE_CLAIM_CONFLICT: 'order-intake.quote-claim-conflict',
+  HOLD_ALREADY_HANDLED: 'order-intake.hold-already-handled',
   DEGRADED: 'order-intake.degraded',
   UNAVAILABLE: 'order-intake.unavailable',
   SPOOL_ENTRY_UNHOLDABLE: 'order-intake.spool-entry-unholdable',
@@ -190,3 +203,21 @@ export const ABANDONED_PURGE_TIMEOUT_MS = 300_000;
  * run's promise. Rows left are still past the cutoff at the next daily run, which deletes them.
  */
 export const ABANDONED_PURGE_BUDGET_MS = 240_000;
+
+/** The `intake_hold` expiry purge's scheduled task id (D4515, D120 heartbeat). */
+export const INTAKE_HOLD_PURGE_TASK_ID = 'intake-hold-purge';
+
+/** Daily at 04:15 UTC: a missed run is made up by the next, which finds every hold past its `expiresAt`. */
+export const INTAKE_HOLD_PURGE_SCHEDULE = '15 4 * * *';
+
+/** Businesses one hold purge page reads from tenancy's directory. */
+export const INTAKE_HOLD_PURGE_BUSINESS_PAGE = 500;
+
+/** Holds one purge statement deletes, oldest first: short statements, no long locks. */
+export const INTAKE_HOLD_PURGE_BATCH_SIZE = 1000;
+
+/** The hold purge task's timeout: five minutes, as the abandoned-checkout purge's. */
+export const INTAKE_HOLD_PURGE_TIMEOUT_MS = 300_000;
+
+/** How long one hold purge run deletes before it stops between batches, under the timeout. */
+export const INTAKE_HOLD_PURGE_BUDGET_MS = 240_000;

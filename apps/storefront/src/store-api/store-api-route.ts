@@ -69,11 +69,14 @@ export interface PostRoute {
   readonly noContent?: true;
   readonly conflict?: AnswerSchema;
   readonly codedRefusals?: readonly number[];
+  /** The request `User-Agent` replaces any client `userAgent` in the body (D4502). */
+  readonly stampsUserAgent?: true;
 }
 
 /**
  * The order intake (D3402): the accepted or held 201, the spooled 202 (D3424), a stale token's 409 with its fresh
- * quote or a spent token's coded 409 (D3409), and the gate's coded 403 (D3427).
+ * quote or a spent token's coded 409 (D3409), and the gate's coded 403 (D3427). The spam engine reads the request's
+ * user agent from the body (D4502).
  */
 const ORDER_ROUTE: PostRoute = {
   upstream: INTAKE_API_ROUTES.orders,
@@ -83,6 +86,7 @@ const ORDER_ROUTE: PostRoute = {
   ]),
   conflict: orderQuoteMismatchSchema.or(orderQuoteUsedSchema),
   codedRefusals: [RELAY_STATUS.forbidden],
+  stampsUserAgent: true,
 };
 
 /** The abandoned checkout (D3422): only its 200 `{ status: 'abandoned' }`, re-serialized from the contract. */

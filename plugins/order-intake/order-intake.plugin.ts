@@ -12,13 +12,16 @@ import { LiveSnapshotResolver } from './api/live.resolver';
 import { OrderIntakeController } from './api/order-intake.controller';
 import { orderIntakeAdminApiSchema } from './api/schema';
 import { VisitorsController } from './api/visitors.controller';
+import { HoldReview } from './application/hold-review';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
 import { CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
 import { CodOrderProjector } from './infrastructure/cod-order.projector';
 import { CodOrderReader } from './infrastructure/cod-order.reader';
 import { DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
+import { configureIntakeHoldPurge } from './infrastructure/intake-hold-purge.task';
 import { configureIntakeSpoolReplay } from './infrastructure/intake-spool-replay.task';
 import { INTAKE_SPOOL_PROVIDERS } from './infrastructure/intake-spool.providers';
+import { SpamGateRegistry } from './infrastructure/spam-gate.registry';
 import { ORDER_INTAKE_ENTITIES } from './infrastructure/order-intake-entities';
 import { ORDER_INTAKE_PROVIDERS } from './infrastructure/order-intake.providers';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './infrastructure/plugin-options';
@@ -34,7 +37,8 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
  * Cash-on-delivery order intake (P3.S4): a buyer's signed store submit (`POST /store/orders`) becomes one pending
  * Vendure order, its `cod_order` read-model row and one `order.placed` event; a held intake leaves an `intake_hold`
  * row instead (D3411). Every submit is counted in the rate limiter's intake buckets and checked with Turnstile before
- * its token is verified (D3410, D3413), and a spam gate decides accept, hold or refuse (D3411). Tenancy scopes the
+ * its token is verified (D3410, D3413), and a spam gate decides accept, hold or refuse (D3411): the evaluator the spam
+ * plugin registers in the exported `SpamGateRegistry`, else the P3 screening gate (D4501). Tenancy scopes the
  * read-model tables (ADR 0002), signs the store route and calls the store-creation hook that provisions each channel's
  * COD order rows (D3407); the configuration step installs the ADR 0004/0009 order mechanics (D3406). The offers price
  * and verify the quote and read the buyer history from `cod_order` (D3416); the outbox carries `order.placed`. The Admin
@@ -74,6 +78,8 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     SaleableStockCheck,
     DashboardOrderPlacer,
     CodOrderCopyReader,
+    SpamGateRegistry,
+    HoldReview,
   ],
   controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
   adminApiExtensions: {
@@ -81,7 +87,9 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     resolvers: [CodOrdersResolver, AbandonedCheckoutsResolver, LiveSnapshotResolver],
   },
   configuration: (config) =>
-    configureIntakeSpoolReplay(configureVisitorTasks(configureAbandonedPurge(configureOrderMechanics(config)))),
+    configureIntakeSpoolReplay(
+      configureIntakeHoldPurge(configureVisitorTasks(configureAbandonedPurge(configureOrderMechanics(config)))),
+    ),
   compatibility: '^3.8.0',
 })
 // A Vendure plugin is a decorated class; `init` keeps its options where the providers read them.

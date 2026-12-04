@@ -7,7 +7,7 @@ const STOREFRONT_PORT = process.env['STOREFRONT_PORT'] ?? '3001';
 /** Algiers: a wilaya every store's default fee table prices, home and desk. */
 const ALGIERS = '16';
 /** Synthetic buyer: a mobile in the national spelling, a made-up name and address. */
-export const BUYER = { name: 'Test Buyer', phone: '0555123456', address: 'Rue de test 1' } as const;
+export const BUYER = { name: 'Amina Buyer', phone: '0555123456', address: 'Rue de test 1' } as const;
 
 /** The storefront URL of `path` on `host`. */
 export const urlOf = (host: string, path: string): string => `http://${host}:${STOREFRONT_PORT}${path}`;

@@ -1,5 +1,7 @@
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin, orderOpsProcess } from '@cod/plugin-order-ops';
+import { SpamPlugin } from '@cod/plugin-spam';
+import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { defaultConfig, getConfigurationFunction, mergeConfig, type OrderProcess } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { loadEnv, SERVER_ROLES } from '../../src/config/env';
@@ -24,6 +26,21 @@ describe('buildPlugins order of the P4 plugins', () => {
     // Assert
     expect(plugins).toContain(OrderOpsPlugin);
     expect(plugins.indexOf(OrderOpsPlugin)).toBeGreaterThan(plugins.indexOf(OrderIntakePlugin));
+  });
+
+  // On every role: `migrate` creates the spam tables; spam registers in intake's gate registry (D4501).
+  it.each(SERVER_ROLES)('registers SpamPlugin after OrderIntakePlugin and tenancy for the %s role', (role) => {
+    // Arrange
+    const env = loadEnv({ ...CORE_ENV, ROLE: role });
+
+    // Act
+    const plugins = buildPlugins(env, role);
+    const spam = plugins.indexOf(SpamPlugin);
+
+    // Assert
+    expect(spam).toBeGreaterThan(plugins.indexOf(OrderIntakePlugin));
+    expect(spam).toBeGreaterThan(plugins.indexOf(TenancyPlugin));
+    expect(plugins.indexOf(OrderIntakePlugin)).toBeGreaterThan(-1);
   });
 
   it("ends with intake's COD process followed by the order-ops process once every plugin has configured", async () => {

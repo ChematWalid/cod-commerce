@@ -87,14 +87,14 @@ describe('roles page', () => {
       expect(PERMISSION_AREAS).toHaveLength(12);
     });
 
-    it('marks the three view rows when Orders is set to View', async () => {
+    it('marks the four view rows when Orders is set to View', async () => {
       const dialog = await newRoleDialog(page);
       const panel = await openOrders(dialog);
 
       await panel.getByRole('radio', { name: 'View', exact: true }).click();
 
       await expect(panel.locator('[role="switch"][aria-checked="true"]').count()).resolves.toBe(ORDERS_VIEW_COUNT);
-      expect(ORDERS_VIEW_COUNT).toBe(3);
+      expect(ORDERS_VIEW_COUNT).toBe(4);
     });
 
     it('shows a Sensitive badge on each sensitive permission', async () => {

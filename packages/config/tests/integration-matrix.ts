@@ -67,6 +67,8 @@ const TEAM = '@cod/plugin-team';
 const ORDER_INTAKE = '@cod/plugin-order-intake';
 /** Order ops has a part of its own: its order-process and action suites boot Vendure test servers like intake's (P4.S1). */
 const ORDER_OPS = '@cod/plugin-order-ops';
+/** Spam has a part of its own: its test-server suites grow through P4.S5 beside order intake's. */
+const SPAM = '@cod/plugin-spam';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -95,6 +97,7 @@ const othersExclusions = [
   DELIVERY_PRICING,
   ORDER_INTAKE,
   ORDER_OPS,
+  SPAM,
   TEAM,
 ]
   .map((name) => `--filter=!${name}`)
@@ -124,6 +127,7 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'delivery-pricing-2', command: shardedCommand(DELIVERY_PRICING, 2) },
   { part: 'order-intake', command: unshardedCommand(ORDER_INTAKE) },
   { part: 'order-ops', command: unshardedCommand(ORDER_OPS) },
+  { part: 'spam', command: unshardedCommand(SPAM) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
 

@@ -1,0 +1,428 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: ar\n"
+
+#. js-lingui-explicit-id
+msgid "spam.page-title"
+msgstr "الطلبات المشبوهة"
+
+#. js-lingui-explicit-id
+msgid "spam.view-list"
+msgstr "القائمة"
+
+#. js-lingui-explicit-id
+msgid "spam.view-devices"
+msgstr "حسب الجهاز"
+
+#. js-lingui-explicit-id
+msgid "spam.store-filter"
+msgstr "المتجر"
+
+#. js-lingui-explicit-id
+msgid "spam.all-stores"
+msgstr "كل المتاجر"
+
+#. js-lingui-explicit-id
+msgid "spam.store-option"
+msgstr "{name} ({count})"
+
+#. js-lingui-explicit-id
+msgid "spam.search"
+msgstr "ابحث باسم الزبون"
+
+#. js-lingui-explicit-id
+msgid "spam.settings-link"
+msgstr "إعدادات الحماية"
+
+#. js-lingui-explicit-id
+msgid "spam.column-buyer"
+msgstr "الزبون"
+
+#. js-lingui-explicit-id
+msgid "spam.column-reasons"
+msgstr "سبب الإيقاف"
+
+#. js-lingui-explicit-id
+msgid "spam.column-received"
+msgstr "تاريخ الاستلام"
+
+#. js-lingui-explicit-id
+msgid "spam.column-actions"
+msgstr "الإجراءات"
+
+#. js-lingui-explicit-id
+msgid "spam.wilaya"
+msgstr "الولاية {code}"
+
+#. js-lingui-explicit-id
+msgid "spam.action-release"
+msgstr "ليس مشبوهًا"
+
+#. js-lingui-explicit-id
+msgid "spam.action-release-of"
+msgstr "ليس مشبوهًا: أضف طلب {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.action-discard"
+msgstr "تجاهل"
+
+#. js-lingui-explicit-id
+msgid "spam.action-discard-of"
+msgstr "تجاهل طلب {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.action-discard-all"
+msgstr "تجاهل الكل"
+
+#. js-lingui-explicit-id
+msgid "spam.action-block-device"
+msgstr "تجاهل وحظر"
+
+#. js-lingui-explicit-id
+msgid "spam.discard-all-title"
+msgstr "تجاهل كل الطلبات الموقوفة المعروضة؟"
+
+#. js-lingui-explicit-id
+msgid "spam.discard-all-body"
+msgstr "سيُحذف كل طلب موقوف يطابق المتجر والبحث والجهاز الحاليين. لا يمكن التراجع عن ذلك."
+
+#. js-lingui-explicit-id
+msgid "spam.block-device-title"
+msgstr "تجاهل هذا الجهاز وحظره؟"
+
+#. js-lingui-explicit-id
+msgid "spam.block-device-body"
+msgstr "الطلبات الموقوفة من هذا الجهاز: {name}. ستُحذف، ولن يتمكن الجهاز من الطلب في أي من متاجرك. يمكنك رفع الحظر من إعدادات الحماية."
+
+#. js-lingui-explicit-id
+msgid "spam.cancel"
+msgstr "إلغاء"
+
+#. js-lingui-explicit-id
+msgid "spam.device-desktop"
+msgstr "حاسوب"
+
+#. js-lingui-explicit-id
+msgid "spam.device-mobile"
+msgstr "هاتف"
+
+#. js-lingui-explicit-id
+msgid "spam.device-tablet"
+msgstr "لوحي"
+
+#. js-lingui-explicit-id
+msgid "spam.device-unknown"
+msgstr "جهاز غير معروف"
+
+#. js-lingui-explicit-id
+msgid "spam.device-in-app"
+msgstr "داخل {app}"
+
+#. js-lingui-explicit-id
+msgid "spam.device-facts"
+msgstr "الموقوفة: {held} · الطلبات خلال 24 ساعة: {orders} · الأرقام: {numbers} · الولايات: {wilayas}"
+
+#. js-lingui-explicit-id
+msgid "spam.device-held"
+msgstr "الموقوفة: {held}"
+
+#. js-lingui-explicit-id
+msgid "spam.device-last-order"
+msgstr "آخر طلب:"
+
+#. js-lingui-explicit-id
+msgid "spam.device-show-orders"
+msgstr "عرض الطلبات"
+
+#. js-lingui-explicit-id
+msgid "spam.device-discard-block"
+msgstr "تجاهل {count} وحظر الجهاز"
+
+#. js-lingui-explicit-id
+msgid "spam.device-filter"
+msgstr "جهاز واحد"
+
+#. js-lingui-explicit-id
+msgid "spam.device-filter-clear"
+msgstr "عرض الكل"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-turnstile-failed"
+msgstr "لم يجتز فحص الروبوتات"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-rate-limit-device"
+msgstr "محاولات كثيرة من هذا الجهاز"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-rate-limit-ip"
+msgstr "محاولات كثيرة من هذه الشبكة"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-rate-limit-store"
+msgstr "موجة طلبات على المتجر"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-spool-reprice"
+msgstr "تغيّر السعر أثناء الانتظار"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-spool-refused"
+msgstr "تعذّر تسجيله بعد الانتظار"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-test-order"
+msgstr "يبدو طلبًا تجريبيًا"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-junk-phone"
+msgstr "رقم هاتف غير مرجّح: {distinctDigits, plural, zero {# أرقام مختلفة} one {رقم واحد مختلف} two {رقمان مختلفان} few {# أرقام مختلفة} many {# رقمًا مختلفًا} other {# رقم مختلف}}"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-device-velocity"
+msgstr "طلبات كثيرة من جهاز واحد: {submissions24h} خلال 24 ساعة"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-phone-velocity"
+msgstr "أرقام كثيرة من جهاز واحد: {phones24h} خلال 24 ساعة"
+
+#. js-lingui-explicit-id
+msgid "spam.toast-released"
+msgstr "أُضيف إلى طلباتك برقم {number}"
+
+#. js-lingui-explicit-id
+msgid "spam.toast-discarded"
+msgstr "تم التجاهل: {count}"
+
+#. js-lingui-explicit-id
+msgid "spam.empty-title"
+msgstr "لا توجد طلبات موقوفة"
+
+#. js-lingui-explicit-id
+msgid "spam.empty"
+msgstr "تنتظر الطلبات المشبوهة هنا لتراجعها. لا شيء في الانتظار الآن."
+
+#. js-lingui-explicit-id
+msgid "spam.no-match"
+msgstr "لا توجد طلبات موقوفة مطابقة. امسح البحث أو اختر كل المتاجر."
+
+#. js-lingui-explicit-id
+msgid "spam.loading"
+msgstr "جارٍ التحميل…"
+
+#. js-lingui-explicit-id
+msgid "spam.retry"
+msgstr "أعد المحاولة"
+
+#. js-lingui-explicit-id
+msgid "spam.show-more"
+msgstr "عرض المزيد"
+
+#. js-lingui-explicit-id
+msgid "spam.error-generic"
+msgstr "حدث خطأ. أعد المحاولة بعد قليل."
+
+#. js-lingui-explicit-id
+msgid "spam.error-forbidden"
+msgstr "لا تملك صلاحية هذا في كل المتاجر المعنية. اطلب ذلك من صاحب النشاط."
+
+#. js-lingui-explicit-id
+msgid "spam.error-business-forbidden"
+msgstr "ينطبق هذا على كل متاجرك: تحتاج صلاحية الحماية في كل منها."
+
+#. js-lingui-explicit-id
+msgid "spam.error-not-found"
+msgstr "سبق حذف هذا. القائمة محدّثة الآن."
+
+#. js-lingui-explicit-id
+msgid "spam.error-already-handled"
+msgstr "تولّى أحد أعضاء فريقك هذا الطلب بالفعل."
+
+#. js-lingui-explicit-id
+msgid "spam.error-invalid"
+msgstr "تحقق مما كتبته وأعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "spam.error-trusted-full"
+msgstr "وصلت إلى أقصى عدد من الأجهزة الموثوقة. احذف جهازًا أولًا."
+
+#. js-lingui-explicit-id
+msgid "spam.error-store-unavailable"
+msgstr "المتجر لا يستقبل الطلبات حاليًا، لذا يبقى الطلب موقوفًا."
+
+#. js-lingui-explicit-id
+msgid "spam.error-cart-unavailable"
+msgstr "أحد منتجات هذا الطلب لم يعد متوفرًا، لذا يبقى موقوفًا."
+
+#. js-lingui-explicit-id
+msgid "spam.error-delivery-unavailable"
+msgstr "التوصيل إلى بلدية الزبون بلا سعر، لذا يبقى الطلب موقوفًا. حدّده في التوصيل."
+
+#. js-lingui-explicit-id
+msgid "spam.error-quote-changed"
+msgstr "طلب الزبون مجددًا أو انتهى عرض. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "spam.settings-title"
+msgstr "الحماية من الطلبات المشبوهة"
+
+#. js-lingui-explicit-id
+msgid "spam.protection-title"
+msgstr "مستوى الحماية"
+
+#. js-lingui-explicit-id
+msgid "spam.protection-description"
+msgstr "ينطبق على هذا المتجر. تنتظر الطلبات الموقوفة في قسم الطلبات المشبوهة 30 يومًا."
+
+#. js-lingui-explicit-id
+msgid "spam.level-legend"
+msgstr "مدى الصرامة في إيقاف الطلبات المشبوهة"
+
+#. js-lingui-explicit-id
+msgid "spam.level-off"
+msgstr "متوقفة"
+
+#. js-lingui-explicit-id
+msgid "spam.level-off-hint"
+msgstr "لا يُوقف أي طلب بسبب الاشتباه. يبقى الزبائن المحظورون مرفوضين."
+
+#. js-lingui-explicit-id
+msgid "spam.level-standard"
+msgstr "عادية (موصى بها)"
+
+#. js-lingui-explicit-id
+msgid "spam.level-standard-hint"
+msgstr "توقف الطلبات التجريبية والأرقام الوهمية والأجهزة التي تطلب كثيرًا."
+
+#. js-lingui-explicit-id
+msgid "spam.level-strict"
+msgstr "صارمة"
+
+#. js-lingui-explicit-id
+msgid "spam.level-strict-hint"
+msgstr "توقف أكثر: حدود أقل لكل جهاز. ستراجع طلبات أكثر بنفسك."
+
+#. js-lingui-explicit-id
+msgid "spam.summary-label"
+msgstr "الملخص اليومي"
+
+#. js-lingui-explicit-id
+msgid "spam.summary-hint"
+msgstr "مرة في اليوم، إشعار بعدد الطلبات الموقوفة."
+
+#. js-lingui-explicit-id
+msgid "spam.summary-time"
+msgstr "وقت الإرسال"
+
+#. js-lingui-explicit-id
+msgid "spam.save"
+msgstr "حفظ"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-title"
+msgstr "أجهزة فريقك"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-description"
+msgstr "تتخطى الطلبات من هذه الأجهزة فحوصات السبام، ليتمكن فريقك من تجربة المتجر. ينطبق على كل متاجرك."
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-empty"
+msgstr "لا توجد أجهزة موثوقة بعد."
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-remove"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-remove-title"
+msgstr "إيقاف الثقة بهذا الجهاز؟"
+
+#. js-lingui-explicit-id
+msgid "spam.trusted-remove-body"
+msgstr "يمكن إيقاف طلبات {name} مجددًا مثل أي زبون."
+
+#. js-lingui-explicit-id
+msgid "spam.device-key"
+msgstr "الجهاز {key}"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-title"
+msgstr "أرقام لا نوقفها أبدًا"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-description"
+msgstr "تتخطى الطلبات من هذه الأرقام فحوصات السبام. ينطبق على كل متاجرك."
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-phone-label"
+msgstr "رقم الهاتف"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-phone-add"
+msgstr "إضافة الرقم"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-phone-invalid"
+msgstr "أدخل رقم هاتف مثل 0555 12 34 56."
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-empty"
+msgstr "لا توجد أرقام بعد."
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-remove"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-remove-title"
+msgstr "إزالة هذا الرقم؟"
+
+#. js-lingui-explicit-id
+msgid "spam.allowed-remove-body"
+msgstr "يمكن إيقاف الطلبات من {name} مجددًا."
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-title"
+msgstr "الأجهزة والأرقام المحظورة"
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-description"
+msgstr "لا يمكنها الطلب في أي من متاجرك."
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-empty"
+msgstr "لا يوجد أي حظر."
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-unblock"
+msgstr "رفع الحظر"
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-unblock-title"
+msgstr "رفع الحظر؟"
+
+#. js-lingui-explicit-id
+msgid "spam.blocks-unblock-body"
+msgstr "سيتمكن {name} من الطلب مجددًا في كل متاجرك."
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-refused-delivery"
+msgstr "رفض الاستلام"
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-fake-orders"
+msgstr "طلبات وهمية"
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-abusive"
+msgstr "سلوك مسيء"
+
+#. js-lingui-explicit-id
+msgid "spam.block-reason-other"
+msgstr "سبب آخر"
+
+#. js-lingui-explicit-id
+msgid "spam.settings-saved"
+msgstr "حُفظت إعدادات الحماية"

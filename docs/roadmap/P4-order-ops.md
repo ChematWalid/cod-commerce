@@ -361,6 +361,7 @@ link and stop without merging.
 - Ban / unban by phone or device — `/orders/ban`, `/orders/unban` (**endpoints and block list here**; customer UI, cancel-unshipped and `isBanned` projection in P4.S7, which ticks the row)
 
 **Read first**
+- docs/roadmap/plans/P4.S5-plan.md (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoff notes of P3.S4a (`SpamGate` hook, deviceId, formMs), P4.S1 if merged (mark-spam, `DeviceTrusted` event); if P4.S1 is not merged yet, subscribe to the event name from `packages/shared/src/events/` and leave the "trust from an order" button for P4.S1's menu
 - `docs/research/api-surface.md` → "Orders" (`/orders/ban`, `/orders/unban`), `docs/research/second-pass.md` → "Customers (with data)" (block reasons wording)

@@ -94,6 +94,17 @@ export class QuoteClaimConflictError extends DomainError {
 }
 
 /**
+ * A hold release found its hold already gone under the row lock (D4507): a concurrent release or discard handled it
+ * first. It rolls the release back, so two "Not spam" clicks place one order.
+ */
+export class HoldAlreadyHandledError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.HOLD_ALREADY_HANDLED;
+  constructor() {
+    super('The hold was already released or discarded');
+  }
+}
+
+/**
  * Postgres could not be reached while an intake was being placed (D3424). It carries the screening in effect when the
  * fault struck (the store bucket's reason included), so a spooled submit is never counted or sent to siteverify twice
  * and keeps every hold reason; `cause` is the connection error.

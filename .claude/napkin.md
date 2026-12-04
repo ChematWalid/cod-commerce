@@ -20,18 +20,18 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: run `git worktree add`, `git fetch`, `pnpm install` and repo-wide `find` in the background, or use `git ls-files` / `git grep` instead of `find` and recursive grep (the main checkout has huge `node_modules`).
 4. **[2026-11-29] Evidence runs read the worktree's HEAD and tree for their whole run, not only at build time**
    Do instead: never switch branches or edit tracked files in a worktree while `design.sh` (or any `ev_stack_up`) runs; pin it to the built commit (`git switch --detach <sha>`), or use a second worktree.
-5. **[2026-11-30] The stack lib kills `docker compose build` after 1500 s; a loaded host needs ~40 min**
-   Do instead: `scripts/evidence/design.sh` builds with `EV_BUILD_TIMEOUT_SECONDS` (default 5400), tags `evidence-<commit>`, then reuses it.
-6. **[2026-11-29] Host is often saturated (load 30+); heavy jobs collide across sessions**
+5. **[2026-11-29] Host is often saturated (load 30+); heavy jobs collide across sessions**
    Do instead: wrap stack/image runs in `flock -w 3600 /tmp/cod-heavy-jobs.lock timeout … bash …` and run them in the background.
-7. **[2026-11-30] Dashboard routes are store-scoped and register late**
+6. **[2026-11-30] Dashboard routes are store-scoped and register late**
    Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows.
-8. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
+7. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
    `the database system is in recovery mode` / `Connection terminated unexpectedly` in every suite = the test Postgres (`cod-postgres-1`) crashed and is fsyncing for minutes: poll `docker exec cod-postgres-1 pg_isready` and rerun, never debug the code.
    Plugin integration suites all bind port 3050 and (via `withPartitionedSchemas`) one DB `e2e_partitioned_schema_ts`: run one at a time, wait on `ss -ltn | grep ':3050 '` (never `ps | grep vitest`: it matches your own wait loop). A suite failing in setup with `relation "zone" does not exist` (all tests skipped) is a shared-DB setup race: rerun it once before debugging.
-9. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
+8. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
    Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, then squash only once all 32 checks are registered and green: at 30 the merge is still BLOCKED). Still BLOCKED with every check green: the ruleset wants each review thread resolved (Copilot opens some); list them with `gh api graphql` `reviewThreads`, fix or answer, then `resolveReviewThread`.
+9. **[2026-12-04] Several agents committing in one worktree sweep each other's edits into their commits**
+   Do instead: each agent stages only its own paths (`git add <paths>` or `git commit --only <paths>`), never `git add -A`/`commit -a`; give UI and evidence agents separate files or a detached worktree.
 10. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**
     Do instead: open independent PRs from `origin/main`; if stacked, `git merge origin/main` locally (never force-push), keep your side of the code, take `main`'s lockfile and re-run `pnpm install`. Never `gh pr merge --delete-branch` a base branch with open stacked PRs: GitHub closes them instead of retargeting.
 
@@ -47,8 +47,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad.
 5. **[2026-12-04] A fresh worktree has no `apps/server/.env`: integration tests throw for `QUOTE_HMAC_*` / `DATABASE_URL_DIRECT`**
    Do instead: `set -a; . /mnt/drive3/Coding/commerce/cod-commerce/apps/server/.env; set +a` before `pnpm test:integration` (never copy or print the values).
-6. **[2026-11-29] `git fetch` can fail once with "Could not resolve host: github.com"**
-   Do instead: retry once; DNS recovers within seconds (`getent hosts github.com` to check).
+6. **[2026-12-04] A running `vitest` transforms source lazily: an edit made during its multi-minute boot is what it tests**
+   Do instead: to watch a test fail first, wait for that run to end before editing the code under test; a test DB name in use by another session fails the whole file ("being accessed by other users"), so rerun later.
 7. **[2026-11-30] `curl … | grep -q` under `set -o pipefail` fails even on a match (curl exits 23 when grep closes the pipe)**
    Do instead: `page=$(curl -fsS … || true)` then `[[ "$page" == *needle* ]]`.
 8. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
@@ -64,18 +64,18 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 
 1. **[2026-12-04] Vendure's `OrderService` finds an order (and checks its stock) on `ctx`'s channel only; `@requirePermission` checks the active channel only**
    Do instead: for an action on a store's order, go through order-ops `ActionStores` (stores holding the permission **and** `orders.view`, assigned-only without `orders.view-all`, D4117), read the order within that reach (404 otherwise), and run Vendure on `ctx.copy(storeChannel)`, which keeps the transaction.
-2. **[2026-11-29] Frontends hold no business rules (ADR 0017)**
+2. **[2026-12-04] Arabic dashboard lists scramble `+213…` numbers, device keys and "name · date" runs; `break-words` never lowers a table cell's min-content**
+   Do instead: wrap every phone, key and code in the shell's `LtrRun`, and isolate buyer names with `<bdi>`, in tables, cards and settings lists alike; use `[overflow-wrap:anywhere]` for names in phone table cells and measure with `table.style.width = 'min-content'` per column when a table overflows.
+3. **[2026-11-29] Frontends hold no business rules (ADR 0017)**
    Do instead: put pricing, validation and eligibility logic in plugins behind APIs; the storefront and dashboards only render.
-3. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**
+4. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**
    Do instead: read `--color-*` tokens in CSS, never hex literals; derived colours via `color-mix()` in the storefront token stylesheet (DESIGN.md §1); `--color-on-primary` comes from the renderer; new token fields must be optional (`z.strictObject`), so stored themes still parse.
-4. **[2026-11-29] Dashboard theme goes through `vendureDashboardPlugin({ theme })`, file `*.vite.ts`**
+5. **[2026-11-29] Dashboard theme goes through `vendureDashboardPlugin({ theme })`, file `*.vite.ts`**
    Do instead: edit `apps/server/src/config/dashboard-theme.vite.ts`; `*.vite.ts` is excluded from the server build. Plugin CSS uses `var(--radius-*)` and the shell's shared rules, never copies. `dashboard-styles.test.ts` reads any `#123`-like text in `plugins/*/dashboard` (even an issue number in a comment) as a colour literal: cite issues outside dashboard files. The style gate also flags a bare colour-name literal such as `'gray'`: put it in a named constant (`DEFAULT_STATUS_COLOR`). The dashboard i18n scan reads a dotted class like `mt-0.5` as a message id: use `mt-1` or a non-dotted class.
-5. **[2026-11-30] A store page's `<html lang>` is always the platform's `ar` on the server (D3221); the store language is on `<div class="locale-root" lang=…>`**
+6. **[2026-11-30] A store page's `<html lang>` is always the platform's `ar` on the server (D3221); the store language is on `<div class="locale-root" lang=…>`**
    Do instead: check `<div lang="xx"` in served HTML, never `<html lang>`; evidence shots of one store per language use `design.sh store-shots`.
-6. **[2026-11-30] Worker `timeout exceeded when trying to connect` = pool smaller than the jobs holding transactions (#482)**
+7. **[2026-11-30] Worker `timeout exceeded when trying to connect` = pool smaller than the jobs holding transactions (#482)**
    Do instead: never hard-code a worker `DB_POOL_MAX`; it derives from `concurrentJobsOf(WORKER_POOL)` in `packages/shared/src/queues.ts`. A job that holds a transaction must not read on a second pooled connection (D2282, #485).
-7. **[2026-11-29] Storefront CSS tests match exact selector lists**
-   Do instead: keep `.cod-form input,\n.cod-form select,\n.cod-form textarea`, `.button:disabled`, `.cart-line`, `.discount-code*` selectors as they are when restyling.
 8. **[2026-11-30] The COD form's Confirm is always enabled (#454); a tap before the chosen method's signed quote is held does nothing**
    Do instead: in browser tests wait for a signed `cart-quote` answer naming the commune (and the checked method) before clicking Confirm, never for `isEnabled()`.
 9. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl`; `[dir='rtl'] …` CSS matches French and English stores too**
