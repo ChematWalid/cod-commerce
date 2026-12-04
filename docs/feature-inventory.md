@@ -74,11 +74,11 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Customers list: All / Repeat / New / Returned an order / Blocked; filters store, order status, orders, returns, spent, last order, wilaya; sort; export | C | `/orders/customers` |
 | [ ] | Customer detail page | C | `/orders/customers/:id` |
 | [ ] | Ban / unban by phone or device | C | `/orders/ban`, `/orders/unban` |
-| [ ] | Spam: held orders list (by order / by device) | C | `/orders/spam` |
-| [ ] | Protection level Off / Standard / Strict | C | `S:/store_settings?tab=spam` |
+| [x] | Spam: held orders list (by order / by device) | C | `/orders/spam` |
+| [x] | Protection level Off / Standard / Strict | C | `S:/store_settings?tab=spam` |
 | [ ] | Rule builder with templates (schema-driven conditions) | C | `/settings/spam-rules/new` |
-| [ ] | Trusted team devices, allow-listed numbers, blocked devices/numbers list | C | |
-| [ ] | Daily summary of held orders at 20:00 | S | |
+| [x] | Trusted team devices, allow-listed numbers, blocked devices/numbers list | C | |
+| [x] | Daily summary of held orders at 20:00 | S | |
 
 ## 5. Tracking, returns, exchanges
 
@@ -238,7 +238,7 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Storefront pricing engine: cart-quote with offers applied/skipped + reasons, upsell nudge ("add 1 more, save X"), signed quote token, shipping-quote (base, overweight, waived, speed) | C | Storefront |
 | [x] | Commune data with ONS codes and per-commune home/stop-desk availability | C | Delivery |
 | [x] | Anti-bot signals on order submit: deviceId, page/form fill time, fbp | C | Spam |
-| [ ] | Spam engine: built-in reasons (TEST_ORDER, JUNK_PHONE…), device fingerprint and 24h velocity, held list by order/by device, "Not spam" releases into orders, "Discard and block device", 30-day expiry | C | Spam |
+| [x] | Spam engine: built-in reasons (TEST_ORDER, JUNK_PHONE…), device fingerprint and 24h velocity, held list by order/by device, "Not spam" releases into orders, "Discard and block device", 30-day expiry | C | Spam |
 | [ ] | Spam rule builder: If (≤10 conditions over order fields, buyer history, device/IP/ad-click/shared-link velocity, fill time, network abroad, in-app browser) Then To Spam / Flag as suspicious / Always accept; ≤25 rules | C | Spam |
 | [ ] | Agent upsell panel on the order page (switch to quantity-offer tier with price delta) + audit diff in timeline | C | Orders |
 | [ ] | Order states and actions: confirm, dispatch (with failure taxonomy), schedule callback, custom status, cancel with numbered reasons + note, restore, duplicate (prefill + recalculated total), mark as spam | C | Orders |

@@ -2,6 +2,8 @@ import { type InjectionToken, Logger, type Provider } from '@nestjs/common';
 import type { AbandonedCheckoutLogger } from '../domain/ports/abandoned-checkout-store.port';
 import { AbandonedCheckoutService, type AbandonedCheckoutPorts } from '../application/abandoned-checkout.service';
 import { CodOrderQueryService, type CodOrderQueryPorts } from '../application/cod-order-query.service';
+import { HoldReview, type HoldReviewPorts } from '../application/hold-review';
+import { IntakeHoldPurgeService, type IntakeHoldPurgePorts } from '../application/intake-hold-purge.service';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
 import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
@@ -25,6 +27,7 @@ import { TenancyBusinessDirectory } from './tenancy-business-directory.adapter';
 import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
 import { OutboxOrderPlaced } from './order-placed.outbox';
 import { SPAM_GATE } from '../domain/spam-gate';
+import { IntakeHoldPurgeRepository } from './intake-hold-purge.repository';
 import { TypeOrmIntakeHoldStore } from './intake-hold.writer';
 import { IntakeRateLimits } from './intake-rate-limits';
 import { INTAKE_CHALLENGE, INTAKE_SCREENING_ADAPTERS } from './intake-screening.providers';
@@ -42,6 +45,7 @@ import { VisitorRateLimits } from './visitor-rate-limits';
 import { VisitorSessionRepository } from './visitor-session.repository';
 import { IoredisVisitorValkey, VISITOR_VALKEY } from './visitor-valkey';
 import { VisitorsBootstrap } from './visitors-bootstrap';
+import { TenancySpoolStoreContexts } from './spool-store-contexts';
 import { SaleableStockCheck } from './vendure/saleable-stock';
 
 /**
@@ -77,6 +81,7 @@ const ADAPTERS: Provider[] = [
   VisitorRateLimits,
   PgVisitorWriter,
   VisitorSessionRepository,
+  IntakeHoldPurgeRepository,
   VisitorsBootstrap,
   ...INTAKE_SCREENING_ADAPTERS,
 ];
@@ -100,7 +105,19 @@ const SERVICE_PORTS = {
   replay: ValkeyReplayGuard,
   meter: OtelQuoteMismatchMeter,
   placement: IntakeTransaction,
+  inflight: ValkeyReplayGuard,
 } as const satisfies Record<keyof IntakeServicePorts, InjectionToken>;
+
+const HOLD_REVIEW_PORTS = {
+  holds: TypeOrmIntakeHoldStore,
+  stores: TenancySpoolStoreContexts,
+  pricing: OffersIntakePricing,
+  orders: TypeOrmCodOrderStore,
+  placement: IntakeTransaction,
+  transactions: TenantIntakeTransaction,
+  abandoned: PgAbandonedCheckoutWriter,
+  replay: ValkeyReplayGuard,
+} as const satisfies Record<keyof HoldReviewPorts, InjectionToken>;
 
 const SIGNALS_PORTS = {
   buckets: IntakeRateLimits,
@@ -152,16 +169,24 @@ const VISITOR_SESSION_PURGE_PORTS = {
   cursor: ValkeyPurgeCursor,
 } as const satisfies Record<keyof VisitorSessionPurgePorts, InjectionToken>;
 
+const INTAKE_HOLD_PURGE_PORTS = {
+  holds: IntakeHoldPurgeRepository,
+  businesses: TenancyBusinessDirectory,
+  cursor: ValkeyPurgeCursor,
+} as const satisfies Record<keyof IntakeHoldPurgePorts, InjectionToken>;
+
 /** Every provider of the order intake besides the channel provisioning. */
 export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   ...ADAPTERS,
   fromPorts(IntakeSignalsService, SIGNALS_PORTS),
   fromPorts(IntakeTransaction, TRANSACTION_PORTS),
   fromPorts(IntakeService, SERVICE_PORTS),
+  fromPorts(HoldReview, HOLD_REVIEW_PORTS),
   fromPorts(CodOrderQueryService, QUERY_PORTS),
   { provide: ABANDONED_LOGGER, useFactory: abandonedLogger },
   fromPorts(AbandonedCheckoutService, ABANDONED_PORTS),
   fromPorts(VisitorService, VISITOR_PORTS),
   fromPorts(VisitorFlushService, VISITOR_FLUSH_PORTS),
   fromPorts(VisitorSessionPurgeService, VISITOR_SESSION_PURGE_PORTS),
+  fromPorts(IntakeHoldPurgeService, INTAKE_HOLD_PURGE_PORTS),
 ];

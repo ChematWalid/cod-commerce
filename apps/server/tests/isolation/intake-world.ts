@@ -83,7 +83,12 @@ async function channelContext(app: INestApplicationContext, channelId: number): 
 }
 
 /** A product of one untracked variant at `price` on `channelId`, made through Vendure's services; the variant id. */
-async function aVariant(app: INestApplicationContext, channelId: number, name: string, price: number): Promise<string> {
+export async function aVariant(
+  app: INestApplicationContext,
+  channelId: number,
+  name: string,
+  price: number,
+): Promise<string> {
   const ctx = await channelContext(app, channelId);
   const slug = `${name.toLowerCase()}-${String(channelId)}-${randomUUID().slice(0, 8)}`;
   const translation = { languageCode: LanguageCode.en, name, slug, description: '' };

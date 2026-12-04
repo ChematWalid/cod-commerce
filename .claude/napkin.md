@@ -28,8 +28,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows.
 8. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
-9. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
-   Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, then squash only once all 32 checks are registered and green: at 30 the merge is still BLOCKED). Still BLOCKED with every check green: the ruleset wants each review thread resolved (Copilot opens some); list them with `gh api graphql` `reviewThreads`, fix or answer, then `resolveReviewThread`.
+9. **[2026-12-04] Several agents committing in one worktree sweep each other's edits into their commits**
+   Do instead: each agent stages only its own paths (`git add <paths>` or `git commit --only <paths>`), never `git add -A`/`commit -a`; give UI and evidence agents separate files or a detached worktree.
 10. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**
     Do instead: open independent PRs from `origin/main`; if stacked, `git merge origin/main` locally (never force-push), keep your side of the code, take `main`'s lockfile and re-run `pnpm install`. Never `gh pr merge --delete-branch` a base branch with open stacked PRs: GitHub closes them instead of retargeting.
 
@@ -43,8 +43,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: write loops to a `.sh` file and run it with `bash`, or never name a variable `path`.
 4. **[2026-11-29] `gh` outside a git repo fails ("not a git repository")**
    Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad.
-5. **[2026-11-29] A Python helper named `build.py` is shadowed by the installed `build` package**
-   Do instead: give scratch modules unique names (`auditlib.py`) and run `python3 -I`.
+5. **[2026-12-04] A running `vitest` transforms source lazily: an edit made during its multi-minute boot is what it tests**
+   Do instead: to watch a test fail first, wait for that run to end before editing the code under test; a test DB name in use by another session fails the whole file ("being accessed by other users"), so rerun later.
 6. **[2026-11-29] `git fetch` can fail once with "Could not resolve host: github.com"**
    Do instead: retry once; DNS recovers within seconds (`getent hosts github.com` to check).
 7. **[2026-11-30] `curl … | grep -q` under `set -o pipefail` fails even on a match (curl exits 23 when grep closes the pipe)**
@@ -60,8 +60,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 
 ## Domain Behavior Guardrails
 
-1. **[2026-11-29] The repo is `commerce/cod-commerce`, not `commerce/`**
-   Do instead: `cd /mnt/drive3/Coding/commerce/cod-commerce`; worktrees go in `/mnt/drive3/Coding/commerce/cod-worktrees/`.
+1. **[2026-12-04] Arabic dashboard lists scramble `+213…` numbers, device keys and "name · date" runs**
+   Do instead: wrap every phone, key and code in the shell's `LtrRun`, and isolate buyer names with `<bdi>`, in tables, cards and settings lists alike.
 2. **[2026-11-29] Frontends hold no business rules (ADR 0017)**
    Do instead: put pricing, validation and eligibility logic in plugins behind APIs; the storefront and dashboards only render.
 3. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**
@@ -74,11 +74,11 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: never hard-code a worker `DB_POOL_MAX`; it derives from `concurrentJobsOf(WORKER_POOL)` in `packages/shared/src/queues.ts`. A job that holds a transaction must not read on a second pooled connection (D2282, #485).
 7. **[2026-11-29] Storefront CSS tests match exact selector lists**
    Do instead: keep `.cod-form input,\n.cod-form select,\n.cod-form textarea`, `.button:disabled`, `.cart-line`, `.discount-code*` selectors as they are when restyling.
-7. **[2026-11-30] The COD form's Confirm is always enabled (#454); a tap before the chosen method's signed quote is held does nothing**
+8. **[2026-11-30] The COD form's Confirm is always enabled (#454); a tap before the chosen method's signed quote is held does nothing**
    Do instead: in browser tests wait for a signed `cart-quote` answer naming the commune (and the checked method) before clicking Confirm, never for `isEnabled()`.
-8. **[2026-11-30] `break-words` (`overflow-wrap: break-word`) never lowers a table cell's min-content; one long word widens a phone table**
+9. **[2026-11-30] `break-words` (`overflow-wrap: break-word`) never lowers a table cell's min-content; one long word widens a phone table**
    Do instead: use `[overflow-wrap:anywhere]` for names in phone table cells; measure with `table.style.width = 'min-content'` per column when a table overflows.
-9. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl`; `[dir='rtl'] …` CSS matches French and English stores too**
+10. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl`; `[dir='rtl'] …` CSS matches French and English stores too**
    Do instead: write `.thing:dir(rtl)`, which reads the store's own `dir` on the locale root.
 
 ## User Directives

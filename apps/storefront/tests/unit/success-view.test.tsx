@@ -89,4 +89,21 @@ describe('success view', () => {
     expect(html).toContain(formatMessage('fr', 'success.received'));
     expect(html).not.toContain(formatMessage('fr', 'success.body'));
   });
+
+  it.each([
+    ['a held order', { status: 'placed', number: null, total: 5600, currency: 'DZD' } as const],
+    ['a received submit', { status: 'received' } as const],
+  ])('titles %s as received, not placed (#344)', (_case, lastOrder) => {
+    // Act
+    const html = renderToStaticMarkup(<SuccessView locale="ar" lastOrder={lastOrder} />);
+    // Assert
+    expect(html).toContain(formatMessage('ar', 'success.receivedTitle'));
+    expect(html).not.toContain(formatMessage('ar', 'success.title'));
+  });
+
+  it('gives the received title its own words in every storefront language', () => {
+    for (const locale of ['ar', 'fr', 'en'] as const) {
+      expect(formatMessage(locale, 'success.receivedTitle')).not.toBe(formatMessage(locale, 'success.title'));
+    }
+  });
 });

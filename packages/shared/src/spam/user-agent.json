@@ -1,0 +1,32 @@
+{
+  "fallback": { "os": "other", "browser": "other", "inApp": "browser", "deviceType": "desktop" },
+  "os": [
+    { "pattern": "Windows NT", "value": "Windows" },
+    { "pattern": "iPhone|iPad|iPod", "value": "iOS" },
+    { "pattern": "Android", "value": "Android" },
+    { "pattern": "CrOS", "value": "ChromeOS" },
+    { "pattern": "Mac OS X|Macintosh", "value": "macOS" },
+    { "pattern": "Linux", "value": "Linux" }
+  ],
+  "browser": [
+    { "pattern": "Edg/|EdgA/|EdgiOS/", "value": "Edge" },
+    { "pattern": "OPR/|Opera", "value": "Opera" },
+    { "pattern": "SamsungBrowser/", "value": "Samsung Internet" },
+    { "pattern": "Firefox/|FxiOS/", "value": "Firefox" },
+    { "pattern": "Chrome/|CriOS/", "value": "Chrome" },
+    { "pattern": "Safari/", "value": "Safari" }
+  ],
+  "inApp": [
+    { "pattern": "MessengerForiOS|FB_IAB/Orca|Messenger", "value": "messenger" },
+    { "pattern": "FBAN|FBAV|FB_IAB", "value": "facebook" },
+    { "pattern": "Instagram", "value": "instagram" },
+    { "pattern": "musical_ly|TikTok|BytedanceWebview", "value": "tiktok" },
+    { "pattern": "Snapchat", "value": "snapchat" },
+    { "pattern": "Telegram", "value": "telegram" }
+  ],
+  "deviceType": [
+    { "pattern": "iPad|Tablet", "value": "tablet" },
+    { "pattern": "Mobi|iPhone|iPod", "value": "mobile" },
+    { "pattern": "Android", "value": "tablet" }
+  ]
+}

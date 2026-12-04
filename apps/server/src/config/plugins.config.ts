@@ -18,6 +18,7 @@ import { parseKekRing, PlatformSecretsPlugin } from '@cod/plugin-platform-secret
 import { PlatformWebhooksPlugin } from '@cod/plugin-platform-webhooks';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { RbacPlugin } from '@cod/plugin-rbac';
+import { SpamPlugin } from '@cod/plugin-spam';
 import { StorefrontApiPlugin } from '@cod/plugin-storefront-api';
 import { TeamPlugin } from '@cod/plugin-team';
 import { TemplatePlugin } from '@cod/plugin-template';
@@ -204,8 +205,9 @@ const storefrontApiPlugin = (env: AppEnv): VendurePluginEntry => {
  * (D2137); the offers (D2402) and then the collections (P2.S3) import the catalog module and configure after it.
  * The catalog feature plugins (packs and import) come after Team and write through catalog's exported facade (D2200).
  * Geo comes first: global reference data, not tenant data (D3103), the wilayas and communes delivery pricing reads.
- * Delivery pricing follows geo and the offers whose seams it uses (P3.S1). Order intake comes last: it prices through
- * the offers and serves under the storefront's signed `/store` routes (P3.S4).
+ * Delivery pricing follows geo and the offers whose seams it uses (P3.S1). Order intake comes next: it prices through
+ * the offers and serves under the storefront's signed `/store` routes (P3.S4). Spam follows intake: it registers its
+ * evaluator in intake's spam-gate registry and reviews intake's holds through its exported entry (D4501).
  */
 function memberPlugins(env: AppEnv): VendurePluginEntry[] {
   return [
@@ -224,6 +226,7 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     DeliveryPricingPlugin,
     // Every submit is counted in the rate limiter's intake buckets and checked with the sign-up Turnstile keys (D3412).
     OrderIntakePlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV, ...turnstileOptions(env) }),
+    SpamPlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV }),
   ];
 }
 

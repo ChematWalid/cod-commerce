@@ -55,7 +55,8 @@ export class TypeOrmCodOrderStore implements CodOrderStore {
     }
     const hold = await this.holds.findOne(tenant, { storeId: scope.storeId, quoteHash });
     if (hold === null) return null;
-    return { kind: 'hold', id: hold.id, deviceId: hold.deviceId, createdAt: hold.createdAt, answer: hold.answer };
+    const { id, deviceId, reasons, createdAt, answer } = hold;
+    return { kind: 'hold', id, deviceId, reasons, createdAt, answer };
   }
 
   async buyerSnapshot(

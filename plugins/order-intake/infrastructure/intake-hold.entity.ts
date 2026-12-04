@@ -1,5 +1,5 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
-import type { IntakeHoldReason, IntakeSignalFlag, PublicOrderAccepted } from '@cod/shared';
+import type { HeldDevice, HoldReason, IntakeHoldReason, IntakeSignalFlag, PublicOrderAccepted } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { HeldDraft } from '../domain/rows';
 import { STORE_REQUIRED_CHECK } from './store-required';
@@ -12,6 +12,8 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Entity('intake_hold')
 @Check('CHK_intake_hold_store', STORE_REQUIRED_CHECK)
 @Index(['businessId', 'quoteHash'], { unique: true })
+@Index(['businessId', 'deviceId'])
+@Index(['businessId', 'expiresAt'])
 export class IntakeHoldEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -25,6 +27,14 @@ export class IntakeHoldEntity extends TenantEntity {
 
   @Column({ type: 'text', array: true })
   reasons!: IntakeHoldReason[];
+
+  /** The facts behind `reasons` by code, e.g. `{"JUNK_PHONE": {"distinctDigits": 1}}` (D4504); null when none. */
+  @Column({ type: 'jsonb', nullable: true })
+  reasonParams!: Partial<Record<IntakeHoldReason, HoldReason['params']>> | null;
+
+  /** The device the spam engine weighed (D4516); null for a screening hold. */
+  @Column({ type: 'jsonb', nullable: true })
+  device!: HeldDevice | null;
 
   @Column({ type: 'text', array: true })
   signals!: IntakeSignalFlag[];

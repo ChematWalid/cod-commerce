@@ -1,4 +1,5 @@
 import type {
+  AbandonedBuyer,
   AbandonedCapture,
   AbandonedConversion,
   AbandonedListEntry,
@@ -16,13 +17,22 @@ export interface AbandonedCheckoutWriter {
   upsert(ctx: OperationContext, scope: IntakeScope, capture: AbandonedCapture, at: Date): Promise<void>;
 }
 
-/** The intake transaction's write (D3422, D3471): joins `ctx`'s transaction. */
+/** The intake transaction's writes (D3422, D3471, #342): each joins `ctx`'s transaction. */
 export interface AbandonedConversionPort {
   /**
-   * Marks the store's row of the buyer's device and phone `converted`, inserting it from the draft's capture when no
-   * send came first, so a send that lands after the order finds it converted.
+   * Marks the store's row of the buyer's device and phone `converted` (an `abandoned` or `on_hold` one), inserting it
+   * from the draft's capture when no send came first, so a send that lands after the order finds it converted.
    */
   markConverted(ctx: OperationContext, scope: IntakeScope, conversion: AbandonedConversion): Promise<void>;
+
+  /**
+   * Marks the store's `abandoned` row of the held buyer `on_hold`, inserting the held form on hold when no send came
+   * first, so a send that lands after the hold leaves it off the abandoned list (#342, D4509).
+   */
+  markOnHold(ctx: OperationContext, scope: IntakeScope, capture: AbandonedCapture, at: Date): Promise<void>;
+
+  /** Turns the store's `on_hold` row of the buyer back to `abandoned` once its hold is discarded (D4509). */
+  reopen(ctx: OperationContext, scope: IntakeScope, buyer: AbandonedBuyer, at: Date): Promise<void>;
 }
 
 /** The store-wide send cap (D3471): every send spends one token of its store's bucket. */

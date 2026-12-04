@@ -50,7 +50,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([94, 77, 19, 12, 11, 3, 23]);
+    expect(sizes).toEqual([97, 80, 22, 12, 12, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {

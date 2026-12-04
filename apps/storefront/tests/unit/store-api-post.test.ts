@@ -179,6 +179,25 @@ describe('same-origin store api POST', () => {
     });
   });
 
+  it("writes the request User-Agent over the client's on the order route, clipped to 512 characters (D4502)", async () => {
+    // Arrange
+    const { deps, fetchUpstream } = depsWith();
+    const agent = `Mozilla/5.0 (Linux; Android 14) ${'x'.repeat(600)}`;
+    const forged = JSON.stringify({ quoteToken: 't', userAgent: 'forged', lines: LINES });
+    const order = postCall('orders', forged, { ...SAME_ORIGIN, 'user-agent': agent });
+    const quote = postCall('cart-quote', JSON.stringify({ lines: LINES }), { ...SAME_ORIGIN, 'user-agent': agent });
+    const anonymous = postCall('orders', forged, SAME_ORIGIN);
+    // Act
+    for (const call of [order, quote, anonymous]) await handleStoreApiPost(call.request, call.segments, deps);
+    // Assert
+    const bodies = fetchUpstream.mock.calls.map(([, init]) => JSON.parse(init.body ?? '') as unknown);
+    expect(bodies).toEqual([
+      { quoteToken: 't', userAgent: agent.slice(0, 512), lines: LINES },
+      { lines: LINES },
+      { quoteToken: 't', lines: LINES },
+    ]);
+  });
+
   it('relays an upstream 400 as its code only', async () => {
     // Arrange
     const refusal = Response.json({ code: 'pricing.invalid-request', message: 'm', stack: 's' }, { status: 400 });

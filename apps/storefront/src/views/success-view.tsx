@@ -34,13 +34,15 @@ type PlacedLastOrder = Extract<LastOrder, { status: 'placed' }>;
 /**
  * The thank-you message after an order: with the order number and the amount to pay on delivery when this tab just
  * placed one, the generic message otherwise. The amount is the accepted order's, in its quote's currency. A submit
- * received while the database was down says its confirmation follows (D3424).
+ * received while the database was down says its confirmation follows (D3424). A held order (no number) and a
+ * received submit are titled "received", never "placed" (#344).
  */
 export function SuccessView({ locale, lastOrder }: SuccessViewProps): ReactNode {
   const received = lastOrder?.status === 'received';
+  const unnumbered = received || (lastOrder?.status === 'placed' && lastOrder.number === null);
   return (
     <div className="success-message">
-      <h1>{formatMessage(locale, 'success.title')}</h1>
+      <h1>{formatMessage(locale, unnumbered ? 'success.receivedTitle' : 'success.title')}</h1>
       {lastOrder?.status === 'placed' ? <PlacedOrder locale={locale} order={lastOrder} /> : null}
       <p>{formatMessage(locale, received ? 'success.received' : 'success.body')}</p>
       <Link href={STOREFRONT_PAGE_PATHS.products} className="button">
