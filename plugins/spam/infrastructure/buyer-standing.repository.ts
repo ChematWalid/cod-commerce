@@ -32,7 +32,10 @@ export class TypeOrmBuyerStanding implements BuyerStandingPort {
       take: 1,
     });
     if (blocked.length > 0) return 'blocked';
-    if ((await this.allowed.count(scope, { phoneE164 })) > 0) return 'allowed';
-    return (await this.trusted.count(scope, { deviceKey })) > 0 ? 'allowed' : 'none';
+    const [allowed, trusted] = await Promise.all([
+      this.allowed.count(scope, { phoneE164 }),
+      this.trusted.count(scope, { deviceKey }),
+    ]);
+    return allowed + trusted > 0 ? 'allowed' : 'none';
   }
 }

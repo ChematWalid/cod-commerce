@@ -119,6 +119,8 @@ export class IntakeTransaction {
 
   private async inTransaction(tx: IntakeTx, placement: Placement): Promise<PlacementOutcome> {
     const released = placement.releasesHoldId;
+    // Quote lock before the hold's row lock, the order a duplicate submit takes them in, so the two never deadlock.
+    if (released !== undefined) await tx.lockQuote(placement.quoteHash);
     // The row lock queues a concurrent release or discard behind this one; it then deletes nothing (D4507).
     if (released !== undefined && !(await this.ports.holds.delete(tx.ctx, placement.scope, released)))
       throw new HoldAlreadyHandledError();

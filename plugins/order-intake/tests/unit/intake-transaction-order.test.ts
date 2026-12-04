@@ -255,7 +255,7 @@ describe('a hold release placement (D4507)', () => {
     };
   };
 
-  it('deletes its hold before any lock, then places as usual', async () => {
+  it('takes the quote lock, deletes its hold, then places as usual', async () => {
     // Arrange
     const steps: StepLog = [];
     const transaction = new IntakeTransaction(portsDeleting(steps, true));
@@ -265,7 +265,7 @@ describe('a hold release placement (D4507)', () => {
 
     // Assert
     expect(outcome).toMatchObject({ kind: 'placed' });
-    expect(steps.slice(0, 2)).toEqual([`deleteHold:${A_HOLD_ID}`, 'lockQuote']);
+    expect(steps.slice(0, 2)).toEqual(['lockQuote', `deleteHold:${A_HOLD_ID}`]);
   });
 
   it('throws and places nothing when a concurrent release or discard deleted the hold first', async () => {
@@ -278,7 +278,7 @@ describe('a hold release placement (D4507)', () => {
 
     // Assert
     await expect(placing).rejects.toBeInstanceOf(HoldAlreadyHandledError);
-    expect(steps).toEqual([`deleteHold:${A_HOLD_ID}`]);
+    expect(steps).toEqual(['lockQuote', `deleteHold:${A_HOLD_ID}`]);
   });
 
   it('a clean twin keeps a hold a concurrent release deleted first, so the token places no second order', async () => {
