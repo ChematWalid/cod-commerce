@@ -17,6 +17,7 @@ import { type SpoolEntry, type SpooledEntry, spoolEntryFromFields, spoolFieldsOf
 import {
   A_CONTEXT,
   type GuardFindings,
+  NO_TWIN,
   recordingGuards,
   recordingPricing,
   recordingTransactionPorts,
@@ -243,6 +244,7 @@ export function spoolWorld(options: WorldOptions = {}): SpoolWorld {
       },
     },
     placement,
+    inflight: NO_TWIN,
   });
   const enabled = { enabled: () => Promise.resolve(flag.on) };
   const service = new IntakeSpoolService({ intake, pricing, guards, spool, flag: enabled });

@@ -1,60 +1,17 @@
 import { type SpamGateInput, toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { IntakeService } from '../../application/intake.service';
-import { IntakeTransaction } from '../../application/intake-transaction';
 import { STOCK_REFUSAL_STEP } from '../../domain/constants';
 import { OrderBuildRefusedError } from '../../domain/errors';
-import type { TokenVerdict } from '../../domain/intake';
 import type { NewIntakeHold } from '../../domain/intake-hold-record';
 import type { IntakeHoldStore } from '../../domain/ports/intake-hold-store.port';
 import type { OrderWriterPort } from '../../domain/ports/order-writer.port';
-import { DefaultSpamGate, type SpamGate } from '../../domain/spam-gate';
+import type { SpamGate } from '../../domain/spam-gate';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
-import {
-  A_CONTEXT,
-  A_HOLD_ID,
-  type GuardFindings,
-  recordingGuards,
-  recordingOrders,
-  recordingPricing,
-  recordingTransactionPorts,
-  recordingWriter,
-  type StepLog,
-} from '../support/recording-ports';
+import { serviceWith } from '../support/intake-service';
+import { A_CONTEXT, A_HOLD_ID, recordingWriter, type StepLog } from '../support/recording-ports';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
 const SIGNALS = { client: { ip: '198.51.100.7', signer: 'test' }, receivedAt: new Date('2026-11-28T12:00:00Z') };
-
-/** What a test changes in the service's fakes: the order writer, what the screening finds and the gate. */
-interface ServiceFakes extends GuardFindings {
-  readonly writer?: OrderWriterPort;
-  readonly gate?: SpamGate;
-  readonly holds?: IntakeHoldStore;
-}
-
-/** The service over recording fakes; the transaction's steps and the replay cache writes land in `steps` too. */
-function serviceWith(steps: StepLog, verdict: TokenVerdict, fakes: ServiceFakes = {}): IntakeService {
-  const transactionPorts = recordingTransactionPorts(steps);
-  return new IntakeService({
-    pricing: recordingPricing(steps, verdict),
-    orders: recordingOrders(steps),
-    guards: recordingGuards(steps, fakes),
-    gate: fakes.gate ?? new DefaultSpamGate(),
-    replay: {
-      peek: () => Promise.resolve(null),
-      remember: (_hash, ref) => {
-        steps.push(`remember:${ref}`);
-        return Promise.resolve();
-      },
-    },
-    meter: { increment: () => undefined },
-    placement: new IntakeTransaction({
-      ...transactionPorts,
-      writer: fakes.writer ?? transactionPorts.writer,
-      holds: fakes.holds ?? transactionPorts.holds,
-    }),
-  });
-}
 
 /** A gate that answers `verdict` to every intake. */
 const gateAnswering = (verdict: Awaited<ReturnType<SpamGate['evaluate']>>): SpamGate => ({

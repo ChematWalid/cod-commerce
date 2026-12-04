@@ -59,6 +59,18 @@ export const REPLAY_CACHE_KEY_PART = 'quote:used';
 /** Seconds a replay cache entry lives; the tables stay the truth after it expires (D3409). */
 export const REPLAY_CACHE_TTL_SECONDS = 3600;
 
+/** Valkey key part of the in-flight marker: `{APP_ENV}:intake:inflight:<hash>:<device>` (#334, D4508). */
+export const INFLIGHT_KEY_PART = 'intake:inflight';
+
+/** Seconds an in-flight marker lives: longer than an intake takes, short enough that a later retry is no twin. */
+export const INFLIGHT_TTL_SECONDS = 10;
+
+/** The longest a copy the screening would hold waits for its in-flight twin's claim (#334, D4508). */
+export const TWIN_CLAIM_WAIT_MS = 2000;
+
+/** How often that wait looks for the twin's claim. */
+export const TWIN_CLAIM_POLL_MS = 100;
+
 /** Valkey command timeout of the replay cache: an outage costs one short wait, then the tables answer. */
 export const REPLAY_CACHE_TIMEOUT_MS = 250;
 

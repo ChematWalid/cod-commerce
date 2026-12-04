@@ -102,6 +102,7 @@ const SERVICE_PORTS = {
   replay: ValkeyReplayGuard,
   meter: OtelQuoteMismatchMeter,
   placement: IntakeTransaction,
+  inflight: ValkeyReplayGuard,
 } as const satisfies Record<keyof IntakeServicePorts, InjectionToken>;
 
 const HOLD_REVIEW_PORTS = {

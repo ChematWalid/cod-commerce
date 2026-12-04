@@ -16,7 +16,7 @@ import { newIntakeHoldOf } from '../domain/intake-hold-record';
 import { decideIntakePricing, holdableToken, quoteDrifted } from '../domain/intake-pricing';
 import { intakeQuoteRequestOf, quoteHashOf } from '../domain/intake-request';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
-import type { MismatchMeter, ReplayGuardPort } from '../domain/ports/intake-effects.port';
+import type { InFlightMarkerPort, MismatchMeter, ReplayGuardPort } from '../domain/ports/intake-effects.port';
 import type { IntakeGuardsPort } from '../domain/ports/intake-guards.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
@@ -39,6 +39,7 @@ export interface IntakeServicePorts {
   readonly replay: ReplayGuardPort;
   readonly meter: MismatchMeter;
   readonly placement: IntakeTransaction;
+  readonly inflight: InFlightMarkerPort;
 }
 
 /** A submit whose token verified: what it commits to and the screening findings. */
@@ -98,6 +99,7 @@ export class IntakeService {
     };
     const earlier = await this.claims.earlier(submit);
     if (earlier !== null) return earlier;
+    if (replay === undefined) await this.ports.inflight.enter(submit.quoteHash, draft.deviceId);
     const screening = replay?.screening ?? (await this.screen(submit));
     return this.degradable({ screening, storeCounted: false }, () => this.screened(submit, screening));
   }
@@ -180,9 +182,14 @@ export class IntakeService {
     return verdict.verdict === 'reject' ? Promise.resolve(REFUSED) : this.hold(submit, verdict);
   }
 
-  /** Writes the hold, then caches its claim; a concurrent claim of the token answers instead (D3409). */
+  /**
+   * Writes the hold, then caches its claim; a concurrent claim of the token answers instead (D3409), and so does the
+   * claim of a twin copy in flight, so a double tap never answers "received" without the number its twin got (#334).
+   */
   private async hold(submit: VerifiedSubmit, { reasons, device }: HoldVerdict): Promise<IntakeResult> {
     const { ctx, scope, quoteHash, token, draft, screening, signals } = submit;
+    const twin = await this.claims.twinClaim(submit);
+    if (twin !== null) return this.claims.answer(submit, twin, token);
     const hold = newIntakeHoldOf({
       scope,
       quoteHash,
