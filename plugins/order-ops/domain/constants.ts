@@ -35,6 +35,12 @@ export const ORDER_OPS_ERROR_CODES = {
   ORDER_NOT_PENDING: 'order-ops.order-not-pending',
   /** No live comment of the order has this id: a deleted, another order's or another business's alike (404). */
   COMMENT_NOT_FOUND: 'order-ops.comment-not-found',
+  /** A merchant's order has a line that is unavailable or short of stock (D4110, 422). */
+  ORDER_OUT_OF_STOCK: 'order-ops.order-out-of-stock',
+  /** A merchant's order goes where the store's delivery fees price nothing (D4110, 422). */
+  DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
+  /** The buyer ordered, or an offer reached its limit, while a merchant's order was priced; asking again re-prices (409). */
+  ORDER_CHANGED: 'order-ops.order-changed',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */

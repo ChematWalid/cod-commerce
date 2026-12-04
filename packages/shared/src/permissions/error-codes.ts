@@ -55,6 +55,8 @@ export const ACTIVITY_ACTIONS = {
   ORDER_STATUS_CHANGED: 'orders.order.status-changed',
   /** A staff action changed an order without a move (custom status, spam flag, trusted device, a new callback time). */
   ORDER_UPDATED: 'orders.order.updated',
+  /** Staff placed an order (a duplicate, D4110); the diff names the new order. */
+  ORDER_CREATED: 'orders.order.created',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */

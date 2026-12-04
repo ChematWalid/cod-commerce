@@ -13,8 +13,10 @@ import { OrderIntakeController } from './api/order-intake.controller';
 import { orderIntakeAdminApiSchema } from './api/schema';
 import { VisitorsController } from './api/visitors.controller';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
+import { CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
 import { CodOrderProjector } from './infrastructure/cod-order.projector';
 import { CodOrderReader } from './infrastructure/cod-order.reader';
+import { DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
 import { configureIntakeSpoolReplay } from './infrastructure/intake-spool-replay.task';
 import { INTAKE_SPOOL_PROVIDERS } from './infrastructure/intake-spool.providers';
 import { ORDER_INTAKE_ENTITIES } from './infrastructure/order-intake-entities';
@@ -65,7 +67,14 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     ...ORDER_INTAKE_PROVIDERS,
     ...INTAKE_SPOOL_PROVIDERS,
   ],
-  exports: [OrderChannelConvergeService, CodOrderProjector, CodOrderReader, SaleableStockCheck],
+  exports: [
+    OrderChannelConvergeService,
+    CodOrderProjector,
+    CodOrderReader,
+    SaleableStockCheck,
+    DashboardOrderPlacer,
+    CodOrderCopyReader,
+  ],
   controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
   adminApiExtensions: {
     schema: orderIntakeAdminApiSchema,

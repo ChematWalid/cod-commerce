@@ -15,4 +15,6 @@ export const ORDER_OPS_PERMISSIONS = {
   edit: 'orders.edit',
   comment: 'orders.comment',
   commentsDelete: 'orders.comments.delete',
+  /** A duplicate places a new order (D4102). */
+  create: 'orders.create',
 } as const satisfies Record<string, PermissionKey>;

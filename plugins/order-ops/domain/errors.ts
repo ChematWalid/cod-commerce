@@ -167,3 +167,13 @@ export class OrderMoveRefusedError extends DomainError {
     super(`The order move was refused: ${code}`);
   }
 }
+
+/**
+ * A merchant's order (a duplicate, D4110) could not be placed; nothing was written. `code` is
+ * `ORDER_OUT_OF_STOCK`, `DELIVERY_UNAVAILABLE` or `ORDER_CHANGED`.
+ */
+export class OrderPlacementRefusedError extends DomainError {
+  constructor(readonly code: string) {
+    super(`The order could not be placed: ${code}`);
+  }
+}

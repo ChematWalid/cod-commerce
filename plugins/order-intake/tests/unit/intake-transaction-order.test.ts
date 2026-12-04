@@ -69,6 +69,29 @@ describe('the intake transaction (D3405)', () => {
     expect(steps.slice(steps.indexOf('recordOfferUses'))).not.toContain('buildOrder');
   });
 
+  it('places a merchant order without a quote hash: no quote lock or claim, no abandoned conversion (D4110)', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const transaction = new IntakeTransaction(recordingTransactionPorts(steps));
+    const draft = { ...aDraft(), deviceId: null, pageMs: null, formMs: null };
+
+    // Act
+    const outcome = await transaction.place(A_CONTEXT, {
+      ...aPlacement(),
+      quoteHash: null,
+      draft,
+      channel: 'dashboard',
+    });
+
+    // Assert
+    expect(outcome).toEqual({ kind: 'placed', codOrderId: '5100000000000000001', orderNumber: '#00000001' });
+    expect(steps.slice(0, 2)).toEqual(['lockBuyer', 'buyerSnapshot']);
+    expect(steps).not.toContain('lockQuote');
+    expect(steps).not.toContain('findClaim');
+    expect(steps).not.toContain('markConverted');
+    expect(steps.slice(-3)).toEqual(['insertCodOrder', 'bumpCounter', 'addOutbox']);
+  });
+
   it("converts the buyer's abandoned checkout by device and phone only, stamped with the submit's arrival (D3471)", async () => {
     // Arrange
     const conversions: AbandonedConversion[] = [];

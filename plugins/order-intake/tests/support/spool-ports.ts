@@ -127,7 +127,7 @@ function claimingOrders(steps: StepLog, postgres: FakePostgres): CodOrderStore {
     insertOrder: (_ctx, { order }) => {
       steps.push('insertCodOrder');
       const id = `51000000000000${String(postgres.claims.size + 1).padStart(5, '0')}`;
-      postgres.claims.set(order.quoteHash, {
+      postgres.claims.set(order.quoteHash ?? id, {
         kind: 'order',
         id,
         orderNumber: '#00000001',

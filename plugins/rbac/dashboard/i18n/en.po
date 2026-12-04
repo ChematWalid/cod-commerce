@@ -312,6 +312,10 @@ msgid "orders.order.updated"
 msgstr "Order updated"
 
 #. js-lingui-explicit-id
+msgid "orders.order.created"
+msgstr "Order created"
+
+#. js-lingui-explicit-id
 msgid "rbac.role-not-found"
 msgstr "This role no longer exists."
 

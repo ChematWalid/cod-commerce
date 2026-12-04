@@ -82,6 +82,18 @@ const onOrder = (
   };
 };
 
+/** A valid duplicate body: a buyer and one line of any variant (another business's order is 404 before pricing). */
+export const DUPLICATE_BODY = {
+  orderClient: {
+    name: 'Sweep Buyer',
+    phone: '+213555123456',
+    wilayaCode: '16',
+    communeOns: '1601',
+    deliveryType: 'home',
+  },
+  orderItems: [{ variantId: '1', quantity: 1 }],
+} as const;
+
 /** Every REST route the plugin's controllers declare. */
 export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   own('GET', '/cancel-reasons', VIEW),
@@ -153,6 +165,14 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     'orders.comments.delete',
     (id, ids) => `/orders/${id}/comments/${ids.commentId}`,
   ),
+  onOrder('GET /orders/:id/duplicate-prefill', 'orders.create', (id) => `/orders/${id}/duplicate-prefill`),
+  onOrder(
+    '/orders/:id/duplicate',
+    'orders.create',
+    (id) => `/orders/${id}/duplicate`,
+    () => DUPLICATE_BODY,
+  ),
+  onOrder('GET /orders/:id/pre-confirm', 'orders.confirm', (id) => `/orders/${id}/pre-confirm`),
 ];
 
 const ownOperation = (operation: string, access: PermissionKey, document: string): OperationEntry => ({
@@ -259,6 +279,23 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
     { name: 'commentId', value: (ids) => ids.commentId },
     { type: 'mutation', selection: '' },
   ),
+  orderOperation('codOrderDuplicatePrefill', 'orders.create', undefined, {
+    type: 'query',
+    selection: ' { copiedFrom calculated { total } }',
+  }),
+  orderOperation('codOrderPreConfirm', 'orders.confirm', undefined, {
+    type: 'query',
+    selection: ' { warnings { checkId } blocked { checkId reason } }',
+  }),
+  {
+    operation: 'duplicateCodOrder',
+    access: 'orders.create',
+    foreign: 'not-found',
+    notFound: C.ORDER_NOT_FOUND,
+    document:
+      'mutation ($id: String!, $input: DuplicateCodOrderInput!) { duplicateCodOrder(id: $id, input: $input) { id orderNumber status } }',
+    variables: (ids) => ({ id: ids.orderId, input: DUPLICATE_BODY }),
+  },
 ];
 
 export const operationKey = (entry: OperationEntry): string => entry.operation;

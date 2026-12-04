@@ -154,4 +154,89 @@ export const orderOpsAdminApiSchema = gql`
     "Soft-deletes the comment; true once deleted."
     deleteCodOrderComment(id: String!, commentId: String!): Boolean!
   }
+
+  "A buyer as a merchant enters one; \`deliveryType\` is \`home\` or \`stopdesk\`."
+  type CodOrderClient {
+    name: String!
+    phone: String!
+    wilayaCode: String!
+    communeOns: String!
+    address: String
+    deliveryType: String!
+    note: String
+  }
+
+  type CodOrderDuplicateItem {
+    variantId: String!
+    productId: String
+    quantity: Int!
+  }
+
+  type CodOrderOriginalTotal {
+    total: Int!
+  }
+
+  "Today's price of the cart, whole DZD."
+  type CodOrderCalculatedTotals {
+    total: Int!
+    shipping: Int!
+    discounts: Int!
+  }
+
+  "The duplicate form's start: \`deliveryAgentId\` is null until delivery agents exist (P5)."
+  type CodOrderDuplicatePrefill {
+    client: CodOrderClient!
+    items: [CodOrderDuplicateItem!]!
+    deliveryAgentId: String
+    original: CodOrderOriginalTotal!
+    calculated: CodOrderCalculatedTotals!
+    copiedFrom: String
+  }
+
+  type DuplicatedCodOrder {
+    id: String!
+    orderNumber: String!
+    status: String!
+  }
+
+  type CodOrderPreConfirmBlock {
+    checkId: String!
+    reason: String!
+  }
+
+  type CodOrderPreConfirm {
+    warnings: [PreConfirmWarning!]!
+    blocked: CodOrderPreConfirmBlock
+  }
+
+  input CodOrderClientInput {
+    name: String!
+    phone: String!
+    wilayaCode: String!
+    communeOns: String!
+    address: String
+    deliveryType: String!
+    note: String
+  }
+
+  input CodOrderItemInput {
+    variantId: String!
+    quantity: Int!
+    productId: String
+  }
+
+  "No price or total: the order is placed at the server's calculated total."
+  input DuplicateCodOrderInput {
+    orderClient: CodOrderClientInput!
+    orderItems: [CodOrderItemInput!]!
+  }
+
+  extend type Query {
+    codOrderDuplicatePrefill(id: String!): CodOrderDuplicatePrefill!
+    codOrderPreConfirm(id: String!): CodOrderPreConfirm!
+  }
+
+  extend type Mutation {
+    duplicateCodOrder(id: String!, input: DuplicateCodOrderInput!): DuplicatedCodOrder!
+  }
 `;

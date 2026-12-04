@@ -17,7 +17,9 @@ import { AbandonedStoreBucket } from './abandoned-store-bucket';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CodOrderListRepository } from './cod-order-list.repository';
 import { CodOrderProjector } from './cod-order.projector';
+import { CodOrderCopyReader } from './cod-order-copy.reader';
 import { CodOrderReader } from './cod-order.reader';
+import { DashboardOrderPlacer } from './dashboard-order.placer';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
 import { OffersBuyerHistoryAdapter } from './offers-buyer-history.adapter';
 import { OffersIntakePricing } from './offers-pricing.adapter';
@@ -61,6 +63,8 @@ const ADAPTERS: Provider[] = [
   TypeOrmCodOrderStore,
   CodOrderProjector,
   CodOrderReader,
+  CodOrderCopyReader,
+  DashboardOrderPlacer,
   TenantIntakeTransaction,
   OffersIntakePricing,
   OffersOrderUsage,

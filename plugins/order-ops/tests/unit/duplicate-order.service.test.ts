@@ -1,0 +1,150 @@
+import { ACTIVITY_ACTIONS, toBusinessId, type TenantScope } from '@cod/shared';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { ActionCaller } from '../../application/action-caller';
+import { DuplicateOrderService } from '../../application/duplicate-order.service';
+import { PreConfirmService } from '../../application/pre-confirm.service';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import type {
+  MerchantOrder,
+  OrderCopy,
+  OrderCopyPort,
+  OrderPlacerPort,
+  OrderTotals,
+  PlacedOrder,
+} from '../../domain/ports/duplicate-order.port';
+import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+
+const A = { businessId: toBusinessId('1') };
+const B = { businessId: toBusinessId('2') };
+const caller: ActionCaller = { scope: A, storeIds: ['1'] };
+const CLIENT = {
+  name: 'Amina B.',
+  phone: '+213555123456',
+  wilayaCode: '16' as const,
+  communeOns: '1601',
+  address: null,
+  deliveryType: 'home' as const,
+  note: null,
+};
+const COPY: OrderCopy = {
+  orderNumber: '#00000001',
+  total: 5_500,
+  client: CLIENT,
+  lines: [
+    { variantId: '7', productId: '70', quantity: 2, kind: 'cart' },
+    { variantId: '7', productId: '70', quantity: 1, kind: 'gift' },
+    { variantId: '8', productId: '80', quantity: 1, kind: 'addon' },
+  ],
+};
+
+/** A placer that prices every cart at today's totals and places each order under the next number, recording both. */
+class RecordingMerchantOrders implements OrderCopyPort, OrderPlacerPort {
+  readonly quoted: MerchantOrder[] = [];
+  readonly placed: { storeId: string; order: MerchantOrder }[] = [];
+
+  find(scope: TenantScope, id: string): Promise<OrderCopy | null> {
+    return Promise.resolve(scope.businessId === A.businessId && id === '1001' ? COPY : null);
+  }
+
+  quote(_scope: TenantScope, _storeId: string, order: MerchantOrder): Promise<OrderTotals> {
+    this.quoted.push(order);
+    return Promise.resolve({ total: 6_100, shipping: 600, discounts: 0 });
+  }
+
+  place(_scope: TenantScope, storeId: string, order: MerchantOrder): Promise<PlacedOrder> {
+    this.placed.push({ storeId, order });
+    return Promise.resolve({ id: '2002', orderNumber: '#00000002' });
+  }
+}
+
+describe('DuplicateOrderService (D4110)', () => {
+  let orders: InMemoryOrders;
+  let merchant: RecordingMerchantOrders;
+  let service: DuplicateOrderService;
+
+  beforeEach(() => {
+    orders = new InMemoryOrders();
+    merchant = new RecordingMerchantOrders();
+    service = new DuplicateOrderService({ orders, copies: merchant, placer: merchant, activity: orders });
+    orders.add(A, aPendingOrder('1001'));
+  });
+
+  it('prefills the buyer and the cart with gifts folded back and add-ons dropped, both totals and no agent', async () => {
+    // Act
+    const prefill = await service.prefill(caller, '1001');
+
+    // Assert
+    expect(prefill).toEqual({
+      client: CLIENT,
+      items: [{ variantId: '7', productId: '70', quantity: 3 }],
+      deliveryAgentId: null,
+      original: { total: 5_500 },
+      calculated: { total: 6_100, shipping: 600, discounts: 0 },
+      copiedFrom: '#00000001',
+    });
+    expect(merchant.quoted).toEqual([{ client: CLIENT, lines: prefill.items }]);
+  });
+
+  it("places the sent buyer and lines in the source order's store and records one activity row", async () => {
+    // Act
+    const placed = await service.duplicate(caller, '1001', {
+      orderClient: CLIENT,
+      orderItems: [{ variantId: '7', quantity: 2, productId: '70' }],
+    });
+
+    // Assert
+    expect(placed).toEqual({ id: '2002', orderNumber: '#00000002', status: 'pending' });
+    expect(merchant.placed).toEqual([
+      { storeId: '1', order: { client: CLIENT, lines: [{ variantId: '7', quantity: 2 }] } },
+    ]);
+    expect(orders.activities).toEqual([
+      expect.objectContaining({
+        action: ACTIVITY_ACTIONS.ORDER_CREATED,
+        storeId: '1',
+        diff: { codOrderId: '2002', from: null, to: 'Pending', changedFields: [] },
+      }),
+    ]);
+  });
+
+  it("refuses another business's or store's order as not found and places nothing", async () => {
+    // Arrange
+    orders.add(B, aPendingOrder('3003'));
+    orders.add(A, aPendingOrder('4004', { storeId: '2' }));
+    const body = { orderClient: CLIENT, orderItems: [{ variantId: '7', quantity: 1 }] };
+
+    // Act
+    const answers = await Promise.allSettled([
+      service.duplicate(caller, '3003', body),
+      service.duplicate(caller, '4004', body),
+      service.prefill(caller, '3003'),
+    ]);
+
+    // Assert
+    expect(
+      answers.map((answer) => (answer.status === 'rejected' ? (answer.reason as { code: string }).code : 'ok')),
+    ).toEqual([C.ORDER_NOT_FOUND, C.ORDER_NOT_FOUND, C.ORDER_NOT_FOUND]);
+    expect(merchant.placed).toEqual([]);
+    expect(orders.activities).toEqual([]);
+  });
+});
+
+describe('PreConfirmService (D4105)', () => {
+  it('answers the warnings and the block without the failure text, and moves nothing', async () => {
+    // Arrange
+    const orders = new InMemoryOrders();
+    orders.add(A, aPendingOrder('1001'));
+    const warning = { checkId: 'stock', message: 'Low stock', lines: ['7'] };
+    orders.preConfirmOutcome = {
+      warnings: [warning],
+      blocked: { checkId: 'broken', reason: C.PRE_CONFIRM_CHECK_FAILED, failure: 'db down' },
+    };
+    const service = new PreConfirmService({ orders, preConfirm: orders });
+
+    // Act
+    const view = await service.check(caller, '1001');
+
+    // Assert
+    expect(view).toEqual({ warnings: [warning], blocked: { checkId: 'broken', reason: C.PRE_CONFIRM_CHECK_FAILED } });
+    expect(orders.moves).toEqual([]);
+  });
+});
