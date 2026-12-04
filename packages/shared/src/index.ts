@@ -1,6 +1,7 @@
 export * from './errors/domain-error';
 export * from './events/domain-event-names';
 export * from './events/order-placed';
+export * from './events/spam';
 export * from './features/feature-keys';
 export * from './features/require-feature';
 export * from './platform/brand';
@@ -47,4 +48,5 @@ export * from './pricing';
 export * from './geo';
 export * from './delivery';
 export * from './phone/phone';
+export * from './spam';
 export * from './dashboard/numbers';

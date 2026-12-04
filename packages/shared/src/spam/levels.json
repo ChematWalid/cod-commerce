@@ -1,0 +1,24 @@
+{
+  "off": {
+    "testOrder": false,
+    "junkPhoneMaxDistinctDigits": 0,
+    "maxSubmissions24h": null,
+    "maxPhones24h": null,
+    "maxWilayas24h": null
+  },
+  "standard": {
+    "testOrder": true,
+    "junkPhoneMaxDistinctDigits": 1,
+    "maxSubmissions24h": 10,
+    "maxPhones24h": 4,
+    "maxWilayas24h": 3
+  },
+  "strict": {
+    "testOrder": true,
+    "junkPhoneMaxDistinctDigits": 2,
+    "maxSubmissions24h": 5,
+    "maxPhones24h": 2,
+    "maxWilayas24h": 2
+  },
+  "testNameWords": ["test", "testing", "essai", "تجربة", "تجريب", "اختبار"]
+}
