@@ -28,8 +28,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows.
 8. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
-9. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
-   Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, then squash only once all 32 checks are registered and green: at 30 the merge is still BLOCKED). Still BLOCKED with every check green: the ruleset wants each review thread resolved (Copilot opens some); list them with `gh api graphql` `reviewThreads`, fix or answer, then `resolveReviewThread`.
+9. **[2026-12-04] Several agents committing in one worktree sweep each other's edits into their commits**
+   Do instead: each agent stages only its own paths (`git add <paths>` or `git commit --only <paths>`), never `git add -A`/`commit -a`; give UI and evidence agents separate files or a detached worktree.
 10. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**
     Do instead: open independent PRs from `origin/main`; if stacked, `git merge origin/main` locally (never force-push), keep your side of the code, take `main`'s lockfile and re-run `pnpm install`. Never `gh pr merge --delete-branch` a base branch with open stacked PRs: GitHub closes them instead of retargeting.
 
@@ -60,8 +60,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 
 ## Domain Behavior Guardrails
 
-1. **[2026-11-29] The repo is `commerce/cod-commerce`, not `commerce/`**
-   Do instead: `cd /mnt/drive3/Coding/commerce/cod-commerce`; worktrees go in `/mnt/drive3/Coding/commerce/cod-worktrees/`.
+1. **[2026-12-04] Arabic dashboard lists scramble `+213…` numbers, device keys and "name · date" runs**
+   Do instead: wrap every phone, key and code in the shell's `LtrRun`, and isolate buyer names with `<bdi>`, in tables, cards and settings lists alike.
 2. **[2026-11-29] Frontends hold no business rules (ADR 0017)**
    Do instead: put pricing, validation and eligibility logic in plugins behind APIs; the storefront and dashboards only render.
 3. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**
