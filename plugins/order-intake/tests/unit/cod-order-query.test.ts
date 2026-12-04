@@ -190,7 +190,7 @@ describe('the merchant cod_order list (D3419)', () => {
     const service = serviceOver(orders);
 
     // Act
-    const unknownStatus = service.list(CTX, requestWith({ status: 'Shipped' }));
+    const unknownStatus = service.list(CTX, requestWith({ status: 'Lost' }));
     const noStores = await service.list(CTX, requestWith({ caller: callerWith({ reachableStoreIds: [] }) }));
     const nobody = callerWith({ viewAllChannelIds: [], administratorId: undefined });
     const noAssignee = await service.list(CTX, requestWith({ caller: nobody }));

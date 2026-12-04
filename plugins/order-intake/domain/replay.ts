@@ -1,3 +1,4 @@
+import { type IntakeHoldReason, SPAM_HOLD_REASONS } from '@cod/shared';
 import { REPLAY_WINDOW_MS } from './constants';
 import type { BuyerSnapshot, IntakeClaim } from './intake';
 
@@ -12,13 +13,17 @@ export function replaysClaim(claim: IntakeClaim, deviceId: string, receivedAt: D
   return Math.abs(receivedAt.getTime() - claim.createdAt.getTime()) <= REPLAY_WINDOW_MS;
 }
 
+const SPAM_REASONS: ReadonlySet<IntakeHoldReason> = new Set(SPAM_HOLD_REASONS);
+
 /**
  * Whether a clean placement takes over the hold its own duplicate wrote (D3450): a hold by the same device within the
  * replay window. A double tap or second tab sends one Turnstile token twice, and the copy that reached siteverify
- * second (or found the device bucket spent) was held only for being the copy; holds show to no merchant in P3.
+ * second (or found the device bucket spent) was held only for being the copy. A hold the spam engine weighed (a test
+ * order, a junk phone, velocity) is never adopted: a clean twin must not erase a spam review (D4508).
  */
 export function adoptsHold(claim: IntakeClaim, deviceId: string, receivedAt: Date): boolean {
-  return claim.kind === 'hold' && replaysClaim(claim, deviceId, receivedAt);
+  if (claim.kind !== 'hold' || claim.reasons.some((reason) => SPAM_REASONS.has(reason))) return false;
+  return replaysClaim(claim, deviceId, receivedAt);
 }
 
 /** Whether two reads of a buyer's history agree: same order count and same use of every offer (D3405). */

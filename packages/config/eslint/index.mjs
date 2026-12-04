@@ -107,6 +107,11 @@ const boundaryPolicies = [
     from: { element: { type: 'tests' } },
     allow: { to: { file: { categories: 'plugin-root', captured: { plugin: SAME_PLUGIN } } } },
   },
+  // Order-ops tests place real orders through the intake's test kits: only intake creates a COD order (P4.S1, ADR 0009).
+  {
+    from: { element: { type: 'tests', captured: { plugin: 'order-ops' } } },
+    allow: { to: { element: { type: 'tests', captured: { plugin: 'order-intake' } } } },
+  },
   // Root files (entry, Nest module, tool configs) may import the server layers and each other, inside their own
   // plugin: never tests/, and of dashboard/ only the framework-free files an entry point re-exports.
   {

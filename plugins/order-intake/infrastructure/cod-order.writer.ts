@@ -46,7 +46,9 @@ export class TypeOrmCodOrderStore implements CodOrderStore {
     this.holds = repositories.for(IntakeHoldEntity);
   }
 
-  async findClaim(ctx: OperationContext, scope: IntakeScope, quoteHash: string): Promise<IntakeClaim | null> {
+  async findClaim(ctx: OperationContext, scope: IntakeScope, quoteHash: string | null): Promise<IntakeClaim | null> {
+    // A null hash claims nothing (D4108); passed to `findOne` it would drop the condition and match any order.
+    if (quoteHash === null) return null;
     const tenant = tenantScopeOf(ctx, scope);
     const order = await this.orders.findOne(tenant, { storeId: scope.storeId, quoteHash });
     if (order !== null) {
@@ -55,7 +57,8 @@ export class TypeOrmCodOrderStore implements CodOrderStore {
     }
     const hold = await this.holds.findOne(tenant, { storeId: scope.storeId, quoteHash });
     if (hold === null) return null;
-    return { kind: 'hold', id: hold.id, deviceId: hold.deviceId, createdAt: hold.createdAt, answer: hold.answer };
+    const { id, deviceId, reasons, createdAt, answer } = hold;
+    return { kind: 'hold', id, deviceId, reasons, createdAt, answer };
   }
 
   async buyerSnapshot(

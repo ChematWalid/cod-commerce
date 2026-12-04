@@ -1,0 +1,88 @@
+import { OrderIntakePlugin, SpamGateRegistry } from '@cod/plugin-order-intake';
+import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
+import { TenancyPlugin } from '@cod/plugin-tenancy';
+import { Inject, type OnModuleInit } from '@nestjs/common';
+import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { BUYER_STANDING, type BuyerStandingPort } from './application/ports/buyer-standing.port';
+import { DEVICE_VELOCITY, type DeviceVelocityPort } from './application/ports/device-velocity.port';
+import { SPAM_LEVEL, type SpamLevelPort } from './application/ports/spam-level.port';
+import { SpamEvaluator } from './application/spam-evaluator';
+import { BansController } from './api/bans.controller';
+import { HeldOrdersController } from './api/held-orders.controller';
+import { SpamCallers } from './api/spam-callers';
+import { SpamListsController } from './api/spam-lists.controller';
+import { SpamSettingsController } from './api/spam-settings.controller';
+import { TypeOrmBuyerStanding } from './infrastructure/buyer-standing.repository';
+import { SPAM_OPTIONS, type SpamPluginOptions } from './infrastructure/plugin-options';
+import { SPAM_ENTITIES } from './infrastructure/spam-entities';
+import { SpamGateAdapter } from './infrastructure/spam-gate.adapter';
+import { configureDailySummary } from './infrastructure/daily-summary.task';
+import { SPAM_REVIEW_PROVIDERS } from './infrastructure/spam-review.providers';
+import { SPAM_SUMMARY_PROVIDERS } from './infrastructure/spam-summary.providers';
+import { TypeOrmSpamLevel } from './infrastructure/spam-level.repository';
+import { ValkeyDeviceVelocity } from './infrastructure/valkey-device-velocity';
+import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './infrastructure/velocity-valkey';
+
+/**
+ * Spam protection (P4.S5): the per-store protection level, the business block list, trusted devices and never-hold
+ * numbers (D4505, D4506), and each device's 24 h velocity on Valkey (D4503). Its evaluator answers order-intake's
+ * spam gate, registered in intake's `SpamGateRegistry` at module init (D4501); holds stay in order-intake's
+ * `intake_hold` (D4500) and are reviewed through its `HoldReview` by the REST API here. This module only wires the
+ * layers.
+ */
+@VendurePlugin({
+  imports: [PluginCommonModule, TenancyPlugin, PlatformOutboxPlugin, OrderIntakePlugin],
+  entities: SPAM_ENTITIES,
+  providers: [
+    { provide: SPAM_OPTIONS, useFactory: (): SpamPluginOptions => SpamPlugin.requireOptions() },
+    { provide: VELOCITY_VALKEY, useClass: IoredisVelocityValkey },
+    {
+      provide: DEVICE_VELOCITY,
+      useFactory: (valkey: VelocityValkey, options: SpamPluginOptions) =>
+        new ValkeyDeviceVelocity(valkey, options.appEnv),
+      inject: [VELOCITY_VALKEY, SPAM_OPTIONS],
+    },
+    { provide: BUYER_STANDING, useClass: TypeOrmBuyerStanding },
+    { provide: SPAM_LEVEL, useClass: TypeOrmSpamLevel },
+    {
+      provide: SpamGateAdapter,
+      useFactory: (standing: BuyerStandingPort, settings: SpamLevelPort, velocity: DeviceVelocityPort) =>
+        new SpamGateAdapter(new SpamEvaluator({ standing, settings, velocity })),
+      inject: [BUYER_STANDING, SPAM_LEVEL, DEVICE_VELOCITY],
+    },
+    ...SPAM_REVIEW_PROVIDERS,
+    ...SPAM_SUMMARY_PROVIDERS,
+    SpamCallers,
+  ],
+  controllers: [HeldOrdersController, SpamSettingsController, SpamListsController, BansController],
+  configuration: configureDailySummary,
+  dashboard: './dashboard/index.tsx',
+  compatibility: '^3.8.0',
+})
+export class SpamPlugin implements OnModuleInit {
+  static options: SpamPluginOptions | undefined;
+
+  constructor(
+    @Inject(SpamGateRegistry) private readonly gates: SpamGateRegistry,
+    @Inject(SpamGateAdapter) private readonly gate: SpamGateAdapter,
+  ) {}
+
+  /** Registers the plugin with its options. */
+  static init(options: SpamPluginOptions): typeof SpamPlugin {
+    SpamPlugin.options = options;
+    return SpamPlugin;
+  }
+
+  /** The options `init` was given. @throws when the plugin was registered without `init`. */
+  static requireOptions(): SpamPluginOptions {
+    if (SpamPlugin.options === undefined) {
+      throw new Error('SpamPlugin is registered without options: use SpamPlugin.init(...)');
+    }
+    return SpamPlugin.options;
+  }
+
+  /** Makes the evaluator the gate every storefront submit asks (D4501). */
+  onModuleInit(): void {
+    this.gates.register(this.gate);
+  }
+}

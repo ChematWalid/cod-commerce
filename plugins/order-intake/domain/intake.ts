@@ -94,6 +94,8 @@ export type IntakeClaim =
       readonly kind: 'hold';
       readonly id: string;
       readonly deviceId: string;
+      /** Why it is held: only a hold no spam reason weighs can be adopted by its clean duplicate (D4508). */
+      readonly reasons: readonly IntakeHoldReason[];
       readonly createdAt: Date;
       readonly answer: PublicOrderAccepted;
     };

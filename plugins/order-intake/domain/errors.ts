@@ -94,6 +94,17 @@ export class QuoteClaimConflictError extends DomainError {
 }
 
 /**
+ * A hold release found its hold already gone under the row lock (D4507): a concurrent release or discard handled it
+ * first. It rolls the release back, so two "Not spam" clicks place one order.
+ */
+export class HoldAlreadyHandledError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.HOLD_ALREADY_HANDLED;
+  constructor() {
+    super('The hold was already released or discarded');
+  }
+}
+
+/**
  * Postgres could not be reached while an intake was being placed (D3424). It carries the screening in effect when the
  * fault struck (the store bucket's reason included), so a spooled submit is never counted or sent to siteverify twice
  * and keeps every hold reason; `cause` is the connection error.
@@ -153,5 +164,21 @@ export class SpoolScopeMismatchError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.SPOOL_SCOPE_MISMATCH;
   constructor() {
     super('The spool entry names a store its business does not own');
+  }
+}
+
+/** Why a merchant's order is refused: a line unavailable or short of stock, no delivery price, or a lost race. */
+export type DashboardOrderRefusal =
+  'out_of_stock' | 'delivery_unavailable' | 'race_lost' | 'store_unavailable' | 'invalid';
+
+/**
+ * A merchant's order (D4110) cannot be priced or placed: nothing was written. `race_lost` means the buyer ordered, or an
+ * offer reached its limit, while it was priced; asking again prices it afresh. `store_unavailable` means the store is
+ * archived or not set up for COD; `invalid` that today's rules refuse the order's details (D4123).
+ */
+export class DashboardOrderRefusedError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.DASHBOARD_ORDER_REFUSED;
+  constructor(readonly reason: DashboardOrderRefusal) {
+    super(`The order cannot be placed: ${reason}`);
   }
 }

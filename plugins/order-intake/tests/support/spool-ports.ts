@@ -17,6 +17,7 @@ import { type SpoolEntry, type SpooledEntry, spoolEntryFromFields, spoolFieldsOf
 import {
   A_CONTEXT,
   type GuardFindings,
+  NO_TWIN,
   recordingGuards,
   recordingPricing,
   recordingTransactionPorts,
@@ -122,12 +123,12 @@ function claimingOrders(steps: StepLog, postgres: FakePostgres): CodOrderStore {
     findClaim: (_ctx, _scope, quoteHash) => {
       steps.push('findClaim');
       postgres.guard('findClaim');
-      return Promise.resolve(postgres.claims.get(quoteHash) ?? null);
+      return Promise.resolve((quoteHash === null ? undefined : postgres.claims.get(quoteHash)) ?? null);
     },
     insertOrder: (_ctx, { order }) => {
       steps.push('insertCodOrder');
       const id = `51000000000000${String(postgres.claims.size + 1).padStart(5, '0')}`;
-      postgres.claims.set(order.quoteHash, {
+      postgres.claims.set(order.quoteHash ?? id, {
         kind: 'order',
         id,
         orderNumber: '#00000001',
@@ -146,16 +147,11 @@ function claimingHolds(steps: StepLog, postgres: FakePostgres): IntakeHoldStore 
       postgres.holdContexts.push(ctx);
       const id = `52000000000000${String(postgres.claims.size + 1).padStart(5, '0')}`;
       const answer = { id, ...hold.answer };
-      postgres.claims.set(hold.quoteHash, {
-        kind: 'hold',
-        id,
-        deviceId: hold.deviceId,
-        createdAt: hold.createdAt,
-        answer,
-      });
+      const { deviceId, reasons, createdAt } = hold;
+      postgres.claims.set(hold.quoteHash, { kind: 'hold', id, deviceId, reasons, createdAt, answer });
       return Promise.resolve(id);
     },
-    delete: () => Promise.resolve(),
+    delete: () => Promise.resolve(true),
   };
 }
 
@@ -248,6 +244,7 @@ export function spoolWorld(options: WorldOptions = {}): SpoolWorld {
       },
     },
     placement,
+    inflight: NO_TWIN,
   });
   const enabled = { enabled: () => Promise.resolve(flag.on) };
   const service = new IntakeSpoolService({ intake, pricing, guards, spool, flag: enabled });

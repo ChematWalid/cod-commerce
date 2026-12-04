@@ -2,6 +2,7 @@ import type { IntakeHoldReason } from '@cod/shared';
 import type { IntakeTransactionPorts } from '../../application/intake-transaction';
 import type { IntakeClaim, TokenVerdict } from '../../domain/intake';
 import type { CodOrderStore } from '../../domain/ports/cod-order-store.port';
+import type { InFlightMarkerPort } from '../../domain/ports/intake-effects.port';
 import type { IntakeHoldStore } from '../../domain/ports/intake-hold-store.port';
 import type { IntakeGuardsPort } from '../../domain/ports/intake-guards.port';
 import type { IntakePricingPort } from '../../domain/ports/intake-pricing.port';
@@ -14,6 +15,13 @@ export type StepLog = string[];
 
 /** A context that stands for the request's and the transaction's alike. */
 export const A_CONTEXT = asOperationContext({});
+
+/** An in-flight marker that never sees a twin copy (#334): every copy is held as it was before. */
+export const NO_TWIN: InFlightMarkerPort = {
+  enter: () => Promise.resolve(),
+  leave: () => Promise.resolve(),
+  twinInFlight: () => Promise.resolve(false),
+};
 
 /** A read model with no claim and an empty buyer history, recording each call. */
 export function recordingOrders(steps: StepLog, claim: IntakeClaim | null = null): CodOrderStore {
@@ -70,7 +78,7 @@ export function recordingHolds(steps: StepLog): IntakeHoldStore {
     },
     delete: (_ctx, _scope, holdId) => {
       steps.push(`deleteHold:${holdId}`);
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
   };
 }
@@ -116,6 +124,14 @@ export function recordingTransactionPorts(steps: StepLog, claim: IntakeClaim | n
     abandoned: {
       markConverted: () => {
         steps.push('markConverted');
+        return Promise.resolve();
+      },
+      markOnHold: () => {
+        steps.push('markOnHold');
+        return Promise.resolve();
+      },
+      reopen: () => {
+        steps.push('reopen');
         return Promise.resolve();
       },
     },

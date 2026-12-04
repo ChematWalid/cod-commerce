@@ -9,6 +9,7 @@ import { GeoPlugin } from '@cod/plugin-geo';
 import { MerchantShellPlugin } from '@cod/plugin-merchant-shell';
 import { OffersPlugin } from '@cod/plugin-offers';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformHealthPlugin } from '@cod/plugin-platform-health';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
@@ -18,6 +19,7 @@ import { parseKekRing, PlatformSecretsPlugin } from '@cod/plugin-platform-secret
 import { PlatformWebhooksPlugin } from '@cod/plugin-platform-webhooks';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { RbacPlugin } from '@cod/plugin-rbac';
+import { SpamPlugin } from '@cod/plugin-spam';
 import { StorefrontApiPlugin } from '@cod/plugin-storefront-api';
 import { TeamPlugin } from '@cod/plugin-team';
 import { TemplatePlugin } from '@cod/plugin-template';
@@ -44,8 +46,13 @@ export type VendurePluginEntry = NonNullable<VendureConfig['plugins']>[number];
 /** The Valkey key prefix of Vendure's cache, which also holds the sessions; `APP_ENV` is appended to it. */
 export const CACHE_NAMESPACE_PREFIX = 'vendure-cache';
 
-/** The GraphQL query cost above which the api rejects a query. */
-export const HARDEN_MAX_QUERY_COMPLEXITY = 1000;
+/**
+ * The Shop API query cost at which the api rejects a query: twice the heaviest real document, a 48-product list page
+ * (323, measured in `query-complexity.test.ts`, #208), rounded up. Nested pages score far above it (173 080).
+ * `HardenPlugin` skips the Admin API (`isAdminApi`): merchant queries need a session and only Vendure's
+ * `adminListQueryLimit` bounds them; a depth and `take` guard there is a follow-up issue.
+ */
+export const HARDEN_MAX_QUERY_COMPLEXITY = 650;
 
 /**
  * The built dashboard (`build:dashboard`). The same relative path holds from `src/config` (host-run) and
@@ -204,8 +211,10 @@ const storefrontApiPlugin = (env: AppEnv): VendurePluginEntry => {
  * (D2137); the offers (D2402) and then the collections (P2.S3) import the catalog module and configure after it.
  * The catalog feature plugins (packs and import) come after Team and write through catalog's exported facade (D2200).
  * Geo comes first: global reference data, not tenant data (D3103), the wilayas and communes delivery pricing reads.
- * Delivery pricing follows geo and the offers whose seams it uses (P3.S1). Order intake comes last: it prices through
- * the offers and serves under the storefront's signed `/store` routes (P3.S4).
+ * Delivery pricing follows geo and the offers whose seams it uses (P3.S1). Order intake comes next: it prices through
+ * the offers and serves under the storefront's signed `/store` routes (P3.S4). Spam follows intake: it registers its
+ * evaluator in intake's spam-gate registry and reviews intake's holds through its exported entry (D4501). Order ops
+ * comes last (P4.S1).
  */
 function memberPlugins(env: AppEnv): VendurePluginEntry[] {
   return [
@@ -224,6 +233,9 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     DeliveryPricingPlugin,
     // Every submit is counted in the rate limiter's intake buckets and checked with the sign-up Turnstile keys (D3412).
     OrderIntakePlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV, ...turnstileOptions(env) }),
+    SpamPlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV }),
+    // After intake: its configuration appends to the order process intake assigns (P4.S1).
+    OrderOpsPlugin,
   ];
 }
 

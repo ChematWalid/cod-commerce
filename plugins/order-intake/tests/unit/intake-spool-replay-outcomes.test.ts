@@ -5,7 +5,7 @@ import { INTAKE_SPOOL_MAX_ATTEMPTS } from '../../domain/spool-constants';
 import { QueryFailedError } from 'typeorm';
 import type { IntakePricingPort } from '../../domain/ports/intake-pricing.port';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
-import { A_CONTEXT, recordingOrders, recordingPricing } from '../support/recording-ports';
+import { A_CONTEXT, NO_TWIN, recordingOrders, recordingPricing } from '../support/recording-ports';
 import {
   A_REPLAY_RUN,
   aBuyerDraft,
@@ -101,6 +101,7 @@ describe('the spool replay outcomes (D3488, D3493)', () => {
       pricing: recordingPricing(steps, { ok: false }),
       orders: recordingOrders(steps),
       replay: { peek: () => Promise.resolve('order:1'), remember: () => Promise.resolve() },
+      inflight: NO_TWIN,
     });
     const draft = aDraft();
     const submit = {

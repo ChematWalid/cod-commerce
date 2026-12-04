@@ -31,6 +31,8 @@ export function quoteKeysFromEnv(): QuoteKeyRing {
 /** Plugins a file adds beyond the intake chain (rbac and its partitioned activity log, D3419), passed per file. */
 export interface OrderIntakeForeignModules {
   readonly plugins: NonNullable<VendureConfig['plugins']>;
+  /** Plugins registered after the intake, so their configuration runs after its (order-ops' process, D3406). */
+  readonly after?: NonNullable<VendureConfig['plugins']>;
   readonly partitionedSchemas: readonly PartitionedTableSchema[];
 }
 
@@ -58,6 +60,7 @@ export function orderIntakeTestEnvironment(
       CatalogPlugin,
       OffersPlugin.init({ quoteKeys: quoteKeysFromEnv() }),
       OrderIntakePlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
+      ...(foreign.after ?? []),
     ],
     db: loadPluginTestDbConfig(process.env),
   });

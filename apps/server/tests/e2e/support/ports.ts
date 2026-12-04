@@ -29,4 +29,16 @@ export const E2E_PORTS = {
   p3IntakeSiteverify: 3069,
   /** The Apollo CSRF prevention check on GraphQL multipart uploads (#312). */
   csrfPrevention: 3070,
+  /** P4.S5's spam gate: two businesses' storefront submits weighed by the spam evaluator through the full server. */
+  p4SpamGate: 3071,
+  /** P4.S5's held orders API (Task 9): list, by device, not spam, discard, block, summary. */
+  p4SpamHeld: 3072,
+  /** P4.S5's spam settings and lists API (Task 10). */
+  p4SpamLists: 3073,
+  /** P4.S5's ban and unban (Task 11). */
+  p4SpamBan: 3074,
+  /** P4.S5's daily summary job (Task 12). */
+  p4SpamSummary: 3075,
+  /** P4.S1's order-ops rows: two businesses with a placed order each, acting on, commenting and settling their own. */
+  p4OrderOpsIsolation: 3076,
 } as const;

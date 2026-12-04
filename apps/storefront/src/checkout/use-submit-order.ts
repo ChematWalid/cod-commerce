@@ -84,12 +84,22 @@ function draftMetaAt(now: number, firstInputAt: number | null) {
   };
 }
 
+/** What {@link submitOrder} sends for a request started now. */
+function submitInputOf({ state, lines, codes, held }: SubmitRequest, firstInputAt: number | null) {
+  const meta = draftMetaAt(performance.now(), firstInputAt);
+  return { state, lines, codes, held, shownTotal: held.quote?.total ?? null, meta };
+}
+
 /**
  * Places the order through {@link submitOrder}. A quote submit obtained (a re-quote, a server 409, a spent token) is
  * adopted by the form's live quote, so the summary shows it; a failure keeps the cart and the form as they are.
+ * One submit is in flight per form: a second tap before the answer is ignored (#334); an accepted order keeps the
+ * form locked while the page leaves for `/success`. The guard is a ref, not the status: two taps in one frame both
+ * read the stale `idle` state.
  */
 export function useSubmitOrder(turnstileToken: TurnstileTokenSource): OrderSubmitter {
   const firstInputAt = useRef<number | null>(null);
+  const inFlight = useRef(false);
   const [status, setStatus] = useState<SubmitStatus>('idle');
   const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | null>(null);
   const markInput = useCallback(() => {
@@ -97,16 +107,16 @@ export function useSubmitOrder(turnstileToken: TurnstileTokenSource): OrderSubmi
   }, []);
   const submit = useCallback(
     (request: SubmitRequest) => {
+      if (inFlight.current) return;
+      inFlight.current = true;
       setStatus('submitting');
-      const meta = draftMetaAt(performance.now(), firstInputAt.current);
-      const { state, lines, codes, held } = request;
-      const input = { state, lines, codes, held, shownTotal: held.quote?.total ?? null, meta };
-      submitOrder(browserSubmitDeps(turnstileToken), input).then(
+      submitOrder(browserSubmitDeps(turnstileToken), submitInputOf(request, firstInputAt.current)).then(
         (result) => {
           if (result.ok) {
             completeOrder(request, result);
             return;
           }
+          inFlight.current = false;
           if (result.reason === 'throttled') {
             setRetryAfterSeconds(result.retryAfterSeconds);
           } else if (result.fresh !== undefined) {
@@ -116,6 +126,7 @@ export function useSubmitOrder(turnstileToken: TurnstileTokenSource): OrderSubmi
         },
         (error: unknown) => {
           logClientIssue('storefront.checkout.submit_failed', error);
+          inFlight.current = false;
           setStatus('failed');
         },
       );

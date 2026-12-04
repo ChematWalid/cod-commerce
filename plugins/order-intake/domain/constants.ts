@@ -1,7 +1,14 @@
-import type { AddonRejectReason, CodeRejectReason, IntakeHoldReason, OrderChannel, SkipReason } from '@cod/shared';
+import {
+  COD_ORDER_STATES,
+  type AddonRejectReason,
+  type CodeRejectReason,
+  type IntakeHoldReason,
+  type OrderChannel,
+  type SkipReason,
+} from '@cod/shared';
 
-/** The P3 statuses a `cod_order` row can hold: the Vendure states the minimal order process reaches (D3406). */
-export const COD_ORDER_STATUSES = ['Pending', 'Confirmed', 'Scheduled', 'Cancelled', 'Returned'] as const;
+/** The statuses a `cod_order` row can hold: the shared Vendure state list (D3406, D4101), dispatch states included. */
+export const COD_ORDER_STATUSES = COD_ORDER_STATES;
 
 /**
  * What a `cod_order_item` row is (#353): a cart line the buyer chose (`l[]`), a gift line a buy-x-get-y offer added
@@ -35,11 +42,11 @@ export const BUYER_HISTORY_ADDON_REJECT_REASONS = ['not_eligible'] as const sati
 /** How long the same token and device get the original answer again instead of `QUOTE_USED` (D3409). */
 export const REPLAY_WINDOW_MS = 60_000;
 
-/** The `source` of an order the storefront submit placed. */
-export const STOREFRONT_ORDER_SOURCE = 'storefront';
-
 /** The channel of an order placed through `POST /store/orders`: the server sets it, never the client (D3402). */
 export const STOREFRONT_INTAKE_CHANNEL = 'storefront' satisfies OrderChannel;
+
+/** The channel of an order a merchant places from the dashboard (D4110); also its pricing channel (D2420). */
+export const DASHBOARD_INTAKE_CHANNEL = 'dashboard' satisfies OrderChannel;
 
 /** The public code of a draft the contract refuses (`400`); k6 posts `{}` and expects it (P3.S5a). */
 export const INTAKE_DRAFT_INVALID_CODE = 'order.invalid-draft';
@@ -59,6 +66,18 @@ export const REPLAY_CACHE_KEY_PART = 'quote:used';
 /** Seconds a replay cache entry lives; the tables stay the truth after it expires (D3409). */
 export const REPLAY_CACHE_TTL_SECONDS = 3600;
 
+/** Valkey key part of the in-flight marker: `{APP_ENV}:intake:inflight:<hash>:<device>` (#334, D4508). */
+export const INFLIGHT_KEY_PART = 'intake:inflight';
+
+/** Seconds an in-flight marker lives: longer than an intake takes, short enough that a later retry is no twin. */
+export const INFLIGHT_TTL_SECONDS = 10;
+
+/** The longest a copy the screening would hold waits for its in-flight twin's claim (#334, D4508). */
+export const TWIN_CLAIM_WAIT_MS = 2000;
+
+/** How often that wait looks for the twin's claim. */
+export const TWIN_CLAIM_POLL_MS = 100;
+
 /** Valkey command timeout of the replay cache: an outage costs one short wait, then the tables answer. */
 export const REPLAY_CACHE_TIMEOUT_MS = 250;
 
@@ -71,6 +90,12 @@ export const INTAKE_LOCK_KEYS = { quote: 'intake-quote', buyer: 'intake-buyer' }
  * would hit again, so it fails as a logged 500.
  */
 export const STOCK_REFUSAL_STEP = 'stock';
+
+/**
+ * Build steps refused because the store is not set up to take a COD order (no COD delivery method, the COD payment
+ * method disabled): a merchant's order answers "store unavailable" for them, not a fault of the server (D4123).
+ */
+export const STORE_SETUP_REFUSAL_STEPS: readonly string[] = ['setShippingMethod', 'addCodPayment'];
 
 /**
  * How long intake waits for Turnstile's siteverify (D3412): shorter than sign-up's, since the buyer is waiting on the
@@ -132,6 +157,7 @@ export const ORDER_INTAKE_ERROR_CODES = {
   STORE_UNAVAILABLE: 'order-intake.store-unavailable',
   RACE_LOST: 'order-intake.race-lost',
   QUOTE_CLAIM_CONFLICT: 'order-intake.quote-claim-conflict',
+  HOLD_ALREADY_HANDLED: 'order-intake.hold-already-handled',
   DEGRADED: 'order-intake.degraded',
   UNAVAILABLE: 'order-intake.unavailable',
   SPOOL_ENTRY_UNHOLDABLE: 'order-intake.spool-entry-unholdable',
@@ -141,6 +167,8 @@ export const ORDER_INTAKE_ERROR_CODES = {
   COD_ORDER_STORE_REFUSED: 'order-intake.cod-order-store-refused',
   ABANDONED_BODY_INVALID: 'abandoned.invalid-body',
   VISITOR_BODY_INVALID: 'visitor.invalid-body',
+  /** A merchant's order cannot be placed as entered: a line unavailable or short of stock, the delivery unpriced, or a race. */
+  DASHBOARD_ORDER_REFUSED: 'order-intake.dashboard-order-refused',
 } as const;
 
 /** Intake answers are one buyer's and never cached, as the storefront quotes (D3303). */
@@ -175,3 +203,21 @@ export const ABANDONED_PURGE_TIMEOUT_MS = 300_000;
  * run's promise. Rows left are still past the cutoff at the next daily run, which deletes them.
  */
 export const ABANDONED_PURGE_BUDGET_MS = 240_000;
+
+/** The `intake_hold` expiry purge's scheduled task id (D4515, D120 heartbeat). */
+export const INTAKE_HOLD_PURGE_TASK_ID = 'intake-hold-purge';
+
+/** Daily at 04:15 UTC: a missed run is made up by the next, which finds every hold past its `expiresAt`. */
+export const INTAKE_HOLD_PURGE_SCHEDULE = '15 4 * * *';
+
+/** Businesses one hold purge page reads from tenancy's directory. */
+export const INTAKE_HOLD_PURGE_BUSINESS_PAGE = 500;
+
+/** Holds one purge statement deletes, oldest first: short statements, no long locks. */
+export const INTAKE_HOLD_PURGE_BATCH_SIZE = 1000;
+
+/** The hold purge task's timeout: five minutes, as the abandoned-checkout purge's. */
+export const INTAKE_HOLD_PURGE_TIMEOUT_MS = 300_000;
+
+/** How long one hold purge run deletes before it stops between batches, under the timeout. */
+export const INTAKE_HOLD_PURGE_BUDGET_MS = 240_000;

@@ -1,0 +1,187 @@
+import { type CodOrderState, DomainError } from '@cod/shared';
+import { ORDER_OPS_ERROR_CODES } from './constants';
+
+/** The order cannot move from its state to the asked one (ADR 0009 §1): a shipped order is never cancelled, say. */
+export class IllegalTransitionError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.ILLEGAL_TRANSITION;
+  constructor(
+    readonly from: CodOrderState,
+    readonly to: CodOrderState,
+  ) {
+    super(`An order cannot move from ${from} to ${to}`);
+  }
+}
+
+/** The business requires a cancel reason and the cancel names none. */
+export class CancelReasonRequiredError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.CANCEL_REASON_REQUIRED;
+  constructor() {
+    super('Cancelling needs a reason');
+  }
+}
+
+/** The chosen reason asks for a note and the cancel carries none. */
+export class CancelNoteRequiredError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.CANCEL_NOTE_REQUIRED;
+  constructor() {
+    super('This cancel reason needs a note');
+  }
+}
+
+/** The chosen reason is archived: kept on past orders, never chosen again. */
+export class CancelReasonArchivedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.CANCEL_REASON_ARCHIVED;
+  constructor() {
+    super('This cancel reason is archived');
+  }
+}
+
+/**
+ * A placed order of a store moved in Vendure but has no `cod_order` row: the read model drifted. The move is rolled
+ * back rather than left unprojected.
+ */
+export class CodOrderRowMissingError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.COD_ORDER_ROW_MISSING;
+  constructor(readonly orderId: string) {
+    super(`Order ${orderId} has no cod_order row`);
+  }
+}
+
+/**
+ * The order's `cod_order` row was not in the move's `from` state, or already in its `to` state: another transition of
+ * the order committed first (a double click, two staff). Thrown so this one rolls back with its stock moves.
+ */
+export class OrderMoveConflictError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.MOVE_CONFLICT;
+  constructor(
+    readonly orderId: string,
+    readonly from: CodOrderState,
+    readonly to: CodOrderState,
+  ) {
+    super(`Order ${orderId} is no longer ${from}; its move to ${to} lost to another`);
+  }
+}
+
+/** The order's channels belong to more than one store; it is not projected onto a guessed one. */
+export class OrderStoreAmbiguousError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.ORDER_STORE_AMBIGUOUS;
+  constructor(readonly orderId: string) {
+    super(`Order ${orderId} is on the channels of more than one store`);
+  }
+}
+
+/** The chosen reason is not one of the business's; a foreign or malformed id answers the same. */
+export class CancelReasonUnknownError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.CANCEL_REASON_UNKNOWN;
+  constructor() {
+    super('No such cancel reason');
+  }
+}
+
+/** The custom status is not one of the business's; a foreign or malformed id answers the same. */
+export class CustomStatusUnknownError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.CUSTOM_STATUS_UNKNOWN;
+  constructor() {
+    super('No such custom status');
+  }
+}
+
+/** The business already has a cancel reason (or a custom status of that kind) with this name. */
+export class NameTakenError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.NAME_TAKEN;
+  constructor() {
+    super('This name is already used');
+  }
+}
+
+/** A request body or argument breaks its shared schema; names no value, so nothing sent is echoed. */
+export class InvalidInputError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.INVALID_INPUT;
+  constructor() {
+    super('Some of the details are not valid');
+  }
+}
+
+/** Two first saves of one business's order settings raced and this one lost; nothing was written. */
+export class OrderSettingsConflictError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.SETTINGS_CONFLICT;
+  constructor() {
+    super('The order settings changed at the same time');
+  }
+}
+
+/** No order of the caller's stores has this public id; another business's or store's answers the same (ADR 0002). */
+export class OrderNotFoundError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.ORDER_NOT_FOUND;
+  constructor() {
+    super('No such order');
+  }
+}
+
+/** A set-status names no settable status: not `pending`, `confirmed`, `canceled`, nor an active custom order status. */
+export class OrderStatusUnknownError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.ORDER_STATUS_UNKNOWN;
+  constructor() {
+    super('This status cannot be set on an order');
+  }
+}
+
+/** A pre-confirm check refused the confirm (D4105); `reason` is the check's, or the failed-check code. */
+export class OrderConfirmBlockedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.CONFIRM_BLOCKED;
+  constructor(readonly reason: string) {
+    super(`The confirm was refused: ${reason}`);
+  }
+}
+
+/** The order carries no device id, so trusting its device means nothing. */
+export class OrderDeviceMissingError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.DEVICE_MISSING;
+  constructor() {
+    super('This order has no device to trust');
+  }
+}
+
+/** The action applies to a pending order only (mark as spam, D4114; the pre-confirm look-ahead, D4124). */
+export class OrderNotPendingError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.ORDER_NOT_PENDING;
+  constructor() {
+    super('This order is no longer pending');
+  }
+}
+
+/** The order already holds the most comments it may (D4121); nothing was written. */
+export class OrderCommentLimitReachedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.COMMENT_LIMIT_REACHED;
+  constructor() {
+    super('This order has reached its comment limit');
+  }
+}
+
+/** The order has no live comment with this id; a deleted, another order's or another business's answers the same. */
+export class OrderCommentNotFoundError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.COMMENT_NOT_FOUND;
+  constructor() {
+    super('No such comment');
+  }
+}
+
+/**
+ * The process hook refused the move (`onTransitionStart`): a restore out of stock or of cancelled lines, or a cancel
+ * while a fulfilment holds the units. `code` is the hook's refusal code.
+ */
+export class OrderMoveRefusedError extends DomainError {
+  constructor(readonly code: string) {
+    super(`The order move was refused: ${code}`);
+  }
+}
+
+/**
+ * A merchant's order (a duplicate, D4110) could not be placed; nothing was written. `code` is
+ * `ORDER_OUT_OF_STOCK`, `DELIVERY_UNAVAILABLE`, `ORDER_CHANGED`, `STORE_UNAVAILABLE` or `INVALID_INPUT` (D4123).
+ */
+export class OrderPlacementRefusedError extends DomainError {
+  constructor(readonly code: string) {
+    super(`The order could not be placed: ${code}`);
+  }
+}

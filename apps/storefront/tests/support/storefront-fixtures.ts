@@ -162,7 +162,7 @@ export function acceptedOrderFixture(overrides: Partial<PublicOrderAccepted> = {
     subtotal: 5000,
     discountTotal: 0,
     discounts: [],
-    orderClient: { name: 'Test Buyer', phone: '+213555123456', provinceCode: '16', townOns: '1601' },
+    orderClient: { name: 'Amina Buyer', phone: '+213555123456', provinceCode: '16', townOns: '1601' },
     orderItems: [{ variantId: '6001', quantity: 2, unitPrice: 2500, totalPrice: 5000 }],
     track: null,
     ...overrides,

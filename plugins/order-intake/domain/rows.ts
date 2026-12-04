@@ -1,5 +1,7 @@
 import type {
   Attribution,
+  HeldDevice,
+  HoldReason,
   IntakeHoldReason,
   IntakeSignalFlag,
   OrderChannel,
@@ -71,7 +73,8 @@ export interface CodOrderRow extends ReadModelScope {
   readonly createdAt: Date;
   readonly statusSince: Date;
   readonly searchText: string;
-  readonly quoteHash: string;
+  /** The claimed quote token's hash (D3409); null for an order a merchant placed (D4108). */
+  readonly quoteHash: string | null;
   /** The buyer's orders in the store before this one, read under the phone lock at intake (D2442, D3405). */
   readonly buyerOrdersBefore: number;
   readonly appliedOffers: readonly AppliedOfferRecord[];
@@ -108,8 +111,14 @@ export interface OrderCounterRow extends ReadModelScope {
   readonly count: number;
 }
 
-/** The parsed draft a hold keeps for the spam review: the phone in E.164, the Turnstile token dropped (D3429). */
-export type HeldDraft = Omit<PublicOrderDraft, 'turnstileToken'>;
+/**
+ * The parsed draft a hold keeps for the spam review: the phone in E.164, the Turnstile token (D3429) and the raw user
+ * agent (D4516) dropped.
+ */
+export type HeldDraft = Omit<PublicOrderDraft, 'turnstileToken' | 'userAgent'>;
+
+/** The params of a hold's reasons, by reason code (D4504). */
+export type HoldReasonParams = Partial<Record<IntakeHoldReason, NonNullable<HoldReason['params']>>>;
 
 /** An `intake_hold` row (D3411): a held intake, with no Vendure order, number or outbox row. */
 export interface IntakeHoldRow extends ReadModelScope {
@@ -117,6 +126,10 @@ export interface IntakeHoldRow extends ReadModelScope {
   readonly quoteHash: string;
   readonly deviceId: string;
   readonly reasons: readonly IntakeHoldReason[];
+  /** The facts behind `reasons` by code, e.g. `{JUNK_PHONE: {distinctDigits: 1}}` (D4504); null when none has any. */
+  readonly reasonParams: HoldReasonParams | null;
+  /** The device the spam engine weighed (D4516); null for a hold it did not weigh. */
+  readonly device: HeldDevice | null;
   readonly signals: readonly IntakeSignalFlag[];
   readonly draft: HeldDraft;
   /** The held 201 exactly as sent, so a replay within the window returns it unchanged (D3409). */

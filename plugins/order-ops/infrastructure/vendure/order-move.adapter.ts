@@ -1,0 +1,40 @@
+import type { CodOrderState, TenantScope } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import { AdministratorService, isGraphQlErrorResult, OrderService } from '@vendure/core';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { IllegalTransitionError, OrderMoveRefusedError } from '../../domain/errors';
+import type { ActionOrder, MoveDetails, OrderMovePort } from '../../domain/ports/order-actions.port';
+import { OrderStoreChannels, actionContextOf } from '../order-store-channels';
+import { administratorIdOf } from '../settings-activity.adapter';
+import { withOrderOpsAction } from './order-ops-action.context';
+
+/** The refusals `onTransitionStart` answers with (`OrderOpsTransitions.refusalOf`). */
+const HOOK_REFUSALS: ReadonlySet<string> = new Set([
+  C.RESTORE_OUT_OF_STOCK,
+  C.RESTORE_LINES_CANCELLED,
+  C.CANCEL_FULFILMENT_FIRST,
+]);
+
+/**
+ * {@link OrderMovePort} through Vendure's `OrderService.transitionToState` on the order's store channel, so the process
+ * hooks (stock, projection, timeline, outbox) run in the caller's transaction, told who acts and what the move records
+ * ({@link withOrderOpsAction}). A refusal becomes a typed error; a conflict thrown by the hooks passes through.
+ */
+@Injectable()
+export class VendureOrderMoves implements OrderMovePort {
+  constructor(
+    private readonly orders: OrderService,
+    private readonly stores: OrderStoreChannels,
+    private readonly administrators: AdministratorService,
+  ) {}
+
+  async move(scope: TenantScope, order: ActionOrder, to: CodOrderState, details: MoveDetails): Promise<void> {
+    const onStore = await this.stores.onStore(scope, order.storeId);
+    const actorId = await administratorIdOf(this.administrators, actionContextOf(scope));
+    const action = { ...details, orderId: order.orderId, actorKind: 'staff' as const, actorId };
+    const result = await withOrderOpsAction(action, () => this.orders.transitionToState(onStore, order.orderId, to));
+    if (!isGraphQlErrorResult(result)) return;
+    if (HOOK_REFUSALS.has(result.transitionError)) throw new OrderMoveRefusedError(result.transitionError);
+    throw new IllegalTransitionError(order.status, to);
+  }
+}

@@ -1,37 +1,27 @@
-import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { IntakeTransaction, type Placement } from '../../application/intake-transaction';
-import { acceptedAnswerOf } from '../../domain/accepted-answer';
-import type { AbandonedConversion } from '../../domain/abandoned-checkout';
+import { IntakeTransaction } from '../../application/intake-transaction';
 import { REPLAY_WINDOW_MS } from '../../domain/constants';
 import type { IntakeClaim } from '../../domain/intake';
+import { newIntakeHoldOf } from '../../domain/intake-hold-record';
+import type { AbandonedCapture, AbandonedConversion } from '../../domain/abandoned-checkout';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
+import { aHoldClaim, aPlacement, QUOTE_HASH, RECEIVED_AT, SCOPE } from '../support/placement-fixtures';
 import { A_CONTEXT, A_HOLD_ID, recordingTransactionPorts, type StepLog } from '../support/recording-ports';
 
-const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
-const QUOTE_HASH = 'a'.repeat(64);
-const RECEIVED_AT = new Date('2026-11-28T12:00:00Z');
 const OTHER_DEVICE = '9c8e1d2a-3b4c-4d5e-8f6a-0b7f3c1e6a2d';
 
-const aPlacement = (): Placement => ({
-  scope: SCOPE,
-  quoteHash: QUOTE_HASH,
-  token: aVerifiedToken(),
-  draft: aDraft(),
-  channel: 'storefront',
-  signals: [],
-  pricedWith: { orderCount: 0, uses: new Map() },
-  receivedAt: RECEIVED_AT,
-});
-
-/** The hold a duplicate of the placement wrote first: by `deviceId`, `msBefore` ms before the placement arrived. */
-const aHoldClaim = (deviceId: string, msBefore: number): IntakeClaim => ({
-  kind: 'hold',
-  id: A_HOLD_ID,
-  deviceId,
-  createdAt: new Date(RECEIVED_AT.getTime() - msBefore),
-  answer: acceptedAnswerOf({ id: A_HOLD_ID, track: null, token: aVerifiedToken(), draft: aDraft() }),
-});
+/** A hold of {@link aDraft} held as a test order. */
+const aHold = () =>
+  newIntakeHoldOf({
+    scope: SCOPE,
+    quoteHash: QUOTE_HASH,
+    token: aVerifiedToken(),
+    draft: aDraft(),
+    reasons: [{ code: 'TEST_ORDER' }],
+    device: null,
+    signals: [],
+    receivedAt: RECEIVED_AT,
+  });
 
 describe('the intake transaction (D3405)', () => {
   it('takes the quote and buyer locks first and stock and the number last', async () => {
@@ -69,6 +59,29 @@ describe('the intake transaction (D3405)', () => {
     expect(steps.slice(steps.indexOf('recordOfferUses'))).not.toContain('buildOrder');
   });
 
+  it('places a merchant order without a quote hash: no quote lock or claim, no abandoned conversion (D4110)', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const transaction = new IntakeTransaction(recordingTransactionPorts(steps));
+    const draft = { ...aDraft(), deviceId: null, pageMs: null, formMs: null };
+
+    // Act
+    const outcome = await transaction.place(A_CONTEXT, {
+      ...aPlacement(),
+      quoteHash: null,
+      draft,
+      channel: 'dashboard',
+    });
+
+    // Assert
+    expect(outcome).toEqual({ kind: 'placed', codOrderId: '5100000000000000001', orderNumber: '#00000001' });
+    expect(steps.slice(0, 2)).toEqual(['lockBuyer', 'buyerSnapshot']);
+    expect(steps).not.toContain('lockQuote');
+    expect(steps).not.toContain('findClaim');
+    expect(steps).not.toContain('markConverted');
+    expect(steps.slice(-3)).toEqual(['insertCodOrder', 'bumpCounter', 'addOutbox']);
+  });
+
   it("converts the buyer's abandoned checkout by device and phone only, stamped with the submit's arrival (D3471)", async () => {
     // Arrange
     const conversions: AbandonedConversion[] = [];
@@ -76,6 +89,7 @@ describe('the intake transaction (D3405)', () => {
     const transaction = new IntakeTransaction({
       ...ports,
       abandoned: {
+        ...ports.abandoned,
         markConverted: (_ctx, _scope, conversion) => {
           conversions.push(conversion);
           return Promise.resolve();
@@ -90,6 +104,62 @@ describe('the intake transaction (D3405)', () => {
     expect(conversions).toEqual([
       { deviceId: aDraft().deviceId, phoneE164: '+213555123456', codOrderId: '5100000000000000001', at: RECEIVED_AT },
     ]);
+  });
+
+  it("marks the buyer's abandoned checkout on hold in the hold's own transaction, from the held form (#342)", async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const marks: { capture: AbandonedCapture; at: Date }[] = [];
+    const ports = recordingTransactionPorts(steps);
+    const transaction = new IntakeTransaction({
+      ...ports,
+      abandoned: {
+        ...ports.abandoned,
+        markOnHold: (_ctx, _scope, capture, at) => {
+          steps.push('markOnHold');
+          marks.push({ capture, at });
+          return Promise.resolve();
+        },
+      },
+    });
+    const draft = aDraft();
+
+    // Act
+    const outcome = await transaction.hold(A_CONTEXT, SCOPE, aHold());
+
+    // Assert
+    expect(outcome).toEqual({ kind: 'held', holdId: A_HOLD_ID });
+    expect(steps).toEqual(['lockQuote', 'findClaim', 'insertHold', 'markOnHold']);
+    const { orderClient } = draft;
+    expect(marks).toEqual([
+      {
+        capture: {
+          deviceId: draft.deviceId,
+          phoneE164: orderClient.phone,
+          customerName: orderClient.name,
+          wilayaCode: orderClient.provinceCode,
+          communeOns: Number(orderClient.townOns),
+          address: orderClient.address ?? null,
+          stopdesk: draft.stopdesk,
+          items: draft.orderItems.map(({ variantId, quantity }) => ({ variantId, quantity })),
+          fbp: draft.fbp ?? null,
+        },
+        at: RECEIVED_AT,
+      },
+    ]);
+  });
+
+  it('marks nothing on hold when a concurrent claim of the token wins', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const transaction = new IntakeTransaction(recordingTransactionPorts(steps, aHoldClaim(OTHER_DEVICE, 1_000)));
+
+    // Act
+    const outcome = await transaction.hold(A_CONTEXT, SCOPE, aHold());
+
+    // Assert
+    expect(outcome.kind).toBe('claimed');
+    expect(steps).toEqual(['lockQuote', 'findClaim']);
   });
 
   it('rolls back to a lost race when the buyer ordered since pricing', async () => {
@@ -132,6 +202,11 @@ describe('the intake transaction (D3405)', () => {
   it.each([
     ['a hold from another device', aHoldClaim(OTHER_DEVICE, 2_000)],
     ['a hold of the same device outside the replay window', aHoldClaim(aDraft().deviceId, REPLAY_WINDOW_MS + 1)],
+    [
+      'a spam hold of the same device (D4508)',
+      aHoldClaim(aDraft().deviceId, 2_000, ['TURNSTILE_FAILED', 'TEST_ORDER']),
+    ],
+    ['a velocity hold of the same device', aHoldClaim(aDraft().deviceId, 2_000, ['DEVICE_VELOCITY'])],
     [
       'a placed order of the same device',
       {

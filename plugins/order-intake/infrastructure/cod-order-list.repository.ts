@@ -1,5 +1,5 @@
 import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { toBusinessId } from '@cod/shared';
+import { SPAM_DUPLICATE_WINDOW_HOURS, toBusinessId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
 import type {
@@ -19,8 +19,27 @@ const CURSOR_AT_COLUMN = 'cursor_at';
 /** `createdAt` as UTC ISO text with six fraction digits: a JS `Date` would cut it to the millisecond. */
 const CURSOR_AT_SQL = `to_char(${ALIAS}."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
-interface CursorRaw {
+/** The raw column carrying whether a row has a duplicate twin. */
+const DUPLICATE_COLUMN = 'is_duplicate';
+/**
+ * A pending twin of the same store, phone and variant created within the window either side (D4512). Correlated on
+ * the outer row's business and store, so another business's or store's orders never match; the window is data.
+ */
+const DUPLICATE_SQL = `(${ALIAS}.status = 'Pending' AND EXISTS (
+  SELECT 1 FROM cod_order twin
+  JOIN cod_order_item twin_line ON twin_line."businessId" = twin."businessId" AND twin_line."storeId" = twin."storeId"
+    AND twin_line."codOrderId" = twin.id
+  JOIN cod_order_item own_line ON own_line."businessId" = ${ALIAS}."businessId" AND own_line."storeId" = ${ALIAS}."storeId"
+    AND own_line."codOrderId" = ${ALIAS}.id AND own_line."variantId" = twin_line."variantId"
+  WHERE twin."businessId" = ${ALIAS}."businessId" AND twin."storeId" = ${ALIAS}."storeId" AND twin.id <> ${ALIAS}.id
+    AND twin.status = 'Pending'
+    AND twin."phoneE164" = ${ALIAS}."phoneE164"
+    AND twin."createdAt" BETWEEN ${ALIAS}."createdAt" - (CAST(:duplicateWindowHours AS integer) * interval '1 hour')
+      AND ${ALIAS}."createdAt" + (CAST(:duplicateWindowHours AS integer) * interval '1 hour')))`;
+
+interface ListRaw {
   readonly [CURSOR_AT_COLUMN]: string;
+  readonly [DUPLICATE_COLUMN]: boolean;
 }
 
 /** The row's store; `CHK_cod_order_store` makes it present, so a missing one is a broken table, never a blank. */
@@ -29,13 +48,14 @@ function storeIdOf(row: CodOrderEntity): string {
   return row.storeId;
 }
 
-const itemOf = (row: CodOrderEntity): CodOrderListItem => ({
+const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => ({
   id: row.id,
   orderId: row.orderId,
   orderNumber: row.orderNumber,
   storeId: storeIdOf(row),
   status: row.status,
   isSpam: row.isSpam,
+  isDuplicate,
   assigneeId: row.assigneeId,
   wilayaCode: row.wilayaCode,
   communeOns: row.communeOns,
@@ -74,6 +94,9 @@ function narrowed(
 ): SelectQueryBuilder<CodOrderEntity> {
   select.andWhere(inScope(query.scope));
   if (query.status !== undefined) select.andWhere(`${ALIAS}.status = :status`, { status: query.status });
+  if (query.isDuplicate !== undefined) {
+    select.andWhere(query.isDuplicate ? DUPLICATE_SQL : `NOT ${DUPLICATE_SQL}`);
+  }
   if (query.after !== undefined) {
     select.andWhere(`(${ALIAS}.createdAt, ${ALIAS}.id) < (CAST(:afterAt AS timestamptz), CAST(:afterId AS bigint))`, {
       afterAt: query.after.at,
@@ -99,15 +122,17 @@ export class CodOrderListRepository implements CodOrderListPort {
     const scope = new RequestTenantScope(toRequestContext(ctx), toBusinessId(query.businessId));
     const select = narrowed(tenantQuery(scope, this.orders, ALIAS), query)
       .addSelect(CURSOR_AT_SQL, CURSOR_AT_COLUMN)
+      .addSelect(DUPLICATE_SQL, DUPLICATE_COLUMN)
+      .setParameter('duplicateWindowHours', SPAM_DUPLICATE_WINDOW_HOURS)
       .orderBy(`${ALIAS}.createdAt`, 'DESC')
       .addOrderBy(`${ALIAS}.id`, 'DESC')
       .limit(query.limit);
-    const { entities, raw } = await select.getRawAndEntities<CursorRaw>();
+    const { entities, raw } = await select.getRawAndEntities<ListRaw>();
     // Without joins TypeORM answers one raw row per entity, in the same order.
     return entities.map((row, index) => {
       const at = raw[index]?.[CURSOR_AT_COLUMN];
       if (at === undefined) throw new Error('A cod_order list row came back without its cursor');
-      return { item: itemOf(row), cursor: { at, id: row.id } };
+      return { item: itemOf(row, raw[index]?.[DUPLICATE_COLUMN] === true), cursor: { at, id: row.id } };
     });
   }
 }

@@ -135,6 +135,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // Reads job rows of both catalog-import job tables across businesses (ids, scope, status, actor, times; never a
   // payload) for the worker and the job reconciler; every write goes through TenantRepository (P2.S2 Task 6, D2212).
   '**/plugins/catalog-import/infrastructure/postgres-job-scan.ts',
+  // The nightly consistency check reads `cod_order` joined to Vendure's `order` across businesses: ids, `businessId`
+  // and the two state words only, never a name or phone; it writes nothing (P4.S1 Task 12, ADR 0009 Consequences).
+  '**/plugins/order-ops/infrastructure/consistency-check.reader.ts',
 ];
 
 export const RAW_DATA_ACCESS_MESSAGE =

@@ -32,7 +32,10 @@ export type CodOrderListItem = Pick<
   | 'signals'
   | 'createdAt'
   | 'statusSince'
->;
+> & {
+  /** Another pending order of the same phone and variant lies within the duplicate window (D4512). */
+  readonly isDuplicate: boolean;
+};
 
 /** The keyset position of a row: its `createdAt` as UTC ISO text with microseconds, and its id. */
 export interface CodOrderCursor {
@@ -58,6 +61,8 @@ export interface CodOrderListQuery {
   /** The rows that may appear; it names at least one store. */
   readonly scope: CodOrderListScope;
   readonly status?: CodOrderStatus;
+  /** Only duplicates (true) or only the others (false). */
+  readonly isDuplicate?: boolean;
   /** Only rows after this position. */
   readonly after?: CodOrderCursor;
   readonly limit: number;

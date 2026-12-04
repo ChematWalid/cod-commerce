@@ -62,6 +62,17 @@ export const BAD_FIXTURE_VIOLATIONS: readonly ArchitectureViolation[] = [
   ),
   violation('order-intake-entry-infra-only', 'api/uses-order-intake-package.ts', ORDER_INTAKE_ENTRY),
   violation('order-intake-entry-infra-only', 'application/uses-order-intake-package.ts', ORDER_INTAKE_ENTRY),
+  violation(
+    'no-intake-test-kits-outside-order-ops-tests',
+    'tests/unit/uses-intake-kit.ts',
+    'plugins/order-intake/tests/integration/placing-kit.ts',
+  ),
+  // order-ops reaches the cod_order read model through intake's entry from infrastructure/ only (D4100).
+  {
+    rule: 'order-intake-entry-infra-only',
+    from: 'plugins/order-ops/application/uses-order-intake-package.ts',
+    to: ORDER_INTAKE_ENTRY,
+  },
   // Catalog never imports offers (D2402); the fixture lives in the catalog plugin, not in `bad`.
   {
     rule: 'catalog-no-offers',
