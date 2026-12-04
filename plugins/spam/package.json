@@ -18,6 +18,7 @@
   "dependencies": {
     "@cod/plugin-merchant-shell": "workspace:*",
     "@cod/plugin-order-intake": "workspace:*",
+    "@cod/plugin-platform-jobs": "workspace:*",
     "@cod/plugin-platform-outbox": "workspace:*",
     "@cod/plugin-rbac": "workspace:*",
     "@cod/plugin-tenancy": "workspace:*",

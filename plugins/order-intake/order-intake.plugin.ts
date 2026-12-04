@@ -14,6 +14,7 @@ import { orderIntakeAdminApiSchema } from './api/schema';
 import { VisitorsController } from './api/visitors.controller';
 import { HoldReview } from './application/hold-review';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
+import { configureIntakeHoldPurge } from './infrastructure/intake-hold-purge.task';
 import { configureIntakeSpoolReplay } from './infrastructure/intake-spool-replay.task';
 import { INTAKE_SPOOL_PROVIDERS } from './infrastructure/intake-spool.providers';
 import { SpamGateRegistry } from './infrastructure/spam-gate.registry';
@@ -72,7 +73,9 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     resolvers: [CodOrdersResolver, AbandonedCheckoutsResolver, LiveSnapshotResolver],
   },
   configuration: (config) =>
-    configureIntakeSpoolReplay(configureVisitorTasks(configureAbandonedPurge(configureOrderMechanics(config)))),
+    configureIntakeSpoolReplay(
+      configureIntakeHoldPurge(configureVisitorTasks(configureAbandonedPurge(configureOrderMechanics(config)))),
+    ),
   compatibility: '^3.8.0',
 })
 // A Vendure plugin is a decorated class; `init` keeps its options where the providers read them.

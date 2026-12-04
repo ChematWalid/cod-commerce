@@ -16,7 +16,9 @@ import { TypeOrmBuyerStanding } from './infrastructure/buyer-standing.repository
 import { SPAM_OPTIONS, type SpamPluginOptions } from './infrastructure/plugin-options';
 import { SPAM_ENTITIES } from './infrastructure/spam-entities';
 import { SpamGateAdapter } from './infrastructure/spam-gate.adapter';
+import { configureDailySummary } from './infrastructure/daily-summary.task';
 import { SPAM_REVIEW_PROVIDERS } from './infrastructure/spam-review.providers';
+import { SPAM_SUMMARY_PROVIDERS } from './infrastructure/spam-summary.providers';
 import { TypeOrmSpamLevel } from './infrastructure/spam-level.repository';
 import { ValkeyDeviceVelocity } from './infrastructure/valkey-device-velocity';
 import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './infrastructure/velocity-valkey';
@@ -49,9 +51,11 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
       inject: [BUYER_STANDING, SPAM_LEVEL, DEVICE_VELOCITY],
     },
     ...SPAM_REVIEW_PROVIDERS,
+    ...SPAM_SUMMARY_PROVIDERS,
     SpamCallers,
   ],
   controllers: [HeldOrdersController, SpamSettingsController, SpamListsController, BansController],
+  configuration: configureDailySummary,
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

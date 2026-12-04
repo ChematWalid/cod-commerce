@@ -37,4 +37,6 @@ export const E2E_PORTS = {
   p4SpamLists: 3073,
   /** P4.S5's ban and unban (Task 11). */
   p4SpamBan: 3074,
+  /** P4.S5's daily summary job (Task 12). */
+  p4SpamSummary: 3075,
 } as const;

@@ -11,3 +11,15 @@ export const VELOCITY_VALKEY_TIMEOUT_MS = 250;
 
 /** The protection level of a store that saved no spam settings (D4505). */
 export const DEFAULT_SPAM_LEVEL: SpamLevel = SPAM_SETTINGS_DEFAULTS.level;
+
+/** The daily summary's scheduled task id (D120 heartbeat). */
+export const DAILY_SUMMARY_TASK_ID = 'spam-daily-summary';
+
+/** Every 15 minutes UTC: a store's summary goes at the first run after its local `summaryTime`, a missed run is made up. */
+export const DAILY_SUMMARY_SCHEDULE = '*/15 * * * *';
+
+/** The task's timeout: under the 15-minute interval. */
+export const DAILY_SUMMARY_TIMEOUT_MS = 600_000;
+
+/** Active stores one summary page reads from tenancy's directory. */
+export const SUMMARY_STORE_PAGE = 200;

@@ -1861,6 +1861,9 @@ importers:
       '@cod/plugin-order-intake':
         specifier: workspace:*
         version: link:../order-intake
+      '@cod/plugin-platform-jobs':
+        specifier: workspace:*
+        version: link:../platform-jobs
       '@cod/plugin-platform-outbox':
         specifier: workspace:*
         version: link:../platform-outbox

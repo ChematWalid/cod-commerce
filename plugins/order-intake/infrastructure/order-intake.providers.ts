@@ -3,6 +3,7 @@ import type { AbandonedCheckoutLogger } from '../domain/ports/abandoned-checkout
 import { AbandonedCheckoutService, type AbandonedCheckoutPorts } from '../application/abandoned-checkout.service';
 import { CodOrderQueryService, type CodOrderQueryPorts } from '../application/cod-order-query.service';
 import { HoldReview, type HoldReviewPorts } from '../application/hold-review';
+import { IntakeHoldPurgeService, type IntakeHoldPurgePorts } from '../application/intake-hold-purge.service';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
 import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
@@ -26,6 +27,7 @@ import { TenancyBusinessDirectory } from './tenancy-business-directory.adapter';
 import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
 import { OutboxOrderPlaced } from './order-placed.outbox';
 import { SPAM_GATE } from '../domain/spam-gate';
+import { IntakeHoldPurgeRepository } from './intake-hold-purge.repository';
 import { TypeOrmIntakeHoldStore } from './intake-hold.writer';
 import { IntakeRateLimits } from './intake-rate-limits';
 import { INTAKE_CHALLENGE, INTAKE_SCREENING_ADAPTERS } from './intake-screening.providers';
@@ -79,6 +81,7 @@ const ADAPTERS: Provider[] = [
   VisitorRateLimits,
   PgVisitorWriter,
   VisitorSessionRepository,
+  IntakeHoldPurgeRepository,
   VisitorsBootstrap,
   ...INTAKE_SCREENING_ADAPTERS,
 ];
@@ -166,6 +169,12 @@ const VISITOR_SESSION_PURGE_PORTS = {
   cursor: ValkeyPurgeCursor,
 } as const satisfies Record<keyof VisitorSessionPurgePorts, InjectionToken>;
 
+const INTAKE_HOLD_PURGE_PORTS = {
+  holds: IntakeHoldPurgeRepository,
+  businesses: TenancyBusinessDirectory,
+  cursor: ValkeyPurgeCursor,
+} as const satisfies Record<keyof IntakeHoldPurgePorts, InjectionToken>;
+
 /** Every provider of the order intake besides the channel provisioning. */
 export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   ...ADAPTERS,
@@ -179,4 +188,5 @@ export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   fromPorts(VisitorService, VISITOR_PORTS),
   fromPorts(VisitorFlushService, VISITOR_FLUSH_PORTS),
   fromPorts(VisitorSessionPurgeService, VISITOR_SESSION_PURGE_PORTS),
+  fromPorts(IntakeHoldPurgeService, INTAKE_HOLD_PURGE_PORTS),
 ];

@@ -188,3 +188,21 @@ export const ABANDONED_PURGE_TIMEOUT_MS = 300_000;
  * run's promise. Rows left are still past the cutoff at the next daily run, which deletes them.
  */
 export const ABANDONED_PURGE_BUDGET_MS = 240_000;
+
+/** The `intake_hold` expiry purge's scheduled task id (D4515, D120 heartbeat). */
+export const INTAKE_HOLD_PURGE_TASK_ID = 'intake-hold-purge';
+
+/** Daily at 04:15 UTC: a missed run is made up by the next, which finds every hold past its `expiresAt`. */
+export const INTAKE_HOLD_PURGE_SCHEDULE = '15 4 * * *';
+
+/** Businesses one hold purge page reads from tenancy's directory. */
+export const INTAKE_HOLD_PURGE_BUSINESS_PAGE = 500;
+
+/** Holds one purge statement deletes, oldest first: short statements, no long locks. */
+export const INTAKE_HOLD_PURGE_BATCH_SIZE = 1000;
+
+/** The hold purge task's timeout: five minutes, as the abandoned-checkout purge's. */
+export const INTAKE_HOLD_PURGE_TIMEOUT_MS = 300_000;
+
+/** How long one hold purge run deletes before it stops between batches, under the timeout. */
+export const INTAKE_HOLD_PURGE_BUDGET_MS = 240_000;
