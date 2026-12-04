@@ -26,7 +26,7 @@ export const dashboardOrderClientSchema = z.strictObject({
  * One line of a merchant's order: a variant and a quantity. `productId` is accepted so a prefill can be sent back as it
  * came, and ignored: the variant names the product. Any price field is refused: the server prices (ADR 0004).
  */
-const dashboardOrderLineSchema = z.strictObject({
+export const dashboardOrderLineSchema = z.strictObject({
   variantId: pricingIdSchema,
   quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
   productId: z.string().nullish(),
