@@ -1,6 +1,7 @@
 // The public entry of the order intake: only the server registers the plugin and runs its channel converge on
 // `migrate` (D3407); the storefront app calls its REST routes through the same-origin relay (ADR 0017) and never
-// imports it.
+// imports it. Order-ops' infrastructure projects its state changes onto `cod_order` and reads it through the
+// projector and the reader (D4100, D4109).
 export { OrderIntakePlugin } from './order-intake.plugin';
 export type { OrderIntakePluginOptions } from './infrastructure/plugin-options';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context.port';
@@ -11,3 +12,16 @@ export {
 } from './infrastructure/vendure/order-channel-converge.service';
 export { VISITOR_EVENT_SCHEMA } from './infrastructure/visitor-event-schema';
 export { VisitorFlushService } from './application/visitor-flush.service';
+export {
+  type CodOrderCancel,
+  type CodOrderProjection,
+  type CodOrderProjectionOutcome,
+  CodOrderProjector,
+} from './infrastructure/cod-order.projector';
+export {
+  type CancelReasonCount,
+  type CodOrderLineView,
+  CodOrderReader,
+  type CodOrderView,
+} from './infrastructure/cod-order.reader';
+export type { ReadModelScope } from './domain/rows';

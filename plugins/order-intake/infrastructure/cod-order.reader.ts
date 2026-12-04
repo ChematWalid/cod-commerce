@@ -1,0 +1,90 @@
+import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
+import type { CodOrderState, TenantScope } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import type { CodOrderItemKind } from '../domain/rows';
+import { CodOrderItemEntity } from './cod-order-item.entity';
+import { CodOrderEntity } from './cod-order.entity';
+
+/** One line of an order, enough to rebuild its cart (#353) or check its stock. Ids are decimal strings. */
+export interface CodOrderLineView {
+  readonly variantId: string;
+  readonly productId: string | null;
+  readonly quantity: number;
+  readonly unitPrice: number;
+  readonly kind: CodOrderItemKind | null;
+}
+
+/** A `cod_order` row as order-ops reads it (D4100): `id` is the public id, `orderId` the Vendure order. */
+export interface CodOrderView {
+  readonly id: string;
+  readonly orderId: string;
+  readonly storeId: string;
+  readonly status: CodOrderState;
+  readonly deviceId: string | null;
+  readonly isSpam: boolean;
+  readonly customerName: string;
+  readonly phone: string;
+  /** Whole DZD. */
+  readonly total: number;
+  readonly createdAt: Date;
+  readonly customStatusId: string | null;
+  readonly items: readonly CodOrderLineView[];
+}
+
+/** How many of the business's orders a cancel reason is recorded on. */
+export interface CancelReasonCount {
+  readonly cancelReasonId: string;
+  readonly count: number;
+}
+
+const lineOf = ({ variantId, productId, quantity, unitPrice, kind }: CodOrderItemEntity): CodOrderLineView => ({
+  variantId,
+  productId,
+  quantity,
+  unitPrice,
+  kind,
+});
+
+/** Reads the `cod_order` read model for order-ops (D4100), through `TenantRepository` only (ADR 0002). */
+@Injectable()
+export class CodOrderReader {
+  private readonly orders: TenantRepository<CodOrderEntity>;
+  private readonly items: TenantRepository<CodOrderItemEntity>;
+
+  constructor(repositories: TenantRepositoryFactory) {
+    this.orders = repositories.for(CodOrderEntity);
+    this.items = repositories.for(CodOrderItemEntity);
+  }
+
+  /** The business's order with public id `id` and its lines, or null for another business's or an unknown id. */
+  async findById(scope: TenantScope, id: string): Promise<CodOrderView | null> {
+    const row = await this.orders.findOne(scope, { id });
+    if (row === null) return null;
+    const lines = await this.items.find(scope, { where: { codOrderId: row.id }, order: { id: 'ASC' } });
+    return {
+      id: row.id,
+      orderId: row.orderId,
+      storeId: String(row.storeId),
+      status: row.status,
+      deviceId: row.deviceId,
+      isSpam: row.isSpam,
+      customerName: row.customerName,
+      phone: row.phoneE164,
+      total: row.total,
+      createdAt: row.createdAt,
+      customStatusId: row.customStatusId,
+      items: lines.map(lineOf),
+    };
+  }
+
+  /** For each cancel reason of the business that orders record, how many do. */
+  async countByCancelReason(scope: TenantScope): Promise<readonly CancelReasonCount[]> {
+    const rows = await tenantQuery(scope, this.orders, 'o')
+      .select('o.cancelReasonId', 'cancelReasonId')
+      .addSelect('COUNT(*)::int', 'count')
+      .andWhere('o.cancelReasonId IS NOT NULL')
+      .groupBy('o.cancelReasonId')
+      .getRawMany<CancelReasonCount>();
+    return rows.map(({ cancelReasonId, count }) => ({ cancelReasonId, count }));
+  }
+}

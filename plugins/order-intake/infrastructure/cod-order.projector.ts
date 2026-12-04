@@ -1,0 +1,131 @@
+import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
+import { type CodOrderState, type OrderActorKind, toStoreId } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import { type ID, type RequestContext, TransactionalConnection } from '@vendure/core';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
+import { asOperationContext } from '../domain/ports/operation-context.port';
+import type { ReadModelScope } from '../domain/rows';
+import { CodOrderEntity } from './cod-order.entity';
+import { PgOrderCounter } from './pg-order-counter';
+import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
+
+/** The cancel an order enters; null on a projection clears it (a restore). */
+export interface CodOrderCancel {
+  readonly reasonId: string | null;
+  readonly note: string | null;
+  readonly source: OrderActorKind;
+}
+
+/** One state change of an order, as order-ops projects it onto `cod_order` (D4100). Absent fields are left alone. */
+export interface CodOrderProjection {
+  /** The Vendure order id. */
+  readonly orderId: string;
+  readonly to: CodOrderState;
+  readonly at: Date;
+  readonly customStatusId?: string | null;
+  readonly cancel?: CodOrderCancel | null;
+  readonly scheduledAt?: Date | null;
+  /** Kept only on the first confirm: a row that has one keeps it. */
+  readonly confirmedAt?: Date;
+  readonly isSpam?: boolean;
+}
+
+/** What a projection found: the row and the status it left, or no row of the scope's business. */
+export type CodOrderProjectionOutcome =
+  | {
+      readonly kind: 'projected';
+      readonly codOrderId: string;
+      readonly storeId: string;
+      readonly from: CodOrderState;
+      readonly statusChanged: boolean;
+    }
+  | { readonly kind: 'not-found' };
+
+const NOT_FOUND: CodOrderProjectionOutcome = { kind: 'not-found' };
+
+const CANCEL_CLEARED = { cancelReasonId: null, cancelNote: null, cancelSource: null } as const;
+
+const cancelColumns = (cancel: CodOrderCancel | null): QueryDeepPartialEntity<CodOrderEntity> =>
+  cancel === null
+    ? CANCEL_CLEARED
+    : { cancelReasonId: cancel.reasonId, cancelNote: cancel.note, cancelSource: cancel.source };
+
+/** The plain fields `change` names; an absent one is left alone. */
+function namedColumns({
+  customStatusId,
+  scheduledAt,
+  isSpam,
+}: CodOrderProjection): QueryDeepPartialEntity<CodOrderEntity> {
+  return {
+    ...(customStatusId === undefined ? {} : { customStatusId }),
+    ...(scheduledAt === undefined ? {} : { scheduledAt }),
+    ...(isSpam === undefined ? {} : { isSpam }),
+  };
+}
+
+/**
+ * The column changes of `change` on `row`: the status columns only when the status moves, `confirmedAt` only while the
+ * row has none, the cancel when `change` names one (null clears it).
+ */
+export function projectionPatchOf(
+  row: Pick<CodOrderEntity, 'status' | 'confirmedAt'>,
+  change: CodOrderProjection,
+): QueryDeepPartialEntity<CodOrderEntity> {
+  const { to, at, cancel, confirmedAt } = change;
+  const firstConfirm = confirmedAt !== undefined && row.confirmedAt === null;
+  return {
+    ...(row.status === to ? {} : { status: to, statusSince: at, lastStatusAt: at }),
+    ...(cancel === undefined ? {} : cancelColumns(cancel)),
+    ...(firstConfirm ? { confirmedAt } : {}),
+    ...namedColumns(change),
+  };
+}
+
+/**
+ * Projects order-ops' state changes onto the `cod_order` read model (ADR 0009 §9, D4100) and moves the order between
+ * the store's status counts, in the caller's transaction (or one of its own when the caller has none). The row is
+ * locked first and the two counter rows in status order, so concurrent moves of one store cannot deadlock.
+ */
+@Injectable()
+export class CodOrderProjector {
+  private readonly orders: TenantRepository<CodOrderEntity>;
+
+  constructor(
+    repositories: TenantRepositoryFactory,
+    private readonly connection: TransactionalConnection,
+    private readonly counter: PgOrderCounter,
+    private readonly channels: TenancyStoreChannels,
+  ) {
+    this.orders = repositories.for(CodOrderEntity);
+  }
+
+  /**
+   * Applies `change` to the business's order `change.orderId`. A status equal to the current one moves no count and
+   * keeps `statusSince`, so a repeated projection changes nothing; another business's or an unknown order is
+   * `not-found` and changes nothing.
+   */
+  project(scope: RequestTenantScope, change: CodOrderProjection): Promise<CodOrderProjectionOutcome> {
+    return this.connection.withTransaction(scope.ctx, async (ctx) => {
+      const tenant = new RequestTenantScope(ctx, scope.businessId);
+      const row = await tenantQuery(tenant, this.orders, 'o')
+        .andWhere('o.orderId = :orderId', { orderId: change.orderId })
+        .setLock('pessimistic_write')
+        .getOne();
+      if (row === null) return NOT_FOUND;
+      const storeId = String(row.storeId);
+      const patch = projectionPatchOf(row, change);
+      if (Object.keys(patch).length > 0) await this.orders.update(tenant, { id: row.id }, patch);
+      const statusChanged = row.status !== change.to;
+      if (statusChanged) {
+        const counterScope = { businessId: scope.businessId, storeId: toStoreId(storeId) };
+        await this.counter.move(asOperationContext(ctx), counterScope, row.status, change.to);
+      }
+      return { kind: 'projected', codOrderId: row.id, storeId, from: row.status, statusChanged };
+    });
+  }
+
+  /** The business and store of the order channel `channelId` (D4109), or null for a channel no store owns. */
+  scopeOfOrderChannel(ctx: RequestContext, channelId: ID): Promise<ReadModelScope | null> {
+    return this.channels.scopeOfChannel(asOperationContext(ctx), String(channelId));
+  }
+}
