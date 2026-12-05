@@ -16,6 +16,7 @@ import { CodOrderQueryService } from './application/cod-order-query.service';
 import { HoldReview } from './application/hold-review';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
 import { CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
+import { CodOrderCountsReader } from './infrastructure/cod-order-counts.reader';
 import { CodOrderProjector } from './infrastructure/cod-order.projector';
 import { CodOrderReader } from './infrastructure/cod-order.reader';
 import { DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
@@ -71,6 +72,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     OrderIntakeLifecycleHook,
     ...ORDER_INTAKE_PROVIDERS,
     ...INTAKE_SPOOL_PROVIDERS,
+    CodOrderCountsReader,
   ],
   exports: [
     OrderChannelConvergeService,
@@ -82,6 +84,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     SpamGateRegistry,
     HoldReview,
     CodOrderQueryService,
+    CodOrderCountsReader,
   ],
   controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
   adminApiExtensions: {

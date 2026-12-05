@@ -34,6 +34,9 @@ export { codOrderScopeOf } from './domain/cod-order-reach';
 // The merchant orders list (D4200): order-ops serves `GET /orders` through it.
 export { type CodOrderListPageRequest, CodOrderQueryService } from './application/cod-order-query.service';
 export type { CodOrderListItem, CodOrderListPage, CodOrderPageInfo } from './domain/cod-order-list';
+// The list's tab counts (D4213): order-ops serves `GET /orders/counts` through it.
+export { type CodOrderCountsRequest, CodOrderCountsReader } from './infrastructure/cod-order-counts.reader';
+export type { CodOrderTabCount, CodOrderTabCounts } from './domain/cod-order-counts';
 export { listCallerOf } from './api/list-caller';
 // A merchant's order (D4110): the duplicate reads its source order and places through the intake transaction.
 export { type DashboardPlacedOrder, DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
