@@ -3,9 +3,11 @@ import {
   type Attribution,
   BUYER_ADDRESS_MAX,
   BUYER_NOTE_MAX,
+  type CustomFieldValues,
   type IntakeSignalFlag,
   type OrderActorKind,
   type OrderChannel,
+  type ShippingPriceSource,
 } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { AppliedOfferRecord, CodOrderStatus } from '../domain/rows';
@@ -168,4 +170,16 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'timestamptz', nullable: true })
   confirmedAt!: Date | null;
+
+  /*
+   * Order detail (P4.S3, D4303, D4307). The shipping price is never stored: it is `total + discountTotal − Σ item
+   * totalPrice`, which holds for every row. A constant default adds the column without rewriting the table.
+   */
+
+  /** Where the shipping price came from; null reads as `quote` (every order before P4.S3). */
+  @Column({ type: 'text', nullable: true })
+  shippingPriceSource!: ShippingPriceSource | null;
+
+  @Column({ type: 'jsonb', default: () => "'{}'" })
+  customFieldValues!: CustomFieldValues;
 }

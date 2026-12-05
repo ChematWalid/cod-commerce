@@ -26,3 +26,6 @@ export const customFieldDefinitionSchema = z
 
 /** A parsed {@link customFieldDefinitionSchema}. */
 export type CustomFieldDefinition = z.output<typeof customFieldDefinitionSchema>;
+
+/** An order's custom field values by field key (`cod_order.customFieldValues`, D4307): a number field holds a number. */
+export type CustomFieldValues = Readonly<Record<string, string | number>>;

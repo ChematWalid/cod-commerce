@@ -46,8 +46,8 @@ export interface CodOrderSource {
 }
 
 /** The words a merchant search matches: the number, the buyer's name and phone, lower-cased. */
-const searchTextOf = (source: CodOrderSource): string =>
-  [source.orderNumber, source.draft.orderClient.name, source.draft.orderClient.phone].join(' ').toLowerCase();
+export const searchTextOf = (orderNumber: string | null, name: string, phoneE164: string): string =>
+  [orderNumber ?? '', name, phoneE164].join(' ').toLowerCase();
 
 /** Who receives the parcel, where and how, as the buyer typed it (D3416); no address or note stays null (#352). */
 const buyerFactsOf = ({ orderClient, stopdesk, overweightFeeShown }: PlacedDraft) => ({
@@ -93,7 +93,7 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
     scheduledAt: null,
     createdAt: receivedAt,
     statusSince: receivedAt,
-    searchText: searchTextOf(source),
+    searchText: searchTextOf(source.orderNumber, draft.orderClient.name, draft.orderClient.phone),
     quoteHash: source.quoteHash,
     buyerOrdersBefore: source.buyerOrdersBefore,
     appliedOffers: [...token.applied],

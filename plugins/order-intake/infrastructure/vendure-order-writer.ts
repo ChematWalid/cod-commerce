@@ -54,6 +54,20 @@ export class VendureOrderWriter implements OrderWriterPort {
     return String(customer.id);
   }
 
+  /**
+   * Moves the placed order `orderId` to the business's guest customer of `recipient`'s phone (D3408), through Vendure
+   * so the order's history records the change. `ctx` must be on the order's channel.
+   */
+  async moveToGuest(
+    ctx: OperationContext,
+    businessId: string,
+    orderId: string,
+    recipient: OrderRecipient,
+  ): Promise<void> {
+    const customerId = await this.ensureGuest(ctx, businessId, recipient);
+    await this.orders.updateOrderCustomer(toRequestContext(ctx), { orderId, customerId });
+  }
+
   async buildOrder(ctx: OperationContext, request: OrderBuildRequest): Promise<BuiltOrder> {
     const requestContext = toRequestContext(ctx);
     const { id } = await this.orders.create(requestContext);

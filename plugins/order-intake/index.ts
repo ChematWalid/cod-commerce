@@ -18,6 +18,8 @@ export { VISITOR_EVENT_SCHEMA } from './infrastructure/visitor-event-schema';
 export { VisitorFlushService } from './application/visitor-flush.service';
 export {
   type CodOrderCancel,
+  type CodOrderEditFields,
+  type CodOrderEditItem,
   type CodOrderProjection,
   type CodOrderProjectionOutcome,
   CodOrderProjector,

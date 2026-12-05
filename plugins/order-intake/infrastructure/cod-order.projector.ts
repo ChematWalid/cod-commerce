@@ -1,13 +1,23 @@
-import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { type CodOrderState, type OrderActorKind, toStoreId } from '@cod/shared';
-import { Injectable } from '@nestjs/common';
+import {
+  RequestTenantScope,
+  SNOWFLAKE_ID_GENERATOR,
+  type SnowflakeIdGeneratorPort,
+  type TenantRepository,
+  TenantRepositoryFactory,
+  tenantQuery,
+} from '@cod/plugin-tenancy';
+import { type CodOrderState, type OrderActorKind, type ShippingPriceSource, toStoreId } from '@cod/shared';
+import { Inject, Injectable } from '@nestjs/common';
 import { type ID, type RequestContext, TransactionalConnection } from '@vendure/core';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
+import { searchTextOf } from '../domain/cod-order-record';
 import { asOperationContext } from '../domain/ports/operation-context.port';
-import type { ReadModelScope } from '../domain/rows';
+import type { CodOrderItemRow, CodOrderRow, ReadModelScope } from '../domain/rows';
 import { CodOrderEntity } from './cod-order.entity';
+import { CodOrderItemEntity } from './cod-order-item.entity';
 import { PgOrderCounter } from './pg-order-counter';
 import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
+import { VendureOrderWriter } from './vendure-order-writer';
 
 /** The cancel an order enters; null on a projection clears it (a restore). */
 export interface CodOrderCancel {
@@ -86,6 +96,61 @@ export function projectionPatchOf(
 }
 
 /**
+ * The `cod_order` columns an order edit rewrites (D4310): the totals and offers the engine re-priced, the buyer and the
+ * delivery as edited. `itemCount` and `searchText` follow from these and the lines.
+ */
+export type CodOrderEditFields = Pick<
+  CodOrderRow,
+  | 'total'
+  | 'discountTotal'
+  | 'hasDiscount'
+  | 'offerIds'
+  | 'appliedOffers'
+  | 'buyerOrdersBefore'
+  | 'wilayaCode'
+  | 'communeOns'
+  | 'deliveryType'
+  | 'phoneE164'
+  | 'customerName'
+  | 'address'
+  | 'buyerNote'
+> & { readonly shippingPriceSource: ShippingPriceSource };
+
+/**
+ * One line of an edited order, as its `cod_order_item` row keeps it. Lines are a list, never keyed by variant: a gift
+ * or add-on line sharing a cart line's variant stays its own row (`kind`, `giftOfferId`, `addonOfferId`).
+ */
+export type CodOrderEditItem = Omit<CodOrderItemRow, 'id' | 'codOrderId' | 'businessId' | 'storeId'>;
+
+/** The column changes of an edit, named one by one so a wider object passed as `fields` writes nothing else. */
+function editPatchOf(
+  orderNumber: string | null,
+  fields: CodOrderEditFields,
+  items: readonly CodOrderEditItem[],
+): QueryDeepPartialEntity<CodOrderEntity> {
+  const { total, discountTotal, hasDiscount, buyerOrdersBefore, shippingPriceSource } = fields;
+  const { wilayaCode, communeOns, deliveryType, phoneE164, customerName, address, buyerNote } = fields;
+  return {
+    total,
+    discountTotal,
+    hasDiscount,
+    buyerOrdersBefore,
+    shippingPriceSource,
+    wilayaCode,
+    communeOns,
+    deliveryType,
+    phoneE164,
+    customerName,
+    address,
+    buyerNote,
+    offerIds: [...fields.offerIds],
+    appliedOffers: [...fields.appliedOffers],
+    itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
+    searchText: searchTextOf(orderNumber, customerName, phoneE164),
+  };
+}
+
+/**
  * Projects order-ops' state changes onto the `cod_order` read model (ADR 0009 §9, D4100) and moves the order between
  * the store's status counts, in the caller's transaction (or one of its own when the caller has none). The row is
  * locked first and the two counter rows in status order, so concurrent moves of one store cannot deadlock. That order
@@ -94,14 +159,19 @@ export function projectionPatchOf(
 @Injectable()
 export class CodOrderProjector {
   private readonly orders: TenantRepository<CodOrderEntity>;
+  private readonly items: TenantRepository<CodOrderItemEntity>;
 
+  // eslint-disable-next-line max-params -- the read model's one writer (D4310): rows, lines, counts, channels, guest
   constructor(
     repositories: TenantRepositoryFactory,
     private readonly connection: TransactionalConnection,
     private readonly counter: PgOrderCounter,
     private readonly channels: TenancyStoreChannels,
+    private readonly writer: VendureOrderWriter,
+    @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
   ) {
     this.orders = repositories.for(CodOrderEntity);
+    this.items = repositories.for(CodOrderItemEntity);
   }
 
   /**
@@ -135,6 +205,65 @@ export class CodOrderProjector {
       const firstConfirm = 'confirmedAt' in patch;
       return { kind: 'projected', codOrderId: row.id, storeId, from: row.status, statusChanged, firstConfirm };
     });
+  }
+
+  /**
+   * Rewrites the business's order `codOrderId` after an edit (D4310): its totals, offers, buyer and delivery from
+   * `fields`, and its lines replaced by `items` (lines left at quantity 0 on the Vendure order are not passed). Runs in
+   * the caller's transaction (or one of its own) under the row lock and moves no status count. False when the business
+   * has no such order; nothing is written then.
+   */
+  async applyEdit(
+    scope: RequestTenantScope,
+    codOrderId: string,
+    fields: CodOrderEditFields,
+    items: readonly CodOrderEditItem[],
+  ): Promise<boolean> {
+    return this.connection.withTransaction(scope.ctx, async (ctx) => {
+      const tenant = new RequestTenantScope(ctx, scope.businessId);
+      const row = await this.lockedRow(tenant, codOrderId);
+      if (row === null) return false;
+      await this.orders.update(tenant, { id: row.id }, editPatchOf(row.orderNumber, fields, items));
+      await this.items.delete(tenant, { codOrderId: row.id });
+      for (const item of items) {
+        const line = { ...item, id: this.ids.next(), storeId: row.storeId, codOrderId: row.id };
+        await this.items.insert(tenant, { ...line, offerIds: [...item.offerIds] });
+      }
+      return true;
+    });
+  }
+
+  /**
+   * Moves the business's order `codOrderId` to the guest customer of `phoneE164` (one per business and phone, D3408,
+   * ADR 0009 §7), created with the row's buyer name when new, and writes the phone and search words on the row. Run it
+   * after {@link applyEdit} so a renamed buyer's guest carries the new name. `scope.ctx` must be on the order's store
+   * channel: Vendure finds the order there only. Runs in the caller's transaction (or one of its own); false when the
+   * business has no such order.
+   */
+  async relinkGuest(scope: RequestTenantScope, codOrderId: string, phoneE164: string): Promise<boolean> {
+    return this.connection.withTransaction(scope.ctx, async (ctx) => {
+      const tenant = new RequestTenantScope(ctx, scope.businessId);
+      const row = await this.lockedRow(tenant, codOrderId);
+      if (row === null) return false;
+      const recipient = {
+        name: row.customerName,
+        phoneE164,
+        provinceCode: row.wilayaCode,
+        townOns: String(row.communeOns),
+      };
+      await this.writer.moveToGuest(asOperationContext(ctx), String(scope.businessId), row.orderId, recipient);
+      const searchText = searchTextOf(row.orderNumber, row.customerName, phoneE164);
+      await this.orders.update(tenant, { id: row.id }, { phoneE164, searchText });
+      return true;
+    });
+  }
+
+  /** The business's order `codOrderId`, locked for the transaction, or null. */
+  private lockedRow(tenant: RequestTenantScope, codOrderId: string): Promise<CodOrderEntity | null> {
+    return tenantQuery(tenant, this.orders, 'o')
+      .andWhere('o.id = :codOrderId', { codOrderId })
+      .setLock('pessimistic_write')
+      .getOne();
   }
 
   /** The business and store of the order channel `channelId` (D4109), or null for a channel no store owns. */
