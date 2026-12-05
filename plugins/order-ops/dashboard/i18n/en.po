@@ -1104,6 +1104,350 @@ msgid "order-ops.detail-cancel-keep"
 msgstr "Keep order"
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-create-title"
+msgstr "New order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-page-title"
+msgstr "Duplicate order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-title"
+msgstr "Edit order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-create-submit"
+msgstr "Create order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-submit"
+msgstr "Save changes"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-created"
+msgstr "Order created."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-saved"
+msgstr "Order updated."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-lines-title"
+msgstr "Products"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-buyer-title"
+msgstr "Customer"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-summary-title"
+msgstr "Total"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-store"
+msgstr "Store"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-store-hint"
+msgstr "Changing the store starts the product list again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-no-store"
+msgstr "You have no store to create an order in."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-add-products"
+msgstr "Add products"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-lines-empty"
+msgstr "No products yet. Add at least one to price the order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-remove"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-remove-named"
+msgstr "Remove {name} from the order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-unavailable"
+msgstr "Not available today"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-list-price"
+msgstr "List price"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-quantity"
+msgstr "Quantity"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-quantity-of"
+msgstr "Quantity of {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-quantity-less"
+msgstr "One less"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-quantity-more"
+msgstr "One more"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-name"
+msgstr "Full name"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-phone"
+msgstr "Phone"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-phone-hint"
+msgstr "For example 0551 23 45 67"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-delivery-type"
+msgstr "Delivery to"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-delivery-home"
+msgstr "The customer's door"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-delivery-stopdesk"
+msgstr "A stop desk"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-wilaya"
+msgstr "Wilaya"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-wilaya-empty"
+msgstr "Choose a wilaya"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-commune"
+msgstr "Commune"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-commune-empty"
+msgstr "Choose a commune"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-no-stopdesk"
+msgstr "This store has no stop desk in this wilaya. Choose home delivery."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-address"
+msgstr "Address (optional)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-note"
+msgstr "Note (optional)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-name"
+msgstr "Enter the customer's name."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-phone"
+msgstr "Enter a valid Algerian phone number, like 0551 23 45 67."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-wilaya"
+msgstr "Choose the wilaya."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-commune"
+msgstr "Choose the commune."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-address"
+msgstr "The address is too long or has characters we cannot use."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-note"
+msgstr "The note is too long or has characters we cannot use."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-lines"
+msgstr "Add at least one product."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-shipping"
+msgstr "Enter the delivery price in whole dinars, or leave it empty."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-delivery"
+msgstr "Delivery"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-discounts"
+msgstr "Discounts"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-total"
+msgstr "Total"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-change"
+msgstr "Change from the current total"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-delivery-unavailable"
+msgstr "This store does not deliver to that place. Choose another commune or delivery type."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-shipping-override"
+msgstr "Delivery price (DZD)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-shipping-override-hint"
+msgstr "Leave empty to use the store's price."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-total-changed-title"
+msgstr "The total changed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-total-changed-body"
+msgstr "Nothing was placed. Check the new total, then confirm again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-store"
+msgstr "Waiting for the store to be ready."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-lines"
+msgstr "Add at least one product to continue."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-fields"
+msgstr "Fill in the customer details marked above to continue."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-unchanged"
+msgstr "Change something to save."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-pricing"
+msgstr "Calculating the total…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-unavailable"
+msgstr "Remove the products that are not available today to continue."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-delivery"
+msgstr "The store does not deliver there. Change the place to continue."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-quote-error"
+msgstr "The total could not be calculated. Change the order and try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-picker-title"
+msgstr "Add products"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-picker-search"
+msgstr "Search by name or SKU"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-picker-prompt"
+msgstr "Type a product name or SKU to start."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-picker-none"
+msgstr "No product matches. Try another name or SKU."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-picker-add"
+msgstr "Add selected ({count})"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-title"
+msgstr "Copied from order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-title-plain"
+msgstr "Copied from another order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-original"
+msgstr "Total of the original order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-calculated"
+msgstr "Total at today's prices"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-note"
+msgstr "The new order is placed at today's total, not the original one."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-back-to-order"
+msgstr "Back to the order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-title"
+msgstr "This order cannot be edited"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-closed"
+msgstr "The order is closed. Only its note can still change, from the order page."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-denied"
+msgstr "You do not have permission to edit this order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-masked"
+msgstr "The phone number of this order is hidden, so it cannot be edited here."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-reach-contact"
+msgstr "The parcel is already with the carrier. You can change the name, phone, address and note; products and delivery are locked."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-total-changed"
+msgstr "The total changed while you were working. Nothing was placed."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-out-of-stock"
+msgstr "A product is unavailable or short of stock. Remove it or lower its quantity."
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-unavailable"
+msgstr "This store does not deliver to that place."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-changed"
+msgstr "Prices or offers changed while the order was being placed. Check the total and try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.store-unavailable"
+msgstr "This store is archived or not set up for cash on delivery."
+
+#. js-lingui-explicit-id
+msgid "order-ops.idempotency-key-required"
+msgstr "The request could not be checked for duplicates. Reload the page and try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.idempotency-key-reused"
+msgstr "This form was already used for a different order. Reload the page and try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.idempotency-claim-unfinished"
+msgstr "The order is still being placed. Wait a moment, then check the orders list before trying again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.edit-variant-unavailable"
+msgstr "A product of this order is no longer available. Remove it to continue."
+
+#. js-lingui-explicit-id
 msgid "order-ops.upsell-title"
 msgstr "Upsell"
 

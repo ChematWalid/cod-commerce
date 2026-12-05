@@ -18,8 +18,17 @@ const LTR_RUN = { direction: 'ltr' } as const;
 export function TextField({ label, errorId, hint, isPassword = false, suffix, ...input }: TextFieldProps): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
+  const messageId = useId();
   const Control = isPassword ? PasswordInput : Input;
-  const control = <Control {...input} id={id} aria-invalid={errorId === undefined ? undefined : true} />;
+  const describedBy = [hint === undefined ? null : `${messageId}-hint`, errorId === undefined ? null : messageId];
+  const control = (
+    <Control
+      {...input}
+      id={id}
+      aria-invalid={errorId === undefined ? undefined : true}
+      aria-describedby={describedBy.filter(Boolean).join(' ') || undefined}
+    />
+  );
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
@@ -33,9 +42,13 @@ export function TextField({ label, errorId, hint, isPassword = false, suffix, ..
           </span>
         </div>
       )}
-      {hint !== undefined && <p className="text-muted-foreground text-xs">{hint}</p>}
+      {hint !== undefined && (
+        <p id={`${messageId}-hint`} className="text-muted-foreground text-xs">
+          {hint}
+        </p>
+      )}
       {errorId !== undefined && (
-        <p role="alert" className="text-destructive text-sm">
+        <p id={messageId} role="alert" className="text-destructive text-sm">
           {i18n._(errorId)}
         </p>
       )}
