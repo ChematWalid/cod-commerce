@@ -26,6 +26,7 @@ Rules that hold for every procedure:
 | Cloudflare is down or misbehaving | [Cloudflare DNS-only fallback](#cloudflare-dns-only-fallback) |
 | A secret leaked or is due | [Secret rotation](#secret-rotation) |
 | Valkey, worker or database trouble | [Known failure behaviour](#known-failure-behaviour) |
+| An `OrderReadModelDrift`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -209,3 +210,16 @@ Measured locally by `scripts/ops/chaos-local.sh` (results and caveats: `docs/ops
   `sudo reboot`, then check `cod-edge-firewall.service`, `docker compose ps` in `/opt/cod` and each role's `/readyz`.
 - **Data tier won't start** (the Ansible task hides output with `no_log`): run `docker compose up` by hand in
   `/opt/cod` as root to see the error, without printing `.env`.
+
+## Order operations
+
+Signals of `plugins/order-ops` (issue 507, P4.S1 and P4.S3): dashboard `Order ops` (`ops/grafana/dashboards/order-ops.json`),
+alerts in the `cod-order-ops` group of `ops/alerts/rules.yml`. Metrics carry no business, store, order or phone label;
+the api and worker logs are JSON lines with an `event` name, holding codes and class names only: search them by event.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `OrderReadModelDrift` (notify) | The nightly check (`order-read-model-consistency`, 03:30 UTC) found `cod_order` rows whose status differs from their Vendure order. | The worker logs one `Read model drift` warning per order (first 100) with the two states. A move that committed in Vendure but not in the read model means the process hook failed: check `order_ops.transition` spans and recent deploys, then fix the rows by hand with a move through the API. Confirm the next night's run adds 0. |
+| `OrderEditRefusalSpike` (notify) | Over 30 % of edits refused or failed for 5 min (a stale total, `stale_409`, is not counted). | On the dashboard, "Edits by outcome" names the refusal code. `order-ops.edit-payment-locked`, `order-not-editable`: a state or payment rule, usually a real order state. `edit-variant-unavailable`, `order-out-of-stock`: stock or catalogue. `error` outcomes are `order_ops.edit.failed` lines with the error class: check Postgres and the pricing engine. |
+| `DashboardOrderRefusalSpike` (notify) | Over 30 % of dashboard creates and duplicates refused or failed for 5 min. | Same as edits, from `order_ops.placement.refused` / `.failed`. `order-total-changed` after a price change is normal; `idempotency-*` codes point at a client resending with another body. |
+| `PreConfirmCheckFailing` (notify) | A registered pre-confirm check threw: confirms are blocked until it stops. | The `order_ops.pre_confirm.failed` line names the check id and the error class. Fix or roll back the plugin that registers it. |

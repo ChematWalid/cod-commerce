@@ -168,3 +168,83 @@ tests:
             exp_annotations:
               summary: Visitor page views are dropped because Valkey is above half its maxmemory
               description: Analytics and live counts are incomplete. Find what holds Valkey's memory (spool, queues, cache) before it reaches 80 %.
+
+  - name: Order read model drift notifies after a nightly run that found some
+    interval: 1h
+    input_series:
+      - series: 'order_read_model_drift_total{job="cod/cod-worker"}'
+        values: '0 0 0 0 3 3 3 3'
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: OrderReadModelDrift
+        exp_alerts: []
+      - eval_time: 5h
+        alertname: OrderReadModelDrift
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The order read model drifted from Vendure's order states
+              description: Some cod_order rows hold another status than their Vendure order. See docs/ops/runbook.md "Order operations".
+
+  - name: Order edit refusals notify above 30 % with traffic, and a moved total does not count
+    interval: 1m
+    input_series:
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="ok", kind="items"}'
+        values: '0+4x40 160+1x20'
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="stale_409", kind="items"}'
+        values: '0+20x60'
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="refused:order-ops.order-not-editable", kind="items"}'
+        values: '0x40 0+4x20'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: OrderEditRefusalSpike
+        exp_alerts: []
+      - eval_time: 58m
+        alertname: OrderEditRefusalSpike
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: More than 30 % of order edits are refused or fail
+              description: Agents cannot edit orders. Check the refusal codes on the Order ops dashboard, then the api logs for order_ops.edit.refused and order_ops.edit.failed.
+
+  - name: Dashboard order refusals notify above 30 % with traffic
+    interval: 1m
+    input_series:
+      - series: 'order_ops_dashboard_orders_total{job="cod/cod-api", source="create", outcome="ok"}'
+        values: '0+2x30 60+1x20'
+      - series: 'order_ops_dashboard_orders_total{job="cod/cod-api", source="create", outcome="error"}'
+        values: '0x30 0+3x20'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: DashboardOrderRefusalSpike
+        exp_alerts: []
+      - eval_time: 48m
+        alertname: DashboardOrderRefusalSpike
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: More than 30 % of dashboard creates and duplicates are refused or fail
+              description: Merchants cannot enter orders by hand. Check the api logs for order_ops.placement.refused and order_ops.placement.failed.
+
+  - name: A pre-confirm check that threw notifies
+    interval: 1m
+    input_series:
+      - series: 'order_ops_pre_confirm_total{job="cod/cod-api", check="stock", result="ok"}'
+        values: '0+1x30'
+      - series: 'order_ops_pre_confirm_total{job="cod/cod-api", check="stock", result="failed"}'
+        values: '0x10 1+0x20'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: PreConfirmCheckFailing
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PreConfirmCheckFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: A pre-confirm check threw instead of answering
+              description: Confirms are blocked while the check fails. Find the check id in the order_ops.pre_confirm.failed log line.
