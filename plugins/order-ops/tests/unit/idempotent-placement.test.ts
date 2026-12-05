@@ -94,6 +94,18 @@ describe('placing a dashboard order once per idempotency key (D4300)', () => {
     expect(placed).toEqual(['2002']);
   });
 
+  it('answers a conflict, placing nothing, when the key is claimed but has no order yet', async () => {
+    // Arrange
+    requests.rows.set(`1:${KEY}`, { bodyHash: 'any', codOrderId: null });
+
+    // Act
+    const replay = run({ scope: A, storeIds: ['1'] });
+
+    // Assert
+    await expect(replay).rejects.toMatchObject({ code: C.IDEMPOTENCY_CLAIM_UNFINISHED });
+    expect(placed).toEqual([]);
+  });
+
   it("places a new order for another business's use of the same key", async () => {
     // Arrange
     await run({ scope: A, storeIds: ['1'] });

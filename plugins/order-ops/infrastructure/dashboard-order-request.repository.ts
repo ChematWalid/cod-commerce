@@ -35,8 +35,11 @@ export class PgDashboardOrderRequests implements DashboardOrderRequestStore {
   }
 
   async claim(scope: TenantScope, key: string, bodyHash: string): Promise<boolean> {
+    // Outside a request context the statement would autocommit apart from the placement's transaction.
+    const ctx = requestContextOf(scope);
+    if (ctx === undefined) throw new Error('An idempotency claim needs the request transaction');
     const rows = await this.connection
-      .getRepository(requestContextOf(scope), DashboardOrderRequestEntity)
+      .getRepository(ctx, DashboardOrderRequestEntity)
       .query<unknown[]>(CLAIM_SQL, [this.ids.next(), scope.businessId, key, bodyHash]);
     return rows.length > 0;
   }

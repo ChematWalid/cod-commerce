@@ -49,6 +49,8 @@ export const ORDER_OPS_ERROR_CODES = {
   IDEMPOTENCY_KEY_REQUIRED: 'order-ops.idempotency-key-required',
   /** A known idempotency key came with another body or target (D4300, 422). */
   IDEMPOTENCY_KEY_REUSED: 'order-ops.idempotency-key-reused',
+  /** A known idempotency key has no order yet: its first call is still running or never completed (D4300, 409). */
+  IDEMPOTENCY_CLAIM_UNFINISHED: 'order-ops.idempotency-claim-unfinished',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */

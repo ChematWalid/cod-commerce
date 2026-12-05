@@ -37,6 +37,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.STORE_UNAVAILABLE, HttpStatus.CONFLICT],
   [C.IDEMPOTENCY_KEY_REQUIRED, HttpStatus.BAD_REQUEST],
   [C.IDEMPOTENCY_KEY_REUSED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.IDEMPOTENCY_CLAIM_UNFINISHED, HttpStatus.CONFLICT],
 ]);
 
 /** The values a refusal's message names: a blocked confirm says why; nothing else names a value. */

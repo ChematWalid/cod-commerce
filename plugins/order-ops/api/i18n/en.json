@@ -26,6 +26,7 @@
     "order-ops-order-changed": "The buyer's orders or offers changed meanwhile. Check the totals and try again.",
     "order-ops-store-unavailable": "This store cannot take orders now: it is archived or its cash on delivery is not set up.",
     "order-ops-idempotency-key-required": "This form expired. Reload the page and try again.",
-    "order-ops-idempotency-key-reused": "This form was already used for another order. Reload the page and try again."
+    "order-ops-idempotency-key-reused": "This form was already used for another order. Reload the page and try again.",
+    "order-ops-idempotency-claim-unfinished": "This order is still being placed. Wait a moment and try again."
   }
 }

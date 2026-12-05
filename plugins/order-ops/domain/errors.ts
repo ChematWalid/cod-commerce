@@ -201,3 +201,11 @@ export class IdempotencyKeyReusedError extends DomainError {
     super('This idempotency key was used for another order');
   }
 }
+
+/** The idempotency key is claimed but its order is not recorded: the first call is unfinished; retrying later answers. */
+export class IdempotencyClaimUnfinishedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.IDEMPOTENCY_CLAIM_UNFINISHED;
+  constructor() {
+    super('The first request with this idempotency key has not finished');
+  }
+}

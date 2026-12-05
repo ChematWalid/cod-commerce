@@ -1,6 +1,6 @@
 import { apiStatusOf, type OrderStatus } from '@cod/shared';
 import { createHash } from 'node:crypto';
-import { IdempotencyKeyReusedError } from '../domain/errors';
+import { IdempotencyClaimUnfinishedError, IdempotencyKeyReusedError } from '../domain/errors';
 import type { DashboardOrderRequestStore } from '../domain/ports/dashboard-order-request.port';
 import type { PlacedOrder } from '../domain/ports/duplicate-order.port';
 import type { ActionOrderReader } from '../domain/ports/order-actions.port';
@@ -54,6 +54,7 @@ const bodyHashOf = (target: string, body: unknown): string =>
  * anything is placed, so a retry or a double click waits for the first call and answers its order, within the
  * caller's reach, without placing again or repeating `place`'s side effects.
  *
+ * @throws {IdempotencyClaimUnfinishedError} when the key is claimed but records no order.
  * @throws {IdempotencyKeyReusedError} when the key placed an order for another body or target.
  * @throws {OrderNotFoundError} when the key's order is outside the caller's reach.
  */
@@ -69,7 +70,7 @@ export async function placeOnce(
     return { ...placed, status: apiStatusOf('Pending') };
   }
   const claimed = await ports.requests.find(caller.scope, placement.key);
-  if (claimed?.codOrderId == null) throw new Error('A committed idempotency claim has no order');
+  if (claimed?.codOrderId == null) throw new IdempotencyClaimUnfinishedError();
   if (claimed.bodyHash !== bodyHash) throw new IdempotencyKeyReusedError();
   const order = await callerOrderOf(ports.orders, caller, claimed.codOrderId);
   if (order.orderNumber === null) throw new Error('A dashboard order has no number');
