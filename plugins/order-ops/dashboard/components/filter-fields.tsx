@@ -12,8 +12,8 @@ export interface Choice<V extends string = string> {
 
 interface ChoiceFieldProps<V extends string> {
   readonly label: string;
-  /** What "no filter" reads as in the list. */
-  readonly anyLabel: string;
+  /** What "no filter" reads as in the list; without it the field always holds one of the choices. */
+  readonly anyLabel?: string;
   readonly value: V | undefined;
   readonly choices: readonly Choice<V>[];
   readonly onChange: (value: V | undefined) => void;
@@ -33,7 +33,7 @@ export function ChoiceField<V extends string>({
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
       <Select
-        value={value ?? ANY_VALUE}
+        value={value ?? (anyLabel === undefined ? undefined : ANY_VALUE)}
         onValueChange={(next) => {
           onChange(choices.find((choice) => choice.value === next)?.value);
         }}
@@ -42,7 +42,7 @@ export function ChoiceField<V extends string>({
           <SelectValue>{chosen?.label ?? anyLabel}</SelectValue>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ANY_VALUE}>{anyLabel}</SelectItem>
+          {anyLabel !== undefined && <SelectItem value={ANY_VALUE}>{anyLabel}</SelectItem>}
           {choices.map((choice) => (
             <SelectItem key={choice.value} value={choice.value}>
               {choice.label}

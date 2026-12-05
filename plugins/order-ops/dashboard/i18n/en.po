@@ -782,3 +782,147 @@ msgstr "Someone else just changed this order. Try again."
 #. js-lingui-explicit-id
 msgid "order-ops.order-status-unknown"
 msgstr "This status no longer exists. Reload the page."
+
+#. js-lingui-explicit-id
+msgid "order-ops.select-page"
+msgstr "Select all orders on this page"
+
+#. js-lingui-explicit-id
+msgid "order-ops.select-order"
+msgstr "Select order {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-actions"
+msgstr "Actions for the selected orders"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-selected"
+msgstr "{count, plural, one {# order selected} other {# orders selected}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-change-status"
+msgstr "Change status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-too-many"
+msgstr "Select at most 100 orders at once."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-assign"
+msgstr "Assign"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-assign-reason"
+msgstr "Assignment arrives with automatic assignment."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-dispatch"
+msgstr "Dispatch"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-dispatch-reason"
+msgstr "Needs a connected carrier."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-clear"
+msgstr "Clear selection"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-target"
+msgstr "New status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-apply"
+msgstr "Apply"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-done"
+msgstr "Done"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-result"
+msgstr "{changed, plural, one {# order changed} other {# orders changed}}, {refused, plural, =0 {none refused} one {# refused} other {# refused}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export"
+msgstr "Export"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-title"
+msgstr "Export orders"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-store"
+msgstr "Orders of {store}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-scope"
+msgstr "Which orders"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-scope-all"
+msgstr "All orders matching the filters"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-scope-page"
+msgstr "Only this page"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template"
+msgstr "Layout"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template-everything"
+msgstr "Everything"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template-delivery"
+msgstr "Delivery sheet (for the courier)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template-accounting"
+msgstr "Accounting (amounts only)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-format"
+msgstr "File"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-format-xlsx"
+msgstr "Excel (.xlsx)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-format-csv"
+msgstr "CSV (.csv)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-start"
+msgstr "Export"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-close"
+msgstr "Close"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-working"
+msgstr "Preparing your file. You can keep this window open."
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-slow"
+msgstr "This is taking longer than usual. Close this window and try again in a few minutes."
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-failed"
+msgstr "The export failed. Try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-download"
+msgstr "{count, plural, one {Download (# order)} other {Download (# orders)}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-too-many-rows"
+msgstr "Too many orders to export at once. Narrow the filters and try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.list-store-refused"
+msgstr "You cannot export the orders of this store."

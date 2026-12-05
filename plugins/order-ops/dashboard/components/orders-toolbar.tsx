@@ -12,6 +12,8 @@ import { OrderTabs } from './order-tabs';
 interface OrdersToolbarProps {
   readonly scope: StoreScope | null;
   readonly customStatuses: readonly CustomStatusDto[];
+  /** Controls that end the toolbar's row, such as Export. */
+  readonly trailing?: ReactNode;
   readonly query: OrderListQuery;
   readonly counts: readonly OrderTabCountDto[] | undefined;
   /** `replace` keeps typing out of the browser history. */
@@ -49,7 +51,14 @@ function DebouncedSearch({ query, onChange }: Pick<OrdersToolbarProps, 'query' |
 }
 
 /** The tabs with their counts, a row of search, date preset and "More filters", and the chips of the filters on. */
-export function OrdersToolbar({ scope, customStatuses, query, counts, onChange }: OrdersToolbarProps): ReactNode {
+export function OrdersToolbar({
+  scope,
+  customStatuses,
+  query,
+  counts,
+  onChange,
+  trailing,
+}: OrdersToolbarProps): ReactNode {
   const orderStatuses = customStatuses.filter((status) => status.isActive && status.kind === 'order');
   return (
     <div className="grid gap-3">
@@ -69,6 +78,7 @@ export function OrdersToolbar({ scope, customStatuses, query, counts, onChange }
           customStatuses={orderStatuses.map(({ id, name }) => ({ value: id, label: name }))}
           onChange={onChange}
         />
+        {trailing}
       </ListToolbar>
       <FilterChips
         scope={scope}

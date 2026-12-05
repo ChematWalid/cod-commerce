@@ -782,3 +782,147 @@ msgstr "غيّر شخص آخر هذا الطلب للتو. حاول مرة أخ�
 #. js-lingui-explicit-id
 msgid "order-ops.order-status-unknown"
 msgstr "لم تعد هذه الحالة موجودة. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.select-page"
+msgstr "تحديد كل الطلبات في هذه الصفحة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.select-order"
+msgstr "تحديد الطلب {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-actions"
+msgstr "إجراءات للطلبات المحددة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-selected"
+msgstr "{count, plural, zero {لم يتم تحديد أي طلب} one {تم تحديد طلب واحد} two {تم تحديد طلبين} few {تم تحديد # طلبات} many {تم تحديد # طلبًا} other {تم تحديد # طلب}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-change-status"
+msgstr "تغيير الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-too-many"
+msgstr "حدّد 100 طلب على الأكثر في المرة الواحدة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-assign"
+msgstr "تكليف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-assign-reason"
+msgstr "التكليف يصل مع التوزيع التلقائي."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-dispatch"
+msgstr "إرسال للشحن"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-dispatch-reason"
+msgstr "يتطلب شركة توصيل مربوطة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-clear"
+msgstr "إلغاء التحديد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-target"
+msgstr "الحالة الجديدة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-apply"
+msgstr "تطبيق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-done"
+msgstr "تم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-result"
+msgstr "{changed, plural, zero {لم يتغير أي طلب} one {تغيّر طلب واحد} two {تغيّر طلبان} few {تغيّرت # طلبات} many {تغيّر # طلبًا} other {تغيّر # طلب}}، {refused, plural, zero {لم يُرفض أي طلب} one {رُفض طلب واحد} two {رُفض طلبان} few {رُفضت # طلبات} many {رُفض # طلبًا} other {رُفض # طلب}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export"
+msgstr "تصدير"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-title"
+msgstr "تصدير الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-store"
+msgstr "طلبات {store}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-scope"
+msgstr "أي الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-scope-all"
+msgstr "كل الطلبات المطابقة لعوامل التصفية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-scope-page"
+msgstr "هذه الصفحة فقط"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template"
+msgstr "التنسيق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template-everything"
+msgstr "كل الأعمدة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template-delivery"
+msgstr "ورقة التوصيل (لشركة التوصيل)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template-accounting"
+msgstr "المحاسبة (المبالغ فقط)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-format"
+msgstr "الملف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-format-xlsx"
+msgstr "إكسل (.xlsx)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-format-csv"
+msgstr "CSV (.csv)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-start"
+msgstr "تصدير"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-close"
+msgstr "إغلاق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-working"
+msgstr "جارٍ تجهيز الملف. يمكنك إبقاء هذه النافذة مفتوحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-slow"
+msgstr "يستغرق هذا وقتًا أطول من المعتاد. أغلق هذه النافذة وحاول مجددًا بعد دقائق."
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-failed"
+msgstr "فشل التصدير. حاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-download"
+msgstr "{count, plural, zero {تنزيل (لا طلبات)} one {تنزيل (طلب واحد)} two {تنزيل (طلبان)} few {تنزيل (# طلبات)} many {تنزيل (# طلبًا)} other {تنزيل (# طلب)}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-too-many-rows"
+msgstr "عدد الطلبات أكبر من أن يُصدَّر دفعة واحدة. ضيّق عوامل التصفية وحاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.list-store-refused"
+msgstr "لا يمكنك تصدير طلبات هذا المتجر."

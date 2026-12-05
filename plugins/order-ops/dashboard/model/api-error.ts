@@ -20,6 +20,9 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.cancel-fulfilment-first',
   'order-ops.move-conflict',
   'order-ops.order-status-unknown',
+  // What an export can refuse with.
+  'order-ops.export-too-many-rows',
+  'order-ops.list-store-refused',
 ] as const;
 
 /** A pre-confirm check refused the confirm; the server's sentence says why. */
