@@ -66,6 +66,22 @@ function PickedLine({
   );
 }
 
+function WilayaSearch(props: { value: string; onChange: (value: string) => void }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <Input
+      type="search"
+      className="w-full sm:w-64"
+      aria-label={i18n._('spam.rule.wilayas-search')}
+      placeholder={i18n._('spam.rule.wilayas-search')}
+      value={props.value}
+      onChange={(event) => {
+        props.onChange(event.target.value);
+      }}
+    />
+  );
+}
+
 /**
  * The wilayas of a "Wilaya is one of" condition: a search over names (either language) and codes, then one tickable
  * row per wilaya, in a box that scrolls on its own.
@@ -82,16 +98,7 @@ export function WilayaPicker(props: WilayaPickerProps): ReactNode {
   };
   return (
     <div role="group" aria-label={i18n._('spam.rule.value-wilayas')} className="grid gap-2">
-      <Input
-        type="search"
-        className="w-full sm:w-64"
-        aria-label={i18n._('spam.rule.wilayas-search')}
-        placeholder={i18n._('spam.rule.wilayas-search')}
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-        }}
-      />
+      <WilayaSearch value={query} onChange={setQuery} />
       <PickedLine options={all} picked={props.picked} />
       {shown.length === 0 ? (
         <p className="text-muted-foreground text-sm">{i18n._('spam.rule.wilayas-no-match')}</p>

@@ -233,7 +233,7 @@ async function refusedRule(page, T, lang) {
 }
 
 /** A saved rule opened and edited: the bar of unsaved changes appears. */
-async function editedRule(page, T) {
+async function editedRule(page) {
   await openSettings(page);
   await byTestId(page, RULES_LIST_TEST_ID).waitFor();
   await page.getByRole('link', { name: SAVED_RULE_NAME, exact: true }).first().click();
@@ -266,7 +266,7 @@ async function screensFor(browser, lang, vp) {
     await dashShoot(page, `dash-rule-template-${tag}`, lang);
     await refusedRule(page, T, lang);
     await dashShoot(page, `dash-rule-error-${tag}`, lang);
-    await editedRule(page, T);
+    await editedRule(page);
     await dashShoot(page, `dash-rule-unsaved-${tag}`, lang);
     await open(page, HELD_PATH);
     await byTestId(page, HELD_LIST_TEST_ID).waitFor();
@@ -283,7 +283,10 @@ async function screensFor(browser, lang, vp) {
     proved('held list: a held order shows the RULE reason chip, naming its rule, in its language');
     await dashShoot(page, `dash-held-rule-${tag}`, lang);
     // The same list with one row selected (the bulk bar), then the By device view: pair with P4.S5's dash-held-list / dash-held-devices.
-    await page.getByRole('checkbox', { name: new RegExp(HELD_BUYER) }).first().check();
+    await page
+      .getByRole('checkbox', { name: new RegExp(HELD_BUYER) })
+      .first()
+      .check();
     await page.getByText(T('spam.selected-count').split('{')[0], { exact: false }).first().waitFor();
     await dashShoot(page, `dash-held-list-${tag}`, lang);
     await page.getByRole('tab', { name: T('spam.view-devices') }).click();
