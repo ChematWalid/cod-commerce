@@ -125,6 +125,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P4.S2-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff notes of P4.S1 (statuses, actions, read model), P3.S4a (attribution fields, `cod_order`, `order_counter`); ADR 0016 §4 (list indexes, keyset pagination)
 - `docs/research/dashboard-captures.md` → "Orders `/orders`" (buttons, tabs, filters, columns, export and Change Status dialogs)
 - `docs/research/data-model.md` → "Order (dashboard)" (list response and `pagination{}` shape)
