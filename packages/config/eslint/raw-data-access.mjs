@@ -46,6 +46,8 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/auth/infrastructure/vendure-external-identity.ts',
   // `administrator` is Vendure's account-level table; every read carries the caller's business.
   '**/plugins/rbac/infrastructure/vendure-actor-directory.ts',
+  // The same account-level `administrator` and `role` rows: an export worker re-checks its actor's roles (D4203).
+  '**/plugins/order-ops/infrastructure/export-actor-access.ts',
   // Runs only the advisory lock (D70).
   '**/plugins/rbac/infrastructure/rbac-lock.ts',
   // `session` and `administrator` are Vendure's account-level tables (D55).

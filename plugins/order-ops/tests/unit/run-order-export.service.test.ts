@@ -90,6 +90,19 @@ describe('the queued orders export worker (D4207)', () => {
     expect([gone.jobs.moves, over.jobs.moves, gone.reads.pages, over.reads.pages]).toEqual([[], [], [], []]);
   });
 
+  it('fails the row as refused, reading nothing, when its actor no longer sees every order of the store', async () => {
+    // Arrange
+    const { runner, reads, files, jobs } = runnerOver(3);
+    reads.wholeStore = false;
+
+    // Act
+    await runner.run('ctx', ID);
+
+    // Assert
+    expect([reads.pages, files.stored]).toEqual([[], []]);
+    expect(jobs.moves).toEqual([`failed:${ID}:order-ops.list-store-refused`]);
+  });
+
   it('fails a row whose stored request no longer reads', async () => {
     // Arrange
     const { runner, jobs } = runnerOver(3, [{ ...queued, request: null }]);

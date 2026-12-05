@@ -7,6 +7,7 @@ import type { RequestContext } from '@vendure/core';
 import type { ExportContext } from '../application/export-context';
 import type { OrderExportSource, PlaceNameScript } from '../domain/order-export';
 import type { OrderExportPage, OrderExportReadsPort } from '../domain/ports/order-export.port';
+import { ExportActorAccess } from './export-actor-access';
 import { type ListCaller, OrderListAdapter } from './order-list.adapter';
 
 type Ctx = ExportContext<RequestContext>;
@@ -46,7 +47,16 @@ export class OrderExportReadsAdapter implements OrderExportReadsPort<Ctx> {
     private readonly list: OrderListAdapter,
     private readonly reader: CodOrderReader,
     @Inject(TOWN_DIRECTORY) private readonly towns: TownDirectory,
+    private readonly access: ExportActorAccess,
   ) {}
+
+  /** The job's actor on its store's channel, which the worker's context is; a job with no actor holds nothing. */
+  holdsWholeStore(ctx: Ctx): Promise<boolean> {
+    const administratorId = ctx.job?.administratorId ?? null;
+    if (administratorId === null) return Promise.resolve(false);
+    const actor = { administratorId, businessId: ctx.businessId };
+    return this.access.holdsWholeStore(ctx.request, actor, String(ctx.request.channelId));
+  }
 
   countUpTo(ctx: Ctx, query: OrderListQuery, cap: number): Promise<number> {
     return this.list.countUpTo(ctx.request, query, cap);

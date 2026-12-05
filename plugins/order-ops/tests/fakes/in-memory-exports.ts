@@ -33,6 +33,8 @@ export const sourceOf = (index: number): OrderExportSource => ({
 export class FakeExportReads implements OrderExportReadsPort<string> {
   readonly pages: OrderListQuery[] = [];
   readonly counted: { storeIds: readonly string[] | undefined; cap: number }[] = [];
+  /** Whether the worker's actor still sees every order of the job's store. */
+  wholeStore = true;
 
   constructor(
     private readonly rows: readonly OrderExportSource[],
@@ -42,6 +44,10 @@ export class FakeExportReads implements OrderExportReadsPort<string> {
   countUpTo(_ctx: string, query: OrderListQuery, cap: number): Promise<number> {
     this.counted.push({ storeIds: query.storeIds, cap });
     return Promise.resolve(Math.min(this.count, cap));
+  }
+
+  holdsWholeStore(): Promise<boolean> {
+    return Promise.resolve(this.wholeStore);
   }
 
   page(_ctx: string, query: OrderListQuery): Promise<OrderExportPage> {
@@ -109,7 +115,11 @@ export class FakeExportFiles implements OrderExportFilesPort<string> {
     return Promise.resolve();
   }
 
-  downloadUrl(_ctx: string, _ref: OrderExportFileRef, download: { name: string; format: ImportFormat }): Promise<string> {
+  downloadUrl(
+    _ctx: string,
+    _ref: OrderExportFileRef,
+    download: { name: string; format: ImportFormat },
+  ): Promise<string> {
     this.download = download;
     return Promise.resolve('https://bucket.test/signed');
   }

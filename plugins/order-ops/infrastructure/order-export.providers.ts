@@ -4,6 +4,7 @@ import { ORDER_OPS_METER, type OrderOpsMeter } from '../domain/ports/order-ops-m
 import { ExportOrdersService } from '../application/export-orders.service';
 import { OrderExportStatusService } from '../application/order-export-status.service';
 import { RunOrderExportService } from '../application/run-order-export.service';
+import { ExportActorAccess } from './export-actor-access';
 import { OrderExportFilesAdapter } from './order-export-files.adapter';
 import { OrderExportJobScan } from './order-export-job.scan';
 import { OrderExportJobStore } from './order-export-job.store';
@@ -25,6 +26,7 @@ type Activity = SettingsActivityAdapter;
  * registration of its job kind and reconcile source.
  */
 export const ORDER_EXPORT_PROVIDERS: Provider[] = [
+  ExportActorAccess,
   OrderExportReadsAdapter,
   OrderExportFilesAdapter,
   OrderExportJobStore,

@@ -1,3 +1,4 @@
+import { RATE_LIMIT_POLICIES, RateLimiter } from '@cod/plugin-rate-limit';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { ACTIVITY_ACTIONS, ORDER_EXPORT_DOWNLOAD_TTL_SECONDS, ORDER_EXPORT_MAX_ROWS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
@@ -23,7 +24,8 @@ const SLOW_TEST_MS = 300_000;
 const POLL_MS = 500;
 const POLL_DEADLINE_MS = 240_000;
 
-const exportOf = (body: Record<string, unknown>): Promise<RestAnswer> => kit.http().rest('POST', '/orders/export', body);
+const exportOf = (body: Record<string, unknown>): Promise<RestAnswer> =>
+  kit.http().rest('POST', '/orders/export', body);
 
 /** The export `id` once the worker ended it (`done` or `failed`), polled as the dashboard does. */
 async function settled(id: string): Promise<Record<string, unknown>> {
@@ -35,6 +37,18 @@ async function settled(id: string): Promise<Record<string, unknown>> {
   }
 }
 const urlOf = (answer: RestAnswer): string => String(fieldsOf(answer)['downloadUrl']);
+
+/** Whether the export row `id` still stores a search text (a buyer name or phone) in its request. */
+async function keepsSearchText(id: unknown): Promise<boolean | undefined> {
+  const sql = `SELECT (request->'query') ? 'q' AS kept FROM order_export_job WHERE id = $1`;
+  return (await kit.http().sql<{ kept: boolean }>(sql, [id]))[0]?.kept;
+}
+
+/** The buyer phone of the order `codOrderId`: a search by phone reads it on its B-tree column. */
+async function phoneOf(codOrderId: string): Promise<string> {
+  const sql = 'SELECT "phoneE164" AS phone FROM cod_order WHERE id = $1';
+  return String((await kit.http().sql<{ phone: string }>(sql, [codOrderId]))[0]?.phone);
+}
 
 describe('the orders export API (P4.S2 Task 8)', () => {
   const a = () => suite.fixtures.a;
@@ -72,13 +86,16 @@ describe('the orders export API (P4.S2 Task 8)', () => {
     expect(logged[0]?.n).toBe(1);
   });
 
-  it('writes this page only, as xlsx, and answers the same over GraphQL', async () => {
+  it('writes this page as the ids it shows, not the rows after its cursor, as xlsx, and the same over GraphQL', async () => {
     // Arrange
     await kit.place(store());
+    await kit.place(store());
     await kit.http().asOwner(a());
-    const newest = ((fieldsOf(await kit.http().rest('GET', `/orders?storeIds=${store().id}&limit=1`))['items'] ??
-      []) as { orderNumber: string }[])[0];
-    const body = { storeId: store().id, scope: 'page', template: 'accounting', format: 'xlsx', query: { limit: 1 } };
+    const listed = (fieldsOf(await kit.http().rest('GET', `/orders?storeIds=${store().id}&limit=2`))['items'] ??
+      []) as { id: string; orderNumber: string }[];
+    const older = listed[1];
+    const query = { after: 'not-read', limit: 1, ids: [String(older?.id)] };
+    const body = { storeId: store().id, scope: 'page', template: 'accounting', format: 'xlsx', query };
 
     // Act
     const rest = await exportOf(body);
@@ -88,11 +105,38 @@ describe('the orders export API (P4.S2 Task 8)', () => {
     expect(fieldsOf(rest)).toMatchObject({ status: 'done', rowCount: 1 });
     const [header, row] = await fileRowsOf(suite.app, urlOf(rest), 'xlsx');
     expect(header?.[0]).toBe('Order number');
-    expect(row?.[0]).toBe(newest?.orderNumber);
+    expect(row?.[0]).toBe(older?.orderNumber);
     expect(graphql.data?.['startCodOrderExport']).toMatchObject({ status: 'done', format: 'xlsx', rowCount: 1 });
   });
 
-  it('refuses an agent without orders.view-all on the store, another business\'s store and a caller without orders.view', async () => {
+  it('keeps no search text on an export row written during the request', async () => {
+    // Arrange
+    const placed = await kit.place(store());
+    await kit.http().asOwner(a());
+    const query = { q: await phoneOf(placed.codOrderId) };
+
+    // Act
+    const answer = await exportOf({ storeId: store().id, scope: 'all', template: 'accounting', format: 'csv', query });
+
+    // Assert
+    expect(fieldsOf(answer)).toMatchObject({ status: 'done' });
+    expect(await keepsSearchText(fieldsOf(answer)['id'])).toBe(false);
+  });
+
+  it("writes none of another business's orders named in this page's ids", async () => {
+    // Arrange
+    const theirs = await kit.place(suite.fixtures.b.stores[0]);
+    await kit.http().asOwner(a());
+    const body = { storeId: store().id, scope: 'page', template: 'accounting', format: 'csv' };
+
+    // Act
+    const answer = await exportOf({ ...body, query: { ids: [theirs.codOrderId] } });
+
+    // Assert
+    expect(fieldsOf(answer)).toMatchObject({ status: 'done', rowCount: 0 });
+  });
+
+  it("refuses an agent without orders.view-all on the store, another business's store and a caller without orders.view", async () => {
     // Arrange
     const body = { storeId: store().id, scope: 'all', template: 'everything', format: 'csv' };
     const foreign = { ...body, storeId: suite.fixtures.b.stores[0].id };
@@ -135,7 +179,8 @@ describe('the orders export API (P4.S2 Task 8)', () => {
       const seed = await kit.place(bulk);
       await copiesOf(kit.http(), seed.codOrderId, 700_000, QUEUED_COPIES);
       await kit.http().asOwner(a());
-      const body = { storeId: bulk.id, scope: 'all', template: 'delivery-sheet', format: 'xlsx' };
+      const query = { q: await phoneOf(seed.codOrderId) };
+      const body = { storeId: bulk.id, scope: 'all', template: 'delivery-sheet', format: 'xlsx', query };
 
       // Act
       const started = await exportOf(body);
@@ -144,6 +189,7 @@ describe('the orders export API (P4.S2 Task 8)', () => {
 
       // Assert
       expect(fieldsOf(started)).toMatchObject({ status: 'queued', downloadUrl: null });
+      expect(await keepsSearchText(finished['id'])).toBe(false);
       expect(finished).toMatchObject({ status: 'done', rowCount: QUEUED_COPIES + 1, errorCode: null });
       expect(keyOf(String(finished['downloadUrl']))).toBe(
         `exports/b/${a().businessId}/s/${bulk.id}/exports/${String(finished['id'])}/file`,
@@ -181,6 +227,23 @@ describe('the orders export API (P4.S2 Task 8)', () => {
       [404, 'order-ops.export-not-found'],
     ]);
     expect(foreignGraphql.code).toBe('order-ops.export-not-found');
+  });
+
+  it("answers 429 once the business's hourly export budget is spent", async () => {
+    // Arrange: B's budget spent to the last call
+    const b = suite.fixtures.b;
+    const limiter = suite.app.get(RateLimiter);
+    for (let spent = 0; spent < RATE_LIMIT_POLICIES['order-export-business'].capacity; spent += 1) {
+      await limiter.consume('order-export-business', b.businessId);
+    }
+    await kit.http().asOwner(b);
+
+    // Act
+    const answer = await exportOf({ storeId: b.stores[0].id, scope: 'all', template: 'everything', format: 'csv' });
+
+    // Assert
+    expect(answer.status).toBe(429);
+    expect(Number(fieldsOf(answer)['retryAfterSeconds'])).toBeGreaterThan(0);
   });
 
   it('refuses a filter finding more orders than one export writes, before writing anything', async () => {

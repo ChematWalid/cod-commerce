@@ -3,14 +3,15 @@ import { EXPORT_JOB_STATUSES, type ExportJobStatus, type TenantScope } from '@co
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { In, Not } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import type { ExportContext } from '../application/export-context';
-import { orderExportJobRequestSchema } from '../domain/order-export';
+import { type OrderExportJobRequest, orderExportJobRequestSchema } from '../domain/order-export';
 import type { NewOrderExportJob, OrderExportJob, OrderExportJobsPort } from '../domain/ports/order-export.port';
 import { OrderExportJobEntity } from './order-export-job.entity';
 import { administratorIdOf } from './settings-activity.adapter';
 
 type Ctx = ExportContext<RequestContext>;
-type JobPatch = Partial<Pick<OrderExportJobEntity, 'status' | 'rowCount' | 'errorCode' | 'updatedAt'>>;
+type JobPatch = QueryDeepPartialEntity<OrderExportJobEntity>;
 
 /** Rows that are over: nothing changes them again. */
 const TERMINAL: readonly ExportJobStatus[] = ['done', 'failed'];
@@ -31,6 +32,16 @@ function jobOf(row: OrderExportJobEntity): OrderExportJob {
     errorCode: row.errorCode,
   };
 }
+
+/**
+ * The search text (a buyer name or phone) leaves a row once it is over: only a queued row's worker reads its query
+ * again, and the row outlives its file (D3520).
+ */
+const WITHOUT_SEARCH_SQL = `"request" #- '{query,q}'`;
+const withoutSearch = (request: OrderExportJobRequest): OrderExportJobRequest => ({
+  ...request,
+  query: { ...request.query, q: undefined },
+});
 
 const scopeOf = (ctx: Ctx): TenantScope => new RequestTenantScope(ctx.request, ctx.businessId);
 const openRow = (id: string) => ({ id, status: Not(In([...TERMINAL])) });
@@ -57,7 +68,7 @@ export class OrderExportJobStore implements OrderExportJobsPort<Ctx> {
       storeId: job.storeId,
       status: job.status,
       format: job.format,
-      request: job.request,
+      request: job.status === 'queued' ? job.request : withoutSearch(job.request),
       rowCount: job.rowCount,
       actorAdministratorId: await administratorIdOf(this.administrators, ctx.request),
       errorCode: null,
@@ -76,7 +87,8 @@ export class OrderExportJobStore implements OrderExportJobsPort<Ctx> {
   }
 
   finish(ctx: Ctx, id: string, done: { readonly rowCount: number; readonly at: Date }): Promise<void> {
-    return this.patchOpen(scopeOf(ctx), id, { status: 'done', rowCount: done.rowCount, updatedAt: done.at });
+    const request = () => WITHOUT_SEARCH_SQL;
+    return this.patchOpen(scopeOf(ctx), id, { status: 'done', rowCount: done.rowCount, updatedAt: done.at, request });
   }
 
   fail(ctx: Ctx, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<void> {
@@ -84,8 +96,18 @@ export class OrderExportJobStore implements OrderExportJobsPort<Ctx> {
   }
 
   /** Ends the scope's open row `id` as failed with `failure.errorCode`; another business's row matches nothing. */
-  markFailed(scope: TenantScope, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<void> {
-    return this.patchOpen(scope, id, { status: 'failed', errorCode: failure.errorCode, updatedAt: failure.at });
+  markFailed(
+    scope: TenantScope,
+    id: string,
+    failure: { readonly errorCode: string; readonly at: Date },
+  ): Promise<void> {
+    const request = () => WITHOUT_SEARCH_SQL;
+    return this.patchOpen(scope, id, {
+      status: 'failed',
+      errorCode: failure.errorCode,
+      updatedAt: failure.at,
+      request,
+    });
   }
 
   /** Records that the scope's open row `id` was handed to the queue again at `at`. */

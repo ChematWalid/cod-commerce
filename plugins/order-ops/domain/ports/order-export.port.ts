@@ -24,6 +24,11 @@ export interface OrderExportReadsPort<C> {
    * filter it cannot apply
    */
   page(ctx: C, query: OrderListQuery, script: PlaceNameScript): Promise<OrderExportPage>;
+  /**
+   * Whether the worker's actor still holds `orders.view` and `orders.view-all` on the job's store (D4203): the
+   * request checked it at enqueue time, and a role can change before the job runs.
+   */
+  holdsWholeStore(ctx: C): Promise<boolean>;
 }
 
 /** A written export file and how it downloads. */
@@ -43,11 +48,19 @@ export interface OrderExportFileRef {
 /** Writes export files and keeps them in the private bucket (D4207, D4208). */
 export interface OrderExportFilesPort<C> {
   /** The file of `format`: the header row, then the rows. */
-  write(format: ImportFormat, header: readonly string[], rows: readonly (readonly OrderExportCell[])[]): Promise<OrderExportFile>;
+  write(
+    format: ImportFormat,
+    header: readonly string[],
+    rows: readonly (readonly OrderExportCell[])[],
+  ): Promise<OrderExportFile>;
   /** Stores (or overwrites) the file under the export's key. */
   store(ctx: C, ref: OrderExportFileRef, file: OrderExportFile): Promise<void>;
   /** A presigned link, valid `ORDER_EXPORT_DOWNLOAD_TTL_SECONDS`, that downloads the file as `name.<extension>`. */
-  downloadUrl(ctx: C, ref: OrderExportFileRef, download: { readonly name: string; readonly format: ImportFormat }): Promise<string>;
+  downloadUrl(
+    ctx: C,
+    ref: OrderExportFileRef,
+    download: { readonly name: string; readonly format: ImportFormat },
+  ): Promise<string>;
 }
 
 /** What an order export records in the activity log: words and a count, never a buyer value. */

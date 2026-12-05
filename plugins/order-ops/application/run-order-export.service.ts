@@ -1,4 +1,5 @@
 import { CATALOG_IMPORT_JOB_ERROR_CODES, type ExportJobStatus, ORDER_EXPORT_MAX_ROWS } from '@cod/shared';
+import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
 import { OrderExportTooManyRowsError } from '../domain/errors';
 import { type OrderExportJobRequest, templateColumnsOf } from '../domain/order-export';
 import type {
@@ -40,12 +41,18 @@ export class RunOrderExportService<C> {
     this.now = deps.now ?? (() => new Date());
   }
 
-  /** Runs the export row `id`; a row that is gone, over or unreadable is left alone or failed. */
+  /**
+   * Runs the export row `id`; a row that is gone, over or unreadable is left alone or failed, and so is one whose
+   * actor no longer sees every order of its store.
+   */
   async run(ctx: C, id: string): Promise<void> {
     const job = await this.deps.jobs.byId(ctx, id);
     if (job === undefined || !RUNNABLE.includes(job.status)) return;
     const { request } = job;
     if (request === null) return this.fail(ctx, id, CATALOG_IMPORT_JOB_ERROR_CODES.FAILED);
+    // A role lost since the request queued the row: refused as the request would be now (D4203).
+    if (!(await this.deps.reads.holdsWholeStore(ctx)))
+      return this.fail(ctx, id, ORDER_OPS_ERROR_CODES.LIST_STORE_REFUSED);
     await this.deps.jobs.markRunning(ctx, id, this.now());
     const ref = { exportId: id, format: job.format, mode: 'job' } as const;
     try {
