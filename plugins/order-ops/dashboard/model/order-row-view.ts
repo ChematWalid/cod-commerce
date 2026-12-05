@@ -12,6 +12,10 @@ export interface RowContext {
 export interface OrderRowView {
   readonly id: string;
   readonly orderId: string;
+  /** The store the order belongs to, whose channel token an action on it is sent with. */
+  readonly storeId: string;
+  /** The `cod_order` state as served, for what the row may do next (the pill is for reading). */
+  readonly state: string;
   readonly number: string | null;
   readonly createdAt: string;
   readonly customerName: string;
@@ -44,6 +48,8 @@ export function orderRowViewOf(row: OrderListRowDto, context: RowContext): Order
   return {
     id: row.id,
     orderId: row.orderId,
+    storeId: row.storeId,
+    state: row.status,
     number: row.orderNumber,
     createdAt: row.createdAt,
     customerName: row.customerName,

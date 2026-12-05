@@ -654,3 +654,131 @@ msgstr "Items, at least"
 #. js-lingui-explicit-id
 msgid "order-ops.filter-items-max"
 msgstr "Items, at most"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-call"
+msgstr "Call"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-call-of"
+msgstr "Call {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-confirm"
+msgstr "Confirm"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-schedule"
+msgstr "Schedule a callback"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-restore"
+msgstr "Restore"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-set-status"
+msgstr "Set status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-cancel"
+msgstr "Cancel order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-confirmed"
+msgstr "Order confirmed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-cancelled"
+msgstr "Order cancelled"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-scheduled"
+msgstr "Callback scheduled"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-restored"
+msgstr "Order restored to pending"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-status-set"
+msgstr "Status updated"
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-title"
+msgstr "Schedule a callback"
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-at"
+msgstr "Call back at"
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-hint"
+msgstr "The order moves to the Callbacks tab until then."
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-confirm"
+msgstr "Schedule"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-title"
+msgstr "Cancel this order?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-reason"
+msgstr "Reason"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-note"
+msgstr "Note"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-keep"
+msgstr "Keep order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-confirm"
+msgstr "Cancel order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.illegal-transition"
+msgstr "The order cannot move to that status from its current one."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-not-found"
+msgstr "This order is no longer available to you. Reload the page."
+
+#. js-lingui-explicit-id
+msgid "order-ops.confirm-blocked"
+msgstr "The order cannot be confirmed yet."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-reason-required"
+msgstr "Choose a reason to cancel this order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-note-required"
+msgstr "This reason needs a note."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-reason-archived"
+msgstr "This reason is archived. Choose another."
+
+#. js-lingui-explicit-id
+msgid "order-ops.restore-out-of-stock"
+msgstr "Cannot restore: an item is out of stock."
+
+#. js-lingui-explicit-id
+msgid "order-ops.restore-lines-cancelled"
+msgstr "Cannot restore: the order has no items left."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-fulfilment-first"
+msgstr "Cancel the shipment first, then the order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.move-conflict"
+msgstr "Someone else just changed this order. Try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-status-unknown"
+msgstr "This status no longer exists. Reload the page."

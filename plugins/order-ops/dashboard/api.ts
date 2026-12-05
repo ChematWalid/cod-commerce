@@ -6,6 +6,8 @@ export class OrdersApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string | undefined,
+    /** The server's own sentence for the refusal (in the caller's language), when it sent one. */
+    readonly detail?: string,
   ) {
     super(`The orders API answered ${String(status)}`);
     this.name = 'OrdersApiError';
@@ -14,11 +16,13 @@ export class OrdersApiError extends Error {
 
 type Params = Readonly<Record<string, string>>;
 
+const textOf = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
+
 async function refusalOf(response: Response): Promise<OrdersApiError> {
   // A proxy can answer an error page instead of JSON: the status alone still tells the UI what to say.
   const body: unknown = await response.json().catch(() => null);
-  const code = typeof body === 'object' && body !== null && 'code' in body ? body.code : undefined;
-  return new OrdersApiError(response.status, typeof code === 'string' ? code : undefined);
+  const record: Record<string, unknown> = typeof body === 'object' && body !== null ? { ...body } : {};
+  return new OrdersApiError(response.status, textOf(record['code']), textOf(record['message']));
 }
 
 /**
@@ -35,6 +39,29 @@ export async function ordersRequest<T>(path: string, params: Params = {}, signal
     credentials: 'include',
     headers,
     signal,
+  });
+  if (!response.ok) throw await refusalOf(response);
+  return (await response.json()) as T;
+}
+
+/**
+ * Sends a change to the order-ops REST API as the store whose channel token is `token`: an order of another store than
+ * the active one is acted on with its own store's token (the guard checks the permission on that channel).
+ * @throws {@link OrdersApiError} on a non-2xx answer
+ */
+export async function ordersSend<T>(
+  path: string,
+  method: 'POST' | 'PATCH',
+  body: object | undefined,
+  token: string,
+): Promise<T> {
+  const headers: Record<string, string> = { accept: 'application/json', 'vendure-token': token };
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    method,
+    credentials: 'include',
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) throw await refusalOf(response);
   return (await response.json()) as T;

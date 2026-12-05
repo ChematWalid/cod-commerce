@@ -654,3 +654,131 @@ msgstr "عدد العناصر، على الأقل"
 #. js-lingui-explicit-id
 msgid "order-ops.filter-items-max"
 msgstr "عدد العناصر، على الأكثر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-call"
+msgstr "اتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-call-of"
+msgstr "الاتصال بـ {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-confirm"
+msgstr "تأكيد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-schedule"
+msgstr "جدولة معاودة اتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-restore"
+msgstr "استعادة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-set-status"
+msgstr "تعيين الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-cancel"
+msgstr "إلغاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-confirmed"
+msgstr "تم تأكيد الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-cancelled"
+msgstr "تم إلغاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-scheduled"
+msgstr "تمت جدولة معاودة الاتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-restored"
+msgstr "أُعيد الطلب إلى قيد الانتظار"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-status-set"
+msgstr "تم تحديث الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-title"
+msgstr "جدولة معاودة اتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-at"
+msgstr "معاودة الاتصال في"
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-hint"
+msgstr "ينتقل الطلب إلى تبويب معاودة الاتصال حتى ذلك الوقت."
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-confirm"
+msgstr "جدولة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-title"
+msgstr "هل تريد إلغاء هذا الطلب؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-reason"
+msgstr "السبب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-note"
+msgstr "ملاحظة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-keep"
+msgstr "إبقاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-confirm"
+msgstr "إلغاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.illegal-transition"
+msgstr "لا يمكن نقل الطلب إلى هذه الحالة من حالته الحالية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-not-found"
+msgstr "لم يعد هذا الطلب متاحًا لك. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.confirm-blocked"
+msgstr "لا يمكن تأكيد الطلب بعد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-reason-required"
+msgstr "اختر سببًا لإلغاء هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-note-required"
+msgstr "هذا السبب يتطلب ملاحظة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-reason-archived"
+msgstr "هذا السبب مؤرشف. اختر سببًا آخر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.restore-out-of-stock"
+msgstr "تعذّرت الاستعادة: أحد المنتجات غير متوفر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.restore-lines-cancelled"
+msgstr "تعذّرت الاستعادة: لم يعد في الطلب أي منتج."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-fulfilment-first"
+msgstr "ألغِ الشحنة أولًا ثم الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.move-conflict"
+msgstr "غيّر شخص آخر هذا الطلب للتو. حاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-status-unknown"
+msgstr "لم تعد هذه الحالة موجودة. أعد تحميل الصفحة."
