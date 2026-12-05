@@ -49,6 +49,8 @@ export interface CodOrderListFilter {
   readonly hasDiscount?: boolean;
   readonly itemCountMin?: number;
   readonly itemCountMax?: number;
+  /** Only these orders (`cod_order.id`), as a page export names them; an empty list matches nothing. */
+  readonly ids?: readonly string[];
   readonly search?: CodOrderSearch;
 }
 
@@ -113,6 +115,7 @@ export function listFilterOf(query: OrderListQuery, context: CodOrderListFilterC
     hasDiscount: query.hasDiscount,
     itemCountMin: query.itemCountMin,
     itemCountMax: query.itemCountMax,
+    ids: query.ids,
     search: query.q === undefined ? undefined : orderSearchOf(query.q),
   };
 }

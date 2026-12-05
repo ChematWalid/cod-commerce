@@ -93,6 +93,7 @@ describe('the order list filter (D4213, D4214)', () => {
         hasDiscount: false,
         itemCountMin: 2,
         itemCountMax: 3,
+        ids: ['71', '72'],
       },
       CONTEXT,
     );
@@ -110,6 +111,7 @@ describe('the order list filter (D4213, D4214)', () => {
       hasDiscount: false,
       itemCountMin: 2,
       itemCountMax: 3,
+      ids: ['71', '72'],
     });
     expect(filterOf({ duplicates: 'only' }).isDuplicate).toBe(true);
   });

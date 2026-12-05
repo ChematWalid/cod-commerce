@@ -63,13 +63,14 @@ const lineWith = (column: 'productId' | 'variantId', parameter: string): string 
  */
 type Clause = readonly [sql: string, parameters?: Record<string, unknown>];
 
+/** `column IN (:...parameter)`; an empty IN list is not SQL, and nothing named means no row. */
+const within = (column: string, parameter: string, values: readonly string[]): Clause =>
+  values.length === 0 ? ['FALSE'] : [`${o}.${column} IN (:...${parameter})`, { [parameter]: [...values] }];
+
 function statusClauses(filter: CodOrderListFilter): Clause[] {
   const clauses: Clause[] = [];
   const { statuses, excludedStatuses } = filter;
-  // An empty IN list is not SQL; no state named means no row.
-  if (statuses !== undefined) {
-    clauses.push(statuses.length === 0 ? ['FALSE'] : [`${o}.status IN (:...statuses)`, { statuses: [...statuses] }]);
-  }
+  if (statuses !== undefined) clauses.push(within('status', 'statuses', statuses));
   if (excludedStatuses !== undefined && excludedStatuses.length > 0) {
     clauses.push([`${o}.status NOT IN (:...excludedStatuses)`, { excludedStatuses: [...excludedStatuses] }]);
   }
@@ -86,6 +87,7 @@ function dateClauses(filter: CodOrderListFilter): Clause[] {
 
 function rowClauses(filter: CodOrderListFilter): Clause[] {
   const clauses: (Clause | false)[] = [
+    filter.ids !== undefined && within('id', 'filterIds', filter.ids),
     filter.customStatusId !== undefined && [
       `${o}.customStatusId = :customStatusId`,
       { customStatusId: filter.customStatusId },
