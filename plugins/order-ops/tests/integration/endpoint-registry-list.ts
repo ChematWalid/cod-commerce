@@ -19,6 +19,15 @@ export const LIST_ROUTES = [
     url: () => '/orders/bulk',
     body: (ids: { readonly orderId: string }) => ({ ids: [ids.orderId], status: 'confirmed' }),
   },
+  // Names a store, not a row: another business's store is refused like the list's (403), in the matrix's cells.
+  {
+    method: 'POST',
+    route: '/orders/export',
+    access: VIEW,
+    foreign: 'own-only',
+    url: () => '/orders/export',
+    body: () => ({ scope: 'all', template: 'everything', format: 'csv' }),
+  },
 ] as const;
 
 /** The list and counts operations. */
@@ -44,5 +53,12 @@ export const LIST_OPERATIONS = [
     document:
       'mutation ($ids: [String!]!) { bulkSetCodOrderStatus(input: { ids: $ids, status: "confirmed" }) { id ok code } }',
     variables: (ids: { readonly orderId: string }) => ({ ids: [ids.orderId] }),
+  },
+  {
+    operation: 'startCodOrderExport',
+    access: VIEW,
+    foreign: 'own-only',
+    document: 'mutation ($input: JSON!) { startCodOrderExport(input: $input) { id status downloadUrl } }',
+    variables: () => ({ input: { scope: 'all', template: 'everything', format: 'csv' } }),
   },
 ] as const;

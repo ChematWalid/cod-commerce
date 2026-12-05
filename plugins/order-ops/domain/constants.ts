@@ -51,6 +51,8 @@ export const ORDER_OPS_ERROR_CODES = {
   LIST_CURSOR_INVALID: 'order-ops.list-cursor-invalid',
   /** The orders list was given a filter it cannot apply, such as `assignee=me` with no administrator (400). */
   LIST_FILTER_INVALID: 'order-ops.list-filter-invalid',
+  /** An order export whose filter finds more than `ORDER_EXPORT_MAX_ROWS` orders (422, D4209). */
+  EXPORT_TOO_MANY_ROWS: 'order-ops.export-too-many-rows',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */

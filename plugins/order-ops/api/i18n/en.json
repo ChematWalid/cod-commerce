@@ -27,6 +27,26 @@
     "order-ops-store-unavailable": "This store cannot take orders now: it is archived or its cash on delivery is not set up.",
     "order-ops-list-store-refused": "You cannot see the orders of this store.",
     "order-ops-list-cursor-invalid": "This page link is no longer valid. Go back to the first page.",
-    "order-ops-list-filter-invalid": "One of the filters cannot be applied."
+    "order-ops-list-filter-invalid": "One of the filters cannot be applied.",
+    "order-ops-export-too-many-rows": "This export finds more than 20,000 orders. Narrow the filters and try again."
+  },
+  "order-ops": {
+    "export": {
+      "order-number": "Order number",
+      "created-at": "Date",
+      "status": "Status",
+      "customer-name": "Customer",
+      "phone": "Phone",
+      "wilaya": "Wilaya",
+      "commune": "Commune",
+      "address": "Address",
+      "delivery-type": "Delivery",
+      "item-count": "Items",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "shipping": "Delivery fee",
+      "total": "Total",
+      "offers": "Offers and codes"
+    }
   }
 }

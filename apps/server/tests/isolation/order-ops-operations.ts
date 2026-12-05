@@ -21,6 +21,8 @@ const NOT_FOUND = 404;
 /** The ids of a business a call names. */
 export interface OrderOpsTarget {
   readonly orderId: string;
+  /** The business's first store, the one its order was placed in: what an export names (P4.S2). */
+  readonly storeId: string;
   readonly reasonId: string;
   readonly statusId: string;
   readonly commentId: string;
@@ -29,7 +31,7 @@ export interface OrderOpsTarget {
 /** `business`'s seeded rows as a call names them. */
 export function orderOpsTargetOf(business: BusinessWorld): OrderOpsTarget {
   const { orderId, reasonId, statusId, commentId } = orderOpsOf(business);
-  return { orderId, reasonId, statusId, commentId };
+  return { orderId, storeId: business.stores[0].id, reasonId, statusId, commentId };
 }
 
 /** An ISO instant a day ahead, as the schedule action wants (future, within a year). */

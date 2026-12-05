@@ -46,6 +46,11 @@ class RecordingList implements CodOrderListPort {
     const count = Math.min(this.rows, query.limit);
     return Promise.resolve(Array.from({ length: count }, (_, index) => entryOf(String(index + 1))));
   }
+
+  countUpTo(_ctx: unknown, query: CodOrderListQuery): Promise<number> {
+    this.queries.push(query);
+    return Promise.resolve(Math.min(this.rows, query.limit));
+  }
 }
 
 /** An owner-like caller: `orders.view` and `orders.view-all` on both stores. */

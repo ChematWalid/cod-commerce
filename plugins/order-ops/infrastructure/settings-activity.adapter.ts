@@ -1,7 +1,8 @@
 import { ClientIpResolver } from '@cod/plugin-rate-limit';
 import { ActivityRecordEvent } from '@cod/plugin-rbac/member-access';
-import { requestContextOf } from '@cod/plugin-tenancy';
+import { RequestTenantScope, requestContextOf } from '@cod/plugin-tenancy';
 import {
+  ACTIVITY_ACTIONS,
   ACTIVITY_ENTITY_TYPES,
   cancelReasonActivityDiffSchema,
   customStatusActivityDiffSchema,
@@ -13,8 +14,10 @@ import {
 } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, EventBus, type RequestContext } from '@vendure/core';
+import type { ExportContext } from '../application/export-context';
 import { ACTIVITY_USER_AGENT_MAX_LENGTH } from '../domain/constants';
 import type { OrderActivity, OrderActivityPort } from '../domain/ports/order-actions.port';
+import type { OrderExportActivity, OrderExportActivityPort } from '../domain/ports/order-export.port';
 import type { SettingsActivity, SettingsActivityPort } from '../domain/ports/settings-activity.port';
 
 const NO_RELATIONS: never[] = [];
@@ -66,7 +69,9 @@ function subjectOf(
  * request. Each diff is parsed by its strict shared schema, so no value beyond field names is logged.
  */
 @Injectable()
-export class SettingsActivityAdapter implements SettingsActivityPort, OrderActivityPort {
+export class SettingsActivityAdapter
+  implements SettingsActivityPort, OrderActivityPort, OrderExportActivityPort<ExportContext<RequestContext>>
+{
   constructor(
     private readonly events: EventBus,
     private readonly administrators: AdministratorService,
@@ -88,6 +93,19 @@ export class SettingsActivityAdapter implements SettingsActivityPort, OrderActiv
       action: activity.action,
       summary: activity.summary,
       entityType: ACTIVITY_ENTITY_TYPES.ORDER,
+      storeId: toStoreId(activity.storeId),
+    });
+  }
+
+  /** An order export's row, on the exported store: the template, format and row count, never a buyer value. */
+  recordExport(ctx: ExportContext<RequestContext>, activity: OrderExportActivity): Promise<void> {
+    const { exportId, template, format, rowCount } = activity;
+    return this.publish(new RequestTenantScope(ctx.request, ctx.businessId), {
+      entityId: exportId,
+      diff: { template, format, rowCount },
+      action: ACTIVITY_ACTIONS.ORDER_EXPORTED,
+      summary: `Export: ${String(rowCount)} orders (${format})`,
+      entityType: ACTIVITY_ENTITY_TYPES.CATALOG_JOB,
       storeId: toStoreId(activity.storeId),
     });
   }

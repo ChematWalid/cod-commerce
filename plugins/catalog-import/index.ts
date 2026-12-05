@@ -24,6 +24,10 @@ export type { ImportsExportsJobData } from './domain/imports-exports-job';
 export { OBJECT_STORAGE as CATALOG_IMPORT_OBJECT_STORAGE } from './application/tokens';
 export type { ObjectStorage as CatalogImportObjectStorage } from './application/ports/object-storage.port';
 export type { StoreScope as ImportStoreScope } from './domain/store-scope';
+// Order exports (P4.S2, D4208): order-ops writes its files with the same format writers, under the same export keys.
+export { spreadsheetFormats } from './infrastructure/spreadsheet-formats';
+export type { SpreadsheetFormatAdapter } from './application/ports/spreadsheet-format.port';
+export { exportFileKey, type ObjectKey } from './domain/object-keys';
 // The dashboard's test ids, for the browser spec and the evidence script (framework-free, `dashboard-shared-is-pure`).
 export {
   BULK_DIALOG_TEST_ID,

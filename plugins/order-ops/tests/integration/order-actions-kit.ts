@@ -5,6 +5,7 @@ import { type IntakeSuite, intakeSuite } from '../../../order-intake/tests/integ
 import { aStockLocation, aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_EVENT_SCHEMA } from '../../infrastructure/order-event-schema';
 import { OrderOpsPlugin } from '../../order-ops.plugin';
+import { CATALOG_IMPORT_TEST_PLUGIN } from './order-ops-kit';
 import { orderProcessKit } from './order-process-kit';
 import { type RbacModules, type RestAnswer, SettingsApiKit } from './settings-api-kit';
 
@@ -27,7 +28,7 @@ interface ClientErrorShape {
  */
 export const orderActionsSuite = (snowflakeWorkerId: number, appEnv: string, rbac: RbacModules): IntakeSuite =>
   intakeSuite(snowflakeWorkerId, appEnv, {
-    extra: [...rbac.plugins, OrderOpsPlugin],
+    extra: [...rbac.plugins, CATALOG_IMPORT_TEST_PLUGIN, OrderOpsPlugin],
     partitionedSchemas: [...rbac.partitionedSchemas, ORDER_EVENT_SCHEMA],
   });
 

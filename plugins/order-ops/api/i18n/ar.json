@@ -27,6 +27,26 @@
     "order-ops-store-unavailable": "لا يمكن لهذا المتجر استقبال الطلبات حالياً: إنه مؤرشف أو الدفع عند الاستلام غير مُعدّ.",
     "order-ops-list-store-refused": "لا يمكنك الاطلاع على طلبات هذا المتجر.",
     "order-ops-list-cursor-invalid": "رابط هذه الصفحة لم يعد صالحاً. عد إلى الصفحة الأولى.",
-    "order-ops-list-filter-invalid": "لا يمكن تطبيق أحد عوامل التصفية."
+    "order-ops-list-filter-invalid": "لا يمكن تطبيق أحد عوامل التصفية.",
+    "order-ops-export-too-many-rows": "هذا التصدير يجد أكثر من 20000 طلب. ضيّق عوامل التصفية وحاول مرة أخرى."
+  },
+  "order-ops": {
+    "export": {
+      "order-number": "رقم الطلب",
+      "created-at": "التاريخ",
+      "status": "الحالة",
+      "customer-name": "الزبون",
+      "phone": "الهاتف",
+      "wilaya": "الولاية",
+      "commune": "البلدية",
+      "address": "العنوان",
+      "delivery-type": "التوصيل",
+      "item-count": "المنتجات",
+      "subtotal": "المجموع الفرعي",
+      "discount": "الخصم",
+      "shipping": "سعر التوصيل",
+      "total": "المجموع",
+      "offers": "العروض والرموز"
+    }
   }
 }

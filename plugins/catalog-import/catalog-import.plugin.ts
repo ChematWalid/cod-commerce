@@ -23,6 +23,7 @@ import { LinkImportResolver } from './api/link-import.resolver';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { importAdminApiSchema } from './api/schema';
 import { ScrapeController } from './api/scrape.controller';
+import { OBJECT_STORAGE } from './application/tokens';
 import { CATALOG_IMPORT_ENTITIES } from './infrastructure/catalog-import-entities';
 import { ImportJobsReconcileSource } from './infrastructure/import-jobs.reconcile-source';
 import { defineImportsExportsQueue } from './infrastructure/imports-exports.queue';
@@ -65,7 +66,8 @@ export const CATALOG_IMPORT_REST_CONTROLLERS = [
     ImportTranslations,
     LinkImportActions,
   ],
-  exports: [IMPORTS_EXPORTS_JOB_REGISTRAR],
+  // Order exports (P4.S2, D4208) write their files to the same private bucket.
+  exports: [IMPORTS_EXPORTS_JOB_REGISTRAR, OBJECT_STORAGE],
   adminApiExtensions: {
     schema: importAdminApiSchema,
     resolvers: [BulkEditResolver, ExportResolver, ImportResolver, LinkImportResolver],

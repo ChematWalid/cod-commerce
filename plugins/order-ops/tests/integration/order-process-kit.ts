@@ -22,10 +22,14 @@ import type { OrderOpsAction } from '../../domain/order-moves';
 import { ORDER_EVENT_SCHEMA } from '../../infrastructure/order-event-schema';
 import { withOrderOpsAction } from '../../infrastructure/vendure/order-ops-action.context';
 import { OrderOpsPlugin } from '../../order-ops.plugin';
+import { CATALOG_IMPORT_TEST_PLUGIN } from './order-ops-kit';
 
 /** The intake's real server with order-ops registered after it, as the server does (D3406). */
 export const orderProcessSuite = (snowflakeWorkerId: number, appEnv: string): IntakeSuite =>
-  intakeSuite(snowflakeWorkerId, appEnv, { extra: [OrderOpsPlugin], partitionedSchemas: [ORDER_EVENT_SCHEMA] });
+  intakeSuite(snowflakeWorkerId, appEnv, {
+    extra: [CATALOG_IMPORT_TEST_PLUGIN, OrderOpsPlugin],
+    partitionedSchemas: [ORDER_EVENT_SCHEMA],
+  });
 
 /** A placed order: its `cod_order` id and its Vendure order id. */
 export interface PlacedOrder {

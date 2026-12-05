@@ -1,0 +1,64 @@
+import { TOWN_DIRECTORY, type TownDirectory } from '@cod/plugin-geo';
+import { type CodOrderExportFacts, type CodOrderListItem, CodOrderReader } from '@cod/plugin-order-intake';
+import { RequestTenantScope } from '@cod/plugin-tenancy';
+import { isWilayaCode, type OrderListQuery, WILAYAS } from '@cod/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import type { RequestContext } from '@vendure/core';
+import type { ExportContext } from '../application/export-context';
+import type { OrderExportSource, PlaceNameScript } from '../domain/order-export';
+import type { OrderExportPage, OrderExportReadsPort } from '../domain/ports/order-export.port';
+import { OrderListAdapter } from './order-list.adapter';
+
+type Ctx = ExportContext<RequestContext>;
+
+const NO_FACTS: CodOrderExportFacts = { subtotal: 0, appliedOffers: [] };
+
+/** The wilaya's name in `script` (shared data, as the geo seed), or its code for one the data does not name. */
+function wilayaNameOf(code: string, script: PlaceNameScript): string {
+  if (!isWilayaCode(code)) return code;
+  return WILAYAS.find((wilaya) => wilaya.code === code)?.names?.[script] ?? code;
+}
+
+/**
+ * {@link OrderExportReadsPort} over intake's list (D4200, the caller's reach and its refusals as the list's), its
+ * export facts and geo's town directory (M5): place names come from the reference data, never from the order.
+ */
+@Injectable()
+export class OrderExportReadsAdapter implements OrderExportReadsPort<Ctx> {
+  constructor(
+    private readonly list: OrderListAdapter,
+    private readonly reader: CodOrderReader,
+    @Inject(TOWN_DIRECTORY) private readonly towns: TownDirectory,
+  ) {}
+
+  countUpTo(ctx: Ctx, query: OrderListQuery, cap: number): Promise<number> {
+    return this.list.countUpTo(ctx.request, query, cap);
+  }
+
+  async page(ctx: Ctx, query: OrderListQuery, script: PlaceNameScript): Promise<OrderExportPage> {
+    const { items, pageInfo } = await this.list.page(ctx.request, query);
+    const scope = new RequestTenantScope(ctx.request, ctx.businessId);
+    const facts = await this.reader.exportFactsOf(
+      scope,
+      items.map((item) => item.id),
+    );
+    const rows = await Promise.all(items.map((item) => this.sourceOf(item, facts.get(item.id) ?? NO_FACTS, script)));
+    return { rows, endCursor: pageInfo.endCursor, hasNextPage: pageInfo.hasNextPage };
+  }
+
+  private async sourceOf(
+    item: CodOrderListItem,
+    facts: CodOrderExportFacts,
+    script: PlaceNameScript,
+  ): Promise<OrderExportSource> {
+    const town = isWilayaCode(item.wilayaCode) ? await this.towns.townOf(item.wilayaCode, item.communeOns) : undefined;
+    const townName = script === 'ar' ? town?.arabicName : town?.name;
+    return {
+      ...item,
+      wilayaName: wilayaNameOf(item.wilayaCode, script),
+      communeName: townName ?? String(item.communeOns),
+      subtotal: facts.subtotal,
+      offers: facts.appliedOffers.map((offer) => offer.code ?? offer.offerId),
+    };
+  }
+}

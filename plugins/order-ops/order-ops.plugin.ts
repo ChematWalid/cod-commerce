@@ -1,3 +1,5 @@
+import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
+import { GeoPlugin } from '@cod/plugin-geo';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
@@ -15,6 +17,9 @@ import { OrderBulkResolver } from './api/order-bulk.resolver';
 import { OrderDuplicates } from './api/order-duplicates';
 import { OrderDuplicatesController } from './api/order-duplicates.controller';
 import { OrderDuplicatesResolver } from './api/order-duplicates.resolver';
+import { OrderExportController } from './api/order-export.controller';
+import { OrderExportResolver } from './api/order-export.resolver';
+import { OrderExports } from './api/order-exports';
 import { OrderList } from './api/order-list';
 import { OrderListController } from './api/order-list.controller';
 import { OrderListResolver } from './api/order-list.resolver';
@@ -33,6 +38,7 @@ import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
+import { ORDER_EXPORT_PROVIDERS } from './infrastructure/order-export.providers';
 import { OrderListAdapter } from './infrastructure/order-list.adapter';
 import { ORDER_OPS_ENTITIES } from './infrastructure/order-ops-entities';
 import { ORDER_OPS_PROVIDERS } from './infrastructure/order-ops.providers';
@@ -44,6 +50,7 @@ import { configureOrderOpsProcess } from './infrastructure/vendure/order-ops-pro
 export const ORDER_OPS_REST_CONTROLLERS = [
   // First: its `GET /orders/counts` must match before any `GET /orders/:id` route.
   OrderListController,
+  OrderExportController,
   SettingsController,
   OrderActionsController,
   OrderNotesController,
@@ -58,7 +65,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
  * settings, the order comments and the monthly-partitioned `order_event` timeline (D4103). Each status change writes
  * its timeline row and its outbox events (D4104) in the transition's transaction. The merchant order actions run
  * through Vendure's transitions; staff read an order's timeline and keep comments on it; other plugins add pre-confirm checks through the exported `PRE_CONFIRM_CHECKS`
- * registrar (D4105); staff duplicate an order through intake's dashboard placer (D4110) and list orders and tab counts through intake's list (D4200). Settings writes record rbac's
+ * registrar (D4105); staff duplicate an order through intake's dashboard placer (D4110) and list orders and tab counts through intake's list (D4200) and export them to catalog-import's private bucket (D4207). Settings writes record rbac's
  * activity rows (D4113), with the client address `RateLimitPlugin` resolves. This module only wires the layers.
  */
 @VendurePlugin({
@@ -69,6 +76,9 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     PlatformOutboxPlugin,
     OrderIntakePlugin,
     RateLimitPlugin,
+    // The export's private bucket and file writers (D4208), and the place names it writes (geo's town directory).
+    CatalogImportPlugin,
+    GeoPlugin,
   ],
   entities: ORDER_OPS_ENTITIES,
   providers: [
@@ -91,6 +101,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     },
     OrderList,
     OrderBulkActions,
+    ...ORDER_EXPORT_PROVIDERS,
+    OrderExports,
   ],
   exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER],
   controllers: ORDER_OPS_REST_CONTROLLERS,
@@ -103,6 +115,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       OrderDuplicatesResolver,
       OrderListResolver,
       OrderBulkResolver,
+      OrderExportResolver,
     ],
   },
   configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),

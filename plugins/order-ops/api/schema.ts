@@ -1,4 +1,5 @@
 import gql from 'graphql-tag';
+import { orderExportAdminApiSchema } from './order-export.schema';
 import { orderListAdminApiSchema } from './order-list.schema';
 
 /**
@@ -246,6 +247,8 @@ export const orderOpsAdminApiSchema = gql`
   }
 
   ${orderListAdminApiSchema}
+
+  ${orderExportAdminApiSchema}
 
   "One order's outcome of a bulk change; \`code\` is the refusal's when \`ok\` is false (D4210)."
   type CodOrderBulkResult {

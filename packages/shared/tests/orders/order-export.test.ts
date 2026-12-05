@@ -8,6 +8,7 @@ import {
   ORDER_EXPORT_MAX_ROWS,
   ORDER_EXPORT_SYNC_MAX_ROWS,
   ORDER_EXPORT_TEMPLATES,
+  orderExportBodySchema,
 } from '../../src/index';
 
 const columnsOf = (id: string): readonly string[] =>
@@ -58,6 +59,22 @@ describe('order export templates', () => {
     const sheet = columnsOf('accounting');
 
     for (const key of ['customerName', 'phoneNational', 'address']) expect(sheet).not.toContain(key);
+  });
+});
+
+describe('order export body', () => {
+  const body = { storeId: '11', scope: 'all', template: 'delivery-sheet', format: 'csv' };
+
+  it('takes a store, a scope, a template, a format and the list query', () => {
+    const parsed = orderExportBodySchema.parse({ ...body, query: { tab: 'ready', limit: '20' } });
+
+    expect(parsed.query).toEqual({ tab: 'ready', limit: 20 });
+  });
+
+  it('refuses an unknown template, format or scope, and a numeric store id', () => {
+    for (const bad of [{ template: 'x' }, { format: 'pdf' }, { scope: 'ids' }, { storeId: 11 }]) {
+      expect(orderExportBodySchema.safeParse({ ...body, ...bad }).success).toBe(false);
+    }
   });
 });
 

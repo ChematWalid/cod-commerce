@@ -16,6 +16,7 @@ import { DUPLICATE_SQL, DUPLICATE_WINDOW_PARAMETER, LIST_ALIAS, listFilterWhere 
 import { toRequestContext } from './request-context';
 
 const ALIAS = LIST_ALIAS;
+const COUNTED_ALIAS = 'counted';
 /** The raw column carrying a row's `createdAt` to the microsecond, as the cursor needs it. */
 const CURSOR_AT_COLUMN = 'cursor_at';
 /** `createdAt` as UTC ISO text with six fraction digits: a JS `Date` would cut it to the millisecond. */
@@ -132,5 +133,17 @@ export class CodOrderListRepository implements CodOrderListPort {
       return { item: itemOf(row, raw[index]?.[DUPLICATE_COLUMN] === true), cursor: { at, id: row.id } };
     });
     return query.before === undefined ? entries : entries.reverse();
+  }
+
+  /** The matching ids, read no further than the cap, counted in an outer select (the counts reader's bounded count). */
+  async countUpTo(ctx: OperationContext, query: CodOrderListQuery): Promise<number> {
+    const scope = new RequestTenantScope(toRequestContext(ctx), toBusinessId(query.businessId));
+    const ids = narrowed(tenantQuery(scope, this.orders, ALIAS), { ...query, after: undefined, before: undefined })
+      .select(`${ALIAS}.id`)
+      .setParameter(DUPLICATE_WINDOW_PARAMETER, SPAM_DUPLICATE_WINDOW_HOURS)
+      .limit(query.limit);
+    return tenantQuery(scope, this.orders, COUNTED_ALIAS)
+      .andWhere(`${COUNTED_ALIAS}.id IN (${ids.getQuery()})`, ids.getParameters())
+      .getCount();
   }
 }

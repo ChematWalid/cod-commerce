@@ -133,4 +133,20 @@ export class CodOrderQueryService {
       },
     };
   }
+
+  /**
+   * How many rows the filtered list finds within the caller's reach, counted no further than `cap` (an export's size,
+   * D4209); the page cursor and limit are ignored.
+   *
+   * @throws {@link CodOrderStoreRefusedError} when a named store is not one the caller may list
+   * @throws {@link CodOrderFilterInvalidError} for `assignee=me` without an administrator behind the caller
+   */
+  async countUpTo(ctx: OperationContext, request: CodOrderListPageRequest, cap: number): Promise<number> {
+    const { caller, query } = request;
+    const stores = await this.ports.stores.storeChannelsOf(ctx, caller.businessId);
+    const scope = codOrderScopeOf(caller, stores, query.storeIds);
+    if (scope === undefined) return 0;
+    const filter = listFilterOf(query, { now: request.now, administratorId: caller.administratorId });
+    return this.ports.orders.countUpTo(ctx, { businessId: caller.businessId, scope, filter, limit: cap });
+  }
 }

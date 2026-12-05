@@ -1,0 +1,65 @@
+import type { ImportFormat, OrderExportTemplateId, OrderListQuery } from '@cod/shared';
+import type { OrderExportCell, OrderExportSource, PlaceNameScript } from '../order-export';
+
+/** One keyset page of the orders an export writes, and where the next one starts. */
+export interface OrderExportPage {
+  readonly rows: readonly OrderExportSource[];
+  readonly endCursor: string | null;
+  readonly hasNextPage: boolean;
+}
+
+/**
+ * The orders an export reads, through intake's list (D4200, never Vendure's orders) within the reach of `ctx`'s
+ * caller (D3446).
+ */
+export interface OrderExportReadsPort<C> {
+  /**
+   * How many orders the query finds, counted no further than `cap`.
+   * @throws {@link OrderListRefusedError} for a store the caller may not list, or a filter it cannot apply
+   */
+  countUpTo(ctx: C, query: OrderListQuery, cap: number): Promise<number>;
+  /**
+   * One page of the query, its place names in `script`.
+   * @throws {@link OrderListRefusedError} for a store the caller may not list, a cursor the list never issued, or a
+   * filter it cannot apply
+   */
+  page(ctx: C, query: OrderListQuery, script: PlaceNameScript): Promise<OrderExportPage>;
+}
+
+/** A written export file and how it downloads. */
+export interface OrderExportFile {
+  readonly bytes: Uint8Array;
+  readonly contentType: string;
+  /** Without the dot. */
+  readonly extension: string;
+}
+
+/** Where an export's file lives: its business is `ctx`'s, its store and export id these. */
+export interface OrderExportFileRef {
+  readonly storeId: string;
+  readonly exportId: string;
+}
+
+/** Writes export files and keeps them in the private bucket (D4207, D4208). */
+export interface OrderExportFilesPort<C> {
+  /** The file of `format`: the header row, then the rows. */
+  write(format: ImportFormat, header: readonly string[], rows: readonly (readonly OrderExportCell[])[]): Promise<OrderExportFile>;
+  /** Stores (or overwrites) the file under the export's key. */
+  store(ctx: C, ref: OrderExportFileRef, file: OrderExportFile): Promise<void>;
+  /** A presigned link, valid `ORDER_EXPORT_DOWNLOAD_TTL_SECONDS`, that downloads the file as `name.<extension>`. */
+  downloadUrl(ctx: C, ref: OrderExportFileRef, download: { readonly name: string; readonly format: ImportFormat }): Promise<string>;
+}
+
+/** What an order export records in the activity log: words and a count, never a buyer value. */
+export interface OrderExportActivity {
+  readonly exportId: string;
+  readonly storeId: string;
+  readonly template: OrderExportTemplateId;
+  readonly format: ImportFormat;
+  readonly rowCount: number;
+}
+
+/** Records an order export in rbac's activity log (`ORDER_EXPORTED`). */
+export interface OrderExportActivityPort<C> {
+  recordExport(ctx: C, activity: OrderExportActivity): Promise<void>;
+}

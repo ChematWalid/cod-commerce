@@ -8,4 +8,6 @@ export interface CodOrderListPort {
    * `before`, the `limit` rows nearest above that position, still newest first.
    */
   list(ctx: OperationContext, query: CodOrderListQuery): Promise<readonly CodOrderListEntry[]>;
+  /** How many rows the query's scope and filter find, counted no further than `query.limit`; cursors are ignored. */
+  countUpTo(ctx: OperationContext, query: CodOrderListQuery): Promise<number>;
 }

@@ -1,3 +1,8 @@
+import { z } from 'zod';
+import { type ExportJobStatus, IMPORT_FORMATS, type ImportFormat } from '../catalog-import/constants';
+import { idSchema } from '../ids/id-schema';
+import { orderListQuerySchema } from './order-list';
+
 /** Up to this many rows an order export is written during the request; above, it is a job on `imports-exports`. */
 export const ORDER_EXPORT_SYNC_MAX_ROWS = 500;
 /** Most rows one order export writes; above, the request is refused. */
@@ -60,3 +65,31 @@ export const ORDER_EXPORT_TEMPLATES: readonly OrderExportTemplate[] = [
 
 /** One export row: every {@link OrderExportColumnKey} as text or a whole number (money in DZD units, ADR 0006). */
 export type OrderExportRow = Readonly<Record<OrderExportColumnKey, string | number>>;
+
+/** `all`: every order the list query finds; `page`: the one page the query's cursor and limit name. */
+export const ORDER_EXPORT_SCOPES = ['all', 'page'] as const;
+
+/**
+ * `POST /orders/export` (D4209): one store, the list's query (the page's URL state, D4214) narrowed to it, a template
+ * and a file format.
+ */
+export const orderExportBodySchema = z.strictObject({
+  storeId: idSchema,
+  scope: z.enum(ORDER_EXPORT_SCOPES),
+  template: z.enum(ORDER_EXPORT_TEMPLATE_IDS),
+  format: z.enum(IMPORT_FORMATS),
+  query: orderListQuerySchema.optional(),
+});
+
+/** A valid {@link orderExportBodySchema} body. */
+export type OrderExportBody = z.output<typeof orderExportBodySchema>;
+
+/** An order export as the API answers it; `downloadUrl` is a fresh presigned link once the file is written. */
+export interface OrderExportView {
+  readonly id: string;
+  readonly status: ExportJobStatus;
+  readonly format: ImportFormat;
+  readonly rowCount: number;
+  readonly downloadUrl: string | null;
+  readonly errorCode: string | null;
+}

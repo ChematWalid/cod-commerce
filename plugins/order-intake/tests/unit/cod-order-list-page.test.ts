@@ -42,6 +42,11 @@ class KeysetList implements CodOrderListPort {
     const rows = query.before === undefined ? window.slice(0, query.limit) : window.slice(-query.limit);
     return Promise.resolve(rows.map(entryOf));
   }
+
+  countUpTo(_ctx: unknown, query: CodOrderListQuery): Promise<number> {
+    this.queries.push(query);
+    return Promise.resolve(Math.min(this.size, query.limit));
+  }
 }
 
 const caller: CodOrderCaller = {
@@ -136,5 +141,39 @@ describe('the filtered order list pages (D4201)', () => {
     // Assert
     await expect(mixed).rejects.toThrow(CodOrderStoreRefusedError);
     expect(orders.queries).toHaveLength(0);
+  });
+});
+
+describe('the filtered order list count (D4209)', () => {
+  const countOf = (orders: CodOrderListPort, query: unknown, cap: number) =>
+    serviceOver(orders).countUpTo(CTX, { caller, query: orderListQuerySchema.parse(query), now: NOW }, cap);
+
+  it('counts the filtered rows within the reach, no further than the cap, ignoring the page cursor', async () => {
+    // Arrange
+    const orders = new KeysetList(30);
+    const after = (await pageOf(orders, { limit: 1 })).pageInfo.endCursor ?? '';
+
+    // Act
+    const counted = await countOf(orders, { storeIds: [STORE], tab: 'ready', after, limit: 5 }, 21);
+
+    // Assert
+    expect(counted).toBe(21);
+    expect(orders.queries.at(-1)).toEqual({
+      businessId: BUSINESS,
+      scope: { allStoreIds: [STORE] },
+      filter: expect.objectContaining({ statuses: ['Confirmed'] }) as unknown,
+      limit: 21,
+    });
+  });
+
+  it('refuses a foreign store like the list', async () => {
+    // Arrange
+    const orders = new KeysetList(3);
+
+    // Act
+    const counted = countOf(orders, { storeIds: [FOREIGN_STORE] }, 10);
+
+    // Assert
+    await expect(counted).rejects.toThrow(CodOrderStoreRefusedError);
   });
 });

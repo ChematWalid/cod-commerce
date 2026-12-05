@@ -56,6 +56,12 @@ export class OrderListAdapter implements OrderListPort<RequestContext> {
     return translated(this.tabs.counts(asOperationContext(ctx), { caller, query }));
   }
 
+  /** How many rows the query finds within the caller's reach, counted no further than `cap` (an export's size). */
+  async countUpTo(ctx: RequestContext, query: OrderListQuery, cap: number): Promise<number> {
+    const caller = await this.callerOf(ctx);
+    return translated(this.orders.countUpTo(asOperationContext(ctx), { caller, query, now: new Date() }, cap));
+  }
+
   private async callerOf(ctx: RequestContext) {
     const administratorId = await administratorIdOf(this.administrators, ctx);
     return { ...listCallerOf(ctx), administratorId: administratorId === null ? undefined : String(administratorId) };
