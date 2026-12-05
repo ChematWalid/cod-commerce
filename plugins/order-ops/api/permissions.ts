@@ -18,4 +18,6 @@ export const ORDER_OPS_PERMISSIONS = {
   commentsDelete: 'orders.comments.delete',
   /** A duplicate places a new order (D4102). */
   create: 'orders.create',
+  /** A typed shipping price or a manual discount on an order (D4303), on top of `orders.edit`. */
+  discount: 'orders.discount',
 } as const satisfies Record<string, PermissionKey>;

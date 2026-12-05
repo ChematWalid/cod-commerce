@@ -2,6 +2,7 @@ import { DomainError } from '@cod/shared';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, I18nError, Logger, LogLevel, parseContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
+import { EditVariantUnavailableError, OrderTotalChangedError } from '../domain/edit/errors';
 import { OrderConfirmBlockedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'OrderOpsApi';
@@ -38,11 +39,25 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.IDEMPOTENCY_KEY_REQUIRED, HttpStatus.BAD_REQUEST],
   [C.IDEMPOTENCY_KEY_REUSED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.IDEMPOTENCY_CLAIM_UNFINISHED, HttpStatus.CONFLICT],
+  [C.ORDER_NOT_EDITABLE, HttpStatus.CONFLICT],
+  [C.NOTHING_TO_EDIT, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.EDIT_VARIANT_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.ORDER_TOTAL_CHANGED, HttpStatus.CONFLICT],
+  [C.EDIT_PAYMENT_LOCKED, HttpStatus.CONFLICT],
+  [C.MANUAL_DISCOUNT_EXCEEDS_GOODS, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.DISCOUNT_PERMISSION_REQUIRED, HttpStatus.FORBIDDEN],
 ]);
 
 /** The values a refusal's message names: a blocked confirm says why; nothing else names a value. */
 const variablesOf = (error: DomainError): Record<string, string> =>
   error instanceof OrderConfirmBlockedError ? { reason: error.reason } : {};
+
+/** What a REST refusal carries beyond its message: a changed total's fresh preview, an edit's unavailable variants. */
+const detailsOf = (error: DomainError): Record<string, unknown> => {
+  if (error instanceof OrderTotalChangedError) return { preview: error.preview };
+  if (error instanceof EditVariantUnavailableError) return { unavailableVariantIds: [...error.variantIds] };
+  return {};
+};
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */
 export const messageKeyOf = (code: string): string => `error.${code.replace('.', '-')}`;
@@ -96,6 +111,7 @@ export class OrderOpsRestErrorFilter implements ExceptionFilter<DomainError> {
         ? INTERNAL_MESSAGE
         : ((req as Partial<I18nRequest>).t?.(errorMessageKeyOf(error), variables) ?? error.code),
       ...variables,
+      ...detailsOf(error),
       path: pathOf(req.url),
     });
   }

@@ -2,8 +2,7 @@ import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
 import { randomUUID } from 'node:crypto';
 import type { SweptEndpoints, SweptOperation, SweptRoute } from './endpoint-sweep';
 import type { Expectation } from './matrix';
-import { CUSTOM_FIELD_OPERATIONS, CUSTOM_FIELD_ROUTES } from './order-ops-custom-field-operations';
-import { EDIT_OPERATIONS, EDIT_ROUTES } from './order-ops-edit-operations';
+import { DETAIL_OPERATIONS, DETAIL_ROUTES } from './order-ops-edit-operations';
 import { type OrderOpsTarget, orderOpsOf } from './order-ops-rows';
 
 export type { OrderOpsTarget } from './order-ops-rows';
@@ -288,14 +287,8 @@ const DUPLICATE_OPERATIONS: readonly Operation[] = [
 
 export const ORDER_OPS_ENDPOINTS: SweptEndpoints<OrderOpsTarget> = {
   prefix: 'orderOps',
-  operations: [
-    ...SETTINGS_OPERATIONS,
-    ...ACTION_OPERATIONS,
-    ...DUPLICATE_OPERATIONS,
-    ...CUSTOM_FIELD_OPERATIONS,
-    ...EDIT_OPERATIONS,
-  ],
-  routes: [...SETTINGS_ROUTES, ...ACTION_ROUTES, ...DUPLICATE_ROUTES, ...CUSTOM_FIELD_ROUTES, ...EDIT_ROUTES],
+  operations: [...SETTINGS_OPERATIONS, ...ACTION_OPERATIONS, ...DUPLICATE_OPERATIONS, ...DETAIL_OPERATIONS],
+  routes: [...SETTINGS_ROUTES, ...ACTION_ROUTES, ...DUPLICATE_ROUTES, ...DETAIL_ROUTES],
   targetOf: orderOpsTargetOf,
   restTargetOf: orderOpsTargetOf,
 };

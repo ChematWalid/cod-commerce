@@ -1,4 +1,5 @@
 import gql from 'graphql-tag';
+import { orderEditAdminApiSchema } from './edit/edit-schema';
 
 /**
  * Order-ops' settings and order actions on the Admin API, the same actions as the REST routes. Ids are snowflakes as
@@ -108,6 +109,8 @@ export const orderOpsAdminApiSchema = gql`
     cancelReasonId: String
     scheduledAt: DateTime
     changedFields: [String!]!
+    "An order edit's numbers (D4309); null on every other row."
+    diff: CodOrderEditDiff
   }
 
   type CodOrderTimeline {
@@ -318,4 +321,6 @@ export const orderOpsAdminApiSchema = gql`
     "Replaces the order's values; a key left out is cleared."
     setCodOrderCustomFields(id: String!, values: JSON!): CodOrderCustomFields!
   }
+
+  ${orderEditAdminApiSchema}
 `;

@@ -13,6 +13,9 @@ import { OrderActionsResolver } from './api/order-actions.resolver';
 import { CustomFieldActions } from './api/custom-fields/custom-field-actions';
 import { CustomFieldsController } from './api/custom-fields/custom-fields.controller';
 import { CustomFieldsResolver } from './api/custom-fields/custom-fields.resolver';
+import { OrderEditController } from './api/edit/order-edit.controller';
+import { OrderEditResolver } from './api/edit/order-edit.resolver';
+import { OrderEdits } from './api/edit/order-edits';
 import { OrderDuplicates } from './api/order-duplicates';
 import { OrderDuplicatesController } from './api/order-duplicates.controller';
 import { OrderDuplicatesResolver } from './api/order-duplicates.resolver';
@@ -45,6 +48,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   OrderNotesController,
   OrderDuplicatesController,
   CustomFieldsController,
+  OrderEditController,
 ];
 
 /**
@@ -76,6 +80,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...EDIT_PROVIDERS,
     ...CUSTOM_FIELDS_PROVIDERS,
     CustomFieldActions,
+    OrderEdits,
     SettingsGate,
     SettingsActions,
     ActionStores,
@@ -94,6 +99,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       OrderNotesResolver,
       OrderDuplicatesResolver,
       CustomFieldsResolver,
+      OrderEditResolver,
     ],
   },
   configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),

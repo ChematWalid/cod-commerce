@@ -103,6 +103,13 @@ export const SWEEP_FIELD = {
   active: true,
 } as const;
 
+/** A valid edit body: the duplicate's buyer, one line and a total (another business's order is 404 before pricing). */
+export const EDIT_BODY = {
+  lines: [{ variantId: '1', quantity: 1 }],
+  client: DUPLICATE_BODY.orderClient,
+  expectedTotal: 0,
+} as const;
+
 /** Every REST route the plugin's controllers declare. */
 export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   own('GET', '/cancel-reasons', VIEW),
@@ -191,6 +198,18 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     (id) => `/orders/${id}/custom-fields`,
     () => ({ values: {} }),
   ),
+  onOrder(
+    '/orders/:id/edit-preview',
+    'orders.edit',
+    (id) => `/orders/${id}/edit-preview`,
+    () => EDIT_BODY,
+  ),
+  onOrder(
+    '/orders/:id/edit',
+    'orders.edit',
+    (id) => `/orders/${id}/edit`,
+    () => EDIT_BODY,
+  ),
 ];
 
 const ownOperation = (operation: string, access: PermissionKey, document: string): OperationEntry => ({
@@ -233,6 +252,16 @@ export const TIMELINE_FIELDS =
 
 const REASON_FIELDS = 'id name color askForNote archived sortOrder';
 const STATUS_FIELDS = 'id kind name description color isActive';
+
+/** An edit operation on the target's order, answering the preview's delta. */
+const editOperation = (operation: string, type: 'query' | 'mutation'): OperationEntry => ({
+  operation,
+  access: 'orders.edit',
+  foreign: 'not-found',
+  notFound: C.ORDER_NOT_FOUND,
+  document: `${type} ($id: String!, $input: CodOrderEditInput!) { ${operation}(id: $id, input: $input) { delta } }`,
+  variables: (ids) => ({ id: ids.orderId, input: EDIT_BODY }),
+});
 
 /** Every Admin API operation the plugin's resolvers declare. */
 export const OPERATION_REGISTRY: readonly OperationEntry[] = [
@@ -346,6 +375,8 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
       'mutation ($id: String!, $values: JSON!) { setCodOrderCustomFields(id: $id, values: $values) { values missingFields } }',
     variables: (ids) => ({ id: ids.orderId, values: {} }),
   },
+  editOperation('codOrderEditPreview', 'query'),
+  editOperation('editCodOrder', 'mutation'),
 ];
 
 export const operationKey = (entry: OperationEntry): string => entry.operation;

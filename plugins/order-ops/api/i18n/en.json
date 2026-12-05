@@ -27,6 +27,13 @@
     "order-ops-store-unavailable": "This store cannot take orders now: it is archived or its cash on delivery is not set up.",
     "order-ops-idempotency-key-required": "This form expired. Reload the page and try again.",
     "order-ops-idempotency-key-reused": "This form was already used for another order. Reload the page and try again.",
-    "order-ops-idempotency-claim-unfinished": "This order is still being placed. Wait a moment and try again."
+    "order-ops-idempotency-claim-unfinished": "This order is still being placed. Wait a moment and try again.",
+    "order-ops-order-not-editable": "This order can no longer be changed: it has left for delivery, or it is closed.",
+    "order-ops-nothing-to-edit": "Nothing was changed.",
+    "order-ops-edit-variant-unavailable": "Some products of this order are unavailable now.",
+    "order-ops-order-total-changed": "The total changed since you checked it. Review the new total and save again.",
+    "order-ops-edit-payment-locked": "This order's payment is already settled, so its total cannot change.",
+    "order-ops-manual-discount-exceeds-goods": "The manual discounts would be more than the products' price.",
+    "order-ops-discount-permission-required": "Changing the delivery price needs permission to change order prices."
   }
 }

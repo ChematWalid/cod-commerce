@@ -1,0 +1,59 @@
+import gql from 'graphql-tag';
+
+/** The order edit on the Admin API (P4.S3 Task 5, D4301, D4309): the preview, the edit and a timeline row's numbers. */
+export const orderEditAdminApiSchema = gql`
+  "What an order edit recorded, whole DZD; \`qtyChanges\` holds \`variantId:before:after\` per changed variant."
+  type CodOrderEditDiff {
+    totalBefore: Int!
+    totalAfter: Int!
+    shippingBefore: Int!
+    shippingAfter: Int!
+    shippingSource: String!
+    manualDiscount: Int!
+    qtyChanges: [String!]!
+  }
+
+  "An order's money, whole DZD."
+  type CodOrderTotals {
+    goods: Int!
+    shipping: Int!
+    discounts: Int!
+    total: Int!
+  }
+
+  type CodOrderEditPreviewLine {
+    variantId: String!
+    quantity: Int!
+    unitPrice: Int!
+    lineTotal: Int!
+  }
+
+  "An edit at today's prices: \`delta\` and \`drift\` from the stored total, \`fields\` the i18n ids of what changes."
+  type CodOrderEditPreview {
+    before: CodOrderTotals!
+    after: CodOrderTotals!
+    delta: Int!
+    drift: Int!
+    lines: [CodOrderEditPreviewLine!]!
+    fields: [String!]!
+  }
+
+  "The whole cart, buyer and the total the agent saw; a typed \`shippingPrice\` needs \`shippingPriceSource: manual\`."
+  input CodOrderEditInput {
+    lines: [CodOrderItemInput!]!
+    removeAddonOfferIds: [String!]
+    client: CodOrderClientInput!
+    shippingPrice: Int
+    shippingPriceSource: String
+    expectedTotal: Int!
+  }
+
+  extend type Query {
+    codOrderEditPreview(id: String!, input: CodOrderEditInput!): CodOrderEditPreview!
+  }
+
+  extend type Mutation {
+    "Applies the edit when the re-price still equals expectedTotal."
+    editCodOrder(id: String!, input: CodOrderEditInput!): CodOrderEditPreview!
+  }
+`;

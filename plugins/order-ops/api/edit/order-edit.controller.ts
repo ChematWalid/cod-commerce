@@ -1,0 +1,38 @@
+import { requirePermission } from '@cod/plugin-rbac/guard';
+import type { OrderEditPreview } from '@cod/shared';
+import { Body, Controller, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
+import { Ctx, type RequestContext } from '@vendure/core';
+import { OrderOpsRestErrorFilter } from '../error-mapping';
+import { ORDER_OPS_PERMISSIONS as P } from '../permissions';
+import { OrderEdits } from './order-edits';
+
+/**
+ * Editing a placed order over REST (ADR 0017, D4301): the cart, buyer and delivery the agent wants and the total they
+ * saw. `:id` is the public `cod_order` id (ADR 0003); an order outside the stores where the caller holds `orders.edit`
+ * is 404, and a typed shipping price also needs `orders.discount` (403).
+ */
+@Controller('orders')
+@UseFilters(OrderOpsRestErrorFilter)
+export class OrderEditController {
+  constructor(private readonly edits: OrderEdits) {}
+
+  /** `OrderEditPreview` of the edit at today's prices; writes nothing. */
+  @Post(':id/edit-preview')
+  @HttpCode(HttpStatus.OK)
+  @requirePermission(P.edit)
+  preview(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<OrderEditPreview> {
+    return this.edits.preview(ctx, id, body);
+  }
+
+  /**
+   * Applies the edit at the engine's price and answers what it did. 409 `order-total-changed` with the fresh `preview`
+   * when the total differs from `expectedTotal` (nothing written), 409 when the order is past editing, 422 when a
+   * product is unavailable or short.
+   */
+  @Post(':id/edit')
+  @HttpCode(HttpStatus.OK)
+  @requirePermission(P.edit)
+  edit(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<OrderEditPreview> {
+    return this.edits.edit(ctx, id, body);
+  }
+}
