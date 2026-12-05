@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AllowedPhoneEntity } from '../../infrastructure/allowed-phone.entity';
 import { SpamBlockEntity } from '../../infrastructure/spam-block.entity';
 import { SPAM_ENTITIES } from '../../infrastructure/spam-entities';
+import { SpamRuleEntity } from '../../infrastructure/spam-rule.entity';
 import { SpamSettingsEntity } from '../../infrastructure/spam-settings.entity';
 import { TrustedDeviceEntity } from '../../infrastructure/trusted-device.entity';
 import { SpamPlugin } from '../../spam.plugin';
@@ -28,7 +29,7 @@ describe('spam entities', () => {
     expect(registered).toEqual(SPAM_ENTITIES);
   });
 
-  it('requires a store on settings and none on blocks, trusted devices and allowed numbers (D4506)', () => {
+  it('requires a store on settings and rules and none on blocks, trusted devices and allowed numbers (D4506)', () => {
     // Act
     const checks = SPAM_ENTITIES.map((entity) => checksOf(entity));
 
@@ -38,6 +39,7 @@ describe('spam entities', () => {
       ['"storeId" IS NULL'],
       ['"storeId" IS NULL'],
       ['"storeId" IS NULL'],
+      ['"storeId" IS NOT NULL'],
     ]);
   });
 
@@ -52,5 +54,15 @@ describe('spam entities', () => {
       [['businessId', 'deviceKey']],
       [['businessId', 'phoneE164']],
     ]);
+  });
+
+  it('orders a store\'s rules by an index on position that is not unique, as reorders renumber it (D4610 f)', () => {
+    // Act
+    const indexes = getMetadataArgsStorage()
+      .indices.filter((index) => index.target === SpamRuleEntity)
+      .map((index) => [index.columns, index.unique ?? false]);
+
+    // Assert
+    expect(indexes).toEqual([[['businessId', 'storeId', 'position'], false]]);
   });
 });

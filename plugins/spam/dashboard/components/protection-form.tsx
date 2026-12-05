@@ -3,7 +3,7 @@ import { SPAM_PROTECTION_LEVELS, type SpamLevel, type SpamSettingsInput } from '
 import { useLingui } from '@lingui/react';
 import { Button, Input, Label, RadioGroup, RadioGroupItem, Switch } from '@vendure/dashboard';
 import { type ReactNode, useId, useState } from 'react';
-import { SETTINGS_LEVEL_TEST_ID, SETTINGS_SAVE_TEST_ID } from '../constants';
+import { RADIO_TARGET, SETTINGS_LEVEL_TEST_ID, SETTINGS_SAVE_TEST_ID, SWITCH_TARGET } from '../constants';
 import { useSaveSpamSettings, useSpamSettings } from '../settings-queries';
 import { LoadError, LoadingRows } from './list-states';
 
@@ -32,8 +32,13 @@ function LevelChoice({ level, onChange }: { readonly level: SpamLevel; readonly 
       >
         {SPAM_PROTECTION_LEVELS.map((value) => (
           <div key={value} className="flex items-start gap-2">
-            <RadioGroupItem id={`${baseId}-${value}`} value={value} aria-describedby={`${baseId}-${value}-hint`} />
-            <div className="grid gap-0.5">
+            <RadioGroupItem
+              id={`${baseId}-${value}`}
+              className={RADIO_TARGET}
+              value={value}
+              aria-describedby={`${baseId}-${value}-hint`}
+            />
+            <div className="grid gap-0.5 pt-0.5">
               <Label htmlFor={`${baseId}-${value}`}>{i18n._(LEVEL_MESSAGE_IDS[value].label)}</Label>
               <p id={`${baseId}-${value}-hint`} className="text-muted-foreground text-xs">
                 {i18n._(LEVEL_MESSAGE_IDS[value].hint)}
@@ -60,7 +65,7 @@ function DailySummary({ draft, onChange }: { readonly draft: SpamSettingsInput; 
         </div>
         <Switch
           id={switchId}
-          className="shrink-0"
+          className={`shrink-0 ${SWITCH_TARGET}`}
           checked={draft.summaryEnabled}
           onCheckedChange={(summaryEnabled) => {
             onChange({ summaryEnabled });

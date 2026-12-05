@@ -6,6 +6,7 @@ import {
   maskPhone,
   orderBanBodySchema,
   publicOrderDraftSchema,
+  SPAM_ERROR_CODES,
   SPAM_HOLD_REASONS,
   spamDailySummaryPayloadSchema,
   spamSettingsInputSchema,
@@ -25,9 +26,16 @@ describe('phone mask (D4510)', () => {
 });
 
 describe('spam reasons (D4504)', () => {
-  it('adds the four spam reasons to the intake hold reasons', () => {
+  it('adds the five spam reasons to the intake hold reasons', () => {
     expect(INTAKE_HOLD_REASONS).toEqual(expect.arrayContaining([...SPAM_HOLD_REASONS]));
-    expect([...SPAM_HOLD_REASONS]).toEqual(['TEST_ORDER', 'JUNK_PHONE', 'DEVICE_VELOCITY', 'PHONE_VELOCITY']);
+    expect([...SPAM_HOLD_REASONS]).toEqual(['TEST_ORDER', 'JUNK_PHONE', 'DEVICE_VELOCITY', 'PHONE_VELOCITY', 'RULE']);
+  });
+});
+
+describe('spam rule errors (D4600)', () => {
+  it('names the full and not-found refusals', () => {
+    expect(SPAM_ERROR_CODES.RULES_FULL).toBe('spam.rules-full');
+    expect(SPAM_ERROR_CODES.RULE_NOT_FOUND).toBe('spam.rule-not-found');
   });
 });
 

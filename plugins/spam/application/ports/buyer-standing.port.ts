@@ -7,8 +7,9 @@ export interface SpamBuyer {
 }
 
 /**
- * Where a buyer stands with the business (D4504, D4506): `allowed` when the phone is a never-hold number or the device
- * a trusted one, else `blocked` when the phone or device is on the block list, else `none`.
+ * Where a buyer stands with the business (D4504, D4506, D4518): `blocked` when the phone or device is on the block
+ * list, even one also allowed or trusted; else `allowed` when the phone is a never-hold number or the device a trusted
+ * one; else `none`.
  */
 export type BuyerStanding = 'allowed' | 'blocked' | 'none';
 

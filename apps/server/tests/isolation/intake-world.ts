@@ -129,10 +129,12 @@ export async function provisionIntakeBusiness(
 export interface DraftSpec {
   readonly phone: string;
   readonly turnstileToken?: string;
+  /** Units of the one line; 1 when absent. */
+  readonly quantity?: number;
   readonly extra?: Readonly<Record<string, unknown>>;
 }
 
-/** A draft of one unit of `variantId` to Alger-Centre, home delivery, before its quote token. */
+/** A draft of `spec.quantity` (1) units of `variantId` to Alger-Centre, home delivery, before its quote token. */
 function unquotedDraft(variantId: string, spec: DraftSpec): PublicOrderDraftInput {
   return {
     quoteToken: 'pending',
@@ -143,7 +145,7 @@ function unquotedDraft(variantId: string, spec: DraftSpec): PublicOrderDraftInpu
     formMs: 9_000,
     overweightFeeShown: 0,
     orderClient: { name: 'Isolation Buyer', phone: spec.phone, provinceCode: ALGER, townOns: String(ALGER_CENTRE) },
-    orderItems: [{ variantId, quantity: 1 }],
+    orderItems: [{ variantId, quantity: spec.quantity ?? 1 }],
     ...(spec.turnstileToken === undefined ? {} : { turnstileToken: spec.turnstileToken }),
   };
 }

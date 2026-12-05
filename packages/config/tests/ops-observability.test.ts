@@ -39,7 +39,7 @@ interface CollectorConfig {
 }
 
 const DASHBOARD_DIR = 'ops/grafana/dashboards';
-const DASHBOARD_FILES = ['is-buying-working.json', 'queues.json', 'data-tier.json'] as const;
+const DASHBOARD_FILES = ['is-buying-working.json', 'queues.json', 'data-tier.json', 'order-ops.json'] as const;
 const rules = (parse(read('ops/alerts/rules.yml')) as RuleFile).groups.flatMap((group) => group.rules);
 const dashboards = DASHBOARD_FILES.map((file) => JSON.parse(read(`${DASHBOARD_DIR}/${file}`)) as Dashboard);
 const collector = parse(read('otel/collector.yaml')) as CollectorConfig;
@@ -173,7 +173,7 @@ describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
 });
 
 describe('ops/grafana/dashboards', () => {
-  it('holds exactly the three dashboards of ADR 0015 this session builds', () => {
+  it('holds exactly the three dashboards of ADR 0015 and order-ops (issue 507)', () => {
     // Assert
     expect(readdirSync(join(ROOT, DASHBOARD_DIR)).sort()).toEqual([...DASHBOARD_FILES].sort());
   });
@@ -225,6 +225,16 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
 
     // Assert
     for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'order-intake')) {
+      expect(constants, metric.name).toContain(`'${metric.name}'`);
+    }
+  });
+
+  it('names only spam metrics the plugin really creates', () => {
+    // Arrange
+    const constants = read('plugins/spam/domain/constants.ts');
+
+    // Assert
+    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'spam')) {
       expect(constants, metric.name).toContain(`'${metric.name}'`);
     }
   });

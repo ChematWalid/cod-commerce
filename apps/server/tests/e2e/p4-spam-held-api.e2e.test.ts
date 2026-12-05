@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { HeldDeviceView, HeldOrderView, SpamPage, SpamSummaryView } from '@cod/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Caller } from '../isolation/http';
+import { acceptedOf } from '../isolation/intake-world';
 import {
   holdIn,
   JUNK_PHONE_E164,
@@ -15,6 +16,7 @@ import { E2E_PORTS } from './support/ports';
 
 const BOOT_TIMEOUT_MS = 300_000;
 const MASKED = '0555 •• •• 55';
+const bigOrder = { field: 'quantity', op: 'gte', value: 5 };
 
 /**
  * The held orders API of P4.S5 (Task 9) through the full server: list and By device with the store filter and a
@@ -193,6 +195,33 @@ describe('P4 spam held API', () => {
     expect(events[0]?.n).toBe(1);
   });
 
+  it("serves the order total, and names a RULE hold's rule while it exists; B never sees A's rule name", async () => {
+    // Arrange
+    const store = a.stores[0];
+    const draft = { name: 'Five or more units', enabled: true, action: 'spam', conditions: [bigOrder] };
+    const created = await post(a.owner, a, '/spam/rules', draft);
+    const ruleId = (created.body as { id: string }).id;
+    const { id: holdId } = acceptedOf(await submitFrom(spam, store, { phone: '0555000511', quantity: 5 }));
+    const ruleReason = (body: unknown) =>
+      (body as SpamPage<HeldOrderView>).items
+        .find((item) => item.id === holdId)
+        ?.reasons.find((r) => r.code === 'RULE');
+
+    // Act
+    const named = await held(a.owner, a);
+    const asB = await held(b.owner, b);
+    await restAs(spam, a.owner, store, { method: 'DELETE', path: `/spam/rules/${ruleId}` });
+    const deleted = await held(a.owner, a);
+
+    // Assert
+    expect(created.status).toBe(201);
+    const item = (named.body as SpamPage<HeldOrderView>).items.find(({ id }) => id === holdId);
+    expect(item?.total).toBeGreaterThan(0);
+    expect(ruleReason(named.body)?.params).toEqual({ ruleId, ruleName: 'Five or more units' });
+    expect(JSON.stringify(asB.body)).not.toContain('Five or more units');
+    expect(ruleReason(deleted.body)?.params).toEqual({ ruleId });
+  });
+
   it("counts held submits per store of the caller: the owner both of A's stores, the member one, never B's", async () => {
     // Arrange
     await holdIn(spam, a.stores[1]);
@@ -208,5 +237,6 @@ describe('P4 spam held API', () => {
     expect(owner.stores.map((row) => row.storeId).sort()).toEqual([...aStores].sort());
     expect(owner.stores.every((row) => row.heldCount > 0)).toBe(true);
     expect(limited.stores.map((row) => row.storeId)).toEqual([a.stores[0].storeId]);
+    expect([owner.canBlock, limited.canBlock]).toEqual([true, false]);
   });
 });

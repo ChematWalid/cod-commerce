@@ -82,7 +82,8 @@ function DeviceActions({ view, canManage, busy, onShowOrders, onBlock }: DeviceC
       {canManage && (
         <Button
           size="sm"
-          variant="destructive"
+          variant="outline"
+          className="text-destructive"
           disabled={busy}
           onClick={() => {
             onBlock(view);

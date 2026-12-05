@@ -1,6 +1,12 @@
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
-import { RequestTenantScope, TenancyPlugin, TenantRepositoryFactory } from '@cod/plugin-tenancy';
-import { toBusinessId } from '@cod/shared';
+import {
+  RequestTenantScope,
+  SNOWFLAKE_ID_GENERATOR,
+  type SnowflakeIdGeneratorPort,
+  TenancyPlugin,
+  TenantRepositoryFactory,
+} from '@cod/plugin-tenancy';
+import { type SpamRuleDraft, toBusinessId, toStoreId } from '@cod/shared';
 import { createPluginTestEnvironment, loadPluginTestDbConfig, PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
 import { PluginCommonModule, RequestContextService, VendurePlugin } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -8,6 +14,8 @@ import { AllowedPhoneEntity } from '../../infrastructure/allowed-phone.entity';
 import { TypeOrmBuyerStanding } from '../../infrastructure/buyer-standing.repository';
 import { SpamBlockEntity } from '../../infrastructure/spam-block.entity';
 import { SPAM_ENTITIES } from '../../infrastructure/spam-entities';
+import { TypeOrmSpamRules } from '../../infrastructure/spam-rule.repository';
+import { SpamRuleEntity } from '../../infrastructure/spam-rule.entity';
 import { SpamSettingsEntity } from '../../infrastructure/spam-settings.entity';
 import { TrustedDeviceEntity } from '../../infrastructure/trusted-device.entity';
 
@@ -20,6 +28,15 @@ const CHECK_VIOLATION = '23514';
 const PHONE = '+213555123456';
 const DEVICE = '0b6f4c1e-7d1a-4c55-9a43-5f2a3c0e9b11';
 const AT = new Date('2026-12-01T10:00:00Z');
+const RULE: SpamRuleDraft = {
+  name: 'Big orders',
+  enabled: true,
+  action: 'spam',
+  conditions: [
+    { field: 'wilaya', op: 'in_list', value: [16] },
+    { field: 'quantity', op: 'gte', value: 5 },
+  ],
+};
 
 /**
  * The spam tables alone: `SpamPlugin` imports the order intake for its gate (D4501), whose chain these table tests
@@ -176,5 +193,54 @@ describe('spam tables', () => {
 
     // Assert
     expect([blocked, allowed]).toEqual(['blocked', 'allowed']);
+  });
+
+  it("keeps a store's rules in order and never reads, changes or deletes them from another store or business", async () => {
+    // Arrange
+    const rules = new TypeOrmSpamRules(repositories(), server.app.get<SnowflakeIdGeneratorPort>(SNOWFLAKE_ID_GENERATOR));
+    const s1 = toStoreId('9211');
+    const s2 = toStoreId('9212');
+    const first = await rules.insert(a, s1, RULE, 0);
+    const second = await rules.insert(a, s1, { ...RULE, name: 'Flag it', action: 'flag' }, 1);
+    await rules.insert(a, s2, RULE, 0);
+
+    // Act
+    const otherStore = await Promise.all([
+      rules.update(a, s2, first.id, { ...RULE, name: 'Taken' }),
+      rules.delete(a, s2, first.id),
+    ]);
+    const otherBusiness = await Promise.all([
+      rules.list(b, s1),
+      rules.update(b, s1, first.id, { ...RULE, name: 'Taken' }),
+      rules.delete(b, s1, first.id),
+    ]);
+    const notAnId = await Promise.all([rules.update(a, s1, 'x', RULE), rules.delete(a, s1, '1 OR 1=1')]);
+    await rules.setPositions(a, s1, [second.id, first.id]);
+    const reordered = await rules.list(a, s1);
+    const updated = await rules.update(a, s1, first.id, { ...RULE, enabled: false });
+
+    // Assert
+    expect(otherStore).toEqual([null, false]);
+    expect(otherBusiness).toEqual([[], null, false]);
+    expect(notAnId).toEqual([null, false]);
+    expect(reordered.map(({ name, position }) => [name, position])).toEqual([
+      ['Flag it', 0],
+      ['Big orders', 1],
+    ]);
+    expect(reordered[1]?.conditions).toEqual(RULE.conditions);
+    expect(updated).toMatchObject({ id: first.id, enabled: false, position: 1 });
+    expect(await rules.delete(a, s1, second.id)).toBe(true);
+  });
+
+  it('refuses a spam rule without a store', async () => {
+    // Act
+    const code = await codeOf(
+      repositories()
+        .for(SpamRuleEntity)
+        .insert(b, { id: '51', ...RULE, position: 0, createdAt: AT, updatedAt: AT }),
+    );
+
+    // Assert
+    expect(code).toBe(CHECK_VIOLATION);
   });
 });

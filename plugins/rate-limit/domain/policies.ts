@@ -19,6 +19,7 @@ import {
   OTP_DAILY_CAPACITY,
   PROVINCES_IP_CAPACITY,
   REGISTER_IP_CAPACITY,
+  SPAM_BACKTEST_IP_CAPACITY,
   STOREFRONT_ABANDONED_IP_CAPACITY,
   STOREFRONT_ABANDONED_PLATFORM_CAPACITY,
   STOREFRONT_ABANDONED_STORE_ALL_CAPACITY,
@@ -101,6 +102,8 @@ export const RATE_LIMIT_POLICIES = {
   // Collection rule previews and builder options (D2338): each reads the whole store, so they keep limiting too.
   'collections-preview-actor': perMinute(COLLECTIONS_PREVIEW_ACTOR_CAPACITY, 'in-process'),
   'collections-rule-options-actor': perMinute(COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY, 'in-process'),
+  // Spam rule backtests by client address (D4614): each reads up to 500 orders, so they keep limiting from memory too.
+  'spam-backtest-ip': perMinute(SPAM_BACKTEST_IP_CAPACITY, 'in-process'),
   // Catalog import, export, link import, bulk edit and pack preview (D2217): bucket, CPU and worker work, so they keep
   // limiting from memory too. Actor buckets are spent before business ones.
   'catalog-import-actor': perHour(CATALOG_IMPORT_ACTOR_CAPACITY),

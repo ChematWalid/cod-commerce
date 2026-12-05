@@ -168,3 +168,116 @@ tests:
             exp_annotations:
               summary: Visitor page views are dropped because Valkey is above half its maxmemory
               description: Analytics and live counts are incomplete. Find what holds Valkey's memory (spool, queues, cache) before it reaches 80 %.
+
+  - name: A spam hold-rate spike pages in the day once 30 % of busy traffic is held for 15 minutes
+    interval: 1m
+    input_series:
+      - series: 'spam_gate_decisions_total{job="cod/cod-api", verdict="hold"}'
+        values: '0x39 0+2x60'
+      - series: 'spam_gate_decisions_total{job="cod/cod-api", verdict="accept"}'
+        values: '0+4x39 156+2x60'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: SpamHoldRateSpike
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: SpamHoldRateSpike
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              page_hours: daytime
+            exp_annotations:
+              summary: More than 30 % of storefront submits are held as spam
+              description: A built-in reason or a merchant rule may be holding real buyers. Check the hold reasons panel, then docs/ops/runbook.md "Spam protection".
+
+  - name: A quiet store's held junk orders never page, even all held
+    interval: 1m
+    input_series:
+      - series: 'spam_gate_decisions_total{job="cod/cod-api", verdict="hold"}'
+        values: '0+1x100'
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: SpamHoldRateSpike
+        exp_alerts: []
+
+  - name: Spam velocity failing open for over 10 % of submits notifies after 10 minutes
+    interval: 1m
+    input_series:
+      - series: 'spam_gate_decisions_total{job="cod/cod-api", verdict="accept"}'
+        values: '0+60x60'
+      - series: 'spam_velocity_unavailable_total{job="cod/cod-api"}'
+        values: '0x20 0+12x39'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: SpamVelocityStoreDown
+        exp_alerts: []
+      - eval_time: 50m
+        alertname: SpamVelocityStoreDown
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Spam velocity checks are failing open
+              description: Valkey is down, full or slower than 250 ms for the spam gate. Spam holds on velocity are off until it recovers.
+
+  - name: Spam rules that cannot be read for 15 minutes notify
+    interval: 1m
+    input_series:
+      - series: 'spam_rules_unavailable_total{job="cod/cod-api"}'
+        values: '0x10 1+1x40'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: SpamRulesReadFailing
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: SpamRulesReadFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Merchant spam rules cannot be read for 15 minutes
+              description: Submits are weighed without the stores' rules. Check the api logs for spam.rules.unavailable and Postgres.
+
+  - name: Three failed releases in 15 minutes notify, and the alert clears once they stop
+    interval: 1m
+    input_series:
+      - series: 'spam_hold_releases_total{job="cod/cod-api", outcome="failed"}'
+        values: '0x10 1 2 3 3x30'
+      - series: 'spam_hold_releases_total{job="cod/cod-api", outcome="released"}'
+        values: '0+5x43'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: SpamReleaseFailures
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: SpamReleaseFailures
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: More than 2 held-order releases failed in 15 minutes
+              description: Merchants cannot place held orders. Check the api logs for spam.release.failed and Sentry.
+      - eval_time: 40m
+        alertname: SpamReleaseFailures
+        exp_alerts: []
+
+  - name: The spam daily summary stalls after 3 missed runs; a recent hold purge stays quiet
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="spam-daily-summary"}'
+        values: '0+60x60'
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="intake-hold-purge"}'
+        values: '100000x60'
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: SpamTasksStalled
+        exp_alerts: []
+      - eval_time: 55m
+        alertname: SpamTasksStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: spam-daily-summary
+            exp_annotations:
+              summary: A spam scheduled task has not succeeded on time
+              description: Daily summaries are not sent, or expired holds are not purged. Check the worker logs for the task id.

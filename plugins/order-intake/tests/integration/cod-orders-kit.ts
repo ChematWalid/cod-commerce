@@ -82,6 +82,8 @@ export const COD_ORDERS = gql`
         storeId
         status
         isDuplicate
+        riskLevel
+        riskReasons
         assigneeId
         orderNumber
         total
@@ -98,6 +100,8 @@ export interface CodOrderItemView {
   readonly storeId: string;
   readonly status: string;
   readonly isDuplicate: boolean;
+  readonly riskLevel: string | null;
+  readonly riskReasons: readonly string[];
   readonly assigneeId: string | null;
 }
 

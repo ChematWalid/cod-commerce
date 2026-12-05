@@ -124,14 +124,15 @@ export const ORDER_OPS_TABLE_COUNTS = {
 } as const;
 
 /**
- * The spam tables (P4.S5, D4505, D4506): per-store settings and the business-wide block list, trusted devices and
- * never-hold numbers. Counted from P4 on; no P3 world fills them.
+ * The spam tables (P4.S5, D4505, D4506; P4.S6, D4600): per-store settings and rules, and the business-wide block list,
+ * trusted devices and never-hold numbers. Counted from P4 on; no P3 world fills them.
  */
 export const SPAM_TABLE_COUNTS = {
   spam_settings: BY_BUSINESS('spam_settings'),
   spam_block: BY_BUSINESS('spam_block'),
   spam_trusted_device: BY_BUSINESS('spam_trusted_device'),
   spam_allowed_phone: BY_BUSINESS('spam_allowed_phone'),
+  spam_rule: BY_BUSINESS('spam_rule'),
 } as const;
 
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
