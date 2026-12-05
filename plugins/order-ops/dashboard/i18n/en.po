@@ -314,3 +314,791 @@ msgstr "This reason no longer exists. Reload the page."
 #. js-lingui-explicit-id
 msgid "order-ops.custom-status-unknown"
 msgstr "This status no longer exists. Reload the page."
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-cancel"
+msgstr "Cancel order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-discount"
+msgstr "Add a discount"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-duplicate"
+msgstr "Duplicate order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-mark-spam"
+msgstr "Mark as spam"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-restore"
+msgstr "Restore order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-schedule"
+msgstr "Schedule a callback"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-set-status"
+msgstr "Set a custom status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-trust-device"
+msgstr "Trust this device"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-unschedule"
+msgstr "Remove the callback"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-fulfilment-first"
+msgstr "Cancel the order's shipment first."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-note-required"
+msgstr "This cancel reason needs a note."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-reason-archived"
+msgstr "This cancel reason is archived."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-reason-required"
+msgstr "Choose a cancel reason."
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-address"
+msgstr "Address"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-callback"
+msgstr "Callback time"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-commune"
+msgstr "Commune"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-custom-fields"
+msgstr "Custom fields"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-custom-status"
+msgstr "Custom status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-delivery-type"
+msgstr "Delivery type"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-discount"
+msgstr "Discount"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-items"
+msgstr "Products"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-name"
+msgstr "Buyer's name"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-note"
+msgstr "Note"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-phone"
+msgstr "Phone"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-shipping"
+msgstr "Delivery price"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-shipping-source"
+msgstr "Delivery price source"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-status"
+msgstr "Status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-total"
+msgstr "Total"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-wilaya"
+msgstr "Wilaya"
+
+#. js-lingui-explicit-id
+msgid "order-ops.client-history-refused"
+msgstr "The buyer's history cannot be shown for this order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.comment-limit-reached"
+msgstr "This order has reached its comment limit."
+
+#. js-lingui-explicit-id
+msgid "order-ops.confirm-blocked"
+msgstr "A check blocked this order from being confirmed."
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-canceled"
+msgstr "Delivery canceled"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-delivered"
+msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-in-transit"
+msgstr "In transit"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-not-shipped"
+msgstr "Not shipped"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-partially-delivered"
+msgstr "Partly delivered"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-returned"
+msgstr "Returned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-assigned"
+msgstr "Assigned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-assignee"
+msgstr "Assigned to"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-ban"
+msgstr "Ban this buyer"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-address"
+msgstr "Address"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-delivery"
+msgstr "Delivery"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-name"
+msgstr "Name"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-note"
+msgstr "Buyer's note"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-phone"
+msgstr "Phone"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-place"
+msgstr "Wilaya and commune code"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-title"
+msgstr "Buyer"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-confirm"
+msgstr "Cancel order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-no-reason"
+msgstr "No reason"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-note"
+msgstr "Note"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-reason"
+msgstr "Reason"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-title"
+msgstr "Cancel this order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-canceled"
+msgstr "Order canceled."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-channel-dashboard"
+msgstr "Dashboard"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-channel-integration"
+msgstr "Integration"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-channel-storefront"
+msgstr "Storefront"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-column-product"
+msgstr "Product"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-column-quantity"
+msgstr "Qty"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-column-total"
+msgstr "Total"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-column-unit-price"
+msgstr "Unit price"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-add"
+msgstr "Add comment"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-added"
+msgstr "Comment added."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-delete"
+msgstr "Delete"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-deleted"
+msgstr "Comment deleted."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-label"
+msgstr "Add a comment"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-staff"
+msgstr "Team member"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comments-empty"
+msgstr "No comments yet. Only your team sees them."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comments-title"
+msgstr "Comments"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-confirm"
+msgstr "Confirm order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-confirmed"
+msgstr "Order confirmed."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-confirmed-at"
+msgstr "Confirmed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-address"
+msgstr "Address"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-edit"
+msgstr "Edit contact"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-name"
+msgstr "Name"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-phone"
+msgstr "Phone"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-saved"
+msgstr "Contact saved."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-title"
+msgstr "Edit contact"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-created"
+msgstr "Placed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-delivery-home"
+msgstr "To the door"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-delivery-stopdesk"
+msgstr "Pickup at a desk"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-added"
+msgstr "Discount added."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-amount"
+msgstr "Amount"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-manual"
+msgstr "Discount"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-note"
+msgstr "Reason"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-note-hint"
+msgstr "Your team sees this in the order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-offer"
+msgstr "Offer discount"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-remove"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-remove-body"
+msgstr "The discount \"{name}\" comes off the order and the total goes back up."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-remove-named"
+msgstr "Remove the discount {note}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-remove-title"
+msgstr "Remove this discount?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-removed"
+msgstr "Discount removed."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-title"
+msgstr "Add a discount"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-unit"
+msgstr "DZD"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-dispatch"
+msgstr "Dispatch"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-dispatch-hint"
+msgstr "Available once delivery companies are connected."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-edit"
+msgstr "Edit order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-amount"
+msgstr "Enter a whole number of dinars above zero."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-body"
+msgstr "Write a comment first."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-date"
+msgstr "Pick a date and time."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-name"
+msgstr "Enter a name."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-note"
+msgstr "Add a note."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-number"
+msgstr "Enter numbers only in the number fields."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-phone"
+msgstr "Enter a phone number."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-reason"
+msgstr "Choose a reason."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-status"
+msgstr "Choose a status."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-field-none"
+msgstr "Not set"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-field-required"
+msgstr "(required)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-fields-missing"
+msgstr "Still missing:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-fields-saved"
+msgstr "Fields saved."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-fields-title"
+msgstr "Order fields"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-info-title"
+msgstr "Details"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-item-addon"
+msgstr "Add-on"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-item-gift"
+msgstr "Gift"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-item-removed"
+msgstr "Product no longer available"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-items-title"
+msgstr "Products"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-masked-hint"
+msgstr "The phone is hidden, so the contact cannot be edited and no history is shown."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-more-actions"
+msgstr "More actions"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-not-found-body"
+msgstr "It may have been removed, or you may not have access to it."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-not-found-title"
+msgstr "Order not found"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-order-id"
+msgstr "Order ID"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-phone-masked"
+msgstr "Hidden on this plan"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-pills"
+msgstr "Order status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-restored"
+msgstr "Order restored to pending."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-schedule-title"
+msgstr "Schedule a callback"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-schedule-when"
+msgstr "Call back on"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-scheduled"
+msgstr "Callback scheduled."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-scheduled-at"
+msgstr "Callback"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-shipping"
+msgstr "Delivery"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-shipping-manual"
+msgstr "set by hand"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-spam-body"
+msgstr "This flags the order as spam. You can still cancel it later."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-spam-confirm"
+msgstr "Mark as spam"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-spam-done"
+msgstr "Marked as spam."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-spam-flag"
+msgstr "Spam"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-spam-title"
+msgstr "Mark as spam?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-stage-now"
+msgstr "now"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-stages-title"
+msgstr "Time in each status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-status-choose"
+msgstr "Choose a status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-status-field"
+msgstr "Status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-status-none"
+msgstr "You have no custom statuses yet. Add them in Settings."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-status-set"
+msgstr "Status set."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-status-title"
+msgstr "Set a custom status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-store-unknown"
+msgstr "This order's store is not available to you here."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-subtotal"
+msgstr "Products"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-switching"
+msgstr "Opening the order's store…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-timeline-empty"
+msgstr "Nothing has happened to this order yet."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-timeline-title"
+msgstr "Timeline"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-title"
+msgstr "Order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-total"
+msgstr "Total to collect"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-totals-title"
+msgstr "Totals"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-trust-body"
+msgstr "This marks the buyer's device as trusted for future orders."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-trust-confirm"
+msgstr "Trust device"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-trust-done"
+msgstr "Device trusted."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-trust-title"
+msgstr "Trust this device?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-unassigned"
+msgstr "Unassigned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.device-missing"
+msgstr "This order has no device to trust."
+
+#. js-lingui-explicit-id
+msgid "order-ops.discount-permission-required"
+msgstr "You need permission to change order prices."
+
+#. js-lingui-explicit-id
+msgid "order-ops.duration-days"
+msgstr "d"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duration-hours"
+msgstr "h"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duration-minutes"
+msgstr "min"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duration-under-minute"
+msgstr "less than a minute"
+
+#. js-lingui-explicit-id
+msgid "order-ops.edit-payment-locked"
+msgstr "This order's payment is settled, so its total cannot change."
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-assignment"
+msgstr "Assignment changed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-comment"
+msgstr "Comment added"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-edit"
+msgstr "Order edited"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-other"
+msgstr "Order updated"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-status"
+msgstr "Status changed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.history-delivered"
+msgstr "delivered"
+
+#. js-lingui-explicit-id
+msgid "order-ops.history-orders"
+msgstr "orders"
+
+#. js-lingui-explicit-id
+msgid "order-ops.history-returned"
+msgstr "returned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.history-title"
+msgstr "Buyer's history"
+
+#. js-lingui-explicit-id
+msgid "order-ops.illegal-transition"
+msgstr "The order cannot move to this status from its current one."
+
+#. js-lingui-explicit-id
+msgid "order-ops.manual-discount-exceeds-goods"
+msgstr "The discounts would be more than the products' price."
+
+#. js-lingui-explicit-id
+msgid "order-ops.move-conflict"
+msgstr "The order was changed at the same time. Reload it and try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.nothing-to-edit"
+msgstr "Nothing was changed."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-not-editable"
+msgstr "This order can no longer be changed."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-not-found"
+msgstr "Order not found."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-not-pending"
+msgstr "This order is no longer pending."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-status-unknown"
+msgstr "This status cannot be set on an order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.payment-collected"
+msgstr "Paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.payment-not-due"
+msgstr "No payment due"
+
+#. js-lingui-explicit-id
+msgid "order-ops.payment-partially-collected"
+msgstr "Partly paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.payment-pending"
+msgstr "Payment pending"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pre-confirm-check-failed"
+msgstr "A check before confirming could not run. Try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.restore-lines-cancelled"
+msgstr "The order cannot be restored: its lines were cancelled."
+
+#. js-lingui-explicit-id
+msgid "order-ops.restore-out-of-stock"
+msgstr "The order cannot be restored: some products are out of stock."
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-abandoned"
+msgstr "Abandoned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-canceled"
+msgstr "Canceled"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-confirmed"
+msgstr "Confirmed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-delivered"
+msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-dispatched"
+msgstr "Dispatched"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-pending"
+msgstr "Pending"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-returned"
+msgstr "Returned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-scheduled"
+msgstr "Scheduled"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-unknown"
+msgstr "Unknown"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-keep"
+msgstr "Keep order"

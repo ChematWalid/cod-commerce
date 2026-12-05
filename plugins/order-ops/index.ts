@@ -18,5 +18,3 @@ export type { ActionOrder as PreConfirmOrder } from './domain/ports/order-action
 // is false until a plugin does (P4.S7's block dialog with P4.S5's `/orders/ban`); a second registration throws.
 export { BAN_CAPABILITY_REGISTRAR } from './infrastructure/detail/ban-capability.registry';
 export type { BanCapability, BanCapabilityRegistrar } from './domain/ports/order-detail.port';
-// The browser tests' ready marker of the order page (apps/server/tests/browser/dashboard-pages.ts).
-export { ORDER_DETAIL_TEST_ID } from './dashboard/order-detail/constants';

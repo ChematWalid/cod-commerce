@@ -8,6 +8,27 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.settings-conflict',
   'order-ops.cancel-reason-unknown',
   'order-ops.custom-status-unknown',
+  'order-ops.order-not-found',
+  'order-ops.illegal-transition',
+  'order-ops.move-conflict',
+  'order-ops.cancel-reason-required',
+  'order-ops.cancel-note-required',
+  'order-ops.cancel-reason-archived',
+  'order-ops.restore-out-of-stock',
+  'order-ops.restore-lines-cancelled',
+  'order-ops.cancel-fulfilment-first',
+  'order-ops.confirm-blocked',
+  'order-ops.pre-confirm-check-failed',
+  'order-ops.device-missing',
+  'order-ops.order-not-pending',
+  'order-ops.order-status-unknown',
+  'order-ops.comment-limit-reached',
+  'order-ops.order-not-editable',
+  'order-ops.edit-payment-locked',
+  'order-ops.nothing-to-edit',
+  'order-ops.manual-discount-exceeds-goods',
+  'order-ops.discount-permission-required',
+  'order-ops.client-history-refused',
 ] as const;
 
 export const GENERIC_ERROR_MESSAGE_ID = 'order-ops.error-generic';
@@ -18,7 +39,8 @@ export const STORE_SWITCHED_MESSAGE_ID = 'order-ops.error-store-switched';
 const FORBIDDEN_CODE = 'FORBIDDEN';
 const SHOWN: ReadonlySet<string> = new Set(SHOWN_ERROR_CODES);
 
-function codeOf(error: unknown): string | undefined {
+/** The `extensions.code` of a failed call, when it has one. */
+export function codeOf(error: unknown): string | undefined {
   if (typeof error !== 'object' || error === null || !('extensions' in error)) return undefined;
   const { extensions } = error;
   if (typeof extensions !== 'object' || extensions === null || !('code' in extensions)) return undefined;

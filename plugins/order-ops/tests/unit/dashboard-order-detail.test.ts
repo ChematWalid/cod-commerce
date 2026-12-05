@@ -1,0 +1,208 @@
+import { ORDER_DETAIL_ACTIONS } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import type { CustomFieldDefinitionDto, OrderDetailDto } from '../../dashboard/order-detail/dto';
+import {
+  canEditContact,
+  historyCountsOf,
+  showsBan,
+  showsHistory,
+  wilayaNameOf,
+} from '../../dashboard/order-detail/model/buyer';
+import { missingLabelsOf, numberFieldsValid, valuesToSave } from '../../dashboard/order-detail/model/custom-fields';
+import { durationPartsOf } from '../../dashboard/order-detail/model/duration';
+import { cancelFormErrors, contactFormErrors, discountFormErrors } from '../../dashboard/order-detail/model/forms';
+import { MENU_ITEMS, menuItemsOf } from '../../dashboard/order-detail/model/menu';
+import { DELIVERY_PILLS, PAYMENT_PILLS, pillOf, STATUS_PILLS } from '../../dashboard/order-detail/model/pills';
+import { timelineRowsOf } from '../../dashboard/order-detail/model/timeline';
+
+const ORDER: OrderDetailDto = {
+  id: '10',
+  storeId: '3',
+  orderNumber: '1001',
+  createdAt: '2026-12-05T10:00:00.000Z',
+  status: 'pending',
+  customStatus: null,
+  isSpam: false,
+  scheduledAt: null,
+  confirmedAt: null,
+  pills: { delivery: 'not_shipped', payment: 'pending' },
+  items: [],
+  totals: { subtotal: 5000, shipping: 400, shippingPriceSource: 'quote', discountTotal: 0, total: 5400, itemCount: 1 },
+  discounts: [],
+  buyer: {
+    name: 'Amina',
+    phone: '+213551234567',
+    wilayaCode: '16',
+    communeOns: '1601',
+    address: null,
+    deliveryType: 'home',
+    note: null,
+  },
+  assigneeId: null,
+  source: { channel: 'storefront', source: '' },
+  customFields: { values: {}, missingFields: [] },
+  people: [],
+  allowedActions: ['confirm', 'edit', 'cancel'],
+  editable: true,
+  editReach: 'all',
+  capabilities: { ban: false },
+};
+
+const FIELD = (key: string, kind: string, required = false): CustomFieldDefinitionDto => ({
+  key,
+  label: { ar: `${key}-ar`, en: `${key}-en` },
+  kind,
+  options: kind === 'choice' ? ['a', 'b'] : null,
+  required,
+  active: true,
+  sortOrder: 0,
+});
+
+describe('order page more-actions menu', () => {
+  it('lists only the actions the server allows, in menu order', () => {
+    const items = menuItemsOf(['cancel', 'schedule', 'confirm', 'edit']);
+
+    expect(items.map((item) => item.action)).toEqual(['schedule', 'cancel']);
+  });
+
+  it('never lists confirm or edit (header buttons) nor an exchange row', () => {
+    const everything = menuItemsOf([...ORDER_DETAIL_ACTIONS, 'exchange']);
+
+    expect(everything.map((item) => item.action)).not.toContain('confirm');
+    expect(everything.map((item) => item.action)).not.toContain('edit');
+    expect(MENU_ITEMS.map((item) => item.action)).not.toContain('exchange');
+  });
+
+  it('lists nothing when the server allows nothing', () => {
+    expect(menuItemsOf([])).toEqual([]);
+  });
+
+  it('gives every menu row a message id', () => {
+    expect(MENU_ITEMS.every((item) => item.labelId.startsWith('order-ops.action-'))).toBe(true);
+  });
+});
+
+describe('order page buyer rules', () => {
+  it('hides everything that needs the phone on a masked order', () => {
+    const masked = { ...ORDER, buyer: { ...ORDER.buyer, phone: null } };
+
+    expect(canEditContact(masked)).toBe(false);
+    expect(showsHistory(masked)).toBe(false);
+  });
+
+  it('offers contact edit and history on an unmasked order the caller may edit', () => {
+    expect(canEditContact(ORDER)).toBe(true);
+    expect(showsHistory(ORDER)).toBe(true);
+    expect(canEditContact({ ...ORDER, allowedActions: ['confirm'] })).toBe(false);
+  });
+
+  it('shows Ban only when the server capability is on', () => {
+    expect(showsBan(ORDER)).toBe(false);
+    expect(showsBan({ ...ORDER, capabilities: { ban: true } })).toBe(true);
+  });
+
+  it('writes the history as three counts', () => {
+    const counts = historyCountsOf({ orders: 4, delivered: 3, returned: 1, cancelled: 0 });
+
+    expect(counts.map((entry) => entry.count)).toEqual([4, 3, 1]);
+  });
+
+  it('names a wilaya in the display language and falls back to its code', () => {
+    expect(wilayaNameOf('16', 'ar')).not.toBe('16');
+    expect(wilayaNameOf('16', 'en')).toBe('Alger');
+    expect(wilayaNameOf('99', 'en')).toBe('99');
+  });
+});
+
+describe('order page custom fields', () => {
+  it('names the missing fields in the display language, a key without a definition as itself', () => {
+    const fields = [FIELD('color', 'text', true)];
+
+    expect(missingLabelsOf(fields, ['color', 'size'], 'ar')).toEqual(['color-ar', 'size']);
+    expect(missingLabelsOf(fields, ['color'], 'en')).toEqual(['color-en']);
+  });
+
+  it('saves typed values with numbers as numbers and clears empty ones', () => {
+    const fields = [FIELD('note', 'text'), FIELD('weight', 'number'), FIELD('empty', 'text')];
+
+    expect(valuesToSave(fields, { note: ' hi ', weight: '2.5', empty: '  ' })).toEqual({ note: 'hi', weight: 2.5 });
+  });
+
+  it('refuses a number field that holds text', () => {
+    const fields = [FIELD('weight', 'number')];
+
+    expect(numberFieldsValid(fields, { weight: 'abc' })).toBe(false);
+    expect(numberFieldsValid(fields, { weight: '' })).toBe(true);
+  });
+});
+
+describe('order page forms', () => {
+  it('asks for a reason only when the business requires one, and a note only when the reason asks', () => {
+    const none = { reasonId: '', note: '' };
+
+    expect(cancelFormErrors(none, { reasonRequired: true, noteAsked: false })).toEqual(new Set(['reason']));
+    expect(cancelFormErrors(none, { reasonRequired: false, noteAsked: false })).toEqual(new Set());
+    expect(cancelFormErrors({ reasonId: '1', note: ' ' }, { reasonRequired: true, noteAsked: true })).toEqual(
+      new Set(['note']),
+    );
+  });
+
+  it('wants a whole positive amount and a reason for a discount', () => {
+    expect(discountFormErrors({ amount: '0', note: 'x' })).toEqual(new Set(['amount']));
+    expect(discountFormErrors({ amount: '12.5', note: '' })).toEqual(new Set(['amount', 'note']));
+    expect(discountFormErrors({ amount: '300', note: 'loyal buyer' })).toEqual(new Set());
+  });
+
+  it('wants a name and a phone for a contact edit', () => {
+    expect(contactFormErrors({ name: ' ', phone: '', address: '' })).toEqual(new Set(['name', 'phone']));
+  });
+});
+
+describe('order page pills and timeline', () => {
+  it('has a pill for every status, parcel and payment name, and a neutral one for an unknown name', () => {
+    expect(pillOf(STATUS_PILLS, 'delivered').labelId).toBe('order-ops.status-delivered');
+    expect(pillOf(DELIVERY_PILLS, 'in_transit').labelId).toBe('order-ops.delivery-in-transit');
+    expect(pillOf(PAYMENT_PILLS, 'collected').labelId).toBe('order-ops.payment-collected');
+    expect(pillOf(STATUS_PILLS, 'toString').labelId).toBe('order-ops.status-unknown');
+  });
+
+  it('writes a stage length as its two largest units', () => {
+    const minute = 60_000;
+
+    expect(durationPartsOf(30_000)).toEqual([]);
+    expect(durationPartsOf(5 * minute).map((part) => part.count)).toEqual([5]);
+    expect(durationPartsOf((26 * 60 + 5) * minute).map((part) => part.count)).toEqual([1, 2]);
+  });
+
+  it('lists timeline rows newest first, keeping only the field names it has words for', () => {
+    const rows = timelineRowsOf({
+      statusHistory: [],
+      events: [
+        {
+          at: '2026-12-05T10:00:00Z',
+          kind: 'status',
+          from: null,
+          to: 'pending',
+          actorKind: 'system',
+          actorId: null,
+          changedFields: [],
+          diff: null,
+        },
+        {
+          at: '2026-12-05T11:00:00Z',
+          kind: 'edit',
+          from: null,
+          to: null,
+          actorKind: 'staff',
+          actorId: '7',
+          changedFields: ['items', 'unknownField'],
+          diff: { totalBefore: 5000, totalAfter: 6000 },
+        },
+      ],
+    });
+
+    expect(rows.map((row) => row.kindId)).toEqual(['order-ops.event-edit', 'order-ops.event-status']);
+    expect(rows[0]?.fieldIds).toEqual(['order-ops.changed-items']);
+    expect(rows[0]?.total).toEqual({ before: 5000, after: 6000 });
+  });
+});

@@ -1,8 +1,14 @@
 import { registerShellPage } from '@cod/plugin-merchant-shell/shell-api';
+import { COD_ORDER_ROUTES } from '@cod/shared';
 import { defineDashboardExtension } from '@vendure/dashboard';
+import { OrderDetailPage } from './order-detail/routes/order-detail-page';
 import { StatusSettingsPage } from './routes/status-settings-page';
 
 // Settings → Status customization fills the shell's `settings.statuses` leaf, never a stock nav item.
 registerShellPage('settings.statuses', { component: StatusSettingsPage });
 
-defineDashboardExtension({});
+// The order pages are business-level routes outside the sidebar (P4.S2's list links `COD_ORDER_ROUTES`); the page
+// moves the session to the order's store itself.
+defineDashboardExtension({
+  routes: [{ path: COD_ORDER_ROUTES.detail, component: () => <OrderDetailPage /> }],
+});

@@ -1,0 +1,69 @@
+import type { OrderTimelineDto, TimelineEventDto } from '../dto';
+
+/** The catalogue id of each field name an edit row lists (the server sends names, never values). */
+export const CHANGED_FIELD_IDS: Readonly<Record<string, string>> = {
+  items: 'order-ops.changed-items',
+  customerName: 'order-ops.changed-name',
+  phone: 'order-ops.changed-phone',
+  wilayaCode: 'order-ops.changed-wilaya',
+  communeOns: 'order-ops.changed-commune',
+  address: 'order-ops.changed-address',
+  deliveryType: 'order-ops.changed-delivery-type',
+  note: 'order-ops.changed-note',
+  shippingPriceSource: 'order-ops.changed-shipping-source',
+  shipping: 'order-ops.changed-shipping',
+  total: 'order-ops.changed-total',
+  manualDiscount: 'order-ops.changed-discount',
+  customStatusId: 'order-ops.changed-custom-status',
+  scheduledAt: 'order-ops.changed-callback',
+  customFields: 'order-ops.changed-custom-fields',
+  status: 'order-ops.changed-status',
+};
+
+/** The sentence id of each row kind. */
+export const EVENT_KIND_IDS: Readonly<Record<string, string>> = {
+  status: 'order-ops.event-status',
+  edit: 'order-ops.event-edit',
+  comment: 'order-ops.event-comment',
+  assignment: 'order-ops.event-assignment',
+};
+
+const FALLBACK_KIND_ID = 'order-ops.event-other';
+
+/** One row of the timeline, ready to draw. */
+export interface TimelineRow {
+  readonly key: string;
+  readonly at: string;
+  readonly kindId: string;
+  readonly from: string | null;
+  readonly to: string | null;
+  readonly actorKind: string;
+  readonly actorId: string | null;
+  /** The catalogue ids of the fields an edit changed; fields this dashboard has no word for are left out. */
+  readonly fieldIds: readonly string[];
+  /** An edit's total before and after, when it recorded them. */
+  readonly total: { readonly before: number; readonly after: number } | null;
+}
+
+function rowOf(event: TimelineEventDto, index: number): TimelineRow {
+  const knownFields = event.changedFields.flatMap((field) =>
+    Object.hasOwn(CHANGED_FIELD_IDS, field) ? [CHANGED_FIELD_IDS[field] ?? field] : [],
+  );
+  return {
+    key: `${event.at}-${String(index)}`,
+    at: event.at,
+    kindId: Object.hasOwn(EVENT_KIND_IDS, event.kind)
+      ? (EVENT_KIND_IDS[event.kind] ?? FALLBACK_KIND_ID)
+      : FALLBACK_KIND_ID,
+    from: event.from,
+    to: event.to,
+    actorKind: event.actorKind,
+    actorId: event.actorId,
+    fieldIds: event.kind === 'status' ? [] : knownFields,
+    total: event.diff === null ? null : { before: event.diff.totalBefore, after: event.diff.totalAfter },
+  };
+}
+
+/** The timeline's rows, newest first (the server sends them oldest first). */
+export const timelineRowsOf = (timeline: OrderTimelineDto): readonly TimelineRow[] =>
+  timeline.events.map(rowOf).toReversed();

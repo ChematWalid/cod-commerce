@@ -4,3 +4,6 @@ export const COD_ORDER_ROUTES = {
   create: '/cod-orders/create',
   edit: '/cod-orders/$orderId/edit',
 } as const;
+
+/** The `data-testid` that marks the order page as rendered, for the browser tests and the evidence script. */
+export const ORDER_DETAIL_TEST_ID = 'order-detail-page';

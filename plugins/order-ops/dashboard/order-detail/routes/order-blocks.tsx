@@ -1,0 +1,130 @@
+import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { useLingui } from '@lingui/react';
+import { FullWidthPageBlock, PageBlock } from '@vendure/dashboard';
+import type { ReactNode } from 'react';
+import { BuyerCard } from '../components/buyer-card';
+import { CommentsCard } from '../components/comments-card';
+import { CustomFieldsCard } from '../components/custom-fields-card';
+import { InfoCard } from '../components/info-card';
+import { ItemsCard } from '../components/items-card';
+import { OrderHeader } from '../components/order-header';
+import { TimelineCard } from '../components/timeline-card';
+import { TotalsCard } from '../components/totals-card';
+import { ORDER_DETAIL_BLOCK_IDS as BLOCKS } from '../constants';
+import type { OrderDetailDto } from '../dto';
+import type { OrderStoreState } from '../hooks/use-order-store';
+
+type I18n = ReturnType<typeof useLingui>['i18n'];
+
+/** What the blocks need: the order, where requests go, and what the header's buttons do. */
+export interface OrderBlocksInput {
+  readonly order: OrderDetailDto;
+  readonly scope: StoreScope | null;
+  readonly storeState: OrderStoreState;
+  readonly showFields: boolean;
+  readonly busy: boolean;
+  readonly confirmPending: boolean;
+  readonly onConfirm: () => void;
+  readonly onSelect: (action: string) => void;
+  readonly onEditContact: () => void;
+}
+
+function HeaderBlock(input: OrderBlocksInput): ReactNode {
+  const { i18n } = useLingui();
+  const { order, storeState } = input;
+  return (
+    <>
+      {storeState === 'unknown-store' && (
+        <p role="alert" className="text-destructive mb-3 text-sm">
+          {i18n._('order-ops.detail-store-unknown')}
+        </p>
+      )}
+      <OrderHeader
+        order={order}
+        ready={storeState === 'ready'}
+        busy={input.busy}
+        confirmPending={input.confirmPending}
+        onConfirm={input.onConfirm}
+        onSelect={input.onSelect}
+      />
+    </>
+  );
+}
+
+interface BlockSpec {
+  readonly column: 'main' | 'side';
+  readonly id: string;
+  readonly titleId: string;
+  readonly content: ReactNode;
+}
+
+const block = (i18n: I18n, { column, id, titleId, content }: BlockSpec): ReactNode => (
+  <PageBlock key={id} column={column} blockId={id} title={i18n._(titleId)}>
+    {content}
+  </PageBlock>
+);
+
+function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput): ReactNode[] {
+  const specs: BlockSpec[] = [
+    {
+      column: 'main',
+      id: BLOCKS.items,
+      titleId: 'order-ops.detail-items-title',
+      content: <ItemsCard items={order.items} />,
+    },
+    {
+      column: 'main',
+      id: BLOCKS.totals,
+      titleId: 'order-ops.detail-totals-title',
+      content: <TotalsCard order={order} scope={scope} ready={storeState === 'ready'} />,
+    },
+    {
+      column: 'main',
+      id: BLOCKS.timeline,
+      titleId: 'order-ops.detail-timeline-title',
+      content: <TimelineCard scope={scope} order={order} />,
+    },
+    {
+      column: 'main',
+      id: BLOCKS.comments,
+      titleId: 'order-ops.detail-comments-title',
+      content: <CommentsCard scope={scope} order={order} />,
+    },
+  ];
+  return specs.map((spec) => block(i18n, spec));
+}
+
+function sideBlocks(i18n: I18n, { order, scope, showFields, onEditContact }: OrderBlocksInput): ReactNode[] {
+  const specs: BlockSpec[] = [
+    {
+      column: 'side',
+      id: BLOCKS.buyer,
+      titleId: 'order-ops.detail-buyer-title',
+      content: <BuyerCard order={order} scope={scope} onEditContact={onEditContact} />,
+    },
+    { column: 'side', id: BLOCKS.info, titleId: 'order-ops.detail-info-title', content: <InfoCard order={order} /> },
+  ];
+  if (showFields) {
+    specs.push({
+      column: 'side',
+      id: BLOCKS.customFields,
+      titleId: 'order-ops.detail-fields-title',
+      content: <CustomFieldsCard order={order} scope={scope} />,
+    });
+  }
+  return specs.map((spec) => block(i18n, spec));
+}
+
+/**
+ * The page's blocks as real `PageBlock` elements (the layout sorts its direct children into columns, so a block
+ * cannot hide inside a component). Store-bound cards wait for the order's store (`scope`).
+ */
+export function orderBlocks(i18n: I18n, input: OrderBlocksInput): ReactNode[] {
+  return [
+    <FullWidthPageBlock key={BLOCKS.header} blockId={BLOCKS.header}>
+      <HeaderBlock {...input} />
+    </FullWidthPageBlock>,
+    ...mainBlocks(i18n, input),
+    ...sideBlocks(i18n, input),
+  ];
+}

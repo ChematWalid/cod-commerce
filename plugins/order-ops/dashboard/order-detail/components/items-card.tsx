@@ -1,0 +1,90 @@
+import { LtrRun, PhoneDetails } from '@cod/plugin-merchant-shell/shell-api';
+import { useLingui } from '@lingui/react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
+import type { ReactNode } from 'react';
+import { ORDER_ITEMS_TEST_ID } from '../constants';
+import type { OrderDetailItemDto } from '../dto';
+import { Count, Money } from './atoms';
+
+/** Hidden on a phone, where the unit price moves under the product's name. */
+const WIDE_ONLY = 'hidden md:table-cell';
+
+/** The catalogue id of a free or add-on line's tag; a plain cart line has none. */
+const KIND_TAG_IDS: Readonly<Record<string, string>> = {
+  gift: 'order-ops.detail-item-gift',
+  addon: 'order-ops.detail-item-addon',
+};
+
+function UnitPrice({ item }: { readonly item: OrderDetailItemDto }): ReactNode {
+  const discounted = item.originalUnitPrice !== null && item.originalUnitPrice > item.unitPrice;
+  return (
+    <span className="inline-flex flex-wrap items-baseline gap-x-2">
+      <Money amount={item.unitPrice} />
+      {discounted && (
+        <span className="text-muted-foreground text-xs line-through">
+          <Money amount={item.originalUnitPrice} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+function ItemRow({ item }: { readonly item: OrderDetailItemDto }): ReactNode {
+  const { i18n } = useLingui();
+  const tagId = Object.hasOwn(KIND_TAG_IDS, item.kind) ? KIND_TAG_IDS[item.kind] : undefined;
+  return (
+    <TableRow>
+      <TableCell className="break-words whitespace-normal">
+        <span className="font-medium">
+          {item.name === null ? i18n._('order-ops.detail-item-removed') : <bdi>{item.name}</bdi>}
+        </span>
+        {tagId !== undefined && (
+          <span className="border-border text-muted-foreground ms-2 rounded-full border px-2 text-xs">
+            {i18n._(tagId)}
+          </span>
+        )}
+        {item.sku !== null && (
+          <p className="text-muted-foreground text-xs">
+            <LtrRun>{item.sku}</LtrRun>
+          </p>
+        )}
+        <PhoneDetails>
+          <UnitPrice item={item} />
+        </PhoneDetails>
+      </TableCell>
+      <TableCell className="text-end">
+        <Count value={item.quantity} />
+      </TableCell>
+      <TableCell className={`${WIDE_ONLY} text-end`}>
+        <UnitPrice item={item} />
+      </TableCell>
+      <TableCell className="text-end font-medium">
+        <Money amount={item.lineTotal} />
+      </TableCell>
+    </TableRow>
+  );
+}
+
+/** The order's lines at the prices it was placed at; the table scrolls inside its card on a phone, never the page. */
+export function ItemsCard({ items }: { readonly items: readonly OrderDetailItemDto[] }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <div className="overflow-x-auto">
+      <Table aria-label={i18n._('order-ops.detail-items-title')} data-testid={ORDER_ITEMS_TEST_ID}>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="text-start">{i18n._('order-ops.detail-column-product')}</TableHead>
+            <TableHead className="text-end">{i18n._('order-ops.detail-column-quantity')}</TableHead>
+            <TableHead className={`${WIDE_ONLY} text-end`}>{i18n._('order-ops.detail-column-unit-price')}</TableHead>
+            <TableHead className="text-end">{i18n._('order-ops.detail-column-total')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.map((item) => (
+            <ItemRow key={`${item.variantId}-${item.kind}`} item={item} />
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
