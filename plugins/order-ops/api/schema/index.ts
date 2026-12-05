@@ -1,0 +1,21 @@
+import gql from 'graphql-tag';
+import { orderEditAdminApiSchema } from '../edit/edit-schema';
+import { actionsAdminApiSchema } from './actions';
+import { customFieldsAdminApiSchema } from './custom-fields';
+import { duplicateAdminApiSchema } from './duplicate';
+import { settingsAdminApiSchema } from './settings';
+import { timelineAdminApiSchema } from './timeline';
+
+/**
+ * Order-ops' settings and order actions on the Admin API, the same actions as the REST routes. Ids are snowflakes as
+ * `String` (ADR 0003). A colour is one of the nine `STATUS_COLORS` names and a kind `order` or `label`, both `String`,
+ * checked by the shared schemas. `orderCount` is set on the `cancelReasons` list and the seed's answer only.
+ */
+export const orderOpsAdminApiSchema = gql`
+  ${settingsAdminApiSchema}
+  ${actionsAdminApiSchema}
+  ${timelineAdminApiSchema}
+  ${duplicateAdminApiSchema}
+  ${customFieldsAdminApiSchema}
+  ${orderEditAdminApiSchema}
+`;
