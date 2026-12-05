@@ -10,7 +10,7 @@ interface OrderWriteOptions<Input> {
   readonly doneId: string;
   readonly onDone?: () => void;
   /** A dialog shows the refusal under its fields; without it the refusal is a toast. */
-  readonly onRefused?: (messageId: string) => void;
+  readonly onRefused?: (messageId: string, error: unknown) => void;
 }
 
 /** One write on an order: on success a toast and a refetch of every read of the order, on refusal the server's reason. */
@@ -27,7 +27,7 @@ export function useOrderWrite<Input = void>({ write, doneId, onDone, onRefused }
     onError: (error: unknown) => {
       const messageId = failureMessageIdOf(error);
       if (onRefused === undefined) toast.error(i18n._(messageId));
-      else onRefused(messageId);
+      else onRefused(messageId, error);
     },
   });
 }

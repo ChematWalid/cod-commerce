@@ -7,6 +7,7 @@ export const ORDER_DETAIL_PAGE_ID = 'order-ops-order-detail';
 export const ORDER_DETAIL_BLOCK_IDS = {
   header: 'order-detail-header',
   items: 'order-detail-items',
+  upsell: 'order-detail-upsell',
   totals: 'order-detail-totals',
   timeline: 'order-detail-timeline',
   comments: 'order-detail-comments',
@@ -20,6 +21,7 @@ export const ORDER_DETAIL_QUERY_KEY = ['order-ops', 'order-detail'] as const;
 export const ORDER_TIMELINE_QUERY_KEY = ['order-ops', 'order-timeline'] as const;
 export const ORDER_COMMENTS_QUERY_KEY = ['order-ops', 'order-comments'] as const;
 export const CLIENT_HISTORY_QUERY_KEY = ['order-ops', 'client-history'] as const;
+export const ORDER_OFFER_OPTIONS_QUERY_KEY = ['order-ops', 'offer-options'] as const;
 export const CUSTOM_FIELD_DEFINITIONS_QUERY_KEY = ['order-ops', 'custom-field-definitions'] as const;
 /** Every read of one order: a write refetches them all. */
 export const ORDER_QUERY_KEYS = [
@@ -27,6 +29,7 @@ export const ORDER_QUERY_KEYS = [
   ORDER_TIMELINE_QUERY_KEY,
   ORDER_COMMENTS_QUERY_KEY,
   CLIENT_HISTORY_QUERY_KEY,
+  ORDER_OFFER_OPTIONS_QUERY_KEY,
 ] as const;
 
 /** `data-testid`s the browser spec and the evidence script look for. */
@@ -39,6 +42,7 @@ export const ORDER_TIMELINE_TEST_ID = 'order-detail-timeline-list';
 export const ORDER_COMMENT_INPUT_TEST_ID = 'order-detail-comment-input';
 export const ORDER_BUYER_TEST_ID = 'order-detail-buyer-card';
 export const ORDER_BAN_TEST_ID = 'order-detail-ban';
+export const ORDER_UPSELL_TEST_ID = 'order-detail-upsell';
 export const ORDER_MISSING_FIELDS_TEST_ID = 'order-detail-missing-fields';
 
 /** The permissions the page shows controls for; the server checks each again. */

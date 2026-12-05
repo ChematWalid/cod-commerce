@@ -1102,3 +1102,75 @@ msgstr "Unknown"
 #. js-lingui-explicit-id
 msgid "order-ops.detail-cancel-keep"
 msgstr "Keep order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-title"
+msgstr "Upsell"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-now"
+msgstr "Now:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-pieces"
+msgstr "pcs"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-closest"
+msgstr "Closest offer"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-free-delivery"
+msgstr "Free delivery"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-delta-suffix"
+msgstr "for this order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-switch"
+msgstr "Switch"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-new-total"
+msgstr "New total:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-confirm"
+msgstr "Confirm switch"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-confirm-again"
+msgstr "Confirm at the new total"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-keep"
+msgstr "Keep the order as is"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-prices-changed"
+msgstr "Prices changed while you were looking. Check the new total and confirm again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-switched"
+msgstr "The order was switched."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-no-further-offer"
+msgstr "No bigger offer applies to this order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-unavailable-multi-line"
+msgstr "Offers are only shown for an order of one product, without a gift or an add-on."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-unavailable-not-editable"
+msgstr "This order can no longer be changed, so there is nothing to offer."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-unavailable-other"
+msgstr "No offer can be shown for this order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-switch-named"
+msgstr "Switch the order to {quantity} pcs"

@@ -6,11 +6,13 @@ import {
   CUSTOM_FIELD_DEFINITIONS_QUERY_KEY,
   ORDER_COMMENTS_QUERY_KEY,
   ORDER_DETAIL_QUERY_KEY,
+  ORDER_OFFER_OPTIONS_QUERY_KEY,
   ORDER_TIMELINE_QUERY_KEY,
 } from './constants';
 import type {
   ClientHistoryDto,
   CustomFieldDefinitionDto,
+  OfferOptionsDto,
   OrderCommentDto,
   OrderDetailDto,
   OrderTimelineDto,
@@ -38,6 +40,10 @@ const COMMENTS_QUERY = `query OrderOpsOrderComments($id: String!) { codOrderComm
   id body authorId createdAt } }`;
 const CLIENT_HISTORY_QUERY = `query OrderOpsClientHistory($orderId: String!) { codOrderClientHistory(orderId: $orderId) {
   orders delivered returned cancelled } }`;
+const OFFER_OPTIONS_QUERY = `query OrderOpsOfferOptions($id: String!) { codOrderOfferOptions(id: $id) {
+  now { kind quantity total delta closest freeDelivery }
+  options { kind quantity total delta closest freeDelivery }
+  unavailable } }`;
 const CUSTOM_FIELDS_QUERY = `query OrderOpsCustomFieldDefinitions { orderCustomFieldDefinitions {
   key label { ar en } kind options required active sortOrder } }`;
 
@@ -91,6 +97,19 @@ export function useClientHistory(scope: StoreScope | null, orderId: string, enab
     async () =>
       (await api.query<{ readonly codOrderClientHistory: ClientHistoryDto }>(CLIENT_HISTORY_QUERY, { orderId }))
         .codOrderClientHistory,
+    { orderId },
+  );
+  return useQuery({ ...query, enabled });
+}
+
+/** The agent's upsell: the order now and each priced option above it, from the server's own re-price. */
+export function useOfferOptions(scope: StoreScope | null, orderId: string, enabled: boolean) {
+  const query = storeQuery(
+    ORDER_OFFER_OPTIONS_QUERY_KEY,
+    scope,
+    async () =>
+      (await api.query<{ readonly codOrderOfferOptions: OfferOptionsDto }>(OFFER_OPTIONS_QUERY, { id: orderId }))
+        .codOrderOfferOptions,
     { orderId },
   );
   return useQuery({ ...query, enabled });

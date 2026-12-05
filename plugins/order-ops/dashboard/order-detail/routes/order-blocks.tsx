@@ -10,6 +10,7 @@ import { ItemsCard } from '../components/items-card';
 import { OrderHeader } from '../components/order-header';
 import { TimelineCard } from '../components/timeline-card';
 import { TotalsCard } from '../components/totals-card';
+import { UpsellPanel } from '../components/upsell-panel';
 import { ORDER_DETAIL_BLOCK_IDS as BLOCKS } from '../constants';
 import type { OrderDetailDto } from '../dto';
 import type { OrderStoreState } from '../hooks/use-order-store';
@@ -71,6 +72,12 @@ function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput):
       id: BLOCKS.items,
       titleId: 'order-ops.detail-items-title',
       content: <ItemsCard items={order.items} />,
+    },
+    {
+      column: 'main',
+      id: BLOCKS.upsell,
+      titleId: 'order-ops.upsell-title',
+      content: <UpsellPanel order={order} scope={scope} ready={storeState === 'ready'} />,
     },
     {
       column: 'main',

@@ -116,3 +116,20 @@ export interface CustomFieldDefinitionDto {
   readonly active: boolean;
   readonly sortOrder: number;
 }
+
+/** One upsell row (`kind`: now, tier or free_delivery); `delta` is `total` minus the stored total, whole DZD. */
+export interface OfferOptionDto {
+  readonly kind: string;
+  readonly quantity: number;
+  readonly total: number;
+  readonly delta: number;
+  readonly closest: boolean;
+  readonly freeDelivery: boolean;
+}
+
+/** `codOrderOfferOptions`: the order now, the options above it, and why there are none (`unavailable`). */
+export interface OfferOptionsDto {
+  readonly now: OfferOptionDto;
+  readonly options: readonly OfferOptionDto[];
+  readonly unavailable: string | null;
+}

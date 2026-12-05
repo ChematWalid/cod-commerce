@@ -25,6 +25,9 @@ const REMOVE_DISCOUNT = `mutation OrderOpsRemoveDiscount($id: String!, $discount
 const SET_CUSTOM_FIELDS = `mutation OrderOpsSetCustomFields($id: String!, $values: JSON!) {
   setCodOrderCustomFields(id: $id, values: $values) { missingFields } }`;
 
+const EDIT_ORDER = `mutation OrderOpsEditOrder($id: String!, $input: CodOrderEditInput!) {
+  editCodOrder(id: $id, input: $input) { after { total } delta } }`;
+
 type Write = Promise<unknown>;
 
 export const confirmOrder = (scope: StoreScope | null, id: string): Write => mutate(scope, CONFIRM, { id });
@@ -73,3 +76,7 @@ export const setOrderCustomFields = (
   id: string,
   values: Readonly<Record<string, string | number>>,
 ): Write => mutate(scope, SET_CUSTOM_FIELDS, { id, values });
+
+/** Applies an edit when the server's re-price still equals `input.expectedTotal` (else it answers the fresh preview). */
+export const editOrder = (scope: StoreScope | null, id: string, input: object): Write =>
+  mutate(scope, EDIT_ORDER, { id, input });

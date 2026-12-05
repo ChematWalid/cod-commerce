@@ -1102,3 +1102,75 @@ msgstr "غير معروف"
 #. js-lingui-explicit-id
 msgid "order-ops.detail-cancel-keep"
 msgstr "إبقاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-title"
+msgstr "عرض أفضل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-now"
+msgstr "الآن:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-pieces"
+msgstr "قطعة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-closest"
+msgstr "أقرب عرض"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-free-delivery"
+msgstr "توصيل مجاني"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-delta-suffix"
+msgstr "لهذا الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-switch"
+msgstr "تبديل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-new-total"
+msgstr "المجموع الجديد:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-confirm"
+msgstr "تأكيد التبديل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-confirm-again"
+msgstr "التأكيد بالمجموع الجديد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-keep"
+msgstr "إبقاء الطلب كما هو"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-prices-changed"
+msgstr "تغيّرت الأسعار أثناء المعاينة. راجع المجموع الجديد وأكّد مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-switched"
+msgstr "تم تبديل الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-no-further-offer"
+msgstr "لا يوجد عرض أكبر ينطبق على هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-unavailable-multi-line"
+msgstr "تظهر العروض فقط للطلب الذي يضم منتجًا واحدًا دون هدية أو إضافة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-unavailable-not-editable"
+msgstr "لم يعد ممكنًا تعديل هذا الطلب، فلا عرض لتقديمه."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-unavailable-other"
+msgstr "لا يمكن عرض أي عرض لهذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-switch-named"
+msgstr "تبديل الطلب إلى {quantity} قطعة"
