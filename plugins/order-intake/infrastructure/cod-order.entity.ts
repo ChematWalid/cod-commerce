@@ -26,6 +26,18 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Index(['businessId', 'phoneE164'])
 @Index(['businessId', 'storeId', 'status', 'createdAt', 'id'])
 @Index(['businessId', 'cancelReasonId'])
+// The order list's indexes (P4.S2, migration `CodOrderListIndexes1796000000004`): one store's and the whole business's
+// newest first, a wilaya's, and the pending orders a duplicates-only list self-joins.
+@Index('cod_order_list_newest', ['businessId', 'storeId', 'createdAt', 'id'])
+@Index('cod_order_list_business_newest', ['businessId', 'createdAt', 'id'])
+@Index('cod_order_list_wilaya', ['businessId', 'wilayaCode', 'createdAt'])
+@Index('cod_order_pending_twins', ['businessId', 'storeId', 'phoneE164', 'createdAt', 'id'], {
+  where: `"status" = 'Pending'`,
+})
+// Operator-class GIN indexes TypeORM cannot declare (`appliedOffers jsonb_path_ops`; `btree_gin` store id, then
+// `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
+@Index('cod_order_list_applied_offers', { synchronize: false })
+@Index('cod_order_list_search', { synchronize: false })
 export class CodOrderEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;

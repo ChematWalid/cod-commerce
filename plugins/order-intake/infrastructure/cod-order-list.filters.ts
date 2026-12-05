@@ -25,11 +25,37 @@ export const DUPLICATE_SQL = `(${o}.status = 'Pending' AND EXISTS (
     AND twin."createdAt" BETWEEN ${o}."createdAt" - (CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * interval '1 hour')
       AND ${o}."createdAt" + (CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * interval '1 hour')))`;
 
-/** A line of the row naming `:${parameter}` in `column`, correlated on the row's business and store (ADR 0002). */
-const lineWith = (column: 'productId' | 'variantId', parameter: string): string => `EXISTS (
-  SELECT 1 FROM cod_order_item line
-  WHERE line."businessId" = ${o}."businessId" AND line."storeId" = ${o}."storeId" AND line."codOrderId" = ${o}.id
-    AND line."${column}" = :${parameter})`;
+/**
+ * The parameter carrying the business of the uncorrelated id sets below; the same business as the list's tenant scope,
+ * so a set never holds another business's orders (ADR 0002). The outer select still narrows to the stores.
+ */
+const SET_BUSINESS_PARAMETER = 'setBusinessId';
+
+/**
+ * The ids of the business's pending orders that have a {@link DUPLICATE_SQL} twin, as one uncorrelated set: the
+ * duplicates-only list then hashes it once instead of probing every pending row, which scanned the whole business when
+ * few duplicates exist (3.6 s p95 at 1 M orders, docs/evidence/P4.S2/explain). The `cod_order_pending_twins` partial
+ * index serves both sides of the self-join.
+ */
+const DUPLICATE_IDS_SQL = `SELECT own.id FROM cod_order own
+  JOIN cod_order twin ON twin."businessId" = own."businessId" AND twin."storeId" = own."storeId"
+    AND twin."phoneE164" = own."phoneE164" AND twin.id <> own.id AND twin.status = 'Pending'
+    AND twin."createdAt" BETWEEN own."createdAt" - (CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * interval '1 hour')
+      AND own."createdAt" + (CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * interval '1 hour')
+  JOIN cod_order_item twin_line ON twin_line."businessId" = twin."businessId" AND twin_line."storeId" = twin."storeId"
+    AND twin_line."codOrderId" = twin.id
+  JOIN cod_order_item own_line ON own_line."businessId" = own."businessId" AND own_line."storeId" = own."storeId"
+    AND own_line."codOrderId" = own.id AND own_line."variantId" = twin_line."variantId"
+  WHERE own."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND own.status = 'Pending'`;
+
+/**
+ * The row has a line naming `:${parameter}` in `column`, read as the business's set of such orders (index-only on
+ * `cod_order_item_product` / `_variant`) and hashed once: a correlated probe per row read the line index cold for
+ * every order the newest-first walk passed (2.2 s p95 at 1 M orders, docs/evidence/P4.S2/explain).
+ */
+const lineWith = (column: 'productId' | 'variantId', parameter: string): string => `${o}.id IN (
+  SELECT line."codOrderId" FROM cod_order_item line
+  WHERE line."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND line."${column}" = :${parameter})`;
 
 /**
  * A where clause and its own parameters; applied only when the filter names its field. Parameter names never reuse the
@@ -81,11 +107,17 @@ function rowClauses(filter: CodOrderListFilter): Clause[] {
   return clauses.filter((clause): clause is Clause => clause !== false);
 }
 
-function offerClauses(filter: CodOrderListFilter): Clause[] {
+function offerClauses(filter: CodOrderListFilter, businessId: string): Clause[] {
   const clauses: (Clause | false)[] = [
-    filter.productId !== undefined && [lineWith('productId', 'lineProductId'), { lineProductId: filter.productId }],
-    filter.variantId !== undefined && [lineWith('variantId', 'lineVariantId'), { lineVariantId: filter.variantId }],
-    filter.isDuplicate === true && [DUPLICATE_SQL],
+    filter.productId !== undefined && [
+      lineWith('productId', 'lineProductId'),
+      { lineProductId: filter.productId, [SET_BUSINESS_PARAMETER]: businessId },
+    ],
+    filter.variantId !== undefined && [
+      lineWith('variantId', 'lineVariantId'),
+      { lineVariantId: filter.variantId, [SET_BUSINESS_PARAMETER]: businessId },
+    ],
+    filter.isDuplicate === true && [`${o}.id IN (${DUPLICATE_IDS_SQL})`, { [SET_BUSINESS_PARAMETER]: businessId }],
     filter.isDuplicate === false && [`NOT ${DUPLICATE_SQL}`],
     filter.offerId !== undefined && [`${o}."offerIds" @> ARRAY[CAST(:offerId AS bigint)]`, { offerId: filter.offerId }],
     // Containment keeps the `appliedOffers` GIN path open; codes are stored normalised, as the filter reads them.
@@ -112,15 +144,18 @@ function searchClauses(search: CodOrderSearch | undefined): Clause[] {
   });
 }
 
-/** Every clause of `filter`, its search included, ANDed (D4213). The caller keeps the business and store scope. */
-export const listFilterWhere = (filter: CodOrderListFilter): Brackets =>
+/**
+ * Every clause of `filter`, its search included, ANDed (D4213). The caller keeps the business and store scope;
+ * `businessId` is that scope's business, which the duplicates-only set names on its own.
+ */
+export const listFilterWhere = (filter: CodOrderListFilter, businessId: string): Brackets =>
   new Brackets((where: WhereExpressionBuilder) => {
     where.where('TRUE');
     for (const [sql, parameters] of [
       ...statusClauses(filter),
       ...dateClauses(filter),
       ...rowClauses(filter),
-      ...offerClauses(filter),
+      ...offerClauses(filter, businessId),
       ...searchClauses(filter.search),
     ]) {
       where.andWhere(sql, parameters);

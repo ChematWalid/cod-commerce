@@ -92,7 +92,7 @@ function narrowed(
   query: CodOrderListQuery,
 ): SelectQueryBuilder<CodOrderEntity> {
   select.andWhere(inScope(query.scope));
-  if (query.filter !== undefined) select.andWhere(listFilterWhere(query.filter));
+  if (query.filter !== undefined) select.andWhere(listFilterWhere(query.filter, query.businessId));
   for (const side of ['after', 'before'] as const) {
     const cursor = query[side];
     if (cursor !== undefined) {
