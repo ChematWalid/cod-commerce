@@ -1332,6 +1332,12 @@ importers:
 
   plugins/order-ops:
     dependencies:
+      '@cod/plugin-delivery-pricing':
+        specifier: workspace:*
+        version: link:../delivery-pricing
+      '@cod/plugin-geo':
+        specifier: workspace:*
+        version: link:../geo
       '@cod/plugin-merchant-shell':
         specifier: workspace:*
         version: link:../merchant-shell

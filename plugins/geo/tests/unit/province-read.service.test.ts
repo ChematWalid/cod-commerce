@@ -1,4 +1,4 @@
-import { GEO_ERROR_CODES, WILAYA_COUNT } from '@cod/shared';
+import { GEO_ERROR_CODES, type StoreId, WILAYA_COUNT } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ProvinceReadService } from '../../application/province-read.service';
 import type { GeoSeed } from '../../domain/geo-seed';
@@ -106,6 +106,19 @@ describe('ProvinceReadService', () => {
       { codeOns: 1601, isHomeDelivery: true, isStopdesk: false },
       { codeOns: 1652, isHomeDelivery: false, isStopdesk: true },
     ]);
+  });
+
+  it("answers a held store's communes narrowed by its availability, with no signature (merchant order form)", async () => {
+    // Arrange
+    const { service } = serviceWith(new Map([[`${STORE}:16`, NO_DESK_IN_ALGER]]));
+
+    // Act
+    const towns = await service.storeTownsOf(STORE as StoreId, '16');
+    const unknown = await service.storeTownsOf(STORE as StoreId, '01');
+
+    // Assert
+    expect(towns.filter((town) => town.isStopdesk).map((town) => town.codeOns)).toEqual([1652]);
+    expect(unknown).toEqual([]);
   });
 
   it('keeps the reference flags when the source does not narrow the wilaya', async () => {

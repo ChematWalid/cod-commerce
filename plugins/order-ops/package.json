@@ -16,6 +16,8 @@
     "test:integration": "vitest run --configLoader runner -c vitest.integration.config.ts"
   },
   "dependencies": {
+    "@cod/plugin-delivery-pricing": "workspace:*",
+    "@cod/plugin-geo": "workspace:*",
     "@cod/plugin-merchant-shell": "workspace:*",
     "@cod/plugin-offers": "workspace:*",
     "@cod/plugin-order-intake": "workspace:*",

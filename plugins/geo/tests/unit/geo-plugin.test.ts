@@ -4,6 +4,7 @@ import {
   GeoProvinceEntity,
   GeoSeedService,
   GeoTownEntity,
+  ProvinceReadService,
   TOWN_AVAILABILITY_REGISTRAR,
   TOWN_DIRECTORY,
   type TownDirectory,
@@ -53,6 +54,14 @@ describe('GeoPlugin', () => {
 
     // Assert
     expect(entities).toEqual([GeoProvinceEntity, GeoTownEntity]);
+  });
+
+  it("exports the province read service order-ops reads a store's stop desks through", () => {
+    // Act
+    const exported = Reflect.getMetadata(EXPORTS_KEY, GeoPlugin) as readonly unknown[];
+
+    // Assert
+    expect(exported).toContain(ProvinceReadService);
   });
 
   it('exports the seed service the migrate role converges', () => {

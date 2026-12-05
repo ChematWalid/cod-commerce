@@ -3,8 +3,10 @@ import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import {
   adjustedTotalsOf,
   assertDiscountWithinGoods,
+  engineDiscountsOf,
   engineStoredTotalOf,
   quoteDiscountsWith,
+  storedEngineTotalsOf,
 } from '../../domain/edit/manual-adjustment';
 
 const ENGINE = { subtotal: 5_000, discountTotal: 350, shipping: 600, total: 5_250 };
@@ -64,5 +66,33 @@ describe('the manual adjustment of an order total (D4303)', () => {
       { amount: 500, kind: 'manual' },
     ]);
     expect(without).toBe(engine);
+  });
+
+  it('gives back the engine part of stored discounts, so a new manual sum replaces the old one', () => {
+    // Arrange
+    const stored = JSON.stringify([
+      { amount: 350, offerId: '501' },
+      { amount: 500, kind: 'manual' },
+    ]);
+
+    // Act
+    const engine = engineDiscountsOf(stored);
+
+    // Assert
+    expect(JSON.parse(engine)).toEqual([{ amount: 350, offerId: '501' }]);
+    expect(JSON.parse(quoteDiscountsWith(engine, { discount: 800, shippingOverride: null }))).toEqual([
+      { amount: 350, offerId: '501' },
+      { amount: 800, kind: 'manual' },
+    ]);
+    expect(engineDiscountsOf(null)).toBe('[]');
+  });
+
+  it('reads the engine totals of a stored order with its manual discounts given back', () => {
+    // Act
+    const engine = storedEngineTotalsOf({ goods: 5_000, discountTotal: 850, total: 4_750 }, 600, 500);
+
+    // Assert
+    expect(engine).toEqual(ENGINE);
+    expect(adjustedTotalsOf(engine, { discount: 500, shippingOverride: null }).total).toBe(4_750);
   });
 });

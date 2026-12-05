@@ -5,6 +5,7 @@
  */
 import type { PermissionKey } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { DISCOUNT_OPERATIONS, DISCOUNT_ROUTES } from './endpoint-registry-discounts';
 
 /** The ids of one business a call names; the sweep fills them with B's and calls as A. */
 export interface TargetIds {
@@ -204,6 +205,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     (id) => `/orders/${id}/edit-preview`,
     () => EDIT_BODY,
   ),
+  ...DISCOUNT_ROUTES,
   onOrder(
     '/orders/:id/edit',
     'orders.edit',
@@ -376,6 +378,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
     variables: (ids) => ({ id: ids.orderId, values: {} }),
   },
   editOperation('codOrderEditPreview', 'query'),
+  ...DISCOUNT_OPERATIONS,
   editOperation('editCodOrder', 'mutation'),
 ];
 

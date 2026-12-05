@@ -34,6 +34,7 @@
     "order-ops-order-total-changed": "تغيّر المجموع منذ أن راجعته. راجع المجموع الجديد ثم احفظ مرة أخرى.",
     "order-ops-edit-payment-locked": "تمت تسوية دفع هذا الطلب، فلا يمكن تغيير مجموعه.",
     "order-ops-manual-discount-exceeds-goods": "الخصومات اليدوية ستتجاوز سعر المنتجات.",
+    "order-ops-manual-discount-not-found": "هذا الخصم غير موجود في هذا الطلب.",
     "order-ops-discount-permission-required": "تغيير سعر التوصيل يتطلب صلاحية تغيير أسعار الطلبات."
   }
 }

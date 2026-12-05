@@ -1,0 +1,34 @@
+import { manualDiscountInputSchema, type OrderTotals } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import type { RequestContext } from '@vendure/core';
+import { type ManualDiscountAdded, ManualDiscountService } from '../../application/discounts/manual-discount.service';
+import { ManualDiscountNotFoundError } from '../../domain/edit/errors';
+import { OrderNotFoundError } from '../../domain/errors';
+import { ActionStores } from '../action-stores';
+import { ORDER_OPS_PERMISSIONS as P } from '../permissions';
+import { idOf, parseInput } from '../request-body';
+
+/**
+ * One path per manual discount handler for both API surfaces (D4303): parse with the shared schema, then run the use
+ * case as the caller limited to the stores holding `orders.discount`, in one tenant transaction. An order outside
+ * those stores is not found, and so is a discount id that is not that order's.
+ */
+@Injectable()
+export class OrderDiscounts {
+  constructor(
+    private readonly discounts: ManualDiscountService,
+    private readonly stores: ActionStores,
+  ) {}
+
+  add(ctx: RequestContext, id: unknown, body: unknown): Promise<ManualDiscountAdded> {
+    const orderId = idOf(id, () => new OrderNotFoundError());
+    const input = parseInput(manualDiscountInputSchema, body);
+    return this.stores.run(ctx, P.discount, (caller) => this.discounts.add(caller, orderId, input));
+  }
+
+  remove(ctx: RequestContext, id: unknown, discountId: unknown): Promise<OrderTotals> {
+    const orderId = idOf(id, () => new OrderNotFoundError());
+    const discount = idOf(discountId, () => new ManualDiscountNotFoundError());
+    return this.stores.run(ctx, P.discount, (caller) => this.discounts.remove(caller, orderId, discount));
+  }
+}

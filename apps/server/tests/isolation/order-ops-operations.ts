@@ -2,7 +2,8 @@ import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
 import { randomUUID } from 'node:crypto';
 import type { SweptEndpoints, SweptOperation, SweptRoute } from './endpoint-sweep';
 import type { Expectation } from './matrix';
-import { DETAIL_OPERATIONS, DETAIL_ROUTES } from './order-ops-edit-operations';
+import { DISCOUNT_OPERATIONS as DISCOUNT_OPS, DISCOUNT_ROUTES } from './order-ops-discount-operations';
+import { DETAIL_OPERATIONS as DETAIL_OPS, DETAIL_ROUTES } from './order-ops-edit-operations';
 import { type OrderOpsTarget, orderOpsOf } from './order-ops-rows';
 
 export type { OrderOpsTarget } from './order-ops-rows';
@@ -24,8 +25,8 @@ const NOT_FOUND = 404;
 
 /** `business`'s seeded rows as a call names them. */
 export function orderOpsTargetOf(business: BusinessWorld): OrderOpsTarget {
-  const { orderId, reasonId, statusId, commentId } = orderOpsOf(business);
-  return { orderId, reasonId, statusId, commentId, storeId: business.stores[0].id };
+  const { orderId, reasonId, statusId, commentId, discountId } = orderOpsOf(business);
+  return { orderId, reasonId, statusId, commentId, discountId, storeId: business.stores[0].id };
 }
 
 /** An ISO instant a day ahead, as the schedule action wants (future, within a year). */
@@ -287,8 +288,8 @@ const DUPLICATE_OPERATIONS: readonly Operation[] = [
 
 export const ORDER_OPS_ENDPOINTS: SweptEndpoints<OrderOpsTarget> = {
   prefix: 'orderOps',
-  operations: [...SETTINGS_OPERATIONS, ...ACTION_OPERATIONS, ...DUPLICATE_OPERATIONS, ...DETAIL_OPERATIONS],
-  routes: [...SETTINGS_ROUTES, ...ACTION_ROUTES, ...DUPLICATE_ROUTES, ...DETAIL_ROUTES],
+  operations: [...SETTINGS_OPERATIONS, ...ACTION_OPERATIONS, ...DUPLICATE_OPERATIONS, ...DETAIL_OPS, ...DISCOUNT_OPS],
+  routes: [...SETTINGS_ROUTES, ...ACTION_ROUTES, ...DUPLICATE_ROUTES, ...DETAIL_ROUTES, ...DISCOUNT_ROUTES],
   targetOf: orderOpsTargetOf,
   restTargetOf: orderOpsTargetOf,
 };

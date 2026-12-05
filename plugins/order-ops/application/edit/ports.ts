@@ -94,6 +94,8 @@ export interface LockedOrder {
   readonly hasLiveFulfilment: boolean;
   /** Exactly one live COD payment, still `Authorized`: its amount can follow the edit. */
   readonly paymentEditable: boolean;
+  /** The order's stored `quoteDiscounts` JSON (the engine's and the manual item); null for none. */
+  readonly quoteDiscounts: string | null;
 }
 
 /** The Vendure side of an edit (D4302 path b): lines, order fields, stock and the COD payment. */

@@ -45,6 +45,8 @@ export const EDIT_FIELDS = {
   shippingSource: 'shippingPriceSource',
   shipping: 'shipping',
   total: 'total',
+  /** A manual discount added or removed (D4303); the row's own amount is not in the diff, only the new sum. */
+  manualDiscount: 'manualDiscount',
 } as const;
 
 const BUYER_FIELDS: readonly (readonly [keyof EditBuyer, string])[] = [

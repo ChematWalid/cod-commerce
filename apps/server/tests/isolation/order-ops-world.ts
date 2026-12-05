@@ -12,6 +12,8 @@ export { ORDER_OPS_WORLDS, orderOpsFingerprints, orderOpsOf, type OrderOpsWorld 
 /** What a seeded order costs; each business's buyer is distinct, so a read across businesses shows. */
 const PRICES = { A: 3_500, B: 4_200 } as const;
 const BUYER_PHONES = { A: '0555000301', B: '0555000302' } as const;
+/** A manual discount well under either order's goods (D4303). */
+const DISCOUNT_AMOUNT = 100;
 
 /** The owner's REST call on the first store; the parsed JSON body of a 2xx answer. */
 async function ownerRest(
@@ -29,7 +31,7 @@ async function ownerRest(
 /**
  * Seeds `business`'s order-ops rows as its owner on its first store: a variant on that store, a pending order the
  * storefront places for it (the intake kit the P3 intake matrix uses), a cancel reason, a custom status, the order
- * settings, a comment on the order, a custom order field with its value on the order and a keyed duplicate of it (D4300); each fills one order-ops tenant table.
+ * settings, a comment on the order, a custom order field with its value on the order, a manual discount on it (D4303) and a keyed duplicate of it (D4300); each fills one order-ops tenant table.
  *
  * @throws Error when a call fails.
  */
@@ -97,6 +99,11 @@ export async function seedOrderOps(
     path: `/orders/${accepted.id}/custom-fields`,
     body: { values: { [fieldKey]: fieldValue } },
   });
+  const discounted = await ownerRest(http, business, {
+    method: 'POST',
+    path: `/orders/${accepted.id}/discounts`,
+    body: { amount: DISCOUNT_AMOUNT, note: `Kept discount ${label}` },
+  });
   const prefill = await ownerRest(http, business, { method: 'GET', path: `/orders/${accepted.id}/duplicate-prefill` });
   await ownerRest(http, business, {
     method: 'POST',
@@ -115,6 +122,7 @@ export async function seedOrderOps(
     fieldKey,
     fieldLabel,
     fieldValue,
+    discountId: String((discounted['discount'] as Record<string, unknown>)['id']),
   };
 }
 

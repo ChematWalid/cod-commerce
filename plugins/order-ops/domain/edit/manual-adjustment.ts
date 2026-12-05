@@ -53,10 +53,41 @@ export function assertDiscountWithinGoods(engine: EngineTotals, adjustment: Manu
 /** The manual part of the stored `quoteDiscounts`: the quote-discounts promotion sums every item's `amount`. */
 export const MANUAL_DISCOUNT_KIND = 'manual';
 
+const discountListOf = (json: string): unknown[] => {
+  const parsed: unknown = JSON.parse(json);
+  if (!Array.isArray(parsed)) throw new Error('The order discounts are not a list');
+  return parsed as unknown[];
+};
+
+const isManualItem = (item: unknown): boolean =>
+  typeof item === 'object' && item !== null && (item as { kind?: unknown }).kind === MANUAL_DISCOUNT_KIND;
+
 /** The order's `quoteDiscounts` JSON: the engine's order discounts, plus one item for the manual rows' sum. */
 export function quoteDiscountsWith(engineDiscounts: string, adjustment: ManualAdjustment): string {
   if (adjustment.discount === 0) return engineDiscounts;
-  const parsed: unknown = JSON.parse(engineDiscounts);
-  if (!Array.isArray(parsed)) throw new Error('The engine answered order discounts that are not a list');
-  return JSON.stringify([...(parsed as unknown[]), { amount: adjustment.discount, kind: MANUAL_DISCOUNT_KIND }]);
+  return JSON.stringify([
+    ...discountListOf(engineDiscounts),
+    { amount: adjustment.discount, kind: MANUAL_DISCOUNT_KIND },
+  ]);
 }
+
+/** The engine's part of an order's stored `quoteDiscounts` (null or empty for none): every item but the manual one. */
+export function engineDiscountsOf(stored: string | null): string {
+  if (stored === null || stored === '') return '[]';
+  return JSON.stringify(discountListOf(stored).filter((item) => !isManualItem(item)));
+}
+
+/**
+ * The engine's totals of an order as stored, without re-pricing: its goods, its discounts less the manual ones, and
+ * the shipping it charges (quoted or typed). A discount change keeps the cart, so it keeps these too.
+ */
+export const storedEngineTotalsOf = (
+  stored: { readonly goods: number; readonly discountTotal: number; readonly total: number },
+  shipping: number,
+  manualDiscount: number,
+): EngineTotals => ({
+  subtotal: stored.goods,
+  discountTotal: stored.discountTotal - manualDiscount,
+  shipping,
+  total: stored.total + manualDiscount,
+});

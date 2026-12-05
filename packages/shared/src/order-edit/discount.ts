@@ -12,3 +12,12 @@ export const manualDiscountInputSchema = z.strictObject({
 
 /** A parsed {@link manualDiscountInputSchema} body. */
 export type ManualDiscountInput = z.output<typeof manualDiscountInputSchema>;
+
+/** One manual discount row of an order; `actorId` is the administrator who added it. */
+export interface ManualDiscount {
+  id: string;
+  amount: number;
+  note: string;
+  actorId: string;
+  createdAt: Date;
+}

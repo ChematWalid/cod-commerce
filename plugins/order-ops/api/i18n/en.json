@@ -34,6 +34,7 @@
     "order-ops-order-total-changed": "The total changed since you checked it. Review the new total and save again.",
     "order-ops-edit-payment-locked": "This order's payment is already settled, so its total cannot change.",
     "order-ops-manual-discount-exceeds-goods": "The manual discounts would be more than the products' price.",
+    "order-ops-manual-discount-not-found": "This discount is not on this order.",
     "order-ops-discount-permission-required": "Changing the delivery price needs permission to change order prices."
   }
 }

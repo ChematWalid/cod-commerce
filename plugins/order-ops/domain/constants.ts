@@ -66,6 +66,8 @@ export const ORDER_OPS_ERROR_CODES = {
   EDIT_PAYMENT_LOCKED: 'order-ops.edit-payment-locked',
   /** The manual discounts would take more than the goods after the engine's discounts (D4303, 422). */
   MANUAL_DISCOUNT_EXCEEDS_GOODS: 'order-ops.manual-discount-exceeds-goods',
+  /** No such manual discount on that order: unknown, another order's or another business's (404). */
+  MANUAL_DISCOUNT_NOT_FOUND: 'order-ops.manual-discount-not-found',
   /** A manual shipping price needs `orders.discount` on the order's store (D4303, 403). */
   DISCOUNT_PERMISSION_REQUIRED: 'order-ops.discount-permission-required',
 } as const;

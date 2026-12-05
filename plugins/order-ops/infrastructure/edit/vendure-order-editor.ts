@@ -78,6 +78,7 @@ export class VendureOrderEditor implements OrderEditor {
       quotedShipping: order.customFields.quotedShipping ?? order.shippingWithTax,
       hasLiveFulfilment: fulfilments.some((fulfilment) => fulfilment.state !== 'Cancelled'),
       paymentEditable: payments.length === 1 && payments[0]?.state === AUTHORIZED,
+      quoteDiscounts: order.customFields.quoteDiscounts ?? null,
     };
   }
 

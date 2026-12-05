@@ -146,7 +146,12 @@ export class InMemoryEditPorts
     OrderEditedPublisher
 {
   order: EditableOrder | null = anEditableOrder();
-  locked: LockedOrder = { quotedShipping: 600, hasLiveFulfilment: false, paymentEditable: true };
+  locked: LockedOrder = {
+    quotedShipping: 600,
+    hasLiveFulfilment: false,
+    paymentEditable: true,
+    quoteDiscounts: null,
+  };
   manualDiscount = 0;
   shipping = 600;
   unavailable: string[] = [];

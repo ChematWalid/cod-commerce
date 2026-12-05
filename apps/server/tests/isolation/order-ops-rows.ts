@@ -6,6 +6,8 @@ export interface OrderOpsTarget {
   readonly reasonId: string;
   readonly statusId: string;
   readonly commentId: string;
+  /** A manual discount on that order (D4303). */
+  readonly discountId: string;
   /** The business's first store, which a create names in its body. */
   readonly storeId: string;
 }
@@ -17,7 +19,7 @@ export interface OrderOpsTarget {
 
 /**
  * The order-ops rows (plugins/order-ops, P4.S1) of one business: a pending order its first store placed through the
- * storefront intake, a cancel reason, a custom status and a staff comment on that order, a custom order field (D4307) and its value on that order.
+ * storefront intake, a cancel reason, a custom status and a staff comment on that order, a custom order field (D4307) and its value on that order, and a manual discount on it (D4303).
  */
 export interface OrderOpsWorld {
   readonly orderId: string;
@@ -30,6 +32,7 @@ export interface OrderOpsWorld {
   readonly fieldKey: string;
   readonly fieldLabel: string;
   readonly fieldValue: string;
+  readonly discountId: string;
 }
 
 /** The order-ops rows of businesses A and B, filled by the controller with `seedOrderOps`. */
@@ -58,4 +61,5 @@ export const orderOpsFingerprints = (rows: OrderOpsWorld): string[] => [
   rows.fieldKey,
   rows.fieldLabel,
   rows.fieldValue,
+  rows.discountId,
 ];

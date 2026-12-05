@@ -1,3 +1,5 @@
+import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
+import { GeoPlugin } from '@cod/plugin-geo';
 import { OffersPlugin } from '@cod/plugin-offers';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
@@ -11,6 +13,12 @@ import { OrderActions } from './api/order-actions';
 import { OrderActionsController } from './api/order-actions.controller';
 import { OrderActionsResolver } from './api/order-actions.resolver';
 import { CustomFieldActions } from './api/custom-fields/custom-field-actions';
+import { DeliveryOptions } from './api/delivery/delivery-options';
+import { DeliveryOptionsController } from './api/delivery/delivery-options.controller';
+import { DeliveryOptionsResolver } from './api/delivery/delivery-options.resolver';
+import { OrderDiscounts } from './api/discounts/order-discounts';
+import { OrderDiscountsController } from './api/discounts/order-discounts.controller';
+import { OrderDiscountsResolver } from './api/discounts/order-discounts.resolver';
 import { CustomFieldsController } from './api/custom-fields/custom-fields.controller';
 import { CustomFieldsResolver } from './api/custom-fields/custom-fields.resolver';
 import { OrderEditController } from './api/edit/order-edit.controller';
@@ -32,6 +40,7 @@ import { SettingsResolver } from './api/settings.resolver';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
+import { DISCOUNT_PROVIDERS } from './infrastructure/discounts/discounts.providers';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
 import { EDIT_PROVIDERS } from './infrastructure/edit/edit.providers';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
@@ -49,6 +58,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   OrderDuplicatesController,
   CustomFieldsController,
   OrderEditController,
+  OrderDiscountsController,
+  DeliveryOptionsController,
 ];
 
 /**
@@ -69,6 +80,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     PlatformOutboxPlugin,
     OffersPlugin,
     OrderIntakePlugin,
+    GeoPlugin,
+    DeliveryPricingPlugin,
     RateLimitPlugin,
   ],
   entities: ORDER_OPS_ENTITIES,
@@ -78,6 +91,9 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...ORDER_ACTIONS_PROVIDERS,
     ...DUPLICATE_PROVIDERS,
     ...EDIT_PROVIDERS,
+    ...DISCOUNT_PROVIDERS,
+    OrderDiscounts,
+    DeliveryOptions,
     ...CUSTOM_FIELDS_PROVIDERS,
     CustomFieldActions,
     OrderEdits,
@@ -100,6 +116,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       OrderDuplicatesResolver,
       CustomFieldsResolver,
       OrderEditResolver,
+      OrderDiscountsResolver,
+      DeliveryOptionsResolver,
     ],
   },
   configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),

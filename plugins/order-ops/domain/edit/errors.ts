@@ -23,3 +23,11 @@ export class OrderTotalChangedError extends DomainError {
     super('The order total changed since the preview');
   }
 }
+
+/** The manual discount a removal names is not on the order (another order's or business's is the same, ADR 0002). */
+export class ManualDiscountNotFoundError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.MANUAL_DISCOUNT_NOT_FOUND;
+  constructor() {
+    super('The manual discount was not found');
+  }
+}
