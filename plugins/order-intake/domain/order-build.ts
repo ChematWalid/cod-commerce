@@ -58,9 +58,13 @@ export interface OrderBuildRequest {
 /** A product id by the id of each variant the order holds. */
 export type ProductIdsByVariant = Readonly<Record<string, string>>;
 
-/** The Vendure order once built and checked against `t`, in `ArrangingPayment`, with its variants' products. */
+/**
+ * The Vendure order once built and checked against `t`, in `ArrangingPayment`, with its variants' products and every
+ * translated name of those products (the order's search text, D4205).
+ */
 export interface BuiltOrder {
   readonly orderId: string;
   readonly totalWithTax: number;
   readonly productIds: ProductIdsByVariant;
+  readonly productNames: readonly string[];
 }

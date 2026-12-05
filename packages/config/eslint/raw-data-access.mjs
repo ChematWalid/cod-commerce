@@ -117,6 +117,9 @@ export const RAW_DATA_ACCESS_FILES = [
   'apps/server/src/seed/seed-demo-members.ts',
   // Takes (and polls for) only the migration advisory lock on its own `pg` client (the one file that imports `pg`); it reads no table.
   'apps/server/src/roles/migrate.role.ts',
+  // Reruns migration `CodOrderSearchText1796000000003`'s backfill after its deploy, across businesses, as the migration
+  // itself does (P4.S2, D4205); it runs no other statement.
+  'apps/server/src/scripts/backfill-order-search-text.ts',
   // Runs only the advisory lock that serialises saves and recomputes of one pack product (P2.S2 Task 4 review, D2241).
   '**/plugins/catalog-packs/infrastructure/pg-pack-lock.ts',
   // Runs only the intake's transaction advisory locks on the quote hash and the buyer phone (P3.S4, D3405).

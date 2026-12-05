@@ -7,11 +7,12 @@ import {
   type OrderStatus,
 } from '@cod/shared';
 import { COD_ORDER_STATUSES, ORDER_INTAKE_ERROR_CODES } from './constants';
+import { type CodOrderSearch, orderSearchOf } from './cod-order-search';
 import type { CodOrderStatus } from './rows';
 
 /*
  * The filters of the merchant order list (D4213, D4214), in `cod_order`'s own spelling. Fields combine with AND,
- * the values of one field with OR. Search (`q`) is not read here: it has its own predicate (P4.S2 Task 3).
+ * the values of one field with OR; the search (`q`) is one more field.
  */
 
 /** A filter value the list does not know, such as an unknown status; answered as a validation error. */
@@ -48,6 +49,7 @@ export interface CodOrderListFilter {
   readonly hasDiscount?: boolean;
   readonly itemCountMin?: number;
   readonly itemCountMax?: number;
+  readonly search?: CodOrderSearch;
 }
 
 /** Who reads the list and when, for the filters relative to them (`assignee=me`, date presets). */
@@ -111,5 +113,6 @@ export function listFilterOf(query: OrderListQuery, context: CodOrderListFilterC
     hasDiscount: query.hasDiscount,
     itemCountMin: query.itemCountMin,
     itemCountMax: query.itemCountMax,
+    search: query.q === undefined ? undefined : orderSearchOf(query.q),
   };
 }

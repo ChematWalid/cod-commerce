@@ -1,5 +1,6 @@
 import { Brackets, type WhereExpressionBuilder } from 'typeorm';
 import type { CodOrderListFilter } from '../domain/cod-order-list-filter';
+import type { CodOrderSearch } from '../domain/cod-order-search';
 
 /** The alias of `cod_order` in the list's select. */
 export const LIST_ALIAS = 'o';
@@ -97,10 +98,22 @@ function offerClauses(filter: CodOrderListFilter): Clause[] {
 }
 
 /**
- * Every clause of `filter`, and the search predicate when one is given, ANDed (D4213). The caller keeps the business
- * and store scope; these only narrow it.
+ * The search clause (D4205): a number or a phone on its B-tree column alone; words each by word similarity (`<%`, the
+ * operator the trigram index serves) against `searchText`, all of them. No rank sort: the list stays keyset-ordered.
  */
-export const listFilterWhere = (filter: CodOrderListFilter, search?: Brackets): Brackets =>
+function searchClauses(search: CodOrderSearch | undefined): Clause[] {
+  if (search === undefined) return [];
+  if (search.kind === 'orderNumber')
+    return [[`${o}.orderNumber = :searchNumber`, { searchNumber: search.orderNumber }]];
+  if (search.kind === 'phone') return [[`${o}.phoneE164 = :searchPhone`, { searchPhone: search.phoneE164 }]];
+  return search.words.map((word, index): Clause => {
+    const parameter = `searchWord${String(index)}`;
+    return [`CAST(:${parameter} AS text) <% ${o}."searchText"`, { [parameter]: word }];
+  });
+}
+
+/** Every clause of `filter`, its search included, ANDed (D4213). The caller keeps the business and store scope. */
+export const listFilterWhere = (filter: CodOrderListFilter): Brackets =>
   new Brackets((where: WhereExpressionBuilder) => {
     where.where('TRUE');
     for (const [sql, parameters] of [
@@ -108,8 +121,8 @@ export const listFilterWhere = (filter: CodOrderListFilter, search?: Brackets): 
       ...dateClauses(filter),
       ...rowClauses(filter),
       ...offerClauses(filter),
+      ...searchClauses(filter.search),
     ]) {
       where.andWhere(sql, parameters);
     }
-    if (search !== undefined) where.andWhere(search);
   });

@@ -27,7 +27,12 @@ async function placeRecording(placement: Placement): Promise<Written> {
     ...ports.writer,
     buildOrder: (_ctx: unknown, request: OrderBuildRequest) => {
       written.build = request;
-      return Promise.resolve({ orderId: '21', totalWithTax: request.total, productIds: { '7': '71' } });
+      return Promise.resolve({
+        orderId: '21',
+        totalWithTax: request.total,
+        productIds: { '7': '71' },
+        productNames: [],
+      });
     },
   };
   const orders = {

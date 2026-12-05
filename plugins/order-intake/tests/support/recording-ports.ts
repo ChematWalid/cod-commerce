@@ -58,7 +58,7 @@ export function recordingWriter(steps: StepLog): OrderWriterPort {
     },
     buildOrder: (_ctx, request) => {
       steps.push('buildOrder');
-      return Promise.resolve({ orderId: '21', totalWithTax: request.total, productIds: {} });
+      return Promise.resolve({ orderId: '21', totalWithTax: request.total, productIds: {}, productNames: [] });
     },
     addCodPayment: step('addCodPayment'),
     transitionPending: step('transitionPending'),

@@ -1,6 +1,6 @@
 import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { type CodOrderSource, newCodOrderOf } from '../../domain/cod-order-record';
+import { type CodOrderSource, newCodOrderOf, searchTextOf } from '../../domain/cod-order-record';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
@@ -30,6 +30,7 @@ const aSource = (overrides: Partial<CodOrderSource> = {}): CodOrderSource => ({
   buyerOrdersBefore: 0,
   receivedAt: new Date('2026-11-28T12:00:00Z'),
   productIds: {},
+  productNames: [],
   ...overrides,
 });
 
@@ -146,5 +147,45 @@ describe('the read model of a placed order (#352, #353)', () => {
 
     // Assert
     expect(items[1]).toMatchObject({ kind: 'addon', addonOfferId: '63', parentVariantId: null, offerIds: ['63'] });
+  });
+});
+
+describe('the search text of an order (P4.S2 Task 3)', () => {
+  it('holds the number, the name, the phone in E.164 and local form, and every product name, in search normal form', () => {
+    // Arrange
+    const facts = {
+      orderNumber: '#00000012',
+      customerName: 'Amina Ḃenali',
+      phoneE164: '+213555123456',
+      productNames: ['قفطان مُطرَّز', 'Caftan brodé', 'قفطان مُطرَّز'],
+    };
+
+    // Act
+    const text = searchTextOf(facts);
+
+    // Assert
+    expect(text).toBe('#00000012 amina benali +213555123456 0555123456 caftan brode قفطان مطرز');
+  });
+
+  it('writes the same text on the order row it records', () => {
+    // Arrange
+    const source = aSource({ productNames: ['Robe'] });
+
+    // Act
+    const { order } = newCodOrderOf(source);
+
+    // Assert
+    expect(order.searchText).toBe('#00000001 amina +213555123456 0555123456 robe');
+  });
+
+  it('keeps a phone of another country only in its E.164 form', () => {
+    // Arrange
+    const facts = { orderNumber: null, customerName: 'Amina', phoneE164: '+33612345678', productNames: [] };
+
+    // Act
+    const text = searchTextOf(facts);
+
+    // Assert
+    expect(text).toBe('amina +33612345678');
   });
 });

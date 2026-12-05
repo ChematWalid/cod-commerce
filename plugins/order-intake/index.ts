@@ -37,6 +37,8 @@ export type { CodOrderListItem, CodOrderListPage, CodOrderPageInfo } from './dom
 // The list's tab counts (D4213): order-ops serves `GET /orders/counts` through it.
 export { type CodOrderCountsRequest, CodOrderCountsReader } from './infrastructure/cod-order-counts.reader';
 export type { CodOrderTabCount, CodOrderTabCounts } from './domain/cod-order-counts';
+// An order's search text (D4205): P4.S3 rebuilds it when an edit changes the buyer or the products.
+export { type SearchTextFacts, searchTextOf } from './domain/cod-order-record';
 export { listCallerOf } from './api/list-caller';
 // A merchant's order (D4110): the duplicate reads its source order and places through the intake transaction.
 export { type DashboardPlacedOrder, DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
