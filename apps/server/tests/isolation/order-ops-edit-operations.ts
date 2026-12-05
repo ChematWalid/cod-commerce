@@ -1,4 +1,5 @@
 import type { SweptOperation, SweptRoute } from './endpoint-sweep';
+import { CREATE_OPERATIONS, CREATE_ROUTES } from './order-ops-create-operations';
 import { CUSTOM_FIELD_OPERATIONS, CUSTOM_FIELD_ROUTES } from './order-ops-custom-field-operations';
 
 /** The order edit endpoints (P4.S3 Task 5): each names the order, so another business's is 404 before any pricing. */
@@ -42,6 +43,6 @@ const EDIT_OPERATIONS: readonly SweptOperation<EditTarget>[] = [
   editOperation('editCodOrder', 'mutation'),
 ];
 
-/** Every P4.S3 order detail endpoint the matrix sweeps: custom fields (Task 9) and the edit (Task 5). */
-export const DETAIL_ROUTES = [...CUSTOM_FIELD_ROUTES, ...EDIT_ROUTES];
-export const DETAIL_OPERATIONS = [...CUSTOM_FIELD_OPERATIONS, ...EDIT_OPERATIONS];
+/** Every P4.S3 endpoint the matrix sweeps: custom fields (Task 9), the edit (Task 5) and the create (Task 10). */
+export const DETAIL_ROUTES = [...CUSTOM_FIELD_ROUTES, ...EDIT_ROUTES, ...CREATE_ROUTES];
+export const DETAIL_OPERATIONS = [...CUSTOM_FIELD_OPERATIONS, ...EDIT_OPERATIONS, ...CREATE_OPERATIONS];

@@ -6,6 +6,8 @@ export interface OrderOpsTarget {
   readonly reasonId: string;
   readonly statusId: string;
   readonly commentId: string;
+  /** The business's first store, which a create names in its body. */
+  readonly storeId: string;
 }
 
 /*

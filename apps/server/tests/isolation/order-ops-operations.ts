@@ -25,7 +25,7 @@ const NOT_FOUND = 404;
 /** `business`'s seeded rows as a call names them. */
 export function orderOpsTargetOf(business: BusinessWorld): OrderOpsTarget {
   const { orderId, reasonId, statusId, commentId } = orderOpsOf(business);
-  return { orderId, reasonId, statusId, commentId };
+  return { orderId, reasonId, statusId, commentId, storeId: business.stores[0].id };
 }
 
 /** An ISO instant a day ahead, as the schedule action wants (future, within a year). */
