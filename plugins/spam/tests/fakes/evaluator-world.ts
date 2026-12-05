@@ -9,6 +9,7 @@ import {
 } from '@cod/shared';
 import type { BuyerStanding } from '../../application/ports/buyer-standing.port';
 import type { VelocitySubmit } from '../../application/ports/device-velocity.port';
+import type { RuleMatchAction } from '../../application/ports/spam-signals.port';
 import { SpamEvaluator } from '../../application/spam-evaluator';
 import type { VelocityCounts } from '../../domain/held-device';
 import type { DeviceVelocity } from '../../domain/rules/velocity-windows';
@@ -59,9 +60,14 @@ const ONE_EACH: DeviceVelocity['windows'] = {
   device_phones: { '1h': 1, '6h': 1, '24h': 1, '7d': 1 },
 };
 
-/** An evaluator over fakes answering `world`; `recorded` keeps every velocity submit. */
-export function evaluatorIn(world: World = {}): { evaluator: SpamEvaluator; recorded: VelocitySubmit[] } {
+/** An evaluator over fakes answering `world`; `recorded` keeps every velocity submit, `matched` every rule match. */
+export function evaluatorIn(world: World = {}): {
+  evaluator: SpamEvaluator;
+  recorded: VelocitySubmit[];
+  matched: RuleMatchAction[];
+} {
   const recorded: VelocitySubmit[] = [];
+  const matched: RuleMatchAction[] = [];
   const evaluator = new SpamEvaluator({
     standing: { standingOf: () => Promise.resolve(world.standing ?? 'none') },
     settings: { levelOf: () => Promise.resolve(world.level ?? null) },
@@ -73,6 +79,11 @@ export function evaluatorIn(world: World = {}): { evaluator: SpamEvaluator; reco
       },
     },
     rules: { rulesOf: () => Promise.resolve(world.rules === undefined ? [] : world.rules) },
+    signals: {
+      ruleMatched: (action) => {
+        matched.push(action);
+      },
+    },
   });
-  return { evaluator, recorded };
+  return { evaluator, recorded, matched };
 }

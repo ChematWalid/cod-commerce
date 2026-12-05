@@ -19,6 +19,7 @@ import { TypeOrmBuyerStanding } from './infrastructure/buyer-standing.repository
 import { SPAM_OPTIONS, type SpamPluginOptions } from './infrastructure/plugin-options';
 import { SPAM_ENTITIES } from './infrastructure/spam-entities';
 import { SpamGateAdapter } from './infrastructure/spam-gate.adapter';
+import { OtelSpamSignals, spamSignals } from './infrastructure/spam-signals';
 import { configureDailySummary } from './infrastructure/daily-summary.task';
 import { SPAM_REVIEW_PROVIDERS } from './infrastructure/spam-review.providers';
 import { SPAM_RULES_PROVIDERS } from './infrastructure/spam-rules.providers';
@@ -39,12 +40,13 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
   entities: SPAM_ENTITIES,
   providers: [
     { provide: SPAM_OPTIONS, useFactory: (): SpamPluginOptions => SpamPlugin.requireOptions() },
+    { provide: OtelSpamSignals, useValue: spamSignals },
     { provide: VELOCITY_VALKEY, useClass: IoredisVelocityValkey },
     {
       provide: DEVICE_VELOCITY,
-      useFactory: (valkey: VelocityValkey, options: SpamPluginOptions) =>
-        new ValkeyDeviceVelocity(valkey, options.appEnv),
-      inject: [VELOCITY_VALKEY, SPAM_OPTIONS],
+      useFactory: (valkey: VelocityValkey, options: SpamPluginOptions, signals: OtelSpamSignals) =>
+        new ValkeyDeviceVelocity(valkey, options.appEnv, signals),
+      inject: [VELOCITY_VALKEY, SPAM_OPTIONS, OtelSpamSignals],
     },
     { provide: BUYER_STANDING, useClass: TypeOrmBuyerStanding },
     { provide: SPAM_LEVEL, useClass: TypeOrmSpamLevel },
@@ -55,7 +57,11 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
         settings: SpamLevelPort,
         velocity: DeviceVelocityPort,
         rules: SpamRulesPort,
-      ) => new SpamGateAdapter(new SpamEvaluator({ standing, settings, velocity, rules })),
+      ) =>
+        new SpamGateAdapter(
+          new SpamEvaluator({ standing, settings, velocity, rules, signals: spamSignals }),
+          spamSignals,
+        ),
       inject: [BUYER_STANDING, SPAM_LEVEL, DEVICE_VELOCITY, SPAM_GATE_RULES],
     },
     ...SPAM_REVIEW_PROVIDERS,

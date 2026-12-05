@@ -8,6 +8,7 @@ import { ruleSubjectOf } from '../../domain/rules/subject';
 import { GateSpamRules } from '../../infrastructure/gate-spam-rules';
 import { TypeOrmSpamRules } from '../../infrastructure/spam-rule.repository';
 import { aDraft, TENANT } from '../fakes/evaluator-world';
+import { recordingSignals } from '../fakes/recording-signals';
 
 const STORE = toStoreId('9201');
 const IN_ALGIERS = { field: 'wilaya', op: 'in_list', value: [16] };
@@ -65,7 +66,7 @@ describe('stored rules that no longer read back (D4610)', () => {
     const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
 
     // Act
-    const rules = await new GateSpamRules(storeOver(ROWS)).rulesOf(TENANT, STORE);
+    const rules = await new GateSpamRules(storeOver(ROWS), recordingSignals().signals).rulesOf(TENANT, STORE);
     const verdict = evaluateRules(rules ?? [], ruleSubjectOf(aDraft(), null));
 
     // Assert
@@ -86,7 +87,10 @@ describe('stored rules that no longer read back (D4610)', () => {
     const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
 
     // Act
-    const rules = await new GateSpamRules(storeOver(new TypeError('boom'))).rulesOf(TENANT, STORE);
+    const rules = await new GateSpamRules(storeOver(new TypeError('boom')), recordingSignals().signals).rulesOf(
+      TENANT,
+      STORE,
+    );
 
     // Assert
     expect(rules).toBeNull();
@@ -134,7 +138,7 @@ describe("the gate's rule cache (D4615)", () => {
     // Arrange
     const { store, save, counts } = storedRules();
     save(TENANT, STORE, '1', 'before');
-    const gate = new GateSpamRules(store);
+    const gate = new GateSpamRules(store, recordingSignals().signals);
 
     // Act
     const first = await gate.rulesOf(TENANT, STORE);
@@ -156,7 +160,7 @@ describe("the gate's rule cache (D4615)", () => {
     save(TENANT, STORE, '1', 'store A1');
     save(TENANT, OTHER_STORE, '2', 'store A2');
     save(OTHER_BUSINESS, STORE, '3', 'business B');
-    const gate = new GateSpamRules(store);
+    const gate = new GateSpamRules(store, recordingSignals().signals);
 
     // Act
     await gate.rulesOf(TENANT, STORE);

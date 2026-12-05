@@ -66,16 +66,16 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: for an action on a store's order, go through order-ops `ActionStores` (stores holding the permission **and** `orders.view`, assigned-only without `orders.view-all`, D4117), read the order within that reach (404 otherwise), and run Vendure on `ctx.copy(storeChannel)`, which keeps the transaction.
 2. **[2026-12-04] Arabic dashboard lists scramble `+213…` numbers, device keys and "name · date" runs; `break-words` never lowers a table cell's min-content**
    Do instead: wrap every phone, key and code in the shell's `LtrRun`, and isolate buyer names with `<bdi>`, in tables, cards and settings lists alike; use `[overflow-wrap:anywhere]` for names in phone table cells and measure with `table.style.width = 'min-content'` per column when a table overflows.
-3. **[2026-11-29] Frontends hold no business rules (ADR 0017)**
-   Do instead: put pricing, validation and eligibility logic in plugins behind APIs; the storefront and dashboards only render.
-4. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**
+3. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**
    Do instead: read `--color-*` tokens in CSS, never hex literals; derived colours via `color-mix()` in the storefront token stylesheet (DESIGN.md §1); `--color-on-primary` comes from the renderer; new token fields must be optional (`z.strictObject`), so stored themes still parse.
-5. **[2026-11-29] Dashboard theme goes through `vendureDashboardPlugin({ theme })`, file `*.vite.ts`**
+4. **[2026-11-29] Dashboard theme goes through `vendureDashboardPlugin({ theme })`, file `*.vite.ts`**
    Do instead: edit `apps/server/src/config/dashboard-theme.vite.ts`; `*.vite.ts` is excluded from the server build. Plugin CSS uses `var(--radius-*)` and the shell's shared rules, never copies. `dashboard-styles.test.ts` reads any `#123`-like text in `plugins/*/dashboard` (even an issue number in a comment) as a colour literal: cite issues outside dashboard files. The style gate also flags a bare colour-name literal such as `'gray'`: put it in a named constant (`DEFAULT_STATUS_COLOR`). The dashboard i18n scan reads a dotted class like `mt-0.5` as a message id: use `mt-1` or a non-dotted class.
-6. **[2026-11-30] A store page's `<html lang>` is always the platform's `ar` on the server (D3221); the store language is on `<div class="locale-root" lang=…>`**
+5. **[2026-11-30] A store page's `<html lang>` is always the platform's `ar` on the server (D3221); the store language is on `<div class="locale-root" lang=…>`**
    Do instead: check `<div lang="xx"` in served HTML, never `<html lang>`; evidence shots of one store per language use `design.sh store-shots`.
-7. **[2026-11-30] Worker `timeout exceeded when trying to connect` = pool smaller than the jobs holding transactions (#482)**
+6. **[2026-11-30] Worker `timeout exceeded when trying to connect` = pool smaller than the jobs holding transactions (#482)**
    Do instead: never hard-code a worker `DB_POOL_MAX`; it derives from `concurrentJobsOf(WORKER_POOL)` in `packages/shared/src/queues.ts`. A job that holds a transaction must not read on a second pooled connection (D2282, #485).
+7. **[2026-12-05] New OTel metrics, alerts and Grafana dashboards are cross-checked by `packages/config/tests/ops-observability.test.ts`**
+   Do instead: add each new metric to `EXTERNAL_METRICS` in `packages/config/tests/ops-metrics.ts` (name, unit, kind) and a new dashboard file to its `DASHBOARD_FILES`; give histograms `advice.explicitBucketBoundaries` in seconds (OTel's default buckets are ms-sized); prove rules with `bash scripts/ops/alerts-check.sh` (pulls the pinned promtool image, no host install).
 8. **[2026-11-30] The COD form's Confirm is always enabled (#454); a tap before the chosen method's signed quote is held does nothing**
    Do instead: in browser tests wait for a signed `cart-quote` answer naming the commune (and the checked method) before clicking Confirm, never for `isEnabled()`.
 9. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl`; `[dir='rtl'] …` CSS matches French and English stores too**

@@ -16,7 +16,7 @@ const SCOPE = { businessId: toBusinessId('9101') };
 /** The velocity adapter on the compose Valkey (D4503): real sorted sets, sliding window, TTL and fail-open. */
 describe('Valkey device velocity', () => {
   const valkey = new IoredisVelocityValkey({ redisUrl: TEST_REDIS_URL, appEnv: APP_ENV });
-  const velocity = new ValkeyDeviceVelocity(valkey, APP_ENV);
+  const velocity = new ValkeyDeviceVelocity(valkey, APP_ENV, { velocityUnavailable: () => undefined });
   const inspector = new Redis(TEST_REDIS_URL);
 
   // Without an offline queue, a command sent before the client is connected fails open; wait for the connection.
@@ -109,7 +109,9 @@ describe('Valkey device velocity', () => {
     const unreachable = new IoredisVelocityValkey({ redisUrl: 'redis://127.0.0.1:1', appEnv: APP_ENV });
 
     // Act
-    const counts = await new ValkeyDeviceVelocity(unreachable, APP_ENV).record(SCOPE, {
+    const counts = await new ValkeyDeviceVelocity(unreachable, APP_ENV, {
+      velocityUnavailable: () => undefined,
+    }).record(SCOPE, {
       deviceKey: randomUUID(),
       phoneE164: '+213555000001',
       provinceCode: '16',

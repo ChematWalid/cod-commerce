@@ -16,6 +16,7 @@ import type { BuyerStandingPort } from './ports/buyer-standing.port';
 import type { DeviceVelocityPort } from './ports/device-velocity.port';
 import type { SpamLevelPort } from './ports/spam-level.port';
 import type { SpamRulesPort } from './ports/spam-rules.port';
+import type { SpamSignals } from './ports/spam-signals.port';
 
 /** What the evaluator reads through. */
 export interface SpamEvaluatorPorts {
@@ -23,6 +24,7 @@ export interface SpamEvaluatorPorts {
   readonly settings: SpamLevelPort;
   readonly velocity: DeviceVelocityPort;
   readonly rules: SpamRulesPort;
+  readonly signals: Pick<SpamSignals, 'ruleMatched'>;
 }
 
 /** The counts a submit is weighed with while velocity is unavailable: none, so velocity never holds (D4503). */
@@ -94,6 +96,15 @@ export class SpamEvaluator {
   ): Promise<RuleVerdict> {
     const rules = await this.ports.rules.rulesOf(tenant, scope.storeId);
     if (rules === null || rules.length === 0) return NO_RULE_VERDICT;
-    return evaluateRules(rules, ruleSubjectOf(draft, velocity?.windows ?? null));
+    const verdict = evaluateRules(rules, ruleSubjectOf(draft, velocity?.windows ?? null));
+    this.countMatches(verdict);
+    return verdict;
+  }
+
+  private countMatches({ decided, flaggedBy }: RuleVerdict): void {
+    flaggedBy.forEach(() => {
+      this.ports.signals.ruleMatched('flag');
+    });
+    if (decided !== null) this.ports.signals.ruleMatched(decided.action === 'spam' ? 'to_spam' : 'accept');
   }
 }

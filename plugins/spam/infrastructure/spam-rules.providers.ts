@@ -13,6 +13,7 @@ import { SpamRulesService } from '../application/spam-rules.service';
 import { GateSpamRules } from './gate-spam-rules';
 import { OrderIntakeOrderSamples } from './order-intake-order-samples.adapter';
 import { PgSpamRulesLock } from './pg-spam-rules-lock';
+import { OtelSpamSignals } from './spam-signals';
 import { TypeOrmSpamRules } from './spam-rule.repository';
 
 /** A store's spam rules (P4.S6): the adapters behind their ports and the Nest-free use case built from them. */
@@ -23,8 +24,8 @@ export const SPAM_RULES_PROVIDERS: Provider[] = [
   { provide: ORDER_SAMPLES, useClass: OrderIntakeOrderSamples },
   {
     provide: SpamRuleBacktestService,
-    useFactory: (samples: OrderSamplesPort) => new SpamRuleBacktestService(samples),
-    inject: [ORDER_SAMPLES],
+    useFactory: (samples: OrderSamplesPort, signals: OtelSpamSignals) => new SpamRuleBacktestService(samples, signals),
+    inject: [ORDER_SAMPLES, OtelSpamSignals],
   },
   {
     provide: SpamRulesService,

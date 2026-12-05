@@ -10,6 +10,7 @@ import {
   VELOCITY_RULE_WINDOWS,
   type WindowCounts,
 } from '../domain/rules/velocity-windows';
+import type { OtelSpamSignals } from './spam-signals';
 import type { VelocityValkey } from './velocity-valkey';
 
 const MS_PER_SECOND = 1000;
@@ -24,12 +25,13 @@ const windowsOf = ([, ...rule]: readonly number[]): WindowCounts =>
  * and wilayas scored by time, trimmed to the longest rule window (7 days) and to the newest `VELOCITY_MAX_KEPT` (D4613),
  * and kept that long after the last submit.
  * Each window is a `ZCOUNT` in the same transaction, so the built-in counts stay exactly 24 h. A Valkey fault is
- * logged and answered `null` (fail open): velocity never stops an order.
+ * logged, counted and answered `null` (fail open): velocity never stops an order.
  */
 export class ValkeyDeviceVelocity implements DeviceVelocityPort {
   constructor(
     private readonly valkey: VelocityValkey,
     private readonly appEnv: string,
+    private readonly signals: Pick<OtelSpamSignals, 'velocityUnavailable'>,
   ) {}
 
   async record(scope: TenantScope, submit: VelocitySubmit): Promise<DeviceVelocity | null> {
@@ -58,6 +60,7 @@ export class ValkeyDeviceVelocity implements DeviceVelocityPort {
     } catch (error: unknown) {
       const errorClass = error instanceof Error ? error.name : typeof error;
       Logger.warn(JSON.stringify({ event: 'spam.velocity.unavailable', errorClass }), LOG_CONTEXT);
+      this.signals.velocityUnavailable();
       return null;
     }
   }

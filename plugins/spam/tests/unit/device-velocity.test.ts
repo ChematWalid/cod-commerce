@@ -19,7 +19,8 @@ const submitAt = (hoursLater: number, phone = '+213555123456', provinceCode = '1
   at: new Date(T0.getTime() + hoursLater * HOUR_MS),
 });
 
-const velocityOn = (valkey: FakeVelocityValkey) => new ValkeyDeviceVelocity(valkey, 'test');
+const velocityOn = (valkey: FakeVelocityValkey) =>
+  new ValkeyDeviceVelocity(valkey, 'test', { velocityUnavailable: () => undefined });
 
 describe('device velocity (D4503)', () => {
   afterEach(() => {
