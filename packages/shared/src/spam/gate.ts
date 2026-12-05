@@ -76,6 +76,8 @@ export interface HeldOrderRecord {
   readonly createdAt: Date;
   readonly expiresAt: Date;
   readonly draft: Omit<PublicOrderDraft, 'turnstileToken' | 'userAgent'>;
+  /** What the order would cost, in whole DZD: the signed total the hold's answer keeps. */
+  readonly total: number;
   readonly reasons: readonly HoldReason[];
   readonly device: HeldDevice | null;
 }

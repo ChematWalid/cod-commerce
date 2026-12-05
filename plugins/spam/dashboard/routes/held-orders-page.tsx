@@ -19,11 +19,13 @@ import {
   PageTitle,
 } from '@vendure/dashboard';
 import { type ReactNode, useDeferredValue, useState } from 'react';
-import { DeviceList, HeldList, rowsOf } from '../components/held-bodies';
+import { DeviceList, HeldList } from '../components/held-bodies';
 import { HeldToolbar, type StoreOption } from '../components/held-toolbar';
-import { DISCARD_ALL_TEST_ID, HELD_BLOCK_ID, HELD_PAGE_ID, MANAGE_SPAM_KEY, SPAM_SETTINGS_PATH } from '../constants';
-import { useHeldActions } from '../hooks/use-held-actions';
+import { HELD_BLOCK_ID, HELD_PAGE_ID, MANAGE_SPAM_KEY, SPAM_SETTINGS_PATH } from '../constants';
+import { type HeldActions, useHeldActions } from '../hooks/use-held-actions';
+import { heldCountMessageOf } from '../model/held-count';
 import { devicesQueryOf, heldFilterOf, type HeldListState, INITIAL_HELD_STATE } from '../model/held-list-state';
+import { NO_SELECTION } from '../model/held-selection';
 import { useSpamPages, useSpamSummary, useStoreNames } from '../queries';
 
 /** The stores of the filter: those the caller reviews, with their names and held counts. */
@@ -38,8 +40,14 @@ function useStoreOptions(): { readonly options: readonly StoreOption[]; readonly
   return { options, names };
 }
 
-/** The confirmations of Discard all and Discard N and block device. */
-function Confirmations({ actions }: { readonly actions: ReturnType<typeof useHeldActions> }): ReactNode {
+const BLOCK_MESSAGE_IDS = {
+  one: { title: 'spam.block-device-title', body: 'spam.block-device-body' },
+  several: { title: 'spam.block-devices-title', body: 'spam.block-devices-body' },
+} as const;
+
+/** The confirmations of Discard all and of Discard and block device (one device or several). */
+function Confirmations({ actions }: { readonly actions: HeldActions }): ReactNode {
+  const ids = actions.blocking?.length === 1 ? BLOCK_MESSAGE_IDS.one : BLOCK_MESSAGE_IDS.several;
   return (
     <>
       <ConfirmDeleteDialog
@@ -57,17 +65,12 @@ function Confirmations({ actions }: { readonly actions: ReturnType<typeof useHel
           actions.setConfirmingAll(false);
         }}
       />
-      <ConfirmDeleteDialog<HeldDeviceView>
+      <ConfirmDeleteDialog<readonly string[]>
         item={actions.blocking}
-        nameOf={(view) => String(view.heldCount)}
-        messageIds={{
-          title: 'spam.block-device-title',
-          body: 'spam.block-device-body',
-          cancel: 'spam.cancel',
-          confirm: 'spam.action-block-device',
-        }}
+        nameOf={(deviceKeys) => String(deviceKeys.length)}
+        messageIds={{ ...ids, cancel: 'spam.cancel', confirm: 'spam.action-block-device' }}
         pending={actions.busy}
-        onConfirm={actions.discardAndBlock}
+        onConfirm={(deviceKeys) => void actions.blockDevices(deviceKeys)}
         onClose={() => {
           actions.setBlocking(null);
         }}
@@ -76,32 +79,21 @@ function Confirmations({ actions }: { readonly actions: ReturnType<typeof useHel
   );
 }
 
-/** Discard all (managers, when the list shows rows), in the title row; the page bar keeps one action on a phone. */
-function TitleActions(props: { readonly canManage: boolean; readonly hasRows: boolean; readonly onAll: () => void }) {
-  const { i18n } = useLingui();
-  if (!props.canManage || !props.hasRows) return null;
-  return (
-    <PageActionBar>
-      <ActionBarItem itemId="spam-discard-all">
-        <Button variant="destructive" data-testid={DISCARD_ALL_TEST_ID} onClick={props.onAll}>
-          {i18n._('spam.action-discard-all')}
-        </Button>
-      </ActionBarItem>
-    </PageActionBar>
-  );
-}
-
-/** The link to the settings screen, beside the view tabs so both views and every width show it. */
-function SettingsLink(): ReactNode {
+/** The link to the settings screen: the page's one action, in the title row at every width. */
+function SettingsAction(): ReactNode {
   const { i18n } = useLingui();
   const navigate = useNavigate();
   return (
-    <Button
-      variant="outline"
-      onClick={() => void navigate({ to: storePathFor(SPAM_SETTINGS_PATH, ACTIVE_STORE_ALIAS) })}
-    >
-      {i18n._('spam.settings-link')}
-    </Button>
+    <PageActionBar>
+      <ActionBarItem itemId="spam-settings">
+        <Button
+          variant="outline"
+          onClick={() => void navigate({ to: storePathFor(SPAM_SETTINGS_PATH, ACTIVE_STORE_ALIAS) })}
+        >
+          {i18n._('spam.settings-link')}
+        </Button>
+      </ActionBarItem>
+    </PageActionBar>
   );
 }
 
@@ -120,29 +112,35 @@ interface HeldViewsProps {
   readonly state: HeldListState;
   readonly change: (next: Partial<HeldListState>) => void;
   readonly canManage: boolean;
-  readonly actions: ReturnType<typeof useHeldActions>;
+  readonly actions: HeldActions;
   readonly queries: ReturnType<typeof useHeldQueries>;
 }
 
-/** The toolbar, then the List or By-device view. */
+/** The toolbar, then the List or By-device view; the ticks live here so a filter change drops them. */
 function HeldViews({ state, change, canManage, actions, queries }: HeldViewsProps): ReactNode {
   const stores = useStoreOptions();
+  const summary = useSpamSummary();
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(NO_SELECTION);
   const shared = { canManage, busy: actions.busy, narrowed: queries.narrowed };
   return (
     <div className="grid gap-4">
       <HeldToolbar
         state={state}
         stores={stores.options}
-        onChange={change}
-        trailing={canManage ? <SettingsLink /> : null}
+        onChange={(next) => {
+          setTicked(NO_SELECTION);
+          change(next);
+        }}
       />
       {state.view === 'list' ? (
         <HeldList
           {...shared}
           query={queries.list}
+          actions={actions}
           storeNames={stores.options.length > 1 ? stores.names : null}
-          onRelease={actions.release}
-          onDiscard={actions.discard}
+          countOf={(shown, hasMore) => heldCountMessageOf(state, summary.data, shown, hasMore)}
+          ticked={ticked}
+          onTicked={setTicked}
         />
       ) : (
         <DeviceList
@@ -151,7 +149,9 @@ function HeldViews({ state, change, canManage, actions, queries }: HeldViewsProp
           onShowOrders={(deviceKey) => {
             change({ view: 'list', deviceKey, search: '' });
           }}
-          onBlock={actions.setBlocking}
+          onBlock={(view) => {
+            actions.setBlocking([view.deviceKey]);
+          }}
         />
       )}
     </div>
@@ -171,13 +171,7 @@ export function HeldOrdersPage(): ReactNode {
   return (
     <Page pageId={HELD_PAGE_ID}>
       <PageTitle>{i18n._('spam.page-title')}</PageTitle>
-      <TitleActions
-        canManage={canManage}
-        hasRows={state.view === 'list' && rowsOf(queries.list).length > 0}
-        onAll={() => {
-          actions.setConfirmingAll(true);
-        }}
-      />
+      {canManage && <SettingsAction />}
       <PageLayout>
         <FullWidthPageBlock blockId={HELD_BLOCK_ID}>
           <HeldViews state={state} change={change} canManage={canManage} actions={actions} queries={queries} />

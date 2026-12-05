@@ -1,4 +1,4 @@
-import type { HeldDevice, HoldReason, IntakeHoldReason } from '@cod/shared';
+import type { HeldDevice, HeldOrderView, HoldReason, IntakeHoldReason } from '@cod/shared';
 
 /** Each hold reason in words; the params of a reason (`{distinctDigits}`) fill its placeholders (D4504). */
 const REASON_MESSAGE_IDS: Readonly<Record<IntakeHoldReason, string>> = {
@@ -22,9 +22,30 @@ export interface ReasonChip {
   readonly values: Readonly<Record<string, number | string>>;
 }
 
+/** First-strong isolate marks: a merchant's rule name in any script keeps its own order inside the sentence. */
+const FSI = '⁨';
+const PDI = '⁩';
+
+/** A `RULE` chip names its rule; a rule deleted since the hold (an id, no name) says so; an old hold says neither. */
+function ruleChipOf(params: HoldReason['params']): Pick<ReasonChip, 'messageId' | 'values'> {
+  const ruleName = params?.['ruleName'];
+  if (typeof ruleName === 'string')
+    return { messageId: 'spam.reason-rule-named', values: { name: `${FSI}${ruleName}${PDI}` } };
+  if (params?.['ruleId'] !== undefined) return { messageId: 'spam.reason-rule-deleted', values: {} };
+  return { messageId: REASON_MESSAGE_IDS.RULE, values: {} };
+}
+
 /** The readable chips of a hold's reasons, in the order the engine gave them. */
 export const reasonChipsOf = (reasons: readonly HoldReason[]): ReasonChip[] =>
-  reasons.map(({ code, params }) => ({ code, messageId: REASON_MESSAGE_IDS[code], values: params ?? {} }));
+  reasons.map(({ code, params }) =>
+    code === 'RULE'
+      ? { code, ...ruleChipOf(params) }
+      : { code, messageId: REASON_MESSAGE_IDS[code], values: params ?? {} },
+  );
+
+/** How many pieces an order holds: the quantities of its lines added up. */
+export const itemCountOf = ({ items }: Pick<HeldOrderView, 'items'>): number =>
+  items.reduce((sum, { quantity }) => sum + quantity, 0);
 
 /** The form of a device in words. */
 const DEVICE_TYPE_MESSAGE_IDS: Readonly<Record<string, string>> = {

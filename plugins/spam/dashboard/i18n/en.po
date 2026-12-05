@@ -52,10 +52,6 @@ msgid "spam.column-actions"
 msgstr "Actions"
 
 #. js-lingui-explicit-id
-msgid "spam.wilaya"
-msgstr "Wilaya {code}"
-
-#. js-lingui-explicit-id
 msgid "spam.action-release"
 msgstr "Not spam"
 
@@ -93,7 +89,7 @@ msgstr "Discard and block this device?"
 
 #. js-lingui-explicit-id
 msgid "spam.block-device-body"
-msgstr "Held orders from this device: {name}. They are deleted, and the device can no longer order in any of your stores. You can unblock it in Spam protection."
+msgstr "Every held order from this device is deleted, not only the ones you ticked, and the device can no longer order in any of your stores. You can unblock it in Spam protection."
 
 #. js-lingui-explicit-id
 msgid "spam.cancel"
@@ -1121,7 +1117,7 @@ msgstr "Your last {sampleSize} orders were checked."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.hints-kept"
-msgstr "{percent}% of the {decided} matching orders with an outcome were confirmed or scheduled."
+msgstr "{percent}% of the {decided} matching orders with an outcome were kept: confirmed, scheduled or delivered."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.hint.thin"
@@ -1146,3 +1142,107 @@ msgstr "This rule would have matched {percent}% of your recent orders. Check it 
 #. js-lingui-explicit-id
 msgid "spam.rule.hint.mostly-kept"
 msgstr "Most orders this rule would have caught were kept: {percent}% of {decided}. Check it is not catching real buyers."
+
+#. js-lingui-explicit-id
+msgid "spam.search-label"
+msgstr "Search"
+
+#. js-lingui-explicit-id
+msgid "spam.column-order"
+msgstr "Order"
+
+#. js-lingui-explicit-id
+msgid "spam.select-all"
+msgstr "Select all shown orders"
+
+#. js-lingui-explicit-id
+msgid "spam.select-order"
+msgstr "Select the order of {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.order-total"
+msgstr "{total} DZD"
+
+#. js-lingui-explicit-id
+msgid "spam.order-items"
+msgstr "{count, plural, one {# item} other {# items}}"
+
+#. js-lingui-explicit-id
+msgid "spam.table-name"
+msgstr "Held orders"
+
+#. js-lingui-explicit-id
+msgid "spam.sorted-newest"
+msgstr "Newest first"
+
+#. js-lingui-explicit-id
+msgid "spam.count-held"
+msgstr "{count, plural, one {# held order} other {# held orders}}"
+
+#. js-lingui-explicit-id
+msgid "spam.count-shown"
+msgstr "{count, plural, one {# order shown} other {# orders shown}}"
+
+#. js-lingui-explicit-id
+msgid "spam.count-shown-more"
+msgstr "{count, plural, one {# order shown, more to load} other {# orders shown, more to load}}"
+
+#. js-lingui-explicit-id
+msgid "spam.selected-count"
+msgstr "Selected: {count}"
+
+#. js-lingui-explicit-id
+msgid "spam.row-actions-of"
+msgstr "More actions for {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.action-block-device-of"
+msgstr "Discard and block device of {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.action-block-selected"
+msgstr "Discard and block device"
+
+#. js-lingui-explicit-id
+msgid "spam.toast-released-many"
+msgstr "{count, plural, one {# order added to your orders} other {# orders added to your orders}}"
+
+#. js-lingui-explicit-id
+msgid "spam.block-devices-title"
+msgstr "Discard and block these devices?"
+
+#. js-lingui-explicit-id
+msgid "spam.block-devices-body"
+msgstr "Every held order from these {name} devices is deleted, not only the ones you ticked, and they can no longer order in any of your stores. You can unblock them in Spam protection."
+
+#. js-lingui-explicit-id
+msgid "spam.reason-rule-named"
+msgstr "Matched your rule: {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-rule-deleted"
+msgstr "Matched a rule you deleted"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-too-short-digits"
+msgstr "Each value needs at least {min} digits."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.wilayas-search"
+msgstr "Search wilayas"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.wilayas-picked"
+msgstr "{count, plural, one {# wilaya picked:} other {# wilayas picked:}}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.wilayas-none-picked"
+msgstr "No wilaya picked yet."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.wilayas-no-match"
+msgstr "No wilaya matches your search."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.in_list.wilaya"
+msgstr "is one of"

@@ -19,6 +19,11 @@ export const ruleEditorPathOf = (ruleId: string): string => `settings/spam-rules
 /** The search parameter that starts the builder from a ready-made rule. */
 export const TEMPLATE_SEARCH_PARAM = 'template';
 
+/** The stock switch, radio and checkbox are 16-18 px: these classes bring each to the 24 px WCAG 2.2 target (2.5.8). */
+export const SWITCH_TARGET = 'min-h-6';
+export const RADIO_TARGET = 'size-6 [&_span]:size-3';
+export const CHECKBOX_TARGET = 'size-6';
+
 /** Page and block ids, so later sessions can add blocks. */
 export const RULE_PAGE_ID = 'spam-rule-page';
 export const RULES_BLOCK_ID = 'spam-rules';

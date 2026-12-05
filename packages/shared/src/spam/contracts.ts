@@ -64,6 +64,9 @@ export interface HeldOrderView {
     readonly townOns: string;
   };
   readonly items: readonly { readonly variantId: string; readonly quantity: number }[];
+  /** What the order would cost, in whole DZD. */
+  readonly total: number;
+  /** A `RULE` reason carries `params.ruleName` while its rule exists; a deleted rule leaves only `params.ruleId`. */
   readonly reasons: readonly HoldReason[];
   readonly device: HeldDevice | null;
 }

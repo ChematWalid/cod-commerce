@@ -52,10 +52,6 @@ msgid "spam.column-actions"
 msgstr "الإجراءات"
 
 #. js-lingui-explicit-id
-msgid "spam.wilaya"
-msgstr "الولاية {code}"
-
-#. js-lingui-explicit-id
 msgid "spam.action-release"
 msgstr "ليس مشبوهًا"
 
@@ -93,7 +89,7 @@ msgstr "تجاهل هذا الجهاز وحظره؟"
 
 #. js-lingui-explicit-id
 msgid "spam.block-device-body"
-msgstr "الطلبات الموقوفة من هذا الجهاز: {name}. ستُحذف، ولن يتمكن الجهاز من الطلب في أي من متاجرك. يمكنك رفع الحظر من إعدادات الحماية."
+msgstr "سيُحذف كل طلب موقوف من هذا الجهاز، لا الطلبات التي حدّدتها فقط، ولن يتمكن الجهاز من الطلب في أي من متاجرك. يمكنك رفع الحظر من إعدادات الحماية."
 
 #. js-lingui-explicit-id
 msgid "spam.cancel"
@@ -189,7 +185,7 @@ msgstr "أرقام كثيرة من جهاز واحد: {phones24h} خلال 24 س
 
 #. js-lingui-explicit-id
 msgid "spam.reason-rule"
-msgstr "طابق إحدى قواعد الاحتيال لديك"
+msgstr "طابق إحدى قواعد الطلبات المشبوهة لديك"
 
 #. js-lingui-explicit-id
 msgid "spam.toast-released"
@@ -817,11 +813,11 @@ msgstr "يبدأ بـ"
 
 #. js-lingui-explicit-id
 msgid "spam.rule.op.gte"
-msgstr "لا يقل عن"
+msgstr "لا تقل عن"
 
 #. js-lingui-explicit-id
 msgid "spam.rule.op.lte"
-msgstr "لا يزيد عن"
+msgstr "لا تزيد عن"
 
 #. js-lingui-explicit-id
 msgid "spam.rule.op.between"
@@ -1121,7 +1117,7 @@ msgstr "تم فحص آخر {sampleSize} طلب لديك."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.hints-kept"
-msgstr "{percent}% من الطلبات المطابقة ذات النتيجة ({decided}) كانت مؤكدة أو مجدولة."
+msgstr "{percent}% من الطلبات المطابقة ذات النتيجة ({decided}) أُبقيَ عليها: مؤكدة أو مجدولة أو مسلّمة."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.hint.thin"
@@ -1146,3 +1142,107 @@ msgstr "كانت هذه القاعدة ستطابق {percent}% من طلباتك
 #. js-lingui-explicit-id
 msgid "spam.rule.hint.mostly-kept"
 msgstr "أغلب الطلبات التي كانت القاعدة ستلتقطها أُبقيَ عليها: {percent}% من {decided}. تأكد أنها لا تلتقط مشترين حقيقيين."
+
+#. js-lingui-explicit-id
+msgid "spam.search-label"
+msgstr "بحث"
+
+#. js-lingui-explicit-id
+msgid "spam.column-order"
+msgstr "الطلب"
+
+#. js-lingui-explicit-id
+msgid "spam.select-all"
+msgstr "تحديد كل الطلبات المعروضة"
+
+#. js-lingui-explicit-id
+msgid "spam.select-order"
+msgstr "تحديد طلب {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.order-total"
+msgstr "{total} د.ج"
+
+#. js-lingui-explicit-id
+msgid "spam.order-items"
+msgstr "{count, plural, zero {لا قطع} one {قطعة واحدة} two {قطعتان} few {# قطع} many {# قطعة} other {# قطعة}}"
+
+#. js-lingui-explicit-id
+msgid "spam.table-name"
+msgstr "الطلبات الموقوفة"
+
+#. js-lingui-explicit-id
+msgid "spam.sorted-newest"
+msgstr "الأحدث أولًا"
+
+#. js-lingui-explicit-id
+msgid "spam.count-held"
+msgstr "{count, plural, zero {لا طلبات موقوفة} one {طلب موقوف واحد} two {طلبان موقوفان} few {# طلبات موقوفة} many {# طلبًا موقوفًا} other {# طلب موقوف}}"
+
+#. js-lingui-explicit-id
+msgid "spam.count-shown"
+msgstr "{count, plural, zero {لا طلبات معروضة} one {طلب واحد معروض} two {طلبان معروضان} few {# طلبات معروضة} many {# طلبًا معروضًا} other {# طلب معروض}}"
+
+#. js-lingui-explicit-id
+msgid "spam.count-shown-more"
+msgstr "{count, plural, zero {لا طلبات معروضة، والمزيد قابل للتحميل} one {طلب واحد معروض، والمزيد قابل للتحميل} two {طلبان معروضان، والمزيد قابل للتحميل} few {# طلبات معروضة، والمزيد قابل للتحميل} many {# طلبًا معروضًا، والمزيد قابل للتحميل} other {# طلب معروض، والمزيد قابل للتحميل}}"
+
+#. js-lingui-explicit-id
+msgid "spam.selected-count"
+msgstr "المحدّد: {count}"
+
+#. js-lingui-explicit-id
+msgid "spam.row-actions-of"
+msgstr "مزيد من الإجراءات لطلب {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.action-block-device-of"
+msgstr "تجاهل وحظر جهاز {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.action-block-selected"
+msgstr "تجاهل وحظر الجهاز"
+
+#. js-lingui-explicit-id
+msgid "spam.toast-released-many"
+msgstr "{count, plural, zero {لم تُضَف طلبات} one {أُضيف طلب واحد إلى طلباتك} two {أُضيف طلبان إلى طلباتك} few {أُضيفت # طلبات إلى طلباتك} many {أُضيف # طلبًا إلى طلباتك} other {أُضيف # طلب إلى طلباتك}}"
+
+#. js-lingui-explicit-id
+msgid "spam.block-devices-title"
+msgstr "تجاهل هذه الأجهزة وحظرها؟"
+
+#. js-lingui-explicit-id
+msgid "spam.block-devices-body"
+msgstr "سيُحذف كل طلب موقوف من هذه الأجهزة ({name})، لا الطلبات التي حدّدتها فقط، ولن تتمكن من الطلب في أي من متاجرك. يمكنك رفع الحظر من إعدادات الحماية."
+
+#. js-lingui-explicit-id
+msgid "spam.reason-rule-named"
+msgstr "طابق قاعدتك: {name}"
+
+#. js-lingui-explicit-id
+msgid "spam.reason-rule-deleted"
+msgstr "طابق قاعدة حذفتها"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.value-too-short-digits"
+msgstr "كل قيمة تحتاج إلى {min} أرقام على الأقل."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.wilayas-search"
+msgstr "ابحث عن ولاية"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.wilayas-picked"
+msgstr "{count, plural, zero {لا ولايات محددة} one {ولاية واحدة محددة:} two {ولايتان محددتان:} few {# ولايات محددة:} many {# ولاية محددة:} other {# ولاية محددة:}}"
+
+#. js-lingui-explicit-id
+msgid "spam.rule.wilayas-none-picked"
+msgstr "لم تحدد أي ولاية بعد."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.wilayas-no-match"
+msgstr "لا ولاية تطابق بحثك."
+
+#. js-lingui-explicit-id
+msgid "spam.rule.op.in_list.wilaya"
+msgstr "هي إحدى"
