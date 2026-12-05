@@ -57,7 +57,7 @@ describe('the list URL', () => {
   });
 
   it('round-trips a URL through the schema', () => {
-    const query = { tab: 'callbacks', q: 'amine', wilayaCodes: ['16', '31'] } as const;
+    const query = { tab: 'callbacks' as const, q: 'amine', wilayaCodes: ['16', '31'] };
 
     expect(parseOrderListSearch(searchOf(query))).toEqual(query);
   });
