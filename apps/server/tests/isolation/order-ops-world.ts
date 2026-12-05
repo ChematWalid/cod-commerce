@@ -2,14 +2,13 @@ import { RequestContextService } from '@vendure/core';
 import { aVariant, type IntakeWorldPorts, placeIn } from './intake-world';
 import { fieldOf, type IsolationHttp, type MatrixRequest } from './http';
 import { ownChannel } from './matrix';
-import { type OrderOpsWorld } from './order-ops-rows';
+import { ORDER_OPS_BUYER_PHONES, type OrderOpsWorld } from './order-ops-rows';
 import type { BusinessWorld } from './world-types';
 
 export { ORDER_OPS_WORLDS, orderOpsFingerprints, orderOpsOf, type OrderOpsWorld } from './order-ops-rows';
 
 /** What a seeded order costs; each business's buyer is distinct, so a read across businesses shows. */
 const PRICES = { A: 3_500, B: 4_200 } as const;
-const BUYER_PHONES = { A: '0555000301', B: '0555000302' } as const;
 
 /** The owner's REST call on the first store; the parsed JSON body of a 2xx answer. */
 async function ownerRest(
@@ -53,7 +52,7 @@ export async function seedOrderOps(
       ownerEmail: business.owner.email,
       variantId,
     },
-    { phone: BUYER_PHONES[label] },
+    { phone: ORDER_OPS_BUYER_PHONES[label] },
   );
   const reasonName = `Kept reason ${label} ${business.businessId}`;
   const statusName = `Kept status ${label} ${business.businessId}`;

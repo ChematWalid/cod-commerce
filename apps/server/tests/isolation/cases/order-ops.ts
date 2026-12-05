@@ -1,7 +1,7 @@
 import { sweepCases } from '../endpoint-sweep';
 import { type IsolationCase, ownerGraphql, ownerRest } from '../matrix';
 import { ORDER_OPS_ENDPOINTS } from '../order-ops-operations';
-import { orderOpsOf } from '../order-ops-rows';
+import { ORDER_OPS_BUYER_PHONES, orderOpsOf } from '../order-ops-rows';
 import type { BusinessWorld } from '../world-types';
 
 /**
@@ -133,4 +133,82 @@ const OWN_ORDER_LISTS: readonly IsolationCase[] = [
   },
 ];
 
-export const ORDER_OPS_CASES: readonly IsolationCase[] = [...SWEPT, ...OWN_LISTS, ...OWN_ORDER_LISTS];
+/** The private-bucket prefix of A's store's exports and of A's export file: the key always carries A's business. */
+const exportsPrefix = (a: BusinessWorld): string[] => [`exports/b/${a.businessId}/s/${a.stores[0].id}/exports/`];
+const exportFile = (a: BusinessWorld): string[] => [
+  `exports/b/${a.businessId}/s/${a.stores[0].id}/exports/${orderOpsOf(a).exportId}/file`,
+];
+const EXPORT_BODY = { scope: 'all', template: 'everything', format: 'csv' } as const;
+const exportBody = (a: BusinessWorld) => ({ ...EXPORT_BODY, storeId: a.stores[0].id });
+const START_EXPORT = 'mutation ($input: JSON!) { startCodOrderExport(input: $input) { id status downloadUrl } }';
+
+const OWN_EXPORTS: readonly IsolationCase[] = [
+  {
+    id: 'orderOps.get-/orders-search.victim-phone',
+    entity: 'cod order',
+    endpoint: 'GET /orders',
+    access: 'list',
+    title: "A's owner searches A's orders for B's buyer phone over REST: nothing of B's comes back",
+    request: (a, b) => ownerRest(a, 'GET', `/orders?q=${ORDER_OPS_BUYER_PHONES[b.label]}`),
+    expect: { kind: 'own', mustInclude: () => [] },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.codOrderList-search.victim-phone',
+    entity: 'cod order',
+    endpoint: 'codOrderList',
+    access: 'list',
+    title: "A's owner searches A's orders for B's buyer phone over GraphQL: nothing of B's comes back",
+    request: (a, b) =>
+      ownerGraphql(a, 'query ($query: JSON!) { codOrderList(query: $query) { items { id } } }', {
+        query: { q: ORDER_OPS_BUYER_PHONES[b.label] },
+      }),
+    expect: { kind: 'own', mustInclude: () => [] },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.post-/orders/export.own',
+    entity: 'cod order',
+    endpoint: 'POST /orders/export',
+    access: 'write',
+    title: "A's owner exports A's store over REST: the file key sits under A's business and store",
+    request: (a) => ownerRest(a, 'POST', '/orders/export', exportBody(a)),
+    expect: { kind: 'own', mustInclude: exportsPrefix },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.startCodOrderExport.own',
+    entity: 'cod order',
+    endpoint: 'startCodOrderExport',
+    access: 'write',
+    title: "A's owner exports A's store over GraphQL: the file key sits under A's business and store",
+    request: (a) => ownerGraphql(a, START_EXPORT, { input: exportBody(a) }),
+    expect: { kind: 'own', mustInclude: exportsPrefix },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.get-/orders/exports/:id.own',
+    entity: 'cod order',
+    endpoint: 'GET /orders/exports/:id',
+    access: 'list',
+    title: "A's owner reads A's own export over REST: its file key sits under A's business and store",
+    request: (a) => ownerRest(a, 'GET', `/orders/exports/${orderOpsOf(a).exportId}`),
+    expect: { kind: 'own', mustInclude: exportFile },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.codOrderExport.own',
+    entity: 'cod order',
+    endpoint: 'codOrderExport',
+    access: 'list',
+    title: "A's owner reads A's own export over GraphQL: its file key sits under A's business and store",
+    request: (a) =>
+      ownerGraphql(a, 'query ($id: String!) { codOrderExport(id: $id) { id status downloadUrl } }', {
+        id: orderOpsOf(a).exportId,
+      }),
+    expect: { kind: 'own', mustInclude: exportFile },
+    reverse: true,
+  },
+];
+
+export const ORDER_OPS_CASES: readonly IsolationCase[] = [...SWEPT, ...OWN_LISTS, ...OWN_ORDER_LISTS, ...OWN_EXPORTS];

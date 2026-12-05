@@ -21,6 +21,9 @@ export interface OrderOpsWorld {
   readonly commentBody: string;
 }
 
+/** Each business's seeded buyer phone, distinct so a search for the other's finds nothing across the line. */
+export const ORDER_OPS_BUYER_PHONES = { A: '0555000301', B: '0555000302' } as const;
+
 /** The order-ops rows of businesses A and B, filled by the controller with `seedOrderOps`. */
 export const ORDER_OPS_WORLDS = new Map<'A' | 'B', OrderOpsWorld>();
 

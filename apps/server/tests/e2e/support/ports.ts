@@ -41,4 +41,6 @@ export const E2E_PORTS = {
   p4SpamSummary: 3075,
   /** P4.S1's order-ops rows: two businesses with a placed order each, acting on, commenting and settling their own. */
   p4OrderOpsIsolation: 3076,
+  /** P4.S2's orders list rows: list, counts, search, bulk and export of two businesses through the full server. */
+  p4OrdersList: 3077,
 } as const;
