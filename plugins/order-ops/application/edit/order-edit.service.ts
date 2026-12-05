@@ -19,7 +19,7 @@ import type { OrderFlowSignals } from '../../domain/ports/order-signals.port';
 import { editKindsOf, isUpsellSwitch } from '../../domain/signals/classify';
 import { ORDER_OPS_SPANS } from '../../domain/signals/constants';
 import { type ActionCaller, callerOrderOf } from '../action-caller';
-import { type EditSeen, observeEdit } from '../signals/observe';
+import { type EditSeen, newEditSeen } from '../signals/observe';
 import { codesOf, type EditDraft, engineOf, fieldsOf, itemsOfDraft, previewOf, unpricedDraft } from './edit-draft';
 import type {
   EditableOrder,
@@ -110,20 +110,17 @@ export class OrderEditService {
   }
 
   /**
-   * Applies the edit and answers what it did.
+   * Applies the edit and answers what it did; `seen` learns what it does, for the signal the API records once the
+   * transaction has committed (or failed).
    *
    * @throws {OrderEditRefusedError} nothing to edit, not editable, payment settled, discounts above the goods, stock.
    * @throws {OrderTotalChangedError} when the re-price differs from `input.expectedTotal`; nothing is written.
    */
-  edit(caller: OrderEditCaller, id: string, request: EditRequest): Promise<OrderEditPreview> {
-    return observeEdit(this.ports.signals, (seen) => this.applyEdit(caller, id, request, seen));
-  }
-
-  private async applyEdit(
+  async edit(
     caller: OrderEditCaller,
     id: string,
     request: EditRequest,
-    seen: EditSeen,
+    seen: EditSeen = newEditSeen(),
   ): Promise<OrderEditPreview> {
     const draft = await this.draftOf(caller, id, request, true);
     seen.kinds = editKindsOf(draft.requested);

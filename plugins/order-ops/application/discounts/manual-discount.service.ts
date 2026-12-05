@@ -15,11 +15,9 @@ import {
 import { OrderNotFoundError } from '../../domain/errors';
 import type { ActingAdministratorPort } from '../../domain/ports/order-comment-store.port';
 import type { ActionOrderReader } from '../../domain/ports/order-actions.port';
-import type { OrderFlowSignals } from '../../domain/ports/order-signals.port';
 import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
 import { type ActionCaller, callerOrderOf } from '../action-caller';
 import { storedTotalsOf } from '../edit/edit-draft';
-import { observeCall } from '../signals/observe';
 import type {
   EditableOrder,
   LockedOrder,
@@ -54,7 +52,6 @@ export interface ManualDiscountPorts {
   readonly timeline: OrderTimelineWriter;
   readonly publisher: OrderEditedPublisher;
   readonly administrator: ActingAdministratorPort;
-  readonly signals: OrderFlowSignals;
 }
 
 /** A discount added and the order's totals after it. */
@@ -101,12 +98,10 @@ export class ManualDiscountService {
    */
   async add(caller: ActionCaller, id: string, input: ManualDiscountInput): Promise<ManualDiscountAdded> {
     const { amount, note, expectedTotal } = input;
-    const { result, totals } = await this.observed('add', () =>
-      this.change(caller, id, expectedTotal, async ({ order, actorId }) => {
-        const row = { storeId: order.storeId, codOrderId: order.id, actorId, amount, note };
-        return { moved: amount, result: await this.ports.rows.add(caller.scope, row) };
-      }),
-    );
+    const { result, totals } = await this.change(caller, id, expectedTotal, async ({ order, actorId }) => {
+      const row = { storeId: order.storeId, codOrderId: order.id, actorId, amount, note };
+      return { moved: amount, result: await this.ports.rows.add(caller.scope, row) };
+    });
     return { discount: result, totals };
   }
 
@@ -118,20 +113,12 @@ export class ManualDiscountService {
    * @throws {OrderTotalChangedError} the order's total is no longer `expectedTotal`; nothing is written.
    */
   async remove(caller: ActionCaller, id: string, discountId: string, expectedTotal: number): Promise<OrderTotals> {
-    const { totals } = await this.observed('remove', () =>
-      this.change(caller, id, expectedTotal, async ({ order }) => {
-        const amount = await this.ports.rows.remove(caller.scope, order.id, discountId);
-        if (amount === null) throw new ManualDiscountNotFoundError();
-        return { moved: -amount, result: amount };
-      }),
-    );
-    return totals;
-  }
-
-  private observed<T>(op: 'add' | 'remove', work: () => Promise<T>): Promise<T> {
-    return observeCall(work, (ended) => {
-      this.ports.signals.discountEnded(op, ended);
+    const { totals } = await this.change(caller, id, expectedTotal, async ({ order }) => {
+      const amount = await this.ports.rows.remove(caller.scope, order.id, discountId);
+      if (amount === null) throw new ManualDiscountNotFoundError();
+      return { moved: -amount, result: amount };
     });
+    return totals;
   }
 
   /** Runs `write` (the row change and how much it moves the manual sum) on the held order, then applies it. */

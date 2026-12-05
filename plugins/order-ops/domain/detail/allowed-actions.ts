@@ -14,6 +14,8 @@ export interface ActionFlags {
   readonly isSpam: boolean;
   /** How far an edit reaches now (`editReachOf`, D4305). */
   readonly editReach: OrderEditReach;
+  /** The COD payment can follow a price change: one live payment, still authorized (a settled one locks the money). */
+  readonly paymentEditable: boolean;
 }
 
 /** What one listed action asks of the order and the caller. */
@@ -39,8 +41,14 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
   mark_spam: { permission: 'orders.edit', when: (status, { isSpam }) => status === 'Pending' && !isSpam },
   trust_device: { permission: 'orders.edit', when: (_status, { hasDevice }) => hasDevice },
   duplicate: { permission: 'orders.create', when: () => true },
-  edit: { permission: 'orders.edit', when: (_status, { editReach }) => editReach !== 'note-only' },
-  discount: { permission: 'orders.discount', when: (_status, { editReach }) => editReach === 'all' },
+  edit: {
+    permission: 'orders.edit',
+    when: (_status, { editReach, paymentEditable }) => editReach !== 'note-only' && paymentEditable,
+  },
+  discount: {
+    permission: 'orders.discount',
+    when: (_status, { editReach, paymentEditable }) => editReach === 'all' && paymentEditable,
+  },
 };
 
 /**

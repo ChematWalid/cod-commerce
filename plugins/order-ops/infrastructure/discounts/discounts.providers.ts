@@ -3,7 +3,6 @@ import { DeliveryOptionsService } from '../../application/delivery/delivery-opti
 import { ManualDiscountService } from '../../application/discounts/manual-discount.service';
 import { ORDER_TIMELINE_WRITER } from '../../application/order-timeline-writer';
 import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
-import { ORDER_OPS_SIGNALS, type OrderFlowSignals } from '../../domain/ports/order-signals.port';
 import { ActingAdministrator } from '../acting-administrator.adapter';
 import { CodOrderRows } from '../cod-order-rows.adapter';
 import { DeliveryPricingQuotes } from '../delivery/shipping-quote.adapter';
@@ -22,7 +21,6 @@ type DiscountDeps = [
   OrderTimelineWriter,
   OrderEditedOutbox,
   ActingAdministrator,
-  OrderFlowSignals,
 ];
 
 /** Manual discounts and the order form's delivery options (P4.S3 Task 6); the edit adapters come from EDIT_PROVIDERS. */
@@ -31,8 +29,8 @@ export const DISCOUNT_PROVIDERS: Provider[] = [
   GeoStopdeskDirectory,
   {
     provide: ManualDiscountService,
-    useFactory: (...[orders, projection, editor, rows, timeline, publisher, administrator, signals]: DiscountDeps) =>
-      new ManualDiscountService({ orders, projection, editor, rows, timeline, publisher, administrator, signals }),
+    useFactory: (...[orders, projection, editor, rows, timeline, publisher, administrator]: DiscountDeps) =>
+      new ManualDiscountService({ orders, projection, editor, rows, timeline, publisher, administrator }),
     inject: [
       CodOrderRows,
       CodOrderEditProjection,
@@ -41,7 +39,6 @@ export const DISCOUNT_PROVIDERS: Provider[] = [
       ORDER_TIMELINE_WRITER,
       OrderEditedOutbox,
       ActingAdministrator,
-      ORDER_OPS_SIGNALS,
     ],
   },
   {

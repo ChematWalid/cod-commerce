@@ -159,6 +159,18 @@ describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
     expect([asked, ports.requests]).toEqual([[], []]);
   });
 
+  it('says a settled payment leaves no option, without asking the offers or the engine', async () => {
+    // Arrange
+    ports.locked = { ...ports.locked, paymentEditable: false };
+
+    // Act
+    const options = await service.optionsOf(caller, '1001');
+
+    // Assert
+    expect(options).toMatchObject({ options: [], unavailable: 'not-editable' });
+    expect([asked, ports.requests]).toEqual([[], []]);
+  });
+
   it("previews any cart with the order's own buyer, writing nothing", async () => {
     // Act
     const preview = await service.repricePreview(caller, '1001', { lines: [{ variantId: '7', quantity: 3 }] });

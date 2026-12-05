@@ -66,7 +66,8 @@ export class OrderDetailService {
     const names = await this.ports.variants.namesOf(scope, order.storeId, variantIds);
     const { values, missingFields } = await this.customFieldsOf(caller, order);
     const editReach = editReachOf(order.status, locked.hasLiveFulfilment);
-    const flags = { hasDevice: order.deviceId !== null, isSpam: order.isSpam, editReach };
+    const { paymentEditable } = locked;
+    const flags = { hasDevice: order.deviceId !== null, isSpam: order.isSpam, editReach, paymentEditable };
     return {
       id: order.id,
       storeId: order.storeId,

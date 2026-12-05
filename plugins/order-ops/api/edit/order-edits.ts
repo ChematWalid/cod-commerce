@@ -8,9 +8,11 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { ACTION_REACH, type ActionReachPort } from '../../application/action-caller';
-import { type OrderEditCaller, OrderEditService } from '../../application/edit/order-edit.service';
+import { type EditRequest, type OrderEditCaller, OrderEditService } from '../../application/edit/order-edit.service';
+import { observeEdit } from '../../application/signals/observe';
 import { contactEditOf } from '../../domain/edit/contact';
 import { OrderNotFoundError } from '../../domain/errors';
+import { ORDER_OPS_SIGNALS, type OrderFlowSignals } from '../../domain/ports/order-signals.port';
 import { ActionStores } from '../action-stores';
 import { ORDER_OPS_PERMISSIONS as P } from '../permissions';
 import { idOf, parseInput } from '../request-body';
@@ -28,14 +30,18 @@ export class OrderEdits {
     private readonly edits: OrderEditService,
     private readonly stores: ActionStores,
     @Inject(ACTION_REACH) private readonly reach: ActionReachPort<RequestContext>,
+    @Inject(ORDER_OPS_SIGNALS) private readonly signals: OrderFlowSignals,
   ) {}
 
   preview(ctx: RequestContext, id: unknown, body: unknown): Promise<OrderEditPreview> {
     return this.run(ctx, id, body, (caller, orderId, input) => this.edits.preview(caller, orderId, input));
   }
 
+  /** Records the edit's signal after its transaction settles: a commit that fails is never counted `ok`. */
   edit(ctx: RequestContext, id: unknown, body: unknown): Promise<OrderEditPreview> {
-    return this.run(ctx, id, body, (caller, orderId, input) => this.edits.edit(caller, orderId, input));
+    return observeEdit(this.signals, (seen) =>
+      this.run(ctx, id, body, (caller, orderId, input) => this.edits.edit(caller, orderId, input, seen)),
+    );
   }
 
   /**
@@ -48,8 +54,11 @@ export class OrderEdits {
     // `parseInput` reads a null field as absent; a null address is the agent clearing it, not leaving it out.
     const clears = typeof body === 'object' && body !== null && (body as Record<string, unknown>)['address'] === null;
     const contact = clears ? { ...parsed, address: null } : parsed;
-    const preview = await this.stores.run(ctx, P.edit, (caller) =>
-      this.edits.edit({ ...caller, discountStoreIds: [] }, orderId, (order) => contactEditOf(order, contact)),
+    const request: EditRequest = (order) => contactEditOf(order, contact);
+    const preview = await observeEdit(this.signals, (seen) =>
+      this.stores.run(ctx, P.edit, (caller) =>
+        this.edits.edit({ ...caller, discountStoreIds: [] }, orderId, request, seen),
+      ),
     );
     // shortcut: no carrier is told of a new contact yet, P5 wires the carrier call for a dispatched parcel.
     return { ...preview, carrierNotified: false };

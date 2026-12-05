@@ -196,6 +196,12 @@ tests:
         values: '0+20x60'
       - series: 'order_ops_edits_total{job="cod/cod-api", outcome="refused:order-ops.order-not-editable", kind="items"}'
         values: '0x40 0+4x20'
+      - series: 'order_ops_edit_duration_seconds_count{job="cod/cod-api", outcome="ok"}'
+        values: '0+4x40 160+1x20'
+      - series: 'order_ops_edit_duration_seconds_count{job="cod/cod-api", outcome="stale_409"}'
+        values: '0+20x60'
+      - series: 'order_ops_edit_duration_seconds_count{job="cod/cod-api", outcome="refused:order-ops.order-not-editable"}'
+        values: '0x40 0+4x20'
     alert_rule_test:
       - eval_time: 35m
         alertname: OrderEditRefusalSpike
@@ -208,6 +214,22 @@ tests:
             exp_annotations:
               summary: More than 30 % of order edits are refused or fail
               description: Agents cannot edit orders. Check the refusal codes on the Order ops dashboard, then the api logs for order_ops.edit.refused and order_ops.edit.failed.
+
+  - name: Order edit refusals stay quiet below 10 edits, however many kinds each edit touches
+    interval: 1m
+    input_series:
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="refused:order-ops.order-not-editable", kind="items"}'
+        values: '0+1x30'
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="refused:order-ops.order-not-editable", kind="buyer"}'
+        values: '0+1x30'
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="refused:order-ops.order-not-editable", kind="note"}'
+        values: '0+1x30'
+      - series: 'order_ops_edit_duration_seconds_count{job="cod/cod-api", outcome="refused:order-ops.order-not-editable"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: OrderEditRefusalSpike
+        exp_alerts: []
 
   - name: Dashboard order refusals notify above 30 % with traffic
     interval: 1m

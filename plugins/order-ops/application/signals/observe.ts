@@ -31,9 +31,15 @@ export async function observeCall<T>(
   }
 }
 
-/** Runs an edit in its span; `work` fills `seen` as it learns what the edit does. */
+/** An edit that has learnt nothing yet. */
+export const newEditSeen = (): EditSeen => ({ kinds: [], drift: null, upsellSwitch: false });
+
+/**
+ * Runs an edit in its span and records it once `work` settles; `work` fills `seen` as it learns what the edit does.
+ * The API wraps the whole tenant transaction in it, so an edit whose commit fails is never counted `ok`.
+ */
 export function observeEdit<T>(signals: OrderFlowSignals, work: (seen: EditSeen) => Promise<T>): Promise<T> {
-  const seen: EditSeen = { kinds: [], drift: null, upsellSwitch: false };
+  const seen = newEditSeen();
   return observeCall(
     () => signals.traced(ORDER_OPS_SPANS.edit, () => work(seen)),
     ({ outcome, error }, seconds) => {

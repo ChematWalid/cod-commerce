@@ -1,5 +1,8 @@
 import { type ManualDiscount, toBusinessId, type TenantScope } from '@cod/shared';
+import type { RequestContext } from '@vendure/core';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { ActionStores } from '../../api/action-stores';
+import { OrderDiscounts } from '../../api/discounts/order-discounts';
 import type { ActionCaller } from '../../application/action-caller';
 import {
   type ManualDiscountRows,
@@ -57,6 +60,7 @@ describe('ManualDiscountService (D4303)', () => {
   let rows: InMemoryDiscountRows;
   let service: ManualDiscountService;
   let recording: ReturnType<typeof recordingSignals>;
+  let api: OrderDiscounts;
 
   beforeEach(() => {
     const orders = new InMemoryOrders();
@@ -75,8 +79,12 @@ describe('ManualDiscountService (D4303)', () => {
       timeline: ports,
       publisher: ports,
       administrator: { idOf: () => Promise.resolve(42) },
-      signals: (recording = recordingSignals()).signals,
     });
+    recording = recordingSignals();
+    const stores = {
+      run: (_ctx: unknown, _permission: string, work: (c: ActionCaller) => Promise<unknown>) => work(caller),
+    } as unknown as ActionStores;
+    api = new OrderDiscounts(service, stores, recording.signals);
   });
 
   it('takes exactly the amount off the stored total, after the engine discounts, without re-pricing', async () => {
@@ -136,7 +144,9 @@ describe('ManualDiscountService (D4303)', () => {
 
   it('refuses a discount above the goods after the engine discounts, so the buyer still pays the shipping', async () => {
     // Act
-    const refused = await codeOf(service.add(caller, '1001', { amount: 2_301, note: 'Too much', expectedTotal: 2_900 }));
+    const refused = await codeOf(
+      service.add(caller, '1001', { amount: 2_301, note: 'Too much', expectedTotal: 2_900 }),
+    );
     rows.rows.length = 0; // the refusal rolls its row back with the transaction
     const fits = await service.add(caller, '1001', { amount: 2_300, note: 'All goods', expectedTotal: 2_900 });
 
@@ -224,7 +234,9 @@ describe('ManualDiscountService (D4303)', () => {
 
     // Act
     const otherOrder = await codeOf(service.remove(caller, '1001', '9', 2_900));
-    const otherBusiness = await codeOf(service.add({ ...caller, scope: B }, '1001', { amount: 100, note: 'X', expectedTotal: 2_900 }));
+    const otherBusiness = await codeOf(
+      service.add({ ...caller, scope: B }, '1001', { amount: 100, note: 'X', expectedTotal: 2_900 }),
+    );
 
     // Assert
     expect([otherOrder, otherBusiness]).toEqual([C.MANUAL_DISCOUNT_NOT_FOUND, C.ORDER_NOT_FOUND]);
@@ -232,11 +244,12 @@ describe('ManualDiscountService (D4303)', () => {
     expect(ports.applied).toEqual([]);
   });
 
-  it('counts an add, a remove and a refused remove by operation and outcome', async () => {
+  it('counts an add, a remove and a refused remove by operation and outcome, at the API', async () => {
     // Act
-    await service.add(caller, '1001', { amount: 500, note: 'Late delivery', expectedTotal: 2_900 });
-    await service.remove(caller, '1001', '1', 2_900).catch(() => undefined);
-    await service.remove(caller, '1001', '99', 2_900).catch(() => undefined);
+    const ctx = {} as RequestContext;
+    await api.add(ctx, '1001', { amount: 500, note: 'Late delivery', expectedTotal: 2_900 });
+    await api.remove(ctx, '1001', '1', { expectedTotal: '2900' }).catch(() => undefined);
+    await api.remove(ctx, '1001', '99', { expectedTotal: '2900' }).catch(() => undefined);
 
     // Assert
     expect(countsOf(recording.recorded, M.manualDiscounts)).toEqual([

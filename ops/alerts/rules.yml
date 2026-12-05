@@ -191,7 +191,8 @@ groups:
             sum(increase(order_ops_edits_total{outcome!="stale_409"}[5m]))
           ) > 0.3
           and
-          sum(increase(order_ops_edits_total{outcome!="stale_409"}[5m])) > 10
+          # Edits, not edit kinds: the duration histogram counts each edit once, the kinds counter once per kind.
+          sum(increase(order_ops_edit_duration_seconds_count{outcome!="stale_409"}[5m])) > 10
         for: 5m
         labels:
           severity: notify

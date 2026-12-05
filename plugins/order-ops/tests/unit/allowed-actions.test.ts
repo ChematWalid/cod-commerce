@@ -11,7 +11,7 @@ const ALL_PERMISSIONS: readonly PermissionKey[] = [
   'orders.create',
   'orders.discount',
 ];
-const FLAGS: ActionFlags = { hasDevice: true, isSpam: false, editReach: 'all' };
+const FLAGS: ActionFlags = { hasDevice: true, isSpam: false, editReach: 'all', paymentEditable: true };
 
 const allowed = (status: CodOrderState, permissions = ALL_PERMISSIONS, flags = FLAGS): OrderDetailAction[] =>
   allowedActionsOf(status, new Set(permissions), flags);
@@ -126,6 +126,15 @@ describe('allowedActionsOf, per fact', () => {
 
     // Assert
     expect(actions).toContain('edit');
+    expect(actions).not.toContain('discount');
+  });
+
+  it('lists neither edit nor discount once the payment is settled, since the server refuses both', () => {
+    // Act
+    const actions = allowed('Confirmed', ALL_PERMISSIONS, { ...FLAGS, paymentEditable: false });
+
+    // Assert
+    expect(actions).not.toContain('edit');
     expect(actions).not.toContain('discount');
   });
 });

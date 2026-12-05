@@ -65,7 +65,8 @@ export class OfferOptionsService {
   private async pricedOptions(caller: OrderEditCaller, { order, locked, preview }: HeldOrder): Promise<OfferOptions> {
     const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
     const stored = { quantity: units, total: order.total, shipping: locked.quotedShipping };
-    if (editReachOf(order.status, locked.hasLiveFulfilment) !== 'all')
+    // A settled payment refuses every priced edit, so no option could be switched to.
+    if (editReachOf(order.status, locked.hasLiveFulfilment) !== 'all' || !locked.paymentEditable)
       return unavailableOptionsOf(stored, 'not-editable');
     const line = upsellLineOf(order.items);
     if (line === null) return unavailableOptionsOf(stored, 'multi-line');
