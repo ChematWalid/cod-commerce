@@ -19,15 +19,16 @@ export class OrderDuplicatesResolver {
     return withOrderOpsErrors(() => this.duplicates.prefill(ctx, id));
   }
 
-  /** Places a copy of an order at the calculated total (orders.create). */
+  /** Places a copy of an order at the calculated total, once per `idempotencyKey` (orders.create, D4300). */
   @Mutation()
   @requirePermission(P.create)
   duplicateCodOrder(
     @Ctx() ctx: RequestContext,
     @Args('id') id: unknown,
     @Args('input') input: unknown,
+    @Args('idempotencyKey') idempotencyKey: unknown,
   ): Promise<DuplicatedOrder> {
-    return withOrderOpsErrors(() => this.duplicates.duplicate(ctx, id, input));
+    return withOrderOpsErrors(() => this.duplicates.duplicate(ctx, id, input, idempotencyKey));
   }
 
   /** What a confirm would meet now (orders.confirm); the order does not move. */

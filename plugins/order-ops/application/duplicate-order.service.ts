@@ -1,16 +1,17 @@
-import {
-  ACTIVITY_ACTIONS,
-  apiStatusOf,
-  type DashboardOrderClient,
-  type DuplicateOrderRequest,
-  type OrderStatus,
-  toSnowflake,
-} from '@cod/shared';
+import { ACTIVITY_ACTIONS, type DashboardOrderClient, type DuplicateOrderRequest, toSnowflake } from '@cod/shared';
 import { type DuplicateItem, duplicateCartOf } from '../domain/duplicate';
 import { OrderNotFoundError } from '../domain/errors';
-import type { OrderCopy, OrderCopyPort, OrderPlacerPort, OrderTotals } from '../domain/ports/duplicate-order.port';
+import type { DashboardOrderRequestStore } from '../domain/ports/dashboard-order-request.port';
+import type {
+  OrderCopy,
+  OrderCopyPort,
+  OrderPlacerPort,
+  OrderTotals,
+  PlacedOrder,
+} from '../domain/ports/duplicate-order.port';
 import type { ActionOrder, ActionOrderReader, OrderActivityPort } from '../domain/ports/order-actions.port';
 import { type ActionCaller, callerOrderOf } from './action-caller';
+import { type NewOrder, placeOnce } from './idempotent-placement';
 
 /** What the duplicate reads and writes through. */
 export interface DuplicateOrderPorts {
@@ -18,6 +19,7 @@ export interface DuplicateOrderPorts {
   readonly copies: OrderCopyPort;
   readonly placer: OrderPlacerPort;
   readonly activity: OrderActivityPort;
+  readonly requests: DashboardOrderRequestStore;
 }
 
 /**
@@ -34,11 +36,7 @@ export interface DuplicatePrefill {
 }
 
 /** The new order a duplicate placed. */
-export interface DuplicatedOrder {
-  readonly id: string;
-  readonly orderNumber: string;
-  readonly status: OrderStatus;
-}
+export type DuplicatedOrder = NewOrder;
 
 /**
  * Duplicates an order (D4110): the prefill re-prices the order's cart at today's prices; the duplicate places the
@@ -68,12 +66,25 @@ export class DuplicateOrderService {
   }
 
   /**
-   * Places the copy in the source order's store.
-   *
-   * shortcut: a double POST places two orders; add an idempotency key when P4.S3 lands the create form.
+   * Places the copy in the source order's store, once per idempotency `key` (D4300): a replay answers the order the
+   * key placed and writes nothing.
    */
-  async duplicate(caller: ActionCaller, id: string, request: DuplicateOrderRequest): Promise<DuplicatedOrder> {
+  async duplicate(
+    caller: ActionCaller,
+    id: string,
+    request: DuplicateOrderRequest,
+    key: string,
+  ): Promise<DuplicatedOrder> {
     const source = await callerOrderOf(this.ports.orders, caller, id);
+    return placeOnce(this.ports, caller, {
+      key,
+      target: `duplicate:${source.id}`,
+      body: request,
+      place: () => this.place(caller, source, request),
+    });
+  }
+
+  private async place(caller: ActionCaller, source: ActionOrder, request: DuplicateOrderRequest): Promise<PlacedOrder> {
     const lines = request.orderItems.map(({ variantId, quantity }) => ({ variantId, quantity }));
     const placed = await this.ports.placer.place(caller.scope, source.storeId, { client: request.orderClient, lines });
     await this.ports.activity.recordOrder(caller.scope, {
@@ -82,7 +93,7 @@ export class DuplicateOrderService {
       storeId: source.storeId,
       diff: { codOrderId: toSnowflake(placed.id), from: null, to: 'Pending', changedFields: [] },
     });
-    return { id: placed.id, orderNumber: placed.orderNumber, status: apiStatusOf('Pending') };
+    return placed;
   }
 
   private async copyOf(caller: ActionCaller, order: ActionOrder): Promise<OrderCopy> {

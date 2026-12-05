@@ -1,5 +1,6 @@
 import { requirePermission } from '@cod/plugin-rbac/guard';
-import { Body, Controller, Get, Param, Post, UseFilters } from '@nestjs/common';
+import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
+import { Body, Controller, Get, Headers, Param, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import type { DuplicatedOrder, DuplicatePrefill } from '../application/duplicate-order.service';
 import type { PreConfirmView } from '../application/pre-confirm.service';
@@ -25,13 +26,19 @@ export class OrderDuplicatesController {
 
   /**
    * Places `{orderClient, orderItems}` as a new pending order in the source order's store at the calculated total
-   * (D4110); 201 with its public id and number. 422 when a line is short or the delivery unpriced, 409 when the
-   * buyer's history changed meanwhile.
+   * (D4110); 201 with its public id and number. The `Idempotency-Key` header (a uuid, 400 without) places it once: a
+   * retry answers the same order, 422 when the key came with another body or order (D4300). 422 when a line is short
+   * or the delivery unpriced, 409 when the buyer's history changed meanwhile.
    */
   @Post(':id/duplicate')
   @requirePermission(P.create)
-  duplicate(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<DuplicatedOrder> {
-    return this.duplicates.duplicate(ctx, id, body);
+  duplicate(
+    @Ctx() ctx: RequestContext,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Headers(IDEMPOTENCY_KEY_HEADER) key: unknown,
+  ): Promise<DuplicatedOrder> {
+    return this.duplicates.duplicate(ctx, id, body, key);
   }
 
   /** `{warnings, blocked?}`: what a confirm would meet now (D4105); the order does not move. */

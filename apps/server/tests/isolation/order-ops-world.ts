@@ -1,4 +1,6 @@
+import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
 import { RequestContextService } from '@vendure/core';
+import { randomUUID } from 'node:crypto';
 import { aVariant, type IntakeWorldPorts, placeIn } from './intake-world';
 import { fieldOf, type IsolationHttp, type MatrixRequest } from './http';
 import { ownChannel } from './matrix';
@@ -15,7 +17,7 @@ const BUYER_PHONES = { A: '0555000301', B: '0555000302' } as const;
 async function ownerRest(
   http: IsolationHttp,
   business: BusinessWorld,
-  call: Pick<MatrixRequest, 'method' | 'path' | 'body'>,
+  call: Pick<MatrixRequest, 'method' | 'path' | 'body' | 'headers'>,
 ): Promise<Record<string, unknown>> {
   const exchange = await http.send({ ...call, caller: business.owner, channel: ownChannel(business) });
   if (exchange.status >= 300) {
@@ -27,7 +29,7 @@ async function ownerRest(
 /**
  * Seeds `business`'s order-ops rows as its owner on its first store: a variant on that store, a pending order the
  * storefront places for it (the intake kit the P3 intake matrix uses), a cancel reason, a custom status, the order
- * settings and a comment on the order; each fills one order-ops tenant table.
+ * settings, a comment on the order and a keyed duplicate of it (D4300); each fills one order-ops tenant table.
  *
  * @throws Error when a call fails.
  */
@@ -77,6 +79,13 @@ export async function seedOrderOps(
     method: 'POST',
     path: `/orders/${accepted.id}/comments`,
     body: { body: commentBody },
+  });
+  const prefill = await ownerRest(http, business, { method: 'GET', path: `/orders/${accepted.id}/duplicate-prefill` });
+  await ownerRest(http, business, {
+    method: 'POST',
+    path: `/orders/${accepted.id}/duplicate`,
+    body: { orderClient: prefill['client'], orderItems: prefill['items'] },
+    headers: { [IDEMPOTENCY_KEY_HEADER]: randomUUID() },
   });
   return {
     orderId: accepted.id,

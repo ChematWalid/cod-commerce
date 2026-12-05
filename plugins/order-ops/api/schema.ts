@@ -241,6 +241,7 @@ export const orderOpsAdminApiSchema = gql`
   }
 
   extend type Mutation {
-    duplicateCodOrder(id: String!, input: DuplicateCodOrderInput!): DuplicatedCodOrder!
+    "Places the copy once per idempotencyKey (a uuid the form makes once); a retry answers the same order."
+    duplicateCodOrder(id: String!, input: DuplicateCodOrderInput!, idempotencyKey: String!): DuplicatedCodOrder!
   }
 `;

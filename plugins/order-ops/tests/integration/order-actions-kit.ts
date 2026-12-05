@@ -1,5 +1,7 @@
+import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
 import type { StoreFixture } from '@cod/testing';
 import gql from 'graphql-tag';
+import { randomUUID } from 'node:crypto';
 import { beforeAll } from 'vitest';
 import { type IntakeSuite, intakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import { aStockLocation, aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
@@ -13,6 +15,9 @@ export interface GqlOutcome {
   readonly code: string | undefined;
   readonly data: Record<string, unknown> | null;
 }
+
+/** A fresh idempotency key header for one dashboard placement (D4300). */
+export const keyed = (key: string = randomUUID()): Record<string, string> => ({ [IDEMPOTENCY_KEY_HEADER]: key });
 
 /** Enough units for every order a file places. */
 const stock = { listPrice: 2_500, stockOnHand: 50 } as const;

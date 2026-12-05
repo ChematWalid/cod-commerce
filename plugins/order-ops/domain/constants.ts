@@ -45,6 +45,10 @@ export const ORDER_OPS_ERROR_CODES = {
   ORDER_CHANGED: 'order-ops.order-changed',
   /** A merchant's order is for a store that is archived or not set up for COD (D4123, 409). */
   STORE_UNAVAILABLE: 'order-ops.store-unavailable',
+  /** A dashboard create or duplicate came without its `Idempotency-Key` (D4300, 400). */
+  IDEMPOTENCY_KEY_REQUIRED: 'order-ops.idempotency-key-required',
+  /** A known idempotency key came with another body or target (D4300, 422). */
+  IDEMPOTENCY_KEY_REUSED: 'order-ops.idempotency-key-reused',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */

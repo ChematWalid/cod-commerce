@@ -1,5 +1,6 @@
 import { CancelReasonEntity } from './cancel-reason.entity';
 import { CustomStatusEntity } from './custom-status.entity';
+import { DashboardOrderRequestEntity } from './dashboard-order-request.entity';
 import { OrderCommentEntity } from './order-comment.entity';
 import { OrderEventEntity } from './order-event.entity';
 import { OrderSettingsEntity } from './order-settings.entity';
@@ -11,4 +12,5 @@ export const ORDER_OPS_ENTITIES = [
   OrderSettingsEntity,
   OrderCommentEntity,
   OrderEventEntity,
+  DashboardOrderRequestEntity,
 ];

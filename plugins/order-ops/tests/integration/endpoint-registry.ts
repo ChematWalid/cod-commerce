@@ -291,8 +291,8 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
     foreign: 'not-found',
     notFound: C.ORDER_NOT_FOUND,
     document:
-      'mutation ($id: String!, $input: DuplicateCodOrderInput!) { duplicateCodOrder(id: $id, input: $input) { id orderNumber status } }',
-    variables: (ids) => ({ id: ids.orderId, input: DUPLICATE_BODY }),
+      'mutation ($id: String!, $input: DuplicateCodOrderInput!, $key: String!) { duplicateCodOrder(id: $id, input: $input, idempotencyKey: $key) { id orderNumber status } }',
+    variables: (ids) => ({ id: ids.orderId, input: DUPLICATE_BODY, key: '00000000-0000-4000-8000-000000000496' }),
   },
 ];
 

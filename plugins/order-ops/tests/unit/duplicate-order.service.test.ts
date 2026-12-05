@@ -13,6 +13,7 @@ import type {
   PlacedOrder,
 } from '../../domain/ports/duplicate-order.port';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+import { InMemoryRequests } from '../fakes/in-memory-requests';
 
 const A = { businessId: toBusinessId('1') };
 const B = { businessId: toBusinessId('2') };
@@ -37,6 +38,7 @@ const COPY: OrderCopy = {
   ],
 };
 
+const KEY = '0f9e8d7c-6b5a-4c3d-8e2f-1a0b9c8d7e6f';
 const TOTALS = { total: 6_100, shipping: 600, discounts: 0, unavailableVariantIds: [], deliveryPriced: true };
 
 /** A placer that prices every cart at today's totals and places each order under the next number, recording both. */
@@ -67,7 +69,8 @@ describe('DuplicateOrderService (D4110)', () => {
   beforeEach(() => {
     orders = new InMemoryOrders();
     merchant = new RecordingMerchantOrders();
-    service = new DuplicateOrderService({ orders, copies: merchant, placer: merchant, activity: orders });
+    const requests = new InMemoryRequests();
+    service = new DuplicateOrderService({ orders, copies: merchant, placer: merchant, activity: orders, requests });
     orders.add(A, aPendingOrder('1001'));
   });
 
@@ -89,10 +92,15 @@ describe('DuplicateOrderService (D4110)', () => {
 
   it("places the sent buyer and lines in the source order's store and records one activity row", async () => {
     // Act
-    const placed = await service.duplicate(caller, '1001', {
-      orderClient: CLIENT,
-      orderItems: [{ variantId: '7', quantity: 2, productId: '70' }],
-    });
+    const placed = await service.duplicate(
+      caller,
+      '1001',
+      {
+        orderClient: CLIENT,
+        orderItems: [{ variantId: '7', quantity: 2, productId: '70' }],
+      },
+      KEY,
+    );
 
     // Assert
     expect(placed).toEqual({ id: '2002', orderNumber: '#00000002', status: 'pending' });
@@ -116,8 +124,8 @@ describe('DuplicateOrderService (D4110)', () => {
 
     // Act
     const answers = await Promise.allSettled([
-      service.duplicate(caller, '3003', body),
-      service.duplicate(caller, '4004', body),
+      service.duplicate(caller, '3003', body, KEY),
+      service.duplicate(caller, '4004', body, KEY),
       service.prefill(caller, '3003'),
     ]);
 
@@ -127,6 +135,21 @@ describe('DuplicateOrderService (D4110)', () => {
     ).toEqual([C.ORDER_NOT_FOUND, C.ORDER_NOT_FOUND, C.ORDER_NOT_FOUND]);
     expect(merchant.placed).toEqual([]);
     expect(orders.activities).toEqual([]);
+  });
+
+  it('answers a replay of the same key with the placed order, placing and recording nothing more (D4300)', async () => {
+    // Arrange
+    const body = { orderClient: CLIENT, orderItems: [{ variantId: '7', quantity: 2 }] };
+    const first = await service.duplicate(caller, '1001', body, KEY);
+    orders.add(A, aPendingOrder(first.id, { orderNumber: first.orderNumber }));
+
+    // Act
+    const replay = await service.duplicate(caller, '1001', body, KEY);
+
+    // Assert
+    expect(replay).toEqual(first);
+    expect(merchant.placed).toHaveLength(1);
+    expect(orders.activities).toHaveLength(1);
   });
 });
 

@@ -1,3 +1,5 @@
+import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
+import { randomUUID } from 'node:crypto';
 import type { SweptEndpoints, SweptOperation, SweptRoute } from './endpoint-sweep';
 import type { Expectation } from './matrix';
 import { orderOpsOf } from './order-ops-rows';
@@ -148,12 +150,15 @@ const ACTION_ROUTES: readonly Route[] = [
 /** The duplicate and pre-confirm routes (P4.S1 Task 11). */
 const DUPLICATE_ROUTES: readonly Route[] = [
   onOrder('GET', '/orders/:id/duplicate-prefill', (t) => `/orders/${t.orderId}/duplicate-prefill`),
-  onOrder(
-    'POST',
-    '/orders/:id/duplicate',
-    (t) => `/orders/${t.orderId}/duplicate`,
-    () => DUPLICATE_BODY,
-  ),
+  {
+    ...onOrder(
+      'POST',
+      '/orders/:id/duplicate',
+      (t) => `/orders/${t.orderId}/duplicate`,
+      () => DUPLICATE_BODY,
+    ),
+    headers: () => ({ [IDEMPOTENCY_KEY_HEADER]: randomUUID() }),
+  },
   onOrder('GET', '/orders/:id/pre-confirm', (t) => `/orders/${t.orderId}/pre-confirm`),
 ];
 
@@ -279,8 +284,8 @@ const DUPLICATE_OPERATIONS: readonly Operation[] = [
     name: 'duplicateCodOrder',
     entity: 'cod order',
     document:
-      'mutation ($id: String!, $input: DuplicateCodOrderInput!) { duplicateCodOrder(id: $id, input: $input) { id orderNumber status } }',
-    variables: (t) => ({ id: t.orderId, input: DUPLICATE_BODY }),
+      'mutation ($id: String!, $input: DuplicateCodOrderInput!, $key: String!) { duplicateCodOrder(id: $id, input: $input, idempotencyKey: $key) { id orderNumber status } }',
+    variables: (t) => ({ id: t.orderId, input: DUPLICATE_BODY, key: randomUUID() }),
     foreign: graphqlNotFound(ORDER_NOT_FOUND),
   },
 ];

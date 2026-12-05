@@ -39,6 +39,8 @@ export interface SweptRoute<T> {
   readonly body?: (target: T) => Record<string, unknown>;
   /** A raw body and its content type in place of JSON (a CSV import, D3142). */
   readonly raw?: () => { readonly body: string; readonly contentType: string };
+  /** Request headers beyond the session's, e.g. a placement's idempotency key (D4300). */
+  readonly headers?: () => Readonly<Record<string, string>>;
   /** What the attacker gets back naming the victim's rows; absent for a route that names no row. */
   readonly foreign?: Expectation;
 }
@@ -86,9 +88,11 @@ function routeRequest<T>(route: SweptRoute<T>, target: T, who: { caller: Caller;
     caller: who.caller,
     channel: who.channel,
     body: route.body?.(target),
+    ...(route.headers === undefined ? {} : { headers: route.headers() }),
   };
   const raw = route.raw?.();
-  return raw === undefined ? request : { ...request, rawBody: raw.body, headers: { 'content-type': raw.contentType } };
+  if (raw === undefined) return request;
+  return { ...request, rawBody: raw.body, headers: { ...request.headers, 'content-type': raw.contentType } };
 }
 
 /** A route as the matrix and the unit test name it: `METHOD /path`. */

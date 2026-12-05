@@ -138,6 +138,10 @@ export const RAW_DATA_ACCESS_FILES = [
   // The nightly consistency check reads `cod_order` joined to Vendure's `order` across businesses: ids, `businessId`
   // and the two state words only, never a name or phone; it writes nothing (P4.S1 Task 12, ADR 0009 Consequences).
   '**/plugins/order-ops/infrastructure/consistency-check.reader.ts',
+  // One raw statement bound to the scope's business: the idempotency claim `INSERT … ON CONFLICT ("businessId", "key")
+  // DO NOTHING RETURNING`, so a double click waits for the first placement instead of aborting the placer's
+  // transaction on a unique violation; reads and the fill go through TenantRepository (P4.S3, D4300).
+  '**/plugins/order-ops/infrastructure/dashboard-order-request.repository.ts',
 ];
 
 export const RAW_DATA_ACCESS_MESSAGE =

@@ -2,7 +2,7 @@ import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { BusinessFixture } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { OPERATION_REGISTRY, operationKey, ROUTE_REGISTRY, routeKey, type TargetIds } from './endpoint-registry';
-import { orderActionsKit, orderActionsSuite } from './order-actions-kit';
+import { keyed, orderActionsKit, orderActionsSuite } from './order-actions-kit';
 import { fieldsOf } from './settings-api-kit';
 
 const suite = orderActionsSuite(965, 'test-order-actions-isolation', {
@@ -78,7 +78,7 @@ describe('order-ops tenant isolation, every handler that names an id', () => {
       // Act
       const answers = [];
       for (const entry of FOREIGN_ROUTES) {
-        const answer = await kit.http().rest(entry.method, entry.url(idsOf(to)), entry.body?.(idsOf(to)));
+        const answer = await kit.http().rest(entry.method, entry.url(idsOf(to)), entry.body?.(idsOf(to)), keyed());
         answers.push([routeKey(entry), answer.status, fieldsOf(answer)['code']]);
       }
 

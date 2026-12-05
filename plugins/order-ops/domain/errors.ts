@@ -185,3 +185,19 @@ export class OrderPlacementRefusedError extends DomainError {
     super(`The order could not be placed: ${code}`);
   }
 }
+
+/** A dashboard create or duplicate came without a valid idempotency key (D4300); nothing was placed. */
+export class IdempotencyKeyRequiredError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.IDEMPOTENCY_KEY_REQUIRED;
+  constructor() {
+    super('A dashboard order needs an idempotency key');
+  }
+}
+
+/** The idempotency key already placed an order for another body or target (D4300); nothing was placed. */
+export class IdempotencyKeyReusedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.IDEMPOTENCY_KEY_REUSED;
+  constructor() {
+    super('This idempotency key was used for another order');
+  }
+}
