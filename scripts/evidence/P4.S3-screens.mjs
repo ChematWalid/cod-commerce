@@ -159,7 +159,8 @@ async function addProduct(page) {
   await picker.getByRole('searchbox').fill(PRODUCT_SKU);
   await picker.getByRole('checkbox').first().waitFor({ timeout: PAGE_TIMEOUT_MS });
   await picker.getByRole('checkbox').first().click();
-  await picker.getByRole('button').last().click();
+  // The footer's "Add selected (1)"; the dialog's own close button comes last in the DOM.
+  await picker.getByRole('button', { name: /[(][\s]*[1١][\s]*[)]/ }).click();
   await picker.waitFor({ state: 'hidden' });
   await page.getByTestId(ORDER_FORM_LINES_TEST_ID).waitFor();
 }
