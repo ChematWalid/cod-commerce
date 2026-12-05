@@ -76,7 +76,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Ban / unban by phone or device | C | `/orders/ban`, `/orders/unban` |
 | [x] | Spam: held orders list (by order / by device) | C | `/orders/spam` |
 | [x] | Protection level Off / Standard / Strict | C | `S:/store_settings?tab=spam` |
-| [ ] | Rule builder with templates (schema-driven conditions) | C | `/settings/spam-rules/new` |
+| [x] | Rule builder with templates (schema-driven conditions) | C | `/settings/spam-rules/new` |
 | [x] | Trusted team devices, allow-listed numbers, blocked devices/numbers list | C | |
 | [x] | Daily summary of held orders at 20:00 | S | |
 
