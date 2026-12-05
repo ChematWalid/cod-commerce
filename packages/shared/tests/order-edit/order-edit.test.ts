@@ -36,9 +36,13 @@ describe('orderEditInputSchema', () => {
   });
 
   it('accepts a manual shipping price only with its source', () => {
-    expect(orderEditInputSchema.safeParse({ ...edit, shippingPrice: 400, shippingPriceSource: 'manual' }).success).toBe(true);
+    expect(orderEditInputSchema.safeParse({ ...edit, shippingPrice: 400, shippingPriceSource: 'manual' }).success).toBe(
+      true,
+    );
     expect(orderEditInputSchema.safeParse({ ...edit, shippingPrice: 400 }).success).toBe(false);
-    expect(orderEditInputSchema.safeParse({ ...edit, shippingPrice: -1, shippingPriceSource: 'manual' }).success).toBe(false);
+    expect(orderEditInputSchema.safeParse({ ...edit, shippingPrice: -1, shippingPriceSource: 'manual' }).success).toBe(
+      false,
+    );
     expect(SHIPPING_PRICE_SOURCES).toEqual(['quote', 'manual']);
   });
 
@@ -67,13 +71,25 @@ describe('manualDiscountInputSchema', () => {
 });
 
 describe('customFieldDefinitionSchema', () => {
-  const base = { key: 'gift_wrap', label: { ar: 'تغليف', en: 'Gift wrap' }, kind: 'text', required: false, active: true };
+  const base = {
+    key: 'gift_wrap',
+    label: { ar: 'تغليف', en: 'Gift wrap' },
+    kind: 'text',
+    required: false,
+    active: true,
+  };
 
   it('accepts each kind, and a choice only with options', () => {
     expect(CUSTOM_FIELD_KINDS).toEqual(['text', 'number', 'choice']);
     expect(customFieldDefinitionSchema.safeParse(base).success).toBe(true);
     expect(customFieldDefinitionSchema.safeParse({ ...base, kind: 'choice' }).success).toBe(false);
     expect(customFieldDefinitionSchema.safeParse({ ...base, kind: 'choice', options: ['a', 'b'] }).success).toBe(true);
+  });
+
+  it('reads a null options or sort order, as GraphQL sends an unset field, as not given', () => {
+    const parsed = customFieldDefinitionSchema.safeParse({ ...base, options: null, sortOrder: null });
+    expect(parsed.success && [parsed.data.options, parsed.data.sortOrder]).toEqual([undefined, undefined]);
+    expect(customFieldDefinitionSchema.safeParse({ ...base, kind: 'choice', options: null }).success).toBe(false);
   });
 
   it('refuses a key that is not a lowercase slug', () => {
@@ -84,7 +100,9 @@ describe('customFieldDefinitionSchema', () => {
 describe('clientHistoryQuerySchema', () => {
   it('is keyed by order id and takes no phone', () => {
     expect(clientHistoryQuerySchema.safeParse({ orderId: '1234567890123' }).success).toBe(true);
-    expect(clientHistoryQuerySchema.safeParse({ orderId: '1234567890123', phone: '+213550123456' }).success).toBe(false);
+    expect(clientHistoryQuerySchema.safeParse({ orderId: '1234567890123', phone: '+213550123456' }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -105,7 +123,14 @@ describe('idempotency and routes', () => {
 });
 
 describe('order edit outbox events', () => {
-  const edited = { orderId: '17', codOrderId: '1234567890123', storeId: '9876543210', totalBefore: 5700, totalAfter: 8820, actorKind: 'staff' };
+  const edited = {
+    orderId: '17',
+    codOrderId: '1234567890123',
+    storeId: '9876543210',
+    totalBefore: 5700,
+    totalAfter: 8820,
+    actorKind: 'staff',
+  };
   const contact = { orderId: '17', codOrderId: '1234567890123', storeId: '9876543210' };
 
   it('registers both topics and passes the outbox check', () => {

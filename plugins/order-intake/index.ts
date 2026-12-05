@@ -19,7 +19,6 @@ export { VisitorFlushService } from './application/visitor-flush.service';
 export {
   type CodOrderCancel,
   type CodOrderEditFields,
-  type CodOrderEditItem,
   type CodOrderProjection,
   type CodOrderProjectionOutcome,
   CodOrderProjector,
@@ -31,7 +30,7 @@ export {
   CodOrderReader,
   type CodOrderView,
 } from './infrastructure/cod-order.reader';
-export type { ReadModelScope } from './domain/rows';
+export type { CodOrderEditItem, ReadModelScope } from './domain/rows';
 export { SaleableStockCheck } from './infrastructure/vendure/saleable-stock';
 export { codOrderScopeOf } from './domain/cod-order-reach';
 export { listCallerOf } from './api/list-caller';

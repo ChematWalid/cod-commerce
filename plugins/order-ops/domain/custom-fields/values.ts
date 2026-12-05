@@ -1,7 +1,7 @@
 import type { CustomFieldKind, CustomFieldValues } from '@cod/shared';
 import { InvalidInputError } from '../errors';
 
-/** What {@link valuesAfter} reads of a field definition. */
+/** What {@link valuesAfter} and {@link currentValuesOf} read of a field definition. */
 export interface ValuedField {
   readonly key: string;
   readonly kind: CustomFieldKind;
@@ -34,4 +34,19 @@ export function valuesAfter(
   }
   const kept = Object.entries(current).filter(([key]) => !active.has(key));
   return Object.fromEntries([...kept, ...Object.entries(input)]);
+}
+
+/**
+ * `values` as the fields take them now, so a form that sends back what it read is never refused: a key of no field, or
+ * an active field's value of another kind or outside its choices (a choice removed since), is dropped. An inactive
+ * field's value is kept (D4307).
+ */
+export function currentValuesOf(fields: readonly ValuedField[], values: CustomFieldValues): CustomFieldValues {
+  const byKey = new Map(fields.map((field) => [field.key, field]));
+  return Object.fromEntries(
+    Object.entries(values).filter(([key, value]) => {
+      const field = byKey.get(key);
+      return field !== undefined && (!field.active || fits(field, value));
+    }),
+  );
 }

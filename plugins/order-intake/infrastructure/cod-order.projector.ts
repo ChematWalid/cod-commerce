@@ -19,7 +19,7 @@ import { type ID, type RequestContext, TransactionalConnection } from '@vendure/
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { searchTextOf } from '../domain/cod-order-record';
 import { asOperationContext } from '../domain/ports/operation-context.port';
-import type { CodOrderItemRow, CodOrderRow, ReadModelScope } from '../domain/rows';
+import { type CodOrderEditItem, type CodOrderRow, editItemOf, type ReadModelScope } from '../domain/rows';
 import { CodOrderEntity } from './cod-order.entity';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { PgOrderCounter } from './pg-order-counter';
@@ -122,12 +122,6 @@ export type CodOrderEditFields = Pick<
   | 'address'
   | 'buyerNote'
 > & { readonly shippingPriceSource: ShippingPriceSource };
-
-/**
- * One line of an edited order, as its `cod_order_item` row keeps it. Lines are a list, never keyed by variant: a gift
- * or add-on line sharing a cart line's variant stays its own row (`kind`, `giftOfferId`, `addonOfferId`).
- */
-export type CodOrderEditItem = Omit<CodOrderItemRow, 'id' | 'codOrderId' | 'businessId' | 'storeId'>;
 
 /** The column changes of an edit, named one by one so a wider object passed as `fields` writes nothing else. */
 function editPatchOf(
@@ -233,8 +227,13 @@ export class CodOrderProjector {
       await this.orders.update(tenant, { id: row.id }, editPatchOf(row.orderNumber, fields, items));
       await this.items.delete(tenant, { codOrderId: row.id });
       for (const item of items) {
-        const line = { ...item, id: this.ids.next(), storeId: row.storeId, codOrderId: row.id };
-        await this.items.insert(tenant, { ...line, offerIds: [...item.offerIds] });
+        await this.items.insert(tenant, {
+          ...editItemOf(item),
+          offerIds: [...item.offerIds],
+          id: this.ids.next(),
+          storeId: row.storeId,
+          codOrderId: row.id,
+        });
       }
       return true;
     });

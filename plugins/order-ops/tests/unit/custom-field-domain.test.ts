@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { missingFieldsOf } from '../../domain/custom-fields/missing';
-import { valuesAfter, type ValuedField } from '../../domain/custom-fields/values';
+import { currentValuesOf, valuesAfter, type ValuedField } from '../../domain/custom-fields/values';
 
 const field = (key: string, over: Partial<ValuedField & { required: boolean }> = {}) => ({
   key,
@@ -83,5 +83,23 @@ describe('valuesAfter', () => {
 
     // Assert
     expect(values).toEqual({ size: '' });
+  });
+});
+
+describe('currentValuesOf', () => {
+  it("drops a removed choice, another kind's value and a key of no field, keeping an inactive field's value", () => {
+    // Arrange
+    const fields = [
+      field('size', { kind: 'choice', options: ['S', 'M'] }),
+      field('qty', { kind: 'number' }),
+      field('old', { active: false }),
+      field('note'),
+    ];
+
+    // Act
+    const values = currentValuesOf(fields, { size: 'XL', qty: '2', gone: 'x', old: 'kept', note: 'hi' });
+
+    // Assert
+    expect(values).toEqual({ old: 'kept', note: 'hi' });
   });
 });

@@ -7,7 +7,7 @@ import {
   toSnowflake,
 } from '@cod/shared';
 import { missingFieldsOf } from '../../domain/custom-fields/missing';
-import { valuesAfter } from '../../domain/custom-fields/values';
+import { currentValuesOf, valuesAfter } from '../../domain/custom-fields/values';
 import { InvalidInputError } from '../../domain/errors';
 import type {
   CustomFieldRow,
@@ -54,6 +54,7 @@ export class CustomFieldsService {
     const existing = await this.ports.fields.list(scope);
     const byKey = new Map(existing.map((row) => [row.key, row]));
     const keys = new Set([...byKey.keys(), ...input.map((field) => field.key)]);
+    // shortcut: no lock, so two saves at once can together pass the cap; lock the business's fields if that happens.
     if (keys.size > CUSTOM_FIELDS_MAX) throw new InvalidInputError();
     for (const [index, { key, sortOrder, options, ...rest }] of input.entries()) {
       const settings = { ...rest, options: options ?? null, sortOrder: sortOrder ?? index };
@@ -64,13 +65,18 @@ export class CustomFieldsService {
     return this.ports.fields.list(scope);
   }
 
-  /** The order's values and its missing required fields. @throws {OrderNotFoundError} */
+  /**
+   * The order's values its fields take now (see {@link currentValuesOf}) and its missing required fields.
+   *
+   * @throws {OrderNotFoundError}
+   */
   async valuesOf(caller: ActionCaller, id: string): Promise<OrderCustomFields> {
     const order = await callerOrderOf(this.ports.orders, caller, id);
-    const [fields, values] = await Promise.all([
+    const [fields, stored] = await Promise.all([
       this.ports.fields.list(caller.scope),
       this.ports.values.read(caller.scope, order),
     ]);
+    const values = currentValuesOf(fields, stored);
     return { values, missingFields: missingFieldsOf(fields, values) };
   }
 

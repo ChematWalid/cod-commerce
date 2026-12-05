@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { type CodOrderEditItem, editItemOf } from '../../domain/rows';
 import { projectionPatchOf } from '../../infrastructure/cod-order.projector';
 
 const AT = new Date('2026-12-04T09:00:00.000Z');
@@ -42,5 +43,31 @@ describe('projection patch', () => {
     expect(written).toMatchObject({ cancelReasonId: null, cancelNote: null, cancelSource: 'system' });
     expect(cleared).toEqual({ cancelReasonId: null, cancelNote: null, cancelSource: null });
     expect(absent).toEqual({ isSpam: true });
+  });
+});
+
+describe('edit item', () => {
+  it('keeps the line columns only, so a wider object passed as an edited line writes nothing else', () => {
+    // Arrange
+    const line: CodOrderEditItem = {
+      variantId: '7',
+      productId: '70',
+      quantity: 2,
+      unitPrice: 2_500,
+      totalPrice: 5_000,
+      offerIds: ['41'],
+      kind: 'cart',
+      originalUnitPrice: 2_500,
+      giftOfferId: null,
+      addonOfferId: null,
+      parentVariantId: null,
+    };
+    const wider = { ...line, storeId: '99', businessId: '2', unknown: 'x' };
+
+    // Act
+    const kept = editItemOf(wider);
+
+    // Assert
+    expect(kept).toEqual(line);
   });
 });

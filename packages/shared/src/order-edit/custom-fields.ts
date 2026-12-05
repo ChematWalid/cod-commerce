@@ -10,6 +10,8 @@ const LABEL_MAX = 60;
 const OPTION_MAX = 60;
 const OPTIONS_MAX = 20;
 const label = z.string().trim().min(1).max(LABEL_MAX);
+/** GraphQL sends an unset nullable input field as `null`; REST leaves it out: both mean "not given". */
+const unset = <T extends z.ZodType>(schema: T) => z.preprocess((value) => value ?? undefined, schema.optional());
 
 /** A business's custom order field (D4307): `choice` needs options; labels are Arabic and English. */
 export const customFieldDefinitionSchema = z
@@ -17,10 +19,10 @@ export const customFieldDefinitionSchema = z
     key: z.string().regex(KEY_PATTERN),
     label: z.strictObject({ ar: label, en: label }),
     kind: z.enum(CUSTOM_FIELD_KINDS),
-    options: z.array(z.string().trim().min(1).max(OPTION_MAX)).min(1).max(OPTIONS_MAX).optional(),
+    options: unset(z.array(z.string().trim().min(1).max(OPTION_MAX)).min(1).max(OPTIONS_MAX)),
     required: z.boolean(),
     active: z.boolean(),
-    sortOrder: z.number().int().min(0).optional(),
+    sortOrder: unset(z.number().int().min(0)),
   })
   .refine((field) => (field.kind === 'choice') === (field.options !== undefined));
 

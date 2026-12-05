@@ -133,6 +133,21 @@ describe('CustomFieldsService', () => {
     expect(saved).toEqual({ values: { gift: 'yes' }, missingFields: [] });
   });
 
+  it('reads a choice removed since as empty, so sending back what was read saves', async () => {
+    // Arrange
+    await service.save(A, [definition('size', { kind: 'choice', options: ['S', 'XL'], required: true })]);
+    await service.setValues(caller, ORDER, { size: 'XL' });
+    await service.save(A, [definition('size', { kind: 'choice', options: ['S'], required: true })]);
+
+    // Act
+    const read = await service.valuesOf(caller, ORDER);
+    const resent = await service.setValues(caller, ORDER, read.values);
+
+    // Assert
+    expect(read).toEqual({ values: {}, missingFields: ['size'] });
+    expect(resent.values).toEqual({});
+  });
+
   it('refuses a value for an unknown field and writes nothing', async () => {
     // Act
     const code = await codeOf(service.setValues(caller, ORDER, { nope: 'x' }));

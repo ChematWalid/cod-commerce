@@ -105,6 +105,27 @@ export interface CodOrderItemRow extends ReadModelScope {
   readonly parentVariantId: string | null;
 }
 
+/**
+ * One line of an edited order, as its `cod_order_item` row keeps it. Lines are a list, never keyed by variant: a gift
+ * or add-on line sharing a cart line's variant stays its own row (`kind`, `giftOfferId`, `addonOfferId`).
+ */
+export type CodOrderEditItem = Omit<CodOrderItemRow, 'id' | 'codOrderId' | 'businessId' | 'storeId'>;
+
+/** The {@link CodOrderEditItem} columns of `item`, named one by one so a wider object writes or reads nothing else. */
+export const editItemOf = (item: CodOrderEditItem): CodOrderEditItem => ({
+  variantId: item.variantId,
+  productId: item.productId,
+  quantity: item.quantity,
+  unitPrice: item.unitPrice,
+  totalPrice: item.totalPrice,
+  offerIds: [...item.offerIds],
+  kind: item.kind,
+  originalUnitPrice: item.originalUnitPrice,
+  giftOfferId: item.giftOfferId,
+  addonOfferId: item.addonOfferId,
+  parentVariantId: item.parentVariantId,
+});
+
 /** An `order_counter` row: how many orders of one store sit in one status, for the tab counts. */
 export interface OrderCounterRow extends ReadModelScope {
   readonly status: CodOrderStatus;

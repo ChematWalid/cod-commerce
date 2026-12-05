@@ -1,15 +1,8 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type {
-  CodOrderState,
-  CustomFieldValues,
-  OrderChannel,
-  ShippingPriceSource,
-  TenantScope,
-} from '@cod/shared';
+import type { CodOrderState, CustomFieldValues, OrderChannel, ShippingPriceSource, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
-import type { AppliedOfferRecord } from '../domain/rows';
-import type { CodOrderEditItem } from './cod-order.projector';
+import { type AppliedOfferRecord, type CodOrderEditItem, editItemOf } from '../domain/rows';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { CodOrderEntity } from './cod-order.entity';
 
@@ -60,21 +53,6 @@ export interface CodOrderEditSource {
   readonly buyerOrdersBefore: number;
   readonly items: readonly CodOrderEditItem[];
 }
-
-/** One `cod_order_item` row without its ids and scope, as {@link CodOrderProjector.applyEdit} takes it back. */
-const editItemOf = (item: CodOrderItemEntity): CodOrderEditItem => ({
-  variantId: item.variantId,
-  productId: item.productId,
-  quantity: item.quantity,
-  unitPrice: item.unitPrice,
-  totalPrice: item.totalPrice,
-  offerIds: [...item.offerIds],
-  kind: item.kind,
-  originalUnitPrice: item.originalUnitPrice,
-  giftOfferId: item.giftOfferId,
-  addonOfferId: item.addonOfferId,
-  parentVariantId: item.parentVariantId,
-});
 
 /** How many of the business's orders a cancel reason is recorded on. */
 export interface CancelReasonCount {
