@@ -1,11 +1,8 @@
 import { ForbiddenError, InternalServerError, UserInputError } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { withCodOrderErrors } from '../../api/cod-order-error-mapping';
-import {
-  CodOrderCursorInvalidError,
-  CodOrderFilterInvalidError,
-  CodOrderStoreRefusedError,
-} from '../../domain/cod-order-list';
+import { CodOrderCursorInvalidError, CodOrderStoreRefusedError } from '../../domain/cod-order-list';
+import { CodOrderFilterInvalidError } from '../../domain/cod-order-list-filter';
 
 /** What a driver fault may say: SQL, a value or a host, none of which may reach a client (D2136). */
 const DRIVER_TEXT = 'date/time field value out of range: "2026-02-30T00:00:00.000000Z" at pgbouncer:6432';

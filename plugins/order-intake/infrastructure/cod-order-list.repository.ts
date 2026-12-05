@@ -3,6 +3,7 @@ import { SPAM_DUPLICATE_WINDOW_HOURS, toBusinessId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
 import type {
+  CodOrderCursor,
   CodOrderListEntry,
   CodOrderListItem,
   CodOrderListQuery,
@@ -11,9 +12,10 @@ import type {
 import type { CodOrderListPort } from '../domain/ports/cod-order-list.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { CodOrderEntity } from './cod-order.entity';
+import { DUPLICATE_SQL, DUPLICATE_WINDOW_PARAMETER, LIST_ALIAS, listFilterWhere } from './cod-order-list.filters';
 import { toRequestContext } from './request-context';
 
-const ALIAS = 'o';
+const ALIAS = LIST_ALIAS;
 /** The raw column carrying a row's `createdAt` to the microsecond, as the cursor needs it. */
 const CURSOR_AT_COLUMN = 'cursor_at';
 /** `createdAt` as UTC ISO text with six fraction digits: a JS `Date` would cut it to the millisecond. */
@@ -21,21 +23,6 @@ const CURSOR_AT_SQL = `to_char(${ALIAS}."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM
 
 /** The raw column carrying whether a row has a duplicate twin. */
 const DUPLICATE_COLUMN = 'is_duplicate';
-/**
- * A pending twin of the same store, phone and variant created within the window either side (D4512). Correlated on
- * the outer row's business and store, so another business's or store's orders never match; the window is data.
- */
-const DUPLICATE_SQL = `(${ALIAS}.status = 'Pending' AND EXISTS (
-  SELECT 1 FROM cod_order twin
-  JOIN cod_order_item twin_line ON twin_line."businessId" = twin."businessId" AND twin_line."storeId" = twin."storeId"
-    AND twin_line."codOrderId" = twin.id
-  JOIN cod_order_item own_line ON own_line."businessId" = ${ALIAS}."businessId" AND own_line."storeId" = ${ALIAS}."storeId"
-    AND own_line."codOrderId" = ${ALIAS}.id AND own_line."variantId" = twin_line."variantId"
-  WHERE twin."businessId" = ${ALIAS}."businessId" AND twin."storeId" = ${ALIAS}."storeId" AND twin.id <> ${ALIAS}.id
-    AND twin.status = 'Pending'
-    AND twin."phoneE164" = ${ALIAS}."phoneE164"
-    AND twin."createdAt" BETWEEN ${ALIAS}."createdAt" - (CAST(:duplicateWindowHours AS integer) * interval '1 hour')
-      AND ${ALIAS}."createdAt" + (CAST(:duplicateWindowHours AS integer) * interval '1 hour')))`;
 
 interface ListRaw {
   readonly [CURSOR_AT_COLUMN]: string;
@@ -60,6 +47,7 @@ const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => 
   wilayaCode: row.wilayaCode,
   communeOns: row.communeOns,
   deliveryType: row.deliveryType,
+  // shortcut: shown to every `orders.view` holder within reach; P9.S1 gates it on `isMasked` here (D4204).
   phoneE164: row.phoneE164,
   customerName: row.customerName,
   itemCount: row.itemCount,
@@ -71,6 +59,12 @@ const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => 
   signals: row.signals,
   createdAt: row.createdAt,
   statusSince: row.statusSince,
+  scheduledAt: row.scheduledAt,
+  confirmedAt: row.confirmedAt,
+  customStatusId: row.customStatusId,
+  cancelReasonId: row.cancelReasonId,
+  buyerOrdersBefore: row.buyerOrdersBefore,
+  address: row.address,
 });
 
 /** `storeId IN (:all) OR (storeId IN (:assigned) AND assigneeId = :me)`, each side only when it names a store. */
@@ -87,21 +81,22 @@ const inScope = (scope: CodOrderListScope): Brackets =>
     });
   });
 
-/** Narrows a business-scoped select to the query's scope, status and keyset position. */
+/** Rows strictly older (`after`) or newer (`before`) than `cursor` in the `(createdAt, id)` order. */
+const beyond = (cursor: CodOrderCursor, side: 'after' | 'before'): string =>
+  `(${ALIAS}.createdAt, ${ALIAS}.id) ${side === 'after' ? '<' : '>'} (CAST(:${side}At AS timestamptz), CAST(:${side}Id AS bigint))`;
+
+/** Narrows a business-scoped select to the query's scope, filter and keyset position. */
 function narrowed(
   select: SelectQueryBuilder<CodOrderEntity>,
   query: CodOrderListQuery,
 ): SelectQueryBuilder<CodOrderEntity> {
   select.andWhere(inScope(query.scope));
-  if (query.status !== undefined) select.andWhere(`${ALIAS}.status = :status`, { status: query.status });
-  if (query.isDuplicate !== undefined) {
-    select.andWhere(query.isDuplicate ? DUPLICATE_SQL : `NOT ${DUPLICATE_SQL}`);
-  }
-  if (query.after !== undefined) {
-    select.andWhere(`(${ALIAS}.createdAt, ${ALIAS}.id) < (CAST(:afterAt AS timestamptz), CAST(:afterId AS bigint))`, {
-      afterAt: query.after.at,
-      afterId: query.after.id,
-    });
+  if (query.filter !== undefined) select.andWhere(listFilterWhere(query.filter));
+  for (const side of ['after', 'before'] as const) {
+    const cursor = query[side];
+    if (cursor !== undefined) {
+      select.andWhere(beyond(cursor, side), { [`${side}At`]: cursor.at, [`${side}Id`]: cursor.id });
+    }
   }
   return select;
 }
@@ -120,19 +115,22 @@ export class CodOrderListRepository implements CodOrderListPort {
 
   async list(ctx: OperationContext, query: CodOrderListQuery): Promise<readonly CodOrderListEntry[]> {
     const scope = new RequestTenantScope(toRequestContext(ctx), toBusinessId(query.businessId));
+    const direction = query.before === undefined ? 'DESC' : 'ASC';
     const select = narrowed(tenantQuery(scope, this.orders, ALIAS), query)
       .addSelect(CURSOR_AT_SQL, CURSOR_AT_COLUMN)
       .addSelect(DUPLICATE_SQL, DUPLICATE_COLUMN)
-      .setParameter('duplicateWindowHours', SPAM_DUPLICATE_WINDOW_HOURS)
-      .orderBy(`${ALIAS}.createdAt`, 'DESC')
-      .addOrderBy(`${ALIAS}.id`, 'DESC')
+      .setParameter(DUPLICATE_WINDOW_PARAMETER, SPAM_DUPLICATE_WINDOW_HOURS)
+      // A `before` page reads up from its cursor, so the nearest rows come first; it is turned back below.
+      .orderBy(`${ALIAS}.createdAt`, direction)
+      .addOrderBy(`${ALIAS}.id`, direction)
       .limit(query.limit);
     const { entities, raw } = await select.getRawAndEntities<ListRaw>();
     // Without joins TypeORM answers one raw row per entity, in the same order.
-    return entities.map((row, index) => {
+    const entries = entities.map((row, index) => {
       const at = raw[index]?.[CURSOR_AT_COLUMN];
       if (at === undefined) throw new Error('A cod_order list row came back without its cursor');
       return { item: itemOf(row, raw[index]?.[DUPLICATE_COLUMN] === true), cursor: { at, id: row.id } };
     });
+    return query.before === undefined ? entries : entries.reverse();
   }
 }

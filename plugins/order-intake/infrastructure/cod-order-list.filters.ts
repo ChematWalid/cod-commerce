@@ -1,0 +1,115 @@
+import { Brackets, type WhereExpressionBuilder } from 'typeorm';
+import type { CodOrderListFilter } from '../domain/cod-order-list-filter';
+
+/** The alias of `cod_order` in the list's select. */
+export const LIST_ALIAS = 'o';
+const o = LIST_ALIAS;
+
+/** The parameter carrying the duplicate window in hours; the list sets it on every select. */
+export const DUPLICATE_WINDOW_PARAMETER = 'duplicateWindowHours';
+
+/**
+ * A pending twin of the same store, phone and variant created within the window either side (D4512). Correlated on
+ * the outer row's business and store, so another business's or store's orders never match; the window is data.
+ */
+export const DUPLICATE_SQL = `(${o}.status = 'Pending' AND EXISTS (
+  SELECT 1 FROM cod_order twin
+  JOIN cod_order_item twin_line ON twin_line."businessId" = twin."businessId" AND twin_line."storeId" = twin."storeId"
+    AND twin_line."codOrderId" = twin.id
+  JOIN cod_order_item own_line ON own_line."businessId" = ${o}."businessId" AND own_line."storeId" = ${o}."storeId"
+    AND own_line."codOrderId" = ${o}.id AND own_line."variantId" = twin_line."variantId"
+  WHERE twin."businessId" = ${o}."businessId" AND twin."storeId" = ${o}."storeId" AND twin.id <> ${o}.id
+    AND twin.status = 'Pending'
+    AND twin."phoneE164" = ${o}."phoneE164"
+    AND twin."createdAt" BETWEEN ${o}."createdAt" - (CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * interval '1 hour')
+      AND ${o}."createdAt" + (CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * interval '1 hour')))`;
+
+/** A line of the row naming `:${parameter}` in `column`, correlated on the row's business and store (ADR 0002). */
+const lineWith = (column: 'productId' | 'variantId', parameter: string): string => `EXISTS (
+  SELECT 1 FROM cod_order_item line
+  WHERE line."businessId" = ${o}."businessId" AND line."storeId" = ${o}."storeId" AND line."codOrderId" = ${o}.id
+    AND line."${column}" = :${parameter})`;
+
+/**
+ * A where clause and its own parameters; applied only when the filter names its field. Parameter names never reuse the
+ * scope's (`assigneeId`, `allStoreIds`): one would silently replace the reach.
+ */
+type Clause = readonly [sql: string, parameters?: Record<string, unknown>];
+
+function statusClauses(filter: CodOrderListFilter): Clause[] {
+  const clauses: Clause[] = [];
+  const { statuses, excludedStatuses } = filter;
+  // An empty IN list is not SQL; no state named means no row.
+  if (statuses !== undefined) {
+    clauses.push(statuses.length === 0 ? ['FALSE'] : [`${o}.status IN (:...statuses)`, { statuses: [...statuses] }]);
+  }
+  if (excludedStatuses !== undefined && excludedStatuses.length > 0) {
+    clauses.push([`${o}.status NOT IN (:...excludedStatuses)`, { excludedStatuses: [...excludedStatuses] }]);
+  }
+  return clauses;
+}
+
+function dateClauses(filter: CodOrderListFilter): Clause[] {
+  const clauses: (Clause | false)[] = [
+    filter.createdFrom !== undefined && [`${o}.createdAt >= :createdFrom`, { createdFrom: filter.createdFrom }],
+    filter.createdBefore !== undefined && [`${o}.createdAt < :createdBefore`, { createdBefore: filter.createdBefore }],
+  ];
+  return clauses.filter((clause): clause is Clause => clause !== false);
+}
+
+function rowClauses(filter: CodOrderListFilter): Clause[] {
+  const clauses: (Clause | false)[] = [
+    filter.customStatusId !== undefined && [
+      `${o}.customStatusId = :customStatusId`,
+      { customStatusId: filter.customStatusId },
+    ],
+    filter.wilayaCodes !== undefined && [
+      `${o}.wilayaCode IN (:...wilayaCodes)`,
+      { wilayaCodes: [...filter.wilayaCodes] },
+    ],
+    filter.assigneeId === null && [`${o}.assigneeId IS NULL`],
+    typeof filter.assigneeId === 'string' && [
+      `${o}.assigneeId = :filterAssigneeId`,
+      { filterAssigneeId: filter.assigneeId },
+    ],
+    filter.deliveryType !== undefined && [`${o}.deliveryType = :deliveryType`, { deliveryType: filter.deliveryType }],
+    filter.hasDiscount !== undefined && [`${o}.hasDiscount = :hasDiscount`, { hasDiscount: filter.hasDiscount }],
+    filter.itemCountMin !== undefined && [`${o}.itemCount >= :itemCountMin`, { itemCountMin: filter.itemCountMin }],
+    filter.itemCountMax !== undefined && [`${o}.itemCount <= :itemCountMax`, { itemCountMax: filter.itemCountMax }],
+  ];
+  return clauses.filter((clause): clause is Clause => clause !== false);
+}
+
+function offerClauses(filter: CodOrderListFilter): Clause[] {
+  const clauses: (Clause | false)[] = [
+    filter.productId !== undefined && [lineWith('productId', 'lineProductId'), { lineProductId: filter.productId }],
+    filter.variantId !== undefined && [lineWith('variantId', 'lineVariantId'), { lineVariantId: filter.variantId }],
+    filter.isDuplicate === true && [DUPLICATE_SQL],
+    filter.isDuplicate === false && [`NOT ${DUPLICATE_SQL}`],
+    filter.offerId !== undefined && [`${o}."offerIds" @> ARRAY[CAST(:offerId AS bigint)]`, { offerId: filter.offerId }],
+    // Containment keeps the `appliedOffers` GIN path open; codes are stored normalised, as the filter reads them.
+    filter.promoCode !== undefined && [
+      `${o}."appliedOffers" @> CAST(:appliedCode AS jsonb)`,
+      { appliedCode: JSON.stringify([{ code: filter.promoCode }]) },
+    ],
+  ];
+  return clauses.filter((clause): clause is Clause => clause !== false);
+}
+
+/**
+ * Every clause of `filter`, and the search predicate when one is given, ANDed (D4213). The caller keeps the business
+ * and store scope; these only narrow it.
+ */
+export const listFilterWhere = (filter: CodOrderListFilter, search?: Brackets): Brackets =>
+  new Brackets((where: WhereExpressionBuilder) => {
+    where.where('TRUE');
+    for (const [sql, parameters] of [
+      ...statusClauses(filter),
+      ...dateClauses(filter),
+      ...rowClauses(filter),
+      ...offerClauses(filter),
+    ]) {
+      where.andWhere(sql, parameters);
+    }
+    if (search !== undefined) where.andWhere(search);
+  });

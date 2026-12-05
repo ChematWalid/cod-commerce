@@ -12,6 +12,7 @@ import { LiveSnapshotResolver } from './api/live.resolver';
 import { OrderIntakeController } from './api/order-intake.controller';
 import { orderIntakeAdminApiSchema } from './api/schema';
 import { VisitorsController } from './api/visitors.controller';
+import { CodOrderQueryService } from './application/cod-order-query.service';
 import { HoldReview } from './application/hold-review';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
 import { CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
@@ -80,6 +81,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     CodOrderCopyReader,
     SpamGateRegistry,
     HoldReview,
+    CodOrderQueryService,
   ],
   controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
   adminApiExtensions: {

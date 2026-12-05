@@ -39,19 +39,20 @@ function storeIdsWith(caller: CodOrderCaller, stores: readonly CodOrderStoreChan
 }
 
 /**
- * The stores a page reads: the named one when the caller holds `orders.view` on it, else every store where they do.
+ * The stores a page reads: the named ones when the caller holds `orders.view` on each, else every store where they do.
  *
- * @throws {@link CodOrderStoreRefusedError} for a named store of another business, an unknown, unreachable one, or
- * one where the caller lacks `orders.view`
+ * @throws {@link CodOrderStoreRefusedError} when a named store is of another business, unknown, unreachable, or one
+ * where the caller lacks `orders.view`
  */
 function storesInView(
   caller: CodOrderCaller,
   stores: readonly CodOrderStoreChannel[],
-  storeId: string | undefined,
+  storeIds: readonly string[] | undefined,
 ): readonly CodOrderStoreChannel[] {
-  if (storeId === undefined) return stores;
-  const named = stores.filter((store) => store.storeId === storeId);
-  if (!named.some((store) => reachOf(caller, store) !== 'none')) throw new CodOrderStoreRefusedError();
+  if (storeIds === undefined || storeIds.length === 0) return stores;
+  const named = stores.filter((store) => storeIds.includes(store.storeId));
+  const visible = new Set(named.filter((store) => reachOf(caller, store) !== 'none').map((store) => store.storeId));
+  if (storeIds.some((storeId) => !visible.has(storeId))) throw new CodOrderStoreRefusedError();
   return named;
 }
 
@@ -68,22 +69,23 @@ export function viewableStoreIdsOf(
   stores: readonly CodOrderStoreChannel[],
   storeId?: string,
 ): string[] {
-  return storesInView(caller, stores, storeId)
+  return storesInView(caller, stores, storeId === undefined ? undefined : [storeId])
     .filter((store) => reachOf(caller, store) !== 'none')
     .map((store) => store.storeId);
 }
 
 /**
- * The scope of one page, or `undefined` when the caller sees no row at all.
+ * The scope of one page, or `undefined` when the caller sees no row at all. Named stores narrow the caller's reach:
+ * each keeps its own, every row or the assigned ones only.
  *
- * @throws {@link CodOrderStoreRefusedError} when `storeId` names a store the caller may not list
+ * @throws {@link CodOrderStoreRefusedError} when a named store is one the caller may not list
  */
 export function codOrderScopeOf(
   caller: CodOrderCaller,
   stores: readonly CodOrderStoreChannel[],
-  storeId?: string,
+  storeIds?: string | readonly string[],
 ): CodOrderListScope | undefined {
-  const inView = storesInView(caller, stores, storeId);
+  const inView = storesInView(caller, stores, typeof storeIds === 'string' ? [storeIds] : storeIds);
   const allStoreIds = storeIdsWith(caller, inView, 'all');
   const assignedStoreIds = caller.administratorId === undefined ? [] : storeIdsWith(caller, inView, 'assigned');
   if (allStoreIds.length === 0 && assignedStoreIds.length === 0) return undefined;

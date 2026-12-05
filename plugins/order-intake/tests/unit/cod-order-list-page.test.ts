@@ -1,0 +1,140 @@
+import { orderListQuerySchema } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { CodOrderQueryService } from '../../application/cod-order-query.service';
+import {
+  type CodOrderListEntry,
+  type CodOrderListQuery,
+  CodOrderStoreRefusedError,
+  decodeCodOrderCursor,
+} from '../../domain/cod-order-list';
+import type { CodOrderCaller, CodOrderStoreChannel } from '../../domain/cod-order-reach';
+import type { CodOrderListPort } from '../../domain/ports/cod-order-list.port';
+import { asOperationContext } from '../../domain/ports/operation-context.port';
+
+const CTX = asOperationContext({});
+const NOW = new Date('2026-12-05T12:00:00.000Z');
+const BUSINESS = '4100000000000000001';
+const STORE = '4200000000000000001';
+const OTHER_STORE = '4200000000000000002';
+const FOREIGN_STORE = '4300000000000000001';
+const ADMINISTRATOR = '12';
+const STORES: readonly CodOrderStoreChannel[] = [
+  { storeId: STORE, channelId: '2' },
+  { storeId: OTHER_STORE, channelId: '3' },
+];
+
+const entryOf = (id: number): CodOrderListEntry => ({
+  item: { id: String(id) } as CodOrderListEntry['item'],
+  cursor: { at: '2026-11-29T10:00:00.123456Z', id: String(id) },
+});
+
+/** A list port over rows `1..size`, newest = highest id, keyset by id alone; records every query. */
+class KeysetList implements CodOrderListPort {
+  readonly queries: CodOrderListQuery[] = [];
+  constructor(private readonly size: number) {}
+
+  list(_ctx: unknown, query: CodOrderListQuery): Promise<readonly CodOrderListEntry[]> {
+    this.queries.push(query);
+    const ids = Array.from({ length: this.size }, (_, index) => this.size - index);
+    const after = query.after === undefined ? Infinity : Number(query.after.id);
+    const before = query.before === undefined ? -Infinity : Number(query.before.id);
+    const window = ids.filter((id) => id < after && id > before);
+    const rows = query.before === undefined ? window.slice(0, query.limit) : window.slice(-query.limit);
+    return Promise.resolve(rows.map(entryOf));
+  }
+}
+
+const caller: CodOrderCaller = {
+  businessId: BUSINESS,
+  reachableStoreIds: [STORE, OTHER_STORE],
+  viewChannelIds: ['2', '3'],
+  viewAllChannelIds: ['2'],
+  administratorId: ADMINISTRATOR,
+};
+
+const serviceOver = (orders: CodOrderListPort): CodOrderQueryService =>
+  new CodOrderQueryService({ orders, stores: { storeChannelsOf: () => Promise.resolve(STORES) } });
+
+const pageOf = (orders: CodOrderListPort, query: unknown) =>
+  serviceOver(orders).page(CTX, { caller, query: orderListQuerySchema.parse(query), now: NOW });
+
+const idsOf = (page: { items: readonly { id: string }[] }): string[] => page.items.map((item) => item.id);
+
+describe('the filtered order list pages (D4201)', () => {
+  it('walks forward with after and back with before, newest first, flagging each side', async () => {
+    // Arrange
+    const orders = new KeysetList(5);
+
+    // Act
+    const first = await pageOf(orders, { limit: 2 });
+    const second = await pageOf(orders, { limit: 2, after: first.pageInfo.endCursor ?? '' });
+    const last = await pageOf(orders, { limit: 2, after: second.pageInfo.endCursor ?? '' });
+    const back = await pageOf(orders, { limit: 2, before: last.pageInfo.startCursor ?? '' });
+    const top = await pageOf(orders, { limit: 2, before: back.pageInfo.startCursor ?? '' });
+
+    // Assert
+    expect([idsOf(first), idsOf(second), idsOf(last), idsOf(back), idsOf(top)]).toEqual([
+      ['5', '4'],
+      ['3', '2'],
+      ['1'],
+      ['3', '2'],
+      ['5', '4'],
+    ]);
+    expect(first.pageInfo).toMatchObject({ hasNextPage: true, hasPreviousPage: false });
+    expect(second.pageInfo).toMatchObject({ hasNextPage: true, hasPreviousPage: true });
+    expect(last.pageInfo).toMatchObject({ hasNextPage: false, hasPreviousPage: true });
+    expect(back.pageInfo).toMatchObject({ hasNextPage: true, hasPreviousPage: true });
+    expect(top.pageInfo).toMatchObject({ hasNextPage: true, hasPreviousPage: false });
+    expect(decodeCodOrderCursor(top.pageInfo.startCursor ?? '').id).toBe('5');
+    expect(decodeCodOrderCursor(top.pageInfo.endCursor ?? '').id).toBe('4');
+  });
+
+  it('asks one row more than the page, and probes the other side only when a cursor was given', async () => {
+    // Arrange
+    const orders = new KeysetList(5);
+
+    // Act
+    await pageOf(orders, {});
+    const before = await pageOf(orders, {
+      limit: 2,
+      before: (await pageOf(orders, { limit: 1 })).pageInfo.endCursor ?? '',
+    });
+
+    // Assert
+    expect(orders.queries[0]?.limit).toBe(21);
+    expect(orders.queries).toHaveLength(4);
+    expect(orders.queries[3]).toMatchObject({ after: { id: '5' }, limit: 1 });
+    expect(before.items).toEqual([]);
+    expect(before.pageInfo).toEqual({ startCursor: null, endCursor: null, hasNextPage: true, hasPreviousPage: false });
+  });
+
+  it('narrows the scope to the named stores, each keeping its own reach', async () => {
+    // Arrange
+    const orders = new KeysetList(0);
+
+    // Act
+    await pageOf(orders, { storeIds: [OTHER_STORE] });
+    await pageOf(orders, { storeIds: [STORE, OTHER_STORE], tab: 'to-confirm', assignee: 'me' });
+
+    // Assert
+    const assigned = { storeIds: [OTHER_STORE], administratorId: ADMINISTRATOR };
+    expect(orders.queries[0]?.scope).toEqual({ allStoreIds: [], assigned });
+    expect(orders.queries[1]).toMatchObject({
+      businessId: BUSINESS,
+      scope: { allStoreIds: [STORE], assigned },
+      filter: { statuses: ['Pending'], assigneeId: ADMINISTRATOR },
+    });
+  });
+
+  it('refuses a named foreign store even beside a reachable one, and reads nothing', async () => {
+    // Arrange
+    const orders = new KeysetList(3);
+
+    // Act
+    const mixed = pageOf(orders, { storeIds: [STORE, FOREIGN_STORE] });
+
+    // Assert
+    await expect(mixed).rejects.toThrow(CodOrderStoreRefusedError);
+    expect(orders.queries).toHaveLength(0);
+  });
+});
