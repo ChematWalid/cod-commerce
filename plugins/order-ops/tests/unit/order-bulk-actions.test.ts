@@ -2,6 +2,7 @@ import { Logger, type RequestContext } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OrderBulkActions } from '../../api/order-bulk-actions';
 import type { OrderActions } from '../../api/order-actions';
+import { InMemoryOrderOpsMeter } from '../fakes/in-memory-meter';
 import { CodOrderRowMissingError, IllegalTransitionError, OrderNotFoundError } from '../../domain/errors';
 
 const CTX = {} as RequestContext;
@@ -20,7 +21,8 @@ function fakeActions(failures: Readonly<Record<string, Error>> = {}) {
     cancel: (_ctx: RequestContext, id: unknown, body: unknown) =>
       answer(`cancel ${String(id)} ${JSON.stringify(body)}`, id),
   };
-  return { calls, bulk: new OrderBulkActions(fake as unknown as OrderActions) };
+  const meter = new InMemoryOrderOpsMeter();
+  return { calls, meter, bulk: new OrderBulkActions(fake as unknown as OrderActions, meter) };
 }
 
 afterEach(() => {
@@ -120,5 +122,21 @@ describe('the bulk status change', () => {
     const logged = info.mock.calls.map(([message]) => message);
     expect(logged).toContainEqual(JSON.stringify({ event: 'order-bulk.done', action: 'confirmed', ok: 1, refused: 1 }));
     expect(logged.join()).not.toMatch(/1234567|7654321/);
+  });
+
+  it.each([
+    ['confirmed', 'confirmed'],
+    ['canceled', 'canceled'],
+    ['pending', 'pending'],
+    ['Called twice', 'custom'],
+  ])('counts each order of a %s change by its outcome under the action %s', async (status, action) => {
+    // Arrange
+    const { meter, bulk } = fakeActions({ '2': new OrderNotFoundError() });
+
+    // Act
+    await bulk.setStatus(CTX, { ids: ['1', '2'], status });
+
+    // Assert
+    expect(meter.bulk).toEqual([`${action}:ok`, `${action}:refused`]);
   });
 });

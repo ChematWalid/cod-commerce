@@ -16,6 +16,7 @@ import { AdministratorService, type RequestContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES as C } from '../domain/constants';
 import { OrderListRefusedError } from '../domain/errors';
 import type { OrderListPort } from '../domain/ports/order-list.port';
+import type { ListReach } from '../domain/ports/order-ops-meter.port';
 import { administratorIdOf } from './settings-activity.adapter';
 
 /** Who a list page is read as: the session's reach, or the export worker's (D3446). */
@@ -59,6 +60,10 @@ export class OrderListAdapter implements OrderListPort<RequestContext> {
   async counts(ctx: RequestContext, query: OrderListQuery): Promise<CodOrderTabCounts> {
     const caller = await this.callerOf(ctx);
     return translated(this.tabs.counts(asOperationContext(ctx), { caller, query }));
+  }
+
+  reachOf(ctx: RequestContext): ListReach {
+    return listCallerOf(ctx).viewAllChannelIds.length > 0 ? 'all' : 'assigned';
   }
 
   /** How many rows the query finds within the caller's reach, counted no further than `cap` (an export's size). */

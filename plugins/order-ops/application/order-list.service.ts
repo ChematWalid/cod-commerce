@@ -1,4 +1,7 @@
 import { ORDER_LIST_TAB_IDS, type OrderListQuery, type OrderListTab } from '@cod/shared';
+import { MS_PER_SECOND, ORDER_OPS_SPANS } from '../domain/constants';
+import { searchKindOf } from '../domain/order-signals';
+import type { ListKind, OrderOpsMeter } from '../domain/ports/order-ops-meter.port';
 import type { OrderListPage, OrderListPort, OrderTabCount, OrderTabCounts } from '../domain/ports/order-list.port';
 
 /** A tab's count, named by its tab. */
@@ -23,20 +26,38 @@ const named = (counts: OrderTabCounts, tab: OrderListTab): NamedTabCount => ({ t
 
 /** The merchant orders list and its tab counts (D4200, D4201): the order-ops face of intake's list. */
 export class OrderListService<C> {
-  constructor(private readonly orders: OrderListPort<C>) {}
+  constructor(
+    private readonly orders: OrderListPort<C>,
+    private readonly meter: OrderOpsMeter,
+  ) {}
 
   /** One page of the caller's orders; an unfiltered tab also answers its count as `totalCount`, others none. */
-  async list(ctx: C, query: OrderListQuery): Promise<OrderListAnswer> {
-    const [page, counts] = await Promise.all([
-      this.orders.page(ctx, query),
-      isUnfiltered(query) ? this.orders.counts(ctx, query) : undefined,
-    ]);
-    return { ...page, totalCount: counts === undefined ? null : named(counts, query.tab ?? UNNAMED_TAB) };
+  list(ctx: C, query: OrderListQuery): Promise<OrderListAnswer> {
+    return this.observed(ctx, query, 'list', async () => {
+      const [page, counts] = await Promise.all([
+        this.orders.page(ctx, query),
+        isUnfiltered(query) ? this.orders.counts(ctx, query) : undefined,
+      ]);
+      return { ...page, totalCount: counts === undefined ? null : named(counts, query.tab ?? UNNAMED_TAB) };
+    });
   }
 
   /** Every tab's count within the query's stores and excluded statuses, in tab order. */
-  async counts(ctx: C, query: OrderListQuery): Promise<NamedTabCount[]> {
-    const counts = await this.orders.counts(ctx, query);
-    return ORDER_LIST_TAB_IDS.map((tab) => named(counts, tab));
+  counts(ctx: C, query: OrderListQuery): Promise<NamedTabCount[]> {
+    return this.observed(ctx, query, 'counts', async () => {
+      const counts = await this.orders.counts(ctx, query);
+      return ORDER_LIST_TAB_IDS.map((tab) => named(counts, tab));
+    });
+  }
+
+  /** `work` in a span and its duration on the histogram, a refusal or fault included. */
+  private async observed<T>(ctx: C, query: OrderListQuery, kind: ListKind, work: () => Promise<T>): Promise<T> {
+    const labels = { kind, search: searchKindOf(query.q), reach: this.orders.reachOf(ctx) };
+    const started = performance.now();
+    try {
+      return await this.meter.span(ORDER_OPS_SPANS.LIST, labels, work);
+    } finally {
+      this.meter.listQuery(labels, (performance.now() - started) / MS_PER_SECOND);
+    }
   }
 }

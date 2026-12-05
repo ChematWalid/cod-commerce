@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { RunOrderExportService } from '../../application/run-order-export.service';
 import type { OrderExportJob } from '../../domain/ports/order-export.port';
 import { FakeExportFiles, FakeExportJobs, FakeExportReads, sourceOf } from '../fakes/in-memory-exports';
+import { InMemoryOrderOpsMeter } from '../fakes/in-memory-meter';
 
 const STORE = '4200000000000000001';
 const ID = '7700000000000000002';
@@ -24,19 +25,24 @@ const queued: OrderExportJob = {
 };
 
 function runnerOver(rows: number, stored: readonly OrderExportJob[] = [queued]) {
-  const reads = new FakeExportReads(Array.from({ length: rows }, (_, index) => sourceOf(index)), rows);
+  const reads = new FakeExportReads(
+    Array.from({ length: rows }, (_, index) => sourceOf(index)),
+    rows,
+  );
   const files = new FakeExportFiles();
   const jobs = new FakeExportJobs(stored);
   const recorded: unknown[] = [];
+  const meter = new InMemoryOrderOpsMeter();
   const runner = new RunOrderExportService<string>({
     reads,
     files,
     jobs,
     units: { run: (ctx, work) => work(`tx:${ctx}`) },
     activity: { recordExport: (ctx, activity) => Promise.resolve(void recorded.push([ctx, activity])) },
+    meter,
     now: () => NOW,
   });
-  return { runner, reads, files, jobs, recorded };
+  return { runner, reads, files, jobs, recorded, meter };
 }
 
 describe('the queued orders export worker (D4207)', () => {
@@ -93,5 +99,47 @@ describe('the queued orders export worker (D4207)', () => {
 
     // Assert
     expect(jobs.moves).toEqual([`failed:${ID}:${CATALOG_IMPORT_JOB_ERROR_CODES.FAILED}`]);
+  });
+
+  describe('signals', () => {
+    it('counts a finished job done, as a job-mode export with its row bucket', async () => {
+      // Arrange
+      const { runner, meter } = runnerOver(730);
+
+      // Act
+      await runner.run('ctx', ID);
+
+      // Assert
+      expect(meter.done).toMatchObject([{ end: { exportId: ID, format: 'csv', mode: 'job' }, rowCount: 730 }]);
+      expect(meter.spans[0]).toMatchObject({
+        name: 'order-ops.export.write',
+        attributes: { kind: 'job', rows: '<=5000' },
+      });
+    });
+
+    it('counts a job whose filter grew past the cap as too_many_rows and still fails its row', async () => {
+      // Arrange
+      const { runner, meter, jobs } = runnerOver(ORDER_EXPORT_MAX_ROWS + 150);
+
+      // Act
+      await runner.run('ctx', ID);
+
+      // Assert
+      expect(meter.ended).toMatchObject([{ outcome: 'too_many_rows', end: { mode: 'job' } }]);
+      expect(jobs.moves.at(-1)).toBe(`failed:${ID}:order-ops.export-too-many-rows`);
+    });
+
+    it('counts a job that throws as failed and rethrows so the queue retries', async () => {
+      // Arrange
+      const { runner, files, meter } = runnerOver(3);
+      files.store = () => Promise.reject(new RangeError('disk full'));
+
+      // Act
+      const run = runner.run('ctx', ID);
+
+      // Assert
+      await expect(run).rejects.toThrow('disk full');
+      expect(meter.ended).toMatchObject([{ outcome: 'failed', error: { errorClass: 'RangeError' } }]);
+    });
   });
 });

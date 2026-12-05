@@ -167,3 +167,98 @@ groups:
         annotations:
           summary: The Postgres databases grew by more than 2 GiB in the last hour
           description: Find the growing table (pg_total_relation_size), then the writer; check visitor_event, visitor_session and abandoned_checkout first.
+
+  # Spam protection (issue 507, plugins/spam). Every signal is platform-wide: no label names a business or store, so
+  # an alert says "something is wrong with spam checks" and the runbook says how to find whose.
+  - name: cod-spam
+    rules:
+      # A false-positive storm: more than 30 % of storefront submits held for 30 min, with at least 3 submits a minute
+      # so a quiet night's few junk orders cannot fire it. Holds are not lost (merchants release them), but real
+      # buyers wait and get no confirmation call, so it pages in the day.
+      - alert: SpamHoldRateSpike
+        expr: |
+          (
+            sum(rate(spam_gate_decisions_total{verdict="hold"}[30m]))
+              /
+            sum(rate(spam_gate_decisions_total[30m]))
+          ) > 0.3
+          and
+          sum(rate(spam_gate_decisions_total[30m])) > 0.05
+        for: 15m
+        labels:
+          severity: page
+          page_hours: daytime
+        annotations:
+          summary: More than 30 % of storefront submits are held as spam
+          description: A built-in reason or a merchant rule may be holding real buyers. Check the hold reasons panel, then docs/ops/runbook.md "Spam protection".
+      # Velocity on Valkey fails open (D4503): over 10 % of gated submits weighed without it means spam checks are
+      # effectively off for device and phone velocity. Orders still flow, so it only notifies.
+      - alert: SpamVelocityStoreDown
+        expr: |
+          (
+            sum(rate(spam_velocity_unavailable_total[5m]))
+              /
+            sum(rate(spam_gate_decisions_total[5m]))
+          ) > 0.1
+        for: 10m
+        labels:
+          severity: notify
+        annotations:
+          summary: Spam velocity checks are failing open
+          description: Valkey is down, full or slower than 250 ms for the spam gate. Spam holds on velocity are off until it recovers.
+      # The gate weighs submits without the store's rules when they cannot be read (fail open, D4603): any steady
+      # failure means merchants' rules are silently not applied.
+      - alert: SpamRulesReadFailing
+        expr: sum(rate(spam_rules_unavailable_total[5m])) > 0
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: Merchant spam rules cannot be read for 15 minutes
+          description: Submits are weighed without the stores' rules. Check the api logs for spam.rules.unavailable and Postgres.
+      # "Not spam" throwing (not a 404 or 409): the merchant cannot place a held order.
+      - alert: SpamReleaseFailures
+        expr: sum(increase(spam_hold_releases_total{outcome="failed"}[15m])) > 2
+        labels:
+          severity: notify
+        annotations:
+          summary: More than 2 held-order releases failed in 15 minutes
+          description: Merchants cannot place held orders. Check the api logs for spam.release.failed and Sentry.
+      # The spam tasks' heartbeats: the daily summary runs every 15 min (3 intervals), the hold purge daily at 04:15
+      # (two missed runs). A summary store that fails does not fail the run: see the summary panel.
+      - alert: SpamTasksStalled
+        expr: |
+          max by (task) (scheduler_task_last_success_age_seconds{task="spam-daily-summary"}) > 2700
+          or
+          max by (task) (scheduler_task_last_success_age_seconds{task="intake-hold-purge"}) > 180000
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: A spam scheduled task has not succeeded on time
+          description: Daily summaries are not sent, or expired holds are not purged. Check the worker logs for the task id.
+
+  # Orders list and exports (P4.S2, plugins/order-ops). Platform-wide signals: no label names a business, store or
+  # order; the api and worker logs hold the ids (docs/ops/runbook.md, Orders list and exports).
+  - name: cod-order-ops
+    rules:
+      # Exports are the merchant's accounting and delivery sheets: a failure is lost work, but a filter over the cap
+      # (too_many_rows) is the merchant's, so only `failed` counts.
+      - alert: OrderExportFailures
+        expr: sum(increase(order_export_jobs_total{outcome="failed"}[30m])) > 3
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: More than 3 order exports failed in 30 minutes
+          description: Merchants cannot download their orders. Check the logs for order-export.failed (errorCode, errorClass), then docs/ops/runbook.md "Orders list and exports".
+      # The list is the merchant's main screen and its filters are indexed (EXPLAIN evidence, P4.S2): a p95 over 300 ms
+      # for 15 min means a filter lost its index or Postgres is slow.
+      - alert: OrderListSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(order_list_query_duration_seconds_bucket[5m]))) > 0.3
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: The orders list p95 is over 300 ms
+          description: A filter may have lost its index or Postgres is slow. Check the list panels by kind and reach, then docs/ops/runbook.md "Orders list and exports".

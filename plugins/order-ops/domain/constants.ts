@@ -114,3 +114,30 @@ export const EXPORT_ERROR_CODE_MAX_LENGTH = 64;
 export const EXPORT_REQUEUE_STALE_MS = 2 * 60_000;
 /** A `running` export untouched this long is failed `STALLED` by the reconciler (M3). */
 export const EXPORT_RUNNING_STALE_MS = 30 * 60_000;
+
+/** The platform meter and tracer the order-ops signals live on (P3.S5a, D3418). */
+export const ORDER_OPS_METER_NAME = 'cod-platform';
+
+/** Order-ops' metrics (P4.S2): labels are low-cardinality words, never a business, store, order or phone. */
+export const ORDER_OPS_METRICS = {
+  LIST_DURATION: 'order_list_query_duration',
+  EXPORT_DURATION: 'order_export_duration',
+  EXPORT_JOBS: 'order_export_jobs_total',
+  BULK_ACTIONS: 'order_bulk_actions_total',
+} as const;
+
+/** Span names of the slow paths. */
+export const ORDER_OPS_SPANS = { LIST: 'order-ops.list', EXPORT_WRITE: 'order-ops.export.write' } as const;
+
+/** JSON log `event` names of the export (the bulk and list ones live beside their emitters). */
+export const ORDER_EXPORT_EVENTS = {
+  QUEUED: 'order-export.queued',
+  DONE: 'order-export.done',
+  FAILED: 'order-export.failed',
+} as const;
+
+/** Row-count bucket edges of a span's `rows` attribute: an exact count would fan the traces out. */
+export const ORDER_EXPORT_ROW_BUCKETS = [100, 500, 5000, 20_000] as const;
+
+/** Milliseconds in a second, for the duration histograms (`performance.now()` counts milliseconds). */
+export const MS_PER_SECOND = 1000;

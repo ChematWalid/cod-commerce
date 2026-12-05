@@ -9,6 +9,8 @@ import {
   type Snowflake,
 } from '@cod/shared';
 import { OrderExportTooManyRowsError } from '../domain/errors';
+import type { OrderOpsMeter } from '../domain/ports/order-ops-meter.port';
+import { endedBy, settled } from './order-export-signals';
 import {
   downloadNameOf,
   headerIdsOf,
@@ -49,6 +51,7 @@ export interface ExportOrdersDeps<C> {
   readonly queue: OrderExportQueuePort<C>;
   readonly activity: OrderExportActivityPort<C>;
   readonly ids: { next(): string };
+  readonly meter: OrderOpsMeter;
   readonly now?: () => Date;
 }
 
@@ -88,21 +91,36 @@ export class ExportOrdersService<C> {
    */
   async export(ctx: C, request: OrderExportRequest): Promise<OrderExportView> {
     const query = exportQueryOf(request);
-    const queued = request.scope === 'all' && (await this.isLarge(ctx, query));
     const { template, script, format, storeId } = request;
     const header = headerIdsOf(templateColumnsOf(template)).map(request.label);
-    const order: ExportOrder = { id: this.deps.ids.next(), storeId, format, request: { template, query, header, script } };
+    const order: ExportOrder = {
+      id: this.deps.ids.next(),
+      storeId,
+      format,
+      request: { template, query, header, script },
+    };
+    const queued = request.scope === 'all' && (await this.isLarge(ctx, order));
     return queued ? this.queue(ctx, order) : this.writeNow(ctx, order, request.scope === 'page');
   }
 
   /** Counted no further than one past the cap: above the cap refused, above the sync bound queued. */
-  private async isLarge(ctx: C, query: OrderListQuery): Promise<boolean> {
-    const count = await this.deps.reads.countUpTo(ctx, query, ORDER_EXPORT_MAX_ROWS + 1);
-    if (count > ORDER_EXPORT_MAX_ROWS) throw new OrderExportTooManyRowsError();
+  private async isLarge(ctx: C, order: ExportOrder): Promise<boolean> {
+    const started = performance.now();
+    const count = await this.deps.reads.countUpTo(ctx, order.request.query, ORDER_EXPORT_MAX_ROWS + 1);
+    if (count > ORDER_EXPORT_MAX_ROWS) {
+      const error = new OrderExportTooManyRowsError();
+      endedBy(this.deps.meter, { exportId: order.id, format: order.format, mode: 'sync' }, started, error);
+      throw error;
+    }
     return count > ORDER_EXPORT_SYNC_MAX_ROWS;
   }
 
-  private async writeNow(ctx: C, order: ExportOrder, single: boolean): Promise<OrderExportView> {
+  private writeNow(ctx: C, order: ExportOrder, single: boolean): Promise<OrderExportView> {
+    const ref = { exportId: order.id, format: order.format, mode: 'sync' } as const;
+    return settled(this.deps.meter, ref, () => this.write(ctx, order, single));
+  }
+
+  private async write(ctx: C, order: ExportOrder, single: boolean): Promise<OrderExportView> {
     const { request } = order;
     const walk = { query: request.query, script: request.script, single, max: ORDER_EXPORT_MAX_ROWS };
     const rows = await readExportCells(this.deps.reads, ctx, walk, templateColumnsOf(request.template));
@@ -110,7 +128,12 @@ export class ExportOrdersService<C> {
     await this.deps.files.store(ctx, ref, await this.deps.files.write(order.format, request.header, rows));
     await this.deps.units.run(ctx, async (tx) => {
       await this.deps.jobs.create(tx, this.jobOf(order, 'done', rows.length));
-      await this.deps.activity.recordExport(tx, { ...ref, template: request.template, format: order.format, rowCount: rows.length });
+      await this.deps.activity.recordExport(tx, {
+        ...ref,
+        template: request.template,
+        format: order.format,
+        rowCount: rows.length,
+      });
     });
     const name = downloadNameOf(order.storeId, this.now());
     const downloadUrl = await this.deps.files.downloadUrl(ctx, ref, { name, format: order.format });
@@ -121,6 +144,7 @@ export class ExportOrdersService<C> {
   private async queue(ctx: C, order: ExportOrder): Promise<OrderExportView> {
     await this.deps.units.run(ctx, (tx) => this.deps.jobs.create(tx, this.jobOf(order, 'queued', 0)));
     await this.deps.queue.enqueue(ctx, { storeId: order.storeId, exportId: order.id });
+    this.deps.meter.exportQueued(order.id, order.format);
     return { id: order.id, status: 'queued', format: order.format, rowCount: 0, downloadUrl: null, errorCode: null };
   }
 

@@ -9,7 +9,14 @@ export type OtlpKind = 'gauge' | 'counter' | 'updown' | 'histogram';
 
 /** Where an emitted metric comes from, so the test can prove it exists. */
 export type MetricSource =
-  'instrumentation-http' | 'runtime-node' | 'redis' | 'postgresql' | 'httpcheck' | 'order-intake';
+  | 'instrumentation-http'
+  | 'runtime-node'
+  | 'redis'
+  | 'postgresql'
+  | 'httpcheck'
+  | 'order-intake'
+  | 'spam'
+  | 'order-ops';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -47,6 +54,23 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'httpcheck', name: 'httpcheck.error', unit: '{error}', kind: 'updown' },
   // Counters the order intake creates on the platform meter (plugins/order-intake/domain/visitor-constants.ts, #356).
   { source: 'order-intake', name: 'visitor_events_dropped_total', unit: '{event}', kind: 'counter' },
+  // The spam signals on the platform meter (plugins/spam/domain/constants.ts `SPAM_METRICS`, issue 507).
+  { source: 'spam', name: 'spam_gate_decisions_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_hold_reasons_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_gate_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'spam', name: 'spam_rule_matches_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_rules_invalid_rows_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_rules_unavailable_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_velocity_unavailable_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_backtests_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_backtest_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'spam', name: 'spam_hold_releases_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_daily_summary_stores_total', unit: '', kind: 'counter' },
+  // The orders list, export and bulk signals on the platform meter (plugins/order-ops/domain/constants.ts `ORDER_OPS_METRICS`, P4.S2).
+  { source: 'order-ops', name: 'order_list_query_duration', unit: 's', kind: 'histogram' },
+  { source: 'order-ops', name: 'order_export_duration', unit: 's', kind: 'histogram' },
+  { source: 'order-ops', name: 'order_export_jobs_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_bulk_actions_total', unit: '', kind: 'counter' },
 ];
 
 /** OTLP units the Prometheus translation spells out; `{…}` annotations are dropped. */

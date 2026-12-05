@@ -35,6 +35,7 @@ import { SettingsGate } from './api/settings-gate';
 import { SettingsController } from './api/settings.controller';
 import { SettingsResolver } from './api/settings.resolver';
 import { OrderListService } from './application/order-list.service';
+import { ORDER_OPS_METER, type OrderOpsMeter } from './domain/ports/order-ops-meter.port';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
@@ -99,8 +100,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     OrderListAdapter,
     {
       provide: OrderListService,
-      useFactory: (list: OrderListAdapter) => new OrderListService(list),
-      inject: [OrderListAdapter],
+      useFactory: (list: OrderListAdapter, meter: OrderOpsMeter) => new OrderListService(list, meter),
+      inject: [OrderListAdapter, ORDER_OPS_METER],
     },
     OrderList,
     OrderBulkActions,

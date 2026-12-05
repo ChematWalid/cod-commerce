@@ -10,6 +10,7 @@ import { ExportOrdersService, type OrderExportRequest } from '../../application/
 import { OrderExportTooManyRowsError } from '../../domain/errors';
 import type { OrderExportSource } from '../../domain/order-export';
 import { FakeExportFiles, FakeExportJobs, FakeExportReads, sourceOf } from '../fakes/in-memory-exports';
+import { InMemoryOrderOpsMeter } from '../fakes/in-memory-meter';
 
 const STORE = toSnowflake('4200000000000000001');
 const NOW = new Date('2026-12-05T10:00:00.000Z');
@@ -31,6 +32,7 @@ function serviceOver(rows: readonly OrderExportSource[], count = rows.length) {
   const jobs = new FakeExportJobs();
   const recorded: unknown[] = [];
   const enqueued: unknown[] = [];
+  const meter = new InMemoryOrderOpsMeter();
   const service = new ExportOrdersService<string>({
     reads,
     files,
@@ -39,9 +41,10 @@ function serviceOver(rows: readonly OrderExportSource[], count = rows.length) {
     queue: { enqueue: (_ctx, ref) => Promise.resolve(void enqueued.push(ref)) },
     activity: { recordExport: (ctx, activity) => Promise.resolve(void recorded.push([ctx, activity])) },
     ids: { next: () => '7700000000000000001' },
+    meter,
     now: () => NOW,
   });
-  return { service, reads, files, jobs, recorded, enqueued };
+  return { service, reads, files, jobs, recorded, enqueued, meter };
 }
 
 describe('the orders export (D4209)', () => {
@@ -133,5 +136,65 @@ describe('the orders export (D4209)', () => {
       query: { storeIds: [STORE], tab: 'ready', limit: ORDER_LIST_PAGE_MAX },
     });
     expect(enqueued).toEqual([{ storeId: STORE, exportId: '7700000000000000001' }]);
+  });
+
+  describe('signals', () => {
+    it('counts a request-time export done with its duration, row bucket and span', async () => {
+      // Arrange
+      const { service, meter } = serviceOver(Array.from({ length: 230 }, (_, index) => sourceOf(index)));
+
+      // Act
+      await service.export('ctx', requestOf());
+
+      // Assert
+      expect(meter.done).toMatchObject([
+        { end: { exportId: '7700000000000000001', format: 'csv', mode: 'sync' }, rowCount: 230 },
+      ]);
+      expect(meter.spans).toEqual([
+        { name: 'order-ops.export.write', attributes: { kind: 'sync', format: 'csv', rows: '<=500' } },
+      ]);
+    });
+
+    it('counts a filter over the cap as too_many_rows, not failed', async () => {
+      // Arrange
+      const { service, meter } = serviceOver([], ORDER_EXPORT_MAX_ROWS + 1);
+
+      // Act
+      await service.export('ctx', requestOf()).catch(() => undefined);
+
+      // Assert
+      expect(meter.ended).toMatchObject([
+        {
+          outcome: 'too_many_rows',
+          error: { code: 'order-ops.export-too-many-rows', errorClass: 'OrderExportTooManyRowsError' },
+        },
+      ]);
+      expect(meter.done).toEqual([]);
+    });
+
+    it('counts an export whose file cannot be written as failed with the error class, and rethrows', async () => {
+      // Arrange
+      const { service, files, meter } = serviceOver(Array.from({ length: 3 }, (_, index) => sourceOf(index)));
+      files.store = () => Promise.reject(new TypeError('bucket down'));
+
+      // Act
+      const started = service.export('ctx', requestOf());
+
+      // Assert
+      await expect(started).rejects.toThrow('bucket down');
+      expect(meter.ended).toMatchObject([{ outcome: 'failed', error: { code: 'unknown', errorClass: 'TypeError' } }]);
+    });
+
+    it('tells the meter a large export was queued, once the worker has it', async () => {
+      // Arrange
+      const { service, meter } = serviceOver([], ORDER_EXPORT_SYNC_MAX_ROWS + 1);
+
+      // Act
+      await service.export('ctx', requestOf());
+
+      // Assert
+      expect(meter.queued).toEqual(['7700000000000000001']);
+      expect(meter.done).toEqual([]);
+    });
   });
 });

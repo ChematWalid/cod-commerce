@@ -1,4 +1,5 @@
 import type { OrderListQuery, OrderListTab } from '@cod/shared';
+import type { ListReach } from './order-ops-meter.port';
 
 /** An order row as intake's list answers it (D4200): order-ops passes it through untouched. */
 export type OrderListRow = Readonly<Record<string, unknown>>;
@@ -38,4 +39,6 @@ export interface OrderListPort<C> {
   page(ctx: C, query: OrderListQuery): Promise<OrderListPage>;
   /** @throws {@link OrderListRefusedError} for a store the caller may not list */
   counts(ctx: C, query: OrderListQuery): Promise<OrderTabCounts>;
+  /** `all` when the caller holds `orders.view-all` anywhere, else `assigned`: a metric label, not a permission check. */
+  reachOf(ctx: C): ListReach;
 }

@@ -1,6 +1,8 @@
 import { type BulkStatusResult, bulkStatusBodySchema } from '@cod/shared';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Logger, type RequestContext } from '@vendure/core';
+import { bulkActionLabelOf } from '../domain/order-signals';
+import { ORDER_OPS_METER, type OrderOpsMeter } from '../domain/ports/order-ops-meter.port';
 import { isOrderRefusal } from './error-mapping';
 import { OrderActions } from './order-actions';
 import { parseInput } from './request-body';
@@ -15,7 +17,10 @@ const DONE_EVENT = 'order-bulk.done';
  */
 @Injectable()
 export class OrderBulkActions {
-  constructor(private readonly actions: OrderActions) {}
+  constructor(
+    private readonly actions: OrderActions,
+    @Inject(ORDER_OPS_METER) private readonly meter: OrderOpsMeter,
+  ) {}
 
   /**
    * Sets `status` on each id, sequentially; `canceled` goes through the cancel action with its reason and note. Answers
@@ -31,7 +36,12 @@ export class OrderBulkActions {
         ? (id: string) => this.actions.cancel(ctx, id, { cancelReasonId, note })
         : (id: string) => this.actions.setStatus(ctx, id, { status });
     const results: BulkStatusResult[] = [];
-    for (const id of new Set(ids)) results.push(await outcomeOf(id, act));
+    const action = bulkActionLabelOf(status);
+    for (const id of new Set(ids)) {
+      const result = await outcomeOf(id, act);
+      this.meter.bulkAction(action, result.ok ? 'ok' : 'refused');
+      results.push(result);
+    }
     const ok = results.filter((result) => result.ok).length;
     // Counts only: ids would let the log join orders to buyers (D3525).
     Logger.info(JSON.stringify({ event: DONE_EVENT, action: status, ok, refused: results.length - ok }), LOG_CONTEXT);

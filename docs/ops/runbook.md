@@ -26,6 +26,8 @@ Rules that hold for every procedure:
 | Cloudflare is down or misbehaving | [Cloudflare DNS-only fallback](#cloudflare-dns-only-fallback) |
 | A secret leaked or is due | [Secret rotation](#secret-rotation) |
 | Valkey, worker or database trouble | [Known failure behaviour](#known-failure-behaviour) |
+| A `Spam*` alert | [Spam protection](#spam-protection) |
+| `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -209,3 +211,34 @@ Measured locally by `scripts/ops/chaos-local.sh` (results and caveats: `docs/ops
   `sudo reboot`, then check `cod-edge-firewall.service`, `docker compose ps` in `/opt/cod` and each role's `/readyz`.
 - **Data tier won't start** (the Ansible task hides output with `no_log`): run `docker compose up` by hand in
   `/opt/cod` as root to see the error, without printing `.env`.
+
+## Spam protection
+
+Signals of `plugins/spam` (issue 507): dashboard `Order ops` (`ops/grafana/dashboards/order-ops.json`), alerts in the
+`cod-spam` group of `ops/alerts/rules.yml`. Metrics carry no business, store, rule or phone label; the api logs do,
+as ids only: search the JSON `event` names below to find whose store is affected.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `SpamHoldRateSpike` (page, daytime) | Over 30 % of submits held for 30 min with traffic: real buyers may be held. | On the dashboard, find the reason that rose in "Hold reasons". `RULE`: a merchant rule; the recent holds' reasons (`intake_hold`) name its id and store, so ask that merchant to fix or switch it off. `JUNK_PHONE`, `DEVICE_VELOCITY`, `PHONE_VELOCITY`: a recent deploy changed a built-in check, roll back. `RATE_LIMIT_*`, `TURNSTILE_FAILED`: a flood or a Turnstile outage, check Cloudflare. Held orders stay 30 days; merchants release them with "Not spam". The 30 % line is a first guess: tune it to the measured normal share. |
+| `SpamVelocityStoreDown` (notify) | Over 10 % of submits weighed without device and phone velocity (`spam.velocity.unavailable`). Orders still flow; velocity holds are off. | Check Valkey (`/readyz`, `ValkeyMemory*`) and its latency: the gate waits 250 ms at most. Recovers by itself once Valkey answers. |
+| `SpamRulesReadFailing` (notify) | Stores' rules unread for 15 min (`spam.rules.unavailable`, with `errorClass`): submits are weighed without them. | Check Postgres and the api logs. A single store's rows that no longer read are `spam.rules.invalid_row` (skipped, not an outage): the merchant sees them flagged and deletes them. |
+| `SpamReleaseFailures` (notify) | "Not spam" threw more than twice in 15 min (`spam.release.failed`, with `holdId` and `errorClass`). A 404 or 409 is not a failure. | Find the error in Sentry by time; the hold stays held, so nothing is lost. |
+| `SpamTasksStalled` (notify) | `spam-daily-summary` (every 15 min) or `intake-hold-purge` (daily 04:15 UTC) has not succeeded on time. | Check the worker logs for `Scheduled task <id> failed`. A store whose summary fails is `spam.daily_summary.store_failed` and retried at the next run; it never fails the task, so watch the "Daily summaries" panel. |
+
+## Orders list and exports
+
+Signals of the orders list, bulk status change and export in `plugins/order-ops` (P4.S2): panels at the bottom of the
+dashboard `Order ops`, alerts in the `cod-order-ops` group of `ops/alerts/rules.yml`. Metrics carry no business, store,
+order or phone label; the api and worker logs carry the export id, so search the JSON `event` names below. Logs never
+hold a search text, phone, name or address.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `OrderExportFailures` (notify) | More than 3 exports ended `failed` in 30 min (`order-export.failed`, with `errorCode` and `errorClass`). A filter over 20 000 orders is `too_many_rows`, the merchant's, and does not count. | Find `order-export.failed` in the logs and read `errorClass`: a storage error (`S3ServiceException`, `TimeoutError`) means Garage is unreachable or full (see [Garage](#garage): check the bucket and its keys); a database error means Postgres. Then read the export row: `select id, status, "errorCode", "rowCount", "updatedAt" from order_export_job where id = '<exportId>'`. A `running` row older than 30 min is failed `STALLED` by the reconciler, a `queued` one older than 2 min is re-enqueued. |
+| `OrderListSlow` (notify) | The p95 of list and tab-count reads has been over 300 ms for 15 min. | On the dashboard, see whether `list` or `counts` and `all` or `assigned` rose. Take the slow filter from a merchant report or the api's slow-query log, run `EXPLAIN (ANALYZE, BUFFERS)` on it (the P4.S2 evidence folder `docs/evidence/P4.S2/explain/` holds the expected plans), and look for a seq scan on `cod_order`: a missing index after a migration, or stale statistics (`ANALYZE cod_order`). Check Postgres load before blaming the query. |
+
+Re-running an export: the dashboard's "Export" button starts a new one with the same filters, so ask the merchant to
+repeat it. A `failed` row is never retried by hand; a queued one lost by a crashed worker stays `queued` until the
+reconciler re-enqueues it (2 min). `order-export.queued`, `order-export.done` and `order-export.failed` are the events
+of one export's life; the `order-bulk.done` and `order-list.refused` events carry counts and a refusal code only.

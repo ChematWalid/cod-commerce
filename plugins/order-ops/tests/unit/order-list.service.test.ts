@@ -2,6 +2,7 @@ import { orderListQuerySchema } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { OrderListService } from '../../application/order-list.service';
 import type { OrderListPage, OrderListPort, OrderTabCounts } from '../../domain/ports/order-list.port';
+import { InMemoryOrderOpsMeter } from '../fakes/in-memory-meter';
 
 const COUNTS: OrderTabCounts = {
   all: { count: 12, capped: false },
@@ -28,6 +29,7 @@ function fakeList(): OrderListPort<string> & { readonly asked: string[] } {
       asked.push(`counts:${ctx}`);
       return Promise.resolve(COUNTS);
     },
+    reachOf: () => 'all',
   };
 }
 
@@ -44,7 +46,7 @@ describe('the orders list service', () => {
     });
 
     // Act
-    const answer = await new OrderListService(list).list('ctx', query);
+    const answer = await new OrderListService(list, new InMemoryOrderOpsMeter()).list('ctx', query);
 
     // Assert
     expect(answer).toEqual({ ...PAGE, totalCount: { tab: 'ready', count: 1000, capped: true } });
@@ -52,7 +54,7 @@ describe('the orders list service', () => {
 
   it('counts every order when no tab is named, as the list then shows every state', async () => {
     // Act
-    const answer = await new OrderListService(fakeList()).list('ctx', {});
+    const answer = await new OrderListService(fakeList(), new InMemoryOrderOpsMeter()).list('ctx', {});
 
     // Assert
     expect(answer.totalCount).toEqual({ tab: 'all', count: 12, capped: false });
@@ -63,7 +65,10 @@ describe('the orders list service', () => {
     const list = fakeList();
 
     // Act
-    const answer = await new OrderListService(list).list('ctx', { tab: 'to-confirm', wilayaCodes: ['16'] });
+    const answer = await new OrderListService(list, new InMemoryOrderOpsMeter()).list('ctx', {
+      tab: 'to-confirm',
+      wilayaCodes: ['16'],
+    });
 
     // Assert
     expect(answer.totalCount).toBeNull();
@@ -72,7 +77,7 @@ describe('the orders list service', () => {
 
   it('answers the tab counts in tab order, each named', async () => {
     // Act
-    const counts = await new OrderListService(fakeList()).counts(
+    const counts = await new OrderListService(fakeList(), new InMemoryOrderOpsMeter()).counts(
       'ctx',
       orderListQuerySchema.parse({ storeIds: ['7'] }),
     );
@@ -84,5 +89,38 @@ describe('the orders list service', () => {
       { tab: 'callbacks', count: 2, capped: false },
       { tab: 'ready', count: 1000, capped: true },
     ]);
+  });
+
+  it.each([
+    [undefined, 'none'],
+    ['#12', 'exact'],
+    ['0555123456', 'exact'],
+    ['Amine Benali', 'fuzzy'],
+  ] as const)('times a page read for search %s as %s, in a span of the same labels', async (q, search) => {
+    // Arrange
+    const meter = new InMemoryOrderOpsMeter();
+    const service = new OrderListService(fakeList(), meter);
+
+    // Act
+    await service.list('ctx', orderListQuerySchema.parse(q === undefined ? {} : { q }));
+
+    // Assert
+    const labels = { kind: 'list', search, reach: 'all' };
+    expect(meter.lists).toMatchObject([{ labels }]);
+    expect(meter.spans).toEqual([{ name: 'order-ops.list', attributes: labels }]);
+  });
+
+  it('times the counts read as kind counts and still records a read that was refused', async () => {
+    // Arrange
+    const meter = new InMemoryOrderOpsMeter();
+    const refusing = { ...fakeList(), counts: () => Promise.reject(new Error('refused')) };
+    const service = new OrderListService(refusing, meter);
+
+    // Act
+    const read = service.counts('ctx', {});
+
+    // Assert
+    await expect(read).rejects.toThrow('refused');
+    expect(meter.lists).toMatchObject([{ labels: { kind: 'counts', search: 'none', reach: 'all' } }]);
   });
 });

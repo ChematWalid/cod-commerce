@@ -1,7 +1,9 @@
 import type { Provider } from '@nestjs/common';
+import { ORDER_OPS_METER } from '../domain/ports/order-ops-meter.port';
 import { TypeOrmCancelReasonStore } from './cancel-reason.repository';
 import { TypeOrmCustomStatusStore } from './custom-status.repository';
 import { ConsistencyCheckReader } from './consistency-check.reader';
+import { OtelOrderOpsMeter } from './order-ops.metrics';
 import { TypeOrmOrderCommentStore } from './order-comment.repository';
 import { TypeOrmOrderEventStore } from './order-event.repository';
 import { OrderEventsBootstrap } from './order-events-bootstrap';
@@ -20,4 +22,5 @@ export const ORDER_OPS_PROVIDERS: Provider[] = [
   OrderMoveRecorder,
   OrderOpsTransitions,
   ConsistencyCheckReader,
+  { provide: ORDER_OPS_METER, useClass: OtelOrderOpsMeter },
 ];
