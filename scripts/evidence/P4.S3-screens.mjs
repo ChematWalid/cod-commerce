@@ -178,7 +178,8 @@ async function createShots(page, lang, vp) {
 }
 
 async function duplicateShot(page, lang, vp) {
-  await open(page, `/cod-orders/create?duplicate=${orderId}`, ORDER_CREATE_TEST_ID);
+  // The app's own link quotes the id (a string), so the router keeps all 18 digits; a bare number would round.
+  await open(page, `/cod-orders/create?duplicate=%22${orderId}%22`, ORDER_CREATE_TEST_ID);
   await page.getByTestId(DUPLICATE_BANNER_TEST_ID).waitFor({ timeout: PAGE_TIMEOUT_MS });
   await totalIsPriced(page);
   await shoot(page, lang, `duplicate-${lang}-${vp}`);
