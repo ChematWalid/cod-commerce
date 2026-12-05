@@ -10,6 +10,7 @@ import { VendureOrderEditor } from '../edit/vendure-order-editor';
 import { TypeOrmOrderCommentStore } from '../order-comment.repository';
 import { VendureAdministratorNames } from './administrator-names.adapter';
 import { BAN_CAPABILITY_REGISTRAR, BanCapabilities } from './ban-capability.registry';
+import { GeoCommuneNames } from './commune-names.adapter';
 import { CodOrderSources } from './order-source.adapter';
 import { CatalogueVariantNames } from './variant-names.adapter';
 
@@ -27,6 +28,7 @@ type DetailDeps = [
   TypeOrmOrderCommentStore,
   VendureAdministratorNames,
   BanCapabilities,
+  GeoCommuneNames,
 ];
 
 /** The order detail read model over its adapters (D4306, D4308); the edit adapters come from EDIT_PROVIDERS. */
@@ -35,15 +37,16 @@ export const DETAIL_PROVIDERS: Provider[] = [
   CatalogueVariantNames,
   VendureAdministratorNames,
   BanCapabilities,
+  GeoCommuneNames,
   { provide: BAN_CAPABILITY_REGISTRAR, useExisting: BanCapabilities },
   {
     provide: OrderDetailService,
     useFactory: (...deps: DetailDeps) => {
       const [orders, projection, editor, sources, variants, manual, statuses, fields, values, comments] = deps;
-      const [, , , , , , , , , , administrators, ban] = deps;
+      const [, , , , , , , , , , administrators, ban, communes] = deps;
       return new OrderDetailService({
         ...{ orders, projection, editor, sources, variants, manual, statuses, fields, values, comments },
-        ...{ administrators, ban },
+        ...{ administrators, ban, communes },
       });
     },
     inject: [
@@ -59,6 +62,7 @@ export const DETAIL_PROVIDERS: Provider[] = [
       TypeOrmOrderCommentStore,
       VendureAdministratorNames,
       BanCapabilities,
+      GeoCommuneNames,
     ],
   },
 ];

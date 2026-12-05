@@ -6,6 +6,7 @@ import type {
   OrderDetailItem,
   OrderDetailTotals,
   PaymentPill,
+  PlaceName,
   ShippingPriceSource,
 } from '@cod/shared';
 import { z } from 'zod';
@@ -70,12 +71,13 @@ export function itemViewsOf(items: readonly EditItem[], names: ReadonlyMap<strin
 }
 
 /** The buyer for the page: a masked order (quota, P9.S1) carries no phone anywhere in the view. */
-export function buyerViewOf(buyer: EditBuyer, isMasked: boolean): OrderDetailBuyer {
+export function buyerViewOf(buyer: EditBuyer, isMasked: boolean, communeName: PlaceName | null): OrderDetailBuyer {
   return {
     name: buyer.customerName,
     phone: isMasked ? null : buyer.phoneE164,
     wilayaCode: buyer.wilayaCode,
     communeOns: buyer.communeOns,
+    communeName,
     address: buyer.address,
     deliveryType: buyer.deliveryType,
     note: buyer.buyerNote,

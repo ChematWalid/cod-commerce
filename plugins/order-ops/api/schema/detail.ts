@@ -37,12 +37,19 @@ export const detailAdminApiSchema = gql`
     itemCount: Int!
   }
 
+  "A place as the geo directory names it, in Latin and Arabic."
+  type CodOrderPlaceName {
+    name: String!
+    arabicName: String!
+  }
+
   "The buyer; \`phone\` is null for a masked order."
   type CodOrderDetailBuyer {
     name: String!
     phone: String
     wilayaCode: String!
     communeOns: String!
+    communeName: CodOrderPlaceName
     address: String
     deliveryType: String!
     note: String

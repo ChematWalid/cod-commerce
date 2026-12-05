@@ -29,6 +29,7 @@ export interface OrderDetailBuyerDto {
   readonly phone: string | null;
   readonly wilayaCode: string;
   readonly communeOns: string;
+  readonly communeName: { readonly name: string; readonly arabicName: string } | null;
   readonly address: string | null;
   readonly deliveryType: string;
   readonly note: string | null;

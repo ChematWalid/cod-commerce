@@ -4,7 +4,15 @@ import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { ORDER_BAN_TEST_ID, ORDER_BUYER_TEST_ID } from '../constants';
 import type { OrderDetailDto } from '../dto';
-import { canEditContact, historyCountsOf, isMasked, showsBan, showsHistory, wilayaNameOf } from '../model/buyer';
+import {
+  canEditContact,
+  communeNameOf,
+  historyCountsOf,
+  isMasked,
+  showsBan,
+  showsHistory,
+  wilayaNameOf,
+} from '../model/buyer';
 import { useClientHistory } from '../queries';
 import { Count, Fact } from './atoms';
 import { CardError } from './states';
@@ -60,6 +68,18 @@ interface BuyerCardProps {
   readonly onBan?: () => void;
 }
 
+/** The commune by name, with its ONS code beside it for the dispatcher; the code alone when geo has no name. */
+function CommuneLabel({ buyer }: { readonly buyer: OrderDetailDto['buyer'] }): ReactNode {
+  const { i18n } = useLingui();
+  const name = communeNameOf(buyer, i18n.locale);
+  if (name === null) return <LtrRun>{buyer.communeOns}</LtrRun>;
+  return (
+    <>
+      <bdi>{name}</bdi> (<LtrRun>{buyer.communeOns}</LtrRun>)
+    </>
+  );
+}
+
 /** The buyer's facts; the phone is a call link, or a note that it is hidden on a masked order. */
 function BuyerFacts({ buyer }: { readonly buyer: OrderDetailDto['buyer'] }): ReactNode {
   const { i18n } = useLingui();
@@ -83,7 +103,7 @@ function BuyerFacts({ buyer }: { readonly buyer: OrderDetailDto['buyer'] }): Rea
       <Fact labelId="order-ops.detail-buyer-place">
         {wilayaNameOf(buyer.wilayaCode, i18n.locale)}
         {' · '}
-        <LtrRun>{buyer.communeOns}</LtrRun>
+        <CommuneLabel buyer={buyer} />
       </Fact>
       {buyer.address !== null && (
         <Fact labelId="order-ops.detail-buyer-address">

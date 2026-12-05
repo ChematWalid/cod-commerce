@@ -1,4 +1,4 @@
-import type { Attribution, OrderChannel, TenantScope } from '@cod/shared';
+import type { Attribution, OrderChannel, PlaceName, TenantScope } from '@cod/shared';
 
 /** What the catalogue calls a variant. */
 export interface VariantName {
@@ -14,6 +14,12 @@ export interface VariantNames {
     storeId: string,
     variantIds: readonly string[],
   ): Promise<ReadonlyMap<string, VariantName>>;
+}
+
+/** Names a commune from the geo directory. */
+export interface CommuneNames {
+  /** The commune's name; null when the wilaya or commune code is not in the directory. */
+  nameOf(wilayaCode: string, communeOns: string): Promise<PlaceName | null>;
 }
 
 /** Where an order came from, as the `cod_order` row records it. */

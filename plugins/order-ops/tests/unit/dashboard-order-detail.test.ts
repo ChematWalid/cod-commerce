@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CustomFieldDefinitionDto, OrderDetailDto } from '../../dashboard/order-detail/dto';
 import {
   canEditContact,
+  communeNameOf,
   historyCountsOf,
   showsBan,
   showsHistory,
@@ -34,6 +35,7 @@ const ORDER: OrderDetailDto = {
     phone: '+213551234567',
     wilayaCode: '16',
     communeOns: '1601',
+    communeName: { name: 'Alger Centre', arabicName: 'الجزائر الوسطى' },
     address: null,
     deliveryType: 'home',
     note: null,
@@ -105,6 +107,14 @@ describe('order page buyer rules', () => {
     const counts = historyCountsOf({ orders: 4, delivered: 3, returned: 1, cancelled: 0 });
 
     expect(counts.map((entry) => entry.count)).toEqual([4, 3, 1]);
+  });
+
+  it('names the commune in the display language, and gives none when geo does not know it', () => {
+    expect([communeNameOf(ORDER.buyer, 'ar'), communeNameOf(ORDER.buyer, 'en')]).toEqual([
+      'الجزائر الوسطى',
+      'Alger Centre',
+    ]);
+    expect(communeNameOf({ ...ORDER.buyer, communeName: null }, 'en')).toBeNull();
   });
 
   it('names a wilaya in the display language and falls back to its code', () => {

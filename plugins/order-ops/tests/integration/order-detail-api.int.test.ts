@@ -54,7 +54,11 @@ describe('order detail read model (P4.S3 Task 11, D4306, D4308)', () => {
     expect((totals['subtotal'] ?? 0) - (row['discountTotal'] as number) + (totals['shipping'] ?? 0)).toBe(
       totals['total'],
     );
-    expect(detail['buyer']).toMatchObject({ phone: '+213555123456' });
+    expect(detail['buyer']).toMatchObject({
+      phone: '+213555123456',
+      communeOns: '1601',
+      communeName: { name: expect.any(String) as string, arabicName: expect.any(String) as string },
+    });
     expect(detail['allowedActions']).toEqual(
       expect.arrayContaining(['confirm', 'cancel', 'schedule', 'mark_spam', 'duplicate', 'edit', 'discount']),
     );

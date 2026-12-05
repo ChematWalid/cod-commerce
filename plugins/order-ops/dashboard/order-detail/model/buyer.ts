@@ -23,6 +23,12 @@ export function wilayaNameOf(code: string, language: string): string {
   return language.split(/[-_]/)[0] === 'ar' ? names.ar : names.fr;
 }
 
+/** The commune's name in the display language (Arabic, else the Latin one); null when geo does not know it. */
+export function communeNameOf(buyer: OrderDetailDto['buyer'], language: string): string | null {
+  if (buyer.communeName === null) return null;
+  return language.split(/[-_]/)[0] === 'ar' ? buyer.communeName.arabicName : buyer.communeName.name;
+}
+
 /** A masked order (quota) carries no phone, so nothing that needs the phone is offered for it. */
 export const isMasked = (order: OrderDetailDto): boolean => order.buyer.phone === null;
 

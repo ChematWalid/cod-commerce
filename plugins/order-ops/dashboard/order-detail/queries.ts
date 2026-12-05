@@ -23,7 +23,7 @@ const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(i
   items { variantId productId name sku quantity unitPrice lineTotal originalUnitPrice kind }
   totals { subtotal shipping shippingPriceSource discountTotal total itemCount }
   discounts { kind amount offerId code id note actorId createdAt }
-  buyer { name phone wilayaCode communeOns address deliveryType note }
+  buyer { name phone wilayaCode communeOns communeName { name arabicName } address deliveryType note }
   source { channel source }
   customFields { values missingFields }
   people { id name }

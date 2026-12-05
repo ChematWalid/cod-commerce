@@ -79,12 +79,19 @@ export interface OrderDetailTotals {
   itemCount: number;
 }
 
-/** The buyer; `phone` is null for a masked order (quota, P9.S1). */
+/** A place as the geo directory names it, in the two scripts the dashboard shows (Latin, Arabic). */
+export interface PlaceName {
+  name: string;
+  arabicName: string;
+}
+
+/** The buyer; `phone` is null for a masked order (quota, P9.S1); `communeName` is null when geo does not know the code. */
 export interface OrderDetailBuyer {
   name: string;
   phone: string | null;
   wilayaCode: string;
   communeOns: string;
+  communeName: PlaceName | null;
   address: string | null;
   deliveryType: 'home' | 'stopdesk';
   note: string | null;

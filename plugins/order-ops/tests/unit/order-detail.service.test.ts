@@ -1,3 +1,4 @@
+import type { PlaceName } from '@cod/shared';
 import { type PermissionKey, toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
@@ -28,6 +29,7 @@ describe('OrderDetailService (D4308)', () => {
   let edit: InMemoryEditPorts;
   let source: OrderSource;
   let canBan: boolean;
+  let commune: PlaceName | null;
   let service: OrderDetailService;
 
   beforeEach(() => {
@@ -45,6 +47,7 @@ describe('OrderDetailService (D4308)', () => {
     };
     source = SOURCE;
     canBan = false;
+    commune = { name: 'Alger Centre', arabicName: 'الجزائر الوسطى' };
     const ports: OrderDetailPorts = {
       orders,
       projection: edit,
@@ -92,6 +95,7 @@ describe('OrderDetailService (D4308)', () => {
           Promise.resolve(new Map(ids.filter((id) => id !== 43).map((id) => [id, `Admin ${String(id)}`]))),
       },
       ban: { canBan: () => Promise.resolve(canBan) },
+      communes: { nameOf: () => Promise.resolve(commune) },
     };
     service = new OrderDetailService(ports);
   });
@@ -107,7 +111,7 @@ describe('OrderDetailService (D4308)', () => {
       customStatus: { id: '5', name: 'Call back', color: 'blue' },
       pills: { delivery: 'not_shipped', payment: 'pending' },
       totals: { subtotal: 2_500, shipping: 1_100, discountTotal: 700, total: 2_900, itemCount: 1 },
-      buyer: { name: 'Amina B.', phone: '+213555123456' },
+      buyer: { name: 'Amina B.', phone: '+213555123456', communeName: commune },
       assigneeId: null,
       source: { channel: 'storefront' },
       customFields: { values: {}, missingFields: ['gift_note'] },
@@ -138,6 +142,17 @@ describe('OrderDetailService (D4308)', () => {
       'discount',
     ]);
     expect(viewer.allowedActions).toEqual([]);
+  });
+
+  it('leaves the commune name out when the geo directory does not know the commune', async () => {
+    // Arrange
+    commune = null;
+
+    // Act
+    const detail = await service.detailOf(caller, '1001', () => EVERYTHING);
+
+    // Assert
+    expect(detail.buyer.communeName).toBeNull();
   });
 
   it('hides the phone of a masked order', async () => {

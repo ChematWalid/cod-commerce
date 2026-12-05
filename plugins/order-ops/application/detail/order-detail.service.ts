@@ -3,6 +3,7 @@ import { allowedActionsOf } from '../../domain/detail/allowed-actions';
 import { buyerViewOf, discountLinesOf, itemViewsOf, pillsOf, totalsOf } from '../../domain/detail/read-model';
 import { currentValuesOf } from '../../domain/custom-fields/values';
 import { missingFieldsOf } from '../../domain/custom-fields/missing';
+import type { EditBuyer } from '../../domain/edit/edit-diff';
 import { editReachOf } from '../../domain/edit/edit-rules';
 import { OrderNotFoundError } from '../../domain/errors';
 import type { CustomFieldStore, OrderCustomValuesPort } from '../../domain/ports/custom-field-store.port';
@@ -12,6 +13,7 @@ import type { OrderCommentStore } from '../../domain/ports/order-comment-store.p
 import type {
   AdministratorNames,
   BanCapability,
+  CommuneNames,
   ManualDiscountLister,
   OrderSourceReader,
   VariantNames,
@@ -33,6 +35,7 @@ export interface OrderDetailPorts {
   readonly comments: Pick<OrderCommentStore, 'list'>;
   readonly administrators: AdministratorNames;
   readonly ban: BanCapability;
+  readonly communes: CommuneNames;
 }
 
 /** The permissions the caller holds on one store (the handler decides them per store, D4117). */
@@ -59,11 +62,8 @@ export class OrderDetailService {
     if (held === null || source === null) throw new OrderNotFoundError();
     const locked = await this.ports.editor.lock(scope, order.storeId, order.orderId, false);
     const manual = await this.ports.manual.listOf(scope, order.id);
-    const names = await this.ports.variants.namesOf(
-      scope,
-      order.storeId,
-      held.items.map((item) => item.variantId),
-    );
+    const variantIds = held.items.map((item) => item.variantId);
+    const names = await this.ports.variants.namesOf(scope, order.storeId, variantIds);
     const { values, missingFields } = await this.customFieldsOf(caller, order);
     const editReach = editReachOf(order.status, locked.hasLiveFulfilment);
     const flags = { hasDevice: order.deviceId !== null, isSpam: order.isSpam, editReach };
@@ -82,20 +82,20 @@ export class OrderDetailService {
       items: itemViewsOf(held.items, names),
       totals: totalsOf(held),
       discounts: discountLinesOf(locked.quoteDiscounts, manual),
-      buyer: buyerViewOf(held.buyer, source.isMasked),
+      buyer: await this.buyerOf(held.buyer, source.isMasked),
       assigneeId: order.assigneeId,
       source: { channel: source.channel, source: source.source, attribution: source.attribution },
       customFields: { values, missingFields },
-      people: await this.peopleOf(
-        caller,
-        order,
-        manual.map((row) => row.actorId),
-      ),
+      people: await this.peopleOf(caller, order, manual),
       allowedActions: allowedActionsOf(order.status, permissionsOn(order.storeId), flags),
       editable: editReach === 'all',
       editReach,
       capabilities: { ban: await this.ports.ban.canBan(scope, order.storeId) },
     };
+  }
+
+  private async buyerOf(buyer: EditBuyer, isMasked: boolean): Promise<OrderDetail['buyer']> {
+    return buyerViewOf(buyer, isMasked, await this.ports.communes.nameOf(buyer.wilayaCode, buyer.communeOns));
   }
 
   private async customStatusOf(caller: ActionCaller, id: string | null): Promise<OrderDetail['customStatus']> {
@@ -114,9 +114,10 @@ export class OrderDetailService {
   private async peopleOf(
     caller: ActionCaller,
     order: { readonly id: string; readonly storeId: string },
-    actorIds: readonly number[],
+    discounts: readonly { readonly actorId: number }[],
   ): Promise<OrderDetailPerson[]> {
     const comments = await this.ports.comments.list(caller.scope, [order.storeId], order.id);
+    const actorIds = discounts.map((discount) => discount.actorId);
     const ids = [...new Set([...comments.map((comment) => comment.authorId), ...actorIds])];
     const names = await this.ports.administrators.namesOf(caller.scope, ids);
     return ids.flatMap((id) => {
