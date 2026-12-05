@@ -56,7 +56,7 @@ describe('spam entities', () => {
     ]);
   });
 
-  it('orders a store\'s rules by an index on position that is not unique, as reorders renumber it (D4610 f)', () => {
+  it("orders a store's rules by an index on position that is not unique, as reorders renumber it (D4610 f)", () => {
     // Act
     const indexes = getMetadataArgsStorage()
       .indices.filter((index) => index.target === SpamRuleEntity)
