@@ -30,7 +30,13 @@ export function OrdersListPage(): ReactNode {
       <PageLayout>
         <FullWidthPageBlock blockId={ORDERS_BLOCK_ID}>
           <div data-testid={ORDERS_LIST_TEST_ID} className="@container grid gap-4">
-            <OrdersToolbar query={query} counts={counts.data} onChange={change} />
+            <OrdersToolbar
+              scope={scope}
+              customStatuses={statuses.data ?? []}
+              query={query}
+              counts={counts.data}
+              onChange={change}
+            />
             <OrderListBody
               list={list}
               query={query}

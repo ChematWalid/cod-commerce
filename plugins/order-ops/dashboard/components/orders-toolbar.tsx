@@ -1,14 +1,17 @@
-import { ListSearch, ListToolbar } from '@cod/plugin-merchant-shell/shell-api';
+import { ListSearch, ListToolbar, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { ORDER_LIST_TEXT_MAX_LENGTH, type OrderListQuery } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { SEARCH_DEBOUNCE_MS } from '../constants';
-import type { OrderTabCountDto } from '../dto';
+import type { CustomStatusDto, OrderTabCountDto } from '../dto';
 import { DEFAULT_ORDER_TAB } from '../model/order-list-search';
-import { MoreFilters } from './more-filters';
+import { FilterChips } from './filter-chips';
+import { DatePresetFilter, MoreFilters } from './more-filters';
 import { OrderTabs } from './order-tabs';
 
 interface OrdersToolbarProps {
+  readonly scope: StoreScope | null;
+  readonly customStatuses: readonly CustomStatusDto[];
   readonly query: OrderListQuery;
   readonly counts: readonly OrderTabCountDto[] | undefined;
   /** `replace` keeps typing out of the browser history. */
@@ -45,8 +48,9 @@ function DebouncedSearch({ query, onChange }: Pick<OrdersToolbarProps, 'query' |
   );
 }
 
-/** The tabs with their counts, then one row: search and, from Task 10b, the date preset and "More filters". */
-export function OrdersToolbar({ query, counts, onChange }: OrdersToolbarProps): ReactNode {
+/** The tabs with their counts, a row of search, date preset and "More filters", and the chips of the filters on. */
+export function OrdersToolbar({ scope, customStatuses, query, counts, onChange }: OrdersToolbarProps): ReactNode {
+  const orderStatuses = customStatuses.filter((status) => status.isActive && status.kind === 'order');
   return (
     <div className="grid gap-3">
       <OrderTabs
@@ -58,8 +62,20 @@ export function OrdersToolbar({ query, counts, onChange }: OrdersToolbarProps): 
       />
       <ListToolbar>
         <DebouncedSearch query={query} onChange={onChange} />
-        <MoreFilters />
+        <DatePresetFilter query={query} onChange={onChange} />
+        <MoreFilters
+          scope={scope}
+          query={query}
+          customStatuses={orderStatuses.map(({ id, name }) => ({ value: id, label: name }))}
+          onChange={onChange}
+        />
       </ListToolbar>
+      <FilterChips
+        scope={scope}
+        query={query}
+        customStatusNames={new Map(customStatuses.map(({ id, name }) => [id, name]))}
+        onChange={onChange}
+      />
     </div>
   );
 }

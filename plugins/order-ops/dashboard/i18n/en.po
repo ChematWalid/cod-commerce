@@ -510,3 +510,147 @@ msgstr "Previous"
 #. js-lingui-explicit-id
 msgid "order-ops.pager-next"
 msgstr "Next"
+
+#. js-lingui-explicit-id
+msgid "order-ops.more-filters"
+msgstr "More filters"
+
+#. js-lingui-explicit-id
+msgid "order-ops.more-filters-hint"
+msgstr "Narrow the list. Each filter applies as you set it."
+
+#. js-lingui-explicit-id
+msgid "order-ops.filters-done"
+msgstr "Done"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filters-active"
+msgstr "Active filters"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filters-clear-all"
+msgstr "Clear all"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-remove"
+msgstr "Remove filter: {filter}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-any"
+msgstr "Any"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-date"
+msgstr "Date"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-any"
+msgstr "Any time"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-24h"
+msgstr "Last 24 hours"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-7d"
+msgstr "Last 7 days"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-30d"
+msgstr "Last 30 days"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-90d"
+msgstr "Last 90 days"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-1y"
+msgstr "Last year"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-status"
+msgstr "Status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-custom-status"
+msgstr "Custom status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-wilaya"
+msgstr "Wilaya"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-delivery"
+msgstr "Delivery"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-assignee"
+msgstr "Assigned to"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignee-me"
+msgstr "Me"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignee-none"
+msgstr "Unassigned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-duplicates"
+msgstr "Duplicates"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duplicates-only"
+msgstr "Only duplicates"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duplicates-hide"
+msgstr "Hide duplicates"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product"
+msgstr "Product"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product-search"
+msgstr "Search products"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product-none"
+msgstr "No product matches."
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product-clear"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-offer"
+msgstr "Offer"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-promo-code"
+msgstr "Promo code"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-discount"
+msgstr "Discount"
+
+#. js-lingui-explicit-id
+msgid "order-ops.discount-yes"
+msgstr "With a discount"
+
+#. js-lingui-explicit-id
+msgid "order-ops.discount-no"
+msgstr "Without a discount"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-item-count"
+msgstr "Items"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-items-min"
+msgstr "Items, at least"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-items-max"
+msgstr "Items, at most"

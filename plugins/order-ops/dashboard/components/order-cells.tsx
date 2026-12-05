@@ -3,13 +3,7 @@ import { PLATFORM_CURRENCY_CODE } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import type { OrderRowView } from '../model/order-row-view';
-
-/** The catalogue id of each delivery type; a type the list does not know prints as served. */
-const DELIVERY_LABEL_IDS: Readonly<Record<string, string>> = {
-  home: 'order-ops.delivery-home',
-  stopdesk: 'order-ops.delivery-stopdesk',
-};
+import { DELIVERY_LABEL_IDS, type OrderRowView } from '../model/order-row-view';
 
 /** The order's number over its date and time. */
 export function OrderCell({ row }: { readonly row: OrderRowView }): ReactNode {

@@ -67,3 +67,15 @@ export interface OrderTabCountDto {
   readonly count: number;
   readonly capped: boolean;
 }
+
+/** An offer as the filter lists it. */
+export interface OfferOptionDto {
+  readonly id: string;
+  readonly title: string;
+}
+
+/** A product match under the product search. */
+export interface ProductOptionDto {
+  readonly id: string;
+  readonly title: string;
+}

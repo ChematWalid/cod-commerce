@@ -1,5 +1,10 @@
 import type { PermissionKey } from '@cod/shared';
 
+/** What the filter option sources need; without one the source is not read and its filter falls back or hides (minor 7). */
+export const PRODUCTS_VIEW_KEY: PermissionKey = 'catalog.products.view';
+export const OFFERS_VIEW_KEY: PermissionKey = 'offers.view';
+export const TEAM_VIEW_KEY: PermissionKey = 'team.members.view';
+
 /** Reading the settings needs `orders.view`, changing them `store.settings.edit` (D4113); the server checks both. */
 export const EDIT_SETTINGS_KEY: PermissionKey = 'store.settings.edit';
 
@@ -12,6 +17,14 @@ export const ORDER_SETTINGS_QUERY_KEY = ['order-ops', 'settings'] as const;
 export const ORDER_LIST_QUERY_KEY = ['order-ops', 'order-list'] as const;
 export const ORDER_COUNTS_QUERY_KEY = ['order-ops', 'order-counts'] as const;
 export const PROVINCES_QUERY_KEY = ['order-ops', 'provinces'] as const;
+/** Query key prefixes of the filter option sources; each adds the store, and some the text asked for. */
+export const FILTER_OFFERS_QUERY_KEY = ['order-ops', 'filter-offers'] as const;
+export const FILTER_MEMBERS_QUERY_KEY = ['order-ops', 'filter-members'] as const;
+export const FILTER_PRODUCTS_QUERY_KEY = ['order-ops', 'filter-products'] as const;
+export const STORE_CHANNELS_QUERY_KEY = ['order-ops', 'store-channels'] as const;
+/** Offers listed in the offer filter, and product matches shown under the product search. */
+export const FILTER_OFFERS_LIMIT = 50;
+export const FILTER_PRODUCTS_LIMIT = 8;
 
 /** How long typing in the search waits before the list is asked again. */
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -29,6 +42,11 @@ export const ORDERS_ERROR_TEST_ID = 'order-ops-orders-error';
 export const ORDERS_PREV_TEST_ID = 'order-ops-orders-prev';
 export const ORDERS_NEXT_TEST_ID = 'order-ops-orders-next';
 export const ORDER_ROW_TEST_ID = 'order-ops-order-row';
+export const DATE_PRESET_TEST_ID = 'order-ops-date-preset';
+export const MORE_FILTERS_TEST_ID = 'order-ops-more-filters';
+export const FILTER_PANEL_TEST_ID = 'order-ops-filter-panel';
+export const FILTER_CHIP_TEST_ID = 'order-ops-filter-chip';
+export const FILTER_CLEAR_TEST_ID = 'order-ops-filter-clear';
 
 /** The `Page` id of Settings → Status customization, so later sessions can add blocks to it. */
 export const STATUS_SETTINGS_PAGE_ID = 'order-ops-status-settings';

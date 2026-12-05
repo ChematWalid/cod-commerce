@@ -8,7 +8,8 @@ export interface StatusPillView {
   readonly color: StatusColor;
 }
 
-const STATUS_LABEL_IDS: Readonly<Record<OrderStatus, string>> = {
+/** The catalogue id of each status's label. */
+export const STATUS_LABEL_IDS: Readonly<Record<OrderStatus, string>> = {
   pending: 'order-ops.status-pending',
   confirmed: 'order-ops.status-confirmed',
   scheduled: 'order-ops.status-scheduled',

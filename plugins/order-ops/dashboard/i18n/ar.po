@@ -510,3 +510,147 @@ msgstr "السابق"
 #. js-lingui-explicit-id
 msgid "order-ops.pager-next"
 msgstr "التالي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.more-filters"
+msgstr "المزيد من عوامل التصفية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.more-filters-hint"
+msgstr "ضيّق القائمة. يُطبَّق كل عامل تصفية فور ضبطه."
+
+#. js-lingui-explicit-id
+msgid "order-ops.filters-done"
+msgstr "تم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filters-active"
+msgstr "عوامل التصفية المفعّلة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filters-clear-all"
+msgstr "مسح الكل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-remove"
+msgstr "إزالة عامل التصفية: {filter}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-any"
+msgstr "الكل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-date"
+msgstr "التاريخ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-any"
+msgstr "أي وقت"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-24h"
+msgstr "آخر 24 ساعة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-7d"
+msgstr "آخر 7 أيام"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-30d"
+msgstr "آخر 30 يومًا"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-90d"
+msgstr "آخر 90 يومًا"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-1y"
+msgstr "آخر سنة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-status"
+msgstr "الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-custom-status"
+msgstr "حالة مخصصة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-delivery"
+msgstr "التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-assignee"
+msgstr "المكلَّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignee-me"
+msgstr "أنا"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignee-none"
+msgstr "غير مكلَّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-duplicates"
+msgstr "المكرّرات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duplicates-only"
+msgstr "المكرّرات فقط"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duplicates-hide"
+msgstr "إخفاء المكرّرات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product"
+msgstr "المنتج"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product-search"
+msgstr "ابحث في المنتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product-none"
+msgstr "لا يوجد منتج مطابق."
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product-clear"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-offer"
+msgstr "العرض"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-promo-code"
+msgstr "رمز الخصم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-discount"
+msgstr "الخصم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.discount-yes"
+msgstr "مع خصم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.discount-no"
+msgstr "بدون خصم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-item-count"
+msgstr "العناصر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-items-min"
+msgstr "عدد العناصر، على الأقل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-items-max"
+msgstr "عدد العناصر، على الأكثر"

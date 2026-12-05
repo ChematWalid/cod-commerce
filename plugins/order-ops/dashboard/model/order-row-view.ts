@@ -31,6 +31,12 @@ export interface OrderRowView {
   readonly isDuplicate: boolean;
 }
 
+/** The catalogue id of each delivery type; a type the list does not know prints as served. */
+export const DELIVERY_LABEL_IDS: Readonly<Record<string, string>> = {
+  home: 'order-ops.delivery-home',
+  stopdesk: 'order-ops.delivery-stopdesk',
+};
+
 const SCHEDULED_STATE = 'Scheduled';
 
 /** The view of one `GET /orders` row. */
