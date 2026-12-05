@@ -26,6 +26,22 @@ export function wordsOr(translate: Translate, messageId: string, fallback: strin
 export const labelOf = (translate: Translate, kind: LabelKind, id: string): string =>
   wordsOr(translate, labelIdOf(kind, id), id);
 
+/**
+ * The (op, field) pairs a language words differently from the op's own words: Arabic agrees "is one of" with a
+ * feminine field ("الولاية هي إحدى"). Each has a catalogue id `spam.rule.op.<op>.<field>` ({@link fieldOpIdOf}).
+ */
+export const FIELD_OP_OVERRIDES: readonly (readonly [op: string, field: string])[] = [['in_list', 'wilaya']];
+
+export const fieldOpIdOf = (op: string, field: string): string => `spam.rule.op.${op}.${field}`;
+
+/** The words of an op as the field takes them: the pair's own words when it has some, else the op's. */
+export function opLabelOf(translate: Translate, field: string, op: string): string {
+  const overridden = FIELD_OP_OVERRIDES.some(([overOp, overField]) => overOp === op && overField === field);
+  return overridden
+    ? wordsOr(translate, fieldOpIdOf(op, field), labelOf(translate, 'op', op))
+    : labelOf(translate, 'op', op);
+}
+
 /** What each action does, for the picker: the catalogue id of its explanation (its name is `labelIdOf('action')`). */
 export const ACTION_HINT_IDS: Readonly<Record<SpamRuleAction, string>> = {
   spam: 'spam.rule.action-spam-hint',

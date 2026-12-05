@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import { Badge, Button, Switch } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { RULE_ROW_TEST_ID, ruleEditorPathOf } from '../constants';
+import { RULE_ROW_TEST_ID, ruleEditorPathOf, SWITCH_TARGET } from '../constants';
 import type { RuleWords } from '../hooks/use-rule-words';
 import type { RuleSchema } from '../model/rule-draft';
 import { clausesOf } from '../model/rule-summary';
@@ -39,13 +39,13 @@ function RuleHeader(props: RuleLineProps): ReactNode {
       <span className="text-muted-foreground text-sm tabular-nums">{props.index + 1}.</span>
       <Link
         to={storePathFor(ruleEditorPathOf(rule.id), props.storeAlias)}
-        className="font-medium underline-offset-4 hover:underline"
+        className="inline-flex min-h-6 items-center font-medium underline-offset-4 hover:underline"
       >
         <bdi className="[overflow-wrap:anywhere]">{rule.name}</bdi>
       </Link>
       <Badge variant={ACTION_BADGE_VARIANTS[rule.action]}>{props.words.label('action', rule.action)}</Badge>
       <Switch
-        className="ms-auto shrink-0"
+        className={`ms-auto shrink-0 ${SWITCH_TARGET}`}
         checked={rule.enabled}
         disabled={!props.canManage || props.busy || rule.invalid === true}
         aria-label={i18n._('spam.rule.toggle', { name: rule.name })}

@@ -3,7 +3,7 @@ import type { SpamRuleSchemaView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button, Input, Label, Switch } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
-import { RULE_ADD_CONDITION_TEST_ID, RULE_NAME_TEST_ID } from '../constants';
+import { RULE_ADD_CONDITION_TEST_ID, RULE_NAME_TEST_ID, SWITCH_TARGET } from '../constants';
 import type { RuleWords } from '../hooks/use-rule-words';
 import {
   canAddCondition,
@@ -86,7 +86,7 @@ function EnabledSwitch(props: RuleFormProps): ReactNode {
       </div>
       <Switch
         id={switchId}
-        className="shrink-0"
+        className={`shrink-0 ${SWITCH_TARGET}`}
         checked={props.form.enabled}
         disabled={props.disabled}
         onCheckedChange={(enabled) => {

@@ -21,7 +21,15 @@ import { useRuleSchema, useSpamRules } from '../rule-queries';
 function BackToRules({ storeAlias }: { readonly storeAlias: string }): ReactNode {
   const { i18n } = useLingui();
   return (
-    <Button variant="ghost" size="sm" render={<Link to={storePathFor(SPAM_SETTINGS_PATH, storeAlias)} />}>
+    <Button
+      variant="link"
+      size="sm"
+      className="h-8 gap-1 px-0 underline"
+      render={<Link to={storePathFor(SPAM_SETTINGS_PATH, storeAlias)} />}
+    >
+      <span aria-hidden="true" className="rtl:rotate-180">
+        ←
+      </span>
       {i18n._('spam.rule.back')}
     </Button>
   );

@@ -1,5 +1,5 @@
 import { useLingui } from '@lingui/react';
-import { type LabelKind, labelOf, type Translate } from '../model/rule-labels';
+import { type LabelKind, labelOf, opLabelOf, type Translate } from '../model/rule-labels';
 import type { SummaryWords } from '../model/rule-summary';
 
 /** The shown language's words for the schema's ids, lists and counts, shared by the rules list and the builder. */
@@ -23,6 +23,7 @@ export function useRuleWords(): RuleWords {
     joinClauses: (clauses) => both.format(clauses),
     summary: {
       label,
+      op: (field, op) => opLabelOf(translate, field, op),
       list: (items) => either.format(items),
       range: (min, max) => i18n._('spam.rule.value-range', { min, max }),
       windowed: (count, window) => i18n._('spam.rule.value-windowed', { count, window }),

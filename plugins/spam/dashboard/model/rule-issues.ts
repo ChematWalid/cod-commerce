@@ -59,8 +59,17 @@ export function groupIssues(issues: readonly RuleIssue[]): GroupedIssues {
   return { name, rule, rows };
 }
 
-/** The catalogue id of an issue's sentence: its code when we have words for it, else the generic one. */
-export const issueMessageIdOf = (code: string): string => (KNOWN_CODES.has(code) ? code : GENERIC_ISSUE_ID);
+/** A phone prefix is short in digits, not in characters of text. */
+const DIGITS_TOO_SHORT_ID = 'spam.rule.value-too-short-digits';
+
+/**
+ * The catalogue id of an issue's sentence: its code when we have words for it, else the generic one. `valueType` is
+ * the value type of the row the issue belongs to, which words "too short" for what the value is made of.
+ */
+export function issueMessageIdOf(code: string, valueType?: string): string {
+  if (code === SPAM_RULE_ISSUES.VALUE_TOO_SHORT && valueType === 'phone_prefix_list') return DIGITS_TOO_SHORT_ID;
+  return KNOWN_CODES.has(code) ? code : GENERIC_ISSUE_ID;
+}
 
 /** Params that name a schema id are shown in its words; the others (limits) as they are. */
 const PARAM_KINDS: Readonly<Record<string, LabelKind>> = {

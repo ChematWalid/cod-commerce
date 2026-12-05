@@ -2,6 +2,7 @@ import { SPAM_RULE_ACTIONS, type SpamRuleAction } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Label, RadioGroup, RadioGroupItem } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
+import { RADIO_TARGET } from '../constants';
 import type { RuleWords } from '../hooks/use-rule-words';
 import { ACTION_HINT_IDS, labelIdOf } from '../model/rule-labels';
 
@@ -26,8 +27,14 @@ function ActionOption(props: {
   const { i18n } = useLingui();
   return (
     <div className="flex items-start gap-2">
-      <RadioGroupItem id={props.id} value={props.action} disabled={props.off} aria-describedby={`${props.id}-hint`} />
-      <div className="grid gap-0.5">
+      <RadioGroupItem
+        id={props.id}
+        className={RADIO_TARGET}
+        value={props.action}
+        disabled={props.off}
+        aria-describedby={`${props.id}-hint`}
+      />
+      <div className="grid gap-0.5 pt-0.5">
         <Label htmlFor={props.id}>{i18n._(labelIdOf('action', props.action))}</Label>
         <p id={`${props.id}-hint`} className="text-muted-foreground text-xs">
           {i18n._(ACTION_HINT_IDS[props.action])}

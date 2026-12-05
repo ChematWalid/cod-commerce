@@ -2,7 +2,7 @@ import { SPAM_ERROR_CODES, SPAM_RULE_ISSUES, SPAM_RULE_SCHEMA } from '@cod/share
 import { describe, expect, it } from 'vitest';
 import { SpamApiError } from '../../dashboard/model/errors';
 import { groupIssues, issueMessageIdOf, issueValuesOf, ruleIssuesOf } from '../../dashboard/model/rule-issues';
-import { labelOf, templateNameIdOf, wordsOr } from '../../dashboard/model/rule-labels';
+import { labelOf, opLabelOf, templateNameIdOf, wordsOr } from '../../dashboard/model/rule-labels';
 import { entriesOf, movedIds, withEntries } from '../../dashboard/model/rule-list';
 import { clausesOf, type SummaryWords } from '../../dashboard/model/rule-summary';
 
@@ -19,6 +19,7 @@ const translate = (id: string): string => CATALOGUE[id] ?? id;
 
 const WORDS: SummaryWords = {
   label: (kind, id) => labelOf(translate, kind, id),
+  op: (field, op) => opLabelOf(translate, field, op),
   list: (items) => items.join(' or '),
   range: (min, max) => `${String(min)} to ${String(max)}`,
   windowed: (count, window) => `${String(count)} within ${window}`,
@@ -43,6 +44,16 @@ describe('rule summaries', () => {
       'Wilaya is one of 09 or 16',
       'Orders from the device is at least 3 within 24 hours',
     ]);
+  });
+
+  it('words an op the way a field takes it where the language agrees them, and plainly otherwise', () => {
+    // Arrange
+    const feminine = (id: string): string => (id === 'spam.rule.op.in_list.wilaya' ? 'is one of (f)' : translate(id));
+
+    // Act / Assert
+    expect(opLabelOf(feminine, 'wilaya', 'in_list')).toBe('is one of (f)');
+    expect(opLabelOf(feminine, 'phone', 'in_list')).toBe('is one of');
+    expect(opLabelOf(translate, 'wilaya', 'in_list')).toBe('is one of');
   });
 
   it('shows an id the schema and the catalogue do not know as written, with its stored value', () => {
@@ -114,6 +125,11 @@ describe('rule refusals', () => {
     expect(issueMessageIdOf(SPAM_RULE_ISSUES.OUT_OF_RANGE)).toBe('spam.rule.out-of-range');
     expect(issueMessageIdOf('zod.invalid_type')).toBe('spam.rule.issue-generic');
     expect(issueMessageIdOf('a.code.from.the.future')).toBe('spam.rule.issue-generic');
+    // A phone prefix is short in digits, any other value in characters.
+    expect(issueMessageIdOf(SPAM_RULE_ISSUES.VALUE_TOO_SHORT, 'phone_prefix_list')).toBe(
+      'spam.rule.value-too-short-digits',
+    );
+    expect(issueMessageIdOf(SPAM_RULE_ISSUES.VALUE_TOO_SHORT, 'text_list')).toBe('spam.rule.value-too-short');
   });
 
   it('fills a message with limits as they are and ids of the schema in its words', () => {

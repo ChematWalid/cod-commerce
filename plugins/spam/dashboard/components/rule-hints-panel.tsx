@@ -13,7 +13,7 @@ function Result({ view }: { readonly view: SpamRuleBacktestView }): ReactNode {
   const result = resultMessageOf(view);
   return (
     <div className="grid gap-2 text-sm" data-testid={RULE_HINTS_TEST_ID}>
-      <p>{i18n._(result.id, result.values)}</p>
+      <p className="font-medium">{i18n._(result.id, result.values)}</p>
       {view.keptShare !== null && view.decided !== null && (
         <p className="text-muted-foreground">
           {i18n._('spam.rule.hints-kept', { decided: view.decided, percent: percentOf(view.keptShare) })}
@@ -22,9 +22,7 @@ function Result({ view }: { readonly view: SpamRuleBacktestView }): ReactNode {
       {view.hints.length > 0 && (
         <ul className="grid gap-1">
           {view.hints.map((hint) => (
-            <li key={hint.code} className="font-medium">
-              {i18n._(hintMessageIdOf(hint.code), hintValuesOf(hint))}
-            </li>
+            <li key={hint.code}>{i18n._(hintMessageIdOf(hint.code), hintValuesOf(hint))}</li>
           ))}
         </ul>
       )}

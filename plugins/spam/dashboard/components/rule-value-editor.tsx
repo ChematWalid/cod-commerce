@@ -1,10 +1,10 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import type { SpamRuleValueDescriptor } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { RuleWords } from '../hooks/use-rule-words';
 import { StringListEditor, ToggleGrid } from './rule-list-editors';
 import { NumberField, OptionSelect, RangeEditor, WindowedEditor } from './rule-number-fields';
+import { WilayaPicker } from './rule-wilaya-picker';
 
 type ValueType = SpamRuleValueDescriptor['type'];
 
@@ -41,16 +41,12 @@ function TextsValue(props: EditorProps & { readonly ltr: boolean }): ReactNode {
 }
 
 function WilayasValue(props: EditorProps<'province_list'>): ReactNode {
-  const { i18n } = useLingui();
-  const { min, max } = props.descriptor;
   return (
-    <ToggleGrid
-      scrolls
-      label={i18n._('spam.rule.value-wilayas')}
-      options={Array.from({ length: Math.max(0, max - min + 1) }, (_, offset) => min + offset)}
+    <WilayaPicker
+      min={props.descriptor.min}
+      max={props.descriptor.max}
       picked={numbersOf(props.value)}
       disabled={props.disabled}
-      textOf={(number) => <LtrRun>{String(number).padStart(2, '0')}</LtrRun>}
       onChange={props.onChange}
     />
   );

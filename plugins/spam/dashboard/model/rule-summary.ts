@@ -5,6 +5,8 @@ import type { LabelKind } from './rule-labels';
 /** The words a summary is built from; the page fills them from the catalogue and the shown language. */
 export interface SummaryWords {
   readonly label: (kind: LabelKind, id: string) => string;
+  /** An op's words as the field takes them (`opLabelOf`). */
+  readonly op: (field: string, op: string) => string;
   /** A list of values in the shown language ("a, b or c"). */
   readonly list: (items: readonly string[]) => string;
   readonly range: (min: number, max: number) => string;
@@ -54,7 +56,7 @@ export function clausesOf(
 ): readonly string[] {
   return conditions.map(({ field, op, value }) => {
     const type = descriptorOf(fieldOf(schema, field), op)?.type;
-    return [words.label('field', field), words.label('op', op), valueTextOf(type, value, words)]
+    return [words.label('field', field), words.op(field, op), valueTextOf(type, value, words)]
       .filter((part) => part !== '')
       .join(' ');
   });

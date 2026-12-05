@@ -154,22 +154,16 @@ interface ToggleGridProps<Id extends string | number> {
   readonly disabled: boolean;
   readonly textOf: (id: Id) => ReactNode;
   readonly onChange: (picked: readonly Id[]) => void;
-  /** A long list scrolls inside its own box. */
-  readonly scrolls?: boolean;
 }
 
-/** Fixed options, each a pressable chip: the options of a list value, or the wilayas of the schema's range. */
+/** Fixed options, each a pressable chip: the options of a list value. */
 export function ToggleGrid<Id extends string | number>(props: ToggleGridProps<Id>): ReactNode {
   const toggle = (id: Id): void => {
     const next = props.picked.includes(id) ? props.picked.filter((kept) => kept !== id) : [...props.picked, id];
     props.onChange(props.options.filter((option) => next.includes(option)));
   };
   return (
-    <div
-      role="group"
-      aria-label={props.label}
-      className={`flex flex-wrap gap-1 ${props.scrolls === true ? 'max-h-56 overflow-y-auto' : ''}`}
-    >
+    <div role="group" aria-label={props.label} className="flex flex-wrap gap-1">
       {props.options.map((id) => (
         <Button
           key={id}

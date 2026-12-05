@@ -80,13 +80,13 @@ function OpSelect(props: ConditionRowProps): ReactNode {
         if (op !== null && op !== props.condition.op) props.onOp(op);
       }}
     >
-      <SelectTrigger className="w-full sm:w-48" aria-label={i18n._('spam.rule.condition-op')}>
-        <SelectValue>{props.words.label('op', props.condition.op)}</SelectValue>
+      <SelectTrigger className="min-w-0 flex-1 sm:w-48 sm:flex-none" aria-label={i18n._('spam.rule.condition-op')}>
+        <SelectValue>{props.words.summary.op(props.condition.field, props.condition.op)}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {offered.map((op) => (
           <SelectItem key={op} value={op}>
-            {props.words.label('op', op)}
+            {props.words.summary.op(props.condition.field, op)}
           </SelectItem>
         ))}
       </SelectContent>
@@ -104,14 +104,15 @@ function RowNotice({ field, fieldId, words }: Pick<ConditionRowProps, 'field' | 
 }
 
 /** The refusals the server gave this row, translated. */
-function RowIssues({ issues, words }: Pick<ConditionRowProps, 'issues' | 'words'>): ReactNode {
+function RowIssues(props: Pick<ConditionRowProps, 'issues' | 'words'> & { readonly valueType?: string }): ReactNode {
   const { i18n } = useLingui();
+  const { issues, words } = props;
   if (issues.length === 0) return null;
   return (
     <ul role="alert" className="text-destructive grid gap-1 text-sm">
       {issues.map((issue) => (
         <li key={`${issue.code}:${JSON.stringify(issue.params)}`}>
-          {i18n._(issueMessageIdOf(issue.code), issueValuesOf(issue, words.translate))}
+          {i18n._(issueMessageIdOf(issue.code, props.valueType), issueValuesOf(issue, words.translate))}
         </li>
       ))}
     </ul>
@@ -131,17 +132,20 @@ export function RuleConditionRow(props: ConditionRowProps): ReactNode {
     >
       <div className="flex flex-wrap items-center gap-2">
         <FieldSelect {...props} />
-        <OpSelect {...props} />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="ms-auto"
-          disabled={props.disabled}
-          onClick={props.onRemove}
-        >
-          {i18n._('spam.rule.condition-remove')}
-        </Button>
+        {/* On a phone the op and Remove share a line; from `sm` all three sit in the outer row. */}
+        <div className="flex w-full items-center gap-2 sm:contents">
+          <OpSelect {...props} />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="ms-auto shrink-0"
+            disabled={props.disabled}
+            onClick={props.onRemove}
+          >
+            {i18n._('spam.rule.condition-remove')}
+          </Button>
+        </div>
       </div>
       <RuleValueEditor
         descriptor={descriptorOf(props.field, condition.op)}
@@ -153,7 +157,7 @@ export function RuleConditionRow(props: ConditionRowProps): ReactNode {
         onChange={props.onValue}
       />
       <RowNotice field={props.field} fieldId={condition.field} words={words} />
-      <RowIssues issues={props.issues} words={words} />
+      <RowIssues issues={props.issues} words={words} valueType={descriptorOf(props.field, condition.op)?.type} />
     </li>
   );
 }

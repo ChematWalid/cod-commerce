@@ -6,7 +6,7 @@ import {
   SPAM_RULE_TEMPLATES,
 } from '@cod/shared';
 import { HINT_MESSAGE_IDS } from '../model/rule-hints';
-import { labelIdOf, templateHintIdOf, templateNameIdOf } from '../model/rule-labels';
+import { FIELD_OP_OVERRIDES, fieldOpIdOf, labelIdOf, templateHintIdOf, templateNameIdOf } from '../model/rule-labels';
 
 const { fields, groups } = SPAM_RULE_SCHEMA;
 
@@ -23,6 +23,7 @@ export const DYNAMIC_MESSAGE_IDS: readonly string[] = [
   ...groups.map((group) => labelIdOf('group', group)),
   ...fields.map(({ id }) => labelIdOf('field', id)),
   ...new Set(fields.flatMap(({ ops }) => ops.map(({ op }) => labelIdOf('op', op)))),
+  ...FIELD_OP_OVERRIDES.map(([op, field]) => fieldOpIdOf(op, field)),
   ...new Set(optionsOf.map((option) => labelIdOf('option', option))),
   ...Object.keys(SPAM_RULE_LIMITS.windowsMs).map((window) => labelIdOf('window', window)),
   ...fields.flatMap(({ id, needs }) => (needs === undefined ? [] : [labelIdOf('needs', id)])),
