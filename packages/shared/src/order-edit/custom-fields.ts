@@ -29,3 +29,21 @@ export type CustomFieldDefinition = z.output<typeof customFieldDefinitionSchema>
 
 /** An order's custom field values by field key (`cod_order.customFieldValues`, D4307): a number field holds a number. */
 export type CustomFieldValues = Readonly<Record<string, string | number>>;
+
+/** Custom fields one business may define: each is a row read on every order page. */
+export const CUSTOM_FIELDS_MAX = 30;
+/** Longest text value of a custom field. */
+export const CUSTOM_FIELD_TEXT_MAX = 500;
+
+/** `PUT /orders/custom-field-definitions`: the fields to add or change by key; a key left out is kept as it is. */
+export const customFieldDefinitionsRequestSchema = z.strictObject({
+  fields: z
+    .array(customFieldDefinitionSchema)
+    .max(CUSTOM_FIELDS_MAX)
+    .refine((fields) => new Set(fields.map((field) => field.key)).size === fields.length),
+});
+
+/** `PUT /orders/:id/custom-fields`: the order's values by field key; a key left out is cleared. */
+export const customFieldValuesRequestSchema = z.strictObject({
+  values: z.record(z.string(), z.union([z.string().max(CUSTOM_FIELD_TEXT_MAX), z.number()])),
+});

@@ -6,7 +6,14 @@ import {
   TenantRepositoryFactory,
   tenantQuery,
 } from '@cod/plugin-tenancy';
-import { type CodOrderState, type OrderActorKind, type ShippingPriceSource, toStoreId } from '@cod/shared';
+import {
+  type CodOrderState,
+  type CustomFieldValues,
+  type OrderActorKind,
+  type ShippingPriceSource,
+  type TenantScope,
+  toStoreId,
+} from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { type ID, type RequestContext, TransactionalConnection } from '@vendure/core';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
@@ -256,6 +263,14 @@ export class CodOrderProjector {
       await this.orders.update(tenant, { id: row.id }, { phoneE164, searchText });
       return true;
     });
+  }
+
+  /**
+   * Replaces the custom field values of the business's order `codOrderId` (D4307; the caller validated them against the
+   * business's fields). Runs in the caller's transaction; false when the business has no such order.
+   */
+  async setCustomFieldValues(scope: TenantScope, codOrderId: string, values: CustomFieldValues): Promise<boolean> {
+    return (await this.orders.update(scope, { id: codOrderId }, { customFieldValues: values })) > 0;
   }
 
   /** The business's order `codOrderId`, locked for the transaction, or null. */

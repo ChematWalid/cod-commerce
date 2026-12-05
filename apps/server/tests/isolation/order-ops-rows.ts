@@ -7,7 +7,7 @@ import type { BusinessWorld } from './world-types';
 
 /**
  * The order-ops rows (plugins/order-ops, P4.S1) of one business: a pending order its first store placed through the
- * storefront intake, a cancel reason, a custom status and a staff comment on that order.
+ * storefront intake, a cancel reason, a custom status and a staff comment on that order, a custom order field (D4307) and its value on that order.
  */
 export interface OrderOpsWorld {
   readonly orderId: string;
@@ -17,6 +17,9 @@ export interface OrderOpsWorld {
   readonly statusName: string;
   readonly commentId: string;
   readonly commentBody: string;
+  readonly fieldKey: string;
+  readonly fieldLabel: string;
+  readonly fieldValue: string;
 }
 
 /** The order-ops rows of businesses A and B, filled by the controller with `seedOrderOps`. */
@@ -42,4 +45,7 @@ export const orderOpsFingerprints = (rows: OrderOpsWorld): string[] => [
   rows.statusName,
   rows.commentId,
   rows.commentBody,
+  rows.fieldKey,
+  rows.fieldLabel,
+  rows.fieldValue,
 ];

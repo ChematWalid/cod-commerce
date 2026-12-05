@@ -5,7 +5,7 @@ import { orderOpsOf } from '../order-ops-rows';
 import type { BusinessWorld } from '../world-types';
 
 /**
- * The order-ops cells (plugins/order-ops, P4.S1): every endpoint's sweep (B's order, reason, status and comment by id;
+ * The order-ops cells (plugins/order-ops, P4.S1 and P4.S3 Task 9): every endpoint's sweep (B's order, reason, status and comment by id;
  * B's store token; a store-restricted member on the store it may not reach) and A's own lists holding A's rows only.
  * The owner-on-another-store family is left out: settings are the business's and an owner's orders reach across the
  * stores holding the permission (D4117), so A's second store token still reaches A's first-store order, by design.
@@ -21,6 +21,9 @@ const SWEPT: readonly IsolationCase[] = sweepCases(ORDER_OPS_ENDPOINTS).filter(
 const ownReasons = (a: BusinessWorld): string[] => [orderOpsOf(a).reasonId, orderOpsOf(a).reasonName];
 const ownStatuses = (a: BusinessWorld): string[] => [orderOpsOf(a).statusId, orderOpsOf(a).statusName];
 const ownComments = (a: BusinessWorld): string[] => [orderOpsOf(a).commentId, orderOpsOf(a).commentBody];
+
+const ownField = (a: BusinessWorld): string[] => [orderOpsOf(a).fieldKey, orderOpsOf(a).fieldLabel];
+const ownFieldValue = (a: BusinessWorld): string[] => [orderOpsOf(a).fieldValue];
 
 const OWN_LISTS: readonly IsolationCase[] = [
   {
@@ -82,6 +85,49 @@ const OWN_LISTS: readonly IsolationCase[] = [
     request: (a) =>
       ownerGraphql(a, 'query ($id: String!) { codOrderComments(id: $id) { id body } }', { id: orderOpsOf(a).orderId }),
     expect: { kind: 'own', mustInclude: ownComments },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.get-/orders/custom-field-definitions.own',
+    entity: 'order custom field',
+    endpoint: 'GET /orders/custom-field-definitions',
+    access: 'list',
+    title: "A's owner lists A's custom order fields over REST: A's only, never B's",
+    request: (a) => ownerRest(a, 'GET', '/orders/custom-field-definitions'),
+    expect: { kind: 'own', mustInclude: ownField },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.orderCustomFieldDefinitions.own',
+    entity: 'order custom field',
+    endpoint: 'orderCustomFieldDefinitions',
+    access: 'list',
+    title: "A's owner lists A's custom order fields over GraphQL: A's only, never B's",
+    request: (a) => ownerGraphql(a, 'query { orderCustomFieldDefinitions { id key label { ar en } } }'),
+    expect: { kind: 'own', mustInclude: ownField },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.get-/orders/:id/custom-fields.own',
+    entity: 'order custom field',
+    endpoint: 'GET /orders/:id/custom-fields',
+    access: 'list',
+    title: "A's owner reads the custom field values of A's own order: A's value, never B's",
+    request: (a) => ownerRest(a, 'GET', `/orders/${orderOpsOf(a).orderId}/custom-fields`),
+    expect: { kind: 'own', mustInclude: ownFieldValue },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.codOrderCustomFields.own',
+    entity: 'order custom field',
+    endpoint: 'codOrderCustomFields',
+    access: 'list',
+    title: "A's owner reads the custom field values of A's own order over GraphQL: A's value, never B's",
+    request: (a) =>
+      ownerGraphql(a, 'query ($id: String!) { codOrderCustomFields(id: $id) { values missingFields } }', {
+        id: orderOpsOf(a).orderId,
+      }),
+    expect: { kind: 'own', mustInclude: ownFieldValue },
     reverse: true,
   },
 ];

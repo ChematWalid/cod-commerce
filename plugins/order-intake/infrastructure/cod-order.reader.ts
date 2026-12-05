@@ -1,5 +1,5 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type { CodOrderState, TenantScope } from '@cod/shared';
+import type { CodOrderState, CustomFieldValues, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import { CodOrderItemEntity } from './cod-order-item.entity';
@@ -75,6 +75,12 @@ export class CodOrderReader {
       confirmedAt: row.confirmedAt,
       items: lines.map(lineOf),
     };
+  }
+
+  /** The custom field values of the business's order `codOrderId` (D4307); `{}` for an unknown order or none set. */
+  async customFieldValuesOf(scope: TenantScope, codOrderId: string): Promise<CustomFieldValues> {
+    const row = await this.orders.findOne(scope, { id: codOrderId });
+    return row?.customFieldValues ?? {};
   }
 
   /** For each cancel reason of the business that orders of `storeIds` record, how many do. */

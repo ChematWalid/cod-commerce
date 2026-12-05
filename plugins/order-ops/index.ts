@@ -12,4 +12,5 @@ export {
 export { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 export type { OrderTimelineEntry, OrderTimelineWriter } from './domain/ports/order-event-store.port';
 export type { PreConfirmResult } from './domain/pre-confirm';
+export { missingFieldsOf } from './domain/custom-fields/missing';
 export type { ActionOrder as PreConfirmOrder } from './domain/ports/order-actions.port';

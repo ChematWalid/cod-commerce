@@ -56,6 +56,9 @@ function orderOpsOf(label: 'A' | 'B'): OrderOpsWorld {
     statusName: `Kept status ${label}`,
     commentId: id('6'),
     commentBody: `Kept comment ${label}`,
+    fieldKey: `kept_field_${label.toLowerCase()}`,
+    fieldLabel: `Kept field ${label}`,
+    fieldValue: `Kept value ${label}`,
   };
 }
 

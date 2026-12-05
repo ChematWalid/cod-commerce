@@ -29,7 +29,7 @@ async function ownerRest(
 /**
  * Seeds `business`'s order-ops rows as its owner on its first store: a variant on that store, a pending order the
  * storefront places for it (the intake kit the P3 intake matrix uses), a cancel reason, a custom status, the order
- * settings, a comment on the order and a keyed duplicate of it (D4300); each fills one order-ops tenant table.
+ * settings, a comment on the order, a custom order field with its value on the order and a keyed duplicate of it (D4300); each fills one order-ops tenant table.
  *
  * @throws Error when a call fails.
  */
@@ -80,6 +80,23 @@ export async function seedOrderOps(
     path: `/orders/${accepted.id}/comments`,
     body: { body: commentBody },
   });
+  const fieldKey = `kept_field_${label.toLowerCase()}`;
+  const fieldLabel = `Kept field ${label} ${business.businessId}`;
+  const fieldValue = `Kept value ${label} ${business.businessId}`;
+  await ownerRest(http, business, {
+    method: 'PUT',
+    path: '/orders/custom-field-definitions',
+    body: {
+      fields: [
+        { key: fieldKey, label: { ar: fieldLabel, en: fieldLabel }, kind: 'text', required: true, active: true },
+      ],
+    },
+  });
+  await ownerRest(http, business, {
+    method: 'PUT',
+    path: `/orders/${accepted.id}/custom-fields`,
+    body: { values: { [fieldKey]: fieldValue } },
+  });
   const prefill = await ownerRest(http, business, { method: 'GET', path: `/orders/${accepted.id}/duplicate-prefill` });
   await ownerRest(http, business, {
     method: 'POST',
@@ -95,6 +112,9 @@ export async function seedOrderOps(
     statusName,
     commentId: String(comment['id']),
     commentBody,
+    fieldKey,
+    fieldLabel,
+    fieldValue,
   };
 }
 
@@ -122,5 +142,7 @@ export async function orderOpsSnapshotOf(http: IsolationHttp, business: Business
     reasons: await read('/cancel-reasons'),
     statuses: await read('/custom-status'),
     settings: await read('/order-settings'),
+    customFields: await read(`/orders/${orderId}/custom-fields`),
+    customFieldDefinitions: await read('/orders/custom-field-definitions'),
   };
 }

@@ -94,6 +94,15 @@ export const DUPLICATE_BODY = {
   orderItems: [{ variantId: '1', quantity: 1 }],
 } as const;
 
+/** A valid custom field definition; it names no id of another business. */
+export const SWEEP_FIELD = {
+  key: 'sweep',
+  label: { ar: 'اختبار', en: 'Sweep' },
+  kind: 'text',
+  required: false,
+  active: true,
+} as const;
+
 /** Every REST route the plugin's controllers declare. */
 export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   own('GET', '/cancel-reasons', VIEW),
@@ -171,6 +180,15 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     () => DUPLICATE_BODY,
   ),
   onOrder('GET /orders/:id/pre-confirm', 'orders.confirm', (id) => `/orders/${id}/pre-confirm`),
+  own('GET', '/orders/custom-field-definitions', VIEW),
+  own('PUT', '/orders/custom-field-definitions', SETTINGS, () => ({ fields: [SWEEP_FIELD] })),
+  onOrder('GET /orders/:id/custom-fields', VIEW, (id) => `/orders/${id}/custom-fields`),
+  onOrder(
+    'PUT /orders/:id/custom-fields',
+    'orders.edit',
+    (id) => `/orders/${id}/custom-fields`,
+    () => ({ values: {} }),
+  ),
 ];
 
 const ownOperation = (operation: string, access: PermissionKey, document: string): OperationEntry => ({
@@ -293,6 +311,28 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
     document:
       'mutation ($id: String!, $input: DuplicateCodOrderInput!, $key: String!) { duplicateCodOrder(id: $id, input: $input, idempotencyKey: $key) { id orderNumber status } }',
     variables: (ids) => ({ id: ids.orderId, input: DUPLICATE_BODY, key: '00000000-0000-4000-8000-000000000496' }),
+  },
+  ownOperation(
+    'orderCustomFieldDefinitions',
+    VIEW,
+    'query { orderCustomFieldDefinitions { id key label { ar en } kind options required active sortOrder } }',
+  ),
+  {
+    ...ownOperation('saveOrderCustomFieldDefinitions', SETTINGS, ''),
+    document: `mutation { saveOrderCustomFieldDefinitions(fields: [{ key: "sweep_op", label: { ar: "اختبار", en: "Sweep" }, kind: "text", required: false, active: true }]) { id } }`,
+  },
+  orderOperation('codOrderCustomFields', VIEW, undefined, {
+    type: 'query',
+    selection: ' { values missingFields }',
+  }),
+  {
+    operation: 'setCodOrderCustomFields',
+    access: 'orders.edit',
+    foreign: 'not-found',
+    notFound: C.ORDER_NOT_FOUND,
+    document:
+      'mutation ($id: String!, $values: JSON!) { setCodOrderCustomFields(id: $id, values: $values) { values missingFields } }',
+    variables: (ids) => ({ id: ids.orderId, values: {} }),
   },
 ];
 

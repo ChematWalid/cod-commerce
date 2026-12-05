@@ -9,6 +9,9 @@ import { ActionStores } from './api/action-stores';
 import { OrderActions } from './api/order-actions';
 import { OrderActionsController } from './api/order-actions.controller';
 import { OrderActionsResolver } from './api/order-actions.resolver';
+import { CustomFieldActions } from './api/custom-fields/custom-field-actions';
+import { CustomFieldsController } from './api/custom-fields/custom-fields.controller';
+import { CustomFieldsResolver } from './api/custom-fields/custom-fields.resolver';
 import { OrderDuplicates } from './api/order-duplicates';
 import { OrderDuplicatesController } from './api/order-duplicates.controller';
 import { OrderDuplicatesResolver } from './api/order-duplicates.resolver';
@@ -24,6 +27,7 @@ import { SettingsController } from './api/settings.controller';
 import { SettingsResolver } from './api/settings.resolver';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
+import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
 import { ORDER_OPS_ENTITIES } from './infrastructure/order-ops-entities';
@@ -38,6 +42,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   OrderActionsController,
   OrderNotesController,
   OrderDuplicatesController,
+  CustomFieldsController,
 ];
 
 /**
@@ -65,6 +70,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...SETTINGS_PROVIDERS,
     ...ORDER_ACTIONS_PROVIDERS,
     ...DUPLICATE_PROVIDERS,
+    ...CUSTOM_FIELDS_PROVIDERS,
+    CustomFieldActions,
     SettingsGate,
     SettingsActions,
     ActionStores,
@@ -77,7 +84,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   controllers: ORDER_OPS_REST_CONTROLLERS,
   adminApiExtensions: {
     schema: orderOpsAdminApiSchema,
-    resolvers: [SettingsResolver, OrderActionsResolver, OrderNotesResolver, OrderDuplicatesResolver],
+    resolvers: [SettingsResolver, OrderActionsResolver, OrderNotesResolver, OrderDuplicatesResolver, CustomFieldsResolver],
   },
   configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),
   compatibility: '^3.8.0',

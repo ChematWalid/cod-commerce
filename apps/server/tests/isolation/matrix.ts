@@ -44,7 +44,9 @@ export type IsolationEntity =
   | 'cancel reason'
   | 'custom status'
   | 'order comment'
-  | 'order settings';
+  | 'order settings'
+  // P4.S3: order detail.
+  | 'order custom field';
 
 /** How the attacker reaches for the victim's data; each is a column of the evidence matrix. */
 export type IsolationAccess =

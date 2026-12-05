@@ -244,4 +244,54 @@ export const orderOpsAdminApiSchema = gql`
     "Places the copy once per idempotencyKey (a uuid the form makes once); a retry answers the same order."
     duplicateCodOrder(id: String!, input: DuplicateCodOrderInput!, idempotencyKey: String!): DuplicatedCodOrder!
   }
+
+  type OrderCustomFieldLabel {
+    ar: String!
+    en: String!
+  }
+
+  "A business's custom order field (D4307): \`kind\` is text, number or choice; \`options\` only for choice."
+  type OrderCustomFieldDefinition {
+    id: String!
+    key: String!
+    label: OrderCustomFieldLabel!
+    kind: String!
+    options: [String!]
+    required: Boolean!
+    active: Boolean!
+    sortOrder: Int!
+  }
+
+  input OrderCustomFieldLabelInput {
+    ar: String!
+    en: String!
+  }
+
+  input OrderCustomFieldDefinitionInput {
+    key: String!
+    label: OrderCustomFieldLabelInput!
+    kind: String!
+    options: [String!]
+    required: Boolean!
+    active: Boolean!
+    sortOrder: Int
+  }
+
+  "\`values\` maps field keys to text or numbers; \`missingFields\` are the required, active keys without a value."
+  type CodOrderCustomFields {
+    values: JSON!
+    missingFields: [String!]!
+  }
+
+  extend type Query {
+    orderCustomFieldDefinitions: [OrderCustomFieldDefinition!]!
+    codOrderCustomFields(id: String!): CodOrderCustomFields!
+  }
+
+  extend type Mutation {
+    "Adds or changes fields by key; a key not named is left as it is."
+    saveOrderCustomFieldDefinitions(fields: [OrderCustomFieldDefinitionInput!]!): [OrderCustomFieldDefinition!]!
+    "Replaces the order's values; a key left out is cleared."
+    setCodOrderCustomFields(id: String!, values: JSON!): CodOrderCustomFields!
+  }
 `;
