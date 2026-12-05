@@ -32,7 +32,7 @@ import { readExportCells } from './order-export-cells';
 /** One export as the API asks it: the store and list query already within the caller's export reach (D4203). */
 export interface OrderExportRequest {
   readonly storeId: Snowflake;
-  /** `all`: every order the query finds; `page`: the one page its cursor and limit name. */
+  /** `all`: every order the query finds; `page`: the orders the page shows, named in `query.ids`. */
   readonly scope: 'all' | 'page';
   readonly template: OrderExportTemplateId;
   readonly format: ImportFormat;
@@ -63,11 +63,18 @@ interface ExportOrder {
   readonly request: OrderExportJobRequest;
 }
 
-/** The query of one store's export; `all` walks every page from the first, so the page's cursor and size go. */
+/**
+ * The query of one store's export, read from the first row: `all` walks every page, and `page` re-reads the ids the
+ * page showed (at most one page) under the caller's reach, so the page's cursor and size go.
+ */
 function exportQueryOf(request: OrderExportRequest): OrderListQuery {
-  const query = { ...request.query, storeIds: [request.storeId] };
-  if (request.scope === 'page') return query;
-  return { ...query, after: undefined, before: undefined, limit: ORDER_LIST_PAGE_MAX };
+  return {
+    ...request.query,
+    storeIds: [request.storeId],
+    after: undefined,
+    before: undefined,
+    limit: ORDER_LIST_PAGE_MAX,
+  };
 }
 
 /**

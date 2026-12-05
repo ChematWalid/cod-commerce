@@ -85,9 +85,20 @@ describe('a bulk status change', () => {
 
 describe('an orders export', () => {
   it('sends the store, the choices and the list state the API schema accepts', () => {
-    const body = exportBodyOf('1111111111111111111', { tab: 'ready', q: 'amine' }, DEFAULT_EXPORT_CHOICE);
+    const body = exportBodyOf('1111111111111111111', { tab: 'ready', q: 'amine' }, DEFAULT_EXPORT_CHOICE, ['5']);
 
     expect(orderExportBodySchema.safeParse(body).success).toBe(true);
+    expect(body).toMatchObject({ query: { tab: 'ready', q: 'amine' } });
+    expect(body).not.toHaveProperty('query.ids');
+  });
+
+  it('sends this page as the ids it shows', () => {
+    const choice = { ...DEFAULT_EXPORT_CHOICE, scope: 'page' } as const;
+
+    const body = exportBodyOf('1111111111111111111', { tab: 'ready', after: 'c' }, choice, ['5', '6']);
+
+    expect(orderExportBodySchema.safeParse(body).success).toBe(true);
+    expect(body).toMatchObject({ scope: 'page', query: { tab: 'ready', ids: ['5', '6'] } });
   });
 
   it('keeps asking while the file is being written', () => {

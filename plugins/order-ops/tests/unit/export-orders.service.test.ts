@@ -86,18 +86,20 @@ describe('the orders export (D4209)', () => {
     });
   });
 
-  it('writes this page only: the query cursor and limit kept, nothing counted', async () => {
+  it('writes this page only: the ids it shows, re-read in the store without the cursor, nothing counted', async () => {
     // Arrange
     const { service, reads, files } = serviceOver(Array.from({ length: 50 }, (_, index) => sourceOf(index)));
+    const query = orderListQuerySchema.parse({ tab: 'ready', after: 'cursor', limit: '20', ids: ['31', '32'] });
 
     // Act
-    await service.export('ctx', requestOf({ scope: 'page', format: 'xlsx' }));
+    await service.export('ctx', requestOf({ scope: 'page', format: 'xlsx', query }));
 
     // Assert
     expect(reads.pages).toHaveLength(1);
-    expect(reads.pages[0]).toMatchObject({ storeIds: [STORE], after: 'cursor', limit: 20 });
+    expect(reads.pages[0]).toMatchObject({ storeIds: [STORE], ids: ['31', '32'], limit: ORDER_LIST_PAGE_MAX });
+    expect(reads.pages[0]?.after).toBeUndefined();
     expect(reads.counted).toEqual([]);
-    expect(files.written?.rows).toHaveLength(20);
+    expect(files.written?.rows).toHaveLength(50);
   });
 
   it('refuses a filter finding more than the most rows an export writes, before reading or writing any', async () => {

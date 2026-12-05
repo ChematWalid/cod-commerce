@@ -1,6 +1,6 @@
-import { type StoreScope, useActiveStore, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import type { ReactNode } from 'react';
-import { ORDERS_LIST_TEST_ID, VIEW_ALL_KEY } from '../constants';
+import { ORDERS_LIST_TEST_ID } from '../constants';
 import { useOrderActions } from '../hooks/use-order-actions';
 import { useOrderListSearch } from '../hooks/use-order-list-search';
 import { useOrdersListData } from '../hooks/use-orders-list-data';
@@ -17,7 +17,6 @@ import { selectSlotOf } from './selection-cells';
  * state is in the URL (D4214); what is ticked is local and belongs to the page shown.
  */
 export function OrdersList({ scope }: { readonly scope: StoreScope | null }): ReactNode {
-  const store = useActiveStore();
   const { query, change, clear } = useOrderListSearch();
   const data = useOrdersListData(scope, query);
   const held = useHeldPermissions(scope);
@@ -31,7 +30,7 @@ export function OrdersList({ scope }: { readonly scope: StoreScope | null }): Re
         query={query}
         counts={data.counts}
         onChange={change}
-        trailing={<ExportButton scope={scope} storeName={store?.name} query={query} allowed={held.has(VIEW_ALL_KEY)} />}
+        trailing={<ExportButton scope={scope} query={query} rows={data.list.data?.items} held={held} />}
       />
       <OrderListBody
         list={data.list}

@@ -35,18 +35,25 @@ function useExportProgress(scope: StoreScope | null, view: OrderExportView | und
   return { current: polled.data ?? view, gaveUp: gaveUp && pending };
 }
 
+/** What starts an export: the list state, the dialog's choice and the ids of the rows the page shows. */
+interface ExportStart {
+  readonly query: OrderListQuery;
+  readonly choice: ExportChoice;
+  readonly pageIds: readonly string[];
+}
+
 /**
  * An orders export of the active store: `POST /orders/export`, and while the answer says the file is not written yet
  * (a large export is a job), `GET /orders/exports/:id` every {@link EXPORT_POLL_MS} until it is done or failed.
  */
 export function useOrderExport(scope: StoreScope | null) {
   const start = useMutation({
-    mutationFn: ({ query, choice }: { readonly query: OrderListQuery; readonly choice: ExportChoice }) => {
+    mutationFn: ({ query, choice, pageIds }: ExportStart) => {
       if (scope === null) throw new StoreSwitchedError();
       return ordersSend<OrderExportView>(
         '/orders/export',
         'POST',
-        exportBodyOf(scope.storeId, query, choice),
+        exportBodyOf(scope.storeId, query, choice, pageIds),
         scope.channelToken,
       );
     },

@@ -21,9 +21,18 @@ export const EXPORT_POLL_MS = 2000;
 /** The dialog stops asking after this long and says so (M3: the server fails a stalled job itself later). */
 export const EXPORT_POLL_GIVE_UP_MS = 600_000;
 
-/** `POST /orders/export` for the store the page is on and the list the page shows. */
-export function exportBodyOf(storeId: string, query: OrderListQuery, choice: ExportChoice): object {
-  return { storeId, ...choice, query };
+/**
+ * `POST /orders/export` for the store the page is on and the list the page shows; "This page" names the orders
+ * shown (`pageIds`), which the server re-reads under the caller's reach (D4209).
+ */
+export function exportBodyOf(
+  storeId: string,
+  query: OrderListQuery,
+  choice: ExportChoice,
+  pageIds: readonly string[],
+): object {
+  const exported = choice.scope === 'page' ? { ...query, ids: [...pageIds] } : query;
+  return { storeId, ...choice, query: exported };
 }
 
 /** Whether an export is still being written, so the dialog keeps asking. */

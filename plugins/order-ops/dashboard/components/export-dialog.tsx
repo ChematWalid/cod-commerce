@@ -21,6 +21,8 @@ interface ExportDialogProps {
   readonly scope: StoreScope | null;
   readonly storeName: string;
   readonly query: OrderListQuery;
+  /** The ids of the rows the page shows: "This page" exports these. */
+  readonly pageIds: readonly string[];
   readonly onClose: () => void;
 }
 
@@ -122,7 +124,7 @@ function ExportFields({ choice, onChange }: ExportFieldsProps): ReactNode {
  * sheet for the courier, accounting) and a format. A small export answers at once; a large one is written in the
  * background and the dialog follows it to its download link.
  */
-export function ExportDialog({ scope, storeName, query, onClose }: ExportDialogProps): ReactNode {
+export function ExportDialog({ scope, storeName, query, pageIds, onClose }: ExportDialogProps): ReactNode {
   const { i18n } = useLingui();
   const [choice, setChoice] = useState<ExportChoice>(DEFAULT_EXPORT_CHOICE);
   const { start, current, gaveUp } = useOrderExport(scope);
@@ -138,7 +140,7 @@ export function ExportDialog({ scope, storeName, query, onClose }: ExportDialogP
         disabled: writing,
         pending: start.isPending,
         onSubmit: () => {
-          start.mutate({ query, choice });
+          start.mutate({ query, choice, pageIds });
         },
       }}
       onClose={onClose}
