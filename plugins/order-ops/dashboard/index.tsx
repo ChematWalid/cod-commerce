@@ -2,6 +2,7 @@ import { registerShellPage } from '@cod/plugin-merchant-shell/shell-api';
 import { COD_ORDER_ROUTES } from '@cod/shared';
 import { defineDashboardExtension } from '@vendure/dashboard';
 import { OrderCreatePage } from './order-create/routes/order-create-page';
+import { OrderEditPage } from './order-create/routes/order-edit-page';
 import { OrderDetailPage } from './order-detail/routes/order-detail-page';
 import { StatusSettingsPage } from './routes/status-settings-page';
 
@@ -14,5 +15,6 @@ defineDashboardExtension({
   routes: [
     { path: COD_ORDER_ROUTES.detail, component: () => <OrderDetailPage /> },
     { path: COD_ORDER_ROUTES.create, component: () => <OrderCreatePage /> },
+    { path: COD_ORDER_ROUTES.edit, component: () => <OrderEditPage /> },
   ],
 });
