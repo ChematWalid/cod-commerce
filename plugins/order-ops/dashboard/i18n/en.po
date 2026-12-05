@@ -796,10 +796,6 @@ msgid "order-ops.detail-not-found-title"
 msgstr "Order not found"
 
 #. js-lingui-explicit-id
-msgid "order-ops.detail-order-id"
-msgstr "Order ID"
-
-#. js-lingui-explicit-id
 msgid "order-ops.detail-phone-masked"
 msgstr "Hidden on this plan"
 

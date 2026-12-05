@@ -1,4 +1,3 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Label, NativeSelect, NativeSelectOption } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
@@ -43,7 +42,7 @@ export function InfoCard({ order }: { readonly order: OrderDetailDto }): ReactNo
       <dl className="grid gap-3">
         <Fact labelId="order-ops.detail-source">
           {channelId === undefined ? order.source.channel : i18n._(channelId)}
-          {order.source.source !== '' && (
+          {order.source.source !== '' && order.source.source !== order.source.channel && (
             <>
               {' · '}
               <bdi>{order.source.source}</bdi>
@@ -57,9 +56,6 @@ export function InfoCard({ order }: { readonly order: OrderDetailDto }): ReactNo
         {order.scheduledAt !== null && (
           <Fact labelId="order-ops.detail-scheduled-at">{formatDateTime(order.scheduledAt, i18n.locale)}</Fact>
         )}
-        <Fact labelId="order-ops.detail-order-id">
-          <LtrRun>{order.id}</LtrRun>
-        </Fact>
       </dl>
       <AssigneeField assigned={order.assigneeId !== null} />
     </div>

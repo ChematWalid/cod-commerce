@@ -796,10 +796,6 @@ msgid "order-ops.detail-not-found-title"
 msgstr "الطلب غير موجود"
 
 #. js-lingui-explicit-id
-msgid "order-ops.detail-order-id"
-msgstr "معرّف الطلب"
-
-#. js-lingui-explicit-id
 msgid "order-ops.detail-phone-masked"
 msgstr "مخفي في هذه الباقة"
 
