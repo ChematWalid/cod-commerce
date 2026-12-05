@@ -197,7 +197,10 @@ describe('spam tables', () => {
 
   it("keeps a store's rules in order and never reads, changes or deletes them from another store or business", async () => {
     // Arrange
-    const rules = new TypeOrmSpamRules(repositories(), server.app.get<SnowflakeIdGeneratorPort>(SNOWFLAKE_ID_GENERATOR));
+    const rules = new TypeOrmSpamRules(
+      repositories(),
+      server.app.get<SnowflakeIdGeneratorPort>(SNOWFLAKE_ID_GENERATOR),
+    );
     const s1 = toStoreId('9211');
     const s2 = toStoreId('9212');
     const first = await rules.insert(a, s1, RULE, 0);

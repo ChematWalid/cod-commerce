@@ -182,8 +182,14 @@ describe('P4 spam rules API', () => {
       await spam.sql(
         `INSERT INTO spam_rule (id, "businessId", "storeId", name, enabled, action, conditions, position,
          "createdAt", "updatedAt") VALUES ($1, $2, $3, $4, true, 'flag', $5::jsonb, $6, now(), now())`,
-        [String(PLANTED_ID + BigInt(index)), b.businessId, store.storeId, `Planted ${String(index)}`,
-          JSON.stringify(RULE.conditions), index],
+        [
+          String(PLANTED_ID + BigInt(index)),
+          b.businessId,
+          store.storeId,
+          `Planted ${String(index)}`,
+          JSON.stringify(RULE.conditions),
+          index,
+        ],
       );
     }
 
