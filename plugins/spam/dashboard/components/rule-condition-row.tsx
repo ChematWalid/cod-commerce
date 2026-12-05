@@ -119,6 +119,22 @@ function RowIssues(props: Pick<ConditionRowProps, 'issues' | 'words'> & { readon
   );
 }
 
+function RemoveButton(props: { disabled: boolean; onRemove: () => void }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="ms-auto shrink-0"
+      disabled={props.disabled}
+      onClick={props.onRemove}
+    >
+      {i18n._('spam.rule.condition-remove')}
+    </Button>
+  );
+}
+
 /** One condition: field, op and the value input the schema asks for; removable. */
 export function RuleConditionRow(props: ConditionRowProps): ReactNode {
   const { i18n } = useLingui();
@@ -135,16 +151,7 @@ export function RuleConditionRow(props: ConditionRowProps): ReactNode {
         {/* On a phone the op and Remove share a line; from `sm` all three sit in the outer row. */}
         <div className="flex w-full items-center gap-2 sm:contents">
           <OpSelect {...props} />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="ms-auto shrink-0"
-            disabled={props.disabled}
-            onClick={props.onRemove}
-          >
-            {i18n._('spam.rule.condition-remove')}
-          </Button>
+          <RemoveButton disabled={props.disabled} onRemove={props.onRemove} />
         </div>
       </div>
       <RuleValueEditor
