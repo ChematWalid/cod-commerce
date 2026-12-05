@@ -10,8 +10,8 @@ export type OfferOptionKind = (typeof OFFER_OPTION_KINDS)[number];
 /** Most candidates one request prices (D4304). */
 export const OFFER_OPTIONS_MAX = 6;
 
-/** Why an order gets no upsell panel. */
-export const UPSELL_UNAVAILABLE_REASONS = ['multi-line'] as const;
+/** Why an order gets no upsell panel: several products, a gift or an add-on, or an order past editing. */
+export const UPSELL_UNAVAILABLE_REASONS = ['multi-line', 'not-editable'] as const;
 /** One of {@link UPSELL_UNAVAILABLE_REASONS}. */
 export type UpsellUnavailableReason = (typeof UPSELL_UNAVAILABLE_REASONS)[number];
 

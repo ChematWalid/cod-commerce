@@ -1,6 +1,7 @@
 import type { OfferOptions, OrderEditPreview } from '@cod/shared';
 import type { CartInput } from '../../domain/edit/cart';
 import { cartEditOf } from '../../domain/edit/contact';
+import { editReachOf } from '../../domain/edit/edit-rules';
 import { OrderNotFoundError } from '../../domain/errors';
 import type { ActionOrderReader } from '../../domain/ports/order-actions.port';
 import type { OrderFlowSignals } from '../../domain/ports/order-signals.port';
@@ -33,10 +34,10 @@ export class OfferOptionsService {
   constructor(private readonly ports: OfferOptionsPorts) {}
 
   /**
-   * The order now and its priced options above it; `unavailable` for several products, a gift or an add-on.
+   * The order now and its priced options above it; `unavailable` says why there are none: several products, a gift
+   * or an add-on (`multi-line`), or an order past editing (`not-editable`, not an error: the panel shows the reason).
    *
    * @throws {OrderNotFoundError} for an order outside the caller's reach.
-   * @throws {OrderEditRefusedError} `ORDER_NOT_EDITABLE` when an option exists but the order can no longer be edited.
    */
   optionsOf(caller: OrderEditCaller, id: string): Promise<OfferOptions> {
     let unavailable = false;
@@ -61,8 +62,10 @@ export class OfferOptionsService {
     if (order === null) throw new OrderNotFoundError();
     const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
     const stored = { quantity: units, total: order.total, shipping: locked.quotedShipping };
+    if (editReachOf(order.status, locked.hasLiveFulfilment) !== 'all')
+      return unavailableOptionsOf(stored, 'not-editable');
     const line = upsellLineOf(order.items);
-    if (line === null) return unavailableOptionsOf(stored);
+    if (line === null) return unavailableOptionsOf(stored, 'multi-line');
     const breaks =
       line.productId === null
         ? NO_BREAKS

@@ -194,6 +194,22 @@ describe('the agent upsell over the API (P4.S3 Task 7, D4304)', () => {
     expect(graphql.data?.['codOrderOfferOptions']).toEqual({ options: [], unavailable: 'multi-line' });
   });
 
+  it('says not-editable, not 409, for an order a fulfilment already holds', async () => {
+    // Arrange
+    const order = await buyer.place(store(), tiered, 1);
+    await kit.http().asOwner(a());
+    await kit.http().rest('POST', `/orders/confirm/${order.codOrderId}`);
+    await kit.fulfil(store(), order.orderId);
+
+    // Act
+    const answer = await optionsOf(order.codOrderId);
+
+    // Assert
+    expect(answer.status).toBe(200);
+    const { now, options, unavailable } = fieldsOf(answer) as unknown as OfferOptions;
+    expect([now.quantity, options, unavailable]).toEqual([1, [], 'not-editable']);
+  });
+
   it('needs orders.view (403), hides an unassigned or foreign order (404), and the Switch needs orders.edit', async () => {
     // Arrange
     const order = await buyer.place(store(), tiered, 1);

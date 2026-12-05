@@ -101,7 +101,7 @@ describe('upsell option shape (D4304)', () => {
 
   it('answers a multi-line order with the order now and no option', () => {
     // Act
-    const options = unavailableOptionsOf({ ...STORED, quantity: 3 });
+    const options = unavailableOptionsOf({ ...STORED, quantity: 3 }, 'multi-line');
 
     // Assert
     expect(options).toEqual({

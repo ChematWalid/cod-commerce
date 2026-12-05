@@ -12,7 +12,7 @@ export const upsellAdminApiSchema = gql`
     freeDelivery: Boolean!
   }
 
-  "\`unavailable\` is multi-line for an order of several products, a gift or an add-on."
+  "\`unavailable\` is multi-line for an order of several products, a gift or an add-on, and not-editable for an order past editing."
   type CodOrderOfferOptions {
     now: CodOrderOfferOption!
     options: [CodOrderOfferOption!]!

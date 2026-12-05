@@ -1,4 +1,4 @@
-import type { OfferOption, OfferOptions } from '@cod/shared';
+import type { OfferOption, OfferOptions, UpsellUnavailableReason } from '@cod/shared';
 import type { UpsellCandidate } from './candidates';
 
 /** The order as stored: its units, its total (manual discounts off) and the shipping it charges, whole DZD. */
@@ -45,9 +45,9 @@ export function offerOptionsOf(stored: StoredCart, priced: readonly PricedCandid
   return { now: nowOf(stored), options };
 }
 
-/** An order the upsell cannot raise: the order now and no option. */
-export const unavailableOptionsOf = (stored: StoredCart): OfferOptions => ({
+/** An order the upsell cannot raise: the order now, no option, and why. */
+export const unavailableOptionsOf = (stored: StoredCart, unavailable: UpsellUnavailableReason): OfferOptions => ({
   now: nowOf(stored),
   options: [],
-  unavailable: 'multi-line',
+  unavailable,
 });

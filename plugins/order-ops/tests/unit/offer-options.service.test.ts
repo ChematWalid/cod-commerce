@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { OrderEditCaller } from '../../application/edit/order-edit.service';
 import { OrderEditService } from '../../application/edit/order-edit.service';
 import { OfferOptionsService } from '../../application/upsell/offer-options.service';
-import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderNotFoundError } from '../../domain/errors';
 import type { QuantityBreaks } from '../../domain/upsell/candidates';
 import { anEditableOrder, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
@@ -14,12 +13,6 @@ import { ORDER_OPS_METRICS as M } from '../../domain/signals/constants';
 const A = { businessId: toBusinessId('1') };
 const B = { businessId: toBusinessId('2') };
 const caller: OrderEditCaller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
-
-const codeOf = async (call: Promise<unknown>): Promise<unknown> =>
-  call.then(
-    () => 'ok',
-    (error: unknown) => (error as { code?: unknown }).code,
-  );
 
 describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
   let ports: InMemoryEditPorts;
@@ -132,17 +125,23 @@ describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
     expect([asked, ports.requests]).toEqual([[], []]);
   });
 
-  it("refuses another business's order and a dispatched order's options", async () => {
+  it("hides another business's order, and says why a dispatched order or one under a live fulfilment has no options", async () => {
     // Arrange
-    const foreign = service.optionsOf({ ...caller, scope: B }, '1001');
+    const foreign = service.optionsOf({ ...caller, scope: B }, '1001').catch((error: unknown) => error);
     ports.order = anEditableOrder({ status: 'Shipped' });
 
     // Act
-    const shipped = codeOf(service.optionsOf(caller, '1001'));
+    const shipped = await service.optionsOf(caller, '1001');
+    ports.order = anEditableOrder();
+    ports.locked = { ...ports.locked, hasLiveFulfilment: true };
+    const fulfilled = await service.optionsOf(caller, '1001');
 
     // Assert
-    await expect(foreign).rejects.toBeInstanceOf(OrderNotFoundError);
-    expect(await shipped).toBe(C.ORDER_NOT_EDITABLE);
+    expect(await foreign).toBeInstanceOf(OrderNotFoundError);
+    for (const answer of [shipped, fulfilled]) {
+      expect(answer).toMatchObject({ now: { quantity: 1, delta: 0 }, options: [], unavailable: 'not-editable' });
+    }
+    expect([asked, ports.requests]).toEqual([[], []]);
   });
 
   it("previews any cart with the order's own buyer, writing nothing", async () => {
