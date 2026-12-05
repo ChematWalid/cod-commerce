@@ -1,3 +1,4 @@
+import { RateLimitedError, RateLimiter } from '@cod/plugin-rate-limit';
 import { tenantOf } from '@cod/plugin-tenancy';
 import { orderExportBodySchema, type OrderExportView } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -14,6 +15,8 @@ import { parseInput } from './request-body';
 
 /** The language i18next picked for the request: Arabic headers come with Arabic place names. */
 const ARABIC = 'ar';
+/** The business's hourly budget of exports: each counts up to 20 001 orders and writes a file or queues a job. */
+const EXPORT_POLICY = 'order-export-business';
 
 const contextOf = (ctx: RequestContext): ExportContext<RequestContext> => ({
   request: ctx,
@@ -34,16 +37,20 @@ export class OrderExports {
     private readonly exports: ExportOrdersService<ExportContext<RequestContext>>,
     private readonly statuses: OrderExportStatusService<ExportContext<RequestContext>>,
     @Inject(ACTION_REACH) private readonly reach: ActionReachPort<RequestContext>,
+    private readonly limiter: RateLimiter,
   ) {}
 
   /**
    * Starts an export of `body` (`orderExportBodySchema`).
    * @throws {@link InvalidInputError} for a body breaking the schema
    * @throws {@link OrderListRefusedError} for a store without `orders.view-all` in reach
+   * @throws RateLimitedError (429) past the business's export budget, before anything is counted
    */
   async start(ctx: RequestContext, body: unknown): Promise<OrderExportView> {
     const { query, ...order } = parseInput(orderExportBodySchema, body ?? {});
     if (!(await this.wholeStoresOf(ctx)).includes(order.storeId)) throw new OrderListRefusedError(C.LIST_STORE_REFUSED);
+    const spent = await this.limiter.consume(EXPORT_POLICY, tenantOf(ctx).businessId);
+    if (!spent.allowed) throw new RateLimitedError(spent.retryAfterSeconds);
     return this.exports.export(contextOf(ctx), {
       ...order,
       query: query ?? {},

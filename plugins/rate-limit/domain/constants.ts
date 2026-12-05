@@ -36,6 +36,8 @@ export const CATALOG_IMPORT_ACTOR_CAPACITY = 30;
 export const CATALOG_IMPORT_BUSINESS_CAPACITY = 200;
 /** Exports one business may start per hour; each writes a file to the private bucket (D2217). */
 export const CATALOG_EXPORT_BUSINESS_CAPACITY = 120;
+/** Order exports one business may start per hour; each counts up to 20 001 orders and writes a file (D4209). */
+export const ORDER_EXPORT_BUSINESS_CAPACITY = 120;
 /** Link imports and AI polish per hour; each fetches a remote page or calls a model (D2217). */
 export const CATALOG_SCRAPE_ACTOR_CAPACITY = 60;
 export const CATALOG_SCRAPE_BUSINESS_CAPACITY = 300;

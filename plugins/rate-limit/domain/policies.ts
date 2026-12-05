@@ -15,6 +15,7 @@ import {
   DAY_WINDOW_SECONDS,
   HOUR_WINDOW_SECONDS,
   IP_CAPACITY,
+  ORDER_EXPORT_BUSINESS_CAPACITY,
   MINUTE_WINDOW_SECONDS,
   OTP_DAILY_CAPACITY,
   PROVINCES_IP_CAPACITY,
@@ -114,6 +115,9 @@ export const RATE_LIMIT_POLICIES = {
   'catalog-bulk-edit-actor': perHour(CATALOG_BULK_EDIT_ACTOR_CAPACITY),
   'catalog-bulk-edit-business': perHour(CATALOG_BULK_EDIT_BUSINESS_CAPACITY),
   'catalog-pack-preview-actor': perHour(CATALOG_PACK_PREVIEW_ACTOR_CAPACITY),
+  // Order exports (D4209): each counts the filter, then writes a file or queues a job on the shared worker and bucket,
+  // so they keep limiting from memory too.
+  'order-export-business': perHour(ORDER_EXPORT_BUSINESS_CAPACITY),
   // Signed storefront renders that name no buyer, keyed by signing key (D3213); reads only, so they fail open.
   'storefront-render': perMinute(STOREFRONT_RENDER_CAPACITY, 'open'),
   // Public storefront catalog reads by buyer address (D3213); reads only, so they fail open.
