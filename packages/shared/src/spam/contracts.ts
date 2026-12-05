@@ -97,6 +97,8 @@ export interface AllowedPhoneView {
 /** `GET /spam/summary`: held submits per store now. */
 export interface SpamSummaryView {
   readonly stores: readonly { readonly storeId: StoreId; readonly heldCount: number }[];
+  /** True when the caller manages every store of the business, which blocking a device needs (it is business-wide). */
+  readonly canBlock: boolean;
 }
 
 /** Longest page a spam list answers, and the page it answers when none is asked. */

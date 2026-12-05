@@ -9,17 +9,23 @@ export interface WilayaOption {
 
 const isArabic = (locale: string): boolean => locale.split(/[-_]/)[0] === 'ar';
 
+const optionsIn = (arabic: boolean): readonly WilayaOption[] =>
+  WILAYAS.map(({ code, names }) => {
+    if (names === null) return { code, name: code, otherName: code };
+    return arabic ? { code, name: names.ar, otherName: names.fr } : { code, name: names.fr, otherName: names.ar };
+  });
+
+// Built once per language: every row's name and every picker render read the same list.
+const ARABIC_OPTIONS = optionsIn(true);
+const LATIN_OPTIONS = optionsIn(false);
+
 /**
  * Every wilaya with its name in the shown language: Arabic in Arabic, else French (the Latin name), the code when a
  * wilaya has none. shortcut: `delivery-pricing` keeps the same one-liner, hoist both into `@cod/shared` with the next
  * plugin that needs it.
  */
 export const wilayaOptionsOf = (locale: string): readonly WilayaOption[] =>
-  WILAYAS.map(({ code, names }) => {
-    if (names === null) return { code, name: code, otherName: code };
-    const [name, otherName] = isArabic(locale) ? [names.ar, names.fr] : [names.fr, names.ar];
-    return { code, name: name ?? code, otherName: otherName ?? code };
-  });
+  isArabic(locale) ? ARABIC_OPTIONS : LATIN_OPTIONS;
 
 /** The name of the wilaya `code` (any string a stored hold carries) in the shown language; the code itself when unknown. */
 export function wilayaNameOf(code: string, locale: string): string {

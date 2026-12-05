@@ -7,10 +7,10 @@ import type { HeldActions } from '../hooks/use-held-actions';
 interface RowActionsProps {
   readonly order: HeldOrderView;
   readonly busy: boolean;
-  readonly actions: Pick<HeldActions, 'release' | 'discard' | 'setBlocking'>;
+  readonly actions: Pick<HeldActions, 'release' | 'discard' | 'setBlocking' | 'canBlock'>;
 }
 
-/** The rare actions: Discard, and Discard and block device when the hold knows its device. */
+/** The rare actions: Discard, and Discard and block device when the hold knows its device and the caller may block. */
 function MoreMenu({ order, busy, actions }: RowActionsProps): ReactNode {
   const { i18n } = useLingui();
   const name = order.customer.name;
@@ -33,12 +33,12 @@ function MoreMenu({ order, busy, actions }: RowActionsProps): ReactNode {
         >
           {i18n._('spam.action-discard')}
         </DropdownMenuItem>
-        {order.device !== null && (
+        {order.device !== null && actions.canBlock && (
           <DropdownMenuItem
             variant="destructive"
             aria-label={i18n._('spam.action-block-device-of', { name })}
             onClick={() => {
-              if (order.device !== null) actions.setBlocking([order.device.key]);
+              if (order.device !== null) actions.setBlocking({ deviceKeys: [order.device.key], ticked: false });
             }}
           >
             {i18n._('spam.action-block-selected')}

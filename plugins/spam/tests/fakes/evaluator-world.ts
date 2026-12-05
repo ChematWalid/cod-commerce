@@ -10,7 +10,7 @@ import {
 import type { BuyerStanding } from '../../application/ports/buyer-standing.port';
 import type { VelocitySubmit } from '../../application/ports/device-velocity.port';
 import type { RuleMatchAction } from '../../application/ports/spam-signals.port';
-import { SpamEvaluator } from '../../application/spam-evaluator';
+import { SpamEvaluator, type SpamEvaluatorPorts } from '../../application/spam-evaluator';
 import type { VelocityCounts } from '../../domain/held-device';
 import type { DeviceVelocity } from '../../domain/rules/velocity-windows';
 
@@ -53,6 +53,8 @@ export interface World {
   readonly windows?: DeviceVelocity['windows'];
   /** The store's rules in order, or `null` when they cannot be read; none by default. */
   readonly rules?: readonly SpamRuleView[] | null;
+  /** The signals the evaluator counts rule matches on; a recorder of `matched` by default. */
+  readonly signals?: SpamEvaluatorPorts['signals'];
 }
 
 const ONE_EACH: DeviceVelocity['windows'] = {
@@ -79,7 +81,7 @@ export function evaluatorIn(world: World = {}): {
       },
     },
     rules: { rulesOf: () => Promise.resolve(world.rules === undefined ? [] : world.rules) },
-    signals: {
+    signals: world.signals ?? {
       ruleMatched: (action) => {
         matched.push(action);
       },

@@ -22,7 +22,7 @@ import { type ReactNode, useDeferredValue, useState } from 'react';
 import { DeviceList, HeldList } from '../components/held-bodies';
 import { HeldToolbar, type StoreOption } from '../components/held-toolbar';
 import { HELD_BLOCK_ID, HELD_PAGE_ID, MANAGE_SPAM_KEY, SPAM_SETTINGS_PATH } from '../constants';
-import { type HeldActions, useHeldActions } from '../hooks/use-held-actions';
+import { type Blocking, type HeldActions, useHeldActions } from '../hooks/use-held-actions';
 import { heldCountMessageOf } from '../model/held-count';
 import { devicesQueryOf, heldFilterOf, type HeldListState, INITIAL_HELD_STATE } from '../model/held-list-state';
 import { NO_SELECTION } from '../model/held-selection';
@@ -40,14 +40,9 @@ function useStoreOptions(): { readonly options: readonly StoreOption[]; readonly
   return { options, names };
 }
 
-const BLOCK_MESSAGE_IDS = {
-  one: { title: 'spam.block-device-title', body: 'spam.block-device-body' },
-  several: { title: 'spam.block-devices-title', body: 'spam.block-devices-body' },
-} as const;
-
-/** The confirmations of Discard all and of Discard and block device (one device or several). */
+/** The confirmations of Discard all and of Discard and block device (from ticked rows, a row or a device card). */
 function Confirmations({ actions }: { readonly actions: HeldActions }): ReactNode {
-  const ids = actions.blocking?.length === 1 ? BLOCK_MESSAGE_IDS.one : BLOCK_MESSAGE_IDS.several;
+  const body = actions.blocking?.ticked === true ? 'spam.block-body-ticked' : 'spam.block-body';
   return (
     <>
       <ConfirmDeleteDialog
@@ -65,12 +60,13 @@ function Confirmations({ actions }: { readonly actions: HeldActions }): ReactNod
           actions.setConfirmingAll(false);
         }}
       />
-      <ConfirmDeleteDialog<readonly string[]>
+      <ConfirmDeleteDialog<Blocking>
         item={actions.blocking}
-        nameOf={(deviceKeys) => String(deviceKeys.length)}
-        messageIds={{ ...ids, cancel: 'spam.cancel', confirm: 'spam.action-block-device' }}
+        nameOf={() => ''}
+        countOf={({ deviceKeys }) => deviceKeys.length}
+        messageIds={{ title: 'spam.block-title', body, cancel: 'spam.cancel', confirm: 'spam.action-block-device' }}
         pending={actions.busy}
-        onConfirm={(deviceKeys) => void actions.blockDevices(deviceKeys)}
+        onConfirm={({ deviceKeys }) => void actions.blockDevices(deviceKeys)}
         onClose={() => {
           actions.setBlocking(null);
         }}
@@ -149,9 +145,7 @@ function HeldViews({ state, change, canManage, actions, queries }: HeldViewsProp
           onShowOrders={(deviceKey) => {
             change({ view: 'list', deviceKey, search: '' });
           }}
-          onBlock={(view) => {
-            actions.setBlocking([view.deviceKey]);
-          }}
+          actions={actions}
         />
       )}
     </div>

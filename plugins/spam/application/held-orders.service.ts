@@ -15,7 +15,7 @@ import type {
   TenantScope,
 } from '@cod/shared';
 import { heldOrderViewOf, type RuleNames } from '../domain/held-order-view';
-import { requireBusiness, requireStores, type SpamReach } from '../domain/spam-reach';
+import { coversBusiness, requireBusiness, requireStores, type SpamReach } from '../domain/spam-reach';
 import type { BuyerBans } from './buyer-bans.service';
 import type { HeldOrdersPort } from './ports/held-orders.port';
 import type { SpamRuleStore } from './ports/spam-rules.port';
@@ -81,9 +81,12 @@ export class HeldOrdersService {
     return pageOf(items, limit, records.at(-1)?.latest.id);
   }
 
-  /** Held submits per store the caller views; a store without any is left out. */
+  /** Held submits per store the caller views (a store without any is left out), and whether it may block devices. */
   async summary(caller: SpamCaller): Promise<SpamSummaryView> {
-    return { stores: await this.ports.held.counts(caller.scope, caller.reach.view) };
+    return {
+      stores: await this.ports.held.counts(caller.scope, caller.reach.view),
+      canBlock: coversBusiness(caller.reach, caller.reach.manage),
+    };
   }
 
   /** "Not spam": places the hold as a pending order (D4507). */

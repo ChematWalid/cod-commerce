@@ -24,8 +24,18 @@ export interface BacktestSample {
  */
 const UNREPLAYABLE_FIELDS: ReadonlySet<string> = new Set(['app', ...VELOCITY_RULE_FIELDS]);
 
-/** Statuses of an order the merchant kept (D4610 e). */
-const KEPT_STATUSES: ReadonlySet<string> = new Set(['Confirmed', 'Scheduled', 'Delivered', 'PartiallyDelivered']);
+/**
+ * Statuses of an order the merchant kept (D4610 e): confirmed or any state after it, so moving forward (shipped,
+ * delivered) never stops an order counting as kept.
+ */
+const KEPT_STATUSES: ReadonlySet<string> = new Set([
+  'Confirmed',
+  'Scheduled',
+  'PartiallyShipped',
+  'Shipped',
+  'PartiallyDelivered',
+  'Delivered',
+]);
 /** Statuses of an order that was lost; any other status (Pending) is not decided yet. */
 const LOST_STATUSES: ReadonlySet<string> = new Set(['Cancelled', 'Returned']);
 

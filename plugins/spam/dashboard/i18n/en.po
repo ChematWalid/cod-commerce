@@ -84,12 +84,16 @@ msgid "spam.discard-all-body"
 msgstr "Every held order that matches the current store, search and device is deleted. This can't be undone."
 
 #. js-lingui-explicit-id
-msgid "spam.block-device-title"
-msgstr "Discard and block this device?"
+msgid "spam.block-title"
+msgstr "{count, plural, one {Discard and block this device?} other {Discard and block these # devices?}}"
 
 #. js-lingui-explicit-id
-msgid "spam.block-device-body"
-msgstr "Every held order from this device is deleted, not only the ones you ticked, and the device can no longer order in any of your stores. You can unblock it in Spam protection."
+msgid "spam.block-body"
+msgstr "{count, plural, one {Every held order from this device is deleted, and the device can no longer order in any of your stores. You can unblock it in Spam protection.} other {Every held order from these # devices is deleted, and they can no longer order in any of your stores. You can unblock them in Spam protection.}}"
+
+#. js-lingui-explicit-id
+msgid "spam.block-body-ticked"
+msgstr "{count, plural, one {Every held order from this device is deleted, not only the ones you ticked, and the device can no longer order in any of your stores. You can unblock it in Spam protection.} other {Every held order from these # devices is deleted, not only the ones you ticked, and they can no longer order in any of your stores. You can unblock them in Spam protection.}}"
 
 #. js-lingui-explicit-id
 msgid "spam.cancel"
@@ -913,11 +917,11 @@ msgstr "the order does not tell which product it holds yet"
 
 #. js-lingui-explicit-id
 msgid "spam.rule.needs.delivered"
-msgstr "delivered and returned statuses are not recorded on orders yet"
+msgstr "the spam check does not count a phone's delivered orders yet"
 
 #. js-lingui-explicit-id
 msgid "spam.rule.needs.returned"
-msgstr "delivered and returned statuses are not recorded on orders yet"
+msgstr "the spam check does not count a phone's returned orders yet"
 
 #. js-lingui-explicit-id
 msgid "spam.rule.needs.device_ad_clicks"
@@ -1117,7 +1121,7 @@ msgstr "Your last {sampleSize} orders were checked."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.hints-kept"
-msgstr "{percent}% of the {decided} matching orders with an outcome were kept: confirmed, scheduled or delivered."
+msgstr "{percent}% of the {decided} matching orders with an outcome were kept: confirmed, scheduled, shipped or delivered."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.hint.thin"
@@ -1192,6 +1196,10 @@ msgid "spam.selected-count"
 msgstr "Selected: {count}"
 
 #. js-lingui-explicit-id
+msgid "spam.selected-count-max"
+msgstr "Selected: {count}, the most one action takes"
+
+#. js-lingui-explicit-id
 msgid "spam.row-actions-of"
 msgstr "More actions for {name}"
 
@@ -1208,12 +1216,8 @@ msgid "spam.toast-released-many"
 msgstr "{count, plural, one {# order added to your orders} other {# orders added to your orders}}"
 
 #. js-lingui-explicit-id
-msgid "spam.block-devices-title"
-msgstr "Discard and block these devices?"
-
-#. js-lingui-explicit-id
-msgid "spam.block-devices-body"
-msgstr "Every held order from these {name} devices is deleted, not only the ones you ticked, and they can no longer order in any of your stores. You can unblock them in Spam protection."
+msgid "spam.toast-bulk-partial"
+msgstr "Done for {done} of {total}."
 
 #. js-lingui-explicit-id
 msgid "spam.reason-rule-named"

@@ -77,16 +77,19 @@ const checkedStateOf = (state: SelectionState): { checked: boolean; indeterminat
   indeterminate: state === 'some',
 });
 
-/** The header's tick: every shown order on or off. */
+/** The header's tick: every shown order on (up to the bulk cap), or all off once any is ticked. */
 function TickAllHead({ orders, ticked, onTickAll }: Pick<HeldRowsProps, 'orders' | 'ticked' | 'onTickAll'>) {
   const { i18n } = useLingui();
+  const state = selectionStateOf(orders, ticked);
   return (
     <TableHead className="w-10 ps-3">
       <Checkbox
         className={CHECKBOX_TARGET}
         aria-label={i18n._('spam.select-all')}
-        {...checkedStateOf(selectionStateOf(orders, ticked))}
-        onCheckedChange={onTickAll}
+        {...checkedStateOf(state)}
+        onCheckedChange={() => {
+          onTickAll(state === 'none');
+        }}
       />
     </TableHead>
   );

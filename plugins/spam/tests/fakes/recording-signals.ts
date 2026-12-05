@@ -21,6 +21,17 @@ export function recordingSignals(): { signals: OtelSpamSignals; recorded: Record
   return { signals: new OtelSpamSignals(() => meter), recorded };
 }
 
+/** The real {@link OtelSpamSignals} on a meter whose every `add` and `record` throws. */
+export function failingSignals(): OtelSpamSignals {
+  const instrument = () => {
+    const fail = (): void => {
+      throw new RangeError('meter down');
+    };
+    return { add: fail, record: fail };
+  };
+  return new OtelSpamSignals(() => ({ createCounter: instrument, createHistogram: instrument }) as unknown as Meter);
+}
+
 /** The counter values of `name`, as `[labels, value]` pairs. */
 export const countsOf = (recorded: readonly Recorded[], name: string): [Attributes, number][] =>
   recorded.filter((entry) => entry.name === name).map(({ attributes, value }) => [attributes, value]);

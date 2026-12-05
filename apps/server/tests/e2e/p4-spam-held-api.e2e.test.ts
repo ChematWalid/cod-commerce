@@ -237,5 +237,6 @@ describe('P4 spam held API', () => {
     expect(owner.stores.map((row) => row.storeId).sort()).toEqual([...aStores].sort());
     expect(owner.stores.every((row) => row.heldCount > 0)).toBe(true);
     expect(limited.stores.map((row) => row.storeId)).toEqual([a.stores[0].storeId]);
+    expect([owner.canBlock, limited.canBlock]).toEqual([true, false]);
   });
 });

@@ -1,5 +1,6 @@
 import type { HoldReleaseResult, SpamGateVerdict } from '@cod/shared';
 import { type Counter, type Histogram, type Meter, metrics } from '@opentelemetry/api';
+import { Logger } from '@vendure/core';
 import type { BacktestOutcome, RuleMatchAction, SpamSignals } from '../application/ports/spam-signals.port';
 import type { DailySummaryOutcome } from '../application/daily-summary.service';
 import {
@@ -10,6 +11,7 @@ import {
 } from '../domain/constants';
 
 const MS_PER_SECOND = 1000;
+const LOG_CONTEXT = 'SpamSignals';
 
 /** Seconds since `started`, a `performance.now()` reading. */
 export const secondsSince = (started: number): number => (performance.now() - started) / MS_PER_SECOND;
@@ -56,6 +58,8 @@ function instrumentsOn(meter: Meter): Instruments {
 /**
  * The spam signals as OTel counters and histograms on the platform meter (D3418): no-ops until an SDK is registered
  * (ADR 0015), taken on first use so a provider registered after boot still counts. Every label is a closed set.
+ * Every method goes through one guard, so a failing meter never changes or fails a verdict, rule read, release or
+ * backtest.
  */
 export class OtelSpamSignals implements SpamSignals {
   private instruments: Instruments | undefined;
@@ -63,47 +67,70 @@ export class OtelSpamSignals implements SpamSignals {
   constructor(private readonly meterOf: () => Meter = () => metrics.getMeter(SPAM_METER_NAME)) {}
 
   ruleMatched(action: RuleMatchAction): void {
-    this.on().ruleMatches.add(1, { action });
+    this.guard((on) => {
+      on.ruleMatches.add(1, { action });
+    });
   }
 
   backtestEnded(outcome: BacktestOutcome, seconds: number): void {
-    this.on().backtests.add(1, { outcome });
-    this.on().backtestDuration.record(seconds, { outcome });
+    this.guard((on) => {
+      on.backtests.add(1, { outcome });
+      on.backtestDuration.record(seconds, { outcome });
+    });
   }
 
   /** One gate evaluation: its outcome and time, and each reason of a hold. */
   gateEnded(verdict: SpamGateVerdict | null, seconds: number): void {
     const outcome: GateOutcome = verdict?.verdict ?? 'error';
-    this.on().gateDecisions.add(1, { verdict: outcome });
-    this.on().gateDuration.record(seconds, { verdict: outcome });
-    if (verdict?.verdict !== 'hold') return;
-    for (const { code } of verdict.reasons) this.on().holdReasons.add(1, { reason: code });
+    this.guard((on) => {
+      on.gateDecisions.add(1, { verdict: outcome });
+      on.gateDuration.record(seconds, { verdict: outcome });
+      if (verdict?.verdict !== 'hold') return;
+      for (const { code } of verdict.reasons) on.holdReasons.add(1, { reason: code });
+    });
   }
 
   rulesInvalid(rows: number): void {
-    if (rows > 0) this.on().rulesInvalidRows.add(rows);
+    if (rows > 0)
+      this.guard((on) => {
+        on.rulesInvalidRows.add(rows);
+      });
   }
 
   rulesUnavailable(): void {
-    this.on().rulesUnavailable.add(1);
+    this.guard((on) => {
+      on.rulesUnavailable.add(1);
+    });
   }
 
   velocityUnavailable(): void {
-    this.on().velocityUnavailable.add(1);
+    this.guard((on) => {
+      on.velocityUnavailable.add(1);
+    });
   }
 
   releaseEnded(outcome: ReleaseOutcome): void {
-    this.on().releases.add(1, { outcome });
+    this.guard((on) => {
+      on.releases.add(1, { outcome });
+    });
   }
 
   summaryRan({ sent, failed }: DailySummaryOutcome): void {
-    if (sent > 0) this.on().summaryStores.add(sent, { outcome: 'sent' });
-    if (failed > 0) this.on().summaryStores.add(failed, { outcome: 'failed' });
+    this.guard((on) => {
+      if (sent > 0) on.summaryStores.add(sent, { outcome: 'sent' });
+      if (failed > 0) on.summaryStores.add(failed, { outcome: 'failed' });
+    });
   }
 
-  private on(): Instruments {
-    this.instruments ??= instrumentsOn(this.meterOf());
-    return this.instruments;
+  /** Records through the instruments; a failing meter is logged (its error class only) and never reaches the caller. */
+  private guard(record: (on: Instruments) => void): void {
+    try {
+      this.instruments ??= instrumentsOn(this.meterOf());
+      record(this.instruments);
+    } catch (error: unknown) {
+      const errorClass = error instanceof Error ? error.name : typeof error;
+      Logger.warn(JSON.stringify({ event: 'spam.signals.failed', errorClass }), LOG_CONTEXT);
+    }
   }
 }
 

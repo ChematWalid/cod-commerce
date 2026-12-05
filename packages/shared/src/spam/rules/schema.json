@@ -86,7 +86,7 @@
       "id": "delivered",
       "group": "history",
       "available": false,
-      "needs": "delivered and returned statuses on the order table (P4.S2)",
+      "needs": "a per-phone count of Delivered and Returned orders at the spam gate (issue 504)",
       "canHold": true,
       "ops": [
         { "op": "gte", "value": { "type": "int", "min": 1, "max": 1000 } },
@@ -97,7 +97,7 @@
       "id": "returned",
       "group": "history",
       "available": false,
-      "needs": "delivered and returned statuses on the order table (P4.S2)",
+      "needs": "a per-phone count of Delivered and Returned orders at the spam gate (issue 504)",
       "canHold": true,
       "ops": [
         { "op": "gte", "value": { "type": "int", "min": 1, "max": 1000 } },

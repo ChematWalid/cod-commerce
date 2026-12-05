@@ -1,4 +1,10 @@
-import { SPAM_RULE_LIMITS, SPAM_RULE_HINTS, type SpamRuleDraft } from '@cod/shared';
+import {
+  COD_ORDER_STATES,
+  type CodOrderState,
+  SPAM_RULE_LIMITS,
+  SPAM_RULE_HINTS,
+  type SpamRuleDraft,
+} from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { type BacktestSample, backtest } from '../../domain/rules/backtest';
 import { backtestViewOf, hintsOf } from '../../domain/rules/hints';
@@ -45,6 +51,30 @@ describe('backtest', () => {
     );
     expect(counts).toMatchObject({ sampleSize: thinOrders, matched: 9, decided: 5, kept: 3, skippedConditions: [] });
   });
+
+  const OUTCOME_OF: Readonly<Record<CodOrderState, 'kept' | 'lost' | 'undecided'>> = {
+    Pending: 'undecided',
+    Confirmed: 'kept',
+    Scheduled: 'kept',
+    PartiallyShipped: 'kept',
+    Shipped: 'kept',
+    PartiallyDelivered: 'kept',
+    Delivered: 'kept',
+    Cancelled: 'lost',
+    Returned: 'lost',
+  };
+
+  it.each(COD_ORDER_STATES.map((state) => [state, OUTCOME_OF[state]] as const))(
+    'reads a matched %s order as %s: moving forward never stops an order counting as kept',
+    (state, outcome) => {
+      // Act
+      const counts = backtest(big, window([[state, 1]]));
+
+      // Assert
+      expect(counts.decided).toBe(outcome === 'undecided' ? 0 : 1);
+      expect(counts.kept).toBe(outcome === 'kept' ? 1 : 0);
+    },
+  );
 
   it('drops conditions that cannot be replayed, lists them by index and judges by the others', () => {
     const draft: SpamRuleDraft = {

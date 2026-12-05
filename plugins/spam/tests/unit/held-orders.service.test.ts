@@ -213,4 +213,18 @@ describe('held orders service', () => {
     await expect(refused).rejects.toBeInstanceOf(SpamBusinessRefusedError);
     expect(done).toEqual({ discarded: 2, more: false, blocked: true });
   });
+
+  it('says in the summary whether the caller may block devices: only when managing every store', async () => {
+    // Arrange
+    const { port } = fakeHeld([]);
+    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}) });
+
+    // Act
+    const everyStore = await service.summary(callerOf({}));
+    const oneStore = await service.summary(callerOf({ manage: [S1] }));
+
+    // Assert
+    expect(everyStore.canBlock).toBe(true);
+    expect(oneStore.canBlock).toBe(false);
+  });
 });

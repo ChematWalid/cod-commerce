@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { HELD_DEVICES_TEST_ID, HELD_EMPTY_TEST_ID, HELD_LIST_TEST_ID } from '../constants';
 import type { HeldActions } from '../hooks/use-held-actions';
 import type { CountMessage } from '../model/held-count';
-import { NO_SELECTION, selectedOf, selectionStateOf, withAll, withToggled } from '../model/held-selection';
+import { selectedOf, selectionStateOf, withAll, withToggled } from '../model/held-selection';
 import { DeviceCard } from './device-card';
 import { HeldRows } from './held-rows';
 import { SelectionBar } from './held-selection-bar';
@@ -89,8 +89,8 @@ export function HeldList({ query, narrowed, countOf, ticked, onTicked, ...rows }
             busy={rows.busy}
             actions={rows.actions}
             onTickAll={onTickAll}
-            onDone={() => {
-              onTicked(NO_SELECTION);
+            onDone={(failed) => {
+              onTicked(new Set(failed.map(({ id }) => id)));
             }}
           />
           <HeldRows
@@ -98,7 +98,8 @@ export function HeldList({ query, narrowed, countOf, ticked, onTicked, ...rows }
             {...rows}
             ticked={ticked}
             onTick={(id, on) => {
-              onTicked(withToggled(ticked, id, on));
+              // Ticks on rows since gone do not count against the cap.
+              onTicked(withToggled(new Set(selectedOf(orders, ticked).map((order) => order.id)), id, on));
             }}
             onTickAll={onTickAll}
           />
@@ -114,12 +115,15 @@ interface DeviceListProps {
   readonly canManage: boolean;
   readonly busy: boolean;
   readonly onShowOrders: (deviceKey: string) => void;
-  readonly onBlock: (view: HeldDeviceView) => void;
+  readonly actions: Pick<HeldActions, 'canBlock' | 'setBlocking'>;
 }
 
-/** The By-device view: one card per device with held submits, the newest first. */
-export function DeviceList({ query, narrowed, ...card }: DeviceListProps): ReactNode {
+/** The By-device view: one card per device with held submits, the newest first; Block for callers who may block. */
+export function DeviceList({ query, narrowed, canManage, actions, ...card }: DeviceListProps): ReactNode {
   const devices = rowsOf(query);
+  const onBlock = (view: HeldDeviceView): void => {
+    actions.setBlocking({ deviceKeys: [view.deviceKey], ticked: false });
+  };
   return (
     <div data-testid={HELD_DEVICES_TEST_ID}>
       {devices.length === 0 ? (
@@ -129,7 +133,7 @@ export function DeviceList({ query, narrowed, ...card }: DeviceListProps): React
           <ul className="grid gap-3 lg:grid-cols-2">
             {devices.map((view) => (
               <li key={view.deviceKey}>
-                <DeviceCard view={view} {...card} />
+                <DeviceCard view={view} {...card} canManage={canManage && actions.canBlock} onBlock={onBlock} />
               </li>
             ))}
           </ul>

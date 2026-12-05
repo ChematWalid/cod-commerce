@@ -1,9 +1,14 @@
 import type { HeldDiscardedView, HeldOrderView, HeldReleasedView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
 import { useState } from 'react';
+import { spamRequest } from '../api';
+import { SPAM_QUERY_KEY } from '../constants';
+import { errorMessageIdOf } from '../model/errors';
+import { type BulkOutcome, runBulk } from '../model/held-bulk';
 import { heldFilterOf, type HeldListState } from '../model/held-list-state';
-import { type SpamWrite, useSpamWrite } from '../queries';
+import { type SpamWrite, useSpamSummary, useSpamWrite } from '../queries';
 
 /** Keeps an order number (a hash sign and eight digits) in reading order inside Arabic text: a left-to-right isolate. */
 const ltrIsolate = (text: string): string => `⁦${text}⁩`;
@@ -11,68 +16,80 @@ const ltrIsolate = (text: string): string => `⁦${text}⁩`;
 const holdPathOf = (order: HeldOrderView, action: 'release' | 'discard'): string =>
   `/spam/held/${encodeURIComponent(order.id)}/${action}`;
 
-/**
- * Runs `step` for each item in turn, adding up the holds each went through, and stops at the first refusal (a null or
- * a rejection; `useSpamWrite` already toasted it).
- */
-async function inTurn<Item>(items: readonly Item[], step: (item: Item) => Promise<number | null>): Promise<number> {
-  let total = 0;
-  for (const item of items) {
-    const count = await step(item).catch(() => null);
-    if (count === null) break;
-    total += count;
-  }
-  return total;
+/** A Discard and block device confirmation: its devices, and whether they come from ticked rows. */
+export interface Blocking {
+  readonly deviceKeys: readonly string[];
+  readonly ticked: boolean;
 }
 
 /**
- * Runs a discard write, again while the server says more remain (a bulk discard is capped per request). Answers how
- * many went, or null once the server refused (the toast says why).
+ * Sends a discard again while the server says more remain (a bulk discard is capped per request); answers how many
+ * went. A direct request: the bulk run refetches the lists once at its end, not per round.
  */
-function useDiscard() {
-  const write = useSpamWrite<HeldDiscardedView>();
-  const run = async (request: SpamWrite): Promise<number | null> => {
-    let count = 0;
-    for (;;) {
-      const answer = await write.mutateAsync(request).catch(() => null);
-      if (answer === null) return null;
-      count += answer.discarded;
-      if (answer.more !== true || answer.discarded === 0) return count;
+async function discardWhileMore({ path, method, body }: SpamWrite): Promise<number> {
+  let count = 0;
+  for (;;) {
+    const answer = await spamRequest<HeldDiscardedView>(path, method, body);
+    count += answer.discarded;
+    if (answer.more !== true || answer.discarded === 0) return count;
+  }
+}
+
+const releaseOne = (order: HeldOrderView): Promise<number> =>
+  spamRequest<HeldReleasedView>(holdPathOf(order, 'release'), 'POST').then(() => 1);
+
+const discardOne = (order: HeldOrderView): Promise<number> =>
+  discardWhileMore({ path: holdPathOf(order, 'discard'), method: 'POST' });
+
+const blockOne = (deviceKey: string): Promise<number> =>
+  discardWhileMore({ path: '/spam/held/discard-and-block', method: 'POST', body: { deviceKey } });
+
+/** Runs bulk actions: the rows wait, the lists refetch once at the end, and the toasts say how far each got. */
+function useBulk() {
+  const { i18n } = useLingui();
+  const client = useQueryClient();
+  const [running, setRunning] = useState(false);
+  const report = <Item>(outcome: BulkOutcome<Item>, succeeded: (count: number) => void): void => {
+    if (outcome.refusal !== undefined) toast.error(i18n._(errorMessageIdOf(outcome.refusal)));
+    if (outcome.done === outcome.total) succeeded(outcome.count);
+    else if (outcome.total > 1) {
+      toast.warning(i18n._('spam.toast-bulk-partial', { done: outcome.done, total: outcome.total }));
     }
   };
-  return { run, isPending: write.isPending };
-}
-
-/**
- * The review actions of the held screen: Not spam (the toast names the new order), Discard, their bulk forms over the
- * ticked rows, Discard all of the view and Discard and block device, the last two after a confirmation. A refusal
- * shows as a toast (`useSpamWrite`).
- */
-export function useHeldActions(state: HeldListState) {
-  const { i18n } = useLingui();
-  const release = useSpamWrite<HeldReleasedView>();
-  const discard = useDiscard();
-  const [running, setRunning] = useState(false);
-  const [confirmingAll, setConfirmingAll] = useState(false);
-  const [blocking, setBlocking] = useState<readonly string[] | null>(null);
-  const discarded = (count: number | null): void => {
-    if (count !== null && count > 0) toast.success(i18n._('spam.toast-discarded', { count }));
-  };
-  /** One bulk action: the rows wait while it runs. */
-  const bulk = async (work: () => Promise<void>): Promise<void> => {
+  /** Answers the items that failed (not the ones already gone), so their ticks can stay. */
+  const run = async <Item>(
+    items: readonly Item[],
+    step: (item: Item) => Promise<number>,
+    succeeded: (count: number) => void,
+  ): Promise<readonly Item[]> => {
     setRunning(true);
     try {
-      await work();
+      const outcome = await runBulk(items, step, () => void client.invalidateQueries({ queryKey: SPAM_QUERY_KEY }));
+      report(outcome, succeeded);
+      return outcome.failed;
     } finally {
       setRunning(false);
     }
   };
+  return { run, running };
+}
+
+/** The toast of discarded holds; none when nothing went. */
+function useDiscardedToast(): (count: number) => void {
+  const { i18n } = useLingui();
+  return (count) => {
+    if (count > 0) toast.success(i18n._('spam.toast-discarded', { count }));
+  };
+}
+
+/** Not spam (the toast names the new order) and Discard on one row; a refusal shows as a toast (`useSpamWrite`). */
+function useRowActions() {
+  const { i18n } = useLingui();
+  const release = useSpamWrite<HeldReleasedView>();
+  const discard = useSpamWrite<HeldDiscardedView>();
+  const discarded = useDiscardedToast();
   return {
-    busy: running || release.isPending || discard.isPending,
-    confirmingAll,
-    setConfirmingAll,
-    blocking,
-    setBlocking,
+    pending: release.isPending || discard.isPending,
     release: (order: HeldOrderView): void => {
       const request = { path: holdPathOf(order, 'release'), method: 'POST' } as const;
       release.mutate(request, {
@@ -82,38 +99,53 @@ export function useHeldActions(state: HeldListState) {
       });
     },
     discard: (order: HeldOrderView): void => {
-      void discard.run({ path: holdPathOf(order, 'discard'), method: 'POST' }).then(discarded);
+      discard.mutate(
+        { path: holdPathOf(order, 'discard'), method: 'POST' },
+        {
+          onSuccess: (answer) => {
+            discarded(answer.discarded);
+          },
+        },
+      );
     },
-    releaseMany: (orders: readonly HeldOrderView[]): Promise<void> =>
-      bulk(async () => {
-        const placed = await inTurn(orders, (order) =>
-          release.mutateAsync({ path: holdPathOf(order, 'release'), method: 'POST' }).then(() => 1),
-        );
-        if (placed > 0) toast.success(i18n._('spam.toast-released-many', { count: placed }));
+  };
+}
+
+/**
+ * The review actions of the held screen: the row actions, their bulk forms over the ticked rows, Discard all of the
+ * view and Discard and block device, the last two after a confirmation. A bulk form skips holds another reviewer
+ * already handled and carries on past a refusal; a refusal shows as a toast.
+ */
+export function useHeldActions(state: HeldListState) {
+  const { i18n } = useLingui();
+  const { pending, ...row } = useRowActions();
+  const bulk = useBulk();
+  const discarded = useDiscardedToast();
+  const [confirmingAll, setConfirmingAll] = useState(false);
+  const [blocking, setBlocking] = useState<Blocking | null>(null);
+  return {
+    ...row,
+    busy: bulk.running || pending,
+    /** Blocking a device is business-wide: only a caller managing every store may (the server checks it again). */
+    canBlock: useSpamSummary().data?.canBlock === true,
+    confirmingAll,
+    setConfirmingAll,
+    blocking,
+    setBlocking,
+    releaseMany: (orders: readonly HeldOrderView[]): Promise<readonly HeldOrderView[]> =>
+      bulk.run(orders, releaseOne, (count) => {
+        if (count > 0) toast.success(i18n._('spam.toast-released-many', { count }));
       }),
-    discardMany: (orders: readonly HeldOrderView[]): Promise<void> =>
-      bulk(async () => {
-        const gone = await inTurn(orders, (order) =>
-          discard.run({ path: holdPathOf(order, 'discard'), method: 'POST' }),
-        );
-        discarded(gone);
-      }),
+    discardMany: (orders: readonly HeldOrderView[]): Promise<readonly HeldOrderView[]> =>
+      bulk.run(orders, discardOne, discarded),
     discardAll: (): void => {
-      const request = { path: '/spam/held/discard', method: 'POST', body: heldFilterOf(state) } as const;
-      void discard.run(request).then((count) => {
-        discarded(count);
-        if (count !== null) setConfirmingAll(false);
+      const request: SpamWrite = { path: '/spam/held/discard', method: 'POST', body: heldFilterOf(state) };
+      void bulk.run([request], discardWhileMore, discarded).then((failed) => {
+        if (failed.length === 0) setConfirmingAll(false);
       });
     },
     blockDevices: (deviceKeys: readonly string[]): Promise<void> =>
-      bulk(async () => {
-        const request = (deviceKey: string): SpamWrite => ({
-          path: '/spam/held/discard-and-block',
-          method: 'POST',
-          body: { deviceKey },
-        });
-        const gone = await inTurn(deviceKeys, (deviceKey) => discard.run(request(deviceKey)));
-        discarded(gone);
+      bulk.run(deviceKeys, blockOne, discarded).then(() => {
         setBlocking(null);
       }),
   };

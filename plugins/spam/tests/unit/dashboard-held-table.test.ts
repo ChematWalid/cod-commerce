@@ -1,5 +1,7 @@
-import type { HeldOrderView } from '@cod/shared';
+import { type HeldOrderView, SPAM_ERROR_CODES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { SpamApiError } from '../../dashboard/model/errors';
+import { runBulk } from '../../dashboard/model/held-bulk';
 import { heldCountMessageOf } from '../../dashboard/model/held-count';
 import { ALL_STORES, INITIAL_HELD_STATE } from '../../dashboard/model/held-list-state';
 import {
@@ -130,6 +132,7 @@ describe('held count line', () => {
       { storeId: 's1' as never, heldCount: 4 },
       { storeId: 's2' as never, heldCount: 3 },
     ],
+    canBlock: true,
   };
 
   it('is exact from the summary without a search, per store or across all', () => {
@@ -157,5 +160,79 @@ describe('held count line', () => {
     expect(searched).toEqual({ id: 'spam.count-shown', values: { count: 2 } });
     expect(narrowed).toEqual({ id: 'spam.count-shown-more', values: { count: 50 } });
     expect(waiting.id).toBe('spam.count-shown');
+  });
+});
+
+describe('held bulk run', () => {
+  const gone = new SpamApiError(409, SPAM_ERROR_CODES.HOLD_ALREADY_HANDLED, undefined);
+  const missing = new SpamApiError(404, SPAM_ERROR_CODES.HOLD_NOT_FOUND, undefined);
+  const refused = new SpamApiError(409, SPAM_ERROR_CODES.HOLD_UNAVAILABLE, 'store_unavailable');
+
+  it('skips holds already handled or gone, carries on past a refusal, keeps the refused items and refreshes once', async () => {
+    // Arrange
+    const events: string[] = [];
+    const answers: Record<string, () => Promise<number>> = {
+      a: () => Promise.resolve(1),
+      b: () => Promise.reject(gone),
+      c: () => Promise.reject(refused),
+      d: () => Promise.reject(missing),
+      e: () => Promise.resolve(2),
+    };
+
+    // Act
+    const outcome = await runBulk(
+      Object.keys(answers),
+      (item) => {
+        events.push(item);
+        return answers[item]?.() ?? Promise.resolve(0);
+      },
+      () => {
+        events.push('refresh');
+      },
+    );
+
+    // Assert
+    expect(events).toEqual(['a', 'b', 'c', 'd', 'e', 'refresh']);
+    expect(outcome).toEqual({ total: 5, done: 2, count: 3, failed: ['c'], refusal: refused });
+  });
+
+  it('refreshes once even when every step fails', async () => {
+    // Arrange
+    let refreshes = 0;
+
+    // Act
+    const outcome = await runBulk(
+      ['a', 'b'],
+      () => Promise.reject(new TypeError('offline')),
+      () => {
+        refreshes += 1;
+      },
+    );
+
+    // Assert
+    expect(refreshes).toBe(1);
+    expect(outcome.done).toBe(0);
+    expect(outcome.failed).toEqual(['a', 'b']);
+    expect(outcome.refusal).toBeInstanceOf(TypeError);
+  });
+
+  it('never ticks a row past the bulk cap one by one', () => {
+    // Arrange
+    const many = Array.from({ length: BULK_MAX + 1 }, (_, index) => orderOf(String(index)));
+    const full = withAll(many, true);
+
+    // Act
+    const next = withToggled(full, String(BULK_MAX), true);
+
+    // Assert
+    expect(next.size).toBe(BULK_MAX);
+    expect(withToggled(full, '0', false).size).toBe(BULK_MAX - 1);
+  });
+
+  it('builds the wilaya list once per language', () => {
+    // Act / Assert
+    expect(wilayaOptionsOf('en')).toBe(wilayaOptionsOf('fr-DZ'));
+    expect(wilayaOptionsOf('ar')).toBe(wilayaOptionsOf('ar-DZ'));
+    expect(wilayaOptionsOf('ar')).not.toBe(wilayaOptionsOf('en'));
   });
 });

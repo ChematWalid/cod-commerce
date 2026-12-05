@@ -18,8 +18,9 @@ export function selectionStateOf(orders: readonly HeldOrderView[], ticked: Reado
   return count === orders.length ? 'all' : 'some';
 }
 
-/** `ticked` with the order `id` on or off. */
+/** `ticked` with the order `id` on or off; a tick past {@link BULK_MAX} is not taken (the count line says so). */
 export function withToggled(ticked: ReadonlySet<string>, id: string, on: boolean): ReadonlySet<string> {
+  if (on && ticked.size >= BULK_MAX) return ticked;
   const next = new Set(ticked);
   if (on) next.add(id);
   else next.delete(id);
