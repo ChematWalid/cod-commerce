@@ -2,7 +2,11 @@ import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import { ORDER_STATUSES } from '../statuses/order-statuses';
 import { hasBidiControl, hasControlCharacter, hasLoneSurrogate } from '../text/control-characters';
+import { ORDER_BULK_MAX } from './order-list';
 import { STATUS_COLORS } from './status-colors';
+
+/** The API status a bulk change routes through the cancel action, with its reason and note. */
+const CANCELED = 'canceled' satisfies (typeof ORDER_STATUSES)[number];
 
 /** Longest custom status or cancel reason name, and so the longest `status` a set-status request names. */
 export const STATUS_NAME_MAX_LENGTH = 60;
@@ -54,6 +58,25 @@ export const scheduleOrderRequestSchema = z.strictObject({
 
 /** `PATCH /orders/:id`: `pending` restores; any other value must name one of the business's custom statuses. */
 export const setOrderStatusRequestSchema = z.strictObject({ status: textSchema(STATUS_NAME_MAX_LENGTH) });
+
+/**
+ * `POST /orders/bulk`: one status for 1 to {@link ORDER_BULK_MAX} public order ids, run order by order (D4210). A
+ * cancel reason or note goes with `canceled` only.
+ */
+export const bulkStatusBodySchema = z
+  .strictObject({
+    ids: z.array(idSchema).min(1).max(ORDER_BULK_MAX),
+    status: setOrderStatusRequestSchema.shape.status,
+    ...cancelOrderRequestSchema.shape,
+  })
+  .refine((body) => body.status === CANCELED || (body.cancelReasonId === undefined && body.note === undefined));
+
+/** One order's outcome in a bulk answer, in request order: `code` is the refusal's when `ok` is false. */
+export interface BulkStatusResult {
+  readonly id: string;
+  readonly ok: boolean;
+  readonly code?: string;
+}
 
 /** `POST /orders/:id/comments`. */
 export const orderCommentRequestSchema = z.strictObject({ body: textSchema(ORDER_COMMENT_MAX_LENGTH, true) });
@@ -118,6 +141,8 @@ export type CancelOrderRequest = z.output<typeof cancelOrderRequestSchema>;
 export type ScheduleOrderRequest = z.output<typeof scheduleOrderRequestSchema>;
 /** A parsed {@link setOrderStatusRequestSchema} body. */
 export type SetOrderStatusRequest = z.output<typeof setOrderStatusRequestSchema>;
+/** A parsed {@link bulkStatusBodySchema} body. */
+export type BulkStatusBody = z.output<typeof bulkStatusBodySchema>;
 /** A parsed {@link orderCommentRequestSchema} body. */
 export type OrderCommentRequest = z.output<typeof orderCommentRequestSchema>;
 /** A parsed {@link customStatusCreateSchema} body. */

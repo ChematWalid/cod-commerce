@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   CANCEL_NOTE_MAX_LENGTH,
+  ORDER_BULK_MAX,
   ORDER_COMMENT_MAX_LENGTH,
   SCHEDULE_MAX_DAYS_AHEAD,
   STATUS_NAME_MAX_LENGTH,
+  bulkStatusBodySchema,
   cancelOrderRequestSchema,
   cancelReasonCreateSchema,
   cancelReasonPatchSchema,
@@ -122,5 +124,28 @@ describe('custom status and cancel reason settings', () => {
   it('takes both order settings, nothing else', () => {
     expect(orderSettingsSchema.safeParse({ requireCancelReason: true, useLabelStatuses: false }).success).toBe(true);
     expect(orderSettingsSchema.safeParse({ requireCancelReason: true }).success).toBe(false);
+  });
+});
+
+describe('bulk status request', () => {
+  const ids = (count: number): string[] => Array.from({ length: count }, (_, index) => String(index + 1));
+
+  it('takes 1 to ORDER_BULK_MAX ids with a status, and a cancel with its reason and note', () => {
+    expect(bulkStatusBodySchema.safeParse({ ids: ids(ORDER_BULK_MAX), status: 'confirmed' }).success).toBe(true);
+    expect(
+      bulkStatusBodySchema.safeParse({ ids: ['7'], status: 'canceled', cancelReasonId: '42', note: ' late ' }).data,
+    ).toEqual({ ids: ['7'], status: 'canceled', cancelReasonId: '42', note: 'late' });
+  });
+
+  it('refuses no ids, too many, a non-decimal id, an unknown key, and a reason on any status but canceled', () => {
+    expect(bulkStatusBodySchema.safeParse({ ids: [], status: 'confirmed' }).success).toBe(false);
+    expect(bulkStatusBodySchema.safeParse({ ids: ids(ORDER_BULK_MAX + 1), status: 'confirmed' }).success).toBe(false);
+    expect(bulkStatusBodySchema.safeParse({ ids: ['0x1'], status: 'confirmed' }).success).toBe(false);
+    expect(bulkStatusBodySchema.safeParse({ ids: [7], status: 'confirmed' }).success).toBe(false);
+    expect(bulkStatusBodySchema.safeParse({ ids: ['7'], status: 'confirmed', x: 1 }).success).toBe(false);
+    expect(bulkStatusBodySchema.safeParse({ ids: ['7'], status: 'confirmed', cancelReasonId: '42' }).success).toBe(
+      false,
+    );
+    expect(bulkStatusBodySchema.safeParse({ ids: ['7'], status: 'pending', note: 'x' }).success).toBe(false);
   });
 });

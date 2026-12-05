@@ -58,6 +58,10 @@ export function restStatusOf(error: DomainError): HttpStatus {
   return STATUS_OF_CODE.get(error.code) ?? HttpStatus.INTERNAL_SERVER_ERROR;
 }
 
+/** A domain error this API answers as a refusal of the caller's request (a code with a status), not a server fault. */
+export const isOrderRefusal = (error: unknown): error is DomainError =>
+  error instanceof DomainError && STATUS_OF_CODE.has(error.code);
+
 /** A refusal as GraphQL clients see it: `extensions.code` is the stable code, the message translated. */
 export class OrderOpsApiError extends I18nError {
   constructor(error: DomainError) {

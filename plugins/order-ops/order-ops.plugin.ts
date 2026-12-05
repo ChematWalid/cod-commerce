@@ -9,6 +9,9 @@ import { ActionStores } from './api/action-stores';
 import { OrderActions } from './api/order-actions';
 import { OrderActionsController } from './api/order-actions.controller';
 import { OrderActionsResolver } from './api/order-actions.resolver';
+import { OrderBulkActions } from './api/order-bulk-actions';
+import { OrderBulkController } from './api/order-bulk.controller';
+import { OrderBulkResolver } from './api/order-bulk.resolver';
 import { OrderDuplicates } from './api/order-duplicates';
 import { OrderDuplicatesController } from './api/order-duplicates.controller';
 import { OrderDuplicatesResolver } from './api/order-duplicates.resolver';
@@ -45,6 +48,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   OrderActionsController,
   OrderNotesController,
   OrderDuplicatesController,
+  OrderBulkController,
 ];
 
 /**
@@ -86,12 +90,20 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       inject: [OrderListAdapter],
     },
     OrderList,
+    OrderBulkActions,
   ],
   exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER],
   controllers: ORDER_OPS_REST_CONTROLLERS,
   adminApiExtensions: {
     schema: orderOpsAdminApiSchema,
-    resolvers: [SettingsResolver, OrderActionsResolver, OrderNotesResolver, OrderDuplicatesResolver, OrderListResolver],
+    resolvers: [
+      SettingsResolver,
+      OrderActionsResolver,
+      OrderNotesResolver,
+      OrderDuplicatesResolver,
+      OrderListResolver,
+      OrderBulkResolver,
+    ],
   },
   configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),
   compatibility: '^3.8.0',

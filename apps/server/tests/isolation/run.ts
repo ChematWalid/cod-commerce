@@ -120,6 +120,23 @@ const judgeStatus: Judge<'status'> = (exchange, expect) => {
     : [`wanted HTTP ${String(expect.status)} ${expect.code ?? ''}, got ${String(exchange.status)} ${code ?? ''}`];
 };
 
+/** The per-row outcomes of a bulk answer: the REST body, or the GraphQL operation's data. */
+const outcomesOf = (exchange: Exchange): unknown => {
+  if (Array.isArray(exchange.body)) return exchange.body;
+  const operation = operationOf(exchange.request);
+  return operation === undefined ? undefined : bodyOf(exchange).data?.[operation];
+};
+
+const judgeEachRefused: Judge<'each-refused'> = (exchange, expect) => {
+  const outcomes = outcomesOf(exchange);
+  const refused =
+    exchange.status === 200 &&
+    Array.isArray(outcomes) &&
+    outcomes.length > 0 &&
+    outcomes.every((row: { ok?: unknown; code?: unknown }) => row.ok === false && row.code === expect.code);
+  return refused ? [] : [`wanted every row refused with ${expect.code}, got ${JSON.stringify(exchange.body)}`];
+};
+
 const judgeOwn: Judge<'own'> = (exchange, expect, attacker) => {
   const codes = errorCodesOf(exchange);
   const answer = JSON.stringify(exchange.body);
@@ -137,6 +154,7 @@ const JUDGES: { readonly [K in Expectation['kind']]: Judge<K> } = {
   null: judgeNull,
   code: judgeCode,
   status: judgeStatus,
+  'each-refused': judgeEachRefused,
   own: judgeOwn,
 };
 
