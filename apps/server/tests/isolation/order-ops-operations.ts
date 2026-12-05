@@ -3,7 +3,10 @@ import { randomUUID } from 'node:crypto';
 import type { SweptEndpoints, SweptOperation, SweptRoute } from './endpoint-sweep';
 import type { Expectation } from './matrix';
 import { CUSTOM_FIELD_OPERATIONS, CUSTOM_FIELD_ROUTES } from './order-ops-custom-field-operations';
-import { orderOpsOf } from './order-ops-rows';
+import { EDIT_OPERATIONS, EDIT_ROUTES } from './order-ops-edit-operations';
+import { type OrderOpsTarget, orderOpsOf } from './order-ops-rows';
+
+export type { OrderOpsTarget } from './order-ops-rows';
 import type { BusinessWorld } from './world-types';
 
 /**
@@ -19,14 +22,6 @@ const ORDER_NOT_FOUND = 'order-ops.order-not-found';
 const CANCEL_REASON_UNKNOWN = 'order-ops.cancel-reason-unknown';
 const CUSTOM_STATUS_UNKNOWN = 'order-ops.custom-status-unknown';
 const NOT_FOUND = 404;
-
-/** The ids of a business a call names. */
-export interface OrderOpsTarget {
-  readonly orderId: string;
-  readonly reasonId: string;
-  readonly statusId: string;
-  readonly commentId: string;
-}
 
 /** `business`'s seeded rows as a call names them. */
 export function orderOpsTargetOf(business: BusinessWorld): OrderOpsTarget {
@@ -293,8 +288,14 @@ const DUPLICATE_OPERATIONS: readonly Operation[] = [
 
 export const ORDER_OPS_ENDPOINTS: SweptEndpoints<OrderOpsTarget> = {
   prefix: 'orderOps',
-  operations: [...SETTINGS_OPERATIONS, ...ACTION_OPERATIONS, ...DUPLICATE_OPERATIONS, ...CUSTOM_FIELD_OPERATIONS],
-  routes: [...SETTINGS_ROUTES, ...ACTION_ROUTES, ...DUPLICATE_ROUTES, ...CUSTOM_FIELD_ROUTES],
+  operations: [
+    ...SETTINGS_OPERATIONS,
+    ...ACTION_OPERATIONS,
+    ...DUPLICATE_OPERATIONS,
+    ...CUSTOM_FIELD_OPERATIONS,
+    ...EDIT_OPERATIONS,
+  ],
+  routes: [...SETTINGS_ROUTES, ...ACTION_ROUTES, ...DUPLICATE_ROUTES, ...CUSTOM_FIELD_ROUTES, ...EDIT_ROUTES],
   targetOf: orderOpsTargetOf,
   restTargetOf: orderOpsTargetOf,
 };

@@ -1,5 +1,5 @@
 import type { SweptOperation, SweptRoute } from './endpoint-sweep';
-import type { OrderOpsTarget } from './order-ops-operations';
+import type { OrderOpsTarget } from './order-ops-rows';
 
 /** The custom order field endpoints (P4.S3 Task 9): the definitions name no id, the values name the order. */
 

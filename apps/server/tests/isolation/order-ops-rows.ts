@@ -1,5 +1,13 @@
 import type { BusinessWorld } from './world-types';
 
+/** The ids of a business a call names. */
+export interface OrderOpsTarget {
+  readonly orderId: string;
+  readonly reasonId: string;
+  readonly statusId: string;
+  readonly commentId: string;
+}
+
 /*
  * The shape of the seeded order-ops rows, apart from the code that seeds them (order-ops-world.ts), so the runner and
  * the endpoint lists can name them without importing the seeder.
