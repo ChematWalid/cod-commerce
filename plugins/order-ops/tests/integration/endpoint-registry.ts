@@ -180,6 +180,8 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     () => DUPLICATE_BODY,
   ),
   onOrder('GET /orders/:id/pre-confirm', 'orders.confirm', (id) => `/orders/${id}/pre-confirm`),
+  own('POST', '/orders/quote', 'orders.create', () => DUPLICATE_BODY),
+  own('POST', '/orders', 'orders.create', () => DUPLICATE_BODY),
   own('GET', '/orders/custom-field-definitions', VIEW),
   own('PUT', '/orders/custom-field-definitions', SETTINGS, () => ({ fields: [SWEEP_FIELD] })),
   onOrder('GET /orders/:id/custom-fields', VIEW, (id) => `/orders/${id}/custom-fields`),
@@ -312,6 +314,16 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
       'mutation ($id: String!, $input: DuplicateCodOrderInput!, $key: String!) { duplicateCodOrder(id: $id, input: $input, idempotencyKey: $key) { id orderNumber status } }',
     variables: (ids) => ({ id: ids.orderId, input: DUPLICATE_BODY, key: '00000000-0000-4000-8000-000000000496' }),
   },
+  ownOperation(
+    'codOrderQuote',
+    'orders.create',
+    'query ($input: CodOrderQuoteInput!) { codOrderQuote(input: $input) { total } }',
+  ),
+  ownOperation(
+    'createCodOrder',
+    'orders.create',
+    'mutation ($input: CreateCodOrderInput!, $key: String!) { createCodOrder(input: $input, idempotencyKey: $key) { id } }',
+  ),
   ownOperation(
     'orderCustomFieldDefinitions',
     VIEW,

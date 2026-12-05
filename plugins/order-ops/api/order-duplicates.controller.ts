@@ -1,21 +1,50 @@
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
-import { Body, Controller, Get, Headers, Param, Post, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import type { DuplicatedOrder, DuplicatePrefill } from '../application/duplicate-order.service';
+import type { NewOrder } from '../application/idempotent-placement';
 import type { PreConfirmView } from '../application/pre-confirm.service';
+import type { OrderTotals } from '../domain/ports/duplicate-order.port';
 import { OrderOpsRestErrorFilter } from './error-mapping';
 import { OrderDuplicates } from './order-duplicates';
 import { ORDER_OPS_PERMISSIONS as P } from './permissions';
 
 /**
- * Duplicating an order and looking ahead at its confirm, over REST (ADR 0017), staff only. `:id` is the public
+ * Creating and duplicating an order and looking ahead at its confirm, over REST (ADR 0017), staff only. `:id` is the public
  * `cod_order` id (ADR 0003); an order outside the stores where the caller holds the handler's permission is 404.
  */
 @Controller('orders')
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderDuplicatesController {
   constructor(private readonly duplicates: OrderDuplicates) {}
+
+  /**
+   * `{storeId, orderClient, orderItems}` priced as a create would place it: the create form's live total; writes
+   * nothing. `storeId` must be the active store, holding `orders.create` (else 403).
+   */
+  @Post('quote')
+  @HttpCode(HttpStatus.OK)
+  @requirePermission(P.create)
+  quote(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<OrderTotals> {
+    return this.duplicates.quote(ctx, body);
+  }
+
+  /**
+   * Places `{storeId, orderClient, orderItems, expectedTotal}` as a new pending, unassigned order in the active store
+   * at the calculated total (D4110); 201 with its public id and number. 403 for another store than the active one, 409
+   * `order-changed` when the total is no longer `expectedTotal` (D4301); the `Idempotency-Key` header as for a duplicate
+   * (D4300); no spam gate (staff placed it).
+   */
+  @Post()
+  @requirePermission(P.create)
+  create(
+    @Ctx() ctx: RequestContext,
+    @Body() body: unknown,
+    @Headers(IDEMPOTENCY_KEY_HEADER) key: unknown,
+  ): Promise<NewOrder> {
+    return this.duplicates.create(ctx, body, key);
+  }
 
   /** The order's buyer and cart, `original.total` as placed and `calculated` at today's prices; writes nothing. */
   @Get(':id/duplicate-prefill')

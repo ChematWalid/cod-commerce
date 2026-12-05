@@ -245,6 +245,30 @@ export const orderOpsAdminApiSchema = gql`
     duplicateCodOrder(id: String!, input: DuplicateCodOrderInput!, idempotencyKey: String!): DuplicatedCodOrder!
   }
 
+  "A new order in the active store \`storeId\`; no price: \`expectedTotal\` is the total the agent saw."
+  input CreateCodOrderInput {
+    storeId: String!
+    orderClient: CodOrderClientInput!
+    orderItems: [CodOrderItemInput!]!
+    expectedTotal: Int!
+  }
+
+  input CodOrderQuoteInput {
+    storeId: String!
+    orderClient: CodOrderClientInput!
+    orderItems: [CodOrderItemInput!]!
+  }
+
+  extend type Query {
+    "The create form's live total; writes nothing."
+    codOrderQuote(input: CodOrderQuoteInput!): CodOrderCalculatedTotals!
+  }
+
+  extend type Mutation {
+    "Places a new unassigned order at the calculated total once per idempotencyKey; ORDER_CHANGED when it is not expectedTotal."
+    createCodOrder(input: CreateCodOrderInput!, idempotencyKey: String!): DuplicatedCodOrder!
+  }
+
   type OrderCustomFieldLabel {
     ar: String!
     en: String!
