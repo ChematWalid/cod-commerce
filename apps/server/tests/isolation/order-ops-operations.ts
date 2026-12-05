@@ -2,6 +2,7 @@ import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
 import { randomUUID } from 'node:crypto';
 import type { SweptEndpoints, SweptOperation, SweptRoute } from './endpoint-sweep';
 import type { Expectation } from './matrix';
+import { CUSTOM_FIELD_OPERATIONS, CUSTOM_FIELD_ROUTES } from './order-ops-custom-field-operations';
 import { orderOpsOf } from './order-ops-rows';
 import type { BusinessWorld } from './world-types';
 
@@ -162,33 +163,6 @@ const DUPLICATE_ROUTES: readonly Route[] = [
   onOrder('GET', '/orders/:id/pre-confirm', (t) => `/orders/${t.orderId}/pre-confirm`),
 ];
 
-/** The custom order field routes (P4.S3 Task 9): the definitions name no id, the values name the order. */
-const CUSTOM_FIELD = {
-  key: 'sweep_field',
-  label: { ar: 'اختبار', en: 'Sweep' },
-  kind: 'text',
-  required: false,
-  active: true,
-};
-
-const CUSTOM_FIELD_ROUTES: readonly Route[] = [
-  ownRoute('GET', '/orders/custom-field-definitions', 'order custom field'),
-  ownRoute('PUT', '/orders/custom-field-definitions', 'order custom field', () => ({ fields: [CUSTOM_FIELD] })),
-  {
-    ...onOrder('GET', '/orders/:id/custom-fields', (t) => `/orders/${t.orderId}/custom-fields`),
-    entity: 'order custom field',
-  },
-  {
-    ...onOrder(
-      'PUT',
-      '/orders/:id/custom-fields',
-      (t) => `/orders/${t.orderId}/custom-fields`,
-      () => ({ values: {} }),
-    ),
-    entity: 'order custom field',
-  },
-];
-
 const REASON_FIELDS = 'id name color askForNote archived sortOrder';
 const STATUS_FIELDS = 'id kind name description color isActive';
 const ACTION_FIELDS =
@@ -313,34 +287,6 @@ const DUPLICATE_OPERATIONS: readonly Operation[] = [
     document:
       'mutation ($id: String!, $input: DuplicateCodOrderInput!, $key: String!) { duplicateCodOrder(id: $id, input: $input, idempotencyKey: $key) { id orderNumber status } }',
     variables: (t) => ({ id: t.orderId, input: DUPLICATE_BODY, key: randomUUID() }),
-    foreign: graphqlNotFound(ORDER_NOT_FOUND),
-  },
-];
-
-/** The custom order field operations (P4.S3 Task 9). */
-const CUSTOM_FIELD_OPERATIONS: readonly Operation[] = [
-  ownOperation(
-    'orderCustomFieldDefinitions',
-    'order custom field',
-    'query { orderCustomFieldDefinitions { id key label { ar en } kind options required active sortOrder } }',
-  ),
-  ownOperation(
-    'saveOrderCustomFieldDefinitions',
-    'order custom field',
-    `mutation { saveOrderCustomFieldDefinitions(fields: [{ key: "sweep_op", label: { ar: "اختبار", en: "Sweep" }, kind: "text", required: false, active: true }]) { id } }`,
-  ),
-  {
-    ...onOrderOperation('codOrderCustomFields', 'order custom field', {
-      type: 'query',
-      selection: ' { values missingFields }',
-    }),
-  },
-  {
-    name: 'setCodOrderCustomFields',
-    entity: 'order custom field',
-    document:
-      'mutation ($id: String!, $values: JSON!) { setCodOrderCustomFields(id: $id, values: $values) { values missingFields } }',
-    variables: (t) => ({ id: t.orderId, values: {} }),
     foreign: graphqlNotFound(ORDER_NOT_FOUND),
   },
 ];
