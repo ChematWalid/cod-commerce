@@ -1,4 +1,5 @@
 import gql from 'graphql-tag';
+import { orderListAdminApiSchema } from './order-list.schema';
 
 /**
  * Order-ops' settings and order actions on the Admin API, the same actions as the REST routes. Ids are snowflakes as
@@ -243,4 +244,6 @@ export const orderOpsAdminApiSchema = gql`
   extend type Mutation {
     duplicateCodOrder(id: String!, input: DuplicateCodOrderInput!): DuplicatedCodOrder!
   }
+
+  ${orderListAdminApiSchema}
 `;

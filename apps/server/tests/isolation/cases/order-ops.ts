@@ -86,4 +86,51 @@ const OWN_LISTS: readonly IsolationCase[] = [
   },
 ];
 
-export const ORDER_OPS_CASES: readonly IsolationCase[] = [...SWEPT, ...OWN_LISTS];
+/** A's own order in A's list; the counts name no row, so their cells check B's rows never show (P4.S2). */
+const ownOrder = (a: BusinessWorld): string[] => [orderOpsOf(a).orderId];
+const TABS = (): string[] => ['to-confirm'];
+
+const OWN_ORDER_LISTS: readonly IsolationCase[] = [
+  {
+    id: 'orderOps.get-/orders.own',
+    entity: 'cod order',
+    endpoint: 'GET /orders',
+    access: 'list',
+    title: "A's owner lists A's orders over REST: A's only, never B's",
+    request: (a) => ownerRest(a, 'GET', '/orders'),
+    expect: { kind: 'own', mustInclude: ownOrder },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.codOrderList.own',
+    entity: 'cod order',
+    endpoint: 'codOrderList',
+    access: 'list',
+    title: "A's owner lists A's orders over GraphQL: A's only, never B's",
+    request: (a) => ownerGraphql(a, 'query { codOrderList(query: {}) { items { id orderNumber } } }'),
+    expect: { kind: 'own', mustInclude: ownOrder },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.get-/orders/counts.own',
+    entity: 'cod order',
+    endpoint: 'GET /orders/counts',
+    access: 'list',
+    title: "A's owner reads A's order counts over REST: no row of B's shows",
+    request: (a) => ownerRest(a, 'GET', '/orders/counts'),
+    expect: { kind: 'own', mustInclude: TABS },
+    reverse: true,
+  },
+  {
+    id: 'orderOps.codOrderCounts.own',
+    entity: 'cod order',
+    endpoint: 'codOrderCounts',
+    access: 'list',
+    title: "A's owner reads A's order counts over GraphQL: no row of B's shows",
+    request: (a) => ownerGraphql(a, 'query { codOrderCounts(query: {}) { tab count capped } }'),
+    expect: { kind: 'own', mustInclude: TABS },
+    reverse: true,
+  },
+];
+
+export const ORDER_OPS_CASES: readonly IsolationCase[] = [...SWEPT, ...OWN_LISTS, ...OWN_ORDER_LISTS];

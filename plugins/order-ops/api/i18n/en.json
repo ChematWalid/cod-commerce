@@ -24,6 +24,9 @@
     "order-ops-order-out-of-stock": "The order cannot be placed: some products are unavailable or out of stock.",
     "order-ops-delivery-unavailable": "The store does not deliver to this commune.",
     "order-ops-order-changed": "The buyer's orders or offers changed meanwhile. Check the totals and try again.",
-    "order-ops-store-unavailable": "This store cannot take orders now: it is archived or its cash on delivery is not set up."
+    "order-ops-store-unavailable": "This store cannot take orders now: it is archived or its cash on delivery is not set up.",
+    "order-ops-list-store-refused": "You cannot see the orders of this store.",
+    "order-ops-list-cursor-invalid": "This page link is no longer valid. Go back to the first page.",
+    "order-ops-list-filter-invalid": "One of the filters cannot be applied."
   }
 }

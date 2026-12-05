@@ -185,3 +185,10 @@ export class OrderPlacementRefusedError extends DomainError {
     super(`The order could not be placed: ${code}`);
   }
 }
+
+/** The orders list refused its query; `code` is `LIST_STORE_REFUSED`, `LIST_CURSOR_INVALID` or `LIST_FILTER_INVALID`. */
+export class OrderListRefusedError extends DomainError {
+  constructor(readonly code: string) {
+    super(`The orders list refused the query: ${code}`);
+  }
+}

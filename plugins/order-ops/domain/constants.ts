@@ -45,6 +45,12 @@ export const ORDER_OPS_ERROR_CODES = {
   ORDER_CHANGED: 'order-ops.order-changed',
   /** A merchant's order is for a store that is archived or not set up for COD (D4123, 409). */
   STORE_UNAVAILABLE: 'order-ops.store-unavailable',
+  /** The orders list names a store the caller may not list: another business's, unknown or out of reach (403). */
+  LIST_STORE_REFUSED: 'order-ops.list-store-refused',
+  /** The orders list was given an `after` or `before` it never issued (400). */
+  LIST_CURSOR_INVALID: 'order-ops.list-cursor-invalid',
+  /** The orders list was given a filter it cannot apply, such as `assignee=me` with no administrator (400). */
+  LIST_FILTER_INVALID: 'order-ops.list-filter-invalid',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */

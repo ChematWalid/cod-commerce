@@ -12,6 +12,9 @@ import { OrderActionsResolver } from './api/order-actions.resolver';
 import { OrderDuplicates } from './api/order-duplicates';
 import { OrderDuplicatesController } from './api/order-duplicates.controller';
 import { OrderDuplicatesResolver } from './api/order-duplicates.resolver';
+import { OrderList } from './api/order-list';
+import { OrderListController } from './api/order-list.controller';
+import { OrderListResolver } from './api/order-list.resolver';
 import { OrderNotes } from './api/order-notes';
 import { OrderNotesController } from './api/order-notes.controller';
 import { OrderNotesResolver } from './api/order-notes.resolver';
@@ -22,10 +25,12 @@ import { SettingsActions } from './api/settings-actions';
 import { SettingsGate } from './api/settings-gate';
 import { SettingsController } from './api/settings.controller';
 import { SettingsResolver } from './api/settings.resolver';
+import { OrderListService } from './application/order-list.service';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
+import { OrderListAdapter } from './infrastructure/order-list.adapter';
 import { ORDER_OPS_ENTITIES } from './infrastructure/order-ops-entities';
 import { ORDER_OPS_PROVIDERS } from './infrastructure/order-ops.providers';
 import { SETTINGS_PROVIDERS } from './infrastructure/settings.providers';
@@ -34,6 +39,8 @@ import { configureOrderOpsProcess } from './infrastructure/vendure/order-ops-pro
 
 /** Every REST controller of order-ops. */
 export const ORDER_OPS_REST_CONTROLLERS = [
+  // First: its `GET /orders/counts` must match before any `GET /orders/:id` route.
+  OrderListController,
   SettingsController,
   OrderActionsController,
   OrderNotesController,
@@ -47,7 +54,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
  * settings, the order comments and the monthly-partitioned `order_event` timeline (D4103). Each status change writes
  * its timeline row and its outbox events (D4104) in the transition's transaction. The merchant order actions run
  * through Vendure's transitions; staff read an order's timeline and keep comments on it; other plugins add pre-confirm checks through the exported `PRE_CONFIRM_CHECKS`
- * registrar (D4105); staff duplicate an order through intake's dashboard placer (D4110). Settings writes record rbac's
+ * registrar (D4105); staff duplicate an order through intake's dashboard placer (D4110) and list orders and tab counts through intake's list (D4200). Settings writes record rbac's
  * activity rows (D4113), with the client address `RateLimitPlugin` resolves. This module only wires the layers.
  */
 @VendurePlugin({
@@ -72,12 +79,19 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     OrderNotes,
     OrderOpsTranslations,
     OrderDuplicates,
+    OrderListAdapter,
+    {
+      provide: OrderListService,
+      useFactory: (list: OrderListAdapter) => new OrderListService(list),
+      inject: [OrderListAdapter],
+    },
+    OrderList,
   ],
   exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER],
   controllers: ORDER_OPS_REST_CONTROLLERS,
   adminApiExtensions: {
     schema: orderOpsAdminApiSchema,
-    resolvers: [SettingsResolver, OrderActionsResolver, OrderNotesResolver, OrderDuplicatesResolver],
+    resolvers: [SettingsResolver, OrderActionsResolver, OrderNotesResolver, OrderDuplicatesResolver, OrderListResolver],
   },
   configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),
   compatibility: '^3.8.0',

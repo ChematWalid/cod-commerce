@@ -49,6 +49,16 @@ describe('the order-ops endpoint registry', () => {
     expect(unguarded).toEqual([]);
   });
 
+  it('declares the list routes before any GET /orders/:id route, so /orders/counts never reads as an id', () => {
+    // Act
+    const routes = declaredRoutes().map((entry) => entry.key);
+    const firstById = routes.findIndex((key) => key.startsWith('GET /orders/:id'));
+
+    // Assert
+    expect(routes.indexOf('GET /orders/counts')).toBeGreaterThanOrEqual(0);
+    expect(routes.indexOf('GET /orders/counts')).toBeLessThan(firstById);
+  });
+
   it('gives every entry that names an id the code another business gets back', () => {
     // Act
     const withoutCode = [...ROUTE_REGISTRY, ...OPERATION_REGISTRY].filter(
