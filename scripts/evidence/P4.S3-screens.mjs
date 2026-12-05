@@ -73,6 +73,13 @@ async function settle(page) {
   });
 }
 
+/** What the checks found wrong; the run goes on so one run shows every problem, and fails at the end. */
+const problems = [];
+const note = (message) => {
+  console.error(`PROBLEM ${message}`);
+  problems.push(message);
+};
+
 /** The checks every shot gets, on the page content (the dashboard's own footer notice is not this plugin's). */
 async function checks(page, lang, label) {
   const seen = await page.evaluate(() => ({
@@ -81,17 +88,18 @@ async function checks(page, lang, label) {
     text: (document.querySelector('main') ?? document.body).innerText,
     overflow: document.documentElement.scrollWidth - window.innerWidth,
   }));
-  if (seen.dir !== DIRS[lang] || seen.lang !== lang) fail(`${label}: lang=${seen.lang} dir=${seen.dir}`);
-  if (RAW_KEY.test(seen.text)) fail(`${label}: raw message key '${RAW_KEY.exec(seen.text)[0]}'`);
-  if (RAW_ID.test(seen.text)) fail(`${label}: a raw id is on the page`);
-  if (BANNED_NAMES.test(seen.text)) fail(`${label}: a third-party name is on the page`);
-  if (seen.overflow > 1) fail(`${label}: the page scrolls sideways by ${seen.overflow}px`);
-  if (/Page not found|الصفحة غير موجودة/.test(seen.text)) fail(`${label}: page not found`);
+  if (seen.dir !== DIRS[lang] || seen.lang !== lang) note(`${label}: lang=${seen.lang} dir=${seen.dir}`);
+  if (RAW_KEY.test(seen.text)) note(`${label}: raw message key '${RAW_KEY.exec(seen.text)[0]}'`);
+  const rawId = seen.text.match(new RegExp(`.{0,40}${RAW_ID.source}.{0,20}`));
+  if (rawId) note(`${label}: a raw id is on the page: ${JSON.stringify(rawId[0])}`);
+  if (BANNED_NAMES.test(seen.text)) note(`${label}: a third-party name is on the page`);
+  if (seen.overflow > 1) note(`${label}: the page scrolls sideways by ${seen.overflow}px`);
+  if (/Page not found|الصفحة غير موجودة/.test(seen.text)) note(`${label}: page not found`);
 }
 
 function checkSize(path) {
   const size = statSync(path).size;
-  if (size > MAX_BYTES) fail(`${path} is ${size} bytes, over ${MAX_BYTES}`);
+  if (size > MAX_BYTES) note(`${path} is ${size} bytes, over ${MAX_BYTES}`);
   console.log(`shot ${path.split('/').pop()} ${size}`);
 }
 
@@ -208,3 +216,4 @@ try {
 } finally {
   await browser.close();
 }
+if (problems.length > 0) fail(`${problems.length} problems in the shots:\n${problems.join('\n')}`);

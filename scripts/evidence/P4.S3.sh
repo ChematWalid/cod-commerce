@@ -53,11 +53,14 @@ ev_catalog
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
 reset_limits
+# A shot's failed check is reported at the end, so a run that finds a problem still leaves every screenshot to look at.
+screens_failed=0
 timeout 2400 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/evidence/P4.S3-screens.mjs \
-  "$API_HOST_PORT" "$work/shots" "$ORDER_SHOT" >>"$work/shots.txt" 2> >(command tee -a "$work/screens.log" >&2)
+  "$API_HOST_PORT" "$work/shots" "$ORDER_SHOT" >>"$work/shots.txt" 2> >(command tee -a "$work/screens.log" >&2) || screens_failed=1
 command cp "$work"/shots/*.png "$out/screens/"
 shot_count=$(command ls "$out"/screens/*.png | command wc -l)
 ((shot_count == SCREEN_COUNT)) || fail "$shot_count screenshots, wanted $SCREEN_COUNT"
+((screens_failed == 0)) || fail "the screens reported problems: $(command grep '^PROBLEM' "$work/screens.log" | command head -20)"
 # Checked after the screens, so one run shows every wrong assertion of both parts.
 ((${#MISMATCHES[@]} == 0)) || fail "${#MISMATCHES[@]} assertions of the API section were wrong:
 $(printf '%s\n' "${MISMATCHES[@]}")"
