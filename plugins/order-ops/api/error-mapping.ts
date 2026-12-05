@@ -52,7 +52,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
 const variablesOf = (error: DomainError): Record<string, string> =>
   error instanceof OrderConfirmBlockedError ? { reason: error.reason } : {};
 
-/** What a REST refusal carries beyond its message: a changed total's fresh preview, an edit's unavailable variants. */
+/** What a refusal carries beyond its message, on REST and GraphQL alike: a changed total's preview, missing variants. */
 const detailsOf = (error: DomainError): Record<string, unknown> => {
   if (error instanceof OrderTotalChangedError) return { preview: error.preview };
   if (error instanceof EditVariantUnavailableError) return { unavailableVariantIds: [...error.variantIds] };
@@ -73,11 +73,12 @@ export function restStatusOf(error: DomainError): HttpStatus {
   return STATUS_OF_CODE.get(error.code) ?? HttpStatus.INTERNAL_SERVER_ERROR;
 }
 
-/** A refusal as GraphQL clients see it: `extensions.code` is the stable code, the message translated. */
+/** A refusal as GraphQL clients see it: `extensions.code` is the stable code, then its details; the message translated. */
 export class OrderOpsApiError extends I18nError {
   constructor(error: DomainError) {
     // Info: refusals of the caller's input, not faults of the server.
     super(errorMessageKeyOf(error), variablesOf(error), error.code, LogLevel.Info);
+    Object.assign(this.extensions, detailsOf(error));
   }
 }
 

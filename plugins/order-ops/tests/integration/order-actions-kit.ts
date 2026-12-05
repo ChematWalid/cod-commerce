@@ -10,10 +10,11 @@ import { OrderOpsPlugin } from '../../order-ops.plugin';
 import { orderProcessKit } from './order-process-kit';
 import { type RbacModules, type RestAnswer, SettingsApiKit } from './settings-api-kit';
 
-/** A GraphQL call's data, or the first error's code. */
+/** A GraphQL call's data, or the first error's code and extensions. */
 export interface GqlOutcome {
   readonly code: string | undefined;
   readonly data: Record<string, unknown> | null;
+  readonly extensions?: Readonly<Record<string, unknown>>;
 }
 
 /** A fresh idempotency key header for one dashboard placement (D4300). */
@@ -23,7 +24,9 @@ export const keyed = (key: string = randomUUID()): Record<string, string> => ({ 
 const stock = { listPrice: 2_500, stockOnHand: 50 } as const;
 
 interface ClientErrorShape {
-  readonly response?: { readonly errors?: readonly { readonly extensions?: { readonly code?: string } }[] };
+  readonly response?: {
+    readonly errors?: readonly { readonly extensions?: { readonly code?: string } & Record<string, unknown> }[];
+  };
 }
 
 /**
@@ -72,7 +75,8 @@ export function orderActionsKit(suite: IntakeSuite) {
       const data = await suite.environment.adminClient.query<Record<string, unknown>>(gql(document), variables);
       return { code: undefined, data };
     } catch (error: unknown) {
-      return { code: (error as ClientErrorShape).response?.errors?.[0]?.extensions?.code, data: null };
+      const extensions = (error as ClientErrorShape).response?.errors?.[0]?.extensions;
+      return { code: extensions?.code, data: null, ...(extensions === undefined ? {} : { extensions }) };
     }
   };
 

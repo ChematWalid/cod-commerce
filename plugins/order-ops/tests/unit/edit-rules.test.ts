@@ -2,7 +2,7 @@ import type { CodOrderState } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { buildEditDiff, changedFieldsOf, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
-import { assertEditable, editReachOf } from '../../domain/edit/edit-rules';
+import { assertEditable, editReachOf, needsPricing } from '../../domain/edit/edit-rules';
 import { BUYER } from '../fakes/edit-fakes';
 
 const BEFORE: EditSnapshot = {
@@ -14,6 +14,16 @@ const BEFORE: EditSnapshot = {
 };
 
 describe('which orders an edit may change (ADR 0009 §1)', () => {
+  it('re-prices any edit but one of the note or the name alone', () => {
+    // Act
+    const answers = [[EDIT_FIELDS.note], [EDIT_FIELDS.customerName, EDIT_FIELDS.note], [EDIT_FIELDS.phone], []].map(
+      needsPricing,
+    );
+
+    // Assert
+    expect(answers).toEqual([false, false, true, false]);
+  });
+
   it.each<[CodOrderState, boolean, string]>([
     ['Pending', false, 'all'],
     ['Scheduled', false, 'all'],

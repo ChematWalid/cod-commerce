@@ -43,7 +43,7 @@ export async function spikeEdit(
   return app.get(TransactionalConnection).withTransaction(outer, async (ctx) => {
     const tenant = new RequestTenantScope(ctx, scope.businessId);
     const editor = app.get(VendureOrderEditor);
-    await editor.lock(tenant, store.id, edit.orderId);
+    await editor.lock(tenant, store.id, edit.orderId, true);
     const order = await app.get(OrderService).findOne(ctx, edit.orderId);
     if (order === undefined) throw new Error(`order ${edit.orderId} is missing`);
     const next = Object.entries(edit.wanted).map(([variantId, quantity]) => ({ variantId, quantity }));

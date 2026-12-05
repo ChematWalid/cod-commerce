@@ -6,6 +6,13 @@ import { OrderEditRefusedError } from './errors';
 /** The states before the carrier holds the parcel: items, buyer and delivery may all change (ADR 0009 §1). */
 const FULLY_EDITABLE: ReadonlySet<CodOrderState> = new Set(['Pending', 'Scheduled', 'Confirmed']);
 
+/** The fields an edit changes without the engine: a note or a name moves no price, so the order keeps its own. */
+const UNPRICED_FIELDS: ReadonlySet<string> = new Set([EDIT_FIELDS.note, EDIT_FIELDS.customerName]);
+
+/** Whether the requested fields need a re-price; a note or name edit must not re-price the order at today's prices. */
+export const needsPricing = (requested: readonly string[]): boolean =>
+  requested.some((field) => !UNPRICED_FIELDS.has(field));
+
 /** What an edit may still change: everything, or the note alone (dispatched, closed, or a fulfilment holds units). */
 export type EditReach = 'all' | 'note-only';
 

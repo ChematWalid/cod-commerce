@@ -16,14 +16,17 @@ export interface EditItem {
   readonly parentVariantId: string | null;
 }
 
-/** What keeps a line apart from another of the same variant: the gift or add-on offer behind it (D4302 gotcha 4). */
-export type LineIdentity = Pick<EditItem, 'variantId' | 'giftOfferId' | 'addonOfferId'>;
+/**
+ * What keeps a line apart from another of the same variant: the gift or add-on offer behind it, and an add-on's parent
+ * line (D4302 gotcha 4).
+ */
+export type LineIdentity = Pick<EditItem, 'variantId' | 'giftOfferId' | 'addonOfferId' | 'parentVariantId'>;
 
 /** A line's identity and how many units it holds. */
 export type KeyedQuantity = LineIdentity & { readonly quantity: number };
 
 /** A line the edited order holds, at the engine's unit price. */
-export type TargetLine = KeyedQuantity & { readonly unitPrice: number; readonly parentVariantId: string | null };
+export type TargetLine = KeyedQuantity & { readonly unitPrice: number };
 
 /** One line whose quantity an edit moves from `from` to `to` (0 for a new or a removed line). */
 export type LineChange = LineIdentity & { readonly from: number; readonly to: number };
@@ -41,8 +44,8 @@ export interface CartInput {
 }
 
 /** The key of a line: a gift or add-on line sharing a cart line's variant stays its own line. */
-export const lineKeyOf = ({ variantId, giftOfferId, addonOfferId }: LineIdentity): string => {
-  if (addonOfferId !== null) return `addon:${addonOfferId}:${variantId}`;
+export const lineKeyOf = ({ variantId, giftOfferId, addonOfferId, parentVariantId }: LineIdentity): string => {
+  if (addonOfferId !== null) return `addon:${addonOfferId}:${variantId}:${parentVariantId ?? ''}`;
   if (giftOfferId !== null) return `gift:${giftOfferId}:${variantId}`;
   return `cart:${variantId}`;
 };
@@ -145,13 +148,24 @@ export function lineChangesOf(held: readonly KeyedQuantity[], target: readonly K
   return [...changes.values()].filter((change) => change.from !== change.to);
 }
 
-const identityOf = ({ variantId, giftOfferId, addonOfferId }: LineIdentity): LineIdentity => ({
+const identityOf = ({ variantId, giftOfferId, addonOfferId, parentVariantId }: LineIdentity): LineIdentity => ({
   variantId,
   giftOfferId,
   addonOfferId,
+  parentVariantId,
 });
 
-/** Units each variant gains net of its other lines' losses: what the stock must still have before any write. */
+/**
+ * The change as stock sees it: a line gives back at most the `allocated` units it holds (placement may short-allocate),
+ * so a cut frees only those and another line of the variant cannot take more.
+ */
+export const stockChangeOf = (change: LineChange, allocated: number): LineChange =>
+  change.to >= change.from ? change : { ...change, from: change.to + Math.min(change.from - change.to, allocated) };
+
+/**
+ * Units each variant gains net of its other lines' losses: what the stock must still have before any write. Takes
+ * the {@link stockChangeOf} changes, never the raw ones.
+ */
 export function addedUnitsOf(changes: readonly LineChange[]): ReadonlyMap<string, number> {
   const net = new Map<string, number>();
   for (const { variantId, from, to } of changes) net.set(variantId, (net.get(variantId) ?? 0) + to - from);

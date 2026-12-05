@@ -107,8 +107,8 @@ export interface OrderLinesEdit {
 
 /** Edits the Vendure order in place, on its store channel, in the caller's transaction. */
 export interface OrderEditor {
-  /** Takes the order-row lock every order-ops move takes first, then reads the order. */
-  lock(scope: TenantScope, storeId: string, orderId: string): Promise<LockedOrder>;
+  /** Reads the order; `forUpdate` first takes the order-row lock every order-ops move takes (a preview does not). */
+  lock(scope: TenantScope, storeId: string, orderId: string, forUpdate: boolean): Promise<LockedOrder>;
   /** @throws {OrderEditRefusedError} `ORDER_OUT_OF_STOCK` before any write when a variant lacks the added units. */
   apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void>;
 }

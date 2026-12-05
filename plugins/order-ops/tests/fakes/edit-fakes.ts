@@ -200,8 +200,8 @@ export class InMemoryEditPorts
     return Promise.resolve();
   }
 
-  lock(): Promise<LockedOrder> {
-    this.writes.push('lock');
+  lock(_scope: TenantScope, _storeId: string, _orderId: string, forUpdate: boolean): Promise<LockedOrder> {
+    if (forUpdate) this.writes.push('lock');
     return Promise.resolve(this.locked);
   }
 

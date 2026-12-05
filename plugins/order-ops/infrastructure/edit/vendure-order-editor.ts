@@ -6,6 +6,7 @@ import {
   OrderModifier,
   OrderService,
   type Payment,
+  Logger,
   ProductVariantService,
   type RequestContext,
   StockLevelService,
@@ -19,6 +20,7 @@ import {
   type LineChange,
   lineChangesOf,
   lineKeyOf,
+  stockChangeOf,
   type TargetLine,
 } from '../../domain/edit/cart';
 import { OrderEditRefusedError } from '../../domain/edit/errors';
@@ -30,11 +32,13 @@ import { allocatedUnitsOf, lockOrderRow, setPaymentAmount } from '../vendure/ven
 /** Payment states that hold no money claim: the order's one COD payment is any other. */
 const DEAD_PAYMENT_STATES: ReadonlySet<string> = new Set(['Cancelled', 'Declined', 'Error']);
 const AUTHORIZED = 'Authorized';
+const LOG_CONTEXT = 'OrderEdit';
 
 const keyedOf = (line: OrderLine): KeyedQuantity => ({
   variantId: String(line.productVariantId),
   giftOfferId: line.customFields.giftOfferId ?? null,
   addonOfferId: line.customFields.addonOfferId ?? null,
+  parentVariantId: line.customFields.addonParentVariantId ?? null,
   quantity: line.quantity,
 });
 
@@ -64,9 +68,9 @@ export class VendureOrderEditor implements OrderEditor {
     private readonly stock: StockMovementService,
   ) {}
 
-  async lock(scope: TenantScope, storeId: string, orderId: string): Promise<LockedOrder> {
+  async lock(scope: TenantScope, storeId: string, orderId: string, forUpdate: boolean): Promise<LockedOrder> {
     const ctx = await this.stores.onStore(scope, storeId);
-    await lockOrderRow(this.connection, ctx, orderId);
+    if (forUpdate) await lockOrderRow(this.connection, ctx, orderId);
     const order = await this.orderOf(ctx, orderId);
     const fulfilments = await this.orders.getOrderFulfillments(ctx, order);
     const payments = livePaymentsOf(await this.orders.getOrderPayments(ctx, orderId));
@@ -80,7 +84,7 @@ export class VendureOrderEditor implements OrderEditor {
   async apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void> {
     const ctx = await this.stores.onStore(scope, storeId);
     const held = await this.orderOf(ctx, orderId);
-    const changes = lineChangesOf(held.lines.filter((line) => line.quantity > 0).map(keyedOf), edit.lines);
+    const changes = await this.stockChangesOf(ctx, held, edit.lines);
     await this.assertStock(ctx, changes);
     // `applyPriceAdjustments` saves lines but not the order's custom fields: write them first (D4302 gotcha 2).
     const quoteDiscounts = edit.quoteDiscounts === '[]' ? null : edit.quoteDiscounts;
@@ -89,9 +93,27 @@ export class VendureOrderEditor implements OrderEditor {
     const lines = await this.applyLines(ctx, order, edit.lines, changes);
     const priced = await this.orders.applyPriceAdjustments(ctx, order, lines);
     if (priced.totalWithTax !== edit.expectedTotal) {
-      throw new Error(`Edited order total ${String(priced.totalWithTax)} is not ${String(edit.expectedTotal)}`);
+      const totals = `${String(priced.totalWithTax)}, expected ${String(edit.expectedTotal)}`;
+      Logger.warn(`Edited order ${orderId} recalculated to ${totals}; edit rolled back`, LOG_CONTEXT);
+      throw new OrderEditRefusedError(C.ORDER_CHANGED);
     }
     await this.followPayment(ctx, orderId, priced.totalWithTax);
+  }
+
+  /** The held lines' changes to `targets`, each capped at the units its line holds allocated ({@link stockChangeOf}). */
+  private async stockChangesOf(
+    ctx: RequestContext,
+    order: Order,
+    targets: readonly TargetLine[],
+  ): Promise<LineChange[]> {
+    const live = order.lines.filter((line) => line.quantity > 0);
+    const changes: LineChange[] = [];
+    for (const change of lineChangesOf(live.map(keyedOf), targets)) {
+      const line = live.find((held) => lineKeyOf(keyedOf(held)) === lineKeyOf(change));
+      const allocated = line === undefined ? 0 : await allocatedUnitsOf(this.connection, ctx, line);
+      changes.push(stockChangeOf(change, allocated));
+    }
+    return changes;
   }
 
   /** Locks every touched variant's stock once, then refuses before any write when one lacks its net added units. */
@@ -118,9 +140,8 @@ export class VendureOrderEditor implements OrderEditor {
     changes: readonly LineChange[],
   ): Promise<OrderLine[]> {
     const touched = new Set<OrderLine>();
-    const parents = new Map(targets.map((target) => [lineKeyOf(target), target.parentVariantId]));
     for (const change of [...changes].sort((left, right) => left.to - left.from - (right.to - right.from))) {
-      const line = await this.lineFor(ctx, order, change, parents.get(lineKeyOf(change)) ?? null);
+      const line = await this.lineFor(ctx, order, change);
       await this.moveStock(ctx, line, change);
       line.quantity = change.to;
       // An order discount's share is divided by max(orderPlacedQuantity, quantity) (D4302 gotcha 1).
@@ -128,7 +149,7 @@ export class VendureOrderEditor implements OrderEditor {
       touched.add(line);
     }
     for (const target of targets) {
-      const line = await this.lineFor(ctx, order, target, target.parentVariantId);
+      const line = await this.lineFor(ctx, order, target);
       line.customFields.quotedUnitPrice = target.unitPrice;
       touched.add(line);
     }
@@ -136,12 +157,7 @@ export class VendureOrderEditor implements OrderEditor {
   }
 
   /** The order's line of `identity`'s key, preferring one that holds units; a new line when it has none. */
-  private async lineFor(
-    ctx: RequestContext,
-    order: Order,
-    identity: LineChange | TargetLine,
-    parentVariantId: string | null,
-  ): Promise<OrderLine> {
+  private async lineFor(ctx: RequestContext, order: Order, identity: LineChange | TargetLine): Promise<OrderLine> {
     const key = lineKeyOf(identity);
     const same = order.lines.filter((line) => lineKeyOf(keyedOf(line)) === key);
     const found = same.find((line) => line.quantity > 0) ?? same[0];
@@ -149,17 +165,15 @@ export class VendureOrderEditor implements OrderEditor {
     return this.modifier.getOrCreateOrderLine(ctx, order, identity.variantId, {
       giftOfferId: identity.giftOfferId,
       addonOfferId: identity.addonOfferId,
-      addonParentVariantId: parentVariantId,
+      addonParentVariantId: identity.parentVariantId,
     });
   }
 
-  /** Allocates the units a line gains; releases those it loses, never more than it holds (placement may short-allocate). */
+  /** Allocates the units a line gains; releases those it loses, already capped at what it holds. */
   private async moveStock(ctx: RequestContext, line: OrderLine, { from, to }: LineChange): Promise<void> {
     const delta = to - from;
     if (delta > 0) await this.stock.createAllocationsForOrderLines(ctx, [{ orderLineId: line.id, quantity: delta }]);
-    if (delta >= 0) return;
-    const units = Math.min(-delta, await allocatedUnitsOf(this.connection, ctx, line));
-    if (units > 0) await this.stock.createReleasesForOrderLines(ctx, [{ orderLineId: line.id, quantity: units }]);
+    if (delta < 0) await this.stock.createReleasesForOrderLines(ctx, [{ orderLineId: line.id, quantity: -delta }]);
   }
 
   /** The order's one `Authorized` COD payment follows the new total; anything else rolls the edit back. */

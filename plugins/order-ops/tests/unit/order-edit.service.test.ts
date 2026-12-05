@@ -39,13 +39,14 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     });
   });
 
-  it('raises a line at the engine price and writes Vendure, uses, row, timeline and outbox in that order', async () => {
+  it('raises a line at the engine price and writes uses, Vendure, row, timeline and outbox in that order', async () => {
     // Act
     const preview = await service.edit(caller, '1001', anEditInput(2, 5_100));
 
     // Assert
     expect(preview).toMatchObject({ after: { goods: 4_500, shipping: 600, total: 5_100 }, delta: 2_000, drift: 0 });
-    expect(ports.writes).toEqual(['lock', 'vendure', 'uses', 'save', 'timeline', 'outbox']);
+    // Offer-use counters before Vendure's stock rows, the order intake takes them in (no deadlock).
+    expect(ports.writes).toEqual(['lock', 'uses', 'vendure', 'save', 'timeline', 'outbox']);
     expect(ports.applied).toEqual([
       {
         lines: [
@@ -77,14 +78,39 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     ]);
   });
 
-  it('answers the preview of an edit and writes nothing', async () => {
+  it('answers the preview of an edit without taking the order lock, and writes nothing', async () => {
     // Act
     const preview = await service.preview(caller, '1001', anEditInput(2, 0));
 
     // Assert
     expect(preview.fields).toEqual(['items', 'total']);
     expect(preview.lines).toEqual([{ variantId: '7', quantity: 2, unitPrice: 2_250, lineTotal: 4_500 }]);
-    expect(ports.writes).toEqual(['lock']);
+    expect(ports.writes).toEqual([]);
+  });
+
+  it('refuses in the preview what the edit would refuse: nothing to edit, items past dispatch', async () => {
+    // Act
+    const nothing = await codeOf(service.preview(caller, '1001', anEditInput(1, 0)));
+    ports.order = anEditableOrder({ status: 'Shipped' });
+    const shipped = await codeOf(service.preview(caller, '1001', anEditInput(2, 0)));
+
+    // Assert
+    expect([nothing, shipped]).toEqual([C.NOTHING_TO_EDIT, C.ORDER_NOT_EDITABLE]);
+  });
+
+  it('keeps the stored prices of a pending order on a note or name edit: the engine is never asked', async () => {
+    // Arrange
+    const input = anEditInput(1, 3_100);
+    const renamed = { ...input, client: { ...input.client, name: 'Amina K.', note: 'Call first' } };
+
+    // Act
+    const preview = await service.edit(caller, '1001', renamed);
+
+    // Assert
+    expect(preview).toMatchObject({ delta: 0, fields: ['customerName', 'note'], after: { total: 3_100 } });
+    expect(ports.requests).toEqual([]);
+    expect(ports.writes).toEqual(['lock', 'save', 'timeline', 'outbox']);
+    expect(ports.saved[0]).toMatchObject({ fields: { appliedOffers: [] }, items: ports.order?.items });
   });
 
   it('refuses a stale expected total with the fresh preview and writes nothing', async () => {

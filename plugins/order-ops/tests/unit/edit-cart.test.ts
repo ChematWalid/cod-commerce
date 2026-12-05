@@ -7,24 +7,33 @@ import {
   lineKeyOf,
   quantitiesOf,
   quoteRequestOf,
+  stockChangeOf,
   storedCartOf,
   targetLinesOf,
 } from '../../domain/edit/cart';
 import { anItem, aQuoteLine, BUYER } from '../fakes/edit-fakes';
 
-const cart = (variantId: string, quantity: number) => ({ variantId, giftOfferId: null, addonOfferId: null, quantity });
+const cart = (variantId: string, quantity: number) => ({
+  variantId,
+  giftOfferId: null,
+  addonOfferId: null,
+  parentVariantId: null,
+  quantity,
+});
+const line = { variantId: '7', giftOfferId: null, addonOfferId: null, parentVariantId: null };
 
 describe('the edit cart (D4302, #353)', () => {
-  it('keeps a gift and an add-on line apart from a cart line of the same variant', () => {
+  it('keeps a gift, and add-ons of one offer under two parents, apart from a cart line of the same variant', () => {
     // Act
     const keys = [
-      lineKeyOf({ variantId: '7', giftOfferId: null, addonOfferId: null }),
-      lineKeyOf({ variantId: '7', giftOfferId: '501', addonOfferId: null }),
-      lineKeyOf({ variantId: '7', giftOfferId: null, addonOfferId: '502' }),
+      lineKeyOf(line),
+      lineKeyOf({ ...line, giftOfferId: '501' }),
+      lineKeyOf({ ...line, addonOfferId: '502', parentVariantId: '8' }),
+      lineKeyOf({ ...line, addonOfferId: '502', parentVariantId: '9' }),
     ];
 
     // Assert
-    expect(new Set(keys).size).toBe(3);
+    expect(new Set(keys).size).toBe(4);
   });
 
   it('rebuilds the stored cart with gift units folded into their variant and add-on rows as add-ons', () => {
@@ -125,6 +134,18 @@ describe('the edit cart (D4302, #353)', () => {
     expect([...added]).toEqual([['8', 2]]);
   });
 
+  it('checks the stock of units a short-allocated line cannot give back', () => {
+    // Arrange: the cart line holds 3 units but only 1 allocated; its 2 cut units move to the gift line.
+    const changes = lineChangesOf([cart('7', 3)], [cart('7', 1), { ...cart('7', 2), giftOfferId: '501' }]);
+
+    // Act
+    const capped = changes.map((change) => stockChangeOf(change, change.giftOfferId === null ? 1 : 0));
+
+    // Assert
+    expect(capped.map(({ from, to }) => `${String(from)}>${String(to)}`)).toEqual(['2>1', '0>2']);
+    expect([...addedUnitsOf(capped)]).toEqual([['7', 1]]);
+  });
+
   it('maps the engine lines to target lines and read-model rows by kind', () => {
     // Arrange
     const lines = [
@@ -141,7 +162,7 @@ describe('the edit cart (D4302, #353)', () => {
     const items = itemsOf(lines);
 
     // Assert
-    expect(targets.map(lineKeyOf)).toEqual(['cart:7', 'gift:501:7', 'addon:502:8']);
+    expect(targets.map(lineKeyOf)).toEqual(['cart:7', 'gift:501:7', 'addon:502:8:7']);
     expect(targets[2]).toMatchObject({ parentVariantId: '7', unitPrice: 300, quantity: 1 });
     expect(items.map(({ kind, offerIds, originalUnitPrice }) => ({ kind, offerIds, originalUnitPrice }))).toEqual([
       { kind: 'cart', offerIds: ['500'], originalUnitPrice: 2_500 },

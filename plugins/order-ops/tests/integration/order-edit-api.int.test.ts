@@ -141,5 +141,29 @@ describe('editing an order over the API (P4.S3 Task 5, D4301, D4309)', () => {
     // Assert
     expect(previewed.data?.['codOrderEditPreview']).toMatchObject({ fields: ['items', 'total'] });
     expect(stale.code).toBe(C.ORDER_TOTAL_CHANGED);
+    const fresh = stale.extensions?.['preview'] as PreviewBody | undefined;
+    expect(fresh?.after.total).toBeGreaterThan(1);
+  });
+
+  it('refuses a variant of another store of the business and one of business B, and writes nothing', async () => {
+    // Arrange
+    const order = await kit.place(store());
+    await kit.http().asOwner(a());
+    const before = await kit.rowOf(order.codOrderId);
+    const foreign = [kit.variantOf(a().stores[1]), kit.variantOf(suite.fixtures.b.stores[0])];
+
+    // Act
+    const answers = [];
+    for (const variantId of foreign) {
+      answers.push(await kit.edit(order.codOrderId, await kit.bodyOf(order.codOrderId, [{ variantId, quantity: 1 }])));
+    }
+
+    // Assert
+    expect(answers.map((answer) => [answer.status, fieldsOf(answer)['code']])).toEqual([
+      [422, C.EDIT_VARIANT_UNAVAILABLE],
+      [422, C.EDIT_VARIANT_UNAVAILABLE],
+    ]);
+    expect(await kit.rowOf(order.codOrderId)).toEqual(before);
+    expect(await kit.editRowsOf(order.codOrderId)).toEqual([]);
   });
 });

@@ -1,6 +1,34 @@
+import type { StoreFixture } from '@cod/testing';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
+import { placeVerifiedToken } from '../../../order-intake/tests/integration/token-placement-kit';
 import { orderActionsKit } from './order-actions-kit';
 import { fieldsOf, type RestAnswer } from './settings-api-kit';
+
+type Token = Parameters<typeof placeVerifiedToken>[2];
+
+/** The ids of a gift-and-add-on order: the bought variant, its add-on variant and both offers. */
+export interface GiftAndAddon {
+  readonly giftable: string;
+  readonly scarf: string;
+  readonly giftOfferId: string;
+  readonly addonOfferId: string;
+}
+
+/** One bought and one gifted unit of `giftable`, and the free scarf add-on riding on it: 1,000 + 500 delivery. */
+export function aGiftAndAddonToken({ giftable, scarf, giftOfferId, addonOfferId }: GiftAndAddon): Token {
+  const line = { variantId: giftable, quantity: 1, unitPrice: 1_000, originalPrice: 1_000, offerIds: [] };
+  const addon = { offerId: addonOfferId, parentVariantId: giftable };
+  return {
+    total: 1_500,
+    shipping: 500,
+    lines: [line, { ...line, unitPrice: 0, offerIds: [giftOfferId], giftOfferId }],
+    addons: [{ variantId: scarf, quantity: 1, unitPrice: 0, offerIds: [addonOfferId], addon }],
+    discounts: [],
+    applied: [],
+    historyPriced: true,
+    delivery: 'resolved',
+  };
+}
 
 /** One edit line. */
 export interface EditLine {
@@ -87,5 +115,23 @@ export function orderEditKit(suite: IntakeSuite) {
         )
     ).map((row) => row.payload);
 
-  return { ...kit, clientOf, bodyOf, preview, edit, editAtPreview, vendureOf, editRowsOf };
+  /** The Vendure order's live lines with the gift, add-on and parent ids that keep them apart. */
+  const keyedLinesOf = (orderId: string) =>
+    kit.http().sql<Record<string, unknown>>(
+      `SELECT "productVariantId"::text AS "variantId", quantity, "customFieldsGiftofferid" AS gift,
+           "customFieldsAddonofferid" AS addon, "customFieldsAddonparentvariantid" AS parent
+           FROM order_line WHERE "orderId" = $1 AND quantity > 0 ORDER BY id`,
+      [orderId],
+    );
+
+  /** Places `token` in `store` of business A for a new buyer `phone`; the order's public and Vendure ids. */
+  const placeToken = async (store: StoreFixture, token: Token, phone: string) => {
+    const codOrderId = await placeVerifiedToken(suite.app, { business: suite.fixtures.a, store }, token, phone);
+    const [row] = await kit
+      .http()
+      .sql<{ orderId: number }>('SELECT "orderId" FROM cod_order WHERE id = $1', [codOrderId]);
+    return { codOrderId, orderId: String(row?.orderId) };
+  };
+
+  return { ...kit, clientOf, bodyOf, preview, edit, editAtPreview, vendureOf, editRowsOf, keyedLinesOf, placeToken };
 }

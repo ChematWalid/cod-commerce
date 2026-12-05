@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { aTrackedVariant, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { orderActionsSuite } from './order-actions-kit';
-import { orderEditKit } from './order-edit-kit';
+import { aGiftAndAddonToken, orderEditKit } from './order-edit-kit';
 import { orderProcessKit } from './order-process-kit';
 import { fieldsOf } from './settings-api-kit';
 
@@ -23,6 +23,11 @@ const scope = () => ({ businessId: toBusinessId(a().businessId), storeId: toStor
 let belt: string;
 let tiered: string;
 let offerId: string;
+let giftable: string;
+let scarf: string;
+let giftOfferId: string;
+let addonOfferId: string;
+const giftAndAddonToken = () => aGiftAndAddonToken({ giftable, scarf, giftOfferId, addonOfferId });
 
 beforeAll(async () => {
   belt = await aTrackedVariant(suite.app, store(), 'Edit belt', { listPrice: 900, stockOnHand: 50 });
@@ -37,6 +42,31 @@ beforeAll(async () => {
   });
   await offers.publish(ctx, scope(), draft.id);
   offerId = draft.id;
+  giftable = await aTrackedVariant(suite.app, store(), 'Edit giftable', { listPrice: 1_000, stockOnHand: 50 });
+  scarf = await aTrackedVariant(suite.app, store(), 'Edit scarf', { listPrice: 400, stockOnHand: 50 });
+  const gift = await offers.createDraft(ctx, scope(), {
+    kind: 'bxgy',
+    title: 'Buy one get one',
+    config: { appliesTo: 'targets', buyQuantity: 1, getQuantity: 1, getFrom: 'same', gift: { mode: 'free' } },
+    targets: [{ refType: 'variant', refId: giftable }],
+  });
+  await offers.publish(ctx, scope(), gift.id);
+  const addon = await offers.createDraft(ctx, scope(), {
+    kind: 'addon',
+    title: 'Scarf add-on',
+    config: {
+      condition: 'targets',
+      price: { mode: 'fixed', value: 0 },
+      maxPiecesPerOrder: 1,
+      placement: 'order_form',
+    },
+    targets: [
+      { role: 'buy', refType: 'variant', refId: giftable },
+      { role: 'addon', refType: 'variant', refId: scarf },
+    ],
+  });
+  await offers.publish(ctx, scope(), addon.id);
+  [giftOfferId, addonOfferId] = [gift.id, addon.id];
 });
 
 /** The edited order's Vendure total, lines and payment agree with its read-model row. */
@@ -204,6 +234,30 @@ describe('the edit on a real Vendure order (D4302 review findings)', () => {
     // Assert
     expect([raised, dropped]).toEqual([placed, Number(placed) - 1]);
     expect(await kit.rowOf(order.codOrderId)).toMatchObject({ offerIds: [], hasDiscount: false });
+    await expectConsistent(order);
+  });
+
+  it('keeps the gift and the add-on lines apart from the cart line over a raise, each with its own stock', async () => {
+    // Arrange
+    const order = await kit.placeToken(store(), giftAndAddonToken(), `+2135551${String(Date.now()).slice(-5)}`);
+    await kit.http().asOwner(a());
+    const [giftableBefore, scarfBefore] = [await kit.stockOf(giftable), await kit.stockOf(scarf)];
+
+    // Act
+    const { answer } = await kit.editAtPreview(
+      order.codOrderId,
+      await kit.bodyOf(order.codOrderId, [{ variantId: giftable, quantity: 4 }]),
+    );
+
+    // Assert
+    expect(answer.status).toBe(200);
+    expect(await kit.keyedLinesOf(order.orderId)).toEqual([
+      { variantId: giftable, quantity: 2, gift: null, addon: null, parent: null },
+      { variantId: giftable, quantity: 2, gift: giftOfferId, addon: null, parent: null },
+      { variantId: scarf, quantity: 1, gift: null, addon: addonOfferId, parent: giftable },
+    ]);
+    expect((await kit.stockOf(giftable)).allocated).toBe(giftableBefore.allocated + 2);
+    expect(await kit.stockOf(scarf)).toEqual(scarfBefore);
     await expectConsistent(order);
   });
 
