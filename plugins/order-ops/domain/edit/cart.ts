@@ -1,0 +1,159 @@
+import type { QuoteLine, QuoteRequestInput } from '@cod/shared';
+import type { EditBuyer } from './edit-diff';
+
+/** One line of an order's read model as an edit rebuilds and rewrites it (#353): whole DZD, ids as decimal text. */
+export interface EditItem {
+  readonly variantId: string;
+  readonly productId: string | null;
+  readonly quantity: number;
+  readonly unitPrice: number;
+  readonly totalPrice: number;
+  readonly offerIds: readonly string[];
+  readonly kind: 'cart' | 'gift' | 'addon' | null;
+  readonly originalUnitPrice: number | null;
+  readonly giftOfferId: string | null;
+  readonly addonOfferId: string | null;
+  readonly parentVariantId: string | null;
+}
+
+/** What keeps a line apart from another of the same variant: the gift or add-on offer behind it (D4302 gotcha 4). */
+export type LineIdentity = Pick<EditItem, 'variantId' | 'giftOfferId' | 'addonOfferId'>;
+
+/** A line's identity and how many units it holds. */
+export type KeyedQuantity = LineIdentity & { readonly quantity: number };
+
+/** A line the edited order holds, at the engine's unit price. */
+export type TargetLine = KeyedQuantity & { readonly unitPrice: number; readonly parentVariantId: string | null };
+
+/** One line whose quantity an edit moves from `from` to `to` (0 for a new or a removed line). */
+export type LineChange = LineIdentity & { readonly from: number; readonly to: number };
+
+/** An order's cart as the engine prices it: cart lines (gift units included, ADR 0004) and accepted add-ons. */
+export interface EditCart {
+  readonly lines: readonly { readonly variantId: string; readonly quantity: number }[];
+  readonly addons: readonly { readonly offerId: string; readonly variantId: string; readonly quantity: number }[];
+}
+
+/** The edit's cart lines and the add-ons it drops. */
+export interface CartInput {
+  readonly lines: readonly { readonly variantId: string; readonly quantity: number }[];
+  readonly removeAddonOfferIds?: readonly string[];
+}
+
+/** The key of a line: a gift or add-on line sharing a cart line's variant stays its own line. */
+export const lineKeyOf = ({ variantId, giftOfferId, addonOfferId }: LineIdentity): string => {
+  if (addonOfferId !== null) return `addon:${addonOfferId}:${variantId}`;
+  if (giftOfferId !== null) return `gift:${giftOfferId}:${variantId}`;
+  return `cart:${variantId}`;
+};
+
+/** Sums quantities by variant, in first-seen order: the engine splits gift units off a cart line itself. */
+function mergedByVariant(lines: readonly { readonly variantId: string; readonly quantity: number }[]) {
+  const merged = new Map<string, number>();
+  for (const { variantId, quantity } of lines) merged.set(variantId, (merged.get(variantId) ?? 0) + quantity);
+  return [...merged].map(([variantId, quantity]) => ({ variantId, quantity }));
+}
+
+/** The cart an order holds, rebuilt from its read-model lines: add-on rows become add-ons, never cart lines. */
+export function storedCartOf(items: readonly EditItem[]): EditCart {
+  return {
+    lines: mergedByVariant(items.filter((item) => item.addonOfferId === null)),
+    addons: items.flatMap(({ addonOfferId, variantId, quantity }) =>
+      addonOfferId === null ? [] : [{ offerId: addonOfferId, variantId, quantity }],
+    ),
+  };
+}
+
+/** The edited cart: the agent's lines (a variant sent twice counts once), and the stored add-ons it keeps. */
+export function editedCartOf(stored: EditCart, input: CartInput): EditCart {
+  const removed = new Set(input.removeAddonOfferIds ?? []);
+  return {
+    lines: mergedByVariant(input.lines),
+    addons: stored.addons.filter((addon) => !removed.has(addon.offerId)),
+  };
+}
+
+/** Units per variant of a cart, add-ons included: what the audit diff compares. */
+export function quantitiesOf(cart: EditCart): ReadonlyMap<string, number> {
+  return new Map(mergedByVariant([...cart.lines, ...cart.addons]).map((line) => [line.variantId, line.quantity]));
+}
+
+/**
+ * The quote request of `cart` for `buyer` on the order's pricing `channel`, with the codes the order was placed with
+ * (ADR 0004): never a business or store, which come from the order's own scope.
+ */
+export const quoteRequestOf = (
+  cart: EditCart,
+  buyer: EditBuyer,
+  channel: QuoteRequestInput['channel'],
+  codes: readonly string[],
+): QuoteRequestInput => ({
+  channel,
+  lines: cart.lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+  destination: {
+    provinceCode: buyer.wilayaCode,
+    townOns: buyer.communeOns,
+    stopdesk: buyer.deliveryType === 'stopdesk',
+  },
+  phone: buyer.phoneE164,
+  codes: [...codes],
+  addons: cart.addons.map(({ offerId, variantId, quantity }) => ({ offerId, variantId, quantity })),
+});
+
+/** The engine's priced lines as the order must hold them. */
+export const targetLinesOf = (lines: readonly QuoteLine[]): TargetLine[] =>
+  lines.map((line) => ({
+    variantId: line.variantId,
+    giftOfferId: line.giftOf ?? null,
+    addonOfferId: line.addonOf ?? null,
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    parentVariantId: line.parentVariantId ?? null,
+  }));
+
+/** The engine's priced lines as read-model rows, as intake records them at placement (#353). */
+export const itemsOf = (lines: readonly QuoteLine[]): EditItem[] =>
+  lines.map((line) => ({
+    variantId: line.variantId,
+    productId: line.productId,
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    totalPrice: line.totalPrice,
+    giftOfferId: line.giftOf ?? null,
+    addonOfferId: line.addonOf ?? null,
+    parentVariantId: line.parentVariantId ?? null,
+    ...(line.addonOf === undefined
+      ? {
+          offerIds: line.discounts.map((discount) => discount.offerId),
+          kind: line.giftOf === undefined ? 'cart' : 'gift',
+          originalUnitPrice: line.originalPrice,
+        }
+      : { offerIds: [line.addonOf], kind: 'addon', originalUnitPrice: null }),
+  }));
+
+/**
+ * The lines whose quantity moves: every held line and every target line by key, so a line the target drops goes to
+ * 0 (its units released) and a new one comes from 0. Unchanged lines are left out.
+ */
+export function lineChangesOf(held: readonly KeyedQuantity[], target: readonly KeyedQuantity[]): LineChange[] {
+  const changes = new Map<string, LineChange>();
+  for (const line of held) changes.set(lineKeyOf(line), { ...identityOf(line), from: line.quantity, to: 0 });
+  for (const line of target) {
+    const key = lineKeyOf(line);
+    changes.set(key, { ...identityOf(line), from: changes.get(key)?.from ?? 0, to: line.quantity });
+  }
+  return [...changes.values()].filter((change) => change.from !== change.to);
+}
+
+const identityOf = ({ variantId, giftOfferId, addonOfferId }: LineIdentity): LineIdentity => ({
+  variantId,
+  giftOfferId,
+  addonOfferId,
+});
+
+/** Units each variant gains net of its other lines' losses: what the stock must still have before any write. */
+export function addedUnitsOf(changes: readonly LineChange[]): ReadonlyMap<string, number> {
+  const net = new Map<string, number>();
+  for (const { variantId, from, to } of changes) net.set(variantId, (net.get(variantId) ?? 0) + to - from);
+  return new Map([...net].filter(([, units]) => units > 0));
+}

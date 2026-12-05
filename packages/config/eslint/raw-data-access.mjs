@@ -142,6 +142,10 @@ export const RAW_DATA_ACCESS_FILES = [
   // DO NOTHING RETURNING`, so a double click waits for the first placement instead of aborting the placer's
   // transaction on a unique violation; reads and the fill go through TenantRepository (P4.S3, D4300).
   '**/plugins/order-ops/infrastructure/dashboard-order-request.repository.ts',
+  // Vendure's own `order`, `stock_movement` and `payment` rows of one order an action already reached, on that order's
+  // store channel in the caller's transaction: the order-row lock every move and edit takes first, a line's allocated
+  // units, and the COD payment's amount after an edit (P4.S3, D4302).
+  '**/plugins/order-ops/infrastructure/vendure/vendure-order-rows.ts',
 ];
 
 export const RAW_DATA_ACCESS_MESSAGE =

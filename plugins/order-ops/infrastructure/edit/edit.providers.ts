@@ -1,0 +1,47 @@
+import type { Provider } from '@nestjs/common';
+import { OrderEditService } from '../../application/edit/order-edit.service';
+import { ORDER_TIMELINE_WRITER } from '../../application/order-timeline-writer';
+import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
+import { ActingAdministrator } from '../acting-administrator.adapter';
+import { CodOrderRows } from '../cod-order-rows.adapter';
+import { TypeOrmManualDiscounts } from '../discounts/manual-discount.repository';
+import { CodOrderEditProjection } from './cod-order-projection.adapter';
+import { OrderEditedOutbox } from './order-edited.outbox';
+import { PricingRepricer } from './pricing-repricer.adapter';
+import { VendureOrderEditor } from './vendure-order-editor';
+
+/** What the edit use case is built over, in `inject` order. */
+type EditDeps = [
+  CodOrderRows,
+  CodOrderEditProjection,
+  VendureOrderEditor,
+  PricingRepricer,
+  TypeOrmManualDiscounts,
+  OrderTimelineWriter,
+  OrderEditedOutbox,
+  ActingAdministrator,
+];
+
+/** The order edit use case over its adapters (D4302, D4303, D4309, D4310). */
+export const EDIT_PROVIDERS: Provider[] = [
+  CodOrderEditProjection,
+  VendureOrderEditor,
+  PricingRepricer,
+  TypeOrmManualDiscounts,
+  OrderEditedOutbox,
+  {
+    provide: OrderEditService,
+    useFactory: (...[orders, projection, editor, repricer, discounts, timeline, publisher, administrator]: EditDeps) =>
+      new OrderEditService({ orders, projection, editor, repricer, discounts, timeline, publisher, administrator }),
+    inject: [
+      CodOrderRows,
+      CodOrderEditProjection,
+      VendureOrderEditor,
+      PricingRepricer,
+      TypeOrmManualDiscounts,
+      ORDER_TIMELINE_WRITER,
+      OrderEditedOutbox,
+      ActingAdministrator,
+    ],
+  },
+];

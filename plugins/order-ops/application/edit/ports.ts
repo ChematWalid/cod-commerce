@@ -1,0 +1,133 @@
+import type { CodOrderState, Quote, QuoteRequestInput, ShippingPriceSource, TenantScope } from '@cod/shared';
+import type { EditItem, TargetLine } from '../../domain/edit/cart';
+import type { EditBuyer } from '../../domain/edit/edit-diff';
+
+/** One offer an order holds, with the code that activated it (D2445): the source of its usage on every re-price. */
+export interface HeldOffer {
+  readonly offerId: string;
+  readonly code?: string;
+}
+
+/** An order as an edit reads it from the `cod_order` read model (D4310), under its row lock. */
+export interface EditableOrder {
+  /** The public id (ADR 0003). */
+  readonly id: string;
+  /** The Vendure order id. */
+  readonly orderId: string;
+  readonly storeId: string;
+  readonly status: CodOrderState;
+  readonly total: number;
+  /** The engine's and the manual order discounts, whole DZD. */
+  readonly discountTotal: number;
+  /** The channel the order is priced on (its placement's). */
+  readonly channel: QuoteRequestInput['channel'];
+  readonly buyer: EditBuyer;
+  readonly shippingPriceSource: ShippingPriceSource;
+  readonly appliedOffers: readonly HeldOffer[];
+  readonly buyerOrdersBefore: number;
+  readonly items: readonly EditItem[];
+}
+
+/** The `cod_order` columns an edit rewrites; `itemCount` and `searchText` follow from them and the lines. */
+export interface EditedOrderFields {
+  readonly total: number;
+  readonly discountTotal: number;
+  readonly hasDiscount: boolean;
+  readonly offerIds: readonly string[];
+  readonly appliedOffers: readonly HeldOffer[];
+  readonly buyerOrdersBefore: number;
+  readonly buyer: EditBuyer;
+  readonly shippingPriceSource: ShippingPriceSource;
+}
+
+/** The read model's edit path, owned by order intake (D4310), in the caller's transaction. */
+export interface OrderEditProjection {
+  /** The business's order `id`, locked; null for none. */
+  find(scope: TenantScope, id: string): Promise<EditableOrder | null>;
+  /** Rewrites the row's totals, offers and buyer, and replaces its lines. */
+  save(scope: TenantScope, id: string, fields: EditedOrderFields, items: readonly EditItem[]): Promise<void>;
+  /** Moves the order to the guest customer of `phoneE164` (one per business and phone, ADR 0009 §7). */
+  relinkGuest(scope: TenantScope, storeId: string, id: string, phoneE164: string): Promise<void>;
+}
+
+/** What an edit asks the engine: the order's cart as stored and as edited, priced with its own uses given back. */
+export interface RepriceRequest {
+  readonly current: QuoteRequestInput;
+  readonly next: QuoteRequestInput;
+  readonly storedTotal: number;
+  readonly appliedOffers: readonly HeldOffer[];
+  readonly buyerOrdersBefore: number;
+}
+
+/** Both carts fully priced, with what the edited order stores (ADR 0004 order fields). */
+export interface PricedEdit {
+  readonly available: true;
+  readonly before: Quote;
+  readonly after: Quote;
+  /** JSON of the edited cart's order discounts. */
+  readonly quoteDiscounts: string;
+  readonly appliedOffers: readonly HeldOffer[];
+  /** The edited cart's buyer count before the order; null without a phone. */
+  readonly buyerOrdersBefore: number | null;
+}
+
+/** The engine's answer: priced, or the variants it refused in either cart (D2425). */
+export type RepricedEdit =
+  PricedEdit | { readonly available: false; readonly unavailableVariantIds: readonly string[] };
+
+/** The offers engine, on the order's store (ADR 0004). */
+export interface OrderRepricer {
+  reprice(scope: TenantScope, storeId: string, request: RepriceRequest): Promise<RepricedEdit>;
+  /**
+   * Gives the order's `held` uses back and takes the `taken` ones, in the caller's transaction.
+   *
+   * @throws {OrderEditRefusedError} `ORDER_CHANGED` when an offer or code reached its limit meanwhile.
+   */
+  moveUses(scope: TenantScope, storeId: string, held: readonly HeldOffer[], taken: readonly HeldOffer[]): Promise<void>;
+}
+
+/** The Vendure order as the edit found it under the shared order-row lock. */
+export interface LockedOrder {
+  /** The shipping the order charges now (`quotedShipping`), whole DZD. */
+  readonly quotedShipping: number;
+  /** A fulfilment not cancelled: Vendure has recorded the sale of its units. */
+  readonly hasLiveFulfilment: boolean;
+  /** Exactly one live COD payment, still `Authorized`: its amount can follow the edit. */
+  readonly paymentEditable: boolean;
+}
+
+/** The Vendure side of an edit (D4302 path b): lines, order fields, stock and the COD payment. */
+export interface OrderLinesEdit {
+  readonly lines: readonly TargetLine[];
+  readonly quotedShipping: number;
+  readonly quoteDiscounts: string;
+  /** The total Vendure must arrive at; anything else rolls the edit back. */
+  readonly expectedTotal: number;
+}
+
+/** Edits the Vendure order in place, on its store channel, in the caller's transaction. */
+export interface OrderEditor {
+  /** Takes the order-row lock every order-ops move takes first, then reads the order. */
+  lock(scope: TenantScope, storeId: string, orderId: string): Promise<LockedOrder>;
+  /** @throws {OrderEditRefusedError} `ORDER_OUT_OF_STOCK` before any write when a variant lacks the added units. */
+  apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void>;
+}
+
+/** The sum of an order's manual discount rows (D4303), whole DZD. */
+export interface ManualDiscountTotals {
+  totalOf(scope: TenantScope, codOrderId: string): Promise<number>;
+}
+
+/** What `order.edited` announces (D4310): ids and totals only. */
+export interface OrderEdited {
+  readonly orderId: string;
+  readonly codOrderId: string;
+  readonly storeId: string;
+  readonly totalBefore: number;
+  readonly totalAfter: number;
+}
+
+/** Writes the `order.edited` outbox event in the caller's transaction. */
+export interface OrderEditedPublisher {
+  publish(scope: TenantScope, edited: OrderEdited): Promise<void>;
+}

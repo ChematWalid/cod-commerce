@@ -16,7 +16,8 @@ import {
   orderOf,
   storeContext,
 } from '../../../order-intake/tests/integration/order-mechanics-kit';
-import { SpikeOutOfStockError, spikeEdit, type WantedQuantities } from './edit-spike-kit';
+import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
+import { spikeEdit, type WantedQuantities } from './edit-spike-kit';
 import { orderProcessKit, orderProcessSuite } from './order-process-kit';
 
 /*
@@ -191,7 +192,7 @@ describe('editing a placed COD order in place (D4302 path b)', () => {
     const refused = edit(order, { [kaftan]: 500, [scarf]: 1 });
 
     // Assert
-    await expect(refused).rejects.toBeInstanceOf(SpikeOutOfStockError);
+    await expect(refused).rejects.toMatchObject({ code: ORDER_OPS_ERROR_CODES.ORDER_OUT_OF_STOCK });
     const after = await vendureOrder(order.orderId);
     expect(after.totalWithTax).toBe(before.totalWithTax);
     expect(after.lines.map((line) => line.quantity)).toEqual(before.lines.map((line) => line.quantity));

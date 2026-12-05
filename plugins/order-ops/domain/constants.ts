@@ -51,6 +51,20 @@ export const ORDER_OPS_ERROR_CODES = {
   IDEMPOTENCY_KEY_REUSED: 'order-ops.idempotency-key-reused',
   /** A known idempotency key has no order yet: its first call is still running or never completed (D4300, 409). */
   IDEMPOTENCY_CLAIM_UNFINISHED: 'order-ops.idempotency-claim-unfinished',
+  /** An edit changes items, buyer or delivery of an order past dispatch, or with a live fulfilment (409). */
+  ORDER_NOT_EDITABLE: 'order-ops.order-not-editable',
+  /** An edit that changes nothing the agent can change (422). */
+  NOTHING_TO_EDIT: 'order-ops.nothing-to-edit',
+  /** An edited cart names a variant the store cannot sell today (422, with the ids). */
+  EDIT_VARIANT_UNAVAILABLE: 'order-ops.edit-variant-unavailable',
+  /** The edit re-prices to another total than the one the agent saw (D4301, 409, with the fresh preview). */
+  ORDER_TOTAL_CHANGED: 'order-ops.order-total-changed',
+  /** The order's COD payment is settled, or it has not exactly one live payment: its amount cannot follow an edit (409). */
+  EDIT_PAYMENT_LOCKED: 'order-ops.edit-payment-locked',
+  /** The manual discounts would take more than the goods after the engine's discounts (D4303, 422). */
+  MANUAL_DISCOUNT_EXCEEDS_GOODS: 'order-ops.manual-discount-exceeds-goods',
+  /** A manual shipping price needs `orders.discount` on the order's store (D4303, 403). */
+  DISCOUNT_PERMISSION_REQUIRED: 'order-ops.discount-permission-required',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */

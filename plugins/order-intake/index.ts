@@ -26,6 +26,7 @@ export {
 } from './infrastructure/cod-order.projector';
 export {
   type CancelReasonCount,
+  type CodOrderEditSource,
   type CodOrderLineView,
   CodOrderReader,
   type CodOrderView,

@@ -1,3 +1,4 @@
+import { OffersPlugin } from '@cod/plugin-offers';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
@@ -29,6 +30,7 @@ import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
+import { EDIT_PROVIDERS } from './infrastructure/edit/edit.providers';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
 import { ORDER_OPS_ENTITIES } from './infrastructure/order-ops-entities';
 import { ORDER_OPS_PROVIDERS } from './infrastructure/order-ops.providers';
@@ -61,6 +63,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     TenancyPlugin,
     PlatformPartitionsPlugin,
     PlatformOutboxPlugin,
+    OffersPlugin,
     OrderIntakePlugin,
     RateLimitPlugin,
   ],
@@ -70,6 +73,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...SETTINGS_PROVIDERS,
     ...ORDER_ACTIONS_PROVIDERS,
     ...DUPLICATE_PROVIDERS,
+    ...EDIT_PROVIDERS,
     ...CUSTOM_FIELDS_PROVIDERS,
     CustomFieldActions,
     SettingsGate,
@@ -84,7 +88,13 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   controllers: ORDER_OPS_REST_CONTROLLERS,
   adminApiExtensions: {
     schema: orderOpsAdminApiSchema,
-    resolvers: [SettingsResolver, OrderActionsResolver, OrderNotesResolver, OrderDuplicatesResolver, CustomFieldsResolver],
+    resolvers: [
+      SettingsResolver,
+      OrderActionsResolver,
+      OrderNotesResolver,
+      OrderDuplicatesResolver,
+      CustomFieldsResolver,
+    ],
   },
   configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),
   compatibility: '^3.8.0',
