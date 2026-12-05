@@ -17,6 +17,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { loginAsOwner, setDisplayLanguage } from '../../apps/server/tests/browser/dashboard-session.ts';
 import {
+  HELD_DEVICES_TEST_ID,
   HELD_LIST_TEST_ID,
   RULE_ADD_CONDITION_TEST_ID,
   RULE_BAR_TEST_ID,
@@ -281,6 +282,13 @@ async function screensFor(browser, lang, vp) {
     if (chips === 0) fail(`${tag}: no held order shows a rule reason ("${named}…" or "${deleted}")`);
     proved('held list: a held order shows the RULE reason chip, naming its rule, in its language');
     await dashShoot(page, `dash-held-rule-${tag}`, lang);
+    // The same list with one row selected (the bulk bar), then the By device view: pair with P4.S5's dash-held-list / dash-held-devices.
+    await page.getByRole('checkbox', { name: new RegExp(HELD_BUYER) }).first().check();
+    await page.getByText(T('spam.selected-count').split('{')[0], { exact: false }).first().waitFor();
+    await dashShoot(page, `dash-held-list-${tag}`, lang);
+    await page.getByRole('tab', { name: T('spam.view-devices') }).click();
+    await byTestId(page, HELD_DEVICES_TEST_ID).waitFor();
+    await dashShoot(page, `dash-held-devices-${tag}`, lang);
   } finally {
     await context.close();
   }

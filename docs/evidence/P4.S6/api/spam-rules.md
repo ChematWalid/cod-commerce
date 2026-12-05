@@ -11,7 +11,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"144f-m8/p447SCUnpamp3W9P/mKVXt2Y"
+etag: W/"1479-0uHsttu1415j0JVC89HFEitaWuk"
 
 {
   "schema": {
@@ -196,7 +196,7 @@ etag: W/"144f-m8/p447SCUnpamp3W9P/mKVXt2Y"
         "id": "delivered",
         "group": "history",
         "available": false,
-        "needs": "delivered and returned statuses on the order table (P4.S2)",
+        "needs": "a per-phone count of Delivered and Returned orders at the spam gate (issue 504)",
         "canHold": true,
         "ops": [
           {
@@ -221,7 +221,7 @@ etag: W/"144f-m8/p447SCUnpamp3W9P/mKVXt2Y"
         "id": "returned",
         "group": "history",
         "available": false,
-        "needs": "delivered and returned statuses on the order table (P4.S2)",
+        "needs": "a per-phone count of Delivered and Returned orders at the spam gate (issue 504)",
         "canHold": true,
         "ops": [
           {
@@ -595,7 +595,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"a1-CGNrlIgKIXn/zPW2TPp9fdHAD7g"
+etag: W/"a1-c+hvtuLPvJ+cN2ECjqBcnD2pWDo"
 
 {
   "name": "Form filled in seconds",
@@ -643,7 +643,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"d3-qe6XZX779JDFG/EBf+33qmHh9Ts"
+etag: W/"d3-/78xLEsFm5vS3mkQdDnsn0iuV60"
 
 {
   "name": "Big quantity in one wilaya",
@@ -693,7 +693,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"a8-M7Noe/FhVhN0ntU4t/nAiM3lijI"
+etag: W/"a8-4/j03Pz6cnWEzx9c3eILNPZQ3c0"
 
 {
   "name": "Our own number",
@@ -874,7 +874,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"a9-lXDpLmJiC0l70TITSr8QiiQrpaQ"
+etag: W/"a9-bomaOedSeTR4PUP5wsUhUebTVxI"
 
 {
   "name": "Our own number",
@@ -912,7 +912,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"221-2wbgmfvV1AV+lB7Bo6j0y+Ow438"
+etag: W/"221-423Fy5jSNJediOiEth46pL28gMs"
 
 [
   {
@@ -978,7 +978,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"221-2wbgmfvV1AV+lB7Bo6j0y+Ow438"
+etag: W/"221-423Fy5jSNJediOiEth46pL28gMs"
 
 [
   {

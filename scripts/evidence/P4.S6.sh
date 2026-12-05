@@ -38,8 +38,8 @@ cd "$(dirname "$0")/../.."
 export EV_SESSION=P4.S6 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 # spam-rules, spam-rules-backtest, spam-rules-effects.
 TRANSCRIPT_COUNT=3
-# empty: 1 screen; rules: list, built, template, error, unsaved, held = 6; each x {ar, en} x {desktop, mobile}.
-SCREEN_COUNT=28
+# empty: 1 screen; rules: list, built, template, error, unsaved, held, held list selected, by device = 8; each x {ar, en} x {desktop, mobile}; the held list with a row selected and the By device view add 2 more per language and width.
+SCREEN_COUNT=36
 ev_stack_env
 
 # The image of HEAD, built once and reused (design.sh's pattern): a loaded host exceeds the stack lib's 25-minute limit.
@@ -120,6 +120,9 @@ Ids and channel tokens are placeholders (\`<STORE_DEMO>\`, \`<RULE_SPAM>\`, …)
 - \`dash-rule-error\`: a refusal of the server on a condition row (a 3-digit phone prefix);
 - \`dash-rule-unsaved\`: a saved rule edited, with the bar of unsaved changes;
 - \`dash-held-rule\`: the held list with the \`RULE\` reason chip.
+- \`dash-held-list\` and \`dash-held-devices\`: the held orders screen (List with one row selected, so the bulk bar shows; By device), five holds
+  (two by rules, three test orders). Same names as P4.S5's, which are the "before": [\`../P4.S5/screens/dash-held-list-*\`](../P4.S5/screens)
+  and [\`../P4.S5/screens/dash-held-devices-*\`](../P4.S5/screens), each \`-{ar,en}-{desktop,mobile}\` (P4.S5 mobile is 390 px wide, these 375).
 
 ## Browser assertions in \`scripts/evidence/P4.S6-screens.mjs\`
 

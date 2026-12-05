@@ -188,7 +188,11 @@ effects_api() {
   assert_js "codOrders flagged" "(()=>{const f=b.data.codOrders.items.filter((i)=>i.riskLevel==='suspicious');return f.length===1&&f[0].customerName==='Soraya Mebarki'&&f[0].riskReasons.join()==='RULE:$RULE_FLAG'})()" "$work/b"
   assert_js "codOrders others" "b.data.codOrders.items.filter((i)=>i.riskLevel===null).every((i)=>i.riskReasons.length===0)&&b.data.codOrders.items.length===$((SEEDED + 3))" "$work/b"
   emit_gql "$f" "codOrders: the flagged order reads riskLevel suspicious and the rule that flagged it; every other order reads null and []" "$demo"
+  # Two test orders from one device and one from another: the built-in holds beside the two rule holds, for the held screens.
+  held "test hold 1" 93 test 0555555555 1
+  held "test hold 2" 93 test 0666666666 1
+  held "test hold 3" 94 test 0777777777 1
   rest GET /spam/held - "$owner" "$demo"
-  assert_js "two rule holds" "b.items.length===2&&b.items.every((i)=>i.reasons.some((r)=>r.code==='RULE'))" "$work/b"
+  assert_js "held mix" "b.items.length===5&&b.items.filter((i)=>i.reasons.some((r)=>r.code==='RULE')).length===2&&b.items.filter((i)=>i.reasons.some((r)=>r.code==='TEST_ORDER')).length===3" "$work/b"
   reset_limits
 }

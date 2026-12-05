@@ -28,7 +28,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"c3-Gq2ycF9FHN+RSwPyfrUPJDIHPkw"
+etag: W/"c3-OlvlodjU6ITOedC9A0ecXAErbfQ"
 
 {
   "name": "Many orders from one device",
@@ -86,10 +86,10 @@ User-Agent: Mozilla/5.0 (Linux; Android 13; SM-A135F) AppleWebKit/537.36 (KHTML,
 HTTP/1.1 201 Created
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Sat, 05 Dec 2026 00:09:58 GMT
+date: Sat, 05 Dec 2026 06:03:57 GMT
 
 {
-  "id": "254761179182796800",
+  "id": "254850262018035712",
   "status": "pending",
   "total": 3700,
   "shippingPrice": 500,
@@ -152,10 +152,10 @@ User-Agent: Mozilla/5.0 (Linux; Android 13; SM-A135F) AppleWebKit/537.36 (KHTML,
 HTTP/1.1 201 Created
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Sat, 05 Dec 2026 00:09:58 GMT
+date: Sat, 05 Dec 2026 06:03:57 GMT
 
 {
-  "id": "254761181019901952",
+  "id": "254850263930638336",
   "status": "pending",
   "total": 3700,
   "shippingPrice": 500,
@@ -190,15 +190,15 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"227-VWxFmlG7bi6HdaG8glYjsgtPJa4"
+etag: W/"25d-LiExTG0GgT3Pph58QKlhFpALoAQ"
 
 {
   "items": [
     {
-      "id": "254761181019901952",
+      "id": "254850263930638336",
       "storeId": "<STORE_DEMO>",
-      "createdAt": "2026-12-05T00:09:58.725Z",
-      "expiresAt": "2027-01-04T00:09:58.725Z",
+      "createdAt": "2026-12-05T06:03:57.773Z",
+      "expiresAt": "2027-01-04T06:03:57.773Z",
       "customer": {
         "name": "Rachid Amrani",
         "phone": "+213555020001",
@@ -211,11 +211,13 @@ etag: W/"227-VWxFmlG7bi6HdaG8glYjsgtPJa4"
           "quantity": 1
         }
       ],
+      "total": 3700,
       "reasons": [
         {
           "code": "RULE",
           "params": {
-            "ruleId": "<RULE_VELOCITY>"
+            "ruleId": "<RULE_VELOCITY>",
+            "ruleName": "Many orders from one device"
           }
         }
       ],
@@ -255,7 +257,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"221-2wbgmfvV1AV+lB7Bo6j0y+Ow438"
+etag: W/"221-423Fy5jSNJediOiEth46pL28gMs"
 
 [
   {
@@ -349,10 +351,10 @@ User-Agent: Mozilla/5.0 (Linux; Android 13; SM-A135F) AppleWebKit/537.36 (KHTML,
 HTTP/1.1 201 Created
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Sat, 05 Dec 2026 00:09:59 GMT
+date: Sat, 05 Dec 2026 06:03:58 GMT
 
 {
-  "id": "254761184417288192",
+  "id": "254850267307053056",
   "status": "pending",
   "total": 16500,
   "shippingPrice": 500,
@@ -415,10 +417,10 @@ User-Agent: Mozilla/5.0 (Linux; Android 13; SM-A135F) AppleWebKit/537.36 (KHTML,
 HTTP/1.1 201 Created
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Sat, 05 Dec 2026 00:10:00 GMT
+date: Sat, 05 Dec 2026 06:03:59 GMT
 
 {
-  "id": "254761188401876992",
+  "id": "254850271589437440",
   "status": "pending",
   "total": 3700,
   "shippingPrice": 500,
@@ -462,8 +464,8 @@ vendure-token: <CHANNEL_DEMO>
 HTTP/1.1 200 OK
 cache-control: no-store
 content-type: application/json; charset=utf-8
-etag: W/"5a7-13PbIDN/0pvccvt2aknZclAJoEE"
-date: Sat, 05 Dec 2026 00:10:00 GMT
+etag: W/"5a7-S4KVh4bmwvaXdUck6EGzIprwSJo"
+date: Sat, 05 Dec 2026 06:04:00 GMT
 
 {
   "data": {
