@@ -111,6 +111,9 @@ export const EDIT_BODY = {
   expectedTotal: 0,
 } as const;
 
+/** A valid contact edit body (another business's order is 404 before pricing). */
+export const CONTACT_BODY = { name: 'Sweep Buyer', phone: '+213555123456', address: 'Rue 1' } as const;
+
 /** Every REST route the plugin's controllers declare. */
 export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   own('GET', '/cancel-reasons', VIEW),
@@ -211,6 +214,13 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     'orders.edit',
     (id) => `/orders/${id}/edit`,
     () => EDIT_BODY,
+  ),
+  onOrder('GET /orders/client-history', VIEW, (id) => `/orders/client-history?orderId=${id}`),
+  onOrder(
+    'PATCH /orders/:id/contact',
+    'orders.edit',
+    (id) => `/orders/${id}/contact`,
+    () => CONTACT_BODY,
   ),
 ];
 
@@ -380,6 +390,23 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   editOperation('codOrderEditPreview', 'query'),
   ...DISCOUNT_OPERATIONS,
   editOperation('editCodOrder', 'mutation'),
+  {
+    operation: 'codOrderClientHistory',
+    access: VIEW,
+    foreign: 'not-found',
+    notFound: C.ORDER_NOT_FOUND,
+    document: 'query ($id: String!) { codOrderClientHistory(orderId: $id) { orders delivered returned cancelled } }',
+    variables: (ids) => ({ id: ids.orderId }),
+  },
+  {
+    operation: 'editCodOrderContact',
+    access: 'orders.edit',
+    foreign: 'not-found',
+    notFound: C.ORDER_NOT_FOUND,
+    document:
+      'mutation ($id: String!, $input: CodOrderContactInput!) { editCodOrderContact(id: $id, input: $input) { carrierNotified } }',
+    variables: (ids) => ({ id: ids.orderId, input: CONTACT_BODY }),
+  },
 ];
 
 export const operationKey = (entry: OperationEntry): string => entry.operation;

@@ -1,8 +1,15 @@
-import { type OrderEditInput, orderEditInputSchema, type OrderEditPreview } from '@cod/shared';
+import {
+  type OrderContactEdit,
+  orderContactInputSchema,
+  type OrderEditInput,
+  orderEditInputSchema,
+  type OrderEditPreview,
+} from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { ACTION_REACH, type ActionReachPort } from '../../application/action-caller';
 import { type OrderEditCaller, OrderEditService } from '../../application/edit/order-edit.service';
+import { contactEditOf } from '../../domain/edit/contact';
 import { OrderNotFoundError } from '../../domain/errors';
 import { ActionStores } from '../action-stores';
 import { ORDER_OPS_PERMISSIONS as P } from '../permissions';
@@ -29,6 +36,17 @@ export class OrderEdits {
 
   edit(ctx: RequestContext, id: unknown, body: unknown): Promise<OrderEditPreview> {
     return this.run(ctx, id, body, (caller, orderId, input) => this.edits.edit(caller, orderId, input));
+  }
+
+  /** A new name, phone or address through the same edit, on the order's own cart and delivery (D4305). */
+  async contact(ctx: RequestContext, id: unknown, body: unknown): Promise<OrderContactEdit> {
+    const orderId = idOf(id, () => new OrderNotFoundError());
+    const contact = parseInput(orderContactInputSchema, body);
+    const preview = await this.stores.run(ctx, P.edit, (caller) =>
+      this.edits.edit({ ...caller, discountStoreIds: [] }, orderId, (order) => contactEditOf(order, contact)),
+    );
+    // shortcut: no carrier is told of a new contact yet, P5 wires the carrier call for a dispatched parcel.
+    return { ...preview, carrierNotified: false };
   }
 
   private async run(ctx: RequestContext, id: unknown, body: unknown, work: EditWork): Promise<OrderEditPreview> {

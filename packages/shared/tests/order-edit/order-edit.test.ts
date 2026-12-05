@@ -12,6 +12,7 @@ import {
   idempotencyKeySchema,
   manualDiscountInputSchema,
   orderContactEditedPayloadSchema,
+  orderContactInputSchema,
   orderEditInputSchema,
   orderEditedPayloadSchema,
   validateOutboxPayload,
@@ -98,11 +99,21 @@ describe('customFieldDefinitionSchema', () => {
 });
 
 describe('clientHistoryQuerySchema', () => {
-  it('is keyed by order id and takes no phone', () => {
+  it('is keyed by order id and takes a phone only as a check, in E.164', () => {
     expect(clientHistoryQuerySchema.safeParse({ orderId: '1234567890123' }).success).toBe(true);
-    expect(clientHistoryQuerySchema.safeParse({ orderId: '1234567890123', phone: '+213550123456' }).success).toBe(
-      false,
+    expect(clientHistoryQuerySchema.parse({ orderId: '1234567890123', phone: '0550123456' }).phone).toBe(
+      '+213550123456',
     );
+    expect(clientHistoryQuerySchema.safeParse({ phone: '+213550123456' }).success).toBe(false);
+  });
+});
+
+describe('orderContactInputSchema', () => {
+  it('takes the name, phone and address only: no cart, delivery or price', () => {
+    const contact = { name: 'Amina B.', phone: '0550123456', address: 'Rue 1' };
+    expect(orderContactInputSchema.parse(contact).phone).toBe('+213550123456');
+    expect(orderContactInputSchema.safeParse({ ...contact, wilayaCode: '16' }).success).toBe(false);
+    expect(orderContactInputSchema.safeParse({ ...contact, storeId: '1' }).success).toBe(false);
   });
 });
 

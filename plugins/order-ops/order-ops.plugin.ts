@@ -19,6 +19,9 @@ import { DeliveryOptionsResolver } from './api/delivery/delivery-options.resolve
 import { OrderDiscounts } from './api/discounts/order-discounts';
 import { OrderDiscountsController } from './api/discounts/order-discounts.controller';
 import { OrderDiscountsResolver } from './api/discounts/order-discounts.resolver';
+import { ClientHistories } from './api/client-history/client-histories';
+import { ClientHistoryController } from './api/client-history/client-history.controller';
+import { ClientHistoryResolver } from './api/client-history/client-history.resolver';
 import { CustomFieldsController } from './api/custom-fields/custom-fields.controller';
 import { CustomFieldsResolver } from './api/custom-fields/custom-fields.resolver';
 import { OrderEditController } from './api/edit/order-edit.controller';
@@ -39,6 +42,7 @@ import { SettingsController } from './api/settings.controller';
 import { SettingsResolver } from './api/settings.resolver';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
+import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
 import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
 import { DISCOUNT_PROVIDERS } from './infrastructure/discounts/discounts.providers';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
@@ -60,6 +64,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   OrderEditController,
   OrderDiscountsController,
   DeliveryOptionsController,
+  ClientHistoryController,
 ];
 
 /**
@@ -95,6 +100,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     OrderDiscounts,
     DeliveryOptions,
     ...CUSTOM_FIELDS_PROVIDERS,
+    ...CLIENT_HISTORY_PROVIDERS,
+    ClientHistories,
     CustomFieldActions,
     OrderEdits,
     SettingsGate,
@@ -118,6 +125,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       OrderEditResolver,
       OrderDiscountsResolver,
       DeliveryOptionsResolver,
+      ClientHistoryResolver,
     ],
   },
   configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),

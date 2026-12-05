@@ -47,6 +47,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.MANUAL_DISCOUNT_EXCEEDS_GOODS, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.MANUAL_DISCOUNT_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.DISCOUNT_PERMISSION_REQUIRED, HttpStatus.FORBIDDEN],
+  [C.CLIENT_HISTORY_REFUSED, HttpStatus.FORBIDDEN],
 ]);
 
 /** The values a refusal's message names: a blocked confirm says why; nothing else names a value. */

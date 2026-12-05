@@ -1,6 +1,7 @@
 import gql from 'graphql-tag';
 import { orderEditAdminApiSchema } from '../edit/edit-schema';
 import { actionsAdminApiSchema } from './actions';
+import { clientHistoryAdminApiSchema } from './client-history';
 import { customFieldsAdminApiSchema } from './custom-fields';
 import { discountsAdminApiSchema } from './discounts';
 import { duplicateAdminApiSchema } from './duplicate';
@@ -20,4 +21,5 @@ export const orderOpsAdminApiSchema = gql`
   ${customFieldsAdminApiSchema}
   ${orderEditAdminApiSchema}
   ${discountsAdminApiSchema}
+  ${clientHistoryAdminApiSchema}
 `;

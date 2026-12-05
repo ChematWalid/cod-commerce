@@ -1,6 +1,7 @@
 export * from './edit';
 export * from './upsell';
 export * from './client-history';
+export * from './contact';
 export * from './custom-fields';
 export * from './discount';
 export * from './delivery-options';

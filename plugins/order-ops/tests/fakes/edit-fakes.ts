@@ -5,6 +5,7 @@ import type {
   HeldOffer,
   LockedOrder,
   ManualDiscountTotals,
+  OrderContactEdited,
   OrderEdited,
   OrderEditedPublisher,
   OrderEditor,
@@ -161,6 +162,7 @@ export class InMemoryEditPorts
   readonly applied: OrderLinesEdit[] = [];
   readonly entries: OrderTimelineEntry[] = [];
   readonly published: OrderEdited[] = [];
+  readonly contactEdits: OrderContactEdited[] = [];
   readonly relinked: string[] = [];
   readonly moved: { held: readonly HeldOffer[]; taken: readonly HeldOffer[] }[] = [];
 
@@ -229,6 +231,12 @@ export class InMemoryEditPorts
   publish(_scope: TenantScope, edited: OrderEdited): Promise<void> {
     this.writes.push('outbox');
     this.published.push(edited);
+    return Promise.resolve();
+  }
+
+  contactEdited(_scope: TenantScope, edited: OrderContactEdited): Promise<void> {
+    this.writes.push('contact');
+    this.contactEdits.push(edited);
     return Promise.resolve();
   }
 

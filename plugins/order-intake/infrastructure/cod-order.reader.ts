@@ -2,8 +2,10 @@ import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@co
 import type { CodOrderState, CustomFieldValues, OrderChannel, ShippingPriceSource, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
+import type { CodOrderListScope } from '../domain/cod-order-list';
 import { type AppliedOfferRecord, type CodOrderEditItem, editItemOf } from '../domain/rows';
 import { CodOrderItemEntity } from './cod-order-item.entity';
+import { inScope } from './cod-order-list.repository';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** One line of an order, enough to check its stock. Ids are decimal strings. */
@@ -52,6 +54,22 @@ export interface CodOrderEditSource {
   readonly appliedOffers: readonly AppliedOfferRecord[];
   readonly buyerOrdersBefore: number;
   readonly items: readonly CodOrderEditItem[];
+}
+
+/** One order of a buyer's history (D4305): no buyer field, the phone is the asked order's. */
+export interface CodOrderHistoryRow {
+  readonly id: string;
+  readonly orderNumber: string | null;
+  readonly status: CodOrderState;
+  readonly total: number;
+  readonly createdAt: string;
+}
+
+/** The buyer of one order: their orders across the business by state, and the latest the caller may list (D4305). */
+export interface CodOrderPhoneHistory {
+  readonly phoneE164: string;
+  readonly byStatus: readonly { readonly status: CodOrderState; readonly count: number }[];
+  readonly latest: readonly CodOrderHistoryRow[];
 }
 
 /** How many of the business's orders a cancel reason is recorded on. */
@@ -121,6 +139,39 @@ export class CodOrderReader {
       buyerOrdersBefore,
       items: items.map(editItemOf),
     };
+  }
+
+  /**
+   * The buyer history of the business's order `id` by its own phone (D4305, index `(businessId, phoneE164)`): every
+   * order of the business counted by state, and the newest `limit` within `reach` (the order list's); null for none.
+   */
+  async phoneHistoryOf(
+    scope: TenantScope,
+    id: string,
+    reach: CodOrderListScope,
+    limit: number,
+  ): Promise<CodOrderPhoneHistory | null> {
+    const order = await this.orders.findOne(scope, { id });
+    if (order === null) return null;
+    const { phoneE164 } = order;
+    const byStatus = await tenantQuery(scope, this.orders, 'o')
+      .select('o.status', 'status')
+      .addSelect('COUNT(*)::int', 'count')
+      .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
+      .groupBy('o.status')
+      .getRawMany<{ status: CodOrderState; count: number }>();
+    const latest = await tenantQuery(scope, this.orders, 'o')
+      .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
+      .andWhere(inScope(reach))
+      .orderBy('o.createdAt', 'DESC')
+      .addOrderBy('o.id', 'DESC')
+      .limit(limit)
+      .getMany();
+    const rowOf = (row: CodOrderEntity): CodOrderHistoryRow => ({
+      ...{ id: row.id, orderNumber: row.orderNumber, status: row.status, total: row.total },
+      createdAt: row.createdAt.toISOString(),
+    });
+    return { phoneE164, byStatus, latest: latest.map(rowOf) };
   }
 
   /** For each cancel reason of the business that orders of `storeIds` record, how many do. */

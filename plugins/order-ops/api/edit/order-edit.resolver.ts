@@ -1,5 +1,5 @@
 import { requirePermission } from '@cod/plugin-rbac/guard';
-import type { OrderEditPreview } from '@cod/shared';
+import type { OrderContactEdit, OrderEditPreview } from '@cod/shared';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { withOrderOpsErrors } from '../error-mapping';
@@ -31,5 +31,16 @@ export class OrderEditResolver {
     @Args('input') input: unknown,
   ): Promise<OrderEditPreview> {
     return withOrderOpsErrors(() => this.edits.edit(ctx, id, input));
+  }
+
+  /** Changes the buyer's name, phone and address until delivery (orders.edit). */
+  @Mutation()
+  @requirePermission(P.edit)
+  editCodOrderContact(
+    @Ctx() ctx: RequestContext,
+    @Args('id') id: unknown,
+    @Args('input') input: unknown,
+  ): Promise<OrderContactEdit> {
+    return withOrderOpsErrors(() => this.edits.contact(ctx, id, input));
   }
 }

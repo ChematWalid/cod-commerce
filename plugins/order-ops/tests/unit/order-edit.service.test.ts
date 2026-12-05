@@ -109,7 +109,7 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     // Assert
     expect(preview).toMatchObject({ delta: 0, fields: ['customerName', 'note'], after: { total: 3_100 } });
     expect(ports.requests).toEqual([]);
-    expect(ports.writes).toEqual(['lock', 'save', 'timeline', 'outbox']);
+    expect(ports.writes).toEqual(['lock', 'save', 'timeline', 'outbox', 'contact']);
     expect(ports.saved[0]).toMatchObject({ fields: { appliedOffers: [] }, items: ports.order?.items });
   });
 

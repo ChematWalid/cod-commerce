@@ -35,6 +35,7 @@
     "order-ops-edit-payment-locked": "This order's payment is already settled, so its total cannot change.",
     "order-ops-manual-discount-exceeds-goods": "The manual discounts would be more than the products' price.",
     "order-ops-manual-discount-not-found": "This discount is not on this order.",
-    "order-ops-discount-permission-required": "Changing the delivery price needs permission to change order prices."
+    "order-ops-discount-permission-required": "Changing the delivery price needs permission to change order prices.",
+    "order-ops-client-history-refused": "The buyer history of this order cannot be shown."
   }
 }

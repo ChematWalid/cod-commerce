@@ -1,0 +1,138 @@
+import { type OrderContactInput, toBusinessId } from '@cod/shared';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { type OrderEditCaller, OrderEditService } from '../../application/edit/order-edit.service';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { contactEditOf } from '../../domain/edit/contact';
+import { OrderTotalChangedError } from '../../domain/edit/errors';
+import { anEditableOrder, anItem, BUYER, InMemoryEditPorts } from '../fakes/edit-fakes';
+import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+
+const A = { businessId: toBusinessId('1') };
+const caller: OrderEditCaller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
+const NEW_PHONE = '+213555000999';
+const contact: OrderContactInput = { name: BUYER.customerName, phone: NEW_PHONE, address: 'Rue 1' };
+
+const codeOf = async (call: Promise<unknown>): Promise<unknown> =>
+  call.then(
+    () => 'ok',
+    (error: unknown) => (error as { code?: unknown }).code,
+  );
+
+describe('contactEditOf (D4305)', () => {
+  it("keeps the order's cart, add-ons, delivery, note and total, and takes the new name, phone and address", () => {
+    // Arrange
+    const order = anEditableOrder({
+      buyer: { ...BUYER, buyerNote: 'Call first', deliveryType: 'stopdesk' },
+      items: [anItem('7', 2, 2_250), anItem('9', 1, 0, { kind: 'addon', addonOfferId: '600', parentVariantId: '7' })],
+    });
+
+    // Act
+    const input = contactEditOf(order, contact);
+
+    // Assert
+    expect(input).toEqual({
+      lines: [{ variantId: '7', quantity: 2 }],
+      client: {
+        name: BUYER.customerName,
+        phone: NEW_PHONE,
+        wilayaCode: '16',
+        communeOns: '1601',
+        address: 'Rue 1',
+        deliveryType: 'stopdesk',
+        note: 'Call first',
+      },
+      expectedTotal: 3_100,
+    });
+  });
+});
+
+describe('a contact edit through OrderEditService', () => {
+  let ports: InMemoryEditPorts;
+  let service: OrderEditService;
+  const edit = (input: OrderContactInput = contact) =>
+    service.edit(caller, '1001', (order) => contactEditOf(order, input));
+
+  beforeEach(() => {
+    const orders = new InMemoryOrders();
+    orders.add(A, aPendingOrder('1001', { orderId: '91001' }));
+    ports = new InMemoryEditPorts();
+    service = new OrderEditService({
+      orders,
+      projection: ports,
+      editor: ports,
+      repricer: ports,
+      discounts: ports,
+      timeline: ports,
+      publisher: ports,
+      administrator: { idOf: () => Promise.resolve(42) },
+    });
+  });
+
+  it('re-prices a pending order with the new phone, re-links the guest and announces the contact by ids', async () => {
+    // Act
+    const preview = await edit();
+
+    // Assert
+    expect(preview).toMatchObject({ delta: 0, fields: ['phone', 'address'] });
+    expect(ports.requests[0]?.next.phone).toBe(NEW_PHONE);
+    expect(ports.relinked).toEqual([NEW_PHONE]);
+    expect(ports.contactEdits).toEqual([{ orderId: '91001', codOrderId: '1001', storeId: '1' }]);
+    expect(ports.writes.slice(-2)).toEqual(['outbox', 'contact']);
+    expect(JSON.stringify(ports.entries[0]?.payload)).not.toMatch(/555000999|Rue 1/);
+  });
+
+  it('fixes the phone of a shipped order without re-pricing it or touching Vendure', async () => {
+    // Arrange
+    ports.order = anEditableOrder({ status: 'Shipped' });
+
+    // Act
+    const preview = await edit();
+
+    // Assert
+    expect(preview).toMatchObject({ delta: 0, after: { total: 3_100 } });
+    expect(ports.requests).toEqual([]);
+    expect(ports.writes.filter((write) => write !== 'lock')).toEqual([
+      'save',
+      'relink',
+      'timeline',
+      'outbox',
+      'contact',
+    ]);
+    expect(ports.saved[0]?.fields.buyer).toMatchObject({ phoneE164: NEW_PHONE, address: 'Rue 1' });
+  });
+
+  it('refuses a contact edit once the order is delivered', async () => {
+    // Arrange
+    ports.order = anEditableOrder({ status: 'Delivered' });
+
+    // Act
+    const code = await codeOf(edit());
+
+    // Assert
+    expect(code).toBe(C.ORDER_NOT_EDITABLE);
+    expect(ports.writes).toEqual(['lock']);
+  });
+
+  it('refuses a new phone that re-prices the order away from the expected total, writing nothing', async () => {
+    // Arrange
+    ports.shipping = 700;
+
+    // Act
+    const refused = await edit().catch((error: unknown) => error);
+
+    // Assert
+    expect(refused).toBeInstanceOf(OrderTotalChangedError);
+    expect(ports.writes).toEqual(['lock']);
+  });
+
+  it('announces no contact change for a note-only edit', async () => {
+    // Arrange
+    const noted = contactEditOf(anEditableOrder(), { name: BUYER.customerName, phone: BUYER.phoneE164 });
+
+    // Act
+    await service.edit(caller, '1001', { ...noted, client: { ...noted.client, note: 'Ring twice' } });
+
+    // Assert
+    expect(ports.contactEdits).toEqual([]);
+  });
+});

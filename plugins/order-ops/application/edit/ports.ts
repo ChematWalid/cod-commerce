@@ -129,7 +129,12 @@ export interface OrderEdited {
   readonly totalAfter: number;
 }
 
-/** Writes the `order.edited` outbox event in the caller's transaction. */
+/** The order a contact edit names (D4310): ids only; a consumer re-reads the phone from `cod_order`. */
+export type OrderContactEdited = Pick<OrderEdited, 'orderId' | 'codOrderId' | 'storeId'>;
+
+/** Writes the edit's outbox events in the caller's transaction. */
 export interface OrderEditedPublisher {
   publish(scope: TenantScope, edited: OrderEdited): Promise<void>;
+  /** `order.contact_edited`: the buyer's name, phone or address changed. */
+  contactEdited(scope: TenantScope, edited: OrderContactEdited): Promise<void>;
 }

@@ -9,7 +9,13 @@ import {
   targetLinesOf,
 } from '../../domain/edit/cart';
 import { buildEditDiff, buyerOf, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
-import { assertEditable, editReachOf, type EditReach, needsPricing } from '../../domain/edit/edit-rules';
+import {
+  assertEditable,
+  editReachOf,
+  type EditReach,
+  needsPricing,
+  touchesContact,
+} from '../../domain/edit/edit-rules';
 import { EditVariantUnavailableError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
 import {
   adjustedTotalsOf,
@@ -59,9 +65,13 @@ interface Adjustments {
   readonly next: ManualAdjustment;
 }
 
+/** An edit as the agent sent it, or built from the order read under the edit's lock (a contact edit, D4305). */
+export type EditRequest = OrderEditInput | ((order: EditableOrder) => OrderEditInput);
+
 /** An edit read and priced, nothing written yet. `priced` is null when nothing needed the engine (a note or name). */
 interface EditDraft {
   readonly order: EditableOrder;
+  readonly input: OrderEditInput;
   readonly locked: LockedOrder;
   readonly reach: EditReach;
   readonly requested: readonly string[];
@@ -105,8 +115,8 @@ export class OrderEditService {
    *
    * @throws {OrderEditRefusedError} nothing to edit, or more than the order's state allows.
    */
-  async preview(caller: OrderEditCaller, id: string, input: OrderEditInput): Promise<OrderEditPreview> {
-    const draft = await this.draftOf(caller, id, input, false);
+  async preview(caller: OrderEditCaller, id: string, request: EditRequest): Promise<OrderEditPreview> {
+    const draft = await this.draftOf(caller, id, request, false);
     assertEditable(draft.reach, draft.requested);
     return draft.preview;
   }
@@ -117,14 +127,14 @@ export class OrderEditService {
    * @throws {OrderEditRefusedError} nothing to edit, not editable, payment settled, discounts above the goods, stock.
    * @throws {OrderTotalChangedError} when the re-price differs from `input.expectedTotal`; nothing is written.
    */
-  async edit(caller: OrderEditCaller, id: string, input: OrderEditInput): Promise<OrderEditPreview> {
-    const draft = await this.draftOf(caller, id, input, true);
+  async edit(caller: OrderEditCaller, id: string, request: EditRequest): Promise<OrderEditPreview> {
+    const draft = await this.draftOf(caller, id, request, true);
     assertEditable(draft.reach, draft.requested);
     if (draft.priced !== null) {
       if (!draft.locked.paymentEditable) throw new OrderEditRefusedError(C.EDIT_PAYMENT_LOCKED);
       assertDiscountWithinGoods(engineOf(draft.priced.after), draft.adjustment);
     }
-    if (draft.preview.after.total !== input.expectedTotal) throw new OrderTotalChangedError(draft.preview);
+    if (draft.preview.after.total !== draft.input.expectedTotal) throw new OrderTotalChangedError(draft.preview);
     if (draft.priced !== null) await this.applyPriced(caller.scope, draft, draft.priced);
     await this.ports.projection.save(caller.scope, draft.order.id, fieldsOf(draft), itemsOfDraft(draft));
     await this.record(caller.scope, draft);
@@ -134,13 +144,14 @@ export class OrderEditService {
   private async draftOf(
     caller: OrderEditCaller,
     id: string,
-    input: OrderEditInput,
+    request: EditRequest,
     forUpdate: boolean,
   ): Promise<EditDraft> {
     const reached = await callerOrderOf(this.ports.orders, caller, id);
     const locked = await this.ports.editor.lock(caller.scope, reached.storeId, reached.orderId, forUpdate);
     const order = await this.ports.projection.find(caller.scope, reached.id);
     if (order === null) throw new OrderNotFoundError();
+    const input = typeof request === 'function' ? request(order) : request;
     const adjustments = await this.adjustmentsOf(caller, order, locked, input);
     const before: EditSnapshot = {
       total: order.total,
@@ -158,10 +169,10 @@ export class OrderEditService {
       buyer: buyerOf(input.client),
     };
     const requested = changedFieldsOf(before, wanted);
-    const base = { order, locked, before, requested, adjustment: adjustments.next };
+    const base = { order, input, locked, before, requested, adjustment: adjustments.next };
     const reach = editReachOf(order.status, locked.hasLiveFulfilment);
-    if (reach === 'note-only' || !needsPricing(requested)) return unpricedDraft({ ...base, reach, after: wanted });
-    return this.pricedDraft(caller.scope, { ...base, reach, wanted, input, stored: adjustments.stored });
+    if (reach !== 'all' || !needsPricing(requested)) return unpricedDraft({ ...base, reach, after: wanted });
+    return this.pricedDraft(caller.scope, { ...base, reach, wanted, stored: adjustments.stored });
   }
 
   /** The stored and the next manual adjustment; a shipping source change needs `orders.discount` on the store. */
@@ -188,7 +199,6 @@ export class OrderEditService {
     scope: TenantScope,
     draft: Omit<EditDraft, 'after' | 'preview' | 'priced'> & {
       readonly wanted: EditSnapshot;
-      readonly input: OrderEditInput;
       readonly stored: ManualAdjustment;
     },
   ): Promise<EditDraft> {
@@ -227,23 +237,19 @@ export class OrderEditService {
     });
   }
 
-  /** The guest customer of a new phone, the timeline row (numbers and field names only) and `order.edited`. */
+  /** A new phone's guest, the timeline row (no values), `order.edited`, and `order.contact_edited` for a contact. */
   private async record(scope: TenantScope, draft: EditDraft): Promise<void> {
     const { order, before, after, adjustment } = draft;
     if (after.buyer.phoneE164 !== before.buyer.phoneE164) {
       await this.ports.projection.relinkGuest(scope, order.storeId, order.id, after.buyer.phoneE164);
     }
-    const { payload } = buildEditDiff(before, after, adjustment.discount);
+    const { changedFields, payload } = buildEditDiff(before, after, adjustment.discount);
     const actorId = await this.ports.administrator.idOf(scope);
     const entry = { codOrderId: order.id, storeId: order.storeId, kind: 'edit', actorKind: 'staff', actorId } as const;
     await this.ports.timeline.append(scope, { ...entry, payload });
-    await this.ports.publisher.publish(scope, {
-      orderId: order.orderId,
-      codOrderId: order.id,
-      storeId: order.storeId,
-      totalBefore: before.total,
-      totalAfter: after.total,
-    });
+    const ids = { orderId: order.orderId, codOrderId: order.id, storeId: order.storeId };
+    await this.ports.publisher.publish(scope, { ...ids, totalBefore: before.total, totalAfter: after.total });
+    if (touchesContact(changedFields)) await this.ports.publisher.contactEdited(scope, ids);
   }
 }
 

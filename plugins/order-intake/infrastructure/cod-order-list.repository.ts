@@ -74,7 +74,7 @@ const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => 
 });
 
 /** `storeId IN (:all) OR (storeId IN (:assigned) AND assigneeId = :me)`, each side only when it names a store. */
-const inScope = (scope: CodOrderListScope): Brackets =>
+export const inScope = (scope: CodOrderListScope): Brackets =>
   new Brackets((where: WhereExpressionBuilder) => {
     if (scope.allStoreIds.length > 0) {
       where.orWhere(`${ALIAS}.storeId IN (:...allStoreIds)`, { allStoreIds: [...scope.allStoreIds] });

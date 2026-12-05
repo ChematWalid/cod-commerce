@@ -1,6 +1,6 @@
 import { requirePermission } from '@cod/plugin-rbac/guard';
-import type { OrderEditPreview } from '@cod/shared';
-import { Body, Controller, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
+import type { OrderContactEdit, OrderEditPreview } from '@cod/shared';
+import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { OrderOpsRestErrorFilter } from '../error-mapping';
 import { ORDER_OPS_PERMISSIONS as P } from '../permissions';
@@ -34,5 +34,15 @@ export class OrderEditController {
   @requirePermission(P.edit)
   edit(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<OrderEditPreview> {
     return this.edits.edit(ctx, id, body);
+  }
+
+  /**
+   * Changes the buyer's name, phone and address (`OrderContactInput`), until delivery (D4305): the cart, delivery and
+   * note stay. A new phone of a pending order may re-price it: 409 `order-total-changed` unless `expectedTotal` holds.
+   */
+  @Patch(':id/contact')
+  @requirePermission(P.edit)
+  contact(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<OrderContactEdit> {
+    return this.edits.contact(ctx, id, body);
   }
 }

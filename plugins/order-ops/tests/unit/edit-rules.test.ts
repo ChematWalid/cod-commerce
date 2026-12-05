@@ -2,7 +2,7 @@ import type { CodOrderState } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { buildEditDiff, changedFieldsOf, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
-import { assertEditable, editReachOf, needsPricing } from '../../domain/edit/edit-rules';
+import { assertEditable, editReachOf, needsPricing, touchesContact } from '../../domain/edit/edit-rules';
 import { BUYER } from '../fakes/edit-fakes';
 
 const BEFORE: EditSnapshot = {
@@ -24,13 +24,26 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
     expect(answers).toEqual([false, false, true, false]);
   });
 
+  it('names a change of name, phone or address as a contact edit, a note or a cart change not', () => {
+    // Act
+    const answers = [
+      [EDIT_FIELDS.note, EDIT_FIELDS.phone],
+      [EDIT_FIELDS.address],
+      [EDIT_FIELDS.note, EDIT_FIELDS.items],
+    ];
+
+    // Assert
+    expect(answers.map(touchesContact)).toEqual([true, true, false]);
+  });
+
   it.each<[CodOrderState, boolean, string]>([
     ['Pending', false, 'all'],
     ['Scheduled', false, 'all'],
     ['Confirmed', false, 'all'],
-    ['Confirmed', true, 'note-only'],
-    ['Shipped', false, 'note-only'],
-    ['PartiallyShipped', false, 'note-only'],
+    ['Confirmed', true, 'contact'],
+    ['Shipped', false, 'contact'],
+    ['PartiallyShipped', false, 'contact'],
+    ['PartiallyDelivered', false, 'note-only'],
     ['Delivered', false, 'note-only'],
     ['Returned', false, 'note-only'],
     ['Cancelled', false, 'note-only'],
@@ -42,7 +55,7 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
     expect(answer).toBe(reach);
   });
 
-  it('refuses items, buyer or delivery past dispatch, a no-op anywhere, and lets a note through', () => {
+  it('refuses items or delivery past dispatch, the contact after delivery, a no-op anywhere; lets a note through', () => {
     // Act
     const refusals = [
       () => {
@@ -54,6 +67,12 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
       () => {
         assertEditable('all', []);
       },
+      () => {
+        assertEditable('contact', [EDIT_FIELDS.phone, EDIT_FIELDS.wilaya]);
+      },
+      () => {
+        assertEditable('contact', [EDIT_FIELDS.items]);
+      },
     ].map((run) => {
       try {
         run();
@@ -64,7 +83,16 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
     });
 
     // Assert
-    expect(refusals).toEqual([C.ORDER_NOT_EDITABLE, C.ORDER_NOT_EDITABLE, C.NOTHING_TO_EDIT]);
+    expect(refusals).toEqual([
+      C.ORDER_NOT_EDITABLE,
+      C.ORDER_NOT_EDITABLE,
+      C.NOTHING_TO_EDIT,
+      C.ORDER_NOT_EDITABLE,
+      C.ORDER_NOT_EDITABLE,
+    ]);
+    expect(() => {
+      assertEditable('contact', [EDIT_FIELDS.customerName, EDIT_FIELDS.phone, EDIT_FIELDS.address, EDIT_FIELDS.note]);
+    }).not.toThrow();
     expect(() => {
       assertEditable('note-only', [EDIT_FIELDS.note]);
     }).not.toThrow();

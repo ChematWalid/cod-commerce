@@ -26,7 +26,9 @@ export {
 export {
   type CancelReasonCount,
   type CodOrderEditSource,
+  type CodOrderHistoryRow,
   type CodOrderLineView,
+  type CodOrderPhoneHistory,
   CodOrderReader,
   type CodOrderView,
 } from './infrastructure/cod-order.reader';
