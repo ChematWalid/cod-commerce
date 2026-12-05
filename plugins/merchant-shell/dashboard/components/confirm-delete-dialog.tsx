@@ -24,6 +24,8 @@ export interface ConfirmDeleteDialogProps<Item> {
   /** The item to delete; `null` keeps the dialog closed. */
   readonly item: Item | null;
   readonly nameOf: (item: Item) => string;
+  /** How many the item stands for, given to the title and body as `{count}` for their plural forms. */
+  readonly countOf?: (item: Item) => number;
   readonly messageIds: ConfirmDeleteMessageIds;
   readonly pending: boolean;
   readonly onConfirm: (item: Item) => void;
@@ -35,6 +37,7 @@ export function ConfirmDeleteDialog<Item>(props: ConfirmDeleteDialogProps<Item>)
   const { item, messageIds, pending, onConfirm, onClose } = props;
   const { i18n } = useLingui();
   const name = item === null ? '' : isolatedText(props.nameOf(item));
+  const count = item === null ? 0 : props.countOf?.(item);
   return (
     <AlertDialog
       open={item !== null}
@@ -44,8 +47,8 @@ export function ConfirmDeleteDialog<Item>(props: ConfirmDeleteDialogProps<Item>)
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{i18n._(messageIds.title)}</AlertDialogTitle>
-          <AlertDialogDescription>{i18n._(messageIds.body, { name })}</AlertDialogDescription>
+          <AlertDialogTitle>{i18n._(messageIds.title, { count })}</AlertDialogTitle>
+          <AlertDialogDescription>{i18n._(messageIds.body, { name, count })}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{i18n._(messageIds.cancel)}</AlertDialogCancel>

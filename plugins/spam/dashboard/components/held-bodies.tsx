@@ -4,8 +4,12 @@ import { EmptyState } from '@vendure/dashboard';
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { HELD_DEVICES_TEST_ID, HELD_EMPTY_TEST_ID, HELD_LIST_TEST_ID } from '../constants';
+import type { HeldActions } from '../hooks/use-held-actions';
+import type { CountMessage } from '../model/held-count';
+import { selectedOf, selectionStateOf, withAll, withToggled } from '../model/held-selection';
 import { DeviceCard } from './device-card';
-import { HeldRows, type HeldRowsProps } from './held-rows';
+import { HeldRows } from './held-rows';
+import { SelectionBar } from './held-selection-bar';
 import { LoadError, LoadingRows, ShowMore } from './list-states';
 
 type Pages<T> = UseInfiniteQueryResult<InfiniteData<SpamPage<T>>>;
@@ -51,21 +55,54 @@ function Busy({ query, children }: { readonly query: Pages<unknown>; readonly ch
   );
 }
 
-type HeldListProps = Omit<HeldRowsProps, 'orders'> & {
+interface HeldListProps {
   readonly query: Pages<HeldOrderView>;
   readonly narrowed: boolean;
-};
+  readonly canManage: boolean;
+  readonly busy: boolean;
+  readonly actions: HeldActions;
+  /** Set when the rows span several stores, so each names its store. */
+  readonly storeNames: ReadonlyMap<string, string> | null;
+  /** The count line over the list, from how many rows are shown and whether more wait. */
+  readonly countOf: (shown: number, hasMore: boolean) => CountMessage;
+  readonly ticked: ReadonlySet<string>;
+  readonly onTicked: (ticked: ReadonlySet<string>) => void;
+}
 
-/** The List view: the held submits of the filter. */
-export function HeldList({ query, narrowed, ...rows }: HeldListProps): ReactNode {
+/** The List view: the count and bulk bar, then the held submits of the filter. */
+export function HeldList({ query, narrowed, countOf, ticked, onTicked, ...rows }: HeldListProps): ReactNode {
   const orders = rowsOf(query);
+  const onTickAll = (on: boolean): void => {
+    onTicked(withAll(orders, on));
+  };
   return (
     <div data-testid={HELD_LIST_TEST_ID}>
       {orders.length === 0 ? (
         <QueryState query={query} narrowed={narrowed} />
       ) : (
         <Busy query={query}>
-          <HeldRows orders={orders} {...rows} />
+          <SelectionBar
+            count={countOf(orders.length, query.hasNextPage)}
+            selected={selectedOf(orders, ticked)}
+            state={selectionStateOf(orders, ticked)}
+            canManage={rows.canManage}
+            busy={rows.busy}
+            actions={rows.actions}
+            onTickAll={onTickAll}
+            onDone={(failed) => {
+              onTicked(new Set(failed.map(({ id }) => id)));
+            }}
+          />
+          <HeldRows
+            orders={orders}
+            {...rows}
+            ticked={ticked}
+            onTick={(id, on) => {
+              // Ticks on rows since gone do not count against the cap.
+              onTicked(withToggled(new Set(selectedOf(orders, ticked).map((order) => order.id)), id, on));
+            }}
+            onTickAll={onTickAll}
+          />
         </Busy>
       )}
     </div>
@@ -78,12 +115,15 @@ interface DeviceListProps {
   readonly canManage: boolean;
   readonly busy: boolean;
   readonly onShowOrders: (deviceKey: string) => void;
-  readonly onBlock: (view: HeldDeviceView) => void;
+  readonly actions: Pick<HeldActions, 'canBlock' | 'setBlocking'>;
 }
 
-/** The By-device view: one card per device with held submits, the newest first. */
-export function DeviceList({ query, narrowed, ...card }: DeviceListProps): ReactNode {
+/** The By-device view: one card per device with held submits, the newest first; Block for callers who may block. */
+export function DeviceList({ query, narrowed, canManage, actions, ...card }: DeviceListProps): ReactNode {
   const devices = rowsOf(query);
+  const onBlock = (view: HeldDeviceView): void => {
+    actions.setBlocking({ deviceKeys: [view.deviceKey], ticked: false });
+  };
   return (
     <div data-testid={HELD_DEVICES_TEST_ID}>
       {devices.length === 0 ? (
@@ -93,7 +133,7 @@ export function DeviceList({ query, narrowed, ...card }: DeviceListProps): React
           <ul className="grid gap-3 lg:grid-cols-2">
             {devices.map((view) => (
               <li key={view.deviceKey}>
-                <DeviceCard view={view} {...card} />
+                <DeviceCard view={view} {...card} canManage={canManage && actions.canBlock} onBlock={onBlock} />
               </li>
             ))}
           </ul>

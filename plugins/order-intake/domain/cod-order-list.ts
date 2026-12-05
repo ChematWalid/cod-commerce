@@ -18,6 +18,7 @@ export type CodOrderListItem = Pick<
   | 'storeId'
   | 'status'
   | 'isSpam'
+  | 'riskLevel'
   | 'assigneeId'
   | 'wilayaCode'
   | 'communeOns'
@@ -43,6 +44,8 @@ export type CodOrderListItem = Pick<
   /** When the order was first confirmed (P4.S1). */
   readonly confirmedAt: Date | null;
   readonly cancelReasonId: string | null;
+  /** Why a flag rule marked it suspicious (D4605); empty when none did. */
+  readonly riskReasons: readonly string[];
 };
 
 /** The keyset position of a row: its `createdAt` as UTC ISO text with microseconds, and its id. */

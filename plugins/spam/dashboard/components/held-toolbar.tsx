@@ -28,8 +28,6 @@ interface HeldToolbarProps {
   readonly state: HeldListState;
   readonly stores: readonly StoreOption[];
   readonly onChange: (change: Partial<HeldListState>) => void;
-  /** What sits beside the view tabs (the settings link). */
-  readonly trailing?: ReactNode;
 }
 
 const VIEW_LABEL_IDS: Readonly<Record<HeldView, string>> = {
@@ -105,28 +103,35 @@ function ViewTabs({ view, onChange }: { readonly view: HeldView; readonly onChan
   );
 }
 
-/** List or By device, the store filter and, in the list, one search over buyer names (and phones when allowed). */
-export function HeldToolbar(props: HeldToolbarProps): ReactNode {
+/** The search over buyer names (and phones when allowed), labelled like the store filter beside it. */
+function SearchField({ state, onChange }: HeldToolbarProps): ReactNode {
   const { i18n } = useLingui();
+  const id = useId();
+  return (
+    <div className="grid w-full gap-1 sm:w-auto">
+      <Label htmlFor={id}>{i18n._('spam.search-label')}</Label>
+      <ListSearch
+        id={id}
+        label={i18n._('spam.search')}
+        maxLength={SPAM_SEARCH_MAX}
+        value={state.search}
+        onChange={(event) => {
+          onChange({ search: event.target.value });
+        }}
+      />
+    </div>
+  );
+}
+
+/** List or By device, then the store filter and, in the list, the search, on one aligned row. */
+export function HeldToolbar(props: HeldToolbarProps): ReactNode {
   const { state, onChange } = props;
   return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <ViewTabs view={state.view} onChange={onChange} />
-        {props.trailing}
-      </div>
+      <ViewTabs view={state.view} onChange={onChange} />
       <ListToolbar>
         <StoreFilter {...props} />
-        {state.view === 'list' && (
-          <ListSearch
-            label={i18n._('spam.search')}
-            maxLength={SPAM_SEARCH_MAX}
-            value={state.search}
-            onChange={(event) => {
-              onChange({ search: event.target.value });
-            }}
-          />
-        )}
+        {state.view === 'list' && <SearchField {...props} />}
         {state.deviceKey !== undefined && (
           <DeviceChip
             onClear={() => {

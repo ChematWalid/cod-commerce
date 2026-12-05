@@ -1,12 +1,13 @@
-import { type ShellPageProps, useStoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { ACTIVE_STORE_ALIAS, type ShellPageProps, useStoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import type { AllowedPhoneView, SpamBlockReason, SpamBlockView, TrustedDeviceView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Page, PageBlock, PageLayout, PageTitle } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { AddAllowedPhone } from '../components/add-allowed-phone';
 import { ProtectionForm } from '../components/protection-form';
+import { RulesBlock } from '../components/rules-block';
 import { SpamListBlock } from '../components/spam-list-block';
-import { SETTINGS_PAGE_ID } from '../constants';
+import { RULES_BLOCK_ID, SETTINGS_PAGE_ID } from '../constants';
 
 /** Why a buyer is blocked, in words. */
 const BLOCK_REASON_MESSAGE_IDS: Readonly<Record<SpamBlockReason, string>> = {
@@ -97,6 +98,12 @@ export function SpamSettingsPage({ store }: ShellPageProps): ReactNode {
           'spam.protection-title',
           'spam.protection-description',
           <ProtectionForm scope={scope} />,
+        )}
+        {block(
+          RULES_BLOCK_ID,
+          'spam.rules-title',
+          'spam.rules-description',
+          <RulesBlock scope={scope} storeAlias={store?.id ?? ACTIVE_STORE_ALIAS} />,
         )}
         {block('spam-trusted', 'spam.trusted-title', 'spam.trusted-description', <TrustedDevices />)}
         {block('spam-allowed', 'spam.allowed-title', 'spam.allowed-description', <AllowedPhones />)}

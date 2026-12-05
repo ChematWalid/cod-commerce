@@ -79,6 +79,7 @@ export function heldOrderRecordOf(row: IntakeHoldRow): HeldOrderRecord {
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,
     draft: row.draft,
+    total: row.answer.total,
     reasons: row.reasons.map((code) => {
       const facts = params[code];
       return facts === undefined ? { code } : { code, params: facts };

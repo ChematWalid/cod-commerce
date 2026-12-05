@@ -1,0 +1,62 @@
+[
+  {
+    "id": "junk-names",
+    "rule": {
+      "name": "Junk-looking names",
+      "enabled": true,
+      "action": "spam",
+      "conditions": [{ "field": "name", "op": "contains", "value": ["asdf", "qwerty", "azerty", "xxxx"] }]
+    }
+  },
+  {
+    "id": "bulk-one-wilaya",
+    "rule": {
+      "name": "Big quantity in one wilaya",
+      "enabled": true,
+      "action": "spam",
+      "conditions": [
+        { "field": "wilaya", "op": "in_list", "value": [16] },
+        { "field": "quantity", "op": "gte", "value": 5 }
+      ]
+    }
+  },
+  {
+    "id": "many-from-device",
+    "rule": {
+      "name": "Many orders from one device",
+      "enabled": true,
+      "action": "spam",
+      "conditions": [{ "field": "device_orders", "op": "gte", "value": { "count": 3, "window": "24h" } }]
+    }
+  },
+  {
+    "id": "in-app-fast-fill",
+    "rule": {
+      "name": "In-app browser and a very fast form",
+      "enabled": true,
+      "action": "flag",
+      "conditions": [
+        { "field": "app", "op": "in_list", "value": ["facebook", "instagram", "tiktok"] },
+        { "field": "fill_time", "op": "lte", "value": 5 }
+      ]
+    }
+  },
+  {
+    "id": "phone-prefixes",
+    "rule": {
+      "name": "Phone prefixes to watch",
+      "enabled": true,
+      "action": "flag",
+      "conditions": [{ "field": "phone", "op": "starts_with", "value": ["0000", "1111"] }]
+    }
+  },
+  {
+    "id": "fast-fill",
+    "rule": {
+      "name": "Form filled in seconds",
+      "enabled": true,
+      "action": "flag",
+      "conditions": [{ "field": "fill_time", "op": "lte", "value": 3 }]
+    }
+  }
+]

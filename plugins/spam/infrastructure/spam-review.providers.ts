@@ -11,6 +11,7 @@ import {
   type SpamBlockStore,
   type SpamTransactionPort,
 } from '../application/ports/spam-blocks.port';
+import { SPAM_RULES, type SpamRuleStore } from '../application/ports/spam-rules.port';
 import {
   ALLOWED_PHONES,
   SPAM_SETTINGS,
@@ -49,8 +50,9 @@ export const SPAM_REVIEW_PROVIDERS: Provider[] = [
   },
   {
     provide: HeldOrdersService,
-    useFactory: (held: HeldOrdersPort, bans: BuyerBans) => new HeldOrdersService({ held, bans }),
-    inject: [HELD_ORDERS, BuyerBans],
+    useFactory: (held: HeldOrdersPort, bans: BuyerBans, rules: SpamRuleStore) =>
+      new HeldOrdersService({ held, bans, rules }),
+    inject: [HELD_ORDERS, BuyerBans, SPAM_RULES],
   },
   {
     provide: ALLOWED_PHONES,

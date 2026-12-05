@@ -1,0 +1,11 @@
+{
+  "direct": "direct",
+  "other": "other",
+  "rows": [
+    { "pattern": "instagram|^ig$", "value": "instagram" },
+    { "pattern": "facebook|messenger|^fb$|fb\\.(?:com|me)", "value": "facebook" },
+    { "pattern": "tiktok", "value": "tiktok" },
+    { "pattern": "snapchat", "value": "snapchat" },
+    { "pattern": "google", "value": "google" }
+  ]
+}

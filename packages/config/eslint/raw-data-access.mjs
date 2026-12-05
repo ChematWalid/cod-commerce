@@ -120,6 +120,8 @@ export const RAW_DATA_ACCESS_FILES = [
   // Reruns migration `CodOrderSearchText1796000000003`'s backfill after its deploy, across businesses, as the migration
   // itself does (P4.S2, D4205); it runs no other statement.
   'apps/server/src/scripts/backfill-order-search-text.ts',
+  // Runs only the transaction advisory lock that serialises the rule writers of one store (P4.S6, D4610 f).
+  '**/plugins/spam/infrastructure/pg-spam-rules-lock.ts',
   // Runs only the advisory lock that serialises saves and recomputes of one pack product (P2.S2 Task 4 review, D2241).
   '**/plugins/catalog-packs/infrastructure/pg-pack-lock.ts',
   // Runs only the intake's transaction advisory locks on the quote hash and the buyer phone (P3.S4, D3405).

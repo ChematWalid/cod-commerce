@@ -1,5 +1,7 @@
 import {
+  type AcceptRisk,
   BUYER_PHONE_FORMAT,
+  type HoldReason,
   type IntakeSignalFlag,
   normalizeForSearch,
   type OrderChannel,
@@ -51,6 +53,8 @@ export interface CodOrderSource {
   readonly productIds: ProductIdsByVariant;
   /** Every translated name of the order's products. */
   readonly productNames: readonly string[];
+  /** The gate's suspicious flag (D4605); absent on a plain accept and on a released hold. */
+  readonly risk?: AcceptRisk | undefined;
 }
 
 /** What an order's search text is built from; an edit of the order (P4.S3) rebuilds it from the same facts. */
@@ -84,6 +88,10 @@ export function searchTextOf(facts: SearchTextFacts): string {
 const placedSearchTextOf = ({ orderNumber, draft, productNames }: CodOrderSource): string =>
   searchTextOf({ orderNumber, customerName: draft.orderClient.name, phoneE164: draft.orderClient.phone, productNames });
 
+/** A flag's reasons as stored: `RULE:<ruleId>` for a rule (D4610 g), the bare code for any other reason. */
+export const riskReasonsOf = (reasons: readonly HoldReason[]): string[] =>
+  reasons.map(({ code, params }) => (params?.['ruleId'] === undefined ? code : `${code}:${String(params['ruleId'])}`));
+
 /** Who receives the parcel, where and how, as the buyer typed it (D3416); no address or note stays null (#352). */
 const buyerFactsOf = ({ orderClient, stopdesk, overweightFeeShown }: PlacedDraft) => ({
   wilayaCode: orderClient.provinceCode,
@@ -106,6 +114,8 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
     orderNumber: source.orderNumber,
     status: 'Pending',
     isSpam: false,
+    riskLevel: source.risk?.level ?? null,
+    riskReasons: source.risk === undefined ? null : riskReasonsOf(source.risk.reasons),
     assigneeId: null,
     ...buyerFactsOf(draft),
     itemCount: orderLinesOf(token).reduce((sum, line) => sum + line.quantity, 0),

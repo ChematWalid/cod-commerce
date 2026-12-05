@@ -1,0 +1,28 @@
+{
+  "maxRules": 25,
+  "maxConditions": 10,
+  "maxListValues": 500,
+  "maxListChars": 20000,
+  "maxListCharsBusiness": 60000,
+  "maxValueChars": 100,
+  "nameMax": 60,
+  "minContains": 3,
+  "minWord": 2,
+  "minPhonePrefix": 4,
+  "windowsMs": {
+    "10m": 600000,
+    "1h": 3600000,
+    "6h": 21600000,
+    "24h": 86400000,
+    "7d": 604800000
+  },
+  "quality": {
+    "thinOrders": 30,
+    "minDecided": 5,
+    "minMatchedForShare": 3,
+    "deliveredShare": 0.2,
+    "broadShare": 0.3,
+    "sampleMax": 500,
+    "sampleDays": 90
+  }
+}

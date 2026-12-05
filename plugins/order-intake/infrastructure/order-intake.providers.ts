@@ -41,6 +41,7 @@ import { OtelQuoteMismatchMeter } from './quote-mismatch.metric';
 import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
 import { VendureOrderWriter } from './vendure-order-writer';
+import { OrderSamples } from './order-samples.repository';
 import { PgVisitorWriter } from './pg-visitor.writer';
 import { ValkeyPurgeCursor } from './valkey-purge-cursor';
 import { ValkeyVisitorBuffer } from './valkey-visitor-buffer';
@@ -60,6 +61,7 @@ const ADAPTERS: Provider[] = [
   SaleableStockCheck,
   VendureOrderWriter,
   CodOrderHistoryRepository,
+  OrderSamples,
   CodOrderListRepository,
   TenancyStoreChannels,
   OffersBuyerHistoryAdapter,

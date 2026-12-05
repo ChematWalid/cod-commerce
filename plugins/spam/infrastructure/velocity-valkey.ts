@@ -10,21 +10,31 @@ export interface VelocityWindow {
   readonly member: string;
 }
 
+/** How one slide scores, trims, keeps and counts its sets. */
+export interface VelocitySlide {
+  readonly score: number;
+  readonly cutoff: number;
+  readonly ttlSeconds: number;
+  readonly since: readonly number[];
+  /** The newest members a set keeps; older ones are dropped. */
+  readonly keep: number;
+}
+
 /** The Valkey command velocity runs, so its unit tests pass a fake. */
 export interface VelocityValkey {
   /**
-   * In one transaction, per window: adds `member` at `score`, drops members scored below `cutoff`, keeps the set
-   * `ttlSeconds` and answers how many members remain.
+   * In one transaction, per set: adds `member` at `score`, drops members scored below `cutoff` and all but the newest
+   * `keep`, keeps the set `ttlSeconds` and answers, for each of `since`, how many members are scored at or above it.
    */
-  slide(windows: readonly VelocityWindow[], score: number, cutoff: number, ttlSeconds: number): Promise<number[]>;
+  slide(windows: readonly VelocityWindow[], slide: VelocitySlide): Promise<number[][]>;
 }
 
 /** Injection token of the {@link VelocityValkey}. */
 export const VELOCITY_VALKEY: unique symbol = Symbol('VelocityValkey');
 
-/** The commands of one window in the transaction: ZADD, ZREMRANGEBYSCORE, ZCARD, EXPIRE; ZCARD's reply is third. */
-const COMMANDS_PER_WINDOW = 4;
-const ZCARD_OFFSET = 2;
+/** The commands of one set besides its ZCOUNTs: ZADD, ZREMRANGEBYSCORE, ZREMRANGEBYRANK, the ZCOUNTs, then EXPIRE. */
+const FIXED_COMMANDS_PER_SET = 4;
+const ZCOUNT_OFFSET = 3;
 
 /**
  * Velocity's own ioredis client (D4503, the visitor buffer's pattern): no offline queue, no retries and a short
@@ -48,22 +58,24 @@ export class IoredisVelocityValkey implements VelocityValkey, OnApplicationShutd
 
   async slide(
     windows: readonly VelocityWindow[],
-    score: number,
-    cutoff: number,
-    ttlSeconds: number,
-  ): Promise<number[]> {
+    { score, cutoff, ttlSeconds, since, keep }: VelocitySlide,
+  ): Promise<number[][]> {
     const transaction = this.redis.multi();
     for (const { key, member } of windows) {
       transaction
         .zadd(key, score, member)
         .zremrangebyscore(key, '-inf', `(${String(cutoff)}`)
-        .zcard(key)
-        .expire(key, ttlSeconds);
+        .zremrangebyrank(key, 0, -(keep + 1));
+      for (const from of since) transaction.zcount(key, from, '+inf');
+      transaction.expire(key, ttlSeconds);
     }
     const replies = (await transaction.exec()) ?? [];
     const failed = replies.find(([error]) => error !== null)?.[0];
     if (failed) throw failed;
-    return windows.map((_, index) => Number(replies[index * COMMANDS_PER_WINDOW + ZCARD_OFFSET]?.[1]));
+    const perSet = FIXED_COMMANDS_PER_SET + since.length;
+    return windows.map((_, set) =>
+      since.map((__, index) => Number(replies[set * perSet + ZCOUNT_OFFSET + index]?.[1])),
+    );
   }
 
   onApplicationShutdown(): void {
