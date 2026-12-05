@@ -6,6 +6,7 @@
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { DETAIL_ROUTES } from './endpoint-registry-detail';
 import { DISCOUNT_ROUTES } from './endpoint-registry-discounts';
+import { UPSELL_ROUTES } from './endpoint-registry-upsell';
 import {
   CONTACT_BODY,
   DUPLICATE_BODY,
@@ -119,6 +120,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   ),
   ...DISCOUNT_ROUTES,
   ...DETAIL_ROUTES,
+  ...UPSELL_ROUTES,
   onOrder(
     '/orders/:id/edit',
     'orders.edit',

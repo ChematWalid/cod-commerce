@@ -1,3 +1,7 @@
+import { z } from 'zod';
+import { dashboardOrderLineSchema } from '../orders/duplicate-order';
+import { MAX_QUOTE_LINES } from '../pricing/constants';
+
 /** The kinds of an upsell option: the current cart, a bigger quantity tier, or the quantity that frees delivery. */
 export const OFFER_OPTION_KINDS = ['now', 'tier', 'free_delivery'] as const;
 /** One of {@link OFFER_OPTION_KINDS}. */
@@ -27,3 +31,17 @@ export interface OfferOptions {
   options: OfferOption[];
   unavailable?: UpsellUnavailableReason;
 }
+
+/**
+ * `POST /orders/:id/reprice-preview`: any cart for the order, priced as an edit preview with the order's own buyer
+ * and delivery. Never a price, business, store or channel (ADR 0004).
+ */
+export const repricePreviewInputSchema = z.strictObject({
+  cart: z.strictObject({
+    lines: z.array(dashboardOrderLineSchema).min(1).max(MAX_QUOTE_LINES),
+    removeAddonOfferIds: z.array(z.string()).max(MAX_QUOTE_LINES).optional(),
+  }),
+});
+
+/** A parsed {@link repricePreviewInputSchema} body. */
+export type RepricePreviewInput = z.output<typeof repricePreviewInputSchema>;

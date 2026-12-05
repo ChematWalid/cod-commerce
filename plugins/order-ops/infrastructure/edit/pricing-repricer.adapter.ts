@@ -12,7 +12,8 @@ import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderEditRefusedError } from '../../domain/edit/errors';
 import { OrderStoreChannels } from '../order-store-channels';
 
-const storeScopeOf = (scope: TenantScope, storeId: string): StoreScope => ({
+/** The offers' scope of the business's store `storeId`. */
+export const storeScopeOf = (scope: TenantScope, storeId: string): StoreScope => ({
   businessId: toBusinessId(scope.businessId),
   storeId: toStoreId(storeId),
 });

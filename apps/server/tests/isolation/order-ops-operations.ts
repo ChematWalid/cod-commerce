@@ -5,6 +5,7 @@ import type { Expectation } from './matrix';
 import { DISCOUNT_OPERATIONS as DISCOUNT_OPS, DISCOUNT_ROUTES } from './order-ops-discount-operations';
 import { DETAIL_OPERATIONS as DETAIL_OPS, DETAIL_ROUTES } from './order-ops-edit-operations';
 import { type OrderOpsTarget, orderOpsOf } from './order-ops-rows';
+import { UPSELL_OPERATIONS as UPSELL_OPS, UPSELL_ROUTES } from './order-ops-upsell-operations';
 
 export type { OrderOpsTarget } from './order-ops-rows';
 import type { BusinessWorld } from './world-types';
@@ -288,8 +289,22 @@ const DUPLICATE_OPERATIONS: readonly Operation[] = [
 
 export const ORDER_OPS_ENDPOINTS: SweptEndpoints<OrderOpsTarget> = {
   prefix: 'orderOps',
-  operations: [...SETTINGS_OPERATIONS, ...ACTION_OPERATIONS, ...DUPLICATE_OPERATIONS, ...DETAIL_OPS, ...DISCOUNT_OPS],
-  routes: [...SETTINGS_ROUTES, ...ACTION_ROUTES, ...DUPLICATE_ROUTES, ...DETAIL_ROUTES, ...DISCOUNT_ROUTES],
+  operations: [
+    ...SETTINGS_OPERATIONS,
+    ...ACTION_OPERATIONS,
+    ...DUPLICATE_OPERATIONS,
+    ...DETAIL_OPS,
+    ...DISCOUNT_OPS,
+    ...UPSELL_OPS,
+  ],
+  routes: [
+    ...SETTINGS_ROUTES,
+    ...ACTION_ROUTES,
+    ...DUPLICATE_ROUTES,
+    ...DETAIL_ROUTES,
+    ...DISCOUNT_ROUTES,
+    ...UPSELL_ROUTES,
+  ],
   targetOf: orderOpsTargetOf,
   restTargetOf: orderOpsTargetOf,
 };

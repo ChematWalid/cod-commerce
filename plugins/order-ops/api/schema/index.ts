@@ -8,6 +8,7 @@ import { discountsAdminApiSchema } from './discounts';
 import { duplicateAdminApiSchema } from './duplicate';
 import { settingsAdminApiSchema } from './settings';
 import { timelineAdminApiSchema } from './timeline';
+import { upsellAdminApiSchema } from './upsell';
 
 /**
  * Order-ops' settings and order actions on the Admin API, the same actions as the REST routes. Ids are snowflakes as
@@ -24,4 +25,5 @@ export const orderOpsAdminApiSchema = gql`
   ${discountsAdminApiSchema}
   ${clientHistoryAdminApiSchema}
   ${detailAdminApiSchema}
+  ${upsellAdminApiSchema}
 `;

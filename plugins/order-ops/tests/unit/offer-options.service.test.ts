@@ -1,0 +1,146 @@
+import { toBusinessId } from '@cod/shared';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { OrderEditCaller } from '../../application/edit/order-edit.service';
+import { OrderEditService } from '../../application/edit/order-edit.service';
+import { OfferOptionsService } from '../../application/upsell/offer-options.service';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { OrderNotFoundError } from '../../domain/errors';
+import type { QuantityBreaks } from '../../domain/upsell/candidates';
+import { anEditableOrder, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
+import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+
+const A = { businessId: toBusinessId('1') };
+const B = { businessId: toBusinessId('2') };
+const caller: OrderEditCaller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
+
+const codeOf = async (call: Promise<unknown>): Promise<unknown> =>
+  call.then(
+    () => 'ok',
+    (error: unknown) => (error as { code?: unknown }).code,
+  );
+
+describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
+  let ports: InMemoryEditPorts;
+  let breaks: QuantityBreaks;
+  let asked: string[];
+  let service: OfferOptionsService;
+
+  beforeEach(() => {
+    const orders = new InMemoryOrders();
+    orders.add(A, aPendingOrder('1001', { orderId: '91001' }));
+    ports = new InMemoryEditPorts();
+    breaks = { tiers: [2, 3], freeDeliveryAt: [] };
+    asked = [];
+    const edits = new OrderEditService({
+      orders,
+      projection: ports,
+      editor: ports,
+      repricer: ports,
+      discounts: ports,
+      timeline: ports,
+      publisher: ports,
+      administrator: { idOf: () => Promise.resolve(42) },
+    });
+    const tiers = {
+      breaksOf: (_scope: unknown, _storeId: string, productId: string) => {
+        asked.push(productId);
+        return Promise.resolve(breaks);
+      },
+    };
+    service = new OfferOptionsService({ orders, projection: ports, editor: ports, tiers, edits });
+  });
+
+  it("prices each tier through the edit's preview, one engine call per option, and writes nothing", async () => {
+    // Act
+    const options = await service.optionsOf(caller, '1001');
+
+    // Assert
+    expect(options).toEqual({
+      now: { kind: 'now', quantity: 1, total: 3_100, delta: 0, closest: false, freeDelivery: false },
+      options: [
+        { kind: 'tier', quantity: 2, total: 5_100, delta: 2_000, closest: true, freeDelivery: false },
+        { kind: 'tier', quantity: 3, total: 7_350, delta: 4_250, closest: false, freeDelivery: false },
+      ],
+    });
+    expect(asked).toEqual(['77']);
+    expect(ports.requests.map((request) => request.next.lines)).toEqual([
+      [{ variantId: '7', quantity: 2 }],
+      [{ variantId: '7', quantity: 3 }],
+    ]);
+    expect(ports.writes).toEqual([]);
+  });
+
+  it('measures deltas from the stored total, with the manual discounts taken off every option', async () => {
+    // Arrange: 200 of manual discount; the stored total also drifted 50 under the engine's re-price.
+    ports.manualDiscount = 200;
+    ports.order = anEditableOrder({ total: 2_850 });
+
+    // Act
+    const options = await service.optionsOf(caller, '1001');
+
+    // Assert
+    expect(options.options.map(({ total, delta }) => [total, delta])).toEqual([
+      [4_900, 2_050],
+      [7_150, 4_300],
+    ]);
+  });
+
+  it('shows a free-delivery threshold only when the engine waives the delivery there', async () => {
+    // Arrange
+    breaks = { tiers: [], freeDeliveryAt: [4] };
+    const reprice = ports.reprice.bind(ports);
+    ports.reprice = async (scope, storeId, request) => {
+      const priced = await reprice(scope, storeId, request);
+      if (!priced.available || (request.next.lines[0]?.quantity ?? 0) < 4) return priced;
+      const after = {
+        ...priced.after,
+        delivery: { ...priced.after.delivery, price: 0 },
+        total: priced.after.total - 600,
+      };
+      return { ...priced, after };
+    };
+
+    // Act
+    const options = await service.optionsOf(caller, '1001');
+
+    // Assert
+    expect(options.options).toEqual([
+      { kind: 'free_delivery', quantity: 4, total: 9_000, delta: 5_900, closest: true, freeDelivery: true },
+    ]);
+  });
+
+  it('answers a two-product order as multi-line without asking the offers or the engine', async () => {
+    // Arrange
+    ports.order = anEditableOrder({ items: [anItem('7', 1, 2_500), anItem('8', 2, 1_000)] });
+
+    // Act
+    const options = await service.optionsOf(caller, '1001');
+
+    // Assert
+    expect(options).toMatchObject({ now: { quantity: 3 }, options: [], unavailable: 'multi-line' });
+    expect([asked, ports.requests]).toEqual([[], []]);
+  });
+
+  it("refuses another business's order and a dispatched order's options", async () => {
+    // Arrange
+    const foreign = service.optionsOf({ ...caller, scope: B }, '1001');
+    ports.order = anEditableOrder({ status: 'Shipped' });
+
+    // Act
+    const shipped = codeOf(service.optionsOf(caller, '1001'));
+
+    // Assert
+    await expect(foreign).rejects.toBeInstanceOf(OrderNotFoundError);
+    expect(await shipped).toBe(C.ORDER_NOT_EDITABLE);
+  });
+
+  it("previews any cart with the order's own buyer, writing nothing", async () => {
+    // Act
+    const preview = await service.repricePreview(caller, '1001', { lines: [{ variantId: '7', quantity: 3 }] });
+
+    // Assert
+    expect(preview).toMatchObject({ after: { total: 7_350 }, delta: 4_250, fields: ['items', 'total'] });
+    expect(ports.requests[0]?.next.phone).toBe(ports.order?.buyer.phoneE164);
+    expect(ports.writes).toEqual([]);
+  });
+});

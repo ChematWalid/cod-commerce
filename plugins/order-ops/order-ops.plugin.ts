@@ -43,6 +43,9 @@ import { SettingsActions } from './api/settings-actions';
 import { SettingsGate } from './api/settings-gate';
 import { SettingsController } from './api/settings.controller';
 import { SettingsResolver } from './api/settings.resolver';
+import { UpsellController } from './api/upsell/upsell.controller';
+import { UpsellOptions } from './api/upsell/upsell-options';
+import { UpsellResolver } from './api/upsell/upsell.resolver';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
@@ -56,6 +59,7 @@ import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.provider
 import { ORDER_OPS_ENTITIES } from './infrastructure/order-ops-entities';
 import { ORDER_OPS_PROVIDERS } from './infrastructure/order-ops.providers';
 import { SETTINGS_PROVIDERS } from './infrastructure/settings.providers';
+import { UPSELL_PROVIDERS } from './infrastructure/upsell/upsell.providers';
 import { PRE_CONFIRM_CHECKS } from './infrastructure/pre-confirm-checks';
 import { configureOrderOpsProcess } from './infrastructure/vendure/order-ops-process';
 
@@ -70,6 +74,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   OrderDiscountsController,
   DeliveryOptionsController,
   ClientHistoryController,
+  UpsellController,
   OrderDetailController,
 ];
 
@@ -109,6 +114,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...CLIENT_HISTORY_PROVIDERS,
     ...DETAIL_PROVIDERS,
     OrderDetails,
+    ...UPSELL_PROVIDERS,
+    UpsellOptions,
     ClientHistories,
     CustomFieldActions,
     OrderEdits,
@@ -134,6 +141,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       OrderDiscountsResolver,
       DeliveryOptionsResolver,
       ClientHistoryResolver,
+      UpsellResolver,
       OrderDetailResolver,
     ],
   },
