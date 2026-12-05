@@ -1,0 +1,44 @@
+import { z } from 'zod';
+import { orderClientSchema } from '../intake/order-draft';
+import { MAX_LINE_QUANTITY, MAX_QUOTE_LINES } from '../pricing/constants';
+import { pricingIdSchema } from '../pricing/quote-request';
+
+/** How an order is delivered: to the door, or to the carrier's stop desk. */
+export const ORDER_DELIVERY_TYPES = ['home', 'stopdesk'] as const;
+
+const client = orderClientSchema.shape;
+
+/**
+ * The buyer of an order a merchant places (D4110), with the storefront form's text rules. `wilayaCode` and
+ * `communeOns` read as the draft's `provinceCode` and `townOns`; an absent address or note is null or missing.
+ */
+export const dashboardOrderClientSchema = z.strictObject({
+  name: client.name,
+  phone: client.phone,
+  wilayaCode: client.provinceCode,
+  communeOns: client.townOns,
+  address: client.address.unwrap().nullish(),
+  deliveryType: z.enum(ORDER_DELIVERY_TYPES),
+  note: client.note.unwrap().nullish(),
+});
+
+/**
+ * One line of a merchant's order: a variant and a quantity. `productId` is accepted so a prefill can be sent back as it
+ * came, and ignored: the variant names the product. Any price field is refused: the server prices (ADR 0004).
+ */
+const dashboardOrderLineSchema = z.strictObject({
+  variantId: pricingIdSchema,
+  quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
+  productId: z.string().nullish(),
+});
+
+/** `POST /orders/:id/duplicate`: the buyer and the lines; the order is placed at today's calculated total (D4110). */
+export const duplicateOrderRequestSchema = z.strictObject({
+  orderClient: dashboardOrderClientSchema,
+  orderItems: z.array(dashboardOrderLineSchema).min(1).max(MAX_QUOTE_LINES),
+});
+
+/** A parsed {@link dashboardOrderClientSchema} buyer: the phone in E.164. */
+export type DashboardOrderClient = z.output<typeof dashboardOrderClientSchema>;
+/** A parsed {@link duplicateOrderRequestSchema} body. */
+export type DuplicateOrderRequest = z.output<typeof duplicateOrderRequestSchema>;

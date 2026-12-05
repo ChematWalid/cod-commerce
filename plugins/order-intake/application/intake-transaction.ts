@@ -1,5 +1,5 @@
-import type { AcceptRisk, IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shared';
-import { newCodOrderOf } from '../domain/cod-order-record';
+import type { AcceptRisk, IntakeSignalFlag, OrderChannel } from '@cod/shared';
+import { newCodOrderOf, type PlacedDraft } from '../domain/cod-order-record';
 import { HoldAlreadyHandledError, IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
 import type { NewIntakeHold } from '../domain/intake-hold-record';
@@ -30,9 +30,10 @@ export interface IntakeTransactionPorts {
 /** One verified, priced intake to place: the token, the draft, and the buyer history it was priced with. */
 export interface Placement {
   readonly scope: IntakeScope;
-  readonly quoteHash: string;
+  /** The submitted token's hash, which the order claims; null for a merchant's order, which claims none (D4110). */
+  readonly quoteHash: string | null;
   readonly token: VerifiedQuoteToken;
-  readonly draft: PublicOrderDraft;
+  readonly draft: PlacedDraft;
   readonly channel: OrderChannel;
   readonly signals: readonly IntakeSignalFlag[];
   readonly pricedWith: BuyerSnapshot;
@@ -80,7 +81,10 @@ export class IntakeTransaction {
       return await this.ports.transactions.run(ctx, placement.scope, (tx) => this.inTransaction(tx, placement));
     } catch (error: unknown) {
       if (error instanceof IntakeRaceLostError) return { kind: 'race_lost' };
-      if (error instanceof QuoteClaimConflictError) return this.committedClaim(ctx, placement, error);
+      const { scope, quoteHash } = placement;
+      if (error instanceof QuoteClaimConflictError && quoteHash !== null) {
+        return this.committedClaim(ctx, { scope, quoteHash }, error);
+      }
       throw error;
     }
   }
@@ -122,7 +126,8 @@ export class IntakeTransaction {
   private async inTransaction(tx: IntakeTx, placement: Placement): Promise<PlacementOutcome> {
     const released = placement.releasesHoldId;
     // Quote lock before the hold's row lock, the order a duplicate submit takes them in, so the two never deadlock.
-    if (released !== undefined) await tx.lockQuote(placement.quoteHash);
+    // A released hold always carries its token's hash; only a merchant's order has none (D4110).
+    if (released !== undefined && placement.quoteHash !== null) await tx.lockQuote(placement.quoteHash);
     // The row lock queues a concurrent release or discard behind this one; it then deletes nothing (D4507).
     if (released !== undefined && !(await this.ports.holds.delete(tx.ctx, placement.scope, released)))
       throw new HoldAlreadyHandledError();
@@ -136,10 +141,13 @@ export class IntakeTransaction {
     return { kind: 'placed', codOrderId, orderNumber };
   }
 
-  /** The quote lock and claim re-check, then the buyer lock and history re-check (D3405, D3409). */
+  /**
+   * The quote lock and claim re-check, then the buyer lock and history re-check (D3405, D3409). A merchant's order
+   * claims no token, so it skips the quote lock (D4110).
+   */
   private async claimAndLockBuyer(tx: IntakeTx, placement: Placement): Promise<IntakeClaim | null> {
-    const { scope, draft, token } = placement;
-    const claim = await this.standingClaim(tx, placement);
+    const { scope, draft, token, quoteHash } = placement;
+    const claim = quoteHash === null ? null : await this.standingClaim(tx, { ...placement, quoteHash });
     if (claim !== null) return claim;
     const phone = draft.orderClient.phone;
     await tx.lockBuyer(phone);
@@ -153,11 +161,11 @@ export class IntakeTransaction {
    * deleted and the placement goes on in the same transaction (D3450); any other claim stands, and so does a hold a
    * concurrent release or discard deleted first (D4507), so a token never places a second order.
    */
-  private async standingClaim(tx: IntakeTx, placement: Placement): Promise<IntakeClaim | null> {
+  private async standingClaim(tx: IntakeTx, placement: Placement & ClaimKey): Promise<IntakeClaim | null> {
     const { scope, quoteHash, draft, receivedAt } = placement;
     await tx.lockQuote(quoteHash);
     const claim = await this.ports.orders.findClaim(tx.ctx, scope, quoteHash);
-    if (claim === null || !adoptsHold(claim, draft.deviceId, receivedAt)) return claim;
+    if (claim === null || draft.deviceId === null || !adoptsHold(claim, draft.deviceId, receivedAt)) return claim;
     return (await this.ports.holds.delete(tx.ctx, scope, claim.id)) ? null : claim;
   }
 
@@ -197,8 +205,8 @@ export class IntakeTransaction {
   }
 
   /**
-   * The read model, the store's pending count, the buyer's abandoned checkout marked converted (D3422) and the
-   * `order.placed` event: inserts and narrow single-row writes only.
+   * The read model, the store's pending count, the buyer's abandoned checkout marked converted (D3422; a merchant's
+   * order has no device to match it by) and the `order.placed` event: inserts and narrow single-row writes only.
    */
   private async record(
     ctx: OperationContext,
@@ -217,8 +225,10 @@ export class IntakeTransaction {
     const codOrderId = await this.ports.orders.insertOrder(ctx, order);
     await this.ports.orders.bumpCounter(ctx, scope, order.order.status);
     const { deviceId, orderClient } = placement.draft;
-    const conversion = { deviceId, phoneE164: orderClient.phone, codOrderId, at: placement.receivedAt };
-    await this.ports.abandoned.markConverted(ctx, scope, conversion);
+    if (deviceId !== null) {
+      const conversion = { deviceId, phoneE164: orderClient.phone, codOrderId, at: placement.receivedAt };
+      await this.ports.abandoned.markConverted(ctx, scope, conversion);
+    }
     const payload = {
       orderId,
       orderNumber,

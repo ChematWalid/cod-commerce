@@ -1,13 +1,33 @@
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { OrderOpsPlugin, orderOpsProcess } from '@cod/plugin-order-ops';
 import { SpamPlugin } from '@cod/plugin-spam';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
+import { defaultConfig, getConfigurationFunction, mergeConfig, type OrderProcess } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { loadEnv, SERVER_ROLES } from '../../src/config/env';
 import { buildPlugins } from '../../src/config/plugins.config';
-import { CORE_ENV } from '../support/deployed-env.fixture';
+import { buildVendureConfig } from '../../src/config/vendure-config';
+import { CORE_ENV, TEST_ENV } from '../support/deployed-env.fixture';
+
+/** True for order intake's COD process: the one that moves a paid order to `Pending` (D3406). */
+const isIntakeProcess = (process: OrderProcess<string>): boolean =>
+  process.transitions?.['PaymentAuthorized']?.to.includes('Pending') === true;
 
 /** The P4 plugins' places in `buildPlugins`, next to `p3-plugins-order.test.ts`. */
 describe('buildPlugins order of the P4 plugins', () => {
+  // Every role: migrate will create its tables (Task 5), and its configuration appends to intake's order process.
+  it.each(SERVER_ROLES)('registers OrderOpsPlugin after OrderIntakePlugin for the %s role', (role) => {
+    // Arrange
+    const env = loadEnv({ ...CORE_ENV, ROLE: role });
+
+    // Act
+    const plugins = buildPlugins(env, role);
+
+    // Assert
+    expect(plugins).toContain(OrderOpsPlugin);
+    expect(plugins.indexOf(OrderOpsPlugin)).toBeGreaterThan(plugins.indexOf(OrderIntakePlugin));
+  });
+
   // On every role: `migrate` creates the spam tables; spam registers in intake's gate registry (D4501).
   it.each(SERVER_ROLES)('registers SpamPlugin after OrderIntakePlugin and tenancy for the %s role', (role) => {
     // Arrange
@@ -21,5 +41,21 @@ describe('buildPlugins order of the P4 plugins', () => {
     expect(spam).toBeGreaterThan(plugins.indexOf(OrderIntakePlugin));
     expect(spam).toBeGreaterThan(plugins.indexOf(TenancyPlugin));
     expect(plugins.indexOf(OrderIntakePlugin)).toBeGreaterThan(-1);
+  });
+
+  it("ends with intake's COD process followed by the order-ops process once every plugin has configured", async () => {
+    // Arrange: every plugin's configuration step, in registration order, as at bootstrap
+    const config = buildVendureConfig(loadEnv({ ...TEST_ENV, ROLE: 'api' }), 'api');
+    const merged = mergeConfig(defaultConfig, config);
+
+    // Act
+    for (const plugin of config.plugins ?? []) {
+      await getConfigurationFunction(plugin)?.(merged);
+    }
+
+    // Assert
+    const processes = merged.orderOptions.process;
+    expect(processes.at(-1)).toBe(orderOpsProcess);
+    expect(processes.findIndex(isIntakeProcess)).toBe(processes.length - 2);
   });
 });

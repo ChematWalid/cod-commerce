@@ -39,6 +39,8 @@ export const E2E_PORTS = {
   p4SpamBan: 3074,
   /** P4.S5's daily summary job (Task 12). */
   p4SpamSummary: 3075,
+  /** P4.S1's order-ops rows: two businesses with a placed order each, acting on, commenting and settling their own. */
+  p4OrderOpsIsolation: 3076,
   /** P4.S6's spam rules API (Task 2): rule CRUD, order and schema. */
   p4SpamRules: 3086,
   /** P4.S6's rule evaluation (Task 3): storefront submits weighed by each store's rules. */

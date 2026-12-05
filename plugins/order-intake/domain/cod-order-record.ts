@@ -1,6 +1,5 @@
 import type { AcceptRisk, HoldReason, IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shared';
 import { discountTotalOf, orderLinesOf } from './accepted-answer';
-import { STOREFRONT_ORDER_SOURCE } from './constants';
 import type { IntakeScope, TokenAddonLine, TokenCartLine, VerifiedQuoteToken } from './intake';
 import type { ProductIdsByVariant } from './order-build';
 import type { CodOrderItemRow, CodOrderRow } from './rows';
@@ -16,14 +15,28 @@ export interface NewCodOrder {
   readonly items: readonly NewCodOrderItemRow[];
 }
 
+/**
+ * What a placement keeps of its draft: the buyer and the delivery, and the storefront form's client facts, which are
+ * null on an order a merchant placed (D4110).
+ */
+export type PlacedDraft = Pick<
+  PublicOrderDraft,
+  'orderClient' | 'stopdesk' | 'overweightFeeShown' | 'attribution' | 'fbp'
+> & {
+  readonly deviceId: string | null;
+  readonly pageMs: number | null;
+  readonly formMs: number | null;
+};
+
 /** What the read model is built from: the placed Vendure order, its number, the token and the request. */
 export interface CodOrderSource {
   readonly scope: IntakeScope;
   readonly orderId: string;
   readonly orderNumber: string;
-  readonly quoteHash: string;
+  /** Null for a merchant's order, which claims no quote token (D4108). */
+  readonly quoteHash: string | null;
   readonly token: VerifiedQuoteToken;
-  readonly draft: PublicOrderDraft;
+  readonly draft: PlacedDraft;
   readonly channel: OrderChannel;
   readonly signals: readonly IntakeSignalFlag[];
   readonly buyerOrdersBefore: number;
@@ -43,7 +56,7 @@ const searchTextOf = (source: CodOrderSource): string =>
   [source.orderNumber, source.draft.orderClient.name, source.draft.orderClient.phone].join(' ').toLowerCase();
 
 /** Who receives the parcel, where and how, as the buyer typed it (D3416); no address or note stays null (#352). */
-const buyerFactsOf = ({ orderClient, stopdesk, overweightFeeShown }: PublicOrderDraft) => ({
+const buyerFactsOf = ({ orderClient, stopdesk, overweightFeeShown }: PlacedDraft) => ({
   wilayaCode: orderClient.provinceCode,
   communeOns: Number(orderClient.townOns),
   deliveryType: stopdesk ? 'stopdesk' : 'home',
@@ -73,7 +86,8 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
     discountTotal,
     hasDiscount: token.applied.length > 0,
     offerIds: [...new Set(token.applied.map((use) => use.offerId))],
-    source: STOREFRONT_ORDER_SOURCE,
+    // The source is the channel that placed it: the storefront submit, or a merchant's dashboard (D4110).
+    source: source.channel,
     channel: source.channel,
     attribution: draft.attribution ?? null,
     deviceId: draft.deviceId,

@@ -166,3 +166,19 @@ export class SpoolScopeMismatchError extends DomainError {
     super('The spool entry names a store its business does not own');
   }
 }
+
+/** Why a merchant's order is refused: a line unavailable or short of stock, no delivery price, or a lost race. */
+export type DashboardOrderRefusal =
+  'out_of_stock' | 'delivery_unavailable' | 'race_lost' | 'store_unavailable' | 'invalid';
+
+/**
+ * A merchant's order (D4110) cannot be priced or placed: nothing was written. `race_lost` means the buyer ordered, or an
+ * offer reached its limit, while it was priced; asking again prices it afresh. `store_unavailable` means the store is
+ * archived or not set up for COD; `invalid` that today's rules refuse the order's details (D4123).
+ */
+export class DashboardOrderRefusedError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.DASHBOARD_ORDER_REFUSED;
+  constructor(readonly reason: DashboardOrderRefusal) {
+    super(`The order cannot be placed: ${reason}`);
+  }
+}

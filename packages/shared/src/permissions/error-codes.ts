@@ -45,6 +45,18 @@ export const ACTIVITY_ACTIONS = {
   CATALOG_PRODUCTS_IMPORTED: 'catalog.products.import',
   CATALOG_PRODUCT_LINK_IMPORTED: 'catalog.products.link-import',
   CATALOG_PRODUCTS_EXPORTED: 'catalog.products.export',
+  CANCEL_REASON_CREATED: 'orders.cancel-reason.created',
+  CANCEL_REASON_UPDATED: 'orders.cancel-reason.updated',
+  CANCEL_REASON_ARCHIVED: 'orders.cancel-reason.archived',
+  CUSTOM_STATUS_CREATED: 'orders.custom-status.created',
+  CUSTOM_STATUS_UPDATED: 'orders.custom-status.updated',
+  ORDER_SETTINGS_UPDATED: 'orders.settings.updated',
+  /** A staff action moved an order between states (confirm, cancel, restore, schedule); the diff names the move. */
+  ORDER_STATUS_CHANGED: 'orders.order.status-changed',
+  /** A staff action changed an order without a move (custom status, spam flag, trusted device, a new callback time). */
+  ORDER_UPDATED: 'orders.order.updated',
+  /** Staff placed an order (a duplicate, D4110); the diff names the new order. */
+  ORDER_CREATED: 'orders.order.created',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -61,6 +73,10 @@ export const ACTIVITY_ENTITY_TYPES = {
   COMMISSION_CONFIG: 'commission-config',
   PRODUCT: 'product',
   CATALOG_JOB: 'catalog-job',
+  ORDER: 'order',
+  CANCEL_REASON: 'cancel-reason',
+  CUSTOM_STATUS: 'custom-status',
+  ORDER_SETTINGS: 'order-settings',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */

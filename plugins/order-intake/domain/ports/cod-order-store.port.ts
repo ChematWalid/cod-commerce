@@ -5,8 +5,8 @@ import type { OperationContext } from './operation-context.port';
 
 /** The intake's reads and writes of the read model (ADR 0009 §9, D3409); every call joins `ctx`'s transaction. */
 export interface CodOrderStore {
-  /** The order or hold that already claimed `quoteHash` in the business, if any. */
-  findClaim(ctx: OperationContext, scope: IntakeScope, quoteHash: string): Promise<IntakeClaim | null>;
+  /** The order or hold that already claimed `quoteHash` in the business, if any; none for a null hash (D4108). */
+  findClaim(ctx: OperationContext, scope: IntakeScope, quoteHash: string | null): Promise<IntakeClaim | null>;
 
   /**
    * The buyer's order count and per-buyer uses of `offerIds` in the store, as pricing reads them (D3416).

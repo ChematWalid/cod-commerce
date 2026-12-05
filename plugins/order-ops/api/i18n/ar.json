@@ -1,0 +1,29 @@
+{
+  "error": {
+    "order-ops-invalid-input": "بعض البيانات غير صالحة.",
+    "order-ops-cancel-reason-unknown": "سبب الإلغاء غير موجود.",
+    "order-ops-custom-status-unknown": "الحالة غير موجودة.",
+    "order-ops-name-taken": "هذا الاسم مستعمل من قبل.",
+    "order-ops-settings-conflict": "تم تغيير الإعدادات في نفس الوقت. حاول مرة أخرى.",
+    "order-ops-order-not-found": "الطلب غير موجود.",
+    "order-ops-comment-not-found": "الملاحظة غير موجودة.",
+    "order-ops-comment-limit-reached": "بلغ هذا الطلب الحد الأقصى للملاحظات.",
+    "order-ops-order-status-unknown": "لا يمكن تعيين هذه الحالة للطلب.",
+    "order-ops-confirm-blocked": "لا يمكن تأكيد هذا الطلب: {{ reason }}",
+    "order-ops-pre-confirm-check-failed": "لا يمكن تأكيد هذا الطلب الآن: تعذر إجراء فحص ما قبل التأكيد. حاول مرة أخرى.",
+    "order-ops-device-missing": "لا يوجد جهاز مرتبط بهذا الطلب.",
+    "order-ops-order-not-pending": "هذا الطلب لم يعد قيد الانتظار.",
+    "order-ops-illegal-transition": "لا يمكن نقل الطلب إلى هذه الحالة من حالته الحالية.",
+    "order-ops-move-conflict": "تم تغيير الطلب في نفس الوقت. أعد تحميله وحاول مرة أخرى.",
+    "order-ops-cancel-reason-required": "اختر سبب الإلغاء.",
+    "order-ops-cancel-note-required": "سبب الإلغاء هذا يتطلب ملاحظة.",
+    "order-ops-cancel-reason-archived": "سبب الإلغاء هذا مؤرشف.",
+    "order-ops-restore-out-of-stock": "لا يمكن استرجاع الطلب: بعض المنتجات غير متوفرة في المخزون.",
+    "order-ops-restore-lines-cancelled": "لا يمكن استرجاع الطلب: تم إلغاء منتجاته.",
+    "order-ops-cancel-fulfilment-first": "ألغِ شحنة الطلب أولاً.",
+    "order-ops-order-out-of-stock": "لا يمكن إنشاء الطلب: بعض المنتجات غير متوفرة أو نفد مخزونها.",
+    "order-ops-delivery-unavailable": "المتجر لا يوصل إلى هذه البلدية.",
+    "order-ops-order-changed": "تغيرت طلبات المشتري أو العروض في هذه الأثناء. راجع المجاميع وحاول مرة أخرى.",
+    "order-ops-store-unavailable": "لا يمكن لهذا المتجر استقبال الطلبات حالياً: إنه مؤرشف أو الدفع عند الاستلام غير مُعدّ."
+  }
+}

@@ -1,7 +1,14 @@
-import type { AddonRejectReason, CodeRejectReason, IntakeHoldReason, OrderChannel, SkipReason } from '@cod/shared';
+import {
+  COD_ORDER_STATES,
+  type AddonRejectReason,
+  type CodeRejectReason,
+  type IntakeHoldReason,
+  type OrderChannel,
+  type SkipReason,
+} from '@cod/shared';
 
-/** The P3 statuses a `cod_order` row can hold: the Vendure states the minimal order process reaches (D3406). */
-export const COD_ORDER_STATUSES = ['Pending', 'Confirmed', 'Scheduled', 'Cancelled', 'Returned'] as const;
+/** The statuses a `cod_order` row can hold: the shared Vendure state list (D3406, D4101), dispatch states included. */
+export const COD_ORDER_STATUSES = COD_ORDER_STATES;
 
 /**
  * What a `cod_order_item` row is (#353): a cart line the buyer chose (`l[]`), a gift line a buy-x-get-y offer added
@@ -35,11 +42,11 @@ export const BUYER_HISTORY_ADDON_REJECT_REASONS = ['not_eligible'] as const sati
 /** How long the same token and device get the original answer again instead of `QUOTE_USED` (D3409). */
 export const REPLAY_WINDOW_MS = 60_000;
 
-/** The `source` of an order the storefront submit placed. */
-export const STOREFRONT_ORDER_SOURCE = 'storefront';
-
 /** The channel of an order placed through `POST /store/orders`: the server sets it, never the client (D3402). */
 export const STOREFRONT_INTAKE_CHANNEL = 'storefront' satisfies OrderChannel;
+
+/** The channel of an order a merchant places from the dashboard (D4110); also its pricing channel (D2420). */
+export const DASHBOARD_INTAKE_CHANNEL = 'dashboard' satisfies OrderChannel;
 
 /** The public code of a draft the contract refuses (`400`); k6 posts `{}` and expects it (P3.S5a). */
 export const INTAKE_DRAFT_INVALID_CODE = 'order.invalid-draft';
@@ -83,6 +90,12 @@ export const INTAKE_LOCK_KEYS = { quote: 'intake-quote', buyer: 'intake-buyer' }
  * would hit again, so it fails as a logged 500.
  */
 export const STOCK_REFUSAL_STEP = 'stock';
+
+/**
+ * Build steps refused because the store is not set up to take a COD order (no COD delivery method, the COD payment
+ * method disabled): a merchant's order answers "store unavailable" for them, not a fault of the server (D4123).
+ */
+export const STORE_SETUP_REFUSAL_STEPS: readonly string[] = ['setShippingMethod', 'addCodPayment'];
 
 /**
  * How long intake waits for Turnstile's siteverify (D3412): shorter than sign-up's, since the buyer is waiting on the
@@ -154,6 +167,8 @@ export const ORDER_INTAKE_ERROR_CODES = {
   COD_ORDER_STORE_REFUSED: 'order-intake.cod-order-store-refused',
   ABANDONED_BODY_INVALID: 'abandoned.invalid-body',
   VISITOR_BODY_INVALID: 'visitor.invalid-body',
+  /** A merchant's order cannot be placed as entered: a line unavailable or short of stock, the delivery unpriced, or a race. */
+  DASHBOARD_ORDER_REFUSED: 'order-intake.dashboard-order-refused',
 } as const;
 
 /** Intake answers are one buyer's and never cached, as the storefront quotes (D3303). */

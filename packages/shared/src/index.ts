@@ -50,3 +50,5 @@ export * from './delivery';
 export * from './phone/phone';
 export * from './spam';
 export * from './dashboard/numbers';
+export * from './orders';
+export * from './events/order-status';

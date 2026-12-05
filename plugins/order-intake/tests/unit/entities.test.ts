@@ -39,7 +39,7 @@ function checksOf(entity: EntityClass): (string | undefined)[] {
 }
 
 describe('order intake entities', () => {
-  it('cod order and intake hold unique indexes cover business and quote hash', () => {
+  it('cod order and intake hold unique indexes cover business and quote hash, a dashboard order claiming none', () => {
     // Arrange
     const claimIndex = { columns: ['businessId', 'quoteHash'], unique: true, where: undefined };
 
@@ -48,7 +48,7 @@ describe('order intake entities', () => {
     const holdIndexes = indexesOf(IntakeHoldEntity);
 
     // Assert
-    expect(orderIndexes).toContainEqual(claimIndex);
+    expect(orderIndexes).toContainEqual({ ...claimIndex, where: '"quoteHash" IS NOT NULL' });
     expect(holdIndexes).toContainEqual(claimIndex);
   });
 

@@ -1,6 +1,9 @@
+import { toBusinessId, toStoreId } from '@cod/shared';
 import { PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
-import { TransactionalConnection } from '@vendure/core';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { asOperationContext } from '../../domain/ports/operation-context.port';
+import { TypeOrmCodOrderStore } from '../../infrastructure/cod-order.writer';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 
 const BOOT_TIMEOUT_MS = 120_000;
@@ -18,7 +21,7 @@ interface OrderSeed {
   businessId: string;
   storeId: string;
   orderId: number;
-  quoteHash: string;
+  quoteHash: string | null;
   orderNumber?: string | null;
 }
 
@@ -77,6 +80,37 @@ describe('order intake read-model tables', () => {
     // Assert
     expect(sameBusiness).toBe(UNIQUE_VIOLATION);
     expect(otherBusiness).toBeUndefined();
+  });
+
+  it('allows many orders without a quote hash in one business (dashboard orders, D4108)', async () => {
+    // Arrange
+    const unclaimed = (id: string): OrderSeed => ({
+      id,
+      businessId: BUSINESS_A,
+      storeId: STORE_A,
+      orderId: Number(id),
+      quoteHash: null,
+    });
+
+    // Act
+    const states = [await codeOf(insertOrder(unclaimed('51'))), await codeOf(insertOrder(unclaimed('52')))];
+
+    // Assert
+    expect(states).toEqual([undefined, undefined]);
+  });
+
+  it('finds no claim for a null quote hash, whatever orders the store holds', async () => {
+    // Arrange
+    await insertOrder({ id: '53', businessId: BUSINESS_A, storeId: STORE_A, orderId: 53, quoteHash: null });
+    const ctx = asOperationContext(RequestContext.empty());
+
+    // Act
+    const claim = await server.app
+      .get(TypeOrmCodOrderStore)
+      .findClaim(ctx, { businessId: toBusinessId(BUSINESS_A), storeId: toStoreId(STORE_A) }, null);
+
+    // Assert
+    expect(claim).toBeNull();
   });
 
   it('refuses a second hold claiming one quote hash in a business, and allows it in another', async () => {

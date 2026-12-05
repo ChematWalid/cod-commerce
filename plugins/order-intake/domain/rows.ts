@@ -78,7 +78,8 @@ export interface CodOrderRow extends ReadModelScope {
   readonly createdAt: Date;
   readonly statusSince: Date;
   readonly searchText: string;
-  readonly quoteHash: string;
+  /** The claimed quote token's hash (D3409); null for an order a merchant placed (D4108). */
+  readonly quoteHash: string | null;
   /** The buyer's orders in the store before this one, read under the phone lock at intake (D2442, D3405). */
   readonly buyerOrdersBefore: number;
   readonly appliedOffers: readonly AppliedOfferRecord[];
