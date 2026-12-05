@@ -95,7 +95,8 @@ const textOutsideNotice = (page) =>
 const smallTargets = (page) =>
   page.evaluate((min) => {
     const seen = [];
-    const selector = 'button, a[href], input:not([type=hidden]), [role=switch], [role=radio], [role=combobox], [role=tab]';
+    const selector =
+      'button, a[href], input:not([type=hidden]), [role=switch], [role=radio], [role=combobox], [role=tab]';
     for (const el of document.querySelectorAll(selector)) {
       if (!el.checkVisibility({ visibilityProperty: true }) || el.disabled) continue;
       const box = el.getBoundingClientRect();
@@ -195,7 +196,11 @@ async function builtRule(page, T, lang) {
   await byTestId(page, RULE_NAME_TEST_ID).fill(BUILT_NAME[lang]);
   const rows = byTestId(page, RULE_CONDITION_TEST_ID);
   await pickField(page, T, rows.nth(0), 'wilaya');
-  await page.getByRole('group', { name: T('spam.rule.value-wilayas'), exact: true }).getByRole('button', { name: '16', exact: true }).click();
+  // The picker lists each wilaya by name with its code: the row whose accessible name ends in 16.
+  await page
+    .getByRole('group', { name: T('spam.rule.value-wilayas'), exact: true })
+    .getByRole('checkbox', { name: /16$/ })
+    .click();
   await byTestId(page, RULE_ADD_CONDITION_TEST_ID).click();
   await pickField(page, T, rows.nth(1), 'quantity');
   await rows.nth(1).locator('input[type=number]').fill('5');
@@ -205,7 +210,9 @@ async function builtRule(page, T, lang) {
   const result = await byTestId(page, RULE_HINTS_TEST_ID).innerText();
   if (!/3/.test(result)) fail(`built rule: the check does not name the 3 matching orders: ${result}`);
   await byTestId(page, RULE_BAR_TEST_ID).waitFor();
-  proved('rule-built: wilaya 16 AND quantity 5+ built by hand; "Check against recent orders" answers with 3 matching orders');
+  proved(
+    'rule-built: wilaya 16 AND quantity 5+ built by hand; "Check against recent orders" answers with 3 matching orders',
+  );
 }
 
 /** A phone prefix of three digits, saved: the server refuses and the refusal shows on the row. */
@@ -219,7 +226,8 @@ async function refusedRule(page, T, lang) {
   await row.locator('input[type=text], input:not([type])').last().press('Enter');
   await byTestId(page, RULE_SAVE_TEST_ID).click();
   await row.locator('[role=alert]').first().waitFor();
-  if (page.url().includes('/spam-rules/new') === false) fail('rule-error: the page left the builder after a refused save');
+  if (page.url().includes('/spam-rules/new') === false)
+    fail('rule-error: the page left the builder after a refused save');
   proved('rule-error: a 3-digit phone prefix is refused by the server and the refusal shows on its row, nothing saved');
 }
 
@@ -265,9 +273,13 @@ async function screensFor(browser, lang, vp) {
       ([id, text]) => document.querySelector(`[data-testid="${id}"]`)?.innerText.includes(text),
       [HELD_LIST_TEST_ID, HELD_BUYER],
     );
-    const chips = await byTestId(page, HELD_LIST_TEST_ID).getByText(T('spam.reason-rule'), { exact: false }).count();
-    if (chips === 0) fail(`${tag}: no held order shows the rule reason "${T('spam.reason-rule')}"`);
-    proved('held list: a held order shows the RULE reason chip in its language');
+    // The chip names its rule ("Matched your rule: <name>"), or says the rule was deleted since the hold.
+    const named = T('spam.reason-rule-named').split('{')[0];
+    const deleted = T('spam.reason-rule-deleted');
+    const list = byTestId(page, HELD_LIST_TEST_ID);
+    const chips = (await list.getByText(named, { exact: false }).count()) + (await list.getByText(deleted).count());
+    if (chips === 0) fail(`${tag}: no held order shows a rule reason ("${named}…" or "${deleted}")`);
+    proved('held list: a held order shows the RULE reason chip, naming its rule, in its language');
     await dashShoot(page, `dash-held-rule-${tag}`, lang);
   } finally {
     await context.close();
