@@ -98,13 +98,15 @@ step "$f" "Edit again with the total it named: 200, the order now holds two piec
 
 # --- order-discounts.md ------------------------------------------------------------------------------------------
 f="$out/api/order-discounts.md"
-begin "$f" "Manual discounts: POST and DELETE /orders/:id/discounts" "A whole positive amount in DZD and a note, before dispatch (D4303); the answer is the row and the order's totals. A discount that would pass the goods is 422; \`DELETE\` answers the totals again. \`orders.discount\`."
-step "$f" "Add 300 DZD: 201, the row and the totals" POST "/orders/$o_main/discounts" '{"amount":300,"note":"Goodwill after a late call"}' 201 'b.discount.amount===300&&b.totals.discounts>=300'
+begin "$f" "Manual discounts: POST and DELETE /orders/:id/discounts" "A whole positive amount in DZD, a note and the total the agent saw (\`expectedTotal\`, in the body for \`POST\`, in the query for \`DELETE\`), before dispatch (D4303): a stale total is 409 and nothing is written, so a retry never takes the amount off twice. The answer is the row and the order's totals; a discount that would pass the goods is 422. \`orders.discount\`."
+step "$f" "Add 300 DZD at the total the agent saw: 201, the row and the totals" POST "/orders/$o_main/discounts" "$(vars "{amount:300,note:'Goodwill after a late call',expectedTotal:$fresh_total}")" 201 'b.discount.amount===300&&b.totals.discounts>=300'
 discount_id=$(js 'b.discount.id' "$work/b")
-step "$f" "A discount above the goods: 422 manual-discount-exceeds-goods" POST "/orders/$o_main/discounts" '{"amount":90000,"note":"All of it"}' 422 'b.code==="order-ops.manual-discount-exceeds-goods"'
-step "$f" "A body with no note: 400 invalid-input" POST "/orders/$o_main/discounts" '{"amount":100}' 400 'b.code==="order-ops.invalid-input"'
-step "$f" "Remove it: 200, the totals without it" DELETE "/orders/$o_main/discounts/$discount_id" - 200 'b.discounts===0'
-step "$f" "Remove it again: 404 (the order holds no such discount)" DELETE "/orders/$o_main/discounts/$discount_id" - 404
+discounted_total=$(js 'b.totals.total' "$work/b")
+step "$f" "The same request again on the stale page: 409 order-total-changed, not taken off twice" POST "/orders/$o_main/discounts" "$(vars "{amount:300,note:'Goodwill after a late call',expectedTotal:$fresh_total}")" 409 'b.code==="order-ops.order-total-changed"'
+step "$f" "A discount above the goods: 422 manual-discount-exceeds-goods" POST "/orders/$o_main/discounts" "$(vars "{amount:90000,note:'All of it',expectedTotal:$discounted_total}")" 422 'b.code==="order-ops.manual-discount-exceeds-goods"'
+step "$f" "A body with no note: 400 invalid-input" POST "/orders/$o_main/discounts" "$(vars "{amount:100,expectedTotal:$discounted_total}")" 400 'b.code==="order-ops.invalid-input"'
+step "$f" "Remove it at the total the agent saw (?expectedTotal=): 200, the totals without it" DELETE "/orders/$o_main/discounts/$discount_id?expectedTotal=$discounted_total" - 200 "b.discounts===0&&b.total===$fresh_total"
+step "$f" "Remove it again: 404 (the order holds no such discount)" DELETE "/orders/$o_main/discounts/$discount_id?expectedTotal=$fresh_total" - 404
 
 # --- order-upsell.md (continued): the switch ---------------------------------------------------------------------
 f="$out/api/order-upsell.md"
