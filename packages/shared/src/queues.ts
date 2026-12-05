@@ -121,6 +121,8 @@ export const DURABLE_JOB_KINDS = {
   // The `imports-exports` jobs of catalog-import (D2212).
   catalogImport: 'cim',
   catalogExport: 'cex',
+  // The order export of plugins/order-ops (P4.S2), on the same `imports-exports` queue.
+  orderExport: 'oex',
   // The storefront revalidation and the projection rebuild of plugins/storefront-api (D3222).
   storefrontRevalidate: 'srv',
   storefrontProjectionRebuild: 'spr',

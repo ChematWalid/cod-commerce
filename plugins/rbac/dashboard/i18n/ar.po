@@ -332,6 +332,10 @@ msgid "orders.order.created"
 msgstr "إنشاء طلب"
 
 #. js-lingui-explicit-id
+msgid "orders.order.exported"
+msgstr "تصدير الطلبات"
+
+#. js-lingui-explicit-id
 msgid "rbac.role-not-found"
 msgstr "هذا الدور لم يعد موجودًا."
 
