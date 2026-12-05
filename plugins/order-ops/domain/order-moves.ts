@@ -14,6 +14,8 @@ export interface OrderOpsAction {
     readonly reasonId: string | null;
     readonly note: string | null;
     readonly source: OrderActorKind;
+    /** The signals' reason group (`none` when no reason), set by the staff cancel that knows the reason's name. */
+    readonly reasonGroup?: string;
   };
   /** The callback time a `→ Scheduled` move records; absent records none. */
   readonly scheduledAt?: Date | null;

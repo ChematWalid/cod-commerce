@@ -6,6 +6,7 @@ import { contactEditOf } from '../../domain/edit/contact';
 import { OrderTotalChangedError } from '../../domain/edit/errors';
 import { anEditableOrder, anItem, BUYER, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
 const caller: OrderEditCaller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
@@ -65,6 +66,7 @@ describe('a contact edit through OrderEditService', () => {
       timeline: ports,
       publisher: ports,
       administrator: { idOf: () => Promise.resolve(42) },
+      signals: recordingSignals().signals,
     });
   });
 

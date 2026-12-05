@@ -64,19 +64,24 @@ function failureOf(error: unknown): string {
   return typeof code === 'string' ? `${error.constructor.name} code=${code}` : error.constructor.name;
 }
 
+/** Told what each check answered (`failed` is a check that threw), in registration order. */
+export type PreConfirmObserver = (checkId: string, result: 'ok' | 'warn' | 'block' | 'failed') => void;
+
 /**
  * Runs every check at once and reads the answers in registration order: warnings accumulate and the first block wins.
- * No check means the confirm goes through.
+ * No check means the confirm goes through. `observe` hears every answer, not only the winning block.
  */
 export async function runPreConfirmChecks<Ctx, Scope, Order>(
   checks: readonly PreConfirmCheck<Ctx, Scope, Order>[],
   input: PreConfirmInput<Ctx, Scope, Order>,
+  observe: PreConfirmObserver = () => undefined,
 ): Promise<PreConfirmOutcome> {
   const answers = await Promise.all(checks.map((check) => settle(check, input)));
   const warnings: PreConfirmWarning[] = [];
   let blocked: PreConfirmBlock | undefined;
   answers.forEach((answer, index) => {
     const checkId = checks[index]?.id ?? '';
+    observe(checkId, 'checkId' in answer ? 'failed' : answer.kind);
     if ('checkId' in answer) blocked ??= answer;
     else if (answer.kind === 'warn') warnings.push({ checkId, message: answer.message, lines: answer.lines });
     else if (answer.kind === 'block') blocked ??= { checkId, reason: answer.reason };

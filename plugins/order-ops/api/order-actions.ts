@@ -4,11 +4,13 @@ import {
   scheduleOrderRequestSchema,
   setOrderStatusRequestSchema,
 } from '@cod/shared';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import type { ActionCaller } from '../application/action-caller';
 import { type OrderActionResult, OrderActionsService } from '../application/order-actions.service';
 import { OrderNotFoundError } from '../domain/errors';
+import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../domain/ports/order-signals.port';
+import { secondsSince } from '../application/signals/observe';
 import { ActionStores } from './action-stores';
 import { ORDER_OPS_PERMISSIONS as P } from './permissions';
 import { idOf, parseInput } from './request-body';
@@ -36,6 +38,7 @@ export class OrderActions {
   constructor(
     private readonly service: OrderActionsService,
     private readonly stores: ActionStores,
+    @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'actionEnded'>,
   ) {}
 
   confirm(ctx: RequestContext, id: unknown): Promise<OrderActionResult> {
@@ -80,9 +83,21 @@ export class OrderActions {
     return this.run(ctx, P.edit, id, (caller, orderId) => this.service.trustDevice(caller, orderId));
   }
 
-  /** @throws ForbiddenError when the session holds `permission` on none of the caller's stores. */
-  private run<T>(ctx: RequestContext, permission: PermissionKey, id: unknown, work: Work<T>): Promise<T> {
+  /**
+   * Times the action by its permission key (a closed set), refusals included.
+   *
+   * @throws ForbiddenError when the session holds `permission` on none of the caller's stores.
+   */
+  private async run<T>(ctx: RequestContext, permission: PermissionKey, id: unknown, work: Work<T>): Promise<T> {
     const orderId = idOf(id, () => new OrderNotFoundError());
-    return this.stores.run(ctx, permission, (caller) => work(caller, orderId));
+    const started = performance.now();
+    try {
+      const result = await this.stores.run(ctx, permission, (caller) => work(caller, orderId));
+      this.signals.actionEnded(permission, true, secondsSince(started));
+      return result;
+    } catch (error: unknown) {
+      this.signals.actionEnded(permission, false, secondsSince(started));
+      throw error;
+    }
   }
 }

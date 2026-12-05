@@ -6,6 +6,7 @@ import { EditVariantUnavailableError, OrderTotalChangedError } from '../../domai
 import { OrderNotFoundError } from '../../domain/errors';
 import { anEditableOrder, anEditInput, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
 const B = { businessId: toBusinessId('2') };
@@ -36,6 +37,7 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
       timeline: ports,
       publisher: ports,
       administrator: { idOf: () => Promise.resolve(42) },
+      signals: recordingSignals().signals,
     });
   });
 

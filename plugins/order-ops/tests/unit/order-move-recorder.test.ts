@@ -5,6 +5,8 @@ import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import type { TypeOrmOrderEventStore } from '../../infrastructure/order-event.repository';
 import type { OrderMove } from '../../infrastructure/vendure/order-move-projection';
 import { OrderMoveRecorder } from '../../infrastructure/vendure/order-move-recorder';
+import { ORDER_OPS_METRICS as M } from '../../domain/signals/constants';
+import { countsOf, recordingSignals } from '../fakes/recording-order-signals';
 
 const ctx = {} as RequestContext;
 const order = { id: 42 } as Order;
@@ -17,6 +19,8 @@ const move: OrderMove = {
 };
 const SCOPE_A: ReadModelScope = { businessId: '1', storeId: '11' };
 const SCOPE_B: ReadModelScope = { businessId: '1', storeId: '12' };
+
+const recording = recordingSignals();
 
 function fakes(scopes: (ReadModelScope | null)[], projected: { from: string; statusChanged: boolean }) {
   const hydrator = { hydrate: vi.fn().mockResolvedValue({ channels: scopes.map((_, id) => ({ id })) }) };
@@ -33,6 +37,7 @@ function fakes(scopes: (ReadModelScope | null)[], projected: { from: string; sta
     projector as unknown as CodOrderProjector,
     events as unknown as TypeOrmOrderEventStore,
     outbox,
+    recording.signals,
   );
   return { recorder, events, outbox };
 }
@@ -76,5 +81,36 @@ describe('OrderMoveRecorder', () => {
     // Assert
     await expect(attempt).rejects.toMatchObject({ code: ORDER_OPS_ERROR_CODES.ORDER_STORE_AMBIGUOUS });
     expect(events.append).not.toHaveBeenCalled();
+  });
+
+  it('counts the recorded move by states and actor, with the cancel reason group and source', async () => {
+    // Arrange
+    const { recorder } = fakes([null, SCOPE_A], { from: 'Pending', statusChanged: true });
+    recording.recorded.length = 0;
+    const cancel = { reasonId: '5', note: null, source: 'staff' as const, reasonGroup: 'no_answer' };
+
+    // Act
+    await recorder.record(ctx, order, { ...move, action: { actorKind: 'staff', cancel } });
+
+    // Assert
+    expect(countsOf(recording.recorded, M.transitions)).toEqual([
+      [{ from: 'Pending', to: 'Cancelled', actor: 'staff' }, 1],
+    ]);
+    expect(countsOf(recording.recorded, M.cancels)).toEqual([[{ reason_group: 'no_answer', source: 'staff' }, 1]]);
+  });
+
+  it('counts a system cancel with no reason, and nothing for a move that conflicted', async () => {
+    // Arrange
+    const { recorder } = fakes([null, SCOPE_A], { from: 'Pending', statusChanged: true });
+    const conflicted = fakes([null, SCOPE_A], { from: 'Cancelled', statusChanged: true });
+    recording.recorded.length = 0;
+
+    // Act
+    await recorder.record(ctx, order, { ...move, action: { actorKind: 'system' } });
+    await conflicted.recorder.record(ctx, order, move).catch(() => undefined);
+
+    // Assert
+    expect(countsOf(recording.recorded, M.cancels)).toEqual([[{ reason_group: 'none', source: 'system' }, 1]]);
+    expect(countsOf(recording.recorded, M.transitions)).toHaveLength(1);
   });
 });

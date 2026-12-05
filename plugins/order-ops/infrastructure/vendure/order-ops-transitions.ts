@@ -1,5 +1,5 @@
 import { SaleableStockCheck } from '@cod/plugin-order-intake';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   type Order,
   OrderService,
@@ -9,6 +9,8 @@ import {
   StockMovementService,
 } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
+import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../../domain/ports/order-signals.port';
+import { ORDER_OPS_SPANS } from '../../domain/signals/constants';
 import {
   isCodOrderState,
   type OrderOpsAction,
@@ -40,11 +42,13 @@ function actionOf(ctx: RequestContext, orderId: string): OrderOpsAction {
  */
 @Injectable()
 export class OrderOpsTransitions {
+  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator, the signals the fifth
   constructor(
     private readonly stock: StockMovementService,
     private readonly saleable: SaleableStockCheck,
     private readonly orders: OrderService,
     private readonly recorder: OrderMoveRecorder,
+    @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'traced'>,
   ) {}
 
   /**
@@ -68,7 +72,8 @@ export class OrderOpsTransitions {
     if (!isCodOrderState(from) || !isCodOrderState(to)) return;
     await this.moveStock(ctx, order, stockEffectOf(from, to));
     const orderId = String(order.id);
-    await this.recorder.record(ctx, order, { orderId, from, to, at: new Date(), action: actionOf(ctx, orderId) });
+    const move = { orderId, from, to, at: new Date(), action: actionOf(ctx, orderId) };
+    await this.signals.traced(ORDER_OPS_SPANS.transition, () => this.recorder.record(ctx, order, move), { from, to });
   }
 
   /**

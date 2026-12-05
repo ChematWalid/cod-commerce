@@ -5,6 +5,7 @@ import { type IdempotentPlacement, placeOnce } from '../../application/idempoten
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { InMemoryRequests } from '../fakes/in-memory-requests';
+import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
 const B = { businessId: toBusinessId('2') };
@@ -19,6 +20,7 @@ describe('placing a dashboard order once per idempotency key (D4300)', () => {
   /** A placement that adds the next order to the caller's business, as the placer's transaction would. */
   const placement = (caller: ActionCaller, over: Partial<IdempotentPlacement> = {}): IdempotentPlacement => ({
     key: KEY,
+    source: 'duplicate',
     target: 'duplicate:1001',
     body: BODY,
     place: () => {
@@ -30,7 +32,7 @@ describe('placing a dashboard order once per idempotency key (D4300)', () => {
     ...over,
   });
   const run = (caller: ActionCaller, over: Partial<IdempotentPlacement> = {}) =>
-    placeOnce({ orders, requests }, caller, placement(caller, over));
+    placeOnce({ orders, requests, signals: recordingSignals().signals }, caller, placement(caller, over));
 
   beforeEach(() => {
     orders = new InMemoryOrders();

@@ -3,11 +3,14 @@ import type { CartInput } from '../../domain/edit/cart';
 import { cartEditOf } from '../../domain/edit/contact';
 import { OrderNotFoundError } from '../../domain/errors';
 import type { ActionOrderReader } from '../../domain/ports/order-actions.port';
+import type { OrderFlowSignals } from '../../domain/ports/order-signals.port';
+import { ORDER_OPS_SPANS, OUTCOME_OK } from '../../domain/signals/constants';
 import { candidatesOf, NO_BREAKS, upsellLineOf } from '../../domain/upsell/candidates';
 import { offerOptionsOf, type PricedCandidate, unavailableOptionsOf } from '../../domain/upsell/option-shape';
 import { callerOrderOf } from '../action-caller';
 import type { OrderEditCaller, OrderEditService } from '../edit/order-edit.service';
 import type { OrderEditor, OrderEditProjection } from '../edit/ports';
+import { observeCall } from '../signals/observe';
 import type { QuantityTierSource } from './ports';
 
 /** What the upsell reads through: the order, its tiers, and the edit's own preview for every price. */
@@ -17,6 +20,7 @@ export interface OfferOptionsPorts {
   readonly editor: Pick<OrderEditor, 'lock'>;
   readonly tiers: QuantityTierSource;
   readonly edits: Pick<OrderEditService, 'preview'>;
+  readonly signals: OrderFlowSignals;
 }
 
 /**
@@ -34,7 +38,23 @@ export class OfferOptionsService {
    * @throws {OrderNotFoundError} for an order outside the caller's reach.
    * @throws {OrderEditRefusedError} `ORDER_NOT_EDITABLE` when an option exists but the order can no longer be edited.
    */
-  async optionsOf(caller: OrderEditCaller, id: string): Promise<OfferOptions> {
+  optionsOf(caller: OrderEditCaller, id: string): Promise<OfferOptions> {
+    let unavailable = false;
+    return observeCall(
+      () =>
+        this.ports.signals.traced(ORDER_OPS_SPANS.offerOptions, async () => {
+          const options = await this.optionsFor(caller, id);
+          unavailable = options.unavailable !== undefined;
+          return options;
+        }),
+      (ended) => {
+        this.ports.signals.upsellOptionsEnded(ended);
+      },
+      () => (unavailable ? 'unavailable' : OUTCOME_OK),
+    );
+  }
+
+  private async optionsFor(caller: OrderEditCaller, id: string): Promise<OfferOptions> {
     const reached = await callerOrderOf(this.ports.orders, caller, id);
     const locked = await this.ports.editor.lock(caller.scope, reached.storeId, reached.orderId, false);
     const order = await this.ports.projection.find(caller.scope, reached.id);

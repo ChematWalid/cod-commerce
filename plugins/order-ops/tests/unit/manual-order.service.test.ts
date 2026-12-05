@@ -6,6 +6,8 @@ import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import type { MerchantOrder, OrderPlacerPort, OrderTotals, PlacedOrder } from '../../domain/ports/duplicate-order.port';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { InMemoryRequests } from '../fakes/in-memory-requests';
+import { countsOf, recordingSignals } from '../fakes/recording-order-signals';
+import { ORDER_OPS_METRICS as M } from '../../domain/signals/constants';
 
 const A = { businessId: toBusinessId('1') };
 const caller: ActionCaller = { scope: A, storeIds: ['1'] };
@@ -54,11 +56,18 @@ describe('ManualOrderService (D4110, D4301)', () => {
   let orders: InMemoryOrders;
   let placer: RecordingPlacer;
   let service: ManualOrderService;
+  let recording: ReturnType<typeof recordingSignals>;
 
   beforeEach(() => {
     orders = new InMemoryOrders();
     placer = new RecordingPlacer();
-    service = new ManualOrderService({ orders, placer, activity: orders, requests: new InMemoryRequests() });
+    service = new ManualOrderService({
+      orders,
+      placer,
+      activity: orders,
+      requests: new InMemoryRequests(),
+      signals: (recording = recordingSignals()).signals,
+    });
   });
 
   it('quotes the lines and buyer in the store, without the product ids', async () => {
@@ -114,5 +123,26 @@ describe('ManualOrderService (D4110, D4301)', () => {
     // Assert
     expect(replay).toEqual(first);
     expect([placer.placed.length, orders.activities.length]).toEqual([1, 1]);
+  });
+
+  it('counts a create, its replay and a refused total as dashboard orders, each timed', async () => {
+    // Arrange
+    const first = await service.create(caller, REQUEST, KEY);
+    orders.add(A, aPendingOrder(first.id, { orderNumber: first.orderNumber }));
+
+    // Act
+    await service.create(caller, REQUEST, KEY);
+    placer.totals = { ...TOTALS, total: TOTALS.total + 200 };
+    await service
+      .create(caller, { ...REQUEST, expectedTotal: 1 }, '1a2b3c4d-0000-4000-8000-000000000001')
+      .catch(() => undefined);
+
+    // Assert
+    expect(countsOf(recording.recorded, M.dashboardOrders)).toEqual([
+      [{ source: 'create', outcome: 'ok' }, 1],
+      [{ source: 'create', outcome: 'replay' }, 1],
+      [{ source: 'create', outcome: `refused:${C.ORDER_TOTAL_CHANGED}` }, 1],
+    ]);
+    expect(countsOf(recording.recorded, M.placementDuration)).toHaveLength(3);
   });
 });

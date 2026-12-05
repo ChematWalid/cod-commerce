@@ -10,6 +10,7 @@ import type {
   PlacedOrder,
 } from '../domain/ports/duplicate-order.port';
 import type { ActionOrder, ActionOrderReader, OrderActivityPort } from '../domain/ports/order-actions.port';
+import type { OrderFlowSignals } from '../domain/ports/order-signals.port';
 import { type ActionCaller, callerOrderOf } from './action-caller';
 import { type NewOrder, placeOnce } from './idempotent-placement';
 
@@ -20,6 +21,7 @@ export interface DuplicateOrderPorts {
   readonly placer: OrderPlacerPort;
   readonly activity: OrderActivityPort;
   readonly requests: DashboardOrderRequestStore;
+  readonly signals: OrderFlowSignals;
 }
 
 /**
@@ -78,6 +80,7 @@ export class DuplicateOrderService {
     const source = await callerOrderOf(this.ports.orders, caller, id);
     return placeOnce(this.ports, caller, {
       key,
+      source: 'duplicate',
       target: `duplicate:${source.id}`,
       body: request,
       place: () => this.place(caller, source, request),

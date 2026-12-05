@@ -1,7 +1,8 @@
 import type { TenantScope } from '@cod/shared';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Logger, type RequestContext } from '@vendure/core';
 import type { ActionOrder, PreConfirmPort } from '../domain/ports/order-actions.port';
+import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../domain/ports/order-signals.port';
 import { type PreConfirmCheck, type PreConfirmOutcome, runPreConfirmChecks } from '../domain/pre-confirm';
 import { OrderStoreChannels } from './order-store-channels';
 
@@ -37,7 +38,10 @@ export interface PreConfirmCheckRegistrar {
 export class PreConfirmChecks implements PreConfirmPort, PreConfirmCheckRegistrar {
   private readonly checks: OrderPreConfirmCheck[] = [];
 
-  constructor(private readonly stores: OrderStoreChannels) {}
+  constructor(
+    private readonly stores: OrderStoreChannels,
+    @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'preConfirmed'>,
+  ) {}
 
   register(check: OrderPreConfirmCheck): void {
     if (this.checks.some((held) => held.id === check.id))
@@ -48,13 +52,18 @@ export class PreConfirmChecks implements PreConfirmPort, PreConfirmCheckRegistra
   async run(scope: TenantScope, order: ActionOrder): Promise<PreConfirmOutcome> {
     if (this.checks.length === 0) return { warnings: [] };
     const ctx = await this.stores.onStore(scope, order.storeId);
-    const outcome = await runPreConfirmChecks(this.checks, { ctx, scope, order });
+    const outcome = await runPreConfirmChecks(this.checks, { ctx, scope, order }, (checkId, result) => {
+      this.signals.preConfirmed(checkId, result);
+    });
     const failure = outcome.blocked?.failure;
     if (failure !== undefined) {
-      Logger.warn(
-        `Pre-confirm check failed: checkId=${outcome.blocked?.checkId ?? ''} codOrderId=${order.id} failure=${failure}`,
-        LOG_CONTEXT,
-      );
+      const fields = {
+        event: 'order_ops.pre_confirm.failed',
+        checkId: outcome.blocked?.checkId,
+        orderId: order.id,
+        failure,
+      };
+      Logger.warn(JSON.stringify(fields), LOG_CONTEXT);
     }
     return outcome;
   }

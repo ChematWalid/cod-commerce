@@ -1,26 +1,12 @@
-import type { OrderEditInput, OrderEditPreview, OrderTotals, Quote, TenantScope } from '@cod/shared';
+import type { OrderEditInput, OrderEditPreview, TenantScope } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import {
-  editedCartOf,
-  itemsOf,
-  quantitiesOf,
-  quoteRequestOf,
-  storedCartOf,
-  targetLinesOf,
-} from '../../domain/edit/cart';
+import { editedCartOf, quantitiesOf, quoteRequestOf, storedCartOf, targetLinesOf } from '../../domain/edit/cart';
 import { buildEditDiff, buyerOf, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
-import {
-  assertEditable,
-  editReachOf,
-  type EditReach,
-  needsPricing,
-  touchesContact,
-} from '../../domain/edit/edit-rules';
+import { assertEditable, editReachOf, needsPricing, touchesContact } from '../../domain/edit/edit-rules';
 import { EditVariantUnavailableError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
 import {
   adjustedTotalsOf,
   assertDiscountWithinGoods,
-  type EngineTotals,
   engineStoredTotalOf,
   type ManualAdjustment,
   quoteDiscountsWith,
@@ -29,10 +15,14 @@ import { OrderNotFoundError } from '../../domain/errors';
 import type { ActingAdministratorPort } from '../../domain/ports/order-comment-store.port';
 import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
 import type { ActionOrderReader } from '../../domain/ports/order-actions.port';
+import type { OrderFlowSignals } from '../../domain/ports/order-signals.port';
+import { editKindsOf, isUpsellSwitch } from '../../domain/signals/classify';
+import { ORDER_OPS_SPANS } from '../../domain/signals/constants';
 import { type ActionCaller, callerOrderOf } from '../action-caller';
+import { type EditSeen, observeEdit } from '../signals/observe';
+import { codesOf, type EditDraft, engineOf, fieldsOf, itemsOfDraft, previewOf, unpricedDraft } from './edit-draft';
 import type {
   EditableOrder,
-  EditedOrderFields,
   LockedOrder,
   ManualDiscountTotals,
   OrderEditedPublisher,
@@ -52,6 +42,7 @@ export interface OrderEditPorts {
   readonly timeline: OrderTimelineWriter;
   readonly publisher: OrderEditedPublisher;
   readonly administrator: ActingAdministratorPort;
+  readonly signals: OrderFlowSignals;
 }
 
 /** The editing caller: the reach of `orders.edit`, and the stores where it also holds `orders.discount` (D4303). */
@@ -67,38 +58,6 @@ interface Adjustments {
 
 /** An edit as the agent sent it, or built from the order read under the edit's lock (a contact edit, D4305). */
 export type EditRequest = OrderEditInput | ((order: EditableOrder) => OrderEditInput);
-
-/** An edit read and priced, nothing written yet. `priced` is null when nothing needed the engine (a note or name). */
-interface EditDraft {
-  readonly order: EditableOrder;
-  readonly input: OrderEditInput;
-  readonly locked: LockedOrder;
-  readonly reach: EditReach;
-  readonly requested: readonly string[];
-  readonly adjustment: ManualAdjustment;
-  readonly before: EditSnapshot;
-  readonly after: EditSnapshot;
-  readonly preview: OrderEditPreview;
-  readonly priced: PricedEdit | null;
-}
-
-const engineOf = (quote: Quote): EngineTotals => ({
-  subtotal: quote.subtotal,
-  discountTotal: quote.discountTotal,
-  shipping: quote.delivery.price,
-  total: quote.total,
-});
-
-const codesOf = (order: EditableOrder): string[] =>
-  order.appliedOffers.flatMap((offer) => (offer.code === undefined ? [] : [offer.code]));
-
-/** The order's totals as stored, for an edit the engine never priced. */
-const storedTotalsOf = (order: EditableOrder, shipping: number): OrderTotals => ({
-  goods: order.items.reduce((sum, item) => sum + item.totalPrice, 0),
-  shipping,
-  discounts: order.discountTotal,
-  total: order.total,
-});
 
 /**
  * Edits a placed order (P4.S3, D4301–D4303, D4309, D4310): items, buyer, delivery, shipping and note, at the engine's
@@ -127,8 +86,20 @@ export class OrderEditService {
    * @throws {OrderEditRefusedError} nothing to edit, not editable, payment settled, discounts above the goods, stock.
    * @throws {OrderTotalChangedError} when the re-price differs from `input.expectedTotal`; nothing is written.
    */
-  async edit(caller: OrderEditCaller, id: string, request: EditRequest): Promise<OrderEditPreview> {
+  edit(caller: OrderEditCaller, id: string, request: EditRequest): Promise<OrderEditPreview> {
+    return observeEdit(this.ports.signals, (seen) => this.applyEdit(caller, id, request, seen));
+  }
+
+  private async applyEdit(
+    caller: OrderEditCaller,
+    id: string,
+    request: EditRequest,
+    seen: EditSeen,
+  ): Promise<OrderEditPreview> {
     const draft = await this.draftOf(caller, id, request, true);
+    seen.kinds = editKindsOf(draft.requested);
+    seen.drift = draft.priced === null ? null : Math.abs(draft.preview.drift);
+    seen.upsellSwitch = draft.priced !== null && isUpsellSwitch(seen.kinds, draft.before.quantities);
     assertEditable(draft.reach, draft.requested);
     if (draft.priced !== null) {
       if (!draft.locked.paymentEditable) throw new OrderEditRefusedError(C.EDIT_PAYMENT_LOCKED);
@@ -204,13 +175,15 @@ export class OrderEditService {
   ): Promise<EditDraft> {
     const { order, wanted, input, stored, adjustment } = draft;
     const cart = storedCartOf(order.items);
-    const repriced = await this.ports.repricer.reprice(scope, order.storeId, {
-      current: quoteRequestOf(cart, order.buyer, order.channel, codesOf(order)),
-      next: quoteRequestOf(editedCartOf(cart, input), wanted.buyer, order.channel, codesOf(order)),
-      storedTotal: engineStoredTotalOf(order.total, stored),
-      appliedOffers: order.appliedOffers,
-      buyerOrdersBefore: order.buyerOrdersBefore,
-    });
+    const repriced = await this.ports.signals.traced(ORDER_OPS_SPANS.editReprice, () =>
+      this.ports.repricer.reprice(scope, order.storeId, {
+        current: quoteRequestOf(cart, order.buyer, order.channel, codesOf(order)),
+        next: quoteRequestOf(editedCartOf(cart, input), wanted.buyer, order.channel, codesOf(order)),
+        storedTotal: engineStoredTotalOf(order.total, stored),
+        appliedOffers: order.appliedOffers,
+        buyerOrdersBefore: order.buyerOrdersBefore,
+      }),
+    );
     if (!repriced.available) throw new EditVariantUnavailableError(repriced.unavailableVariantIds);
     const beforeTotals = adjustedTotalsOf(engineOf(repriced.before), stored);
     const afterTotals = adjustedTotalsOf(engineOf(repriced.after), adjustment);
@@ -252,49 +225,3 @@ export class OrderEditService {
     if (touchesContact(changedFields)) await this.ports.publisher.contactEdited(scope, ids);
   }
 }
-
-/** A priced edit's preview: both totals, measured from the stored total (D4303), and the engine's lines. */
-function previewOf(
-  order: EditableOrder,
-  [before, after]: readonly [OrderTotals, OrderTotals],
-  quote: Quote,
-  fields: readonly string[],
-): OrderEditPreview {
-  return {
-    before,
-    after,
-    delta: after.total - order.total,
-    drift: before.total - order.total,
-    lines: quote.lines.map(({ variantId, quantity, unitPrice, totalPrice }) => ({
-      variantId,
-      quantity,
-      unitPrice,
-      lineTotal: totalPrice,
-    })),
-    fields: [...fields],
-  };
-}
-
-/** A note or name edit, or any edit of an order the engine no longer prices (dispatched, closed, under a fulfilment). */
-function unpricedDraft(draft: Omit<EditDraft, 'preview' | 'priced'>): EditDraft {
-  const totals = storedTotalsOf(draft.order, draft.before.shipping);
-  const preview = { before: totals, after: totals, delta: 0, drift: 0, lines: [], fields: [...draft.requested] };
-  return { ...draft, preview, priced: null };
-}
-
-/** The read-model columns of a draft: the engine's offers when it priced, the stored ones otherwise. */
-function fieldsOf({ order, after, preview, priced, adjustment }: EditDraft): EditedOrderFields {
-  const appliedOffers = priced?.appliedOffers ?? order.appliedOffers;
-  return {
-    total: preview.after.total,
-    discountTotal: preview.after.discounts,
-    hasDiscount: appliedOffers.length > 0 || adjustment.discount > 0,
-    offerIds: [...new Set(appliedOffers.map((offer) => offer.offerId))],
-    appliedOffers,
-    buyerOrdersBefore: priced?.buyerOrdersBefore ?? order.buyerOrdersBefore,
-    buyer: after.buyer,
-    shippingPriceSource: after.shippingSource,
-  };
-}
-
-const itemsOfDraft = ({ order, priced }: EditDraft) => (priced === null ? order.items : itemsOf(priced.after.lines));

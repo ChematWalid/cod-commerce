@@ -8,6 +8,8 @@ import { OrderNotFoundError } from '../../domain/errors';
 import type { QuantityBreaks } from '../../domain/upsell/candidates';
 import { anEditableOrder, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+import { countsOf, recordingSignals } from '../fakes/recording-order-signals';
+import { ORDER_OPS_METRICS as M } from '../../domain/signals/constants';
 
 const A = { businessId: toBusinessId('1') };
 const B = { businessId: toBusinessId('2') };
@@ -24,6 +26,7 @@ describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
   let breaks: QuantityBreaks;
   let asked: string[];
   let service: OfferOptionsService;
+  let recording: ReturnType<typeof recordingSignals>;
 
   beforeEach(() => {
     const orders = new InMemoryOrders();
@@ -40,6 +43,7 @@ describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
       timeline: ports,
       publisher: ports,
       administrator: { idOf: () => Promise.resolve(42) },
+      signals: (recording = recordingSignals()).signals,
     });
     const tiers = {
       breaksOf: (_scope: unknown, _storeId: string, productId: string) => {
@@ -47,7 +51,14 @@ describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
         return Promise.resolve(breaks);
       },
     };
-    service = new OfferOptionsService({ orders, projection: ports, editor: ports, tiers, edits });
+    service = new OfferOptionsService({
+      orders,
+      projection: ports,
+      editor: ports,
+      tiers,
+      edits,
+      signals: recording.signals,
+    });
   });
 
   it("prices each tier through the edit's preview, one engine call per option, and writes nothing", async () => {
@@ -142,5 +153,20 @@ describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
     expect(preview).toMatchObject({ after: { total: 7_350 }, delta: 4_250, fields: ['items', 'total'] });
     expect(ports.requests[0]?.next.phone).toBe(ports.order?.buyer.phoneE164);
     expect(ports.writes).toEqual([]);
+  });
+
+  it('counts a served list, and a multi-line order as unavailable', async () => {
+    // Arrange
+    await service.optionsOf(caller, '1001');
+    ports.order = anEditableOrder({ items: [anItem('7', 1, 2_500), anItem('8', 2, 1_000)] });
+
+    // Act
+    await service.optionsOf(caller, '1001');
+
+    // Assert
+    expect(countsOf(recording.recorded, M.upsellOptions)).toEqual([
+      [{ outcome: 'ok' }, 1],
+      [{ outcome: 'unavailable' }, 1],
+    ]);
   });
 });

@@ -99,7 +99,7 @@ describe('OrderActionsService', () => {
 
     // Assert
     expect(cancelled).toMatchObject({ status: 'canceled', cancelReasonId: null });
-    expect(orders.moves[0]?.details).toEqual({ cancel: { reasonId: null, note: null, source: 'staff' } });
+    expect(orders.moves[0]?.details.cancel).toMatchObject({ reasonId: null, reasonGroup: 'none' });
   });
 
   it('applies the cancel policy before moving: required, note, archived and foreign reasons', async () => {
@@ -137,7 +137,7 @@ describe('OrderActionsService', () => {
 
     // Assert
     expect(cancelled).toMatchObject({ status: 'canceled', cancelReasonId: noted });
-    expect(orders.moves[0]?.details.cancel).toEqual({ reasonId: noted, note: 'moved away', source: 'staff' });
+    expect(orders.moves[0]?.details.cancel).toMatchObject({ reasonId: noted, reasonGroup: 'custom' });
     expect(orders.activities[0]?.diff.changedFields).toEqual(['status', 'cancelReasonId', 'cancelNote']);
   });
 

@@ -14,6 +14,7 @@ import type {
 } from '../../domain/ports/duplicate-order.port';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { InMemoryRequests } from '../fakes/in-memory-requests';
+import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
 const B = { businessId: toBusinessId('2') };
@@ -70,7 +71,14 @@ describe('DuplicateOrderService (D4110)', () => {
     orders = new InMemoryOrders();
     merchant = new RecordingMerchantOrders();
     const requests = new InMemoryRequests();
-    service = new DuplicateOrderService({ orders, copies: merchant, placer: merchant, activity: orders, requests });
+    service = new DuplicateOrderService({
+      orders,
+      copies: merchant,
+      placer: merchant,
+      activity: orders,
+      requests,
+      signals: recordingSignals().signals,
+    });
     orders.add(A, aPendingOrder('1001'));
   });
 

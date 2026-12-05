@@ -2,6 +2,7 @@ import type { Provider } from '@nestjs/common';
 import { ManualOrderService } from '../application/create/manual-order.service';
 import { DuplicateOrderService } from '../application/duplicate-order.service';
 import { PreConfirmService } from '../application/pre-confirm.service';
+import { ORDER_OPS_SIGNALS, type OrderFlowSignals } from '../domain/ports/order-signals.port';
 import { CodOrderRows } from './cod-order-rows.adapter';
 import { PgDashboardOrderRequests } from './dashboard-order-request.repository';
 import { MerchantOrders } from './merchant-orders.adapter';
@@ -14,23 +15,27 @@ export const DUPLICATE_PROVIDERS: Provider[] = [
   PgDashboardOrderRequests,
   {
     provide: DuplicateOrderService,
+    // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
     useFactory: (
       orders: CodOrderRows,
       merchant: MerchantOrders,
       activity: SettingsActivityAdapter,
       requests: PgDashboardOrderRequests,
-    ) => new DuplicateOrderService({ orders, copies: merchant, placer: merchant, activity, requests }),
-    inject: [CodOrderRows, MerchantOrders, SettingsActivityAdapter, PgDashboardOrderRequests],
+      signals: OrderFlowSignals,
+    ) => new DuplicateOrderService({ orders, copies: merchant, placer: merchant, activity, requests, signals }),
+    inject: [CodOrderRows, MerchantOrders, SettingsActivityAdapter, PgDashboardOrderRequests, ORDER_OPS_SIGNALS],
   },
   {
     provide: ManualOrderService,
+    // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
     useFactory: (
       orders: CodOrderRows,
       placer: MerchantOrders,
       activity: SettingsActivityAdapter,
       requests: PgDashboardOrderRequests,
-    ) => new ManualOrderService({ orders, placer, activity, requests }),
-    inject: [CodOrderRows, MerchantOrders, SettingsActivityAdapter, PgDashboardOrderRequests],
+      signals: OrderFlowSignals,
+    ) => new ManualOrderService({ orders, placer, activity, requests, signals }),
+    inject: [CodOrderRows, MerchantOrders, SettingsActivityAdapter, PgDashboardOrderRequests, ORDER_OPS_SIGNALS],
   },
   {
     provide: PreConfirmService,

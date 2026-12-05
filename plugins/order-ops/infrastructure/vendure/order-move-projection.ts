@@ -1,6 +1,8 @@
 import type { CodOrderProjection } from '@cod/plugin-order-intake';
 import type { CodOrderState } from '@cod/shared';
 import type { NewOrderEvent } from '../../domain/ports/order-event-store.port';
+import type { MoveSignal } from '../../domain/ports/order-signals.port';
+import { CANCEL_GROUP_NONE } from '../../domain/signals/constants';
 import type { OrderOpsAction } from '../../domain/order-moves';
 
 /** One Vendure transition of a placed order, with the action that asked for it. */
@@ -62,4 +64,14 @@ export const statusEventOf = (move: OrderMove, codOrderId: string, storeId: stri
   actorKind: move.action.actorKind,
   payload: eventPayloadOf(move),
   occurredAt: move.at,
+});
+
+/** What the move's counters label: the states, who moved it, and for a cancel its reason group and source. */
+export const signalOf = (move: OrderMove, firstConfirm: boolean): MoveSignal => ({
+  from: move.from,
+  to: move.to,
+  actorKind: move.action.actorKind,
+  firstConfirm,
+  cancelGroup: move.action.cancel?.reasonGroup ?? CANCEL_GROUP_NONE,
+  cancelSource: cancelOf(move).source,
 });

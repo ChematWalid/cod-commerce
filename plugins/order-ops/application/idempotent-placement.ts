@@ -4,7 +4,10 @@ import { IdempotencyClaimUnfinishedError, IdempotencyKeyReusedError } from '../d
 import type { DashboardOrderRequestStore } from '../domain/ports/dashboard-order-request.port';
 import type { PlacedOrder } from '../domain/ports/duplicate-order.port';
 import type { ActionOrderReader } from '../domain/ports/order-actions.port';
+import type { OrderFlowSignals } from '../domain/ports/order-signals.port';
+import { ORDER_OPS_SPANS, OUTCOME_REPLAY, OUTCOME_OK } from '../domain/signals/constants';
 import { type ActionCaller, callerOrderOf } from './action-caller';
+import { observeCall } from './signals/observe';
 
 /** The order a dashboard create or duplicate placed (or placed earlier under the same key). */
 export interface NewOrder {
@@ -16,6 +19,8 @@ export interface NewOrder {
 /** One dashboard placement under an idempotency key (D4300). */
 export interface IdempotentPlacement {
   readonly key: string;
+  /** Which dashboard flow places it, for the signals. */
+  readonly source: 'create' | 'duplicate';
   /** What the body applies to, kind included, e.g. `duplicate:<source id>` or `create:<store id>`. */
   readonly target: string;
   /** The parsed request body. */
@@ -28,6 +33,7 @@ export interface IdempotentPlacement {
 export interface IdempotencyPorts {
   readonly requests: DashboardOrderRequestStore;
   readonly orders: ActionOrderReader;
+  readonly signals: OrderFlowSignals;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -58,10 +64,35 @@ const bodyHashOf = (target: string, body: unknown): string =>
  * @throws {IdempotencyKeyReusedError} when the key placed an order for another body or target.
  * @throws {OrderNotFoundError} when the key's order is outside the caller's reach.
  */
-export async function placeOnce(
+export function placeOnce(
   ports: IdempotencyPorts,
   caller: ActionCaller,
   placement: IdempotentPlacement,
+): Promise<NewOrder> {
+  let replayed = false;
+  return observeCall(
+    () =>
+      ports.signals.traced(
+        ORDER_OPS_SPANS.placement,
+        () =>
+          claimAndPlace(ports, caller, placement, () => {
+            replayed = true;
+          }),
+        { source: placement.source },
+      ),
+    (ended, seconds) => {
+      ports.signals.placementEnded(placement.source, ended, seconds);
+    },
+    () => (replayed ? OUTCOME_REPLAY : OUTCOME_OK),
+  );
+}
+
+/** Claims the key and places, or answers the key's earlier order and calls `onReplay`. */
+async function claimAndPlace(
+  ports: IdempotencyPorts,
+  caller: ActionCaller,
+  placement: IdempotentPlacement,
+  onReplay: () => void,
 ): Promise<NewOrder> {
   const bodyHash = bodyHashOf(placement.target, placement.body);
   if (await ports.requests.claim(caller.scope, placement.key, bodyHash)) {
@@ -73,6 +104,7 @@ export async function placeOnce(
   if (claimed?.codOrderId == null) throw new IdempotencyClaimUnfinishedError();
   if (claimed.bodyHash !== bodyHash) throw new IdempotencyKeyReusedError();
   const order = await callerOrderOf(ports.orders, caller, claimed.codOrderId);
+  onReplay();
   if (order.orderNumber === null) throw new Error('A dashboard order has no number');
   return { id: order.id, orderNumber: order.orderNumber, status: apiStatusOf(order.status) };
 }

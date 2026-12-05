@@ -36,6 +36,7 @@ export class ManualOrderService {
   create(caller: ActionCaller, request: CreateOrderRequest, key: string): Promise<NewOrder> {
     return placeOnce(this.ports, caller, {
       key,
+      source: 'create',
       target: `create:${request.storeId}`,
       body: request,
       place: () => this.place(caller, request),

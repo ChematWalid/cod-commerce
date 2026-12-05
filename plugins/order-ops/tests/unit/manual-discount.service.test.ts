@@ -9,6 +9,8 @@ import {
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { anEditableOrder, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+import { countsOf, recordingSignals } from '../fakes/recording-order-signals';
+import { ORDER_OPS_METRICS as M } from '../../domain/signals/constants';
 
 const A = { businessId: toBusinessId('1') };
 const B = { businessId: toBusinessId('2') };
@@ -53,6 +55,7 @@ describe('ManualDiscountService (D4303)', () => {
   let ports: InMemoryEditPorts;
   let rows: InMemoryDiscountRows;
   let service: ManualDiscountService;
+  let recording: ReturnType<typeof recordingSignals>;
 
   beforeEach(() => {
     const orders = new InMemoryOrders();
@@ -71,6 +74,7 @@ describe('ManualDiscountService (D4303)', () => {
       timeline: ports,
       publisher: ports,
       administrator: { idOf: () => Promise.resolve(42) },
+      signals: (recording = recordingSignals()).signals,
     });
   });
 
@@ -192,5 +196,19 @@ describe('ManualDiscountService (D4303)', () => {
     expect([otherOrder, otherBusiness]).toEqual([C.MANUAL_DISCOUNT_NOT_FOUND, C.ORDER_NOT_FOUND]);
     expect(rows.rows).toHaveLength(1);
     expect(ports.applied).toEqual([]);
+  });
+
+  it('counts an add, a remove and a refused remove by operation and outcome', async () => {
+    // Act
+    await service.add(caller, '1001', { amount: 500, note: 'Late delivery' });
+    await service.remove(caller, '1001', '1').catch(() => undefined);
+    await service.remove(caller, '1001', '99').catch(() => undefined);
+
+    // Assert
+    expect(countsOf(recording.recorded, M.manualDiscounts)).toEqual([
+      [{ op: 'add', outcome: 'ok' }, 1],
+      [{ op: 'remove', outcome: 'ok' }, 1],
+      [{ op: 'remove', outcome: `refused:${C.MANUAL_DISCOUNT_NOT_FOUND}` }, 1],
+    ]);
   });
 });

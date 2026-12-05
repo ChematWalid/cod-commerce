@@ -1,5 +1,6 @@
 import type { Provider } from '@nestjs/common';
 import { OrderEditService } from '../../application/edit/order-edit.service';
+import { ORDER_OPS_SIGNALS, type OrderFlowSignals } from '../../domain/ports/order-signals.port';
 import { ORDER_TIMELINE_WRITER } from '../../application/order-timeline-writer';
 import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
 import { ActingAdministrator } from '../acting-administrator.adapter';
@@ -20,6 +21,7 @@ type EditDeps = [
   OrderTimelineWriter,
   OrderEditedOutbox,
   ActingAdministrator,
+  OrderFlowSignals,
 ];
 
 /** The order edit use case over its adapters (D4302, D4303, D4309, D4310). */
@@ -31,8 +33,20 @@ export const EDIT_PROVIDERS: Provider[] = [
   OrderEditedOutbox,
   {
     provide: OrderEditService,
-    useFactory: (...[orders, projection, editor, repricer, discounts, timeline, publisher, administrator]: EditDeps) =>
-      new OrderEditService({ orders, projection, editor, repricer, discounts, timeline, publisher, administrator }),
+    useFactory: (
+      ...[orders, projection, editor, repricer, discounts, timeline, publisher, administrator, signals]: EditDeps
+    ) =>
+      new OrderEditService({
+        orders,
+        projection,
+        editor,
+        repricer,
+        discounts,
+        timeline,
+        publisher,
+        administrator,
+        signals,
+      }),
     inject: [
       CodOrderRows,
       CodOrderEditProjection,
@@ -42,6 +56,7 @@ export const EDIT_PROVIDERS: Provider[] = [
       ORDER_TIMELINE_WRITER,
       OrderEditedOutbox,
       ActingAdministrator,
+      ORDER_OPS_SIGNALS,
     ],
   },
 ];
