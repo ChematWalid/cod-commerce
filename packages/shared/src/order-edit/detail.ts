@@ -1,4 +1,126 @@
+import type { Attribution, OrderChannel } from '../intake';
+import type { OrderStatus } from '../statuses/order-statuses';
+import type { StatusColor } from '../orders/status-colors';
+import type { CustomFieldValues } from './custom-fields';
+import type { ShippingPriceSource } from './edit';
+
 /** What the order detail page may offer beyond the order's own state; the server decides (D4306, ADR 0017). */
 export interface OrderDetailCapabilities {
   ban: boolean;
+}
+
+/**
+ * The actions the detail page may list (D4308), computed by the server from the order's state, the caller's
+ * permissions on its store and the order's facts. Exchange is never listed until P5.S3.
+ */
+export const ORDER_DETAIL_ACTIONS = [
+  'confirm',
+  'cancel',
+  'restore',
+  'schedule',
+  'unschedule',
+  'set_custom_status',
+  'mark_spam',
+  'trust_device',
+  'duplicate',
+  'edit',
+  'discount',
+] as const;
+
+/** One of the {@link ORDER_DETAIL_ACTIONS}. */
+export type OrderDetailAction = (typeof ORDER_DETAIL_ACTIONS)[number];
+
+/** Where the parcel is: an i18n key the dashboard translates, never prose. */
+export const DELIVERY_PILLS = [
+  'not_shipped',
+  'in_transit',
+  'partially_delivered',
+  'delivered',
+  'returned',
+  'canceled',
+] as const;
+/** One of the {@link DELIVERY_PILLS}. */
+export type DeliveryPill = (typeof DELIVERY_PILLS)[number];
+
+/** Where the cash is (cash on delivery): an i18n key. */
+export const PAYMENT_PILLS = ['pending', 'partially_collected', 'collected', 'not_due'] as const;
+/** One of the {@link PAYMENT_PILLS}. */
+export type PaymentPill = (typeof PAYMENT_PILLS)[number];
+
+/** How far an edit may reach (see order-ops' `editReachOf`). */
+export type OrderEditReach = 'all' | 'contact' | 'note-only';
+
+/** One line of an order at the price it was placed at (whole DZD); `name` is null when the variant is gone. */
+export interface OrderDetailItem {
+  variantId: string;
+  productId: string | null;
+  name: string | null;
+  sku: string | null;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  /** The price before any offer; null on a line recorded before it was kept. */
+  originalUnitPrice: number | null;
+  kind: 'cart' | 'gift' | 'addon';
+}
+
+/** A discount line: an offer's order discount, or a manual row an agent added (D4303). */
+export type OrderDetailDiscount =
+  | { kind: 'offer'; offerId: string; code: string | null; amount: number }
+  | { kind: 'manual'; id: string; amount: number; note: string; actorId: string; createdAt: Date };
+
+/** The money of an order, whole DZD: `total = subtotal − discountTotal + shipping`. */
+export interface OrderDetailTotals {
+  subtotal: number;
+  shipping: number;
+  shippingPriceSource: ShippingPriceSource;
+  discountTotal: number;
+  total: number;
+  itemCount: number;
+}
+
+/** The buyer; `phone` is null for a masked order (quota, P9.S1). */
+export interface OrderDetailBuyer {
+  name: string;
+  phone: string | null;
+  wilayaCode: string;
+  communeOns: string;
+  address: string | null;
+  deliveryType: 'home' | 'stopdesk';
+  note: string | null;
+}
+
+/** An administrator named on the page (a comment's author, a discount's actor). */
+export interface OrderDetailPerson {
+  id: string;
+  name: string;
+}
+
+/** `GET /orders/:id/detail` (D4308): the order page's shell in one round trip. */
+export interface OrderDetail {
+  id: string;
+  storeId: string;
+  orderNumber: string | null;
+  createdAt: Date;
+  status: OrderStatus;
+  customStatus: { id: string; name: string; color: StatusColor } | null;
+  isSpam: boolean;
+  scheduledAt: Date | null;
+  confirmedAt: Date | null;
+  cancelReasonId: string | null;
+  pills: { delivery: DeliveryPill; payment: PaymentPill };
+  items: OrderDetailItem[];
+  totals: OrderDetailTotals;
+  discounts: OrderDetailDiscount[];
+  buyer: OrderDetailBuyer;
+  /** The administrator the order is assigned to; null for none. */
+  assigneeId: string | null;
+  source: { channel: OrderChannel; source: string; attribution: Attribution | null };
+  customFields: { values: CustomFieldValues; missingFields: string[] };
+  /** The names of the authors of the live comments and of the manual discounts' actors. */
+  people: OrderDetailPerson[];
+  allowedActions: OrderDetailAction[];
+  editable: boolean;
+  editReach: OrderEditReach;
+  capabilities: OrderDetailCapabilities;
 }

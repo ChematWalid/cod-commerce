@@ -26,4 +26,16 @@ export class ActionStores {
       work({ ...reach, scope: new RequestTenantScope(txCtx, businessId) }),
     );
   }
+
+  /**
+   * The stores on which the caller holds each of `permissions` and may list orders (D4117); a permission held nowhere
+   * maps to an empty set.
+   */
+  async holdings(
+    ctx: RequestContext,
+    permissions: readonly PermissionKey[],
+  ): Promise<ReadonlyMap<PermissionKey, ReadonlySet<string>>> {
+    const reaches = await Promise.all(permissions.map((permission) => this.reach.reachOf(ctx, permission)));
+    return new Map(permissions.map((permission, index) => [permission, new Set(reaches[index]?.storeIds ?? [])]));
+  }
 }

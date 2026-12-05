@@ -16,6 +16,9 @@ import { CustomFieldActions } from './api/custom-fields/custom-field-actions';
 import { DeliveryOptions } from './api/delivery/delivery-options';
 import { DeliveryOptionsController } from './api/delivery/delivery-options.controller';
 import { DeliveryOptionsResolver } from './api/delivery/delivery-options.resolver';
+import { OrderDetailController } from './api/detail/order-detail.controller';
+import { OrderDetailResolver } from './api/detail/order-detail.resolver';
+import { OrderDetails } from './api/detail/order-details';
 import { OrderDiscounts } from './api/discounts/order-discounts';
 import { OrderDiscountsController } from './api/discounts/order-discounts.controller';
 import { OrderDiscountsResolver } from './api/discounts/order-discounts.resolver';
@@ -44,6 +47,8 @@ import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
 import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
+import { BAN_CAPABILITY_REGISTRAR } from './infrastructure/detail/ban-capability.registry';
+import { DETAIL_PROVIDERS } from './infrastructure/detail/detail.providers';
 import { DISCOUNT_PROVIDERS } from './infrastructure/discounts/discounts.providers';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
 import { EDIT_PROVIDERS } from './infrastructure/edit/edit.providers';
@@ -65,6 +70,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   OrderDiscountsController,
   DeliveryOptionsController,
   ClientHistoryController,
+  OrderDetailController,
 ];
 
 /**
@@ -101,6 +107,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     DeliveryOptions,
     ...CUSTOM_FIELDS_PROVIDERS,
     ...CLIENT_HISTORY_PROVIDERS,
+    ...DETAIL_PROVIDERS,
+    OrderDetails,
     ClientHistories,
     CustomFieldActions,
     OrderEdits,
@@ -112,7 +120,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     OrderOpsTranslations,
     OrderDuplicates,
   ],
-  exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER],
+  exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER, BAN_CAPABILITY_REGISTRAR],
   controllers: ORDER_OPS_REST_CONTROLLERS,
   adminApiExtensions: {
     schema: orderOpsAdminApiSchema,
@@ -126,6 +134,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       OrderDiscountsResolver,
       DeliveryOptionsResolver,
       ClientHistoryResolver,
+      OrderDetailResolver,
     ],
   },
   configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),

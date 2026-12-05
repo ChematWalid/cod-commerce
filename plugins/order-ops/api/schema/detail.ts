@@ -1,0 +1,108 @@
+import gql from 'graphql-tag';
+
+/** The order detail read model on the Admin API (P4.S3 Task 11, D4306, D4308). */
+export const detailAdminApiSchema = gql`
+  "A line of an order at the price it was placed at; \`kind\` is \`cart\`, \`gift\` or \`addon\`."
+  type CodOrderDetailItem {
+    variantId: String!
+    productId: String
+    name: String
+    sku: String
+    quantity: Int!
+    unitPrice: Int!
+    lineTotal: Int!
+    originalUnitPrice: Int
+    kind: String!
+  }
+
+  "A discount line: \`kind\` \`offer\` (offerId, code) or \`manual\` (id, note, actorId, createdAt)."
+  type CodOrderDetailDiscount {
+    kind: String!
+    amount: Int!
+    offerId: String
+    code: String
+    id: String
+    note: String
+    actorId: String
+    createdAt: DateTime
+  }
+
+  "The money of an order in whole DZD; \`shippingPriceSource\` is \`quote\` or \`manual\`."
+  type CodOrderDetailTotals {
+    subtotal: Int!
+    shipping: Int!
+    shippingPriceSource: String!
+    discountTotal: Int!
+    total: Int!
+    itemCount: Int!
+  }
+
+  "The buyer; \`phone\` is null for a masked order."
+  type CodOrderDetailBuyer {
+    name: String!
+    phone: String
+    wilayaCode: String!
+    communeOns: String!
+    address: String
+    deliveryType: String!
+    note: String
+  }
+
+  type CodOrderDetailPills {
+    delivery: String!
+    payment: String!
+  }
+
+  type CodOrderDetailSource {
+    channel: String!
+    source: String!
+    attribution: JSON
+  }
+
+  type CodOrderDetailCustomFields {
+    values: JSON!
+    missingFields: [String!]!
+  }
+
+  "An administrator named on the page: a live comment's author or a manual discount's actor."
+  type CodOrderDetailPerson {
+    id: String!
+    name: String!
+  }
+
+  type CodOrderDetailCapabilities {
+    ban: Boolean!
+  }
+
+  "The order page's shell in one read; \`allowedActions\` are the caller's on this order's store."
+  type CodOrderDetail {
+    id: String!
+    storeId: String!
+    orderNumber: String
+    createdAt: DateTime!
+    status: String!
+    customStatus: CodOrderCustomStatus
+    isSpam: Boolean!
+    scheduledAt: DateTime
+    confirmedAt: DateTime
+    cancelReasonId: String
+    pills: CodOrderDetailPills!
+    items: [CodOrderDetailItem!]!
+    totals: CodOrderDetailTotals!
+    discounts: [CodOrderDetailDiscount!]!
+    buyer: CodOrderDetailBuyer!
+    assigneeId: String
+    source: CodOrderDetailSource!
+    customFields: CodOrderDetailCustomFields!
+    people: [CodOrderDetailPerson!]!
+    allowedActions: [String!]!
+    editable: Boolean!
+    "How far an edit reaches: \`all\`, \`contact\` or \`note-only\`."
+    editReach: String!
+    capabilities: CodOrderDetailCapabilities!
+  }
+
+  extend type Query {
+    codOrderDetail(id: String!): CodOrderDetail!
+  }
+`;

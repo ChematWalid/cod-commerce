@@ -1,0 +1,131 @@
+import { COD_ORDER_STATES, type CodOrderState, type OrderDetailAction, type PermissionKey } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { type ActionFlags, allowedActionsOf } from '../../domain/detail/allowed-actions';
+
+const ALL_PERMISSIONS: readonly PermissionKey[] = [
+  'orders.view',
+  'orders.confirm',
+  'orders.cancel',
+  'orders.schedule',
+  'orders.edit',
+  'orders.create',
+  'orders.discount',
+];
+const FLAGS: ActionFlags = { hasDevice: true, isSpam: false, editReach: 'all' };
+
+const allowed = (status: CodOrderState, permissions = ALL_PERMISSIONS, flags = FLAGS): OrderDetailAction[] =>
+  allowedActionsOf(status, new Set(permissions), flags);
+
+describe('allowedActionsOf, per status with every permission', () => {
+  const EDITABLE: ActionFlags = FLAGS;
+  const CONTACT: ActionFlags = { ...FLAGS, editReach: 'contact' };
+  const NOTE_ONLY: ActionFlags = { ...FLAGS, editReach: 'note-only' };
+  const OFTEN: OrderDetailAction[] = ['set_custom_status', 'trust_device', 'duplicate'];
+
+  it.each<[CodOrderState, ActionFlags, OrderDetailAction[]]>([
+    [
+      'Pending',
+      EDITABLE,
+      [
+        'confirm',
+        'cancel',
+        'schedule',
+        'set_custom_status',
+        'mark_spam',
+        'trust_device',
+        'duplicate',
+        'edit',
+        'discount',
+      ],
+    ],
+    [
+      'Scheduled',
+      EDITABLE,
+      [
+        'confirm',
+        'cancel',
+        'schedule',
+        'unschedule',
+        'set_custom_status',
+        'trust_device',
+        'duplicate',
+        'edit',
+        'discount',
+      ],
+    ],
+    ['Confirmed', EDITABLE, ['cancel', ...OFTEN, 'edit', 'discount']],
+    ['Cancelled', NOTE_ONLY, ['restore', ...OFTEN]],
+    ['Shipped', CONTACT, [...OFTEN, 'edit']],
+    ['Delivered', NOTE_ONLY, OFTEN],
+    ['Returned', NOTE_ONLY, OFTEN],
+  ])('%s lists exactly its moves', (status, flags, expected) => {
+    // Act
+    const actions = allowed(status, ALL_PERMISSIONS, flags);
+
+    // Assert
+    expect(actions).toEqual(expected);
+  });
+
+  it('never lists an exchange', () => {
+    expect(COD_ORDER_STATES.flatMap((state) => allowed(state))).not.toContain('exchange');
+  });
+});
+
+describe('allowedActionsOf, per permission', () => {
+  const permissionOf: Record<string, PermissionKey> = {
+    confirm: 'orders.confirm',
+    cancel: 'orders.cancel',
+    schedule: 'orders.schedule',
+    set_custom_status: 'orders.edit',
+    mark_spam: 'orders.edit',
+    trust_device: 'orders.edit',
+    edit: 'orders.edit',
+    duplicate: 'orders.create',
+    discount: 'orders.discount',
+  };
+
+  it.each(Object.entries(permissionOf))('%s needs %s', (action, permission) => {
+    // Arrange
+    const without = ALL_PERMISSIONS.filter((held) => held !== permission);
+
+    // Act
+    const withIt = allowed('Pending');
+    const withoutIt = allowed('Pending', without);
+
+    // Assert
+    expect(withIt).toContain(action);
+    expect(withoutIt).not.toContain(action);
+  });
+
+  it('lists nothing for a caller holding only orders.view', () => {
+    expect(allowed('Pending', ['orders.view'])).toEqual([]);
+  });
+
+  it('shares orders.cancel between cancel and restore and orders.schedule between schedule and unschedule', () => {
+    expect(allowed('Cancelled', ['orders.cancel'])).toEqual(['restore']);
+    expect(allowed('Scheduled', ['orders.schedule'])).toEqual(['schedule', 'unschedule']);
+  });
+});
+
+describe('allowedActionsOf, per fact', () => {
+  it('lists trust-device only for an order that has a device', () => {
+    expect(allowed('Pending', ALL_PERMISSIONS, { ...FLAGS, hasDevice: false })).not.toContain('trust_device');
+  });
+
+  it('lists mark-spam only for a pending order not yet flagged', () => {
+    expect(allowed('Pending', ALL_PERMISSIONS, { ...FLAGS, isSpam: true })).not.toContain('mark_spam');
+    expect(allowed('Scheduled')).not.toContain('mark_spam');
+  });
+
+  it('lists edit for a dispatched order (contact only) but discount only while fully editable', () => {
+    // Arrange
+    const dispatched: ActionFlags = { ...FLAGS, editReach: 'contact' };
+
+    // Act
+    const actions = allowed('Shipped', ALL_PERMISSIONS, dispatched);
+
+    // Assert
+    expect(actions).toContain('edit');
+    expect(actions).not.toContain('discount');
+  });
+});

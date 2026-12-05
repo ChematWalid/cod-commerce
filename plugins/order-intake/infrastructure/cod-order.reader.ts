@@ -1,5 +1,12 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type { CodOrderState, CustomFieldValues, OrderChannel, ShippingPriceSource, TenantScope } from '@cod/shared';
+import type {
+  Attribution,
+  CodOrderState,
+  CustomFieldValues,
+  OrderChannel,
+  ShippingPriceSource,
+  TenantScope,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
@@ -54,6 +61,13 @@ export interface CodOrderEditSource {
   readonly appliedOffers: readonly AppliedOfferRecord[];
   readonly buyerOrdersBefore: number;
   readonly items: readonly CodOrderEditItem[];
+}
+
+/** Where an order came from (D4306): its channel, its source text and the attribution the buyer arrived with. */
+export interface CodOrderSourceView {
+  readonly channel: OrderChannel;
+  readonly source: string;
+  readonly attribution: Attribution | null;
 }
 
 /** One order of a buyer's history (D4305): no buyer field, the phone is the asked order's. */
@@ -123,6 +137,12 @@ export class CodOrderReader {
   async customFieldValuesOf(scope: TenantScope, codOrderId: string): Promise<CustomFieldValues> {
     const row = await this.orders.findOne(scope, { id: codOrderId });
     return row?.customFieldValues ?? {};
+  }
+
+  /** Where the business's order `id` came from (D4306); null for an unknown or another business's id. */
+  async sourceOf(scope: TenantScope, id: string): Promise<CodOrderSourceView | null> {
+    const row = await this.orders.findOne(scope, { id });
+    return row === null ? null : { channel: row.channel, source: row.source, attribution: row.attribution };
   }
 
   /** The business's order `id` as an edit rebuilds it, lines in placement order; null for none (D4310). */

@@ -1,5 +1,6 @@
 import type { SweptOperation, SweptRoute } from './endpoint-sweep';
 import { CLIENT_HISTORY_OPERATIONS, CLIENT_HISTORY_ROUTES } from './order-ops-client-history-operations';
+import { ORDER_DETAIL_OPERATIONS, ORDER_DETAIL_ROUTES } from './order-ops-detail-operations';
 import { CREATE_OPERATIONS, CREATE_ROUTES } from './order-ops-create-operations';
 import { CUSTOM_FIELD_OPERATIONS, CUSTOM_FIELD_ROUTES } from './order-ops-custom-field-operations';
 
@@ -45,10 +46,17 @@ const EDIT_OPERATIONS: readonly SweptOperation<EditTarget>[] = [
 ];
 
 /** Every P4.S3 endpoint the matrix sweeps: custom fields (Task 9), the edit (Task 5) and the create (Task 10). */
-export const DETAIL_ROUTES = [...CUSTOM_FIELD_ROUTES, ...EDIT_ROUTES, ...CREATE_ROUTES, ...CLIENT_HISTORY_ROUTES];
+export const DETAIL_ROUTES = [
+  ...CUSTOM_FIELD_ROUTES,
+  ...EDIT_ROUTES,
+  ...CREATE_ROUTES,
+  ...CLIENT_HISTORY_ROUTES,
+  ...ORDER_DETAIL_ROUTES,
+];
 export const DETAIL_OPERATIONS = [
   ...CUSTOM_FIELD_OPERATIONS,
   ...EDIT_OPERATIONS,
   ...CREATE_OPERATIONS,
   ...CLIENT_HISTORY_OPERATIONS,
+  ...ORDER_DETAIL_OPERATIONS,
 ];

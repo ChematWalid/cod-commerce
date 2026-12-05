@@ -4,6 +4,7 @@
  * the isolation sweep calls every `not-found` entry with another business's ids.
  */
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { DETAIL_ROUTES } from './endpoint-registry-detail';
 import { DISCOUNT_ROUTES } from './endpoint-registry-discounts';
 import {
   CONTACT_BODY,
@@ -117,6 +118,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     () => EDIT_BODY,
   ),
   ...DISCOUNT_ROUTES,
+  ...DETAIL_ROUTES,
   onOrder(
     '/orders/:id/edit',
     'orders.edit',

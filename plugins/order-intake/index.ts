@@ -29,6 +29,7 @@ export {
   type CodOrderHistoryRow,
   type CodOrderLineView,
   type CodOrderPhoneHistory,
+  type CodOrderSourceView,
   CodOrderReader,
   type CodOrderView,
 } from './infrastructure/cod-order.reader';

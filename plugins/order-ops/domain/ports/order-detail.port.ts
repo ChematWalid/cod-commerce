@@ -1,0 +1,65 @@
+import type { Attribution, OrderChannel, TenantScope } from '@cod/shared';
+
+/** What the catalogue calls a variant. */
+export interface VariantName {
+  readonly name: string;
+  readonly sku: string;
+}
+
+/** Names order lines from the catalogue, on the order's store channel. */
+export interface VariantNames {
+  /** The names of the variants the catalogue still holds; a deleted variant is absent. */
+  namesOf(
+    scope: TenantScope,
+    storeId: string,
+    variantIds: readonly string[],
+  ): Promise<ReadonlyMap<string, VariantName>>;
+}
+
+/** Where an order came from, as the `cod_order` row records it. */
+export interface OrderSource {
+  readonly channel: OrderChannel;
+  readonly source: string;
+  readonly attribution: Attribution | null;
+  /** The phone is hidden (quota, P9.S1). */
+  readonly isMasked: boolean;
+}
+
+/** Reads where an order came from (D4306). */
+export interface OrderSourceReader {
+  sourceOf(scope: TenantScope, codOrderId: string): Promise<OrderSource | null>;
+}
+
+/** A manual discount row (D4303); `actorId` is the administrator who added it. */
+export interface ManualDiscountRow {
+  readonly id: string;
+  readonly amount: number;
+  readonly note: string;
+  readonly actorId: number;
+  readonly createdAt: Date;
+}
+
+/** Lists an order's manual discounts, oldest first. */
+export interface ManualDiscountLister {
+  listOf(scope: TenantScope, codOrderId: string): Promise<readonly ManualDiscountRow[]>;
+}
+
+/** Resolves administrator ids to display names. */
+export interface AdministratorNames {
+  /** The name of each administrator the platform still holds; an unknown id is absent. */
+  namesOf(scope: TenantScope, ids: readonly number[]): Promise<ReadonlyMap<number, string>>;
+}
+
+/**
+ * Whether the order's buyer can be banned from the detail page (D4306). Another plugin registers it once both the
+ * block dialog (P4.S7) and the ban endpoint (P4.S5) exist; until then nothing is registered and the answer is false.
+ */
+export interface BanCapability {
+  canBan(scope: TenantScope, storeId: string): Promise<boolean>;
+}
+
+/** What another plugin sees behind `BAN_CAPABILITY_REGISTRAR`. */
+export interface BanCapabilityRegistrar {
+  /** @throws Error when a capability is already registered. */
+  register(capability: BanCapability): void;
+}

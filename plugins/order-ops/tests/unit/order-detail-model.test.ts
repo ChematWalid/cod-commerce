@@ -1,0 +1,150 @@
+import { COD_ORDER_STATES, DELIVERY_PILLS, PAYMENT_PILLS } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import type { EditItem } from '../../domain/edit/cart';
+import { buyerViewOf, discountLinesOf, itemViewsOf, pillsOf, totalsOf } from '../../domain/detail/read-model';
+
+const item = (over: Partial<EditItem> = {}): EditItem => ({
+  variantId: '10',
+  productId: '5',
+  quantity: 2,
+  unitPrice: 1000,
+  totalPrice: 2000,
+  offerIds: [],
+  kind: 'cart',
+  originalUnitPrice: 1200,
+  giftOfferId: null,
+  addonOfferId: null,
+  parentVariantId: null,
+  ...over,
+});
+
+describe('totalsOf', () => {
+  it('derives the shipping from the total, the discounts and the lines', () => {
+    // Arrange
+    const order = {
+      total: 2450,
+      discountTotal: 150,
+      shippingPriceSource: 'quote',
+      items: [item(), item({ totalPrice: 600, quantity: 1 })],
+    } as const;
+
+    // Act
+    const totals = totalsOf(order);
+
+    // Assert
+    expect(totals).toEqual({
+      subtotal: 2600,
+      shipping: 0 + 2450 + 150 - 2600,
+      shippingPriceSource: 'quote',
+      discountTotal: 150,
+      total: 2450,
+      itemCount: 3,
+    });
+  });
+
+  it('keeps a typed shipping price source and a free delivery at zero', () => {
+    expect(
+      totalsOf({
+        total: 1850,
+        discountTotal: 150,
+        shippingPriceSource: 'manual',
+        items: [item({ totalPrice: 1850 + 150 })],
+      }),
+    ).toMatchObject({
+      shipping: 0,
+      shippingPriceSource: 'manual',
+    });
+  });
+});
+
+describe('itemViewsOf', () => {
+  it('names a line from its variant, marks gifts and add-ons, and reads a null kind as a cart line', () => {
+    // Arrange
+    const names = new Map([['10', { name: 'Blue shirt', sku: 'SH-B' }]]);
+
+    // Act
+    const views = itemViewsOf(
+      [
+        item(),
+        item({ variantId: '11', kind: 'gift', unitPrice: 0, totalPrice: 0 }),
+        item({ variantId: '12', kind: null }),
+      ],
+      names,
+    );
+
+    // Assert
+    expect(views.map(({ name, sku, kind }) => [name, sku, kind])).toEqual([
+      ['Blue shirt', 'SH-B', 'cart'],
+      [null, null, 'gift'],
+      [null, null, 'cart'],
+    ]);
+    expect(views[0]).toMatchObject({ unitPrice: 1000, lineTotal: 2000, originalUnitPrice: 1200 });
+  });
+});
+
+describe('buyerViewOf', () => {
+  const buyer = {
+    customerName: 'Amina',
+    phoneE164: '+213555123456',
+    wilayaCode: '16',
+    communeOns: '1601',
+    address: 'Rue 1',
+    deliveryType: 'home',
+    buyerNote: null,
+  } as const;
+
+  it('shows the phone of an order that is not masked', () => {
+    expect(buyerViewOf(buyer, false)).toMatchObject({ name: 'Amina', phone: '+213555123456', communeOns: '1601' });
+  });
+
+  it('hides the phone of a masked order and leaves it nowhere in the view', () => {
+    expect(JSON.stringify(buyerViewOf(buyer, true))).not.toContain('555123456');
+    expect(buyerViewOf(buyer, true).phone).toBeNull();
+  });
+});
+
+describe('discountLinesOf', () => {
+  it('lists the engine discounts then the manual rows, and skips the manual sum item of the stored JSON', () => {
+    // Arrange
+    const stored = JSON.stringify([
+      { amount: 100, offerId: '7', code: 'WELCOME' },
+      { amount: 50, offerId: '8' },
+      { amount: 30, kind: 'manual' },
+    ]);
+    const manual = [{ id: '90', amount: 30, note: 'Loyal', actorId: 3, createdAt: new Date('2026-12-01T10:00:00Z') }];
+
+    // Act
+    const lines = discountLinesOf(stored, manual);
+
+    // Assert
+    expect(lines).toEqual([
+      { kind: 'offer', offerId: '7', code: 'WELCOME', amount: 100 },
+      { kind: 'offer', offerId: '8', code: null, amount: 50 },
+      { kind: 'manual', id: '90', amount: 30, note: 'Loyal', actorId: '3', createdAt: manual[0]?.createdAt },
+    ]);
+  });
+
+  it('lists none for an order without stored discounts', () => {
+    expect(discountLinesOf(null, [])).toEqual([]);
+    expect(discountLinesOf('', [])).toEqual([]);
+  });
+});
+
+describe('pillsOf', () => {
+  it('gives every state a delivery and a payment pill the shared lists name', () => {
+    for (const state of COD_ORDER_STATES) {
+      const { delivery, payment } = pillsOf(state);
+      expect(DELIVERY_PILLS).toContain(delivery);
+      expect(PAYMENT_PILLS).toContain(payment);
+    }
+  });
+
+  it('reads the pills from the parcel and the cash', () => {
+    expect(pillsOf('Pending')).toEqual({ delivery: 'not_shipped', payment: 'pending' });
+    expect(pillsOf('Shipped')).toEqual({ delivery: 'in_transit', payment: 'pending' });
+    expect(pillsOf('PartiallyDelivered')).toEqual({ delivery: 'partially_delivered', payment: 'partially_collected' });
+    expect(pillsOf('Delivered')).toEqual({ delivery: 'delivered', payment: 'collected' });
+    expect(pillsOf('Returned')).toEqual({ delivery: 'returned', payment: 'not_due' });
+    expect(pillsOf('Cancelled')).toEqual({ delivery: 'canceled', payment: 'not_due' });
+  });
+});

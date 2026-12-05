@@ -3,6 +3,7 @@ import { orderEditAdminApiSchema } from '../edit/edit-schema';
 import { actionsAdminApiSchema } from './actions';
 import { clientHistoryAdminApiSchema } from './client-history';
 import { customFieldsAdminApiSchema } from './custom-fields';
+import { detailAdminApiSchema } from './detail';
 import { discountsAdminApiSchema } from './discounts';
 import { duplicateAdminApiSchema } from './duplicate';
 import { settingsAdminApiSchema } from './settings';
@@ -22,4 +23,5 @@ export const orderOpsAdminApiSchema = gql`
   ${orderEditAdminApiSchema}
   ${discountsAdminApiSchema}
   ${clientHistoryAdminApiSchema}
+  ${detailAdminApiSchema}
 `;

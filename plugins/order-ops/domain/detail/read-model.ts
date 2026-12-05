@@ -1,0 +1,111 @@
+import type {
+  CodOrderState,
+  DeliveryPill,
+  OrderDetailBuyer,
+  OrderDetailDiscount,
+  OrderDetailItem,
+  OrderDetailTotals,
+  PaymentPill,
+  ShippingPriceSource,
+} from '@cod/shared';
+import { z } from 'zod';
+import type { EditItem } from '../edit/cart';
+import type { EditBuyer } from '../edit/edit-diff';
+import { engineDiscountsOf } from '../edit/manual-adjustment';
+import type { ManualDiscountRow, VariantName } from '../ports/order-detail.port';
+
+/** The delivery and payment pills of a state (D4308): data the dashboard translates, never composed in the UI. */
+const PILLS: Readonly<Record<CodOrderState, { delivery: DeliveryPill; payment: PaymentPill }>> = {
+  Pending: { delivery: 'not_shipped', payment: 'pending' },
+  Scheduled: { delivery: 'not_shipped', payment: 'pending' },
+  Confirmed: { delivery: 'not_shipped', payment: 'pending' },
+  PartiallyShipped: { delivery: 'in_transit', payment: 'pending' },
+  Shipped: { delivery: 'in_transit', payment: 'pending' },
+  PartiallyDelivered: { delivery: 'partially_delivered', payment: 'partially_collected' },
+  Delivered: { delivery: 'delivered', payment: 'collected' },
+  Returned: { delivery: 'returned', payment: 'not_due' },
+  Cancelled: { delivery: 'canceled', payment: 'not_due' },
+};
+
+/** The pills of an order in `status`. */
+export const pillsOf = (status: CodOrderState): { delivery: DeliveryPill; payment: PaymentPill } => PILLS[status];
+
+/** What the totals need of an order. */
+interface PricedOrder {
+  readonly total: number;
+  readonly discountTotal: number;
+  readonly shippingPriceSource: ShippingPriceSource;
+  readonly items: readonly Pick<EditItem, 'totalPrice' | 'quantity'>[];
+}
+
+/**
+ * The money of an order. The shipping price is never stored: it is `total + discountTotal − Σ line totals`, which
+ * holds for every row (the identity `total = subtotal − discountTotal + shipping`).
+ */
+export function totalsOf(order: PricedOrder): OrderDetailTotals {
+  const subtotal = order.items.reduce((sum, { totalPrice }) => sum + totalPrice, 0);
+  return {
+    subtotal,
+    shipping: order.total + order.discountTotal - subtotal,
+    shippingPriceSource: order.shippingPriceSource,
+    discountTotal: order.discountTotal,
+    total: order.total,
+    itemCount: order.items.reduce((sum, { quantity }) => sum + quantity, 0),
+  };
+}
+
+/** The lines of an order, each named from its variant when the catalogue still has it. */
+export function itemViewsOf(items: readonly EditItem[], names: ReadonlyMap<string, VariantName>): OrderDetailItem[] {
+  return items.map((item) => ({
+    variantId: item.variantId,
+    productId: item.productId,
+    name: names.get(item.variantId)?.name ?? null,
+    sku: names.get(item.variantId)?.sku ?? null,
+    quantity: item.quantity,
+    unitPrice: item.unitPrice,
+    lineTotal: item.totalPrice,
+    originalUnitPrice: item.originalUnitPrice,
+    kind: item.kind ?? 'cart',
+  }));
+}
+
+/** The buyer for the page: a masked order (quota, P9.S1) carries no phone anywhere in the view. */
+export function buyerViewOf(buyer: EditBuyer, isMasked: boolean): OrderDetailBuyer {
+  return {
+    name: buyer.customerName,
+    phone: isMasked ? null : buyer.phoneE164,
+    wilayaCode: buyer.wilayaCode,
+    communeOns: buyer.communeOns,
+    address: buyer.address,
+    deliveryType: buyer.deliveryType,
+    note: buyer.buyerNote,
+  };
+}
+
+const engineDiscountSchema = z.array(
+  z.object({ amount: z.number().int(), offerId: z.string(), code: z.string().optional() }),
+);
+
+/**
+ * The order's discount lines: the engine's, read from the stored `quoteDiscounts` (its manual sum item left out),
+ * then the manual rows an agent added (D4303).
+ *
+ * @throws {z.ZodError} when the stored JSON is not the engine's list.
+ */
+export function discountLinesOf(
+  quoteDiscounts: string | null,
+  manual: readonly ManualDiscountRow[],
+): OrderDetailDiscount[] {
+  const engine = engineDiscountSchema.parse(JSON.parse(engineDiscountsOf(quoteDiscounts)));
+  return [
+    ...engine.map(({ offerId, code, amount }) => ({ kind: 'offer' as const, offerId, code: code ?? null, amount })),
+    ...manual.map(({ id, amount, note, actorId, createdAt }) => ({
+      kind: 'manual' as const,
+      id,
+      amount,
+      note,
+      actorId: String(actorId),
+      createdAt,
+    })),
+  ];
+}

@@ -1,6 +1,7 @@
 /** Every Admin API operation the plugin's resolvers declare, by feature. */
 import type { PermissionKey } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { DETAIL_OPERATIONS } from './endpoint-registry-detail';
 import { DISCOUNT_OPERATIONS } from './endpoint-registry-discounts';
 import {
   CONTACT_BODY,
@@ -179,6 +180,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   },
   editOperation('codOrderEditPreview', 'query'),
   ...DISCOUNT_OPERATIONS,
+  ...DETAIL_OPERATIONS,
   editOperation('editCodOrder', 'mutation'),
   {
     operation: 'codOrderClientHistory',
