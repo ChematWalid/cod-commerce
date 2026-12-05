@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { idSchema } from '../ids/id-schema';
+import { INT_COLUMN_MAX } from '../catalog/constants';
+import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { ORDER_STATUSES } from '../statuses/order-statuses';
 import { ORDER_DELIVERY_TYPES } from './duplicate-order';
 import type { CodOrderState } from './status-map';
@@ -52,10 +53,10 @@ const DAY_MS = 86_400_000;
 const WILAYA_CODE = /^\d{1,2}$/;
 
 /** URL text lists are comma separated; an API body sends an array. Empty entries are dropped. */
-const listOf = <Item extends z.ZodType>(item: Item) =>
+const listOf = <Item extends z.ZodType>(item: Item, max = ORDER_LIST_FILTER_MAX_VALUES) =>
   z.preprocess(
     (value) => (typeof value === 'string' ? value.split(',').filter((part) => part !== '') : value),
-    z.array(item).max(ORDER_LIST_FILTER_MAX_VALUES),
+    z.array(item).max(max),
   );
 
 /** URL text carries booleans as `true` and `false`. */
@@ -95,8 +96,9 @@ export const orderListQuerySchema = z
     excludedStatuses: listOf(listStatus).optional(),
     customStatusId: idSchema.optional(),
     wilayaCodes: listOf(z.string().regex(WILAYA_CODE)).optional(),
-    productId: idSchema.optional(),
-    variantId: idSchema.optional(),
+    // Vendure core ids, compared with the int columns of `cod_order_item`.
+    productId: coreIdSchema.optional(),
+    variantId: coreIdSchema.optional(),
     assignee: z.union([z.enum(['me', 'none']), idSchema]).optional(),
     deliveryType: z.enum(ORDER_DELIVERY_TYPES).optional(),
     duplicates: z.enum(['only', 'hide']).optional(),
@@ -104,8 +106,10 @@ export const orderListQuerySchema = z
     // Compared case-normalised, like the offers' own codes (plugins/offers `normalizeCode`: trim, upper case).
     promoCode: text.transform((code) => code.toUpperCase()).optional(),
     hasDiscount: flag.optional(),
-    itemCountMin: count(1).optional(),
-    itemCountMax: count(1).optional(),
+    itemCountMin: count(1, INT_COLUMN_MAX).optional(),
+    itemCountMax: count(1, INT_COLUMN_MAX).optional(),
+    /** The orders a page shows, as its "This page" export names them (D4209). */
+    ids: listOf(idSchema, ORDER_LIST_PAGE_MAX).optional(),
     after: text.optional(),
     before: text.optional(),
     limit: count(1, ORDER_LIST_PAGE_MAX).optional(),

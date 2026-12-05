@@ -71,15 +71,20 @@ export const ORDER_EXPORT_SCOPES = ['all', 'page'] as const;
 
 /**
  * `POST /orders/export` (D4209): one store, the list's query (the page's URL state, D4214) narrowed to it, a template
- * and a file format.
+ * and a file format. `page` names the orders the page shows in `query.ids`.
  */
-export const orderExportBodySchema = z.strictObject({
-  storeId: idSchema,
-  scope: z.enum(ORDER_EXPORT_SCOPES),
-  template: z.enum(ORDER_EXPORT_TEMPLATE_IDS),
-  format: z.enum(IMPORT_FORMATS),
-  query: orderListQuerySchema.optional(),
-});
+export const orderExportBodySchema = z
+  .strictObject({
+    storeId: idSchema,
+    scope: z.enum(ORDER_EXPORT_SCOPES),
+    template: z.enum(ORDER_EXPORT_TEMPLATE_IDS),
+    format: z.enum(IMPORT_FORMATS),
+    query: orderListQuerySchema.optional(),
+  })
+  .refine((body) => body.scope === 'all' || (body.query?.ids?.length ?? 0) > 0, {
+    message: 'a page export names the ids it shows',
+    path: ['query', 'ids'],
+  });
 
 /** A valid {@link orderExportBodySchema} body. */
 export type OrderExportBody = z.output<typeof orderExportBodySchema>;

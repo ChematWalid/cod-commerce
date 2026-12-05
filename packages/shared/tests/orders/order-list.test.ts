@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  INT_COLUMN_MAX,
   ORDER_BULK_MAX,
   ORDER_COUNT_CAP,
   ORDER_LIST_DATE_PRESETS,
@@ -107,5 +108,27 @@ describe('orderListQuerySchema (D4214)', () => {
 
   it('refuses a min item count above the max', () => {
     expect(parse({ itemCountMin: 5, itemCountMax: 2 }).success).toBe(false);
+  });
+
+  it('bounds product, variant and item count to the integer columns they compare with', () => {
+    expect(parse({ productId: String(INT_COLUMN_MAX), variantId: '7', itemCountMax: INT_COLUMN_MAX }).success).toBe(
+      true,
+    );
+    for (const bad of [
+      { productId: String(INT_COLUMN_MAX + 1) },
+      { variantId: '3000000000' },
+      { itemCountMin: INT_COLUMN_MAX + 1 },
+      { itemCountMax: INT_COLUMN_MAX + 1 },
+    ]) {
+      expect(parse(bad).success).toBe(false);
+    }
+  });
+
+  it('takes up to one page of order ids, as a comma list or an array', () => {
+    const page = Array.from({ length: ORDER_LIST_PAGE_MAX }, (_, index) => String(index + 1));
+
+    expect(parse({ ids: '11,12' }).data?.ids).toEqual(['11', '12']);
+    expect(parse({ ids: page }).success).toBe(true);
+    expect(parse({ ids: [...page, '101'] }).success).toBe(false);
   });
 });

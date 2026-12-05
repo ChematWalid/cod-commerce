@@ -71,6 +71,14 @@ describe('order export body', () => {
     expect(parsed.query).toEqual({ tab: 'ready', limit: 20 });
   });
 
+  it('takes this page as the ids it shows, and refuses a page export naming none', () => {
+    const page = { ...body, scope: 'page' };
+
+    expect(orderExportBodySchema.safeParse({ ...page, query: { ids: ['21', '22'] } }).success).toBe(true);
+    expect(orderExportBodySchema.safeParse({ ...page, query: { tab: 'ready' } }).success).toBe(false);
+    expect(orderExportBodySchema.safeParse(page).success).toBe(false);
+  });
+
   it('refuses an unknown template, format or scope, and a numeric store id', () => {
     for (const bad of [{ template: 'x' }, { format: 'pdf' }, { scope: 'ids' }, { storeId: 11 }]) {
       expect(orderExportBodySchema.safeParse({ ...body, ...bad }).success).toBe(false);
