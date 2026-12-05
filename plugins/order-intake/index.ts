@@ -7,6 +7,8 @@
 export { OrderIntakePlugin } from './order-intake.plugin';
 // Re-exported so the built `.d.ts` chain loads the `CustomOrderStates` augmentation for packages built against dist.
 export { COD_PENDING_STATE } from './infrastructure/vendure/cod-order-process';
+// Re-exported for the same reason: order-ops reads `quoteDiscounts`, `quotedUnitPrice` and the gift and add-on fields.
+export { ORDER_CUSTOM_FIELDS } from './infrastructure/vendure/order-custom-fields';
 export type { OrderIntakePluginOptions } from './infrastructure/plugin-options';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context.port';
 export { type OrderChannelConvergeFailure, OrderChannelConvergeFailedError } from './domain/errors';
