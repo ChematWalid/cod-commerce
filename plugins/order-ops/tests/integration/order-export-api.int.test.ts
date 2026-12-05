@@ -16,7 +16,24 @@ const START = `mutation ($input: JSON!) {
 }`;
 const VIEW_ALL = ['orders.view', 'orders.view-all'] as const;
 
+const STATUS = 'query ($id: String!) { codOrderExport(id: $id) { id status rowCount downloadUrl errorCode } }';
+/** Copies of one order beyond the 500 a request writes, so the export runs as a job. */
+const QUEUED_COPIES = 600;
+const SLOW_TEST_MS = 300_000;
+const POLL_MS = 500;
+const POLL_DEADLINE_MS = 240_000;
+
 const exportOf = (body: Record<string, unknown>): Promise<RestAnswer> => kit.http().rest('POST', '/orders/export', body);
+
+/** The export `id` once the worker ended it (`done` or `failed`), polled as the dashboard does. */
+async function settled(id: string): Promise<Record<string, unknown>> {
+  const deadline = Date.now() + POLL_DEADLINE_MS;
+  for (;;) {
+    const view = fieldsOf(await kit.http().rest('GET', `/orders/exports/${id}`));
+    if (view['status'] === 'done' || view['status'] === 'failed' || Date.now() > deadline) return view;
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+}
 const urlOf = (answer: RestAnswer): string => String(fieldsOf(answer)['downloadUrl']);
 
 describe('the orders export API (P4.S2 Task 8)', () => {
@@ -108,6 +125,62 @@ describe('the orders export API (P4.S2 Task 8)', () => {
 
     // Assert
     expect([answer.status, fieldsOf(answer)['code']]).toEqual([400, 'order-ops.invalid-input']);
+  });
+
+  it(
+    'queues an export above 500 orders; the worker writes the file and the status read answers it done',
+    async () => {
+      // Arrange
+      const bulk = a().stores[1];
+      const seed = await kit.place(bulk);
+      await copiesOf(kit.http(), seed.codOrderId, 700_000, QUEUED_COPIES);
+      await kit.http().asOwner(a());
+      const body = { storeId: bulk.id, scope: 'all', template: 'delivery-sheet', format: 'xlsx' };
+
+      // Act
+      const started = await exportOf(body);
+      const finished = await settled(String(fieldsOf(started)['id']));
+      const graphql = await kit.gql(STATUS, { id: fieldsOf(started)['id'] });
+
+      // Assert
+      expect(fieldsOf(started)).toMatchObject({ status: 'queued', downloadUrl: null });
+      expect(finished).toMatchObject({ status: 'done', rowCount: QUEUED_COPIES + 1, errorCode: null });
+      expect(keyOf(String(finished['downloadUrl']))).toBe(
+        `exports/b/${a().businessId}/s/${bulk.id}/exports/${String(finished['id'])}/file`,
+      );
+      expect(await fileRowsOf(suite.app, String(finished['downloadUrl']), 'xlsx')).toHaveLength(QUEUED_COPIES + 2);
+      expect(graphql.data?.['codOrderExport']).toMatchObject({ status: 'done', rowCount: QUEUED_COPIES + 1 });
+      const logged = await kit
+        .http()
+        .sql<{ actor: number | null }>(
+          'SELECT "actorAdministratorId" AS actor FROM activity_log WHERE "entityId" = $1 AND action = $2',
+          [finished['id'], ACTIVITY_ACTIONS.ORDER_EXPORTED],
+        );
+      expect(logged).toHaveLength(1);
+      expect(logged[0]?.actor).not.toBeNull();
+    },
+    SLOW_TEST_MS,
+  );
+
+  it("answers not found for another business's export and to an agent without orders.view-all", async () => {
+    // Arrange
+    await kit.http().asOwner(a());
+    const ownExport = await exportOf({ storeId: store().id, scope: 'all', template: 'everything', format: 'csv' });
+    const id = String(fieldsOf(ownExport)['id']);
+
+    // Act
+    await kit.http().asOwner(suite.fixtures.b);
+    const foreign = await kit.http().rest('GET', `/orders/exports/${id}`);
+    const foreignGraphql = await kit.gql(STATUS, { id });
+    await kit.http().asMember(a(), ['orders.view']);
+    const agent = await kit.http().rest('GET', `/orders/exports/${id}`);
+
+    // Assert
+    expect([foreign, agent].map((answer) => [answer.status, fieldsOf(answer)['code']])).toEqual([
+      [404, 'order-ops.export-not-found'],
+      [404, 'order-ops.export-not-found'],
+    ]);
+    expect(foreignGraphql.code).toBe('order-ops.export-not-found');
   });
 
   it('refuses a filter finding more orders than one export writes, before writing anything', async () => {

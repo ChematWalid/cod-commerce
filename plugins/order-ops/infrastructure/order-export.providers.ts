@@ -1,22 +1,75 @@
 import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { ExportOrdersService } from '../application/export-orders.service';
+import { OrderExportStatusService } from '../application/order-export-status.service';
+import { RunOrderExportService } from '../application/run-order-export.service';
 import { OrderExportFilesAdapter } from './order-export-files.adapter';
+import { OrderExportJobScan } from './order-export-job.scan';
+import { OrderExportJobStore } from './order-export-job.store';
+import { OrderExportQueue } from './order-export.queue';
 import { OrderExportReadsAdapter } from './order-export-reads.adapter';
+import { OrderExportReconcileSource } from './order-export.reconcile-source';
+import { OrderExportRegistration } from './order-export.registration';
+import { OrderExportUnitOfWorkAdapter } from './order-export.unit-of-work';
 import { SettingsActivityAdapter } from './settings-activity.adapter';
 
-/** The orders export (D4207): its reads and files adapters, and the use case over them and the activity adapter. */
+type Reads = OrderExportReadsAdapter;
+type Files = OrderExportFilesAdapter;
+type Jobs = OrderExportJobStore;
+type Units = OrderExportUnitOfWorkAdapter;
+type Activity = SettingsActivityAdapter;
+
+/**
+ * The orders export (D4207): its adapters, the request's use case, the worker's and the status read, and the
+ * registration of its job kind and reconcile source.
+ */
 export const ORDER_EXPORT_PROVIDERS: Provider[] = [
   OrderExportReadsAdapter,
   OrderExportFilesAdapter,
+  OrderExportJobStore,
+  OrderExportJobScan,
+  OrderExportQueue,
+  OrderExportUnitOfWorkAdapter,
+  OrderExportReconcileSource,
   {
     provide: ExportOrdersService,
+    // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
     useFactory: (
-      reads: OrderExportReadsAdapter,
-      files: OrderExportFilesAdapter,
-      activity: SettingsActivityAdapter,
+      reads: Reads,
+      files: Files,
+      jobs: Jobs,
+      units: Units,
+      queue: OrderExportQueue,
+      activity: Activity,
       ids: SnowflakeIdGeneratorPort,
-    ) => new ExportOrdersService({ reads, files, activity, ids }),
-    inject: [OrderExportReadsAdapter, OrderExportFilesAdapter, SettingsActivityAdapter, SNOWFLAKE_ID_GENERATOR],
+    ) => new ExportOrdersService({ reads, files, jobs, units, queue, activity, ids }),
+    inject: [
+      OrderExportReadsAdapter,
+      OrderExportFilesAdapter,
+      OrderExportJobStore,
+      OrderExportUnitOfWorkAdapter,
+      OrderExportQueue,
+      SettingsActivityAdapter,
+      SNOWFLAKE_ID_GENERATOR,
+    ],
   },
+  {
+    provide: RunOrderExportService,
+    // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
+    useFactory: (reads: Reads, files: Files, jobs: Jobs, units: Units, activity: Activity) =>
+      new RunOrderExportService({ reads, files, jobs, units, activity }),
+    inject: [
+      OrderExportReadsAdapter,
+      OrderExportFilesAdapter,
+      OrderExportJobStore,
+      OrderExportUnitOfWorkAdapter,
+      SettingsActivityAdapter,
+    ],
+  },
+  {
+    provide: OrderExportStatusService,
+    useFactory: (jobs: Jobs, files: Files) => new OrderExportStatusService({ jobs, files }),
+    inject: [OrderExportJobStore, OrderExportFilesAdapter],
+  },
+  OrderExportRegistration,
 ];

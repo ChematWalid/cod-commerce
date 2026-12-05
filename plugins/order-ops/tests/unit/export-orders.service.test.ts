@@ -1,9 +1,15 @@
-import { ORDER_EXPORT_MAX_ROWS, ORDER_LIST_PAGE_MAX, orderListQuerySchema, toSnowflake } from '@cod/shared';
+import {
+  ORDER_EXPORT_MAX_ROWS,
+  ORDER_EXPORT_SYNC_MAX_ROWS,
+  ORDER_LIST_PAGE_MAX,
+  orderListQuerySchema,
+  toSnowflake,
+} from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ExportOrdersService, type OrderExportRequest } from '../../application/export-orders.service';
 import { OrderExportTooManyRowsError } from '../../domain/errors';
 import type { OrderExportSource } from '../../domain/order-export';
-import { FakeExportFiles, FakeExportReads, sourceOf } from '../fakes/in-memory-exports';
+import { FakeExportFiles, FakeExportJobs, FakeExportReads, sourceOf } from '../fakes/in-memory-exports';
 
 const STORE = toSnowflake('4200000000000000001');
 const NOW = new Date('2026-12-05T10:00:00.000Z');
@@ -22,22 +28,27 @@ const requestOf = (overrides: Partial<OrderExportRequest> = {}): OrderExportRequ
 function serviceOver(rows: readonly OrderExportSource[], count = rows.length) {
   const reads = new FakeExportReads(rows, count);
   const files = new FakeExportFiles();
+  const jobs = new FakeExportJobs();
   const recorded: unknown[] = [];
+  const enqueued: unknown[] = [];
   const service = new ExportOrdersService<string>({
     reads,
     files,
-    activity: { recordExport: (_ctx, activity) => Promise.resolve(void recorded.push(activity)) },
+    jobs,
+    units: { run: (ctx, work) => work(`tx:${ctx}`) },
+    queue: { enqueue: (_ctx, ref) => Promise.resolve(void enqueued.push(ref)) },
+    activity: { recordExport: (ctx, activity) => Promise.resolve(void recorded.push([ctx, activity])) },
     ids: { next: () => '7700000000000000001' },
     now: () => NOW,
   });
-  return { service, reads, files, recorded };
+  return { service, reads, files, jobs, recorded, enqueued };
 }
 
 describe('the orders export (D4209)', () => {
   it('writes every order of the filter in one store, page after page, as a file ready to download', async () => {
     // Arrange
     const rows = Array.from({ length: 230 }, (_, index) => sourceOf(index));
-    const { service, reads, files, recorded } = serviceOver(rows);
+    const { service, reads, files, jobs, recorded } = serviceOver(rows);
 
     // Act
     const view = await service.export('ctx', requestOf());
@@ -54,8 +65,13 @@ describe('the orders export (D4209)', () => {
     expect(files.written?.rows).toHaveLength(230);
     expect(files.stored).toEqual([{ storeId: STORE, exportId: '7700000000000000001' }]);
     expect(files.download).toEqual({ name: `orders-${STORE}-2026-12-05`, format: 'csv' });
+    expect(jobs.moves).toEqual(['create:done:tx:ctx']);
+    expect(jobs.created[0]).toMatchObject({ storeId: STORE, format: 'csv', rowCount: 230, request: { script: 'fr' } });
     expect(recorded).toEqual([
-      { exportId: '7700000000000000001', storeId: STORE, template: 'delivery-sheet', format: 'csv', rowCount: 230 },
+      [
+        'tx:ctx',
+        { exportId: '7700000000000000001', storeId: STORE, template: 'delivery-sheet', format: 'csv', rowCount: 230 },
+      ],
     ]);
     expect(view).toEqual({
       id: '7700000000000000001',
@@ -83,13 +99,39 @@ describe('the orders export (D4209)', () => {
 
   it('refuses a filter finding more than the most rows an export writes, before reading or writing any', async () => {
     // Arrange
-    const { service, reads, files, recorded } = serviceOver([], ORDER_EXPORT_MAX_ROWS + 1);
+    const { service, reads, files, jobs, recorded } = serviceOver([], ORDER_EXPORT_MAX_ROWS + 1);
 
     // Act
     const started = service.export('ctx', requestOf());
 
     // Assert
     await expect(started).rejects.toThrow(OrderExportTooManyRowsError);
+    expect([reads.pages, files.stored, jobs.moves, recorded]).toEqual([[], [], [], []]);
+  });
+
+  it('queues a filter finding more orders than a request writes: the row commits first, then the worker gets it', async () => {
+    // Arrange
+    const { service, reads, files, jobs, recorded, enqueued } = serviceOver([], ORDER_EXPORT_SYNC_MAX_ROWS + 1);
+
+    // Act
+    const view = await service.export('ctx', requestOf({ format: 'xlsx' }));
+
+    // Assert
+    expect(view).toEqual({
+      id: '7700000000000000001',
+      status: 'queued',
+      format: 'xlsx',
+      rowCount: 0,
+      downloadUrl: null,
+      errorCode: null,
+    });
     expect([reads.pages, files.stored, recorded]).toEqual([[], [], []]);
+    expect(jobs.moves).toEqual(['create:queued:tx:ctx']);
+    expect(jobs.created[0]?.request).toMatchObject({
+      template: 'delivery-sheet',
+      header: expect.arrayContaining(['[order-ops.export.phone]']) as unknown,
+      query: { storeIds: [STORE], tab: 'ready', limit: ORDER_LIST_PAGE_MAX },
+    });
+    expect(enqueued).toEqual([{ storeId: STORE, exportId: '7700000000000000001' }]);
   });
 });

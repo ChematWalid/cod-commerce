@@ -4,6 +4,7 @@ import {
   CodOrderCountsReader,
   CodOrderCursorInvalidError,
   CodOrderFilterInvalidError,
+  type CodOrderListPageRequest,
   CodOrderQueryService,
   CodOrderStoreRefusedError,
   type CodOrderTabCounts,
@@ -16,6 +17,9 @@ import { ORDER_OPS_ERROR_CODES as C } from '../domain/constants';
 import { OrderListRefusedError } from '../domain/errors';
 import type { OrderListPort } from '../domain/ports/order-list.port';
 import { administratorIdOf } from './settings-activity.adapter';
+
+/** Who a list page is read as: the session's reach, or the export worker's (D3446). */
+export type ListCaller = CodOrderListPageRequest['caller'];
 
 /** Intake's list refusal as order-ops answers it; anything else passes unchanged. */
 function refusalOf(error: unknown): unknown {
@@ -46,8 +50,9 @@ export class OrderListAdapter implements OrderListPort<RequestContext> {
     private readonly administrators: AdministratorService,
   ) {}
 
-  async page(ctx: RequestContext, query: OrderListQuery): Promise<CodOrderListPage> {
-    const caller = await this.callerOf(ctx);
+  /** One page; `caller` stands in for the session's reach when given (the export worker's, which has no session). */
+  async page(ctx: RequestContext, query: OrderListQuery, caller?: ListCaller): Promise<CodOrderListPage> {
+    caller ??= await this.callerOf(ctx);
     return translated(this.orders.page(asOperationContext(ctx), { caller, query, now: new Date() }));
   }
 
@@ -62,7 +67,7 @@ export class OrderListAdapter implements OrderListPort<RequestContext> {
     return translated(this.orders.countUpTo(asOperationContext(ctx), { caller, query, now: new Date() }, cap));
   }
 
-  private async callerOf(ctx: RequestContext) {
+  private async callerOf(ctx: RequestContext): Promise<ListCaller> {
     const administratorId = await administratorIdOf(this.administrators, ctx);
     return { ...listCallerOf(ctx), administratorId: administratorId === null ? undefined : String(administratorId) };
   }

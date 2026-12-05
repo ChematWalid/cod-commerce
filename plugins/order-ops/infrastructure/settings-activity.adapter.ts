@@ -43,6 +43,11 @@ interface ActivitySubject {
   readonly storeId?: StoreId;
 }
 
+/** The actor a worker's row records: the job's, since a worker has no session. */
+interface JobActor {
+  readonly administratorId: number | null;
+}
+
 /** The row's entity id and its diff, parsed by the strict shared schema so no value beyond field names is logged. */
 function subjectOf(
   scope: TenantScope,
@@ -107,19 +112,24 @@ export class SettingsActivityAdapter
       summary: `Export: ${String(rowCount)} orders (${format})`,
       entityType: ACTIVITY_ENTITY_TYPES.CATALOG_JOB,
       storeId: toStoreId(activity.storeId),
-    });
+    }, ctx.job);
   }
 
-  private async publish(scope: TenantScope, subject: ActivitySubject): Promise<void> {
+  /**
+   * Publishes the row with the request's actor, address and agent. A worker's row (`job`) has no session: its actor is
+   * the job's, and its business is named, since no tenant guard ran.
+   */
+  private async publish(scope: TenantScope, subject: ActivitySubject, job?: JobActor): Promise<void> {
     const ctx = requestContextOf(scope);
     if (ctx === undefined) throw new Error('An activity row needs the request that made the change');
     const agent = ctx.req?.headers['user-agent'];
     const entry = {
       ...subject,
-      actorAdministratorId: await administratorIdOf(this.administrators, ctx),
+      actorAdministratorId: job === undefined ? await administratorIdOf(this.administrators, ctx) : job.administratorId,
       ip: ctx.req === undefined ? null : this.ips.resolve(ctx.req),
       userAgent: typeof agent === 'string' ? agent.slice(0, ACTIVITY_USER_AGENT_MAX_LENGTH) : null,
     };
-    await this.events.publish(new ActivityRecordEvent(ctx, entry));
+    const named = job === undefined ? undefined : { businessId: scope.businessId };
+    await this.events.publish(new ActivityRecordEvent(ctx, entry, named));
   }
 }

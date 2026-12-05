@@ -1,6 +1,7 @@
 import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
@@ -76,8 +77,10 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     PlatformOutboxPlugin,
     OrderIntakePlugin,
     RateLimitPlugin,
-    // The export's private bucket and file writers (D4208), and the place names it writes (geo's town directory).
+    // The export's private bucket, file writers and job registrar (D4207, D4208), the queue and its reconciler, and
+    // the place names it writes (geo's town directory).
     CatalogImportPlugin,
+    PlatformJobsPlugin,
     GeoPlugin,
   ],
   entities: ORDER_OPS_ENTITIES,

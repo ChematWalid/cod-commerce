@@ -6,11 +6,38 @@ import {
   ORDER_EXPORT_TEMPLATES,
   type OrderExportColumnKey,
   type OrderExportRow,
+  ORDER_EXPORT_TEMPLATE_IDS,
   type OrderExportTemplateId,
+  orderListQuerySchema,
 } from '@cod/shared';
+import { z } from 'zod';
 
-/** The script place names are written in: Arabic, or the Latin (French) spelling. */
-export type PlaceNameScript = 'ar' | 'fr';
+/** The scripts place names are written in: Arabic, or the Latin (French) spelling. */
+export const PLACE_NAME_SCRIPTS = ['ar', 'fr'] as const;
+/** One of the {@link PLACE_NAME_SCRIPTS}. */
+export type PlaceNameScript = (typeof PLACE_NAME_SCRIPTS)[number];
+
+/**
+ * What a queued export's worker writes again, as its row stores it (D4207): the template, the store's list query (its
+ * search text may name a buyer, so the row is read by its business only), the header already translated, the script.
+ */
+export const orderExportJobRequestSchema = z.object({
+  template: z.enum(ORDER_EXPORT_TEMPLATE_IDS),
+  query: orderListQuerySchema,
+  header: z.array(z.string()),
+  script: z.enum(PLACE_NAME_SCRIPTS),
+});
+
+/** A valid {@link orderExportJobRequestSchema} request. */
+export type OrderExportJobRequest = z.output<typeof orderExportJobRequestSchema>;
+
+/** The base of a download's name, followed by `-<storeId>-<date>.<extension>`: ascii only, no store text (D2208). */
+const DOWNLOAD_BASE = 'orders';
+const DATE_LENGTH = 'YYYY-MM-DD'.length;
+
+/** A download's name without its extension: `orders-<storeId>-<YYYY-MM-DD>`. */
+export const downloadNameOf = (storeId: string, at: Date): string =>
+  `${DOWNLOAD_BASE}-${storeId}-${at.toISOString().slice(0, DATE_LENGTH)}`;
 
 /** One order as an export reads it: a list row, its place names, its lines subtotal and the offers it applied. */
 export interface OrderExportSource {

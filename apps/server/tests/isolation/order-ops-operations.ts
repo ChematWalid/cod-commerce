@@ -23,6 +23,8 @@ export interface OrderOpsTarget {
   readonly orderId: string;
   /** The business's first store, the one its order was placed in: what an export names (P4.S2). */
   readonly storeId: string;
+  /** The first store's order export (P4.S2). */
+  readonly exportId: string;
   readonly reasonId: string;
   readonly statusId: string;
   readonly commentId: string;
@@ -30,8 +32,8 @@ export interface OrderOpsTarget {
 
 /** `business`'s seeded rows as a call names them. */
 export function orderOpsTargetOf(business: BusinessWorld): OrderOpsTarget {
-  const { orderId, reasonId, statusId, commentId } = orderOpsOf(business);
-  return { orderId, storeId: business.stores[0].id, reasonId, statusId, commentId };
+  const { orderId, exportId, reasonId, statusId, commentId } = orderOpsOf(business);
+  return { orderId, storeId: business.stores[0].id, exportId, reasonId, statusId, commentId };
 }
 
 /** An ISO instant a day ahead, as the schedule action wants (future, within a year). */

@@ -28,7 +28,8 @@
     "order-ops-list-store-refused": "لا يمكنك الاطلاع على طلبات هذا المتجر.",
     "order-ops-list-cursor-invalid": "رابط هذه الصفحة لم يعد صالحاً. عد إلى الصفحة الأولى.",
     "order-ops-list-filter-invalid": "لا يمكن تطبيق أحد عوامل التصفية.",
-    "order-ops-export-too-many-rows": "هذا التصدير يجد أكثر من 20000 طلب. ضيّق عوامل التصفية وحاول مرة أخرى."
+    "order-ops-export-too-many-rows": "هذا التصدير يجد أكثر من 20000 طلب. ضيّق عوامل التصفية وحاول مرة أخرى.",
+    "order-ops-export-not-found": "التصدير غير موجود."
   },
   "order-ops": {
     "export": {

@@ -7,10 +7,12 @@ import type { BusinessWorld } from './world-types';
 
 /**
  * The order-ops rows (plugins/order-ops, P4.S1) of one business: a pending order its first store placed through the
- * storefront intake, a cancel reason, a custom status and a staff comment on that order.
+ * storefront intake, a cancel reason, a custom status, a staff comment on that order and an export of that store.
  */
 export interface OrderOpsWorld {
   readonly orderId: string;
+  /** An order export of the first store (P4.S2): `order_export_job`'s row. */
+  readonly exportId: string;
   readonly reasonId: string;
   readonly reasonName: string;
   readonly statusId: string;
@@ -36,6 +38,7 @@ export function orderOpsOf(business: BusinessWorld): OrderOpsWorld {
 /** The ids and names of `rows`: none may show in another business's answer. */
 export const orderOpsFingerprints = (rows: OrderOpsWorld): string[] => [
   rows.orderId,
+  rows.exportId,
   rows.reasonId,
   rows.reasonName,
   rows.statusId,

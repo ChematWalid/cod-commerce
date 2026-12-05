@@ -28,6 +28,7 @@ export type { StoreScope as ImportStoreScope } from './domain/store-scope';
 export { spreadsheetFormats } from './infrastructure/spreadsheet-formats';
 export type { SpreadsheetFormatAdapter } from './application/ports/spreadsheet-format.port';
 export { exportFileKey, type ObjectKey } from './domain/object-keys';
+export { IMPORTS_EXPORTS_QUEUE } from './domain/constants';
 // The dashboard's test ids, for the browser spec and the evidence script (framework-free, `dashboard-shared-is-pure`).
 export {
   BULK_DIALOG_TEST_ID,

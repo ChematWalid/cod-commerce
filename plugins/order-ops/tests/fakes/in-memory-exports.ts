@@ -1,9 +1,12 @@
 import type { ImportFormat, OrderListQuery } from '@cod/shared';
 import type { OrderExportCell, OrderExportSource } from '../../domain/order-export';
 import type {
+  NewOrderExportJob,
   OrderExportFile,
   OrderExportFileRef,
   OrderExportFilesPort,
+  OrderExportJob,
+  OrderExportJobsPort,
   OrderExportPage,
   OrderExportReadsPort,
 } from '../../domain/ports/order-export.port';
@@ -50,6 +53,39 @@ export class FakeExportReads implements OrderExportReadsPort<string> {
       endCursor: String(to),
       hasNextPage: to < this.rows.length,
     });
+  }
+}
+
+/** Export rows in memory; records each row created and each move as `<move>:<id>[:<detail>]`. */
+export class FakeExportJobs implements OrderExportJobsPort<string> {
+  readonly created: NewOrderExportJob[] = [];
+  readonly moves: string[] = [];
+
+  constructor(private readonly rows: readonly OrderExportJob[] = []) {}
+
+  create(ctx: string, job: NewOrderExportJob): Promise<void> {
+    this.created.push(job);
+    this.moves.push(`create:${job.status}:${ctx}`);
+    return Promise.resolve();
+  }
+
+  byId(_ctx: string, id: string): Promise<OrderExportJob | undefined> {
+    return Promise.resolve(this.rows.find((row) => row.id === id));
+  }
+
+  markRunning(_ctx: string, id: string): Promise<void> {
+    this.moves.push(`running:${id}`);
+    return Promise.resolve();
+  }
+
+  finish(ctx: string, id: string, done: { readonly rowCount: number }): Promise<void> {
+    this.moves.push(`done:${id}:${String(done.rowCount)}:${ctx}`);
+    return Promise.resolve();
+  }
+
+  fail(_ctx: string, id: string, failure: { readonly errorCode: string }): Promise<void> {
+    this.moves.push(`failed:${id}:${failure.errorCode}`);
+    return Promise.resolve();
   }
 }
 

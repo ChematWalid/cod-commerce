@@ -194,6 +194,14 @@ export class OrderExportTooManyRowsError extends DomainError {
   }
 }
 
+/** No export of the caller's whole stores has this id; another business's or store's answers the same (ADR 0002). */
+export class OrderExportNotFoundError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.EXPORT_NOT_FOUND;
+  constructor() {
+    super('No such export');
+  }
+}
+
 /** The orders list refused its query; `code` is `LIST_STORE_REFUSED`, `LIST_CURSOR_INVALID` or `LIST_FILTER_INVALID`. */
 export class OrderListRefusedError extends DomainError {
   constructor(readonly code: string) {

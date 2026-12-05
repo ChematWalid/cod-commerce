@@ -53,6 +53,8 @@ export const ORDER_OPS_ERROR_CODES = {
   LIST_FILTER_INVALID: 'order-ops.list-filter-invalid',
   /** An order export whose filter finds more than `ORDER_EXPORT_MAX_ROWS` orders (422, D4209). */
   EXPORT_TOO_MANY_ROWS: 'order-ops.export-too-many-rows',
+  /** No export of the caller's whole stores has this id: another business's, another store's and unknown alike (404). */
+  EXPORT_NOT_FOUND: 'order-ops.export-not-found',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */
@@ -103,3 +105,12 @@ export const CONSISTENCY_METER_NAME = 'cod-platform';
 
 /** Longest user agent a settings activity row keeps, as rbac's own rows. */
 export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
+
+/** Width of the short word columns of `order_export_job` (status, format). */
+export const EXPORT_WORD_MAX_LENGTH = 32;
+/** Width of `order_export_job.errorCode`: a message id such as `order-ops.export-too-many-rows`. */
+export const EXPORT_ERROR_CODE_MAX_LENGTH = 64;
+/** A `queued` export untouched this long has lost its BullMQ job: the reconciler re-enqueues it (M3). */
+export const EXPORT_REQUEUE_STALE_MS = 2 * 60_000;
+/** A `running` export untouched this long is failed `STALLED` by the reconciler (M3). */
+export const EXPORT_RUNNING_STALE_MS = 30 * 60_000;

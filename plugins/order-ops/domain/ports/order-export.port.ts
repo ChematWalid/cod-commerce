@@ -1,5 +1,5 @@
-import type { ImportFormat, OrderExportTemplateId, OrderListQuery } from '@cod/shared';
-import type { OrderExportCell, OrderExportSource, PlaceNameScript } from '../order-export';
+import type { ExportJobStatus, ImportFormat, OrderExportTemplateId, OrderListQuery } from '@cod/shared';
+import type { OrderExportCell, OrderExportJobRequest, OrderExportSource, PlaceNameScript } from '../order-export';
 
 /** One keyset page of the orders an export writes, and where the next one starts. */
 export interface OrderExportPage {
@@ -62,4 +62,50 @@ export interface OrderExportActivity {
 /** Records an order export in rbac's activity log (`ORDER_EXPORTED`). */
 export interface OrderExportActivityPort<C> {
   recordExport(ctx: C, activity: OrderExportActivity): Promise<void>;
+}
+
+/** A new export row: `done` for an export written during the request, `queued` for one the worker writes. */
+export interface NewOrderExportJob {
+  readonly id: string;
+  readonly storeId: string;
+  readonly status: Extract<ExportJobStatus, 'queued' | 'done'>;
+  readonly format: ImportFormat;
+  readonly request: OrderExportJobRequest;
+  readonly rowCount: number;
+  readonly at: Date;
+}
+
+/** An export row as the use cases read it; `request` is null for a row whose stored request no longer reads. */
+export interface OrderExportJob {
+  readonly id: string;
+  readonly storeId: string;
+  readonly status: ExportJobStatus;
+  readonly format: ImportFormat;
+  readonly request: OrderExportJobRequest | null;
+  readonly rowCount: number;
+  readonly errorCode: string | null;
+}
+
+/**
+ * The `order_export_job` rows of `ctx`'s business (D4207), each joining the transaction `ctx` carries; a `done` or
+ * `failed` row never changes again.
+ */
+export interface OrderExportJobsPort<C> {
+  /** Stores the row with `ctx`'s actor (the session's administrator, or the worker's job actor). */
+  create(ctx: C, job: NewOrderExportJob): Promise<void>;
+  /** The business's row `id`, or undefined. */
+  byId(ctx: C, id: string): Promise<OrderExportJob | undefined>;
+  markRunning(ctx: C, id: string, at: Date): Promise<void>;
+  finish(ctx: C, id: string, done: { readonly rowCount: number; readonly at: Date }): Promise<void>;
+  fail(ctx: C, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<void>;
+}
+
+/** Hands a stored `queued` row to the `imports-exports` worker, after its row committed. */
+export interface OrderExportQueuePort<C> {
+  enqueue(ctx: C, ref: OrderExportFileRef): Promise<void>;
+}
+
+/** Runs `work` in one tenant transaction of `ctx`'s business. */
+export interface OrderExportUnitOfWork<C> {
+  run<T>(ctx: C, work: (tx: C) => Promise<T>): Promise<T>;
 }

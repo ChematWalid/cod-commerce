@@ -27,7 +27,7 @@ async function ownerRest(
 /**
  * Seeds `business`'s order-ops rows as its owner on its first store: a variant on that store, a pending order the
  * storefront places for it (the intake kit the P3 intake matrix uses), a cancel reason, a custom status, the order
- * settings and a comment on the order; each fills one order-ops tenant table.
+ * settings, a comment on the order and an export of the store; each fills one order-ops tenant table.
  *
  * @throws Error when a call fails.
  */
@@ -78,8 +78,14 @@ export async function seedOrderOps(
     path: `/orders/${accepted.id}/comments`,
     body: { body: commentBody },
   });
+  const exported = await ownerRest(http, business, {
+    method: 'POST',
+    path: '/orders/export',
+    body: { storeId: store.id, scope: 'all', template: 'everything', format: 'csv' },
+  });
   return {
     orderId: accepted.id,
+    exportId: String(exported['id']),
     reasonId: String(reason['id']),
     reasonName,
     statusId: String(status['id']),

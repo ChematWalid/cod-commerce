@@ -1,0 +1,73 @@
+import { CATALOG_IMPORT_JOB_ERROR_CODES, type ExportJobStatus, ORDER_EXPORT_MAX_ROWS } from '@cod/shared';
+import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
+import { templateColumnsOf } from '../domain/order-export';
+import type {
+  OrderExportActivityPort,
+  OrderExportFilesPort,
+  OrderExportJob,
+  OrderExportJobsPort,
+  OrderExportReadsPort,
+  OrderExportUnitOfWork,
+} from '../domain/ports/order-export.port';
+import { readExportCells } from './order-export-cells';
+
+/** What {@link RunOrderExportService} runs through. */
+export interface RunOrderExportDeps<C> {
+  readonly reads: OrderExportReadsPort<C>;
+  readonly files: OrderExportFilesPort<C>;
+  readonly jobs: OrderExportJobsPort<C>;
+  readonly units: OrderExportUnitOfWork<C>;
+  readonly activity: OrderExportActivityPort<C>;
+  readonly now?: () => Date;
+}
+
+/** Rows a worker may still run: queued, and a run a retry picks up again. */
+const RUNNABLE: readonly ExportJobStatus[] = ['queued', 'running'];
+
+/**
+ * The `order-export` handler of the `imports-exports` queue (D4207, D4209): runs a queued export row of `ctx`'s store,
+ * reads every order its stored query finds, writes the file to its key (a rerun overwrites it, harmless), then ends
+ * the row `done` with its activity row in one transaction. A query that now finds more than
+ * {@link ORDER_EXPORT_MAX_ROWS} orders ends the row `failed` with `order-ops.export-too-many-rows`, nothing written.
+ */
+export class RunOrderExportService<C> {
+  private readonly now: () => Date;
+
+  constructor(private readonly deps: RunOrderExportDeps<C>) {
+    this.now = deps.now ?? (() => new Date());
+  }
+
+  /** Runs the export row `id`; a row that is gone, over or unreadable is left alone or failed. */
+  async run(ctx: C, id: string): Promise<void> {
+    const job = await this.deps.jobs.byId(ctx, id);
+    if (job === undefined || !RUNNABLE.includes(job.status)) return;
+    if (job.request === null) return this.fail(ctx, id, CATALOG_IMPORT_JOB_ERROR_CODES.FAILED);
+    await this.deps.jobs.markRunning(ctx, id, this.now());
+    const { request } = job;
+    const columns = templateColumnsOf(request.template);
+    const walk = { query: request.query, script: request.script, single: false, max: ORDER_EXPORT_MAX_ROWS };
+    const rows = await readExportCells(this.deps.reads, ctx, walk, columns);
+    if (rows.length > ORDER_EXPORT_MAX_ROWS) return this.fail(ctx, id, ORDER_OPS_ERROR_CODES.EXPORT_TOO_MANY_ROWS);
+    const ref = { storeId: job.storeId, exportId: id };
+    await this.deps.files.store(ctx, ref, await this.deps.files.write(job.format, request.header, rows));
+    await this.finish(ctx, job, rows.length);
+  }
+
+  private async finish(ctx: C, job: OrderExportJob, rowCount: number): Promise<void> {
+    const at = this.now();
+    await this.deps.units.run(ctx, async (tx) => {
+      await this.deps.jobs.finish(tx, job.id, { rowCount, at });
+      await this.deps.activity.recordExport(tx, {
+        exportId: job.id,
+        storeId: job.storeId,
+        template: job.request?.template ?? 'everything',
+        format: job.format,
+        rowCount,
+      });
+    });
+  }
+
+  private async fail(ctx: C, id: string, errorCode: string): Promise<void> {
+    await this.deps.jobs.fail(ctx, id, { errorCode, at: this.now() });
+  }
+}

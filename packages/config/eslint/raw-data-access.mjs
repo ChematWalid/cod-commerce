@@ -141,6 +141,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // The nightly consistency check reads `cod_order` joined to Vendure's `order` across businesses: ids, `businessId`
   // and the two state words only, never a name or phone; it writes nothing (P4.S1 Task 12, ADR 0009 Consequences).
   '**/plugins/order-ops/infrastructure/consistency-check.reader.ts',
+  // Reads `order_export_job` rows across businesses (ids, scope, status, actor, times; never the stored request) for
+  // the imports-exports worker and the job reconciler; every write goes through TenantRepository (P4.S2 Task 8b, M3).
+  '**/plugins/order-ops/infrastructure/order-export-job.scan.ts',
 ];
 
 export const RAW_DATA_ACCESS_MESSAGE =

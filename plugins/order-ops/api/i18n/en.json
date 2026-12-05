@@ -28,7 +28,8 @@
     "order-ops-list-store-refused": "You cannot see the orders of this store.",
     "order-ops-list-cursor-invalid": "This page link is no longer valid. Go back to the first page.",
     "order-ops-list-filter-invalid": "One of the filters cannot be applied.",
-    "order-ops-export-too-many-rows": "This export finds more than 20,000 orders. Narrow the filters and try again."
+    "order-ops-export-too-many-rows": "This export finds more than 20,000 orders. Narrow the filters and try again.",
+    "order-ops-export-not-found": "Export not found."
   },
   "order-ops": {
     "export": {

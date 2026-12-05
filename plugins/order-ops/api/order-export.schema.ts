@@ -18,4 +18,8 @@ export const orderExportAdminApiSchema = gql`
   extend type Mutation {
     startCodOrderExport(input: JSON!): CodOrderExport!
   }
+
+  extend type Query {
+    codOrderExport(id: String!): CodOrderExport!
+  }
 `;

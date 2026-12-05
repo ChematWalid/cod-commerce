@@ -7,7 +7,7 @@ import type { RequestContext } from '@vendure/core';
 import type { ExportContext } from '../application/export-context';
 import type { OrderExportSource, PlaceNameScript } from '../domain/order-export';
 import type { OrderExportPage, OrderExportReadsPort } from '../domain/ports/order-export.port';
-import { OrderListAdapter } from './order-list.adapter';
+import { type ListCaller, OrderListAdapter } from './order-list.adapter';
 
 type Ctx = ExportContext<RequestContext>;
 
@@ -17,6 +17,23 @@ const NO_FACTS: CodOrderExportFacts = { subtotal: 0, appliedOffers: [] };
 function wilayaNameOf(code: string, script: PlaceNameScript): string {
   if (!isWilayaCode(code)) return code;
   return WILAYAS.find((wilaya) => wilaya.code === code)?.names?.[script] ?? code;
+}
+
+/**
+ * The worker's reach: the job's store whole (its request held `orders.view-all` there, D4203), read on the store's own
+ * channel, which the worker's context is; its actor stands for `assignee=me`. A request reads as its session.
+ */
+function jobCallerOf(ctx: Ctx): ListCaller | undefined {
+  if (ctx.job === undefined) return undefined;
+  const channel = [String(ctx.request.channelId)];
+  const { administratorId } = ctx.job;
+  return {
+    businessId: ctx.businessId,
+    reachableStoreIds: [ctx.job.storeId],
+    viewChannelIds: channel,
+    viewAllChannelIds: channel,
+    administratorId: administratorId === null ? undefined : String(administratorId),
+  };
 }
 
 /**
@@ -36,7 +53,7 @@ export class OrderExportReadsAdapter implements OrderExportReadsPort<Ctx> {
   }
 
   async page(ctx: Ctx, query: OrderListQuery, script: PlaceNameScript): Promise<OrderExportPage> {
-    const { items, pageInfo } = await this.list.page(ctx.request, query);
+    const { items, pageInfo } = await this.list.page(ctx.request, query, jobCallerOf(ctx));
     const scope = new RequestTenantScope(ctx.request, ctx.businessId);
     const facts = await this.reader.exportFactsOf(
       scope,

@@ -1,0 +1,99 @@
+import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
+import { EXPORT_JOB_STATUSES, type ExportJobStatus, type TenantScope } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import { AdministratorService, type RequestContext } from '@vendure/core';
+import { In, Not } from 'typeorm';
+import type { ExportContext } from '../application/export-context';
+import { orderExportJobRequestSchema } from '../domain/order-export';
+import type { NewOrderExportJob, OrderExportJob, OrderExportJobsPort } from '../domain/ports/order-export.port';
+import { OrderExportJobEntity } from './order-export-job.entity';
+import { administratorIdOf } from './settings-activity.adapter';
+
+type Ctx = ExportContext<RequestContext>;
+type JobPatch = Partial<Pick<OrderExportJobEntity, 'status' | 'rowCount' | 'errorCode' | 'updatedAt'>>;
+
+/** Rows that are over: nothing changes them again. */
+const TERMINAL: readonly ExportJobStatus[] = ['done', 'failed'];
+
+const isStatus = (value: string): value is ExportJobStatus =>
+  (EXPORT_JOB_STATUSES as readonly string[]).includes(value);
+
+/** A stored row as the use cases read it; a request that no longer reads is `null`, so the worker fails the row. */
+function jobOf(row: OrderExportJobEntity): OrderExportJob {
+  const request = orderExportJobRequestSchema.safeParse(row.request);
+  return {
+    id: row.id,
+    storeId: String(row.storeId),
+    status: isStatus(row.status) ? row.status : 'failed',
+    format: row.format === 'xlsx' ? 'xlsx' : 'csv',
+    request: request.success ? request.data : null,
+    rowCount: row.rowCount,
+    errorCode: row.errorCode,
+  };
+}
+
+const scopeOf = (ctx: Ctx): TenantScope => new RequestTenantScope(ctx.request, ctx.businessId);
+const openRow = (id: string) => ({ id, status: Not(In([...TERMINAL])) });
+
+/**
+ * {@link OrderExportJobsPort} on `order_export_job` through `TenantRepository` (ADR 0002): every call matches the
+ * context's business only, joins the transaction its request carries, and never changes a `done` or `failed` row.
+ * `markFailed` and `touch` take the row's own scope, for the worker's last attempt and the reconciler (no request).
+ */
+@Injectable()
+export class OrderExportJobStore implements OrderExportJobsPort<Ctx> {
+  private readonly rows: TenantRepository<OrderExportJobEntity>;
+
+  constructor(
+    factory: TenantRepositoryFactory,
+    private readonly administrators: AdministratorService,
+  ) {
+    this.rows = factory.for(OrderExportJobEntity);
+  }
+
+  async create(ctx: Ctx, job: NewOrderExportJob): Promise<void> {
+    await this.rows.insert(scopeOf(ctx), {
+      id: job.id,
+      storeId: job.storeId,
+      status: job.status,
+      format: job.format,
+      request: job.request,
+      rowCount: job.rowCount,
+      actorAdministratorId: await administratorIdOf(this.administrators, ctx.request),
+      errorCode: null,
+      createdAt: job.at,
+      updatedAt: job.at,
+    });
+  }
+
+  async byId(ctx: Ctx, id: string): Promise<OrderExportJob | undefined> {
+    const row = await this.rows.findOne(scopeOf(ctx), { id });
+    return row === null ? undefined : jobOf(row);
+  }
+
+  markRunning(ctx: Ctx, id: string, at: Date): Promise<void> {
+    return this.patchOpen(scopeOf(ctx), id, { status: 'running', updatedAt: at });
+  }
+
+  finish(ctx: Ctx, id: string, done: { readonly rowCount: number; readonly at: Date }): Promise<void> {
+    return this.patchOpen(scopeOf(ctx), id, { status: 'done', rowCount: done.rowCount, updatedAt: done.at });
+  }
+
+  fail(ctx: Ctx, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<void> {
+    return this.markFailed(scopeOf(ctx), id, failure);
+  }
+
+  /** Ends the scope's open row `id` as failed with `failure.errorCode`; another business's row matches nothing. */
+  markFailed(scope: TenantScope, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<void> {
+    return this.patchOpen(scope, id, { status: 'failed', errorCode: failure.errorCode, updatedAt: failure.at });
+  }
+
+  /** Records that the scope's open row `id` was handed to the queue again at `at`. */
+  touch(scope: TenantScope, id: string, at: Date): Promise<void> {
+    return this.patchOpen(scope, id, { updatedAt: at });
+  }
+
+  private async patchOpen(scope: TenantScope, id: string, patch: JobPatch): Promise<void> {
+    await this.rows.update(scope, openRow(id), patch);
+  }
+}

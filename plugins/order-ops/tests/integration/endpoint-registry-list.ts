@@ -6,6 +6,8 @@
  */
 
 const VIEW = 'orders.view';
+/** The code an unknown or foreign export id answers (plugins/order-ops/domain/constants.ts). */
+const EXPORT_NOT_FOUND = 'order-ops.export-not-found';
 
 /** The list and counts routes. */
 export const LIST_ROUTES = [
@@ -27,6 +29,15 @@ export const LIST_ROUTES = [
     foreign: 'own-only',
     url: () => '/orders/export',
     body: () => ({ scope: 'all', template: 'everything', format: 'csv' }),
+  },
+  // Any id that is not one of the caller's whole stores' exports is not found; the sweep names B's order id.
+  {
+    method: 'GET',
+    route: '/orders/exports/:id',
+    access: VIEW,
+    foreign: 'not-found',
+    notFound: EXPORT_NOT_FOUND,
+    url: (ids: { readonly orderId: string }) => `/orders/exports/${ids.orderId}`,
   },
 ] as const;
 
@@ -60,5 +71,13 @@ export const LIST_OPERATIONS = [
     foreign: 'own-only',
     document: 'mutation ($input: JSON!) { startCodOrderExport(input: $input) { id status downloadUrl } }',
     variables: () => ({ input: { scope: 'all', template: 'everything', format: 'csv' } }),
+  },
+  {
+    operation: 'codOrderExport',
+    access: VIEW,
+    foreign: 'not-found',
+    notFound: EXPORT_NOT_FOUND,
+    document: 'query ($id: String!) { codOrderExport(id: $id) { id status } }',
+    variables: (ids: { readonly orderId: string }) => ({ id: ids.orderId }),
   },
 ] as const;
