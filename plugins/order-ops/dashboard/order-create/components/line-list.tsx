@@ -1,7 +1,7 @@
 import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
-import type { ReactNode } from 'react';
+import { forwardRef, type ReactNode, useRef } from 'react';
 import { ORDER_FORM_ADD_TEST_ID, ORDER_FORM_LINES_TEST_ID } from '../constants';
 import type { LineDraft } from '../model/form';
 import { Money } from '../../order-detail/components/atoms';
@@ -90,9 +90,32 @@ function LineRow({ line, unavailable, total, locked, onQuantity, onRemove }: Row
   );
 }
 
+const AddButton = forwardRef<HTMLButtonElement, Pick<LineListProps, 'locked' | 'onAdd'>>(function AddButton(
+  { locked, onAdd },
+  ref,
+) {
+  const { i18n } = useLingui();
+  return (
+    <div>
+      <Button
+        ref={ref}
+        type="button"
+        variant="outline"
+        className="min-h-11"
+        disabled={locked}
+        data-testid={ORDER_FORM_ADD_TEST_ID}
+        onClick={onAdd}
+      >
+        {i18n._('order-ops.form-add-products')}
+      </Button>
+    </div>
+  );
+});
+
 /** The cart: each line with its quantity and removal, or the empty state with its one action. */
 export function LineList({ lines, unavailable, lineTotals, locked, onChange, onAdd }: LineListProps): ReactNode {
   const { i18n } = useLingui();
+  const addButton = useRef<HTMLButtonElement>(null);
   return (
     <div className="grid gap-3">
       {lines.length === 0 ? (
@@ -111,23 +134,14 @@ export function LineList({ lines, unavailable, lineTotals, locked, onChange, onA
               }}
               onRemove={() => {
                 onChange(lines.filter((held) => held !== line));
+                // The removed row's button is gone: keep the keyboard's place in the form.
+                addButton.current?.focus();
               }}
             />
           ))}
         </ul>
       )}
-      <div>
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11"
-          disabled={locked}
-          data-testid={ORDER_FORM_ADD_TEST_ID}
-          onClick={onAdd}
-        >
-          {i18n._('order-ops.form-add-products')}
-        </Button>
-      </div>
+      <AddButton ref={addButton} locked={locked} onAdd={onAdd} />
     </div>
   );
 }

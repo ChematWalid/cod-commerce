@@ -916,6 +916,10 @@ msgid "order-ops.detail-total"
 msgstr "Total to collect"
 
 #. js-lingui-explicit-id
+msgid "order-ops.detail-total-changed"
+msgstr "The total changed while you were working. Save again to apply your change to the new total:"
+
+#. js-lingui-explicit-id
 msgid "order-ops.detail-totals-title"
 msgstr "Totals"
 
@@ -1325,7 +1329,7 @@ msgstr "Add at least one product to continue."
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-fields"
-msgstr "Fill in the customer details marked above to continue."
+msgstr "Enter the customer's name, phone, wilaya and commune to continue."
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-unchanged"

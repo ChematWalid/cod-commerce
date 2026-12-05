@@ -208,7 +208,7 @@ export function ProductPickerDialog({ scope, onAdd, onClose }: ProductPickerDial
         <DialogHeader>
           <DialogTitle>{i18n._('order-ops.form-picker-title')}</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-3">
+        <div className="grid gap-3" aria-live="polite">
           <SearchBox value={term} onValue={setTerm} />
           <Body scope={scope} term={settled} picked={picked} onToggle={toggle} />
         </div>

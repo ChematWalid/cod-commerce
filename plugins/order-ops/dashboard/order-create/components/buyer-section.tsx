@@ -1,7 +1,7 @@
 import { type StoreScope, TextField } from '@cod/plugin-merchant-shell/shell-api';
 import { WILAYAS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { wilayaNameOf } from '../../order-detail/model/buyer';
 import type { FormBinding } from '../hooks/use-order-form';
 import type { DeliveryType } from '../model/form';
@@ -35,13 +35,17 @@ function useCommuneOptions(scope: StoreScope | null, wilayaCode: string, type: D
   return { options, loading: wilayaCode !== '' && query.isPending, failed: query.isError };
 }
 
+const useWilayaOptions = (locale: string): readonly FormSelectOption[] =>
+  useMemo(
+    () =>
+      WILAYAS.map((wilaya) => ({ value: wilaya.code, label: `${wilaya.code} - ${wilayaNameOf(wilaya.code, locale)}` })),
+    [locale],
+  );
+
 function PlaceFields({ binding, scope, locks }: BuyerSectionProps): ReactNode {
   const { i18n } = useLingui();
   const { form, patch, errorOf, touch } = binding;
-  const wilayas = WILAYAS.map((wilaya) => ({
-    value: wilaya.code,
-    label: `${wilaya.code} - ${wilayaNameOf(wilaya.code, i18n.locale)}`,
-  }));
+  const wilayas = useWilayaOptions(i18n.locale);
   const communes = useCommuneOptions(scope, form.wilayaCode, form.deliveryType, i18n.locale);
   const noDesks = form.deliveryType === 'stopdesk' && !communes.loading && communes.options.length === 0;
   return (

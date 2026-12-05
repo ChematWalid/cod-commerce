@@ -1,6 +1,6 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useId, useMemo, useState } from 'react';
 import type { FormBinding } from '../hooks/use-order-form';
 import type { OrderSubmit } from '../hooks/use-order-submit';
 import { mergedLines } from '../model/form';
@@ -43,11 +43,12 @@ type LinesSectionProps = Pick<OrderFormViewProps, 'binding' | 'scope' | 'pricing
 /** The cart and the dialog that adds to it. */
 function LinesSection({ binding, scope, pricing, linesLocked }: LinesSectionProps): ReactNode {
   const [picking, setPicking] = useState(false);
+  const unavailable = useMemo(() => new Set(pricing.unavailableVariantIds), [pricing.unavailableVariantIds]);
   return (
     <Section titleId="order-ops.form-lines-title">
       <LineList
         lines={binding.form.lines}
-        unavailable={new Set(pricing.unavailableVariantIds)}
+        unavailable={unavailable}
         lineTotals={pricing.lineTotals}
         locked={linesLocked || scope === null}
         onChange={(lines) => {

@@ -916,6 +916,10 @@ msgid "order-ops.detail-total"
 msgstr "المبلغ المطلوب تحصيله"
 
 #. js-lingui-explicit-id
+msgid "order-ops.detail-total-changed"
+msgstr "تغيّر المجموع أثناء عملك. احفظ مرة أخرى لتطبيق تعديلك على المجموع الجديد:"
+
+#. js-lingui-explicit-id
 msgid "order-ops.detail-totals-title"
 msgstr "الإجماليات"
 
@@ -1325,7 +1329,7 @@ msgstr "أضف منتجاً واحداً على الأقل للمتابعة."
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-fields"
-msgstr "أكمل بيانات الزبون المشار إليها أعلاه للمتابعة."
+msgstr "أدخل اسم الزبون وهاتفه والولاية والبلدية للمتابعة."
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-unchanged"
