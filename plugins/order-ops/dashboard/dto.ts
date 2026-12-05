@@ -24,3 +24,46 @@ export interface OrderSettingsDto {
   readonly requireCancelReason: boolean;
   readonly useLabelStatuses: boolean;
 }
+
+/** The columns of a `GET /orders` row the list shows; `status` is the `cod_order` state as served. */
+export interface OrderListRowDto {
+  readonly id: string;
+  readonly orderId: string;
+  readonly orderNumber: string | null;
+  readonly storeId: string;
+  readonly status: string;
+  readonly customStatusId: string | null;
+  readonly isDuplicate: boolean;
+  readonly buyerOrdersBefore: number;
+  readonly assigneeId: string | null;
+  readonly wilayaCode: string;
+  readonly communeOns: number;
+  readonly deliveryType: string;
+  readonly phoneE164: string;
+  readonly customerName: string;
+  readonly itemCount: number;
+  readonly total: number;
+  readonly createdAt: string;
+  readonly scheduledAt: string | null;
+}
+
+/** Where a keyset page sits: its end cursors and whether rows lie either side. */
+export interface OrderPageInfoDto {
+  readonly startCursor: string | null;
+  readonly endCursor: string | null;
+  readonly hasNextPage: boolean;
+  readonly hasPreviousPage: boolean;
+}
+
+/** `GET /orders`: a page of rows. */
+export interface OrderListPageDto {
+  readonly items: readonly OrderListRowDto[];
+  readonly pageInfo: OrderPageInfoDto;
+}
+
+/** One entry of `GET /orders/counts`; `capped` when the real count is higher. */
+export interface OrderTabCountDto {
+  readonly tab: string;
+  readonly count: number;
+  readonly capped: boolean;
+}

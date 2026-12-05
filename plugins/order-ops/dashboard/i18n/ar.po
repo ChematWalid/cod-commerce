@@ -314,3 +314,199 @@ msgstr "هذا السبب لم يعد موجوداً. أعد تحميل الصف
 #. js-lingui-explicit-id
 msgid "order-ops.custom-status-unknown"
 msgstr "هذه الحالة لم تعد موجودة. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.orders-title"
+msgstr "الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tabs-label"
+msgstr "عروض الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-all"
+msgstr "الكل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-to-confirm"
+msgstr "بانتظار التأكيد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-callbacks"
+msgstr "معاودة الاتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-ready"
+msgstr "جاهزة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.count-capped"
+msgstr "{count}+"
+
+#. js-lingui-explicit-id
+msgid "order-ops.search-orders"
+msgstr "ابحث برقم الطلب أو الاسم أو الهاتف أو المنتج"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-order"
+msgstr "الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-customer"
+msgstr "الزبون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-items"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-delivery"
+msgstr "التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-status"
+msgstr "الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-assignee"
+msgstr "المكلّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-total"
+msgstr "المجموع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.number-missing"
+msgstr "بلا رقم بعد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-home"
+msgstr "إلى المنزل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-stopdesk"
+msgstr "مكتب التسليم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.items-count"
+msgstr "{count, plural, zero {لا منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.place"
+msgstr "{commune}، {wilaya}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-returning"
+msgstr "زبون عائد · {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-duplicate"
+msgstr "مكرر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assigned"
+msgstr "مكلّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.unassigned"
+msgstr "غير مكلّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.callback-at"
+msgstr "معاودة الاتصال {date}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-pending"
+msgstr "قيد الانتظار"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-confirmed"
+msgstr "مؤكدة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-scheduled"
+msgstr "مجدولة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-canceled"
+msgstr "ملغاة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-abandoned"
+msgstr "متروكة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-dispatched"
+msgstr "مشحونة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-delivered"
+msgstr "مسلّمة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-returned"
+msgstr "مرتجعة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.list-error"
+msgstr "تعذّر تحميل الطلبات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.list-forbidden"
+msgstr "ليست لديك صلاحية عرض الطلبات. اطلب ذلك من شخص لديه الصلاحية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-all-title"
+msgstr "لا طلبات بعد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-all-body"
+msgstr "تظهر هنا طلبات متاجرك فور أن يقدّمها الزبائن."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-to-confirm-title"
+msgstr "لا شيء بانتظار التأكيد الآن"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-to-confirm-body"
+msgstr "تظهر هنا الطلبات الجديدة التي تنتظر اتصالًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-callbacks-title"
+msgstr "لا معاودات اتصال مجدولة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-callbacks-body"
+msgstr "تظهر هنا الطلبات التي جدولت لها اتصالًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-ready-title"
+msgstr "لا شيء جاهز للشحن"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-ready-body"
+msgstr "تظهر هنا الطلبات المؤكدة إلى أن يتم شحنها."
+
+#. js-lingui-explicit-id
+msgid "order-ops.no-match-title"
+msgstr "لا طلبات تطابق هذه المرشحات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.no-match-body"
+msgstr "جرّب بحثًا آخر، أو امسح المرشحات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.clear-filters"
+msgstr "مسح المرشحات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pager-label"
+msgstr "صفحات الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pager-previous"
+msgstr "السابق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pager-next"
+msgstr "التالي"

@@ -8,6 +8,28 @@ export const CUSTOM_STATUSES_QUERY_KEY = ['order-ops', 'custom-statuses'] as con
 export const CANCEL_REASONS_QUERY_KEY = ['order-ops', 'cancel-reasons'] as const;
 export const ORDER_SETTINGS_QUERY_KEY = ['order-ops', 'settings'] as const;
 
+/** Query key prefixes of the orders list; the list and counts add the store, the geo names are the same for all. */
+export const ORDER_LIST_QUERY_KEY = ['order-ops', 'order-list'] as const;
+export const ORDER_COUNTS_QUERY_KEY = ['order-ops', 'order-counts'] as const;
+export const PROVINCES_QUERY_KEY = ['order-ops', 'provinces'] as const;
+
+/** How long typing in the search waits before the list is asked again. */
+export const SEARCH_DEBOUNCE_MS = 300;
+
+/** The `Page` and block ids of the orders list, so later sessions can add blocks to it. */
+export const ORDERS_PAGE_ID = 'order-ops-orders-list';
+export const ORDERS_BLOCK_ID = 'order-ops-orders-list-block';
+
+/** `data-testid`s of the orders list. */
+export const ORDERS_LIST_TEST_ID = 'order-ops-orders-list';
+export const ORDERS_TABLE_TEST_ID = 'order-ops-orders-table';
+export const ORDERS_CARDS_TEST_ID = 'order-ops-orders-cards';
+export const ORDERS_EMPTY_TEST_ID = 'order-ops-orders-empty';
+export const ORDERS_ERROR_TEST_ID = 'order-ops-orders-error';
+export const ORDERS_PREV_TEST_ID = 'order-ops-orders-prev';
+export const ORDERS_NEXT_TEST_ID = 'order-ops-orders-next';
+export const ORDER_ROW_TEST_ID = 'order-ops-order-row';
+
 /** The `Page` id of Settings → Status customization, so later sessions can add blocks to it. */
 export const STATUS_SETTINGS_PAGE_ID = 'order-ops-status-settings';
 

@@ -314,3 +314,199 @@ msgstr "This reason no longer exists. Reload the page."
 #. js-lingui-explicit-id
 msgid "order-ops.custom-status-unknown"
 msgstr "This status no longer exists. Reload the page."
+
+#. js-lingui-explicit-id
+msgid "order-ops.orders-title"
+msgstr "Orders"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tabs-label"
+msgstr "Order views"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-all"
+msgstr "All"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-to-confirm"
+msgstr "To confirm"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-callbacks"
+msgstr "Callbacks"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-ready"
+msgstr "Ready"
+
+#. js-lingui-explicit-id
+msgid "order-ops.count-capped"
+msgstr "{count}+"
+
+#. js-lingui-explicit-id
+msgid "order-ops.search-orders"
+msgstr "Search by number, name, phone or product"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-order"
+msgstr "Order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-customer"
+msgstr "Customer"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-items"
+msgstr "Items"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-delivery"
+msgstr "Delivery"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-status"
+msgstr "Status"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-assignee"
+msgstr "Assignee"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-total"
+msgstr "Total"
+
+#. js-lingui-explicit-id
+msgid "order-ops.number-missing"
+msgstr "No number yet"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-home"
+msgstr "Home"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-stopdesk"
+msgstr "Stop desk"
+
+#. js-lingui-explicit-id
+msgid "order-ops.items-count"
+msgstr "{count, plural, one {# item} other {# items}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.place"
+msgstr "{commune}, {wilaya}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-returning"
+msgstr "Returning · {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-duplicate"
+msgstr "Duplicate"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assigned"
+msgstr "Assigned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.unassigned"
+msgstr "Unassigned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.callback-at"
+msgstr "Call back {date}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-pending"
+msgstr "Pending"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-confirmed"
+msgstr "Confirmed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-scheduled"
+msgstr "Scheduled"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-canceled"
+msgstr "Canceled"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-abandoned"
+msgstr "Abandoned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-dispatched"
+msgstr "Dispatched"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-delivered"
+msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-returned"
+msgstr "Returned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.list-error"
+msgstr "The orders could not be loaded."
+
+#. js-lingui-explicit-id
+msgid "order-ops.list-forbidden"
+msgstr "You don't have permission to view orders. Ask someone with access."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-all-title"
+msgstr "No orders yet"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-all-body"
+msgstr "Orders from your stores appear here as buyers place them."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-to-confirm-title"
+msgstr "Nothing to confirm right now"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-to-confirm-body"
+msgstr "New orders waiting for a call appear here."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-callbacks-title"
+msgstr "No callbacks scheduled"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-callbacks-body"
+msgstr "Orders you schedule a call for appear here."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-ready-title"
+msgstr "Nothing ready to ship"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-ready-body"
+msgstr "Confirmed orders appear here until they are dispatched."
+
+#. js-lingui-explicit-id
+msgid "order-ops.no-match-title"
+msgstr "No orders match these filters"
+
+#. js-lingui-explicit-id
+msgid "order-ops.no-match-body"
+msgstr "Try a different search, or clear the filters."
+
+#. js-lingui-explicit-id
+msgid "order-ops.clear-filters"
+msgstr "Clear filters"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pager-label"
+msgstr "Orders pages"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pager-previous"
+msgstr "Previous"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pager-next"
+msgstr "Next"
