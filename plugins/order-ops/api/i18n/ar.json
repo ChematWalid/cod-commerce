@@ -29,7 +29,8 @@
     "order-ops-list-cursor-invalid": "رابط هذه الصفحة لم يعد صالحاً. عد إلى الصفحة الأولى.",
     "order-ops-list-filter-invalid": "لا يمكن تطبيق أحد عوامل التصفية.",
     "order-ops-export-too-many-rows": "هذا التصدير يجد أكثر من 20000 طلب. ضيّق عوامل التصفية وحاول مرة أخرى.",
-    "order-ops-export-not-found": "التصدير غير موجود."
+    "order-ops-export-not-found": "التصدير غير موجود.",
+    "order-ops-bulk-internal": "تعذّر تغيير هذا الطلب. حاول مرة أخرى."
   },
   "order-ops": {
     "export": {

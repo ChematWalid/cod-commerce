@@ -20,6 +20,8 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.cancel-fulfilment-first',
   'order-ops.move-conflict',
   'order-ops.order-status-unknown',
+  // A bulk change's order that failed for a fault of the server.
+  'order-ops.bulk-internal',
   // What an export can refuse with.
   'order-ops.export-too-many-rows',
   'order-ops.list-store-refused',

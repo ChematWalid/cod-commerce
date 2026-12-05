@@ -920,6 +920,10 @@ msgid "order-ops.export-download"
 msgstr "{count, plural, one {Download (# order)} other {Download (# orders)}}"
 
 #. js-lingui-explicit-id
+msgid "order-ops.bulk-internal"
+msgstr "This order could not be changed. Try again."
+
+#. js-lingui-explicit-id
 msgid "order-ops.export-too-many-rows"
 msgstr "Too many orders to export at once. Narrow the filters and try again."
 

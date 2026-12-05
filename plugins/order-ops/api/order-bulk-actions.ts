@@ -1,6 +1,7 @@
 import { type BulkStatusResult, bulkStatusBodySchema } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { Logger, type RequestContext } from '@vendure/core';
+import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
 import { bulkActionLabelOf } from '../domain/order-signals';
 import { ORDER_OPS_METER, type OrderOpsMeter } from '../domain/ports/order-ops-meter.port';
 import { isOrderRefusal } from './error-mapping';
@@ -9,6 +10,7 @@ import { parseInput } from './request-body';
 
 const LOG_CONTEXT = 'OrderOpsApi';
 const DONE_EVENT = 'order-bulk.done';
+const FAULT_EVENT = 'order-bulk.fault';
 
 /**
  * A bulk status change (D4210): each order goes through {@link OrderActions} on its own, in its own transaction, so
@@ -24,10 +26,10 @@ export class OrderBulkActions {
 
   /**
    * Sets `status` on each id, sequentially; `canceled` goes through the cancel action with its reason and note. Answers
-   * each id once, in request order; a refused order (a mapped domain error) is `ok: false` with its code and never
-   * stops the rest.
+   * each id once, in request order; a refused order (a mapped domain error) is `ok: false` with its code, any other
+   * fault `ok: false` with `order-ops.bulk-internal`, and neither stops the rest: the orders before it are committed.
    *
-   * @throws InvalidInputError for a body breaking `bulkStatusBodySchema`; any fault that is no refusal, as is.
+   * @throws InvalidInputError for a body breaking `bulkStatusBodySchema`
    */
   async setStatus(ctx: RequestContext, body: unknown): Promise<BulkStatusResult[]> {
     const { ids, status, cancelReasonId, note } = parseInput(bulkStatusBodySchema, body);
@@ -49,13 +51,16 @@ export class OrderBulkActions {
   }
 }
 
-/** One order's outcome: a refusal becomes its code, any other fault is rethrown. */
+/** One order's outcome: a refusal becomes its code; any other fault is logged by its class and answered as internal. */
 async function outcomeOf(id: string, act: (id: string) => Promise<unknown>): Promise<BulkStatusResult> {
   try {
     await act(id);
     return { id, ok: true };
   } catch (error: unknown) {
-    if (!isOrderRefusal(error)) throw error;
-    return { id, ok: false, code: error.code };
+    if (isOrderRefusal(error)) return { id, ok: false, code: error.code };
+    // The class only: a message may quote a buyer's data and the id joins orders to buyers (D3525).
+    const errorClass = error instanceof Error ? error.constructor.name : typeof error;
+    Logger.error(JSON.stringify({ event: FAULT_EVENT, errorClass }), LOG_CONTEXT);
+    return { id, ok: false, code: ORDER_OPS_ERROR_CODES.BULK_INTERNAL };
   }
 }

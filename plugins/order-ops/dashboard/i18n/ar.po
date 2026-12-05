@@ -920,6 +920,10 @@ msgid "order-ops.export-download"
 msgstr "{count, plural, zero {تنزيل (لا طلبات)} one {تنزيل (طلب واحد)} two {تنزيل (طلبان)} few {تنزيل (# طلبات)} many {تنزيل (# طلبًا)} other {تنزيل (# طلب)}}"
 
 #. js-lingui-explicit-id
+msgid "order-ops.bulk-internal"
+msgstr "تعذّر تغيير هذا الطلب. حاول مرة أخرى."
+
+#. js-lingui-explicit-id
 msgid "order-ops.export-too-many-rows"
 msgstr "عدد الطلبات أكبر من أن يُصدَّر دفعة واحدة. ضيّق عوامل التصفية وحاول مرة أخرى."
 

@@ -80,21 +80,37 @@ describe('the bulk status change', () => {
     ]);
   });
 
-  it('rethrows a fault that is no refusal of the order', async () => {
+  it('answers a fault that is no refusal as bulk-internal and goes on with the rest', async () => {
     // Arrange
-    const unmapped = fakeActions({ '1': new CodOrderRowMissingError('1') });
-    const crash = fakeActions({ '1': new Error('connection lost') });
+    const { calls, bulk } = fakeActions({
+      '1': new CodOrderRowMissingError('1'),
+      '2': new Error('connection lost'),
+    });
 
     // Act
-    const answers = [
-      unmapped.bulk.setStatus(CTX, { ids: ['1', '2'], status: 'confirmed' }),
-      crash.bulk.setStatus(CTX, { ids: ['1', '2'], status: 'confirmed' }),
-    ];
+    const results = await bulk.setStatus(CTX, { ids: ['1', '2', '3'], status: 'confirmed' });
 
     // Assert
-    await expect(answers[0]).rejects.toBeInstanceOf(CodOrderRowMissingError);
-    await expect(answers[1]).rejects.toThrow('connection lost');
-    expect(crash.calls).toHaveLength(1);
+    expect(calls).toHaveLength(3);
+    expect(results).toEqual([
+      { id: '1', ok: false, code: 'order-ops.bulk-internal' },
+      { id: '2', ok: false, code: 'order-ops.bulk-internal' },
+      { id: '3', ok: true },
+    ]);
+  });
+
+  it('logs a fault by its error class only, never its message or the id', async () => {
+    // Arrange
+    const error = vi.spyOn(Logger, 'error').mockImplementation(() => undefined);
+    const { bulk } = fakeActions({ '1234567': new Error('phone 0555123456 lost') });
+
+    // Act
+    await bulk.setStatus(CTX, { ids: ['1234567'], status: 'confirmed' });
+
+    // Assert
+    const logged = error.mock.calls.map(([message]) => message).join();
+    expect(logged).toContain('"errorClass":"Error"');
+    expect(logged).not.toMatch(/1234567|0555123456|lost/);
   });
 
   it('refuses a body breaking the shared schema before touching any order', async () => {

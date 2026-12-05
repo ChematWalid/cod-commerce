@@ -55,6 +55,8 @@ export const ORDER_OPS_ERROR_CODES = {
   EXPORT_TOO_MANY_ROWS: 'order-ops.export-too-many-rows',
   /** No export of the caller's whole stores has this id: another business's, another store's and unknown alike (404). */
   EXPORT_NOT_FOUND: 'order-ops.export-not-found',
+  /** One order of a bulk change failed for a fault of the server, not a refusal; the rest went on (D4210, 500). */
+  BULK_INTERNAL: 'order-ops.bulk-internal',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */
