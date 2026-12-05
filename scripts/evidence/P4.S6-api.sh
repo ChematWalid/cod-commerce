@@ -68,7 +68,7 @@ rule_body() { # rule_body <name> <enabled> <action> <conditions-json>
 }
 
 # --- seed: recent orders for the quality hints ----------------------------------------------------------------------
-# Seven clean orders before any rule exists; two of them are five pieces or more, so the builder's rule matches 2 of 7.
+# Eight clean orders before any rule exists; three of them are five pieces or more, so the builder's rule matches 3 of 8 (a count under 3 is hidden, D4614).
 seed_orders() {
   reset_limits
   placed "seed 1" 81 'Amina Benali' 0555010001 1
@@ -77,8 +77,9 @@ seed_orders() {
   placed "seed 4" 84 'Karim Messaoudi' 0777010004 1
   placed "seed 5" 85 'Lila Cherif' 0555010005 5
   placed "seed 6" 86 'Omar Brahimi' 0666010006 6
-  placed "seed 7" 87 'Nadia Saidi' 0555010007 1
-  SEEDED=7
+  placed "seed 7" 87 'Nadia Saidi' 0555010007 7
+  placed "seed 8" 88 'Fares Bouzid' 0777010008 1
+  SEEDED=8
 }
 
 # --- spam-rules.md ---------------------------------------------------------------------------------------------------
@@ -141,8 +142,11 @@ rules_api() {
   velocity_conditions='[{"field":"device_orders","op":"gte","value":{"count":3,"window":"24h"}},{"field":"wilaya","op":"in_list","value":[16]}]'
   begin "$f" "POST /spam/rules/backtest" "How a draft would have judged the store's recent orders (D4606); it saves nothing. Needs \`orders.spam.view\`. The answer carries counts and hint codes (the dashboard translates them), never prose. \"Kept\" means confirmed or scheduled and \"lost\" cancelled or returned; pending orders are left out. A condition about the device or the in-app browser cannot be replayed on a past order: its index is listed in \`skippedConditions\` and the \`partial\` hint says the result covers the others. Fewer than 30 orders is \`thin\`."
   rest POST /spam/rules/backtest "$SPAM_BODY" "$owner" "$demo"; expect_status "backtest" 200
-  assert_js "backtest" "b.sampleSize===$SEEDED&&b.matched===2&&b.skippedConditions.length===0&&b.hints.some((h)=>h.code==='thin')" "$work/b"
-  emit_rest "$f" "The saved rule's draft over the $SEEDED recent orders: 2 match (the 5 and the 6 pieces); too few orders to judge" POST /spam/rules/backtest "$SPAM_BODY"
+  assert_js "backtest" "b.sampleSize===$SEEDED&&b.matched===3&&b.skippedConditions.length===0&&b.hints.some((h)=>h.code==='thin')" "$work/b"
+  emit_rest "$f" "The saved rule's draft over the $SEEDED recent orders: 3 match (the 5, 6 and 7 pieces); too few orders to judge" POST /spam/rules/backtest "$SPAM_BODY"
+  rest POST /spam/rules/backtest "$(rule_body 'Six pieces or more' true spam '[{"field":"quantity","op":"gte","value":6}]')" "$owner" "$demo"; expect_status "backtest few" 200
+  assert_js "backtest few" "b.sampleSize===$SEEDED&&b.matched===null&&b.decided===null&&b.keptShare===null&&b.hints.some((h)=>h.code==='few-matched')" "$work/b"
+  emit_rest "$f" "Only 2 orders would match (fewer than 3): the counts are hidden (null) and the hint few-matched says why, so no single buyer can be picked out" POST /spam/rules/backtest "$(rule_body 'Six pieces or more' true spam '[{"field":"quantity","op":"gte","value":6}]')"
   rest POST /spam/rules/backtest "$(rule_body 'Device and wilaya' true spam "$velocity_conditions")" "$owner" "$demo"; expect_status "backtest partial" 200
   assert_js "backtest partial" 'b.skippedConditions.join()==="0"&&b.hints.some((h)=>h.code==="partial")' "$work/b"
   emit_rest "$f" "A draft with a device condition: that condition cannot be replayed (skippedConditions [0], hint partial)" POST /spam/rules/backtest "$(rule_body 'Device and wilaya' true spam "$velocity_conditions")"

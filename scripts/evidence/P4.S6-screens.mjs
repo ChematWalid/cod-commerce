@@ -203,9 +203,9 @@ async function builtRule(page, T, lang) {
   await page.getByRole('button', { name: T('spam.rule.hints-check'), exact: true }).click();
   await byTestId(page, RULE_HINTS_TEST_ID).waitFor();
   const result = await byTestId(page, RULE_HINTS_TEST_ID).innerText();
-  if (!/2/.test(result)) fail(`built rule: the check does not name the 2 matching orders: ${result}`);
+  if (!/3/.test(result)) fail(`built rule: the check does not name the 3 matching orders: ${result}`);
   await byTestId(page, RULE_BAR_TEST_ID).waitFor();
-  proved('rule-built: wilaya 16 AND quantity 5+ built by hand; "Check against recent orders" answers with 2 matching orders');
+  proved('rule-built: wilaya 16 AND quantity 5+ built by hand; "Check against recent orders" answers with 3 matching orders');
 }
 
 /** A phone prefix of three digits, saved: the server refuses and the refusal shows on the row. */
