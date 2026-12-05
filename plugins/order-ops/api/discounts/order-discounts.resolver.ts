@@ -23,14 +23,15 @@ export class OrderDiscountsResolver {
     return withOrderOpsErrors(() => this.discounts.add(ctx, id, input));
   }
 
-  /** Gives the order's discount `discountId` back before dispatch (orders.discount). */
+  /** Gives the order's discount `discountId` back before dispatch, while its total is `expectedTotal` (orders.discount). */
   @Mutation()
   @requirePermission(P.discount)
   removeCodOrderDiscount(
     @Ctx() ctx: RequestContext,
     @Args('id') id: unknown,
     @Args('discountId') discountId: unknown,
+    @Args('expectedTotal') expectedTotal: unknown,
   ): Promise<OrderTotals> {
-    return withOrderOpsErrors(() => this.discounts.remove(ctx, id, discountId));
+    return withOrderOpsErrors(() => this.discounts.remove(ctx, id, discountId, { expectedTotal }));
   }
 }

@@ -20,8 +20,8 @@ const EDIT_CONTACT = `mutation OrderOpsEditContact($id: String!, $input: CodOrde
   editCodOrderContact(id: $id, input: $input) { carrierNotified } }`;
 const ADD_DISCOUNT = `mutation OrderOpsAddDiscount($id: String!, $input: CodOrderManualDiscountInput!) {
   addCodOrderDiscount(id: $id, input: $input) { discount { id } } }`;
-const REMOVE_DISCOUNT = `mutation OrderOpsRemoveDiscount($id: String!, $discountId: String!) {
-  removeCodOrderDiscount(id: $id, discountId: $discountId) { total } }`;
+const REMOVE_DISCOUNT = `mutation OrderOpsRemoveDiscount($id: String!, $discountId: String!, $expectedTotal: Int!) {
+  removeCodOrderDiscount(id: $id, discountId: $discountId, expectedTotal: $expectedTotal) { total } }`;
 const SET_CUSTOM_FIELDS = `mutation OrderOpsSetCustomFields($id: String!, $values: JSON!) {
   setCodOrderCustomFields(id: $id, values: $values) { missingFields } }`;
 
@@ -55,21 +55,30 @@ export const addOrderComment = (scope: StoreScope | null, id: string, body: stri
 export const deleteOrderComment = (scope: StoreScope | null, id: string, commentId: string): Write =>
   mutate(scope, DELETE_COMMENT, { id, commentId });
 
-/** `expectedTotal` is left out: the server defaults it to the stored total, which a contact edit never changes. */
+/** Each of these three carries the total the agent saw; a stale one is refused with the fresh total (D4301). */
 export const editOrderContact = (
   scope: StoreScope | null,
   id: string,
-  input: { readonly name: string; readonly phone: string; readonly address: string | null },
+  input: {
+    readonly name: string;
+    readonly phone: string;
+    readonly address: string | null;
+    readonly expectedTotal: number;
+  },
 ): Write => mutate(scope, EDIT_CONTACT, { id, input });
 
 export const addOrderDiscount = (
   scope: StoreScope | null,
   id: string,
-  input: { readonly amount: number; readonly note: string },
+  input: { readonly amount: number; readonly note: string; readonly expectedTotal: number },
 ): Write => mutate(scope, ADD_DISCOUNT, { id, input });
 
-export const removeOrderDiscount = (scope: StoreScope | null, id: string, discountId: string): Write =>
-  mutate(scope, REMOVE_DISCOUNT, { id, discountId });
+export const removeOrderDiscount = (
+  scope: StoreScope | null,
+  id: string,
+  discountId: string,
+  expectedTotal: number,
+): Write => mutate(scope, REMOVE_DISCOUNT, { id, discountId, expectedTotal });
 
 export const setOrderCustomFields = (
   scope: StoreScope | null,

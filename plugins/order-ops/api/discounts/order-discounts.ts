@@ -1,4 +1,4 @@
-import { manualDiscountInputSchema, type OrderTotals } from '@cod/shared';
+import { manualDiscountInputSchema, manualDiscountRemoveInputSchema, type OrderTotals } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { type ManualDiscountAdded, ManualDiscountService } from '../../application/discounts/manual-discount.service';
@@ -26,9 +26,13 @@ export class OrderDiscounts {
     return this.stores.run(ctx, P.discount, (caller) => this.discounts.add(caller, orderId, input));
   }
 
-  remove(ctx: RequestContext, id: unknown, discountId: unknown): Promise<OrderTotals> {
+  /** `query` carries the order total the agent saw (`expectedTotal`). */
+  remove(ctx: RequestContext, id: unknown, discountId: unknown, query: unknown): Promise<OrderTotals> {
     const orderId = idOf(id, () => new OrderNotFoundError());
     const discount = idOf(discountId, () => new ManualDiscountNotFoundError());
-    return this.stores.run(ctx, P.discount, (caller) => this.discounts.remove(caller, orderId, discount));
+    const { expectedTotal } = parseInput(manualDiscountRemoveInputSchema, query);
+    return this.stores.run(ctx, P.discount, (caller) =>
+      this.discounts.remove(caller, orderId, discount, expectedTotal),
+    );
   }
 }

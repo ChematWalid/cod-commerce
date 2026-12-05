@@ -99,10 +99,12 @@ export async function seedOrderOps(
     path: `/orders/${accepted.id}/custom-fields`,
     body: { values: { [fieldKey]: fieldValue } },
   });
+  const detail = await ownerRest(http, business, { method: 'GET', path: `/orders/${accepted.id}/detail` });
+  const { total } = detail['totals'] as { total: number };
   const discounted = await ownerRest(http, business, {
     method: 'POST',
     path: `/orders/${accepted.id}/discounts`,
-    body: { amount: DISCOUNT_AMOUNT, note: `Kept discount ${label}` },
+    body: { amount: DISCOUNT_AMOUNT, note: `Kept discount ${label}`, expectedTotal: total },
   });
   const prefill = await ownerRest(http, business, { method: 'GET', path: `/orders/${accepted.id}/duplicate-prefill` });
   await ownerRest(http, business, {

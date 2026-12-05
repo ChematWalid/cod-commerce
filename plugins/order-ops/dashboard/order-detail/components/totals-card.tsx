@@ -81,11 +81,11 @@ function DiscountLine({ discount, actorName, canRemove, onRemove }: DiscountLine
   );
 }
 
-/** Removing a manual discount: the one being asked about, and the write that removes it. */
-function useRemoveDiscount(scope: StoreScope | null, orderId: string) {
+/** Removing a manual discount: the one being asked about, and the write that removes it at the total on screen. */
+function useRemoveDiscount(scope: StoreScope | null, orderId: string, total: number) {
   const [removing, setRemoving] = useState<OrderDetailDiscountDto | null>(null);
   const remove = useOrderWrite({
-    write: (discountId: string) => removeOrderDiscount(scope, orderId, discountId),
+    write: (discountId: string) => removeOrderDiscount(scope, orderId, discountId, total),
     doneId: 'order-ops.detail-discount-removed',
     onDone: () => {
       setRemoving(null);
@@ -144,7 +144,7 @@ interface TotalsCardProps {
 /** The order's money: goods, each discount (a manual one can be removed), delivery and the total to collect. */
 export function TotalsCard({ order, scope, ready }: TotalsCardProps): ReactNode {
   const { i18n } = useLingui();
-  const removal = useRemoveDiscount(scope, order.id);
+  const removal = useRemoveDiscount(scope, order.id, order.totals.total);
   const canRemove = ready && order.allowedActions.includes('discount');
   const { totals } = order;
   const manualShipping =

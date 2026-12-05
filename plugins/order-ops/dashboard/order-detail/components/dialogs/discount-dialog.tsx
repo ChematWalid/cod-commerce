@@ -3,40 +3,28 @@ import { wholeNumberOf } from '@cod/shared';
 import type { ReactNode } from 'react';
 import { EditorDialog } from '../../../components/editor-dialog';
 import { useDetailForm } from '../../hooks/use-detail-form';
-import { type DiscountForm, discountFormErrors } from '../../model/forms';
+import { useSeenTotal } from '../../hooks/use-seen-total';
+import { type DetailFormField, type DiscountForm, discountFormErrors } from '../../model/forms';
 import { addOrderDiscount } from '../../writes';
 import { FormField } from './form-field';
+import { TotalChanged } from './total-changed';
 
 /** The amount as a whole number (the form already refused anything else) and the trimmed reason. */
 const discountInputOf = ({ amount, note }: DiscountForm) => ({ amount: wholeNumberOf(amount) ?? 0, note: note.trim() });
 
-interface DiscountDialogProps {
-  readonly scope: StoreScope | null;
-  readonly orderId: string;
-  readonly onClose: () => void;
+interface DiscountFieldsProps {
+  readonly form: DiscountForm;
+  readonly errors: ReadonlySet<DetailFormField>;
+  readonly pending: boolean;
+  readonly change: (update: Partial<DiscountForm>) => void;
 }
 
-/** Adds a manual discount in dinars with the reason for it; the server refuses one that passes the goods' price. */
-export function DiscountDialog({ scope, orderId, onClose }: DiscountDialogProps): ReactNode {
-  const { form, errors, errorId, pending, change, onSave } = useDetailForm<DiscountForm>({
-    initial: { amount: '', note: '' },
-    errorsOf: discountFormErrors,
-    write: (next) => addOrderDiscount(scope, orderId, discountInputOf(next)),
-    doneId: 'order-ops.detail-discount-added',
-    onClose,
-  });
+function DiscountFields({ form, errors, pending, change }: DiscountFieldsProps): ReactNode {
   const setField = (key: keyof DiscountForm) => (value: string) => {
     change({ [key]: value });
   };
   return (
-    <EditorDialog
-      titleId="order-ops.detail-discount-title"
-      testId="order-detail-discount-dialog"
-      pending={pending}
-      errorId={errorId}
-      onSave={onSave}
-      onClose={onClose}
-    >
+    <>
       <FormField
         labelId="order-ops.detail-discount-amount"
         suffixId="order-ops.detail-discount-unit"
@@ -54,6 +42,41 @@ export function DiscountDialog({ scope, orderId, onClose }: DiscountDialogProps)
         refused={errors.has('note') ? 'note' : undefined}
         onValue={setField('note')}
       />
+    </>
+  );
+}
+
+interface DiscountDialogProps {
+  readonly scope: StoreScope | null;
+  readonly orderId: string;
+  /** The order total on screen, sent as `expectedTotal` so a retry never takes the amount off twice. */
+  readonly total: number;
+  readonly onClose: () => void;
+}
+
+/** Adds a manual discount in dinars with the reason for it; the server refuses one that passes the goods' price. */
+export function DiscountDialog({ scope, orderId, total, onClose }: DiscountDialogProps): ReactNode {
+  const seen = useSeenTotal(total);
+  const { form, errors, errorId, pending, change, onSave } = useDetailForm<DiscountForm>({
+    initial: { amount: '', note: '' },
+    errorsOf: discountFormErrors,
+    write: (next) =>
+      addOrderDiscount(scope, orderId, { ...discountInputOf(next), expectedTotal: seen.expectedTotal }),
+    doneId: 'order-ops.detail-discount-added',
+    onClose,
+    onRefused: seen.onRefused,
+  });
+  return (
+    <EditorDialog
+      titleId="order-ops.detail-discount-title"
+      testId="order-detail-discount-dialog"
+      pending={pending}
+      errorId={seen.stale === null ? errorId : null}
+      onSave={onSave}
+      onClose={onClose}
+    >
+      <DiscountFields form={form} errors={errors} pending={pending} change={change} />
+      <TotalChanged total={seen.stale} />
     </EditorDialog>
   );
 }

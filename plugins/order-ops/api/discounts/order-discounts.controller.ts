@@ -1,6 +1,6 @@
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderTotals } from '@cod/shared';
-import { Body, Controller, Delete, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
+import { Body, Controller, Delete, HttpCode, HttpStatus, Param, Post, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import type { ManualDiscountAdded } from '../../application/discounts/manual-discount.service';
 import { OrderOpsRestErrorFilter } from '../error-mapping';
@@ -16,7 +16,10 @@ import { OrderDiscounts } from './order-discounts';
 export class OrderDiscountsController {
   constructor(private readonly discounts: OrderDiscounts) {}
 
-  /** Adds `{amount, note}` (whole DZD) and answers the row and the totals; 422 when it would pass the goods. */
+  /**
+   * Adds `{amount, note, expectedTotal}` (whole DZD) and answers the row and the totals; 422 when it would pass the
+   * goods, 409 `order-total-changed` (with the stored totals) when the order's total is no longer `expectedTotal`.
+   */
   @Post(':id/discounts')
   @HttpCode(HttpStatus.CREATED)
   @requirePermission(P.discount)
@@ -24,7 +27,10 @@ export class OrderDiscountsController {
     return this.discounts.add(ctx, id, body);
   }
 
-  /** Removes the order's discount `discountId` and answers the totals; 404 for one the order does not hold. */
+  /**
+   * Removes the order's discount `discountId` when its total is still `?expectedTotal=` and answers the totals; 404 for
+   * one the order does not hold, 409 `order-total-changed` for a stale total.
+   */
   @Delete(':id/discounts/:discountId')
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.discount)
@@ -32,7 +38,8 @@ export class OrderDiscountsController {
     @Ctx() ctx: RequestContext,
     @Param('id') id: string,
     @Param('discountId') discountId: string,
+    @Query() query: unknown,
   ): Promise<OrderTotals> {
-    return this.discounts.remove(ctx, id, discountId);
+    return this.discounts.remove(ctx, id, discountId, query);
   }
 }

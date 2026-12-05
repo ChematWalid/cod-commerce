@@ -147,6 +147,32 @@ describe('contact edit (P4.S3 Task 8, D4305, D4310)', () => {
     expect(JSON.stringify(events)).not.toMatch(/555000999|Rue 1|Amina K/);
   });
 
+  it('keeps the stored address when the body omits it, and clears it on an explicit null', async () => {
+    // Arrange
+    const order = await kit.place(storeA());
+    await kit.http().asOwner(a());
+    await patch(order.codOrderId);
+
+    // Act
+    const omitted = await patch(order.codOrderId, { name: 'Amina B.', phone: NEW_PHONE });
+    const kept = await kit.rowOf(order.codOrderId);
+    const cleared = await patch(order.codOrderId, { name: 'Amina B.', phone: NEW_PHONE, address: null });
+    const afterRest = await kit.rowOf(order.codOrderId);
+    await patch(order.codOrderId, { name: 'Amina B.', phone: NEW_PHONE, address: 'Rue 2' });
+    const viaGraphql = await kit.gql(
+      'mutation ($id: String!, $input: CodOrderContactInput!) { editCodOrderContact(id: $id, input: $input) { fields } }',
+      { id: order.codOrderId, input: { name: 'Amina B.', phone: NEW_PHONE, address: null } },
+    );
+
+    // Assert
+    expect([omitted.status, fieldsOf(omitted)['fields']]).toEqual([200, ['customerName']]);
+    expect(kept).toMatchObject({ address: 'Rue 1' });
+    expect([cleared.status, fieldsOf(cleared)['fields']]).toEqual([200, ['address']]);
+    expect(afterRest).toMatchObject({ address: null });
+    expect(viaGraphql.data?.['editCodOrderContact']).toEqual({ fields: ['address'] });
+    expect(await kit.rowOf(order.codOrderId)).toMatchObject({ address: null });
+  });
+
   it('fixes the phone of a shipped order without re-pricing, and refuses it once delivered', async () => {
     // Arrange
     const [shipped, delivered] = [await kit.place(storeA()), await kit.place(storeA())];

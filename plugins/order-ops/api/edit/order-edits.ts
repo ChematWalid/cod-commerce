@@ -38,10 +38,16 @@ export class OrderEdits {
     return this.run(ctx, id, body, (caller, orderId, input) => this.edits.edit(caller, orderId, input));
   }
 
-  /** A new name, phone or address through the same edit, on the order's own cart and delivery (D4305). */
+  /**
+   * A new name, phone or address through the same edit, on the order's own cart and delivery (D4305). An omitted
+   * address keeps the stored one; an explicit `null` clears it (GraphQL leaves an omitted input field out, too).
+   */
   async contact(ctx: RequestContext, id: unknown, body: unknown): Promise<OrderContactEdit> {
     const orderId = idOf(id, () => new OrderNotFoundError());
-    const contact = parseInput(orderContactInputSchema, body);
+    const parsed = parseInput(orderContactInputSchema, body);
+    // `parseInput` reads a null field as absent; a null address is the agent clearing it, not leaving it out.
+    const clears = typeof body === 'object' && body !== null && (body as Record<string, unknown>)['address'] === null;
+    const contact = clears ? { ...parsed, address: null } : parsed;
     const preview = await this.stores.run(ctx, P.edit, (caller) =>
       this.edits.edit({ ...caller, discountStoreIds: [] }, orderId, (order) => contactEditOf(order, contact)),
     );

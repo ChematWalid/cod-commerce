@@ -7,6 +7,7 @@ import {
   type NewManualDiscount,
 } from '../../application/discounts/manual-discount.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { OrderTotalChangedError } from '../../domain/edit/errors';
 import { anEditableOrder, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { countsOf, recordingSignals } from '../fakes/recording-order-signals';
@@ -80,7 +81,7 @@ describe('ManualDiscountService (D4303)', () => {
 
   it('takes exactly the amount off the stored total, after the engine discounts, without re-pricing', async () => {
     // Act
-    const added = await service.add(caller, '1001', { amount: 500, note: 'Late delivery' });
+    const added = await service.add(caller, '1001', { amount: 500, note: 'Late delivery', expectedTotal: 2_900 });
 
     // Assert
     expect(added.totals).toEqual({ goods: 2_500, shipping: 600, discounts: 700, total: 2_400 });
@@ -97,12 +98,12 @@ describe('ManualDiscountService (D4303)', () => {
 
   it('replaces the manual item on a second discount, so the sum is applied once', async () => {
     // Arrange
-    await service.add(caller, '1001', { amount: 500, note: 'First' });
+    await service.add(caller, '1001', { amount: 500, note: 'First', expectedTotal: 2_900 });
     ports.order = anEditableOrder({ total: 2_400, discountTotal: 700 });
     ports.locked = { ...ports.locked, quoteDiscounts: ports.applied[0]?.quoteDiscounts ?? null };
 
     // Act
-    const added = await service.add(caller, '1001', { amount: 300, note: 'Second' });
+    const added = await service.add(caller, '1001', { amount: 300, note: 'Second', expectedTotal: 2_400 });
 
     // Assert
     expect(added.totals.total).toBe(2_100);
@@ -114,7 +115,7 @@ describe('ManualDiscountService (D4303)', () => {
 
   it('records a numbers-only timeline edit row and order.edited', async () => {
     // Act
-    await service.add(caller, '1001', { amount: 500, note: 'Late delivery' });
+    await service.add(caller, '1001', { amount: 500, note: 'Late delivery', expectedTotal: 2_900 });
 
     // Assert
     expect(ports.entries[0]).toMatchObject({
@@ -135,9 +136,9 @@ describe('ManualDiscountService (D4303)', () => {
 
   it('refuses a discount above the goods after the engine discounts, so the buyer still pays the shipping', async () => {
     // Act
-    const refused = await codeOf(service.add(caller, '1001', { amount: 2_301, note: 'Too much' }));
+    const refused = await codeOf(service.add(caller, '1001', { amount: 2_301, note: 'Too much', expectedTotal: 2_900 }));
     rows.rows.length = 0; // the refusal rolls its row back with the transaction
-    const fits = await service.add(caller, '1001', { amount: 2_300, note: 'All goods' });
+    const fits = await service.add(caller, '1001', { amount: 2_300, note: 'All goods', expectedTotal: 2_900 });
 
     // Assert
     expect(refused).toBe(C.MANUAL_DISCOUNT_EXCEEDS_GOODS);
@@ -149,7 +150,7 @@ describe('ManualDiscountService (D4303)', () => {
     ports.order = anEditableOrder({ status });
 
     // Act
-    const code = await codeOf(service.add(caller, '1001', { amount: 100, note: 'Late' }));
+    const code = await codeOf(service.add(caller, '1001', { amount: 100, note: 'Late', expectedTotal: 2_900 }));
 
     // Assert
     expect(code).toBe(C.ORDER_NOT_EDITABLE);
@@ -159,11 +160,11 @@ describe('ManualDiscountService (D4303)', () => {
   it('refuses a discount once a fulfilment holds the units, or the payment is settled', async () => {
     // Arrange
     ports.locked = { ...ports.locked, hasLiveFulfilment: true };
-    const dispatched = await codeOf(service.add(caller, '1001', { amount: 100, note: 'Late' }));
+    const dispatched = await codeOf(service.add(caller, '1001', { amount: 100, note: 'Late', expectedTotal: 2_900 }));
     ports.locked = { ...ports.locked, hasLiveFulfilment: false, paymentEditable: false };
 
     // Act
-    const settled = await codeOf(service.add(caller, '1001', { amount: 100, note: 'Late' }));
+    const settled = await codeOf(service.add(caller, '1001', { amount: 100, note: 'Late', expectedTotal: 2_900 }));
 
     // Assert
     expect([dispatched, settled]).toEqual([C.ORDER_NOT_EDITABLE, C.EDIT_PAYMENT_LOCKED]);
@@ -171,12 +172,12 @@ describe('ManualDiscountService (D4303)', () => {
 
   it('gives a removed discount back and restores the total', async () => {
     // Arrange
-    await service.add(caller, '1001', { amount: 500, note: 'Late delivery' });
+    await service.add(caller, '1001', { amount: 500, note: 'Late delivery', expectedTotal: 2_900 });
     ports.order = anEditableOrder({ total: 2_400, discountTotal: 700 });
     ports.locked = { ...ports.locked, quoteDiscounts: ports.applied[0]?.quoteDiscounts ?? null };
 
     // Act
-    const totals = await service.remove(caller, '1001', '1');
+    const totals = await service.remove(caller, '1001', '1', 2_400);
 
     // Assert
     expect(totals).toEqual({ goods: 2_500, shipping: 600, discounts: 200, total: 2_900 });
@@ -184,13 +185,46 @@ describe('ManualDiscountService (D4303)', () => {
     expect(rows.rows).toEqual([]);
   });
 
+  it('refuses a discount asked on a stale total with the stored totals, so a retry never takes it off twice', async () => {
+    // Arrange: the first click was applied; the fake keeps the order, so give it the total the first click left.
+    await service.add(caller, '1001', { amount: 500, note: 'Late delivery', expectedTotal: 2_900 });
+    ports.order = anEditableOrder({ total: 2_400, discountTotal: 700 });
+    const writes = ports.writes.length;
+
+    // Act
+    const retried = await service
+      .add(caller, '1001', { amount: 500, note: 'Late delivery', expectedTotal: 2_900 })
+      .catch((error: unknown) => error);
+    const removed = await service.remove(caller, '1001', '1', 2_900).catch((error: unknown) => error);
+
+    // Assert
+    expect(retried).toBeInstanceOf(OrderTotalChangedError);
+    expect((retried as OrderTotalChangedError).preview).toMatchObject({ after: { total: 2_400 }, delta: 0 });
+    expect(removed).toBeInstanceOf(OrderTotalChangedError);
+    expect(rows.rows).toHaveLength(1);
+    expect(ports.writes.slice(writes)).toEqual(['lock', 'lock']);
+  });
+
+  it('keeps a typed shipping price as the shipping of the totals it reports', async () => {
+    // Arrange: an agent typed 400 for the delivery; the stored total is 2,500 − 200 + 400.
+    ports.order = anEditableOrder({ total: 2_700, discountTotal: 200, shippingPriceSource: 'manual' });
+    ports.locked = { ...ports.locked, quotedShipping: 400 };
+
+    // Act
+    const added = await service.add(caller, '1001', { amount: 100, note: 'Late', expectedTotal: 2_700 });
+
+    // Assert
+    expect(added.totals).toEqual({ goods: 2_500, shipping: 400, discounts: 300, total: 2_600 });
+    expect(ports.applied[0]).toMatchObject({ quotedShipping: 400, expectedTotal: 2_600 });
+  });
+
   it("answers not found for a discount of another order, and for another business's order", async () => {
     // Arrange
     rows.rows.push({ id: '9', codOrderId: '1002', storeId: '1', amount: 100, note: 'Other', actorId: 42 });
 
     // Act
-    const otherOrder = await codeOf(service.remove(caller, '1001', '9'));
-    const otherBusiness = await codeOf(service.add({ ...caller, scope: B }, '1001', { amount: 100, note: 'X' }));
+    const otherOrder = await codeOf(service.remove(caller, '1001', '9', 2_900));
+    const otherBusiness = await codeOf(service.add({ ...caller, scope: B }, '1001', { amount: 100, note: 'X', expectedTotal: 2_900 }));
 
     // Assert
     expect([otherOrder, otherBusiness]).toEqual([C.MANUAL_DISCOUNT_NOT_FOUND, C.ORDER_NOT_FOUND]);
@@ -200,9 +234,9 @@ describe('ManualDiscountService (D4303)', () => {
 
   it('counts an add, a remove and a refused remove by operation and outcome', async () => {
     // Act
-    await service.add(caller, '1001', { amount: 500, note: 'Late delivery' });
-    await service.remove(caller, '1001', '1').catch(() => undefined);
-    await service.remove(caller, '1001', '99').catch(() => undefined);
+    await service.add(caller, '1001', { amount: 500, note: 'Late delivery', expectedTotal: 2_900 });
+    await service.remove(caller, '1001', '1', 2_900).catch(() => undefined);
+    await service.remove(caller, '1001', '99', 2_900).catch(() => undefined);
 
     // Assert
     expect(countsOf(recording.recorded, M.manualDiscounts)).toEqual([

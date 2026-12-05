@@ -9,6 +9,8 @@ interface DetailFormOptions<Form> {
   readonly write: (form: Form) => Promise<unknown>;
   readonly doneId: string;
   readonly onClose: () => void;
+  /** Also told of each refusal (a stale total names the fresh one). */
+  readonly onRefused?: (error: unknown) => void;
 }
 
 /** A dialog's form: its fields, the marked ones, the server's refusal, and a save that closes the dialog when done. */
@@ -18,11 +20,20 @@ export function useDetailForm<Form extends object>({
   write,
   doneId,
   onClose,
+  onRefused,
 }: DetailFormOptions<Form>) {
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState<ReadonlySet<DetailFormField>>(new Set());
   const [errorId, setErrorId] = useState<string | null>(null);
-  const save = useOrderWrite({ write, doneId, onDone: onClose, onRefused: setErrorId });
+  const save = useOrderWrite({
+    write,
+    doneId,
+    onDone: onClose,
+    onRefused: (messageId, error) => {
+      setErrorId(messageId);
+      onRefused?.(error);
+    },
+  });
   return {
     form,
     errors,

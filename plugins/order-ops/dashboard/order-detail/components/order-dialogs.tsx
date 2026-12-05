@@ -60,9 +60,17 @@ export function OrderDialogs({ dialog, ...props }: DialogProps & { readonly dial
     case 'status':
       return <OrderStatusDialog scope={scope} orderId={order.id} onClose={onClose} />;
     case 'discount':
-      return <DiscountDialog scope={scope} orderId={order.id} onClose={onClose} />;
+      return <DiscountDialog scope={scope} orderId={order.id} total={order.totals.total} onClose={onClose} />;
     case 'contact':
-      return <ContactDialog scope={scope} orderId={order.id} buyer={order.buyer} onClose={onClose} />;
+      return (
+        <ContactDialog
+          scope={scope}
+          orderId={order.id}
+          buyer={order.buyer}
+          total={order.totals.total}
+          onClose={onClose}
+        />
+      );
     case 'spam':
     case 'trust':
       return <FlagDialog kind={dialog} {...props} />;

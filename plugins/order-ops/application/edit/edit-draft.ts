@@ -30,7 +30,7 @@ export const codesOf = (order: EditableOrder): string[] =>
   order.appliedOffers.flatMap((offer) => (offer.code === undefined ? [] : [offer.code]));
 
 /** The order's totals as stored, for an edit the engine never priced. */
-const storedTotalsOf = (order: EditableOrder, shipping: number): OrderTotals => ({
+export const storedTotalsOf = (order: EditableOrder, shipping: number): OrderTotals => ({
   goods: order.items.reduce((sum, item) => sum + item.totalPrice, 0),
   shipping,
   discounts: order.discountTotal,

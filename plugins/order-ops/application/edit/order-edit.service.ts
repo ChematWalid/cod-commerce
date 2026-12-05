@@ -137,7 +137,7 @@ export class OrderEditService {
       shipping: override ?? before.shipping,
       shippingSource: override === null ? 'quote' : 'manual',
       quantities: quantitiesOf(editedCartOf(storedCartOf(order.items), input)),
-      buyer: buyerOf(input.client),
+      buyer: input.client === undefined ? order.buyer : buyerOf(input.client),
     };
     const requested = changedFieldsOf(before, wanted);
     const base = { order, input, locked, before, requested, adjustment: adjustments.next };

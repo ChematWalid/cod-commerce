@@ -7,7 +7,8 @@ const client = dashboardOrderClientSchema.shape;
 
 /**
  * `PATCH /orders/:id/contact`: the buyer's name, phone and address; the cart, delivery and note stay the order's own.
- * `expectedTotal` defaults to the stored total: a new phone may re-price a pending order (buyer offers, D2442).
+ * An omitted `address` keeps the stored one, `null` clears it. `expectedTotal` defaults to the stored total: a new
+ * phone may re-price a pending order (buyer offers, D2442).
  */
 export const orderContactInputSchema = z.strictObject({
   name: client.name,

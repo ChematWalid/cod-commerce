@@ -115,6 +115,21 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     expect(ports.saved[0]).toMatchObject({ fields: { appliedOffers: [] }, items: ports.order?.items });
   });
 
+  it('keeps the stored buyer when the edit sends no client, so a cart-only Switch never announces a contact edit', async () => {
+    // Arrange: a stored buyer the dashboard could not send back as it is (a hidden phone, an address it trims).
+    ports.order = anEditableOrder({ buyer: { ...anEditableOrder().buyer, address: '  Cité 5 ', buyerNote: 'Gate' } });
+    const { lines, expectedTotal } = anEditInput(2, 5_100);
+
+    // Act
+    const preview = await service.edit(caller, '1001', { lines, expectedTotal });
+
+    // Assert
+    expect(preview.fields).toEqual(['items', 'total']);
+    expect(ports.saved[0]?.fields.buyer).toEqual(ports.order.buyer);
+    expect(ports.contactEdits).toEqual([]);
+    expect(ports.relinked).toEqual([]);
+  });
+
   it('refuses a stale expected total with the fresh preview and writes nothing', async () => {
     // Act
     const refused = await service.edit(caller, '1001', anEditInput(2, 5_000)).catch((error: unknown) => error);

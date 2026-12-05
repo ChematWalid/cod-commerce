@@ -20,7 +20,7 @@ export const clientHistoryAdminApiSchema = gql`
     latest: [CodOrderClientHistoryOrder!]!
   }
 
-  "The buyer's new name, phone and address; \`expectedTotal\` defaults to the stored total."
+  "The buyer's new name, phone and address (omitted keeps it, null clears it); \`expectedTotal\` defaults to the stored total."
   input CodOrderContactInput {
     name: String!
     phone: String!

@@ -1,4 +1,4 @@
-import type { OrderEditInput, Quote, QuoteLine, TenantScope } from '@cod/shared';
+import type { DashboardOrderClient, OrderEditInput, Quote, QuoteLine, TenantScope } from '@cod/shared';
 import type {
   EditableOrder,
   EditedOrderFields,
@@ -118,7 +118,7 @@ export const anEditInput = (
   quantity: number,
   expectedTotal: number,
   over: Partial<OrderEditInput> = {},
-): OrderEditInput => ({
+): OrderEditInput & { client: DashboardOrderClient } => ({
   lines: [{ variantId: '7', quantity }],
   client: {
     name: BUYER.customerName,

@@ -69,9 +69,10 @@ describe('order detail read model (P4.S3 Task 11, D4306, D4308)', () => {
     // Arrange
     const order = await kit.place(store());
     await kit.http().asOwner(a());
+    const expectedTotal = Number((await kit.rowOf(order.codOrderId))['total']);
     const discount = await kit
       .http()
-      .rest('POST', `/orders/${order.codOrderId}/discounts`, { amount: 100, note: 'Late' });
+      .rest('POST', `/orders/${order.codOrderId}/discounts`, { amount: 100, note: 'Late', expectedTotal });
     const comment = await kit.http().rest('POST', `/orders/${order.codOrderId}/comments`, { body: 'Called buyer' });
 
     // Act

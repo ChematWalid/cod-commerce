@@ -9,7 +9,9 @@ import type { OrderOpsTarget } from './order-ops-rows';
 const ORDER_NOT_FOUND = 'order-ops.order-not-found';
 const DISCOUNT_ENTITY = 'order manual discount';
 const ORDER_ENTITY = 'cod order';
-const DISCOUNT_BODY = { amount: 100, note: 'Sweep' };
+/** Any total: another business's order is 404 before its total is compared. */
+const SEEN_TOTAL = 3_100;
+const DISCOUNT_BODY = { amount: 100, note: 'Sweep', expectedTotal: SEEN_TOTAL };
 const PLACE = { provinceCode: '16', stopdesk: false };
 
 type Route = SweptRoute<OrderOpsTarget>;
@@ -30,7 +32,7 @@ export const DISCOUNT_ROUTES: readonly Route[] = [
     method: 'DELETE',
     route: '/orders/:id/discounts/:discountId',
     entity: DISCOUNT_ENTITY,
-    path: (t) => `/orders/${t.orderId}/discounts/${t.discountId}`,
+    path: (t) => `/orders/${t.orderId}/discounts/${t.discountId}?expectedTotal=${String(SEEN_TOTAL)}`,
     foreign: notFound,
   },
   {
@@ -61,8 +63,8 @@ export const DISCOUNT_OPERATIONS: readonly Operation[] = [
     name: 'removeCodOrderDiscount',
     entity: DISCOUNT_ENTITY,
     document:
-      'mutation ($id: String!, $discountId: String!) { removeCodOrderDiscount(id: $id, discountId: $discountId) { total } }',
-    variables: (t) => ({ id: t.orderId, discountId: t.discountId }),
+      'mutation ($id: String!, $discountId: String!, $expectedTotal: Int!) { removeCodOrderDiscount(id: $id, discountId: $discountId, expectedTotal: $expectedTotal) { total } }',
+    variables: (t) => ({ id: t.orderId, discountId: t.discountId, expectedTotal: SEEN_TOTAL }),
     foreign: { kind: 'code', code: ORDER_NOT_FOUND },
   },
   {

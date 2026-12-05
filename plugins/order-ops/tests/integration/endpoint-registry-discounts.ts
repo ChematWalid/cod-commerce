@@ -3,8 +3,10 @@ import type { PermissionKey } from '@cod/shared';
 
 /** The manual discount and delivery option handlers (P4.S3 Task 6), apart so the registry file stays in size. */
 
+/** A total the sweep's calls claim to have seen: another business's order is 404 before its total is compared. */
+const SEEN_TOTAL = 3_100;
 /** A valid manual discount body; it names no id. */
-export const DISCOUNT_BODY = { amount: 100, note: 'Sweep' } as const;
+export const DISCOUNT_BODY = { amount: 100, note: 'Sweep', expectedTotal: SEEN_TOTAL } as const;
 /** The ids an entry names (the registry's `TargetIds`, kept apart so this file imports nothing of the registry). */
 interface Ids {
   readonly orderId: string;
@@ -27,7 +29,7 @@ export const DISCOUNT_ROUTES = [
     'DELETE',
     '/orders/:id/discounts/:discountId',
     'orders.discount',
-    (ids: Ids) => `/orders/${ids.orderId}/discounts/${SOME_DISCOUNT_ID}`,
+    (ids: Ids) => `/orders/${ids.orderId}/discounts/${SOME_DISCOUNT_ID}?expectedTotal=${String(SEEN_TOTAL)}`,
   ),
   onOrder(
     'GET',
@@ -60,8 +62,8 @@ export const DISCOUNT_OPERATIONS = [
     foreign: 'not-found',
     notFound: C.ORDER_NOT_FOUND,
     document:
-      'mutation ($id: String!, $discountId: String!) { removeCodOrderDiscount(id: $id, discountId: $discountId) { total } }',
-    variables: (ids: Ids) => ({ id: ids.orderId, discountId: SOME_DISCOUNT_ID }),
+      'mutation ($id: String!, $discountId: String!, $expectedTotal: Int!) { removeCodOrderDiscount(id: $id, discountId: $discountId, expectedTotal: $expectedTotal) { total } }',
+    variables: (ids: Ids) => ({ id: ids.orderId, discountId: SOME_DISCOUNT_ID, expectedTotal: SEEN_TOTAL }),
   },
   {
     operation: 'codOrderShippingQuote',

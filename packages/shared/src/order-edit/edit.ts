@@ -16,13 +16,14 @@ export const idempotencyKeySchema = z.uuid();
 /**
  * `POST /orders/:id/edit` and `/edit-preview` (D4301): the whole cart, the buyer and the total the agent saw. Business,
  * store, channel and any price are never accepted: the server re-prices (ADR 0004). A manual shipping price needs its
- * source named, so a typed price can never pass as a quote.
+ * source named, so a typed price can never pass as a quote. Without `client` the order keeps its stored buyer,
+ * delivery and note (an upsell Switch changes the cart only, D4304).
  */
 export const orderEditInputSchema = z
   .strictObject({
     lines: z.array(dashboardOrderLineSchema).min(1).max(MAX_QUOTE_LINES),
     removeAddonOfferIds: z.array(z.string()).max(MAX_QUOTE_LINES).optional(),
-    client: dashboardOrderClientSchema,
+    client: dashboardOrderClientSchema.optional(),
     shippingPrice: moneySchema.optional(),
     shippingPriceSource: z.enum(SHIPPING_PRICE_SOURCES).optional(),
     expectedTotal: moneySchema,

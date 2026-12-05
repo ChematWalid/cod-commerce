@@ -47,42 +47,38 @@ const numberAtPath = (value: unknown, path: readonly string[]): number | null =>
   return typeof current === 'number' ? current : null;
 };
 
+/** The fresh total of an `order-total-changed` refusal, the `expectedTotal` to re-send, and its delta; null otherwise. */
+export function freshTotalOf(error: unknown): { readonly total: number; readonly delta: number } | null {
+  if (codeOf(error) !== TOTAL_CHANGED_CODE) return null;
+  const total = numberAtPath(error, ['extensions', 'preview', 'after', 'total']);
+  const delta = numberAtPath(error, ['extensions', 'preview', 'delta']);
+  return total === null || delta === null ? null : { total, delta };
+}
+
 /**
  * The step to show after a refused Switch: the fresh preview the server sent with `order-total-changed`, to be
  * confirmed again; null for any other failure (the caller shows that refusal's sentence).
  */
 export function changedStepOf(step: SwitchStep, error: unknown): SwitchStep | null {
-  if (codeOf(error) !== TOTAL_CHANGED_CODE) return null;
-  const total = numberAtPath(error, ['extensions', 'preview', 'after', 'total']);
-  const delta = numberAtPath(error, ['extensions', 'preview', 'delta']);
-  return total === null || delta === null ? null : { phase: 'changed', quantity: step.quantity, total, delta };
+  const fresh = freshTotalOf(error);
+  return fresh === null ? null : { phase: 'changed', quantity: step.quantity, ...fresh };
 }
 
 /** The cart line an upsell changes: the order's one plain line (the server refuses any other shape). */
 const cartLineOf = (order: OrderDetailDto) => order.items.find((item) => item.kind === KIND_CART);
 
-/** Whether this caller may switch this order: the server lists `edit`, and the buyer's phone is not hidden. */
+/** Whether this caller may switch this order: the server lists `edit` and the order has its one plain line. */
 export const canSwitchOf = (order: OrderDetailDto): boolean =>
-  order.allowedActions.includes(EDIT_ACTION) && order.buyer.phone !== null && cartLineOf(order) !== undefined;
+  order.allowedActions.includes(EDIT_ACTION) && cartLineOf(order) !== undefined;
 
-/** The `editCodOrder` input of a Switch: the option's quantity on the order's line, its own buyer, the seen total. */
+/**
+ * The `editCodOrder` input of a Switch: the option's quantity on the order's line and the seen total. No `client`:
+ * the server keeps the stored buyer, so a Switch never rewrites the contact (ADR 0017).
+ */
 export function switchInputOf(order: OrderDetailDto, step: SwitchStep): object | null {
   const line = cartLineOf(order);
-  const { buyer } = order;
-  if (line === undefined || buyer.phone === null) return null;
-  return {
-    lines: [{ variantId: line.variantId, quantity: step.quantity }],
-    client: {
-      name: buyer.name,
-      phone: buyer.phone,
-      wilayaCode: buyer.wilayaCode,
-      communeOns: buyer.communeOns,
-      address: buyer.address,
-      deliveryType: buyer.deliveryType,
-      note: buyer.note,
-    },
-    expectedTotal: step.total,
-  };
+  if (line === undefined) return null;
+  return { lines: [{ variantId: line.variantId, quantity: step.quantity }], expectedTotal: step.total };
 }
 
 /** A price change as an agent reads it: "+3 120 DZD" more, "−500 DZD" less, nothing when equal. */

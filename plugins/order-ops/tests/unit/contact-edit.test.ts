@@ -45,6 +45,19 @@ describe('contactEditOf (D4305)', () => {
       expectedTotal: 3_100,
     });
   });
+
+  it('keeps the stored address when the contact omits it, and clears it on an explicit null', () => {
+    // Arrange
+    const order = anEditableOrder({ buyer: { ...BUYER, address: 'Cité 5' } });
+    const named = { name: 'Amina K.', phone: BUYER.phoneE164 };
+
+    // Act
+    const omitted = contactEditOf(order, named);
+    const cleared = contactEditOf(order, { ...named, address: null });
+
+    // Assert
+    expect([omitted.client?.address, cleared.client?.address]).toEqual(['Cité 5', null]);
+  });
 });
 
 describe('a contact edit through OrderEditService', () => {
@@ -132,7 +145,8 @@ describe('a contact edit through OrderEditService', () => {
     const noted = contactEditOf(anEditableOrder(), { name: BUYER.customerName, phone: BUYER.phoneE164 });
 
     // Act
-    await service.edit(caller, '1001', { ...noted, client: { ...noted.client, note: 'Ring twice' } });
+    const client = noted.client ?? expect.fail('a contact edit names the buyer');
+    await service.edit(caller, '1001', { ...noted, client: { ...client, note: 'Ring twice' } });
 
     // Assert
     expect(ports.contactEdits).toEqual([]);

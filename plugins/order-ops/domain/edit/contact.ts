@@ -22,21 +22,26 @@ const clientOf = (buyer: EditBuyer): DashboardOrderClient => ({
 
 /**
  * The full edit a contact edit stands for (D4305): the order's own cart, add-ons, delivery and note, with the new name,
- * phone and address. Built from the order read under the edit's lock, so a concurrent cart edit is never undone.
+ * phone and address. Built from the order read under the edit's lock, so a concurrent cart edit is never undone. An
+ * omitted `address` keeps the stored one and `null` clears it, on REST and GraphQL alike.
  */
 export const contactEditOf = (order: ContactSource, contact: OrderContactInput): OrderEditInput => ({
   lines: storedCartOf(order.items).lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
-  client: { ...clientOf(order.buyer), name: contact.name, phone: contact.phone, address: contact.address ?? null },
+  client: {
+    ...clientOf(order.buyer),
+    name: contact.name,
+    phone: contact.phone,
+    address: contact.address === undefined ? order.buyer.address : contact.address,
+  },
   expectedTotal: contact.expectedTotal ?? order.total,
 });
 
 /**
- * The edit of the order to `cart` with its own buyer, delivery and note (an upsell option or a re-price preview,
- * D4304): what the Switch sends to the edit, with the option's total as `expectedTotal`.
+ * The edit of the order to `cart` (an upsell option or a re-price preview, D4304): no `client`, so the order keeps its
+ * stored buyer, delivery and note; what the Switch sends to the edit, with the option's total as `expectedTotal`.
  */
-export const cartEditOf = (order: ContactSource, cart: CartInput): OrderEditInput => ({
+export const cartEditOf = (order: Pick<ContactSource, 'total'>, cart: CartInput): OrderEditInput => ({
   lines: cart.lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
   ...(cart.removeAddonOfferIds === undefined ? {} : { removeAddonOfferIds: [...cart.removeAddonOfferIds] }),
-  client: clientOf(order.buyer),
   expectedTotal: order.total,
 });

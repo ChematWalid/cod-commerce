@@ -1,22 +1,24 @@
-import type { ManualDiscount, ManualDiscountInput, OrderTotals, TenantScope } from '@cod/shared';
+import type { ManualDiscount, ManualDiscountInput, OrderEditPreview, OrderTotals, TenantScope } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { quantitiesOf, storedCartOf } from '../../domain/edit/cart';
 import { buildEditDiff, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { editReachOf } from '../../domain/edit/edit-rules';
-import { ManualDiscountNotFoundError, OrderEditRefusedError } from '../../domain/edit/errors';
+import { ManualDiscountNotFoundError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
 import {
   adjustedTotalsOf,
   assertDiscountWithinGoods,
   engineDiscountsOf,
+  type ManualAdjustment,
   quoteDiscountsWith,
   storedEngineTotalsOf,
 } from '../../domain/edit/manual-adjustment';
 import { OrderNotFoundError } from '../../domain/errors';
 import type { ActingAdministratorPort } from '../../domain/ports/order-comment-store.port';
 import type { ActionOrderReader } from '../../domain/ports/order-actions.port';
-import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
 import type { OrderFlowSignals } from '../../domain/ports/order-signals.port';
+import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
 import { type ActionCaller, callerOrderOf } from '../action-caller';
+import { storedTotalsOf } from '../edit/edit-draft';
 import { observeCall } from '../signals/observe';
 import type {
   EditableOrder,
@@ -67,6 +69,12 @@ interface RowChange<T> {
   readonly result: T;
 }
 
+/** The order's money as stored, for the refusal of a discount asked on a stale total: re-send with its `after.total`. */
+const storedPreviewOf = (order: EditableOrder, locked: LockedOrder): OrderEditPreview => {
+  const totals = storedTotalsOf(order, locked.quotedShipping);
+  return { before: totals, after: totals, delta: 0, drift: 0, lines: [], fields: [] };
+};
+
 /** The order under its row lock, its stored manual sum and who acts. */
 interface Held {
   readonly order: EditableOrder;
@@ -89,12 +97,14 @@ export class ManualDiscountService {
    * Takes `input.amount` off the order.
    *
    * @throws {OrderEditRefusedError} not editable, payment settled, or the discounts would pass the goods.
+   * @throws {OrderTotalChangedError} the order's total is no longer `input.expectedTotal`; nothing is written.
    */
   async add(caller: ActionCaller, id: string, input: ManualDiscountInput): Promise<ManualDiscountAdded> {
+    const { amount, note, expectedTotal } = input;
     const { result, totals } = await this.observed('add', () =>
-      this.change(caller, id, async ({ order, actorId }) => {
-        const row = { storeId: order.storeId, codOrderId: order.id, actorId, ...input };
-        return { moved: input.amount, result: await this.ports.rows.add(caller.scope, row) };
+      this.change(caller, id, expectedTotal, async ({ order, actorId }) => {
+        const row = { storeId: order.storeId, codOrderId: order.id, actorId, amount, note };
+        return { moved: amount, result: await this.ports.rows.add(caller.scope, row) };
       }),
     );
     return { discount: result, totals };
@@ -105,10 +115,11 @@ export class ManualDiscountService {
    *
    * @throws {ManualDiscountNotFoundError} when the order holds no such discount.
    * @throws {OrderEditRefusedError} not editable or payment settled.
+   * @throws {OrderTotalChangedError} the order's total is no longer `expectedTotal`; nothing is written.
    */
-  async remove(caller: ActionCaller, id: string, discountId: string): Promise<OrderTotals> {
+  async remove(caller: ActionCaller, id: string, discountId: string, expectedTotal: number): Promise<OrderTotals> {
     const { totals } = await this.observed('remove', () =>
-      this.change(caller, id, async ({ order }) => {
+      this.change(caller, id, expectedTotal, async ({ order }) => {
         const amount = await this.ports.rows.remove(caller.scope, order.id, discountId);
         if (amount === null) throw new ManualDiscountNotFoundError();
         return { moved: -amount, result: amount };
@@ -124,26 +135,31 @@ export class ManualDiscountService {
   }
 
   /** Runs `write` (the row change and how much it moves the manual sum) on the held order, then applies it. */
-  private async change<T>(caller: ActionCaller, id: string, write: (held: Held) => Promise<RowChange<T>>) {
+  private async change<T>(
+    caller: ActionCaller,
+    id: string,
+    expectedTotal: number,
+    write: (held: Held) => Promise<RowChange<T>>,
+  ) {
     const held = await this.hold(caller, id);
-    const { moved, result } = await write(held);
-    const next = held.manual + moved;
     const { order, locked, manual } = held;
+    if (order.total !== expectedTotal) throw new OrderTotalChangedError(storedPreviewOf(order, locked));
+    const { moved, result } = await write(held);
     const goods = order.items.reduce((sum, item) => sum + item.totalPrice, 0);
     const engine = storedEngineTotalsOf({ ...order, goods }, locked.quotedShipping, manual);
-    assertDiscountWithinGoods(engine, { discount: next, shippingOverride: null });
-    const after = adjustedTotalsOf(engine, { discount: next, shippingOverride: null });
+    // A typed shipping price stays typed: the discount moves the total, never the shipping (D4303).
+    const shippingOverride = order.shippingPriceSource === 'manual' ? locked.quotedShipping : null;
+    const adjustment: ManualAdjustment = { discount: manual + moved, shippingOverride };
+    assertDiscountWithinGoods(engine, adjustment);
+    const after = adjustedTotalsOf(engine, adjustment);
     await this.ports.editor.apply(caller.scope, order.storeId, order.orderId, {
       lines: order.items,
       quotedShipping: locked.quotedShipping,
-      quoteDiscounts: quoteDiscountsWith(engineDiscountsOf(locked.quoteDiscounts), {
-        discount: next,
-        shippingOverride: null,
-      }),
+      quoteDiscounts: quoteDiscountsWith(engineDiscountsOf(locked.quoteDiscounts), adjustment),
       expectedTotal: after.total,
     });
-    await this.save(caller.scope, order, after, next);
-    await this.record(caller.scope, held, after.total, next);
+    await this.save(caller.scope, order, after, adjustment.discount);
+    await this.record(caller.scope, held, after.total, adjustment.discount);
     return { result, totals: after };
   }
 

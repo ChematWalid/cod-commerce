@@ -16,8 +16,15 @@ describe('manual discounts and delivery options over the API (P4.S3 Task 6, D430
   const a = () => suite.fixtures.a;
   const store = (): StoreFixture => a().stores[0];
   const variant = () => kit.variantOf(store());
-  const discount = (codOrderId: string, body: unknown) =>
-    kit.http().rest('POST', `/orders/${codOrderId}/discounts`, body);
+  const totalOf = async (codOrderId: string) => Number((await kit.rowOf(codOrderId))['total']);
+  /** Adds a discount at `expectedTotal`, by default the order's stored total. */
+  const discount = async (codOrderId: string, body: { amount: number; note: string }, expectedTotal?: number) =>
+    kit.http().rest('POST', `/orders/${codOrderId}/discounts`, {
+      ...body,
+      expectedTotal: expectedTotal ?? (await totalOf(codOrderId)),
+    });
+  const removeAt = (codOrderId: string, discountId: string, expectedTotal: number) =>
+    kit.http().rest('DELETE', `/orders/${codOrderId}/discounts/${discountId}?expectedTotal=${String(expectedTotal)}`);
   const discountRowsOf = (codOrderId: string) =>
     kit
       .http()
@@ -33,7 +40,7 @@ describe('manual discounts and delivery options over the API (P4.S3 Task 6, D430
     const added = await discount(order.codOrderId, { amount: 500, note: 'Late delivery' });
     const after = await kit.vendureOf(order.orderId);
     const discountId = String((fieldsOf(added)['discount'] as Record<string, unknown>)['id']);
-    const removed = await kit.http().rest('DELETE', `/orders/${order.codOrderId}/discounts/${discountId}`);
+    const removed = await removeAt(order.codOrderId, discountId, placed - 500);
 
     // Assert
     expect(added.status).toBe(201);
@@ -50,6 +57,33 @@ describe('manual discounts and delivery options over the API (P4.S3 Task 6, D430
       [['manualDiscount', 'total'], placed, 0],
     ]);
     expect(JSON.stringify(rows)).not.toContain('Late delivery');
+  });
+
+  it('refuses a retried add and a delete asked on a stale total with 409 and the stored total, taking off once', async () => {
+    // Arrange
+    const order = await kit.place(store());
+    const placed = await totalOf(order.codOrderId);
+    await kit.http().asOwner(a());
+    const first = await discount(order.codOrderId, { amount: 500, note: 'Late delivery' }, placed);
+    const discountId = String((fieldsOf(first)['discount'] as Record<string, unknown>)['id']);
+
+    // Act
+    const retried = await discount(order.codOrderId, { amount: 500, note: 'Late delivery' }, placed);
+    const staleDelete = await removeAt(order.codOrderId, discountId, placed);
+    const missingTotal = await kit.http().rest('DELETE', `/orders/${order.codOrderId}/discounts/${discountId}`);
+    const viaGraphql = await kit.gql(
+      'mutation ($id: String!, $input: CodOrderManualDiscountInput!) { addCodOrderDiscount(id: $id, input: $input) { totals { total } } }',
+      { id: order.codOrderId, input: { amount: 500, note: 'Late delivery', expectedTotal: placed } },
+    );
+
+    // Assert
+    expect([retried.status, fieldsOf(retried)['code']]).toEqual([409, C.ORDER_TOTAL_CHANGED]);
+    expect(fieldsOf(retried)['preview']).toMatchObject({ after: { total: placed - 500 }, delta: 0 });
+    expect([staleDelete.status, fieldsOf(staleDelete)['code']]).toEqual([409, C.ORDER_TOTAL_CHANGED]);
+    expect(missingTotal.status).toBe(400);
+    expect(viaGraphql.code).toBe(C.ORDER_TOTAL_CHANGED);
+    expect(await discountRowsOf(order.codOrderId)).toEqual([{ amount: 500 }]);
+    expect((await kit.vendureOf(order.orderId)).total).toBe(placed - 500);
   });
 
   it('keeps the manual discount over a later edit, which re-prices the cart', async () => {
@@ -94,12 +128,12 @@ describe('manual discounts and delivery options over the API (P4.S3 Task 6, D430
     const otherId = String((fieldsOf(added)['discount'] as Record<string, unknown>)['id']);
 
     // Act
-    const crossOrder = await kit.http().rest('DELETE', `/orders/${order.codOrderId}/discounts/${otherId}`);
+    const crossOrder = await removeAt(order.codOrderId, otherId, await totalOf(order.codOrderId));
     await kit.http().asMember(a(), ['orders.view', 'orders.view-all', 'orders.edit']);
     const noPermission = await discount(order.codOrderId, { amount: 100, note: 'X' });
     await kit.http().asOwner(suite.fixtures.b);
     const foreign = await discount(order.codOrderId, { amount: 100, note: 'X' });
-    const foreignDelete = await kit.http().rest('DELETE', `/orders/${other.codOrderId}/discounts/${otherId}`);
+    const foreignDelete = await removeAt(other.codOrderId, otherId, await totalOf(other.codOrderId));
 
     // Assert
     expect([crossOrder.status, fieldsOf(crossOrder)['code']]).toEqual([404, C.MANUAL_DISCOUNT_NOT_FOUND]);

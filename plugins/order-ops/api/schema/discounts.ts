@@ -16,10 +16,11 @@ export const discountsAdminApiSchema = gql`
     totals: CodOrderTotals!
   }
 
-  "\`amount\` in whole DZD."
+  "\`amount\` and \`expectedTotal\` (the order total the agent saw) in whole DZD."
   input CodOrderManualDiscountInput {
     amount: Int!
     note: String!
+    expectedTotal: Int!
   }
 
   "\`source\` is commune, wilaya or null; \`resolved\` false when the store does not deliver there."
@@ -51,6 +52,7 @@ export const discountsAdminApiSchema = gql`
   extend type Mutation {
     "Only before dispatch; MANUAL_DISCOUNT_EXCEEDS_GOODS when the discounts would pass the goods after offers."
     addCodOrderDiscount(id: String!, input: CodOrderManualDiscountInput!): CodOrderManualDiscountAdded!
-    removeCodOrderDiscount(id: String!, discountId: String!): CodOrderTotals!
+    "ORDER_TOTAL_CHANGED when the order's total is no longer expectedTotal."
+    removeCodOrderDiscount(id: String!, discountId: String!, expectedTotal: Int!): CodOrderTotals!
   }
 `;

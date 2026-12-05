@@ -11,6 +11,7 @@ import {
   customFieldDefinitionSchema,
   idempotencyKeySchema,
   manualDiscountInputSchema,
+  manualDiscountRemoveInputSchema,
   orderContactEditedPayloadSchema,
   orderContactInputSchema,
   orderEditInputSchema,
@@ -32,8 +33,14 @@ describe('orderEditInputSchema', () => {
   it('accepts a cart, a buyer and the total the agent saw, with the phone in E.164', () => {
     const parsed = orderEditInputSchema.parse(edit);
 
-    expect(parsed.client.phone).toBe('+213550123456');
+    expect(parsed.client?.phone).toBe('+213550123456');
     expect(parsed.expectedTotal).toBe(8820);
+  });
+
+  it('accepts a cart without a buyer, which keeps the stored one', () => {
+    const cartOnly = { lines: edit.lines, expectedTotal: edit.expectedTotal };
+
+    expect(orderEditInputSchema.parse(cartOnly).client).toBeUndefined();
   });
 
   it('accepts a manual shipping price only with its source', () => {
@@ -64,10 +71,21 @@ describe('orderEditInputSchema', () => {
 });
 
 describe('manualDiscountInputSchema', () => {
-  it('needs a positive whole amount and a note', () => {
-    expect(manualDiscountInputSchema.safeParse({ amount: 500, note: 'goodwill' }).success).toBe(true);
-    expect(manualDiscountInputSchema.safeParse({ amount: 0, note: 'x' }).success).toBe(false);
-    expect(manualDiscountInputSchema.safeParse({ amount: 5, note: ' ' }).success).toBe(false);
+  it('needs a positive whole amount, a note and the total the agent saw', () => {
+    expect(manualDiscountInputSchema.safeParse({ amount: 500, note: 'goodwill', expectedTotal: 3100 }).success).toBe(
+      true,
+    );
+    expect(manualDiscountInputSchema.safeParse({ amount: 500, note: 'goodwill' }).success).toBe(false);
+    expect(manualDiscountInputSchema.safeParse({ amount: 0, note: 'x', expectedTotal: 3100 }).success).toBe(false);
+    expect(manualDiscountInputSchema.safeParse({ amount: 5, note: ' ', expectedTotal: 3100 }).success).toBe(false);
+  });
+});
+
+describe('manualDiscountRemoveInputSchema', () => {
+  it('reads the total the agent saw from a query string, and needs it', () => {
+    expect(manualDiscountRemoveInputSchema.parse({ expectedTotal: '3100' })).toEqual({ expectedTotal: 3100 });
+    expect(manualDiscountRemoveInputSchema.safeParse({}).success).toBe(false);
+    expect(manualDiscountRemoveInputSchema.safeParse({ expectedTotal: '10.5' }).success).toBe(false);
   });
 });
 

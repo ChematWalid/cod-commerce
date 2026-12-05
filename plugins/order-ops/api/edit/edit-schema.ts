@@ -38,11 +38,11 @@ export const orderEditAdminApiSchema = gql`
     fields: [String!]!
   }
 
-  "The whole cart, buyer and the total the agent saw; a typed \`shippingPrice\` needs \`shippingPriceSource: manual\`."
+  "The whole cart, buyer (none keeps the stored one) and the total the agent saw; a typed \`shippingPrice\` needs \`shippingPriceSource: manual\`."
   input CodOrderEditInput {
     lines: [CodOrderItemInput!]!
     removeAddonOfferIds: [String!]
-    client: CodOrderClientInput!
+    client: CodOrderClientInput
     shippingPrice: Int
     shippingPriceSource: String
     expectedTotal: Int!
