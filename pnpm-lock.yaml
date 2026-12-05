@@ -1335,6 +1335,9 @@ importers:
       '@cod/plugin-merchant-shell':
         specifier: workspace:*
         version: link:../merchant-shell
+      '@cod/plugin-offers':
+        specifier: workspace:*
+        version: link:../offers
       '@cod/plugin-order-intake':
         specifier: workspace:*
         version: link:../order-intake
