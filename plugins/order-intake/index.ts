@@ -1,6 +1,6 @@
 // The public entry of the order intake: only the server registers the plugin and runs its channel converge on
 // `migrate` (D3407); the spam plugin registers its evaluator in the gate registry (D4501) and reviews holds through
-// `HoldReview` (D4500); the storefront app calls its REST routes through the same-origin relay (ADR 0017) and never
+// `HoldReview` (D4500) and reads past orders for its rule backtest through `OrderSamples` (D4606); the storefront app calls its REST routes through the same-origin relay (ADR 0017) and never
 // imports it. Order-ops' infrastructure projects its state changes onto `cod_order` and reads it through the
 // projector and the reader (D4100, D4109), re-checks a restored order's stock with the saleable check (D4112), and
 // acts only within the order list's reach (`listCallerOf`, `codOrderScopeOf`, D4117).
@@ -45,3 +45,4 @@ export { type DashboardOrderRefusal, DashboardOrderRefusedError } from './domain
 export type { SpamGate } from './domain/spam-gate';
 export { SpamGateRegistry } from './infrastructure/spam-gate.registry';
 export { HoldReview } from './application/hold-review';
+export { type OrderSample, type OrderSampleQuery, OrderSamples } from './infrastructure/order-samples.repository';

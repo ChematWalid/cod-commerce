@@ -9,7 +9,7 @@ export type OtlpKind = 'gauge' | 'counter' | 'updown' | 'histogram';
 
 /** Where an emitted metric comes from, so the test can prove it exists. */
 export type MetricSource =
-  'instrumentation-http' | 'runtime-node' | 'redis' | 'postgresql' | 'httpcheck' | 'order-intake' | 'order-ops';
+  'instrumentation-http' | 'runtime-node' | 'redis' | 'postgresql' | 'httpcheck' | 'order-intake' | 'order-ops' | 'spam';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -65,6 +65,18 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'order-ops', name: 'order_ops_restores_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_pre_confirm_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_action_duration_seconds', unit: 's', kind: 'histogram' },
+  // The spam signals on the platform meter (plugins/spam/domain/constants.ts `SPAM_METRICS`, issue 507).
+  { source: 'spam', name: 'spam_gate_decisions_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_hold_reasons_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_gate_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'spam', name: 'spam_rule_matches_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_rules_invalid_rows_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_rules_unavailable_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_velocity_unavailable_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_backtests_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_backtest_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'spam', name: 'spam_hold_releases_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_daily_summary_stores_total', unit: '', kind: 'counter' },
 ];
 
 /** OTLP units the Prometheus translation spells out; `{…}` annotations are dropped. */

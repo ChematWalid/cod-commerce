@@ -6,6 +6,7 @@ import type {
   HeldFilter,
   HeldListQuery,
   HeldOrderFilter,
+  HeldOrderRecord,
   HeldOrderView,
   HoldReleaseResult,
   SpamPage,
@@ -13,10 +14,11 @@ import type {
   StoreId,
   TenantScope,
 } from '@cod/shared';
-import { heldOrderViewOf } from '../domain/held-order-view';
-import { requireBusiness, requireStores, type SpamReach } from '../domain/spam-reach';
+import { heldOrderViewOf, type RuleNames } from '../domain/held-order-view';
+import { coversBusiness, requireBusiness, requireStores, type SpamReach } from '../domain/spam-reach';
 import type { BuyerBans } from './buyer-bans.service';
 import type { HeldOrdersPort } from './ports/held-orders.port';
+import type { SpamRuleStore } from './ports/spam-rules.port';
 
 /** Who calls the spam API: the request's business, its active store and what its roles grant, store by store. */
 export interface SpamCaller {
@@ -29,6 +31,8 @@ export interface SpamCaller {
 export interface HeldOrdersPorts {
   readonly held: HeldOrdersPort;
   readonly bans: Pick<BuyerBans, 'ban'>;
+  /** Names the rules a held submit matched. */
+  readonly rules: Pick<SpamRuleStore, 'list'>;
 }
 
 /** The holds a bulk discard reads per round. */
@@ -56,7 +60,8 @@ export class HeldOrdersService {
       limit,
       ...(after === undefined ? {} : { afterId: after }),
     });
-    const items = records.map((record) => heldOrderViewOf(record, this.seesPhone(caller, record.storeId)));
+    const ruleNames = await this.ruleNamesOf(caller, records);
+    const items = records.map((record) => heldOrderViewOf(record, this.seesPhone(caller, record.storeId), ruleNames));
     return pageOf(items, limit, records.at(-1)?.id);
   }
 
@@ -76,9 +81,12 @@ export class HeldOrdersService {
     return pageOf(items, limit, records.at(-1)?.latest.id);
   }
 
-  /** Held submits per store the caller views; a store without any is left out. */
+  /** Held submits per store the caller views (a store without any is left out), and whether it may block devices. */
   async summary(caller: SpamCaller): Promise<SpamSummaryView> {
-    return { stores: await this.ports.held.counts(caller.scope, caller.reach.view) };
+    return {
+      stores: await this.ports.held.counts(caller.scope, caller.reach.view),
+      canBlock: coversBusiness(caller.reach, caller.reach.manage),
+    };
   }
 
   /** "Not spam": places the hold as a pending order (D4507). */
@@ -117,6 +125,15 @@ export class HeldOrdersService {
     requireBusiness(caller.reach, caller.reach.manage);
     const ban = await this.ports.bans.ban(caller.scope, { kind: 'device', value: body.deviceKey }, body.reason);
     return { ...(await this.discardAll(caller, { deviceKey: body.deviceKey })), blocked: ban.created };
+  }
+
+  /** The names of the rules the page's `RULE` holds matched, read per store of the page (all within the caller's view). */
+  private async ruleNamesOf(caller: SpamCaller, records: readonly HeldOrderRecord[]): Promise<RuleNames> {
+    const stores = new Set(
+      records.filter(({ reasons }) => reasons.some(({ code }) => code === 'RULE')).map(({ storeId }) => storeId),
+    );
+    const rules = await Promise.all([...stores].map((storeId) => this.ports.rules.list(caller.scope, storeId)));
+    return new Map(rules.flat().map(({ id, name }) => [id, name]));
   }
 
   private seesPhone(caller: SpamCaller, storeId: StoreId): boolean {

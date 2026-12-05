@@ -240,6 +240,16 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     }
   });
 
+  it('names only spam metrics the plugin really creates', () => {
+    // Arrange
+    const constants = read('plugins/spam/domain/constants.ts');
+
+    // Assert
+    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'spam')) {
+      expect(constants, metric.name).toContain(`'${metric.name}'`);
+    }
+  });
+
   it('runs the receivers those metrics come from in the metrics pipeline', () => {
     // Arrange
     const receivers = collector.service.pipelines['metrics']?.receivers ?? [];

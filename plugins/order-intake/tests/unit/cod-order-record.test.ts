@@ -1,6 +1,6 @@
 import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { type CodOrderSource, newCodOrderOf } from '../../domain/cod-order-record';
+import { type CodOrderSource, newCodOrderOf, riskReasonsOf } from '../../domain/cod-order-record';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
@@ -146,5 +146,37 @@ describe('the read model of a placed order (#352, #353)', () => {
 
     // Assert
     expect(items[1]).toMatchObject({ kind: 'addon', addonOfferId: '63', parentVariantId: null, offerIds: ['63'] });
+  });
+});
+
+describe('the suspicious flag on a placed order (D4605)', () => {
+  it('names each rule reason by its rule, and any other reason by its code', () => {
+    // Act
+    const reasons = riskReasonsOf([
+      { code: 'RULE', params: { ruleId: '7300000000000000001' } },
+      { code: 'JUNK_PHONE', params: { distinctDigits: 1 } },
+    ]);
+
+    // Assert
+    expect(reasons).toEqual(['RULE:7300000000000000001', 'JUNK_PHONE']);
+  });
+
+  it('records the risk level and its reasons when the gate flagged the order', () => {
+    // Arrange
+    const risk = { level: 'suspicious' as const, reasons: [{ code: 'RULE' as const, params: { ruleId: '73' } }] };
+
+    // Act
+    const { order } = newCodOrderOf(aSource({ risk }));
+
+    // Assert
+    expect(order).toMatchObject({ riskLevel: 'suspicious', riskReasons: ['RULE:73'] });
+  });
+
+  it('records no risk when the gate accepted the order plainly', () => {
+    // Act
+    const { order } = newCodOrderOf(aSource());
+
+    // Assert
+    expect(order).toMatchObject({ riskLevel: null, riskReasons: null });
   });
 });

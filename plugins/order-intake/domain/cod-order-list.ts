@@ -17,6 +17,7 @@ export type CodOrderListItem = Pick<
   | 'storeId'
   | 'status'
   | 'isSpam'
+  | 'riskLevel'
   | 'assigneeId'
   | 'wilayaCode'
   | 'communeOns'
@@ -35,6 +36,8 @@ export type CodOrderListItem = Pick<
 > & {
   /** Another pending order of the same phone and variant lies within the duplicate window (D4512). */
   readonly isDuplicate: boolean;
+  /** Why a flag rule marked it suspicious (D4605); empty when none did. */
+  readonly riskReasons: readonly string[];
 };
 
 /** The keyset position of a row: its `createdAt` as UTC ISO text with microseconds, and its id. */

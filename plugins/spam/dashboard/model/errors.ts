@@ -1,11 +1,15 @@
 import { type HoldUnavailableReason, SPAM_ERROR_CODES } from '@cod/shared';
 
-/** A refusal of the spam REST API: its status and the stable `code` (and `reason`) of its body. */
+/**
+ * A refusal of the spam REST API: its status and the stable `code` (and `reason`) of its body. `issues` is the body's
+ * list of refusals of a rule draft (still unchecked: `ruleIssuesOf` reads it).
+ */
 export class SpamApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string | undefined,
     readonly reason: string | undefined,
+    readonly issues?: unknown,
   ) {
     super(`The spam API answered ${String(status)}`);
     this.name = 'SpamApiError';
@@ -24,6 +28,8 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [SPAM_ERROR_CODES.HOLD_ALREADY_HANDLED]: 'spam.error-already-handled',
   [SPAM_ERROR_CODES.HOLD_NOT_FOUND]: 'spam.error-not-found',
   [SPAM_ERROR_CODES.NOT_FOUND]: 'spam.error-not-found',
+  [SPAM_ERROR_CODES.RULE_NOT_FOUND]: 'spam.error-rule-not-found',
+  [SPAM_ERROR_CODES.RULES_FULL]: 'spam.error-rules-full',
   [SPAM_ERROR_CODES.TRUSTED_DEVICES_FULL]: 'spam.error-trusted-full',
   [SPAM_ERROR_CODES.STORE_FORBIDDEN]: 'spam.error-forbidden',
   [SPAM_ERROR_CODES.BUSINESS_FORBIDDEN]: 'spam.error-business-forbidden',

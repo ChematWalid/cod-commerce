@@ -37,7 +37,7 @@
   ],
   "uid": "cod-order-ops",
   "title": "Order ops",
-  "description": "Order operations: moves, confirms, cancels, edits, upsell and dashboard orders (issue 507, P4.S1 and P4.S3). Platform-wide only: no panel names a business, store or order; find whose in the logs by event name (docs/ops/runbook.md, Order operations).",
+  "description": "Order operations: spam protection (issue 507, plugins/spam) and order flow (P4.S1 and P4.S3, plugins/order-ops). Platform-wide only: no panel names a business, store or order; find whose in the logs by event name (docs/ops/runbook.md, Spam protection and Order operations).",
   "tags": [
     "cod",
     "ops"
@@ -60,6 +60,670 @@
   },
   "panels": [
     {
+      "id": 1,
+      "type": "stat",
+      "title": "Held share of submits (30 min)",
+      "description": "Share of storefront submits the spam gate held. SpamHoldRateSpike pages above 30 % with traffic.",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.3
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(rate(spam_gate_decisions_total{verdict=\"hold\"}[30m])) / sum(rate(spam_gate_decisions_total[30m]))",
+          "legendFormat": "held",
+          "range": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Spam checks failing open (5 min)",
+      "description": "Share of submits weighed without velocity (Valkey) or without the store's rules (Postgres). Above 0 means spam checks are partly off.",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(rate(spam_velocity_unavailable_total[5m])) / sum(rate(spam_gate_decisions_total[5m]))",
+          "legendFormat": "velocity",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(rate(spam_rules_unavailable_total[5m])) / sum(rate(spam_gate_decisions_total[5m]))",
+          "legendFormat": "rules",
+          "range": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Gate verdicts per minute",
+      "description": "Storefront submits by spam verdict: accept, hold, reject (blocked buyer) or error (the gate threw).",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (verdict) (rate(spam_gate_decisions_total[$__rate_interval])) * 60",
+          "legendFormat": "{{verdict}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Hold reasons per minute",
+      "description": "Why submits are held. A hold with two reasons counts under both. A spike in one reason points at its cause: RULE is a merchant rule, the rest are built-in.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (reason) (rate(spam_hold_reasons_total[$__rate_interval])) * 60",
+          "legendFormat": "{{reason}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Gate latency",
+      "description": "Time to weigh one submit (rules, standing, velocity), part of every checkout.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(spam_gate_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "p50",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(spam_gate_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "p95",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(spam_gate_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "p99",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Rule matches per minute",
+      "description": "Merchant rules that matched a submit, by action: to_spam holds, flag marks risky, accept lets through.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (action) (rate(spam_rule_matches_total[$__rate_interval])) * 60",
+          "legendFormat": "{{action}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Fail-open events per minute",
+      "description": "Submits weighed without velocity or rules, and stored rules skipped because they no longer read (counted per rules read, not per submit).",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(rate(spam_velocity_unavailable_total[$__rate_interval])) * 60",
+          "legendFormat": "velocity unavailable",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(rate(spam_rules_unavailable_total[$__rate_interval])) * 60",
+          "legendFormat": "rules unavailable",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(rate(spam_rules_invalid_rows_total[$__rate_interval])) * 60",
+          "legendFormat": "invalid rule rows",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Not spam releases per hour",
+      "description": "Held-order releases by outcome. failed is a fault (SpamReleaseFailures); unavailable and already_handled are expected answers.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (outcome) (increase(spam_hold_releases_total[1h]))",
+          "legendFormat": "{{outcome}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Rule backtests",
+      "description": "Backtests by outcome per hour, and p95 time.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (outcome) (increase(spam_backtests_total[1h]))",
+          "legendFormat": "{{outcome}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(spam_backtest_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "p95 seconds",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Daily summaries per hour",
+      "description": "Stores whose daily spam summary was sent or failed. A failed store is retried at the next run and does not fail the task.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (outcome) (increase(spam_daily_summary_stores_total[1h]))",
+          "legendFormat": "{{outcome}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Spam task heartbeats",
+      "description": "Time since the spam daily summary (every 15 min) and the hold purge (daily) last succeeded. SpamTasksStalled notifies past 45 min and 50 h.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (task) (scheduler_task_last_success_age_seconds{task=~\"spam-daily-summary|intake-hold-purge\"})",
+          "legendFormat": "{{task}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
       "id": 101,
       "type": "stat",
       "title": "Read model drift (26 h)",
@@ -68,7 +732,7 @@
         "h": 6,
         "w": 6,
         "x": 0,
-        "y": 0
+        "y": 40
       },
       "datasource": {
         "type": "prometheus",
@@ -127,7 +791,7 @@
         "h": 6,
         "w": 6,
         "x": 6,
-        "y": 0
+        "y": 40
       },
       "datasource": {
         "type": "prometheus",
@@ -186,7 +850,7 @@
         "h": 6,
         "w": 6,
         "x": 12,
-        "y": 0
+        "y": 40
       },
       "datasource": {
         "type": "prometheus",
@@ -245,7 +909,7 @@
         "h": 6,
         "w": 6,
         "x": 18,
-        "y": 0
+        "y": 40
       },
       "datasource": {
         "type": "prometheus",
@@ -304,7 +968,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 6
+        "y": 46
       },
       "datasource": {
         "type": "prometheus",
@@ -358,7 +1022,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 6
+        "y": 46
       },
       "datasource": {
         "type": "prometheus",
@@ -412,7 +1076,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 14
+        "y": 54
       },
       "datasource": {
         "type": "prometheus",
@@ -476,7 +1140,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 14
+        "y": 54
       },
       "datasource": {
         "type": "prometheus",
@@ -530,7 +1194,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 22
+        "y": 62
       },
       "datasource": {
         "type": "prometheus",
@@ -584,7 +1248,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 22
+        "y": 62
       },
       "datasource": {
         "type": "prometheus",
@@ -648,7 +1312,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 30
+        "y": 70
       },
       "datasource": {
         "type": "prometheus",
@@ -702,7 +1366,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 30
+        "y": 70
       },
       "datasource": {
         "type": "prometheus",
@@ -756,7 +1420,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 38
+        "y": 78
       },
       "datasource": {
         "type": "prometheus",
@@ -810,7 +1474,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 38
+        "y": 78
       },
       "datasource": {
         "type": "prometheus",
@@ -874,7 +1538,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 46
+        "y": 86
       },
       "datasource": {
         "type": "prometheus",
@@ -938,7 +1602,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 46
+        "y": 86
       },
       "datasource": {
         "type": "prometheus",
@@ -992,7 +1656,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 54
+        "y": 94
       },
       "datasource": {
         "type": "prometheus",
@@ -1056,7 +1720,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 54
+        "y": 94
       },
       "datasource": {
         "type": "prometheus",
@@ -1110,7 +1774,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 62
+        "y": 102
       },
       "datasource": {
         "type": "prometheus",

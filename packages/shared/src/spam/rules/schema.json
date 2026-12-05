@@ -1,0 +1,190 @@
+{
+  "groups": ["order", "history", "identity"],
+  "fields": [
+    {
+      "id": "name",
+      "group": "order",
+      "available": true,
+      "pii": true,
+      "canHold": true,
+      "ops": [
+        { "op": "contains", "value": { "type": "text_list", "minChars": "minContains" } },
+        { "op": "contains_word", "value": { "type": "text_list", "minChars": "minWord" } }
+      ]
+    },
+    {
+      "id": "address",
+      "group": "order",
+      "available": true,
+      "pii": true,
+      "canHold": true,
+      "ops": [
+        { "op": "contains", "value": { "type": "text_list", "minChars": "minContains" } },
+        { "op": "contains_word", "value": { "type": "text_list", "minChars": "minWord" } }
+      ]
+    },
+    {
+      "id": "phone",
+      "group": "order",
+      "available": true,
+      "pii": true,
+      "canHold": true,
+      "ops": [
+        { "op": "in_list", "value": { "type": "phone_list" } },
+        { "op": "starts_with", "value": { "type": "phone_prefix_list" } }
+      ]
+    },
+    {
+      "id": "wilaya",
+      "group": "order",
+      "available": true,
+      "canHold": true,
+      "ops": [{ "op": "in_list", "value": { "type": "province_list", "min": 1, "max": 69 } }]
+    },
+    {
+      "id": "product",
+      "group": "order",
+      "available": false,
+      "needs": "variant-to-product lookup at the gate",
+      "canHold": true,
+      "ops": [{ "op": "has_any", "value": { "type": "product_list" } }]
+    },
+    {
+      "id": "quantity",
+      "group": "order",
+      "available": true,
+      "canHold": true,
+      "ops": [
+        { "op": "gte", "value": { "type": "int", "min": 1, "max": 1000 } },
+        { "op": "lte", "value": { "type": "int", "min": 1, "max": 1000 } },
+        { "op": "between", "value": { "type": "int_range", "min": 1, "max": 1000 } }
+      ]
+    },
+    {
+      "id": "delivery",
+      "group": "order",
+      "available": true,
+      "canHold": true,
+      "ops": [{ "op": "is", "value": { "type": "enum", "options": ["home", "desk"] } }]
+    },
+    {
+      "id": "source",
+      "group": "order",
+      "available": true,
+      "canHold": true,
+      "ops": [
+        {
+          "op": "in_list",
+          "value": {
+            "type": "enum_list",
+            "options": ["facebook", "instagram", "tiktok", "snapchat", "google", "direct", "other"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "delivered",
+      "group": "history",
+      "available": false,
+      "needs": "a per-phone count of Delivered and Returned orders at the spam gate (issue 504)",
+      "canHold": true,
+      "ops": [
+        { "op": "gte", "value": { "type": "int", "min": 1, "max": 1000 } },
+        { "op": "lte", "value": { "type": "int", "min": 0, "max": 1000 } }
+      ]
+    },
+    {
+      "id": "returned",
+      "group": "history",
+      "available": false,
+      "needs": "a per-phone count of Delivered and Returned orders at the spam gate (issue 504)",
+      "canHold": true,
+      "ops": [
+        { "op": "gte", "value": { "type": "int", "min": 1, "max": 1000 } },
+        { "op": "lte", "value": { "type": "int", "min": 0, "max": 1000 } }
+      ]
+    },
+    {
+      "id": "device_orders",
+      "group": "identity",
+      "available": true,
+      "canHold": true,
+      "ops": [
+        {
+          "op": "gte",
+          "value": { "type": "windowed_count", "windows": ["1h", "6h", "24h", "7d"], "min": 2, "max": 50 }
+        }
+      ]
+    },
+    {
+      "id": "device_phones",
+      "group": "identity",
+      "available": true,
+      "canHold": true,
+      "ops": [
+        {
+          "op": "gte",
+          "value": { "type": "windowed_count", "windows": ["1h", "6h", "24h", "7d"], "min": 2, "max": 20 }
+        }
+      ]
+    },
+    {
+      "id": "device_ad_clicks",
+      "group": "identity",
+      "available": false,
+      "needs": "ad-click events from the storefront",
+      "canHold": true,
+      "ops": [
+        { "op": "gte", "value": { "type": "windowed_count", "windows": ["6h", "24h", "7d"], "min": 2, "max": 50 } }
+      ]
+    },
+    {
+      "id": "shared_link",
+      "group": "identity",
+      "available": false,
+      "needs": "shared-link signal from the storefront",
+      "canHold": true,
+      "ops": [{ "op": "gte", "value": { "type": "windowed_count", "windows": ["1h", "24h"], "min": 2, "max": 50 } }]
+    },
+    {
+      "id": "ip_orders",
+      "group": "identity",
+      "available": false,
+      "needs": "hashed buyer IP counter",
+      "canHold": false,
+      "ops": [
+        { "op": "gte", "value": { "type": "windowed_count", "windows": ["10m", "1h", "6h"], "min": 2, "max": 50 } }
+      ]
+    },
+    {
+      "id": "fill_time",
+      "group": "identity",
+      "available": true,
+      "canHold": true,
+      "ops": [{ "op": "lte", "value": { "type": "int", "min": 1, "max": 120 } }]
+    },
+    {
+      "id": "network",
+      "group": "identity",
+      "available": false,
+      "needs": "buyer country from the storefront relay",
+      "canHold": true,
+      "ops": [{ "op": "abroad", "value": { "type": "none" } }]
+    },
+    {
+      "id": "app",
+      "group": "identity",
+      "available": true,
+      "canHold": true,
+      "ops": [
+        {
+          "op": "in_list",
+          "value": {
+            "type": "enum_list",
+            "options": ["facebook", "instagram", "messenger", "tiktok", "snapchat", "telegram", "other_app", "browser"]
+          }
+        }
+      ]
+    }
+  ]
+}

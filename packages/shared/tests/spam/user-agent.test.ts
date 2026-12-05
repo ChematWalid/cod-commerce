@@ -18,6 +18,9 @@ const ANDROID_TIKTOK =
 const IPAD_SAFARI =
   'Mozilla/5.0 (iPad; CPU OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 ' +
   'Mobile/15E148 Safari/604.1';
+const ANDROID_WEBVIEW =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) ' +
+  'Version/4.0 Chrome/131.0.6778.39 Mobile Safari/537.36';
 const MAC_FIREFOX = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.6; rv:133.0) Gecko/20100101 Firefox/133.0';
 const WINDOWS_EDGE =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 ' +
@@ -32,6 +35,7 @@ describe('deviceOfUserAgent (D4502)', () => {
     [IPHONE_MESSENGER, { os: 'iOS', browser: 'other', inApp: 'messenger', deviceType: 'mobile' }],
     [ANDROID_TIKTOK, { os: 'Android', browser: 'Chrome', inApp: 'tiktok', deviceType: 'mobile' }],
     [IPAD_SAFARI, { os: 'iOS', browser: 'Safari', inApp: 'browser', deviceType: 'tablet' }],
+    [ANDROID_WEBVIEW, { os: 'Android', browser: 'Chrome', inApp: 'other_app', deviceType: 'mobile' }],
     [MAC_FIREFOX, { os: 'macOS', browser: 'Firefox', inApp: 'browser', deviceType: 'desktop' }],
   ])('reads %s', (userAgent, device) => {
     expect(deviceOfUserAgent(userAgent)).toEqual(device);

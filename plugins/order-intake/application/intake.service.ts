@@ -1,4 +1,4 @@
-import { type PublicOrderDraft, type SpamGateVerdict, toPublicQuote } from '@cod/shared';
+import { type AcceptRisk, type PublicOrderDraft, type SpamGateVerdict, toPublicQuote } from '@cod/shared';
 import { acceptedAnswerOf } from '../domain/accepted-answer';
 import { isConnectionFault } from '../domain/connection-fault';
 import { STOREFRONT_INTAKE_CHANNEL } from '../domain/constants';
@@ -48,6 +48,8 @@ interface VerifiedSubmit extends Submit {
   readonly screening: IntakeScreening;
   /** Set once priced: the honoured token's recompute differs from its total (D3418). */
   readonly drifted?: boolean;
+  /** The suspicious flag of the gate that accepted it (D4605), recorded on the order. */
+  readonly risk?: AcceptRisk | undefined;
 }
 
 /** What a degraded submit carries to the spool: the screening in effect and whether the store bucket counted it. */
@@ -157,7 +159,7 @@ export class IntakeService {
   private async heldBeforePricing(submit: VerifiedSubmit): Promise<IntakeResult> {
     if (!holdableToken(submit.token)) return REFUSED;
     const verdict = await this.evaluateGate(submit);
-    if (verdict.verdict === 'accept') return this.priceAndPlace(submit, 'gated');
+    if (verdict.verdict === 'accept') return this.priceAndPlace({ ...submit, risk: verdict.risk }, 'gated');
     return this.gateAnswer(submit, verdict);
   }
 
@@ -238,11 +240,10 @@ export class IntakeService {
     gating: Gating,
     pricedWith: BuyerSnapshot,
   ): Promise<IntakeResult> {
-    if (gating === 'ungated') {
-      const verdict = await this.evaluateGate(submit);
-      if (verdict.verdict !== 'accept') return this.gateAnswer(submit, verdict);
-    }
-    return this.place(submit, pricedWith);
+    if (gating === 'gated') return this.place(submit, pricedWith);
+    const verdict = await this.evaluateGate(submit);
+    if (verdict.verdict !== 'accept') return this.gateAnswer(submit, verdict);
+    return this.place({ ...submit, risk: verdict.risk }, pricedWith);
   }
 
   private async place(submit: VerifiedSubmit, pricedWith: BuyerSnapshot): Promise<IntakeResult> {
@@ -257,6 +258,7 @@ export class IntakeService {
         signals: submit.screening.signals,
         pricedWith,
         receivedAt: submit.signals.receivedAt,
+        risk: submit.risk,
       });
     } catch (error: unknown) {
       // Sold out or a lost stock race: the fresh quote shows what is left. Any other refused step rethrows (logged 500).

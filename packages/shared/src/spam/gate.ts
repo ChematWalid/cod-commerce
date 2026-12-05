@@ -13,6 +13,7 @@ export const SPAM_HOLD_REASONS = [
   'JUNK_PHONE',
   'DEVICE_VELOCITY',
   'PHONE_VELOCITY',
+  'RULE',
 ] as const satisfies readonly IntakeHoldReason[];
 
 /** One of {@link SPAM_HOLD_REASONS}. */
@@ -53,12 +54,18 @@ export interface SpamGateInput {
   readonly receivedAt: Date;
 }
 
+/** A flag-as-suspicious rule matched: the order is placed and carries this risk (D4605). */
+export interface AcceptRisk {
+  readonly level: 'suspicious';
+  readonly reasons: readonly HoldReason[];
+}
+
 /**
  * The gate's verdict: place the order; hold it for review (no order, no number) with its reasons and, when the spam
  * engine weighed it, the device; or refuse it (403 `order.refused`, nothing written, D3427).
  */
 export type SpamGateVerdict =
-  | { readonly verdict: 'accept' }
+  | { readonly verdict: 'accept'; readonly risk?: AcceptRisk }
   | { readonly verdict: 'hold'; readonly reasons: readonly HoldReason[]; readonly device: HeldDevice | null }
   | { readonly verdict: 'reject' };
 
@@ -69,6 +76,8 @@ export interface HeldOrderRecord {
   readonly createdAt: Date;
   readonly expiresAt: Date;
   readonly draft: Omit<PublicOrderDraft, 'turnstileToken' | 'userAgent'>;
+  /** What the order would cost, in whole DZD: the signed total the hold's answer keeps. */
+  readonly total: number;
   readonly reasons: readonly HoldReason[];
   readonly device: HeldDevice | null;
 }

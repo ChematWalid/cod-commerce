@@ -1,4 +1,5 @@
 import type {
+  AcceptRisk,
   Attribution,
   HeldDevice,
   HoldReason,
@@ -41,6 +42,10 @@ export interface CodOrderRow extends ReadModelScope {
   readonly orderNumber: string | null;
   readonly status: CodOrderStatus;
   readonly isSpam: boolean;
+  /** `suspicious` when a flag rule matched at intake (D4605); null on a plain accept and on a released hold. */
+  readonly riskLevel: AcceptRisk['level'] | null;
+  /** Why it was flagged, `RULE:<ruleId>` per matched rule (D4610 g); null whenever `riskLevel` is. */
+  readonly riskReasons: readonly string[] | null;
   readonly assigneeId: string | null;
   readonly wilayaCode: string;
   readonly communeOns: number;
