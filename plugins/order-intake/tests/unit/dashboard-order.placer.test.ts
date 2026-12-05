@@ -72,7 +72,7 @@ describe('DashboardOrderPlacer', () => {
     const placed = await world.placer.place(ctx, STORE, ORDER);
 
     // Assert
-    expect(placed).toEqual({ id: '9001', orderNumber: '1001' });
+    expect(placed).toEqual({ id: '9001', orderNumber: '1001', total: aQuote().total });
     expect(world.calls).toEqual(['quote', 'snapshot 401', 'quote', 'place']);
     expect(world.placements[0]?.token.applied).toEqual([{ offerId: '401' }]);
     expect(world.placements[0]?.pricedWith).toEqual({ orderCount: 2, uses: new Map([['401', 1]]) });

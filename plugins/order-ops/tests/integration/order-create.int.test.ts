@@ -1,9 +1,9 @@
-import { SpamGateRegistry } from '@cod/plugin-order-intake';
+import { DashboardOrderPlacer, SpamGateRegistry } from '@cod/plugin-order-intake';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { ACTIVITY_ACTIONS, type SpamGateVerdict } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import { randomUUID } from 'node:crypto';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { keyed, orderActionsKit, orderActionsSuite } from './order-actions-kit';
 import { fieldsOf, type RestAnswer } from './settings-api-kit';
 
@@ -174,9 +174,36 @@ describe('creating an order from the dashboard', () => {
     expect(refused.map(answerOf)).toEqual([
       [422, 'order-ops.order-out-of-stock'],
       [422, 'order-ops.order-out-of-stock'],
-      [409, 'order-ops.order-changed'],
+      [409, 'order-ops.order-total-changed'],
     ]);
     expect(numberOf(next['orderNumber'])).toBe(numberOf(first['orderNumber']) + 1);
+  });
+
+  it('refuses a price change between the quote and the placement, rolling it all back; the same key then places', async () => {
+    // Arrange
+    await kit.http().asOwner(a());
+    const order = orderOf();
+    const total = await quoteOf(order);
+    const first = fieldsOf(await create({ ...order, expectedTotal: total }));
+    const before = await ordersOf(a());
+    const placer = suite.app.get(DashboardOrderPlacer, { strict: false });
+    const quote = placer.quote.bind(placer);
+    const repriced = vi
+      .spyOn(placer, 'quote')
+      .mockImplementation(async (...args) => ({ ...(await quote(...args)), total: total + 100 }));
+    const key = randomUUID();
+
+    // Act
+    const refused = await create({ ...order, expectedTotal: total }, key);
+    const rowsAfterRefusal = await ordersOf(a());
+    repriced.mockRestore();
+    const retried = await create({ ...order, expectedTotal: total }, key);
+
+    // Assert
+    expect(answerOf(refused)).toEqual([409, 'order-ops.order-total-changed']);
+    expect(rowsAfterRefusal).toBe(before);
+    expect(retried.status).toBe(201);
+    expect(numberOf(fieldsOf(retried)['orderNumber'])).toBe(numberOf(first['orderNumber']) + 1);
   });
 
   it('places once for a double submit of one key and answers the same order', async () => {
@@ -218,7 +245,7 @@ describe('creating an order from the dashboard', () => {
     );
 
     // Assert
-    expect([quote.code, created.code, stale.code]).toEqual([undefined, undefined, 'order-ops.order-changed']);
+    expect([quote.code, created.code, stale.code]).toEqual([undefined, undefined, 'order-ops.order-total-changed']);
     expect(created.data?.['createCodOrder']).toMatchObject({ status: 'pending' });
     expect(spamGateAsked).toBe(0);
   });

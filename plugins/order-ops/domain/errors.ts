@@ -178,7 +178,8 @@ export class OrderMoveRefusedError extends DomainError {
 
 /**
  * A merchant's order (a duplicate, D4110) could not be placed; nothing was written. `code` is
- * `ORDER_OUT_OF_STOCK`, `DELIVERY_UNAVAILABLE`, `ORDER_CHANGED`, `STORE_UNAVAILABLE` or `INVALID_INPUT` (D4123).
+ * `ORDER_OUT_OF_STOCK`, `DELIVERY_UNAVAILABLE`, `ORDER_CHANGED`, `STORE_UNAVAILABLE` or `INVALID_INPUT` (D4123), or for a
+ * create placed at another total than the agent saw, `ORDER_TOTAL_CHANGED` (D4301).
  */
 export class OrderPlacementRefusedError extends DomainError {
   constructor(readonly code: string) {

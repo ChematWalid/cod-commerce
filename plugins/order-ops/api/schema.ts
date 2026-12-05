@@ -268,7 +268,7 @@ export const orderOpsAdminApiSchema = gql`
   }
 
   extend type Mutation {
-    "Places a new unassigned order at the calculated total once per idempotencyKey; ORDER_CHANGED when it is not expectedTotal."
+    "Places a new unassigned order at the calculated total once per idempotencyKey; ORDER_TOTAL_CHANGED when it is not expectedTotal: re-quote with codOrderQuote."
     createCodOrder(input: CreateCodOrderInput!, idempotencyKey: String!): DuplicatedCodOrder!
   }
 

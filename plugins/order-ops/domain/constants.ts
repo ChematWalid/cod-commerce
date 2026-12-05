@@ -57,7 +57,10 @@ export const ORDER_OPS_ERROR_CODES = {
   NOTHING_TO_EDIT: 'order-ops.nothing-to-edit',
   /** An edited cart names a variant the store cannot sell today (422, with the ids). */
   EDIT_VARIANT_UNAVAILABLE: 'order-ops.edit-variant-unavailable',
-  /** The edit re-prices to another total than the one the agent saw (D4301, 409, with the fresh preview). */
+  /**
+   * A create or edit re-prices to another total than the one the agent saw (D4301, 409); nothing is written. An edit's
+   * refusal carries the fresh preview; a create's does not: the client re-calls `/orders/quote`.
+   */
   ORDER_TOTAL_CHANGED: 'order-ops.order-total-changed',
   /** The order's COD payment is settled, or it has not exactly one live payment: its amount cannot follow an edit (409). */
   EDIT_PAYMENT_LOCKED: 'order-ops.edit-payment-locked',

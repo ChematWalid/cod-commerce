@@ -30,10 +30,11 @@ export interface OrderTotals {
   readonly deliveryPriced: boolean;
 }
 
-/** A placed merchant order: its public id and its number. */
+/** A placed merchant order: its public id, its number and the total it was placed at (whole DZD). */
 export interface PlacedOrder {
   readonly id: string;
   readonly orderNumber: string;
+  readonly total: number;
 }
 
 /** Reads the order a merchant duplicates; the caller has already found it within its reach. */

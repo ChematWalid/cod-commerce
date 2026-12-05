@@ -33,8 +33,8 @@ export class OrderDuplicatesController {
   /**
    * Places `{storeId, orderClient, orderItems, expectedTotal}` as a new pending, unassigned order in the active store
    * at the calculated total (D4110); 201 with its public id and number. 403 for another store than the active one, 409
-   * `order-changed` when the total is no longer `expectedTotal` (D4301); the `Idempotency-Key` header as for a duplicate
-   * (D4300); no spam gate (staff placed it).
+   * `order-total-changed` when it was placed at another total than `expectedTotal`, nothing written: the client
+   * re-calls `/orders/quote` (D4301); the `Idempotency-Key` header as for a duplicate (D4300); no spam gate (staff placed it).
    */
   @Post()
   @requirePermission(P.create)

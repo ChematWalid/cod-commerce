@@ -3,12 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
 import { ManualOrderService } from '../../application/create/manual-order.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import type {
-  MerchantOrder,
-  OrderPlacerPort,
-  OrderTotals,
-  PlacedOrder,
-} from '../../domain/ports/duplicate-order.port';
+import type { MerchantOrder, OrderPlacerPort, OrderTotals, PlacedOrder } from '../../domain/ports/duplicate-order.port';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { InMemoryRequests } from '../fakes/in-memory-requests';
 
@@ -24,7 +19,13 @@ const CLIENT = {
   deliveryType: 'home' as const,
   note: null,
 };
-const TOTALS: OrderTotals = { total: 6_100, shipping: 600, discounts: 0, unavailableVariantIds: [], deliveryPriced: true };
+const TOTALS: OrderTotals = {
+  total: 6_100,
+  shipping: 600,
+  discounts: 0,
+  unavailableVariantIds: [],
+  deliveryPriced: true,
+};
 const REQUEST: CreateOrderRequest = {
   storeId: toSnowflake('1'),
   orderClient: CLIENT,
@@ -32,7 +33,7 @@ const REQUEST: CreateOrderRequest = {
   expectedTotal: TOTALS.total,
 };
 
-/** A placer pricing every cart at `totals` and placing each order under one number, recording both. */
+/** A placer pricing and placing every cart at `totals` under one number, recording both. */
 class RecordingPlacer implements OrderPlacerPort {
   totals: OrderTotals = TOTALS;
   readonly quoted: { storeId: string; order: MerchantOrder }[] = [];
@@ -45,7 +46,7 @@ class RecordingPlacer implements OrderPlacerPort {
 
   place(_scope: TenantScope, storeId: string, order: MerchantOrder): Promise<PlacedOrder> {
     this.placed.push({ storeId, order });
-    return Promise.resolve({ id: '2002', orderNumber: '#00000002' });
+    return Promise.resolve({ id: '2002', orderNumber: '#00000002', total: this.totals.total });
   }
 }
 
@@ -89,7 +90,7 @@ describe('ManualOrderService (D4110, D4301)', () => {
     ]);
   });
 
-  it('refuses a total that changed since the agent saw it as order-changed, placing nothing', async () => {
+  it('refuses an order placed at another total than the agent saw as order-total-changed, recording nothing', async () => {
     // Arrange
     placer.totals = { ...TOTALS, total: TOTALS.total + 200 };
 
@@ -97,20 +98,9 @@ describe('ManualOrderService (D4110, D4301)', () => {
     const refused = service.create(caller, REQUEST, KEY);
 
     // Assert
-    await expect(refused).rejects.toMatchObject({ code: C.ORDER_CHANGED });
-    expect(placer.placed).toEqual([]);
+    await expect(refused).rejects.toMatchObject({ code: C.ORDER_TOTAL_CHANGED });
+    expect(placer.quoted).toEqual([]);
     expect(orders.activities).toEqual([]);
-  });
-
-  it("leaves an unorderable cart to the placer's own refusal, whatever total it prices", async () => {
-    // Arrange
-    placer.totals = { ...TOTALS, total: 0, unavailableVariantIds: ['7'] };
-
-    // Act
-    await service.create(caller, REQUEST, KEY);
-
-    // Assert
-    expect(placer.placed).toHaveLength(1);
   });
 
   it('answers a replay of the same key with the placed order, placing and recording nothing more (D4300)', async () => {

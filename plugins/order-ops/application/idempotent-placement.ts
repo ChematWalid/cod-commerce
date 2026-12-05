@@ -65,9 +65,9 @@ export async function placeOnce(
 ): Promise<NewOrder> {
   const bodyHash = bodyHashOf(placement.target, placement.body);
   if (await ports.requests.claim(caller.scope, placement.key, bodyHash)) {
-    const placed = await placement.place();
-    await ports.requests.fill(caller.scope, placement.key, placed.id);
-    return { ...placed, status: apiStatusOf('Pending') };
+    const { id, orderNumber } = await placement.place();
+    await ports.requests.fill(caller.scope, placement.key, id);
+    return { id, orderNumber, status: apiStatusOf('Pending') };
   }
   const claimed = await ports.requests.find(caller.scope, placement.key);
   if (claimed?.codOrderId == null) throw new IdempotencyClaimUnfinishedError();

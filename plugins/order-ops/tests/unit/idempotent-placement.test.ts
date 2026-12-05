@@ -25,7 +25,7 @@ describe('placing a dashboard order once per idempotency key (D4300)', () => {
       const id = String(2002 + placed.length);
       placed.push(id);
       orders.add(caller.scope, aPendingOrder(id, { orderNumber: `#0000${id}` }));
-      return Promise.resolve({ id, orderNumber: `#0000${id}` });
+      return Promise.resolve({ id, orderNumber: `#0000${id}`, total: 6_100 });
     },
     ...over,
   });

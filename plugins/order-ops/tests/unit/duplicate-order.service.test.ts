@@ -57,7 +57,7 @@ class RecordingMerchantOrders implements OrderCopyPort, OrderPlacerPort {
 
   place(_scope: TenantScope, storeId: string, order: MerchantOrder): Promise<PlacedOrder> {
     this.placed.push({ storeId, order });
-    return Promise.resolve({ id: '2002', orderNumber: '#00000002' });
+    return Promise.resolve({ id: '2002', orderNumber: '#00000002', total: TOTALS.total });
   }
 }
 
