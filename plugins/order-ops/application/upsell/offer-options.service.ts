@@ -2,33 +2,34 @@ import type { OfferOptions, OrderEditPreview } from '@cod/shared';
 import type { CartInput } from '../../domain/edit/cart';
 import { cartEditOf } from '../../domain/edit/contact';
 import { editReachOf } from '../../domain/edit/edit-rules';
-import { OrderNotFoundError } from '../../domain/errors';
-import type { ActionOrderReader } from '../../domain/ports/order-actions.port';
 import type { OrderFlowSignals } from '../../domain/ports/order-signals.port';
 import { ORDER_OPS_SPANS, OUTCOME_OK } from '../../domain/signals/constants';
 import { candidatesOf, NO_BREAKS, upsellLineOf } from '../../domain/upsell/candidates';
 import { offerOptionsOf, type PricedCandidate, unavailableOptionsOf } from '../../domain/upsell/option-shape';
-import { callerOrderOf } from '../action-caller';
-import type { OrderEditCaller, OrderEditService } from '../edit/order-edit.service';
-import type { OrderEditor, OrderEditProjection } from '../edit/ports';
+import type { OrderEditCaller, OrderEditService, PreviewOf } from '../edit/order-edit.service';
+import type { EditableOrder, LockedOrder } from '../edit/ports';
 import { observeCall } from '../signals/observe';
 import type { QuantityTierSource } from './ports';
 
-/** What the upsell reads through: the order, its tiers, and the edit's own preview for every price. */
+/** What the upsell reads through: the order's tiers, and the edit's own read and preview for every price. */
 export interface OfferOptionsPorts {
-  readonly orders: ActionOrderReader;
-  readonly projection: Pick<OrderEditProjection, 'find'>;
-  readonly editor: Pick<OrderEditor, 'lock'>;
   readonly tiers: QuantityTierSource;
-  readonly edits: Pick<OrderEditService, 'preview'>;
+  readonly edits: Pick<OrderEditService, 'preview' | 'withPreviews'>;
   readonly signals: OrderFlowSignals;
+}
+
+/** The order as the edit read it once, and its previewer. */
+interface HeldOrder {
+  readonly order: EditableOrder;
+  readonly locked: LockedOrder;
+  readonly preview: PreviewOf;
 }
 
 /**
  * The agent's upsell (P4.S3, D4304). Every price is the order edit's own preview of the option's cart, so an option's
  * total is exactly what the Switch applies: the Switch is `POST /orders/:id/edit` with that cart, the order's own
- * buyer ({@link cartEditOf}) and the option's `total` as `expectedTotal` (no second write path). One engine call per
- * candidate, at most `OFFER_OPTIONS_MAX`; nothing is written and no lock is taken.
+ * buyer ({@link cartEditOf}) and the option's `total` as `expectedTotal` (no second write path). The order is read
+ * once, then one engine call per candidate, at most `OFFER_OPTIONS_MAX`; nothing is written and no lock is taken.
  */
 export class OfferOptionsService {
   constructor(private readonly ports: OfferOptionsPorts) {}
@@ -55,11 +56,13 @@ export class OfferOptionsService {
     );
   }
 
-  private async optionsFor(caller: OrderEditCaller, id: string): Promise<OfferOptions> {
-    const reached = await callerOrderOf(this.ports.orders, caller, id);
-    const locked = await this.ports.editor.lock(caller.scope, reached.storeId, reached.orderId, false);
-    const order = await this.ports.projection.find(caller.scope, reached.id);
-    if (order === null) throw new OrderNotFoundError();
+  private optionsFor(caller: OrderEditCaller, id: string): Promise<OfferOptions> {
+    return this.ports.edits.withPreviews(caller, id, (order, locked, preview) =>
+      this.pricedOptions(caller, { order, locked, preview }),
+    );
+  }
+
+  private async pricedOptions(caller: OrderEditCaller, { order, locked, preview }: HeldOrder): Promise<OfferOptions> {
     const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
     const stored = { quantity: units, total: order.total, shipping: locked.quotedShipping };
     if (editReachOf(order.status, locked.hasLiveFulfilment) !== 'all')
@@ -74,7 +77,7 @@ export class OfferOptionsService {
     // One at a time: the previews share the request's transaction and its connection.
     for (const candidate of candidatesOf(line.quantity, breaks)) {
       const cart = { lines: [{ variantId: line.variantId, quantity: candidate.quantity }] };
-      const { after } = await this.repricePreview(caller, reached.id, cart);
+      const { after } = await preview(cartEditOf(order, cart));
       priced.push({ ...candidate, total: after.total, shipping: after.shipping });
     }
     return offerOptionsOf(stored, priced);

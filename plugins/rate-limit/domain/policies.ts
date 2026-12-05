@@ -16,6 +16,7 @@ import {
   HOUR_WINDOW_SECONDS,
   IP_CAPACITY,
   MINUTE_WINDOW_SECONDS,
+  ORDER_REPRICE_IP_CAPACITY,
   OTP_DAILY_CAPACITY,
   PROVINCES_IP_CAPACITY,
   REGISTER_IP_CAPACITY,
@@ -104,6 +105,9 @@ export const RATE_LIMIT_POLICIES = {
   'collections-rule-options-actor': perMinute(COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY, 'in-process'),
   // Spam rule backtests by client address (D4614): each reads up to 500 orders, so they keep limiting from memory too.
   'spam-backtest-ip': perMinute(SPAM_BACKTEST_IP_CAPACITY, 'in-process'),
+  // Order upsell options and re-price previews by client address (D4304): each runs the pricing engine uncached, so
+  // they keep limiting from memory too.
+  'order-reprice-ip': perMinute(ORDER_REPRICE_IP_CAPACITY, 'in-process'),
   // Catalog import, export, link import, bulk edit and pack preview (D2217): bucket, CPU and worker work, so they keep
   // limiting from memory too. Actor buckets are spent before business ones.
   'catalog-import-actor': perHour(CATALOG_IMPORT_ACTOR_CAPACITY),

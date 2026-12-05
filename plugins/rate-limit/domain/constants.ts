@@ -30,6 +30,11 @@ export const COLLECTIONS_PREVIEW_ACTOR_CAPACITY = 30;
 export const COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY = 30;
 /** Spam rule backtests one client address may run per minute: each replays a draft over 500 orders (D4614). */
 export const SPAM_BACKTEST_IP_CAPACITY = 30;
+/**
+ * Upsell options and re-price previews one client address may ask for per minute: an options list prices up to six
+ * carts with the engine (D4304); an office of agents shares one address, so the budget is wide.
+ */
+export const ORDER_REPRICE_IP_CAPACITY = 120;
 
 /** Spreadsheet import steps (upload, analyze, preview, confirm) per hour: each parses a file in the API (D2217). */
 export const CATALOG_IMPORT_ACTOR_CAPACITY = 30;

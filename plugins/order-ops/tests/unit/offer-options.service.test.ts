@@ -44,14 +44,7 @@ describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
         return Promise.resolve(breaks);
       },
     };
-    service = new OfferOptionsService({
-      orders,
-      projection: ports,
-      editor: ports,
-      tiers,
-      edits,
-      signals: recording.signals,
-    });
+    service = new OfferOptionsService({ tiers, edits, signals: recording.signals });
   });
 
   it("prices each tier through the edit's preview, one engine call per option, and writes nothing", async () => {
@@ -72,6 +65,28 @@ describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
       [{ variantId: '7', quantity: 3 }],
     ]);
     expect(ports.writes).toEqual([]);
+  });
+
+  it('reads the order and its manual discounts once for all the options, then one engine call per option', async () => {
+    // Arrange
+    const reads: string[] = [];
+    const [find, totalOf] = [ports.find.bind(ports), ports.totalOf.bind(ports)];
+    ports.find = (scope, id) => {
+      reads.push('order');
+      return find(scope, id);
+    };
+    ports.totalOf = () => {
+      reads.push('discounts');
+      return totalOf();
+    };
+
+    // Act
+    const options = await service.optionsOf(caller, '1001');
+
+    // Assert
+    expect(options.options).toHaveLength(2);
+    expect(reads).toEqual(['order', 'discounts']);
+    expect(ports.requests).toHaveLength(2);
   });
 
   it('measures deltas from the stored total, with the manual discounts taken off every option', async () => {

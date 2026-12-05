@@ -1,3 +1,4 @@
+import { RateLimit } from '@cod/plugin-rate-limit';
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import type { OfferOptions, OrderEditPreview } from '@cod/shared';
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
@@ -7,7 +8,8 @@ import { ORDER_OPS_PERMISSIONS as P } from '../permissions';
 import { UpsellOptions } from './upsell-options';
 
 /**
- * The agent upsell over REST (D4304): both read only (`orders.view` on the order's store, else 404). Switching to an
+ * The agent upsell over REST (D4304): both read only (`orders.view` on the order's store, else 404), and both
+ * priced by the engine, so limited per client address (`order-reprice-ip`, 429 past it). Switching to an
  * option is `POST /orders/:id/edit` (orders.edit) with the option's cart and its `total` as `expectedTotal`.
  */
 @Controller('orders')
@@ -18,6 +20,7 @@ export class UpsellController {
   /** `OfferOptions`: the order now and its quantity tiers and free-delivery threshold above it, priced by the engine. */
   @Get(':id/offer-options')
   @requirePermission(P.view)
+  @RateLimit('order-reprice-ip')
   offerOptions(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<OfferOptions> {
     return this.upsell.offerOptions(ctx, id);
   }
@@ -26,6 +29,7 @@ export class UpsellController {
   @Post(':id/reprice-preview')
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.view)
+  @RateLimit('order-reprice-ip')
   repricePreview(
     @Ctx() ctx: RequestContext,
     @Param('id') id: string,

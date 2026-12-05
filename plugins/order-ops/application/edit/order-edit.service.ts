@@ -59,6 +59,16 @@ interface Adjustments {
 /** An edit as the agent sent it, or built from the order read under the edit's lock (a contact edit, D4305). */
 export type EditRequest = OrderEditInput | ((order: EditableOrder) => OrderEditInput);
 
+/** The order an edit reads once: the read model, the Vendure order under the lock and its manual discounts. */
+interface LoadedOrder {
+  readonly order: EditableOrder;
+  readonly locked: LockedOrder;
+  readonly discount: number;
+}
+
+/** Previews an edit of an order already read; each call is one engine call and no read of the order. */
+export type PreviewOf = (input: OrderEditInput) => Promise<OrderEditPreview>;
+
 /**
  * Edits a placed order (P4.S3, D4301–D4303, D4309, D4310): items, buyer, delivery, shipping and note, at the engine's
  * price. Each call reads the order within the caller's reach (another's is not found), takes the order-row lock every
@@ -78,6 +88,25 @@ export class OrderEditService {
     const draft = await this.draftOf(caller, id, request, false);
     assertEditable(draft.reach, draft.requested);
     return draft.preview;
+  }
+
+  /**
+   * Reads the order once (reach, lock-free load, manual discounts) and hands `use` that order and a previewer of edits
+   * of it: the upsell prices every option this way, each total exactly what `edit` would apply. Writes nothing.
+   *
+   * @throws {OrderNotFoundError} for an order outside the caller's reach.
+   */
+  async withPreviews<T>(
+    caller: OrderEditCaller,
+    id: string,
+    use: (order: EditableOrder, locked: LockedOrder, preview: PreviewOf) => Promise<T>,
+  ): Promise<T> {
+    const loaded = await this.loadOf(caller, id, false);
+    return use(loaded.order, loaded.locked, async (input) => {
+      const draft = await this.draftFrom(caller, loaded, input);
+      assertEditable(draft.reach, draft.requested);
+      return draft.preview;
+    });
   }
 
   /**
@@ -118,12 +147,21 @@ export class OrderEditService {
     request: EditRequest,
     forUpdate: boolean,
   ): Promise<EditDraft> {
+    const loaded = await this.loadOf(caller, id, forUpdate);
+    return this.draftFrom(caller, loaded, typeof request === 'function' ? request(loaded.order) : request);
+  }
+
+  private async loadOf(caller: OrderEditCaller, id: string, forUpdate: boolean): Promise<LoadedOrder> {
     const reached = await callerOrderOf(this.ports.orders, caller, id);
     const locked = await this.ports.editor.lock(caller.scope, reached.storeId, reached.orderId, forUpdate);
     const order = await this.ports.projection.find(caller.scope, reached.id);
     if (order === null) throw new OrderNotFoundError();
-    const input = typeof request === 'function' ? request(order) : request;
-    const adjustments = await this.adjustmentsOf(caller, order, locked, input);
+    return { order, locked, discount: await this.ports.discounts.totalOf(caller.scope, order.id) };
+  }
+
+  private async draftFrom(caller: OrderEditCaller, loaded: LoadedOrder, input: OrderEditInput): Promise<EditDraft> {
+    const { order, locked } = loaded;
+    const adjustments = this.adjustmentsOf(caller, loaded, input);
     const before: EditSnapshot = {
       total: order.total,
       shipping: locked.quotedShipping,
@@ -147,19 +185,17 @@ export class OrderEditService {
   }
 
   /** The stored and the next manual adjustment; a shipping source change needs `orders.discount` on the store. */
-  private async adjustmentsOf(
+  private adjustmentsOf(
     caller: OrderEditCaller,
-    order: EditableOrder,
-    locked: LockedOrder,
+    { order, locked, discount }: LoadedOrder,
     input: OrderEditInput,
-  ): Promise<Adjustments> {
+  ): Adjustments {
     const storedManual = order.shippingPriceSource === 'manual';
     const nextManual = (input.shippingPriceSource ?? order.shippingPriceSource) === 'manual';
     const touchesShipping = input.shippingPriceSource !== undefined && (nextManual || storedManual);
     if (touchesShipping && !caller.discountStoreIds.includes(order.storeId)) {
       throw new OrderEditRefusedError(C.DISCOUNT_PERMISSION_REQUIRED);
     }
-    const discount = await this.ports.discounts.totalOf(caller.scope, order.id);
     return {
       stored: { discount, shippingOverride: storedManual ? locked.quotedShipping : null },
       next: { discount, shippingOverride: nextManual ? (input.shippingPrice ?? locked.quotedShipping) : null },
