@@ -59,6 +59,7 @@ function orderOpsOf(label: 'A' | 'B'): OrderOpsWorld {
     fieldKey: `kept_field_${label.toLowerCase()}`,
     fieldLabel: `Kept field ${label}`,
     fieldValue: `Kept value ${label}`,
+    discountId: id('5'),
   };
 }
 
