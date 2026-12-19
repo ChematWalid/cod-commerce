@@ -2,6 +2,7 @@ import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@co
 import type { CodOrderState, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
+import type { AppliedOfferRecord } from '../domain/rows';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { CodOrderEntity } from './cod-order.entity';
 
@@ -28,6 +29,12 @@ export interface CodOrderView {
   readonly scheduledAt: Date | null;
   readonly confirmedAt: Date | null;
   readonly items: readonly CodOrderLineView[];
+}
+
+/** An order's lines subtotal (whole DZD, before discounts and delivery) and the offers it applied, as an export writes them. */
+export interface CodOrderExportFacts {
+  readonly subtotal: number;
+  readonly appliedOffers: readonly AppliedOfferRecord[];
 }
 
 /** How many of the business's orders a cancel reason is recorded on. */
@@ -88,5 +95,27 @@ export class CodOrderReader {
       .groupBy('o.cancelReasonId')
       .getRawMany<CancelReasonCount>();
     return rows.map(({ cancelReasonId, count }) => ({ cancelReasonId, count }));
+  }
+
+  /**
+   * What an order export writes beyond a list row (D4209), for the business's orders `ids` (a list page's, already
+   * within the caller's reach): each one's lines subtotal and applied offers. Two reads per page, never per order.
+   */
+  async exportFactsOf(scope: TenantScope, ids: readonly string[]): Promise<ReadonlyMap<string, CodOrderExportFacts>> {
+    if (ids.length === 0) return new Map();
+    const orders = await this.orders.find(scope, {
+      where: { id: In([...ids]) },
+      select: { id: true, appliedOffers: true },
+    });
+    const sums = await tenantQuery(scope, this.items, 'line')
+      .select('line.codOrderId', 'codOrderId')
+      .addSelect('SUM(line.totalPrice)::int', 'subtotal')
+      .andWhere('line.codOrderId IN (:...exportIds)', { exportIds: [...ids] })
+      .groupBy('line.codOrderId')
+      .getRawMany<{ codOrderId: string; subtotal: number }>();
+    const subtotals = new Map(sums.map((sum) => [sum.codOrderId, sum.subtotal]));
+    return new Map(
+      orders.map((row) => [row.id, { subtotal: subtotals.get(row.id) ?? 0, appliedOffers: row.appliedOffers }]),
+    );
   }
 }

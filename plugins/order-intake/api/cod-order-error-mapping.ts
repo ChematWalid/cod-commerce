@@ -1,9 +1,6 @@
 import { ForbiddenError, InternalServerError, Logger, UserInputError } from '@vendure/core';
-import {
-  CodOrderCursorInvalidError,
-  CodOrderFilterInvalidError,
-  CodOrderStoreRefusedError,
-} from '../domain/cod-order-list';
+import { CodOrderCursorInvalidError, CodOrderStoreRefusedError } from '../domain/cod-order-list';
+import { CodOrderFilterInvalidError } from '../domain/cod-order-list-filter';
 
 const LOG_CONTEXT = 'OrderIntakeApi';
 /** What a client reads for a fault of the server: a stable key, never SQL, a value or a host (D2136). */

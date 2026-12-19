@@ -50,6 +50,7 @@ function orderOpsOf(label: 'A' | 'B'): OrderOpsWorld {
   const id = (prefix: string): string => `${prefix}1000000000000000${n}`;
   return {
     orderId: id('7'),
+    exportId: id('5'),
     reasonId: id('8'),
     reasonName: `Kept reason ${label}`,
     statusId: id('9'),

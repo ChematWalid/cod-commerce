@@ -35,6 +35,12 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.DELIVERY_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ORDER_CHANGED, HttpStatus.CONFLICT],
   [C.STORE_UNAVAILABLE, HttpStatus.CONFLICT],
+  [C.LIST_STORE_REFUSED, HttpStatus.FORBIDDEN],
+  [C.LIST_CURSOR_INVALID, HttpStatus.BAD_REQUEST],
+  [C.LIST_FILTER_INVALID, HttpStatus.BAD_REQUEST],
+  [C.EXPORT_TOO_MANY_ROWS, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.EXPORT_NOT_FOUND, HttpStatus.NOT_FOUND],
+  [C.BULK_INTERNAL, HttpStatus.INTERNAL_SERVER_ERROR],
 ]);
 
 /** The values a refusal's message names: a blocked confirm says why; nothing else names a value. */
@@ -54,6 +60,10 @@ const errorMessageKeyOf = (error: DomainError): string =>
 export function restStatusOf(error: DomainError): HttpStatus {
   return STATUS_OF_CODE.get(error.code) ?? HttpStatus.INTERNAL_SERVER_ERROR;
 }
+
+/** A domain error this API answers as a refusal of the caller's request (a code with a status), not a server fault. */
+export const isOrderRefusal = (error: unknown): error is DomainError =>
+  error instanceof DomainError && STATUS_OF_CODE.has(error.code);
 
 /** A refusal as GraphQL clients see it: `extensions.code` is the stable code, the message translated. */
 export class OrderOpsApiError extends I18nError {

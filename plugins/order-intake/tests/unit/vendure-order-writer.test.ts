@@ -129,6 +129,7 @@ function recordingWriter(handed: Handed, arranged: Order = AN_ORDER): VendureOrd
   const orders = {
     ...(fakeOrders({}) as unknown as Record<string, unknown>),
     transitionToState: () => Promise.resolve(arranged),
+    findOne: () => Promise.resolve(arranged),
     addItemsToOrder: (_ctx: unknown, _id: unknown, items: unknown[]) => {
       handed.items.push(...items);
       return Promise.resolve({ errorResults: [] });
@@ -166,10 +167,12 @@ describe('what the Vendure order keeps of the intake (#352, #353)', () => {
     ]);
   });
 
-  it('answers the product of each ordered variant, read from the arranged order', async () => {
+  it('answers the product of each ordered variant and every translated name of those products', async () => {
     // Arrange
-    const variant = (id: string, productId: string) => ({ productVariant: { id, productId } });
-    const lines = [variant('31', '71'), variant('32', '72')];
+    const variant = (id: string, productId: string, names: readonly string[]) => ({
+      productVariant: { id, productId, product: { translations: names.map((name) => ({ name })) } },
+    });
+    const lines = [variant('31', '71', ['Caftan', 'قفطان']), variant('32', '72', ['Robe'])];
     const arranged = { id: '21', totalWithTax: REQUEST.total, lines } as unknown as Order;
 
     // Act
@@ -177,6 +180,7 @@ describe('what the Vendure order keeps of the intake (#352, #353)', () => {
 
     // Assert
     expect(built.productIds).toEqual({ '31': '71', '32': '72' });
+    expect(built.productNames).toEqual(['Caftan', 'قفطان', 'Robe']);
   });
 
   it('stores the buyer note on the order, and null when there is none', async () => {

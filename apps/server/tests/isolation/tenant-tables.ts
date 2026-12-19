@@ -121,6 +121,8 @@ export const ORDER_OPS_TABLE_COUNTS = {
   order_settings: BY_BUSINESS('order_settings'),
   order_comment: BY_BUSINESS('order_comment'),
   order_event: BY_BUSINESS('order_event'),
+  // The order exports (P4.S2, D4207): the P4 world exports each business's first store.
+  order_export_job: BY_BUSINESS('order_export_job'),
 } as const;
 
 /**

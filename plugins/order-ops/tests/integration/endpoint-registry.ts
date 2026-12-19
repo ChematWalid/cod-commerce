@@ -1,25 +1,22 @@
 /**
- * The registry of every order-ops handler: its route or operation, the permission its guard asks, what another
- * business gets back, and a call aimed at a target business's ids. The coverage test checks it against the decorators;
- * the isolation sweep calls every `not-found` entry with another business's ids.
+ * The registry of every order-ops handler (the list's in `endpoint-registry-list.ts`): its route or operation, its
+ * guard's permission, what another business gets back, and a call aimed at a target business's ids; the coverage test
+ * checks it against the decorators, the isolation sweep calls every `not-found` entry with another business's ids.
  */
 import type { PermissionKey } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { LIST_OPERATIONS, LIST_ROUTES } from './endpoint-registry-list';
 
 /** The ids of one business a call names; the sweep fills them with B's and calls as A. */
 export interface TargetIds {
-  /** A pending order's public id. */
-  readonly orderId: string;
+  readonly orderId: string; // a pending order's public id
   readonly reasonId: string;
   readonly statusId: string;
   /** A live comment on that order. */
   readonly commentId: string;
 }
 
-/**
- * `not-found`: the entry's code, 404 over REST, and nothing of the target changes. `own-only`: the call names no id
- * and only ever reads or writes the caller's own business (covered by the settings isolation tests).
- */
+/** `not-found`: the entry's code (404 over REST), the target unchanged. `own-only`: names no id, reads/writes own data. */
 export type ForeignOutcome = 'not-found' | 'own-only';
 
 type Body = (ids: TargetIds) => Readonly<Record<string, unknown>>;
@@ -96,6 +93,7 @@ export const DUPLICATE_BODY = {
 
 /** Every REST route the plugin's controllers declare. */
 export const ROUTE_REGISTRY: readonly RouteEntry[] = [
+  ...LIST_ROUTES,
   own('GET', '/cancel-reasons', VIEW),
   own('POST', '/cancel-reasons', SETTINGS, () => ({ name: 'Sweep', color: 'red' })),
   own('POST', '/cancel-reasons/suggested', SETTINGS),
@@ -216,6 +214,7 @@ const STATUS_FIELDS = 'id kind name description color isActive';
 
 /** Every Admin API operation the plugin's resolvers declare. */
 export const OPERATION_REGISTRY: readonly OperationEntry[] = [
+  ...LIST_OPERATIONS,
   ownOperation('cancelReasons', VIEW, `query { cancelReasons { ${REASON_FIELDS} } }`),
   ownOperation('customStatuses', VIEW, `query { customStatuses { ${STATUS_FIELDS} } }`),
   ownOperation('orderSettings', VIEW, 'query { orderSettings { requireCancelReason useLabelStatuses } }'),

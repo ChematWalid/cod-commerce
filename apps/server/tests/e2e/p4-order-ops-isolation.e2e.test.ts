@@ -3,6 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RandomAssetNamingStrategy } from '@cod/plugin-auth';
+import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { GeoSeedService } from '@cod/plugin-geo';
 import { FlagSeedService } from '@cod/plugin-platform-flags';
 import { parseInternalKeys } from '@cod/shared/internal-auth';
@@ -61,6 +62,8 @@ describe('P4 isolation: a business sees and acts on only its own orders and orde
     namingStrategy: new RandomAssetNamingStrategy(),
     imageTransformStrategy: new PresetOnlyStrategy({ defaultPreset: 'medium' }),
   });
+  // The integration job runs no Garage: exports go to the memory storage (D2208), as in P2's suite.
+  CatalogImportPlugin.init({ objectStorage: { kind: 'memory' }, linkScraper: 'fixture', appEnv: env.APP_ENV });
   const http = new IsolationHttp(`http://localhost:${String(PORT)}`);
   const sql = () => server.app.get(TransactionalConnection).rawConnection;
   const key = parseInternalKeys(env.INTERNAL_HMAC_KEYS).find(

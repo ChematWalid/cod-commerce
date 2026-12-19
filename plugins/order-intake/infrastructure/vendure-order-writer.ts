@@ -27,6 +27,14 @@ import { SaleableStockCheck } from './vendure/saleable-stock';
 /** The error result `addItemsToOrder` answers for a line short of stock (not exported by `@vendure/core`). */
 const INSUFFICIENT_STOCK_RESULT = 'InsufficientStockError';
 
+/** The relations the built order is read back with: its lines' products and their translations (all languages). */
+const PRODUCT_RELATIONS = [
+  'lines',
+  'lines.productVariant',
+  'lines.productVariant.product',
+  'lines.productVariant.product.translations',
+] as const;
+
 /** What Vendure answers for a refused step: an order, or an error result carrying a message. */
 type StepResult = Order | { readonly message: string; readonly errorCode: string };
 
@@ -75,7 +83,14 @@ export class VendureOrderWriter implements OrderWriterPort {
     const arranged = orderOf('ArrangingPayment', arranging);
     if (arranged.totalWithTax !== request.total)
       throw new OrderTotalMismatchError(request.total, arranged.totalWithTax);
-    return { orderId: String(id), totalWithTax: arranged.totalWithTax, productIds: productIdsOf(arranged) };
+    const withProducts = await this.orders.findOne(requestContext, id, [...PRODUCT_RELATIONS]);
+    if (withProducts === undefined) throw new OrderBuildRefusedError('ArrangingPayment', 'the order is gone');
+    return {
+      orderId: String(id),
+      totalWithTax: arranged.totalWithTax,
+      productIds: productIdsOf(withProducts),
+      productNames: productNamesOf(withProducts),
+    };
   }
 
   /** Re-checks stock under the stock-level lock (a lost race refuses at `stock`), then adds the COD payment. */
@@ -143,12 +158,16 @@ export class VendureOrderWriter implements OrderWriterPort {
   }
 }
 
-/** The product of each variant the arranged order holds (its lines come with their variants). */
+/** The product of each variant the order holds (its lines come with their variants). */
 function productIdsOf(order: Order): ProductIdsByVariant {
   return Object.fromEntries(
     order.lines.map((line) => [String(line.productVariant.id), String(line.productVariant.productId)]),
   );
 }
+
+/** Every translated name of the order's products, read with {@link PRODUCT_RELATIONS}. */
+const productNamesOf = (order: Order): string[] =>
+  order.lines.flatMap((line) => line.productVariant.product.translations.map((translation) => translation.name));
 
 /**
  * The Vendure address of a COD parcel: the commune and wilaya codes, and the buyer's own words when given. Vendure

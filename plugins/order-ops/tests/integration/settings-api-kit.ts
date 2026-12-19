@@ -17,7 +17,7 @@ import { CodOrdersKit } from '../../../order-intake/tests/integration/cod-orders
 import { sqlOf } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { orderIntakeTestEnvironment } from '../../../order-intake/tests/integration/order-intake-test-plugins';
 import { ORDER_EVENT_SCHEMA } from '../../infrastructure/order-event-schema';
-import { OrderOpsPlugin } from '../../order-ops.plugin';
+import { ORDER_OPS_TEST_PLUGINS } from './order-ops-kit';
 
 const CREATE_ROLE = `mutation ($input: CreateBusinessRoleInput!) { createBusinessRole(input: $input) { id } }`;
 const SET_ACCESS = `mutation ($input: SetMemberAccessInput!) { setMemberAccess(input: $input) { administratorId } }`;
@@ -50,7 +50,7 @@ export function settingsApiEnvironment(
 ): ReturnType<typeof createPluginTestEnvironment> {
   return orderIntakeTestEnvironment(snowflakeWorkerId, `test-order-ops-${String(snowflakeWorkerId)}`, {
     plugins: rbac.plugins,
-    after: [OrderOpsPlugin],
+    after: ORDER_OPS_TEST_PLUGINS,
     partitionedSchemas: [...rbac.partitionedSchemas, ORDER_EVENT_SCHEMA],
   });
 }

@@ -57,6 +57,8 @@ export const ACTIVITY_ACTIONS = {
   ORDER_UPDATED: 'orders.order.updated',
   /** Staff placed an order (a duplicate, D4110); the diff names the new order. */
   ORDER_CREATED: 'orders.order.created',
+  /** Staff exported orders; the diff names the template and row count, never a buyer value. */
+  ORDER_EXPORTED: 'orders.order.exported',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */

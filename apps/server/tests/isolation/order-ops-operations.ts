@@ -1,5 +1,6 @@
 import type { SweptEndpoints, SweptOperation, SweptRoute } from './endpoint-sweep';
 import type { Expectation } from './matrix';
+import { LIST_OPERATIONS, LIST_ROUTES } from './order-ops-list-operations';
 import { orderOpsOf } from './order-ops-rows';
 import type { BusinessWorld } from './world-types';
 
@@ -20,6 +21,10 @@ const NOT_FOUND = 404;
 /** The ids of a business a call names. */
 export interface OrderOpsTarget {
   readonly orderId: string;
+  /** The business's first store, the one its order was placed in: what an export names (P4.S2). */
+  readonly storeId: string;
+  /** The first store's order export (P4.S2). */
+  readonly exportId: string;
   readonly reasonId: string;
   readonly statusId: string;
   readonly commentId: string;
@@ -27,8 +32,8 @@ export interface OrderOpsTarget {
 
 /** `business`'s seeded rows as a call names them. */
 export function orderOpsTargetOf(business: BusinessWorld): OrderOpsTarget {
-  const { orderId, reasonId, statusId, commentId } = orderOpsOf(business);
-  return { orderId, reasonId, statusId, commentId };
+  const { orderId, exportId, reasonId, statusId, commentId } = orderOpsOf(business);
+  return { orderId, storeId: business.stores[0].id, exportId, reasonId, statusId, commentId };
 }
 
 /** An ISO instant a day ahead, as the schedule action wants (future, within a year). */
@@ -287,8 +292,8 @@ const DUPLICATE_OPERATIONS: readonly Operation[] = [
 
 export const ORDER_OPS_ENDPOINTS: SweptEndpoints<OrderOpsTarget> = {
   prefix: 'orderOps',
-  operations: [...SETTINGS_OPERATIONS, ...ACTION_OPERATIONS, ...DUPLICATE_OPERATIONS],
-  routes: [...SETTINGS_ROUTES, ...ACTION_ROUTES, ...DUPLICATE_ROUTES],
+  operations: [...SETTINGS_OPERATIONS, ...ACTION_OPERATIONS, ...DUPLICATE_OPERATIONS, ...LIST_OPERATIONS],
+  routes: [...SETTINGS_ROUTES, ...ACTION_ROUTES, ...DUPLICATE_ROUTES, ...LIST_ROUTES],
   targetOf: orderOpsTargetOf,
   restTargetOf: orderOpsTargetOf,
 };

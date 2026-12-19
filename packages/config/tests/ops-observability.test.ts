@@ -140,6 +140,8 @@ describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
     'QueueOldestWaitingCritical',
     'QueueOldestWaitingBulk',
     'WorkerAbsent',
+    'OrderExportFailures',
+    'OrderListSlow',
   ])('has the %s alert', (name) => {
     // Assert
     expect(rules.map((rule) => rule.alert)).toContain(name);
@@ -235,6 +237,16 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
 
     // Assert
     for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'spam')) {
+      expect(constants, metric.name).toContain(`'${metric.name}'`);
+    }
+  });
+
+  it('names only order-ops metrics the plugin really creates', () => {
+    // Arrange
+    const constants = read('plugins/order-ops/domain/constants.ts');
+
+    // Assert
+    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'order-ops')) {
       expect(constants, metric.name).toContain(`'${metric.name}'`);
     }
   });

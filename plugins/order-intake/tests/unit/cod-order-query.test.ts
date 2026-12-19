@@ -4,11 +4,11 @@ import {
   type CodOrderListEntry,
   type CodOrderListQuery,
   CodOrderCursorInvalidError,
-  CodOrderFilterInvalidError,
   CodOrderStoreRefusedError,
   decodeCodOrderCursor,
   encodeCodOrderCursor,
 } from '../../domain/cod-order-list';
+import { CodOrderFilterInvalidError } from '../../domain/cod-order-list-filter';
 import { COD_ORDER_PAGE_MAX } from '../../domain/constants';
 import type { CodOrderCaller, CodOrderStoreChannel } from '../../domain/cod-order-reach';
 import type { CodOrderListPort } from '../../domain/ports/cod-order-list.port';
@@ -45,6 +45,11 @@ class RecordingList implements CodOrderListPort {
     this.queries.push(query);
     const count = Math.min(this.rows, query.limit);
     return Promise.resolve(Array.from({ length: count }, (_, index) => entryOf(String(index + 1))));
+  }
+
+  countUpTo(_ctx: unknown, query: CodOrderListQuery): Promise<number> {
+    this.queries.push(query);
+    return Promise.resolve(Math.min(this.rows, query.limit));
   }
 }
 
@@ -129,6 +134,7 @@ describe('the merchant cod_order list (D3419)', () => {
     expect(orders.queries[0]).toEqual({
       businessId: BUSINESS,
       scope: { allStoreIds: [STORE, OTHER_STORE] },
+      filter: {},
       limit: COD_ORDER_PAGE_MAX + 1,
     });
   });
@@ -146,7 +152,7 @@ describe('the merchant cod_order list (D3419)', () => {
     // Assert
     expect(orders.queries[0]).toMatchObject({
       scope: { allStoreIds: [], assigned: { storeIds: [OTHER_STORE], administratorId: ADMINISTRATOR } },
-      status: 'Pending',
+      filter: { statuses: ['Pending'] },
     });
     await expect(foreign).rejects.toThrow(CodOrderStoreRefusedError);
     expect(orders.queries).toHaveLength(1);

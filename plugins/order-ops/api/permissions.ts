@@ -18,4 +18,6 @@ export const ORDER_OPS_PERMISSIONS = {
   commentsDelete: 'orders.comments.delete',
   /** A duplicate places a new order (D4102). */
   create: 'orders.create',
+  /** An export holds every order of its store, so it needs every order of that store in reach (D4203). */
+  viewAll: 'orders.view-all',
 } as const satisfies Record<string, PermissionKey>;

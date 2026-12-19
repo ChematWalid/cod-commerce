@@ -1,4 +1,6 @@
 import gql from 'graphql-tag';
+import { orderExportAdminApiSchema } from './order-export.schema';
+import { orderListAdminApiSchema } from './order-list.schema';
 
 /**
  * Order-ops' settings and order actions on the Admin API, the same actions as the REST routes. Ids are snowflakes as
@@ -242,5 +244,28 @@ export const orderOpsAdminApiSchema = gql`
 
   extend type Mutation {
     duplicateCodOrder(id: String!, input: DuplicateCodOrderInput!): DuplicatedCodOrder!
+  }
+
+  ${orderListAdminApiSchema}
+
+  ${orderExportAdminApiSchema}
+
+  "One order's outcome of a bulk change; \`code\` is the refusal's when \`ok\` is false (D4210)."
+  type CodOrderBulkResult {
+    id: String!
+    ok: Boolean!
+    code: String
+  }
+
+  "\`POST /orders/bulk\`'s body: a cancel reason or note goes with \`canceled\` only."
+  input BulkSetCodOrderStatusInput {
+    ids: [String!]!
+    status: String!
+    cancelReasonId: String
+    note: String
+  }
+
+  extend type Mutation {
+    bulkSetCodOrderStatus(input: BulkSetCodOrderStatusInput!): [CodOrderBulkResult!]!
   }
 `;
