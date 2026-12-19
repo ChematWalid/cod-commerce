@@ -9,11 +9,12 @@ import {
 import { type CustomerRecord, phoneFor } from './customer-record';
 import type { BuyerOrder, BuyerOrderPage } from './customer-row';
 
-/** The detail's parts read from orders, within the viewer's order reach. */
+/** The detail's parts read from orders: the tables and addresses within the viewer's order reach, the block counts. */
 export interface CustomerOrderParts {
   readonly inProgress: CustomerOrderPage;
   readonly orders: CustomerDetailView['orders'];
   readonly addresses: readonly CustomerAddressView[];
+  readonly block: CustomerDetailView['block'];
 }
 
 const iso = (at: Date | null): string | null => at?.toISOString() ?? null;

@@ -63,6 +63,16 @@ export interface CustomerDetailView {
   readonly inProgress: CustomerOrderPage;
   readonly orders: CustomerOrderPage & { readonly page: number; readonly limit: number };
   readonly addresses: readonly CustomerAddressView[];
+  /**
+   * The block dialog's counts (D4705): the buyer's orders not shipped yet, business-wide ("the N orders already
+   * placed stay as they are"), and how many of them the caller may cancel (its `orders.cancel` reach).
+   */
+  readonly block: { readonly ordersPlaced: number; readonly cancellable: number };
+}
+
+/** `POST /customers/:id/unblock`: whether a ban was lifted. */
+export interface CustomerUnblockView {
+  readonly unbanned: boolean;
 }
 
 /** `PATCH /customers/:id`: the note as stored. */

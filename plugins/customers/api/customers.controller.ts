@@ -1,5 +1,7 @@
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
+  customerBlockBodySchema,
+  type CustomerBlockView,
   customerDetailQuerySchema,
   type CustomerDetailView,
   customerExportQuerySchema,
@@ -8,11 +10,27 @@ import {
   customerNoteBodySchema,
   type CustomerNoteView,
   CUSTOMERS_EXPORT_TRUNCATED_HEADER,
+  type CustomerUnblockView,
   isSnowflake,
 } from '@cod/shared';
-import { Body, Controller, Get, Inject, Param, Patch, Query, Res, StreamableFile, UseFilters } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+  StreamableFile,
+  UseFilters,
+} from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { stringify } from 'csv-stringify/sync';
+import { CustomerBlockService } from '../application/customer-block.service';
 import { CustomerDetailService } from '../application/customer-detail.service';
 import { CustomerListService } from '../application/customer-list.service';
 import { CustomerNotFoundError } from '../domain/errors';
@@ -50,6 +68,7 @@ export class CustomersController {
     private readonly callers: CustomerCallers,
     @Inject(CustomerListService) private readonly list: CustomerListService,
     @Inject(CustomerDetailService) private readonly details: CustomerDetailService,
+    @Inject(CustomerBlockService) private readonly blocks: CustomerBlockService,
   ) {}
 
   /** One offset page of customers with the total; 403 for a store filter outside the caller's grant. */
@@ -95,5 +114,28 @@ export class CustomersController {
       const note = parsed(customerNoteBodySchema, body);
       return this.details.writeNote(await this.callers.of(ctx), idOf(id), note);
     });
+  }
+
+  /**
+   * Blocks the customer in every store (`{reason, alsoCancelUnshipped}`): `orders.customers.manage` plus spam's ban
+   * authority (`orders.spam.manage` and `.view-phone` on every store, 403 otherwise). The ban stands whatever the
+   * cancels do; the answer counts them.
+   */
+  @Post(':id/block')
+  @HttpCode(HttpStatus.OK)
+  @requirePermission(P.manage)
+  block(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<CustomerBlockView> {
+    return customersCall(async () => {
+      const block = parsed(customerBlockBodySchema, body);
+      return this.blocks.block(await this.callers.of(ctx), idOf(id), block);
+    });
+  }
+
+  /** Lifts the customer's ban in every store, with the same authority as the block. */
+  @Post(':id/unblock')
+  @HttpCode(HttpStatus.OK)
+  @requirePermission(P.manage)
+  unblock(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<CustomerUnblockView> {
+    return customersCall(async () => this.blocks.unblock(await this.callers.of(ctx), idOf(id)));
   }
 }

@@ -9,12 +9,13 @@ const PHONE = '+213555123411';
 const query = (input: Record<string, string> = {}) => customerDetailQuerySchema.parse(input);
 
 /** The detail over one customer of A who ordered in S1 and S2, the caller seeing every order on `orderStores`. */
-function detailWorld(orders: FakeBuyerOrder[], orderStores: readonly string[] = [S1, S2]) {
+function detailWorld(orders: FakeBuyerOrder[], orderStores: readonly string[] = [S1, S2], cancelStores = [S1]) {
   const world = listWorld([aRecord({ storeIds: [S1, S2] })]);
   const service = new CustomerDetailService({
     customers: world.customers,
     orders: buyerOrdersFake(orders),
     reach: { fullStoresOf: () => Promise.resolve(orderStores) },
+    cancels: { cancelStoresOf: () => Promise.resolve(cancelStores) },
     transactions: { run: (scope: TenantScope, work) => work(scope) },
     activity: world.activity,
   });
@@ -63,6 +64,25 @@ describe('customer detail (D4703, D4710)', () => {
     expect([detail.phone, detail.phoneVisible]).toEqual(['0555 •• •• 11', false]);
   });
 
+  it("counts the block dialog's unshipped orders business-wide and those in the caller's cancel reach", async () => {
+    // Arrange
+    const { service } = detailWorld(
+      [
+        aBuyerOrder(A.businessId, S1, PHONE),
+        aBuyerOrder(A.businessId, S2, PHONE, { status: 'Confirmed' }),
+        aBuyerOrder(A.businessId, S1, PHONE, { status: 'Shipped' }),
+      ],
+      [S1],
+      [S1],
+    );
+
+    // Act
+    const detail = await service.detail(aCaller({ view: [S1] }), '7001', query());
+
+    // Assert
+    expect(detail.block).toEqual({ ordersPlaced: 2, cancellable: 1 });
+  });
+
   it('answers not found for a customer outside the caller stores and an unknown id', async () => {
     // Arrange
     const world = listWorld([aRecord({ storeIds: [S1] })]);
@@ -70,6 +90,7 @@ describe('customer detail (D4703, D4710)', () => {
       customers: world.customers,
       orders: buyerOrdersFake([]),
       reach: { fullStoresOf: () => Promise.resolve([]) },
+      cancels: { cancelStoresOf: () => Promise.resolve([]) },
       transactions: { run: (scope: TenantScope, work) => work(scope) },
       activity: world.activity,
     });

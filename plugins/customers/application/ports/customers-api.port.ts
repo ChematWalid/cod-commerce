@@ -23,6 +23,14 @@ export interface OrderReachPort {
   fullStoresOf(scope: TenantScope): Promise<readonly string[]>;
 }
 
+/** Order-ops' cancel for a customer block (D4705), in the caller's `orders.cancel` reach. */
+export interface OrderCancellerPort {
+  /** The stores where the caller may cancel every order. */
+  cancelStoresOf(scope: TenantScope): Promise<readonly string[]>;
+  /** Cancels the order in its own transaction, the cancel reason waived. @throws order-ops' refusals */
+  cancelForBlock(scope: TenantScope, codOrderId: string): Promise<void>;
+}
+
 /** An activity row a customers write or export records; the diff names counts and fields, never a buyer's data. */
 export interface CustomerActivity {
   readonly action: ActivityAction;
@@ -41,3 +49,4 @@ export interface CustomerActivityPort {
 export const CUSTOMER_READS: unique symbol = Symbol('CustomerReadStore');
 export const CUSTOMER_ACTIVITY: unique symbol = Symbol('CustomerActivityPort');
 export const ORDER_REACH: unique symbol = Symbol('CustomersOrderReach');
+export const ORDER_CANCELS: unique symbol = Symbol('CustomersOrderCanceller');

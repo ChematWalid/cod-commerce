@@ -964,6 +964,9 @@ importers:
       '@cod/plugin-order-intake':
         specifier: workspace:*
         version: link:../order-intake
+      '@cod/plugin-order-ops':
+        specifier: workspace:*
+        version: link:../order-ops
       '@cod/plugin-platform-jobs':
         specifier: workspace:*
         version: link:../platform-jobs

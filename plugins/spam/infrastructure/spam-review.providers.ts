@@ -51,8 +51,8 @@ export const SPAM_REVIEW_PROVIDERS: Provider[] = [
   },
   {
     provide: BuyerBanService,
-    useFactory: (blocks: SpamBlockStore) => new BuyerBanService(blocks),
-    inject: [SPAM_BLOCKS],
+    useFactory: (blocks: SpamBlockStore, bans: BuyerBans) => new BuyerBanService(blocks, bans),
+    inject: [SPAM_BLOCKS, BuyerBans],
   },
   {
     provide: HeldOrdersService,

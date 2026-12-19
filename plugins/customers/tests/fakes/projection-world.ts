@@ -80,7 +80,7 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
       return Promise.resolve(phones.filter((phone) => after === null || phone > after).slice(0, limit));
     },
   };
-  const buyerBans: BuyerBanPort = {
+  const buyerBans: Pick<BuyerBanPort, 'standingOf'> = {
     standingOf: (scope, phone) => Promise.resolve(bans.get(keyOf(scope, phone)) ?? null),
   };
   const store: CustomerStore = {

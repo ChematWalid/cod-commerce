@@ -1,4 +1,5 @@
-import type { TenantScope } from '@cod/shared';
+import type { SpamBlockReason, TenantScope } from '@cod/shared';
+import type { BanAuthority } from '../../domain/customer-reach';
 import type {
   BuyerAddress,
   BuyerCounts,
@@ -28,9 +29,20 @@ export interface BuyerOrdersPort {
   addressesOf(scope: TenantScope, storeIds: readonly string[], phoneE164: string): Promise<readonly BuyerAddress[]>;
 }
 
-/** A phone's ban, read from spam (D4704). */
+/** A phone's ban, read and changed through spam's facade (D4704); spam decides who may change it. */
 export interface BuyerBanPort {
   standingOf(scope: TenantScope, phoneE164: string): Promise<PhoneStanding | null>;
+  /** True when `authority` may ban and unban a phone (spam's rule). */
+  mayBan(authority: BanAuthority): boolean;
+  /** Bans the phone in every store, committed in its own transaction; `created` false when it was banned already. */
+  ban(
+    scope: TenantScope,
+    authority: BanAuthority,
+    phoneE164: string,
+    reason: SpamBlockReason,
+  ): Promise<{ readonly created: boolean }>;
+  /** Lifts the phone's ban; false when there was none. */
+  unban(scope: TenantScope, authority: BanAuthority, phoneE164: string): Promise<boolean>;
 }
 
 /** The `cod_customer` rows; every call names the scope's business only. */

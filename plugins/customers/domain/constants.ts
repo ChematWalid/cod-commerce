@@ -26,4 +26,9 @@ export const CUSTOMERS_LOG_EVENTS = {
   projectionFailed: 'customers.projection.failed',
   rebuildDone: 'customers.rebuild.done',
   rebuildFailed: 'customers.rebuild.failed',
+  blockDone: 'customers.block.done',
+  blockCancelFailed: 'customers.block.cancel_failed',
 } as const;
+
+/** Unshipped orders one page of a block's cancel reads; every page is read before the first cancel. */
+export const BLOCK_CANCEL_PAGE = 100;

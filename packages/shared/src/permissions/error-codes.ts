@@ -61,6 +61,10 @@ export const ACTIVITY_ACTIONS = {
   CUSTOMERS_EXPORTED: 'customers.export',
   /** Staff changed a customer's internal note; the diff names the field, never the text. */
   CUSTOMER_NOTE_UPDATED: 'customers.customer.note-updated',
+  /** Staff blocked a customer (D4705); the diff names the reason and the cancel counts, never the phone. */
+  CUSTOMER_BLOCKED: 'customers.customer.blocked',
+  /** Staff unblocked a customer. */
+  CUSTOMER_UNBLOCKED: 'customers.customer.unblocked',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */

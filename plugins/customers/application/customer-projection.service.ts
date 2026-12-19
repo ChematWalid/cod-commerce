@@ -12,7 +12,7 @@ import type {
 /** What the projection reads and writes through. */
 export interface CustomerProjectionPorts {
   readonly orders: Pick<BuyerOrdersPort, 'statsOf' | 'phoneOf' | 'phonesAfter'>;
-  readonly bans: BuyerBanPort;
+  readonly bans: Pick<BuyerBanPort, 'standingOf'>;
   readonly customers: CustomerStore;
   readonly transactions: CustomerTransactions;
   readonly businesses: CustomerBusinesses;

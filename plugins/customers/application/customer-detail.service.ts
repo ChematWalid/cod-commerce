@@ -7,20 +7,27 @@ import {
   type CustomerNoteBody,
   type CustomerNoteView,
   CUSTOMERS_PAGE_DEFAULT,
-  type StoreId,
+  UNSHIPPED_STATES,
 } from '@cod/shared';
 import { detailOf, type CustomerOrderParts, orderPageOf } from '../domain/customer-detail';
-import { type CustomerCaller, isWithin, reachStoresOf, seesPhones } from '../domain/customer-reach';
+import { type CustomerCaller, seesPhones } from '../domain/customer-reach';
 import type { CustomerRecord } from '../domain/customer-record';
 import { CustomerNotFoundError } from '../domain/errors';
+import { customerWithin } from './customer-access';
 import type { BuyerOrdersPort, CustomerTransactions } from './ports/customer-projection.port';
-import type { CustomerActivityPort, CustomerReadStore, OrderReachPort } from './ports/customers-api.port';
+import type {
+  CustomerActivityPort,
+  CustomerReadStore,
+  OrderCancellerPort,
+  OrderReachPort,
+} from './ports/customers-api.port';
 
 /** What the detail and the note read and write through. */
 export interface CustomerDetailPorts {
   readonly customers: CustomerReadStore;
   readonly orders: Pick<BuyerOrdersPort, 'ordersOf' | 'addressesOf'>;
   readonly reach: OrderReachPort;
+  readonly cancels: Pick<OrderCancellerPort, 'cancelStoresOf'>;
   readonly transactions: CustomerTransactions;
   readonly activity: CustomerActivityPort;
 }
@@ -35,14 +42,15 @@ export class CustomerDetailService {
 
   /** The detail of customer `id`. @throws CustomerNotFoundError, CustomersForbiddenError */
   async detail(caller: CustomerCaller, id: string, query: CustomerDetailQuery): Promise<CustomerDetailView> {
-    const record = await this.visible(caller, id, caller.reach.view);
+    const record = await customerWithin(this.ports.customers, caller, id, caller.reach.view);
     const stores = await this.ports.reach.fullStoresOf(caller.scope);
-    return detailOf(record, seesPhones(caller.reach), await this.orderParts(caller, stores, record, query));
+    const parts = await this.orderParts(caller, stores, record, query);
+    return detailOf(record, seesPhones(caller.reach), { ...parts, block: await this.blockCounts(caller, record) });
   }
 
   /** Sets the note and records the change (the field name, never the text). @throws CustomerNotFoundError */
   async writeNote(caller: CustomerCaller, id: string, body: CustomerNoteBody): Promise<CustomerNoteView> {
-    await this.visible(caller, id, caller.reach.manage);
+    await customerWithin(this.ports.customers, caller, id, caller.reach.manage);
     return this.ports.transactions.run(caller.scope, async (tx) => {
       if (!(await this.ports.customers.writeNote(tx, id, body.internalNote))) throw new CustomerNotFoundError();
       await this.ports.activity.record(tx, {
@@ -56,15 +64,16 @@ export class CustomerDetailService {
     });
   }
 
-  /**
-   * Customer `id` when it ordered in one of `granted` (every customer for a caller granted on every store).
-   * @throws CustomerNotFoundError, CustomersForbiddenError
-   */
-  async visible(caller: CustomerCaller, id: string, granted: readonly StoreId[]): Promise<CustomerRecord> {
-    const stores = reachStoresOf(caller.reach, granted);
-    const record = await this.ports.customers.findById(caller.scope, id);
-    if (record === null || !isWithin(stores, record.storeIds)) throw new CustomerNotFoundError();
-    return record;
+  /** The block dialog's counts (D4705): unshipped orders business-wide, and those in the caller's cancel reach. */
+  private async blockCounts(caller: CustomerCaller, record: CustomerRecord): Promise<CustomerDetailView['block']> {
+    const { scope, reach } = caller;
+    const cancelStores = await this.ports.cancels.cancelStoresOf(scope);
+    const unshipped = { offset: 0, limit: 1, states: UNSHIPPED_STATES };
+    const [placed, cancellable] = await Promise.all([
+      this.ports.orders.ordersOf(scope, reach.businessStores, record.phoneE164, unshipped),
+      this.ports.orders.ordersOf(scope, cancelStores, record.phoneE164, unshipped),
+    ]);
+    return { ordersPlaced: placed.total, cancellable: cancellable.total };
   }
 
   private async orderParts(
@@ -72,7 +81,7 @@ export class CustomerDetailService {
     stores: readonly string[],
     record: CustomerRecord,
     query: CustomerDetailQuery,
-  ): Promise<CustomerOrderParts> {
+  ): Promise<Omit<CustomerOrderParts, 'block'>> {
     const { scope } = caller;
     const { ordersPage: page, ordersLimit: limit } = query;
     const phone = record.phoneE164;

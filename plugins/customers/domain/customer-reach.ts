@@ -25,6 +25,20 @@ export function coversBusiness(reach: CustomerReach, granted: readonly StoreId[]
   return reach.businessStores.length > 0 && reach.businessStores.every((storeId) => granted.includes(storeId));
 }
 
+/** Where the caller holds the keys spam's phone ban needs (D4704), as spam's facade checks them. */
+export interface BanAuthority {
+  readonly businessStores: readonly StoreId[];
+  readonly manage: readonly StoreId[];
+  readonly viewPhone: readonly StoreId[];
+}
+
+/** The ban authority of `reach`: `orders.spam.manage` and `.view-phone`, store by store. */
+export const banAuthorityOf = (reach: CustomerReach): BanAuthority => ({
+  businessStores: reach.businessStores,
+  manage: reach.spamManage,
+  viewPhone: reach.viewPhone,
+});
+
 /** Full phones only with `orders.spam.view-phone` on every store (spam's rule, D4510); else `maskPhone`. */
 export const seesPhones = (reach: CustomerReach): boolean => coversBusiness(reach, reach.viewPhone);
 

@@ -1,4 +1,5 @@
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { SpamPlugin } from '@cod/plugin-spam';
@@ -14,10 +15,19 @@ import { configureCustomerRebuild } from './infrastructure/customer-rebuild.task
 /**
  * Customers (P4.S7): a business-wide buyer list and record derived from orders (D4700), projected from order-intake's
  * buyer reader and the order and ban events, with the ban standing spam owns (D4706), and served over REST to the
- * stores the caller reaches (D4703). This module only wires the layers.
+ * stores the caller reaches (D4703); a block bans through spam and cancels through order-ops (D4705). This module only
+ * wires the layers.
  */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, PlatformOutboxPlugin, RateLimitPlugin, OrderIntakePlugin, SpamPlugin],
+  imports: [
+    PluginCommonModule,
+    TenancyPlugin,
+    PlatformOutboxPlugin,
+    RateLimitPlugin,
+    OrderIntakePlugin,
+    SpamPlugin,
+    OrderOpsPlugin,
+  ],
   entities: [CustomerEntity],
   providers: [...CUSTOMER_PROJECTION_PROVIDERS, ...CUSTOMERS_API_PROVIDERS, CustomerCallers],
   controllers: [CustomersController],

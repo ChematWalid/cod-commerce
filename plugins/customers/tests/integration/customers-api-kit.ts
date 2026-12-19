@@ -18,11 +18,44 @@ import { PluginCommonModule, VendurePlugin, type VendureConfig } from '@vendure/
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { CustomerCallers } from '../../api/customer-callers';
 import { CustomersController } from '../../api/customers.controller';
-import { BUYER_ORDERS, CUSTOMER_TRANSACTIONS } from '../../application/ports/customer-projection.port';
+import { CustomerProjection } from '../../application/customer-projection.service';
+import {
+  BUYER_BANS,
+  BUYER_ORDERS,
+  type BuyerBanPort,
+  type BuyerOrdersPort,
+  CUSTOMER_STORE,
+  CUSTOMER_TRANSACTIONS,
+  type CustomerStore,
+  type CustomerTransactions,
+} from '../../application/ports/customer-projection.port';
+import { ORDER_CANCELS } from '../../application/ports/customers-api.port';
 import { CustomerEntity } from '../../infrastructure/customer.entity';
 import { CUSTOMERS_API_PROVIDERS } from '../../infrastructure/customers-api.providers';
+import { PgCustomerStore } from '../../infrastructure/pg-customer-store';
 import { TenantCustomerTransactions } from '../../infrastructure/tenancy-customer-ports';
+import { buyerBansFake, cancellerFake } from '../fakes/buyer-bans';
 import { buyerOrdersFake } from '../fakes/buyer-orders';
+
+/** The real projection over the real row store, with the file's reader and ban facade: a block refreshes the row. */
+const PROJECTION: Provider = {
+  provide: CustomerProjection,
+  useFactory: (
+    orders: BuyerOrdersPort,
+    bans: BuyerBanPort,
+    customers: CustomerStore,
+    transactions: CustomerTransactions,
+  ) =>
+    new CustomerProjection({
+      orders,
+      bans,
+      customers,
+      transactions,
+      businesses: { after: () => Promise.resolve([]) },
+      onRebuildFailure: () => undefined,
+    }),
+  inject: [BUYER_ORDERS, BUYER_BANS, CUSTOMER_STORE, CUSTOMER_TRANSACTIONS],
+};
 
 const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
 const BOOT_TIMEOUT_MS = 180_000;
@@ -88,8 +121,12 @@ export function customersSuite(workerId: number, modules: CustomersApiModules): 
       ...CUSTOMERS_API_PROVIDERS,
       CustomerCallers,
       { provide: CUSTOMER_TRANSACTIONS, useClass: TenantCustomerTransactions },
+      { provide: CUSTOMER_STORE, useClass: PgCustomerStore },
+      PROJECTION,
       // A file's own fakes come after the defaults and win.
       { provide: BUYER_ORDERS, useValue: buyerOrdersFake([]) },
+      { provide: BUYER_BANS, useValue: buyerBansFake() },
+      { provide: ORDER_CANCELS, useValue: cancellerFake() },
       ...(modules.fakes ?? []),
     ],
     controllers: [CustomersController],

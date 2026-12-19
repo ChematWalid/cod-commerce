@@ -1,8 +1,12 @@
 import type { Provider } from '@nestjs/common';
+import { CustomerBlockService } from '../application/customer-block.service';
 import { CustomerDetailService } from '../application/customer-detail.service';
+import { CustomerProjection } from '../application/customer-projection.service';
 import { CustomerListService } from '../application/customer-list.service';
 import {
+  BUYER_BANS,
   BUYER_ORDERS,
+  type BuyerBanPort,
   type BuyerOrdersPort,
   CUSTOMER_TRANSACTIONS,
   type CustomerTransactions,
@@ -12,15 +16,37 @@ import {
   CUSTOMER_READS,
   type CustomerActivityPort,
   type CustomerReadStore,
+  ORDER_CANCELS,
   ORDER_REACH,
+  type OrderCancellerPort,
   type OrderReachPort,
 } from '../application/ports/customers-api.port';
+import { logBlockCancelFailure, logBlocked } from './customer-block-log';
 import { CustomerActivityAdapter } from './customer-activity.adapter';
 import { TypeOrmCustomerReads } from './customer-read.repository';
+import { OrderOpsCanceller } from './order-canceller.adapter';
 import { IntakeOrderReach } from './order-reach.adapter';
 
 /** What the detail is built over, in `inject` order. */
-type DetailDeps = [CustomerReadStore, BuyerOrdersPort, OrderReachPort, CustomerTransactions, CustomerActivityPort];
+type DetailDeps = [
+  CustomerReadStore,
+  BuyerOrdersPort,
+  OrderReachPort,
+  OrderCancellerPort,
+  CustomerTransactions,
+  CustomerActivityPort,
+];
+
+/** What the block is built over, in `inject` order. */
+type BlockDeps = [
+  CustomerReadStore,
+  BuyerOrdersPort,
+  BuyerBanPort,
+  OrderCancellerPort,
+  CustomerProjection,
+  CustomerTransactions,
+  CustomerActivityPort,
+];
 
 /**
  * The customers API's use cases over their adapters (P4.S7 Tasks 5-7), as `application/` stays framework-free; the
@@ -36,10 +62,35 @@ export const CUSTOMERS_API_PROVIDERS: Provider[] = [
     inject: [CUSTOMER_READS, CUSTOMER_ACTIVITY],
   },
   { provide: ORDER_REACH, useClass: IntakeOrderReach },
+  { provide: ORDER_CANCELS, useClass: OrderOpsCanceller },
   {
     provide: CustomerDetailService,
-    useFactory: (...[customers, orders, reach, transactions, activity]: DetailDeps) =>
-      new CustomerDetailService({ customers, orders, reach, transactions, activity }),
-    inject: [CUSTOMER_READS, BUYER_ORDERS, ORDER_REACH, CUSTOMER_TRANSACTIONS, CUSTOMER_ACTIVITY],
+    useFactory: (...[customers, orders, reach, cancels, transactions, activity]: DetailDeps) =>
+      new CustomerDetailService({ customers, orders, reach, cancels, transactions, activity }),
+    inject: [CUSTOMER_READS, BUYER_ORDERS, ORDER_REACH, ORDER_CANCELS, CUSTOMER_TRANSACTIONS, CUSTOMER_ACTIVITY],
+  },
+  {
+    provide: CustomerBlockService,
+    useFactory: (...[customers, orders, bans, cancels, standings, transactions, activity]: BlockDeps) =>
+      new CustomerBlockService({
+        customers,
+        orders,
+        bans,
+        cancels,
+        standings,
+        transactions,
+        activity,
+        onCancelFailure: logBlockCancelFailure,
+        onBlocked: logBlocked,
+      }),
+    inject: [
+      CUSTOMER_READS,
+      BUYER_ORDERS,
+      BUYER_BANS,
+      ORDER_CANCELS,
+      CustomerProjection,
+      CUSTOMER_TRANSACTIONS,
+      CUSTOMER_ACTIVITY,
+    ],
   },
 ];
