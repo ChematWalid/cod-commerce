@@ -31,10 +31,14 @@ export class OrderExportStatusService<C> {
     const { format } = job;
     const downloadUrl =
       job.status === 'done'
-        ? await this.deps.files.downloadUrl(ctx, { storeId: job.storeId, exportId: id }, {
-            name: downloadNameOf(job.storeId, this.now()),
-            format,
-          })
+        ? await this.deps.files.downloadUrl(
+            ctx,
+            { storeId: job.storeId, exportId: id },
+            {
+              name: downloadNameOf(job.storeId, this.now()),
+              format,
+            },
+          )
         : null;
     return { id, status: job.status, format, rowCount: job.rowCount, downloadUrl, errorCode: job.errorCode };
   }

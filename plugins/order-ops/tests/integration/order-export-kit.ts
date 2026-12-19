@@ -20,7 +20,12 @@ const READ_ROWS_MAX = 25_000;
 const READ_DEADLINE_MS = 60_000;
 
 /** Adds `count` copies of the order `codOrderId` to its store, ids from `firstId` (each run of copies its own range). */
-export async function copiesOf(http: SettingsApiKit, codOrderId: string, firstId: number, count: number): Promise<void> {
+export async function copiesOf(
+  http: SettingsApiKit,
+  codOrderId: string,
+  firstId: number,
+  count: number,
+): Promise<void> {
   await http.sql(COPIES_SQL, [codOrderId, firstId, count]);
 }
 

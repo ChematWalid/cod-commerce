@@ -14,7 +14,10 @@ function textOf(value: unknown): string | undefined {
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   if (!Array.isArray(value)) return undefined;
-  return value.map(textOf).filter((part) => part !== undefined).join(',');
+  return value
+    .map(textOf)
+    .filter((part) => part !== undefined)
+    .join(',');
 }
 
 function textParamsOf(raw: RawSearch): TextParams {

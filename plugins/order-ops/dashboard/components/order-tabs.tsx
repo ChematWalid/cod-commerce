@@ -13,7 +13,8 @@ const TAB_LABEL_IDS: Readonly<Record<OrderListTab, string>> = {
   ready: 'order-ops.tab-ready',
 };
 
-const isOrderListTab = (value: string): value is OrderListTab => (ORDER_LIST_TAB_IDS as readonly string[]).includes(value);
+const isOrderListTab = (value: string): value is OrderListTab =>
+  (ORDER_LIST_TAB_IDS as readonly string[]).includes(value);
 
 interface OrderTabsProps {
   readonly tab: OrderListTab;

@@ -38,7 +38,8 @@ export interface CustomStatusLook {
   readonly color: string;
 }
 
-const isCodOrderState = (state: string): state is CodOrderState => (COD_ORDER_STATES as readonly string[]).includes(state);
+const isCodOrderState = (state: string): state is CodOrderState =>
+  (COD_ORDER_STATES as readonly string[]).includes(state);
 
 /** The pill of a row: its custom status when it has a known one, else its state in the API vocabulary. */
 export function statusPillOf(

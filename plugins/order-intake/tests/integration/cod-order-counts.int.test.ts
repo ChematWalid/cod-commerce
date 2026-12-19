@@ -93,7 +93,8 @@ describe('the order tab counts', () => {
   /** The counts the list's own rows give, uncapped. */
   async function listedCounts(caller: CodOrderCaller, query: object = {}): Promise<CodOrderTabCounts> {
     const entries = [];
-    for (const tab of ORDER_LIST_TAB_IDS) entries.push([tab, { count: await listedIn(caller, tab, query), capped: false }]);
+    for (const tab of ORDER_LIST_TAB_IDS)
+      entries.push([tab, { count: await listedIn(caller, tab, query), capped: false }]);
     return Object.fromEntries(entries) as CodOrderTabCounts;
   }
 

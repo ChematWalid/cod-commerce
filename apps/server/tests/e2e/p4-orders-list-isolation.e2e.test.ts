@@ -36,7 +36,8 @@ const PORT = E2E_PORTS.p4OrdersList;
 const ENV = { PLATFORM_DEMO_HANDLERS: 'true' };
 const PASSWORD = 'synthetic-isolation-password';
 /** The cells of the orders list's endpoints: list, counts, bulk, export start and status, over REST and GraphQL. */
-const LIST_CELL = /^orderOps\.(?:get-\/orders|codOrder(?:List|Counts|Export)|bulkSetCodOrderStatus|post-\/orders|startCodOrderExport)/;
+const LIST_CELL =
+  /^orderOps\.(?:get-\/orders|codOrder(?:List|Counts|Export)|bulkSetCodOrderStatus|post-\/orders|startCodOrderExport)/;
 
 const cases = P4_ISOLATION_CASES.filter((testCase) => LIST_CELL.test(testCase.id));
 const runsOf = cases.flatMap((testCase) => [
@@ -50,7 +51,7 @@ const runsOf = cases.flatMap((testCase) => [
  * business's own list holds its own order only, a search for the other's buyer finds nothing, and an export's file
  * key sits under the owner's business and store.
  */
-describe('P4.S2 isolation: the orders list, search, bulk and export reach only the caller\'s own business', () => {
+describe("P4.S2 isolation: the orders list, search, bulk and export reach only the caller's own business", () => {
   const env = e2eEnv({ env: ENV });
   const { server } = createTestEnvironment(buildE2eConfig({}, { suite: SUITE, port: PORT, env: ENV }));
   AssetServerPlugin.init({

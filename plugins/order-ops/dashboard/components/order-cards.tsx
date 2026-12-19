@@ -20,7 +20,11 @@ function Fact({ labelId, children }: { readonly labelId: string; readonly childr
 
 function OrderCard({ row, select, actions }: RowSlots & { readonly row: OrderRowView }): ReactNode {
   return (
-    <li data-testid={ORDER_ROW_TEST_ID} data-order-id={row.orderId} className="bg-card grid gap-3 rounded-lg border p-3">
+    <li
+      data-testid={ORDER_ROW_TEST_ID}
+      data-order-id={row.orderId}
+      className="bg-card grid gap-3 rounded-lg border p-3"
+    >
       <div className="flex items-start justify-between gap-2">
         {select?.cell(row)}
         <OrderCell row={row} />
@@ -54,7 +58,11 @@ function OrderCard({ row, select, actions }: RowSlots & { readonly row: OrderRow
 export function OrderCards({ rows, ...slots }: OrderRowsProps): ReactNode {
   const { i18n } = useLingui();
   return (
-    <ul data-testid={ORDERS_CARDS_TEST_ID} aria-label={i18n._('order-ops.orders-title')} className="grid gap-3 @4xl:hidden">
+    <ul
+      data-testid={ORDERS_CARDS_TEST_ID}
+      aria-label={i18n._('order-ops.orders-title')}
+      className="grid gap-3 @4xl:hidden"
+    >
       {rows.map((row) => (
         <OrderCard key={row.id} row={row} {...slots} />
       ))}
