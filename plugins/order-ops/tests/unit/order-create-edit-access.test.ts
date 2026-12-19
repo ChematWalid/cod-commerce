@@ -21,4 +21,3 @@ describe('edit access', () => {
     expect(mayTypeShippingOf({ ...ORDER, allowedActions: ['edit'] })).toBe(false);
   });
 });
-

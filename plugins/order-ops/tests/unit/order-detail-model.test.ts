@@ -94,7 +94,11 @@ describe('buyerViewOf', () => {
   } as const;
 
   it('shows the phone of an order that is not masked', () => {
-    expect(buyerViewOf(buyer, false, null)).toMatchObject({ name: 'Amina', phone: '+213555123456', communeOns: '1601' });
+    expect(buyerViewOf(buyer, false, null)).toMatchObject({
+      name: 'Amina',
+      phone: '+213555123456',
+      communeOns: '1601',
+    });
   });
 
   it('hides the phone of a masked order and leaves it nowhere in the view', () => {
