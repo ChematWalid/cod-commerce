@@ -69,6 +69,21 @@ describe('the cancel and restore actions (P4.S1 Task 9, ADR 0009)', () => {
     expect(await kit.topicsOf(order.codOrderId)).toEqual(['order.placed']);
   });
 
+  it('refuses a body key the cancel does not take, so no request waives a required reason (D4705)', async () => {
+    // Arrange
+    const { b } = suite.fixtures;
+    const order = await kit.place(b.stores[1]);
+    await requireReason(b, true);
+    await aReason('Changed mind');
+
+    // Act
+    const answer = await kit.rest('POST', `/orders/cancel/${order.codOrderId}`, { reasonWaived: true });
+
+    // Assert
+    expect([answer.status, fieldsOf(answer)['code']]).toEqual([400, 'order-ops.invalid-input']);
+    expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Pending' });
+  });
+
   it('records the chosen reason and note, and the restore brings the order and its stock back once', async () => {
     // Arrange
     const { a } = suite.fixtures;

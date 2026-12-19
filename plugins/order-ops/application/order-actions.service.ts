@@ -10,7 +10,7 @@ import {
   type TenantScope,
   toSnowflake,
 } from '@cod/shared';
-import { cancelReasonOf } from '../domain/cancel-policy';
+import { type CancelMode, cancelReasonOf, STAFF_CANCEL } from '../domain/cancel-policy';
 import { editEntryOf } from '../domain/changed-fields';
 import { NO_REASON_GIVEN } from '../domain/constants';
 import {
@@ -42,6 +42,7 @@ import { transitionStep } from '../domain/transitions';
 import { type ActionCaller, callerOrderOf } from './action-caller';
 
 type ChangedField = (typeof ORDER_ACTIVITY_FIELDS)[number];
+type CancelDetails = NonNullable<MoveDetails['cancel']>;
 
 /** A move's details and the fields its activity row names. */
 interface MoveWrite {
@@ -122,11 +123,11 @@ export class OrderActionsService {
     return this.resultOf(caller, id, warnings);
   }
 
-  /** Cancels with the reason the business's policy allows (`cancelReasonOf`), checked before the move. */
-  async cancel(caller: ActionCaller, id: string, request: CancelOrderRequest): Promise<OrderActionResult> {
+  /** Cancels with the reason the policy allows (`cancelReasonOf`), checked before the move; `mode` a block's (D4705). */
+  async cancel(caller: ActionCaller, id: string, request: CancelOrderRequest, mode = STAFF_CANCEL) {
     const order = await this.orderOf(caller, id);
     if (transitionStep(order.status, 'Cancelled') === 'already-there') return this.resultOf(caller, id);
-    const cancel = await this.cancelOf(caller.scope, request);
+    const cancel = await this.cancelOf(caller.scope, request, mode);
     const changed: ChangedField[] = ['status'];
     if (cancel.reasonId !== null) changed.push('cancelReasonId');
     if (cancel.note !== null) changed.push('cancelNote');
@@ -218,20 +219,21 @@ export class OrderActionsService {
   }
 
   /** The cancel to record: reason ids are looked up among the business's own, so a foreign id is unknown. */
-  private async cancelOf(scope: TenantScope, request: CancelOrderRequest): Promise<NonNullable<MoveDetails['cancel']>> {
+  private async cancelOf(scope: TenantScope, request: CancelOrderRequest, mode: CancelMode): Promise<CancelDetails> {
     const [settings, reasons] = await Promise.all([this.ports.settings.get(scope), this.ports.reasons.list(scope)]);
     const reasonId = request.cancelReasonId;
-    const outcome = cancelReasonOf({
+    const facts = {
       requireReason: settings.requireCancelReason,
       reasonsConfigured: reasons.some((reason) => !reason.archived),
       reasonId,
       reason: reasons.find((reason) => reason.id === reasonId) ?? null,
       note: request.note,
-    });
+    };
+    const outcome = cancelReasonOf(facts, mode);
     return {
       reasonId: outcome === NO_REASON_GIVEN ? null : outcome.reasonId,
       note: request.note ?? null,
-      source: 'staff',
+      source: mode.source,
     };
   }
 

@@ -22,6 +22,7 @@ import { SettingsActions } from './api/settings-actions';
 import { SettingsGate } from './api/settings-gate';
 import { SettingsController } from './api/settings.controller';
 import { SettingsResolver } from './api/settings.resolver';
+import { ORDER_CANCELLER } from './application/order-canceller';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
@@ -47,7 +48,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
  * settings, the order comments and the monthly-partitioned `order_event` timeline (D4103). Each status change writes
  * its timeline row and its outbox events (D4104) in the transition's transaction. The merchant order actions run
  * through Vendure's transitions; staff read an order's timeline and keep comments on it; other plugins add pre-confirm checks through the exported `PRE_CONFIRM_CHECKS`
- * registrar (D4105); staff duplicate an order through intake's dashboard placer (D4110). Settings writes record rbac's
+ * registrar (D4105), and customers cancels a blocked buyer's unshipped orders through `ORDER_CANCELLER` (D4705); staff duplicate an order through intake's dashboard placer (D4110). Settings writes record rbac's
  * activity rows (D4113), with the client address `RateLimitPlugin` resolves. This module only wires the layers.
  */
 @VendurePlugin({
@@ -69,11 +70,12 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     SettingsActions,
     ActionStores,
     OrderActions,
+    { provide: ORDER_CANCELLER, useExisting: OrderActions },
     OrderNotes,
     OrderOpsTranslations,
     OrderDuplicates,
   ],
-  exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER],
+  exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER, ORDER_CANCELLER],
   controllers: ORDER_OPS_REST_CONTROLLERS,
   adminApiExtensions: {
     schema: orderOpsAdminApiSchema,
