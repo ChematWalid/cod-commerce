@@ -3,7 +3,7 @@ import type { OrderDetailDto } from '../../order-detail/dto';
 import type { OrderFormViewProps } from '../components/order-form-view';
 import { itemsLockedOf, mayTypeShippingOf } from '../model/edit-access';
 import { fieldErrorsOf, formOfOrder } from '../model/form';
-import { submitBlockOf } from '../model/pricing';
+import { pricingOfStored, submitBlockOf } from '../model/pricing';
 import { differs } from '../model/requests';
 import { useOrderForm } from './use-order-form';
 import { useOrderPricing } from './use-order-pricing';
@@ -28,15 +28,17 @@ export function useEditForm(order: OrderDetailDto, scope: StoreScope | null, rea
     form: binding.form,
     changed,
   });
+  // Nothing to price until the agent changes something: the order's own money stands.
+  const shown = changed ? pricing : pricingOfStored(order.totals);
   const target = { kind: 'edit', orderId: order.id, mayTypeShipping } as const;
   const submit = useOrderSubmit({ scope, target, form: binding.form, pricing, refreshPricing: refresh });
   const errors = fieldErrorsOf(binding.form);
   return {
     binding,
     scope,
-    pricing,
+    pricing: shown,
     submit,
-    blockId: submitBlockOf({ hasStore: ready, errors, pricing, changed }),
+    blockId: submitBlockOf({ hasStore: ready, errors, pricing: shown, changed }),
     locks: { contact: false, destination: itemsLocked },
     linesLocked: itemsLocked,
     mayTypeShipping,

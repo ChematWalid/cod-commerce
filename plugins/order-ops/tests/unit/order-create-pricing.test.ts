@@ -5,6 +5,7 @@ import {
   pricingOfError,
   pricingOfPreview,
   pricingOfQuote,
+  pricingOfStored,
   submitBlockOf,
   unavailableIdsOf,
   withPrefillFlags,
@@ -123,5 +124,22 @@ describe('duplicate prefill flags', () => {
 
     expect(withPrefillFlags(pending, ['99']).unavailableVariantIds).toEqual(['99']);
     expect(withPrefillFlags(ready, ['99']).unavailableVariantIds).toEqual([]);
+  });
+});
+
+describe('an edit form before any change', () => {
+  it("shows the order's own stored money, with no change from it", () => {
+    // Act
+    const view = pricingOfStored({
+      subtotal: 6400,
+      shipping: 600,
+      shippingPriceSource: 'quote',
+      discountTotal: 640,
+      total: 6360,
+      itemCount: 2,
+    });
+
+    // Assert
+    expect(view).toMatchObject({ status: 'ready', total: 6360, shipping: 600, discounts: 640, delta: null });
   });
 });

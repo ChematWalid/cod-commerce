@@ -1,4 +1,5 @@
 import { codeOf } from '../../model/api-error';
+import type { OrderDetailDto } from '../../order-detail/dto';
 import type { EditPreviewDto, QuoteDto } from '../dto';
 import type { FormField } from './form';
 
@@ -54,6 +55,15 @@ export const pricingOfPreview = (preview: EditPreviewDto): PricingView => ({
   discounts: preview.after.discounts,
   delta: preview.delta,
   lineTotals: new Map(preview.lines.map((line) => [line.variantId, line.lineTotal])),
+});
+
+/** An edit form that still equals its order: the order's own stored money, nothing for the server to price. */
+export const pricingOfStored = (totals: OrderDetailDto['totals']): PricingView => ({
+  ...IDLE_PRICING,
+  status: 'ready',
+  total: totals.total,
+  shipping: totals.shipping,
+  discounts: totals.discountTotal,
 });
 
 /** The variant ids a refusal names (an edit of a cart with a product the store cannot sell). */
