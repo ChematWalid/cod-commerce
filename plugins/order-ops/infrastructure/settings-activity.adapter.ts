@@ -105,14 +105,18 @@ export class SettingsActivityAdapter
   /** An order export's row, on the exported store: the template, format and row count, never a buyer value. */
   recordExport(ctx: ExportContext<RequestContext>, activity: OrderExportActivity): Promise<void> {
     const { exportId, template, format, rowCount } = activity;
-    return this.publish(new RequestTenantScope(ctx.request, ctx.businessId), {
-      entityId: exportId,
-      diff: { template, format, rowCount },
-      action: ACTIVITY_ACTIONS.ORDER_EXPORTED,
-      summary: `Export: ${String(rowCount)} orders (${format})`,
-      entityType: ACTIVITY_ENTITY_TYPES.CATALOG_JOB,
-      storeId: toStoreId(activity.storeId),
-    }, ctx.job);
+    return this.publish(
+      new RequestTenantScope(ctx.request, ctx.businessId),
+      {
+        entityId: exportId,
+        diff: { template, format, rowCount },
+        action: ACTIVITY_ACTIONS.ORDER_EXPORTED,
+        summary: `Export: ${String(rowCount)} orders (${format})`,
+        entityType: ACTIVITY_ENTITY_TYPES.CATALOG_JOB,
+        storeId: toStoreId(activity.storeId),
+      },
+      ctx.job,
+    );
   }
 
   /**

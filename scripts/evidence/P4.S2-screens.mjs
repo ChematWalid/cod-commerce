@@ -74,13 +74,19 @@ function catalogue(lang) {
 
 const tid = (page, id) => page.locator(`[data-testid="${id}"]`);
 const visibleRows = (page) => page.locator(`[data-testid="${ORDER_ROW_TEST_ID}"]:visible`);
-const rowOf = (page, track) => visibleRows(page).filter({ hasText: track.replace('#', '') }).first();
+const rowOf = (page, track) =>
+  visibleRows(page)
+    .filter({ hasText: track.replace('#', '') })
+    .first();
 
 async function settle(page) {
-  await page.waitForLoadState('networkidle', { timeout: STEP_MS }).catch(() => finding('a request stayed open past 60 s'));
+  await page
+    .waitForLoadState('networkidle', { timeout: STEP_MS })
+    .catch(() => finding('a request stayed open past 60 s'));
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({
-    content: '*, *::before, *::after { caret-color: transparent !important; animation: none !important; transition: none !important; }',
+    content:
+      '*, *::before, *::after { caret-color: transparent !important; animation: none !important; transition: none !important; }',
   });
 }
 
@@ -131,7 +137,9 @@ async function shoot(page, lang, name, { whole = true } = {}) {
   await checks(page, lang, name);
   const file = join(outDir, `${name}.png`);
   const viewport = page.viewportSize();
-  let height = whole ? Math.min(Math.max(await contentHeight(page), viewport.height), MAX_SHOT_HEIGHT) : viewport.height;
+  let height = whole
+    ? Math.min(Math.max(await contentHeight(page), viewport.height), MAX_SHOT_HEIGHT)
+    : viewport.height;
   for (;;) {
     await page.setViewportSize({ width: viewport.width, height });
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -210,7 +218,9 @@ async function searchScreens(page, seen, lang, tag) {
     if (found !== rows) fail(`${name}: ${found} rows, wanted ${rows}`);
     await shoot(page, lang, `${name}-${tag}`);
   }
-  proved('search: an order number finds one row, a returning buyer\'s phone in either form three, an Arabic name without its hamza one');
+  proved(
+    "search: an order number finds one row, a returning buyer's phone in either form three, an Arabic name without its hamza one",
+  );
   await openList(page, seen, '?tab=all&q=zzzzzz', 'demo');
   await tid(page, ORDERS_EMPTY_TEST_ID).waitFor();
   await shoot(page, lang, `empty-nomatch-${tag}`);
@@ -218,7 +228,8 @@ async function searchScreens(page, seen, lang, tag) {
 
 async function errorScreen(page, seen, lang, tag) {
   const isList = (url) => url.pathname === '/orders';
-  const fail500 = (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' });
+  const fail500 = (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' });
   await page.route(isList, fail500);
   await page.goto(LIST, { waitUntil: 'domcontentloaded' });
   await tid(page, ORDERS_ERROR_TEST_ID).waitFor({ timeout: 120_000 });
@@ -238,7 +249,7 @@ async function rowScreens(page, seen, lang, T, tag, confirmTrack) {
   await row.locator(`[data-testid="${ROW_CONFIRM_TEST_ID}"]`).click();
   await page.getByText(T('order-ops.row-confirmed')).first().waitFor();
   await row.locator(`[data-testid="${ROW_CONFIRM_TEST_ID}"]`).waitFor({ state: 'detached' });
-  proved('row: Confirm answers with its toast and the order\'s Confirm button goes');
+  proved("row: Confirm answers with its toast and the order's Confirm button goes");
   await shoot(page, lang, `row-confirmed-${tag}`);
 }
 
@@ -285,7 +296,7 @@ async function emptyStore(browser, lang, vp, tag) {
   try {
     await openList(page, seen, '', undefined);
     await tid(page, ORDERS_EMPTY_TEST_ID).waitFor();
-    proved('empty store: a business with no orders shows the tab\'s own empty state');
+    proved("empty store: a business with no orders shows the tab's own empty state");
     await shoot(page, lang, `empty-store-${tag}`);
   } finally {
     await context.close();
@@ -296,14 +307,22 @@ async function emptyStore(browser, lang, vp, tag) {
 async function openEnglishStore(page, seen) {
   await openList(page, seen, '', undefined);
   if (seen.storeIds !== facts.storeIds.en) {
-    await page.getByRole('button', { name: /Demo Store\s+demo$/ }).first().click();
-    await page.getByRole('menuitem', { name: /Demo Store 2/ }).or(page.getByText('Demo Store 2')).first().click();
+    await page
+      .getByRole('button', { name: /Demo Store\s+demo$/ })
+      .first()
+      .click();
+    await page
+      .getByRole('menuitem', { name: /Demo Store 2/ })
+      .or(page.getByText('Demo Store 2'))
+      .first()
+      .click();
     const deadline = Date.now() + 30_000;
     while (seen.storeIds !== facts.storeIds.en && Date.now() < deadline) await page.waitForTimeout(500);
     await visibleRows(page).first().waitFor();
     await settle(page);
   }
-  if (seen.token !== facts.tokens.en || seen.storeIds !== facts.storeIds.en) fail('the English store is not the active store');
+  if (seen.token !== facts.tokens.en || seen.storeIds !== facts.storeIds.en)
+    fail('the English store is not the active store');
   proved('the store switcher moves the list to the English store: its channel token and storeIds');
 }
 
@@ -330,7 +349,9 @@ async function attempt(page, name, run) {
     await run();
   } catch (error) {
     finding(`${name} failed: ${String(error.message).split('\n')[0]}`);
-    await page.screenshot({ path: join(process.env.EV_DEBUG_DIR ?? join(outDir, '..'), `failed-${name}.png`) }).catch(() => undefined);
+    await page
+      .screenshot({ path: join(process.env.EV_DEBUG_DIR ?? join(outDir, '..'), `failed-${name}.png`) })
+      .catch(() => undefined);
   }
 }
 
@@ -340,7 +361,9 @@ async function combo(browser, lang, vp) {
   if (mode !== 'main') {
     const { page, context, seen } = await signedIn(browser, facts.owner, lang, vp, facts.tokens.en);
     try {
-      await attempt(page, `${mode}-${tag}`, () => largeExport(page, seen, lang, tag, mode === 'export-queued' ? 'queued' : 'done'));
+      await attempt(page, `${mode}-${tag}`, () =>
+        largeExport(page, seen, lang, tag, mode === 'export-queued' ? 'queued' : 'done'),
+      );
     } finally {
       await context.close();
     }
@@ -348,7 +371,12 @@ async function combo(browser, lang, vp) {
   }
   const { page, context, seen } = await signedIn(browser, facts.owner, lang, vp, facts.tokens.demo);
   try {
-    const confirmRole = { 'ar-desktop': 'pending2', 'ar-mobile': 'pending3', 'en-desktop': 'pending5', 'en-mobile': 'pending6' }[tag];
+    const confirmRole = {
+      'ar-desktop': 'pending2',
+      'ar-mobile': 'pending3',
+      'en-desktop': 'pending5',
+      'en-mobile': 'pending6',
+    }[tag];
     const groups = {
       list: () => listScreens(page, seen, lang, vp, tag),
       search: () => searchScreens(page, seen, lang, tag),

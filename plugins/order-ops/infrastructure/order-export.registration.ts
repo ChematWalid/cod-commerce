@@ -32,7 +32,11 @@ export class OrderExportRegistration implements OnModuleInit {
       rowScopeOf: (id) => this.scan.rowScopeOf(id),
       markFailed: (scope, id, failure) => this.jobs.markFailed(scope, id, failure),
     };
-    this.registrar.register(IMPORTS_EXPORTS_JOB_KINDS.orderExport, (data, ctx, scope) => this.run(data, ctx, scope), rows);
+    this.registrar.register(
+      IMPORTS_EXPORTS_JOB_KINDS.orderExport,
+      (data, ctx, scope) => this.run(data, ctx, scope),
+      rows,
+    );
   }
 
   private async run(data: ImportsExportsJobData, request: RequestContext, scope: ImportStoreScope): Promise<void> {

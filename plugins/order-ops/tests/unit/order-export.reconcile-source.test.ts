@@ -8,7 +8,13 @@ const NOW = new Date('2026-12-05T10:00:00.000Z');
 const minutesAgo = (minutes: number): Date => new Date(NOW.getTime() - minutes * 60_000);
 
 const LOST: DueExportRow = { id: '91', businessId: '7101', storeId: '11', status: 'queued', updatedAt: minutesAgo(3) };
-const STALLED: DueExportRow = { id: '92', businessId: '7102', storeId: '21', status: 'running', updatedAt: minutesAgo(31) };
+const STALLED: DueExportRow = {
+  id: '92',
+  businessId: '7102',
+  storeId: '21',
+  status: 'running',
+  updatedAt: minutesAgo(31),
+};
 
 function sourceOver(rows: readonly DueExportRow[]) {
   const asked: DueExportQuery[] = [];

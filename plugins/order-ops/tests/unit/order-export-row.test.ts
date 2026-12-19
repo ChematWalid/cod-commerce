@@ -65,7 +65,17 @@ describe('an order export row', () => {
     const cells = cellsOf(orderExportRowOf(SOURCE), templateColumnsOf('accounting'));
 
     // Assert
-    expect(cells).toEqual(['#00000042', '2026-12-01T09:30:00.000Z', 'confirmed', 3, 7_500, 500, 600, 7_600, 'SUMMER, 5001']);
+    expect(cells).toEqual([
+      '#00000042',
+      '2026-12-01T09:30:00.000Z',
+      'confirmed',
+      3,
+      7_500,
+      500,
+      600,
+      7_600,
+      'SUMMER, 5001',
+    ]);
     expect(cells.filter((cell) => typeof cell === 'number').every(Number.isInteger)).toBe(true);
   });
 

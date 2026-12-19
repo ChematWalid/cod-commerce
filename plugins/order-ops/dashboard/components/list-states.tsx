@@ -55,7 +55,9 @@ interface EmptyListProps {
 /** No rows: the tab's own copy, or, when search or filters narrow it, "No orders match" with the way out. */
 export function EmptyList({ tab, narrowed, onClear }: EmptyListProps): ReactNode {
   const { i18n } = useLingui();
-  const ids = narrowed ? { title: 'order-ops.no-match-title', body: 'order-ops.no-match-body' } : EMPTY_MESSAGE_IDS[tab];
+  const ids = narrowed
+    ? { title: 'order-ops.no-match-title', body: 'order-ops.no-match-body' }
+    : EMPTY_MESSAGE_IDS[tab];
   return (
     <div data-testid={ORDERS_EMPTY_TEST_ID} className="grid justify-items-center gap-3">
       <EmptyState title={i18n._(ids.title)} description={i18n._(ids.body)} />

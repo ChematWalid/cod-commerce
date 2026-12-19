@@ -22,15 +22,16 @@ function ExceptionChips({ row }: { readonly row: OrderRowView }): ReactNode {
 export function CustomerCell({ row }: { readonly row: OrderRowView }): ReactNode {
   const { i18n } = useLingui();
   const place =
-    row.commune === null
-      ? row.wilaya
-      : i18n._('order-ops.place', { commune: row.commune, wilaya: row.wilaya });
+    row.commune === null ? row.wilaya : i18n._('order-ops.place', { commune: row.commune, wilaya: row.wilaya });
   return (
     <div className="grid justify-items-start gap-1">
       <span className="font-medium [overflow-wrap:anywhere]">
         <bdi>{row.customerName}</bdi>
       </span>
-      <a href={row.telHref} className="text-muted-foreground inline-flex min-h-6 items-center text-xs underline-offset-2 hover:underline">
+      <a
+        href={row.telHref}
+        className="text-muted-foreground inline-flex min-h-6 items-center text-xs underline-offset-2 hover:underline"
+      >
         <LtrRun>{row.phone}</LtrRun>
       </a>
       <span className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{place}</span>
