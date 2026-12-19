@@ -1,0 +1,492 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: ar\n"
+
+#. js-lingui-explicit-id
+msgid "customers.page-title"
+msgstr "الزبائن"
+
+#. js-lingui-explicit-id
+msgid "customers.loading"
+msgstr "جارٍ تحميل الزبائن"
+
+#. js-lingui-explicit-id
+msgid "customers.retry"
+msgstr "حاول مجددًا"
+
+#. js-lingui-explicit-id
+msgid "customers.back"
+msgstr "العودة إلى الزبائن"
+
+#. js-lingui-explicit-id
+msgid "customers.none"
+msgstr "—"
+
+#. js-lingui-explicit-id
+msgid "customers.empty"
+msgstr "لا يوجد زبائن بعد. سيظهرون هنا عندما يطلب أحدهم من أحد متاجرك."
+
+#. js-lingui-explicit-id
+msgid "customers.empty-filtered"
+msgstr "لا يوجد زبون يطابق هذه التصفية."
+
+#. js-lingui-explicit-id
+msgid "customers.clear-filters"
+msgstr "مسح التصفية"
+
+#. js-lingui-explicit-id
+msgid "customers.filters-on"
+msgstr "{count, plural, zero {لا تصفية} one {تصفية واحدة مفعّلة} two {تصفيتان مفعّلتان} few {# تصفيات مفعّلة} many {# تصفية مفعّلة} other {# تصفية مفعّلة}}"
+
+#. js-lingui-explicit-id
+msgid "customers.view-all"
+msgstr "الكل"
+
+#. js-lingui-explicit-id
+msgid "customers.view-repeat"
+msgstr "المتكررون"
+
+#. js-lingui-explicit-id
+msgid "customers.view-new"
+msgstr "الجدد"
+
+#. js-lingui-explicit-id
+msgid "customers.view-returned"
+msgstr "أرجعوا طلبًا"
+
+#. js-lingui-explicit-id
+msgid "customers.view-blocked"
+msgstr "المحظورون"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-store"
+msgstr "المتجر"
+
+#. js-lingui-explicit-id
+msgid "customers.all-stores"
+msgstr "كل المتاجر"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-status"
+msgstr "حالة الطلب"
+
+#. js-lingui-explicit-id
+msgid "customers.any-status"
+msgstr "أي حالة"
+
+#. js-lingui-explicit-id
+msgid "customers.group-in-progress"
+msgstr "قيد المعالجة"
+
+#. js-lingui-explicit-id
+msgid "customers.group-delivered"
+msgstr "تم التسليم"
+
+#. js-lingui-explicit-id
+msgid "customers.group-returned"
+msgstr "مرتجع"
+
+#. js-lingui-explicit-id
+msgid "customers.group-cancelled"
+msgstr "ملغى"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "customers.all-wilayas"
+msgstr "كل الولايات"
+
+#. js-lingui-explicit-id
+msgid "customers.sort-by"
+msgstr "الترتيب حسب"
+
+#. js-lingui-explicit-id
+msgid "customers.sort-last-order"
+msgstr "آخر طلب"
+
+#. js-lingui-explicit-id
+msgid "customers.sort-orders"
+msgstr "الطلبات"
+
+#. js-lingui-explicit-id
+msgid "customers.sort-spent"
+msgstr "المبلغ المنفق"
+
+#. js-lingui-explicit-id
+msgid "customers.sort-name"
+msgstr "الاسم"
+
+#. js-lingui-explicit-id
+msgid "customers.order-asc"
+msgstr "تصاعدي"
+
+#. js-lingui-explicit-id
+msgid "customers.order-desc"
+msgstr "تنازلي"
+
+#. js-lingui-explicit-id
+msgid "customers.more-filters"
+msgstr "مزيد من التصفية"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-orders"
+msgstr "الطلبات"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-returns"
+msgstr "المرتجعات"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-spent"
+msgstr "المنفق (د.ج)"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-last-order"
+msgstr "آخر طلب"
+
+#. js-lingui-explicit-id
+msgid "customers.range-from"
+msgstr "{name}، من"
+
+#. js-lingui-explicit-id
+msgid "customers.range-to"
+msgstr "{name}، إلى"
+
+#. js-lingui-explicit-id
+msgid "customers.search-label"
+msgstr "بحث"
+
+#. js-lingui-explicit-id
+msgid "customers.search"
+msgstr "الاسم أو الهاتف"
+
+#. js-lingui-explicit-id
+msgid "customers.export"
+msgstr "تصدير"
+
+#. js-lingui-explicit-id
+msgid "customers.export-truncated"
+msgstr "يحتوي الملف على أول {max} زبون فقط. ضيّق التصفية لتصدير الباقي."
+
+#. js-lingui-explicit-id
+msgid "customers.previous"
+msgstr "السابق"
+
+#. js-lingui-explicit-id
+msgid "customers.next"
+msgstr "التالي"
+
+#. js-lingui-explicit-id
+msgid "customers.column-customer"
+msgstr "الزبون"
+
+#. js-lingui-explicit-id
+msgid "customers.column-wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "customers.column-orders"
+msgstr "الطلبات"
+
+#. js-lingui-explicit-id
+msgid "customers.column-record"
+msgstr "سجل التسليم"
+
+#. js-lingui-explicit-id
+msgid "customers.column-spent"
+msgstr "المنفق"
+
+#. js-lingui-explicit-id
+msgid "customers.column-last-order"
+msgstr "آخر طلب"
+
+#. js-lingui-explicit-id
+msgid "customers.column-order"
+msgstr "الطلب"
+
+#. js-lingui-explicit-id
+msgid "customers.column-date"
+msgstr "التاريخ"
+
+#. js-lingui-explicit-id
+msgid "customers.column-items"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "customers.column-total"
+msgstr "المجموع"
+
+#. js-lingui-explicit-id
+msgid "customers.column-status"
+msgstr "الحالة"
+
+#. js-lingui-explicit-id
+msgid "customers.record-delivered"
+msgstr "تم تسليم {count}"
+
+#. js-lingui-explicit-id
+msgid "customers.record-returned"
+msgstr "أُرجع {count}"
+
+#. js-lingui-explicit-id
+msgid "customers.card-orders"
+msgstr "{count, plural, zero {لا طلبات} one {طلب واحد} two {طلبان} few {# طلبات} many {# طلبًا} other {# طلب}}"
+
+#. js-lingui-explicit-id
+msgid "customers.card-last-order"
+msgstr "آخر طلب {date}"
+
+#. js-lingui-explicit-id
+msgid "customers.open-customer"
+msgstr "فتح ملف {name}"
+
+#. js-lingui-explicit-id
+msgid "customers.badge-blocked"
+msgstr "محظور"
+
+#. js-lingui-explicit-id
+msgid "customers.badge-blocked-reason"
+msgstr "محظور: {reason}"
+
+#. js-lingui-explicit-id
+msgid "customers.since"
+msgstr "زبون منذ {date}"
+
+#. js-lingui-explicit-id
+msgid "customers.whatsapp"
+msgstr "واتساب"
+
+#. js-lingui-explicit-id
+msgid "customers.call"
+msgstr "اتصال"
+
+#. js-lingui-explicit-id
+msgid "customers.create-order"
+msgstr "إنشاء طلب"
+
+#. js-lingui-explicit-id
+msgid "customers.more-actions"
+msgstr "المزيد من الإجراءات"
+
+#. js-lingui-explicit-id
+msgid "customers.copy-phone"
+msgstr "نسخ الهاتف"
+
+#. js-lingui-explicit-id
+msgid "customers.phone-copied"
+msgstr "تم نسخ الهاتف"
+
+#. js-lingui-explicit-id
+msgid "customers.block"
+msgstr "حظر الزبون"
+
+#. js-lingui-explicit-id
+msgid "customers.unblock"
+msgstr "رفع الحظر عن الزبون"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-orders"
+msgstr "الطلبات"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-in-progress"
+msgstr "{count} قيد المعالجة"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-delivered"
+msgstr "تم تسليمها"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-delivered-of"
+msgstr "من أصل {count} منتهية ({percent}٪)"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-none-finished"
+msgstr "لم ينتهِ أي طلب بعد"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-returned"
+msgstr "المرتجعة"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-returned-last"
+msgstr "آخرها في {date}"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-spent"
+msgstr "المنفق"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-spent-note"
+msgstr "الطلبات المسلّمة فقط"
+
+#. js-lingui-explicit-id
+msgid "customers.in-progress"
+msgstr "قيد المعالجة"
+
+#. js-lingui-explicit-id
+msgid "customers.all-orders"
+msgstr "كل الطلبات"
+
+#. js-lingui-explicit-id
+msgid "customers.orders-empty"
+msgstr "لا توجد طلبات للعرض."
+
+#. js-lingui-explicit-id
+msgid "customers.contact"
+msgstr "التواصل"
+
+#. js-lingui-explicit-id
+msgid "customers.addresses"
+msgstr "العناوين"
+
+#. js-lingui-explicit-id
+msgid "customers.addresses-empty"
+msgstr "لا توجد عناوين بعد."
+
+#. js-lingui-explicit-id
+msgid "customers.address-home"
+msgstr "المنزل"
+
+#. js-lingui-explicit-id
+msgid "customers.address-desk"
+msgstr "المكتب"
+
+#. js-lingui-explicit-id
+msgid "customers.address-used"
+msgstr "{count, plural, zero {لا طلبات} one {طلب واحد} two {طلبان} few {# طلبات} many {# طلبًا} other {# طلب}}"
+
+#. js-lingui-explicit-id
+msgid "customers.note"
+msgstr "ملاحظة داخلية"
+
+#. js-lingui-explicit-id
+msgid "customers.note-placeholder"
+msgstr "فريقك وحده يرى هذه الملاحظة."
+
+#. js-lingui-explicit-id
+msgid "customers.note-save"
+msgstr "حفظ الملاحظة"
+
+#. js-lingui-explicit-id
+msgid "customers.block-title"
+msgstr "حظر {name}؟"
+
+#. js-lingui-explicit-id
+msgid "customers.block-body"
+msgstr "سيُرفض أي طلب جديد من هذا الرقم في كل متاجرك. {count, plural, zero {لا طلبات سابقة.} one {الطلب الواحد المقدَّم سابقًا يبقى كما هو.} two {الطلبان المقدَّمان سابقًا يبقيان كما هما.} few {الطلبات الـ # المقدَّمة سابقًا تبقى كما هي.} many {الطلبات الـ # المقدَّمة سابقًا تبقى كما هي.} other {الطلبات الـ # المقدَّمة سابقًا تبقى كما هي.}}"
+
+#. js-lingui-explicit-id
+msgid "customers.block-reason"
+msgstr "السبب"
+
+#. js-lingui-explicit-id
+msgid "customers.reason-refused-delivery"
+msgstr "رفض الاستلام أكثر من مرة"
+
+#. js-lingui-explicit-id
+msgid "customers.reason-fake-orders"
+msgstr "طلبات وهمية"
+
+#. js-lingui-explicit-id
+msgid "customers.reason-abusive"
+msgstr "إساءة عبر الهاتف"
+
+#. js-lingui-explicit-id
+msgid "customers.reason-other"
+msgstr "سبب آخر"
+
+#. js-lingui-explicit-id
+msgid "customers.block-cancel-box"
+msgstr "{count, plural, zero {لا طلبات للإلغاء} one {إلغاء الطلب الذي لم يُشحن بعد أيضًا} two {إلغاء الطلبين اللذين لم يُشحنا بعد أيضًا} few {إلغاء الطلبات الـ # التي لم تُشحن بعد أيضًا} many {إلغاء الطلبات الـ # التي لم تُشحن بعد أيضًا} other {إلغاء الطلبات الـ # التي لم تُشحن بعد أيضًا}}"
+
+#. js-lingui-explicit-id
+msgid "customers.cancel"
+msgstr "إلغاء"
+
+#. js-lingui-explicit-id
+msgid "customers.block-confirm"
+msgstr "حظر الزبون"
+
+#. js-lingui-explicit-id
+msgid "customers.close"
+msgstr "إغلاق"
+
+#. js-lingui-explicit-id
+msgid "customers.block-done-title"
+msgstr "تم حظر {name}"
+
+#. js-lingui-explicit-id
+msgid "customers.result-blocked"
+msgstr "أصبحت الطلبات الجديدة من هذا الرقم مرفوضة في كل متاجرك."
+
+#. js-lingui-explicit-id
+msgid "customers.result-already-blocked"
+msgstr "هذا الرقم محظور من قبل."
+
+#. js-lingui-explicit-id
+msgid "customers.result-cancelled"
+msgstr "{count, plural, zero {لا طلبات ملغاة} one {أُلغي طلب واحد} two {أُلغي طلبان} few {أُلغيت # طلبات} many {أُلغي # طلبًا} other {أُلغي # طلب}}"
+
+#. js-lingui-explicit-id
+msgid "customers.result-skipped"
+msgstr "{count, plural, zero {لا طلبات متروكة} one {تُرك طلب واحد كما هو: لا يمكنك إلغاؤه} two {تُرك طلبان كما هما: لا يمكنك إلغاؤهما} few {تُركت # طلبات كما هي: لا يمكنك إلغاؤها} many {تُرك # طلبًا كما هي: لا يمكنك إلغاؤها} other {تُرك # طلب كما هي: لا يمكنك إلغاؤها}}"
+
+#. js-lingui-explicit-id
+msgid "customers.result-failed"
+msgstr "{count, plural, zero {لا طلبات فشل إلغاؤها} one {تعذّر إلغاء طلب واحد: ألغِه يدويًا} two {تعذّر إلغاء طلبين: ألغِهما يدويًا} few {تعذّر إلغاء # طلبات: ألغِها يدويًا} many {تعذّر إلغاء # طلبًا: ألغِها يدويًا} other {تعذّر إلغاء # طلب: ألغِها يدويًا}}"
+
+#. js-lingui-explicit-id
+msgid "customers.status-pending"
+msgstr "قيد الانتظار"
+
+#. js-lingui-explicit-id
+msgid "customers.status-confirmed"
+msgstr "مؤكد"
+
+#. js-lingui-explicit-id
+msgid "customers.status-scheduled"
+msgstr "مجدول"
+
+#. js-lingui-explicit-id
+msgid "customers.status-canceled"
+msgstr "ملغى"
+
+#. js-lingui-explicit-id
+msgid "customers.status-abandoned"
+msgstr "متروك"
+
+#. js-lingui-explicit-id
+msgid "customers.status-dispatched"
+msgstr "تم الشحن"
+
+#. js-lingui-explicit-id
+msgid "customers.status-delivered"
+msgstr "تم التسليم"
+
+#. js-lingui-explicit-id
+msgid "customers.status-returned"
+msgstr "مرتجع"
+
+#. js-lingui-explicit-id
+msgid "customers.error-generic"
+msgstr "حدث خطأ. حاول مجددًا."
+
+#. js-lingui-explicit-id
+msgid "customers.error-forbidden"
+msgstr "ليس لديك صلاحية لهذا."
+
+#. js-lingui-explicit-id
+msgid "customers.error-not-found"
+msgstr "هذا الزبون غير موجود أو لا يمكنك رؤيته."
+
+#. js-lingui-explicit-id
+msgid "customers.error-invalid"
+msgstr "تحقق من التصفية وحاول مجددًا."
+
+#. js-lingui-explicit-id
+msgid "customers.error-phone-search"
+msgstr "البحث بالهاتف يتطلب صلاحية رؤية أرقام الهواتف. ابحث بالاسم بدلًا من ذلك."

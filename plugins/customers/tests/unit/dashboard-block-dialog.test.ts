@@ -1,0 +1,76 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { BLOCK_REASONS, blockResultOf, blockWordingOf } from '../../dashboard/model/block-dialog';
+
+const catalogue = (language: 'en' | 'ar'): string =>
+  readFileSync(join(__dirname, `../../dashboard/i18n/${language}.po`), 'utf8');
+
+const messageOf = (language: 'en' | 'ar', id: string): string => {
+  const match = new RegExp(`msgid "${id}"\\nmsgstr "(.*)"`, 'u').exec(catalogue(language));
+  return match?.[1] ?? '';
+};
+
+describe('block dialog wording', () => {
+  it('takes the placed-orders count from the API and offers the cancel box only when some can be cancelled', () => {
+    // Arrange
+    const withCancel = { ordersPlaced: 5, cancellable: 2 };
+    const without = { ordersPlaced: 5, cancellable: 0 };
+
+    // Act
+    const offered = blockWordingOf(withCancel, 'Sara');
+    const hidden = blockWordingOf(without, 'Sara');
+
+    // Assert
+    expect(offered.bodyValues).toEqual({ name: 'Sara', count: 5 });
+    expect(offered.cancelBox).toEqual({ id: 'customers.block-cancel-box', values: { count: 2 } });
+    expect(hidden.cancelBox).toBeNull();
+  });
+
+  it('keeps the refusal sentence and the orders-stay sentence in the English catalogue', () => {
+    // Arrange / Act
+    const body = messageOf('en', 'customers.block-body');
+    const box = messageOf('en', 'customers.block-cancel-box');
+
+    // Assert
+    expect(body).toContain('New orders from this number will be refused on all your stores.');
+    expect(body).toContain(
+      '{count, plural, one {# order already placed stays} other {# orders already placed stay}} as',
+    );
+    expect(box).toContain("Also cancel the order that hasn't shipped yet");
+  });
+
+  it('writes every reason of the ban list in both catalogues', () => {
+    // Arrange / Act / Assert
+    for (const reason of BLOCK_REASONS) {
+      const id = `customers.reason-${reason.replace('_', '-')}`;
+      expect(messageOf('en', id)).not.toBe('');
+      expect(messageOf('ar', id)).not.toBe('');
+    }
+  });
+});
+
+describe('block result summary', () => {
+  it('says blocked, then only the counts that are not zero', () => {
+    // Arrange
+    const result = { created: true, cancelled: 2, skipped: 0, failed: 1 };
+
+    // Act
+    const lines = blockResultOf(result);
+
+    // Assert
+    expect(lines.map((line) => line.id)).toEqual([
+      'customers.result-blocked',
+      'customers.result-cancelled',
+      'customers.result-failed',
+    ]);
+  });
+
+  it('says so when the number was already blocked', () => {
+    // Arrange / Act
+    const lines = blockResultOf({ created: false, cancelled: 0, skipped: 0, failed: 0 });
+
+    // Assert
+    expect(lines).toEqual([{ id: 'customers.result-already-blocked', values: { count: 0 } }]);
+  });
+});

@@ -35,6 +35,7 @@ import { configureCustomerRebuild } from './infrastructure/customer-rebuild.task
   exports: [BuyerStandings],
   controllers: [CustomersController],
   configuration: configureCustomerRebuild,
+  dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })
 // A Vendure plugin is a decorated class; its body stays empty when its metadata is the whole plugin.
