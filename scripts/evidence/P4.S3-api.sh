@@ -142,7 +142,7 @@ step "$f" "A phone that is not the order's: 403" GET "/orders/client-history?ord
 f="$out/api/order-create.md"
 begin "$f" "Create and duplicate an order" "\`POST /orders/quote\` prices a cart as a create would place it (the form's live total, writing nothing). \`POST /orders\` places it in the active store at the calculated total (D4110): 409 \`order-total-changed\` when it differs from \`expectedTotal\`; the \`Idempotency-Key\` header (a uuid) places it once, a retry answers the same order, another body under the same key is 422, no key is 400 (D4300). \`duplicate-prefill\` and \`duplicate\` do the same from an existing order. \`orders.create\`."
 create_body=$(node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); const b=d.buyer; console.log(JSON.stringify({storeId:process.argv[2],orderClient:{name:"Karim Buyer",phone:b.phone,wilayaCode:b.wilayaCode,communeOns:b.communeOns,address:"Rue de test 9",deliveryType:b.deliveryType,note:null},orderItems:[{variantId:d.items[0].variantId,quantity:2}]}))' "$detail_file" "$demo_store")
-step "$f" "Quote two pieces for a new buyer: 200, the totals" POST /orders/quote "$create_body" 200 'b.goods>0&&b.total>0'
+step "$f" "Quote two pieces for a new buyer: 200, the totals" POST /orders/quote "$create_body" 200 'b.total>b.shipping&&b.shipping>=0'
 create_total=$(js 'b.total' "$work/b")
 with_total() { TOTAL=$2 node -e 'const b=JSON.parse(process.argv[1]); b.expectedTotal=Number(process.env.TOTAL); console.log(JSON.stringify(b))' "$1"; }
 step "$f" "Create at a total other than today's: 409 order-total-changed, nothing placed" POST /orders "$(with_total "$create_body" 1)" 409 'b.code==="order-ops.order-total-changed"' "$KEY_CREATE"
@@ -169,7 +169,7 @@ ACTOR_SESSION=$second_owner ACTOR_CHANNEL=$second
 step "$f" "Read the other business's order detail: 404 order-not-found" GET "/orders/$o_main/detail" - 404 'b.code==="order-ops.order-not-found"'
 step "$f" "Its offer options: 404" GET "/orders/$o_main/offer-options" - 404 'b.code==="order-ops.order-not-found"'
 step "$f" "Edit it: 404" POST "/orders/$o_main/edit" "$body_two" 404 'b.code==="order-ops.order-not-found"'
-step "$f" "Add a discount to it: 404" POST "/orders/$o_main/discounts" '{"amount":100,"note":"x"}' 404 'b.code==="order-ops.order-not-found"'
+step "$f" "Add a discount to it: 404" POST "/orders/$o_main/discounts" '{"amount":100,"note":"x","expectedTotal":1000}' 404 'b.code==="order-ops.order-not-found"'
 step "$f" "Change its contact: 404" PATCH "/orders/$o_main/contact" "$contact" 404 'b.code==="order-ops.order-not-found"'
 step "$f" "Its custom field values: 404" GET "/orders/$o_main/custom-fields" - 404 'b.code==="order-ops.order-not-found"'
 step "$f" "The buyer's history by its id: 404" GET "/orders/client-history?orderId=$o_main" - 404 'b.code==="order-ops.order-not-found"'
