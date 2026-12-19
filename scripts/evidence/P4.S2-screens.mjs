@@ -9,7 +9,7 @@
 // Every shot is checked: dir of the display language, no raw message id, no third-party name, no sideways scroll (a failed
 // layout check is written as `EVIDENCE FINDING`, not thrown, so one run shows them all). Each passed check kind goes to
 // stderr once, each PNG to stdout as `shot <name>`.
-/* global process, console, document, window, NodeFilter, localStorage, requestAnimationFrame */
+/* global process, console, document, window, NodeFilter, localStorage, requestAnimationFrame, getComputedStyle, URL */
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { loginAsOwner, setDisplayLanguage } from '../../apps/server/tests/browser/dashboard-session.ts';
