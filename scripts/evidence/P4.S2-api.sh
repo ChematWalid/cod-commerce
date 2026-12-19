@@ -86,11 +86,12 @@ api_search() {
   step "$f" "An Arabic name typed without the hamza (ايمان finds إيمان خليفي)" GET "/orders?tab=all&q=$(urienc 'ايمان')&storeIds=$demo_store" - 200 'b.items.length===1&&b.items[0].customerName==="إيمان خليفي"'
   step "$f" "The final heh for the teh marbuta (فاطمه finds فاطمة الزهراء)" GET "/orders?tab=all&q=$(urienc 'فاطمه')&storeIds=$demo_store" - 200 'b.items.length===1&&b.items[0].customerName==="فاطمة الزهراء"'
   step "$f" "A Latin name in lower case" GET "/orders?tab=all&q=amina&storeIds=$demo_store" - 200 'b.items.length===3&&b.items.every((i)=>i.customerName==="Amina Benali")'
+  step "$f" "Two words of a buyer's name (the trigram path)" GET "/orders?tab=all&q=$(urienc 'Amina Benali')&storeIds=$demo_store" - 200 'b.items.length===3&&b.items.every((i)=>i.customerName==="Amina Benali")'
   step "$f" "A phone as typed at home" GET "/orders?tab=all&q=$(urienc "$RET_PHONE")&storeIds=$demo_store" - 200 'b.items.length===3'
   step "$f" "The same phone in the international form" GET "/orders?tab=all&q=$(urienc "$(e164_of "$RET_PHONE")")&storeIds=$demo_store" - 200 'b.items.length===3'
   step "$f" "The same phone without the trunk zero" GET "/orders?tab=all&q=$(urienc "${RET_PHONE#0}")&storeIds=$demo_store" - 200 'b.items.length===3'
   track=${TRACK_OF[pending4]}
-  step "$f" "An order number, with or without its #" GET "/orders?tab=all&q=$(urienc "${track#\#}")&storeIds=$demo_store" - 200 'b.items.length===1'
+  step "$f" "An order number, typed with its # (digits alone are words, matched by similarity)" GET "/orders?tab=all&q=$(urienc "$track")&storeIds=$demo_store" - 200 'b.items.length===1'
   step "$f" "A word of the product's name" GET "/orders?tab=all&q=$(urienc 'كتان')&limit=100&storeIds=$demo_store" - 200 'b.items.length===34'
   step "$f" "Nothing matches: an empty page, not an error" GET "/orders?tab=all&q=zzzzzz&storeIds=$demo_store" - 200 'b.items.length===0&&b.pageInfo.hasNextPage===false'
 }
@@ -141,7 +142,8 @@ api_export() {
   emit_download "$f" "The download link: the file's first lines (phones in the national form couriers dial)" "$url" 4
   ((DOWNLOAD_LINES >= 12)) || mismatch "the delivery sheet has $DOWNLOAD_LINES lines, wanted 13"
   step "$f" "The export's status" GET "/orders/exports/$job" - 200 'b.status==="done"&&b.rowCount===12'
-  body=$(printf '{"storeId":"%s","scope":"page","template":"accounting","format":"xlsx","query":{"tab":"all","limit":5}}' "$demo_store")
+  rest GET "/orders?tab=all&limit=5&storeIds=$demo_store" - "$ACTOR_SESSION" "$ACTOR_CHANNEL"
+  body=$(printf '{"storeId":"%s","scope":"page","template":"accounting","format":"xlsx","query":{"tab":"all","limit":5,"ids":%s}}' "$demo_store" "$(js 'b.items.map((i)=>i.id)' "$work/b")")
   step "$f" "Accounting sheet, Excel, this page only (five rows)" POST /orders/export "$body" 200 'b.status==="done"&&b.rowCount===5&&b.format==="xlsx"'
   emit_download "$f" "The download link: the Excel file" "$(js 'b.downloadUrl' "$work/b")" 4
   step "$f" "A body off the contract (unknown template): 400" POST /orders/export "$(printf '{"storeId":"%s","scope":"all","template":"all-the-things","format":"csv"}' "$demo_store")" 400
@@ -189,7 +191,7 @@ api_isolation() {
   step "$f" "An export of the first business's store: refused" POST /orders/export "$(printf '{"storeId":"%s","scope":"all","template":"everything","format":"csv"}' "$demo_store")" "403 404"
   step "$f" "The first business's export job: not found" GET "/orders/exports/$QUEUED_EXPORT_ID" - 404
   ACTOR_SESSION=$owner ACTOR_CHANNEL=$demo
-  step "$f" "The first business's pending order is still pending (nothing was changed)" GET "/orders?tab=all&q=$(urienc "${TRACK_OF[pending1]#\#}")&storeIds=$demo_store" - 200 'b.items.length===1&&b.items[0].status==="Pending"'
+  step "$f" "The first business's pending order is still pending (nothing was changed)" GET "/orders?tab=all&q=$(urienc "${TRACK_OF[pending1]}")&storeIds=$demo_store" - 200 'b.items.length===1&&b.items[0].status==="Pending"'
 }
 
 api_main() {
