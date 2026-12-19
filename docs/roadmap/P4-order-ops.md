@@ -517,6 +517,7 @@ link and stop without merging.
 - `docs/research/dashboard-captures.md` → "Customers `/orders/customers`"
 - `docs/research/data-model.md` → "Order (dashboard)" (`orderClient.isBanned`, `banReason`)
 - `docs/research/api-surface.md` → "Customers & spam" (`/customers`, `/customers/export`), "Orders" (`/orders/ban`, `/orders/unban`, `/orders/client-history`)
+- docs/roadmap/plans/P4.S7-plan.md (executable plan)
 
 **High-level plan**
 1. Customer model: `Customer` keyed by (businessId, E.164 phone) maintained from orders (name, wilaya/commune, first/last order, counters, `internalNote`, `isBanned`, `banReason`, `bannedAt`, `bannedBy`); backfill from existing orders; update on order events → commit `feat(customers): customer entity and projection`
