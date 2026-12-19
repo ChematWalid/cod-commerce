@@ -30,8 +30,10 @@ import {
   type CustomerTransactions,
 } from '../../application/ports/customer-projection.port';
 import { ORDER_CANCELS } from '../../application/ports/customers-api.port';
+import { CUSTOMERS_SIGNALS } from '../../application/ports/customers-signals.port';
 import { CustomerEntity } from '../../infrastructure/customer.entity';
 import { CUSTOMERS_API_PROVIDERS } from '../../infrastructure/customers-api.providers';
+import { customersSignals } from '../../infrastructure/customers-signals';
 import { PgCustomerStore } from '../../infrastructure/pg-customer-store';
 import { TenantCustomerTransactions } from '../../infrastructure/tenancy-customer-ports';
 import { buyerBansFake, cancellerFake } from '../fakes/buyer-bans';
@@ -122,6 +124,7 @@ export function customersSuite(workerId: number, modules: CustomersApiModules): 
       CustomerCallers,
       { provide: CUSTOMER_TRANSACTIONS, useClass: TenantCustomerTransactions },
       { provide: CUSTOMER_STORE, useClass: PgCustomerStore },
+      { provide: CUSTOMERS_SIGNALS, useValue: customersSignals },
       PROJECTION,
       // A file's own fakes come after the defaults and win.
       { provide: BUYER_ORDERS, useValue: buyerOrdersFake([]) },
