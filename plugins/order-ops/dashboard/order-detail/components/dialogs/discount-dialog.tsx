@@ -60,8 +60,7 @@ export function DiscountDialog({ scope, orderId, total, onClose }: DiscountDialo
   const { form, errors, errorId, pending, change, onSave } = useDetailForm<DiscountForm>({
     initial: { amount: '', note: '' },
     errorsOf: discountFormErrors,
-    write: (next) =>
-      addOrderDiscount(scope, orderId, { ...discountInputOf(next), expectedTotal: seen.expectedTotal }),
+    write: (next) => addOrderDiscount(scope, orderId, { ...discountInputOf(next), expectedTotal: seen.expectedTotal }),
     doneId: 'order-ops.detail-discount-added',
     onClose,
     onRefused: seen.onRefused,
