@@ -196,6 +196,14 @@ msgid "rbac.target-order-settings"
 msgstr "إعدادات الطلبات"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-customer"
+msgstr "زبون"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-customer-export"
+msgstr "تصدير الزبائن"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "النظام"
 
@@ -334,6 +342,22 @@ msgstr "إنشاء طلب"
 #. js-lingui-explicit-id
 msgid "orders.order.exported"
 msgstr "تصدير الطلبات"
+
+#. js-lingui-explicit-id
+msgid "customers.list.exported"
+msgstr "تصدير الزبائن"
+
+#. js-lingui-explicit-id
+msgid "customers.customer.note-updated"
+msgstr "تعديل ملاحظة زبون"
+
+#. js-lingui-explicit-id
+msgid "customers.customer.blocked"
+msgstr "حظر زبون"
+
+#. js-lingui-explicit-id
+msgid "customers.customer.unblocked"
+msgstr "إلغاء حظر زبون"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

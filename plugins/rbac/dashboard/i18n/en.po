@@ -196,6 +196,14 @@ msgid "rbac.target-order-settings"
 msgstr "Order settings"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-customer"
+msgstr "Customer"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-customer-export"
+msgstr "Customers export"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "System"
 
@@ -334,6 +342,22 @@ msgstr "Order created"
 #. js-lingui-explicit-id
 msgid "orders.order.exported"
 msgstr "Orders exported"
+
+#. js-lingui-explicit-id
+msgid "customers.list.exported"
+msgstr "Customers exported"
+
+#. js-lingui-explicit-id
+msgid "customers.customer.note-updated"
+msgstr "Customer note updated"
+
+#. js-lingui-explicit-id
+msgid "customers.customer.blocked"
+msgstr "Customer blocked"
+
+#. js-lingui-explicit-id
+msgid "customers.customer.unblocked"
+msgstr "Customer unblocked"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

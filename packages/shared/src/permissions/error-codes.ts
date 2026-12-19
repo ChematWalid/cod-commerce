@@ -58,7 +58,8 @@ export const ACTIVITY_ACTIONS = {
   /** Staff placed an order (a duplicate, D4110); the diff names the new order. */
   ORDER_CREATED: 'orders.order.created',
   /** Staff downloaded the customers CSV (D4708); the diff holds the row count only, never a buyer. */
-  CUSTOMERS_EXPORTED: 'customers.export',
+  // Not `customers.export`: the dashboards share one message catalogue, where that id is the Export button.
+  CUSTOMERS_EXPORTED: 'customers.list.exported',
   /** Staff changed a customer's internal note; the diff names the field, never the text. */
   CUSTOMER_NOTE_UPDATED: 'customers.customer.note-updated',
   /** Staff blocked a customer (D4705); the diff names the reason and the cancel counts, never the phone. */
