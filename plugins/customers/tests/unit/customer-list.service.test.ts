@@ -1,0 +1,132 @@
+import { ACTIVITY_ACTIONS, customerExportQuerySchema, customerListQuerySchema } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { CustomerListService } from '../../application/customer-list.service';
+import { CustomerPhoneSearchForbiddenError, CustomersForbiddenError } from '../../domain/errors';
+import { aCaller, aRecord, listWorld, S1, S2 } from '../fakes/customer-records';
+
+const listQuery = (query: Record<string, string> = {}) => customerListQuerySchema.parse(query);
+const exportQuery = (query: Record<string, string> = {}) => customerExportQuerySchema.parse(query);
+
+const serviceOf = (world: ReturnType<typeof listWorld>) =>
+  new CustomerListService({ customers: world.customers, activity: world.activity });
+
+describe('customers list (D4703, D4708, D4710)', () => {
+  it('masks the phone of a caller without view-phone on every store, and shows it with it', async () => {
+    // Arrange
+    const world = listWorld();
+    const service = serviceOf(world);
+
+    // Act
+    const masked = await service.list(aCaller({ view: [S1, S2], viewPhone: [S1] }), listQuery());
+    const full = await service.list(aCaller({ view: [S1, S2], viewPhone: [S1, S2] }), listQuery());
+
+    // Assert
+    expect(masked.items[0]?.phone).toBe('0555 •• •• 11');
+    expect(full.items[0]?.phone).toBe('+213555123411');
+  });
+
+  it('reads every customer for a business-wide viewer, and only those of its stores otherwise', async () => {
+    // Arrange
+    const world = listWorld();
+    const service = serviceOf(world);
+
+    // Act
+    await service.list(aCaller({ view: [S1, S2] }), listQuery());
+    await service.list(aCaller({ view: [S2] }), listQuery());
+
+    // Assert
+    expect(world.queries.map(({ query }) => query.reachStores)).toEqual([null, [S2]]);
+  });
+
+  it('refuses a store filter outside the grant and a caller granted nowhere', async () => {
+    // Arrange
+    const service = serviceOf(listWorld());
+
+    // Act
+    const outside = service.list(aCaller({ view: [S1] }), listQuery({ storeId: S2 }));
+    const nowhere = service.list(aCaller(), listQuery());
+
+    // Assert
+    await expect(outside).rejects.toBeInstanceOf(CustomersForbiddenError);
+    await expect(nowhere).rejects.toBeInstanceOf(CustomersForbiddenError);
+  });
+
+  it('refuses a phone search from a masked viewer and splits a name search from a phone search', async () => {
+    // Arrange
+    const world = listWorld();
+    const service = serviceOf(world);
+    const seeing = aCaller({ view: [S1, S2], viewPhone: [S1, S2] });
+
+    // Act
+    const refused = service.list(aCaller({ view: [S1, S2] }), listQuery({ search: '0555 12' }));
+    await service.list(seeing, listQuery({ search: '0555 12' }));
+    await service.list(aCaller({ view: [S1, S2] }), listQuery({ search: 'Ami' }));
+
+    // Assert
+    await expect(refused).rejects.toBeInstanceOf(CustomerPhoneSearchForbiddenError);
+    expect(world.queries.map(({ query }) => [query.phoneDigits, query.nameText])).toEqual([
+      ['55512', null],
+      [null, 'Ami'],
+    ]);
+  });
+
+  it('merges the tab bounds into the filter and pages by offset', async () => {
+    // Arrange
+    const world = listWorld();
+
+    // Act
+    const page = await serviceOf(world).list(
+      aCaller({ view: [S1, S2] }),
+      listQuery({ view: 'repeat', ordersMax: '5', page: '3', limit: '20' }),
+    );
+
+    // Assert
+    expect(world.queries[0]).toMatchObject({
+      query: { filter: { ordersMin: 2, ordersMax: 5 } },
+      offset: 40,
+      limit: 20,
+    });
+    expect(page).toMatchObject({ page: 3, limit: 20, total: 1 });
+  });
+});
+
+describe('customers export (D4708)', () => {
+  it('masks as the list does, guards formula cells and records the count without a buyer', async () => {
+    // Arrange
+    const world = listWorld([aRecord({ name: '=HYPERLINK("x")' })]);
+
+    // Act
+    const file = await serviceOf(world).export(aCaller({ view: [S1, S2] }), exportQuery());
+
+    // Assert
+    expect(file.records[1]?.slice(0, 2)).toEqual([`'=HYPERLINK("x")`, '0555 •• •• 11']);
+    expect(file).toMatchObject({ rowCount: 1, truncated: false });
+    expect(world.recorded).toEqual([
+      expect.objectContaining({ action: ACTIVITY_ACTIONS.CUSTOMERS_EXPORTED, diff: { rowCount: 1, truncated: false } }),
+    ]);
+    expect(JSON.stringify(world.recorded)).not.toContain('Amina');
+  });
+
+  it('says when the cap cut the file', async () => {
+    // Arrange
+    const world = listWorld([aRecord()], 10_001);
+
+    // Act
+    const file = await serviceOf(world).export(aCaller({ view: [S1, S2] }), exportQuery());
+
+    // Assert
+    expect(file.truncated).toBe(true);
+    expect(world.queries[0]).toMatchObject({ offset: 0, limit: 10_000 });
+  });
+
+  it('refuses a masked phone search as the list does', async () => {
+    // Arrange
+    const service = serviceOf(listWorld());
+
+    // Act
+    const refused = service.export(aCaller({ view: [S1] }), exportQuery({ search: '+21355' }));
+
+    // Assert
+    await expect(refused).rejects.toBeInstanceOf(CustomerPhoneSearchForbiddenError);
+  });
+});

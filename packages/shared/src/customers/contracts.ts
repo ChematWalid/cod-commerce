@@ -7,6 +7,8 @@ import { CUSTOMER_STATUS_GROUP_KEYS, CUSTOMER_VIEWS } from './definitions';
 
 /** What the list sorts by. */
 export const CUSTOMER_SORTS = ['orders', 'spent', 'last_order', 'name'] as const;
+/** One of {@link CUSTOMER_SORTS}. */
+export type CustomerSort = (typeof CUSTOMER_SORTS)[number];
 /** Longest page the list answers, and the page it answers when none is asked. */
 export const CUSTOMERS_PAGE_MAX = 100;
 export const CUSTOMERS_PAGE_DEFAULT = 50;
@@ -14,6 +16,8 @@ export const CUSTOMERS_PAGE_DEFAULT = 50;
 export const CUSTOMERS_EXPORT_MAX = 10_000;
 /** Longest list search. */
 export const CUSTOMER_SEARCH_MAX = 100;
+/** The export's answer header saying the cap cut the file (D4708); absent when the file holds every match. */
+export const CUSTOMERS_EXPORT_TRUNCATED_HEADER = 'x-export-truncated';
 /** Longest internal note. */
 export const CUSTOMER_NOTE_MAX_LENGTH = 2000;
 
@@ -104,13 +108,16 @@ export const CUSTOMERS_ERROR_CODES = {
   PHONE_SEARCH_FORBIDDEN: 'customers.phone-search-forbidden',
 } as const;
 
-/** A row of the customers list; `phone` is masked unless the caller may see phones (D4703). */
+/**
+ * A row of the customers list; `phone` is masked unless the caller may see phones (D4703). The contact is null on a
+ * row only a ban made, before any order.
+ */
 export interface CustomerListItemView {
   readonly id: string;
-  readonly name: string;
+  readonly name: string | null;
   readonly phone: string;
-  readonly wilayaCode: string;
-  readonly communeOns: number;
+  readonly wilayaCode: string | null;
+  readonly communeOns: number | null;
   readonly ordersCount: number;
   readonly deliveredCount: number;
   readonly returnedCount: number;

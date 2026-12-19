@@ -16,6 +16,9 @@ export const CUSTOMER_REBUILD_PHONE_PAGE = 500;
 /** Businesses one rebuild page reads from tenancy's directory. */
 export const CUSTOMER_REBUILD_BUSINESS_PAGE = 200;
 
+/** Longest user agent an activity row keeps (rbac's column, as order-ops cuts it). */
+export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
+
 /** The `event` names of the plugin's structured logs; none carries a phone, a name or an address. */
 export const CUSTOMERS_LOG_EVENTS = {
   projectionParked: 'customers.projection.parked',

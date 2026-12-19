@@ -1,21 +1,26 @@
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
+import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { SpamPlugin } from '@cod/plugin-spam';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { CustomerCallers } from './api/customer-callers';
+import { CustomersController } from './api/customers.controller';
 import { CustomerEntity } from './infrastructure/customer.entity';
+import { CUSTOMERS_API_PROVIDERS } from './infrastructure/customers-api.providers';
 import { CUSTOMER_PROJECTION_PROVIDERS } from './infrastructure/customer-projection.providers';
 import { configureCustomerRebuild } from './infrastructure/customer-rebuild.task';
 
 /**
  * Customers (P4.S7): a business-wide buyer list and record derived from orders (D4700), projected from order-intake's
- * buyer reader and the order and ban events, with the ban standing spam owns (D4706). This module only wires the
- * layers.
+ * buyer reader and the order and ban events, with the ban standing spam owns (D4706), and served over REST to the
+ * stores the caller reaches (D4703). This module only wires the layers.
  */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, PlatformOutboxPlugin, OrderIntakePlugin, SpamPlugin],
+  imports: [PluginCommonModule, TenancyPlugin, PlatformOutboxPlugin, RateLimitPlugin, OrderIntakePlugin, SpamPlugin],
   entities: [CustomerEntity],
-  providers: [...CUSTOMER_PROJECTION_PROVIDERS],
+  providers: [...CUSTOMER_PROJECTION_PROVIDERS, ...CUSTOMERS_API_PROVIDERS, CustomerCallers],
+  controllers: [CustomersController],
   configuration: configureCustomerRebuild,
   compatibility: '^3.8.0',
 })

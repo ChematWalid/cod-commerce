@@ -1,0 +1,144 @@
+import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
+import { ACTIVITY_ACTIONS, CUSTOMERS_EXPORT_TRUNCATED_HEADER } from '@cod/shared';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { customersSuite } from './customers-api-kit';
+
+const suite = customersSuite(953, { plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
+
+const SHARED_PHONE = '+213555123411';
+const S2_PHONE = '+213661000202';
+const BANNED_PHONE = '+213771000303';
+
+interface Item {
+  readonly id: string;
+  readonly phone: string;
+  readonly name: string | null;
+}
+
+const itemsOf = (body: unknown): Item[] => (body as { items: Item[] }).items;
+const codeOf = (body: unknown): unknown => (body as { code?: unknown }).code;
+
+/** The list and export (P4.S7 Task 5): reach, masking, filters and two businesses. */
+describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
+  const ids: Record<string, string> = {};
+
+  beforeAll(async () => {
+    const { a, b } = suite.fixtures;
+    const [s1, s2] = a.stores;
+    ids['shared'] = await suite.kit.plant({
+      business: a,
+      stores: [s1],
+      phone: SHARED_PHONE,
+      columns: { ordersCount: 3, spent: 9000, name: '=cmd()' },
+    });
+    ids['s2'] = await suite.kit.plant({ business: a, stores: [s2], phone: S2_PHONE, columns: { spent: 100 } });
+    ids['banned'] = await suite.kit.plant({
+      business: a,
+      stores: [s1, s2],
+      phone: BANNED_PHONE,
+      columns: { isBanned: true, banReason: 'abusive', returnedCount: 1 },
+    });
+    ids['theirs'] = await suite.kit.plant({ business: b, stores: [b.stores[0]], phone: SHARED_PHONE });
+  });
+
+  it("answers the owner its business's customers with full phones, never the other business's", async () => {
+    // Arrange
+    await suite.kit.asOwner(suite.fixtures.a);
+
+    // Act
+    const answer = await suite.kit.rest('GET', '/customers?sort=spent&order=desc');
+
+    // Assert
+    expect(answer.status).toBe(200);
+    expect(itemsOf(answer.body).map((item) => item.id)).toEqual([ids['shared'], ids['s2'], ids['banned']]);
+    expect(itemsOf(answer.body)[0]?.phone).toBe(SHARED_PHONE);
+    expect(answer.body).toMatchObject({ total: 3, page: 1 });
+  });
+
+  it('limits a one-store viewer to the customers of that store, phones masked, and refuses its phone search', async () => {
+    // Arrange
+    const { a } = suite.fixtures;
+    await suite.kit.signInAsMember(a, ['orders.customers.view'], [a.stores[1]]);
+
+    // Act
+    const list = await suite.kit.rest('GET', '/customers?sort=spent&order=desc');
+    const search = await suite.kit.rest('GET', '/customers?search=0661');
+    const otherStore = await suite.kit.rest('GET', `/customers?storeId=${a.stores[0].id}`);
+
+    // Assert
+    expect(itemsOf(list.body).map((item) => [item.id, item.phone])).toEqual([
+      [ids['s2'], '0661 •• •• 02'],
+      [ids['banned'], '0771 •• •• 03'],
+    ]);
+    expect([search.status, codeOf(search.body)]).toEqual([403, 'customers.phone-search-forbidden']);
+    expect([otherStore.status, codeOf(otherStore.body)]).toEqual([403, 'customers.forbidden']);
+  });
+
+  it('refuses a member without orders.customers.view, and a malformed query with its fields', async () => {
+    // Arrange
+    const { a } = suite.fixtures;
+    await suite.kit.signInAsMember(a, ['orders.view']);
+
+    // Act
+    const denied = await suite.kit.rest('GET', '/customers');
+    await suite.kit.asOwner(a);
+    const malformed = await suite.kit.rest('GET', '/customers?ordersMin=5&ordersMax=1&color=red');
+
+    // Assert
+    expect(denied.status).toBe(403);
+    expect([malformed.status, codeOf(malformed.body)]).toEqual([400, 'customers.invalid-input']);
+  });
+
+  it('filters by tab, store, status and search', async () => {
+    // Arrange
+    const { a } = suite.fixtures;
+    await suite.kit.asOwner(a);
+    const idsOf = async (query: string) =>
+      itemsOf((await suite.kit.rest('GET', `/customers?${query}`)).body).map((item) => item.id);
+
+    // Act
+    const tabs = [await idsOf('view=blocked'), await idsOf('view=repeat'), await idsOf('view=returned')];
+    const byStore = await idsOf(`storeId=${a.stores[1].id}&sort=name&order=asc`);
+    const byPhone = await idsOf('search=0661');
+    const byName = await idsOf('search=cmd');
+
+    // Assert
+    expect(tabs).toEqual([[ids['banned']], [ids['shared']], [ids['banned']]]);
+    expect(byStore.sort()).toEqual([ids['s2'], ids['banned']].sort());
+    expect([byPhone, byName]).toEqual([[ids['s2']], [ids['shared']]]);
+  });
+
+  it('exports the same filter as CSV, masked and guarded, and records the count only', async () => {
+    // Arrange
+    const { a } = suite.fixtures;
+    await suite.kit.signInAsMember(a, ['orders.customers.view']);
+
+    // Act
+    const answer = await suite.kit.restRaw('GET', '/customers/export?view=repeat');
+    const text = new TextDecoder().decode(answer.bytes);
+    const rows = await suite.kit.activityOf(a, ACTIVITY_ACTIONS.CUSTOMERS_EXPORTED);
+
+    // Assert
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get('content-type')).toContain('text/csv');
+    expect(answer.headers.get(CUSTOMERS_EXPORT_TRUNCATED_HEADER)).toBe('false');
+    expect(text.split('\r\n').filter((line) => line !== '')).toHaveLength(2);
+    expect(text).toContain(`'=cmd()`);
+    expect(text).toContain('0555 •• •• 11');
+    expect(text).not.toContain(SHARED_PHONE);
+    expect(rows[0]?.diff).toEqual({ rowCount: 1, truncated: false });
+  });
+
+  it("never exports the other business's customers", async () => {
+    // Arrange
+    await suite.kit.asOwner(suite.fixtures.b);
+
+    // Act
+    const answer = await suite.kit.restRaw('GET', '/customers/export');
+    const text = new TextDecoder().decode(answer.bytes);
+
+    // Assert
+    expect(text.split('\r\n').filter((line) => line !== '')).toHaveLength(2);
+    expect(text).not.toContain('cmd');
+  });
+});

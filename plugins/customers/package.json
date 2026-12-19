@@ -19,16 +19,20 @@
     "@cod/plugin-order-intake": "workspace:*",
     "@cod/plugin-platform-jobs": "workspace:*",
     "@cod/plugin-platform-outbox": "workspace:*",
+    "@cod/plugin-rate-limit": "workspace:*",
+    "@cod/plugin-rbac": "workspace:*",
     "@cod/plugin-spam": "workspace:*",
     "@cod/plugin-tenancy": "workspace:*",
     "@cod/shared": "workspace:*",
     "@nestjs/common": "12.4.0",
     "@vendure/core": "3.8.1",
-    "typeorm": "0.3.31"
+    "csv-stringify": "6.9.0",
+    "typeorm": "0.3.31",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cod/config": "workspace:*",
-    "@cod/plugin-rate-limit": "workspace:*",
+    "@cod/plugin-platform-partitions": "workspace:*",
     "@cod/testing": "workspace:*",
     "@types/node": "24.19.2",
     "typescript": "5.9.3",

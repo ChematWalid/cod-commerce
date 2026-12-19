@@ -57,6 +57,8 @@ export const ACTIVITY_ACTIONS = {
   ORDER_UPDATED: 'orders.order.updated',
   /** Staff placed an order (a duplicate, D4110); the diff names the new order. */
   ORDER_CREATED: 'orders.order.created',
+  /** Staff downloaded the customers CSV (D4708); the diff holds the row count only, never a buyer. */
+  CUSTOMERS_EXPORTED: 'customers.export',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -77,6 +79,9 @@ export const ACTIVITY_ENTITY_TYPES = {
   CANCEL_REASON: 'cancel-reason',
   CUSTOM_STATUS: 'custom-status',
   ORDER_SETTINGS: 'order-settings',
+  CUSTOMER: 'customer',
+  /** A customers export; one business's exports share its id, as `order-settings` does. */
+  CUSTOMER_EXPORT: 'customer-export',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */
