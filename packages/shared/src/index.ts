@@ -49,6 +49,7 @@ export * from './geo';
 export * from './delivery';
 export * from './phone/phone';
 export * from './spam';
+export * from './customers';
 export * from './dashboard/numbers';
 export * from './orders';
 export * from './events/order-status';
