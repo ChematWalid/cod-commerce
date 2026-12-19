@@ -1,5 +1,6 @@
 import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
+import { BuyerBanService } from '../application/buyer-ban.service';
 import { BuyerBans } from '../application/buyer-bans.service';
 import { HeldOrdersService } from '../application/held-orders.service';
 import { HELD_ORDERS, type HeldOrdersPort } from '../application/ports/held-orders.port';
@@ -47,6 +48,11 @@ export const SPAM_REVIEW_PROVIDERS: Provider[] = [
     useFactory: (blocks: SpamBlockStore, transactions: SpamTransactionPort, events: SpamBanEventsPort) =>
       new BuyerBans({ blocks, transactions, events }),
     inject: [SPAM_BLOCKS, SPAM_TRANSACTIONS, SPAM_BAN_EVENTS],
+  },
+  {
+    provide: BuyerBanService,
+    useFactory: (blocks: SpamBlockStore) => new BuyerBanService(blocks),
+    inject: [SPAM_BLOCKS],
   },
   {
     provide: HeldOrdersService,
