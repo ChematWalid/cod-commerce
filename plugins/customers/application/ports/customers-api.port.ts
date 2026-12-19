@@ -13,6 +13,11 @@ export interface CustomerReadStore {
   page(scope: TenantScope, query: CustomerQuery, offset: number, limit: number): Promise<CustomerRows>;
   /** The business's customer `id`; null for an unknown or another business's id. */
   findById(scope: TenantScope, id: string): Promise<CustomerRecord | null>;
+  /** The ban columns of the business's customers among `phones`. */
+  standingsOf(
+    scope: TenantScope,
+    phones: readonly string[],
+  ): Promise<readonly Pick<CustomerRecord, 'phoneE164' | 'isBanned' | 'banReason'>[]>;
   /** Sets the customer's note; false when the business has no customer `id`. */
   writeNote(scope: TenantScope, id: string, internalNote: string): Promise<boolean>;
 }

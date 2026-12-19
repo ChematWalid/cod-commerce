@@ -50,6 +50,7 @@ export function listWorld(rows: readonly CustomerRecord[] = [aRecord()], total =
       return Promise.resolve({ rows: rows.slice(0, limit), total });
     },
     findById: (_scope, id) => Promise.resolve(rows.find((row) => row.id === id) ?? null),
+    standingsOf: (_scope, phones) => Promise.resolve(rows.filter((row) => phones.includes(row.phoneE164))),
     writeNote(_scope, id, note) {
       notes.set(id, note);
       return Promise.resolve(rows.some((row) => row.id === id));

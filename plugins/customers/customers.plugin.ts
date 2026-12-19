@@ -6,6 +6,7 @@ import { SpamPlugin } from '@cod/plugin-spam';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { CustomerCallers } from './api/customer-callers';
+import { BuyerStandings } from './application/buyer-standings.service';
 import { CustomersController } from './api/customers.controller';
 import { CustomerEntity } from './infrastructure/customer.entity';
 import { CUSTOMERS_API_PROVIDERS } from './infrastructure/customers-api.providers';
@@ -30,6 +31,8 @@ import { configureCustomerRebuild } from './infrastructure/customer-rebuild.task
   ],
   entities: [CustomerEntity],
   providers: [...CUSTOMER_PROJECTION_PROVIDERS, ...CUSTOMERS_API_PROVIDERS, CustomerCallers],
+  // A buyer's ban standing, for the order lists and pages (D4706).
+  exports: [BuyerStandings],
   controllers: [CustomersController],
   configuration: configureCustomerRebuild,
   compatibility: '^3.8.0',

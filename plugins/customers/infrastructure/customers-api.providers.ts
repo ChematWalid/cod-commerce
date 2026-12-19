@@ -1,4 +1,5 @@
 import type { Provider } from '@nestjs/common';
+import { BuyerStandings } from '../application/buyer-standings.service';
 import { CustomerBlockService } from '../application/customer-block.service';
 import { CustomerDetailService } from '../application/customer-detail.service';
 import { CustomerProjection } from '../application/customer-projection.service';
@@ -60,6 +61,11 @@ export const CUSTOMERS_API_PROVIDERS: Provider[] = [
     useFactory: (customers: CustomerReadStore, activity: CustomerActivityPort) =>
       new CustomerListService({ customers, activity }),
     inject: [CUSTOMER_READS, CUSTOMER_ACTIVITY],
+  },
+  {
+    provide: BuyerStandings,
+    useFactory: (customers: CustomerReadStore) => new BuyerStandings(customers),
+    inject: [CUSTOMER_READS],
   },
   { provide: ORDER_REACH, useClass: IntakeOrderReach },
   { provide: ORDER_CANCELS, useClass: OrderOpsCanceller },

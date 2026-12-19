@@ -1,6 +1,9 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { ACTIVITY_ACTIONS, CUSTOMERS_EXPORT_TRUNCATED_HEADER } from '@cod/shared';
+import { RequestTenantScope } from '@cod/plugin-tenancy';
+import { ACTIVITY_ACTIONS, CUSTOMERS_EXPORT_TRUNCATED_HEADER, toBusinessId } from '@cod/shared';
+import { RequestContextService } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { BuyerStandings } from '../../application/buyer-standings.service';
 import { customersSuite } from './customers-api-kit';
 
 const suite = customersSuite(953, { plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
@@ -140,5 +143,23 @@ describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
     // Assert
     expect(text.split('\r\n').filter((line) => line !== '')).toHaveLength(2);
     expect(text).not.toContain('cmd');
+  });
+
+  it("answers a phone's standing in its own business only (BuyerStandings, D4706)", async () => {
+    // Arrange
+    const ctx = await suite.kit.app.get(RequestContextService).create({ apiType: 'admin' });
+    const scopeOf = (businessId: string) => new RequestTenantScope(ctx, toBusinessId(businessId));
+    const standings = suite.kit.app.get(BuyerStandings);
+
+    // Act
+    const inA = await standings.byPhones(scopeOf(suite.fixtures.a.businessId), [BANNED_PHONE, SHARED_PHONE]);
+    const inB = await standings.byPhones(scopeOf(suite.fixtures.b.businessId), [BANNED_PHONE]);
+
+    // Assert
+    expect([...inA.values()]).toEqual([
+      { isBanned: true, banReason: 'abusive' },
+      { isBanned: false, banReason: null },
+    ]);
+    expect(inB.get(BANNED_PHONE)).toEqual({ isBanned: false, banReason: null });
   });
 });

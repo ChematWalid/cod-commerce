@@ -1,7 +1,7 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import type { CustomerSort, CustomerStatusGroup, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import type { SelectQueryBuilder } from 'typeorm';
+import { In, type SelectQueryBuilder } from 'typeorm';
 import type { CustomerReadStore, CustomerRows } from '../application/ports/customers-api.port';
 import type { CustomerQuery, CustomerRecord } from '../domain/customer-record';
 import { CustomerEntity } from './customer.entity';
@@ -76,6 +76,16 @@ export class TypeOrmCustomerReads implements CustomerReadStore {
 
   findById(scope: TenantScope, id: string): Promise<CustomerRecord | null> {
     return this.customers.findOne(scope, { id });
+  }
+
+  standingsOf(
+    scope: TenantScope,
+    phones: readonly string[],
+  ): Promise<Pick<CustomerRecord, 'phoneE164' | 'isBanned' | 'banReason'>[]> {
+    return this.customers.find(scope, {
+      select: { phoneE164: true, isBanned: true, banReason: true },
+      where: { phoneE164: In([...phones]) },
+    });
   }
 
   async writeNote(scope: TenantScope, id: string, internalNote: string): Promise<boolean> {
