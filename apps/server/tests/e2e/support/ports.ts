@@ -47,4 +47,8 @@ export const E2E_PORTS = {
   p4SpamRulesEval: 3087,
   /** P4.S6's rule quality hints (Task 5): a draft replayed over a store's recent orders. */
   p4SpamRulesBacktest: 3088,
+  /** P4.S7's customers isolation rows: two businesses' buyers, store reach, masking, the deny matrix. */
+  p4CustomersIsolation: 3089,
+  /** P4.S7's customer block (ban refusal across stores, cancel of unshipped orders) and projection ordering. */
+  p4CustomersBlock: 3090,
 } as const;
