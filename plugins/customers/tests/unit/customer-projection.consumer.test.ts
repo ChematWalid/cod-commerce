@@ -1,0 +1,105 @@
+import { type OutboxDelivery, OutboxParkError } from '@cod/plugin-platform-outbox';
+import { type OutboxPayload, type OutboxTopic, type TenantScope, toBusinessId } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import type { CustomerProjection, ProjectionOutcome } from '../../application/customer-projection.service';
+import { CustomerProjectionConsumer } from '../../infrastructure/customer-projection.consumer';
+
+const SCOPE: TenantScope = { businessId: toBusinessId('9601') };
+const PHONE = '+213661000201';
+
+const delivery = (topic: OutboxTopic, payload: OutboxPayload, aggregateId: string | null = null): OutboxDelivery => ({
+  outboxId: '77',
+  createdAt: '2026-12-01T10:00:00.000Z',
+  businessId: '9601',
+  storeId: null,
+  topic,
+  aggregateId,
+  payload,
+  consumer: 'customers-projection',
+  idempotencyKey: '77:customers-projection',
+  attempt: 1,
+});
+
+/** The consumer over a projection that records what it was asked; `fail` makes every call throw. */
+function consumerWith(options: { fail?: boolean; outcome?: ProjectionOutcome } = {}) {
+  const calls: string[] = [];
+  const projection = {
+    orderChanged: (_scope: TenantScope, id: string) => {
+      calls.push(`order:${id}`);
+      if (options.fail === true) return Promise.reject(new Error('lock timeout'));
+      return Promise.resolve(options.outcome ?? 'applied');
+    },
+    banChanged: (_scope: TenantScope, phone: string) => {
+      calls.push(`ban:${phone}`);
+      return Promise.resolve();
+    },
+  } as unknown as CustomerProjection;
+  const registry = { register: () => undefined } as never;
+  return { consumer: new CustomerProjectionConsumer(registry, projection), calls };
+}
+
+const BAN = { blockId: '5', phone: PHONE, deviceKey: null, reason: 'fake_orders' };
+const STATUS = {
+  orderId: '12',
+  codOrderId: '901',
+  storeId: '3',
+  from: 'Shipped',
+  to: 'Delivered',
+  at: '2026-12-01T10:00:00.000Z',
+  actorKind: 'carrier',
+};
+
+describe('customer projection consumer (D4700, D4706)', () => {
+  it('recounts the order a placed or status event names', async () => {
+    // Arrange
+    const { consumer, calls } = consumerWith();
+
+    // Act
+    await consumer.handle(delivery('order.placed', { orderId: '12' }, '900'), SCOPE);
+    await consumer.handle(delivery('order.status_changed', STATUS, '900'), SCOPE);
+
+    // Assert
+    expect(calls).toEqual(['order:900', 'order:901']);
+  });
+
+  it('re-reads the standing of a banned or unbanned phone and ignores a device ban', async () => {
+    // Arrange
+    const { consumer, calls } = consumerWith();
+    const device = { ...BAN, phone: null, deviceKey: '0b6f4c1e-7d1a-4c55-9a43-5f2a3c0e9b11' };
+
+    // Act
+    await consumer.handle(delivery('customer.banned', BAN), SCOPE);
+    await consumer.handle(delivery('customer.unbanned', BAN), SCOPE);
+    await consumer.handle(delivery('customer.banned', device), SCOPE);
+
+    // Assert
+    expect(calls).toEqual([`ban:${PHONE}`, `ban:${PHONE}`]);
+  });
+
+  it('parks a delivery whose payload can never be read', async () => {
+    // Arrange
+    const { consumer, calls } = consumerWith();
+
+    // Act
+    const noOrder = consumer.handle(delivery('order.placed', { orderId: '12' }, null), SCOPE);
+    const badStatus = consumer.handle(delivery('order.status_changed', { codOrderId: 'x' }), SCOPE);
+    const badBan = consumer.handle(delivery('customer.banned', { blockId: '5' }), SCOPE);
+
+    // Assert
+    await expect(noOrder).rejects.toBeInstanceOf(OutboxParkError);
+    await expect(badStatus).rejects.toBeInstanceOf(OutboxParkError);
+    await expect(badBan).rejects.toBeInstanceOf(OutboxParkError);
+    expect(calls).toEqual([]);
+  });
+
+  it('rethrows a failed recount so the outbox retries it', async () => {
+    // Arrange
+    const { consumer } = consumerWith({ fail: true });
+
+    // Act
+    const attempt = consumer.handle(delivery('order.placed', { orderId: '12' }, '900'), SCOPE);
+
+    // Assert
+    await expect(attempt).rejects.toThrow('lock timeout');
+  });
+});

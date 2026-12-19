@@ -1,0 +1,48 @@
+import type { TenantScope } from '@cod/shared';
+import type {
+  BuyerCounts,
+  CustomerCounterPatch,
+  CustomerStandingPatch,
+  PhoneStanding,
+} from '../../domain/customer-row';
+
+/** A buyer's orders, read from order-intake (D4701); customers never reads `cod_order`. */
+export interface BuyerOrdersPort {
+  /** The buyer's counters across the business; null when the phone has no order. */
+  statsOf(scope: TenantScope, phoneE164: string): Promise<BuyerCounts | null>;
+  /** The phone of the business's order; null for an unknown or another business's id. */
+  phoneOf(scope: TenantScope, codOrderId: string): Promise<string | null>;
+  /** Up to `limit` buyer phones of the business after `after`, ascending. */
+  phonesAfter(scope: TenantScope, after: string | null, limit: number): Promise<readonly string[]>;
+}
+
+/** A phone's ban, read from spam (D4704). */
+export interface BuyerBanPort {
+  standingOf(scope: TenantScope, phoneE164: string): Promise<PhoneStanding | null>;
+}
+
+/** The `cod_customer` rows; every call names the scope's business only. */
+export interface CustomerStore {
+  /** Makes the phone's row exist and locks it until the scope's transaction ends, so its writers take turns. */
+  lock(scope: TenantScope, phoneE164: string): Promise<void>;
+  writeCounters(scope: TenantScope, phoneE164: string, patch: CustomerCounterPatch): Promise<void>;
+  writeStanding(scope: TenantScope, phoneE164: string, patch: CustomerStandingPatch): Promise<void>;
+}
+
+/** Runs work in one transaction of the scope's business; `work` gets the transaction's scope. */
+export interface CustomerTransactions {
+  run<T>(scope: TenantScope, work: (tx: TenantScope) => Promise<T>): Promise<T>;
+}
+
+/** Every business, a page at a time, each as a scope the rebuild runs in. */
+export interface CustomerBusinesses {
+  /** Up to `limit` businesses with an id above `afterId`, ascending. */
+  after(afterId: string | undefined, limit: number): Promise<readonly TenantScope[]>;
+}
+
+/** Injection tokens of the ports above. */
+export const BUYER_ORDERS: unique symbol = Symbol('BuyerOrdersPort');
+export const BUYER_BANS: unique symbol = Symbol('BuyerBanPort');
+export const CUSTOMER_STORE: unique symbol = Symbol('CustomerStore');
+export const CUSTOMER_TRANSACTIONS: unique symbol = Symbol('CustomerTransactions');
+export const CUSTOMER_BUSINESSES: unique symbol = Symbol('CustomerBusinesses');

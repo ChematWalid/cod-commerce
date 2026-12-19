@@ -1,0 +1,77 @@
+import type { SpamBlockReason } from '@cod/shared';
+
+/** A buyer's orders counted business-wide, as order-intake's reader sums them (D4701). */
+export interface BuyerCounts {
+  readonly ordersCount: number;
+  readonly inProgressCount: number;
+  readonly deliveredCount: number;
+  readonly returnedCount: number;
+  readonly canceledCount: number;
+  readonly spent: number;
+  readonly firstOrderAt: Date;
+  readonly lastOrderAt: Date;
+  readonly lastReturnedAt: Date | null;
+  readonly storeIds: readonly string[];
+  readonly name: string;
+  readonly wilayaCode: string;
+  readonly communeOns: number;
+}
+
+/** A phone's ban as spam answers it. */
+export interface PhoneStanding {
+  readonly reason: SpamBlockReason;
+  readonly since: Date;
+}
+
+/** The order columns of a customer row; the note and ban columns are never part of it. */
+export interface CustomerCounterPatch {
+  readonly ordersCount: number;
+  readonly inProgressCount: number;
+  readonly deliveredCount: number;
+  readonly returnedCount: number;
+  readonly canceledCount: number;
+  readonly spent: number;
+  readonly firstOrderAt: Date | null;
+  readonly lastOrderAt: Date | null;
+  readonly lastReturnedAt: Date | null;
+  readonly storeIds: string[];
+  /** Absent when the phone has no order left: the row keeps the contact it last had. */
+  readonly name?: string;
+  readonly wilayaCode?: string;
+  readonly communeOns?: number;
+}
+
+/** The ban columns of a customer row. */
+export interface CustomerStandingPatch {
+  readonly isBanned: boolean;
+  readonly banReason: SpamBlockReason | null;
+  readonly bannedAt: Date | null;
+}
+
+const NO_ORDERS: CustomerCounterPatch = {
+  ordersCount: 0,
+  inProgressCount: 0,
+  deliveredCount: 0,
+  returnedCount: 0,
+  canceledCount: 0,
+  spent: 0,
+  firstOrderAt: null,
+  lastOrderAt: null,
+  lastReturnedAt: null,
+  storeIds: [],
+};
+
+/**
+ * The counter columns for `counts`, recounted from the orders, never a delta (D4700), so a retried or late event
+ * writes the same row. A phone without orders (its order's contact was edited to another number) counts zero.
+ */
+export function counterPatchOf(counts: BuyerCounts | null): CustomerCounterPatch {
+  return counts === null ? NO_ORDERS : { ...counts, storeIds: [...counts.storeIds] };
+}
+
+/** The ban columns for the phone's current standing (D4706): state, never the event that triggered the read. */
+export function standingPatchOf(standing: PhoneStanding | null): CustomerStandingPatch {
+  return standing === null
+    ? { isBanned: false, banReason: null, bannedAt: null }
+    : { isBanned: true, banReason: standing.reason, bannedAt: standing.since };
+}
