@@ -19,6 +19,7 @@ const GEO_ENTRY = 'plugins/geo/index.ts';
 const DELIVERY_PRICING_ENTRY = 'plugins/delivery-pricing/index.ts';
 const ORDER_INTAKE_ENTRY = 'plugins/order-intake/index.ts';
 const SPAM_ENTRY = 'plugins/spam/index.ts';
+const ORDER_OPS_ENTRY = 'plugins/order-ops/index.ts';
 const ADAPTER = `${BAD}/infrastructure/adapter.ts`;
 const OWN_ENTRY = `${BAD}/index.ts`;
 /** Code parked where the permission and data access gates do not scan: production code must not import it. */
@@ -65,6 +66,8 @@ export const BAD_FIXTURE_VIOLATIONS: readonly ArchitectureViolation[] = [
   violation('order-intake-entry-infra-only', 'application/uses-order-intake-package.ts', ORDER_INTAKE_ENTRY),
   violation('spam-entry-infra-only', 'api/uses-spam-package.ts', SPAM_ENTRY),
   violation('spam-entry-infra-only', 'application/uses-spam-package.ts', SPAM_ENTRY),
+  violation('order-ops-entry-infra-only', 'api/uses-order-ops-package.ts', ORDER_OPS_ENTRY),
+  violation('order-ops-entry-infra-only', 'application/uses-order-ops-package.ts', ORDER_OPS_ENTRY),
   violation(
     'no-intake-test-kits-outside-order-ops-tests',
     'tests/unit/uses-intake-kit.ts',
