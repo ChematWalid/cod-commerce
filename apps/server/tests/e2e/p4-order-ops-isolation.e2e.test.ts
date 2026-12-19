@@ -159,10 +159,11 @@ describe('P4 isolation: a business sees and acts on only its own orders and orde
     expect(await snapshotOf('b')).toEqual(before.b);
   });
 
-  it("changes no row of either business's orders: status, spam flag and schedule stay as placed", async () => {
+  it("changes no row of either business's seeded order: status, spam flag and schedule stay as placed", async () => {
+    // Own-business create and duplicate cells add orders of their own, so only the seeded ones are read.
     const rows = await sql().query<{ status: string; isSpam: boolean; scheduledAt: Date | null }[]>(
-      'SELECT status, "isSpam", "scheduledAt" FROM cod_order WHERE "businessId" = ANY($1::bigint[])',
-      [[world.a.businessId, world.b.businessId]],
+      'SELECT status, "isSpam", "scheduledAt" FROM cod_order WHERE id = ANY($1::bigint[])',
+      [[ORDER_OPS_WORLDS.get('A')?.orderId ?? '', ORDER_OPS_WORLDS.get('B')?.orderId ?? '']],
     );
 
     expect(rows).toHaveLength(2);

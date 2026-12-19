@@ -1,4 +1,5 @@
 import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
+import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { type TenantScope, toBusinessId } from '@cod/shared';
 import type { createPluginTestEnvironment } from '@cod/testing';
@@ -26,9 +27,10 @@ export const CATALOG_IMPORT_TEST_PLUGIN = CatalogImportPlugin.init({
 
 /**
  * Order-ops and the modules it imports beyond intake's chain: catalog-import's bucket and writers, and geo's town
- * directory the export names communes from (the intake HTTP suite already boots geo).
+ * directory the export names communes from (the intake HTTP suite already boots geo), and delivery-pricing, whose
+ * entities Vendure registers only from the top-level plugin list (the business-creation hook writes a fee group).
  */
-export const ORDER_OPS_TEST_PLUGINS = [CATALOG_IMPORT_TEST_PLUGIN, GeoPlugin, OrderOpsPlugin];
+export const ORDER_OPS_TEST_PLUGINS = [CATALOG_IMPORT_TEST_PLUGIN, GeoPlugin, DeliveryPricingPlugin, OrderOpsPlugin];
 
 /**
  * A Vendure test server with order-ops after the order intake chain it imports (intake, the outbox, tenancy and the
