@@ -65,6 +65,17 @@ export class ProvinceReadService implements TownDirectory {
     return { ...province, towns: province.towns?.map((town) => narrowTown(town, availability)) };
   }
 
+  /**
+   * The wilaya's communes as the store `storeId` offers them, for a caller that already holds the store (the merchant
+   * order form, P4.S3): no signature, so it never takes a store id from a request. None for an unknown wilaya.
+   */
+  async storeTownsOf(storeId: StoreId, provinceCode: WilayaCode): Promise<readonly Town[]> {
+    const province = (await this.catalogOnce()).withTowns(provinceCode);
+    if (province === undefined) return [];
+    const availability = await this.availabilityOf(storeId, province);
+    return (province.towns ?? []).map((town) => narrowTown(town, availability));
+  }
+
   /** The ONS codes of the wilaya's communes, ascending; none for a wilaya the reference data does not hold. */
   async townsOf(provinceCode: WilayaCode): Promise<readonly number[]> {
     const province = (await this.catalogOnce()).withTowns(provinceCode);

@@ -13,6 +13,7 @@ export const ORDER_ACTIVITY_FIELDS = [
   'isSpam',
   'deviceId',
   'comments',
+  'customFields',
 ] as const;
 /** Cancel reason fields a `cancel-reason` activity row may name as changed. */
 export const CANCEL_REASON_ACTIVITY_FIELDS = ['name', 'color', 'askForNote', 'archived'] as const;

@@ -19,6 +19,8 @@ export const OUTBOX_TOPICS = [
   'customer.banned',
   'customer.unbanned',
   'spam.daily-summary',
+  'order.edited',
+  'order.contact_edited',
 ] as const;
 
 /** One of {@link OUTBOX_TOPICS}. */

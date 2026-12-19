@@ -169,6 +169,108 @@ tests:
               summary: Visitor page views are dropped because Valkey is above half its maxmemory
               description: Analytics and live counts are incomplete. Find what holds Valkey's memory (spool, queues, cache) before it reaches 80 %.
 
+  - name: Order read model drift notifies after a nightly run that found some
+    interval: 1h
+    input_series:
+      - series: 'order_read_model_drift_total{job="cod/cod-worker"}'
+        values: '0 0 0 0 3 3 3 3'
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: OrderReadModelDrift
+        exp_alerts: []
+      - eval_time: 5h
+        alertname: OrderReadModelDrift
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The order read model drifted from Vendure's order states
+              description: Some cod_order rows hold another status than their Vendure order. See docs/ops/runbook.md "Order operations".
+
+  - name: Order edit refusals notify above 30 % with traffic, and a moved total does not count
+    interval: 1m
+    input_series:
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="ok", kind="items"}'
+        values: '0+4x40 160+1x20'
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="stale_409", kind="items"}'
+        values: '0+20x60'
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="refused:order-ops.order-not-editable", kind="items"}'
+        values: '0x40 0+4x20'
+      - series: 'order_ops_edit_duration_seconds_count{job="cod/cod-api", outcome="ok"}'
+        values: '0+4x40 160+1x20'
+      - series: 'order_ops_edit_duration_seconds_count{job="cod/cod-api", outcome="stale_409"}'
+        values: '0+20x60'
+      - series: 'order_ops_edit_duration_seconds_count{job="cod/cod-api", outcome="refused:order-ops.order-not-editable"}'
+        values: '0x40 0+4x20'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: OrderEditRefusalSpike
+        exp_alerts: []
+      - eval_time: 58m
+        alertname: OrderEditRefusalSpike
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: More than 30 % of order edits are refused or fail
+              description: Agents cannot edit orders. Check the refusal codes on the Order ops dashboard, then the api logs for order_ops.edit.refused and order_ops.edit.failed.
+
+  - name: Order edit refusals stay quiet below 10 edits, however many kinds each edit touches
+    interval: 1m
+    input_series:
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="refused:order-ops.order-not-editable", kind="items"}'
+        values: '0+1x30'
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="refused:order-ops.order-not-editable", kind="buyer"}'
+        values: '0+1x30'
+      - series: 'order_ops_edits_total{job="cod/cod-api", outcome="refused:order-ops.order-not-editable", kind="note"}'
+        values: '0+1x30'
+      - series: 'order_ops_edit_duration_seconds_count{job="cod/cod-api", outcome="refused:order-ops.order-not-editable"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: OrderEditRefusalSpike
+        exp_alerts: []
+
+  - name: Dashboard order refusals notify above 30 % with traffic
+    interval: 1m
+    input_series:
+      - series: 'order_ops_dashboard_orders_total{job="cod/cod-api", source="create", outcome="ok"}'
+        values: '0+2x30 60+1x20'
+      - series: 'order_ops_dashboard_orders_total{job="cod/cod-api", source="create", outcome="error"}'
+        values: '0x30 0+3x20'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: DashboardOrderRefusalSpike
+        exp_alerts: []
+      - eval_time: 48m
+        alertname: DashboardOrderRefusalSpike
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: More than 30 % of dashboard creates and duplicates are refused or fail
+              description: Merchants cannot enter orders by hand. Check the api logs for order_ops.placement.refused and order_ops.placement.failed.
+
+  - name: A pre-confirm check that threw notifies
+    interval: 1m
+    input_series:
+      - series: 'order_ops_pre_confirm_total{job="cod/cod-api", check="stock", result="ok"}'
+        values: '0+1x30'
+      - series: 'order_ops_pre_confirm_total{job="cod/cod-api", check="stock", result="failed"}'
+        values: '0x10 1+0x20'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: PreConfirmCheckFailing
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PreConfirmCheckFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: A pre-confirm check threw instead of answering
+              description: Confirms are blocked while the check fails. Find the check id in the order_ops.pre_confirm.failed log line.
+
   - name: A spam hold-rate spike pages in the day once 30 % of busy traffic is held for 15 minutes
     interval: 1m
     input_series:
@@ -281,6 +383,71 @@ tests:
             exp_annotations:
               summary: A spam scheduled task has not succeeded on time
               description: Daily summaries are not sent, or expired holds are not purged. Check the worker logs for the task id.
+
+  - name: Order exports notify after more than 3 failures in 30 minutes; a refused filter and few failures stay quiet
+    interval: 1m
+    input_series:
+      - series: 'order_export_jobs_total{job="cod/cod-api", outcome="failed", format="csv"}'
+        values: '0x10 1 2 3 4 5 5x40'
+      - series: 'order_export_jobs_total{job="cod/cod-api", outcome="too_many_rows", format="csv"}'
+        values: '0+10x60'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: OrderExportFailures
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: OrderExportFailures
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: More than 3 order exports failed in 30 minutes
+              description: Merchants cannot download their orders. Check the logs for order-export.failed (errorCode, errorClass), then docs/ops/runbook.md "Orders list and exports".
+      - eval_time: 55m
+        alertname: OrderExportFailures
+        exp_alerts: []
+
+  - name: The orders list notifies when its p95 stays over 300 ms and stays quiet when it is fast
+    interval: 1m
+    input_series:
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="0.1"}'
+        values: '0+0x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="0.5"}'
+        values: '0+10x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="counts", le="0.1"}'
+        values: '0+0x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="counts", le="0.5"}'
+        values: '0+0x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="counts", le="+Inf"}'
+        values: '0+0x40'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: OrderListSlow
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: OrderListSlow
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The orders list p95 is over 300 ms
+              description: A filter may have lost its index or Postgres is slow. Check the list panels by kind and reach, then docs/ops/runbook.md "Orders list and exports".
+
+  - name: A fast orders list stays quiet
+    interval: 1m
+    input_series:
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="0.1"}'
+        values: '0+10x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="0.5"}'
+        values: '0+10x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="+Inf"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: OrderListSlow
+        exp_alerts: []
 
   - name: Customer projection failures sustained for 15 minutes notify; a short burst stays quiet
     interval: 1m

@@ -11,6 +11,7 @@ import {
   toSnowflake,
 } from '@cod/shared';
 import { type CancelMode, cancelReasonOf, STAFF_CANCEL } from '../domain/cancel-policy';
+import { cancelReasonGroupOf } from '../domain/signals/classify';
 import { editEntryOf } from '../domain/changed-fields';
 import { NO_REASON_GIVEN } from '../domain/constants';
 import {
@@ -221,12 +222,12 @@ export class OrderActionsService {
   /** The cancel to record: reason ids are looked up among the business's own, so a foreign id is unknown. */
   private async cancelOf(scope: TenantScope, request: CancelOrderRequest, mode: CancelMode): Promise<CancelDetails> {
     const [settings, reasons] = await Promise.all([this.ports.settings.get(scope), this.ports.reasons.list(scope)]);
-    const reasonId = request.cancelReasonId;
+    const reason = reasons.find((row) => row.id === request.cancelReasonId) ?? null;
     const facts = {
       requireReason: settings.requireCancelReason,
-      reasonsConfigured: reasons.some((reason) => !reason.archived),
-      reasonId,
-      reason: reasons.find((reason) => reason.id === reasonId) ?? null,
+      reasonsConfigured: reasons.some((row) => !row.archived),
+      reasonId: request.cancelReasonId,
+      reason,
       note: request.note,
     };
     const outcome = cancelReasonOf(facts, mode);
@@ -234,6 +235,7 @@ export class OrderActionsService {
       reasonId: outcome === NO_REASON_GIVEN ? null : outcome.reasonId,
       note: request.note ?? null,
       source: mode.source,
+      reasonGroup: cancelReasonGroupOf(reason?.name ?? null),
     };
   }
 

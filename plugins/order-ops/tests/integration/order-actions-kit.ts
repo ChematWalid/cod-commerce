@@ -1,24 +1,33 @@
+import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
 import type { StoreFixture } from '@cod/testing';
 import gql from 'graphql-tag';
+import { randomUUID } from 'node:crypto';
 import { beforeAll } from 'vitest';
 import { type IntakeSuite, intakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import { aStockLocation, aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_EVENT_SCHEMA } from '../../infrastructure/order-event-schema';
 import { OrderOpsPlugin } from '../../order-ops.plugin';
+import { CATALOG_IMPORT_TEST_PLUGIN } from './order-ops-kit';
 import { orderProcessKit } from './order-process-kit';
 import { type RbacModules, type RestAnswer, SettingsApiKit } from './settings-api-kit';
 
-/** A GraphQL call's data, or the first error's code. */
+/** A GraphQL call's data, or the first error's code and extensions. */
 export interface GqlOutcome {
   readonly code: string | undefined;
   readonly data: Record<string, unknown> | null;
+  readonly extensions?: Readonly<Record<string, unknown>>;
 }
+
+/** A fresh idempotency key header for one dashboard placement (D4300). */
+export const keyed = (key: string = randomUUID()): Record<string, string> => ({ [IDEMPOTENCY_KEY_HEADER]: key });
 
 /** Enough units for every order a file places. */
 const stock = { listPrice: 2_500, stockOnHand: 50 } as const;
 
 interface ClientErrorShape {
-  readonly response?: { readonly errors?: readonly { readonly extensions?: { readonly code?: string } }[] };
+  readonly response?: {
+    readonly errors?: readonly { readonly extensions?: { readonly code?: string } & Record<string, unknown> }[];
+  };
 }
 
 /**
@@ -27,7 +36,7 @@ interface ClientErrorShape {
  */
 export const orderActionsSuite = (snowflakeWorkerId: number, appEnv: string, rbac: RbacModules): IntakeSuite =>
   intakeSuite(snowflakeWorkerId, appEnv, {
-    extra: [...rbac.plugins, OrderOpsPlugin],
+    extra: [...rbac.plugins, CATALOG_IMPORT_TEST_PLUGIN, OrderOpsPlugin],
     partitionedSchemas: [...rbac.partitionedSchemas, ORDER_EVENT_SCHEMA],
   });
 
@@ -67,7 +76,8 @@ export function orderActionsKit(suite: IntakeSuite) {
       const data = await suite.environment.adminClient.query<Record<string, unknown>>(gql(document), variables);
       return { code: undefined, data };
     } catch (error: unknown) {
-      return { code: (error as ClientErrorShape).response?.errors?.[0]?.extensions?.code, data: null };
+      const extensions = (error as ClientErrorShape).response?.errors?.[0]?.extensions;
+      return { code: extensions?.code, data: null, ...(extensions === undefined ? {} : { extensions }) };
     }
   };
 

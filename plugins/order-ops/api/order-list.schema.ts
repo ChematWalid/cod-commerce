@@ -1,0 +1,66 @@
+import gql from 'graphql-tag';
+
+/**
+ * The merchant orders list on the Admin API (D4200), concatenated into `orderOpsAdminApiSchema`. `query` is the list's
+ * URL state as JSON, read with the shared `orderListQuerySchema` (D4214) like `GET /orders`; `status` is the
+ * `cod_order` state as intake lists it.
+ */
+export const orderListAdminApiSchema = gql`
+  type CodOrderListRow {
+    id: String!
+    orderId: String!
+    orderNumber: String
+    storeId: String!
+    status: String!
+    customStatusId: String
+    isSpam: Boolean!
+    isDuplicate: Boolean!
+    "Earlier orders of the buyer's phone in the store when this one was placed, cancelled ones left out (D4212)."
+    buyerOrdersBefore: Int!
+    assigneeId: String
+    wilayaCode: String!
+    communeOns: Int!
+    address: String
+    deliveryType: String!
+    phoneE164: String!
+    customerName: String!
+    itemCount: Int!
+    total: Int!
+    discountTotal: Int!
+    hasDiscount: Boolean!
+    source: String!
+    channel: String!
+    signals: [String!]!
+    cancelReasonId: String
+    createdAt: DateTime!
+    statusSince: DateTime!
+    scheduledAt: DateTime
+    confirmedAt: DateTime
+  }
+
+  type CodOrderListPageInfo {
+    startCursor: String
+    endCursor: String
+    hasNextPage: Boolean!
+    hasPreviousPage: Boolean!
+  }
+
+  "A tab's count; \`capped\` when an assigned-only part reached the cap, so the real number is higher (D4202)."
+  type CodOrderTabCount {
+    tab: String!
+    count: Int!
+    capped: Boolean!
+  }
+
+  "\`totalCount\` is set for an unfiltered tab only (D4201)."
+  type CodOrderListPage {
+    items: [CodOrderListRow!]!
+    pageInfo: CodOrderListPageInfo!
+    totalCount: CodOrderTabCount
+  }
+
+  extend type Query {
+    codOrderList(query: JSON): CodOrderListPage!
+    codOrderCounts(query: JSON): [CodOrderTabCount!]!
+  }
+`;

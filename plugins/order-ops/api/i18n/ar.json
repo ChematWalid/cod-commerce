@@ -24,6 +24,43 @@
     "order-ops-order-out-of-stock": "لا يمكن إنشاء الطلب: بعض المنتجات غير متوفرة أو نفد مخزونها.",
     "order-ops-delivery-unavailable": "المتجر لا يوصل إلى هذه البلدية.",
     "order-ops-order-changed": "تغيرت طلبات المشتري أو العروض في هذه الأثناء. راجع المجاميع وحاول مرة أخرى.",
-    "order-ops-store-unavailable": "لا يمكن لهذا المتجر استقبال الطلبات حالياً: إنه مؤرشف أو الدفع عند الاستلام غير مُعدّ."
+    "order-ops-store-unavailable": "لا يمكن لهذا المتجر استقبال الطلبات حالياً: إنه مؤرشف أو الدفع عند الاستلام غير مُعدّ.",
+    "order-ops-idempotency-key-required": "انتهت صلاحية هذا النموذج. أعد تحميل الصفحة وحاول مرة أخرى.",
+    "order-ops-idempotency-key-reused": "سبق استخدام هذا النموذج لطلب آخر. أعد تحميل الصفحة وحاول مرة أخرى.",
+    "order-ops-idempotency-claim-unfinished": "ما زال هذا الطلب قيد الإنشاء. انتظر قليلاً وحاول مرة أخرى.",
+    "order-ops-order-not-editable": "لم يعد بالإمكان تعديل هذا الطلب: خرج للتوصيل أو أُغلق.",
+    "order-ops-nothing-to-edit": "لم يتغيّر أي شيء.",
+    "order-ops-edit-variant-unavailable": "بعض منتجات هذا الطلب غير متوفرة الآن.",
+    "order-ops-order-total-changed": "تغيّر المجموع منذ أن راجعته. راجع المجموع الجديد ثم احفظ مرة أخرى.",
+    "order-ops-edit-payment-locked": "تمت تسوية دفع هذا الطلب، فلا يمكن تغيير مجموعه.",
+    "order-ops-manual-discount-exceeds-goods": "الخصومات اليدوية ستتجاوز سعر المنتجات.",
+    "order-ops-manual-discount-not-found": "هذا الخصم غير موجود في هذا الطلب.",
+    "order-ops-discount-permission-required": "تغيير سعر التوصيل يتطلب صلاحية تغيير أسعار الطلبات.",
+    "order-ops-client-history-refused": "لا يمكن عرض سجل المشتري لهذا الطلب.",
+    "order-ops-list-store-refused": "لا يمكنك الاطلاع على طلبات هذا المتجر.",
+    "order-ops-list-cursor-invalid": "رابط هذه الصفحة لم يعد صالحاً. عد إلى الصفحة الأولى.",
+    "order-ops-list-filter-invalid": "لا يمكن تطبيق أحد عوامل التصفية.",
+    "order-ops-export-too-many-rows": "هذا التصدير يجد أكثر من 20000 طلب. ضيّق عوامل التصفية وحاول مرة أخرى.",
+    "order-ops-export-not-found": "التصدير غير موجود.",
+    "order-ops-bulk-internal": "تعذّر تغيير هذا الطلب. حاول مرة أخرى."
+  },
+  "order-ops": {
+    "export": {
+      "order-number": "رقم الطلب",
+      "created-at": "التاريخ",
+      "status": "الحالة",
+      "customer-name": "الزبون",
+      "phone": "الهاتف",
+      "wilaya": "الولاية",
+      "commune": "البلدية",
+      "address": "العنوان",
+      "delivery-type": "التوصيل",
+      "item-count": "المنتجات",
+      "subtotal": "المجموع الفرعي",
+      "discount": "الخصم",
+      "shipping": "سعر التوصيل",
+      "total": "المجموع",
+      "offers": "العروض والرموز"
+    }
   }
 }

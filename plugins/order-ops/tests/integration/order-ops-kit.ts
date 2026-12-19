@@ -1,3 +1,6 @@
+import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
+import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
+import { GeoPlugin } from '@cod/plugin-geo';
 import { type TenantScope, toBusinessId } from '@cod/shared';
 import type { createPluginTestEnvironment } from '@cod/testing';
 import { orderIntakeTestEnvironment } from '../../../order-intake/tests/integration/order-intake-test-plugins';
@@ -15,6 +18,20 @@ export const sqlStateOf = (attempt: Promise<unknown>): Promise<unknown> =>
     (error: unknown) => (error as { code?: unknown }).code,
   );
 
+/** Catalog-import with objects in memory: order-ops writes its exports to its private bucket (D4208). */
+export const CATALOG_IMPORT_TEST_PLUGIN = CatalogImportPlugin.init({
+  objectStorage: { kind: 'memory' },
+  linkScraper: 'fixture',
+  appEnv: 'test',
+});
+
+/**
+ * Order-ops and the modules it imports beyond intake's chain: catalog-import's bucket and writers, and geo's town
+ * directory the export names communes from (the intake HTTP suite already boots geo), and delivery-pricing, whose
+ * entities Vendure registers only from the top-level plugin list (the business-creation hook writes a fee group).
+ */
+export const ORDER_OPS_TEST_PLUGINS = [CATALOG_IMPORT_TEST_PLUGIN, GeoPlugin, DeliveryPricingPlugin, OrderOpsPlugin];
+
 /**
  * A Vendure test server with order-ops after the order intake chain it imports (intake, the outbox, tenancy and the
  * partition registry that creates the current `order_event` partitions), registered after intake so its process is
@@ -23,7 +40,7 @@ export const sqlStateOf = (attempt: Promise<unknown>): Promise<unknown> =>
 export function orderOpsTestEnvironment(snowflakeWorkerId: number): ReturnType<typeof createPluginTestEnvironment> {
   return orderIntakeTestEnvironment(snowflakeWorkerId, `test-order-ops-${String(snowflakeWorkerId)}`, {
     plugins: [],
-    after: [OrderOpsPlugin],
+    after: ORDER_OPS_TEST_PLUGINS,
     partitionedSchemas: [ORDER_EVENT_SCHEMA],
   });
 }

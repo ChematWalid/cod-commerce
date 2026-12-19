@@ -314,3 +314,1747 @@ msgstr "هذا السبب لم يعد موجوداً. أعد تحميل الصف
 #. js-lingui-explicit-id
 msgid "order-ops.custom-status-unknown"
 msgstr "هذه الحالة لم تعد موجودة. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-cancel"
+msgstr "إلغاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-discount"
+msgstr "إضافة تخفيض"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-duplicate"
+msgstr "تكرار الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-mark-spam"
+msgstr "تصنيف كرسائل مزعجة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-restore"
+msgstr "استعادة الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-schedule"
+msgstr "جدولة مكالمة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-set-status"
+msgstr "تعيين حالة مخصصة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-trust-device"
+msgstr "الوثوق بهذا الجهاز"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-unschedule"
+msgstr "إزالة الجدولة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-fulfilment-first"
+msgstr "ألغِ الشحنة أولًا ثم الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-note-required"
+msgstr "هذا السبب يتطلب ملاحظة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-reason-archived"
+msgstr "هذا السبب مؤرشف. اختر سببًا آخر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-reason-required"
+msgstr "اختر سببًا لإلغاء هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-address"
+msgstr "العنوان"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-callback"
+msgstr "موعد المكالمة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-commune"
+msgstr "البلدية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-custom-fields"
+msgstr "الحقول المخصصة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-custom-status"
+msgstr "الحالة المخصصة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-delivery-type"
+msgstr "نوع التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-discount"
+msgstr "التخفيض"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-items"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-name"
+msgstr "اسم المشتري"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-note"
+msgstr "الملاحظة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-phone"
+msgstr "الهاتف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-shipping"
+msgstr "سعر التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-shipping-source"
+msgstr "مصدر سعر التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-status"
+msgstr "الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-total"
+msgstr "المجموع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.client-history-refused"
+msgstr "لا يمكن عرض سجل المشتري لهذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.comment-limit-reached"
+msgstr "بلغ هذا الطلب الحد الأقصى من التعليقات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.confirm-blocked"
+msgstr "لا يمكن تأكيد الطلب بعد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-canceled"
+msgstr "التوصيل ملغى"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-delivered"
+msgstr "تم التسليم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-in-transit"
+msgstr "في الطريق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-not-shipped"
+msgstr "لم يُشحن"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-partially-delivered"
+msgstr "تسليم جزئي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-returned"
+msgstr "مُرجَع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-assigned"
+msgstr "مكلّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-assignee"
+msgstr "مكلّف به"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-ban"
+msgstr "حظر هذا المشتري"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-address"
+msgstr "العنوان"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-delivery"
+msgstr "التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-name"
+msgstr "الاسم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-note"
+msgstr "ملاحظة المشتري"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-phone"
+msgstr "الهاتف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-place"
+msgstr "الولاية ورمز البلدية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-buyer-title"
+msgstr "المشتري"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-confirm"
+msgstr "إلغاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-no-reason"
+msgstr "بدون سبب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-note"
+msgstr "ملاحظة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-reason"
+msgstr "السبب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-title"
+msgstr "إلغاء هذا الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-canceled"
+msgstr "تم إلغاء الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-channel-dashboard"
+msgstr "لوحة التحكم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-channel-integration"
+msgstr "تكامل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-channel-storefront"
+msgstr "المتجر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-column-product"
+msgstr "المنتج"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-column-quantity"
+msgstr "الكمية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-column-total"
+msgstr "المجموع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-column-unit-price"
+msgstr "سعر الوحدة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-add"
+msgstr "إضافة تعليق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-added"
+msgstr "تمت إضافة التعليق."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-delete"
+msgstr "حذف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-deleted"
+msgstr "تم حذف التعليق."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-label"
+msgstr "أضف تعليقاً"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comment-staff"
+msgstr "عضو في الفريق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comments-empty"
+msgstr "لا توجد تعليقات بعد. فريقك فقط يراها."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-comments-title"
+msgstr "التعليقات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-confirm"
+msgstr "تأكيد الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-confirmed"
+msgstr "تم تأكيد الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-confirmed-at"
+msgstr "تاريخ التأكيد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-address"
+msgstr "العنوان"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-edit"
+msgstr "تعديل بيانات الاتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-name"
+msgstr "الاسم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-phone"
+msgstr "الهاتف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-saved"
+msgstr "تم حفظ بيانات الاتصال."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-contact-title"
+msgstr "تعديل بيانات الاتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-created"
+msgstr "تاريخ الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-delivery-home"
+msgstr "إلى المنزل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-delivery-stopdesk"
+msgstr "استلام من مكتب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-added"
+msgstr "تمت إضافة التخفيض."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-amount"
+msgstr "المبلغ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-manual"
+msgstr "تخفيض"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-note"
+msgstr "السبب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-note-hint"
+msgstr "يراه فريقك في الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-offer"
+msgstr "تخفيض عرض"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-remove"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-remove-body"
+msgstr "سيُزال التخفيض \"{name}\" من الطلب ويعود المجموع إلى الارتفاع."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-remove-named"
+msgstr "إزالة التخفيض {note}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-remove-title"
+msgstr "إزالة هذا التخفيض؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-removed"
+msgstr "تمت إزالة التخفيض."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-title"
+msgstr "إضافة تخفيض"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-discount-unit"
+msgstr "د.ج"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-dispatch"
+msgstr "إرسال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-dispatch-hint"
+msgstr "متاح بعد ربط شركات التوصيل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-edit"
+msgstr "تعديل الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-amount"
+msgstr "أدخل عدداً صحيحاً من الدنانير أكبر من الصفر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-body"
+msgstr "اكتب تعليقاً أولاً."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-date"
+msgstr "اختر التاريخ والوقت."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-name"
+msgstr "أدخل الاسم."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-note"
+msgstr "أضف ملاحظة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-number"
+msgstr "أدخل أرقاماً فقط في الحقول الرقمية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-phone"
+msgstr "أدخل رقم الهاتف."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-reason"
+msgstr "اختر سبباً."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-error-status"
+msgstr "اختر حالة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-field-none"
+msgstr "غير محدد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-field-required"
+msgstr "(مطلوب)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-fields-missing"
+msgstr "ما زال ناقصاً:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-fields-saved"
+msgstr "تم حفظ الحقول."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-fields-title"
+msgstr "حقول الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-info-title"
+msgstr "التفاصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-item-addon"
+msgstr "إضافة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-item-gift"
+msgstr "هدية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-item-removed"
+msgstr "منتج لم يعد متاحاً"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-items-title"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-masked-hint"
+msgstr "الهاتف مخفي، لذا لا يمكن تعديل بيانات الاتصال ولا يظهر السجل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-more-actions"
+msgstr "المزيد من الإجراءات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-not-found-body"
+msgstr "ربما تم حذفه، أو ليس لديك صلاحية الوصول إليه."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-not-found-title"
+msgstr "الطلب غير موجود"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-phone-masked"
+msgstr "مخفي في هذه الباقة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-pills"
+msgstr "حالة الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-restored"
+msgstr "تمت إعادة الطلب إلى قيد الانتظار."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-schedule-title"
+msgstr "جدولة مكالمة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-schedule-when"
+msgstr "معاودة الاتصال في"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-scheduled"
+msgstr "تمت جدولة المكالمة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-scheduled-at"
+msgstr "موعد المكالمة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-shipping"
+msgstr "التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-shipping-manual"
+msgstr "مضبوط يدوياً"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-source"
+msgstr "المصدر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-spam-body"
+msgstr "يعلّم هذا الطلب كرسالة مزعجة. يمكنك إلغاؤه لاحقاً."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-spam-confirm"
+msgstr "تصنيف كمزعج"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-spam-done"
+msgstr "تم التصنيف كمزعج."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-spam-flag"
+msgstr "مزعج"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-spam-title"
+msgstr "تصنيف كرسائل مزعجة؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-stage-now"
+msgstr "الآن"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-stages-title"
+msgstr "المدة في كل حالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-status-choose"
+msgstr "اختر حالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-status-field"
+msgstr "الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-status-none"
+msgstr "ليست لديك حالات مخصصة بعد. أضفها من الإعدادات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-status-set"
+msgstr "تم تعيين الحالة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-status-title"
+msgstr "تعيين حالة مخصصة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-store-unknown"
+msgstr "متجر هذا الطلب غير متاح لك هنا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-subtotal"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-switching"
+msgstr "جارٍ فتح متجر الطلب…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-timeline-empty"
+msgstr "لم يحدث أي شيء لهذا الطلب بعد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-timeline-title"
+msgstr "السجل الزمني"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-title"
+msgstr "الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-total"
+msgstr "المبلغ المطلوب تحصيله"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-total-changed"
+msgstr "تغيّر المجموع أثناء عملك. احفظ مرة أخرى لتطبيق تعديلك على المجموع الجديد:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-totals-title"
+msgstr "الإجماليات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-trust-body"
+msgstr "يعلّم هذا جهاز المشتري كجهاز موثوق للطلبات القادمة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-trust-confirm"
+msgstr "الوثوق بالجهاز"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-trust-done"
+msgstr "تم الوثوق بالجهاز."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-trust-title"
+msgstr "الوثوق بهذا الجهاز؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-unassigned"
+msgstr "غير مكلّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.device-missing"
+msgstr "لا يوجد جهاز للوثوق به في هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.discount-permission-required"
+msgstr "تحتاج إلى صلاحية تعديل أسعار الطلبات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.duration-days"
+msgstr "ي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duration-hours"
+msgstr "س"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duration-minutes"
+msgstr "د"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duration-under-minute"
+msgstr "أقل من دقيقة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.edit-payment-locked"
+msgstr "تمت تسوية دفعة هذا الطلب، فلا يمكن تغيير مجموعه."
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-assignment"
+msgstr "تغيير التكليف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-comment"
+msgstr "تمت إضافة تعليق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-edit"
+msgstr "تم تعديل الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-other"
+msgstr "تم تحديث الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-status"
+msgstr "تغيرت الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.history-delivered"
+msgstr "تم تسليمها"
+
+#. js-lingui-explicit-id
+msgid "order-ops.history-orders"
+msgstr "طلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.history-returned"
+msgstr "مُرجَعة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.history-title"
+msgstr "سجل المشتري"
+
+#. js-lingui-explicit-id
+msgid "order-ops.illegal-transition"
+msgstr "لا يمكن نقل الطلب إلى هذه الحالة من حالته الحالية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.manual-discount-exceeds-goods"
+msgstr "ستتجاوز التخفيضات سعر المنتجات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.move-conflict"
+msgstr "غيّر شخص آخر هذا الطلب للتو. حاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.nothing-to-edit"
+msgstr "لم يتم تغيير شيء."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-not-editable"
+msgstr "لم يعد بالإمكان تعديل هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-not-found"
+msgstr "لم يعد هذا الطلب متاحًا لك. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-not-pending"
+msgstr "لم يعد هذا الطلب قيد الانتظار."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-status-unknown"
+msgstr "لم تعد هذه الحالة موجودة. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.payment-collected"
+msgstr "تم التحصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.payment-not-due"
+msgstr "لا دفعة مستحقة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.payment-partially-collected"
+msgstr "تحصيل جزئي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.payment-pending"
+msgstr "الدفع قيد الانتظار"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pre-confirm-check-failed"
+msgstr "تعذّر إجراء فحص ما قبل التأكيد. حاول مجدداً."
+
+#. js-lingui-explicit-id
+msgid "order-ops.restore-lines-cancelled"
+msgstr "تعذّرت الاستعادة: لم يعد في الطلب أي منتج."
+
+#. js-lingui-explicit-id
+msgid "order-ops.restore-out-of-stock"
+msgstr "تعذّرت الاستعادة: أحد المنتجات غير متوفر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-abandoned"
+msgstr "متروكة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-canceled"
+msgstr "ملغاة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-confirmed"
+msgstr "مؤكدة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-delivered"
+msgstr "مسلّمة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-dispatched"
+msgstr "مشحونة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-pending"
+msgstr "قيد الانتظار"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-returned"
+msgstr "مرتجعة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-scheduled"
+msgstr "مجدولة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.status-unknown"
+msgstr "غير معروف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-cancel-keep"
+msgstr "إبقاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-create-title"
+msgstr "طلب جديد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-page-title"
+msgstr "نسخ الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-title"
+msgstr "تعديل الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-create-submit"
+msgstr "إنشاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-submit"
+msgstr "حفظ التغييرات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-created"
+msgstr "تم إنشاء الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-saved"
+msgstr "تم تحديث الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-lines-title"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-buyer-title"
+msgstr "الزبون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-summary-title"
+msgstr "المجموع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-store"
+msgstr "المتجر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-store-hint"
+msgstr "تغيير المتجر يفرغ قائمة المنتجات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-no-store"
+msgstr "ليس لديك متجر لإنشاء طلب فيه."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-add-products"
+msgstr "إضافة منتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-lines-empty"
+msgstr "لا توجد منتجات بعد. أضف منتجاً واحداً على الأقل لحساب سعر الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-remove"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-remove-named"
+msgstr "إزالة {name} من الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-unavailable"
+msgstr "غير متوفر اليوم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-list-price"
+msgstr "السعر في الدليل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-quantity"
+msgstr "الكمية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-quantity-of"
+msgstr "كمية {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-quantity-less"
+msgstr "واحد أقل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-quantity-more"
+msgstr "واحد أكثر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-name"
+msgstr "الاسم الكامل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-phone"
+msgstr "الهاتف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-phone-hint"
+msgstr "مثال: 0551 23 45 67"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-delivery-type"
+msgstr "التوصيل إلى"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-delivery-home"
+msgstr "باب الزبون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-delivery-stopdesk"
+msgstr "مكتب الاستلام"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-wilaya-empty"
+msgstr "اختر الولاية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-commune"
+msgstr "البلدية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-commune-empty"
+msgstr "اختر البلدية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-no-stopdesk"
+msgstr "لا يوجد مكتب استلام لهذا المتجر في هذه الولاية. اختر التوصيل إلى المنزل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-address"
+msgstr "العنوان (اختياري)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-note"
+msgstr "ملاحظة (اختيارية)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-name"
+msgstr "أدخل اسم الزبون."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-phone"
+msgstr "أدخل رقم هاتف جزائرياً صحيحاً، مثل 0551 23 45 67."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-wilaya"
+msgstr "اختر الولاية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-commune"
+msgstr "اختر البلدية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-address"
+msgstr "العنوان طويل جداً أو يحتوي رموزاً غير مقبولة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-note"
+msgstr "الملاحظة طويلة جداً أو تحتوي رموزاً غير مقبولة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-lines"
+msgstr "أضف منتجاً واحداً على الأقل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-error-shipping"
+msgstr "أدخل سعر التوصيل بالدينار دون كسور، أو اتركه فارغاً."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-delivery"
+msgstr "التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-discounts"
+msgstr "التخفيضات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-total"
+msgstr "المجموع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-change"
+msgstr "الفرق عن المجموع الحالي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-delivery-unavailable"
+msgstr "هذا المتجر لا يوصل إلى هذا المكان. اختر بلدية أو نوع توصيل آخر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-shipping-override"
+msgstr "سعر التوصيل (دج)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-shipping-override-hint"
+msgstr "اتركه فارغاً لاستعمال سعر المتجر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-total-changed-title"
+msgstr "تغيّر المجموع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-total-changed-body"
+msgstr "لم يتم إنشاء أي طلب. راجع المجموع الجديد ثم أكّد من جديد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-store"
+msgstr "بانتظار جاهزية المتجر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-lines"
+msgstr "أضف منتجاً واحداً على الأقل للمتابعة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-fields"
+msgstr "أدخل اسم الزبون وهاتفه والولاية والبلدية للمتابعة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-unchanged"
+msgstr "غيّر شيئاً لتتمكن من الحفظ."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-pricing"
+msgstr "جارٍ حساب المجموع…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-unavailable"
+msgstr "أزل المنتجات غير المتوفرة اليوم للمتابعة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-delivery"
+msgstr "المتجر لا يوصل إلى هناك. غيّر المكان للمتابعة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-quote-error"
+msgstr "تعذّر حساب المجموع. عدّل الطلب وحاول مجدداً."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-picker-title"
+msgstr "إضافة منتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-picker-search"
+msgstr "ابحث بالاسم أو رمز SKU"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-picker-prompt"
+msgstr "اكتب اسم منتج أو رمز SKU للبدء."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-picker-none"
+msgstr "لا يوجد منتج مطابق. جرّب اسماً أو رمزاً آخر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-picker-add"
+msgstr "إضافة المحدد ({count})"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-title"
+msgstr "نسخة من الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-title-plain"
+msgstr "نسخة من طلب آخر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-original"
+msgstr "مجموع الطلب الأصلي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-calculated"
+msgstr "المجموع بأسعار اليوم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-duplicate-note"
+msgstr "يُنشأ الطلب الجديد بمجموع اليوم لا بمجموع الطلب الأصلي."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-back-to-order"
+msgstr "العودة إلى الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-title"
+msgstr "لا يمكن تعديل هذا الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-closed"
+msgstr "الطلب مغلق. لا يمكن تغيير سوى ملاحظته من صفحة الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-denied"
+msgstr "ليست لديك صلاحية تعديل هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-masked"
+msgstr "رقم هاتف هذا الطلب مخفي، لذا لا يمكن تعديله هنا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-reach-contact"
+msgstr "الطرد عند شركة التوصيل. يمكنك تغيير الاسم والهاتف والعنوان والملاحظة؛ أما المنتجات والتوصيل فمقفلان."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-total-changed"
+msgstr "تغيّر المجموع أثناء عملك. لم يتم إنشاء أي طلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-out-of-stock"
+msgstr "منتج غير متوفر أو مخزونه غير كافٍ. أزله أو خفّض كميته."
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-unavailable"
+msgstr "هذا المتجر لا يوصل إلى هذا المكان."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-changed"
+msgstr "تغيّرت الأسعار أو العروض أثناء إنشاء الطلب. راجع المجموع وحاول مجدداً."
+
+#. js-lingui-explicit-id
+msgid "order-ops.store-unavailable"
+msgstr "هذا المتجر مؤرشف أو غير مهيأ للدفع عند الاستلام."
+
+#. js-lingui-explicit-id
+msgid "order-ops.idempotency-key-required"
+msgstr "تعذّر التحقق من تكرار الطلب. أعد تحميل الصفحة وحاول مجدداً."
+
+#. js-lingui-explicit-id
+msgid "order-ops.idempotency-key-reused"
+msgstr "استُعمل هذا النموذج لطلب مختلف. أعد تحميل الصفحة وحاول مجدداً."
+
+#. js-lingui-explicit-id
+msgid "order-ops.idempotency-claim-unfinished"
+msgstr "ما زال الطلب قيد الإنشاء. انتظر قليلاً ثم راجع قائمة الطلبات قبل المحاولة مجدداً."
+
+#. js-lingui-explicit-id
+msgid "order-ops.edit-variant-unavailable"
+msgstr "منتج في هذا الطلب لم يعد متوفراً. أزله للمتابعة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-title"
+msgstr "عرض أفضل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-now"
+msgstr "الآن:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-pieces"
+msgstr "قطعة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-closest"
+msgstr "أقرب عرض"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-free-delivery"
+msgstr "توصيل مجاني"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-delta-suffix"
+msgstr "لهذا الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-switch"
+msgstr "تبديل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-new-total"
+msgstr "المجموع الجديد:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-confirm"
+msgstr "تأكيد التبديل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-confirm-again"
+msgstr "التأكيد بالمجموع الجديد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-keep"
+msgstr "إبقاء الطلب كما هو"
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-prices-changed"
+msgstr "تغيّرت الأسعار أثناء المعاينة. راجع المجموع الجديد وأكّد مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-switched"
+msgstr "تم تبديل الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-no-further-offer"
+msgstr "لا يوجد عرض أكبر ينطبق على هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-unavailable-multi-line"
+msgstr "تظهر العروض فقط للطلب الذي يضم منتجًا واحدًا دون هدية أو إضافة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-unavailable-not-editable"
+msgstr "لم يعد ممكنًا تعديل هذا الطلب، فلا عرض لتقديمه."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-unavailable-other"
+msgstr "لا يمكن عرض أي عرض لهذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.upsell-switch-named"
+msgstr "تبديل الطلب إلى {quantity} قطعة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.orders-title"
+msgstr "الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tabs-label"
+msgstr "عروض الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-all"
+msgstr "الكل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-to-confirm"
+msgstr "بانتظار التأكيد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-callbacks"
+msgstr "معاودة الاتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tab-ready"
+msgstr "جاهزة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.count-capped"
+msgstr "{count}+"
+
+#. js-lingui-explicit-id
+msgid "order-ops.search-orders"
+msgstr "ابحث برقم الطلب أو الاسم أو الهاتف أو المنتج"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-order"
+msgstr "الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-customer"
+msgstr "الزبون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-items"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-delivery"
+msgstr "التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-status"
+msgstr "الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-assignee"
+msgstr "المكلّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.col-total"
+msgstr "المجموع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.number-missing"
+msgstr "بلا رقم بعد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-home"
+msgstr "إلى المنزل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.delivery-stopdesk"
+msgstr "مكتب التسليم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.items-count"
+msgstr "{count, plural, zero {لا منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.place"
+msgstr "{commune}، {wilaya}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-returning"
+msgstr "زبون عائد · {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-duplicate"
+msgstr "مكرر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assigned"
+msgstr "مكلّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.unassigned"
+msgstr "غير مكلّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.callback-at"
+msgstr "معاودة الاتصال {date}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.list-error"
+msgstr "تعذّر تحميل الطلبات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.list-forbidden"
+msgstr "ليست لديك صلاحية عرض الطلبات. اطلب ذلك من شخص لديه الصلاحية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-all-title"
+msgstr "لا طلبات بعد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-all-body"
+msgstr "تظهر هنا طلبات متاجرك فور أن يقدّمها الزبائن."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-to-confirm-title"
+msgstr "لا شيء بانتظار التأكيد الآن"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-to-confirm-body"
+msgstr "تظهر هنا الطلبات الجديدة التي تنتظر اتصالًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-callbacks-title"
+msgstr "لا معاودات اتصال مجدولة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-callbacks-body"
+msgstr "تظهر هنا الطلبات التي جدولت لها اتصالًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-ready-title"
+msgstr "لا شيء جاهز للشحن"
+
+#. js-lingui-explicit-id
+msgid "order-ops.empty-ready-body"
+msgstr "تظهر هنا الطلبات المؤكدة إلى أن يتم شحنها."
+
+#. js-lingui-explicit-id
+msgid "order-ops.no-match-title"
+msgstr "لا طلبات تطابق هذه المرشحات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.no-match-body"
+msgstr "جرّب بحثًا آخر، أو امسح المرشحات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.clear-filters"
+msgstr "مسح المرشحات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pager-label"
+msgstr "صفحات الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pager-previous"
+msgstr "السابق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pager-next"
+msgstr "التالي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.more-filters"
+msgstr "المزيد من عوامل التصفية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.more-filters-hint"
+msgstr "ضيّق القائمة. يُطبَّق كل عامل تصفية فور ضبطه."
+
+#. js-lingui-explicit-id
+msgid "order-ops.filters-done"
+msgstr "تم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filters-active"
+msgstr "عوامل التصفية المفعّلة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filters-clear-all"
+msgstr "مسح الكل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-remove"
+msgstr "إزالة عامل التصفية: {filter}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-any"
+msgstr "الكل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-date"
+msgstr "التاريخ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-any"
+msgstr "أي وقت"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-24h"
+msgstr "آخر 24 ساعة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-7d"
+msgstr "آخر 7 أيام"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-30d"
+msgstr "آخر 30 يومًا"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-90d"
+msgstr "آخر 90 يومًا"
+
+#. js-lingui-explicit-id
+msgid "order-ops.date-1y"
+msgstr "آخر سنة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-status"
+msgstr "الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-custom-status"
+msgstr "حالة مخصصة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-delivery"
+msgstr "التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-assignee"
+msgstr "المكلَّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignee-me"
+msgstr "أنا"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignee-none"
+msgstr "غير مكلَّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-duplicates"
+msgstr "المكرّرات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duplicates-only"
+msgstr "المكرّرات فقط"
+
+#. js-lingui-explicit-id
+msgid "order-ops.duplicates-hide"
+msgstr "إخفاء المكرّرات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product"
+msgstr "المنتج"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product-search"
+msgstr "ابحث في المنتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product-none"
+msgstr "لا يوجد منتج مطابق."
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-product-clear"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-offer"
+msgstr "العرض"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-promo-code"
+msgstr "رمز الخصم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-discount"
+msgstr "الخصم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.discount-yes"
+msgstr "مع خصم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.discount-no"
+msgstr "بدون خصم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-item-count"
+msgstr "العناصر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-items-min"
+msgstr "عدد العناصر، على الأقل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-items-max"
+msgstr "عدد العناصر، على الأكثر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-call"
+msgstr "اتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-call-of"
+msgstr "الاتصال بـ {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-confirm"
+msgstr "تأكيد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-schedule"
+msgstr "جدولة معاودة اتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-restore"
+msgstr "استعادة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-set-status"
+msgstr "تعيين الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-cancel"
+msgstr "إلغاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-confirmed"
+msgstr "تم تأكيد الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-cancelled"
+msgstr "تم إلغاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-scheduled"
+msgstr "تمت جدولة معاودة الاتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-restored"
+msgstr "أُعيد الطلب إلى قيد الانتظار"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-status-set"
+msgstr "تم تحديث الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-title"
+msgstr "جدولة معاودة اتصال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-at"
+msgstr "معاودة الاتصال في"
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-hint"
+msgstr "ينتقل الطلب إلى تبويب معاودة الاتصال حتى ذلك الوقت."
+
+#. js-lingui-explicit-id
+msgid "order-ops.schedule-confirm"
+msgstr "جدولة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-title"
+msgstr "هل تريد إلغاء هذا الطلب؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-reason"
+msgstr "السبب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-note"
+msgstr "ملاحظة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-keep"
+msgstr "إبقاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-order-confirm"
+msgstr "إلغاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.select-page"
+msgstr "تحديد كل الطلبات في هذه الصفحة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.select-order"
+msgstr "تحديد الطلب {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-actions"
+msgstr "إجراءات للطلبات المحددة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-selected"
+msgstr "{count, plural, zero {لم يتم تحديد أي طلب} one {تم تحديد طلب واحد} two {تم تحديد طلبين} few {تم تحديد # طلبات} many {تم تحديد # طلبًا} other {تم تحديد # طلب}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-change-status"
+msgstr "تغيير الحالة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-too-many"
+msgstr "حدّد 100 طلب على الأكثر في المرة الواحدة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-assign"
+msgstr "تكليف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-assign-reason"
+msgstr "التكليف يصل مع التوزيع التلقائي."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-dispatch"
+msgstr "إرسال للشحن"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-dispatch-reason"
+msgstr "يتطلب شركة توصيل مربوطة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-clear"
+msgstr "إلغاء التحديد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-target"
+msgstr "الحالة الجديدة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-apply"
+msgstr "تطبيق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-done"
+msgstr "تم"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-result"
+msgstr "{changed, plural, zero {لم يتغير أي طلب} one {تغيّر طلب واحد} two {تغيّر طلبان} few {تغيّرت # طلبات} many {تغيّر # طلبًا} other {تغيّر # طلب}}، {refused, plural, zero {لم يُرفض أي طلب} one {رُفض طلب واحد} two {رُفض طلبان} few {رُفضت # طلبات} many {رُفض # طلبًا} other {رُفض # طلب}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export"
+msgstr "تصدير"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-title"
+msgstr "تصدير الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-store"
+msgstr "طلبات {store}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-scope"
+msgstr "أي الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-scope-all"
+msgstr "كل الطلبات المطابقة لعوامل التصفية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-scope-page"
+msgstr "هذه الصفحة فقط"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template"
+msgstr "التنسيق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template-everything"
+msgstr "كل الأعمدة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template-delivery"
+msgstr "ورقة التوصيل (لشركة التوصيل)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-template-accounting"
+msgstr "المحاسبة (المبالغ فقط)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-format"
+msgstr "الملف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-format-xlsx"
+msgstr "إكسل (.xlsx)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-format-csv"
+msgstr "CSV (.csv)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-start"
+msgstr "تصدير"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-close"
+msgstr "إغلاق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-working"
+msgstr "جارٍ تجهيز الملف. يمكنك إبقاء هذه النافذة مفتوحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-slow"
+msgstr "يستغرق هذا وقتًا أطول من المعتاد. أغلق هذه النافذة وحاول مجددًا بعد دقائق."
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-failed"
+msgstr "فشل التصدير. حاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-download"
+msgstr "{count, plural, zero {تنزيل (لا طلبات)} one {تنزيل (طلب واحد)} two {تنزيل (طلبان)} few {تنزيل (# طلبات)} many {تنزيل (# طلبًا)} other {تنزيل (# طلب)}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-internal"
+msgstr "تعذّر تغيير هذا الطلب. حاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-too-many-rows"
+msgstr "عدد الطلبات أكبر من أن يُصدَّر دفعة واحدة. ضيّق عوامل التصفية وحاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.list-store-refused"
+msgstr "لا يمكنك تصدير طلبات هذا المتجر."

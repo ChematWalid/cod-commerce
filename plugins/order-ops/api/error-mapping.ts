@@ -2,6 +2,7 @@ import { DomainError } from '@cod/shared';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, I18nError, Logger, LogLevel, parseContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
+import { EditVariantUnavailableError, OrderTotalChangedError } from '../domain/edit/errors';
 import { OrderConfirmBlockedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'OrderOpsApi';
@@ -35,11 +36,36 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.DELIVERY_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ORDER_CHANGED, HttpStatus.CONFLICT],
   [C.STORE_UNAVAILABLE, HttpStatus.CONFLICT],
+  [C.IDEMPOTENCY_KEY_REQUIRED, HttpStatus.BAD_REQUEST],
+  [C.IDEMPOTENCY_KEY_REUSED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.IDEMPOTENCY_CLAIM_UNFINISHED, HttpStatus.CONFLICT],
+  [C.ORDER_NOT_EDITABLE, HttpStatus.CONFLICT],
+  [C.NOTHING_TO_EDIT, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.EDIT_VARIANT_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.ORDER_TOTAL_CHANGED, HttpStatus.CONFLICT],
+  [C.EDIT_PAYMENT_LOCKED, HttpStatus.CONFLICT],
+  [C.MANUAL_DISCOUNT_EXCEEDS_GOODS, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.MANUAL_DISCOUNT_NOT_FOUND, HttpStatus.NOT_FOUND],
+  [C.DISCOUNT_PERMISSION_REQUIRED, HttpStatus.FORBIDDEN],
+  [C.CLIENT_HISTORY_REFUSED, HttpStatus.FORBIDDEN],
+  [C.LIST_STORE_REFUSED, HttpStatus.FORBIDDEN],
+  [C.LIST_CURSOR_INVALID, HttpStatus.BAD_REQUEST],
+  [C.LIST_FILTER_INVALID, HttpStatus.BAD_REQUEST],
+  [C.EXPORT_TOO_MANY_ROWS, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.EXPORT_NOT_FOUND, HttpStatus.NOT_FOUND],
+  [C.BULK_INTERNAL, HttpStatus.INTERNAL_SERVER_ERROR],
 ]);
 
 /** The values a refusal's message names: a blocked confirm says why; nothing else names a value. */
 const variablesOf = (error: DomainError): Record<string, string> =>
   error instanceof OrderConfirmBlockedError ? { reason: error.reason } : {};
+
+/** What a refusal carries beyond its message, on REST and GraphQL alike: a changed total's preview, missing variants. */
+const detailsOf = (error: DomainError): Record<string, unknown> => {
+  if (error instanceof OrderTotalChangedError) return { preview: error.preview };
+  if (error instanceof EditVariantUnavailableError) return { unavailableVariantIds: [...error.variantIds] };
+  return {};
+};
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */
 export const messageKeyOf = (code: string): string => `error.${code.replace('.', '-')}`;
@@ -55,11 +81,16 @@ export function restStatusOf(error: DomainError): HttpStatus {
   return STATUS_OF_CODE.get(error.code) ?? HttpStatus.INTERNAL_SERVER_ERROR;
 }
 
-/** A refusal as GraphQL clients see it: `extensions.code` is the stable code, the message translated. */
+/** A domain error this API answers as a refusal of the caller's request (a code with a status), not a server fault. */
+export const isOrderRefusal = (error: unknown): error is DomainError =>
+  error instanceof DomainError && STATUS_OF_CODE.has(error.code);
+
+/** A refusal as GraphQL clients see it: `extensions.code` is the stable code, then its details; the message translated. */
 export class OrderOpsApiError extends I18nError {
   constructor(error: DomainError) {
     // Info: refusals of the caller's input, not faults of the server.
     super(errorMessageKeyOf(error), variablesOf(error), error.code, LogLevel.Info);
+    Object.assign(this.extensions, detailsOf(error));
   }
 }
 
@@ -93,6 +124,7 @@ export class OrderOpsRestErrorFilter implements ExceptionFilter<DomainError> {
         ? INTERNAL_MESSAGE
         : ((req as Partial<I18nRequest>).t?.(errorMessageKeyOf(error), variables) ?? error.code),
       ...variables,
+      ...detailsOf(error),
       path: pathOf(req.url),
     });
   }

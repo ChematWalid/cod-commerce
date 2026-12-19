@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import type { PrefillDto } from '../../dashboard/order-create/dto';
+import {
+  EMPTY_FORM,
+  fieldErrorsOf,
+  formOfOrder,
+  formOfPrefill,
+  type LineDraft,
+  mergedLines,
+  type OrderForm,
+} from '../../dashboard/order-create/model/form';
+import { differs, duplicateBodyOf, editBodyOf, placementOf } from '../../dashboard/order-create/model/requests';
+import { ORDER } from './order-create-fixtures';
+
+const LINE: LineDraft = {
+  variantId: '11',
+  productId: '5',
+  name: 'Shoe',
+  sku: 'SH-1',
+  listPrice: 3500,
+  quantity: 2,
+};
+const VALID: OrderForm = {
+  ...EMPTY_FORM,
+  name: 'Amina Benali',
+  phone: '0551234567',
+  wilayaCode: '16',
+  communeOns: '1601',
+  lines: [LINE],
+};
+
+describe('order form validation', () => {
+  it('marks every required field of an empty form', () => {
+    const errors = fieldErrorsOf(EMPTY_FORM);
+
+    expect([...errors].sort()).toEqual(['commune', 'lines', 'name', 'phone', 'wilaya']);
+  });
+
+  it('accepts a complete form', () => {
+    expect(fieldErrorsOf(VALID).size).toBe(0);
+  });
+
+  it('marks a phone the shared schema refuses, and only the phone', () => {
+    const errors = fieldErrorsOf({ ...VALID, phone: '12345' });
+
+    expect([...errors]).toEqual(['phone']);
+  });
+
+  it('marks a typed delivery price that is not a whole number of dinars', () => {
+    const errors = fieldErrorsOf({ ...VALID, shippingOverride: '12.5' });
+
+    expect([...errors]).toEqual(['shipping']);
+  });
+});
+
+describe('order form requests', () => {
+  it('sends the cart as variant and quantity only, never a price', () => {
+    const body = placementOf('3', VALID);
+
+    expect(body.orderItems).toEqual([{ variantId: '11', quantity: 2 }]);
+    expect(JSON.stringify(body)).not.toMatch(/price|total/i);
+  });
+
+  it('places a duplicate with no total of its own', () => {
+    const body = duplicateBodyOf(VALID);
+
+    expect(Object.keys(body).sort()).toEqual(['orderClient', 'orderItems']);
+  });
+
+  it('sends a typed delivery price only for a caller the server allowed, and names it manual', () => {
+    const typed = { ...VALID, shippingOverride: '600' };
+
+    const allowed = editBodyOf(typed, 7900, true);
+    const refused = editBodyOf(typed, 7900, false);
+
+    expect(allowed).toMatchObject({ shippingPrice: 600, shippingPriceSource: 'manual', expectedTotal: 7900 });
+    expect(refused).not.toHaveProperty('shippingPrice');
+  });
+
+  it('sends an empty address and note as null', () => {
+    expect(placementOf('3', VALID).orderClient).toMatchObject({ address: null, note: null });
+  });
+
+  it('tells a changed form from an untouched one', () => {
+    expect(differs(VALID, VALID)).toBe(false);
+    expect(differs(VALID, { ...VALID, note: 'call first' })).toBe(true);
+  });
+});
+
+describe('order form prefill', () => {
+  it('merges lines of one variant and caps the quantity', () => {
+    const merged = mergedLines([LINE, { ...LINE, quantity: 999 }]);
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.quantity).toBe(999);
+  });
+
+  it('builds the edit form from cart and gift lines and leaves add-on lines to the order', () => {
+    const form = formOfOrder(ORDER);
+
+    expect(form.lines.map((line) => [line.variantId, line.quantity])).toEqual([['11', 3]]);
+    expect(form.phone).toBe('+213551234567');
+  });
+
+  it('names a duplicate prefill line from the source order and keeps unknown ones nameless', () => {
+    const prefill: PrefillDto = {
+      client: { ...ORDER.buyer, phone: '+213551234567' },
+      items: [
+        { variantId: '11', productId: '5', quantity: 2 },
+        { variantId: '99', productId: null, quantity: 1 },
+      ],
+      original: { total: 7900 },
+      calculated: { total: 8100, shipping: 400, discounts: 0, unavailableVariantIds: ['99'], deliveryPriced: true },
+      copiedFrom: '1001',
+    };
+
+    const form = formOfPrefill(prefill, ORDER);
+
+    expect(form.lines.map((line) => line.name)).toEqual(['Shoe', null]);
+  });
+});

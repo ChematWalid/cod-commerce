@@ -211,7 +211,7 @@ export class IntakeTransaction {
   private async record(
     ctx: OperationContext,
     placement: Placement,
-    { orderId, productIds }: BuiltOrder,
+    { orderId, productIds, productNames }: BuiltOrder,
     orderNumber: string,
   ): Promise<string> {
     const { scope, token, quoteHash } = placement;
@@ -219,6 +219,7 @@ export class IntakeTransaction {
       ...placement,
       orderId,
       productIds,
+      productNames,
       orderNumber,
       buyerOrdersBefore: placement.pricedWith.orderCount,
     });

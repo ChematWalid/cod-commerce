@@ -65,6 +65,8 @@ export const ACTIVITY_ACTIONS = {
   CUSTOMER_BLOCKED: 'customers.customer.blocked',
   /** Staff unblocked a customer. */
   CUSTOMER_UNBLOCKED: 'customers.customer.unblocked',
+  /** Staff exported orders; the diff names the template and row count, never a buyer value. */
+  ORDER_EXPORTED: 'orders.order.exported',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */

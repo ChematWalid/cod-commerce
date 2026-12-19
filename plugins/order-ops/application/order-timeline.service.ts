@@ -29,6 +29,20 @@ export interface OrderTimelineEvent {
   readonly scheduledAt: Date | null;
   /** The fields an edit changed; empty on other rows. */
   readonly changedFields: readonly string[];
+  /** An order edit's numbers (D4309); null on other rows and on a status, spam or callback edit. */
+  readonly diff: OrderEditDiff | null;
+}
+
+/** What an order edit recorded, whole DZD: never a buyer value (D4309). */
+export interface OrderEditDiff {
+  readonly totalBefore: number;
+  readonly totalAfter: number;
+  readonly shippingBefore: number;
+  readonly shippingAfter: number;
+  readonly shippingSource: string;
+  readonly manualDiscount: number;
+  /** `"<variantId>:<before>:<after>"` per variant whose units changed. */
+  readonly qtyChanges: readonly string[];
 }
 
 /** An order's `statusHistory` and its timeline rows, oldest first. */
@@ -38,8 +52,25 @@ export interface OrderTimeline {
 }
 
 const textOf = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+const numberOf = (value: unknown): number => (typeof value === 'number' ? value : 0);
 
-const eventOf = ({ occurredAt, kind, from, to, actorKind, actorId, payload }: OrderEventRow): OrderTimelineEvent => {
+/** The numbers of an order edit's row; any other row, or an edit row without `totalBefore`, has none. */
+function editDiffOf({ kind, payload }: OrderEventRow): OrderEditDiff | null {
+  if (kind !== 'edit' || typeof payload?.['totalBefore'] !== 'number') return null;
+  const qtyChanges = payload['qtyChanges'];
+  return {
+    totalBefore: payload['totalBefore'],
+    totalAfter: numberOf(payload['totalAfter']),
+    shippingBefore: numberOf(payload['shippingBefore']),
+    shippingAfter: numberOf(payload['shippingAfter']),
+    shippingSource: textOf(payload['shippingSource']) ?? '',
+    manualDiscount: numberOf(payload['manualDiscount']),
+    qtyChanges: Array.isArray(qtyChanges) ? qtyChanges : [],
+  };
+}
+
+const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
+  const { occurredAt, kind, from, to, actorKind, actorId, payload } = row;
   const scheduledAt = textOf(payload?.['scheduledAt']);
   const changedFields = payload?.['changedFields'];
   return {
@@ -53,6 +84,7 @@ const eventOf = ({ occurredAt, kind, from, to, actorKind, actorId, payload }: Or
     cancelReasonId: textOf(payload?.['cancelReasonId']),
     scheduledAt: scheduledAt === null ? null : new Date(scheduledAt),
     changedFields: Array.isArray(changedFields) ? changedFields : [],
+    diff: editDiffOf(row),
   };
 };
 

@@ -3,6 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RandomAssetNamingStrategy } from '@cod/plugin-auth';
+import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { GeoSeedService } from '@cod/plugin-geo';
 import { FlagSeedService } from '@cod/plugin-platform-flags';
 import { parseInternalKeys } from '@cod/shared/internal-auth';
@@ -61,6 +62,8 @@ describe('P4 isolation: a business sees and acts on only its own orders and orde
     namingStrategy: new RandomAssetNamingStrategy(),
     imageTransformStrategy: new PresetOnlyStrategy({ defaultPreset: 'medium' }),
   });
+  // The integration job runs no Garage: exports go to the memory storage (D2208), as in P2's suite.
+  CatalogImportPlugin.init({ objectStorage: { kind: 'memory' }, linkScraper: 'fixture', appEnv: env.APP_ENV });
   const http = new IsolationHttp(`http://localhost:${String(PORT)}`);
   const sql = () => server.app.get(TransactionalConnection).rawConnection;
   const key = parseInternalKeys(env.INTERNAL_HMAC_KEYS).find(
@@ -156,10 +159,11 @@ describe('P4 isolation: a business sees and acts on only its own orders and orde
     expect(await snapshotOf('b')).toEqual(before.b);
   });
 
-  it("changes no row of either business's orders: status, spam flag and schedule stay as placed", async () => {
+  it("changes no row of either business's seeded order: status, spam flag and schedule stay as placed", async () => {
+    // Own-business create and duplicate cells add orders of their own, so only the seeded ones are read.
     const rows = await sql().query<{ status: string; isSpam: boolean; scheduledAt: Date | null }[]>(
-      'SELECT status, "isSpam", "scheduledAt" FROM cod_order WHERE "businessId" = ANY($1::bigint[])',
-      [[world.a.businessId, world.b.businessId]],
+      'SELECT status, "isSpam", "scheduledAt" FROM cod_order WHERE id = ANY($1::bigint[])',
+      [[ORDER_OPS_WORLDS.get('A')?.orderId ?? '', ORDER_OPS_WORLDS.get('B')?.orderId ?? '']],
     );
 
     expect(rows).toHaveLength(2);

@@ -113,7 +113,8 @@ export const ORDER_INTAKE_TABLE_COUNTS = {
 
 /**
  * The order-ops tables (P4.S1, D4100, D4103): the business's cancel reasons, custom statuses and order settings, the
- * order comments and the partitioned timeline. Counted from P4 on; the P4 isolation world (Task 14) fills each.
+ * order comments, the partitioned timeline, the dashboard placements' idempotency keys (P4.S3, D4300), the manual
+ * discounts (D4303) and custom order fields (D4307). Counted from P4 on; the P4 isolation world (Task 14) fills each.
  */
 export const ORDER_OPS_TABLE_COUNTS = {
   cancel_reason: BY_BUSINESS('cancel_reason'),
@@ -121,6 +122,11 @@ export const ORDER_OPS_TABLE_COUNTS = {
   order_settings: BY_BUSINESS('order_settings'),
   order_comment: BY_BUSINESS('order_comment'),
   order_event: BY_BUSINESS('order_event'),
+  dashboard_order_request: BY_BUSINESS('dashboard_order_request'),
+  order_manual_discount: BY_BUSINESS('order_manual_discount'),
+  order_custom_field: BY_BUSINESS('order_custom_field'),
+  // The order exports (P4.S2, D4207): the P4 world exports each business's first store.
+  order_export_job: BY_BUSINESS('order_export_job'),
 } as const;
 
 /**

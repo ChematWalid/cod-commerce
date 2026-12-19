@@ -26,7 +26,9 @@ Rules that hold for every procedure:
 | Cloudflare is down or misbehaving | [Cloudflare DNS-only fallback](#cloudflare-dns-only-fallback) |
 | A secret leaked or is due | [Secret rotation](#secret-rotation) |
 | Valkey, worker or database trouble | [Known failure behaviour](#known-failure-behaviour) |
+| An `OrderReadModelDrift`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
 | A `Spam*` alert | [Spam protection](#spam-protection) |
+| `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
 | A `Customers*` alert | [Customers](#customers) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
@@ -212,6 +214,19 @@ Measured locally by `scripts/ops/chaos-local.sh` (results and caveats: `docs/ops
 - **Data tier won't start** (the Ansible task hides output with `no_log`): run `docker compose up` by hand in
   `/opt/cod` as root to see the error, without printing `.env`.
 
+## Order operations
+
+Signals of `plugins/order-ops` (issue 507, P4.S1 and P4.S3): dashboard `Order ops` (`ops/grafana/dashboards/order-ops.json`),
+alerts in the `cod-order-ops` group of `ops/alerts/rules.yml`. Metrics carry no business, store, order or phone label;
+the api and worker logs are JSON lines with an `event` name, holding codes and class names only: search them by event.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `OrderReadModelDrift` (notify) | The nightly check (`order-read-model-consistency`, 03:30 UTC) found `cod_order` rows whose status differs from their Vendure order. | The worker logs one `Read model drift` warning per order (first 100) with the two states. A move that committed in Vendure but not in the read model means the process hook failed: check `order_ops.transition` spans and recent deploys, then fix the rows by hand with a move through the API. Confirm the next night's run adds 0. |
+| `OrderEditRefusalSpike` (notify) | Over 30 % of edits refused or failed for 5 min (a stale total, `stale_409`, is not counted). | On the dashboard, "Edits by outcome" names the refusal code. `order-ops.edit-payment-locked`, `order-not-editable`: a state or payment rule, usually a real order state. `edit-variant-unavailable`, `order-out-of-stock`: stock or catalogue. `error` outcomes are `order_ops.edit.failed` lines with the error class: check Postgres and the pricing engine. |
+| `DashboardOrderRefusalSpike` (notify) | Over 30 % of dashboard creates and duplicates refused or failed for 5 min. | Same as edits, from `order_ops.placement.refused` / `.failed`. `order-total-changed` after a price change is normal; `idempotency-*` codes point at a client resending with another body. |
+| `PreConfirmCheckFailing` (notify) | A registered pre-confirm check threw: confirms are blocked until it stops. | The `order_ops.pre_confirm.failed` line names the check id and the error class. Fix or roll back the plugin that registers it. |
+
 ## Spam protection
 
 Signals of `plugins/spam` (issue 507): dashboard `Order ops` (`ops/grafana/dashboards/order-ops.json`), alerts in the
@@ -225,6 +240,23 @@ as ids only: search the JSON `event` names below to find whose store is affected
 | `SpamRulesReadFailing` (notify) | Stores' rules unread for 15 min (`spam.rules.unavailable`, with `errorClass`): submits are weighed without them. | Check Postgres and the api logs. A single store's rows that no longer read are `spam.rules.invalid_row` (skipped, not an outage): the merchant sees them flagged and deletes them. |
 | `SpamReleaseFailures` (notify) | "Not spam" threw more than twice in 15 min (`spam.release.failed`, with `holdId` and `errorClass`). A 404 or 409 is not a failure. | Find the error in Sentry by time; the hold stays held, so nothing is lost. |
 | `SpamTasksStalled` (notify) | `spam-daily-summary` (every 15 min) or `intake-hold-purge` (daily 04:15 UTC) has not succeeded on time. | Check the worker logs for `Scheduled task <id> failed`. A store whose summary fails is `spam.daily_summary.store_failed` and retried at the next run; it never fails the task, so watch the "Daily summaries" panel. |
+
+## Orders list and exports
+
+Signals of the orders list, bulk status change and export in `plugins/order-ops` (P4.S2): panels at the bottom of the
+dashboard `Order ops`, alerts in the `cod-order-list` group of `ops/alerts/rules.yml`. Metrics carry no business, store,
+order or phone label; the api and worker logs carry the export id, so search the JSON `event` names below. Logs never
+hold a search text, phone, name or address.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `OrderExportFailures` (notify) | More than 3 exports ended `failed` in 30 min (`order-export.failed`, with `errorCode` and `errorClass`). A filter over 20 000 orders is `too_many_rows`, the merchant's, and does not count. | Find `order-export.failed` in the logs and read `errorClass`: a storage error (`S3ServiceException`, `TimeoutError`) means Garage is unreachable or full (see [Garage](#garage): check the bucket and its keys); a database error means Postgres. Then read the export row: `select id, status, "errorCode", "rowCount", "updatedAt" from order_export_job where id = '<exportId>'`. A `running` row older than 30 min is failed `STALLED` by the reconciler, a `queued` one older than 2 min is re-enqueued. |
+| `OrderListSlow` (notify) | The p95 of list and tab-count reads has been over 300 ms for 15 min. | On the dashboard, see whether `list` or `counts` and `all` or `assigned` rose. Take the slow filter from a merchant report or the api's slow-query log, run `EXPLAIN (ANALYZE, BUFFERS)` on it (the P4.S2 evidence folder `docs/evidence/P4.S2/explain/` holds the expected plans), and look for a seq scan on `cod_order`: a missing index after a migration, or stale statistics (`ANALYZE cod_order`). Check Postgres load before blaming the query. |
+
+Re-running an export: the dashboard's "Export" button starts a new one with the same filters, so ask the merchant to
+repeat it. A `failed` row is never retried by hand; a queued one lost by a crashed worker stays `queued` until the
+reconciler re-enqueues it (2 min). `order-export.queued`, `order-export.done` and `order-export.failed` are the events
+of one export's life; the `order-bulk.done` and `order-list.refused` events carry counts and a refusal code only.
 
 ## Customers
 

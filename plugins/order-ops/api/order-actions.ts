@@ -12,6 +12,8 @@ import { type OrderActionResult, OrderActionsService } from '../application/orde
 import { BLOCK_CANCEL } from '../domain/cancel-policy';
 import { BLOCK_CANCEL_NOTE } from '../domain/constants';
 import { OrderNotFoundError } from '../domain/errors';
+import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../domain/ports/order-signals.port';
+import { secondsSince } from '../application/signals/observe';
 import { ActionStores } from './action-stores';
 import { ORDER_OPS_PERMISSIONS as P } from './permissions';
 import { idOf, parseInput } from './request-body';
@@ -39,6 +41,7 @@ export class OrderActions implements OrderCanceller<RequestContext> {
   constructor(
     private readonly service: OrderActionsService,
     private readonly stores: ActionStores,
+    @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'actionEnded'>,
     @Inject(ACTION_REACH) private readonly reach: ActionReachPort<RequestContext>,
   ) {}
 
@@ -97,9 +100,21 @@ export class OrderActions implements OrderCanceller<RequestContext> {
     return this.run(ctx, P.edit, id, (caller, orderId) => this.service.trustDevice(caller, orderId));
   }
 
-  /** @throws ForbiddenError when the session holds `permission` on none of the caller's stores. */
-  private run<T>(ctx: RequestContext, permission: PermissionKey, id: unknown, work: Work<T>): Promise<T> {
+  /**
+   * Times the action by its permission key (a closed set), refusals included.
+   *
+   * @throws ForbiddenError when the session holds `permission` on none of the caller's stores.
+   */
+  private async run<T>(ctx: RequestContext, permission: PermissionKey, id: unknown, work: Work<T>): Promise<T> {
     const orderId = idOf(id, () => new OrderNotFoundError());
-    return this.stores.run(ctx, permission, (caller) => work(caller, orderId));
+    const started = performance.now();
+    try {
+      const result = await this.stores.run(ctx, permission, (caller) => work(caller, orderId));
+      this.signals.actionEnded(permission, true, secondsSince(started));
+      return result;
+    } catch (error: unknown) {
+      this.signals.actionEnded(permission, false, secondsSince(started));
+      throw error;
+    }
   }
 }

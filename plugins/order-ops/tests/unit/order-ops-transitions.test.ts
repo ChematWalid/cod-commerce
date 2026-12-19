@@ -5,6 +5,7 @@ import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { withOrderOpsAction } from '../../infrastructure/vendure/order-ops-action.context';
 import type { OrderMoveRecorder } from '../../infrastructure/vendure/order-move-recorder';
 import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-transitions';
+import { recordingSignals } from '../fakes/recording-order-signals';
 
 const ctx = {} as RequestContext;
 
@@ -18,6 +19,7 @@ function fakes(saleable = true, fulfilmentStates: string[] = []) {
     check as unknown as SaleableStockCheck,
     orders as unknown as OrderService,
     recorder as unknown as OrderMoveRecorder,
+    recordingSignals().signals,
   );
   return { stock, check, recorder, transitions };
 }

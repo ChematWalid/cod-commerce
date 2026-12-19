@@ -14,4 +14,9 @@ export { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 export { ORDER_CANCELLER, type OrderCanceller } from './application/order-canceller';
 export type { OrderTimelineEntry, OrderTimelineWriter } from './domain/ports/order-event-store.port';
 export type { PreConfirmResult } from './domain/pre-confirm';
+export { missingFieldsOf } from './domain/custom-fields/missing';
 export type { ActionOrder as PreConfirmOrder } from './domain/ports/order-actions.port';
+// Another plugin injects `BAN_CAPABILITY_REGISTRAR` and registers one `BanCapability` (D4306): the detail page's `capabilities.ban`
+// is false until a plugin does (P4.S7's block dialog with P4.S5's `/orders/ban`); a second registration throws.
+export { BAN_CAPABILITY_REGISTRAR } from './infrastructure/detail/ban-capability.registry';
+export type { BanCapability, BanCapabilityRegistrar } from './domain/ports/order-detail.port';

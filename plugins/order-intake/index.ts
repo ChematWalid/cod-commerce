@@ -8,6 +8,8 @@
 export { OrderIntakePlugin } from './order-intake.plugin';
 // Re-exported so the built `.d.ts` chain loads the `CustomOrderStates` augmentation for packages built against dist.
 export { COD_PENDING_STATE } from './infrastructure/vendure/cod-order-process';
+// Re-exported for the same reason: order-ops reads `quoteDiscounts`, `quotedUnitPrice` and the gift and add-on fields.
+export { ORDER_CUSTOM_FIELDS } from './infrastructure/vendure/order-custom-fields';
 export type { OrderIntakePluginOptions } from './infrastructure/plugin-options';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context.port';
 export { type OrderChannelConvergeFailure, OrderChannelConvergeFailedError } from './domain/errors';
@@ -19,19 +21,36 @@ export { VISITOR_EVENT_SCHEMA } from './infrastructure/visitor-event-schema';
 export { VisitorFlushService } from './application/visitor-flush.service';
 export {
   type CodOrderCancel,
+  type CodOrderEditFields,
   type CodOrderProjection,
   type CodOrderProjectionOutcome,
   CodOrderProjector,
 } from './infrastructure/cod-order.projector';
 export {
   type CancelReasonCount,
+  type CodOrderEditSource,
+  type CodOrderHistoryRow,
   type CodOrderLineView,
+  type CodOrderPhoneHistory,
+  type CodOrderSourceView,
+  type CodOrderExportFacts,
   CodOrderReader,
   type CodOrderView,
 } from './infrastructure/cod-order.reader';
-export type { ReadModelScope } from './domain/rows';
+export type { CodOrderEditItem, ReadModelScope } from './domain/rows';
 export { SaleableStockCheck } from './infrastructure/vendure/saleable-stock';
 export { codOrderScopeOf } from './domain/cod-order-reach';
+// The merchant orders list (D4200): order-ops serves `GET /orders` through it.
+export { type CodOrderListPageRequest, CodOrderQueryService } from './application/cod-order-query.service';
+export type { CodOrderListItem, CodOrderListPage, CodOrderPageInfo } from './domain/cod-order-list';
+// The list's tab counts (D4213): order-ops serves `GET /orders/counts` through it.
+export { type CodOrderCountsRequest, CodOrderCountsReader } from './infrastructure/cod-order-counts.reader';
+export type { CodOrderTabCount, CodOrderTabCounts } from './domain/cod-order-counts';
+// The list's refusals, which order-ops answers with its own codes.
+export { CodOrderCursorInvalidError, CodOrderStoreRefusedError } from './domain/cod-order-list';
+export { CodOrderFilterInvalidError } from './domain/cod-order-list-filter';
+// An order's search text (D4205): P4.S3 rebuilds it when an edit changes the buyer or the products.
+export { type SearchTextFacts, searchTextOf } from './domain/cod-order-record';
 export { listCallerOf } from './api/list-caller';
 // A merchant's order (D4110): the duplicate reads its source order and places through the intake transaction.
 export { type DashboardPlacedOrder, DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';

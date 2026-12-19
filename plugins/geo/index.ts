@@ -17,3 +17,6 @@ export type {
 // The town directory read port: delivery pricing injects `TOWN_DIRECTORY` to check a commune belongs to its wilaya.
 export { TOWN_DIRECTORY } from './application/tokens';
 export type { TownDirectory } from './domain/ports/town-directory.port';
+
+// The communes a store offers, for a caller that already holds the store: order-ops' order form (P4.S3 Task 6).
+export { ProvinceReadService } from './application/province-read.service';

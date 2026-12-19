@@ -4,9 +4,11 @@ import {
   type Attribution,
   BUYER_ADDRESS_MAX,
   BUYER_NOTE_MAX,
+  type CustomFieldValues,
   type IntakeSignalFlag,
   type OrderActorKind,
   type OrderChannel,
+  type ShippingPriceSource,
 } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { AppliedOfferRecord, CodOrderStatus } from '../domain/rows';
@@ -27,6 +29,18 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Index(['businessId', 'phoneE164'])
 @Index(['businessId', 'storeId', 'status', 'createdAt', 'id'])
 @Index(['businessId', 'cancelReasonId'])
+// The order list's indexes (P4.S2, migration `CodOrderListIndexes1796000000004`): one store's and the whole business's
+// newest first, a wilaya's, and the pending orders a duplicates-only list self-joins.
+@Index('cod_order_list_newest', ['businessId', 'storeId', 'createdAt', 'id'])
+@Index('cod_order_list_business_newest', ['businessId', 'createdAt', 'id'])
+@Index('cod_order_list_wilaya', ['businessId', 'wilayaCode', 'createdAt'])
+@Index('cod_order_pending_twins', ['businessId', 'storeId', 'phoneE164', 'createdAt', 'id'], {
+  where: `"status" = 'Pending'`,
+})
+// Operator-class GIN indexes TypeORM cannot declare (`appliedOffers jsonb_path_ops`; `btree_gin` store id, then
+// `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
+@Index('cod_order_list_applied_offers', { synchronize: false })
+@Index('cod_order_list_search', { synchronize: false })
 export class CodOrderEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -177,4 +191,16 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'timestamptz', nullable: true })
   confirmedAt!: Date | null;
+
+  /*
+   * Order detail (P4.S3, D4303, D4307). The shipping price is never stored: it is `total + discountTotal − Σ item
+   * totalPrice`, which holds for every row. A constant default adds the column without rewriting the table.
+   */
+
+  /** Where the shipping price came from; null reads as `quote` (every order before P4.S3). */
+  @Column({ type: 'text', nullable: true })
+  shippingPriceSource!: ShippingPriceSource | null;
+
+  @Column({ type: 'jsonb', default: () => "'{}'" })
+  customFieldValues!: CustomFieldValues;
 }

@@ -92,7 +92,7 @@ describe('OrderTimelineService', () => {
     const { events } = await service.timeline(caller, ORDER, at('2026-12-01T12:00:00Z'));
 
     // Assert
-    const none = { commentId: null, cancelReasonId: null, scheduledAt: null, changedFields: [] };
+    const none = { commentId: null, cancelReasonId: null, scheduledAt: null, changedFields: [], diff: null };
     expect(events).toEqual([
       {
         ...none,
@@ -136,6 +136,38 @@ describe('OrderTimelineService', () => {
       },
     ]);
     expect(JSON.stringify(events)).not.toContain('buyer details');
+  });
+
+  it("answers an order edit's numbers with its changed field names (D4309)", async () => {
+    // Arrange
+    const payload = {
+      changedFields: ['items', 'total'],
+      totalBefore: 3_100,
+      totalAfter: 5_100,
+      shippingBefore: 600,
+      shippingAfter: 600,
+      shippingSource: 'quote',
+      manualDiscount: 0,
+      qtyChanges: ['7:1:2'],
+    };
+    await notes.append(A, anEvent({ kind: 'edit', payload }));
+
+    // Act
+    const { events } = await service.timeline(caller, ORDER, at('2026-12-01T12:00:00Z'));
+
+    // Assert
+    expect(events[0]).toMatchObject({
+      changedFields: ['items', 'total'],
+      diff: {
+        totalBefore: 3_100,
+        totalAfter: 5_100,
+        shippingBefore: 600,
+        shippingAfter: 600,
+        shippingSource: 'quote',
+        manualDiscount: 0,
+        qtyChanges: ['7:1:2'],
+      },
+    });
   });
 
   it('keeps the status history whole when comments fill the timeline cap', async () => {

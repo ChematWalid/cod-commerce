@@ -45,6 +45,45 @@ export const ORDER_OPS_ERROR_CODES = {
   ORDER_CHANGED: 'order-ops.order-changed',
   /** A merchant's order is for a store that is archived or not set up for COD (D4123, 409). */
   STORE_UNAVAILABLE: 'order-ops.store-unavailable',
+  /** A dashboard create or duplicate came without its `Idempotency-Key` (D4300, 400). */
+  IDEMPOTENCY_KEY_REQUIRED: 'order-ops.idempotency-key-required',
+  /** A known idempotency key came with another body or target (D4300, 422). */
+  IDEMPOTENCY_KEY_REUSED: 'order-ops.idempotency-key-reused',
+  /** A known idempotency key has no order yet: its first call is still running or never completed (D4300, 409). */
+  IDEMPOTENCY_CLAIM_UNFINISHED: 'order-ops.idempotency-claim-unfinished',
+  /** An edit changes items, buyer or delivery of an order past dispatch, or with a live fulfilment (409). */
+  ORDER_NOT_EDITABLE: 'order-ops.order-not-editable',
+  /** An edit that changes nothing the agent can change (422). */
+  NOTHING_TO_EDIT: 'order-ops.nothing-to-edit',
+  /** An edited cart names a variant the store cannot sell today (422, with the ids). */
+  EDIT_VARIANT_UNAVAILABLE: 'order-ops.edit-variant-unavailable',
+  /**
+   * A create or edit re-prices to another total than the one the agent saw (D4301, 409); nothing is written. An edit's
+   * refusal carries the fresh preview; a create's does not: the client re-calls `/orders/quote`.
+   */
+  ORDER_TOTAL_CHANGED: 'order-ops.order-total-changed',
+  /** The order's COD payment is settled, or it has not exactly one live payment: its amount cannot follow an edit (409). */
+  EDIT_PAYMENT_LOCKED: 'order-ops.edit-payment-locked',
+  /** The manual discounts would take more than the goods after the engine's discounts (D4303, 422). */
+  MANUAL_DISCOUNT_EXCEEDS_GOODS: 'order-ops.manual-discount-exceeds-goods',
+  /** No such manual discount on that order: unknown, another order's or another business's (404). */
+  MANUAL_DISCOUNT_NOT_FOUND: 'order-ops.manual-discount-not-found',
+  /** A manual shipping price needs `orders.discount` on the order's store (D4303, 403). */
+  DISCOUNT_PERMISSION_REQUIRED: 'order-ops.discount-permission-required',
+  /** A client history asked for a phone that is not the order's, or of a masked order (D4305, 403). */
+  CLIENT_HISTORY_REFUSED: 'order-ops.client-history-refused',
+  /** The orders list names a store the caller may not list: another business's, unknown or out of reach (403). */
+  LIST_STORE_REFUSED: 'order-ops.list-store-refused',
+  /** The orders list was given an `after` or `before` it never issued (400). */
+  LIST_CURSOR_INVALID: 'order-ops.list-cursor-invalid',
+  /** The orders list was given a filter it cannot apply, such as `assignee=me` with no administrator (400). */
+  LIST_FILTER_INVALID: 'order-ops.list-filter-invalid',
+  /** An order export whose filter finds more than `ORDER_EXPORT_MAX_ROWS` orders (422, D4209). */
+  EXPORT_TOO_MANY_ROWS: 'order-ops.export-too-many-rows',
+  /** No export of the caller's whole stores has this id: another business's, another store's and unknown alike (404). */
+  EXPORT_NOT_FOUND: 'order-ops.export-not-found',
+  /** One order of a bulk change failed for a fault of the server, not a refusal; the rest went on (D4210, 500). */
+  BULK_INTERNAL: 'order-ops.bulk-internal',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */
@@ -98,3 +137,39 @@ export const BLOCK_CANCEL_NOTE = 'customer blocked';
 
 /** Longest user agent a settings activity row keeps, as rbac's own rows. */
 export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
+
+/** Width of the short word columns of `order_export_job` (status, format). */
+export const EXPORT_WORD_MAX_LENGTH = 32;
+/** Width of `order_export_job.errorCode`: a message id such as `order-ops.export-too-many-rows`. */
+export const EXPORT_ERROR_CODE_MAX_LENGTH = 64;
+/** A `queued` export untouched this long has lost its BullMQ job: the reconciler re-enqueues it (M3). */
+export const EXPORT_REQUEUE_STALE_MS = 2 * 60_000;
+/** A `running` export untouched this long is failed `STALLED` by the reconciler (M3). */
+export const EXPORT_RUNNING_STALE_MS = 30 * 60_000;
+
+/** The platform meter and tracer the order-ops signals live on (P3.S5a, D3418). */
+export const ORDER_OPS_METER_NAME = 'cod-platform';
+
+/** Order-ops' metrics (P4.S2): labels are low-cardinality words, never a business, store, order or phone. */
+export const ORDER_OPS_METRICS = {
+  LIST_DURATION: 'order_list_query_duration',
+  EXPORT_DURATION: 'order_export_duration',
+  EXPORT_JOBS: 'order_export_jobs_total',
+  BULK_ACTIONS: 'order_bulk_actions_total',
+} as const;
+
+/** Span names of the slow paths. */
+export const ORDER_OPS_SPANS = { LIST: 'order-ops.list', EXPORT_WRITE: 'order-ops.export.write' } as const;
+
+/** JSON log `event` names of the export (the bulk and list ones live beside their emitters). */
+export const ORDER_EXPORT_EVENTS = {
+  QUEUED: 'order-export.queued',
+  DONE: 'order-export.done',
+  FAILED: 'order-export.failed',
+} as const;
+
+/** Row-count bucket edges of a span's `rows` attribute: an exact count would fan the traces out. */
+export const ORDER_EXPORT_ROW_BUCKETS = [100, 500, 5000, 20_000] as const;
+
+/** Milliseconds in a second, for the duration histograms (`performance.now()` counts milliseconds). */
+export const MS_PER_SECOND = 1000;

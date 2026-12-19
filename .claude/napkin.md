@@ -32,33 +32,34 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, then squash only once all 32 checks are registered and green: at 30 the merge is still BLOCKED). Still BLOCKED with every check green: the ruleset wants each review thread resolved (Copilot opens some); list them with `gh api graphql` `reviewThreads`, fix or answer, then `resolveReviewThread`.
 9. **[2026-12-04] Several agents committing in one worktree sweep each other's edits into their commits**
    Do instead: each agent stages only its own paths (`git add <paths>` or `git commit --only <paths>`), never `git add -A`/`commit -a`; give UI and evidence agents separate files or a detached worktree. For a file both agents edited, stage only your hunks (`git diff <file>`, keep yours in a scratch patch, `git apply --cached`), then plain `git commit` after checking `git diff --cached --stat`.
+   Evidence runs share one compose project (`cod-evidence`): run them from a detached worktree under `flock -w 3600 /tmp/cod-heavy-jobs.lock` and never `docker compose down` it outside that lock (P4.S2 killed P4.S3's run that way).
 10. **[2026-12-04] Typecheck and tests pass but the Docker image build fails: they resolve sibling plugins through `@cod/source` (source), the build through `dist/*.d.ts`**
     Do instead: a `declare module` augmentation (e.g. Vendure `CustomOrderStates`) must sit in a file the entry `index.ts` re-exports, or packages built against `dist` never see it; before a PR run `pnpm --filter "@cod/server..." run build` once when a plugin consumes another plugin's types.
 
 ## Shell & Command Reliability
 
-1. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du` to other tools; `--include=*.ts` globs fail in zsh**
-   Do instead: write `command grep`, `command sed -n`, `command cat`, `git grep -l -e … -- <paths>`, or put the logic in a `bash` script.
-2. **[2026-11-29] The host default Node is 26; the repo needs 24**
+1. **[2026-12-19] Evidence agents tear down or queue the shared `cod-evidence` stack outside the heavy lock; a stray `compose down` killed another lane's run, and two queued copies of one script ran twice**
+   Do instead: every `docker compose` on `cod-evidence` (up, down, restart) runs only inside `flock -w 3600 /tmp/cod-heavy-jobs.lock`; before queueing check `ps -eo pid,cmd | grep <script>`; kill a duplicate waiter by its pid.
+2. **[2026-12-19] A fresh worktree resolves `plugins/order-ops` only after `pnpm install --frozen-lockfile`; the install can delete tracked fixtures under `packages/config/tests/fixtures/arch/node_modules`**
+   Do instead: install once in the background, then `git checkout -- packages/config/tests/fixtures/arch` and check `git status` shows no deletions before committing.
+3. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du` to other tools; `--include=*.ts` globs fail in zsh; a zsh variable named `path` is `$PATH`**
+   Do instead: write `command grep`, `command sed -n`, `command cat`, `git grep -l -e … -- <paths>`, or put the logic (and any loop) in a `bash` script.
+4. **[2026-11-29] The host default Node is 26; the repo needs 24**
    Do instead: start every shell with `export PATH="$HOME/.mise/installs/node/24.22.1/bin:$PATH"`.
-3. **[2026-11-29] In zsh the variable `path` IS `$PATH` (tied array): `read ... path` wipes PATH mid-loop**
-   Do instead: write loops to a `.sh` file and run it with `bash`, or never name a variable `path`.
-4. **[2026-11-29] `gh` outside a git repo fails ("not a git repository")**
-   Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad.
-5. **[2026-12-04] A fresh worktree has no `apps/server/.env`: integration tests throw for `QUOTE_HMAC_*` / `DATABASE_URL_DIRECT`**
+5. **[2026-12-19] Plugin integration tests need a free Postgres and Valkey; the shared `cod-postgres-1` is often down or busy**
+   Do instead: start throwaway `postgres`/`valkey` containers on free ports with unique names, point the DB/Redis env at them, remove them at the end; never touch `cod-evidence` or other lanes' stacks.
+6. **[2026-12-04] A fresh worktree has no `apps/server/.env`: integration tests throw for `QUOTE_HMAC_*` / `DATABASE_URL_DIRECT`**
    Do instead: `set -a; . /mnt/drive3/Coding/commerce/cod-commerce/apps/server/.env; set +a` before `pnpm test:integration` (never copy or print the values).
-6. **[2026-12-04] A running `vitest` transforms source lazily: an edit made during its multi-minute boot is what it tests**
+7. **[2026-12-04] A running `vitest` transforms source lazily: an edit made during its multi-minute boot is what it tests**
    Do instead: to watch a test fail first, wait for that run to end before editing the code under test; a test DB name in use by another session fails the whole file ("being accessed by other users"), so rerun later.
-7. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
+8. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
    Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
-8. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
+9. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
    Do instead: keep the evidence stack's api up, run `apps/server` `vite dev` with the Dockerfile's build-stage
    placeholder env plus `TZ=UTC`, `API_PORT` pointing at a tiny same-origin proxy (`/dashboard` → vite, rest → api
    :23100; the api's CORS refuses the vite origin), and shoot with Playwright. First page load takes ~1 min.
-9. **[2026-11-30] `design.sh up` in a fresh worktree fails after the ~5-min image build: no `.env`, then "shared package is not built"**
+10. **[2026-11-30] `design.sh up` in a fresh worktree fails after the ~5-min image build: no `.env`, then "shared package is not built"**
     Do instead: before `design.sh`, run `cp .env.example .env`, `pnpm install --frozen-lockfile --prefer-offline` and `pnpm --filter @cod/shared build` in that worktree.
-10. **[2026-12-19] Plugin integration tests need a free Postgres and Valkey; the shared `cod-postgres-1` is often down or busy**
-   Do instead: start throwaway `postgres`/`valkey` containers on free ports with unique names, point the DB/Redis env at them, remove them at the end; never touch `cod-evidence` or other lanes' stacks.
 
 ## Domain Behavior Guardrails
 

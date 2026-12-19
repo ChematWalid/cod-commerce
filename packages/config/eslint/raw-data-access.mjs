@@ -46,6 +46,8 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/auth/infrastructure/vendure-external-identity.ts',
   // `administrator` is Vendure's account-level table; every read carries the caller's business.
   '**/plugins/rbac/infrastructure/vendure-actor-directory.ts',
+  // The same account-level `administrator` and `role` rows: an export worker re-checks its actor's roles (D4203).
+  '**/plugins/order-ops/infrastructure/export-actor-access.ts',
   // Runs only the advisory lock (D70).
   '**/plugins/rbac/infrastructure/rbac-lock.ts',
   // `session` and `administrator` are Vendure's account-level tables (D55).
@@ -117,6 +119,9 @@ export const RAW_DATA_ACCESS_FILES = [
   'apps/server/src/seed/seed-demo-members.ts',
   // Takes (and polls for) only the migration advisory lock on its own `pg` client (the one file that imports `pg`); it reads no table.
   'apps/server/src/roles/migrate.role.ts',
+  // Reruns migration `CodOrderSearchText1796000000003`'s backfill after its deploy, across businesses, as the migration
+  // itself does (P4.S2, D4205); it runs no other statement.
+  'apps/server/src/scripts/backfill-order-search-text.ts',
   // Runs only the transaction advisory lock that serialises the rule writers of one store (P4.S6, D4610 f).
   '**/plugins/spam/infrastructure/pg-spam-rules-lock.ts',
   // Runs only the advisory lock that serialises saves and recomputes of one pack product (P2.S2 Task 4 review, D2241).
@@ -143,6 +148,17 @@ export const RAW_DATA_ACCESS_FILES = [
   // One raw statement bound to the scope's business: the `cod_customer` row lock, an upsert `ON CONFLICT ("businessId",
   // "phoneE164") DO UPDATE` that makes the phone's row exist and locks it, so recounts of one buyer take turns (D4700).
   '**/plugins/customers/infrastructure/pg-customer-store.ts',
+  // One raw statement bound to the scope's business: the idempotency claim `INSERT … ON CONFLICT ("businessId", "key")
+  // DO NOTHING RETURNING`, so a double click waits for the first placement instead of aborting the placer's
+  // transaction on a unique violation; reads and the fill go through TenantRepository (P4.S3, D4300).
+  '**/plugins/order-ops/infrastructure/dashboard-order-request.repository.ts',
+  // Vendure's own `order`, `stock_movement` and `payment` rows of one order an action already reached, on that order's
+  // store channel in the caller's transaction: the order-row lock every move and edit takes first, a line's allocated
+  // units, and the COD payment's amount after an edit (P4.S3, D4302).
+  '**/plugins/order-ops/infrastructure/vendure/vendure-order-rows.ts',
+  // Reads `order_export_job` rows across businesses (ids, scope, status, actor, times; never the stored request) for
+  // the imports-exports worker and the job reconciler; every write goes through TenantRepository (P4.S2 Task 8b, M3).
+  '**/plugins/order-ops/infrastructure/order-export-job.scan.ts',
 ];
 
 export const RAW_DATA_ACCESS_MESSAGE =

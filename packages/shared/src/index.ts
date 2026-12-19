@@ -52,4 +52,5 @@ export * from './spam';
 export * from './customers';
 export * from './dashboard/numbers';
 export * from './orders';
+export * from './order-edit';
 export * from './events/order-status';

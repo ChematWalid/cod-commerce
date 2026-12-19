@@ -7,6 +7,7 @@ import { ProvincesController } from './api/provinces.controller';
 import { GeoRestI18nMiddleware } from './api/rest-i18n.middleware';
 import { StoreProvincesController } from './api/store-provinces.controller';
 import { GeoSeedService } from './application/geo-seed.service';
+import { ProvinceReadService } from './application/province-read.service';
 import { TOWN_AVAILABILITY_REGISTRAR, TOWN_DIRECTORY } from './application/tokens';
 import { GEO_ENTITIES } from './infrastructure/geo-entities';
 import { GEO_PROVIDERS } from './infrastructure/geo.providers';
@@ -24,7 +25,7 @@ export const GEO_REST_CONTROLLERS = [ProvincesController, StoreProvincesControll
   imports: [PluginCommonModule, RateLimitPlugin, TenancyPlugin],
   entities: GEO_ENTITIES,
   providers: [...GEO_PROVIDERS, GeoTranslations],
-  exports: [TOWN_AVAILABILITY_REGISTRAR, TOWN_DIRECTORY, GeoSeedService],
+  exports: [TOWN_AVAILABILITY_REGISTRAR, TOWN_DIRECTORY, GeoSeedService, ProvinceReadService],
   controllers: GEO_REST_CONTROLLERS,
   compatibility: '^3.8.0',
 })

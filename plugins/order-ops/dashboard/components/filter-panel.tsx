@@ -1,0 +1,218 @@
+import { type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import { ORDER_DELIVERY_TYPES, ORDER_STATUSES, type OrderListQuery } from '@cod/shared';
+import { useLingui } from '@lingui/react';
+import type { ReactNode } from 'react';
+import { OFFERS_VIEW_KEY, PRODUCTS_VIEW_KEY, TEAM_VIEW_KEY } from '../constants';
+import { useMemberOptions, useOfferOptions } from '../hooks/use-filter-options';
+import { usePlaceNames } from '../hooks/use-place-names';
+import { assigneeOptionsOf, listFieldOf } from '../model/order-filters';
+import { DELIVERY_LABEL_IDS } from '../model/order-row-view';
+import { STATUS_LABEL_IDS } from '../model/status-pill';
+import { type Choice, ChoiceField, CommitField } from './filter-fields';
+import { ProductFilter } from './product-filter';
+
+interface FieldsProps {
+  readonly query: OrderListQuery;
+  readonly onChange: (change: Partial<OrderListQuery>) => void;
+}
+
+interface ScopedFieldsProps extends FieldsProps {
+  readonly scope: StoreScope | null;
+}
+
+interface FilterPanelProps extends ScopedFieldsProps {
+  readonly customStatuses: readonly Choice[];
+}
+
+const DUPLICATE_CHOICES = [
+  { value: 'only', labelId: 'order-ops.duplicates-only' },
+  { value: 'hide', labelId: 'order-ops.duplicates-hide' },
+] as const;
+const DISCOUNT_CHOICES = [
+  { value: 'true', labelId: 'order-ops.discount-yes' },
+  { value: 'false', labelId: 'order-ops.discount-no' },
+] as const;
+const LISTED_STATUSES = ORDER_STATUSES.filter((status) => status !== 'abandoned');
+const numberOf = (text: string | undefined): number | undefined => (text === undefined ? undefined : Number(text));
+
+/** The built-in statuses and the business's own custom ones. */
+function StatusFields({
+  query,
+  customStatuses,
+  onChange,
+}: FieldsProps & { readonly customStatuses: readonly Choice[] }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <>
+      <ChoiceField
+        label={i18n._('order-ops.filter-status')}
+        anyLabel={i18n._('order-ops.filter-any')}
+        value={query.statuses?.[0]}
+        choices={LISTED_STATUSES.map((value) => ({ value, label: i18n._(STATUS_LABEL_IDS[value]) }))}
+        onChange={(value) => {
+          // shortcut: one status at a time here; the URL and API take several, add a multi-select when asked.
+          onChange({ statuses: value === undefined ? undefined : [value] });
+        }}
+      />
+      {customStatuses.length > 0 && (
+        <ChoiceField
+          label={i18n._('order-ops.filter-custom-status')}
+          anyLabel={i18n._('order-ops.filter-any')}
+          value={query.customStatusId}
+          choices={customStatuses}
+          onChange={(customStatusId) => {
+            onChange({ customStatusId: listFieldOf('customStatusId', customStatusId) });
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** Where the order goes: the wilaya (named from the public reference) and the delivery type. */
+function PlaceFields({ query, onChange }: FieldsProps): ReactNode {
+  const { i18n } = useLingui();
+  const { wilayaNames } = usePlaceNames([]);
+  return (
+    <>
+      <ChoiceField
+        label={i18n._('order-ops.filter-wilaya')}
+        anyLabel={i18n._('order-ops.filter-any')}
+        value={query.wilayaCodes?.[0]}
+        choices={[...wilayaNames].map(([value, label]) => ({ value, label }))}
+        onChange={(code) => {
+          // shortcut: one wilaya at a time, like the status.
+          onChange({ wilayaCodes: code === undefined ? undefined : [code] });
+        }}
+      />
+      <ChoiceField
+        label={i18n._('order-ops.filter-delivery')}
+        anyLabel={i18n._('order-ops.filter-any')}
+        value={query.deliveryType}
+        choices={ORDER_DELIVERY_TYPES.map((value) => ({ value, label: i18n._(DELIVERY_LABEL_IDS[value] ?? value) }))}
+        onChange={(deliveryType) => {
+          onChange({ deliveryType });
+        }}
+      />
+    </>
+  );
+}
+
+/** Who handles it (the team when the caller may read it, else Me and Unassigned) and which duplicates show. */
+function HandlingFields({ scope, query, onChange }: ScopedFieldsProps): ReactNode {
+  const { i18n } = useLingui();
+  const held = useHeldPermissions(scope);
+  const members = useMemberOptions(held.has(TEAM_VIEW_KEY) ? scope : null);
+  const assignees = assigneeOptionsOf(members.data).map((option) => ({
+    value: option.value,
+    label: option.labelId === null ? (option.name ?? option.value) : i18n._(option.labelId),
+  }));
+  return (
+    <>
+      <ChoiceField
+        label={i18n._('order-ops.filter-assignee')}
+        anyLabel={i18n._('order-ops.filter-any')}
+        value={query.assignee}
+        choices={assignees}
+        onChange={(assignee) => {
+          onChange({ assignee: listFieldOf('assignee', assignee) });
+        }}
+      />
+      <ChoiceField
+        label={i18n._('order-ops.filter-duplicates')}
+        anyLabel={i18n._('order-ops.filter-any')}
+        value={query.duplicates}
+        choices={DUPLICATE_CHOICES.map(({ value, labelId }) => ({ value, label: i18n._(labelId) }))}
+        onChange={(duplicates) => {
+          onChange({ duplicates });
+        }}
+      />
+    </>
+  );
+}
+
+/** Product and offer: each needs its own read, so each shows only to a caller who may make it. */
+function CatalogFields({ scope, query, onChange }: ScopedFieldsProps): ReactNode {
+  const { i18n } = useLingui();
+  const held = useHeldPermissions(scope);
+  const offers = useOfferOptions(held.has(OFFERS_VIEW_KEY) ? scope : null);
+  const choices = (offers.data ?? []).map(({ id, title }) => ({ value: id, label: title }));
+  return (
+    <>
+      {held.has(PRODUCTS_VIEW_KEY) && (
+        <ProductFilter
+          scope={scope}
+          productId={query.productId}
+          onChange={(productId) => {
+            onChange({ productId: listFieldOf('productId', productId) });
+          }}
+        />
+      )}
+      {choices.length > 0 && (
+        <ChoiceField
+          label={i18n._('order-ops.filter-offer')}
+          anyLabel={i18n._('order-ops.filter-any')}
+          value={query.offerId}
+          choices={choices}
+          onChange={(offerId) => {
+            onChange({ offerId: listFieldOf('offerId', offerId) });
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** What the order cost: the promo code, whether a discount applied, and how many items it holds. */
+function BasketFields({ query, onChange }: FieldsProps): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <>
+      <CommitField
+        label={i18n._('order-ops.filter-promo-code')}
+        value={query.promoCode}
+        onCommit={(promoCode) => {
+          onChange({ promoCode });
+        }}
+      />
+      <ChoiceField
+        label={i18n._('order-ops.filter-discount')}
+        anyLabel={i18n._('order-ops.filter-any')}
+        value={query.hasDiscount === undefined ? undefined : String(query.hasDiscount)}
+        choices={DISCOUNT_CHOICES.map(({ value, labelId }) => ({ value, label: i18n._(labelId) }))}
+        onChange={(value) => {
+          onChange({ hasDiscount: value === undefined ? undefined : value === 'true' });
+        }}
+      />
+      <CommitField
+        label={i18n._('order-ops.filter-items-min')}
+        type="number"
+        value={query.itemCountMin?.toString()}
+        onCommit={(value) => {
+          onChange({ itemCountMin: numberOf(value) });
+        }}
+      />
+      <CommitField
+        label={i18n._('order-ops.filter-items-max')}
+        type="number"
+        value={query.itemCountMax?.toString()}
+        onCommit={(value) => {
+          onChange({ itemCountMax: numberOf(value) });
+        }}
+      />
+    </>
+  );
+}
+
+/** Every filter of the panel; each change applies at once, as the search does, and shows as a chip. */
+export function FilterPanel({ scope, query, customStatuses, onChange }: FilterPanelProps): ReactNode {
+  return (
+    <div className="grid gap-4 overflow-y-auto px-4 pb-4">
+      <StatusFields query={query} customStatuses={customStatuses} onChange={onChange} />
+      <PlaceFields query={query} onChange={onChange} />
+      <HandlingFields scope={scope} query={query} onChange={onChange} />
+      <CatalogFields scope={scope} query={query} onChange={onChange} />
+      <BasketFields query={query} onChange={onChange} />
+    </div>
+  );
+}
