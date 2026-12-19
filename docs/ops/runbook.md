@@ -27,6 +27,7 @@ Rules that hold for every procedure:
 | A secret leaked or is due | [Secret rotation](#secret-rotation) |
 | Valkey, worker or database trouble | [Known failure behaviour](#known-failure-behaviour) |
 | A `Spam*` alert | [Spam protection](#spam-protection) |
+| A `Customers*` alert | [Customers](#customers) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -224,3 +225,16 @@ as ids only: search the JSON `event` names below to find whose store is affected
 | `SpamRulesReadFailing` (notify) | Stores' rules unread for 15 min (`spam.rules.unavailable`, with `errorClass`): submits are weighed without them. | Check Postgres and the api logs. A single store's rows that no longer read are `spam.rules.invalid_row` (skipped, not an outage): the merchant sees them flagged and deletes them. |
 | `SpamReleaseFailures` (notify) | "Not spam" threw more than twice in 15 min (`spam.release.failed`, with `holdId` and `errorClass`). A 404 or 409 is not a failure. | Find the error in Sentry by time; the hold stays held, so nothing is lost. |
 | `SpamTasksStalled` (notify) | `spam-daily-summary` (every 15 min) or `intake-hold-purge` (daily 04:15 UTC) has not succeeded on time. | Check the worker logs for `Scheduled task <id> failed`. A store whose summary fails is `spam.daily_summary.store_failed` and retried at the next run; it never fails the task, so watch the "Daily summaries" panel. |
+
+## Customers
+
+Signals of `plugins/customers` (P4.S7): panels at the bottom of dashboard `Order ops`, alerts in the `cod-customers`
+group of `ops/alerts/rules.yml`. Metrics carry outcomes only; the logs carry ids (business, customer, outbox, order),
+never a phone, name or address. The customers table is a projection: the ban itself lives in spam (`spam_block`), so
+a stale projection never lets a banned buyer order.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `CustomersProjectionFailing` (notify) | More than 5 projection deliveries threw in 15 min, for 15 min (`customers.projection.failed`, with `outboxId`, `topic`, `attempt`, `errorClass`). Lists and records go stale; the outbox retries each delivery. | Check Postgres (lock timeouts on `cod_customer`, pool) and the error class in Sentry. Once fixed, the retries catch up; anything parked (`customers.projection.parked`) or exhausted is repaired by the nightly rebuild, or run the `customers-rebuild` task by hand. |
+| `CustomersBlockCancelsFailing` (notify) | A block with "also cancel unshipped orders" could not cancel some orders (`customers.block.cancel_failed`, with `codOrderId` and `errorClass`). The ban stands. | Find the orders by id; tell the merchant to cancel them from the order page before they ship (an order that moved on is not cancellable, which is expected). |
+| `CustomersRebuildStalled` (notify) | The nightly `customers-rebuild` (02:30 UTC) has not succeeded for over 50 h. Counts drift from orders (edited phones, parked events). | Check the worker logs for `Scheduled task customers-rebuild failed` and `customers.rebuild.failed` (per business, `businessId`, `errorClass`); a single business failing does not fail the run. |

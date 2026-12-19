@@ -14,8 +14,9 @@ import {
 } from '@cod/shared';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { Logger } from '@vendure/core';
-import { CustomerProjection } from '../application/customer-projection.service';
-import { CUSTOMER_PROJECTION_CONSUMER, CUSTOMERS_LOG_EVENTS } from '../domain/constants';
+import { CustomerProjection, type ProjectionOutcome } from '../application/customer-projection.service';
+import { CUSTOMERS_SIGNALS, type CustomersSignals } from '../application/ports/customers-signals.port';
+import { CUSTOMER_PROJECTION_CONSUMER, CUSTOMERS_LOG_EVENTS, CUSTOMERS_SPANS } from '../domain/constants';
 
 /** Order side effects run on this pool already (D4511): a recount is one aggregate read and one row write. */
 const PROJECTION_QUEUE: QueueName = 'order-effects';
@@ -64,6 +65,7 @@ export class CustomerProjectionConsumer implements OnModuleInit {
   constructor(
     private readonly registry: OutboxConsumerRegistry,
     @Inject(CustomerProjection) private readonly projection: CustomerProjection,
+    @Inject(CUSTOMERS_SIGNALS) private readonly signals: CustomersSignals,
   ) {}
 
   onModuleInit(): void {
@@ -76,26 +78,36 @@ export class CustomerProjectionConsumer implements OnModuleInit {
     this.registry.register(consumer);
   }
 
-  /** Handles one delivery in its transaction; `scope` is the delivery's business. */
-  async handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
+  /** Handles one delivery in its transaction, in a span; `scope` is the delivery's business. */
+  handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
+    return this.signals.traced(CUSTOMERS_SPANS.projection, () => this.deliver(delivery, scope));
+  }
+
+  private async deliver(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
     const ids = { outboxId: delivery.outboxId, businessId: delivery.businessId, topic: delivery.topic };
     const work = workOf(delivery);
     if (typeof work === 'string') {
       log('warn', { event: CUSTOMERS_LOG_EVENTS.projectionParked, ...ids });
+      this.signals.projectionEvent('parked');
       throw new OutboxParkError(work);
     }
-    if (work === null) return;
     try {
-      if ('phone' in work) {
-        await this.projection.banChanged(scope, work.phone);
-        return;
-      }
-      const outcome = await this.projection.orderChanged(scope, work.order);
+      const outcome = await this.apply(scope, work);
       if (outcome === 'skipped') log('info', { event: CUSTOMERS_LOG_EVENTS.projectionSkipped, ...ids });
+      this.signals.projectionEvent(outcome);
     } catch (error: unknown) {
       const errorClass = error instanceof Error ? error.name : typeof error;
       log('error', { event: CUSTOMERS_LOG_EVENTS.projectionFailed, ...ids, attempt: delivery.attempt, errorClass });
+      this.signals.projectionEvent('failed');
       throw error;
     }
+  }
+
+  /** Runs the work; a device ban is nothing to count. */
+  private async apply(scope: TenantScope, work: ProjectionWork): Promise<ProjectionOutcome> {
+    if (work === null) return 'skipped';
+    if ('order' in work) return this.projection.orderChanged(scope, work.order);
+    await this.projection.banChanged(scope, work.phone);
+    return 'applied';
   }
 }

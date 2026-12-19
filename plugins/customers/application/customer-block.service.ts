@@ -4,10 +4,11 @@ import {
   type CustomerBlockBody,
   type CustomerBlockView,
   type CustomerUnblockView,
+  DomainError,
   type TenantScope,
   UNSHIPPED_STATES,
 } from '@cod/shared';
-import { BLOCK_CANCEL_PAGE } from '../domain/constants';
+import { BLOCK_CANCEL_PAGE, CUSTOMERS_SPANS } from '../domain/constants';
 import { banAuthorityOf, type CustomerCaller } from '../domain/customer-reach';
 import type { CustomerRecord } from '../domain/customer-record';
 import type { BuyerOrder } from '../domain/customer-row';
@@ -16,6 +17,7 @@ import { customerWithin } from './customer-access';
 import type { CustomerProjection } from './customer-projection.service';
 import type { BuyerBanPort, BuyerOrdersPort, CustomerTransactions } from './ports/customer-projection.port';
 import type { CustomerActivityPort, CustomerReadStore, OrderCancellerPort } from './ports/customers-api.port';
+import type { BlockCancels, CustomersSignals } from './ports/customers-signals.port';
 
 /** What a block reads and writes through. */
 export interface CustomerBlockPorts {
@@ -27,6 +29,7 @@ export interface CustomerBlockPorts {
   readonly standings: Pick<CustomerProjection, 'banChanged'>;
   readonly transactions: CustomerTransactions;
   readonly activity: CustomerActivityPort;
+  readonly signals: CustomersSignals;
   /** Called with an unshipped order whose cancel failed; the ban and the other cancels stand. */
   readonly onCancelFailure: (scope: TenantScope, codOrderId: string, error: unknown) => void;
   /** Called once a block is done, with its counts. */
@@ -42,8 +45,22 @@ export interface CustomerBlockPorts {
 export class CustomerBlockService {
   constructor(private readonly ports: CustomerBlockPorts) {}
 
-  /** @throws CustomerNotFoundError, CustomersForbiddenError (no ban authority) */
-  async block(caller: CustomerCaller, id: string, body: CustomerBlockBody): Promise<CustomerBlockView> {
+  /** In a span, counted by outcome. @throws CustomerNotFoundError, CustomersForbiddenError (no ban authority) */
+  block(caller: CustomerCaller, id: string, body: CustomerBlockBody): Promise<CustomerBlockView> {
+    const { signals } = this.ports;
+    return signals.traced(CUSTOMERS_SPANS.block, async () => {
+      try {
+        const outcome = await this.blockNow(caller, id, body);
+        signals.blockEnded(outcome.created ? 'banned' : 'already_banned');
+        return outcome;
+      } catch (error: unknown) {
+        signals.blockEnded(error instanceof DomainError ? 'refused' : 'failed');
+        throw error;
+      }
+    });
+  }
+
+  private async blockNow(caller: CustomerCaller, id: string, body: CustomerBlockBody): Promise<CustomerBlockView> {
     const { scope } = caller;
     const phone = (await this.writable(caller, id)).phoneE164;
     const { created } = await this.ports.bans.ban(scope, banAuthorityOf(caller.reach), phone, body.reason);
@@ -87,7 +104,7 @@ export class CustomerBlockService {
     return record;
   }
 
-  private async cancelUnshipped(caller: CustomerCaller, phoneE164: string): Promise<Cancels> {
+  private async cancelUnshipped(caller: CustomerCaller, phoneE164: string): Promise<BlockCancels> {
     const { scope } = caller;
     const [orders, cancelStores] = await Promise.all([
       this.unshippedOf(caller, phoneE164),
@@ -107,6 +124,7 @@ export class CustomerBlockService {
         this.ports.onCancelFailure(scope, order.id, error);
       }
     }
+    this.ports.signals.blockCancelled(cancels);
     return cancels;
   }
 
@@ -123,7 +141,4 @@ export class CustomerBlockService {
   }
 }
 
-/** How the unshipped orders fared. */
-type Cancels = Omit<CustomerBlockView, 'created'>;
-
-const NO_CANCELS: Cancels = { cancelled: 0, skipped: 0, failed: 0 };
+const NO_CANCELS: BlockCancels = { cancelled: 0, skipped: 0, failed: 0 };

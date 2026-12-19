@@ -9,7 +9,14 @@ export type OtlpKind = 'gauge' | 'counter' | 'updown' | 'histogram';
 
 /** Where an emitted metric comes from, so the test can prove it exists. */
 export type MetricSource =
-  'instrumentation-http' | 'runtime-node' | 'redis' | 'postgresql' | 'httpcheck' | 'order-intake' | 'spam';
+  | 'instrumentation-http'
+  | 'runtime-node'
+  | 'redis'
+  | 'postgresql'
+  | 'httpcheck'
+  | 'order-intake'
+  | 'spam'
+  | 'customers';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -59,6 +66,10 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'spam', name: 'spam_backtest_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'spam', name: 'spam_hold_releases_total', unit: '', kind: 'counter' },
   { source: 'spam', name: 'spam_daily_summary_stores_total', unit: '', kind: 'counter' },
+  // The customers signals on the platform meter (plugins/customers/domain/constants.ts `CUSTOMERS_METRICS`, P4.S7).
+  { source: 'customers', name: 'customers_projection_events_total', unit: '', kind: 'counter' },
+  { source: 'customers', name: 'customers_block_total', unit: '', kind: 'counter' },
+  { source: 'customers', name: 'customers_block_cancels_total', unit: '', kind: 'counter' },
 ];
 
 /** OTLP units the Prometheus translation spells out; `{…}` annotations are dropped. */

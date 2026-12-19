@@ -14,7 +14,9 @@ import {
   type CustomerStore,
   type CustomerTransactions,
 } from '../application/ports/customer-projection.port';
+import { CUSTOMERS_SIGNALS } from '../application/ports/customers-signals.port';
 import { CustomerProjectionConsumer } from './customer-projection.consumer';
+import { customersSignals } from './customers-signals';
 import { logRebuildFailure } from './customer-rebuild.task';
 import { PgCustomerStore } from './pg-customer-store';
 import { TenancyCustomerBusinesses, TenantCustomerTransactions } from './tenancy-customer-ports';
@@ -26,6 +28,7 @@ import { TenancyCustomerBusinesses, TenantCustomerTransactions } from './tenancy
 export const CUSTOMER_PROJECTION_PROVIDERS: Provider[] = [
   { provide: BUYER_ORDERS, useFactory: (orders: BuyerOrders): BuyerOrdersPort => orders, inject: [BuyerOrders] },
   { provide: BUYER_BANS, useFactory: (bans: BuyerBanService): BuyerBanPort => bans, inject: [BuyerBanService] },
+  { provide: CUSTOMERS_SIGNALS, useValue: customersSignals },
   { provide: CUSTOMER_STORE, useClass: PgCustomerStore },
   { provide: CUSTOMER_TRANSACTIONS, useClass: TenantCustomerTransactions },
   { provide: CUSTOMER_BUSINESSES, useClass: TenancyCustomerBusinesses },

@@ -2,9 +2,11 @@ import { ACTIVITY_ACTIONS, type TenantScope } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { CustomerBlockService } from '../../application/customer-block.service';
 import type { BanAuthority } from '../../domain/customer-reach';
+import { CUSTOMERS_METRICS, CUSTOMERS_SPANS } from '../../domain/constants';
 import { CustomerNotFoundError, CustomersForbiddenError } from '../../domain/errors';
 import { aBuyerOrder, buyerOrdersFake, type FakeBuyerOrder } from '../fakes/buyer-orders';
 import { A, aCaller, aRecord, listWorld, S1, S2 } from '../fakes/customer-records';
+import { countsOf, recordingSignals } from '../fakes/recording-signals';
 
 const PHONE = '+213555123411';
 const BLOCKER = aCaller({ manage: [S1], spamManage: [S1, S2], viewPhone: [S1, S2] });
@@ -15,8 +17,14 @@ const coversAll = (authority: BanAuthority): boolean =>
   );
 
 /** The block over one customer of A (ordered in S1), its orders, and every call the use case made in order. */
-function blockWorld(orders: FakeBuyerOrder[] = [], failing: readonly string[] = []) {
+/** `ban` is what the ban answers, or the error it throws. */
+function blockWorld(
+  orders: FakeBuyerOrder[] = [],
+  failing: readonly string[] = [],
+  ban: { created: boolean } | Error = { created: true },
+) {
   const world = listWorld([aRecord()]);
+  const { signals, recorded: metrics, spans } = recordingSignals();
   const calls: string[] = [];
   const failures: string[] = [];
   const blocked: unknown[] = [];
@@ -27,7 +35,7 @@ function blockWorld(orders: FakeBuyerOrder[] = [], failing: readonly string[] = 
       mayBan: coversAll,
       ban: (_scope, _authority, phone, reason) => {
         calls.push(`ban:${phone}:${reason}`);
-        return Promise.resolve({ created: true });
+        return ban instanceof Error ? Promise.reject(ban) : Promise.resolve(ban);
       },
       unban: (_scope, _authority, phone) => {
         calls.push(`unban:${phone}`);
@@ -49,10 +57,11 @@ function blockWorld(orders: FakeBuyerOrder[] = [], failing: readonly string[] = 
     },
     transactions: { run: (scope: TenantScope, work) => work(scope) },
     activity: world.activity,
+    signals,
     onCancelFailure: (_scope, id) => failures.push(id),
     onBlocked: (_scope, _id, outcome) => blocked.push(outcome),
   });
-  return { service, calls, failures, blocked, recorded: world.recorded };
+  return { service, calls, failures, blocked, recorded: world.recorded, metrics, spans };
 }
 
 describe('customer block (D4704, D4705)', () => {
@@ -123,5 +132,38 @@ describe('customer block (D4704, D4705)', () => {
     expect(answer).toEqual({ unbanned: true });
     expect(calls).toEqual([`unban:${PHONE}`, `standing:${PHONE}`]);
     expect(recorded).toEqual([expect.objectContaining({ action: ACTIVITY_ACTIONS.CUSTOMER_UNBLOCKED })]);
+  });
+
+  it('counts each block and its cancels by outcome, in a span, with closed labels only', async () => {
+    // Arrange
+    const confirmed = aBuyerOrder(A.businessId, S1, PHONE, { status: 'Confirmed' });
+    const orders = [aBuyerOrder(A.businessId, S1, PHONE), confirmed, aBuyerOrder(A.businessId, S2, PHONE)];
+    const fresh = blockWorld(orders, [confirmed.id]);
+    const again = blockWorld([], [], { created: false });
+    const broken = blockWorld([], [], new Error('db down'));
+    const cancelAll = { reason: 'fake_orders', alsoCancelUnshipped: true } as const;
+
+    // Act
+    await fresh.service.block(BLOCKER, '7001', cancelAll);
+    await again.service.block(BLOCKER, '7001', cancelAll);
+    await again.service.block(aCaller({ manage: [S1] }), '7001', cancelAll).catch(() => undefined);
+    await broken.service.block(BLOCKER, '7001', cancelAll).catch(() => undefined);
+
+    // Assert
+    expect(countsOf(fresh.metrics, CUSTOMERS_METRICS.blocks)).toEqual([[{ outcome: 'banned' }, 1]]);
+    expect(countsOf(fresh.metrics, CUSTOMERS_METRICS.blockCancels)).toEqual([
+      [{ outcome: 'cancelled' }, 1],
+      [{ outcome: 'skipped' }, 1],
+      [{ outcome: 'failed' }, 1],
+    ]);
+    expect(countsOf(again.metrics, CUSTOMERS_METRICS.blocks)).toEqual([
+      [{ outcome: 'already_banned' }, 1],
+      [{ outcome: 'refused' }, 1],
+    ]);
+    expect(countsOf(broken.metrics, CUSTOMERS_METRICS.blocks)).toEqual([[{ outcome: 'failed' }, 1]]);
+    expect(again.spans).toEqual([
+      { name: CUSTOMERS_SPANS.block, failed: false },
+      { name: CUSTOMERS_SPANS.block, failed: true },
+    ]);
   });
 });

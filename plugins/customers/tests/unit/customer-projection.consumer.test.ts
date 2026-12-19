@@ -2,7 +2,9 @@ import { type OutboxDelivery, OutboxParkError } from '@cod/plugin-platform-outbo
 import { type OutboxPayload, type OutboxTopic, type TenantScope, toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { CustomerProjection, ProjectionOutcome } from '../../application/customer-projection.service';
+import { CUSTOMERS_METRICS, CUSTOMERS_SPANS } from '../../domain/constants';
 import { CustomerProjectionConsumer } from '../../infrastructure/customer-projection.consumer';
+import { countsOf, recordingSignals } from '../fakes/recording-signals';
 
 const SCOPE: TenantScope = { businessId: toBusinessId('9601') };
 const PHONE = '+213661000201';
@@ -35,7 +37,9 @@ function consumerWith(options: { fail?: boolean; outcome?: ProjectionOutcome } =
     },
   } as unknown as CustomerProjection;
   const registry = { register: () => undefined } as never;
-  return { consumer: new CustomerProjectionConsumer(registry, projection), calls };
+  const { signals, recorded, spans } = recordingSignals();
+  const consumer = new CustomerProjectionConsumer(registry, projection, signals);
+  return { consumer, calls, events: () => countsOf(recorded, CUSTOMERS_METRICS.projectionEvents), spans };
 }
 
 const BAN = { blockId: '5', phone: PHONE, deviceKey: null, reason: 'fake_orders' };
@@ -101,5 +105,35 @@ describe('customer projection consumer (D4700, D4706)', () => {
 
     // Assert
     await expect(attempt).rejects.toThrow('lock timeout');
+  });
+
+  it('counts each delivery by outcome in a span, with no business, order or phone label', async () => {
+    // Arrange
+    const ok = consumerWith();
+    const skipped = consumerWith({ outcome: 'skipped' });
+    const failing = consumerWith({ fail: true });
+
+    // Act
+    await ok.consumer.handle(delivery('order.placed', { orderId: '12' }, '900'), SCOPE);
+    await ok.consumer.handle(delivery('customer.banned', BAN), SCOPE);
+    await ok.consumer.handle(
+      delivery('customer.banned', { ...BAN, phone: null, deviceKey: '0b6f4c1e-7d1a-4c55-9a43-5f2a3c0e9b11' }),
+      SCOPE,
+    );
+    await skipped.consumer.handle(delivery('order.placed', { orderId: '12' }, '900'), SCOPE);
+    await ok.consumer.handle(delivery('order.placed', { orderId: '12' }, null), SCOPE).catch(() => undefined);
+    await failing.consumer.handle(delivery('order.placed', { orderId: '12' }, '900'), SCOPE).catch(() => undefined);
+
+    // Assert
+    expect(ok.events()).toEqual([
+      [{ outcome: 'applied' }, 1],
+      [{ outcome: 'applied' }, 1],
+      [{ outcome: 'skipped' }, 1],
+      [{ outcome: 'parked' }, 1],
+    ]);
+    expect(skipped.events()).toEqual([[{ outcome: 'skipped' }, 1]]);
+    expect(failing.events()).toEqual([[{ outcome: 'failed' }, 1]]);
+    expect(failing.spans).toEqual([{ name: CUSTOMERS_SPANS.projection, failed: true }]);
+    expect(ok.spans.map((span) => span.failed)).toEqual([false, false, false, true]);
   });
 });

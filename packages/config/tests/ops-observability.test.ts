@@ -229,12 +229,17 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     }
   });
 
-  it('names only spam metrics the plugin really creates', () => {
+  it.each([
+    ['spam', 'plugins/spam/domain/constants.ts'],
+    ['customers', 'plugins/customers/domain/constants.ts'],
+  ] as const)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
-    const constants = read('plugins/spam/domain/constants.ts');
+    const constants = read(file);
+    const named = EXTERNAL_METRICS.filter((m) => m.source === source);
 
     // Assert
-    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'spam')) {
+    expect(named.length).toBeGreaterThan(0);
+    for (const metric of named) {
       expect(constants, metric.name).toContain(`'${metric.name}'`);
     }
   });

@@ -237,3 +237,34 @@ groups:
         annotations:
           summary: A spam scheduled task has not succeeded on time
           description: Daily summaries are not sent, or expired holds are not purged. Check the worker logs for the task id.
+  - name: cod-customers
+    rules:
+      # Projection deliveries throwing for 15 min (the outbox retries each with backoff, so a blip clears by itself).
+      # The customers list and record go stale; bans still refuse orders (spam holds them), so it only notifies.
+      - alert: CustomersProjectionFailing
+        expr: sum(increase(customers_projection_events_total{outcome="failed"}[15m])) > 5
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: Customer projection deliveries keep failing
+          description: The customers list and record are going stale. Check the api logs for customers.projection.failed, then docs/ops/runbook.md "Customers".
+      # A merchant blocked a buyer and asked to cancel the unshipped orders, and some cancels failed: those orders stay
+      # open and may ship to the blocked buyer. Any failure notifies.
+      - alert: CustomersBlockCancelsFailing
+        expr: sum(increase(customers_block_cancels_total{outcome="failed"}[15m])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: A customer block could not cancel some unshipped orders
+          description: The ban stands but some orders stay open. Check the api logs for customers.block.cancel_failed (order ids), then docs/ops/runbook.md "Customers".
+      # The nightly rebuild (02:30 UTC) is the backfill and the reconcile of edited phones and parked events (D4701):
+      # two missed runs.
+      - alert: CustomersRebuildStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="customers-rebuild"}) > 180000
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly customers rebuild has not succeeded for two days
+          description: Customer counts drift from orders. Check the worker logs for customers.rebuild.failed and "Scheduled task customers-rebuild failed".

@@ -22,6 +22,7 @@ import {
   type OrderCancellerPort,
   type OrderReachPort,
 } from '../application/ports/customers-api.port';
+import { CUSTOMERS_SIGNALS, type CustomersSignals } from '../application/ports/customers-signals.port';
 import { logBlockCancelFailure, logBlocked } from './customer-block-log';
 import { CustomerActivityAdapter } from './customer-activity.adapter';
 import { TypeOrmCustomerReads } from './customer-read.repository';
@@ -36,6 +37,7 @@ type DetailDeps = [
   OrderCancellerPort,
   CustomerTransactions,
   CustomerActivityPort,
+  CustomersSignals,
 ];
 
 /** What the block is built over, in `inject` order. */
@@ -47,6 +49,7 @@ type BlockDeps = [
   CustomerProjection,
   CustomerTransactions,
   CustomerActivityPort,
+  CustomersSignals,
 ];
 
 /**
@@ -77,7 +80,7 @@ export const CUSTOMERS_API_PROVIDERS: Provider[] = [
   },
   {
     provide: CustomerBlockService,
-    useFactory: (...[customers, orders, bans, cancels, standings, transactions, activity]: BlockDeps) =>
+    useFactory: (...[customers, orders, bans, cancels, standings, transactions, activity, signals]: BlockDeps) =>
       new CustomerBlockService({
         customers,
         orders,
@@ -86,6 +89,7 @@ export const CUSTOMERS_API_PROVIDERS: Provider[] = [
         standings,
         transactions,
         activity,
+        signals,
         onCancelFailure: logBlockCancelFailure,
         onBlocked: logBlocked,
       }),
@@ -97,6 +101,7 @@ export const CUSTOMERS_API_PROVIDERS: Provider[] = [
       CustomerProjection,
       CUSTOMER_TRANSACTIONS,
       CUSTOMER_ACTIVITY,
+      CUSTOMERS_SIGNALS,
     ],
   },
 ];

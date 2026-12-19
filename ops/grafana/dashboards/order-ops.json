@@ -37,7 +37,7 @@
   ],
   "uid": "cod-order-ops",
   "title": "Order ops",
-  "description": "Order operations: spam protection (issue 507, plugins/spam) and, from P4.S3, order flow. Platform-wide only: no panel names a business or store; find whose in the logs by event name (docs/ops/runbook.md, Spam protection).",
+  "description": "Order operations: spam protection (issue 507, plugins/spam), customers (P4.S7, plugins/customers) and, from P4.S3, order flow. Platform-wide only: no panel names a business or store; find whose in the logs by event name (docs/ops/runbook.md, Spam protection and Customers).",
   "tags": ["cod", "ops"],
   "timezone": "utc",
   "editable": true,
@@ -701,6 +701,124 @@
           },
           "expr": "max by (task) (scheduler_task_last_success_age_seconds{task=~\"spam-daily-summary|intake-hold-purge\"})",
           "legendFormat": "{{task}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Customer projection events per minute",
+      "description": "Deliveries onto the customers list by outcome. failed is retried by the outbox (CustomersProjectionFailing when sustained); parked never retries and waits for the nightly rebuild.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (outcome) (rate(customers_projection_events_total[$__rate_interval])) * 60",
+          "legendFormat": "{{outcome}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Customer blocks and their cancels per hour",
+      "description": "Blocks by outcome, and the unshipped orders they cancelled, skipped (no orders.cancel on that store) or failed to cancel (CustomersBlockCancelsFailing).",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (outcome) (increase(customers_block_total[1h]))",
+          "legendFormat": "block {{outcome}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (outcome) (increase(customers_block_cancels_total[1h]))",
+          "legendFormat": "cancel {{outcome}}",
           "range": true
         }
       ],

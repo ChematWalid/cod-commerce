@@ -28,6 +28,29 @@ export const CUSTOMERS_LOG_EVENTS = {
   rebuildFailed: 'customers.rebuild.failed',
   blockDone: 'customers.block.done',
   blockCancelFailed: 'customers.block.cancel_failed',
+  signalsFailed: 'customers.signals.failed',
+} as const;
+
+/** The platform meter every plugin's instruments live on (ADR 0015). */
+export const CUSTOMERS_METER_NAME = 'cod-platform';
+
+/** The tracer of the block and projection spans. */
+export const CUSTOMERS_TRACER_NAME = 'cod-customers';
+
+/**
+ * The customers signals as OTLP instrument names (Prometheus adds nothing to a name ending in `_total`). Labels are
+ * closed sets only: never a business, store, customer, order or phone.
+ */
+export const CUSTOMERS_METRICS = {
+  projectionEvents: 'customers_projection_events_total',
+  blocks: 'customers_block_total',
+  blockCancels: 'customers_block_cancels_total',
+} as const;
+
+/** The span names; their attributes are outcomes and counts only. */
+export const CUSTOMERS_SPANS = {
+  block: 'customers.block',
+  projection: 'customers.projection.deliver',
 } as const;
 
 /** Unshipped orders one page of a block's cancel reads; every page is read before the first cancel. */
