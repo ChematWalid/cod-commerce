@@ -14,14 +14,18 @@ const BEFORE: EditSnapshot = {
 };
 
 describe('which orders an edit may change (ADR 0009 §1)', () => {
-  it('re-prices any edit but one of the note or the name alone', () => {
+  it('re-prices any edit but one of the note, the name or the street address alone', () => {
     // Act
-    const answers = [[EDIT_FIELDS.note], [EDIT_FIELDS.customerName, EDIT_FIELDS.note], [EDIT_FIELDS.phone], []].map(
-      needsPricing,
-    );
+    const answers = [
+      [EDIT_FIELDS.note],
+      [EDIT_FIELDS.customerName, EDIT_FIELDS.note],
+      [EDIT_FIELDS.address],
+      [EDIT_FIELDS.phone],
+      [],
+    ].map(needsPricing);
 
     // Assert
-    expect(answers).toEqual([false, false, true, false]);
+    expect(answers).toEqual([false, false, false, true, false]);
   });
 
   it('names a change of name, phone or address as a contact edit, a note or a cart change not', () => {

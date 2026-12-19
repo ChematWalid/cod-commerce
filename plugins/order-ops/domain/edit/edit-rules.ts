@@ -18,10 +18,13 @@ const CONTACT_FIELDS: ReadonlySet<string> = new Set([EDIT_FIELDS.customerName, E
 /** Whether the changed fields touch the buyer's contact (name, phone or address). */
 export const touchesContact = (fields: readonly string[]): boolean => fields.some((field) => CONTACT_FIELDS.has(field));
 
-/** The fields an edit changes without the engine: a note or a name moves no price, so the order keeps its own. */
-const UNPRICED_FIELDS: ReadonlySet<string> = new Set([EDIT_FIELDS.note, EDIT_FIELDS.customerName]);
+/** The fields an edit changes without the engine: a note, a name or a street address moves no price. */
+const UNPRICED_FIELDS: ReadonlySet<string> = new Set([EDIT_FIELDS.note, EDIT_FIELDS.customerName, EDIT_FIELDS.address]);
 
-/** Whether the requested fields need a re-price; a note or name edit must not re-price the order at today's prices. */
+/**
+ * Whether the requested fields need a re-price; a note, name or street-address edit must not re-price the
+ * order at today's prices (phone, wilaya, commune and delivery type can change the price).
+ */
 export const needsPricing = (requested: readonly string[]): boolean =>
   requested.some((field) => !UNPRICED_FIELDS.has(field));
 
