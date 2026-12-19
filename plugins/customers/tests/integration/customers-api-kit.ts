@@ -18,8 +18,11 @@ import { PluginCommonModule, VendurePlugin, type VendureConfig } from '@vendure/
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { CustomerCallers } from '../../api/customer-callers';
 import { CustomersController } from '../../api/customers.controller';
+import { BUYER_ORDERS, CUSTOMER_TRANSACTIONS } from '../../application/ports/customer-projection.port';
 import { CustomerEntity } from '../../infrastructure/customer.entity';
 import { CUSTOMERS_API_PROVIDERS } from '../../infrastructure/customers-api.providers';
+import { TenantCustomerTransactions } from '../../infrastructure/tenancy-customer-ports';
+import { buyerOrdersFake } from '../fakes/buyer-orders';
 
 const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
 const BOOT_TIMEOUT_MS = 180_000;
@@ -81,7 +84,14 @@ export function customersSuite(workerId: number, modules: CustomersApiModules): 
   @VendurePlugin({
     imports: [PluginCommonModule, TenancyPlugin, RateLimitPlugin],
     entities: [CustomerEntity],
-    providers: [...CUSTOMERS_API_PROVIDERS, CustomerCallers, ...(modules.fakes ?? [])],
+    providers: [
+      ...CUSTOMERS_API_PROVIDERS,
+      CustomerCallers,
+      { provide: CUSTOMER_TRANSACTIONS, useClass: TenantCustomerTransactions },
+      // A file's own fakes come after the defaults and win.
+      { provide: BUYER_ORDERS, useValue: buyerOrdersFake([]) },
+      ...(modules.fakes ?? []),
+    ],
     controllers: [CustomersController],
   })
   // A Vendure plugin is a decorated class; this one only wires the API under test.

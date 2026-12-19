@@ -59,6 +59,8 @@ export const ACTIVITY_ACTIONS = {
   ORDER_CREATED: 'orders.order.created',
   /** Staff downloaded the customers CSV (D4708); the diff holds the row count only, never a buyer. */
   CUSTOMERS_EXPORTED: 'customers.export',
+  /** Staff changed a customer's internal note; the diff names the field, never the text. */
+  CUSTOMER_NOTE_UPDATED: 'customers.customer.note-updated',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */

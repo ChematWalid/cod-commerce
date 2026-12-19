@@ -67,7 +67,7 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
     if (scope.businessId === options.failingBusiness) throw new Error('database unavailable');
   };
 
-  const buyerOrders: BuyerOrdersPort = {
+  const buyerOrders: Pick<BuyerOrdersPort, 'statsOf' | 'phoneOf' | 'phonesAfter'> = {
     statsOf: (scope, phone) => {
       calls.push('stats');
       return Promise.resolve(countsOf(ownOrders(scope, phone)));

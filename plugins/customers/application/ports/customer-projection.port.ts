@@ -1,6 +1,9 @@
 import type { TenantScope } from '@cod/shared';
 import type {
+  BuyerAddress,
   BuyerCounts,
+  BuyerOrderPage,
+  BuyerOrderQuery,
   CustomerCounterPatch,
   CustomerStandingPatch,
   PhoneStanding,
@@ -14,6 +17,15 @@ export interface BuyerOrdersPort {
   phoneOf(scope: TenantScope, codOrderId: string): Promise<string | null>;
   /** Up to `limit` buyer phones of the business after `after`, ascending. */
   phonesAfter(scope: TenantScope, after: string | null, limit: number): Promise<readonly string[]>;
+  /** A page of the buyer's orders in `storeIds`, newest first. */
+  ordersOf(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    phoneE164: string,
+    query: BuyerOrderQuery,
+  ): Promise<BuyerOrderPage>;
+  /** The addresses the buyer used in `storeIds`, most used first. */
+  addressesOf(scope: TenantScope, storeIds: readonly string[], phoneE164: string): Promise<readonly BuyerAddress[]>;
 }
 
 /** A phone's ban, read from spam (D4704). */

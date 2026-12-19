@@ -1,4 +1,4 @@
-import type { SpamBlockReason } from '@cod/shared';
+import type { CodOrderState, SpamBlockReason } from '@cod/shared';
 
 /** A buyer's orders counted business-wide, as order-intake's reader sums them (D4701). */
 export interface BuyerCounts {
@@ -15,6 +15,38 @@ export interface BuyerCounts {
   readonly name: string;
   readonly wilayaCode: string;
   readonly communeOns: number;
+}
+
+/** One of a buyer's orders, as order-intake's reader answers it (D4701). */
+export interface BuyerOrder {
+  readonly id: string;
+  readonly storeId: string;
+  readonly orderNumber: string | null;
+  readonly status: CodOrderState;
+  readonly createdAt: Date;
+  readonly itemCount: number;
+  readonly total: number;
+}
+
+/** Which of a buyer's orders to page: newest first, optionally only `states`. */
+export interface BuyerOrderQuery {
+  readonly offset: number;
+  readonly limit: number;
+  readonly states?: readonly CodOrderState[];
+}
+
+/** One page of a buyer's orders and how many match. */
+export interface BuyerOrderPage {
+  readonly items: readonly BuyerOrder[];
+  readonly total: number;
+}
+
+/** An address a buyer used and on how many orders. */
+export interface BuyerAddress {
+  readonly wilayaCode: string;
+  readonly communeOns: number;
+  readonly deliveryType: string;
+  readonly count: number;
 }
 
 /** A phone's ban as spam answers it. */

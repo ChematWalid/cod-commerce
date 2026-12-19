@@ -1,14 +1,21 @@
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
+  customerDetailQuerySchema,
+  type CustomerDetailView,
   customerExportQuerySchema,
   type CustomerListPage,
   customerListQuerySchema,
+  customerNoteBodySchema,
+  type CustomerNoteView,
   CUSTOMERS_EXPORT_TRUNCATED_HEADER,
+  isSnowflake,
 } from '@cod/shared';
-import { Controller, Get, Inject, Query, Res, StreamableFile, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Patch, Query, Res, StreamableFile, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { stringify } from 'csv-stringify/sync';
+import { CustomerDetailService } from '../application/customer-detail.service';
 import { CustomerListService } from '../application/customer-list.service';
+import { CustomerNotFoundError } from '../domain/errors';
 import { CustomerCallers } from './customer-callers';
 import { customersCall, CustomersRestFilter, parsed } from './customers-rest';
 import { CUSTOMERS_PERMISSIONS as P } from './permissions';
@@ -25,10 +32,16 @@ interface HeaderResponse {
   setHeader(name: string, value: string): void;
 }
 
+/** A route id; text that can name no customer reads as an unknown one (404). */
+function idOf(id: string): string {
+  if (!isSnowflake(id)) throw new CustomerNotFoundError();
+  return id;
+}
+
 /**
  * The business-wide customers (D4703, D4708): only customers who ordered in a store where the caller holds
- * `orders.customers.view`, phones masked without `orders.spam.view-phone` on every store. Routes without a parameter
- * come before `:id`, so `export` never reads as an id.
+ * `orders.customers.view` (`.manage` to write), phones masked without `orders.spam.view-phone` on every store; any
+ * other customer is 404. Routes without a parameter come before `:id`, so `export` never reads as an id.
  */
 @Controller('customers')
 @UseFilters(CustomersRestFilter)
@@ -36,6 +49,7 @@ export class CustomersController {
   constructor(
     private readonly callers: CustomerCallers,
     @Inject(CustomerListService) private readonly list: CustomerListService,
+    @Inject(CustomerDetailService) private readonly details: CustomerDetailService,
   ) {}
 
   /** One offset page of customers with the total; 403 for a store filter outside the caller's grant. */
@@ -60,6 +74,26 @@ export class CustomersController {
       response.setHeader(CUSTOMERS_EXPORT_TRUNCATED_HEADER, String(file.truncated));
       const text = stringify([...file.records], { bom: true, record_delimiter: 'windows', quoted_match: LINE_BREAK });
       return new StreamableFile(Buffer.from(text, 'utf8'), { type: CSV_CONTENT_TYPE, disposition: CSV_DISPOSITION });
+    });
+  }
+
+  /** The customer's page: KPIs, its orders within the caller's order reach (paged), addresses, note and standing. */
+  @Get(':id')
+  @requirePermission(P.view)
+  customer(@Ctx() ctx: RequestContext, @Param('id') id: string, @Query() query: unknown): Promise<CustomerDetailView> {
+    return customersCall(async () => {
+      const detailQuery = parsed(customerDetailQuerySchema, query);
+      return this.details.detail(await this.callers.of(ctx), idOf(id), detailQuery);
+    });
+  }
+
+  /** Sets the internal note (`{internalNote}`, clean text; empty clears it). */
+  @Patch(':id')
+  @requirePermission(P.manage)
+  note(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<CustomerNoteView> {
+    return customersCall(async () => {
+      const note = parsed(customerNoteBodySchema, body);
+      return this.details.writeNote(await this.callers.of(ctx), idOf(id), note);
     });
   }
 }

@@ -3,7 +3,7 @@ import type { CustomerSort, CustomerStatusGroup, TenantScope } from '@cod/shared
 import { Injectable } from '@nestjs/common';
 import type { SelectQueryBuilder } from 'typeorm';
 import type { CustomerReadStore, CustomerRows } from '../application/ports/customers-api.port';
-import type { CustomerQuery } from '../domain/customer-record';
+import type { CustomerQuery, CustomerRecord } from '../domain/customer-record';
 import { CustomerEntity } from './customer.entity';
 
 const SORT_COLUMNS: Readonly<Record<CustomerSort, string>> = {
@@ -51,7 +51,7 @@ function applyFilter(query: SelectQueryBuilder<CustomerEntity>, customers: Custo
   if (nameText !== null) query.andWhere('c.name ILIKE :name', { name: likeOf(nameText) });
 }
 
-/** {@link CustomerReadStore} on `cod_customer` through `TenantRepository` (ADR 0002): one business per call. */
+/** {@link CustomerReadStore} on `cod_customer` through `TenantRepository` (ADR 0002): one business per call; the note is its one write. */
 @Injectable()
 export class TypeOrmCustomerReads implements CustomerReadStore {
   private readonly customers: TenantRepository<CustomerEntity>;
@@ -72,5 +72,13 @@ export class TypeOrmCustomerReads implements CustomerReadStore {
       .take(limit)
       .getManyAndCount();
     return { rows, total };
+  }
+
+  findById(scope: TenantScope, id: string): Promise<CustomerRecord | null> {
+    return this.customers.findOne(scope, { id });
+  }
+
+  async writeNote(scope: TenantScope, id: string, internalNote: string): Promise<boolean> {
+    return (await this.customers.update(scope, { id }, { internalNote, updatedAt: new Date() })) > 0;
   }
 }

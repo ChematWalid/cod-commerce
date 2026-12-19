@@ -1,0 +1,52 @@
+import {
+  apiStatusOf,
+  type CustomerAddressView,
+  type CustomerDetailView,
+  type CustomerOrderPage,
+  type CustomerOrderView,
+  kpisOf,
+} from '@cod/shared';
+import { type CustomerRecord, phoneFor } from './customer-record';
+import type { BuyerOrder, BuyerOrderPage } from './customer-row';
+
+/** The detail's parts read from orders, within the viewer's order reach. */
+export interface CustomerOrderParts {
+  readonly inProgress: CustomerOrderPage;
+  readonly orders: CustomerDetailView['orders'];
+  readonly addresses: readonly CustomerAddressView[];
+}
+
+const iso = (at: Date | null): string | null => at?.toISOString() ?? null;
+
+/** An order row of the detail tables, its state in the API's lowercase status. */
+export const orderViewOf = (order: BuyerOrder): CustomerOrderView => ({
+  ...order,
+  status: apiStatusOf(order.status),
+  createdAt: order.createdAt.toISOString(),
+});
+
+/** A page of order rows. */
+export const orderPageOf = (page: BuyerOrderPage): CustomerOrderPage => ({
+  items: page.items.map(orderViewOf),
+  total: page.total,
+});
+
+/** The detail of `record` (D4703): KPIs from the business-wide counters, the phone as the viewer may see it. */
+export function detailOf(record: CustomerRecord, seesPhone: boolean, parts: CustomerOrderParts): CustomerDetailView {
+  return {
+    id: record.id,
+    name: record.name,
+    phone: phoneFor(record.phoneE164, seesPhone),
+    phoneVisible: seesPhone,
+    wilayaCode: record.wilayaCode,
+    communeOns: record.communeOns,
+    firstOrderAt: iso(record.firstOrderAt),
+    lastOrderAt: iso(record.lastOrderAt),
+    kpis: kpisOf({ ...record, lastReturnedAt: iso(record.lastReturnedAt) }),
+    internalNote: record.internalNote,
+    isBanned: record.isBanned,
+    banReason: record.banReason,
+    bannedAt: iso(record.bannedAt),
+    ...parts,
+  };
+}

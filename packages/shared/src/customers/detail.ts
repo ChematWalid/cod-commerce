@@ -1,0 +1,72 @@
+import { z } from 'zod';
+import type { SpamBlockReason } from '../spam/contracts';
+import type { OrderStatus } from '../statuses/order-statuses';
+import { CUSTOMERS_PAGE_DEFAULT, CUSTOMERS_PAGE_MAX } from './contracts';
+import type { CustomerKpis } from './kpis';
+
+/** `GET /customers/:id`: which page of the "All orders" table (offset paging, like the list). */
+export const customerDetailQuerySchema = z.strictObject({
+  ordersPage: z.coerce.number().int().min(1).default(1),
+  ordersLimit: z.coerce.number().int().min(1).max(CUSTOMERS_PAGE_MAX).default(CUSTOMERS_PAGE_DEFAULT),
+});
+
+/** A parsed detail query. */
+export type CustomerDetailQuery = z.output<typeof customerDetailQuerySchema>;
+
+/** One order of the customer's tables; only orders in the viewer's order reach (D4703). */
+export interface CustomerOrderView {
+  readonly id: string;
+  readonly storeId: string;
+  readonly orderNumber: string | null;
+  /** The API's lowercase status. */
+  readonly status: OrderStatus;
+  readonly createdAt: string;
+  readonly itemCount: number;
+  /** Whole DZD. */
+  readonly total: number;
+}
+
+/** A page of a customer's orders and how many match. */
+export interface CustomerOrderPage {
+  readonly items: readonly CustomerOrderView[];
+  readonly total: number;
+}
+
+/** An address the customer used: wilaya, commune, home or desk, and on how many of the viewer's orders. */
+export interface CustomerAddressView {
+  readonly wilayaCode: string;
+  readonly communeOns: number;
+  /** `home` or `stopdesk`. */
+  readonly deliveryType: string;
+  readonly count: number;
+}
+
+/**
+ * `GET /customers/:id` (D4703): the header, KPIs (business-wide counters), the note, the standing, and the order
+ * tables and addresses within the viewer's order reach. `phone` is masked unless `phoneVisible`; a masked viewer gets
+ * no number to call or message.
+ */
+export interface CustomerDetailView {
+  readonly id: string;
+  readonly name: string | null;
+  readonly phone: string;
+  readonly phoneVisible: boolean;
+  readonly wilayaCode: string | null;
+  readonly communeOns: number | null;
+  readonly firstOrderAt: string | null;
+  readonly lastOrderAt: string | null;
+  readonly kpis: CustomerKpis;
+  readonly internalNote: string;
+  readonly isBanned: boolean;
+  readonly banReason: SpamBlockReason | null;
+  readonly bannedAt: string | null;
+  readonly inProgress: CustomerOrderPage;
+  readonly orders: CustomerOrderPage & { readonly page: number; readonly limit: number };
+  readonly addresses: readonly CustomerAddressView[];
+}
+
+/** `PATCH /customers/:id`: the note as stored. */
+export interface CustomerNoteView {
+  readonly id: string;
+  readonly internalNote: string;
+}

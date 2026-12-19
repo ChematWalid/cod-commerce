@@ -11,6 +11,16 @@ export interface CustomerRows {
 export interface CustomerReadStore {
   /** `limit` customers matching `query` after the first `offset`, and how many match in all. */
   page(scope: TenantScope, query: CustomerQuery, offset: number, limit: number): Promise<CustomerRows>;
+  /** The business's customer `id`; null for an unknown or another business's id. */
+  findById(scope: TenantScope, id: string): Promise<CustomerRecord | null>;
+  /** Sets the customer's note; false when the business has no customer `id`. */
+  writeNote(scope: TenantScope, id: string, internalNote: string): Promise<boolean>;
+}
+
+/** Where the caller reads orders (D4703): the order list's reach (`codOrderScopeOf`). */
+export interface OrderReachPort {
+  /** The stores on which the caller sees every order; assigned-only stores are left out. */
+  fullStoresOf(scope: TenantScope): Promise<readonly string[]>;
 }
 
 /** An activity row a customers write or export records; the diff names counts and fields, never a buyer's data. */
@@ -30,3 +40,4 @@ export interface CustomerActivityPort {
 /** Injection tokens of the ports above. */
 export const CUSTOMER_READS: unique symbol = Symbol('CustomerReadStore');
 export const CUSTOMER_ACTIVITY: unique symbol = Symbol('CustomerActivityPort');
+export const ORDER_REACH: unique symbol = Symbol('CustomersOrderReach');

@@ -43,10 +43,16 @@ export function aCaller(grants: Partial<Omit<CustomerReach, 'businessStores'>> =
 export function listWorld(rows: readonly CustomerRecord[] = [aRecord()], total = rows.length) {
   const queries: { query: CustomerQuery; offset: number; limit: number }[] = [];
   const activity: CustomerActivity[] = [];
+  const notes = new Map<string, string>();
   const customers: CustomerReadStore = {
     page(_scope, query, offset, limit): Promise<CustomerRows> {
       queries.push({ query, offset, limit });
       return Promise.resolve({ rows: rows.slice(0, limit), total });
+    },
+    findById: (_scope, id) => Promise.resolve(rows.find((row) => row.id === id) ?? null),
+    writeNote(_scope, id, note) {
+      notes.set(id, note);
+      return Promise.resolve(rows.some((row) => row.id === id));
     },
   };
   const log = {
@@ -55,5 +61,5 @@ export function listWorld(rows: readonly CustomerRecord[] = [aRecord()], total =
       return Promise.resolve();
     },
   };
-  return { customers, activity: log, queries, recorded: activity };
+  return { customers, activity: log, queries, recorded: activity, notes };
 }
