@@ -125,6 +125,8 @@ export const ORDER_OPS_TABLE_COUNTS = {
   dashboard_order_request: BY_BUSINESS('dashboard_order_request'),
   order_manual_discount: BY_BUSINESS('order_manual_discount'),
   order_custom_field: BY_BUSINESS('order_custom_field'),
+  // The order exports (P4.S2, D4207): the P4 world exports each business's first store.
+  order_export_job: BY_BUSINESS('order_export_job'),
 } as const;
 
 /**

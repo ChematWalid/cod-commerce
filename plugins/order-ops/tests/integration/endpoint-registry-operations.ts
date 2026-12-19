@@ -4,6 +4,7 @@ import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { DETAIL_OPERATIONS } from './endpoint-registry-detail';
 import { DISCOUNT_OPERATIONS } from './endpoint-registry-discounts';
 import { UPSELL_OPERATIONS } from './endpoint-registry-upsell';
+import { LIST_OPERATIONS } from './endpoint-registry-list';
 import {
   CONTACT_BODY,
   DUPLICATE_BODY,
@@ -183,6 +184,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   ...DISCOUNT_OPERATIONS,
   ...DETAIL_OPERATIONS,
   ...UPSELL_OPERATIONS,
+  ...LIST_OPERATIONS,
   editOperation('editCodOrder', 'mutation'),
   {
     operation: 'codOrderClientHistory',

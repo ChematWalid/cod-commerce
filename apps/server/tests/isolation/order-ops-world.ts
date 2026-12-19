@@ -4,14 +4,13 @@ import { randomUUID } from 'node:crypto';
 import { aVariant, type IntakeWorldPorts, placeIn } from './intake-world';
 import { fieldOf, type IsolationHttp, type MatrixRequest } from './http';
 import { ownChannel } from './matrix';
-import { type OrderOpsWorld } from './order-ops-rows';
+import { ORDER_OPS_BUYER_PHONES, type OrderOpsWorld } from './order-ops-rows';
 import type { BusinessWorld } from './world-types';
 
 export { ORDER_OPS_WORLDS, orderOpsFingerprints, orderOpsOf, type OrderOpsWorld } from './order-ops-rows';
 
 /** What a seeded order costs; each business's buyer is distinct, so a read across businesses shows. */
 const PRICES = { A: 3_500, B: 4_200 } as const;
-const BUYER_PHONES = { A: '0555000301', B: '0555000302' } as const;
 /** A manual discount well under either order's goods (D4303). */
 const DISCOUNT_AMOUNT = 100;
 
@@ -31,7 +30,7 @@ async function ownerRest(
 /**
  * Seeds `business`'s order-ops rows as its owner on its first store: a variant on that store, a pending order the
  * storefront places for it (the intake kit the P3 intake matrix uses), a cancel reason, a custom status, the order
- * settings, a comment on the order, a custom order field with its value on the order, a manual discount on it (D4303) and a keyed duplicate of it (D4300); each fills one order-ops tenant table.
+ * settings, a comment on the order, a custom order field with its value on the order, a manual discount on it (D4303) and a keyed duplicate of it (D4300) and an export of the store; each fills one order-ops tenant table.
  *
  * @throws Error when a call fails.
  */
@@ -57,7 +56,7 @@ export async function seedOrderOps(
       ownerEmail: business.owner.email,
       variantId,
     },
-    { phone: BUYER_PHONES[label] },
+    { phone: ORDER_OPS_BUYER_PHONES[label] },
   );
   const reasonName = `Kept reason ${label} ${business.businessId}`;
   const statusName = `Kept status ${label} ${business.businessId}`;
@@ -113,8 +112,14 @@ export async function seedOrderOps(
     body: { orderClient: prefill['client'], orderItems: prefill['items'] },
     headers: { [IDEMPOTENCY_KEY_HEADER]: randomUUID() },
   });
+  const exported = await ownerRest(http, business, {
+    method: 'POST',
+    path: '/orders/export',
+    body: { storeId: store.id, scope: 'all', template: 'everything', format: 'csv' },
+  });
   return {
     orderId: accepted.id,
+    exportId: String(exported['id']),
     reasonId: String(reason['id']),
     reasonName,
     statusId: String(status['id']),

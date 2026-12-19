@@ -8,7 +8,7 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * no decomposition, and Latin combining marks dropped after NFD. Every step is IMMUTABLE, so the function is too (D3220);
  * `SEARCH_NORMAL_CASES` proves it equal to the TypeScript one.
  */
-const COD_NORMALIZE_FOR_SEARCH_SQL = String.raw`CREATE FUNCTION "cod_normalize_for_search"(input text) RETURNS text
+export const COD_NORMALIZE_FOR_SEARCH_SQL = String.raw`CREATE FUNCTION "cod_normalize_for_search"(input text) RETURNS text
   LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
   RETURN normalize(regexp_replace(normalize(
     replace(replace(replace(translate(

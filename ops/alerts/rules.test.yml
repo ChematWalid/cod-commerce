@@ -383,3 +383,68 @@ tests:
             exp_annotations:
               summary: A spam scheduled task has not succeeded on time
               description: Daily summaries are not sent, or expired holds are not purged. Check the worker logs for the task id.
+
+  - name: Order exports notify after more than 3 failures in 30 minutes; a refused filter and few failures stay quiet
+    interval: 1m
+    input_series:
+      - series: 'order_export_jobs_total{job="cod/cod-api", outcome="failed", format="csv"}'
+        values: '0x10 1 2 3 4 5 5x40'
+      - series: 'order_export_jobs_total{job="cod/cod-api", outcome="too_many_rows", format="csv"}'
+        values: '0+10x60'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: OrderExportFailures
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: OrderExportFailures
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: More than 3 order exports failed in 30 minutes
+              description: Merchants cannot download their orders. Check the logs for order-export.failed (errorCode, errorClass), then docs/ops/runbook.md "Orders list and exports".
+      - eval_time: 55m
+        alertname: OrderExportFailures
+        exp_alerts: []
+
+  - name: The orders list notifies when its p95 stays over 300 ms and stays quiet when it is fast
+    interval: 1m
+    input_series:
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="0.1"}'
+        values: '0+0x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="0.5"}'
+        values: '0+10x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="counts", le="0.1"}'
+        values: '0+0x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="counts", le="0.5"}'
+        values: '0+0x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="counts", le="+Inf"}'
+        values: '0+0x40'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: OrderListSlow
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: OrderListSlow
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The orders list p95 is over 300 ms
+              description: A filter may have lost its index or Postgres is slow. Check the list panels by kind and reach, then docs/ops/runbook.md "Orders list and exports".
+
+  - name: A fast orders list stays quiet
+    interval: 1m
+    input_series:
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="0.1"}'
+        values: '0+10x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="0.5"}'
+        values: '0+10x40'
+      - series: 'order_list_query_duration_seconds_bucket{job="cod/cod-api", kind="list", le="+Inf"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: OrderListSlow
+        exp_alerts: []

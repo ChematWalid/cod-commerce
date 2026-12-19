@@ -4,9 +4,11 @@ import { defineDashboardExtension } from '@vendure/dashboard';
 import { OrderCreatePage } from './order-create/routes/order-create-page';
 import { OrderEditPage } from './order-create/routes/order-edit-page';
 import { OrderDetailPage } from './order-detail/routes/order-detail-page';
+import { OrdersListPage } from './routes/orders-list-page';
 import { StatusSettingsPage } from './routes/status-settings-page';
 
-// Settings → Status customization fills the shell's `settings.statuses` leaf, never a stock nav item.
+// The orders list fills the shell's `orders.all` leaf, Settings → Status customization fills the shell's `settings.statuses` leaf, never a stock nav item.
+registerShellPage('orders.all', { component: OrdersListPage });
 registerShellPage('settings.statuses', { component: StatusSettingsPage });
 
 // The order pages are business-level routes outside the sidebar (P4.S2's list links `COD_ORDER_ROUTES`); the page

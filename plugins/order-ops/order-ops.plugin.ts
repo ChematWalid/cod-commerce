@@ -1,7 +1,9 @@
+import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { OffersPlugin } from '@cod/plugin-offers';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
@@ -30,9 +32,18 @@ import { CustomFieldsResolver } from './api/custom-fields/custom-fields.resolver
 import { OrderEditController } from './api/edit/order-edit.controller';
 import { OrderEditResolver } from './api/edit/order-edit.resolver';
 import { OrderEdits } from './api/edit/order-edits';
+import { OrderBulkActions } from './api/order-bulk-actions';
+import { OrderBulkController } from './api/order-bulk.controller';
+import { OrderBulkResolver } from './api/order-bulk.resolver';
 import { OrderDuplicates } from './api/order-duplicates';
 import { OrderDuplicatesController } from './api/order-duplicates.controller';
 import { OrderDuplicatesResolver } from './api/order-duplicates.resolver';
+import { OrderExportController } from './api/order-export.controller';
+import { OrderExportResolver } from './api/order-export.resolver';
+import { OrderExports } from './api/order-exports';
+import { OrderList } from './api/order-list';
+import { OrderListController } from './api/order-list.controller';
+import { OrderListResolver } from './api/order-list.resolver';
 import { OrderNotes } from './api/order-notes';
 import { OrderNotesController } from './api/order-notes.controller';
 import { OrderNotesResolver } from './api/order-notes.resolver';
@@ -46,6 +57,8 @@ import { SettingsResolver } from './api/settings.resolver';
 import { UpsellController } from './api/upsell/upsell.controller';
 import { UpsellOptions } from './api/upsell/upsell-options';
 import { UpsellResolver } from './api/upsell/upsell.resolver';
+import { OrderListService } from './application/order-list.service';
+import { ORDER_OPS_METER, type OrderOpsMeter } from './domain/ports/order-ops-meter.port';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
@@ -56,6 +69,8 @@ import { DISCOUNT_PROVIDERS } from './infrastructure/discounts/discounts.provide
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
 import { EDIT_PROVIDERS } from './infrastructure/edit/edit.providers';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
+import { ORDER_EXPORT_PROVIDERS } from './infrastructure/order-export.providers';
+import { OrderListAdapter } from './infrastructure/order-list.adapter';
 import { ORDER_OPS_ENTITIES } from './infrastructure/order-ops-entities';
 import { ORDER_OPS_PROVIDERS } from './infrastructure/order-ops.providers';
 import { SETTINGS_PROVIDERS } from './infrastructure/settings.providers';
@@ -65,6 +80,9 @@ import { configureOrderOpsProcess } from './infrastructure/vendure/order-ops-pro
 
 /** Every REST controller of order-ops. */
 export const ORDER_OPS_REST_CONTROLLERS = [
+  // First: its `GET /orders/counts` must match before any `GET /orders/:id` route.
+  OrderListController,
+  OrderExportController,
   SettingsController,
   OrderActionsController,
   OrderNotesController,
@@ -76,6 +94,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   ClientHistoryController,
   UpsellController,
   OrderDetailController,
+  OrderBulkController,
 ];
 
 /**
@@ -85,7 +104,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
  * settings, the order comments and the monthly-partitioned `order_event` timeline (D4103). Each status change writes
  * its timeline row and its outbox events (D4104) in the transition's transaction. The merchant order actions run
  * through Vendure's transitions; staff read an order's timeline and keep comments on it; other plugins add pre-confirm checks through the exported `PRE_CONFIRM_CHECKS`
- * registrar (D4105); staff duplicate an order through intake's dashboard placer (D4110). Settings writes record rbac's
+ * registrar (D4105); staff duplicate an order through intake's dashboard placer (D4110) and list orders and tab counts through intake's list (D4200) and export them to catalog-import's private bucket (D4207). Settings writes record rbac's
  * activity rows (D4113), with the client address `RateLimitPlugin` resolves. This module only wires the layers.
  */
 @VendurePlugin({
@@ -99,6 +118,10 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     GeoPlugin,
     DeliveryPricingPlugin,
     RateLimitPlugin,
+    // The export's private bucket, file writers and job registrar (D4207, D4208), the queue and its reconciler, and
+    // the place names it writes (geo's town directory).
+    CatalogImportPlugin,
+    PlatformJobsPlugin,
   ],
   entities: ORDER_OPS_ENTITIES,
   providers: [
@@ -126,6 +149,16 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     OrderNotes,
     OrderOpsTranslations,
     OrderDuplicates,
+    OrderListAdapter,
+    {
+      provide: OrderListService,
+      useFactory: (list: OrderListAdapter, meter: OrderOpsMeter) => new OrderListService(list, meter),
+      inject: [OrderListAdapter, ORDER_OPS_METER],
+    },
+    OrderList,
+    OrderBulkActions,
+    ...ORDER_EXPORT_PROVIDERS,
+    OrderExports,
   ],
   exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER, BAN_CAPABILITY_REGISTRAR],
   controllers: ORDER_OPS_REST_CONTROLLERS,
@@ -143,6 +176,9 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       ClientHistoryResolver,
       UpsellResolver,
       OrderDetailResolver,
+      OrderListResolver,
+      OrderBulkResolver,
+      OrderExportResolver,
     ],
   },
   configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),

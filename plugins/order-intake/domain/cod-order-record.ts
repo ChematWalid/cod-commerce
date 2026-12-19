@@ -1,4 +1,12 @@
-import type { AcceptRisk, HoldReason, IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shared';
+import {
+  type AcceptRisk,
+  BUYER_PHONE_FORMAT,
+  type HoldReason,
+  type IntakeSignalFlag,
+  normalizeForSearch,
+  type OrderChannel,
+  type PublicOrderDraft,
+} from '@cod/shared';
 import { discountTotalOf, orderLinesOf } from './accepted-answer';
 import type { IntakeScope, TokenAddonLine, TokenCartLine, VerifiedQuoteToken } from './intake';
 import type { ProductIdsByVariant } from './order-build';
@@ -43,17 +51,46 @@ export interface CodOrderSource {
   readonly receivedAt: Date;
   /** The product of each variant, as the built Vendure order holds it. */
   readonly productIds: ProductIdsByVariant;
+  /** Every translated name of the order's products. */
+  readonly productNames: readonly string[];
   /** The gate's suspicious flag (D4605); absent on a plain accept and on a released hold. */
   readonly risk?: AcceptRisk | undefined;
 }
 
+/** What an order's search text is built from; an edit of the order (P4.S3) rebuilds it from the same facts. */
+export interface SearchTextFacts {
+  readonly orderNumber: string | null;
+  readonly customerName: string;
+  readonly phoneE164: string;
+  readonly productNames: readonly string[];
+}
+
+/** The number as typed at home (`0555…`), or `''` for a phone of another country. */
+function localPhoneOf(phoneE164: string): string {
+  const countryPrefix = `+${BUYER_PHONE_FORMAT.countryCode}`;
+  return phoneE164.startsWith(countryPrefix)
+    ? BUYER_PHONE_FORMAT.trunkPrefix + phoneE164.slice(countryPrefix.length)
+    : '';
+}
+
+/**
+ * The words a merchant search matches (D4205): the number, the buyer's name, the phone in E.164 and local form, and
+ * the product names (distinct, code-point order), in search normal form (ADR 0014). The backfill migration
+ * `CodOrderSearchText1796000000003` builds the same text in SQL; keep the two equal.
+ */
+export function searchTextOf(facts: SearchTextFacts): string {
+  const names = [...new Set(facts.productNames)].sort();
+  const words = [facts.orderNumber ?? '', facts.customerName, facts.phoneE164, localPhoneOf(facts.phoneE164), ...names];
+  return normalizeForSearch(words.filter((word) => word !== '').join(' '));
+}
+
+/** The search text of a placed order, from its number, its draft's buyer and its products. */
+const placedSearchTextOf = ({ orderNumber, draft, productNames }: CodOrderSource): string =>
+  searchTextOf({ orderNumber, customerName: draft.orderClient.name, phoneE164: draft.orderClient.phone, productNames });
+
 /** A flag's reasons as stored: `RULE:<ruleId>` for a rule (D4610 g), the bare code for any other reason. */
 export const riskReasonsOf = (reasons: readonly HoldReason[]): string[] =>
   reasons.map(({ code, params }) => (params?.['ruleId'] === undefined ? code : `${code}:${String(params['ruleId'])}`));
-
-/** The words a merchant search matches: the number, the buyer's name and phone, lower-cased. */
-export const searchTextOf = (orderNumber: string | null, name: string, phoneE164: string): string =>
-  [orderNumber ?? '', name, phoneE164].join(' ').toLowerCase();
 
 /** Who receives the parcel, where and how, as the buyer typed it (D3416); no address or note stays null (#352). */
 const buyerFactsOf = ({ orderClient, stopdesk, overweightFeeShown }: PlacedDraft) => ({
@@ -101,7 +138,7 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
     scheduledAt: null,
     createdAt: receivedAt,
     statusSince: receivedAt,
-    searchText: searchTextOf(source.orderNumber, draft.orderClient.name, draft.orderClient.phone),
+    searchText: placedSearchTextOf(source),
     quoteHash: source.quoteHash,
     buyerOrdersBefore: source.buyerOrdersBefore,
     appliedOffers: [...token.applied],

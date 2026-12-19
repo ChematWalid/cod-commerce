@@ -140,6 +140,8 @@ describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
     'QueueOldestWaitingCritical',
     'QueueOldestWaitingBulk',
     'WorkerAbsent',
+    'OrderExportFailures',
+    'OrderListSlow',
   ])('has the %s alert', (name) => {
     // Assert
     expect(rules.map((rule) => rule.alert)).toContain(name);

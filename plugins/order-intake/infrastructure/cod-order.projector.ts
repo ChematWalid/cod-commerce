@@ -128,6 +128,7 @@ function editPatchOf(
   orderNumber: string | null,
   fields: CodOrderEditFields,
   items: readonly CodOrderEditItem[],
+  productNames: readonly string[],
 ): QueryDeepPartialEntity<CodOrderEntity> {
   const { total, discountTotal, hasDiscount, buyerOrdersBefore, shippingPriceSource } = fields;
   const { wilayaCode, communeOns, deliveryType, phoneE164, customerName, address, buyerNote } = fields;
@@ -147,7 +148,7 @@ function editPatchOf(
     offerIds: [...fields.offerIds],
     appliedOffers: [...fields.appliedOffers],
     itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
-    searchText: searchTextOf(orderNumber, customerName, phoneE164),
+    searchText: searchTextOf({ orderNumber, customerName, phoneE164, productNames }),
   };
 }
 
@@ -224,7 +225,8 @@ export class CodOrderProjector {
       const tenant = new RequestTenantScope(ctx, scope.businessId);
       const row = await this.lockedRow(tenant, codOrderId);
       if (row === null) return false;
-      await this.orders.update(tenant, { id: row.id }, editPatchOf(row.orderNumber, fields, items));
+      const productNames = await this.writer.productNamesOf(asOperationContext(ctx), row.orderId);
+      await this.orders.update(tenant, { id: row.id }, editPatchOf(row.orderNumber, fields, items, productNames));
       await this.items.delete(tenant, { codOrderId: row.id });
       for (const item of items) {
         await this.items.insert(tenant, {
@@ -258,7 +260,13 @@ export class CodOrderProjector {
         townOns: String(row.communeOns),
       };
       await this.writer.moveToGuest(asOperationContext(ctx), String(scope.businessId), row.orderId, recipient);
-      const searchText = searchTextOf(row.orderNumber, row.customerName, phoneE164);
+      const productNames = await this.writer.productNamesOf(asOperationContext(ctx), row.orderId);
+      const searchText = searchTextOf({
+        orderNumber: row.orderNumber,
+        customerName: row.customerName,
+        phoneE164,
+        productNames,
+      });
       await this.orders.update(tenant, { id: row.id }, { phoneE164, searchText });
       return true;
     });

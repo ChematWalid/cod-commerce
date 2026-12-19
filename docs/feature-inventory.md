@@ -44,12 +44,12 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 
 | ✓ | Feature | Type | Where / notes |
 |---|---|---|---|
-| [ ] | Orders list: tabs All / To confirm / Callbacks / Ready to ship with counts; search by number, customer, phone, product; pagination | C | `/orders` |
+| [x] | Orders list: tabs All / To confirm / Callbacks / Ready to ship with counts; search by number, customer, phone, product; pagination | C | `/orders` |
 | [ ] | Filters: store, status, stock (short on stock), date presets + range, wilaya, product/variant, assignee, delivery type, duplicates, offer, promo code, has discount, item count | C | |
 | [ ] | Statuses: Pending, Confirmed, Scheduled (callback), Canceled, Abandoned + merchant custom statuses; delivery and payment sub-statuses | C | |
 | [ ] | Row actions: call, confirm, edit, inline status change, returning badge | C | |
 | [ ] | Bulk: change status, assign, dispatch to carrier, export | C | |
-| [ ] | Export dialog: all / this page; templates Everything / Delivery sheet / Accounting; Excel / CSV | C | `/orders/export` |
+| [x] | Export dialog: all / this page; templates Everything / Delivery sheet / Accounting; Excel / CSV | C | `/orders/export` |
 | [x] | Create order manually: product/variant picker with qty, customer dialog (name, phone, wilaya, commune, address, home/stopdesk), notes | C | `/orders/create` |
 | [x] | Order detail: items, subtotal/shipping/total, delivery + payment status pills | C | `/orders/:id` |
 | [x] | Timeline of status changes with time spent in each stage | C | data and API in P4.S1; screen in P4.S3 (P4.S3 ticks) |

@@ -1,4 +1,5 @@
 import { DomainError } from '@cod/shared';
+import { type CodOrderListFilter, CodOrderFilterInvalidError } from './cod-order-list-filter';
 import { COD_ORDER_STATUSES, ORDER_INTAKE_ERROR_CODES } from './constants';
 import type { CodOrderRow, CodOrderStatus } from './rows';
 
@@ -33,9 +34,16 @@ export type CodOrderListItem = Pick<
   | 'signals'
   | 'createdAt'
   | 'statusSince'
+  | 'scheduledAt'
+  | 'buyerOrdersBefore'
+  | 'address'
 > & {
   /** Another pending order of the same phone and variant lies within the duplicate window (D4512). */
   readonly isDuplicate: boolean;
+  readonly customStatusId: string | null;
+  /** When the order was first confirmed (P4.S1). */
+  readonly confirmedAt: Date | null;
+  readonly cancelReasonId: string | null;
   /** Why a flag rule marked it suspicious (D4605); empty when none did. */
   readonly riskReasons: readonly string[];
 };
@@ -63,12 +71,26 @@ export interface CodOrderListQuery {
   readonly businessId: string;
   /** The rows that may appear; it names at least one store. */
   readonly scope: CodOrderListScope;
-  readonly status?: CodOrderStatus;
-  /** Only duplicates (true) or only the others (false). */
-  readonly isDuplicate?: boolean;
-  /** Only rows after this position. */
+  readonly filter?: CodOrderListFilter;
+  /** Only rows after this position (older); exclusive with `before`. */
   readonly after?: CodOrderCursor;
+  /** Only rows before this position (newer): the rows nearest to it, still answered newest first. */
+  readonly before?: CodOrderCursor;
   readonly limit: number;
+}
+
+/** Where a page sits in the whole list (D4201): its end cursors, and whether rows lie either side. */
+export interface CodOrderPageInfo {
+  readonly startCursor: string | null;
+  readonly endCursor: string | null;
+  readonly hasNextPage: boolean;
+  readonly hasPreviousPage: boolean;
+}
+
+/** One page of the filtered list. */
+export interface CodOrderListPage {
+  readonly items: readonly CodOrderListItem[];
+  readonly pageInfo: CodOrderPageInfo;
 }
 
 /** The cursor is not one this list issued; answered as a validation error. */
@@ -76,14 +98,6 @@ export class CodOrderCursorInvalidError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.COD_ORDER_CURSOR_INVALID;
   constructor() {
     super('The order list cursor is invalid');
-  }
-}
-
-/** A filter value the list does not know, such as an unknown status; answered as a validation error. */
-export class CodOrderFilterInvalidError extends DomainError {
-  readonly code = ORDER_INTAKE_ERROR_CODES.COD_ORDER_FILTER_INVALID;
-  constructor() {
-    super('The order list filter is invalid');
   }
 }
 

@@ -36,6 +36,31 @@
     "order-ops-manual-discount-exceeds-goods": "The manual discounts would be more than the products' price.",
     "order-ops-manual-discount-not-found": "This discount is not on this order.",
     "order-ops-discount-permission-required": "Changing the delivery price needs permission to change order prices.",
-    "order-ops-client-history-refused": "The buyer history of this order cannot be shown."
+    "order-ops-client-history-refused": "The buyer history of this order cannot be shown.",
+    "order-ops-list-store-refused": "You cannot see the orders of this store.",
+    "order-ops-list-cursor-invalid": "This page link is no longer valid. Go back to the first page.",
+    "order-ops-list-filter-invalid": "One of the filters cannot be applied.",
+    "order-ops-export-too-many-rows": "This export finds more than 20,000 orders. Narrow the filters and try again.",
+    "order-ops-export-not-found": "Export not found.",
+    "order-ops-bulk-internal": "This order could not be changed. Try again."
+  },
+  "order-ops": {
+    "export": {
+      "order-number": "Order number",
+      "created-at": "Date",
+      "status": "Status",
+      "customer-name": "Customer",
+      "phone": "Phone",
+      "wilaya": "Wilaya",
+      "commune": "Commune",
+      "address": "Address",
+      "delivery-type": "Delivery",
+      "item-count": "Items",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "shipping": "Delivery fee",
+      "total": "Total",
+      "offers": "Offers and codes"
+    }
   }
 }

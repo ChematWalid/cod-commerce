@@ -1332,6 +1332,9 @@ importers:
 
   plugins/order-ops:
     dependencies:
+      '@cod/plugin-catalog-import':
+        specifier: workspace:*
+        version: link:../catalog-import
       '@cod/plugin-delivery-pricing':
         specifier: workspace:*
         version: link:../delivery-pricing

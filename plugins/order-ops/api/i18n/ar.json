@@ -36,6 +36,31 @@
     "order-ops-manual-discount-exceeds-goods": "الخصومات اليدوية ستتجاوز سعر المنتجات.",
     "order-ops-manual-discount-not-found": "هذا الخصم غير موجود في هذا الطلب.",
     "order-ops-discount-permission-required": "تغيير سعر التوصيل يتطلب صلاحية تغيير أسعار الطلبات.",
-    "order-ops-client-history-refused": "لا يمكن عرض سجل المشتري لهذا الطلب."
+    "order-ops-client-history-refused": "لا يمكن عرض سجل المشتري لهذا الطلب.",
+    "order-ops-list-store-refused": "لا يمكنك الاطلاع على طلبات هذا المتجر.",
+    "order-ops-list-cursor-invalid": "رابط هذه الصفحة لم يعد صالحاً. عد إلى الصفحة الأولى.",
+    "order-ops-list-filter-invalid": "لا يمكن تطبيق أحد عوامل التصفية.",
+    "order-ops-export-too-many-rows": "هذا التصدير يجد أكثر من 20000 طلب. ضيّق عوامل التصفية وحاول مرة أخرى.",
+    "order-ops-export-not-found": "التصدير غير موجود.",
+    "order-ops-bulk-internal": "تعذّر تغيير هذا الطلب. حاول مرة أخرى."
+  },
+  "order-ops": {
+    "export": {
+      "order-number": "رقم الطلب",
+      "created-at": "التاريخ",
+      "status": "الحالة",
+      "customer-name": "الزبون",
+      "phone": "الهاتف",
+      "wilaya": "الولاية",
+      "commune": "البلدية",
+      "address": "العنوان",
+      "delivery-type": "التوصيل",
+      "item-count": "المنتجات",
+      "subtotal": "المجموع الفرعي",
+      "discount": "الخصم",
+      "shipping": "سعر التوصيل",
+      "total": "المجموع",
+      "offers": "العروض والرموز"
+    }
   }
 }
