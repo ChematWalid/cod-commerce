@@ -4,6 +4,7 @@ import { CatalogPlugin } from '@cod/plugin-catalog';
 import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
 import { CollectionsRulesPlugin } from '@cod/plugin-collections-rules';
+import { CustomersPlugin } from '@cod/plugin-customers';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { MerchantShellPlugin } from '@cod/plugin-merchant-shell';
@@ -236,6 +237,8 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     SpamPlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV }),
     // After intake: its configuration appends to the order process intake assigns (P4.S1).
     OrderOpsPlugin,
+    // After order-ops: customers project the orders and bans of intake, order-ops and spam (P4.S7).
+    CustomersPlugin,
   ];
 }
 
