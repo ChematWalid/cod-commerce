@@ -49,16 +49,16 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: `set -a; . /mnt/drive3/Coding/commerce/cod-commerce/apps/server/.env; set +a` before `pnpm test:integration` (never copy or print the values).
 6. **[2026-12-04] A running `vitest` transforms source lazily: an edit made during its multi-minute boot is what it tests**
    Do instead: to watch a test fail first, wait for that run to end before editing the code under test; a test DB name in use by another session fails the whole file ("being accessed by other users"), so rerun later.
-7. **[2026-11-30] `curl … | grep -q` under `set -o pipefail` fails even on a match (curl exits 23 when grep closes the pipe)**
-   Do instead: `page=$(curl -fsS … || true)` then `[[ "$page" == *needle* ]]`.
-8. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
+7. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
    Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
-9. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
+8. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
    Do instead: keep the evidence stack's api up, run `apps/server` `vite dev` with the Dockerfile's build-stage
    placeholder env plus `TZ=UTC`, `API_PORT` pointing at a tiny same-origin proxy (`/dashboard` → vite, rest → api
    :23100; the api's CORS refuses the vite origin), and shoot with Playwright. First page load takes ~1 min.
-10. **[2026-11-30] `design.sh up` in a fresh worktree fails after the ~5-min image build: no `.env`, then "shared package is not built"**
+9. **[2026-11-30] `design.sh up` in a fresh worktree fails after the ~5-min image build: no `.env`, then "shared package is not built"**
     Do instead: before `design.sh`, run `cp .env.example .env`, `pnpm install --frozen-lockfile --prefer-offline` and `pnpm --filter @cod/shared build` in that worktree.
+10. **[2026-12-19] Plugin integration tests need a free Postgres and Valkey; the shared `cod-postgres-1` is often down or busy**
+   Do instead: start throwaway `postgres`/`valkey` containers on free ports with unique names, point the DB/Redis env at them, remove them at the end; never touch `cod-evidence` or other lanes' stacks.
 
 ## Domain Behavior Guardrails
 
@@ -70,18 +70,18 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: read `--color-*` tokens in CSS, never hex literals; derived colours via `color-mix()` in the storefront token stylesheet (DESIGN.md §1); `--color-on-primary` comes from the renderer; new token fields must be optional (`z.strictObject`), so stored themes still parse.
 4. **[2026-11-29] Dashboard theme goes through `vendureDashboardPlugin({ theme })`, file `*.vite.ts`**
    Do instead: edit `apps/server/src/config/dashboard-theme.vite.ts`; `*.vite.ts` is excluded from the server build. Plugin CSS uses `var(--radius-*)` and the shell's shared rules, never copies. `dashboard-styles.test.ts` reads any `#123`-like text in `plugins/*/dashboard` (even an issue number in a comment) as a colour literal: cite issues outside dashboard files. The style gate also flags a bare colour-name literal such as `'gray'`: put it in a named constant (`DEFAULT_STATUS_COLOR`). The dashboard i18n scan reads a dotted class like `mt-0.5` as a message id: use `mt-1` or a non-dotted class.
-5. **[2026-11-30] A store page's `<html lang>` is always the platform's `ar` on the server (D3221); the store language is on `<div class="locale-root" lang=…>`**
-   Do instead: check `<div lang="xx"` in served HTML, never `<html lang>`; evidence shots of one store per language use `design.sh store-shots`.
-6. **[2026-11-30] Worker `timeout exceeded when trying to connect` = pool smaller than the jobs holding transactions (#482)**
+5. **[2026-11-30] Worker `timeout exceeded when trying to connect` = pool smaller than the jobs holding transactions (#482)**
    Do instead: never hard-code a worker `DB_POOL_MAX`; it derives from `concurrentJobsOf(WORKER_POOL)` in `packages/shared/src/queues.ts`. A job that holds a transaction must not read on a second pooled connection (D2282, #485).
-7. **[2026-12-05] New OTel metrics, alerts and Grafana dashboards are cross-checked by `packages/config/tests/ops-observability.test.ts`**
+6. **[2026-12-05] New OTel metrics, alerts and Grafana dashboards are cross-checked by `packages/config/tests/ops-observability.test.ts`**
    Do instead: add each new metric to `EXTERNAL_METRICS` in `packages/config/tests/ops-metrics.ts` (name, unit, kind) and a new dashboard file to its `DASHBOARD_FILES`; give histograms `advice.explicitBucketBoundaries` in seconds (OTel's default buckets are ms-sized); prove rules with `bash scripts/ops/alerts-check.sh` (pulls the pinned promtool image, no host install).
-8. **[2026-11-30] The COD form's Confirm is always enabled (#454); a tap before the chosen method's signed quote is held does nothing**
+7. **[2026-11-30] The COD form's Confirm is always enabled (#454); a tap before the chosen method's signed quote is held does nothing**
    Do instead: in browser tests wait for a signed `cart-quote` answer naming the commune (and the checked method) before clicking Confirm, never for `isEnabled()`.
-9. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl`; `[dir='rtl'] …` CSS matches French and English stores too**
+8. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl`; `[dir='rtl'] …` CSS matches French and English stores too**
    Do instead: write `.thing:dir(rtl)`, which reads the store's own `dir` on the locale root.
-10. **[2026-12-04] Hand-written migrations drift; `migration:generate` needs a DB at HEAD's schema**
+9. **[2026-12-04] Hand-written migrations drift; `migration:generate` needs a DB at HEAD's schema**
     Do instead: from `apps/server`, a throwaway script `createDatabase(name)` (tests/e2e/support/test-database) → `runMigrations(buildVendureConfig(env,'migrate'))` → `generateMigration` + `normalizeGeneratedMigration`, then re-run to see "No changes". A unique `@Index(['businessId'])` on a `TenantEntity` collides with its inherited plain index name: give it an explicit name. An index on a hot table goes in its own migration with `transaction = false` + `CONCURRENTLY` (ADR 0016 §5), but its `down` stays plain: TypeORM's undo always wraps `down` in a transaction.
+10. **[2026-12-19] Vendure owns the table name `customer`; `pnpm migration:generate` fails at HEAD (`packages/shared` does not load under ts-node)**
+   Do instead: name plugin tables `cod_<thing>`; generate migrations through a throwaway vitest test against your own Postgres, then rerun to see "No changes".
 
 ## User Directives
 
