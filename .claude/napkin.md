@@ -37,6 +37,11 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 
 ## Shell & Command Reliability
 
+1. **[2026-12-19] Evidence agents tear down or queue the shared `cod-evidence` stack outside the heavy lock; a stray `compose down` killed another lane's run, and two queued copies of one script ran twice**
+   Do instead: every `docker compose` on `cod-evidence` (up, down, restart) runs only inside `flock -w 3600 /tmp/cod-heavy-jobs.lock`; before queueing check `ps -eo pid,cmd | grep <script>`; kill a duplicate waiter by its pid.
+2. **[2026-12-19] A fresh worktree resolves `plugins/order-ops` only after `pnpm install --frozen-lockfile`; the install can delete tracked fixtures under `packages/config/tests/fixtures/arch/node_modules`**
+   Do instead: install once in the background, then `git checkout -- packages/config/tests/fixtures/arch` and check `git status` shows no deletions before committing.
+
 1. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du` to other tools; `--include=*.ts` globs fail in zsh**
    Do instead: write `command grep`, `command sed -n`, `command cat`, `git grep -l -e … -- <paths>`, or put the logic in a `bash` script.
 2. **[2026-11-29] The host default Node is 26; the repo needs 24**
