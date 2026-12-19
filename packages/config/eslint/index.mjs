@@ -196,6 +196,8 @@ export function codEslintConfig({ tsconfigRootDir }) {
           'docs/**',
           // Run by ts-node from apps/server (P1.S6-sign.ts), outside every tsconfig; prettier still checks it.
           'scripts/evidence/*.ts',
+          // The P4.S2 EXPLAIN script runs with ts-node from apps/server, outside every tsconfig.
+          'scripts/perf/*.ts',
           '**/tests/fixtures/**',
         ],
       },
