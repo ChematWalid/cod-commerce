@@ -62,6 +62,20 @@ export class VendureOrderWriter implements OrderWriterPort {
     return String(customer.id);
   }
 
+  /**
+   * Moves the placed order `orderId` to the business's guest customer of `recipient`'s phone (D3408), through Vendure
+   * so the order's history records the change. `ctx` must be on the order's channel.
+   */
+  async moveToGuest(
+    ctx: OperationContext,
+    businessId: string,
+    orderId: string,
+    recipient: OrderRecipient,
+  ): Promise<void> {
+    const customerId = await this.ensureGuest(ctx, businessId, recipient);
+    await this.orders.updateOrderCustomer(toRequestContext(ctx), { orderId, customerId });
+  }
+
   async buildOrder(ctx: OperationContext, request: OrderBuildRequest): Promise<BuiltOrder> {
     const requestContext = toRequestContext(ctx);
     const { id } = await this.orders.create(requestContext);
@@ -89,8 +103,15 @@ export class VendureOrderWriter implements OrderWriterPort {
       orderId: String(id),
       totalWithTax: arranged.totalWithTax,
       productIds: productIdsOf(withProducts),
-      productNames: productNamesOf(withProducts),
+      productNames: productNamesOf(withProducts.lines),
     };
+  }
+
+  /** Every translated name of the products `orderId` holds now (lines an edit left at quantity 0 are skipped), for its search text. */
+  async productNamesOf(ctx: OperationContext, orderId: string): Promise<string[]> {
+    const order = await this.orders.findOne(toRequestContext(ctx), orderId, [...PRODUCT_RELATIONS]);
+    if (order === undefined) throw new OrderBuildRefusedError('productNamesOf', 'the order is gone');
+    return productNamesOf(order.lines.filter((line) => line.quantity > 0));
   }
 
   /** Re-checks stock under the stock-level lock (a lost race refuses at `stock`), then adds the COD payment. */
@@ -165,9 +186,9 @@ function productIdsOf(order: Order): ProductIdsByVariant {
   );
 }
 
-/** Every translated name of the order's products, read with {@link PRODUCT_RELATIONS}. */
-const productNamesOf = (order: Order): string[] =>
-  order.lines.flatMap((line) => line.productVariant.product.translations.map((translation) => translation.name));
+/** Every translated name of the products of `lines`, read with {@link PRODUCT_RELATIONS}. */
+const productNamesOf = (lines: Order['lines']): string[] =>
+  lines.flatMap((line) => line.productVariant.product.translations.map((translation) => translation.name));
 
 /**
  * The Vendure address of a COD parcel: the commune and wilaya codes, and the buyer's own words when given. Vendure

@@ -178,11 +178,36 @@ export class OrderMoveRefusedError extends DomainError {
 
 /**
  * A merchant's order (a duplicate, D4110) could not be placed; nothing was written. `code` is
- * `ORDER_OUT_OF_STOCK`, `DELIVERY_UNAVAILABLE`, `ORDER_CHANGED`, `STORE_UNAVAILABLE` or `INVALID_INPUT` (D4123).
+ * `ORDER_OUT_OF_STOCK`, `DELIVERY_UNAVAILABLE`, `ORDER_CHANGED`, `STORE_UNAVAILABLE` or `INVALID_INPUT` (D4123), or for a
+ * create placed at another total than the agent saw, `ORDER_TOTAL_CHANGED` (D4301).
  */
 export class OrderPlacementRefusedError extends DomainError {
   constructor(readonly code: string) {
     super(`The order could not be placed: ${code}`);
+  }
+}
+
+/** A dashboard create or duplicate came without a valid idempotency key (D4300); nothing was placed. */
+export class IdempotencyKeyRequiredError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.IDEMPOTENCY_KEY_REQUIRED;
+  constructor() {
+    super('A dashboard order needs an idempotency key');
+  }
+}
+
+/** The idempotency key already placed an order for another body or target (D4300); nothing was placed. */
+export class IdempotencyKeyReusedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.IDEMPOTENCY_KEY_REUSED;
+  constructor() {
+    super('This idempotency key was used for another order');
+  }
+}
+
+/** The idempotency key is claimed but its order is not recorded: the first call is unfinished; retrying later answers. */
+export class IdempotencyClaimUnfinishedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.IDEMPOTENCY_CLAIM_UNFINISHED;
+  constructor() {
+    super('The first request with this idempotency key has not finished');
   }
 }
 

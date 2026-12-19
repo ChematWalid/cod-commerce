@@ -4,7 +4,7 @@ import type { StoreFixture } from '@cod/testing';
 import { createHash, randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { accepted, aQuotedDraft, submit } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import { orderActionsKit, orderActionsSuite } from './order-actions-kit';
+import { keyed, orderActionsKit, orderActionsSuite } from './order-actions-kit';
 import { fieldsOf, type RestAnswer } from './settings-api-kit';
 
 const suite = orderActionsSuite(970, 'test-order-duplicate', {
@@ -79,7 +79,7 @@ describe('duplicating an order (P4.S1 Task 11, D4110)', () => {
     // Act
     const answer = await kit
       .http()
-      .rest('POST', `/orders/${source.codOrderId}/duplicate`, bodyOf(kit.variantOf(store()), 2));
+      .rest('POST', `/orders/${source.codOrderId}/duplicate`, bodyOf(kit.variantOf(store()), 2), keyed());
 
     // Assert
     expect(answer.status).toBe(201);
@@ -121,11 +121,11 @@ describe('duplicating an order (P4.S1 Task 11, D4110)', () => {
 
     // Act
     const answers = [
-      await kit.http().rest('POST', path, bodyOf(variant, 1, { unitPrice: 1 })),
-      await kit.http().rest('POST', path, { ...bodyOf(variant), total: 1 }),
-      await kit.http().rest('POST', path, bodyOf(kit.variantOf(suite.fixtures.b.stores[0]))),
-      await kit.http().rest('POST', path, bodyOf(kit.variantOf(a().stores[1]))),
-      await kit.http().rest('POST', path, bodyOf(variant, 999)),
+      await kit.http().rest('POST', path, bodyOf(variant, 1, { unitPrice: 1 }), keyed()),
+      await kit.http().rest('POST', path, { ...bodyOf(variant), total: 1 }, keyed()),
+      await kit.http().rest('POST', path, bodyOf(kit.variantOf(suite.fixtures.b.stores[0])), keyed()),
+      await kit.http().rest('POST', path, bodyOf(kit.variantOf(a().stores[1])), keyed()),
+      await kit.http().rest('POST', path, bodyOf(variant, 999), keyed()),
     ];
 
     // Assert
@@ -148,12 +148,12 @@ describe('duplicating an order (P4.S1 Task 11, D4110)', () => {
     // Act
     const refused = [
       await kit.http().rest('GET', `/orders/${source.codOrderId}/duplicate-prefill`),
-      await kit.http().rest('POST', `/orders/${source.codOrderId}/duplicate`, bodyOf(variant)),
+      await kit.http().rest('POST', `/orders/${source.codOrderId}/duplicate`, bodyOf(variant), keyed()),
     ];
     await kit.http().asMember(a(), ['orders.view', 'orders.view-all', 'orders.create']);
     const allowed = [
       await kit.http().rest('GET', `/orders/${source.codOrderId}/duplicate-prefill`),
-      await kit.http().rest('POST', `/orders/${source.codOrderId}/duplicate`, bodyOf(variant)),
+      await kit.http().rest('POST', `/orders/${source.codOrderId}/duplicate`, bodyOf(variant), keyed()),
     ];
 
     // Assert
@@ -167,7 +167,7 @@ describe('duplicating an order (P4.S1 Task 11, D4110)', () => {
     const { draft } = await aQuotedDraft(suite.app, a(), store(), { variantId });
     const first = await submit(suite.app, store().id, draft);
     await kit.http().asOwner(a());
-    await kit.http().rest('POST', `/orders/${accepted(first).id}/duplicate`, bodyOf(variantId));
+    await kit.http().rest('POST', `/orders/${accepted(first).id}/duplicate`, bodyOf(variantId), keyed());
 
     // Act
     const reused = await submit(suite.app, store().id, { ...draft, deviceId: randomUUID() });
@@ -193,8 +193,8 @@ describe('duplicating an order (P4.S1 Task 11, D4110)', () => {
       },
     );
     const placed = await kit.gql(
-      'mutation ($id: String!, $input: DuplicateCodOrderInput!) { duplicateCodOrder(id: $id, input: $input) { id status } }',
-      { id: source.codOrderId, input: bodyOf(kit.variantOf(store())) },
+      'mutation ($id: String!, $input: DuplicateCodOrderInput!, $key: String!) { duplicateCodOrder(id: $id, input: $input, idempotencyKey: $key) { id status } }',
+      { id: source.codOrderId, input: bodyOf(kit.variantOf(store())), key: randomUUID() },
     );
 
     // Assert

@@ -119,10 +119,15 @@ export class SettingsApiKit {
     return this.client.query<T>(gql(document), variables);
   }
 
-  /** A REST call with the client's session and channel; a body goes as JSON. */
-  async rest(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<RestAnswer> {
+  /** A REST call with the client's session and channel; a body goes as JSON, `headers` beside the client's. */
+  async rest(
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+    path: string,
+    body?: unknown,
+    headers: Readonly<Record<string, string>> = {},
+  ): Promise<RestAnswer> {
     const { port } = (this.app.getHttpServer() as Server).address() as AddressInfo;
-    const init = { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) };
+    const init = { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) };
     const response = await this.client.fetch(`http://localhost:${String(port)}${path}`, init);
     const text = await response.text();
     return { status: response.status, body: text === '' ? null : (JSON.parse(text) as unknown) };

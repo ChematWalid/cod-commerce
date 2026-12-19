@@ -120,4 +120,28 @@ describe('runPreConfirmChecks', () => {
     // Assert
     expect(failures).toEqual(['QueryFailedError code=23505', 'Error', 'non-error']);
   });
+
+  it('tells the observer every answer, the block that lost and a check that threw included', async () => {
+    // Arrange
+    const heard: [string, string][] = [];
+    const checks = [
+      answering('a', { kind: 'ok' }),
+      answering('b', { kind: 'warn', message: 'stock.low', lines: [] }),
+      answering('c', { kind: 'block', reason: 'stock.out' }),
+      answering('d', { kind: 'block', reason: 'phone.banned' }),
+      { id: 'e', check: () => Promise.reject(new TypeError('boom')) },
+    ];
+
+    // Act
+    await runPreConfirmChecks(checks, input, (checkId, result) => heard.push([checkId, result]));
+
+    // Assert
+    expect(heard).toEqual([
+      ['a', 'ok'],
+      ['b', 'warn'],
+      ['c', 'block'],
+      ['d', 'block'],
+      ['e', 'failed'],
+    ]);
+  });
 });

@@ -54,6 +54,24 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'httpcheck', name: 'httpcheck.error', unit: '{error}', kind: 'updown' },
   // Counters the order intake creates on the platform meter (plugins/order-intake/domain/visitor-constants.ts, #356).
   { source: 'order-intake', name: 'visitor_events_dropped_total', unit: '{event}', kind: 'counter' },
+  // The order flows on the platform meter (plugins/order-ops/domain/signals/constants.ts `ORDER_OPS_METRICS`, issue 507)
+  // and the nightly consistency counter (plugins/order-ops/domain/constants.ts).
+  { source: 'order-ops', name: 'order_read_model_drift_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_edits_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_reprices_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_edit_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'order-ops', name: 'order_ops_reprice_drift_dzd', unit: '', kind: 'histogram' },
+  { source: 'order-ops', name: 'order_ops_upsell_options_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_upsell_switches_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_manual_discounts_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_dashboard_orders_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_placement_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'order-ops', name: 'order_ops_transitions_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_confirms_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_cancels_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_restores_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_pre_confirm_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_action_duration_seconds', unit: 's', kind: 'histogram' },
   // The spam signals on the platform meter (plugins/spam/domain/constants.ts `SPAM_METRICS`, issue 507).
   { source: 'spam', name: 'spam_gate_decisions_total', unit: '', kind: 'counter' },
   { source: 'spam', name: 'spam_hold_reasons_total', unit: '', kind: 'counter' },

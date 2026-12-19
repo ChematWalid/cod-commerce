@@ -231,22 +231,23 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     }
   });
 
+  it('names only order-ops metrics the plugin really creates', () => {
+    // Arrange
+    const constants =
+      read('plugins/order-ops/domain/signals/constants.ts') + read('plugins/order-ops/domain/constants.ts');
+
+    // Assert
+    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'order-ops')) {
+      expect(constants, metric.name).toContain(`'${metric.name}'`);
+    }
+  });
+
   it('names only spam metrics the plugin really creates', () => {
     // Arrange
     const constants = read('plugins/spam/domain/constants.ts');
 
     // Assert
     for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'spam')) {
-      expect(constants, metric.name).toContain(`'${metric.name}'`);
-    }
-  });
-
-  it('names only order-ops metrics the plugin really creates', () => {
-    // Arrange
-    const constants = read('plugins/order-ops/domain/constants.ts');
-
-    // Assert
-    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'order-ops')) {
       expect(constants, metric.name).toContain(`'${metric.name}'`);
     }
   });

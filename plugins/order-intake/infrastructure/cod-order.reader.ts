@@ -1,9 +1,18 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type { CodOrderState, TenantScope } from '@cod/shared';
+import type {
+  Attribution,
+  CodOrderState,
+  CustomFieldValues,
+  OrderChannel,
+  ShippingPriceSource,
+  TenantScope,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
-import type { AppliedOfferRecord } from '../domain/rows';
+import type { CodOrderListScope } from '../domain/cod-order-list';
+import { type AppliedOfferRecord, type CodOrderEditItem, editItemOf } from '../domain/rows';
 import { CodOrderItemEntity } from './cod-order-item.entity';
+import { inScope } from './cod-order-list.repository';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** One line of an order, enough to check its stock. Ids are decimal strings. */
@@ -29,6 +38,52 @@ export interface CodOrderView {
   readonly scheduledAt: Date | null;
   readonly confirmedAt: Date | null;
   readonly items: readonly CodOrderLineView[];
+}
+
+/** An order as an edit rebuilds it (D4310): its totals, offers, buyer, delivery and every line with its token facts. */
+export interface CodOrderEditSource {
+  readonly id: string;
+  readonly orderId: string;
+  readonly storeId: string;
+  readonly status: CodOrderState;
+  readonly channel: OrderChannel;
+  readonly total: number;
+  readonly discountTotal: number;
+  readonly customerName: string;
+  readonly phoneE164: string;
+  readonly wilayaCode: string;
+  readonly communeOns: number;
+  readonly address: string | null;
+  readonly deliveryType: string;
+  readonly buyerNote: string | null;
+  /** Null on a row an edit never touched: the engine's quote. */
+  readonly shippingPriceSource: ShippingPriceSource | null;
+  readonly appliedOffers: readonly AppliedOfferRecord[];
+  readonly buyerOrdersBefore: number;
+  readonly items: readonly CodOrderEditItem[];
+}
+
+/** Where an order came from (D4306): its channel, its source text and the attribution the buyer arrived with. */
+export interface CodOrderSourceView {
+  readonly channel: OrderChannel;
+  readonly source: string;
+  readonly attribution: Attribution | null;
+}
+
+/** One order of a buyer's history (D4305): no buyer field, the phone is the asked order's. */
+export interface CodOrderHistoryRow {
+  readonly id: string;
+  readonly orderNumber: string | null;
+  readonly status: CodOrderState;
+  readonly total: number;
+  readonly createdAt: string;
+}
+
+/** The buyer of one order: their orders across the business by state, and the latest the caller may list (D4305). */
+export interface CodOrderPhoneHistory {
+  readonly phoneE164: string;
+  readonly byStatus: readonly { readonly status: CodOrderState; readonly count: number }[];
+  readonly latest: readonly CodOrderHistoryRow[];
 }
 
 /** An order's lines subtotal (whole DZD, before discounts and delivery) and the offers it applied, as an export writes them. */
@@ -82,6 +137,67 @@ export class CodOrderReader {
       confirmedAt: row.confirmedAt,
       items: lines.map(lineOf),
     };
+  }
+
+  /** The custom field values of the business's order `codOrderId` (D4307); `{}` for an unknown order or none set. */
+  async customFieldValuesOf(scope: TenantScope, codOrderId: string): Promise<CustomFieldValues> {
+    const row = await this.orders.findOne(scope, { id: codOrderId });
+    return row?.customFieldValues ?? {};
+  }
+
+  /** Where the business's order `id` came from (D4306); null for an unknown or another business's id. */
+  async sourceOf(scope: TenantScope, id: string): Promise<CodOrderSourceView | null> {
+    const row = await this.orders.findOne(scope, { id });
+    return row === null ? null : { channel: row.channel, source: row.source, attribution: row.attribution };
+  }
+
+  /** The business's order `id` as an edit rebuilds it, lines in placement order; null for none (D4310). */
+  async findForEdit(scope: TenantScope, id: string): Promise<CodOrderEditSource | null> {
+    const row = await this.orders.findOne(scope, { id });
+    if (row === null) return null;
+    const items = await this.items.find(scope, { where: { codOrderId: row.id }, order: { id: 'ASC' } });
+    const { orderId, status, channel, total, discountTotal, customerName, phoneE164, wilayaCode } = row;
+    const { communeOns, address, deliveryType, buyerNote, shippingPriceSource, buyerOrdersBefore } = row;
+    return {
+      ...{ id: row.id, orderId, storeId: String(row.storeId), status, channel, total, discountTotal },
+      ...{ customerName, phoneE164, wilayaCode, communeOns, address, deliveryType, buyerNote, shippingPriceSource },
+      appliedOffers: [...row.appliedOffers],
+      buyerOrdersBefore,
+      items: items.map(editItemOf),
+    };
+  }
+
+  /**
+   * The buyer history of the business's order `id` by its own phone (D4305, index `(businessId, phoneE164)`): every
+   * order of the business counted by state, and the newest `limit` within `reach` (the order list's); null for none.
+   */
+  async phoneHistoryOf(
+    scope: TenantScope,
+    id: string,
+    reach: CodOrderListScope,
+    limit: number,
+  ): Promise<CodOrderPhoneHistory | null> {
+    const order = await this.orders.findOne(scope, { id });
+    if (order === null) return null;
+    const { phoneE164 } = order;
+    const byStatus = await tenantQuery(scope, this.orders, 'o')
+      .select('o.status', 'status')
+      .addSelect('COUNT(*)::int', 'count')
+      .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
+      .groupBy('o.status')
+      .getRawMany<{ status: CodOrderState; count: number }>();
+    const latest = await tenantQuery(scope, this.orders, 'o')
+      .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
+      .andWhere(inScope(reach))
+      .orderBy('o.createdAt', 'DESC')
+      .addOrderBy('o.id', 'DESC')
+      .limit(limit)
+      .getMany();
+    const rowOf = (row: CodOrderEntity): CodOrderHistoryRow => ({
+      ...{ id: row.id, orderNumber: row.orderNumber, status: row.status, total: row.total },
+      createdAt: row.createdAt.toISOString(),
+    });
+    return { phoneE164, byStatus, latest: latest.map(rowOf) };
   }
 
   /** For each cancel reason of the business that orders of `storeIds` record, how many do. */

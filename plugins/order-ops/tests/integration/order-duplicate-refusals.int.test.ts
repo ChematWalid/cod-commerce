@@ -1,7 +1,7 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { StoreFixture } from '@cod/testing';
 import { describe, expect, it } from 'vitest';
-import { orderActionsKit, orderActionsSuite } from './order-actions-kit';
+import { keyed, orderActionsKit, orderActionsSuite } from './order-actions-kit';
 import { fieldsOf, type RestAnswer } from './settings-api-kit';
 
 const suite = orderActionsSuite(980, 'test-order-duplicate-refusals', {
@@ -28,7 +28,7 @@ describe('duplicate refusals and prefill availability', () => {
   const sql = (statement: string, parameters: readonly unknown[]) => kit.http().sql(statement, parameters);
   const prefillOf = (id: string) => kit.http().rest('GET', `/orders/${id}/duplicate-prefill`);
   const duplicateOf = (id: string) =>
-    kit.http().rest('POST', `/orders/${id}/duplicate`, bodyOf(kit.variantOf(store())));
+    kit.http().rest('POST', `/orders/${id}/duplicate`, bodyOf(kit.variantOf(store())), keyed());
 
   it('names a disabled variant in the prefill and refuses its duplicate as out of stock', async () => {
     // Arrange

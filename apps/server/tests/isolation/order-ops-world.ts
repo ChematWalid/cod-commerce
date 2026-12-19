@@ -1,4 +1,6 @@
+import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
 import { RequestContextService } from '@vendure/core';
+import { randomUUID } from 'node:crypto';
 import { aVariant, type IntakeWorldPorts, placeIn } from './intake-world';
 import { fieldOf, type IsolationHttp, type MatrixRequest } from './http';
 import { ownChannel } from './matrix';
@@ -9,12 +11,14 @@ export { ORDER_OPS_WORLDS, orderOpsFingerprints, orderOpsOf, type OrderOpsWorld 
 
 /** What a seeded order costs; each business's buyer is distinct, so a read across businesses shows. */
 const PRICES = { A: 3_500, B: 4_200 } as const;
+/** A manual discount well under either order's goods (D4303). */
+const DISCOUNT_AMOUNT = 100;
 
 /** The owner's REST call on the first store; the parsed JSON body of a 2xx answer. */
 async function ownerRest(
   http: IsolationHttp,
   business: BusinessWorld,
-  call: Pick<MatrixRequest, 'method' | 'path' | 'body'>,
+  call: Pick<MatrixRequest, 'method' | 'path' | 'body' | 'headers'>,
 ): Promise<Record<string, unknown>> {
   const exchange = await http.send({ ...call, caller: business.owner, channel: ownChannel(business) });
   if (exchange.status >= 300) {
@@ -26,7 +30,7 @@ async function ownerRest(
 /**
  * Seeds `business`'s order-ops rows as its owner on its first store: a variant on that store, a pending order the
  * storefront places for it (the intake kit the P3 intake matrix uses), a cancel reason, a custom status, the order
- * settings, a comment on the order and an export of the store; each fills one order-ops tenant table.
+ * settings, a comment on the order, a custom order field with its value on the order, a manual discount on it (D4303) and a keyed duplicate of it (D4300) and an export of the store; each fills one order-ops tenant table.
  *
  * @throws Error when a call fails.
  */
@@ -77,6 +81,37 @@ export async function seedOrderOps(
     path: `/orders/${accepted.id}/comments`,
     body: { body: commentBody },
   });
+  const fieldKey = `kept_field_${label.toLowerCase()}`;
+  const fieldLabel = `Kept field ${label} ${business.businessId}`;
+  const fieldValue = `Kept value ${label} ${business.businessId}`;
+  await ownerRest(http, business, {
+    method: 'PUT',
+    path: '/orders/custom-field-definitions',
+    body: {
+      fields: [
+        { key: fieldKey, label: { ar: fieldLabel, en: fieldLabel }, kind: 'text', required: true, active: true },
+      ],
+    },
+  });
+  await ownerRest(http, business, {
+    method: 'PUT',
+    path: `/orders/${accepted.id}/custom-fields`,
+    body: { values: { [fieldKey]: fieldValue } },
+  });
+  const detail = await ownerRest(http, business, { method: 'GET', path: `/orders/${accepted.id}/detail` });
+  const { total } = detail['totals'] as { total: number };
+  const discounted = await ownerRest(http, business, {
+    method: 'POST',
+    path: `/orders/${accepted.id}/discounts`,
+    body: { amount: DISCOUNT_AMOUNT, note: `Kept discount ${label}`, expectedTotal: total },
+  });
+  const prefill = await ownerRest(http, business, { method: 'GET', path: `/orders/${accepted.id}/duplicate-prefill` });
+  await ownerRest(http, business, {
+    method: 'POST',
+    path: `/orders/${accepted.id}/duplicate`,
+    body: { orderClient: prefill['client'], orderItems: prefill['items'] },
+    headers: { [IDEMPOTENCY_KEY_HEADER]: randomUUID() },
+  });
   const exported = await ownerRest(http, business, {
     method: 'POST',
     path: '/orders/export',
@@ -91,6 +126,10 @@ export async function seedOrderOps(
     statusName,
     commentId: String(comment['id']),
     commentBody,
+    fieldKey,
+    fieldLabel,
+    fieldValue,
+    discountId: String((discounted['discount'] as Record<string, unknown>)['id']),
   };
 }
 
@@ -118,5 +157,7 @@ export async function orderOpsSnapshotOf(http: IsolationHttp, business: Business
     reasons: await read('/cancel-reasons'),
     statuses: await read('/custom-status'),
     settings: await read('/order-settings'),
+    customFields: await read(`/orders/${orderId}/custom-fields`),
+    customFieldDefinitions: await read('/orders/custom-field-definitions'),
   };
 }

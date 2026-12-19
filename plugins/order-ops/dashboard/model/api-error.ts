@@ -8,9 +8,10 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.settings-conflict',
   'order-ops.cancel-reason-unknown',
   'order-ops.custom-status-unknown',
-  // What an order action (confirm, cancel, schedule, set status, restore) can refuse with.
-  'order-ops.illegal-transition',
   'order-ops.order-not-found',
+  'order-ops.illegal-transition',
+  'order-ops.move-conflict',
+  // What an order action (confirm, cancel, schedule, set status, restore) can refuse with.
   'order-ops.confirm-blocked',
   'order-ops.cancel-reason-required',
   'order-ops.cancel-note-required',
@@ -18,8 +19,26 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.restore-out-of-stock',
   'order-ops.restore-lines-cancelled',
   'order-ops.cancel-fulfilment-first',
-  'order-ops.move-conflict',
+  'order-ops.pre-confirm-check-failed',
+  'order-ops.device-missing',
+  'order-ops.order-not-pending',
   'order-ops.order-status-unknown',
+  'order-ops.comment-limit-reached',
+  'order-ops.order-not-editable',
+  'order-ops.edit-payment-locked',
+  'order-ops.nothing-to-edit',
+  'order-ops.manual-discount-exceeds-goods',
+  'order-ops.discount-permission-required',
+  'order-ops.client-history-refused',
+  'order-ops.order-out-of-stock',
+  'order-ops.delivery-unavailable',
+  'order-ops.order-changed',
+  'order-ops.store-unavailable',
+  'order-ops.idempotency-key-required',
+  'order-ops.idempotency-key-reused',
+  'order-ops.idempotency-claim-unfinished',
+  'order-ops.edit-variant-unavailable',
+  'order-ops.order-total-changed',
   // A bulk change's order that failed for a fault of the server.
   'order-ops.bulk-internal',
   // What an export can refuse with.
@@ -41,7 +60,7 @@ const SHOWN: ReadonlySet<string> = new Set(SHOWN_ERROR_CODES);
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 /** The code of a GraphQL error (`extensions.code`) or of a REST refusal (`code`, with its HTTP `status`). */
-function codeOf(error: unknown): string | undefined {
+export function codeOf(error: unknown): string | undefined {
   if (!isRecord(error)) return undefined;
   const code = isRecord(error['extensions']) ? error['extensions']['code'] : error['code'];
   return typeof code === 'string' ? code : undefined;

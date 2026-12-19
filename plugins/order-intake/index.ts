@@ -7,6 +7,8 @@
 export { OrderIntakePlugin } from './order-intake.plugin';
 // Re-exported so the built `.d.ts` chain loads the `CustomOrderStates` augmentation for packages built against dist.
 export { COD_PENDING_STATE } from './infrastructure/vendure/cod-order-process';
+// Re-exported for the same reason: order-ops reads `quoteDiscounts`, `quotedUnitPrice` and the gift and add-on fields.
+export { ORDER_CUSTOM_FIELDS } from './infrastructure/vendure/order-custom-fields';
 export type { OrderIntakePluginOptions } from './infrastructure/plugin-options';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context.port';
 export { type OrderChannelConvergeFailure, OrderChannelConvergeFailedError } from './domain/errors';
@@ -18,18 +20,23 @@ export { VISITOR_EVENT_SCHEMA } from './infrastructure/visitor-event-schema';
 export { VisitorFlushService } from './application/visitor-flush.service';
 export {
   type CodOrderCancel,
+  type CodOrderEditFields,
   type CodOrderProjection,
   type CodOrderProjectionOutcome,
   CodOrderProjector,
 } from './infrastructure/cod-order.projector';
 export {
   type CancelReasonCount,
+  type CodOrderEditSource,
+  type CodOrderHistoryRow,
   type CodOrderLineView,
+  type CodOrderPhoneHistory,
+  type CodOrderSourceView,
   type CodOrderExportFacts,
   CodOrderReader,
   type CodOrderView,
 } from './infrastructure/cod-order.reader';
-export type { ReadModelScope } from './domain/rows';
+export type { CodOrderEditItem, ReadModelScope } from './domain/rows';
 export { SaleableStockCheck } from './infrastructure/vendure/saleable-stock';
 export { codOrderScopeOf } from './domain/cod-order-reach';
 // The merchant orders list (D4200): order-ops serves `GET /orders` through it.

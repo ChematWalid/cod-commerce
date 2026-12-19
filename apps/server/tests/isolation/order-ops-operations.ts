@@ -1,7 +1,14 @@
+import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
+import { randomUUID } from 'node:crypto';
 import type { SweptEndpoints, SweptOperation, SweptRoute } from './endpoint-sweep';
 import type { Expectation } from './matrix';
 import { LIST_OPERATIONS, LIST_ROUTES } from './order-ops-list-operations';
-import { orderOpsOf } from './order-ops-rows';
+import { DISCOUNT_OPERATIONS as DISCOUNT_OPS, DISCOUNT_ROUTES } from './order-ops-discount-operations';
+import { DETAIL_OPERATIONS as DETAIL_OPS, DETAIL_ROUTES } from './order-ops-edit-operations';
+import { type OrderOpsTarget, orderOpsOf } from './order-ops-rows';
+import { UPSELL_OPERATIONS as UPSELL_OPS, UPSELL_ROUTES } from './order-ops-upsell-operations';
+
+export type { OrderOpsTarget } from './order-ops-rows';
 import type { BusinessWorld } from './world-types';
 
 /**
@@ -18,22 +25,10 @@ const CANCEL_REASON_UNKNOWN = 'order-ops.cancel-reason-unknown';
 const CUSTOM_STATUS_UNKNOWN = 'order-ops.custom-status-unknown';
 const NOT_FOUND = 404;
 
-/** The ids of a business a call names. */
-export interface OrderOpsTarget {
-  readonly orderId: string;
-  /** The business's first store, the one its order was placed in: what an export names (P4.S2). */
-  readonly storeId: string;
-  /** The first store's order export (P4.S2). */
-  readonly exportId: string;
-  readonly reasonId: string;
-  readonly statusId: string;
-  readonly commentId: string;
-}
-
 /** `business`'s seeded rows as a call names them. */
 export function orderOpsTargetOf(business: BusinessWorld): OrderOpsTarget {
-  const { orderId, exportId, reasonId, statusId, commentId } = orderOpsOf(business);
-  return { orderId, storeId: business.stores[0].id, exportId, reasonId, statusId, commentId };
+  const { orderId, exportId, reasonId, statusId, commentId, discountId } = orderOpsOf(business);
+  return { orderId, exportId, reasonId, statusId, commentId, discountId, storeId: business.stores[0].id };
 }
 
 /** An ISO instant a day ahead, as the schedule action wants (future, within a year). */
@@ -153,12 +148,15 @@ const ACTION_ROUTES: readonly Route[] = [
 /** The duplicate and pre-confirm routes (P4.S1 Task 11). */
 const DUPLICATE_ROUTES: readonly Route[] = [
   onOrder('GET', '/orders/:id/duplicate-prefill', (t) => `/orders/${t.orderId}/duplicate-prefill`),
-  onOrder(
-    'POST',
-    '/orders/:id/duplicate',
-    (t) => `/orders/${t.orderId}/duplicate`,
-    () => DUPLICATE_BODY,
-  ),
+  {
+    ...onOrder(
+      'POST',
+      '/orders/:id/duplicate',
+      (t) => `/orders/${t.orderId}/duplicate`,
+      () => DUPLICATE_BODY,
+    ),
+    headers: () => ({ [IDEMPOTENCY_KEY_HEADER]: randomUUID() }),
+  },
   onOrder('GET', '/orders/:id/pre-confirm', (t) => `/orders/${t.orderId}/pre-confirm`),
 ];
 
@@ -284,16 +282,32 @@ const DUPLICATE_OPERATIONS: readonly Operation[] = [
     name: 'duplicateCodOrder',
     entity: 'cod order',
     document:
-      'mutation ($id: String!, $input: DuplicateCodOrderInput!) { duplicateCodOrder(id: $id, input: $input) { id orderNumber status } }',
-    variables: (t) => ({ id: t.orderId, input: DUPLICATE_BODY }),
+      'mutation ($id: String!, $input: DuplicateCodOrderInput!, $key: String!) { duplicateCodOrder(id: $id, input: $input, idempotencyKey: $key) { id orderNumber status } }',
+    variables: (t) => ({ id: t.orderId, input: DUPLICATE_BODY, key: randomUUID() }),
     foreign: graphqlNotFound(ORDER_NOT_FOUND),
   },
 ];
 
 export const ORDER_OPS_ENDPOINTS: SweptEndpoints<OrderOpsTarget> = {
   prefix: 'orderOps',
-  operations: [...SETTINGS_OPERATIONS, ...ACTION_OPERATIONS, ...DUPLICATE_OPERATIONS, ...LIST_OPERATIONS],
-  routes: [...SETTINGS_ROUTES, ...ACTION_ROUTES, ...DUPLICATE_ROUTES, ...LIST_ROUTES],
+  operations: [
+    ...SETTINGS_OPERATIONS,
+    ...ACTION_OPERATIONS,
+    ...DUPLICATE_OPERATIONS,
+    ...DETAIL_OPS,
+    ...DISCOUNT_OPS,
+    ...UPSELL_OPS,
+    ...LIST_OPERATIONS,
+  ],
+  routes: [
+    ...SETTINGS_ROUTES,
+    ...ACTION_ROUTES,
+    ...DUPLICATE_ROUTES,
+    ...DETAIL_ROUTES,
+    ...DISCOUNT_ROUTES,
+    ...UPSELL_ROUTES,
+    ...LIST_ROUTES,
+  ],
   targetOf: orderOpsTargetOf,
   restTargetOf: orderOpsTargetOf,
 };

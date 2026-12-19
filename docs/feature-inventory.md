@@ -50,10 +50,10 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Row actions: call, confirm, edit, inline status change, returning badge | C | |
 | [ ] | Bulk: change status, assign, dispatch to carrier, export | C | |
 | [x] | Export dialog: all / this page; templates Everything / Delivery sheet / Accounting; Excel / CSV | C | `/orders/export` |
-| [ ] | Create order manually: product/variant picker with qty, customer dialog (name, phone, wilaya, commune, address, home/stopdesk), notes | C | `/orders/create` |
-| [ ] | Order detail: items, subtotal/shipping/total, delivery + payment status pills | C | `/orders/:id` |
-| [ ] | Timeline of status changes with time spent in each stage | C | data and API in P4.S1; screen in P4.S3 (P4.S3 ticks) |
-| [ ] | Internal comments on orders | C | API in P4.S1; screen in P4.S3 (P4.S3 ticks) |
+| [x] | Create order manually: product/variant picker with qty, customer dialog (name, phone, wilaya, commune, address, home/stopdesk), notes | C | `/orders/create` |
+| [x] | Order detail: items, subtotal/shipping/total, delivery + payment status pills | C | `/orders/:id` |
+| [x] | Timeline of status changes with time spent in each stage | C | data and API in P4.S1; screen in P4.S3 (P4.S3 ticks) |
+| [x] | Internal comments on orders | C | API in P4.S1; screen in P4.S3 (P4.S3 ticks) |
 | [ ] | Buyer record on order (orders / delivered / returned by phone), link to customer, edit contact, ban customer | C | `/orders/client-history?phone` |
 | [ ] | Assignment panel: assignee, how assigned (auto/manual), assignment history | C | |
 | [ ] | Parcel opening allowed / not (per carrier setting) | S | |
@@ -240,7 +240,7 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Anti-bot signals on order submit: deviceId, page/form fill time, fbp | C | Spam |
 | [x] | Spam engine: built-in reasons (TEST_ORDER, JUNK_PHONE…), device fingerprint and 24h velocity, held list by order/by device, "Not spam" releases into orders, "Discard and block device", 30-day expiry | C | Spam |
 | [ ] | Spam rule builder: If (≤10 conditions over order fields, buyer history, device/IP/ad-click/shared-link velocity, fill time, network abroad, in-app browser) Then To Spam / Flag as suspicious / Always accept; ≤25 rules | C | Spam |
-| [ ] | Agent upsell panel on the order page (switch to quantity-offer tier with price delta) + audit diff in timeline | C | Orders |
+| [x] | Agent upsell panel on the order page (switch to quantity-offer tier with price delta) + audit diff in timeline | C | Orders |
 | [ ] | Order states and actions: confirm, dispatch (with failure taxonomy), schedule callback, custom status, cancel with numbered reasons + note, restore, duplicate (prefill + recalculated total), mark as spam | C | Orders |
 | [x] | Order numbering per business (#00000001) | C | Orders |
 | [ ] | Parcel drawer: stepper, Overview/History/Notes, Print label, Undispatch, Update Status (To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned) | C | Tracking |

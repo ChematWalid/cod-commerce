@@ -1,5 +1,7 @@
 import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
+import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { GeoPlugin } from '@cod/plugin-geo';
+import { OffersPlugin } from '@cod/plugin-offers';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
@@ -12,6 +14,24 @@ import { ActionStores } from './api/action-stores';
 import { OrderActions } from './api/order-actions';
 import { OrderActionsController } from './api/order-actions.controller';
 import { OrderActionsResolver } from './api/order-actions.resolver';
+import { CustomFieldActions } from './api/custom-fields/custom-field-actions';
+import { DeliveryOptions } from './api/delivery/delivery-options';
+import { DeliveryOptionsController } from './api/delivery/delivery-options.controller';
+import { DeliveryOptionsResolver } from './api/delivery/delivery-options.resolver';
+import { OrderDetailController } from './api/detail/order-detail.controller';
+import { OrderDetailResolver } from './api/detail/order-detail.resolver';
+import { OrderDetails } from './api/detail/order-details';
+import { OrderDiscounts } from './api/discounts/order-discounts';
+import { OrderDiscountsController } from './api/discounts/order-discounts.controller';
+import { OrderDiscountsResolver } from './api/discounts/order-discounts.resolver';
+import { ClientHistories } from './api/client-history/client-histories';
+import { ClientHistoryController } from './api/client-history/client-history.controller';
+import { ClientHistoryResolver } from './api/client-history/client-history.resolver';
+import { CustomFieldsController } from './api/custom-fields/custom-fields.controller';
+import { CustomFieldsResolver } from './api/custom-fields/custom-fields.resolver';
+import { OrderEditController } from './api/edit/order-edit.controller';
+import { OrderEditResolver } from './api/edit/order-edit.resolver';
+import { OrderEdits } from './api/edit/order-edits';
 import { OrderBulkActions } from './api/order-bulk-actions';
 import { OrderBulkController } from './api/order-bulk.controller';
 import { OrderBulkResolver } from './api/order-bulk.resolver';
@@ -34,17 +54,27 @@ import { SettingsActions } from './api/settings-actions';
 import { SettingsGate } from './api/settings-gate';
 import { SettingsController } from './api/settings.controller';
 import { SettingsResolver } from './api/settings.resolver';
+import { UpsellController } from './api/upsell/upsell.controller';
+import { UpsellOptions } from './api/upsell/upsell-options';
+import { UpsellResolver } from './api/upsell/upsell.resolver';
 import { OrderListService } from './application/order-list.service';
 import { ORDER_OPS_METER, type OrderOpsMeter } from './domain/ports/order-ops-meter.port';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
+import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
+import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
+import { BAN_CAPABILITY_REGISTRAR } from './infrastructure/detail/ban-capability.registry';
+import { DETAIL_PROVIDERS } from './infrastructure/detail/detail.providers';
+import { DISCOUNT_PROVIDERS } from './infrastructure/discounts/discounts.providers';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
+import { EDIT_PROVIDERS } from './infrastructure/edit/edit.providers';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
 import { ORDER_EXPORT_PROVIDERS } from './infrastructure/order-export.providers';
 import { OrderListAdapter } from './infrastructure/order-list.adapter';
 import { ORDER_OPS_ENTITIES } from './infrastructure/order-ops-entities';
 import { ORDER_OPS_PROVIDERS } from './infrastructure/order-ops.providers';
 import { SETTINGS_PROVIDERS } from './infrastructure/settings.providers';
+import { UPSELL_PROVIDERS } from './infrastructure/upsell/upsell.providers';
 import { PRE_CONFIRM_CHECKS } from './infrastructure/pre-confirm-checks';
 import { configureOrderOpsProcess } from './infrastructure/vendure/order-ops-process';
 
@@ -57,6 +87,13 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   OrderActionsController,
   OrderNotesController,
   OrderDuplicatesController,
+  CustomFieldsController,
+  OrderEditController,
+  OrderDiscountsController,
+  DeliveryOptionsController,
+  ClientHistoryController,
+  UpsellController,
+  OrderDetailController,
   OrderBulkController,
 ];
 
@@ -76,13 +113,15 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     TenancyPlugin,
     PlatformPartitionsPlugin,
     PlatformOutboxPlugin,
+    OffersPlugin,
     OrderIntakePlugin,
+    GeoPlugin,
+    DeliveryPricingPlugin,
     RateLimitPlugin,
     // The export's private bucket, file writers and job registrar (D4207, D4208), the queue and its reconciler, and
     // the place names it writes (geo's town directory).
     CatalogImportPlugin,
     PlatformJobsPlugin,
-    GeoPlugin,
   ],
   entities: ORDER_OPS_ENTITIES,
   providers: [
@@ -90,6 +129,19 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...SETTINGS_PROVIDERS,
     ...ORDER_ACTIONS_PROVIDERS,
     ...DUPLICATE_PROVIDERS,
+    ...EDIT_PROVIDERS,
+    ...DISCOUNT_PROVIDERS,
+    OrderDiscounts,
+    DeliveryOptions,
+    ...CUSTOM_FIELDS_PROVIDERS,
+    ...CLIENT_HISTORY_PROVIDERS,
+    ...DETAIL_PROVIDERS,
+    OrderDetails,
+    ...UPSELL_PROVIDERS,
+    UpsellOptions,
+    ClientHistories,
+    CustomFieldActions,
+    OrderEdits,
     SettingsGate,
     SettingsActions,
     ActionStores,
@@ -108,7 +160,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...ORDER_EXPORT_PROVIDERS,
     OrderExports,
   ],
-  exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER],
+  exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER, BAN_CAPABILITY_REGISTRAR],
   controllers: ORDER_OPS_REST_CONTROLLERS,
   adminApiExtensions: {
     schema: orderOpsAdminApiSchema,
@@ -117,6 +169,13 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       OrderActionsResolver,
       OrderNotesResolver,
       OrderDuplicatesResolver,
+      CustomFieldsResolver,
+      OrderEditResolver,
+      OrderDiscountsResolver,
+      DeliveryOptionsResolver,
+      ClientHistoryResolver,
+      UpsellResolver,
+      OrderDetailResolver,
       OrderListResolver,
       OrderBulkResolver,
       OrderExportResolver,

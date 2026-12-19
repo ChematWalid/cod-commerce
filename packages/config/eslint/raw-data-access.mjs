@@ -145,6 +145,14 @@ export const RAW_DATA_ACCESS_FILES = [
   // The nightly consistency check reads `cod_order` joined to Vendure's `order` across businesses: ids, `businessId`
   // and the two state words only, never a name or phone; it writes nothing (P4.S1 Task 12, ADR 0009 Consequences).
   '**/plugins/order-ops/infrastructure/consistency-check.reader.ts',
+  // One raw statement bound to the scope's business: the idempotency claim `INSERT … ON CONFLICT ("businessId", "key")
+  // DO NOTHING RETURNING`, so a double click waits for the first placement instead of aborting the placer's
+  // transaction on a unique violation; reads and the fill go through TenantRepository (P4.S3, D4300).
+  '**/plugins/order-ops/infrastructure/dashboard-order-request.repository.ts',
+  // Vendure's own `order`, `stock_movement` and `payment` rows of one order an action already reached, on that order's
+  // store channel in the caller's transaction: the order-row lock every move and edit takes first, a line's allocated
+  // units, and the COD payment's amount after an edit (P4.S3, D4302).
+  '**/plugins/order-ops/infrastructure/vendure/vendure-order-rows.ts',
   // Reads `order_export_job` rows across businesses (ids, scope, status, actor, times; never the stored request) for
   // the imports-exports worker and the job reconciler; every write goes through TenantRepository (P4.S2 Task 8b, M3).
   '**/plugins/order-ops/infrastructure/order-export-job.scan.ts',

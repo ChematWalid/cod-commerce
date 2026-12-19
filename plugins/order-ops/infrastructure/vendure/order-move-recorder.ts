@@ -4,10 +4,11 @@ import { RequestTenantScope } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { EntityHydrator, Logger, Order, type RequestContext } from '@vendure/core';
+import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../../domain/ports/order-signals.port';
 import { CodOrderRowMissingError, OrderMoveConflictError, OrderStoreAmbiguousError } from '../../domain/errors';
 import { TypeOrmOrderEventStore } from '../order-event.repository';
 import { orderStatusEvents } from '../order-status.outbox';
-import { type OrderMove, projectionOf, statusEventOf } from './order-move-projection';
+import { type OrderMove, projectionOf, signalOf, statusEventOf } from './order-move-projection';
 
 const LOG_CONTEXT = 'OrderOpsProcess';
 
@@ -18,11 +19,13 @@ const LOG_CONTEXT = 'OrderOpsProcess';
  */
 @Injectable()
 export class OrderMoveRecorder {
+  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator, the signals the fifth
   constructor(
     private readonly hydrator: EntityHydrator,
     private readonly projector: CodOrderProjector,
     private readonly events: TypeOrmOrderEventStore,
     @Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>,
+    @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'moved'>,
   ) {}
 
   /**
@@ -43,6 +46,7 @@ export class OrderMoveRecorder {
     await this.events.append(tenant, statusEventOf(move, codOrderId, storeId));
     const recorded = { ...move, codOrderId, storeId, actorKind: move.action.actorKind, firstConfirm };
     for (const event of orderStatusEvents(recorded)) await this.outbox.add(tenant, event);
+    this.signals.moved(signalOf(move, firstConfirm));
   }
 
   /**

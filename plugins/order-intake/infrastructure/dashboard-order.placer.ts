@@ -16,10 +16,11 @@ import type { ReadModelScope } from '../domain/rows';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
 import { OffersIntakePricing } from './offers-pricing.adapter';
 
-/** A merchant's placed order: its public `cod_order` id and its number. */
+/** A merchant's placed order: its public `cod_order` id, its number and the total it was placed at (whole DZD). */
 export interface DashboardPlacedOrder {
   readonly id: string;
   readonly orderNumber: string;
+  readonly total: number;
 }
 
 /** The store a merchant's order is for, as the intake's ports take it. */
@@ -95,7 +96,7 @@ export class DashboardOrderPlacer {
     });
     if (outcome.kind === 'race_lost') throw new DashboardOrderRefusedError('race_lost');
     if (outcome.kind === 'claimed') throw new Error('A merchant order claims no quote token');
-    return { id: outcome.codOrderId, orderNumber: outcome.orderNumber };
+    return { id: outcome.codOrderId, orderNumber: outcome.orderNumber, total: quote.total };
   }
 
   /** Today's quote of `order` and its signed token, read back as the intake reads a buyer's (ADR 0004). */

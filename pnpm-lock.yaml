@@ -1335,12 +1335,18 @@ importers:
       '@cod/plugin-catalog-import':
         specifier: workspace:*
         version: link:../catalog-import
+      '@cod/plugin-delivery-pricing':
+        specifier: workspace:*
+        version: link:../delivery-pricing
       '@cod/plugin-geo':
         specifier: workspace:*
         version: link:../geo
       '@cod/plugin-merchant-shell':
         specifier: workspace:*
         version: link:../merchant-shell
+      '@cod/plugin-offers':
+        specifier: workspace:*
+        version: link:../offers
       '@cod/plugin-order-intake':
         specifier: workspace:*
         version: link:../order-intake

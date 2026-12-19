@@ -31,6 +31,7 @@ describe('RATE_LIMIT_POLICIES', () => {
       'collections-preview-actor': [30, 60],
       'collections-rule-options-actor': [30, 60],
       'spam-backtest-ip': [30, 60],
+      'order-reprice-ip': [120, 60],
       'catalog-import-actor': [30, 3600],
       'catalog-import-business': [200, 3600],
       'catalog-export-business': [120, 3600],
