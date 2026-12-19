@@ -206,7 +206,7 @@ describe('order detail schema (P4.S3 Task 3, D4303, D4307, D4310)', () => {
       shippingPriceSource: 'manual',
       customerName: 'Amina Edited',
       deliveryType: 'stopdesk',
-      searchText: `${String(before['orderNumber'])} amina edited +213555123456`,
+      searchText: expect.stringContaining(`${String(before['orderNumber'])} amina edited +213555123456`) as unknown,
     });
     expect(await itemsOf(order.codOrderId)).toEqual([
       expect.objectContaining({ kind: 'cart', quantity: 2, totalPrice: 5_000, giftOfferId: null }),

@@ -142,9 +142,23 @@ describe("P4.S2 isolation: the orders list, search, bulk and export reach only t
     ).toEqual([]);
   });
 
-  it("lists exactly each business's own order and none of the other's", async () => {
-    expect(await listedBy('a')).toEqual([ORDER_OPS_WORLDS.get('A')?.orderId]);
-    expect(await listedBy('b')).toEqual([ORDER_OPS_WORLDS.get('B')?.orderId]);
+  it("lists each business's own orders, the seeded one included, and none of the other's", async () => {
+    // The matrix's own-business create and duplicate cells add orders, so the list is checked against the rows each owns.
+    const owned = async (label: 'a' | 'b'): Promise<string[]> =>
+      (
+        await sql().query<{ id: string }[]>('SELECT id::text AS id FROM cod_order WHERE "businessId" = $1', [
+          world[label].businessId,
+        ])
+      ).map((row) => row.id);
+
+    for (const [label, key] of [
+      ['a', 'A'],
+      ['b', 'B'],
+    ] as const) {
+      const listed = await listedBy(label);
+      expect(listed).toContain(ORDER_OPS_WORLDS.get(key)?.orderId);
+      expect([...listed].sort()).toEqual([...(await owned(label))].sort());
+    }
   });
 
   it("keeps each business's export jobs on its own rows: one per business, the seeded one", async () => {

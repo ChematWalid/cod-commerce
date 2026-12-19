@@ -1,7 +1,6 @@
-import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
-import { randomUUID } from 'node:crypto';
 import type { SweptEndpoints, SweptOperation, SweptRoute } from './endpoint-sweep';
 import type { Expectation } from './matrix';
+import { DUPLICATE_OPERATIONS, DUPLICATE_ROUTES } from './order-ops-duplicate-operations';
 import { LIST_OPERATIONS, LIST_ROUTES } from './order-ops-list-operations';
 import { DISCOUNT_OPERATIONS as DISCOUNT_OPS, DISCOUNT_ROUTES } from './order-ops-discount-operations';
 import { DETAIL_OPERATIONS as DETAIL_OPS, DETAIL_ROUTES } from './order-ops-edit-operations';
@@ -33,18 +32,6 @@ export function orderOpsTargetOf(business: BusinessWorld): OrderOpsTarget {
 
 /** An ISO instant a day ahead, as the schedule action wants (future, within a year). */
 const tomorrow = (): string => new Date(Date.now() + 86_400_000).toISOString();
-
-/** A valid duplicate body: another business's order is 404 before the body is priced. */
-const DUPLICATE_BODY = {
-  orderClient: {
-    name: 'Sweep Buyer',
-    phone: '+213555123456',
-    wilayaCode: '16',
-    communeOns: '1601',
-    deliveryType: 'home',
-  },
-  orderItems: [{ variantId: '1', quantity: 1 }],
-};
 
 const restNotFound = (code: string): Expectation => ({ kind: 'status', status: NOT_FOUND, code });
 const graphqlNotFound = (code: string): Expectation => ({ kind: 'code', code });
@@ -143,21 +130,6 @@ const ACTION_ROUTES: readonly Route[] = [
     () => ({ body: 'Sweep' }),
   ),
   onOrder('DELETE', '/orders/:id/comments/:commentId', (t) => `/orders/${t.orderId}/comments/${t.commentId}`),
-];
-
-/** The duplicate and pre-confirm routes (P4.S1 Task 11). */
-const DUPLICATE_ROUTES: readonly Route[] = [
-  onOrder('GET', '/orders/:id/duplicate-prefill', (t) => `/orders/${t.orderId}/duplicate-prefill`),
-  {
-    ...onOrder(
-      'POST',
-      '/orders/:id/duplicate',
-      (t) => `/orders/${t.orderId}/duplicate`,
-      () => DUPLICATE_BODY,
-    ),
-    headers: () => ({ [IDEMPOTENCY_KEY_HEADER]: randomUUID() }),
-  },
-  onOrder('GET', '/orders/:id/pre-confirm', (t) => `/orders/${t.orderId}/pre-confirm`),
 ];
 
 const REASON_FIELDS = 'id name color askForNote archived sortOrder';
@@ -266,26 +238,6 @@ const ACTION_OPERATIONS: readonly Operation[] = [
       value: (t) => t.commentId,
     },
   ),
-];
-
-/** The duplicate and pre-confirm operations (P4.S1 Task 11). */
-const DUPLICATE_OPERATIONS: readonly Operation[] = [
-  onOrderOperation('codOrderDuplicatePrefill', 'cod order', {
-    type: 'query',
-    selection: ' { copiedFrom calculated { total } }',
-  }),
-  onOrderOperation('codOrderPreConfirm', 'cod order', {
-    type: 'query',
-    selection: ' { warnings { checkId } blocked { checkId reason } }',
-  }),
-  {
-    name: 'duplicateCodOrder',
-    entity: 'cod order',
-    document:
-      'mutation ($id: String!, $input: DuplicateCodOrderInput!, $key: String!) { duplicateCodOrder(id: $id, input: $input, idempotencyKey: $key) { id orderNumber status } }',
-    variables: (t) => ({ id: t.orderId, input: DUPLICATE_BODY, key: randomUUID() }),
-    foreign: graphqlNotFound(ORDER_NOT_FOUND),
-  },
 ];
 
 export const ORDER_OPS_ENDPOINTS: SweptEndpoints<OrderOpsTarget> = {
