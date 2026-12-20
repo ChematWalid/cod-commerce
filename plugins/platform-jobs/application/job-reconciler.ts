@@ -1,8 +1,8 @@
-import { QUEUES } from '@cod/shared';
+import { QUEUES, type QueueName } from '@cod/shared';
 import type { PlatformClock } from '../domain/clock.port';
 import { RECONCILE_BATCH_SIZE, RECONCILE_BUDGET_MS, RECONCILE_SLA_MS } from '../domain/constants';
 import type { JobPresencePort } from '../domain/job-presence.port';
-import type { DueJob, ReconcileLogger, ReconcileSource } from '../domain/reconcile-source';
+import type { DueJob, ReconcileLogger, ReconcileMeter, ReconcileSource } from '../domain/reconcile-source';
 import type { PlatformQueues } from './platform-queues';
 
 /** What the reconciler works through. */
@@ -11,6 +11,8 @@ export interface JobReconcilerDeps {
   readonly queues: Pick<PlatformQueues, 'add'>;
   readonly clock: PlatformClock;
   readonly logger: ReconcileLogger;
+  /** Counts the requeued and exhausted rows per queue; none where nothing reads the count. */
+  readonly meter?: ReconcileMeter;
 }
 
 /** What one run did. */
@@ -91,7 +93,15 @@ export class JobReconciler {
     }
     await this.record(source, 'markEnqueued', readded, now);
     await this.record(source, 'markExhausted', exhausted, now);
+    this.count(readded, 'requeued');
+    this.count(exhausted, 'exhausted');
     return { readded, exhausted };
+  }
+
+  private count(jobs: readonly DueJob[], outcome: 'requeued' | 'exhausted'): void {
+    const perQueue = new Map<QueueName, number>();
+    for (const { queue } of jobs) perQueue.set(queue, (perQueue.get(queue) ?? 0) + 1);
+    for (const [queue, count] of perQueue) this.deps.meter?.counted(queue, outcome, count);
   }
 
   /** A source that cannot record an outcome is logged; the next run finds the rows again. */

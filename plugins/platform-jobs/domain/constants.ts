@@ -59,6 +59,11 @@ export const CONTINUATION_STEP = 1;
 export const RECONCILE_BATCH_SIZE = 500;
 /** How long one reconciler run keeps taking batches (D105). */
 export const RECONCILE_BUDGET_MS = 40_000;
+/** The meter the platform's metrics live on, and the reconciler's counters by queue (ADR 0015, S3). */
+export const JOBS_METER_NAME = 'cod-platform';
+export const RECONCILER_REQUEUED_METRIC = 'job_reconciler_requeued_total';
+export const RECONCILER_EXHAUSTED_METRIC = 'job_reconciler_exhausted_total';
+
 /** The reconciler's scheduled task. */
 export const JOB_RECONCILER_TASK_ID = 'job-reconciler';
 
