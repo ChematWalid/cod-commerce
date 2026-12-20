@@ -49,6 +49,84 @@ groups:
         annotations:
           summary: Orders are waiting in the intake spool
           description: Postgres is unreachable or slow; spooled orders are not yet written.
+      # An entry in the spool's dead-letter stream is an order the buyer saw accepted (202) and that was never written:
+      # the replay gave up on it (an unreadable entry, a token no hold can carry). It stays 30 days, so this fires until
+      # someone has dealt with it and deleted the stream (docs/ops/runbook.md).
+      - alert: IntakeDeadLetterNonEmpty
+        expr: max(intake_spool_dead_letter_length) > 0
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: An accepted order was moved to the intake spool's dead-letter stream
+          description: A buyer was told the order was received and it was never written. Read the entry's reason, then docs/ops/runbook.md "Intake alerts".
+      # ADR 0015: a quote mismatch rate above 1 % of intakes per hour. It counts the 409 answers (a fresh quote was
+      # returned), not the honoured drift of pricing_quote_mismatch_total. The floor keeps a quiet night from firing.
+      - alert: IntakeQuoteMismatchRatio
+        expr: |
+          (
+            sum(increase(orders_intake_total{result="mismatch"}[1h]))
+              /
+            sum(increase(orders_intake_total[1h]))
+          ) > 0.01
+          and
+          sum(increase(orders_intake_total[1h])) > 20
+        for: 10m
+        labels:
+          severity: notify
+        annotations:
+          summary: More than 1 % of order submits answered 409 quote mismatch over an hour
+          description: Prices, offers or delivery fees changed under buyers, or quote tokens do not verify. Check docs/ops/runbook.md "Intake alerts".
+      # Refused (403) is a submit over a rate bucket that also failed the gate: a bot or a mistuned limit.
+      - alert: IntakeRefusedSpike
+        expr: |
+          (
+            sum(increase(orders_intake_total{result="refused"}[30m]))
+              /
+            sum(increase(orders_intake_total[30m]))
+          ) > 0.05
+          and
+          sum(increase(orders_intake_total[30m])) > 20
+        for: 10m
+        labels:
+          severity: notify
+        annotations:
+          summary: More than 5 % of order submits are refused over 30 minutes
+          description: A flood from one source, or limits and spam rules that refuse real buyers. Check docs/ops/runbook.md "Intake alerts".
+      # The system-design §10 targets: intake p95 600 ms (read from the submit's own histogram, so it does not depend on
+      # the http route label), cart-quote p95 250 ms (route latency; the pattern matches with or without the /api prefix).
+      - alert: IntakeLatencySlow
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(order_intake_duration_seconds_bucket[10m]))) > 0.6
+          and
+          sum(rate(order_intake_duration_seconds_count[10m])) > 0.05
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: The order submit p95 is over 600 ms
+          description: Stock-row lock contention, a slow Postgres or a slow Turnstile call. Check docs/ops/runbook.md "Intake alerts".
+      - alert: CartQuoteLatencySlow
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job="cod/cod-api", http_route=~".*/store/cart-quote"}[10m]))) > 0.25
+          and
+          sum(rate(http_server_request_duration_seconds_count{job="cod/cod-api", http_route=~".*/store/cart-quote"}[10m])) > 0.05
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: The cart quote p95 is over 250 ms
+          description: Pricing or its reads are slow. Check docs/ops/runbook.md "Intake alerts".
+      # Every refused storefront call answers an empty 404 (D112), so this counter is the only trace: after a deploy
+      # that broke the signature, or a key rotation mistake, every store reads 404. Normal refusals are rare (a probe).
+      - alert: StorefrontStoreRefusalsHigh
+        expr: sum(rate(tenancy_store_refusals_total[5m])) > 1
+        for: 10m
+        labels:
+          severity: notify
+        annotations:
+          summary: More than one storefront call per second is refused with 404
+          description: A signature or store mismatch between the storefront and the api, or a scan. See docs/ops/runbook.md "Platform alerts".
 
   - name: cod-pipeline
     rules:
@@ -118,6 +196,61 @@ groups:
         annotations:
           summary: No worker has reported for 10 minutes
           description: Jobs, the outbox and scheduled tasks are not running. Check the worker container and its logs.
+      # A consumer ended a delivery `parked` (it gave up on purpose, D105): the event will not be retried by itself. One is
+      # enough; a poisoned consumer parks every event.
+      - alert: OutboxDeliveriesParked
+        expr: sum(increase(outbox_deliveries_total{result="parked"}[15m])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: An outbox delivery was parked
+          description: A consumer gave up on an event. Find the consumer on the Platform signals dashboard, then docs/ops/runbook.md "Platform alerts".
+      # Scheduled tasks without an alert of their own (the others: SchedulerStalled, Spam, Customers, Distribution). The
+      # limits are three intervals for frequent tasks and one missed run for daily ones (26 h); the retention purges that
+      # keep buyer data to its policy get two missed runs (50 h), as intake-hold-purge.
+      - alert: PartitionMaintenanceStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="partition-maintenance"}) > 93600
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The daily partition maintenance has not succeeded for 26 hours
+          description: Partitions are not premade; inserts into the outbox and webhook tables fail once the last one runs out. See docs/ops/runbook.md "Platform alerts".
+      - alert: RetentionPurgeStalled
+        expr: |
+          max by (task) (scheduler_task_last_success_age_seconds{task=~"abandoned-checkout-purge|inbound-webhook-key-purge"}) > 180000
+          or
+          max by (task) (scheduler_task_last_success_age_seconds{task="visitor-session-purge"}) > 1800
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: A purge that keeps buyer data to its retention has not succeeded on time
+          description: Data stays past its policy. Check the worker logs for the task id, then docs/ops/runbook.md "Platform alerts".
+      - alert: KekRotationStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="tenant-secret-kek-rotation"}) > 93600
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The tenant secret key rotation has not succeeded for 26 hours
+          description: Data keys are not re-wrapped under the current key. See docs/ops/runbook.md "Platform alerts".
+      - alert: CollectionsReconcileStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="collections-reconcile"}) > 93600
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly collections reconcile has not succeeded for 26 hours
+          description: Automatic collections drift from the catalog. See docs/ops/runbook.md "Platform alerts".
+      - alert: VisitorFlushStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="visitor-flush"}) > 120
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The visitor flush has not succeeded for 4 intervals
+          description: Page views pile up in Valkey instead of Postgres, and live counts go stale. See docs/ops/runbook.md "Platform alerts".
 
   - name: cod-data-tier
     rules:

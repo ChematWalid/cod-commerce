@@ -23,6 +23,7 @@ export interface TaskSuccessPort {
  */
 export interface SpoolLengthPort {
   length(): Promise<number>;
+  deadLetterLength(): Promise<number>;
 }
 
 /** Where a failed read is reported; the other gauges are still collected. */

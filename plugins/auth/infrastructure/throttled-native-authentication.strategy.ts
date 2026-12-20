@@ -15,6 +15,7 @@ import {
   NativeAuthenticationStrategy,
   type RequestContext,
   type User,
+  Logger,
 } from '@vendure/core';
 import { SECRET_HASHER } from '../application/tokens';
 import { LOGIN_RATE_LIMITED_MESSAGE } from '../domain/constants';
@@ -23,6 +24,8 @@ import type { SecretHasherPort } from '../domain/ports/secret-hasher.port';
 
 const NO_CLIENT: ClientRequest = { ip: undefined, headers: {} };
 const RETRY_AFTER_HEADER = 'Retry-After';
+const LOGIN_LOCKED_EVENT = 'auth.login.locked';
+const LOG_CONTEXT = 'ThrottledLogin';
 
 /** Who is attempting a login, in the forms the limiter keys by. */
 interface LoginAttempt {
@@ -98,6 +101,8 @@ export class ThrottledNativeAuthenticationStrategy extends NativeAuthenticationS
   private async recordFailure(attempt: LoginAttempt, pair: RateLimitDecision): Promise<void> {
     if (pair.exhausted) {
       await this.limiter.lockout(attempt.pairKey);
+      // No email and no address: the key kind says what locked, the counter and the time say how often (S5).
+      Logger.warn(JSON.stringify({ event: LOGIN_LOCKED_EVENT, keyKind: 'pair' }), LOG_CONTEXT);
     }
     const account = await this.limiter.consume('login-account', attempt.emailKey);
     if (!account.allowed) {

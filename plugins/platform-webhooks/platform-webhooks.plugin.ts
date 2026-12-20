@@ -32,6 +32,7 @@ import {
   INBOUND_IDS,
   INBOUND_PORTS,
   INBOUND_QUEUE,
+  INBOUND_RECEIVE_METER,
   INBOUND_SCOPES,
   INBOUND_STORE,
   KEY_PURGE_STORE,
@@ -50,6 +51,7 @@ import { internalOnlyPrefixes } from './domain/internal-prefixes';
 import { DemoProviders } from './infrastructure/demo/demo-providers';
 import { DemoWebhookHandler } from './infrastructure/demo/demo-webhook.handler';
 import { FlagKillSwitch } from './infrastructure/flag-kill-switch';
+import { OtelInboundReceiveMeter } from './infrastructure/inbound-receive.meter';
 import { PostgresInboundScan } from './infrastructure/inbound-due-scan';
 import { InboundWebhookEntity } from './infrastructure/inbound-webhook.entity';
 import { InboundWebhookKeyEntity } from './infrastructure/inbound-webhook-key.entity';
@@ -98,6 +100,8 @@ const inboundLogger: InboundLogger = {
     InboundWebhookHandlerRegistry,
     FlagKillSwitch,
     { provide: KILL_SWITCH, useExisting: FlagKillSwitch },
+    OtelInboundReceiveMeter,
+    { provide: INBOUND_RECEIVE_METER, useExisting: OtelInboundReceiveMeter },
     PostgresInboundScan,
     { provide: INBOUND_DUE_SCAN, useExisting: PostgresInboundScan },
     { provide: KEY_PURGE_STORE, useExisting: PostgresInboundScan },

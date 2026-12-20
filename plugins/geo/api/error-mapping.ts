@@ -22,6 +22,16 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */
 export const messageKeyOf = (code: string): string => `error.${code.replace('.', '-')}`;
 
+/** A stack line naming a call site; the lines before them repeat the message. */
+const STACK_FRAME = /^\s+at /;
+
+/** The call sites of a stack, without its `<name>: <message>` head, which may span several lines. */
+const framesOf = (stack: string | undefined): string =>
+  (stack ?? '')
+    .split('\n')
+    .filter((line) => STACK_FRAME.test(line))
+    .join('\n');
+
 /** The path without its query string, which may carry a store id. */
 const pathOf = (url: string): string => url.split('?')[0] ?? url;
 
@@ -35,7 +45,7 @@ export async function geoRestCall<T>(work: () => Promise<T>): Promise<T> {
   } catch (thrown: unknown) {
     if (thrown instanceof DomainError || thrown instanceof HttpException) throw thrown;
     const fault = thrown instanceof Error ? thrown : new Error(`Non-error thrown: ${typeof thrown}`);
-    Logger.error(`Geo fault: ${fault.name}`, GEO_LOG_CONTEXT, fault.stack);
+    Logger.error(`Geo fault: ${fault.name}`, GEO_LOG_CONTEXT, framesOf(fault.stack));
     throw new InternalServerErrorException(INTERNAL_MESSAGE);
   }
 }

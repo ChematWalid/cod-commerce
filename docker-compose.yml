@@ -460,9 +460,24 @@ configs:
                 - replace_pattern(span.attributes["http.target"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
                 - replace_pattern(span.attributes["url.path"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
                 - replace_pattern(span.attributes["http.route"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$$$1/:token")
+                - replace_pattern(span.status.message, "(?:\\+|\\b00)213[ .-]?[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
+                - replace_pattern(span.status.message, "\\b0[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
+                - replace_pattern(span.status.message, "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "<email>")
+                - replace_pattern(span.status.message, "\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b", "<ip>")
             - context: spanevent
               statements:
                 - replace_pattern(spanevent.attributes["key"], "[^:]+$$", "?") where IsMatch(spanevent.name, "^cache\\.")
+                # An exception event's message may echo a validation input (a phone, an e-mail, an address): the same patterns as
+                # the log messages, here in the event's `exception.message` (P4 phase-end S12).
+                - replace_pattern(spanevent.attributes["exception.message"], "(?:\\+|\\b00)213[ .-]?[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
+                - replace_pattern(spanevent.attributes["exception.message"], "\\b0[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
+                - replace_pattern(spanevent.attributes["exception.message"], "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "<email>")
+                - replace_pattern(spanevent.attributes["exception.message"], "\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b", "<ip>")
+                # The stack trace starts with the same message; the span status message above holds it too (S12 review).
+                - replace_pattern(spanevent.attributes["exception.stacktrace"], "(?:\\+|\\b00)213[ .-]?[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
+                - replace_pattern(spanevent.attributes["exception.stacktrace"], "\\b0[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
+                - replace_pattern(spanevent.attributes["exception.stacktrace"], "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "<email>")
+                - replace_pattern(spanevent.attributes["exception.stacktrace"], "\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b", "<ip>")
           log_statements:
             - context: log
               statements:

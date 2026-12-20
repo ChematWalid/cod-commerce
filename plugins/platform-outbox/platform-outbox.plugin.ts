@@ -47,6 +47,7 @@ import { AfterCommitRelaySubscriber } from './infrastructure/after-commit-relay.
 import { EventBusOutboxAnnouncer } from './infrastructure/event-bus-outbox-announcer';
 import { OutboxDeliveryEntity } from './infrastructure/outbox-delivery.entity';
 import { OutboxEventEntity } from './infrastructure/outbox-event.entity';
+import { OtelOutboxDeliveryMeter } from './infrastructure/outbox-delivery.meter';
 import { OutboxBootstrap } from './infrastructure/outbox-bootstrap';
 import { PostgresOutboxDueScan } from './infrastructure/outbox-due-scan';
 import { OutboxStoreChangedHook } from './infrastructure/store-changed.outbox';
@@ -103,7 +104,11 @@ const outboxLogger: OutboxLogger = {
     },
     {
       provide: OUTBOX_ENVIRONMENT,
-      useFactory: (clock: OutboxClock): OutboxEnvironment => ({ logger: outboxLogger, clock }),
+      useFactory: (clock: OutboxClock): OutboxEnvironment => ({
+        logger: outboxLogger,
+        clock,
+        meter: new OtelOutboxDeliveryMeter(),
+      }),
       inject: [OUTBOX_CLOCK],
     },
     AfterCommitRelaySubscriber,
@@ -163,6 +168,7 @@ export class PlatformOutboxPlugin {
     @Inject(OutboxConsumerRegistry) private readonly registry: OutboxConsumerRegistry,
     @Inject(JobReconciler) private readonly reconciler: JobReconciler,
     @Inject(OutboxReconcileSource) private readonly reconcileSource: OutboxReconcileSource,
+    @Inject(OUTBOX_ENVIRONMENT) private readonly environment: OutboxEnvironment,
   ) {}
 
   /** The reconciler checks the outbox's deliveries too (D105). */
@@ -170,8 +176,9 @@ export class PlatformOutboxPlugin {
     this.reconciler.registerSource(this.reconcileSource);
   }
 
-  /** Every `onModuleInit` has run: consumers can no longer register. */
+  /** Every `onModuleInit` has run: consumers can no longer register, and each starts its delivery counts at 0. */
   onApplicationBootstrap(): void {
     this.registry.close();
+    this.environment.meter?.seed(this.registry.names());
   }
 }

@@ -627,3 +627,370 @@ tests:
       - eval_time: 60m
         alertname: DistributionFlaggedRising
         exp_alerts: []
+
+  # P4 phase-end observability gap fixes (S1-S8): intake, platform and scheduler alerts.
+  - name: A dead-letter entry in the intake spool pages
+    interval: 1m
+    input_series:
+      - series: 'intake_spool_dead_letter_length{job="cod/cod-worker"}'
+        values: '0x5 2x30'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: IntakeDeadLetterNonEmpty
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: IntakeDeadLetterNonEmpty
+        exp_alerts:
+          - exp_labels:
+              severity: page
+            exp_annotations:
+              summary: An accepted order was moved to the intake spool's dead-letter stream
+              description: A buyer was told the order was received and it was never written. Read the entry's reason, then docs/ops/runbook.md "Intake alerts".
+
+  - name: One 409 in ten submits notifies once the rate has held for 10 minutes
+    interval: 1m
+    input_series:
+      - series: 'orders_intake_total{job="cod/cod-api", result="accepted"}'
+        values: '0+9x130'
+      - series: 'orders_intake_total{job="cod/cod-api", result="mismatch"}'
+        values: '0+1x130'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: IntakeQuoteMismatchRatio
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: IntakeQuoteMismatchRatio
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: More than 1 % of order submits answered 409 quote mismatch over an hour
+              description: Prices, offers or delivery fees changed under buyers, or quote tokens do not verify. Check docs/ops/runbook.md "Intake alerts".
+
+  - name: No quote mismatches stays quiet
+    interval: 1m
+    input_series:
+      - series: 'orders_intake_total{job="cod/cod-api", result="accepted"}'
+        values: '0+9x130'
+      - series: 'orders_intake_total{job="cod/cod-api", result="mismatch"}'
+        values: '0x130'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: IntakeQuoteMismatchRatio
+        exp_alerts: []
+
+  - name: Few submits cannot fire the mismatch ratio
+    interval: 1m
+    input_series:
+      - series: 'orders_intake_total{job="cod/cod-api", result="mismatch"}'
+        values: '0+1x10 10x120'
+      - series: 'orders_intake_total{job="cod/cod-api", result="accepted"}'
+        values: '0+0.01x130'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: IntakeQuoteMismatchRatio
+        exp_alerts: []
+
+  - name: One refused submit in five notifies
+    interval: 1m
+    input_series:
+      - series: 'orders_intake_total{job="cod/cod-api", result="accepted"}'
+        values: '0+8x130'
+      - series: 'orders_intake_total{job="cod/cod-api", result="refused"}'
+        values: '0+2x130'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: IntakeRefusedSpike
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: IntakeRefusedSpike
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: More than 5 % of order submits are refused over 30 minutes
+              description: A flood from one source, or limits and spam rules that refuse real buyers. Check docs/ops/runbook.md "Intake alerts".
+
+  - name: No refused submits stays quiet
+    interval: 1m
+    input_series:
+      - series: 'orders_intake_total{job="cod/cod-api", result="accepted"}'
+        values: '0+8x130'
+      - series: 'orders_intake_total{job="cod/cod-api", result="refused"}'
+        values: '0x130'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: IntakeRefusedSpike
+        exp_alerts: []
+
+  - name: A slow order submit notifies after 15 minutes
+    interval: 1m
+    input_series:
+      - series: 'order_intake_duration_seconds_bucket{job="cod/cod-api", le="0.4"}'
+        values: '0+0x40'
+      - series: 'order_intake_duration_seconds_bucket{job="cod/cod-api", le="1"}'
+        values: '0+10x40'
+      - series: 'order_intake_duration_seconds_bucket{job="cod/cod-api", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'order_intake_duration_seconds_count{job="cod/cod-api"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: IntakeLatencySlow
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: IntakeLatencySlow
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The order submit p95 is over 600 ms
+              description: Stock-row lock contention, a slow Postgres or a slow Turnstile call. Check docs/ops/runbook.md "Intake alerts".
+
+  - name: A fast order submit stays quiet
+    interval: 1m
+    input_series:
+      - series: 'order_intake_duration_seconds_bucket{job="cod/cod-api", le="0.4"}'
+        values: '0+10x40'
+      - series: 'order_intake_duration_seconds_bucket{job="cod/cod-api", le="1"}'
+        values: '0+10x40'
+      - series: 'order_intake_duration_seconds_bucket{job="cod/cod-api", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'order_intake_duration_seconds_count{job="cod/cod-api"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: IntakeLatencySlow
+        exp_alerts: []
+
+  - name: A slow cart quote notifies after 15 minutes
+    interval: 1m
+    input_series:
+      - series: 'http_server_request_duration_seconds_bucket{job="cod/cod-api", http_route="/api/store/cart-quote", le="0.2"}'
+        values: '0+0x40'
+      - series: 'http_server_request_duration_seconds_bucket{job="cod/cod-api", http_route="/api/store/cart-quote", le="1"}'
+        values: '0+10x40'
+      - series: 'http_server_request_duration_seconds_bucket{job="cod/cod-api", http_route="/api/store/cart-quote", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'http_server_request_duration_seconds_count{job="cod/cod-api", http_route="/api/store/cart-quote"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: CartQuoteLatencySlow
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: CartQuoteLatencySlow
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The cart quote p95 is over 250 ms
+              description: Pricing or its reads are slow. Check docs/ops/runbook.md "Intake alerts".
+
+  - name: A fast cart quote stays quiet
+    interval: 1m
+    input_series:
+      - series: 'http_server_request_duration_seconds_bucket{job="cod/cod-api", http_route="/api/store/cart-quote", le="0.2"}'
+        values: '0+10x40'
+      - series: 'http_server_request_duration_seconds_bucket{job="cod/cod-api", http_route="/api/store/cart-quote", le="1"}'
+        values: '0+10x40'
+      - series: 'http_server_request_duration_seconds_bucket{job="cod/cod-api", http_route="/api/store/cart-quote", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'http_server_request_duration_seconds_count{job="cod/cod-api", http_route="/api/store/cart-quote"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: CartQuoteLatencySlow
+        exp_alerts: []
+
+  - name: Two refused storefront calls a second notify
+    interval: 1m
+    input_series:
+      - series: 'tenancy_store_refusals_total{job="cod/cod-api"}'
+        values: '0+120x40'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: StorefrontStoreRefusalsHigh
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: StorefrontStoreRefusalsHigh
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: More than one storefront call per second is refused with 404
+              description: A signature or store mismatch between the storefront and the api, or a scan. See docs/ops/runbook.md "Platform alerts".
+
+  - name: Half a refused call a second stays quiet
+    interval: 1m
+    input_series:
+      - series: 'tenancy_store_refusals_total{job="cod/cod-api"}'
+        values: '0+30x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: StorefrontStoreRefusalsHigh
+        exp_alerts: []
+
+  - name: A parked outbox delivery notifies and the alert clears after 15 minutes
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{job="cod/cod-worker", consumer="capi-purchase", result="parked"}'
+        values: '0x10 1x40'
+      - series: 'outbox_deliveries_total{job="cod/cod-worker", consumer="capi-purchase", result="ok"}'
+        values: '0+5x50'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: OutboxDeliveriesParked
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: OutboxDeliveriesParked
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: An outbox delivery was parked
+              description: A consumer gave up on an event. Find the consumer on the Platform signals dashboard, then docs/ops/runbook.md "Platform alerts".
+      - eval_time: 40m
+        alertname: OutboxDeliveriesParked
+        exp_alerts: []
+
+  - name: The first parked delivery after bootstrap notifies (the worker seeds every result at 0)
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{job="cod/cod-worker", consumer="capi-purchase", result="parked"}'
+        values: '0 0 1x40'
+      - series: 'outbox_deliveries_total{job="cod/cod-worker", consumer="capi-purchase", result="ok"}'
+        values: '0+5x42'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: OutboxDeliveriesParked
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: An outbox delivery was parked
+              description: A consumer gave up on an event. Find the consumer on the Platform signals dashboard, then docs/ops/runbook.md "Platform alerts".
+
+  - name: Partition maintenance stalls after a missed daily run
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="partition-maintenance"}'
+        values: '90000+600x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: PartitionMaintenanceStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: PartitionMaintenanceStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The daily partition maintenance has not succeeded for 26 hours
+              description: Partitions are not premade; inserts into the outbox and webhook tables fail once the last one runs out. See docs/ops/runbook.md "Platform alerts".
+
+  - name: The KEK rotation stalls after a missed daily run
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="tenant-secret-kek-rotation"}'
+        values: '90000+600x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: KekRotationStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: KekRotationStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The tenant secret key rotation has not succeeded for 26 hours
+              description: Data keys are not re-wrapped under the current key. See docs/ops/runbook.md "Platform alerts".
+
+  - name: The collections reconcile stalls after a missed nightly run
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="collections-reconcile"}'
+        values: '90000+600x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: CollectionsReconcileStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: CollectionsReconcileStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The nightly collections reconcile has not succeeded for 26 hours
+              description: Automatic collections drift from the catalog. See docs/ops/runbook.md "Platform alerts".
+
+  - name: The visitor flush stalls after four intervals
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="visitor-flush"}'
+        values: '60+10x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: VisitorFlushStalled
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: VisitorFlushStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The visitor flush has not succeeded for 4 intervals
+              description: Page views pile up in Valkey instead of Postgres, and live counts go stale. See docs/ops/runbook.md "Platform alerts".
+
+  - name: A daily retention purge stalls after two missed runs
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="abandoned-checkout-purge"}'
+        values: '170000+600x60'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: RetentionPurgeStalled
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: RetentionPurgeStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: abandoned-checkout-purge
+            exp_annotations:
+              summary: A purge that keeps buyer data to its retention has not succeeded on time
+              description: Data stays past its policy. Check the worker logs for the task id, then docs/ops/runbook.md "Platform alerts".
+
+  - name: The visitor session purge stalls after three missed runs
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="visitor-session-purge"}'
+        values: '1000+60x60'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: RetentionPurgeStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: RetentionPurgeStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: visitor-session-purge
+            exp_annotations:
+              summary: A purge that keeps buyer data to its retention has not succeeded on time
+              description: Data stays past its policy. Check the worker logs for the task id, then docs/ops/runbook.md "Platform alerts".
+
+  - name: Recent retention purges stay quiet
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="abandoned-checkout-purge"}'
+        values: '50000x60'
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="inbound-webhook-key-purge"}'
+        values: '50000x60'
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="visitor-session-purge"}'
+        values: '300x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: RetentionPurgeStalled
+        exp_alerts: []

@@ -13,6 +13,7 @@ export const METRIC_NAMES = {
   queueJobs: 'queue_jobs',
   queueOldestWaitingAge: 'queue_oldest_waiting_age_seconds',
   intakeSpoolLength: 'intake_spool_length',
+  intakeSpoolDeadLetterLength: 'intake_spool_dead_letter_length',
 } as const;
 
 /** One of the {@link METRIC_NAMES}. */

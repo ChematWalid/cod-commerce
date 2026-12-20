@@ -34,6 +34,9 @@ export class PlatformGaugesService {
       this.guarded('intake spool', async () => [
         reading(METRIC_NAMES.intakeSpoolLength, await this.sources.spool.length()),
       ]),
+      this.guarded('intake spool dead-letter', async () => [
+        reading(METRIC_NAMES.intakeSpoolDeadLetterLength, await this.sources.spool.deadLetterLength()),
+      ]),
     ]);
     return parts.flat();
   }

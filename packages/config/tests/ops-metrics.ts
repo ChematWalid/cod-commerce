@@ -18,7 +18,12 @@ export type MetricSource =
   | 'spam'
   | 'order-ops'
   | 'distribution'
-  | 'customers';
+  | 'customers'
+  | 'platform-webhooks'
+  | 'platform-outbox'
+  | 'platform-jobs'
+  | 'rate-limit'
+  | 'tenancy';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -56,6 +61,10 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'httpcheck', name: 'httpcheck.error', unit: '{error}', kind: 'updown' },
   // Counters the order intake creates on the platform meter (plugins/order-intake/domain/visitor-constants.ts, #356).
   { source: 'order-intake', name: 'visitor_events_dropped_total', unit: '{event}', kind: 'counter' },
+  // The submit path and the honoured-drift counter (plugins/order-intake/domain/constants.ts, P4 phase-end S1, issue 507).
+  { source: 'order-intake', name: 'orders_intake_total', unit: '', kind: 'counter' },
+  { source: 'order-intake', name: 'order_intake_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'order-intake', name: 'pricing_quote_mismatch_total', unit: '', kind: 'counter' },
   // The order flows on the platform meter (plugins/order-ops/domain/signals/constants.ts `ORDER_OPS_METRICS`, issue 507)
   // and the nightly consistency counter (plugins/order-ops/domain/constants.ts).
   { source: 'order-ops', name: 'order_read_model_drift_total', unit: '', kind: 'counter' },
@@ -109,6 +118,13 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'distribution', name: 'distribution_reclaims_total', unit: '', kind: 'counter' },
   { source: 'distribution', name: 'distribution_reclaim_run_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'distribution', name: 'distribution_settings_invalid_total', unit: '', kind: 'counter' },
+  // The P1-P3 platform counters of the phase-end gap fixes (P4 phase-end S3-S7), all on the platform meter.
+  { source: 'platform-webhooks', name: 'inbound_webhooks_total', unit: '', kind: 'counter' },
+  { source: 'platform-outbox', name: 'outbox_deliveries_total', unit: '', kind: 'counter' },
+  { source: 'platform-jobs', name: 'job_reconciler_requeued_total', unit: '', kind: 'counter' },
+  { source: 'platform-jobs', name: 'job_reconciler_exhausted_total', unit: '', kind: 'counter' },
+  { source: 'rate-limit', name: 'rate_limit_decisions_total', unit: '', kind: 'counter' },
+  { source: 'tenancy', name: 'tenancy_store_refusals_total', unit: '', kind: 'counter' },
 ];
 
 /** OTLP units the Prometheus translation spells out; `{…}` annotations are dropped. */

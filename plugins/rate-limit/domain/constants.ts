@@ -169,3 +169,7 @@ export const KEY_PREFIX = 'rl';
 
 /** What the limiter keys a request by when the client address cannot be read at all. */
 export const UNKNOWN_CLIENT = 'unknown';
+
+/** The meter the platform's metrics live on, and the counter of limiter decisions per policy (ADR 0015, S5). */
+export const RATE_LIMIT_METER_NAME = 'cod-platform';
+export const RATE_LIMIT_DECISIONS_METRIC = 'rate_limit_decisions_total';

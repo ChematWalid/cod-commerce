@@ -7,6 +7,7 @@ import {
   LEGACY_HOST_INVALIDATE_CHANNEL,
 } from '../domain/constants';
 import type { HostCachePort } from '../domain/ports/host-cache.port';
+import { faultLine } from './error-class';
 
 const LOG_CONTEXT = 'HostInvalidationSubscriber';
 
@@ -51,7 +52,7 @@ export class HostInvalidationSubscriber implements OnApplicationBootstrap, OnApp
       // The legacy channel too, for processes of the previous release during the deploy (D309).
       await this.redis.subscribe(hostInvalidateChannel(this.namespace), LEGACY_HOST_INVALIDATE_CHANNEL);
     } catch (error) {
-      Logger.error(`Could not subscribe to the host invalidation channels: ${String(error)}`, LOG_CONTEXT);
+      Logger.error(faultLine('tenancy.host_invalidation.subscribe_failed', error), LOG_CONTEXT);
     }
   }
 
@@ -59,7 +60,7 @@ export class HostInvalidationSubscriber implements OnApplicationBootstrap, OnApp
     try {
       await this.shared?.delete(hosts);
     } catch (error) {
-      Logger.error(`Could not delete hosts ${hosts.join(', ')} from Valkey: ${String(error)}`, LOG_CONTEXT);
+      Logger.error(faultLine('tenancy.host_invalidation.delete_failed', error, { hosts }), LOG_CONTEXT);
     }
   }
 
@@ -74,7 +75,7 @@ export class HostInvalidationSubscriber implements OnApplicationBootstrap, OnApp
       if (onLegacyChannel) await this.deleteShared(hosts);
       await this.local.delete(hosts);
     } catch (error) {
-      Logger.error(`Ignored the invalidation message '${message}': ${String(error)}`, LOG_CONTEXT);
+      Logger.error(faultLine('tenancy.host_invalidation.message_ignored', error), LOG_CONTEXT);
     }
   }
 }

@@ -2,7 +2,7 @@
 
 | Path | What |
 |---|---|
-| `grafana/dashboards/` | The ADR 0015 dashboards this phase can feed: **Is buying working?**, **Queues**, **Data tier** (Grafana JSON, import format). "Are parcels moving?" waits for the carrier metrics (P4). |
+| `grafana/dashboards/` | The ADR 0015 dashboards this phase can feed: **Is buying working?**, **Queues**, **Data tier**, **Platform signals** (webhooks, outbox deliveries, reconciler, rate limiter, store refusals) (Grafana JSON, import format). "Are parcels moving?" waits for the carrier metrics (P4). |
 | `alerts/rules.yml` | Alert rules (Prometheus rule format) with levels `page` / `notify`; `rules.test.yml` holds promtool unit tests. |
 | `k6/` | Smoke, constant-load and flash-sale scripts and the warm-up (`k6/README.md`). |
 

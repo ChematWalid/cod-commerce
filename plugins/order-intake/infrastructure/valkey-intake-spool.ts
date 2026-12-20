@@ -82,6 +82,11 @@ export class ValkeyIntakeSpool implements IntakeSpoolPort {
     return this.valkey.length(this.key(INTAKE_SPOOL_KEY_PART));
   }
 
+  /** Entries the replay gave up on (`{APP_ENV}:intake:spool:dead`): each is an order that was never written. */
+  deadLetterLength(): Promise<number> {
+    return this.valkey.length(this.key(INTAKE_SPOOL_DEAD_KEY_PART));
+  }
+
   private removeKeys({ entry }: SpooledEntry, dead: RemoveKeys['dead']): RemoveKeys {
     return {
       stream: this.key(INTAKE_SPOOL_KEY_PART),

@@ -6,6 +6,7 @@ import type { Redis } from 'ioredis';
 import { WORKER_LEASE_RENEW_MS, WORKER_LEASE_TTL_MS, workerLeaseKey } from '../domain/constants';
 import { IdGeneratorNotReadyError, NoWorkerIdAvailableError } from '../domain/errors';
 import type { IdGeneratorPort } from '../domain/ports/id-generator.port';
+import { faultLine } from './error-class';
 
 const LOG_CONTEXT = 'ValkeySnowflakeGenerator';
 
@@ -132,7 +133,7 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
       await this.acquireLogged();
     } catch (error) {
       // The lease stays usable until it expires: next() checks expiresAt, and Valkey may be back by then.
-      Logger.error(`Could not renew the worker id lease: ${String(error)}`, LOG_CONTEXT);
+      Logger.error(faultLine('tenancy.snowflake.renew_failed', error), LOG_CONTEXT);
     }
   }
 
@@ -155,7 +156,7 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
       await this.redis.eval(RENEW_IF_OWNED, 1, workerLeaseKey(workerId), this.instance, WORKER_LEASE_TTL_MS);
     } catch (error) {
       // The key still holds what is left of its last renewal.
-      Logger.warn(`Could not extend given-up worker id ${String(workerId)}: ${String(error)}`, LOG_CONTEXT);
+      Logger.warn(faultLine('tenancy.snowflake.extend_failed', error, { workerId }), LOG_CONTEXT);
     }
   }
 
@@ -164,7 +165,7 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
       await this.redis.eval(RELEASE_IF_OWNED, 1, workerLeaseKey(workerId), this.instance);
     } catch (error) {
       // It expires by itself within the TTL.
-      Logger.warn(`Could not release worker id ${String(workerId)}: ${String(error)}`, LOG_CONTEXT);
+      Logger.warn(faultLine('tenancy.snowflake.release_failed', error, { workerId }), LOG_CONTEXT);
     }
   }
 
@@ -173,7 +174,7 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
       this.lease = await this.acquire();
       Logger.info(`Leased snowflake worker id ${String(this.lease.workerId)}`, LOG_CONTEXT);
     } catch (error) {
-      Logger.error(`Could not lease a snowflake worker id: ${String(error)}`, LOG_CONTEXT);
+      Logger.error(faultLine('tenancy.snowflake.lease_failed', error), LOG_CONTEXT);
     }
   }
 
