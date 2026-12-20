@@ -130,6 +130,11 @@ export const RAW_DATA_ACCESS_FILES = [
   // UPDATE`, so a business's first concurrent saves never abort a pick's transaction; reads go through TenantRepository
   // (P4.S4 Task 3 review).
   '**/plugins/distribution/infrastructure/assignment-settings.repository.ts',
+  // Raw statements bound to the scope's business: the `spam_settings` upsert and the list inserts `ON CONFLICT ... DO
+  // UPDATE / DO NOTHING`, so a concurrent first save never aborts a caller's transaction; reads go through
+  // TenantRepository (#530).
+  '**/plugins/spam/infrastructure/spam-settings.repository.ts',
+  '**/plugins/spam/infrastructure/spam-list.repository.ts',
   // Runs only the advisory lock that serialises saves and recomputes of one pack product (P2.S2 Task 4 review, D2241).
   '**/plugins/catalog-packs/infrastructure/pg-pack-lock.ts',
   // Runs only the intake's transaction advisory locks on the quote hash and the buyer phone (P3.S4, D3405).
