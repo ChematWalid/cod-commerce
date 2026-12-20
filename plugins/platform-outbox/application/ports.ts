@@ -103,6 +103,16 @@ export interface OutboxPorts {
 export interface OutboxEnvironment {
   readonly logger: OutboxLogger;
   readonly clock: OutboxClock;
+  /** Counts each delivery's end (S7); absent where nothing reads the count. */
+  readonly meter?: OutboxDeliveryMeter;
+}
+
+/** How a delivery ended: handled, out of attempts, or parked by its consumer. */
+export type DeliveryResult = 'ok' | 'failed' | 'parked';
+
+/** Counts delivery ends by consumer and result. */
+export interface OutboxDeliveryMeter {
+  delivered(consumer: string, result: DeliveryResult): void;
 }
 
 /** A pending event as the sweeper sees it: a key and its business, nothing of the payload. */

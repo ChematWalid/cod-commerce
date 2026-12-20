@@ -60,9 +60,9 @@ export class DeliveryRunner {
     const attempt = await this.beginAttempt(businessId, key);
     if (attempt === null) return;
     try {
-      await this.ports.scopes.transactional(businessId, async (scope) => {
+      const handled = await this.ports.scopes.transactional(businessId, async (scope) => {
         const row = await this.ports.store.lockDelivery(scope, key);
-        if (row === null || isTerminalDelivery(row.status)) return;
+        if (row === null || isTerminalDelivery(row.status)) return false;
         const event = await this.ports.store.findEvent(scope, eventKey);
         if (event === null || !isOutboxTopic(event.topic)) {
           throw new OutboxDeliveryMissingError(data.outboxId, data.consumer);
@@ -70,7 +70,9 @@ export class DeliveryRunner {
         await consumer.handle(deliveryOf(data, event, attempt), scope);
         const done = { status: 'done', lastError: null } as const;
         await this.ports.store.finishDelivery(scope, key, done, new Date(this.environment.clock.now()));
+        return true;
       });
+      if (handled) this.environment.meter?.delivered(data.consumer, 'ok');
     } catch (error) {
       await this.fail(error, data, key, job);
     }
@@ -105,6 +107,7 @@ export class DeliveryRunner {
         new Date(this.environment.clock.now()),
       ),
     );
+    this.environment.meter?.delivered(data.consumer, parked ? 'parked' : 'failed');
     const code = error instanceof DomainError ? error.code : 'unexpected';
     this.environment.logger.error(
       `Outbox delivery ${data.outboxId}:${data.consumer} of business ${data.businessId} ${parked ? 'parked' : 'failed'} (${code})`,

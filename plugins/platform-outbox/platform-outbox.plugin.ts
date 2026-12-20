@@ -47,6 +47,7 @@ import { AfterCommitRelaySubscriber } from './infrastructure/after-commit-relay.
 import { EventBusOutboxAnnouncer } from './infrastructure/event-bus-outbox-announcer';
 import { OutboxDeliveryEntity } from './infrastructure/outbox-delivery.entity';
 import { OutboxEventEntity } from './infrastructure/outbox-event.entity';
+import { OtelOutboxDeliveryMeter } from './infrastructure/outbox-delivery.meter';
 import { OutboxBootstrap } from './infrastructure/outbox-bootstrap';
 import { PostgresOutboxDueScan } from './infrastructure/outbox-due-scan';
 import { OutboxStoreChangedHook } from './infrastructure/store-changed.outbox';
@@ -103,7 +104,11 @@ const outboxLogger: OutboxLogger = {
     },
     {
       provide: OUTBOX_ENVIRONMENT,
-      useFactory: (clock: OutboxClock): OutboxEnvironment => ({ logger: outboxLogger, clock }),
+      useFactory: (clock: OutboxClock): OutboxEnvironment => ({
+        logger: outboxLogger,
+        clock,
+        meter: new OtelOutboxDeliveryMeter(),
+      }),
       inject: [OUTBOX_CLOCK],
     },
     AfterCommitRelaySubscriber,

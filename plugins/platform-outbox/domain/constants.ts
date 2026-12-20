@@ -1,6 +1,10 @@
 /** The Vendure log context of the outbox. */
 export const OUTBOX_LOG_CONTEXT = 'PlatformOutbox';
 
+/** The meter the platform's metrics live on, and the outbox's counter of delivery ends (P4 phase-end S7). */
+export const OUTBOX_METER_NAME = 'cod-platform';
+export const OUTBOX_DELIVERIES_METRIC = 'outbox_deliveries_total';
+
 /** The tables of the outbox (D106). */
 export const OUTBOX_EVENT_TABLE = 'outbox_event';
 export const OUTBOX_DELIVERY_TABLE = 'outbox_delivery';
