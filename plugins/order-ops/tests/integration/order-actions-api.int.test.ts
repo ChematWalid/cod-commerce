@@ -1,5 +1,5 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { ACTIVITY_ACTIONS } from '@cod/shared';
+import { ACTIVITY_ACTIONS, REQUEST_ERROR_CODES } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CodOrdersKit } from '../../../order-intake/tests/integration/cod-orders-kit';
 import type { PreConfirmResult } from '../../domain/pre-confirm';
@@ -230,5 +230,26 @@ describe('the order actions over REST and GraphQL (P4.S1 Task 9)', () => {
     expect(cancelled.data?.['cancelCodOrder']).toMatchObject({ id, status: 'canceled', cancelReasonId: null });
     expect(unknown.code).toBe('order-ops.order-not-found');
     expect(await kit.rowOf(id)).toMatchObject({ status: 'Cancelled', cancelNote: 'Called off', cancelSource: 'staff' });
+  });
+
+  it('refuses a write that does not say JSON, with or without a body, so a cross-site form cannot send it (CSRF)', async () => {
+    // Arrange
+    const order = await kit.place(store());
+    await kit.http().asOwner(a());
+    const typed = (method: 'POST' | 'PATCH', path: string, contentType: string, body?: unknown) =>
+      kit.http().rest(method, path, body, { 'Content-Type': contentType });
+
+    // Act
+    const answers = [
+      await typed('POST', `/orders/confirm/${order.codOrderId}`, 'application/x-www-form-urlencoded'),
+      await typed('POST', `/orders/${order.codOrderId}/mark-spam`, 'text/plain'),
+      await typed('PATCH', `/orders/${order.codOrderId}`, 'text/plain', { status: 'confirmed' }),
+    ];
+
+    // Assert
+    expect(answers.map((answer) => [answer.status, fieldsOf(answer)['code']])).toEqual(
+      Array.from({ length: 3 }, () => [415, REQUEST_ERROR_CODES.JSON_REQUIRED]),
+    );
+    expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Pending', isSpam: false });
   });
 });

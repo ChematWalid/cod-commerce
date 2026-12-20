@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import { orderBanBodySchema, type OrderBanView, orderUnbanBodySchema, type OrderUnbanView } from '@cod/shared';
 import { Body, Controller, HttpCode, HttpStatus, Inject, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -13,6 +13,7 @@ import { parsed, SpamRestFilter, spamCall } from './spam-rest';
  * idempotent; each change writes its event once.
  */
 @Controller('orders')
+@RequireJson()
 @UseFilters(SpamRestFilter)
 export class BansController {
   constructor(

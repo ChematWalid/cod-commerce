@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import { Body, Controller, Get, Param, Put, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import type { OrderCustomFields } from '../../application/custom-fields/custom-fields.service';
@@ -13,6 +13,7 @@ import { CustomFieldActions } from './custom-field-actions';
  * `orders.view` and written with `orders.edit`, within the stores the caller reaches (another's order is 404).
  */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class CustomFieldsController {
   constructor(private readonly actions: CustomFieldActions) {}

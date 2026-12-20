@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderShippingQuote, Town } from '@cod/shared';
 import { Controller, Get, Param, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -8,6 +8,7 @@ import { DeliveryOptions } from './delivery-options';
 
 /** The order form's delivery options over REST (P4.S3 Task 6); both read only. */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class DeliveryOptionsController {
   constructor(private readonly options: DeliveryOptions) {}

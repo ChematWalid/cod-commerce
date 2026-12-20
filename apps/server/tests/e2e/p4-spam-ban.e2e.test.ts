@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { OrderBanView } from '@cod/shared';
+import { type OrderBanView, REQUEST_ERROR_CODES } from '@cod/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Caller } from '../isolation/http';
 import { restAs, type SpamBusiness, spamSuite, storeLimitedMember, submitFrom } from '../isolation/spam-world';
@@ -124,5 +124,20 @@ describe('P4 ban and unban', () => {
     expect([first.body, repeat.body]).toEqual([{ unbanned: true }, { unbanned: false }]);
     expect(placed.status).toBe(201);
     expect(await eventsOf('customer.unbanned', a)).toBe(1);
+  });
+
+  it('refuses a ban or unban that does not say JSON, so a cross-site form cannot send it (CSRF, D4981)', async () => {
+    // Arrange
+    const form = (path: string, contentType: string, rawBody?: string) =>
+      restAs(spam, a.owner, a.stores[0], { method: 'POST', path, rawBody, headers: { 'content-type': contentType } });
+
+    // Act
+    const ban = await form('/orders/ban', 'application/x-www-form-urlencoded', 'phone=0555000499&reason=fake_orders');
+    const unban = await form('/orders/unban', 'text/plain', JSON.stringify({ phone: PHONE }));
+
+    // Assert
+    expect([ban.status, unban.status]).toEqual([415, 415]);
+    expect((ban.body as { code?: unknown }).code).toBe(REQUEST_ERROR_CODES.JSON_REQUIRED);
+    expect(await spam.sql("SELECT id FROM spam_block WHERE value = '+213555000499'")).toEqual([]);
   });
 });

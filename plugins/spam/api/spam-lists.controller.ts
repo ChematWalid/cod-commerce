@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   allowedPhoneBodySchema,
   type AllowedPhoneView,
@@ -34,6 +34,7 @@ import { notFound, parsed, SpamRestFilter, spamCall } from './spam-rest';
  * business reads as unknown (404).
  */
 @Controller('spam')
+@RequireJson()
 @UseFilters(SpamRestFilter)
 export class SpamListsController {
   constructor(

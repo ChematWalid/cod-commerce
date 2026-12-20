@@ -1,5 +1,5 @@
 import { RateLimitedFilter } from '@cod/plugin-rate-limit';
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderExportView } from '@cod/shared';
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -9,6 +9,7 @@ import { ORDER_OPS_PERMISSIONS as P } from './permissions';
 
 /** The orders export over REST (ADR 0017), staff only. */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter, RateLimitedFilter)
 export class OrderExportController {
   constructor(private readonly exports: OrderExports) {}

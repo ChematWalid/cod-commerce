@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderTotals } from '@cod/shared';
 import { Body, Controller, Delete, HttpCode, HttpStatus, Param, Post, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -12,6 +12,7 @@ import { OrderDiscounts } from './order-discounts';
  * stores where the caller holds `orders.discount` is 404. Only before dispatch (409 `order-not-editable`).
  */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderDiscountsController {
   constructor(private readonly discounts: OrderDiscounts) {}

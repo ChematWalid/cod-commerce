@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import { Controller, Get, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import type { NamedTabCount, OrderListAnswer } from '../application/order-list.service';
@@ -11,6 +11,7 @@ import { ORDER_OPS_PERMISSIONS as P } from './permissions';
  * Registered first among order-ops' controllers so `/orders/counts` is never read as an order id.
  */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderListController {
   constructor(private readonly list: OrderList) {}

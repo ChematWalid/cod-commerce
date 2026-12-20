@@ -176,7 +176,7 @@ export function restAs(
   spam: SpamSuite,
   caller: Caller,
   store: IntakeBusiness,
-  request: { readonly method: MatrixRequest['method']; readonly path: string; readonly body?: unknown },
+  request: Pick<MatrixRequest, 'method' | 'path' | 'body' | 'rawBody' | 'headers'>,
 ): Promise<Exchange> {
   return spam.http.send({ ...request, caller, channel: channelOf(store) });
 }

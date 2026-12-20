@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import type { ClientHistory } from '@cod/shared';
 import { Controller, Get, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -11,6 +11,7 @@ import { ClientHistories } from './client-histories';
  * needs `orders.view` on the order's store (D4117), so a caller with the buyer permission alone reaches no order.
  */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class ClientHistoryController {
   constructor(private readonly histories: ClientHistories) {}

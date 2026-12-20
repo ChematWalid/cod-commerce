@@ -21,14 +21,15 @@ shown_headers() { # shown_headers <session|-> <channel|-> <content-type|->
 }
 rest() { # rest <method> <path> <body|-> <session> <channel> -> $status, $work/h, $work/b
   local -a args=(-sS -X "$1" -D "$work/h" -o "$work/b" --max-time 30 -H "Authorization: Bearer $4" -H "vendure-token: $5")
-  [[ "$3" != - ]] && args+=(-H "$json" --data "$3")
+  [[ "$1" != GET ]] && args+=(-H "$json") # every write says JSON, a bodiless one too (CSRF guard, D4981)
+  [[ "$3" != - ]] && args+=(--data "$3")
   LAST_SESSION=$4 LAST_CHANNEL=$5
   status=$(curl "${args[@]}" -w '%{http_code}' "$api$2") || status=000
   [[ "$status" != 000 ]] || fail "no HTTP answer from $api$2"
 }
 emit_rest() { # emit_rest <file> <title> <method> <path> <shown-body|->
   local type=-
-  [[ "$5" != - ]] && type=$json
+  [[ "$3" != GET ]] && type=$json
   SHOWN_HEADERS=$(shown_headers "$LAST_SESSION" "$LAST_CHANNEL" "$type") SHOWN_BODY=$5 TITLE=$2 METHOD=$3 URL="$api$4" \
     node scripts/evidence/transcript.mjs "$work/h" "$work/b" "$1"
 }

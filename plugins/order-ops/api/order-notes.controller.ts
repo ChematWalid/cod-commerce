@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import type { OrderCommentView } from '../application/order-comments.service';
@@ -12,6 +12,7 @@ import { ORDER_OPS_PERMISSIONS as P } from './permissions';
  * 0003); an order outside the stores where the caller holds the handler's permission is 404, another business's alike.
  */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderNotesController {
   constructor(private readonly notes: OrderNotes) {}

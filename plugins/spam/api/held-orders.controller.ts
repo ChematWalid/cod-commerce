@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   discardAndBlockBodySchema,
   heldDevicesQuerySchema,
@@ -25,6 +25,7 @@ import { notFound, parsed, releasedOf, SpamRestFilter, spamCall } from './spam-r
  * businesses read as unknown (404).
  */
 @Controller('spam')
+@RequireJson()
 @UseFilters(SpamRestFilter)
 export class HeldOrdersController {
   constructor(

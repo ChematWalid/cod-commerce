@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import { type SpamSettingsInput, spamSettingsInputSchema, spamSettingsQuerySchema } from '@cod/shared';
 import { Body, Controller, Get, Inject, Put, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -9,6 +9,7 @@ import { parsed, SpamRestFilter, spamCall } from './spam-rest';
 
 /** A store's spam protection settings (D4505): `?storeId=`, else the request's active store. */
 @Controller('spam/settings')
+@RequireJson()
 @UseFilters(SpamRestFilter)
 export class SpamSettingsController {
   constructor(

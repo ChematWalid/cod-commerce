@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import type { MergeDuplicatesResult } from '@cod/shared';
 import { Controller, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -11,6 +11,7 @@ import { OrderMerges } from './order-merges';
  * merges with its oldest pending twin the caller reaches; the older order is kept.
  */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderMergeController {
   constructor(private readonly merges: OrderMerges) {}

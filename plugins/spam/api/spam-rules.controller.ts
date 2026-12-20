@@ -1,5 +1,5 @@
 import { RateLimit } from '@cod/plugin-rate-limit';
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   SPAM_RULE_LIMITS,
   SPAM_RULE_SCHEMA,
@@ -43,6 +43,7 @@ const SCHEMA_VIEW: SpamRuleSchemaView = {
  * (404).
  */
 @Controller('spam/rules')
+@RequireJson()
 @UseFilters(SpamRestFilter)
 export class SpamRulesController {
   constructor(

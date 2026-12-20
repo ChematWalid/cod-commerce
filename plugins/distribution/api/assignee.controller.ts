@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import { type AssignResult, assignRequestSchema, DISTRIBUTION_ROUTES as R } from '@cod/shared';
 import { Body, Controller, HttpCode, HttpStatus, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -9,6 +9,7 @@ import { parseBody } from './request-body';
 
 /** Manual and bulk assign (D4416) over REST, for every client (ADR 0017). */
 @Controller()
+@RequireJson()
 @UseFilters(DistributionRestErrorFilter)
 export class AssigneeController {
   constructor(private readonly assigns: ManualAssignService<RequestContext>) {}

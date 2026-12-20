@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import type { OrderActionResult } from '../application/order-actions.service';
@@ -12,6 +12,7 @@ import { ORDER_OPS_PERMISSIONS as P } from './permissions';
  * alike. Each answers the order as it now stands.
  */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderActionsController {
   constructor(private readonly actions: OrderActions) {}

@@ -1,4 +1,5 @@
 export * from './errors/domain-error';
+export * from './errors/request-errors';
 export * from './events/domain-event-names';
 export * from './events/order-placed';
 export * from './events/spam';
