@@ -55,6 +55,8 @@ export interface OrderMoveSignals extends SpanRunner {
   moved(move: MoveSignal): void;
   /** A cancel gave back (`released`) or a restore took again (`retaken`) `offers` offer and `codes` code uses. */
   usesMoved(direction: 'released' | 'retaken', offers: number, codes: number): void;
+  /** A restore was refused in the move's effects (D4969): `reason` is the refusal code, offer limit or stock. */
+  restoreRefused(reason: string): void;
   preConfirmed(checkId: string, result: PreConfirmSignalResult): void;
   actionEnded(action: string, ok: boolean, seconds: number): void;
 }
