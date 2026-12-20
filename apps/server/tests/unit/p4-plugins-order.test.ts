@@ -1,3 +1,4 @@
+import { DistributionPlugin } from '@cod/plugin-distribution';
 import { CustomersPlugin } from '@cod/plugin-customers';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin, orderOpsProcess } from '@cod/plugin-order-ops';
@@ -42,6 +43,20 @@ describe('buildPlugins order of the P4 plugins', () => {
     expect(spam).toBeGreaterThan(plugins.indexOf(OrderIntakePlugin));
     expect(spam).toBeGreaterThan(plugins.indexOf(TenancyPlugin));
     expect(plugins.indexOf(OrderIntakePlugin)).toBeGreaterThan(-1);
+  });
+
+  // On every role: `migrate` creates the distribution tables; it uses order-ops' timeline and gates and team's members (D4400).
+  it.each(SERVER_ROLES)('registers DistributionPlugin after OrderOpsPlugin and TeamPlugin for the %s role', (role) => {
+    // Arrange
+    const env = loadEnv({ ...CORE_ENV, ROLE: role });
+
+    // Act
+    const plugins = buildPlugins(env, role);
+    const distribution = plugins.indexOf(DistributionPlugin);
+
+    // Assert
+    expect(distribution).toBeGreaterThan(plugins.indexOf(OrderOpsPlugin));
+    expect(plugins.indexOf(OrderOpsPlugin)).toBeGreaterThan(-1);
   });
 
   // On every role: `migrate` creates the customer table; customers reads intake, spam and order-ops (P4.S7).

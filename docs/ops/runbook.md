@@ -29,6 +29,7 @@ Rules that hold for every procedure:
 | An `OrderReadModelDrift`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
 | A `Spam*` alert | [Spam protection](#spam-protection) |
 | `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
+| `DistributionReclaimStalled`, `DistributionReclaimFailing`, `DistributionFlaggedRising` | [Order distribution](#order-distribution) |
 | A `Customers*` alert | [Customers](#customers) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
@@ -259,6 +260,26 @@ Re-running an export: the dashboard's "Export" button starts a new one with the 
 repeat it. A `failed` row is never retried by hand; a queued one lost by a crashed worker stays `queued` until the
 reconciler re-enqueues it (2 min). `order-export.queued`, `order-export.done` and `order-export.failed` are the events
 of one export's life; the `order-bulk.done` and `order-list.refused` events carry counts and a refusal code only.
+
+## Order distribution
+
+Signals of `plugins/distribution` (P4.S4): the "Order distribution" row at the bottom of the dashboard `Order ops`,
+alerts in the `cod-distribution` group of `ops/alerts/rules.yml`. Metrics (`distribution_*`) carry no business, store,
+order or member label; the worker and api logs carry the order id and, for a failed reclaim, the business id. Events:
+`distribution.assigned`, `.unassigned-left` (with the count of members passed over per reason), `.reclaimed`,
+`.flagged`, `.reclaim.failed`, `.manual-assign.failed` and `.settings.invalid`; none holds a name, phone or address.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `DistributionReclaimStalled` (notify) | The `distribution-reclaim` task (every 5 min, all businesses) has not succeeded for 15 min, so stale orders are neither handed on nor flagged. It runs whatever the settings, so a business with reclaim off cannot cause it. | Check the worker is up (`WorkerAbsent`), then the worker logs for `Scheduled task distribution-reclaim failed` and `distribution.reclaim.failed` (`errorClass`, `code`): a database error means Postgres, a tenancy error the business directory. One failing business is logged and does not fail the task; the task fails only when the business list itself cannot be read. A stuck lock clears when its timeout (4 min) passes. The run is safe to repeat: the clock is recomputed from the data. |
+| `DistributionReclaimFailing` (notify) | More than 3 businesses or orders failed in reclaim runs within 30 min (`distribution_reclaims_total{outcome="failed"}`), while the task itself may still succeed: their stale orders are neither handed on nor flagged. A business whose settings no longer parse is skipped and counted in `distribution_settings_invalid_total`, never here. | Read the `distribution.reclaim.failed` lines: `codOrderId` null is a whole business (its settings or members could not be read), otherwise one order; `errorClass` and `code` name the fault. A database or lock error that repeats means Postgres; one class on every order is a code fault to fix forward. The run retries every 5 min by itself. |
+| `DistributionFlaggedRising` (notify) | More than 20 orders used up their hops in an hour (`distribution_reclaims_total{outcome="flagged"}`). | On the dashboard, see which outcomes rose and whether `none eligible` and member skips by `paused` or `at-limit` rose too: a team that is away or full. The `distribution.flagged` lines give the order and store ids; the merchant's manager is told by the P7.S3 notice. A rule that sends orders to people who cannot take them shows as `skips`; ask the merchant to review "Order distribution" in the dashboard. The 20 per hour line is a first guess: tune it to the measured normal. |
+
+Other signals worth a look when a merchant reports "orders are not assigned": `distribution_none_eligible_total` (nobody could
+take it, orders stay unassigned for the manager), `distribution_settings_invalid_total` (the stored settings no longer
+parse after a limit changed; the merchant's next save replaces them; the order stays unassigned) and the p95 of
+`distribution_assign_duration_seconds` (order placed to assignee written; a tail beyond a minute means the outbox
+consumer is behind, see `OutboxLag`).
 
 ## Customers
 

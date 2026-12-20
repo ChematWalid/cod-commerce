@@ -105,6 +105,26 @@ describe('MemberAccessService.roleNames', () => {
   });
 });
 
+describe('MemberAccessService.rolePermissions', () => {
+  it("lists each role's permission keys by role id", async () => {
+    // Arrange
+    const tracker: BusinessRole = { ...role('102'), permissions: ['team.members.view'] };
+    const service = new MemberAccessService({
+      ...portsWith([]),
+      roles: { all: () => Promise.resolve([role('101'), tracker]) },
+    });
+
+    // Act
+    const permissions = await service.rolePermissions(ctx, scope);
+
+    // Assert
+    expect([...permissions.entries()]).toEqual([
+      ['101', ['orders.view']],
+      ['102', ['team.members.view']],
+    ]);
+  });
+});
+
 describe('MemberAccessService.accessOfHolders', () => {
   it('gives each live holder its roles and store access, keyed by administrator, in one read', async () => {
     // Arrange

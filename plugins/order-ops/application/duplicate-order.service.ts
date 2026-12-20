@@ -1,6 +1,7 @@
 import { ACTIVITY_ACTIONS, type DashboardOrderClient, type DuplicateOrderRequest, toSnowflake } from '@cod/shared';
 import { type DuplicateItem, duplicateCartOf } from '../domain/duplicate';
 import { OrderNotFoundError } from '../domain/errors';
+import type { CreatorAssignmentPort } from '../domain/ports/creator-assignment.port';
 import type { DashboardOrderRequestStore } from '../domain/ports/dashboard-order-request.port';
 import type {
   OrderCopy,
@@ -22,6 +23,7 @@ export interface DuplicateOrderPorts {
   readonly activity: OrderActivityPort;
   readonly requests: DashboardOrderRequestStore;
   readonly signals: OrderFlowSignals;
+  readonly creator: CreatorAssignmentPort;
 }
 
 /**
@@ -44,7 +46,7 @@ export type DuplicatedOrder = NewOrder;
  * Duplicates an order (D4110): the prefill re-prices the order's cart at today's prices; the duplicate places the
  * buyer and lines the merchant sends as a new pending order at the server's calculated total, never at a sent price.
  * Both read the source order within the caller's reach (another's is not found) and run in the caller's transaction,
- * with one activity row for the new order.
+ * with one activity row for the new order; the new order is handed to its creator (D4412).
  */
 export class DuplicateOrderService {
   constructor(private readonly ports: DuplicateOrderPorts) {}
@@ -96,6 +98,7 @@ export class DuplicateOrderService {
       storeId: source.storeId,
       diff: { codOrderId: toSnowflake(placed.id), from: null, to: 'Pending', changedFields: [] },
     });
+    await this.ports.creator.assignCreator(caller.scope, { codOrderId: placed.id, storeId: source.storeId });
     return placed;
   }
 

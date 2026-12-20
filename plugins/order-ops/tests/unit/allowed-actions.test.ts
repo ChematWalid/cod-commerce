@@ -107,6 +107,29 @@ describe('allowedActionsOf, per permission', () => {
   });
 });
 
+describe('allowedActionsOf, assign (P4.S4, R1, m12)', () => {
+  const MANAGER: readonly PermissionKey[] = ['orders.view', 'orders.edit', 'orders.view-all', 'team.members.view'];
+
+  it.each(COD_ORDER_STATES)(
+    'lists assign in %s for a caller holding orders.edit, view-all and team.members.view',
+    (status) => {
+      expect(allowed(status, MANAGER)).toContain('assign');
+    },
+  );
+
+  it.each<PermissionKey>(['orders.edit', 'orders.view-all', 'team.members.view'])(
+    'leaves assign out without %s',
+    (key) => {
+      expect(
+        allowed(
+          'Pending',
+          MANAGER.filter((held) => held !== key),
+        ),
+      ).not.toContain('assign');
+    },
+  );
+});
+
 describe('allowedActionsOf, per fact', () => {
   it('lists trust-device only for an order that has a device', () => {
     expect(allowed('Pending', ALL_PERMISSIONS, { ...FLAGS, hasDevice: false })).not.toContain('trust_device');

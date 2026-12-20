@@ -1,8 +1,11 @@
 import { apiStatusOf, type OrderDetail, type OrderDetailPerson, type PermissionKey } from '@cod/shared';
+import { ORDER_DETAIL_ASSIGNMENT_HISTORY } from '../../domain/constants';
 import { allowedActionsOf } from '../../domain/detail/allowed-actions';
+import { assignmentPeopleOf, assignmentViewOf } from '../../domain/detail/assignment-view';
 import { buyerViewOf, discountLinesOf, itemViewsOf, pillsOf, totalsOf } from '../../domain/detail/read-model';
 import { currentValuesOf } from '../../domain/custom-fields/values';
 import { missingFieldsOf } from '../../domain/custom-fields/missing';
+import type { EditItem } from '../../domain/edit/cart';
 import type { EditBuyer } from '../../domain/edit/edit-diff';
 import { editReachOf } from '../../domain/edit/edit-rules';
 import { OrderNotFoundError } from '../../domain/errors';
@@ -15,9 +18,11 @@ import type {
   BanCapability,
   CommuneNames,
   ManualDiscountLister,
+  OrderAssignmentStates,
   OrderSourceReader,
   VariantNames,
 } from '../../domain/ports/order-detail.port';
+import type { OrderEventStore } from '../../domain/ports/order-event-store.port';
 import { type ActionCaller, callerOrderOf } from '../action-caller';
 import type { OrderEditor, OrderEditProjection } from '../edit/ports';
 
@@ -36,6 +41,8 @@ export interface OrderDetailPorts {
   readonly administrators: AdministratorNames;
   readonly ban: BanCapability;
   readonly communes: CommuneNames;
+  readonly assignments: OrderAssignmentStates;
+  readonly events: Pick<OrderEventStore, 'listOf'>;
 }
 
 /** The permissions the caller holds on one store (the handler decides them per store, D4117). */
@@ -62,12 +69,11 @@ export class OrderDetailService {
     if (held === null || source === null) throw new OrderNotFoundError();
     const locked = await this.ports.editor.lock(scope, order.storeId, order.orderId, false);
     const manual = await this.ports.manual.listOf(scope, order.id);
-    const variantIds = held.items.map((item) => item.variantId);
-    const names = await this.ports.variants.namesOf(scope, order.storeId, variantIds);
     const { values, missingFields } = await this.customFieldsOf(caller, order);
     const editReach = editReachOf(order.status, locked.hasLiveFulfilment);
     const { paymentEditable } = locked;
     const flags = { hasDevice: order.deviceId !== null, isSpam: order.isSpam, editReach, paymentEditable };
+    const assignment = await this.assignmentOf(caller, order);
     return {
       id: order.id,
       storeId: order.storeId,
@@ -80,19 +86,33 @@ export class OrderDetailService {
       confirmedAt: order.confirmedAt,
       cancelReasonId: order.cancelReasonId,
       pills: pillsOf(order.status),
-      items: itemViewsOf(held.items, names),
+      items: await this.itemsOf(caller, order.storeId, held.items),
       totals: totalsOf(held),
       discounts: discountLinesOf(locked.quoteDiscounts, manual),
       buyer: await this.buyerOf(held.buyer, source.isMasked),
       assigneeId: order.assigneeId,
+      assignment,
       source: { channel: source.channel, source: source.source, attribution: source.attribution },
       customFields: { values, missingFields },
-      people: await this.peopleOf(caller, order, manual),
+      people: await this.peopleOf(caller, order, { manual, assignment }),
       allowedActions: allowedActionsOf(order.status, permissionsOn(order.storeId), flags),
       editable: editReach === 'all',
       editReach,
       capabilities: { ban: await this.ports.ban.canBan(scope, order.storeId) },
     };
+  }
+
+  private async itemsOf(
+    caller: ActionCaller,
+    storeId: string,
+    items: readonly EditItem[],
+  ): Promise<OrderDetail['items']> {
+    const names = await this.ports.variants.namesOf(
+      caller.scope,
+      storeId,
+      items.map((item) => item.variantId),
+    );
+    return itemViewsOf(items, names);
   }
 
   private async buyerOf(buyer: EditBuyer, isMasked: boolean): Promise<OrderDetail['buyer']> {
@@ -111,15 +131,27 @@ export class OrderDetailService {
     return { values, missingFields: missingFieldsOf(fields, values) };
   }
 
-  /** The names of the live comments' authors and of `actorIds`; an administrator the platform lost is left out. */
+  /** The assignment block: the order's reclaim state and its latest assignment rows (D4404). */
+  private async assignmentOf(caller: ActionCaller, order: ActionOrder): Promise<OrderDetail['assignment']> {
+    const state = await this.ports.assignments.stateOf(caller.scope, order.id);
+    if (state === null) throw new OrderNotFoundError();
+    const query = { limit: ORDER_DETAIL_ASSIGNMENT_HISTORY, kind: 'assignment' } as const;
+    return assignmentViewOf(state, await this.ports.events.listOf(caller.scope, [order.storeId], order.id, query));
+  }
+
+  /**
+   * The names of the live comments' authors, the manual discounts' actors and the people the assignment block names;
+   * an administrator the platform lost is left out.
+   */
   private async peopleOf(
     caller: ActionCaller,
-    order: { readonly id: string; readonly storeId: string },
-    discounts: readonly { readonly actorId: number }[],
+    order: ActionOrder,
+    named: { readonly manual: readonly { readonly actorId: number }[]; readonly assignment: OrderDetail['assignment'] },
   ): Promise<OrderDetailPerson[]> {
     const comments = await this.ports.comments.list(caller.scope, [order.storeId], order.id);
-    const actorIds = discounts.map((discount) => discount.actorId);
-    const ids = [...new Set([...comments.map((comment) => comment.authorId), ...actorIds])];
+    const actorIds = named.manual.map(({ actorId }) => actorId);
+    const assignmentIds = assignmentPeopleOf(order.assigneeId, named.assignment);
+    const ids = [...new Set([...comments.map((comment) => comment.authorId), ...actorIds, ...assignmentIds])];
     const names = await this.ports.administrators.namesOf(caller.scope, ids);
     return ids.flatMap((id) => {
       const name = names.get(id);

@@ -1,5 +1,6 @@
 import type { SweptEndpoints, SweptOperation, SweptRoute } from './endpoint-sweep';
 import type { Expectation } from './matrix';
+import { DISTRIBUTION_SWEPT_ROUTES } from './distribution-operations';
 import { DUPLICATE_OPERATIONS, DUPLICATE_ROUTES } from './order-ops-duplicate-operations';
 import { LIST_OPERATIONS, LIST_ROUTES } from './order-ops-list-operations';
 import { DISCOUNT_OPERATIONS as DISCOUNT_OPS, DISCOUNT_ROUTES } from './order-ops-discount-operations';
@@ -11,7 +12,7 @@ export type { OrderOpsTarget } from './order-ops-rows';
 import type { BusinessWorld } from './world-types';
 
 /**
- * Every order-ops endpoint (plugins/order-ops, P4.S1) as the P4 matrix calls it, aimed at a business's order, cancel
+ * Every order-ops endpoint (plugins/order-ops, P4.S1), and distribution's (plugins/distribution, P4.S4), as the P4 matrix calls it, aimed at a business's order, cancel
  * reason, custom status and comment. The cells (`cases/order-ops.ts`) are built from these lists, so a new endpoint is
  * one entry here (and the unit test `p4-order-ops-matrix.test.ts` fails until it is). Ids are `String` snowflakes on
  * both surfaces, so GraphQL and REST name the same ids. The settings routes that name no id are covered by the refusal
@@ -26,8 +27,8 @@ const NOT_FOUND = 404;
 
 /** `business`'s seeded rows as a call names them. */
 export function orderOpsTargetOf(business: BusinessWorld): OrderOpsTarget {
-  const { orderId, exportId, reasonId, statusId, commentId, discountId } = orderOpsOf(business);
-  return { orderId, exportId, reasonId, statusId, commentId, discountId, storeId: business.stores[0].id };
+  const { orderId, exportId, reasonId, statusId, commentId, discountId, ruleId } = orderOpsOf(business);
+  return { orderId, exportId, reasonId, statusId, commentId, discountId, ruleId, storeId: business.stores[0].id };
 }
 
 /** An ISO instant a day ahead, as the schedule action wants (future, within a year). */
@@ -259,6 +260,7 @@ export const ORDER_OPS_ENDPOINTS: SweptEndpoints<OrderOpsTarget> = {
     ...DISCOUNT_ROUTES,
     ...UPSELL_ROUTES,
     ...LIST_ROUTES,
+    ...DISTRIBUTION_SWEPT_ROUTES,
   ],
   targetOf: orderOpsTargetOf,
   restTargetOf: orderOpsTargetOf,

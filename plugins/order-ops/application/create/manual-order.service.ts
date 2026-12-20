@@ -1,15 +1,17 @@
 import { ACTIVITY_ACTIONS, type CreateOrderRequest, type OrderQuoteRequest, toSnowflake } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderPlacementRefusedError } from '../../domain/errors';
+import type { CreatorAssignmentPort } from '../../domain/ports/creator-assignment.port';
 import type { MerchantOrder, OrderPlacerPort, OrderTotals, PlacedOrder } from '../../domain/ports/duplicate-order.port';
 import type { OrderActivityPort } from '../../domain/ports/order-actions.port';
 import type { ActionCaller } from '../action-caller';
 import { type IdempotencyPorts, type NewOrder, placeOnce } from '../idempotent-placement';
 
-/** What a manual create reads and writes through: the duplicate's placer, activity and idempotency claims. */
+/** What a manual create reads and writes through: the duplicate's placer, activity, creator and idempotency claims. */
 export interface ManualOrderPorts extends IdempotencyPorts {
   readonly placer: OrderPlacerPort;
   readonly activity: OrderActivityPort;
+  readonly creator: CreatorAssignmentPort;
 }
 
 const merchantOrderOf = (request: OrderQuoteRequest): MerchantOrder => ({
@@ -22,7 +24,7 @@ const merchantOrderOf = (request: OrderQuoteRequest): MerchantOrder => ({
  * `request.storeId`, which the caller has already authorized. The order is placed at the server's calculated total;
  * the total the agent saw must still be it, checked against the total placed, in the caller's transaction, so a refusal
  * rolls the placement back (row, stock, number, idempotency claim). Dashboard orders skip the spam gate (the placer
- * asks none). The new order is unassigned (P4.S4 assigns the creator).
+ * asks none). The new order is handed to its creator (D4412) inside the placement, so a replay writes nothing more.
  */
 export class ManualOrderService {
   constructor(private readonly ports: ManualOrderPorts) {}
@@ -56,6 +58,7 @@ export class ManualOrderService {
       storeId: request.storeId,
       diff: { codOrderId: toSnowflake(placed.id), from: null, to: 'Pending', changedFields: [] },
     });
+    await this.ports.creator.assignCreator(caller.scope, { codOrderId: placed.id, storeId: request.storeId });
     return placed;
   }
 }

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Attribution } from '../../intake/order-draft';
 import { SPAM_RULE_SCHEMA } from './files';
-import sourcesData from './sources.json';
+import sourcesData from './source-data.json';
 
 const SOURCE_OPTIONS = new Set(
   SPAM_RULE_SCHEMA.fields
@@ -10,7 +10,7 @@ const SOURCE_OPTIONS = new Set(
 );
 const sourceValue = z.string().refine((value) => SOURCE_OPTIONS.has(value), 'not a source option of schema.json');
 
-/** The shape `sources.json` must have, every answer an option of the `source` field; checked when the module loads. */
+/** The shape `source-data.json` must have, every answer an option of the `source` field; checked when the module loads. */
 const sourcesFileSchema = z.strictObject({
   direct: sourceValue,
   other: sourceValue,
@@ -24,7 +24,7 @@ const sourceIn = (text: string | undefined): string | undefined =>
   text === undefined ? undefined : MATCHERS.find(({ test }) => test.test(text))?.value;
 
 /**
- * Where a buyer came from, for the rule field `source` (D4602): the first `sources.json` row matching the `utm_source`,
+ * Where a buyer came from, for the rule field `source` (D4602): the first `source-data.json` row matching the `utm_source`,
  * else the referrer; `direct` when the storefront captured no attribution at all, `other` when nothing matches.
  */
 export function trafficSourceOf(attribution: Attribution | undefined): string {

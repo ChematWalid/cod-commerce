@@ -141,6 +141,15 @@ export const SPAM_TABLE_COUNTS = {
   spam_rule: BY_BUSINESS('spam_rule'),
 } as const;
 
+/**
+ * The distribution tables (P4.S4, D4405, D4406): the business-wide assignment settings and exception rules. Counted
+ * from P4 on; no P3 world fills them.
+ */
+export const DISTRIBUTION_TABLE_COUNTS = {
+  assignment_settings: BY_BUSINESS('assignment_settings'),
+  assignment_rule: BY_BUSINESS('assignment_rule'),
+} as const;
+
 /** The customers projection (P4.S7, D4700): one row per buyer phone of a business, filled by its orders. */
 export const CUSTOMERS_TABLE_COUNTS = {
   cod_customer: BY_BUSINESS('cod_customer'),
@@ -160,8 +169,13 @@ const P2_TABLE_COUNTS = {
 /** The tables only the P3 world fills: delivery pricing's (P3.S1), the storefront's (P3.S2), the intake's (P3.S4). */
 const P3_TABLE_COUNTS = { ...DELIVERY_PRICING_TABLE_COUNTS, ...STOREFRONT_TABLE_COUNTS, ...ORDER_INTAKE_TABLE_COUNTS };
 
-/** The P4 tables: order-ops' (P4.S1), spam's (P4.S5) and customers' (P4.S7). */
-const P4_TABLE_COUNTS = { ...ORDER_OPS_TABLE_COUNTS, ...SPAM_TABLE_COUNTS, ...CUSTOMERS_TABLE_COUNTS };
+/** The P4 tables: order-ops' (P4.S1), distribution's (P4.S4), spam's (P4.S5) and customers' (P4.S7). */
+const P4_TABLE_COUNTS = {
+  ...ORDER_OPS_TABLE_COUNTS,
+  ...DISTRIBUTION_TABLE_COUNTS,
+  ...SPAM_TABLE_COUNTS,
+  ...CUSTOMERS_TABLE_COUNTS,
+};
 
 /** Every counted table: the P2 world's, the P3 world's and the P4 tables. */
 const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS, ...P4_TABLE_COUNTS };
@@ -202,6 +216,9 @@ export const ORDER_OPS_TABLES = Object.keys(ORDER_OPS_TABLE_COUNTS) as TenantTab
 
 /** The P4 tables: none is in P2's or P3's. */
 export const P4_TENANT_TABLES = Object.keys(P4_TABLE_COUNTS) as TenantTable[];
+
+/** The distribution tables (P4.S4): none is in P2's or P3's. */
+export const DISTRIBUTION_TABLES = Object.keys(DISTRIBUTION_TABLE_COUNTS) as TenantTable[];
 
 /** The spam tables (P4.S5): none is in P2's or P3's. */
 export const SPAM_TABLES = Object.keys(SPAM_TABLE_COUNTS) as TenantTable[];

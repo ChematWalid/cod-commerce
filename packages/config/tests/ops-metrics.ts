@@ -17,6 +17,7 @@ export type MetricSource =
   | 'order-intake'
   | 'spam'
   | 'order-ops'
+  | 'distribution'
   | 'customers';
 
 /** One OTLP metric as its producer declares it. */
@@ -95,6 +96,15 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'order-ops', name: 'order_export_duration', unit: 's', kind: 'histogram' },
   { source: 'order-ops', name: 'order_export_jobs_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_bulk_actions_total', unit: '', kind: 'counter' },
+  // The order distribution signals on the platform meter (plugins/distribution/domain/constants.ts `DISTRIBUTION_METRICS`, P4.S4).
+  { source: 'distribution', name: 'distribution_assignments_total', unit: '', kind: 'counter' },
+  { source: 'distribution', name: 'distribution_none_eligible_total', unit: '', kind: 'counter' },
+  { source: 'distribution', name: 'distribution_member_skips_total', unit: '', kind: 'counter' },
+  { source: 'distribution', name: 'distribution_assign_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'distribution', name: 'distribution_manual_items_total', unit: '', kind: 'counter' },
+  { source: 'distribution', name: 'distribution_reclaims_total', unit: '', kind: 'counter' },
+  { source: 'distribution', name: 'distribution_reclaim_run_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'distribution', name: 'distribution_settings_invalid_total', unit: '', kind: 'counter' },
 ];
 
 /** OTLP units the Prometheus translation spells out; `{…}` annotations are dropped. */

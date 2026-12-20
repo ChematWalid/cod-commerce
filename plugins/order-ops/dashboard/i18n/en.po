@@ -468,10 +468,6 @@ msgid "order-ops.delivery-returned"
 msgstr "Returned"
 
 #. js-lingui-explicit-id
-msgid "order-ops.detail-assigned"
-msgstr "Assigned"
-
-#. js-lingui-explicit-id
 msgid "order-ops.detail-assignee"
 msgstr "Assigned to"
 
@@ -1984,10 +1980,6 @@ msgid "order-ops.bulk-assign"
 msgstr "Assign"
 
 #. js-lingui-explicit-id
-msgid "order-ops.bulk-assign-reason"
-msgstr "Assignment arrives with automatic assignment."
-
-#. js-lingui-explicit-id
 msgid "order-ops.bulk-dispatch"
 msgstr "Dispatch"
 
@@ -2102,3 +2094,175 @@ msgstr "Too many orders to export at once. Narrow the filters and try again."
 #. js-lingui-explicit-id
 msgid "order-ops.list-store-refused"
 msgstr "You cannot export the orders of this store."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-title"
+msgstr "Assign orders"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-search"
+msgstr "Find a member"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-members"
+msgstr "Who gets the orders"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-unassign"
+msgstr "Unassign (nobody)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-open"
+msgstr "Open orders:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-member-unnamed"
+msgstr "Team member"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-state-paused"
+msgstr "Paused"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-state-paused-hint"
+msgstr "Not receiving new orders automatically. You can still assign to them."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-state-at-limit"
+msgstr "At limit"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-state-at-limit-hint"
+msgstr "Already at their open-order limit. You can still assign more."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-no-members"
+msgstr "There are no team members to assign to."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-no-match"
+msgstr "No member matches your search."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-members-forbidden"
+msgstr "Listing the team needs access to team members and to every order of this store. Ask a manager."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-members-error"
+msgstr "We could not load the team."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-target-refused"
+msgstr "That member can no longer take orders. Pick someone else."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-outcome-assigned"
+msgstr "Assigned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-outcome-unchanged"
+msgstr "Already with them"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-outcome-refused"
+msgstr "Refused"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-outcome-not-found"
+msgstr "Not found"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-outcome-failed"
+msgstr "Failed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-refused-hint"
+msgstr "Refused: the order needs a manager, or the member cannot see this store."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-failed-hint"
+msgstr "Failed orders were left as they were. Try them again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-title"
+msgstr "Assignment"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-how"
+msgstr "How it got here"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-hops"
+msgstr "Hand-overs"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-flagged"
+msgstr "Needs a manager"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-someone"
+msgstr "A team member"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-assign"
+msgstr "Assign"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-change"
+msgstr "Change"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-history"
+msgstr "Recent changes"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-how-auto"
+msgstr "Automatic"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-how-manual"
+msgstr "Manual"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-how-unknown"
+msgstr "Other"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-evenly"
+msgstr "Automatically: evenly"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-in-turn"
+msgstr "Automatically: in turn"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-rule"
+msgstr "Automatically: exception rule"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-product-manager"
+msgstr "Automatically: the product's manager"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-creator"
+msgstr "Created by"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-manual"
+msgstr "Manually by"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-unassigned"
+msgstr "Unassigned by"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-reclaim"
+msgstr "Taken back: nobody touched it in time"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-reclaim-kept"
+msgstr "Kept: no one else could take it"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-unknown"
+msgstr "Assigned"

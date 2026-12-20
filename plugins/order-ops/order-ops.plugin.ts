@@ -77,6 +77,7 @@ import { ORDER_EXPORT_PROVIDERS } from './infrastructure/order-export.providers'
 import { OrderListAdapter } from './infrastructure/order-list.adapter';
 import { ORDER_OPS_ENTITIES } from './infrastructure/order-ops-entities';
 import { ORDER_OPS_PROVIDERS } from './infrastructure/order-ops.providers';
+import { SettingsActivityAdapter } from './infrastructure/settings-activity.adapter';
 import { SETTINGS_PROVIDERS } from './infrastructure/settings.providers';
 import { UPSELL_PROVIDERS } from './infrastructure/upsell/upsell.providers';
 import { PRE_CONFIRM_CHECKS } from './infrastructure/pre-confirm-checks';
@@ -168,7 +169,15 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...ORDER_EXPORT_PROVIDERS,
     OrderExports,
   ],
-  exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER, BAN_CAPABILITY_REGISTRAR, ORDER_CANCELLER],
+  exports: [
+    PRE_CONFIRM_CHECKS,
+    ORDER_TIMELINE_WRITER,
+    BAN_CAPABILITY_REGISTRAR,
+    ORDER_CANCELLER,
+    SettingsGate,
+    ActionStores,
+    SettingsActivityAdapter,
+  ],
   controllers: ORDER_OPS_REST_CONTROLLERS,
   adminApiExtensions: {
     schema: orderOpsAdminApiSchema,

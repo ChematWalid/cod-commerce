@@ -519,3 +519,84 @@ tests:
             exp_annotations:
               summary: The nightly customers rebuild has not succeeded for two days
               description: Customer counts drift from orders. Check the worker logs for customers.rebuild.failed and "Scheduled task customers-rebuild failed".
+
+  - name: The order reclaim stalls after 3 missed runs; a recent success stays quiet
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="distribution-reclaim"}'
+        values: '0+60x60'
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="spam-daily-summary"}'
+        values: '100x60'
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: DistributionReclaimStalled
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: DistributionReclaimStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: distribution-reclaim
+            exp_annotations:
+              summary: The order reclaim has not succeeded for 3 intervals
+              description: Untouched orders are not handed on or flagged. Check the worker logs for the task id and distribution.reclaim.failed, then docs/ops/runbook.md "Order distribution".
+
+  - name: Reclaim failures on every run notify; a one-off failure and many moves stay quiet
+    interval: 5m
+    input_series:
+      - series: 'distribution_reclaims_total{job="cod/cod-worker", outcome="failed"}'
+        values: '0+1x24'
+      - series: 'distribution_reclaims_total{job="cod/cod-worker", outcome="moved"}'
+        values: '0+10x24'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: DistributionReclaimFailing
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: DistributionReclaimFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Order reclaim runs keep failing on some businesses or orders
+              description: Stale orders in those businesses are neither handed on nor flagged. Check the worker logs for distribution.reclaim.failed (errorClass, code), then docs/ops/runbook.md "Order distribution".
+
+  - name: A single reclaim failure stays quiet
+    interval: 5m
+    input_series:
+      - series: 'distribution_reclaims_total{job="cod/cod-worker", outcome="failed"}'
+        values: '0 0 1 1x20'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: DistributionReclaimFailing
+        exp_alerts: []
+
+  - name: Flagged orders notify above 20 an hour; a few flags and many moves stay quiet
+    interval: 1m
+    input_series:
+      - series: 'distribution_reclaims_total{job="cod/cod-worker", outcome="flagged"}'
+        values: '0+1x90'
+      - series: 'distribution_reclaims_total{job="cod/cod-worker", outcome="moved"}'
+        values: '0+10x90'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: DistributionFlaggedRising
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: DistributionFlaggedRising
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: More than 20 orders were flagged in an hour after their last hand-over
+              description: Orders nobody works are piling up for managers. Check the reclaim panels and docs/ops/runbook.md "Order distribution".
+
+  - name: A few flagged orders stay quiet
+    interval: 1m
+    input_series:
+      - series: 'distribution_reclaims_total{job="cod/cod-worker", outcome="flagged"}'
+        values: '0 1 2 3 3x80'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: DistributionFlaggedRising
+        exp_alerts: []

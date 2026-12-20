@@ -13,6 +13,7 @@ export const ORDER_DETAIL_BLOCK_IDS = {
   comments: 'order-detail-comments',
   buyer: 'order-detail-buyer',
   info: 'order-detail-info',
+  assignment: 'order-detail-assignment',
   customFields: 'order-detail-custom-fields',
 } as const;
 

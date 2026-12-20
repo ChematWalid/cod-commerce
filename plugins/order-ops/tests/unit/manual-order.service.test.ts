@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
 import { ManualOrderService } from '../../application/create/manual-order.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import type { CreatedOrder } from '../../domain/ports/creator-assignment.port';
 import type { MerchantOrder, OrderPlacerPort, OrderTotals, PlacedOrder } from '../../domain/ports/duplicate-order.port';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { InMemoryRequests } from '../fakes/in-memory-requests';
@@ -57,16 +58,19 @@ describe('ManualOrderService (D4110, D4301)', () => {
   let placer: RecordingPlacer;
   let service: ManualOrderService;
   let recording: ReturnType<typeof recordingSignals>;
+  let creators: CreatedOrder[];
 
   beforeEach(() => {
     orders = new InMemoryOrders();
     placer = new RecordingPlacer();
+    creators = [];
     service = new ManualOrderService({
       orders,
       placer,
       activity: orders,
       requests: new InMemoryRequests(),
       signals: (recording = recordingSignals()).signals,
+      creator: { assignCreator: (_scope, order) => Promise.resolve(void creators.push(order)) },
     });
   });
 
@@ -110,6 +114,7 @@ describe('ManualOrderService (D4110, D4301)', () => {
     await expect(refused).rejects.toMatchObject({ code: C.ORDER_TOTAL_CHANGED });
     expect(placer.quoted).toEqual([]);
     expect(orders.activities).toEqual([]);
+    expect(creators).toEqual([]);
   });
 
   it('answers a replay of the same key with the placed order, placing and recording nothing more (D4300)', async () => {
@@ -123,6 +128,7 @@ describe('ManualOrderService (D4110, D4301)', () => {
     // Assert
     expect(replay).toEqual(first);
     expect([placer.placed.length, orders.activities.length]).toEqual([1, 1]);
+    expect(creators).toEqual([{ codOrderId: first.id, storeId: '1' }]);
   });
 
   it('counts a create, its replay and a refused total as dashboard orders, each timed', async () => {

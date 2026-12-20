@@ -43,6 +43,8 @@ export const E2E_PORTS = {
   p4OrderOpsIsolation: 3076,
   /** P4.S2's orders list rows: list, counts, search, bulk and export of two businesses through the full server. */
   p4OrdersList: 3077,
+  /** P4.S4's order distribution (Task 6): automatic pick of a storefront order, manual reassign, B kept out. */
+  p4Distribution: 3078,
   /** P4.S6's spam rules API (Task 2): rule CRUD, order and schema. */
   p4SpamRules: 3086,
   /** P4.S6's rule evaluation (Task 3): storefront submits weighed by each store's rules. */

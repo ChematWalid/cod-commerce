@@ -41,6 +41,8 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 // `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
 @Index('cod_order_list_applied_offers', { synchronize: false })
 @Index('cod_order_list_search', { synchronize: false })
+// Each assignee's open orders (P4.S4, D4403): partial, built concurrently by migration 1796200000001.
+@Index('cod_order_open_assignee', { synchronize: false })
 export class CodOrderEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -203,4 +205,29 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'jsonb', default: () => "'{}'" })
   customFieldValues!: CustomFieldValues;
+
+  /*
+   * Distribution (P4.S4, D4403): written only by `CodOrderAssignmentWriter`. `assignedAt` is stamped by every assign,
+   * an unassign included, so the automatic path acts on never-assigned orders only (m10). Nullable or constant
+   * defaults: metadata-only adds.
+   */
+
+  @Column({ type: 'timestamptz', nullable: true })
+  assignedAt!: Date | null;
+
+  /** How many times reclaim took the order back (D4415); a manual assign resets it. */
+  @Column({ type: 'integer', default: 0 })
+  assignmentHops!: number;
+
+  /** Set when the hops reached the business's `maxHops`: reclaim leaves the order alone. */
+  @Column({ type: 'boolean', default: false })
+  assignmentFlagged!: boolean;
+
+  /** The last staff action on the order (D4413); the reclaim clock starts at the later of this and `assignedAt`. */
+  @Column({ type: 'timestamptz', nullable: true })
+  lastTouchedAt!: Date | null;
+
+  /** The administrator of that action; null for a superadmin's. */
+  @Column({ type: 'integer', nullable: true })
+  lastTouchedById!: number | null;
 }

@@ -53,4 +53,5 @@ export * from './customers';
 export * from './dashboard/numbers';
 export * from './orders';
 export * from './order-edit';
+export * from './distribution';
 export * from './events/order-status';

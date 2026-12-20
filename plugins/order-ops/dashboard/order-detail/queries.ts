@@ -28,6 +28,7 @@ const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(i
   buyer { name phone wilayaCode communeOns communeName { name arabicName } address deliveryType note }
   source { channel source }
   customFields { values missingFields }
+  assignment { how reason ruleId hops flagged assignedAt history { at fromAssigneeId toAssigneeId how reason actorKind actorId } }
   people { id name }
   allowedActions
   capabilities { ban }

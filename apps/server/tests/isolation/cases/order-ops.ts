@@ -1,5 +1,6 @@
 import { sweepCases } from '../endpoint-sweep';
 import { type IsolationCase, ownerGraphql, ownerRest } from '../matrix';
+import { DISTRIBUTION_OWN_CASES } from '../distribution-operations';
 import { ORDER_OPS_ENDPOINTS } from '../order-ops-operations';
 import { ORDER_OPS_BUYER_PHONES, orderOpsOf } from '../order-ops-rows';
 import type { BusinessWorld } from '../world-types';
@@ -257,4 +258,10 @@ const OWN_EXPORTS: readonly IsolationCase[] = [
   },
 ];
 
-export const ORDER_OPS_CASES: readonly IsolationCase[] = [...SWEPT, ...OWN_LISTS, ...OWN_ORDER_LISTS, ...OWN_EXPORTS];
+export const ORDER_OPS_CASES: readonly IsolationCase[] = [
+  ...SWEPT,
+  ...OWN_LISTS,
+  ...OWN_ORDER_LISTS,
+  ...OWN_EXPORTS,
+  ...DISTRIBUTION_OWN_CASES,
+];

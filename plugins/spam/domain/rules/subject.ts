@@ -15,7 +15,7 @@ export interface RuleSubject {
   /** The units of every line together. */
   readonly quantity: number;
   readonly delivery: 'home' | 'desk';
-  /** The traffic source (`sources.json`); `direct` when the storefront captured no attribution. */
+  /** The traffic source (`source-data.json`); `direct` when the storefront captured no attribution. */
   readonly source: string;
   /**
    * Seconds from the first input to the submit; 0 when the form saw no input (the storefront sends 0, D4611), so a

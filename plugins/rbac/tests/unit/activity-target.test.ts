@@ -19,6 +19,8 @@ describe('activity target', () => {
       'rbac.target-cancel-reason',
       'rbac.target-custom-status',
       'rbac.target-order-settings',
+      'rbac.target-assignment-settings',
+      'rbac.target-assignment-rule',
       'rbac.target-customer',
       'rbac.target-customer-export',
     ]);

@@ -21,6 +21,7 @@ export const OUTBOX_TOPICS = [
   'spam.daily-summary',
   'order.edited',
   'order.contact_edited',
+  'order.assignment_flagged',
 ] as const;
 
 /** One of {@link OUTBOX_TOPICS}. */

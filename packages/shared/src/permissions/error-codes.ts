@@ -70,6 +70,12 @@ export const ACTIVITY_ACTIONS = {
   ORDER_EXPORTED: 'orders.order.exported',
   /** Staff merged a duplicate into its oldest twin (D4806); the diff names the kept and the merged order. */
   ORDER_MERGED: 'orders.order.merged',
+  /** The business changed how new orders are handed out (mode, reclaim time, hops, working hours; D4417). */
+  ASSIGNMENT_SETTINGS_UPDATED: 'orders.assignment-settings.updated',
+  ASSIGNMENT_RULE_CREATED: 'orders.assignment-rule.created',
+  ASSIGNMENT_RULE_UPDATED: 'orders.assignment-rule.updated',
+  ASSIGNMENT_RULE_DELETED: 'orders.assignment-rule.deleted',
+  ASSIGNMENT_RULE_REORDERED: 'orders.assignment-rule.reordered',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -90,6 +96,8 @@ export const ACTIVITY_ENTITY_TYPES = {
   CANCEL_REASON: 'cancel-reason',
   CUSTOM_STATUS: 'custom-status',
   ORDER_SETTINGS: 'order-settings',
+  ASSIGNMENT_SETTINGS: 'assignment-settings',
+  ASSIGNMENT_RULE: 'assignment-rule',
   CUSTOMER: 'customer',
   /** A customers export; one business's exports share its id, as `order-settings` does. */
   CUSTOMER_EXPORT: 'customer-export',

@@ -8,7 +8,16 @@ import { ORDER_OPS_PERMISSIONS as P } from '../permissions';
 import { idOf } from '../request-body';
 
 /** The permissions `allowedActions` depends on, besides `orders.view` the handler itself needs (D4308). */
-const ACTION_PERMISSIONS: readonly PermissionKey[] = [P.confirm, P.cancel, P.schedule, P.edit, P.create, P.discount];
+const ACTION_PERMISSIONS: readonly PermissionKey[] = [
+  P.confirm,
+  P.cancel,
+  P.schedule,
+  P.edit,
+  P.create,
+  P.discount,
+  P.viewAll,
+  P.membersView,
+];
 
 /**
  * The order detail for both API surfaces (D4308): read as the caller limited to the orders they may list with

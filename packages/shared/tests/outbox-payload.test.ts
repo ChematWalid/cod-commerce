@@ -37,6 +37,7 @@ describe('OUTBOX_TOPICS', () => {
       'spam.daily-summary',
       'order.edited',
       'order.contact_edited',
+      'order.assignment_flagged',
     ]);
   });
 

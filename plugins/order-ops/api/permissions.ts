@@ -22,4 +22,6 @@ export const ORDER_OPS_PERMISSIONS = {
   discount: 'orders.discount',
   /** An export holds every order of its store, so it needs every order of that store in reach (D4203). */
   viewAll: 'orders.view-all',
+  /** The detail's assign picker lists the team (P4.S4, m12). */
+  membersView: 'team.members.view',
 } as const satisfies Record<string, PermissionKey>;

@@ -35,6 +35,28 @@ export interface OrderDetailBuyerDto {
   readonly note: string | null;
 }
 
+/** One change of the assignee; `how` and `reason` are the shared codes, read as text so an unknown one still parses. */
+export interface AssignmentChangeDto {
+  readonly at: string;
+  readonly fromAssigneeId: string | null;
+  readonly toAssigneeId: string | null;
+  readonly how: string;
+  readonly reason: string;
+  readonly actorKind: string;
+  readonly actorId: string | null;
+}
+
+/** How the order got its assignee, its reclaim hops and flag, and the latest changes, newest first. */
+export interface AssignmentDto {
+  readonly how: string | null;
+  readonly reason: string | null;
+  readonly ruleId: string | null;
+  readonly hops: number;
+  readonly flagged: boolean;
+  readonly assignedAt: string | null;
+  readonly history: readonly AssignmentChangeDto[];
+}
+
 export interface OrderDetailDto {
   readonly id: string;
   readonly storeId: string;
@@ -58,6 +80,7 @@ export interface OrderDetailDto {
   readonly discounts: readonly OrderDetailDiscountDto[];
   readonly buyer: OrderDetailBuyerDto;
   readonly assigneeId: string | null;
+  readonly assignment: AssignmentDto;
   readonly source: { readonly channel: string; readonly source: string };
   readonly customFields: {
     readonly values: Readonly<Record<string, string | number>>;

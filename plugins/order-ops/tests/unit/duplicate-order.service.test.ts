@@ -12,6 +12,7 @@ import type {
   OrderTotals,
   PlacedOrder,
 } from '../../domain/ports/duplicate-order.port';
+import type { CreatedOrder } from '../../domain/ports/creator-assignment.port';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { InMemoryRequests } from '../fakes/in-memory-requests';
 import { recordingSignals } from '../fakes/recording-order-signals';
@@ -66,10 +67,12 @@ describe('DuplicateOrderService (D4110)', () => {
   let orders: InMemoryOrders;
   let merchant: RecordingMerchantOrders;
   let service: DuplicateOrderService;
+  let creators: CreatedOrder[];
 
   beforeEach(() => {
     orders = new InMemoryOrders();
     merchant = new RecordingMerchantOrders();
+    creators = [];
     const requests = new InMemoryRequests();
     service = new DuplicateOrderService({
       orders,
@@ -78,6 +81,7 @@ describe('DuplicateOrderService (D4110)', () => {
       activity: orders,
       requests,
       signals: recordingSignals().signals,
+      creator: { assignCreator: (_scope, order) => Promise.resolve(void creators.push(order)) },
     });
     orders.add(A, aPendingOrder('1001'));
   });
@@ -158,6 +162,7 @@ describe('DuplicateOrderService (D4110)', () => {
     expect(replay).toEqual(first);
     expect(merchant.placed).toHaveLength(1);
     expect(orders.activities).toHaveLength(1);
+    expect(creators).toEqual([{ codOrderId: first.id, storeId: '1' }]);
   });
 });
 

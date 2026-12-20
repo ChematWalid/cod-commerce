@@ -68,6 +68,8 @@ const ORDER_INTAKE = '@cod/plugin-order-intake';
 /** Order ops has a part of its own: its order-process and action suites boot Vendure test servers like intake's (P4.S1). */
 /** Order-ops runs in two shards: 31 files took 552 s of tests and the part hit its ten-minute limit with the merge suite (P4.S5b). */
 const ORDER_OPS = '@cod/plugin-order-ops';
+/** Distribution has a part of its own: its settings, assignment and reclaim suites boot Vendure test servers (P4.S4). */
+const DISTRIBUTION = '@cod/plugin-distribution';
 /** Spam has a part of its own: its test-server suites grow through P4.S5 beside order intake's. */
 const SPAM = '@cod/plugin-spam';
 /** Customers has a part of its own: its test-server suites sit beside spam's (P4.S7). */
@@ -100,6 +102,7 @@ const othersExclusions = [
   DELIVERY_PRICING,
   ORDER_INTAKE,
   ORDER_OPS,
+  DISTRIBUTION,
   SPAM,
   CUSTOMERS,
   TEAM,
@@ -132,6 +135,7 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'order-intake', command: unshardedCommand(ORDER_INTAKE) },
   { part: 'order-ops-1', command: shardedCommand(ORDER_OPS, 1) },
   { part: 'order-ops-2', command: shardedCommand(ORDER_OPS, 2) },
+  { part: 'distribution', command: unshardedCommand(DISTRIBUTION) },
   { part: 'spam', command: unshardedCommand(SPAM) },
   { part: 'customers', command: unshardedCommand(CUSTOMERS) },
   { part: 'team', command: unshardedCommand(TEAM) },

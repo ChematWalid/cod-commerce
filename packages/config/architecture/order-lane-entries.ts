@@ -10,6 +10,9 @@ export const SPAM_ENTRY = '^plugins/spam/index[.]ts$';
 /** The order-ops entry point that exposes its module, its registrars and the cancel port customers uses (D4705). */
 export const ORDER_OPS_ENTRY = '^plugins/order-ops/index[.]ts$';
 
+/** The team entry point that exposes its module and the business-scoped assignable members reader (P4.S4, D4422). */
+export const TEAM_ENTRY = '^plugins/team/index[.]ts$';
+
 /** The adapters-only rules of the order lanes' entries, beside `rules.ts` so it stays within its size limit. */
 export const ORDER_LANE_ENTRY_RULES: IForbiddenRuleType[] = [
   featureEntryInfraOnly(
@@ -29,5 +32,11 @@ export const ORDER_LANE_ENTRY_RULES: IForbiddenRuleType[] = [
     'order-ops',
     ORDER_OPS_ENTRY,
     "The order-ops entry exports Nest services and its module: outside order-ops only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (D4705, D2104 pattern). Frontend apps never import it (ADR 0017).",
+  ),
+  featureEntryInfraOnly(
+    'team-entry-infra-only',
+    'team',
+    TEAM_ENTRY,
+    "The team entry exports Nest services and its module: outside team only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (P4.S4, D4422, D2104 pattern). Frontend apps never import it (ADR 0017).",
   ),
 ];

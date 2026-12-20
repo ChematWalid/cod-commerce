@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ruleDraftSchema } from './draft';
-import templatesData from './templates.json';
+import templatesData from './template-data.json';
 
 const templatesFileSchema = z
   .array(z.strictObject({ id: z.string().regex(/^[a-z]+(?:-[a-z]+)*$/u), rule: ruleDraftSchema }))

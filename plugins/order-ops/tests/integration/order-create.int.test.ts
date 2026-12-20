@@ -24,6 +24,25 @@ const CLIENT = {
 const answerOf = (answer: RestAnswer): [number, unknown] => [answer.status, fieldsOf(answer)['code']];
 const numberOf = (orderNumber: unknown): number => Number(String(orderNumber).replace(/\D/g, ''));
 
+/** The administrator id of `business`'s owner, as `cod_order.assigneeId` holds it. */
+const ownerIdOf = async (business: BusinessFixture): Promise<string> =>
+  String(
+    (
+      await kit
+        .http()
+        .sql<{ id: number }>('SELECT id FROM administrator WHERE "emailAddress" = $1', [business.owner.email])
+    )[0]?.id,
+  );
+
+/** The order's `assignment` timeline rows (D4404, D4412). */
+const creatorRowsOf = (codOrderId: string) =>
+  kit
+    .http()
+    .sql<{ actorKind: string; actorId: number | null; payload: unknown }>(
+      `SELECT "actorKind", "actorId", payload FROM order_event WHERE "codOrderId" = $1 AND kind = 'assignment'`,
+      [codOrderId],
+    );
+
 /** P4.S3 Task 10 (D4110, D4300, D4301): a merchant creates an order by hand in the active store. */
 describe('creating an order from the dashboard', () => {
   const a = (): BusinessFixture => suite.fixtures.a;
@@ -55,7 +74,7 @@ describe('creating an order from the dashboard', () => {
         .sql<{ n: number }>('SELECT count(*)::int AS n FROM cod_order WHERE "businessId" = $1', [business.businessId])
     )[0]?.n ?? 0;
 
-  it('places an unassigned pending dashboard order at the quoted total, with its row, outbox event and activity', async () => {
+  it('places a pending dashboard order at the quoted total, assigned to its creator, with its row, outbox event and activity', async () => {
     // Arrange
     await kit.http().asOwner(a());
     const order = orderOf(store(), kit.variantOf(store()), 2);
@@ -73,7 +92,7 @@ describe('creating an order from the dashboard', () => {
       storeId: store().id,
       channel: 'dashboard',
       quoteHash: null,
-      assigneeId: null,
+      assigneeId: await ownerIdOf(a()),
       itemCount: 2,
       total,
       orderNumber,
@@ -87,6 +106,20 @@ describe('creating an order from the dashboard', () => {
     expect(event).toMatchObject({ topic: 'order.placed', payload: { quoteHash: null, channel: 'dashboard' } });
     expect(await kit.http().activityCount(a(), ACTIVITY_ACTIONS.ORDER_CREATED)).toBeGreaterThanOrEqual(1);
     expect(spamGateAsked).toBe(0);
+    expect(await creatorRowsOf(id)).toEqual([
+      {
+        actorKind: 'staff',
+        actorId: Number(await ownerIdOf(a())),
+        payload: {
+          fromAssigneeId: null,
+          toAssigneeId: await ownerIdOf(a()),
+          how: 'auto',
+          reason: 'creator',
+          ruleId: null,
+          hop: null,
+        },
+      },
+    ]);
   });
 
   it('refuses a store other than the active one, or outside the business, placing nothing (403)', async () => {

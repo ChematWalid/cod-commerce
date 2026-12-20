@@ -54,7 +54,7 @@ const DEVICE_TYPE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   tablet: 'spam.device-tablet',
 };
 
-/** What the user agent table answers when it does not know (`user-agent.json` fallback). */
+/** What the user agent table answers when it does not know (`user-agent-data.json` fallback). */
 const UNKNOWN = 'other';
 /** The in-app value of a plain browser. */
 const PLAIN_BROWSER = 'browser';

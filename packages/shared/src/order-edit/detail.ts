@@ -1,3 +1,5 @@
+import type { AssignmentHow, AssignmentReason } from '../distribution/constants';
+import type { OrderActorKind } from '../events/order-status';
 import type { Attribution, OrderChannel } from '../intake';
 import type { OrderStatus } from '../statuses/order-statuses';
 import type { StatusColor } from '../orders/status-colors';
@@ -25,6 +27,7 @@ export const ORDER_DETAIL_ACTIONS = [
   'duplicate',
   'edit',
   'discount',
+  'assign',
 ] as const;
 
 /** One of the {@link ORDER_DETAIL_ACTIONS}. */
@@ -97,10 +100,36 @@ export interface OrderDetailBuyer {
   note: string | null;
 }
 
-/** An administrator named on the page (a comment's author, a discount's actor). */
+/** An administrator named on the page (a comment's author, a discount's actor, an assignee or who assigned). */
 export interface OrderDetailPerson {
   id: string;
   name: string;
+}
+
+/** One change of the order's assignee as its timeline keeps it (D4404); ids are administrator ids. */
+export interface OrderDetailAssignmentChange {
+  at: Date;
+  fromAssigneeId: string | null;
+  toAssigneeId: string | null;
+  how: AssignmentHow;
+  reason: AssignmentReason;
+  /** The staff member who made a manual change; `system` rows have no actor. */
+  actorKind: OrderActorKind;
+  actorId: string | null;
+}
+
+/**
+ * How the order got its current assignee (D4404, D4418): the latest change's `how`/`reason`/`ruleId` (null before
+ * any), the reclaim hops and flag, and the latest changes, newest first.
+ */
+export interface OrderDetailAssignment {
+  how: AssignmentHow | null;
+  reason: AssignmentReason | null;
+  ruleId: string | null;
+  hops: number;
+  flagged: boolean;
+  assignedAt: Date | null;
+  history: OrderDetailAssignmentChange[];
 }
 
 /** `GET /orders/:id/detail` (D4308): the order page's shell in one round trip. */
@@ -122,9 +151,10 @@ export interface OrderDetail {
   buyer: OrderDetailBuyer;
   /** The administrator the order is assigned to; null for none. */
   assigneeId: string | null;
+  assignment: OrderDetailAssignment;
   source: { channel: OrderChannel; source: string; attribution: Attribution | null };
   customFields: { values: CustomFieldValues; missingFields: string[] };
-  /** The names of the authors of the live comments and of the manual discounts' actors. */
+  /** The names of the live comments' authors, the manual discounts' actors and the people of the assignment. */
   people: OrderDetailPerson[];
   allowedActions: OrderDetailAction[];
   editable: boolean;

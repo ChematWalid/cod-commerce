@@ -468,10 +468,6 @@ msgid "order-ops.delivery-returned"
 msgstr "مُرجَع"
 
 #. js-lingui-explicit-id
-msgid "order-ops.detail-assigned"
-msgstr "مكلّف"
-
-#. js-lingui-explicit-id
 msgid "order-ops.detail-assignee"
 msgstr "مكلّف به"
 
@@ -1984,10 +1980,6 @@ msgid "order-ops.bulk-assign"
 msgstr "تكليف"
 
 #. js-lingui-explicit-id
-msgid "order-ops.bulk-assign-reason"
-msgstr "التكليف يصل مع التوزيع التلقائي."
-
-#. js-lingui-explicit-id
 msgid "order-ops.bulk-dispatch"
 msgstr "إرسال للشحن"
 
@@ -2102,3 +2094,175 @@ msgstr "عدد الطلبات أكبر من أن يُصدَّر دفعة واح�
 #. js-lingui-explicit-id
 msgid "order-ops.list-store-refused"
 msgstr "لا يمكنك تصدير طلبات هذا المتجر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-title"
+msgstr "تكليف الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-search"
+msgstr "ابحث عن عضو"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-members"
+msgstr "من يستلم الطلبات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-unassign"
+msgstr "إلغاء التكليف (لا أحد)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-open"
+msgstr "الطلبات المفتوحة:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-member-unnamed"
+msgstr "عضو في الفريق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-state-paused"
+msgstr "متوقف مؤقتًا"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-state-paused-hint"
+msgstr "لا يستلم الطلبات الجديدة تلقائيًا. يمكنك تكليفه يدويًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-state-at-limit"
+msgstr "بلغ الحد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-state-at-limit-hint"
+msgstr "بلغ الحد الأقصى من الطلبات المفتوحة. يمكنك تكليفه بالمزيد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-no-members"
+msgstr "لا يوجد أعضاء في الفريق للتكليف."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-no-match"
+msgstr "لا يوجد عضو مطابق لبحثك."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-members-forbidden"
+msgstr "عرض الفريق يتطلب صلاحية الاطلاع على أعضاء الفريق وعلى كل طلبات هذا المتجر. اطلب ذلك من أحد المديرين."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-members-error"
+msgstr "تعذّر تحميل الفريق."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-target-refused"
+msgstr "لم يعد هذا العضو قادرًا على استلام الطلبات. اختر عضوًا آخر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-outcome-assigned"
+msgstr "تم التكليف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-outcome-unchanged"
+msgstr "عنده بالفعل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-outcome-refused"
+msgstr "مرفوض"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-outcome-not-found"
+msgstr "غير موجود"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-outcome-failed"
+msgstr "تعذّر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-refused-hint"
+msgstr "المرفوض: الطلب يحتاج إلى مدير، أو أن العضو لا يرى هذا المتجر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assign-failed-hint"
+msgstr "الطلبات التي تعذّر تكليفها بقيت كما كانت. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-title"
+msgstr "التكليف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-how"
+msgstr "كيف وصل إليه"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-hops"
+msgstr "مرات التحويل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-flagged"
+msgstr "يحتاج إلى مدير"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-someone"
+msgstr "عضو في الفريق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-assign"
+msgstr "تكليف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-change"
+msgstr "تغيير"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-history"
+msgstr "آخر التغييرات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-how-auto"
+msgstr "تلقائي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-how-manual"
+msgstr "يدوي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-how-unknown"
+msgstr "أخرى"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-evenly"
+msgstr "تلقائيًا: بالتساوي"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-in-turn"
+msgstr "تلقائيًا: بالتناوب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-rule"
+msgstr "تلقائيًا: قاعدة استثناء"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-product-manager"
+msgstr "تلقائيًا: مسؤول المنتج"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-creator"
+msgstr "أُنشئ بواسطة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-manual"
+msgstr "يدويًا بواسطة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-unassigned"
+msgstr "أُلغي التكليف بواسطة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-reclaim"
+msgstr "سُحب منه: لم يتعامل معه أحد في الوقت المحدد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-reclaim-kept"
+msgstr "بقي عنده: لا يوجد من يستلمه غيره"
+
+#. js-lingui-explicit-id
+msgid "order-ops.assignment-reason-unknown"
+msgstr "مكلّف"

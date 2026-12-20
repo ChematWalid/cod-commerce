@@ -6,6 +6,7 @@ import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
 import { CollectionsRulesPlugin } from '@cod/plugin-collections-rules';
 import { CustomersPlugin } from '@cod/plugin-customers';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
+import { DistributionPlugin } from '@cod/plugin-distribution';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { MerchantShellPlugin } from '@cod/plugin-merchant-shell';
 import { OffersPlugin } from '@cod/plugin-offers';
@@ -215,7 +216,7 @@ const storefrontApiPlugin = (env: AppEnv): VendurePluginEntry => {
  * Delivery pricing follows geo and the offers whose seams it uses (P3.S1). Order intake comes next: it prices through
  * the offers and serves under the storefront's signed `/store` routes (P3.S4). Spam follows intake: it registers its
  * evaluator in intake's spam-gate registry and reviews intake's holds through its exported entry (D4501). Order ops
- * comes last (P4.S1).
+ * follows (P4.S1); distribution comes last (P4.S4).
  */
 function memberPlugins(env: AppEnv): VendurePluginEntry[] {
   return [
@@ -237,6 +238,8 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     SpamPlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV }),
     // After intake: its configuration appends to the order process intake assigns (P4.S1).
     OrderOpsPlugin,
+    // After order-ops, whose timeline writer and gates it uses; after team and catalog, whose readers it uses (P4.S4).
+    DistributionPlugin,
     // After order-ops: customers project the orders and bans of intake, order-ops and spam (P4.S7).
     CustomersPlugin,
   ];

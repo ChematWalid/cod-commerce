@@ -1,0 +1,20 @@
+{
+  "reclaimMinutes": {
+    "min": 5,
+    "max": 1440
+  },
+  "maxHops": {
+    "min": 1,
+    "max": 10
+  },
+  "rangesPerDay": 3,
+  "rules": 50,
+  "ruleNameMax": 60,
+  "ruleTargets": {
+    "min": 1,
+    "max": 20
+  },
+  "ruleStores": 50,
+  "ruleWilayas": 69,
+  "ruleSources": 20
+}
