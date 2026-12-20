@@ -97,3 +97,5 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: plain Conventional Commits authored by the user identity; merge `main` into a stale branch instead of rebasing a pushed one.
 5. **[2026-11-29] A component library is adopted app-wide (admin + storefront) or not at all; deferred until after P8**
    Do instead: use what the repo has (dashboard: its shadcn atoms; storefront: plain CSS on theme tokens); one component does one thing.
+8. **[2026-12-20] A lock-order deadlock between two HTTP requests (Promise.all) did not show in 10 rounds; the window is too narrow**
+   Do instead: prove a lock order deterministically: hold one side's first lock in a `TransactionalConnection.rawConnection.createQueryRunner()` transaction, start the other request, wait until `pg_stat_activity` shows a `Lock` wait, then take the second lock; `docker logs <pg> | grep 'deadlock detected'` names both statements. Every order flow takes its locks through `inOrderLockOrder` (`@cod/shared`, D4967): order rows, counters, stock.
