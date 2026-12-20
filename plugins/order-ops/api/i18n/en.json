@@ -45,7 +45,8 @@
     "order-ops-bulk-internal": "This order could not be changed. Try again.",
     "order-ops-order-merge-no-twin": "This order has no pending duplicate to merge with.",
     "order-ops-order-merge-not-pending": "One of these orders is no longer pending, so they cannot be merged.",
-    "order-ops-order-merge-restore-refused": "This order was merged into another one, so it cannot be restored."
+    "order-ops-order-merge-restore-refused": "This order was merged into another one, so it cannot be restored.",
+    "order-ops-order-merge-too-large": "These two orders together are too large to merge into one. Edit one of them instead."
   },
   "order-ops": {
     "export": {

@@ -90,6 +90,8 @@ export const ORDER_OPS_ERROR_CODES = {
   ORDER_MERGE_NOT_PENDING: 'order-ops.order-merge-not-pending',
   /** A restore of an order merged into another (D4810, 409). */
   ORDER_MERGE_RESTORE_REFUSED: 'order-ops.order-merge-restore-refused',
+  /** Both carts summed go over the quote bounds: a variant over `MAX_LINE_QUANTITY` or over `MAX_QUOTE_LINES` (422). */
+  ORDER_MERGE_TOO_LARGE: 'order-ops.order-merge-too-large',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */

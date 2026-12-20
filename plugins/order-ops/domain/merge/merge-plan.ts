@@ -1,6 +1,6 @@
-import type { CodOrderState } from '@cod/shared';
-import { type EditItem, storedCartOf } from '../edit/cart';
-import { OrderMergeNoTwinError, OrderMergeNotPendingError } from './errors';
+import { type CodOrderState, MAX_LINE_QUANTITY, MAX_QUOTE_LINES } from '@cod/shared';
+import { type EditItem, mergedByVariant, storedCartOf } from '../edit/cart';
+import { OrderMergeNoTwinError, OrderMergeNotPendingError, OrderMergeTooLargeError } from './errors';
 
 /** One order of a merge as read under both order-row locks: its row facts and its read-model lines. */
 export interface MergeSide {
@@ -18,7 +18,7 @@ export interface MergeSide {
 export interface MergePlan {
   readonly kept: MergeSide;
   readonly merged: MergeSide;
-  /** The kept cart lines then the merged one's, gift units included; the edit sums a variant sent twice. */
+  /** Both carts summed by variant, the kept order's variants first, gift units included. */
   readonly lines: readonly { readonly variantId: string; readonly quantity: number }[];
   /** Names the kept order, so the cancelled one points at it. */
   readonly cancelNote: string;
@@ -49,18 +49,19 @@ export const orderNumberOf = (side: Pick<MergeSide, 'id' | 'orderNumber'>): stri
  *
  * @throws {OrderMergeNoTwinError} for one order twice, or two orders that are not twins.
  * @throws {OrderMergeNotPendingError} when either order is no longer pending.
+ * @throws {OrderMergeTooLargeError} when the summed cart goes over the quote bounds (D2429).
  */
 export function mergePlanOf(clicked: MergeSide, twin: MergeSide): MergePlan {
   if (clicked.id === twin.id) throw new OrderMergeNoTwinError();
   if (clicked.status !== 'Pending' || twin.status !== 'Pending') throw new OrderMergeNotPendingError();
   if (!areTwins(clicked, twin)) throw new OrderMergeNoTwinError();
   const [kept, merged] = isOlder(twin, clicked) ? [twin, clicked] : [clicked, twin];
-  return {
-    kept,
-    merged,
-    lines: [...storedCartOf(kept.items).lines, ...storedCartOf(merged.items).lines],
-    cancelNote: orderNumberOf(kept),
-  };
+  const lines = mergedByVariant([...storedCartOf(kept.items).lines, ...storedCartOf(merged.items).lines]);
+  // The edit skips the request schema, so the engine would throw an unmapped `pricing.invalid-request` (500).
+  if (lines.length > MAX_QUOTE_LINES || lines.some((line) => line.quantity > MAX_LINE_QUANTITY)) {
+    throw new OrderMergeTooLargeError();
+  }
+  return { kept, merged, lines, cancelNote: orderNumberOf(kept) };
 }
 
 /** Orders in the order their Vendure rows are locked: ascending by number, so two merges never deadlock (D4809). */

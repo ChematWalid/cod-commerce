@@ -1,3 +1,4 @@
+import { MAX_LINE_QUANTITY, MAX_QUOTE_LINES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { lockOrderOf, type MergeSide, mergePlanOf } from '../../domain/merge/merge-plan';
@@ -18,7 +19,7 @@ const aSide = (id: string, over: Partial<MergeSide> = {}): MergeSide => ({
 });
 
 describe('merge plan (D4801, D4802)', () => {
-  it("keeps the older order, whichever was clicked, and adds the newer one's cart lines after its own", () => {
+  it("keeps the older order, whichever was clicked, and sums the newer one's cart into its own by variant", () => {
     // Arrange
     const older = aSide('20', { items: [anItem('7', 1, 2_500), anItem('8', 2, 1_000)] });
     const newer = aSide('10', { createdAt: EVENING, items: [anItem('7', 3, 2_500)] });
@@ -31,9 +32,8 @@ describe('merge plan (D4801, D4802)', () => {
     for (const plan of [fromNewer, fromOlder]) {
       expect([plan.kept.id, plan.merged.id]).toEqual(['20', '10']);
       expect(plan.lines).toEqual([
-        { variantId: '7', quantity: 1 },
+        { variantId: '7', quantity: 4 },
         { variantId: '8', quantity: 2 },
-        { variantId: '7', quantity: 3 },
       ]);
       expect(plan.cancelNote).toBe('#20');
     }
@@ -62,10 +62,7 @@ describe('merge plan (D4801, D4802)', () => {
     const plan = mergePlanOf(aSide('29'), merged);
 
     // Assert
-    expect(plan.lines).toEqual([
-      { variantId: '7', quantity: 1 },
-      { variantId: '7', quantity: 2 },
-    ]);
+    expect(plan.lines).toEqual([{ variantId: '7', quantity: 3 }]);
   });
 
   it('names the kept order by id when it has no number yet', () => {
@@ -91,6 +88,31 @@ describe('merge plan (D4801, D4802)', () => {
     // Act / Assert
     for (const [clicked, twin, code] of cases) {
       expect(() => mergePlanOf(clicked, twin)).toThrow(expect.objectContaining({ code }) as Error);
+    }
+  });
+
+  it('refuses a summed cart over the quote bounds: one variant over the line quantity, or too many variants', () => {
+    // Arrange
+    const variants = (from: number, count: number) =>
+      Array.from({ length: count }, (_, index) => anItem(String(from + index), 1, 100));
+    const atBounds = mergePlanOf(
+      aSide('60', { items: [anItem('7', 500, 100), ...variants(100, MAX_QUOTE_LINES - 2)] }),
+      aSide('61', { createdAt: EVENING, items: [anItem('7', MAX_LINE_QUANTITY - 500, 100), anItem('8', 1, 100)] }),
+    );
+    const cases: [MergeSide, MergeSide][] = [
+      [aSide('62', { items: [anItem('7', 500, 100)] }), aSide('63', { items: [anItem('7', 500, 100)] })],
+      [
+        aSide('64', { items: [anItem('7', 1, 100), ...variants(100, MAX_QUOTE_LINES)] }),
+        aSide('65', { items: [anItem('7', 1, 100), anItem('8', 1, 100)] }),
+      ],
+    ];
+
+    // Act / Assert
+    expect(atBounds.lines).toHaveLength(MAX_QUOTE_LINES);
+    for (const [clicked, twin] of cases) {
+      expect(() => mergePlanOf(clicked, twin)).toThrow(
+        expect.objectContaining({ code: C.ORDER_MERGE_TOO_LARGE }) as Error,
+      );
     }
   });
 

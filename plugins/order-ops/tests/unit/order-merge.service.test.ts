@@ -143,9 +143,8 @@ describe('OrderMergeService (D4801–D4810)', () => {
         id: '9',
         input: {
           lines: [
-            { variantId: '7', quantity: 1 },
+            { variantId: '7', quantity: 2 },
             { variantId: '8', quantity: 1 },
-            { variantId: '7', quantity: 1 },
           ],
           expectedTotal: 5_600,
         },

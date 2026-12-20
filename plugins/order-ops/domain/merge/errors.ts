@@ -24,3 +24,11 @@ export class OrderMergeRestoreRefusedError extends DomainError {
     super('This order was merged into another and cannot be restored');
   }
 }
+
+/** Both carts summed go over the quote bounds (D2429, 422); nothing was written. */
+export class OrderMergeTooLargeError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.ORDER_MERGE_TOO_LARGE;
+  constructor() {
+    super('These two orders together are too large to merge');
+  }
+}
