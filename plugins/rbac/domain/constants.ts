@@ -58,3 +58,12 @@ export const SESSION_REDELETE_DELAY_MS = 500;
 export const SESSION_FLUSH_SETTLE_MS = SESSION_REDELETE_DELAY_MS + SESSION_CACHE_DELETE_TIMEOUT_MS;
 /** Largest Vendure administrator id (a Postgres `integer`); a larger one is never a real id (D68). */
 export const MAX_VENDURE_ID = 2147483647;
+
+/** The platform meter the CSRF guard counts on, as every plugin's signals do. */
+export const RBAC_METER_NAME = 'cod-platform';
+
+/** REST writes the CSRF guard refused (D4981), by route template and content-type bucket. */
+export const JSON_REQUIRED_REFUSED_METRIC = 'api_json_required_refused_total';
+
+/** The guard's warn log names a route at most once per this many milliseconds, so a probe flood stays one line. */
+export const JSON_REQUIRED_LOG_INTERVAL_MS = 60_000;

@@ -241,6 +241,8 @@ describe('the order actions over REST and GraphQL (P4.S1 Task 9)', () => {
 
     // Act
     const answers = [
+      // The sweep's exploit: a body-less cross-site POST with no type (the test client's JSON default blanked).
+      await typed('POST', `/orders/confirm/${order.codOrderId}`, ''),
       await typed('POST', `/orders/confirm/${order.codOrderId}`, 'application/x-www-form-urlencoded'),
       await typed('POST', `/orders/${order.codOrderId}/mark-spam`, 'text/plain'),
       await typed('PATCH', `/orders/${order.codOrderId}`, 'text/plain', { status: 'confirmed' }),
@@ -248,7 +250,7 @@ describe('the order actions over REST and GraphQL (P4.S1 Task 9)', () => {
 
     // Assert
     expect(answers.map((answer) => [answer.status, fieldsOf(answer)['code']])).toEqual(
-      Array.from({ length: 3 }, () => [415, REQUEST_ERROR_CODES.JSON_REQUIRED]),
+      Array.from({ length: 4 }, () => [415, REQUEST_ERROR_CODES.JSON_REQUIRED]),
     );
     expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Pending', isSpam: false });
   });

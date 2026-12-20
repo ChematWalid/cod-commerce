@@ -379,6 +379,60 @@
         }
       ],
       "description": "Calls answered 404 for want of a signed, active store: a deploy that broke the signature or an archived store shows here."
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "REST writes refused for not saying JSON per minute (CSRF guard)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (route, content_type) (rate(api_json_required_refused_total[$__rate_interval])) * 60",
+          "legendFormat": "{{route}} {{content_type}}",
+          "range": true
+        }
+      ],
+      "description": "415 request.json-required (D4981). A steady form or text rate on one route is a cross-site page riding the session cookie; a rise right after a deploy is a client that stopped sending application/json."
     }
   ]
 }

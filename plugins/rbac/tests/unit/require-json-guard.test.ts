@@ -1,6 +1,7 @@
 import { REQUEST_ERROR_CODES } from '@cod/shared';
 import type { ArgumentsHost, ExecutionContext } from '@nestjs/common';
-import { describe, expect, it } from 'vitest';
+import { Logger } from '@vendure/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JsonRequiredError, JsonRequiredFilter, RequireJsonGuard } from '../../api/require-json.guard';
 
 const contextOf = (method: string, contentType?: string, type = 'http'): ExecutionContext =>
@@ -21,6 +22,10 @@ const refusalOf = (context: ExecutionContext): unknown => {
 };
 
 describe('RequireJsonGuard (CSRF, D4981)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('lets safe methods through whatever their content type', () => {
     // Act
     const passed = ['GET', 'HEAD', 'OPTIONS', 'get'].map((method) => refusalOf(contextOf(method, 'text/plain')));
@@ -47,6 +52,8 @@ describe('RequireJsonGuard (CSRF, D4981)', () => {
       contextOf('DELETE', 'text/plain'),
       contextOf('PATCH', 'multipart/form-data; boundary=x'),
       contextOf('PUT', 'application/jsonp'),
+      contextOf('PATCH', 'application/json-patch+json'),
+      contextOf('DELETE'),
     ].map(refusalOf);
 
     // Assert
@@ -61,8 +68,15 @@ describe('RequireJsonGuard (CSRF, D4981)', () => {
     expect(passed).toBeNull();
   });
 
-  it('answers the refusal with 415 and the shared code, without the query string', () => {
+  it('answers the refusal with 415 and the shared code, without the query string, and logs its route template', () => {
     // Arrange
+    const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+    const request = {
+      url: '/orders/confirm/1?x=0555',
+      method: 'post',
+      headers: { 'content-type': 'text/plain' },
+      route: { path: '/orders/confirm/:id' },
+    };
     const sent: { status?: number; body?: unknown } = {};
     const res = {
       status: (status: number) => {
@@ -76,7 +90,7 @@ describe('RequireJsonGuard (CSRF, D4981)', () => {
     };
     const host = {
       getType: () => 'http',
-      switchToHttp: () => ({ getRequest: () => ({ url: '/orders/confirm/1?x=0555' }), getResponse: () => res }),
+      switchToHttp: () => ({ getRequest: () => request, getResponse: () => res }),
     } as unknown as ArgumentsHost;
 
     // Act
@@ -92,5 +106,8 @@ describe('RequireJsonGuard (CSRF, D4981)', () => {
         path: '/orders/confirm/1',
       },
     });
+    expect(warn.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown)).toEqual([
+      { event: 'request.json-required', route: '/orders/confirm/:id', method: 'POST', contentType: 'text' },
+    ]);
   });
 });
