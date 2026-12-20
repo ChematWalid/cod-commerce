@@ -52,13 +52,15 @@ const { server } = createPluginTestEnvironment({
   db: loadPluginTestDbConfig(process.env),
 });
 
-/** Resolves once a backend of this database waits on another transaction (here: on the unique index). */
-async function untilATransactionWaits(timeoutMs = 10_000): Promise<void> {
+/** Resolves once a backend runs an insert into `table` and waits on a lock (here: the unique index of the first save). */
+async function untilAnInsertWaits(table: string, timeoutMs = 10_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   const raw = server.app.get(TransactionalConnection).rawConnection;
   while (Date.now() < deadline) {
     const [row] = await raw.query<{ waiting: number }[]>(
-      "SELECT count(*)::int AS waiting FROM pg_locks WHERE NOT granted AND locktype = 'transactionid'",
+      `SELECT count(*)::int AS waiting FROM pg_stat_activity
+       WHERE wait_event_type = 'Lock' AND pid <> pg_backend_pid() AND query ILIKE $1`,
+      [`INSERT INTO "${table}"%`],
     );
     if ((row?.waiting ?? 0) > 0) return;
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -90,6 +92,7 @@ describe('spam settings and list upserts', () => {
   /** Runs `first` in a transaction that stays open, `second` in another; the second waits, then both commit. */
   async function racing<T>(
     scope: RequestTenantScope,
+    table: string,
     first: (txScope: RequestTenantScope) => Promise<unknown>,
     second: (txScope: RequestTenantScope) => Promise<T>,
   ): Promise<T> {
@@ -104,7 +107,7 @@ describe('spam settings and list upserts', () => {
     });
     await firstWrote;
     const waiting = inTx(scope, second);
-    await untilATransactionWaits();
+    await untilAnInsertWaits(table);
     release();
     const [, answer] = await Promise.all([open, waiting]);
     return answer;
@@ -125,6 +128,7 @@ describe('spam settings and list upserts', () => {
     // Act
     await racing(
       a,
+      'spam_settings',
       (tx) => settings().save(tx, STORE, FIRST),
       (tx) => settings().save(tx, STORE, SECOND),
     );
@@ -159,6 +163,7 @@ describe('spam settings and list upserts', () => {
     // Act
     const loser = await racing(
       a,
+      'spam_allowed_phone',
       (tx) => allowed().add(tx, PHONE),
       (tx) => allowed().add(tx, PHONE),
     );

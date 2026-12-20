@@ -10,6 +10,9 @@ import { type EntityTarget, type FindOptionsOrder, type FindOptionsWhere, LessTh
 import type { ListPage } from '../application/ports/spam-blocks.port';
 import type { SpamListEntry, SpamListStore } from '../application/ports/spam-lists.port';
 
+/** How many times an add tries before it gives up on a winner that keeps being deleted. */
+const ADD_ROUNDS = 2;
+
 /** A business-wide list row: its id, when it was added, and one text column holding the value. */
 type ListRow = TenantEntity & { id: string; createdAt: Date };
 
@@ -37,16 +40,15 @@ export class TypeOrmSpamList<E extends ListRow> implements SpamListStore {
     const sql =
       `INSERT INTO "${repository.metadata.tableName}" ("id", "businessId", "storeId", "${this.column}", "createdAt") ` +
       `VALUES ($1, $2, NULL, $3, $4) ON CONFLICT ("businessId", "${this.column}") DO NOTHING RETURNING "id"`;
-    const entry = { id: this.ids.next(), value, createdAt: new Date() };
-    const inserted = await repository.query<{ id: string }[]>(sql, [
-      entry.id,
-      scope.businessId,
-      value,
-      entry.createdAt,
-    ]);
-    if (inserted.length > 0) return entry;
-    // Deleted between the conflict and the read: add it again.
-    return (await this.find(scope, value)) ?? this.add(scope, value);
+    // A second round only when the winner was deleted between the conflict and the read.
+    for (let round = 0; round < ADD_ROUNDS; round += 1) {
+      const entry = { id: this.ids.next(), value, createdAt: new Date() };
+      const params = [entry.id, scope.businessId, value, entry.createdAt];
+      if ((await repository.query<{ id: string }[]>(sql, params)).length > 0) return entry;
+      const winner = await this.find(scope, value);
+      if (winner !== null) return winner;
+    }
+    throw new Error('A list entry kept vanishing between its conflict and its read');
   }
 
   async delete(scope: TenantScope, id: string): Promise<boolean> {
