@@ -18,7 +18,12 @@ export type MetricSource =
   | 'spam'
   | 'order-ops'
   | 'distribution'
-  | 'customers';
+  | 'customers'
+  | 'platform-webhooks'
+  | 'platform-outbox'
+  | 'platform-jobs'
+  | 'rate-limit'
+  | 'tenancy';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -110,6 +115,13 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'distribution', name: 'distribution_reclaims_total', unit: '', kind: 'counter' },
   { source: 'distribution', name: 'distribution_reclaim_run_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'distribution', name: 'distribution_settings_invalid_total', unit: '', kind: 'counter' },
+  // The P1-P3 platform counters of the phase-end gap fixes (P4 phase-end S3-S7), all on the platform meter.
+  { source: 'platform-webhooks', name: 'inbound_webhooks_total', unit: '', kind: 'counter' },
+  { source: 'platform-outbox', name: 'outbox_deliveries_total', unit: '', kind: 'counter' },
+  { source: 'platform-jobs', name: 'job_reconciler_requeued_total', unit: '', kind: 'counter' },
+  { source: 'platform-jobs', name: 'job_reconciler_exhausted_total', unit: '', kind: 'counter' },
+  { source: 'rate-limit', name: 'rate_limit_decisions_total', unit: '', kind: 'counter' },
+  { source: 'tenancy', name: 'tenancy_store_refusals_total', unit: '', kind: 'counter' },
 ];
 
 /** OTLP units the Prometheus translation spells out; `{…}` annotations are dropped. */
