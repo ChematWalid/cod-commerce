@@ -215,7 +215,8 @@ async function blockShots(page, T, lang, tag) {
   const dialog = byTestId(page, BLOCK_DIALOG_TEST_ID);
   await dialog.waitFor();
   const sentence = stemOf(T('customers.block-body'));
-  if (!(await dialog.innerText()).includes(sentence)) fail(`${tag}: the dialog lacks the refusal sentence "${sentence}"`);
+  if (!(await dialog.innerText()).includes(sentence))
+    fail(`${tag}: the dialog lacks the refusal sentence "${sentence}"`);
   const box = dialog.getByRole('checkbox');
   await box.click();
   if ((await box.getAttribute('aria-checked')) !== 'true') fail(`${tag}: the cancel box did not tick`);
@@ -227,7 +228,10 @@ async function blockShots(page, T, lang, tag) {
   if (!/[2٢]|طلبان/.test(result)) fail(`${tag}: the result does not count the 2 cancelled orders: ${result}`);
   proved('block result: blocked, and the 2 unshipped orders are counted as cancelled');
   await dashShoot(page, `dash-customer-block-result-${tag}`, lang);
-  await dialog.getByRole('button', { name: T('customers.close'), exact: true }).first().click();
+  await dialog
+    .getByRole('button', { name: T('customers.close'), exact: true })
+    .first()
+    .click();
   const badge = stemOf(T('customers.badge-blocked-reason')) || T('customers.badge-blocked');
   await page.getByText(badge, { exact: false }).first().waitFor();
   proved('after the block: the page shows the Blocked badge with its reason');
