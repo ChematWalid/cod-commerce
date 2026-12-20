@@ -57,6 +57,14 @@ export interface BuyerAddress {
   readonly count: number;
 }
 
+/** A buyer's contact on their latest order in the stores asked. */
+export interface BuyerContact {
+  readonly phoneE164: string;
+  readonly name: string;
+  readonly wilayaCode: string;
+  readonly communeOns: number;
+}
+
 interface StatsRow {
   readonly ordersCount: number;
   readonly inProgressCount: number;
@@ -162,6 +170,31 @@ export class BuyerOrders {
       this.orders.count(scope, where),
     ]);
     return { items: rows.map(orderViewOf), total };
+  }
+
+  /**
+   * The contact of each of `phones`' latest order in `storeIds` (newest first, then highest id), one per phone; a
+   * phone without an order there is left out. The customer list shows a store-limited viewer this, never the
+   * business-wide latest contact (D4722).
+   */
+  async contactsOf(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    phones: readonly string[],
+  ): Promise<BuyerContact[]> {
+    if (storeIds.length === 0 || phones.length === 0) return [];
+    return tenantQuery(scope, this.orders, 'o')
+      .distinctOn(['o.phoneE164'])
+      .select('o.phoneE164', 'phoneE164')
+      .addSelect('o.customerName', 'name')
+      .addSelect('o.wilayaCode', 'wilayaCode')
+      .addSelect('o.communeOns', 'communeOns')
+      .andWhere('o.phoneE164 IN (:...phones)', { phones: [...phones] })
+      .andWhere('o.storeId IN (:...storeIds)', { storeIds: [...storeIds] })
+      .orderBy('o.phoneE164')
+      .addOrderBy('o.createdAt', 'DESC')
+      .addOrderBy('o.id', 'DESC')
+      .getRawMany<BuyerContact>();
   }
 
   /** The addresses the buyer used in `storeIds`, most used first. */

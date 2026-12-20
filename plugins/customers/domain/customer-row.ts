@@ -49,6 +49,14 @@ export interface BuyerAddress {
   readonly count: number;
 }
 
+/** A buyer's contact on their latest order in some stores, as order-intake's reader answers it. */
+export interface BuyerContact {
+  readonly phoneE164: string;
+  readonly name: string;
+  readonly wilayaCode: string;
+  readonly communeOns: number;
+}
+
 /** A phone's ban as spam answers it. */
 export interface PhoneStanding {
   readonly reason: SpamBlockReason;

@@ -21,7 +21,8 @@ import {
 import { type CustomerQuery, type CustomerSight, listItemOf, searchOf } from '../domain/customer-record';
 import { CustomerPhoneSearchForbiddenError, CustomerStandingForbiddenError } from '../domain/errors';
 import { dayRangeIn } from '../domain/local-day';
-import type { BuyerBanPort } from './ports/customer-projection.port';
+import { visibleRecords } from './customer-access';
+import type { BuyerBanPort, BuyerOrdersPort } from './ports/customer-projection.port';
 import type {
   CustomerActivityPort,
   CustomerExportFile,
@@ -36,6 +37,8 @@ export interface CustomerListPorts {
   readonly files: CustomerExportFilesPort;
   /** Spam's ban rule, which decides who may learn a standing (D4718). */
   readonly bans: Pick<BuyerBanPort, 'mayBan'>;
+  /** The contact a store-limited caller sees (D4722). */
+  readonly orders: Pick<BuyerOrdersPort, 'contactsOf'>;
 }
 
 /** An export: its file, how many customers it holds, and whether the cap cut it (D4708). */
@@ -67,7 +70,8 @@ export class CustomerListService {
       (page - 1) * limit,
       limit,
     );
-    return { items: rows.map((row) => listItemOf(row, sees)), total, page, limit, standingVisible: sees.standing };
+    const visible = await visibleRecords(this.ports.orders, caller, rows);
+    return { items: visible.map((row) => listItemOf(row, sees)), total, page, limit, standingVisible: sees.standing };
   }
 
   /**
@@ -83,7 +87,8 @@ export class CustomerListService {
       CUSTOMERS_EXPORT_MAX,
     );
     const truncated = total > rows.length;
-    const cells = rows.map((row) => customerExportRowOf(row, sees));
+    const visible = await visibleRecords(this.ports.orders, caller, rows);
+    const cells = visible.map((row) => customerExportRowOf(row, sees));
     const file = await this.ports.files.write(query.format, CUSTOMERS_EXPORT_COLUMNS, cells);
     // Recorded once the file exists, so a failed write never logs an export.
     await this.ports.activity.record(caller.scope, {

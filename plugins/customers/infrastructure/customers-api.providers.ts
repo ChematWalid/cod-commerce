@@ -33,6 +33,9 @@ import { TypeOrmCustomerReads } from './customer-read.repository';
 import { OrderOpsCanceller } from './order-canceller.adapter';
 import { IntakeOrderReach } from './order-reach.adapter';
 
+/** What the list is built over, in `inject` order. */
+type ListDeps = [CustomerReadStore, CustomerActivityPort, CustomerExportFilesPort, BuyerBanPort, BuyerOrdersPort];
+
 /** What the detail is built over, in `inject` order. */
 type DetailDeps = [
   CustomerReadStore,
@@ -66,15 +69,9 @@ export const CUSTOMERS_API_PROVIDERS: Provider[] = [
   { provide: CUSTOMER_EXPORT_FILES, useClass: CustomerExportFilesAdapter },
   {
     provide: CustomerListService,
-    useFactory: (
-      ...[customers, activity, files, bans]: [
-        CustomerReadStore,
-        CustomerActivityPort,
-        CustomerExportFilesPort,
-        BuyerBanPort,
-      ]
-    ) => new CustomerListService({ customers, activity, files, bans }),
-    inject: [CUSTOMER_READS, CUSTOMER_ACTIVITY, CUSTOMER_EXPORT_FILES, BUYER_BANS],
+    useFactory: (...[customers, activity, files, bans, orders]: ListDeps) =>
+      new CustomerListService({ customers, activity, files, bans, orders }),
+    inject: [CUSTOMER_READS, CUSTOMER_ACTIVITY, CUSTOMER_EXPORT_FILES, BUYER_BANS, BUYER_ORDERS],
   },
   {
     provide: BuyerStandings,

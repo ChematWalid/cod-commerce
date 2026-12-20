@@ -7,6 +7,7 @@ import {
   type SpamBlockReason,
   type StoreId,
 } from '@cod/shared';
+import type { BuyerContact } from './customer-row';
 import type { DayRange } from './local-day';
 
 /** A `cod_customer` row as the read side sees it (D4700). */
@@ -61,6 +62,23 @@ export function searchOf(search: string | undefined): Pick<CustomerQuery, 'phone
   const digits = search.replace(NOT_DIGIT, '');
   const { trunkPrefix } = BUYER_PHONE_FORMAT;
   return { phoneDigits: digits.startsWith(trunkPrefix) ? digits.slice(trunkPrefix.length) : digits, nameText: null };
+}
+
+/**
+ * `records` with the contact of each one's latest order in the viewer's stores (D4722): the row holds the latest
+ * order's contact business-wide, which a store-limited viewer must not see; a record without an order there gets none.
+ */
+export function withContacts(records: readonly CustomerRecord[], contacts: readonly BuyerContact[]): CustomerRecord[] {
+  const byPhone = new Map(contacts.map((contact) => [contact.phoneE164, contact]));
+  return records.map((record) => {
+    const contact = byPhone.get(record.phoneE164);
+    return {
+      ...record,
+      name: contact?.name ?? null,
+      wilayaCode: contact?.wilayaCode ?? null,
+      communeOns: contact?.communeOns ?? null,
+    };
+  });
 }
 
 /** The phone as the caller may see it (D4703). */

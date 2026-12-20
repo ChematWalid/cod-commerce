@@ -125,6 +125,22 @@ describe('customer detail (D4703, D4710)', () => {
     expect([viewer.isBanned, viewer.banReason, viewer.mayBlock]).toEqual([true, 'abusive', false]);
   });
 
+  it("answers a one-store viewer the contact of the latest order in its stores, never another store's (D4722)", async () => {
+    // Arrange
+    const { service } = detailWorld([
+      aBuyerOrder(A.businessId, S1, PHONE, { name: 'Sara', wilayaCode: '31', communeOns: 3101 }),
+      aBuyerOrder(A.businessId, S2, PHONE, { name: 'Nadia' }),
+    ]);
+
+    // Act
+    const limited = await service.detail(aCaller({ view: [S1] }), '7001', query());
+    const all = await service.detail(aCaller({ view: [S1, S2] }), '7001', query());
+
+    // Assert
+    expect(limited).toMatchObject({ name: 'Sara', wilayaCode: '31', communeOns: 3101 });
+    expect(all).toMatchObject({ name: 'Amina', wilayaCode: '16' });
+  });
+
   it('answers not found for a customer outside the caller stores and an unknown id', async () => {
     // Arrange
     const world = listWorld([aRecord({ storeIds: [S1] })]);

@@ -7,17 +7,19 @@ import {
   CustomerStandingForbiddenError,
 } from '../../domain/errors';
 import { buyerBansFake } from '../fakes/buyer-bans';
-import { aCaller, aRecord, listWorld, S1, S2 } from '../fakes/customer-records';
+import { aBuyerOrder, buyerOrdersFake, type FakeBuyerOrder } from '../fakes/buyer-orders';
+import { A, aCaller, aRecord, listWorld, S1, S2 } from '../fakes/customer-records';
 
 const listQuery = (query: Record<string, string> = {}) => customerListQuerySchema.parse(query);
 const exportQuery = (query: Record<string, string> = {}) => customerExportQuerySchema.parse(query);
 
-const serviceOf = (world: ReturnType<typeof listWorld>) =>
+const serviceOf = (world: ReturnType<typeof listWorld>, orders: FakeBuyerOrder[] = []) =>
   new CustomerListService({
     customers: world.customers,
     activity: world.activity,
     files: world.files,
     bans: buyerBansFake(),
+    orders: buyerOrdersFake(orders),
   });
 
 const BOTH = [S1, S2];
@@ -99,6 +101,43 @@ describe('customers list (D4703, D4708, D4710)', () => {
       limit: 20,
     });
     expect(page).toMatchObject({ page: 3, limit: 20, total: 1 });
+  });
+});
+
+describe("customers contact in the viewer's stores (D4722)", () => {
+  const PHONE = '+213555123411';
+  const record = aRecord({ storeIds: [S1, S2], name: 'Nadia', wilayaCode: '16', communeOns: 1601 });
+  const orders = (): FakeBuyerOrder[] => [
+    aBuyerOrder(A.businessId, S1, PHONE, { name: 'Sara', wilayaCode: '31', communeOns: 3101 }),
+    aBuyerOrder(A.businessId, S2, PHONE, { name: 'Nadia' }),
+  ];
+
+  it("lists and exports a one-store viewer the contact of the customer's latest order in its stores", async () => {
+    // Arrange
+    const world = listWorld([record]);
+    const service = serviceOf(world, orders());
+
+    // Act
+    const page = await service.list(aCaller({ view: [S1] }), listQuery());
+    await service.export(aCaller({ view: [S1] }), exportQuery());
+
+    // Assert
+    expect(page.items[0]).toMatchObject({ name: 'Sara', wilayaCode: '31', communeOns: 3101 });
+    expect(world.written[0]?.rows[0]?.slice(0, 4)).toEqual(['Sara', '0555 •• •• 11', '31', '3101']);
+  });
+
+  it('answers no contact when none of its orders is in the viewer stores, and the row to a business-wide viewer', async () => {
+    // Arrange
+    const world = listWorld([record]);
+    const service = serviceOf(world, orders().slice(1));
+
+    // Act
+    const none = await service.list(aCaller({ view: [S1] }), listQuery());
+    const all = await service.list(aCaller({ view: BOTH }), listQuery());
+
+    // Assert
+    expect(none.items[0]).toMatchObject({ name: null, wilayaCode: null, communeOns: null });
+    expect(all.items[0]).toMatchObject({ name: 'Nadia', wilayaCode: '16' });
   });
 });
 
@@ -188,6 +227,7 @@ describe('customers export (D4708)', () => {
       activity: world.activity,
       files: { write: () => Promise.reject(new Error('disk full')) },
       bans: buyerBansFake(),
+      orders: buyerOrdersFake([]),
     });
 
     // Act

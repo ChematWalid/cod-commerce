@@ -13,7 +13,7 @@ import { detailOf, type CustomerOrderParts, orderPageOf } from '../domain/custom
 import { banAuthorityOf, type CustomerCaller, mayBlockOf, seesPhones, seesStanding } from '../domain/customer-reach';
 import type { CustomerRecord } from '../domain/customer-record';
 import { CustomerNotFoundError } from '../domain/errors';
-import { customerWithin } from './customer-access';
+import { customerWithin, visibleRecords } from './customer-access';
 import type { BuyerBanPort, BuyerOrdersPort, CustomerTransactions } from './ports/customer-projection.port';
 import type {
   CustomerActivityPort,
@@ -25,7 +25,7 @@ import type {
 /** What the detail and the note read and write through. */
 export interface CustomerDetailPorts {
   readonly customers: CustomerReadStore;
-  readonly orders: Pick<BuyerOrdersPort, 'ordersOf' | 'addressesOf'>;
+  readonly orders: Pick<BuyerOrdersPort, 'ordersOf' | 'addressesOf' | 'contactsOf'>;
   readonly reach: OrderReachPort;
   readonly cancels: Pick<OrderCancellerPort, 'cancelStoresOf'>;
   readonly transactions: CustomerTransactions;
@@ -44,7 +44,8 @@ export class CustomerDetailService {
 
   /** The detail of customer `id`. @throws CustomerNotFoundError, CustomersForbiddenError */
   async detail(caller: CustomerCaller, id: string, query: CustomerDetailQuery): Promise<CustomerDetailView> {
-    const record = await customerWithin(this.ports.customers, caller, id, caller.reach.view);
+    const found = await customerWithin(this.ports.customers, caller, id, caller.reach.view);
+    const [record = found] = await visibleRecords(this.ports.orders, caller, [found]);
     const stores = await this.ports.reach.fullStoresOf(caller.scope);
     const parts = await this.orderParts(caller, stores, record, query);
     const { reach } = caller;

@@ -134,6 +134,26 @@ describe('buyer orders reader', () => {
     ]);
   });
 
+  it("answers each phone's latest contact within the stores asked, never another store's or business's", async () => {
+    // Arrange
+    const { a, b } = fixtures;
+    const phone = '+213661000045';
+    const onlyS2 = '+213661000046';
+    await kit.seedOrder(a, a.stores[0], { phone, name: 'Sara', communeOns: 1602, at: '2026-05-01T00:00:00Z' });
+    await kit.seedOrder(a, a.stores[1], { phone, name: 'Nadia', communeOns: 1603, at: '2026-06-01T00:00:00Z' });
+    await kit.seedOrder(a, a.stores[1], { phone: onlyS2, name: 'Lina' });
+    await kit.seedOrder(b, b.stores[0], { phone, name: 'Other', at: '2026-07-01T00:00:00Z' });
+    const scope = await kit.scopeOf(a);
+
+    // Act
+    const inS1 = await reader().contactsOf(scope, [a.stores[0].id], [phone, onlyS2]);
+    const inBoth = await reader().contactsOf(scope, [a.stores[0].id, a.stores[1].id], [phone]);
+
+    // Assert
+    expect(inS1).toEqual([{ phoneE164: phone, name: 'Sara', wilayaCode: '16', communeOns: 1602 }]);
+    expect(inBoth).toEqual([{ phoneE164: phone, name: 'Nadia', wilayaCode: '16', communeOns: 1603 }]);
+  });
+
   it("finds an order's phone in its business only", async () => {
     // Arrange
     const { a, b } = fixtures;

@@ -2,6 +2,7 @@ import type { SpamBlockReason, TenantScope } from '@cod/shared';
 import type { BanAuthority } from '../../domain/customer-reach';
 import type {
   BuyerAddress,
+  BuyerContact,
   BuyerCounts,
   BuyerOrderPage,
   BuyerOrderQuery,
@@ -25,6 +26,12 @@ export interface BuyerOrdersPort {
     phoneE164: string,
     query: BuyerOrderQuery,
   ): Promise<BuyerOrderPage>;
+  /** The contact of each phone's latest order in `storeIds`; a phone without one there is left out. */
+  contactsOf(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    phones: readonly string[],
+  ): Promise<readonly BuyerContact[]>;
   /** The addresses the buyer used in `storeIds`, most used first. */
   addressesOf(scope: TenantScope, storeIds: readonly string[], phoneE164: string): Promise<readonly BuyerAddress[]>;
 }

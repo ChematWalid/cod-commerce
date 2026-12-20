@@ -14,6 +14,7 @@ const suite = customersSuite(954, {
 });
 
 const PHONE = '+213555123411';
+const MOVED_PHONE = '+213661000177';
 const fieldsOf = (body: unknown): Record<string, unknown> => body as Record<string, unknown>;
 const storesOf = (body: unknown): unknown[] =>
   (fieldsOf(body)['orders'] as { items: { storeId: string }[] }).items.map((order) => order.storeId);
@@ -34,6 +35,12 @@ describe('GET and PATCH /customers/:id (D4703, D4710)', () => {
     ids['both'] = await suite.kit.plant({ business: a, stores: [s1, s2], phone: PHONE, columns });
     ids['s1'] = await suite.kit.plant({ business: a, stores: [s1], phone: '+213661000101' });
     ids['theirs'] = await suite.kit.plant({ business: b, stores: [b.stores[0]], phone: PHONE });
+    orders.push(
+      aBuyerOrder(a.businessId, s1.id, MOVED_PHONE, { name: 'Sara', wilayaCode: '31', communeOns: 3101 }),
+      aBuyerOrder(a.businessId, s2.id, MOVED_PHONE, { name: 'Nadia' }),
+    );
+    const latest = { name: 'Nadia', wilayaCode: '16', communeOns: 1601 };
+    ids['moved'] = await suite.kit.plant({ business: a, stores: [s1, s2], phone: MOVED_PHONE, columns: latest });
   });
 
   it('answers the owner the KPIs, both stores’ orders, the addresses and the full phone', async () => {
@@ -66,6 +73,28 @@ describe('GET and PATCH /customers/:id (D4703, D4710)', () => {
     // Assert
     expect(storesOf(answer.body)).toEqual([a.stores[1].id]);
     expect(fieldsOf(answer.body)).toMatchObject({ phone: '0555 •• •• 11', phoneVisible: false });
+  });
+
+  it("never shows a store-1 member the contact of the customer's store-2 order: list, detail, export (D4722)", async () => {
+    // Arrange
+    const { a } = suite.fixtures;
+    await suite.kit.signInAsMember(a, ['orders.customers.view'], [a.stores[0]]);
+    const id = ids['moved'] ?? '';
+
+    // Act
+    const list = await suite.kit.rest('GET', '/customers');
+    const detail = await suite.kit.rest('GET', `/customers/${id}`);
+    const file = new TextDecoder().decode((await suite.kit.restRaw('GET', '/customers/export')).bytes);
+    await suite.kit.asOwner(a);
+    const owner = await suite.kit.rest('GET', `/customers/${id}`);
+
+    // Assert
+    const item = (list.body as { items: Record<string, unknown>[] }).items.find((row) => row['id'] === id);
+    expect(item).toMatchObject({ name: 'Sara', wilayaCode: '31', communeOns: 3101 });
+    expect(fieldsOf(detail.body)).toMatchObject({ name: 'Sara', wilayaCode: '31', communeOns: 3101 });
+    expect(file).toContain('Sara');
+    expect(file).not.toContain('Nadia');
+    expect(fieldsOf(owner.body)).toMatchObject({ name: 'Nadia', wilayaCode: '16' });
   });
 
   it('answers 404 for a customer outside the viewer’s stores, another business’s, and an id of none', async () => {

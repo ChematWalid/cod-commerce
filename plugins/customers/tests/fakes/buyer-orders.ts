@@ -6,6 +6,7 @@ import type { BuyerAddress, BuyerOrder } from '../../domain/customer-row';
 export interface FakeBuyerOrder extends BuyerOrder {
   readonly businessId: string;
   readonly phone: string;
+  readonly name: string;
   readonly wilayaCode: string;
   readonly communeOns: number;
   readonly deliveryType: string;
@@ -31,6 +32,7 @@ export function aBuyerOrder(
     createdAt: new Date(Date.UTC(2026, 11, 1, 0, next)),
     itemCount: 1,
     total: 2500,
+    name: 'Amina',
     wilayaCode: '16',
     communeOns: 1601,
     deliveryType: 'home',
@@ -64,6 +66,15 @@ export function buyerOrdersFake(orders: FakeBuyerOrder[]): BuyerOrdersPort {
     phoneOf: (scope, id) =>
       Promise.resolve(orders.find((o) => o.id === id && o.businessId === scope.businessId)?.phone ?? null),
     phonesAfter: () => Promise.resolve([]),
+    contactsOf(scope, storeIds, phones) {
+      const contacts = phones.flatMap((phone) => {
+        const [latest] = of(scope, storeIds, phone);
+        if (latest === undefined) return [];
+        const { name, wilayaCode, communeOns } = latest;
+        return [{ phoneE164: phone, name, wilayaCode, communeOns }];
+      });
+      return Promise.resolve(contacts);
+    },
     ordersOf(scope, storeIds, phone, query) {
       const matching = of(scope, storeIds, phone).filter((o) => query.states?.includes(o.status) ?? true);
       const items = matching.slice(query.offset, query.offset + query.limit).map(viewOf);
