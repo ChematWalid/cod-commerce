@@ -2,13 +2,7 @@ import type { IForbiddenRuleType } from 'dependency-cruiser' with { 'resolution-
 import { DISTRIBUTION_TEST_KITS_RULE, DISTRIBUTION_TESTS } from './distribution-test-kits-rule';
 import { featureEntryInfraOnly } from './feature-entry-rule';
 import { INTAKE_TEST_KITS_RULE } from './intake-test-kits-rule';
-import {
-  ORDER_INTAKE_ENTRY,
-  ORDER_LANE_ENTRY_RULES,
-  ORDER_OPS_ENTRY,
-  SPAM_ENTRY,
-  TEAM_ENTRY,
-} from './order-lane-entries';
+import { ORDER_INTAKE_ENTRY, ORDER_LANE_ENTRY_ALLOW, ORDER_LANE_ENTRY_RULES } from './order-lane-entries';
 
 /** Framework modules that domain code and `@cod/shared` never depend on, resolved or not (CLAUDE.md §3a.1). */
 const FRAMEWORK_MODULES = '^(@nestjs|@vendure)/|^typeorm(/|$)|node_modules/(@nestjs|@vendure|typeorm)/';
@@ -126,9 +120,7 @@ export const ARCHITECTURE_RULES: IForbiddenRuleType[] = [
         GEO_ENTRY,
         DELIVERY_PRICING_ENTRY,
         `${ORDER_INTAKE_ENTRY}|^plugins/order-intake/tests/integration/`,
-        SPAM_ENTRY,
-        ORDER_OPS_ENTRY,
-        TEAM_ENTRY,
+        ...ORDER_LANE_ENTRY_ALLOW,
         `^plugins/${SHELL_API_FILE}$`,
       ],
     },
