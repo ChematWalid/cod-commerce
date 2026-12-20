@@ -69,9 +69,11 @@ export class OrderIntakeController {
     const receivedAt = new Date();
     const { businessId, storeId } = storefrontStoreOf(ctx);
     const draft = parseIntakeDraft(body);
+    // Read before the measured call: an unsigned request is a store refusal (404), not an intake that failed.
+    const client = intakeClientOf(request);
     const result = await this.signals.measure(() =>
       this.intake.accept(asOperationContext(ctx), { businessId, storeId }, draft, {
-        client: intakeClientOf(request),
+        client,
         receivedAt,
         ...(draft.turnstileToken === undefined ? {} : { turnstileToken: draft.turnstileToken }),
       }),
