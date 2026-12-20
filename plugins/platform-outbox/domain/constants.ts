@@ -5,6 +5,9 @@ export const OUTBOX_LOG_CONTEXT = 'PlatformOutbox';
 export const OUTBOX_METER_NAME = 'cod-platform';
 export const OUTBOX_DELIVERIES_METRIC = 'outbox_deliveries_total';
 
+/** The `result` label values of {@link OUTBOX_DELIVERIES_METRIC}. */
+export const DELIVERY_RESULTS = ['ok', 'failed', 'parked'] as const;
+
 /** The tables of the outbox (D106). */
 export const OUTBOX_EVENT_TABLE = 'outbox_event';
 export const OUTBOX_DELIVERY_TABLE = 'outbox_delivery';

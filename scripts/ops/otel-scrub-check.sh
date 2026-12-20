@@ -36,8 +36,8 @@ const { CLIENT_IP, PHONE, EMAIL, SESSION_TOKEN, VERIFY_TOKEN } = process.env;
 const now = BigInt(Date.now()) * 1_000_000n;
 const str = (key, value) => ({ key, value: { stringValue: value } });
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
-const span = (name, attributes, events = []) => ({
-  traceId: hex(16), spanId: hex(8), name, kind: 3, status: { code: 2 },
+const span = (name, attributes, events = [], message = undefined) => ({
+  traceId: hex(16), spanId: hex(8), name, kind: 3, status: { code: 2, ...(message === undefined ? {} : { message }) },
   startTimeUnixNano: String(now), endTimeUnixNano: String(now + 2_000_000n), attributes, events,
 });
 const sessionKey = `vendure-session-cache:${SESSION_TOKEN}`;
@@ -53,7 +53,9 @@ const traces = { resourceSpans: [{ resource, scopeSpans: [{ scope: { name: 'scru
   span(`POST ${verifyPath}`, [str('http.target', verifyPath), str('url.path', verifyPath),
     str('url.full', `http://api:3000${verifyPath}`)]),
   span('validate', [], [{ timeUnixNano: String(now + 1_000_000n), name: 'exception',
-    attributes: [str('exception.message', `invalid phone ${PHONE} for ${EMAIL} from ${CLIENT_IP}`)] }]),
+    attributes: [str('exception.message', `invalid phone ${PHONE} for ${EMAIL} from ${CLIENT_IP}`),
+      str('exception.stacktrace', `ValidationError: invalid phone ${PHONE} for ${EMAIL} from ${CLIENT_IP}\n    at check (/app/check.js:1:1)`)] }],
+    `failed for ${EMAIL} (${PHONE}) from ${CLIENT_IP}`),
 ] }] }] };
 const logs = { resourceLogs: [{ resource, scopeLogs: [{ scope: { name: 'scrub-check' }, logRecords: [{
   timeUnixNano: String(now), severityText: 'INFO', severityNumber: 9,
@@ -84,7 +86,7 @@ for _ in $(seq 1 30); do
   sleep 2
 done
 
-printed="$(grep -E -- '-> (db\.statement|db\.query\.text|cache\.key|key|exception\.message|http\.target|url\.path|url\.full|Name):|Name +:|^Body:|[[:space:]]Body:' <<<"$logs" |
+printed="$(grep -E -- '-> (db\.statement|db\.query\.text|cache\.key|key|exception\.message|exception\.stacktrace|http\.target|url\.path|url\.full|Name):|Name +:|^Body:|[[:space:]]Body:' <<<"$logs" |
   sed -E 's/^[[:space:]]+//')"
 failures=()
 grep -qF "$CLIENT_IP" <<<"$logs" && failures+=("the client address $CLIENT_IP got through")
@@ -103,6 +105,8 @@ grep -qF "$VERIFY_TOKEN" <<<"$logs" && failures+=('an e-mail verification token 
 grep -qF "phone = '?'" <<<"$logs" || failures+=('the SQL literal was not replaced')
 grep -qF -- '-> exception.message: Str(invalid phone <phone> for <email> from <ip>)' <<<"$logs" ||
   failures+=('the exception.message of the span event was not redacted (S12)')
+grep -qF -- '-> exception.stacktrace: Str(ValidationError: invalid phone <phone> for <email> from <ip>' <<<"$logs" ||
+  failures+=('the exception.stacktrace of the span event was not redacted (S12)')
 grep -qF 'Body: Str(order placed for <phone> (<phone>) by <email> from <ip>; /auth/verify-email/:token)' <<<"$logs" ||
   failures+=('the log message was not redacted')
 
@@ -118,7 +122,7 @@ mkdir -p "$(dirname "$OUT")"
   echo "- postgresql span, \`db.statement\` with a quoted phone literal"
   echo "- CacheService.get span, \`cache.key\` = \`vendure-session-cache:<session token>\`, and its \`cache.hit\` event"
   echo "- \`POST /auth/verify-email/<token>\` span with the token in \`http.target\`, \`url.path\` and \`url.full\`"
-  echo '- a span event `exception` whose `exception.message` holds a phone number, an e-mail and a client address (S12)'
+  echo '- a span event `exception` whose `exception.message` and `exception.stacktrace`, and its span'"'"'s status message, hold a phone number, an e-mail and a client address (S12)'
   echo '- log record whose message holds a phone number (two forms), an e-mail, a client address and a verify-email path'
   echo
   echo '## What the debug exporter printed'

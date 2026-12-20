@@ -52,6 +52,38 @@ describe('the reconciler counters (S3)', () => {
   });
 });
 
+describe('the reconciler counters when a source cannot record (S3)', () => {
+  it('counts nothing for rows the source failed to record, since the next run finds them again', async () => {
+    // Arrange
+    const seen: string[] = [];
+    const rows = [jobOf('a', 'order-effects', 0)];
+    const source: ReconcileSource = {
+      name: 'test',
+      findDue: () => Promise.resolve(rows.splice(0)),
+      markEnqueued: () => Promise.reject(new Error('db down')),
+      markExhausted: () => Promise.resolve(),
+    };
+    const reconciler = new JobReconciler({
+      presence: {
+        stateOf: () => Promise.resolve('missing'),
+        dueAtOf: () => Promise.resolve(null),
+        remove: () => Promise.resolve(),
+      },
+      queues: { add: () => Promise.resolve() },
+      clock: new ManualClock(),
+      logger: { error: () => undefined, warn: () => undefined },
+      meter: { counted: (queue) => seen.push(queue) },
+    });
+    reconciler.registerSource(source);
+
+    // Act
+    await reconciler.reconcile(NOW);
+
+    // Assert
+    expect(seen).toEqual([]);
+  });
+});
+
 describe('OtelReconcileMeter', () => {
   const counted: { name: string; value: number; labels: unknown }[] = [];
 

@@ -131,6 +131,23 @@ describe('PlatformGaugesService', () => {
     // Assert
     expect(valueOf(readings, 'intake_spool_length')).toBeUndefined();
     expect(valueOf(readings, 'outbox_pending')).toBe(0);
-    expect(sources.errors).toEqual([expect.stringContaining('intake spool gauges')]);
+    expect(sources.errors).toEqual([
+      expect.stringContaining('intake spool gauges'),
+      expect.stringContaining('intake spool dead-letter gauges'),
+    ]);
+  });
+
+  it('keeps the spool length when only the dead-letter read fails', async () => {
+    // Arrange
+    const sources = fakeSources({
+      spool: { length: () => Promise.resolve(5), deadLetterLength: () => Promise.reject(new Error('closed')) },
+    });
+
+    // Act
+    const readings = await new PlatformGaugesService(sources).read();
+
+    // Assert
+    expect(valueOf(readings, 'intake_spool_length')).toBe(5);
+    expect(valueOf(readings, 'intake_spool_dead_letter_length')).toBeUndefined();
   });
 });

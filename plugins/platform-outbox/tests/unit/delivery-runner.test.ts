@@ -37,7 +37,7 @@ function runnerWhoseHandlerThrows(error: Error | undefined): DeliveryRunner {
   const environment: OutboxEnvironment = {
     logger: { error: () => undefined, warn: () => undefined },
     clock: { now: () => 0 },
-    meter: { delivered: (consumer, result) => ends.push([consumer, result]) },
+    meter: { delivered: (consumer, result) => ends.push([consumer, result]), seed: () => undefined },
   };
   return new DeliveryRunner(ports, registry, environment);
 }

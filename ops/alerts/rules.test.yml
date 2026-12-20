@@ -827,6 +827,23 @@ tests:
         alertname: OutboxDeliveriesParked
         exp_alerts: []
 
+  - name: The first parked delivery after bootstrap notifies (the worker seeds every result at 0)
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{job="cod/cod-worker", consumer="capi-purchase", result="parked"}'
+        values: '0 0 1x40'
+      - series: 'outbox_deliveries_total{job="cod/cod-worker", consumer="capi-purchase", result="ok"}'
+        values: '0+5x42'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: OutboxDeliveriesParked
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: An outbox delivery was parked
+              description: A consumer gave up on an event. Find the consumer on the Platform signals dashboard, then docs/ops/runbook.md "Platform alerts".
+
   - name: Partition maintenance stalls after a missed daily run
     interval: 1m
     input_series:
@@ -902,7 +919,7 @@ tests:
   - name: A daily retention purge stalls after two missed runs
     interval: 1m
     input_series:
-      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="account-token-purge"}'
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="abandoned-checkout-purge"}'
         values: '170000+600x60'
     alert_rule_test:
       - eval_time: 5m
@@ -913,7 +930,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: notify
-              task: account-token-purge
+              task: abandoned-checkout-purge
             exp_annotations:
               summary: A purge that keeps buyer data to its retention has not succeeded on time
               description: Data stays past its policy. Check the worker logs for the task id, then docs/ops/runbook.md "Platform alerts".

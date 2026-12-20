@@ -91,10 +91,10 @@ export class JobReconciler {
         this.logFailure(`Reconciler could not requeue ${job.data.jobId} of ${source.name}`, error);
       }
     }
-    await this.record(source, 'markEnqueued', readded, now);
-    await this.record(source, 'markExhausted', exhausted, now);
-    this.count(readded, 'requeued');
-    this.count(exhausted, 'exhausted');
+    // Counted only once the source recorded the outcome: a failed record leaves the rows for the next run, which would
+    // count the same rows again.
+    if (await this.record(source, 'markEnqueued', readded, now)) this.count(readded, 'requeued');
+    if (await this.record(source, 'markExhausted', exhausted, now)) this.count(exhausted, 'exhausted');
     return { readded, exhausted };
   }
 
@@ -104,18 +104,20 @@ export class JobReconciler {
     for (const [queue, count] of perQueue) this.deps.meter?.counted(queue, outcome, count);
   }
 
-  /** A source that cannot record an outcome is logged; the next run finds the rows again. */
+  /** A source that cannot record an outcome is logged; the next run finds the rows again. True when recorded. */
   private async record(
     source: ReconcileSource,
     method: 'markEnqueued' | 'markExhausted',
     jobs: readonly DueJob[],
     now: Date,
-  ): Promise<void> {
-    if (jobs.length === 0) return;
+  ): Promise<boolean> {
+    if (jobs.length === 0) return false;
     try {
       await source[method](jobs, now);
+      return true;
     } catch (error: unknown) {
       this.logFailure(`Reconciler could not record ${method} for ${source.name}`, error);
+      return false;
     }
   }
 

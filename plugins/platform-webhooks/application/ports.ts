@@ -1,5 +1,5 @@
 import type { BusinessId, TenantScope } from '@cod/shared';
-import type { GatewayOutcome } from '../domain/gateway-outcome';
+import type { ReceiveResult } from '../domain/gateway-outcome';
 import type { InboundJobData, InboundStatus } from '../domain/inbound-webhook-handler';
 
 /** Whether an operational flag is on; the adapter reads the operational flags (D116). */
@@ -122,7 +122,8 @@ export interface InboundIdSource {
 
 /** Counts what the gateway answered, by provider and outcome (S6). */
 export interface InboundReceiveMeter {
-  received(provider: string, outcome: GatewayOutcome): void;
+  /** One request ended as `outcome`; `provider` is the path segment, labelled only when the outcome vouches for it. */
+  received(provider: string, outcome: ReceiveResult): void;
 }
 
 /** What the services need of their surroundings. */

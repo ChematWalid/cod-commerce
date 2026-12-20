@@ -51,7 +51,10 @@ export class WebhookController {
       rawBody: Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0),
       contentType: req.headers['content-type'] ?? '',
     };
-    const outcome = await this.gateway.receive(provider, accountKey, request, new Date());
+    const outcome = await this.gateway.receive(provider, accountKey, request, new Date()).catch((error: unknown) => {
+      this.meter.received(provider, 'error');
+      throw error;
+    });
     this.meter.received(provider, outcome);
     res.status(STATUS[outcome]);
     if (outcome === 'disabled') res.setHeader('Retry-After', String(WEBHOOK_RETRY_AFTER_SECONDS));

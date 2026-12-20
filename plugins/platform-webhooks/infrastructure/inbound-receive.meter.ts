@@ -2,7 +2,7 @@ import { type Counter, metrics } from '@opentelemetry/api';
 import { Injectable } from '@nestjs/common';
 import type { InboundReceiveMeter } from '../application/ports';
 import { INBOUND_WEBHOOKS_METRIC, WEBHOOKS_METER_NAME } from '../domain/constants';
-import { type GatewayOutcome, providerLabelOf } from '../domain/gateway-outcome';
+import { providerLabelOf, type ReceiveResult } from '../domain/gateway-outcome';
 
 /**
  * {@link InboundReceiveMeter} as the OTel counter `inbound_webhooks_total{provider,result}` on the platform meter
@@ -13,12 +13,11 @@ import { type GatewayOutcome, providerLabelOf } from '../domain/gateway-outcome'
 export class OtelInboundReceiveMeter implements InboundReceiveMeter {
   private counter: Counter | undefined;
 
-  received(provider: string, outcome: GatewayOutcome): void {
-    this.counter ??= metrics
-      .getMeter(WEBHOOKS_METER_NAME)
-      .createCounter(INBOUND_WEBHOOKS_METRIC, {
-        description: 'Inbound webhook requests by provider and gateway outcome',
-      });
+  /** Adds one to the counter under the vouched provider (or `unknown`) and the outcome. */
+  received(provider: string, outcome: ReceiveResult): void {
+    this.counter ??= metrics.getMeter(WEBHOOKS_METER_NAME).createCounter(INBOUND_WEBHOOKS_METRIC, {
+      description: 'Inbound webhook requests by provider and gateway outcome',
+    });
     this.counter.add(1, { provider: providerLabelOf(provider, outcome), result: outcome });
   }
 }

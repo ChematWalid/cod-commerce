@@ -9,6 +9,7 @@ import { HostInvalidator } from './host-invalidator';
 import { LruHostCache } from './lru';
 import { PlatformStoreLookup } from './platform-store-lookup';
 import { HOST_CACHE_REDIS_OPTIONS, ValkeyHostCache } from './valkey-host-cache';
+import { faultLine } from './error-class';
 
 const LOG_CONTEXT = 'HostResolution';
 
@@ -23,7 +24,7 @@ export interface HostResolutionOptions {
 function connect(redisUrl: string, options: RedisOptions): Redis {
   const redis = new Redis(redisUrl, options);
   redis.on('error', (error: Error) => {
-    Logger.warn(`Valkey: ${error.message}`, LOG_CONTEXT);
+    Logger.warn(faultLine('tenancy.valkey.host_cache.error', error), LOG_CONTEXT);
   });
   return redis;
 }

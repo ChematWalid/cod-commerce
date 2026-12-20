@@ -1,4 +1,5 @@
 import type { BusinessId, JobAttempt, OutboxPayload, QueueName, TenantScope } from '@cod/shared';
+import type { DELIVERY_RESULTS } from '../domain/constants';
 import type { DeliveryStatus } from '../domain/delivery-status';
 import type {
   OutboxDeliveryJobData,
@@ -108,11 +109,17 @@ export interface OutboxEnvironment {
 }
 
 /** How a delivery ended: handled, out of attempts, or parked by its consumer. */
-export type DeliveryResult = 'ok' | 'failed' | 'parked';
+export type DeliveryResult = (typeof DELIVERY_RESULTS)[number];
 
 /** Counts delivery ends by consumer and result. */
 export interface OutboxDeliveryMeter {
+  /** One delivery of `consumer` ended as `result`. */
   delivered(consumer: string, result: DeliveryResult): void;
+  /**
+   * Starts every `consumer` × result series at 0. A counter series that first appears at 1 has no `increase()`, so
+   * the first parked delivery would never fire its alert.
+   */
+  seed(consumers: readonly string[]): void;
 }
 
 /** A pending event as the sweeper sees it: a key and its business, nothing of the payload. */

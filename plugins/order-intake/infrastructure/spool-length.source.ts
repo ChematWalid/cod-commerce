@@ -14,6 +14,7 @@ export class IntakeSpoolLength implements IntakeSpoolLengthSource {
     return this.spool.length();
   }
 
+  /** The dead-letter stream's length: orders the replay gave up on. */
   deadLetterLength(): Promise<number> {
     return this.spool.deadLetterLength();
   }

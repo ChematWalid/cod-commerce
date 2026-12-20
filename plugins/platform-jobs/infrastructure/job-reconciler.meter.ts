@@ -10,6 +10,7 @@ import type { ReconcileMeter } from '../domain/reconcile-source';
 export class OtelReconcileMeter implements ReconcileMeter {
   private readonly counters = new Map<string, Counter>();
 
+  /** Adds `count` to the requeued or the exhausted counter of `queue`. */
   counted(queue: QueueName, outcome: 'requeued' | 'exhausted', count: number): void {
     const name = outcome === 'requeued' ? RECONCILER_REQUEUED_METRIC : RECONCILER_EXHAUSTED_METRIC;
     let counter = this.counters.get(name);

@@ -253,24 +253,13 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
   });
 
   it.each([
+    ['spam', 'plugins/spam/domain/constants.ts'],
+    ['customers', 'plugins/customers/domain/constants.ts'],
     ['platform-webhooks', 'plugins/platform-webhooks/domain/constants.ts'],
     ['platform-outbox', 'plugins/platform-outbox/domain/constants.ts'],
     ['platform-jobs', 'plugins/platform-jobs/domain/constants.ts'],
     ['rate-limit', 'plugins/rate-limit/domain/constants.ts'],
     ['tenancy', 'plugins/tenancy/domain/constants.ts'],
-  ] as const)('names only %s counters the plugin really creates (phase-end S3-S7)', (source, file) => {
-    // Arrange
-    const constants = read(file);
-
-    // Assert
-    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === source)) {
-      expect(constants, metric.name).toContain(`'${metric.name}'`);
-    }
-  });
-
-  it.each([
-    ['spam', 'plugins/spam/domain/constants.ts'],
-    ['customers', 'plugins/customers/domain/constants.ts'],
   ] as const)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
     const constants = read(file);

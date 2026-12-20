@@ -37,7 +37,7 @@ export class AfterCommitRelaySubscriber implements OnApplicationBootstrap {
         Logger.error(
           JSON.stringify({
             event: 'outbox.relay.enqueue_failed',
-            outboxId: String(written.id),
+            outboxId: written.id,
             errorClass: error instanceof Error ? error.name : typeof error,
           }),
           OUTBOX_LOG_CONTEXT,

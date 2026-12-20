@@ -78,6 +78,7 @@ import { ValkeySnowflakeGenerator } from './infrastructure/valkey-snowflake.gene
 import { SuperadminContextFactory } from './infrastructure/superadmin-context.factory';
 import { VendureAssetAccess } from './infrastructure/vendure-asset-access';
 import { VendureChannelProvisioner } from './infrastructure/vendure-channel-provisioner';
+import { faultLine } from './infrastructure/error-class';
 import { VendureMemberAccounts } from './infrastructure/vendure-member-accounts';
 import { VendureTransaction } from './infrastructure/vendure-transaction';
 
@@ -115,7 +116,7 @@ function createIdGenerator(): ValkeySnowflakeGenerator {
   // `lazyConnect`: a pinned worker id never touches Valkey. One retry keeps a Valkey outage from stalling boot.
   const redis = new Redis(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 1 });
   redis.on('error', (error: Error) => {
-    Logger.warn(`Valkey: ${error.message}`, LOG_CONTEXT);
+    Logger.warn(faultLine('tenancy.valkey.snowflake.error', error), LOG_CONTEXT);
   });
   return new ValkeySnowflakeGenerator(redis, { pinnedWorkerId: snowflakeWorkerId });
 }

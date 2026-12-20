@@ -14,6 +14,7 @@ export class ModuleSpoolLength implements SpoolLengthPort {
     return this.source().length();
   }
 
+  /** The dead-letter stream's length, from whichever module provides the source. */
   deadLetterLength(): Promise<number> {
     return this.source().deadLetterLength();
   }

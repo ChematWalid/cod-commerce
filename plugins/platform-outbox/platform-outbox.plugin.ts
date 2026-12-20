@@ -168,6 +168,7 @@ export class PlatformOutboxPlugin {
     @Inject(OutboxConsumerRegistry) private readonly registry: OutboxConsumerRegistry,
     @Inject(JobReconciler) private readonly reconciler: JobReconciler,
     @Inject(OutboxReconcileSource) private readonly reconcileSource: OutboxReconcileSource,
+    @Inject(OUTBOX_ENVIRONMENT) private readonly environment: OutboxEnvironment,
   ) {}
 
   /** The reconciler checks the outbox's deliveries too (D105). */
@@ -175,8 +176,9 @@ export class PlatformOutboxPlugin {
     this.reconciler.registerSource(this.reconcileSource);
   }
 
-  /** Every `onModuleInit` has run: consumers can no longer register. */
+  /** Every `onModuleInit` has run: consumers can no longer register, and each starts its delivery counts at 0. */
   onApplicationBootstrap(): void {
     this.registry.close();
+    this.environment.meter?.seed(this.registry.names());
   }
 }

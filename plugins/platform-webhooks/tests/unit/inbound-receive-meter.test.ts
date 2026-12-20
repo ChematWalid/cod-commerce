@@ -26,7 +26,7 @@ describe('inbound_webhooks_total (S6)', () => {
     ]);
   });
 
-  it.each(['unknown-provider', 'disabled'] as const)(
+  it.each(['unknown-provider', 'disabled', 'error'] as const)(
     'never uses the caller-supplied path segment as a label on %s',
     (outcome) => {
       expect(providerLabelOf('attacker-chosen-value', outcome)).toBe('unknown');

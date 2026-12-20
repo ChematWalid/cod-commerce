@@ -119,6 +119,34 @@ describe('otel/collector.yaml (ADR 0015)', () => {
     expect(redactions.some((s) => s.includes('/(verify-email|') && s.endsWith('"/$$1/:token")'))).toBe(true);
   });
 
+  it.each([
+    ['spanevent', 'spanevent.attributes["exception.message"]'],
+    ['spanevent', 'spanevent.attributes["exception.stacktrace"]'],
+    ['span', 'span.status.message'],
+  ])('redacts a phone, e-mail and IP address in %s target %s (S12)', (context, target) => {
+    // Arrange
+    const scrub = collector.processors['transform/scrub'] as {
+      trace_statements: { context: string; statements: string[] }[];
+    };
+    const rules = scrub.trace_statements
+      .filter((group) => group.context === context)
+      .flatMap((group) => group.statements)
+      .filter((statement) => statement.startsWith(`replace_pattern(${target}, `))
+      .map((statement) => /^replace_pattern\(.+?, "(.*)", "(<\w+>)"\)$/.exec(statement))
+      .map((match) => ({
+        pattern: new RegExp((match?.[1] ?? '').replaceAll('\\\\', '\\'), 'g'),
+        mark: match?.[2] ?? '',
+      }));
+    const message = 'invalid 0555 12 34 56 / +213 555 12 34 56 for a@example.com from 203.0.113.7';
+
+    // Act
+    const scrubbed = rules.reduce((text, { pattern, mark }) => text.replace(pattern, mark), message);
+
+    // Assert
+    expect(rules).toHaveLength(4);
+    expect(scrubbed).toBe('invalid <phone> / <phone> for <email> from <ip>');
+  });
+
   it('keeps errors and slow traces, samples 10 % of the rest and never keeps a visitor beacon', () => {
     // Arrange
     const policies = (collector.processors['tail_sampling'] as { policies: { type: string }[] }).policies;

@@ -72,8 +72,13 @@ export const INTAKE_SUBMIT_METRICS = {
 /** The submit span of the platform tracer. */
 export const INTAKE_SUBMIT_SPAN = 'order_intake.submit';
 
-/** The `result` label of `orders_intake_total`: the intake's answer kinds, or `error` when the submit threw. */
-export type IntakeSubmitResult = 'accepted' | 'held' | 'mismatch' | 'used' | 'refused' | 'spooled' | 'error';
+/** The `result` label of `orders_intake_total`: the intake's answer kinds, or `error` when the submit threw, whatever the status it ends as (a 400 or 404 included). */
+export type IntakeSubmitResult = (typeof INTAKE_SUBMIT_RESULTS)[number];
+
+/** Every `result` value, each started at 0 at bootstrap so a first 409 or 403 has an `increase()` for its alert. */
+export const INTAKE_SUBMIT_RESULTS = ['accepted', 'held', 'mismatch', 'used', 'refused', 'spooled', 'error'] as const;
+
+export const MS_PER_SECOND = 1000;
 
 /** Seconds: around the 600 ms intake p95 target (system-design §10) up to the 5 s a stuck stock lock would take. */
 export const INTAKE_SUBMIT_BUCKETS_S = [0.05, 0.1, 0.2, 0.4, 0.6, 1, 2, 5];

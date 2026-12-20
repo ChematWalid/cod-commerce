@@ -558,7 +558,7 @@
           "range": true
         }
       ],
-      "description": "accepted and held are 201; mismatch and used are 409; refused 403; spooled 202; error is a thrown fault (500 or 503). IntakeQuoteMismatchRatio and IntakeRefusedSpike read this."
+      "description": "accepted and held are 201; mismatch and used are 409; refused 403; spooled 202; error is any thrown fault, whatever its status (500, 503, but also a 4xx). IntakeQuoteMismatchRatio and IntakeRefusedSpike read this."
     },
     {
       "id": 10,
