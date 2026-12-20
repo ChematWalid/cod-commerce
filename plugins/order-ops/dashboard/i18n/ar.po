@@ -1205,7 +1205,7 @@ msgstr "الهاتف"
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-phone-hint"
-msgstr "مثال: 0551 23 45 67"
+msgstr "مثال: {phone}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-delivery-type"

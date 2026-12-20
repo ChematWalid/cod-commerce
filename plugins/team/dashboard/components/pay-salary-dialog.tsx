@@ -1,4 +1,4 @@
-import { formatAmount } from '@cod/shared';
+import { formatAmount, isolateLtr } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, toast } from '@vendure/dashboard';
@@ -42,7 +42,7 @@ function PayForm({ member, onClose }: { readonly member: TeamMemberDto; readonly
     <>
       <DialogHeader>
         <DialogTitle>{i18n._('team.pay-title', { name: displayNameOf(member) })}</DialogTitle>
-        <DialogDescription>{i18n._('team.pay-body', { amount })}</DialogDescription>
+        <DialogDescription>{i18n._('team.pay-body', { amount: isolateLtr(amount) })}</DialogDescription>
       </DialogHeader>
       <p className="text-muted-foreground text-xs">{i18n._('team.pay-placeholder-note')}</p>
       <ErrorAlert error={pay.error} />

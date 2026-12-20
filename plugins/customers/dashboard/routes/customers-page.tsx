@@ -1,5 +1,5 @@
 import { ListPager } from '@cod/plugin-merchant-shell/shell-api';
-import { CUSTOMERS_EXPORT_MAX, CUSTOMERS_PAGE_DEFAULT, formatAmount, type ImportFormat } from '@cod/shared';
+import { CUSTOMERS_EXPORT_MAX, CUSTOMERS_PAGE_DEFAULT, formatAmount, type ImportFormat, isolateLtr } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Button,
@@ -53,7 +53,9 @@ function ExportButtons({ state }: { readonly state: ListState }): ReactNode {
       const file = await customersExport({ ...filterParamsOf(state), format });
       download(file.blob, EXPORTS[format].fileName);
       if (file.truncated)
-        toast.warning(i18n._('customers.export-truncated', { max: formatAmount(CUSTOMERS_EXPORT_MAX, i18n.locale) }));
+        toast.warning(
+          i18n._('customers.export-truncated', { max: isolateLtr(formatAmount(CUSTOMERS_EXPORT_MAX, i18n.locale)) }),
+        );
     } catch (error) {
       toast.error(i18n._(errorMessageIdOf(error)));
     } finally {
