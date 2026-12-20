@@ -1561,7 +1561,7 @@ msgstr "جاهزة"
 
 #. js-lingui-explicit-id
 msgid "order-ops.count-capped"
-msgstr "{count}+"
+msgstr "{count}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.search-orders"

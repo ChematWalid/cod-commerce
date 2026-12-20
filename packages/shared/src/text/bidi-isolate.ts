@@ -1,6 +1,6 @@
-const LEFT_TO_RIGHT_ISOLATE = '⁦';
-const FIRST_STRONG_ISOLATE = '⁨';
-const POP_DIRECTIONAL_ISOLATE = '⁩';
+const LEFT_TO_RIGHT_ISOLATE = '\u2066';
+const FIRST_STRONG_ISOLATE = '\u2068';
+const POP_DIRECTIONAL_ISOLATE = '\u2069';
 
 /**
  * `text` as a left-to-right run that right-to-left text around it cannot reorder: a phone, an order number, a money

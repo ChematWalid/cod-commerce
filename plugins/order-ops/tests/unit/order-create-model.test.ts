@@ -131,6 +131,14 @@ describe('the line a picked variant adds', () => {
     expect(lineOf('Linen shirt - small')).toBe('Linen shirt - small');
   });
 
+  it('shows a name that follows the title with a space once', () => {
+    expect(lineOf('Linen shirt small')).toBe('Linen shirt small');
+  });
+
+  it('does not take a name that only begins with the same letters for one that carries the title', () => {
+    expect(lineOf('Linen shirtwaist')).toBe('Linen shirt · Linen shirtwaist');
+  });
+
   it('prefixes the title when the variant name does not carry it', () => {
     expect(lineOf('small')).toBe('Linen shirt · small');
   });

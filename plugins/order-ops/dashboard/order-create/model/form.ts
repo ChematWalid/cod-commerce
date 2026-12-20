@@ -130,10 +130,10 @@ export function formOfPrefill(prefill: PrefillDto, source: OrderDetailDto): Orde
   return { ...formOfClient(prefill.client), lines: mergedLines(lines), shippingOverride: '' };
 }
 
-/** Vendure variant names already start with the product title; only a name that does not gets it prefixed. */
+/** Vendure variant names already start with the product title ("title - size"); only a name that does not gets it prefixed. */
 const variantLineName = (product: PickerProductDto, variant: PickerVariantDto): string => {
   if (variant.name === '' || variant.name === product.title) return product.title;
-  return variant.name.startsWith(product.title) ? variant.name : `${product.title} · ${variant.name}`;
+  return variant.name.startsWith(`${product.title} `) ? variant.name : `${product.title} · ${variant.name}`;
 };
 
 /** The line a picked variant adds: one unit. */

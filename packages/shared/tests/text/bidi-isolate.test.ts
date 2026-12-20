@@ -6,7 +6,11 @@ describe('isolateLtr', () => {
   it('wraps a phone, an order number and a count in LRI ... PDI', () => {
     expect(isolateLtr('0551 23 45 67')).toBe('⁦0551 23 45 67⁩');
     expect(isolateLtr('#00000042')).toBe('⁦#00000042⁩');
-    expect(isolateLtr(`${0} / ${3}`)).toBe('⁦0 / 3⁩');
+    expect(isolateLtr('0 / 3')).toBe('⁦0 / 3⁩');
+  });
+
+  it('wraps an empty string too (an empty run, never a missing mark)', () => {
+    expect(isolateLtr('')).toBe('\u2066\u2069');
   });
 
   it('takes a number as it is', () => {
