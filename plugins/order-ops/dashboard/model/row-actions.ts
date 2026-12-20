@@ -90,13 +90,13 @@ export const isMergeResult = (result: OrderActionResultDto | MergeDuplicatesResu
 const LEFT_TO_RIGHT_ISOLATE = '\u2066';
 const POP_ISOLATE = '\u2069';
 
-/** The values of the merge toast; a toast is plain text, so each order number is isolated to read left to right. */
+/** The values of the merge toast; a toast is plain text, so each order number and the amount are isolated to read left to right. */
 export function mergeToastValuesOf(result: MergeDuplicatesResult, language: string): Record<string, string> {
   const isolated = (code: string): string => `${LEFT_TO_RIGHT_ISOLATE}${code}${POP_ISOLATE}`;
   return {
     kept: isolated(result.keptNumber),
     merged: isolated(result.mergedNumber),
-    total: formatDzdAmount(result.preview.after.total, language),
+    total: isolated(formatDzdAmount(result.preview.after.total, language)),
   };
 }
 

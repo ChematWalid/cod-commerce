@@ -173,7 +173,7 @@ describe('the merge answer', () => {
 
     expect(values['kept']).toBe('\u2066A-1001\u2069');
     expect(values['merged']).toBe('\u2066A-1002\u2069');
-    expect(values['total']).toContain('9,000');
+    expect(values['total']).toMatch(/^\u2066.*9,000.*\u2069$/);
   });
 });
 
