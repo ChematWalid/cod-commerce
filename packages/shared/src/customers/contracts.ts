@@ -155,4 +155,6 @@ export interface CustomerBlockView {
   readonly cancelled: number;
   readonly skipped: number;
   readonly failed: number;
+  /** Unshipped orders in the caller's cancel reach left untried past the inline cap; a new block cancels them (D4720). */
+  readonly remaining: number;
 }

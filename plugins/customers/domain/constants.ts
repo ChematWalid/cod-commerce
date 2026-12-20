@@ -52,6 +52,3 @@ export const CUSTOMERS_SPANS = {
   block: 'customers.block',
   projection: 'customers.projection.deliver',
 } as const;
-
-/** Unshipped orders one page of a block's cancel reads; every page is read before the first cancel. */
-export const BLOCK_CANCEL_PAGE = 100;

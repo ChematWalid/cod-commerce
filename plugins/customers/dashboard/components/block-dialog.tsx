@@ -35,6 +35,8 @@ export interface BlockDialogProps extends BlockDialogModel {
   /** The answer of the block just made; the dialog then shows the summary instead of the form. */
   readonly result: CustomerBlockView | null;
   readonly onConfirm: (reason: SpamBlockReason, alsoCancelUnshipped: boolean) => void;
+  /** Blocks again with the same reason to cancel the orders the inline cap left (`result.remaining`). */
+  readonly onCancelRest: () => void;
   readonly onClose: () => void;
 }
 
@@ -160,6 +162,16 @@ export function BlockDialog(props: BlockDialogProps): ReactNode {
             </DialogHeader>
             <BlockResult result={props.result} />
             <DialogFooter>
+              {props.result.remaining > 0 && (
+                <Button
+                  variant="destructive"
+                  disabled={props.pending}
+                  aria-busy={props.pending}
+                  onClick={props.onCancelRest}
+                >
+                  {i18n._('customers.cancel-rest')}
+                </Button>
+              )}
               <Button onClick={props.onClose}>{i18n._('customers.close')}</Button>
             </DialogFooter>
           </>

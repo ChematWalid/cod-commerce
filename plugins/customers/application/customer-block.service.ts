@@ -8,10 +8,9 @@ import {
   type TenantScope,
   UNSHIPPED_STATES,
 } from '@cod/shared';
-import { BLOCK_CANCEL_PAGE, CUSTOMERS_SPANS } from '../domain/constants';
+import { CUSTOMERS_SPANS } from '../domain/constants';
 import { banAuthorityOf, type CustomerCaller } from '../domain/customer-reach';
 import type { CustomerRecord } from '../domain/customer-record';
-import type { BuyerOrder } from '../domain/customer-row';
 import { CustomersForbiddenError } from '../domain/errors';
 import { customerWithin } from './customer-access';
 import type { CustomerProjection } from './customer-projection.service';
@@ -30,6 +29,8 @@ export interface CustomerBlockPorts {
   readonly transactions: CustomerTransactions;
   readonly activity: CustomerActivityPort;
   readonly signals: CustomersSignals;
+  /** Most unshipped orders one block cancels inline (`BLOCK_CANCEL_INLINE_MAX`, D4720). */
+  readonly cancelCap: number;
   /** Called with an unshipped order whose cancel failed; the ban and the other cancels stand. */
   readonly onCancelFailure: (scope: TenantScope, codOrderId: string, error: unknown) => void;
   /** Called once a block is done, with its counts. */
@@ -38,9 +39,9 @@ export interface CustomerBlockPorts {
 
 /**
  * Blocks and unblocks a customer (D4704, D4705): `orders.customers.manage` on a store the customer ordered in, and
- * spam's own ban authority, which spam's facade decides. The ban commits first in its own transaction; the unshipped
- * orders are then cancelled one by one in the caller's `orders.cancel` reach (others skipped), and a failed cancel
- * never undoes the ban.
+ * spam's own ban authority, which spam's facade decides. The ban commits first in its own transaction; up to
+ * `cancelCap` unshipped orders are then cancelled one by one in the caller's `orders.cancel` reach (others skipped,
+ * the rest counted as `remaining` for the next block), and a failed cancel never undoes the ban.
  */
 export class CustomerBlockService {
   constructor(private readonly ports: CustomerBlockPorts) {}
@@ -108,18 +109,17 @@ export class CustomerBlockService {
     return record;
   }
 
+  /** Cancels the first `cancelCap` unshipped orders in the caller's cancel reach; counts the others. */
   private async cancelUnshipped(caller: CustomerCaller, phoneE164: string): Promise<BlockCancels> {
-    const { scope } = caller;
-    const [orders, cancelStores] = await Promise.all([
-      this.unshippedOf(caller, phoneE164),
-      this.ports.cancels.cancelStoresOf(scope),
+    const { scope, reach } = caller;
+    const cancelStores = await this.ports.cancels.cancelStoresOf(scope);
+    const states = UNSHIPPED_STATES;
+    const [inReach, all] = await Promise.all([
+      this.ports.orders.ordersOf(scope, cancelStores, phoneE164, { offset: 0, limit: this.ports.cancelCap, states }),
+      this.ports.orders.ordersOf(scope, reach.businessStores, phoneE164, { offset: 0, limit: 1, states }),
     ]);
-    const cancels = { cancelled: 0, skipped: 0, failed: 0 };
-    for (const order of orders) {
-      if (!cancelStores.includes(order.storeId)) {
-        cancels.skipped += 1;
-        continue;
-      }
+    const cancels = { cancelled: 0, skipped: all.total - inReach.total, failed: 0 };
+    for (const order of inReach.items) {
       try {
         await this.ports.cancels.cancelForBlock(scope, order.id);
         cancels.cancelled += 1;
@@ -128,21 +128,10 @@ export class CustomerBlockService {
         this.ports.onCancelFailure(scope, order.id, error);
       }
     }
-    this.ports.signals.blockCancelled(cancels);
-    return cancels;
-  }
-
-  /** Every unshipped order of the buyer in the business, read in full before the first cancel moves one. */
-  private async unshippedOf(caller: CustomerCaller, phoneE164: string): Promise<BuyerOrder[]> {
-    const { scope, reach } = caller;
-    const orders: BuyerOrder[] = [];
-    for (;;) {
-      const query = { offset: orders.length, limit: BLOCK_CANCEL_PAGE, states: UNSHIPPED_STATES };
-      const page = await this.ports.orders.ordersOf(scope, reach.businessStores, phoneE164, query);
-      orders.push(...page.items);
-      if (page.items.length < BLOCK_CANCEL_PAGE) return orders;
-    }
+    const outcome = { ...cancels, remaining: inReach.total - inReach.items.length };
+    this.ports.signals.blockCancelled(outcome);
+    return outcome;
   }
 }
 
-const NO_CANCELS: BlockCancels = { cancelled: 0, skipped: 0, failed: 0 };
+const NO_CANCELS: BlockCancels = { cancelled: 0, skipped: 0, failed: 0, remaining: 0 };

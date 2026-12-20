@@ -45,7 +45,10 @@ export interface BlockResultLine {
   readonly values: { readonly count: number };
 }
 
-/** What the result summary says after a block: always that it is blocked, then cancelled, skipped and failed counts. */
+/**
+ * What the result summary says after a block: always that it is blocked, then cancelled, skipped and failed counts,
+ * and the orders the inline cap left for "Cancel the rest" (D4720).
+ */
 export function blockResultOf(result: CustomerBlockView): readonly BlockResultLine[] {
   const lines: BlockResultLine[] = [
     { id: result.created ? 'customers.result-blocked' : 'customers.result-already-blocked', values: { count: 0 } },
@@ -53,5 +56,6 @@ export function blockResultOf(result: CustomerBlockView): readonly BlockResultLi
   if (result.cancelled > 0) lines.push({ id: 'customers.result-cancelled', values: { count: result.cancelled } });
   if (result.skipped > 0) lines.push({ id: 'customers.result-skipped', values: { count: result.skipped } });
   if (result.failed > 0) lines.push({ id: 'customers.result-failed', values: { count: result.failed } });
+  if (result.remaining > 0) lines.push({ id: 'customers.result-remaining', values: { count: result.remaining } });
   return lines;
 }

@@ -1,3 +1,4 @@
+import { BLOCK_CANCEL_INLINE_MAX } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import { BuyerStandings } from '../application/buyer-standings.service';
 import { CustomerBlockService } from '../application/customer-block.service';
@@ -108,6 +109,7 @@ export const CUSTOMERS_API_PROVIDERS: Provider[] = [
         transactions,
         activity,
         signals,
+        cancelCap: BLOCK_CANCEL_INLINE_MAX,
         onCancelFailure: logBlockCancelFailure,
         onBlocked: logBlocked,
       }),

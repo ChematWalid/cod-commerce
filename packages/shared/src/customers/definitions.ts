@@ -39,6 +39,7 @@ const definitionsSchema = z.strictObject({
     .strictObject({ inProgress: states, delivered: states, returned: states, cancelled: states })
     .refine(isPartition, { message: 'every order state in exactly one group' }),
   finished: z.array(z.enum(CUSTOMER_STATUS_GROUP_KEYS)).min(1),
+  blockCancelInlineMax: z.number().int().positive(),
   timeZone: z.string().refine((zone) => Intl.supportedValuesOf('timeZone').includes(zone), { message: 'unknown zone' }),
   views: z.strictObject({
     all: viewBoundsSchema,
@@ -60,6 +61,12 @@ export const CUSTOMER_FINISHED_GROUPS: readonly CustomerStatusGroup[] = DEFINITI
 
 /** The zone whose calendar days the list's date filters mean (D4719): customers are business-wide, Algeria's. */
 export const CUSTOMERS_TIME_ZONE: string = DEFINITIONS.timeZone;
+
+/**
+ * Most unshipped orders one block cancels inline, one by one in the request; the answer counts the rest and the
+ * merchant blocks again to cancel them (D4720).
+ */
+export const BLOCK_CANCEL_INLINE_MAX: number = DEFINITIONS.blockCancelInlineMax;
 
 /** The bounds of each tab. */
 export const CUSTOMER_VIEW_BOUNDS: Readonly<Record<CustomerView, CustomerViewBounds>> = DEFINITIONS.views;

@@ -25,12 +25,12 @@ function useCanManage(): boolean {
   return useHeldPermissions(useStoreScope(useActiveStore())).has(MANAGE_CUSTOMERS_KEY);
 }
 
-/** The block flow: the dialogs' open state, the writes and the summary the block answered. */
+/** The block flow: the dialog's open state, the write and the summary it answered. */
 function useBlocking(customerId: string) {
   const write = useCustomersWrite();
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<CustomerBlockView | null>(null);
-  const [confirmingUnblock, setConfirmingUnblock] = useState(false);
+  const [reason, setReason] = useState<SpamBlockReason>('other');
   const close = (): void => {
     setOpen(false);
     setResult(null);
@@ -39,22 +39,13 @@ function useBlocking(customerId: string) {
     setResult(null);
     setOpen(true);
   };
-  const block = (reason: SpamBlockReason, alsoCancelUnshipped: boolean): void => {
+  const block = (picked: SpamBlockReason, alsoCancelUnshipped: boolean): void => {
+    setReason(picked);
     write.mutate(
-      { kind: 'block', id: customerId, body: { reason, alsoCancelUnshipped } },
+      { kind: 'block', id: customerId, body: { reason: picked, alsoCancelUnshipped } },
       {
         onSuccess: (answer) => {
           setResult(answer as CustomerBlockView);
-        },
-      },
-    );
-  };
-  const unblock = (): void => {
-    write.mutate(
-      { kind: 'unblock', id: customerId },
-      {
-        onSettled: () => {
-          setConfirmingUnblock(false);
         },
       },
     );
@@ -66,10 +57,28 @@ function useBlocking(customerId: string) {
     start,
     close,
     block,
-    unblock,
-    confirmingUnblock,
-    setConfirmingUnblock,
+    // The ban stands already (`created: false`): a new block only cancels what the inline cap left (D4720).
+    cancelRest: () => {
+      block(reason, true);
+    },
   };
+}
+
+/** The unblock flow: its confirmation (one click lifts a ban on every store) and the write. */
+function useUnblocking(customerId: string) {
+  const write = useCustomersWrite();
+  const [confirming, setConfirming] = useState(false);
+  const unblock = (): void => {
+    write.mutate(
+      { kind: 'unblock', id: customerId },
+      {
+        onSettled: () => {
+          setConfirming(false);
+        },
+      },
+    );
+  };
+  return { confirming, setConfirming, pending: write.isPending, unblock };
 }
 
 /** The customer's tables and side sections under the header and KPIs. */
@@ -109,14 +118,15 @@ function Records(props: { readonly customer: CustomerDetailView; readonly canMan
 function CustomerBody({ customer }: { readonly customer: CustomerDetailView }): ReactNode {
   const canManage = useCanManage();
   const blocking = useBlocking(customer.id);
+  const unblocking = useUnblocking(customer.id);
   return (
     <>
       <DetailHeader
         customer={customer}
-        busy={blocking.pending}
+        busy={blocking.pending || unblocking.pending}
         onBlock={blocking.start}
         onUnblock={() => {
-          blocking.setConfirmingUnblock(true);
+          unblocking.setConfirming(true);
         }}
       />
       <KpiTiles kpis={customer.kpis} />
@@ -129,16 +139,17 @@ function CustomerBody({ customer }: { readonly customer: CustomerDetailView }): 
         pending={blocking.pending}
         result={blocking.result}
         onConfirm={blocking.block}
+        onCancelRest={blocking.cancelRest}
         onClose={blocking.close}
       />
       <ConfirmDeleteDialog
-        item={blocking.confirmingUnblock ? customer : null}
+        item={unblocking.confirming ? customer : null}
         nameOf={(shown) => nameOf(shown.name) ?? shown.phone}
         messageIds={UNBLOCK_MESSAGE_IDS}
-        pending={blocking.pending}
-        onConfirm={blocking.unblock}
+        pending={unblocking.pending}
+        onConfirm={unblocking.unblock}
         onClose={() => {
-          blocking.setConfirmingUnblock(false);
+          unblocking.setConfirming(false);
         }}
       />
     </>

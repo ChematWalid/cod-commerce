@@ -456,6 +456,14 @@ msgid "customers.result-failed"
 msgstr "{count, plural, zero {لا طلبات فشل إلغاؤها} one {تعذّر إلغاء طلب واحد: ألغِه يدويًا} two {تعذّر إلغاء طلبين: ألغِهما يدويًا} few {تعذّر إلغاء # طلبات: ألغِها يدويًا} many {تعذّر إلغاء # طلبًا: ألغِها يدويًا} other {تعذّر إلغاء # طلب: ألغِها يدويًا}}"
 
 #. js-lingui-explicit-id
+msgid "customers.result-remaining"
+msgstr "{count, plural, zero {لا طلبات متبقية} one {بقي طلب واحد لم يُشحن بعد: اضغط «إلغاء الباقي» لإلغائه} two {بقي طلبان لم يُشحنا بعد: اضغط «إلغاء الباقي» لإلغائهما} few {بقيت # طلبات لم تُشحن بعد: اضغط «إلغاء الباقي» لإلغائها} many {بقي # طلبًا لم يُشحن بعد: اضغط «إلغاء الباقي» لإلغائها} other {بقي # طلب لم يُشحن بعد: اضغط «إلغاء الباقي» لإلغائها}}"
+
+#. js-lingui-explicit-id
+msgid "customers.cancel-rest"
+msgstr "إلغاء الباقي"
+
+#. js-lingui-explicit-id
 msgid "customers.status-pending"
 msgstr "قيد الانتظار"
 

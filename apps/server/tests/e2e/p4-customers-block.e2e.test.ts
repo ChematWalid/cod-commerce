@@ -71,7 +71,10 @@ describe('P4 customer block', () => {
     const detail = await asOwner('GET', `/customers/${customer.id}`);
 
     // Assert
-    expect([blocked.status, blocked.body]).toEqual([200, { created: true, cancelled: 3, skipped: 0, failed: 0 }]);
+    expect([blocked.status, blocked.body]).toEqual([
+      200,
+      { created: true, cancelled: 3, skipped: 0, failed: 0, remaining: 0 },
+    ]);
     expect(await statusesOf(world, Object.values(orders))).toEqual({
       [orders.pending]: 'Cancelled',
       [orders.confirmed]: 'Cancelled',

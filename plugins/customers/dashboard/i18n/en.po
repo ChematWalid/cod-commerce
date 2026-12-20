@@ -456,6 +456,14 @@ msgid "customers.result-failed"
 msgstr "{count, plural, one {# order could not be canceled: cancel it by hand} other {# orders could not be canceled: cancel them by hand}}"
 
 #. js-lingui-explicit-id
+msgid "customers.result-remaining"
+msgstr "{count, plural, one {# more order has not shipped yet: press Cancel the rest to cancel it} other {# more orders have not shipped yet: press Cancel the rest to cancel them}}"
+
+#. js-lingui-explicit-id
+msgid "customers.cancel-rest"
+msgstr "Cancel the rest"
+
+#. js-lingui-explicit-id
 msgid "customers.status-pending"
 msgstr "Pending"
 

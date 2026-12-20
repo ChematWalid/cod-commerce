@@ -7,6 +7,7 @@
   },
   "finished": ["delivered", "returned"],
   "timeZone": "Africa/Algiers",
+  "blockCancelInlineMax": 200,
   "views": {
     "all": {},
     "repeat": { "ordersMin": 2 },
