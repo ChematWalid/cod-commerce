@@ -3,9 +3,10 @@ import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
 import { type BusinessFixture, createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
-import { RequestContextService } from '@vendure/core';
+import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AssignableMembersReader } from '../../infrastructure/assignable-members.reader';
+import { TeamMemberEntity } from '../../infrastructure/team-member.entity';
 import { authTestOptions, createTeamTestEnvironment, TeamKit } from './team-kit';
 
 const SNOWFLAKE_WORKER_ID = 956;
@@ -73,6 +74,40 @@ describe('assignable members (D4408, R3)', () => {
 
     // Assert
     expect(members.find((entry) => entry.memberId === member.memberId)?.ordersView).toBeNull();
+  });
+
+  it("reads on the scope's transaction one query at a time (pg refuses concurrent queries on one client)", async () => {
+    // Arrange
+    const { a } = businesses;
+    const connection = server.app.get(TransactionalConnection);
+    const ctx = await server.app.get(RequestContextService).create({ apiType: 'admin' });
+    let inFlight = 0;
+    let mostInFlight = 0;
+
+    // Act
+    await connection.withTransaction(ctx, async (transactional) => {
+      const runner = connection.getRepository(transactional, TeamMemberEntity).queryRunner;
+      if (runner === undefined) throw new Error('no transaction query runner');
+      const query = runner.query.bind(runner) as (...args: unknown[]) => Promise<unknown>;
+      // defineProperty: the runner's overloaded `query` type has no single signature to assign a wrapper to.
+      Object.defineProperty(runner, 'query', {
+        value: async (...args: unknown[]): Promise<unknown> => {
+          inFlight += 1;
+          mostInFlight = Math.max(mostInFlight, inFlight);
+          try {
+            return await query(...args);
+          } finally {
+            inFlight -= 1;
+          }
+        },
+      });
+      await server.app
+        .get(AssignableMembersReader)
+        .list(new RequestTenantScope(transactional, toBusinessId(a.businessId)));
+    });
+
+    // Assert
+    expect(mostInFlight).toBe(1);
   });
 
   it('keeps a removed member with its removal time, and leaves out an invitee with no account', async () => {

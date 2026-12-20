@@ -58,11 +58,13 @@ export class AssignableMembersReader {
     const request = requestContextOf(scope);
     if (request === undefined) throw new AssignableMembersScopeError();
     const ctx = asRbacContext(request);
-    const [rows, holders, rolePermissions] = await Promise.all([
-      this.members.find(scope, { where: { administratorId: Not(IsNull()) }, order: { administratorId: 'ASC' } }),
-      this.access.accessOfHolders(ctx, scope),
-      this.access.rolePermissions(ctx, scope),
-    ]);
+    // One after the other: inside a transaction they share one pg client, which runs a single query at a time.
+    const rows = await this.members.find(scope, {
+      where: { administratorId: Not(IsNull()) },
+      order: { administratorId: 'ASC' },
+    });
+    const holders = await this.access.accessOfHolders(ctx, scope);
+    const rolePermissions = await this.access.rolePermissions(ctx, scope);
     return rows.map((row) => {
       const held = holders.get(row.administratorId ?? 0);
       const viewsOrders = held?.roles.some((role) => rolePermissions.get(role.id)?.includes(ORDERS_VIEW)) === true;
