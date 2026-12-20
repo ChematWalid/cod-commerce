@@ -2,9 +2,10 @@ import { LtrRun, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { ORDER_BAN_TEST_ID, ORDER_BUYER_TEST_ID } from '../constants';
+import { ORDER_BAN_TEST_ID, ORDER_BUYER_TEST_ID, ORDER_STANDING_TEST_ID } from '../constants';
 import type { OrderDetailDto } from '../dto';
 import {
+  BAN_REASON_LABEL_IDS,
   canEditContact,
   communeNameOf,
   historyCountsOf,
@@ -64,7 +65,7 @@ interface BuyerCardProps {
   readonly order: OrderDetailDto;
   readonly scope: StoreScope | null;
   readonly onEditContact: () => void;
-  /** Set when the Ban action is wired (P4.S5's route); the button shows only when the server's capability is on. */
+  /** Opens the block dialog; the button shows only when the server's capability is on (#525). */
   readonly onBan?: () => void;
 }
 
@@ -122,6 +123,21 @@ function BuyerFacts({ buyer }: { readonly buyer: OrderDetailDto['buyer'] }): Rea
   );
 }
 
+/** "Banned: reason" when the buyer's number is banned in this business; the reason is left out when unknown. */
+function StandingNote({ order }: { readonly order: OrderDetailDto }): ReactNode {
+  const { i18n } = useLingui();
+  const { standing } = order;
+  if (standing === null || !standing.isBanned) return null;
+  const reasonId = BAN_REASON_LABEL_IDS[standing.banReason ?? ''];
+  return (
+    <p role="status" data-testid={ORDER_STANDING_TEST_ID} className="text-destructive text-sm font-medium">
+      {reasonId === undefined
+        ? i18n._('order-ops.detail-standing-banned')
+        : i18n._('order-ops.detail-standing-banned-reason', { reason: i18n._(reasonId) })}
+    </p>
+  );
+}
+
 /** Edit contact for those who may, and Ban when the server's capability is on. */
 function BuyerActions({ order, scope, onEditContact, onBan }: BuyerCardProps): ReactNode {
   const { i18n } = useLingui();
@@ -155,6 +171,7 @@ export function BuyerCard(props: BuyerCardProps): ReactNode {
   return (
     <div className="grid gap-4" data-testid={ORDER_BUYER_TEST_ID}>
       <BuyerFacts buyer={order.buyer} />
+      <StandingNote order={order} />
       <HistoryLine scope={scope} order={order} />
       {isMasked(order) && <p className="text-muted-foreground text-xs">{i18n._('order-ops.detail-masked-hint')}</p>}
       <BuyerActions {...props} />

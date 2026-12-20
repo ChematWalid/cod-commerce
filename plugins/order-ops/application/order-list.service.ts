@@ -2,7 +2,13 @@ import { ORDER_LIST_TAB_IDS, type OrderListQuery, type OrderListTab } from '@cod
 import { MS_PER_SECOND, ORDER_OPS_SPANS } from '../domain/constants';
 import { searchKindOf } from '../domain/order-signals';
 import type { ListKind, OrderOpsMeter } from '../domain/ports/order-ops-meter.port';
-import type { OrderListPage, OrderListPort, OrderTabCount, OrderTabCounts } from '../domain/ports/order-list.port';
+import type {
+  OrderListPage,
+  OrderListPort,
+  OrderListStandings,
+  OrderTabCount,
+  OrderTabCounts,
+} from '../domain/ports/order-list.port';
 
 /** A tab's count, named by its tab. */
 export interface NamedTabCount extends OrderTabCount {
@@ -29,6 +35,7 @@ export class OrderListService<C> {
   constructor(
     private readonly orders: OrderListPort<C>,
     private readonly meter: OrderOpsMeter,
+    private readonly standings: OrderListStandings<C>,
   ) {}
 
   /** One page of the caller's orders; an unfiltered tab also answers its count as `totalCount`, others none. */
@@ -38,8 +45,17 @@ export class OrderListService<C> {
         this.orders.page(ctx, query),
         isUnfiltered(query) ? this.orders.counts(ctx, query) : undefined,
       ]);
-      return { ...page, totalCount: counts === undefined ? null : named(counts, query.tab ?? UNNAMED_TAB) };
+      const totalCount = counts === undefined ? null : named(counts, query.tab ?? UNNAMED_TAB);
+      return { ...(await this.withStandings(ctx, page)), totalCount };
     });
+  }
+
+  /** Each row with its buyer's `standing` (null when none shows), read once for the whole page. */
+  private async withStandings(ctx: C, page: OrderListPage): Promise<OrderListPage> {
+    // shortcut: rows carry no isMasked until P9.S1; skip masked rows here then.
+    const phoneOf = (row: OrderListPage['items'][number]): string => String(row['phoneE164']);
+    const standings = await this.standings.of(ctx, page.items.map(phoneOf));
+    return { ...page, items: page.items.map((row) => ({ ...row, standing: standings.get(phoneOf(row)) ?? null })) };
   }
 
   /** Every tab's count within the query's stores and excluded statuses, in tab order. */

@@ -1,4 +1,10 @@
-import { apiStatusOf, type OrderDetail, type OrderDetailPerson, type PermissionKey } from '@cod/shared';
+import {
+  apiStatusOf,
+  type OrderDetail,
+  type OrderDetailPerson,
+  type PermissionKey,
+  type TenantScope,
+} from '@cod/shared';
 import { ORDER_DETAIL_ASSIGNMENT_HISTORY } from '../../domain/constants';
 import { allowedActionsOf } from '../../domain/detail/allowed-actions';
 import { assignmentPeopleOf, assignmentViewOf } from '../../domain/detail/assignment-view';
@@ -89,7 +95,7 @@ export class OrderDetailService {
       items: await this.itemsOf(caller, order.storeId, held.items),
       totals: totalsOf(held),
       discounts: discountLinesOf(locked.quoteDiscounts, manual),
-      buyer: await this.buyerOf(held.buyer, source.isMasked),
+      ...(await this.buyerPartsOf(scope, held.buyer, source.isMasked)),
       assigneeId: order.assigneeId,
       assignment,
       source: { channel: source.channel, source: source.source, attribution: source.attribution },
@@ -98,7 +104,24 @@ export class OrderDetailService {
       allowedActions: allowedActionsOf(order.status, permissionsOn(order.storeId), flags),
       editable: editReach === 'all',
       editReach,
-      capabilities: { ban: await this.ports.ban.canBan(scope, order.storeId) },
+    };
+  }
+
+  /**
+   * The buyer, their ban standing within the caller's business and the Ban capability; a masked order never asks about
+   * the standing (its phone is hidden).
+   */
+  private async buyerPartsOf(
+    scope: TenantScope,
+    buyer: EditBuyer,
+    isMasked: boolean,
+  ): Promise<Pick<OrderDetail, 'buyer' | 'standing' | 'capabilities'>> {
+    const found = isMasked ? undefined : (await this.ports.ban.standingsOf(scope, [buyer.phoneE164])).get(buyer.phoneE164);
+    const communeName = await this.ports.communes.nameOf(buyer.wilayaCode, buyer.communeOns);
+    return {
+      buyer: buyerViewOf(buyer, isMasked, communeName),
+      standing: found === undefined ? null : { isBanned: found.isBanned, banReason: found.banReason, customerId: found.customerId },
+      capabilities: { ban: found?.canBlock ?? false },
     };
   }
 
@@ -113,10 +136,6 @@ export class OrderDetailService {
       items.map((item) => item.variantId),
     );
     return itemViewsOf(items, names);
-  }
-
-  private async buyerOf(buyer: EditBuyer, isMasked: boolean): Promise<OrderDetail['buyer']> {
-    return buyerViewOf(buyer, isMasked, await this.ports.communes.nameOf(buyer.wilayaCode, buyer.communeOns));
   }
 
   private async customStatusOf(caller: ActionCaller, id: string | null): Promise<OrderDetail['customStatus']> {

@@ -4,6 +4,7 @@ import type {
   ListLabels,
   OrderOpsMeter,
   SpanAttributes,
+  StandingsSurface,
 } from '../../domain/ports/order-ops-meter.port';
 
 /** An {@link OrderOpsMeter} that keeps what it was told, in order, as plain strings and objects. */
@@ -13,6 +14,7 @@ export class InMemoryOrderOpsMeter implements OrderOpsMeter {
   readonly ended: { end: ExportEnd; outcome: string; error: { code: string; errorClass: string } }[] = [];
   readonly queued: string[] = [];
   readonly bulk: string[] = [];
+  readonly standingsFailures: string[] = [];
   readonly spans: { name: string; attributes: Record<string, string | number> }[] = [];
 
   listQuery(labels: ListLabels, seconds: number): void {
@@ -33,6 +35,10 @@ export class InMemoryOrderOpsMeter implements OrderOpsMeter {
 
   bulkAction(action: BulkActionLabel, outcome: 'ok' | 'refused'): void {
     this.bulk.push(`${action}:${outcome}`);
+  }
+
+  standingsFailed(surface: StandingsSurface, errorClass: string): void {
+    this.standingsFailures.push(`${surface}:${errorClass}`);
   }
 
   async span<T>(

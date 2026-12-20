@@ -29,7 +29,6 @@ const codeOf = (call: Promise<unknown>): Promise<unknown> =>
 describe('OrderDetailService (D4308)', () => {
   let edit: InMemoryEditPorts;
   let source: OrderSource;
-  let canBan: boolean;
   let commune: PlaceName | null;
   let assignmentRows: OrderEventRow[];
   let service: OrderDetailService;
@@ -49,7 +48,6 @@ describe('OrderDetailService (D4308)', () => {
       ]),
     };
     source = SOURCE;
-    canBan = false;
     commune = { name: 'Alger Centre', arabicName: 'الجزائر الوسطى' };
     const ports: OrderDetailPorts = {
       orders,
@@ -97,7 +95,7 @@ describe('OrderDetailService (D4308)', () => {
         namesOf: (_scope, ids) =>
           Promise.resolve(new Map(ids.filter((id) => id !== 43).map((id) => [id, `Admin ${String(id)}`]))),
       },
-      ban: { canBan: () => Promise.resolve(canBan) },
+      ban: { standingsOf: () => Promise.resolve(new Map()) },
       communes: { nameOf: () => Promise.resolve(commune) },
       assignments: { stateOf: () => Promise.resolve({ assignedAt: new Date(2), hops: 1, flagged: false }) },
       events: { listOf: () => Promise.resolve(assignmentRows) },
@@ -121,6 +119,7 @@ describe('OrderDetailService (D4308)', () => {
       source: { channel: 'storefront' },
       customFields: { values: {}, missingFields: ['gift_note'] },
       editable: true,
+      standing: null,
       capabilities: { ban: false },
     });
     expect(detail.items[0]).toMatchObject({ name: 'Blue shirt', sku: 'SH-B', quantity: 1, lineTotal: 2_500 });
@@ -170,17 +169,6 @@ describe('OrderDetailService (D4308)', () => {
     // Assert
     expect(detail.buyer.phone).toBeNull();
     expect(JSON.stringify(detail)).not.toContain('555123456');
-  });
-
-  it('turns the ban capability on when a plugin answers true', async () => {
-    // Arrange
-    canBan = true;
-
-    // Act
-    const detail = await service.detailOf(caller, '1001', () => EVERYTHING);
-
-    // Assert
-    expect(detail.capabilities).toEqual({ ban: true });
   });
 
   it('answers how the order got its assignee, the history newest first, and names its people', async () => {

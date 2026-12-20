@@ -2,6 +2,7 @@ import { BLOCK_CANCEL_INLINE_MAX } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import { BuyerStandings } from '../application/buyer-standings.service';
 import { CustomerBlockService } from '../application/customer-block.service';
+import { OrderStandings } from '../application/order-standings.service';
 import { CustomerDetailService } from '../application/customer-detail.service';
 import { CustomerProjection } from '../application/customer-projection.service';
 import { CustomerListService } from '../application/customer-list.service';
@@ -77,6 +78,11 @@ export const CUSTOMERS_API_PROVIDERS: Provider[] = [
     provide: BuyerStandings,
     useFactory: (customers: CustomerReadStore) => new BuyerStandings(customers),
     inject: [CUSTOMER_READS],
+  },
+  {
+    provide: OrderStandings,
+    useFactory: (standings: BuyerStandings, bans: BuyerBanPort) => new OrderStandings(standings, bans),
+    inject: [BuyerStandings, BUYER_BANS],
   },
   { provide: ORDER_REACH, useClass: IntakeOrderReach },
   { provide: ORDER_CANCELS, useClass: OrderOpsCanceller },

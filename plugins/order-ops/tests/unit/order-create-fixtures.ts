@@ -67,5 +67,6 @@ export const ORDER: OrderDetailDto = {
   allowedActions: ['edit', 'discount'],
   editable: true,
   editReach: 'all',
+  standing: null,
   capabilities: { ban: false },
 };

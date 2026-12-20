@@ -27,6 +27,12 @@ export interface OrderSettingsDto {
   readonly useLabelStatuses: boolean;
 }
 
+/** A buyer phone's ban as the list row carries it (#525); the row has none when the caller may not learn it. */
+export interface OrderStandingDto {
+  readonly isBanned: boolean;
+  readonly banReason: string | null;
+}
+
 /** The columns of a `GET /orders` row the list shows; `status` is the `cod_order` state as served. */
 export interface OrderListRowDto {
   readonly id: string;
@@ -47,6 +53,7 @@ export interface OrderListRowDto {
   readonly total: number;
   readonly createdAt: string;
   readonly scheduledAt: string | null;
+  readonly standing: OrderStandingDto | null;
 }
 
 /** Where a keyset page sits: its end cursors and whether rows lie either side. */

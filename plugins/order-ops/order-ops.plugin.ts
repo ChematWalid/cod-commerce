@@ -75,6 +75,7 @@ import { MERGE_PROVIDERS } from './infrastructure/merge/merge.providers';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
 import { ORDER_EXPORT_PROVIDERS } from './infrastructure/order-export.providers';
 import { OrderListAdapter } from './infrastructure/order-list.adapter';
+import { RegisteredListStandings } from './infrastructure/order-list-standings.adapter';
 import { ORDER_OPS_ENTITIES } from './infrastructure/order-ops-entities';
 import { ORDER_OPS_PROVIDERS } from './infrastructure/order-ops.providers';
 import { SettingsActivityAdapter } from './infrastructure/settings-activity.adapter';
@@ -159,10 +160,12 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     OrderOpsTranslations,
     OrderDuplicates,
     OrderListAdapter,
+    RegisteredListStandings,
     {
       provide: OrderListService,
-      useFactory: (list: OrderListAdapter, meter: OrderOpsMeter) => new OrderListService(list, meter),
-      inject: [OrderListAdapter, ORDER_OPS_METER],
+      useFactory: (list: OrderListAdapter, meter: OrderOpsMeter, standings: RegisteredListStandings) =>
+        new OrderListService(list, meter, standings),
+      inject: [OrderListAdapter, ORDER_OPS_METER, RegisteredListStandings],
     },
     OrderList,
     OrderBulkActions,
