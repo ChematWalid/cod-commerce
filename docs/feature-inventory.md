@@ -71,9 +71,9 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 
 | ✓ | Feature | Type | Where / notes |
 |---|---|---|---|
-| [ ] | Customers list: All / Repeat / New / Returned an order / Blocked; filters store, order status, orders, returns, spent, last order, wilaya; sort; export | C | `/orders/customers` |
-| [ ] | Customer detail page | C | `/orders/customers/:id` |
-| [ ] | Ban / unban by phone or device | C | `/orders/ban`, `/orders/unban` |
+| [x] | Customers list: All / Repeat / New / Returned an order / Blocked; filters store, order status, orders, returns, spent, last order, wilaya; sort; export | C | `/orders/customers` |
+| [x] | Customer detail page | C | `/orders/customers/:id` |
+| [x] | Ban / unban by phone or device | C | `/orders/ban`, `/orders/unban` |
 | [x] | Spam: held orders list (by order / by device) | C | `/orders/spam` |
 | [x] | Protection level Off / Standard / Strict | C | `S:/store_settings?tab=spam` |
 | [x] | Rule builder with templates (schema-driven conditions) | C | `/settings/spam-rules/new` |
@@ -249,7 +249,7 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [ ] | Carrier connect forms: credentials per carrier (API ID/Token/Webhook secret/departure wilaya for Yalidine; Token/Base URL for Ecotrack; API key/ID for ZR; GUID/Token for NOEST…), auto-validate on dispatch, parcel-opening note, overweight fee (allowance + rate, volumetric for ZR), parcel opening allow/deny | I | Delivery |
 | [ ] | Private courier tied to a team member | C | Delivery |
 | [ ] | Default "Tassyir prices" delivery-fee table; carrier price sync keeps your overrides | C | Delivery |
-| [ ] | Customer detail page: KPIs, orders, addresses, internal note, WhatsApp/Call/Create order, block with reason (+ cancel unshipped) across all stores | C | Customers |
+| [x] | Customer detail page: KPIs, orders, addresses, internal note, WhatsApp/Call/Create order, block with reason (+ cancel unshipped) across all stores | C | Customers |
 | [ ] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings done in P4.S1; tracking use in P5.S2 (P5.S2 ticks) |
 | [ ] | Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations | C | Inventory |
 | [ ] | Automatic wallet ledger: stock purchases, return fees, carrier payouts; overdrawn warning; "What's coming" cash forecast | S | Finance |
