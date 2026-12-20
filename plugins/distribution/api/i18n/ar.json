@@ -6,6 +6,7 @@
     "distribution-assignment-rule-limit": "بلغت الحد الأقصى لعدد القواعد.",
     "distribution-assignment-rule-order-mismatch": "تغيّرت القواعد في الأثناء. أعد التحميل وحاول مجددًا.",
     "distribution-assignment-target-unknown": "اختر أعضاء نشطين من فريقك.",
-    "distribution-assignment-store-unknown": "اختر متاجر تابعة لنشاطك."
+    "distribution-assignment-store-unknown": "اختر متاجر تابعة لنشاطك.",
+    "distribution-assignment-settings-invalid": "إعدادات التوزيع المحفوظة لم تعد صالحة. راجعها واحفظها من جديد."
   }
 }

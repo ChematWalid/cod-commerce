@@ -1,14 +1,15 @@
 import { DomainError } from '@cod/shared';
-import type { DistributionErrorCode } from './constants';
+import { DISTRIBUTION_ERROR_CODES, type DistributionErrorCode } from './constants';
 
 /**
  * The business's stored assignment settings no longer parse (a limit tightened since they were saved). Automatic
- * assignment skips the order rather than guess the settings; the merchant fixes them on the settings page.
+ * assignment skips the order and the reads answer this code rather than guess the settings; a save replaces them.
  */
-export class AssignmentSettingsInvalidError extends Error {
+export class AssignmentSettingsInvalidError extends DomainError {
+  readonly code = DISTRIBUTION_ERROR_CODES.SETTINGS_INVALID;
+
   constructor() {
     super('The stored assignment settings no longer parse');
-    this.name = 'AssignmentSettingsInvalidError';
   }
 }
 

@@ -27,6 +27,8 @@ export const DISTRIBUTION_ERROR_CODES = {
   TARGET_UNKNOWN: 'distribution.assignment-target-unknown',
   /** A rule store the caller's business does not hold (422). */
   STORE_UNKNOWN: 'distribution.assignment-store-unknown',
+  /** The stored settings no longer parse (a limit tightened since the save); a save replaces them (409). */
+  SETTINGS_INVALID: 'distribution.assignment-settings-invalid',
 } as const;
 /** One of the {@link DISTRIBUTION_ERROR_CODES}. */
 export type DistributionErrorCode = (typeof DISTRIBUTION_ERROR_CODES)[keyof typeof DISTRIBUTION_ERROR_CODES];

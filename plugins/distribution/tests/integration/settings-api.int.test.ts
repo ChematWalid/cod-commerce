@@ -158,6 +158,35 @@ describe('GET and PUT /orders/assignment-settings', () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  it(
+    'answers 409 settings-invalid for a stored row that no longer parses, on the settings and the summary, until a save',
+    async () => {
+      // Arrange
+      const { a } = await createTwoBusinesses(adminClient);
+      await kit.asOwner(a);
+      await kit.rest('PUT', R.settings, EVENLY);
+      await kit.sql(`UPDATE assignment_settings SET "workingHours" = '{}'::jsonb WHERE "businessId" = $1`, [
+        a.businessId,
+      ]);
+
+      // Act
+      const settings = await kit.rest('GET', R.settings);
+      const summary = await kit.rest('GET', R.summary);
+      const saved = await kit.rest('PUT', R.settings, EVENLY);
+      const read = await kit.rest('GET', R.settings);
+
+      // Assert
+      expect([settings, summary].map((answer) => [answer.status, fieldsOf(answer)['code']])).toEqual([
+        [409, C.SETTINGS_INVALID],
+        [409, C.SETTINGS_INVALID],
+      ]);
+      expect(fieldsOf(settings)['message']).not.toBe(C.SETTINGS_INVALID);
+      expect(saved.status).toBe(200);
+      expect(read).toEqual({ status: 200, body: EVENLY });
+    },
+    TEST_TIMEOUT_MS,
+  );
 });
 
 /** P4.S4 Task 5 (D4408, M8): the summary every picker reads. */

@@ -16,6 +16,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.RULE_ORDER_MISMATCH, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.TARGET_UNKNOWN, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.STORE_UNKNOWN, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.SETTINGS_INVALID, HttpStatus.CONFLICT],
 ]);
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */
