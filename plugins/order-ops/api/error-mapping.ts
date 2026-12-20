@@ -54,6 +54,10 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.EXPORT_TOO_MANY_ROWS, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.EXPORT_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.BULK_INTERNAL, HttpStatus.INTERNAL_SERVER_ERROR],
+  [C.ORDER_MERGE_NO_TWIN, HttpStatus.CONFLICT],
+  [C.ORDER_MERGE_NOT_PENDING, HttpStatus.CONFLICT],
+  [C.ORDER_MERGE_RESTORE_REFUSED, HttpStatus.CONFLICT],
+  [C.ORDER_MERGE_TOO_LARGE, HttpStatus.UNPROCESSABLE_ENTITY],
 ]);
 
 /** The values a refusal's message names: a blocked confirm says why; nothing else names a value. */

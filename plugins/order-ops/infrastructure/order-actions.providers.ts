@@ -31,6 +31,7 @@ type ActionDeps = [
   SettingsActivityAdapter,
   OrderTimelineWriter,
   ActingAdministrator,
+  TypeOrmOrderEventStore,
 ];
 
 /** What the order comments use case is built over, in `inject` order. */
@@ -62,9 +63,10 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   {
     provide: OrderActionsService,
     useFactory: (...deps: ActionDeps) => {
-      const [rows, moves, preConfirm, devices, reasons, statuses, settings, activity, timeline, administrator] = deps;
+      const [rows, moves, preConfirm, devices, reasons, statuses, settings, activity, timeline, administrator, merges] =
+        deps;
       const ports = { orders: rows, flags: rows, moves, preConfirm, devices, reasons, statuses, settings, activity };
-      return new OrderActionsService({ ...ports, timeline, administrator });
+      return new OrderActionsService({ ...ports, timeline, administrator, merges });
     },
     inject: [
       CodOrderRows,
@@ -77,6 +79,7 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
       SettingsActivityAdapter,
       ORDER_TIMELINE_WRITER,
       ActingAdministrator,
+      TypeOrmOrderEventStore,
     ],
   },
   ActingAdministrator,

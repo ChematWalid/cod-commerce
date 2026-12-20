@@ -227,6 +227,8 @@ the api and worker logs are JSON lines with an `event` name, holding codes and c
 | `DashboardOrderRefusalSpike` (notify) | Over 30 % of dashboard creates and duplicates refused or failed for 5 min. | Same as edits, from `order_ops.placement.refused` / `.failed`. `order-total-changed` after a price change is normal; `idempotency-*` codes point at a client resending with another body. |
 | `PreConfirmCheckFailing` (notify) | A registered pre-confirm check threw: confirms are blocked until it stops. | The `order_ops.pre_confirm.failed` line names the check id and the error class. Fix or roll back the plugin that registers it. |
 
+Duplicate merges (P4.S5b, no alert): panel "Duplicate merges per minute by outcome" counts `order_ops_merges_total{outcome}`. `refused:order-ops.order-merge-no-twin` / `order-merge-not-pending` mean the twin moved or was merged first, normal; `stale_409` and `refused:order-ops.move-conflict` are a lost race the agent retries; `error` is an `order_ops.merge.failed` line with the error class: check Postgres and stock. A rise in refusals is a reason to add an alert.
+
 ## Spam protection
 
 Signals of `plugins/spam` (issue 507): dashboard `Order ops` (`ops/grafana/dashboards/order-ops.json`), alerts in the

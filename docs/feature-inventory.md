@@ -61,7 +61,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | More actions: set custom status, schedule (callback date), exchange order (linked second parcel), add discount, duplicate order, trust this device, cancel with reason | C | |
 | [x] | Cancel reasons (coloured, optional required note, suggested set) | C | settings (P4.S1) |
 | [ ] | Custom order fields | S | `/orders/:id/custom-fields` |
-| [ ] | Duplicate detection and merge | C | |
+| [x] | Duplicate detection and merge | C | `POST /orders/:id/merge` (P4.S5b) |
 | [ ] | Abandoned checkouts captured from storefront form | C | `/orders?status=abandoned` |
 | [ ] | Stock warning when confirming | C | `/orders/:id/stock` |
 | [ ] | WhatsApp order confirmation | I | `/integrations/whatsapp` |

@@ -9,21 +9,45 @@ const o = LIST_ALIAS;
 /** The parameter carrying the duplicate window in hours; the list sets it on every select. */
 export const DUPLICATE_WINDOW_PARAMETER = 'duplicateWindowHours';
 
+/** The `ON` condition and the line joins that make one `cod_order` alias a twin of another. */
+export interface TwinJoin {
+  readonly on: string;
+  readonly lines: string;
+}
+
+const windowParameter = `(CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * interval '1 hour')`;
+
+/**
+ * `twin` is a pending order of `own`'s business, store and phone, created within the window either side, sharing a
+ * variant with `own` (D4512). The list's flag, its duplicates-only set and the merge's twins read share it, so they never
+ * disagree; the window is data.
+ */
+export const twinJoinSql = (own: string, twin: string): TwinJoin => ({
+  on: `${twin}."businessId" = ${own}."businessId" AND ${twin}."storeId" = ${own}."storeId" AND ${twin}.id <> ${own}.id
+    AND ${twin}.status = 'Pending' AND ${twin}."phoneE164" = ${own}."phoneE164"
+    AND ${twin}."createdAt" BETWEEN ${own}."createdAt" - ${windowParameter} AND ${own}."createdAt" + ${windowParameter}`,
+  lines: `JOIN cod_order_item ${twin}_line ON ${twin}_line."businessId" = ${twin}."businessId"
+      AND ${twin}_line."storeId" = ${twin}."storeId" AND ${twin}_line."codOrderId" = ${twin}.id
+    JOIN cod_order_item ${own}_line ON ${own}_line."businessId" = ${own}."businessId"
+      AND ${own}_line."storeId" = ${own}."storeId" AND ${own}_line."codOrderId" = ${own}.id
+      AND ${own}_line."variantId" = ${twin}_line."variantId"`,
+});
+
+const listTwin = twinJoinSql(o, 'twin');
+const twinExistsSql = (extra: string): string => `(${o}.status = 'Pending' AND EXISTS (
+  SELECT 1 FROM cod_order twin ${listTwin.lines} WHERE ${listTwin.on}${extra}))`;
+
 /**
  * A pending twin of the same store, phone and variant created within the window either side (D4512). Correlated on
- * the outer row's business and store, so another business's or store's orders never match; the window is data.
+ * the outer row's business and store, so another business's or store's orders never match.
  */
-export const DUPLICATE_SQL = `(${o}.status = 'Pending' AND EXISTS (
-  SELECT 1 FROM cod_order twin
-  JOIN cod_order_item twin_line ON twin_line."businessId" = twin."businessId" AND twin_line."storeId" = twin."storeId"
-    AND twin_line."codOrderId" = twin.id
-  JOIN cod_order_item own_line ON own_line."businessId" = ${o}."businessId" AND own_line."storeId" = ${o}."storeId"
-    AND own_line."codOrderId" = ${o}.id AND own_line."variantId" = twin_line."variantId"
-  WHERE twin."businessId" = ${o}."businessId" AND twin."storeId" = ${o}."storeId" AND twin.id <> ${o}.id
-    AND twin.status = 'Pending'
-    AND twin."phoneE164" = ${o}."phoneE164"
-    AND twin."createdAt" BETWEEN ${o}."createdAt" - (CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * interval '1 hour')
-      AND ${o}."createdAt" + (CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * interval '1 hour')))`;
+export const DUPLICATE_SQL = twinExistsSql('');
+
+/** The parameter naming the order whose twins {@link TWIN_OF_SQL} keeps. */
+export const TWIN_OF_PARAMETER = 'twinOfId';
+
+/** The row is a {@link DUPLICATE_SQL} twin of the order `:twinOfId` (the predicate is symmetric). */
+export const TWIN_OF_SQL = twinExistsSql(` AND twin.id = CAST(:${TWIN_OF_PARAMETER} AS bigint)`);
 
 /**
  * The parameter carrying the business of the uncorrelated id sets below; the same business as the list's tenant scope,
@@ -37,15 +61,10 @@ const SET_BUSINESS_PARAMETER = 'setBusinessId';
  * few duplicates exist (3.6 s p95 at 1 M orders, docs/evidence/P4.S2/explain). The `cod_order_pending_twins` partial
  * index serves both sides of the self-join.
  */
+const setTwin = twinJoinSql('own', 'twin');
 const DUPLICATE_IDS_SQL = `SELECT own.id FROM cod_order own
-  JOIN cod_order twin ON twin."businessId" = own."businessId" AND twin."storeId" = own."storeId"
-    AND twin."phoneE164" = own."phoneE164" AND twin.id <> own.id AND twin.status = 'Pending'
-    AND twin."createdAt" BETWEEN own."createdAt" - (CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * interval '1 hour')
-      AND own."createdAt" + (CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * interval '1 hour')
-  JOIN cod_order_item twin_line ON twin_line."businessId" = twin."businessId" AND twin_line."storeId" = twin."storeId"
-    AND twin_line."codOrderId" = twin.id
-  JOIN cod_order_item own_line ON own_line."businessId" = own."businessId" AND own_line."storeId" = own."storeId"
-    AND own_line."codOrderId" = own.id AND own_line."variantId" = twin_line."variantId"
+  JOIN cod_order twin ON ${setTwin.on}
+  ${setTwin.lines}
   WHERE own."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND own.status = 'Pending'`;
 
 /**

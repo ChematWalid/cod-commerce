@@ -72,6 +72,7 @@ export const ROW_CONFIRM_TEST_ID = 'order-ops-row-confirm';
 export const ROW_MENU_TEST_ID = 'order-ops-row-menu';
 export const CANCEL_ORDER_DIALOG_TEST_ID = 'order-ops-cancel-order-dialog';
 export const SCHEDULE_DIALOG_TEST_ID = 'order-ops-schedule-dialog';
+export const MERGE_ORDER_DIALOG_TEST_ID = 'order-ops-merge-order-dialog';
 
 /** The `Page` id of Settings → Status customization, so later sessions can add blocks to it. */
 export const STATUS_SETTINGS_PAGE_ID = 'order-ops-status-settings';

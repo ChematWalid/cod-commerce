@@ -38,28 +38,28 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 
 ## Shell & Command Reliability
 
-1. **[2026-12-19] Evidence agents tear down or queue the shared `cod-evidence` stack outside the heavy lock; a stray `compose down` killed another lane's run, and two queued copies of one script ran twice**
+1. **[2026-12-20] Plugin integration tests need a free Postgres and Valkey; the shared `cod-postgres-1`/`cod-valkey-1` are often stopped for weeks or busy**
+   Do instead: start throwaway `postgres`/`valkey` containers on free ports with unique names, point the DB/Redis env at them, run one integration file at a time, remove them at the end; never touch `cod-evidence` or other lanes' stacks. The evidence image build can exceed the old 1500 s limit (now 3000 s in `p3-s4-stack.sh`).
+2. **[2026-12-19] Evidence agents tear down or queue the shared `cod-evidence` stack outside the heavy lock; a stray `compose down` killed another lane's run, and two queued copies of one script ran twice**
    Do instead: every `docker compose` on `cod-evidence` (up, down, restart) runs only inside `flock -w 3600 /tmp/cod-heavy-jobs.lock`; before queueing check `ps -eo pid,cmd | grep <script>`; kill a duplicate waiter by its pid.
-2. **[2026-12-19] A fresh worktree resolves `plugins/order-ops` only after `pnpm install --frozen-lockfile`; the install can delete tracked fixtures under `packages/config/tests/fixtures/arch/node_modules`**
+3. **[2026-12-19] A fresh worktree resolves `plugins/order-ops` only after `pnpm install --frozen-lockfile`; the install can delete tracked fixtures under `packages/config/tests/fixtures/arch/node_modules`**
    Do instead: install once in the background, then `git checkout -- packages/config/tests/fixtures/arch` and check `git status` shows no deletions before committing.
-3. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du` to other tools; `--include=*.ts` globs fail in zsh; a zsh variable named `path` is `$PATH`**
-   Do instead: write `command grep`, `command sed -n`, `command cat`, `git grep -l -e … -- <paths>`, or put the logic (and any loop) in a `bash` script.
-4. **[2026-11-29] The host default Node is 26; the repo needs 24**
+4. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du` to other tools; `--include=*.ts` globs fail in zsh; a zsh variable named `path` IS `$PATH` (`read ... path` wipes PATH mid-loop)**
+   Do instead: write `command grep`, `command sed -n`, `command cat`, `git grep -l -e … -- <paths>`, or put the logic (and any loop) in a `bash` script; never name a variable `path`.
+5. **[2026-11-29] The host default Node is 26; the repo needs 24**
    Do instead: start every shell with `export PATH="$HOME/.mise/installs/node/24.22.1/bin:$PATH"`.
-5. **[2026-12-19] Plugin integration tests need a free Postgres and Valkey; the shared `cod-postgres-1` is often down or busy**
-   Do instead: start throwaway `postgres`/`valkey` containers on free ports with unique names, point the DB/Redis env at them, remove them at the end; never touch `cod-evidence` or other lanes' stacks.
 6. **[2026-12-04] A fresh worktree has no `apps/server/.env`: integration tests throw for `QUOTE_HMAC_*` / `DATABASE_URL_DIRECT`**
    Do instead: `set -a; . /mnt/drive3/Coding/commerce/cod-commerce/apps/server/.env; set +a` before `pnpm test:integration` (never copy or print the values).
 7. **[2026-12-04] A running `vitest` transforms source lazily: an edit made during its multi-minute boot is what it tests**
    Do instead: to watch a test fail first, wait for that run to end before editing the code under test; a test DB name in use by another session fails the whole file ("being accessed by other users"), so rerun later.
 8. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
    Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
-9. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
+9. **[2026-11-29] `gh` outside a git repo fails ("not a git repository")**
+   Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad.
+10. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
    Do instead: keep the evidence stack's api up, run `apps/server` `vite dev` with the Dockerfile's build-stage
    placeholder env plus `TZ=UTC`, `API_PORT` pointing at a tiny same-origin proxy (`/dashboard` → vite, rest → api
    :23100; the api's CORS refuses the vite origin), and shoot with Playwright. First page load takes ~1 min.
-10. **[2026-11-30] `design.sh up` in a fresh worktree fails after the ~5-min image build: no `.env`, then "shared package is not built"**
-    Do instead: before `design.sh`, run `cp .env.example .env`, `pnpm install --frozen-lockfile --prefer-offline` and `pnpm --filter @cod/shared build` in that worktree.
 
 ## Domain Behavior Guardrails
 

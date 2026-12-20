@@ -69,3 +69,8 @@ export interface OrderTimelineEntry {
 export interface OrderTimelineWriter {
   append(scope: TenantScope, entry: OrderTimelineEntry): Promise<void>;
 }
+
+/** Whether an order was merged into another (D4810): its timeline holds the `mergedInto` link row of the merge. */
+export interface MergedOrderLookup {
+  isMergedAway(scope: TenantScope, codOrderId: string): Promise<boolean>;
+}

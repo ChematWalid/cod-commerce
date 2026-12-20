@@ -156,3 +156,21 @@ Decisions taken while building phase P4. Each row gives the decision, why, and t
 | D4721 | Rate-limit policies `customers-export-ip` (10/min) and `customers-block-ip` (30/min). | Export builds up to 10 000 rows in memory; block cancels one by one. | Shared office IPs may hit them. |
 | D4722 | A caller without `orders.customers.view` on every store sees name/wilaya/commune from the latest order in their granted stores (`BuyerOrders.contactsOf`), counters stay business-wide (D4710). | Store-scope rule of P1.S3. | Name search, name sort and wilaya filter still use the business-wide contact (shortcut). |
 | D4723 | Customers REST writes require `application/json` (415); count filters stop at int4 and offset pages must start before row 10 000 (400). | CSRF guard; avoids 500s and deep scans. | Paging past 10 000 needs keyset (D4708). |
+
+## P4.S5b
+
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D4800 | The merge lives in order-ops, not spam; amends D4512. | `no-cross-plugin-internals` forbids spam importing order-ops, and an intake `OrderMergePort` would be a one-implementation pass-through; order-ops owns edit, cancel, `ActionStores` and the list. | Moving it later costs a re-home of one service and its tests. |
+| D4801 | Pairwise merge: the clicked order and its oldest twin; the older of the two is kept (tie: lower id). | Duplicate detection is pairwise and not transitive, so a group merge is undefined. | A group merge needs a transitive rule; click again meanwhile. |
+| D4802 | Merged cart = `storedCartOf(kept)` + `storedCartOf(other)` through `OrderEditService.edit`; kept buyer, note, codes and manual shipping stay; add-ons and the other's promo code are not carried. | The engine re-derives gifts and add-ons; dropping gift rows would drop ordered goods. | A buyer may lose a promo code of the cancelled order. The cancelled order's manual discount is dropped too: only the kept order's manual discount survives the edit. |
+| D4803 | The other order is cancelled with no reason id, source `system`, a note naming the kept number, through `cancelMerged`, which throws when not Pending. | A merge is not a staff reason choice; a silent no-op would hide a lost race. | The seeded duplicate reason is unused. |
+| D4804 | One `ActionStores` transaction; the edit asserts `expectedTotal = preview.after.total`. | Atomic merge; a stale total writes nothing. | A rare 409 the agent retries. |
+| D4805 | The link is a timeline row payload (`mergedFrom` / `mergedInto`), surfaced as `mergedWith`; no `cod_order` column. | No migration on a hot table. | A list filter on merged orders would need a column. |
+| D4806 | New activity action `ORDER_MERGED`; the merge writes that one row and `cancelMerged` writes no status activity. | One audit entry per merge. | Two rows if reviewers prefer the status row kept. |
+| D4807 | Guard `orders.edit` plus `orders.cancel` reach on the store; an unreachable twin is no twin; no new key; REST only. | Reuses the catalog; does not disclose twins. | A dedicated key later. |
+| D4808 | One counter `order_ops_merges_total{outcome}`, structured `order_ops.merge.*` logs, a panel, no alert. | A refused merge is user-visible and retryable. | Add an alert if refusals spike in practice. |
+| D4809 | Order of work: reach check, lock both order rows by ascending numeric id, re-read and re-assert, release the other's offer uses, cancel it first, preview, edit, link rows, activity; `40P01` maps to a retryable 409. | Prevents lost lines in chained or double merges, double-counted uses and a stock refusal on low stock. | Lock order must match edit and placement. |
+| D4810 | Restoring a merged-away order is refused (409 `ORDER_MERGE_RESTORE_REFUSED`). | Restore would duplicate its goods. | An agent re-creates the order by hand. |
+| D4811 | The dialog is generic; the toast names both numbers and the new total. No preview endpoint. | The row only knows `isDuplicate`; smallest change. | A preview endpoint if agents want the total before confirming. |
+| D4812 | Route `POST /orders/:id/merge`; ids and i18n keys `merge-*`. | `merge-duplicates` sits too close to the copy-order duplicate routes. | None. |

@@ -183,8 +183,10 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-delivery-pricing -- --shard=2/2
           - part: order-intake
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-intake
-          - part: order-ops
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-ops
+          - part: order-ops-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-ops -- --shard=1/2
+          - part: order-ops-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-ops -- --shard=2/2
           - part: spam
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-spam
           - part: customers

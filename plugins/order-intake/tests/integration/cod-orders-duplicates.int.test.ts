@@ -1,6 +1,8 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CodOrderReader } from '../../infrastructure/cod-order.reader';
+import { projectionKit, storesOf } from './cod-order-projection-kit';
 import { CodOrdersKit } from './cod-orders-kit';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 
@@ -10,6 +12,7 @@ const PHONE = '+213555000111';
 const OTHER_PHONE = '+213555000222';
 const SHIRT = '501';
 const SCARF = '502';
+const EARLY = '2026-12-01T09:00:00.000000Z';
 const MORNING = '2026-12-01T10:00:00.000000Z';
 const EVENING = '2026-12-01T20:00:00.000000Z';
 const THREE_DAYS_LATER = '2026-12-04T10:00:00.000000Z';
@@ -105,5 +108,37 @@ describe('codOrders flags duplicate orders', () => {
     expect(seenByB.items.map((item) => [item.id, item.isDuplicate])).toEqual([['9611', false]]);
     expect(duplicatesOfB.items).toEqual([]);
     expect(seenByA.items.map((item) => item.id).sort()).toEqual(['9601', '9602']);
+  });
+
+  it('reads the twins of one order oldest first, within the reach, and none for a non-pending one (P4.S5b)', async () => {
+    // Arrange
+    const { a, b } = fixtures;
+    const store = a.stores[0];
+    const reader = server.app.get(CodOrderReader);
+    const scopeOf = projectionKit(server.app, 0).scopeOf;
+    await kit.seed({ id: '9621', business: a, store, createdAt: EVENING, phone: '+213555000555', variantId: SHIRT });
+    await kit.seed({ id: '9622', business: a, store, createdAt: MORNING, phone: '+213555000555', variantId: SHIRT });
+    await kit.seed({ id: '9623', business: a, store, createdAt: MORNING, phone: '+213555000555', variantId: SCARF });
+    await kit.seed({ id: '9625', business: a, store, createdAt: EARLY, phone: '+213555000555', variantId: SHIRT });
+    await kit.seed({
+      id: '9624',
+      business: b,
+      store: b.stores[0],
+      createdAt: MORNING,
+      phone: '+213555000555',
+      variantId: SHIRT,
+    });
+
+    // Act
+    const twins = await reader.twinsOf(await scopeOf(a), storesOf(a), '9621');
+    const outOfReach = await reader.twinsOf(await scopeOf(a), [a.stores[1].id], '9621');
+    const fromB = await reader.twinsOf(await scopeOf(b), storesOf(a, b), '9621');
+    const ofCancelled = await reader.twinsOf(await scopeOf(a), storesOf(a), '9607');
+    const ofFirst = await reader.twinsOf(await scopeOf(a), storesOf(a), '9601');
+
+    // Assert
+    expect(twins).toEqual(['9625', '9622']);
+    expect([outOfReach, fromB, ofCancelled]).toEqual([[], [], []]);
+    expect(ofFirst).toEqual(['9602']);
   });
 });

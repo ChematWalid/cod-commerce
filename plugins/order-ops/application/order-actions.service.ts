@@ -11,6 +11,7 @@ import {
   toSnowflake,
 } from '@cod/shared';
 import { type CancelMode, STAFF_CANCEL } from '../domain/cancel-policy';
+import { OrderMergeRestoreRefusedError } from '../domain/merge/errors';
 import { editEntryOf } from '../domain/changed-fields';
 import {
   IllegalTransitionError,
@@ -23,7 +24,7 @@ import {
 import type { CancelReasonStore } from '../domain/ports/cancel-reason-store.port';
 import type { CustomStatusStore } from '../domain/ports/custom-status-store.port';
 import type { ActingAdministratorPort } from '../domain/ports/order-comment-store.port';
-import type { OrderTimelineWriter } from '../domain/ports/order-event-store.port';
+import type { MergedOrderLookup, OrderTimelineWriter } from '../domain/ports/order-event-store.port';
 import type {
   ActionOrder,
   ActionOrderReader,
@@ -77,6 +78,7 @@ export interface OrderActionsPorts {
   readonly timeline: OrderTimelineWriter;
   /** The administrator behind the request, named on an edit's timeline row. */
   readonly administrator: ActingAdministratorPort;
+  readonly merges: MergedOrderLookup;
 }
 
 /** An order after an action, as the lists show it (ADR 0003: the public id, never Vendure's). */
@@ -164,12 +166,8 @@ export class OrderActionsService {
         changed: ['status', 'scheduledAt'],
       });
     } else {
-      await this.flag(
-        caller.scope,
-        order,
-        { scheduledAt },
-        { field: 'scheduledAt', summary: 'Order callback rescheduled' },
-      );
+      const row = { field: 'scheduledAt', summary: 'Order callback rescheduled' } as const;
+      await this.flag(caller.scope, order, { scheduledAt }, row);
     }
     return this.resultOf(caller, id);
   }
@@ -200,13 +198,9 @@ export class OrderActionsService {
   async trustDevice(caller: ActionCaller, id: string): Promise<OrderActionResult> {
     const order = await this.orderOf(caller, id);
     if (order.deviceId === null) throw new OrderDeviceMissingError();
-    if (await this.ports.devices.trust(caller.scope, order, order.deviceId)) {
-      await this.record(caller.scope, order, {
-        to: null,
-        changedFields: ['deviceId'],
-        summary: 'Order device trusted',
-      });
-    }
+    const row: ActivityRow = { to: null, changedFields: ['deviceId'], summary: 'Order device trusted' };
+    if (await this.ports.devices.trust(caller.scope, order, order.deviceId))
+      await this.record(caller.scope, order, row);
     return this.resultOf(caller, id);
   }
 
@@ -218,6 +212,9 @@ export class OrderActionsService {
     const order = await this.orderOf(caller, id);
     if (order.status === 'Pending') return this.resultOf(caller, id);
     if (order.status !== from) throw new IllegalTransitionError(order.status, 'Pending');
+    if (from === 'Cancelled' && (await this.ports.merges.isMergedAway(caller.scope, order.id))) {
+      throw new OrderMergeRestoreRefusedError();
+    }
     await this.move(caller.scope, order, 'Pending', { details: {}, changed: ['status'] });
     return this.resultOf(caller, id);
   }

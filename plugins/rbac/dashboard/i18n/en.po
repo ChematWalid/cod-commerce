@@ -360,6 +360,10 @@ msgid "customers.customer.unblocked"
 msgstr "Customer unblocked"
 
 #. js-lingui-explicit-id
+msgid "orders.order.merged"
+msgstr "Duplicate orders merged"
+
+#. js-lingui-explicit-id
 msgid "rbac.role-not-found"
 msgstr "This role no longer exists."
 

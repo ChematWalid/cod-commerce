@@ -68,6 +68,8 @@ export const ACTIVITY_ACTIONS = {
   CUSTOMER_UNBLOCKED: 'customers.customer.unblocked',
   /** Staff exported orders; the diff names the template and row count, never a buyer value. */
   ORDER_EXPORTED: 'orders.order.exported',
+  /** Staff merged a duplicate into its oldest twin (D4806); the diff names the kept and the merged order. */
+  ORDER_MERGED: 'orders.order.merged',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */

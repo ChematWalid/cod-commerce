@@ -360,6 +360,10 @@ msgid "customers.customer.unblocked"
 msgstr "إلغاء حظر زبون"
 
 #. js-lingui-explicit-id
+msgid "orders.order.merged"
+msgstr "دمج طلبات مكررة"
+
+#. js-lingui-explicit-id
 msgid "rbac.role-not-found"
 msgstr "هذا الدور لم يعد موجودًا."
 

@@ -9,33 +9,8 @@ ORDER_IP=192.0.2.71
 KEY_CREATE=a1b2c3d4-0001-4000-8000-000000000001
 KEY_DUPLICATE=a1b2c3d4-0002-4000-8000-000000000002
 
-rest() { # rest <method> <path> <body|-> <session> <channel> [idempotency-key] -> $status, $work/h, $work/b
-  local -a args=(-sS -X "$1" -D "$work/h" -o "$work/b" --max-time 60 -H "Authorization: Bearer $4" -H "vendure-token: $5")
-  [[ "$3" != - ]] && args+=(-H "$json" --data "$3")
-  [[ -n "${6:-}" ]] && args+=(-H "Idempotency-Key: $6")
-  status=$(curl "${args[@]}" -w '%{http_code}' "$api$2") || status=000
-  [[ "$status" != 000 ]] || fail "no HTTP answer from $api$2"
-}
-emit_rest() { # emit_rest <file> <title> <method> <path> <body|-> [idempotency-key]: the last `rest` call, tokens redacted
-  local headers="Authorization: Bearer [REDACTED]"$'\nvendure-token: [REDACTED]'
-  [[ "$5" != - ]] && headers+=$'\n'"$json"
-  [[ -n "${6:-}" ]] && headers+=$'\n'"Idempotency-Key: $6"
-  SHOWN_HEADERS=$headers SHOWN_BODY=$5 TITLE=$2 METHOD=$3 URL="$api$4" KEEP_HEADERS=date \
-    node scripts/evidence/transcript.mjs "$work/h" "$work/b" "$1"
-}
-ACTOR_SESSION=$owner ACTOR_CHANNEL=$demo
-# A mismatch is recorded and the run goes on, so one run shows every wrong assertion; the driver fails at the end.
-MISMATCHES=()
-# step <file> <title> <method> <path> <body|-> <status> [assert-js] [idempotency-key]: one call as the current actor.
-step() {
-  rest "$3" "$4" "$5" "$ACTOR_SESSION" "$ACTOR_CHANNEL" "${8:-}"
-  if [[ "$status" != "$6" ]]; then
-    MISMATCHES+=("$2: HTTP $status, wanted $6: $(command head -c 300 "$work/b")")
-  elif [[ -n "${7:-}" && "$6" != 204 && "$(js "$7" "$work/b")" != true ]]; then
-    MISMATCHES+=("$2: '$7' is not true for $(command head -c 300 "$work/b")")
-  fi
-  emit_rest "$1" "$2" "$3" "$4" "$5" "${8:-}"
-}
+# shellcheck source=lib/p4-rest.sh
+. scripts/evidence/lib/p4-rest.sh
 
 # place_order <device-number> -> ORDER_ID: one pending one-piece order of the Arabic store through the api's intake,
 # signed, then its public id read from the owner's codOrders page.
