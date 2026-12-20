@@ -1,6 +1,9 @@
 /** The create page's query parameter that starts it from an existing order (the detail's Duplicate action sends it). */
 export const DUPLICATE_SEARCH_KEY = 'duplicate';
 
+/** `?phone=`: the buyer's phone a new order starts with (the customers page links it). */
+export const PHONE_SEARCH_KEY = 'phone';
+
 /** The `Page` ids of the create and edit pages, and the block ids later sessions may anchor to. */
 export const ORDER_CREATE_PAGE_ID = 'order-ops-order-create';
 export const ORDER_EDIT_PAGE_ID = 'order-ops-order-edit';

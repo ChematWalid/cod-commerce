@@ -12,8 +12,8 @@ export const CUSTOMER_DETAIL_ROUTE = `${CUSTOMERS_PATH}/$customerId`;
 export const customerPathOf = (id: string): string => `${CUSTOMERS_PATH}/${id}`;
 
 /**
- * The create-order page's address with the buyer's phone. shortcut: P4.S3's create page does not read `phone` yet, so
- * the form opens empty; prefill it there when that page reads its search params.
+ * The create-order page's address with the buyer's phone; the page reads `?phone=` into its buyer field. shortcut: the
+ * phone travels in the URL, switch to a customer id once the create page can fetch the buyer (issue 526).
  */
 export const createOrderPathOf = (phone: string): string =>
   `${COD_ORDER_ROUTES.create}?phone=${encodeURIComponent(phone)}`;
