@@ -37,6 +37,7 @@ function Bound({ id, label, type, value, onValue }: BoundProps): ReactNode {
       <Input
         id={id}
         type={type}
+        className="min-w-0"
         value={value}
         {...numeric}
         onChange={(event) => {
@@ -59,7 +60,7 @@ function RangeFields({ range, state, onChange }: RangeFieldsProps): ReactNode {
   const toId = useId();
   const name = i18n._(range.labelId);
   return (
-    <fieldset className="grid gap-1">
+    <fieldset className="grid min-w-0 gap-1">
       <legend className="text-sm font-medium">{name}</legend>
       <div className="flex items-center gap-2">
         <Bound
