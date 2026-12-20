@@ -3,6 +3,7 @@ import {
   type Injector,
   type NativeAuthenticationData,
   NativeAuthenticationStrategy,
+  Logger,
   type RequestContext,
   type User,
 } from '@vendure/core';
@@ -74,6 +75,23 @@ afterEach(() => {
 });
 
 describe('ThrottledNativeAuthenticationStrategy pair limit (D29, RL-1)', () => {
+  it('logs one auth.login.locked event with the key kind only when a pair locks (S5)', async () => {
+    // Arrange
+    const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+    const { strategy } = await harness();
+
+    // Act
+    await Promise.allSettled(
+      Array.from({ length: PARALLEL_BURST }, () =>
+        strategy.authenticate(contextFrom(ATTACKER_IP), credentials(WRONG_PASSWORD)),
+      ),
+    );
+
+    // Assert
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(warn.mock.calls[0]?.[0] as string)).toEqual({ event: 'auth.login.locked', keyKind: 'pair' });
+  });
+
   it('lets sixty parallel wrong logins of one pair reach the password check at most ten times', async () => {
     // Arrange
     const { strategy, limiter, checks } = await harness();
