@@ -12,7 +12,9 @@ export class ValkeyRebuildCursor implements RebuildCursor {
   constructor(@Inject(PlatformValkey) private readonly valkey: PlatformValkey) {}
 
   private get key(): string {
-    return `${PlatformJobsPlugin.options?.appEnv ?? 'dev'}:${CUSTOMER_REBUILD_TASK_ID}:cursor`;
+    const options = PlatformJobsPlugin.options;
+    if (options === undefined) throw new Error('PlatformJobsPlugin is registered without options');
+    return `${options.appEnv}:${CUSTOMER_REBUILD_TASK_ID}:cursor`;
   }
 
   async get(): Promise<string | undefined> {

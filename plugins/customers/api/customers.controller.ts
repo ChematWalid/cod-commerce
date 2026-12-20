@@ -90,7 +90,10 @@ export class CustomersController {
     @Inject(CustomerBlockService) private readonly blocks: CustomerBlockService,
   ) {}
 
-  /** One offset page of customers with the total; a phone search is 400 here (use {@link searchCustomers}), 403 for a store filter outside the caller's grant. */
+  /**
+   * One offset page of customers with the total; a phone search is 400 here (use {@link searchCustomers}), and a store
+   * filter outside the caller's grant is 403.
+   */
   @Get()
   @requirePermission(P.view)
   customers(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<CustomerListPage> {
