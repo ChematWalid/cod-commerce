@@ -23,6 +23,8 @@ export const timelineAdminApiSchema = gql`
     changedFields: [String!]!
     "An order edit's numbers (D4309); null on every other row."
     diff: CodOrderEditDiff
+    "The other order of a merge (P4.S5b): the merged one on the kept order, the kept one on the cancelled order."
+    mergedWith: String
   }
 
   type CodOrderTimeline {

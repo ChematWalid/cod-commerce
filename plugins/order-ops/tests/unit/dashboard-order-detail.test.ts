@@ -184,7 +184,7 @@ describe('order page pills and timeline', () => {
     expect(durationPartsOf((26 * 60 + 5) * minute).map((part) => part.count)).toEqual([1, 2]);
   });
 
-  it('lists timeline rows newest first, keeping only the field names it has words for', () => {
+  it('lists timeline rows newest first, a merge link as its own sentence, keeping only the field names it has words for', () => {
     const rows = timelineRowsOf({
       statusHistory: [],
       events: [
@@ -197,6 +197,7 @@ describe('order page pills and timeline', () => {
           actorId: null,
           changedFields: [],
           diff: null,
+          mergedWith: null,
         },
         {
           at: '2026-12-05T11:00:00Z',
@@ -207,12 +208,28 @@ describe('order page pills and timeline', () => {
           actorId: '7',
           changedFields: ['items', 'unknownField'],
           diff: { totalBefore: 5000, totalAfter: 6000 },
+          mergedWith: null,
+        },
+        {
+          at: '2026-12-05T12:00:00Z',
+          kind: 'edit',
+          from: null,
+          to: null,
+          actorKind: 'staff',
+          actorId: '7',
+          changedFields: [],
+          diff: null,
+          mergedWith: '12',
         },
       ],
     });
 
-    expect(rows.map((row) => row.kindId)).toEqual(['order-ops.event-edit', 'order-ops.event-status']);
-    expect(rows[0]?.fieldIds).toEqual(['order-ops.changed-items']);
-    expect(rows[0]?.total).toEqual({ before: 5000, after: 6000 });
+    expect(rows.map((row) => row.kindId)).toEqual([
+      'order-ops.event-merged',
+      'order-ops.event-edit',
+      'order-ops.event-status',
+    ]);
+    expect(rows[1]?.fieldIds).toEqual(['order-ops.changed-items']);
+    expect(rows[1]?.total).toEqual({ before: 5000, after: 6000 });
   });
 });

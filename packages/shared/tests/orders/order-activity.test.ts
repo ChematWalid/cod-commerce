@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACTIVITY_ACTIONS,
   ACTIVITY_ENTITY_TYPES,
   cancelReasonActivityDiffSchema,
   customStatusActivityDiffSchema,
@@ -21,6 +22,15 @@ describe('order activity (D4113)', () => {
     expect(orderActivityDiffSchema.parse(diff)).toEqual(diff);
     expect(orderActivityDiffSchema.safeParse({ ...diff, note: 'buyer was rude' }).success).toBe(false);
     expect(orderActivityDiffSchema.safeParse({ ...diff, changedFields: ['cancelNoteText'] }).success).toBe(false);
+  });
+
+  it('names the kept and the merged order of a merge, nothing else (D4806)', () => {
+    const diff = { codOrderId: '11', from: null, to: null, changedFields: ['lines'], mergedOrderId: '12' };
+
+    expect(ACTIVITY_ACTIONS.ORDER_MERGED).toBe('orders.order.merged');
+    expect(orderActivityDiffSchema.parse(diff)).toEqual(diff);
+    expect(orderActivityDiffSchema.safeParse({ ...diff, mergedNumber: 'A-12' }).success).toBe(false);
+    expect(orderActivityDiffSchema.safeParse({ ...diff, mergedOrderId: 'x y' }).success).toBe(false);
   });
 
   it('names a settings row and its changed fields', () => {

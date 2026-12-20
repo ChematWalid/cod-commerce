@@ -1,4 +1,4 @@
-import { CodOrderProjector, type ReadModelScope } from '@cod/plugin-order-intake';
+import { CodOrderProjector, CodOrderReader, type ReadModelScope } from '@cod/plugin-order-intake';
 import { OutboxService } from '@cod/plugin-platform-outbox';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
@@ -26,7 +26,20 @@ export class OrderMoveRecorder {
     private readonly events: TypeOrmOrderEventStore,
     @Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>,
     @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'moved'>,
+    private readonly reader: CodOrderReader,
   ) {}
+
+  /**
+   * Whether the store's order was merged into another (D4810), so no restore may sell its goods twice, whoever moves
+   * it (a superadmin's `transitionOrderToState` included). False for an order on no store's channel.
+   */
+  async isMergedAway(ctx: RequestContext, order: Order): Promise<boolean> {
+    const scope = await this.scopeOf(ctx, order, { orderId: String(order.id), from: 'Cancelled', to: 'Pending' });
+    if (scope === null) return false;
+    const tenant = new RequestTenantScope(ctx, toBusinessId(scope.businessId));
+    const codOrderId = await this.reader.idOfOrder(tenant, String(order.id));
+    return codOrderId !== null && this.events.isMergedAway(tenant, codOrderId);
+  }
 
   /**
    * Records `move` of `order`. An order on no store's channel is logged and left unrecorded. A store's order without a
@@ -53,7 +66,11 @@ export class OrderMoveRecorder {
    * The business and store of the order's one store channel, or null (logged) when no store owns any of its channels;
    * Vendure also joins every order to its default channel.
    */
-  private async scopeOf(ctx: RequestContext, order: Order, move: OrderMove): Promise<ReadModelScope | null> {
+  private async scopeOf(
+    ctx: RequestContext,
+    order: Order,
+    move: Pick<OrderMove, 'orderId' | 'from' | 'to'>,
+  ): Promise<ReadModelScope | null> {
     // A stub, so the order Vendure saves after the hooks never carries a loaded `channels` relation.
     const { channels } = await this.hydrator.hydrate(ctx, new Order({ id: order.id }), { relations: ['channels'] });
     const scopes: ReadModelScope[] = [];

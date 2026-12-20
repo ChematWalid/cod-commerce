@@ -564,3 +564,17 @@ link and stop without merging.
 ```
 
 **Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P4.S7.md` → commit → push → `gh pr create` → report PR link → stop.
+
+---
+
+## P4.S5b — Duplicate order merge
+
+Split out of P4.S5 (D4513). Issue 493. Branch `feat/p4-s5b-duplicate-merge`. Needs P4.S1, P4.S3, P4.S5 merged.
+
+**Read first**
+- docs/roadmap/plans/P4.S5b-plan.md (executable plan)
+- docs/roadmap/handoff/P4.S1.md, P4.S3.md, P4.S5.md
+
+**Build:** merge a duplicate-flagged pending order with its oldest twin: the older keeps its number and gains the other's lines (quantities added), totals and delivery re-priced through the P4.S3 edit service, the newer is cancelled and linked, one audit entry; REST `POST /orders/:id/merge` and a merge action on flagged list rows. Owner is order-ops (D4800 amends D4512).
+
+**Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P4.S5b.md` → commit → push → `gh pr create` → report PR link → stop.

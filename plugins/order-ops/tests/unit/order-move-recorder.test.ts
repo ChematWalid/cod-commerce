@@ -1,4 +1,4 @@
-import type { CodOrderProjector, ReadModelScope } from '@cod/plugin-order-intake';
+import type { CodOrderProjector, CodOrderReader, ReadModelScope } from '@cod/plugin-order-intake';
 import type { EntityHydrator, Order, RequestContext } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
@@ -22,7 +22,10 @@ const SCOPE_B: ReadModelScope = { businessId: '1', storeId: '12' };
 
 const recording = recordingSignals();
 
-function fakes(scopes: (ReadModelScope | null)[], projected: { from: string; statusChanged: boolean }) {
+function fakes(
+  scopes: (ReadModelScope | null)[],
+  projected: { from: string; statusChanged: boolean } = { from: 'Pending', statusChanged: true },
+) {
   const hydrator = { hydrate: vi.fn().mockResolvedValue({ channels: scopes.map((_, id) => ({ id })) }) };
   const projector = {
     scopeOfOrderChannel: vi.fn((_ctx: unknown, id: number) => Promise.resolve(scopes[id] ?? null)),
@@ -30,19 +33,37 @@ function fakes(scopes: (ReadModelScope | null)[], projected: { from: string; sta
       .fn()
       .mockResolvedValue({ kind: 'projected', codOrderId: '7', storeId: '11', firstConfirm: false, ...projected }),
   };
-  const events = { append: vi.fn() };
+  const events = { append: vi.fn(), isMergedAway: vi.fn().mockResolvedValue(true) };
   const outbox = { add: vi.fn() };
+  const reader = { idOfOrder: vi.fn().mockResolvedValue('7') };
   const recorder = new OrderMoveRecorder(
     hydrator as unknown as EntityHydrator,
     projector as unknown as CodOrderProjector,
     events as unknown as TypeOrmOrderEventStore,
     outbox,
     recording.signals,
+    reader as unknown as CodOrderReader,
   );
-  return { recorder, events, outbox };
+  return { recorder, events, outbox, reader };
 }
 
 describe('OrderMoveRecorder', () => {
+  it("reads the merge link row of the order's own row, and sees no merge for an order on no store", async () => {
+    // Arrange
+    const onStore = fakes([null, SCOPE_A]);
+    const offStore = fakes([null]);
+
+    // Act
+    const merged = await onStore.recorder.isMergedAway(ctx, order);
+    const unknown = await offStore.recorder.isMergedAway(ctx, order);
+
+    // Assert
+    expect([merged, unknown]).toEqual([true, false]);
+    expect(onStore.reader.idOfOrder).toHaveBeenCalledWith(expect.objectContaining({ businessId: '1' }), '42');
+    expect(onStore.events.isMergedAway).toHaveBeenCalledWith(expect.anything(), '7');
+    expect(offStore.events.isMergedAway).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['the row had already left the move’s state', { from: 'Cancelled', statusChanged: true }],
     ['the row was already in the target state', { from: 'Pending', statusChanged: false }],

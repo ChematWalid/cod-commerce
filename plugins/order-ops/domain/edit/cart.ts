@@ -51,7 +51,7 @@ export const lineKeyOf = ({ variantId, giftOfferId, addonOfferId, parentVariantI
 };
 
 /** Sums quantities by variant, in first-seen order: the engine splits gift units off a cart line itself. */
-function mergedByVariant(lines: readonly { readonly variantId: string; readonly quantity: number }[]) {
+export function mergedByVariant(lines: readonly { readonly variantId: string; readonly quantity: number }[]) {
   const merged = new Map<string, number>();
   for (const { variantId, quantity } of lines) merged.set(variantId, (merged.get(variantId) ?? 0) + quantity);
   return [...merged].map(([variantId, quantity]) => ({ variantId, quantity }));

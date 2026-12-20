@@ -36,8 +36,8 @@ describe('OrderActionsService', () => {
     settings = new InMemoryOrderSettingsStore();
     notes = new InMemoryNotes();
     const ports = { orders, moves: orders, flags: orders, preConfirm: orders, devices: orders, activity: orders };
-    const timeline = timelineWriterOf(notes, () => NOW);
-    service = new OrderActionsService({ ...ports, reasons, statuses, settings, timeline, administrator: notes });
+    const notesPorts = { timeline: timelineWriterOf(notes, () => NOW), administrator: notes, merges: notes };
+    service = new OrderActionsService({ ...ports, reasons, statuses, settings, ...notesPorts });
     orders.add(A, aPendingOrder(ORDER));
   });
 

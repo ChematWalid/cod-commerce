@@ -34,7 +34,7 @@ const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(i
 } }`;
 const TIMELINE_QUERY = `query OrderOpsOrderTimeline($id: String!) { codOrderTimeline(id: $id) {
   statusHistory { date status duration }
-  events { at kind from to actorKind actorId changedFields diff { totalBefore totalAfter } }
+  events { at kind from to actorKind actorId changedFields diff { totalBefore totalAfter } mergedWith }
 } }`;
 const COMMENTS_QUERY = `query OrderOpsOrderComments($id: String!) { codOrderComments(id: $id) {
   id body authorId createdAt } }`;

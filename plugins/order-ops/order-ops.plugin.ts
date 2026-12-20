@@ -32,6 +32,8 @@ import { CustomFieldsResolver } from './api/custom-fields/custom-fields.resolver
 import { OrderEditController } from './api/edit/order-edit.controller';
 import { OrderEditResolver } from './api/edit/order-edit.resolver';
 import { OrderEdits } from './api/edit/order-edits';
+import { OrderMergeController } from './api/merge/order-merge.controller';
+import { OrderMerges } from './api/merge/order-merges';
 import { OrderBulkActions } from './api/order-bulk-actions';
 import { OrderBulkController } from './api/order-bulk.controller';
 import { OrderBulkResolver } from './api/order-bulk.resolver';
@@ -68,6 +70,7 @@ import { DETAIL_PROVIDERS } from './infrastructure/detail/detail.providers';
 import { DISCOUNT_PROVIDERS } from './infrastructure/discounts/discounts.providers';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
 import { EDIT_PROVIDERS } from './infrastructure/edit/edit.providers';
+import { MERGE_PROVIDERS } from './infrastructure/merge/merge.providers';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
 import { ORDER_EXPORT_PROVIDERS } from './infrastructure/order-export.providers';
 import { OrderListAdapter } from './infrastructure/order-list.adapter';
@@ -89,6 +92,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   OrderDuplicatesController,
   CustomFieldsController,
   OrderEditController,
+  OrderMergeController,
   OrderDiscountsController,
   DeliveryOptionsController,
   ClientHistoryController,
@@ -130,6 +134,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...ORDER_ACTIONS_PROVIDERS,
     ...DUPLICATE_PROVIDERS,
     ...EDIT_PROVIDERS,
+    ...MERGE_PROVIDERS,
     ...DISCOUNT_PROVIDERS,
     OrderDiscounts,
     DeliveryOptions,
@@ -142,6 +147,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ClientHistories,
     CustomFieldActions,
     OrderEdits,
+    OrderMerges,
     SettingsGate,
     SettingsActions,
     ActionStores,

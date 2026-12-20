@@ -14,6 +14,7 @@ export const ORDER_ACTIVITY_FIELDS = [
   'deviceId',
   'comments',
   'customFields',
+  'lines',
 ] as const;
 /** Cancel reason fields a `cancel-reason` activity row may name as changed. */
 export const CANCEL_REASON_ACTIVITY_FIELDS = ['name', 'color', 'askForNote', 'archived'] as const;
@@ -25,12 +26,16 @@ export const ORDER_SETTINGS_ACTIVITY_FIELDS = ['requireCancelReason', 'useLabelS
 const state = z.enum(COD_ORDER_STATES);
 const name = z.string().trim().min(1).max(STATUS_NAME_MAX_LENGTH);
 
-/** The whole diff of an order action's activity row: which order, the state move if any, the changed fields. */
+/**
+ * The whole diff of an order action's activity row: which order, the state move if any, the changed fields, and for a
+ * merge the order merged into it (D4806).
+ */
 export const orderActivityDiffSchema = z.strictObject({
   codOrderId: idSchema,
   from: state.nullable(),
   to: state.nullable(),
   changedFields: z.array(z.enum(ORDER_ACTIVITY_FIELDS)),
+  mergedOrderId: idSchema.optional(),
 });
 
 /** The whole diff of a cancel reason's activity row. */
