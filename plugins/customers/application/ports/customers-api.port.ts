@@ -1,4 +1,5 @@
-import type { ActivityAction, ActivityEntityType, TenantScope } from '@cod/shared';
+import type { ActivityAction, ActivityEntityType, ImportFormat, TenantScope } from '@cod/shared';
+import type { CustomerExportCell } from '../../domain/customer-export';
 import type { CustomerQuery, CustomerRecord } from '../../domain/customer-record';
 
 /** One page of customers and how many match. */
@@ -50,8 +51,26 @@ export interface CustomerActivityPort {
   record(scope: TenantScope, activity: CustomerActivity): Promise<void>;
 }
 
+/** A written export file and how it downloads. */
+export interface CustomerExportFile {
+  readonly bytes: Uint8Array;
+  readonly contentType: string;
+  /** Without the dot. */
+  readonly extension: string;
+}
+
+/** Writes the export in a format, every text cell guarded against formulas (D2209, D4208). */
+export interface CustomerExportFilesPort {
+  write(
+    format: ImportFormat,
+    header: readonly string[],
+    rows: readonly (readonly CustomerExportCell[])[],
+  ): Promise<CustomerExportFile>;
+}
+
 /** Injection tokens of the ports above. */
 export const CUSTOMER_READS: unique symbol = Symbol('CustomerReadStore');
 export const CUSTOMER_ACTIVITY: unique symbol = Symbol('CustomerActivityPort');
+export const CUSTOMER_EXPORT_FILES: unique symbol = Symbol('CustomerExportFilesPort');
 export const ORDER_REACH: unique symbol = Symbol('CustomersOrderReach');
 export const ORDER_CANCELS: unique symbol = Symbol('CustomersOrderCanceller');

@@ -8,7 +8,7 @@ const listQuery = (query: Record<string, string> = {}) => customerListQuerySchem
 const exportQuery = (query: Record<string, string> = {}) => customerExportQuerySchema.parse(query);
 
 const serviceOf = (world: ReturnType<typeof listWorld>) =>
-  new CustomerListService({ customers: world.customers, activity: world.activity });
+  new CustomerListService({ customers: world.customers, activity: world.activity, files: world.files });
 
 describe('customers list (D4703, D4708, D4710)', () => {
   it('masks the phone of a caller without view-phone on every store, and shows it with it', async () => {
@@ -91,19 +91,23 @@ describe('customers list (D4703, D4708, D4710)', () => {
 });
 
 describe('customers export (D4708)', () => {
-  it('masks as the list does, guards formula cells and records the count without a buyer', async () => {
+  it('writes the masked rows in the asked format and records the count without a buyer', async () => {
     // Arrange
     const world = listWorld([aRecord({ name: '=HYPERLINK("x")' })]);
 
     // Act
-    const file = await serviceOf(world).export(aCaller({ view: [S1, S2] }), exportQuery());
+    const csv = await serviceOf(world).export(aCaller({ view: [S1, S2] }), exportQuery());
+    const xlsx = await serviceOf(world).export(aCaller({ view: [S1, S2] }), exportQuery({ format: 'xlsx' }));
 
     // Assert
-    expect(file.records[1]?.slice(0, 2)).toEqual([`'=HYPERLINK("x")`, '0555 •• •• 11']);
-    expect(file).toMatchObject({ rowCount: 1, truncated: false });
-    expect(world.recorded).toEqual([
+    expect(world.written.map((file) => file.format)).toEqual(['csv', 'xlsx']);
+    expect(world.written[1]?.header[1]).toBe('phone');
+    expect(world.written[1]?.rows[0]?.slice(0, 5)).toEqual(['=HYPERLINK("x")', '0555 •• •• 11', '16', '1601', 3]);
+    expect([csv.file.extension, xlsx.file.contentType]).toEqual(['csv', 'type/xlsx']);
+    expect(xlsx).toMatchObject({ rowCount: 1, truncated: false });
+    expect(world.recorded[1]).toEqual(
       expect.objectContaining({ action: ACTIVITY_ACTIONS.CUSTOMERS_EXPORTED, diff: { rowCount: 1, truncated: false } }),
-    ]);
+    );
     expect(JSON.stringify(world.recorded)).not.toContain('Amina');
   });
 

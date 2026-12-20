@@ -961,6 +961,9 @@ importers:
 
   plugins/customers:
     dependencies:
+      '@cod/plugin-catalog-import':
+        specifier: workspace:*
+        version: link:../catalog-import
       '@cod/plugin-merchant-shell':
         specifier: workspace:*
         version: link:../merchant-shell
@@ -1012,9 +1015,6 @@ importers:
       '@vendure/dashboard':
         specifier: 3.8.1
         version: 3.8.1(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.0)(@sinclair/typebox@0.27.12)(@standard-schema/spec@1.1.0)(@tanstack/router-core@1.171.39)(@tiptap/core@3.33.0(@tiptap/pm@3.33.0))(@tiptap/extensions@3.33.0(@tiptap/core@3.33.0(@tiptap/pm@3.33.0))(@tiptap/pm@3.33.0))(@types/node@24.19.2)(csstype@3.2.3)(esbuild@0.28.2)(eslint@9.39.5(jiti@2.7.0))(express@5.3.0)(jiti@2.7.0)(lightningcss@1.33.0)(next@16.4.5(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(rollup@4.68.0)(typescript@5.9.3)(yaml@2.9.1)
-      csv-stringify:
-        specifier: 6.9.0
-        version: 6.9.0
       react:
         specifier: 19.3.0
         version: 19.3.0

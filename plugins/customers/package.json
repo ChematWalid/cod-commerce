@@ -16,6 +16,7 @@
     "test:integration": "vitest run --configLoader runner -c vitest.integration.config.ts"
   },
   "dependencies": {
+    "@cod/plugin-catalog-import": "workspace:*",
     "@cod/plugin-merchant-shell": "workspace:*",
     "@cod/plugin-order-intake": "workspace:*",
     "@cod/plugin-order-ops": "workspace:*",
@@ -33,7 +34,6 @@
     "@tanstack/react-router": "1.170.46",
     "@vendure/core": "3.8.1",
     "@vendure/dashboard": "3.8.1",
-    "csv-stringify": "6.9.0",
     "react": "19.3.0",
     "typeorm": "0.3.31",
     "zod": "4.6.7"

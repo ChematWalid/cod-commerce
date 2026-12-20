@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IMPORT_FORMATS } from '../catalog-import/constants';
 import { idSchema } from '../ids/id-schema';
 import { SPAM_BLOCK_REASONS } from '../spam/contracts';
 import { hasBidiControl, hasControlCharacter, hasLoneSurrogate } from '../text/control-characters';
@@ -64,8 +65,13 @@ const boundsInOrder = (filter: FilterBounds): boolean =>
 
 const BOUNDS_MESSAGE = { message: 'a lower bound above its upper bound' };
 
-/** `GET /customers/export`: which customers, in which order; the view's bounds are merged by `customerFilterOf`. */
-export const customerExportQuerySchema = z.strictObject(filterShape).refine(boundsInOrder, BOUNDS_MESSAGE);
+/**
+ * `GET /customers/export`: which customers, in which order, and the file format (CSV unless asked); the view's bounds
+ * are merged by `customerFilterOf`.
+ */
+export const customerExportQuerySchema = z
+  .strictObject({ ...filterShape, format: z.enum(IMPORT_FORMATS).default('csv') })
+  .refine(boundsInOrder, BOUNDS_MESSAGE);
 
 /** `GET /customers`: the export's filter and sort, and an offset page (D4708). */
 export const customerListQuerySchema = z
@@ -78,6 +84,8 @@ export const customerListQuerySchema = z
 
 /** A parsed export query. */
 export type CustomerExportQuery = z.output<typeof customerExportQuerySchema>;
+/** What a list or export filters and sorts by: an export query without its file format. */
+export type CustomerFilterQuery = Omit<CustomerExportQuery, 'format'>;
 /** A parsed list query. */
 export type CustomerListQuery = z.output<typeof customerListQuerySchema>;
 

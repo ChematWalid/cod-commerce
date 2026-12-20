@@ -165,7 +165,11 @@ msgstr "Name or phone"
 
 #. js-lingui-explicit-id
 msgid "customers.export"
-msgstr "Export"
+msgstr "Export CSV"
+
+#. js-lingui-explicit-id
+msgid "customers.export-xlsx"
+msgstr "Export Excel"
 
 #. js-lingui-explicit-id
 msgid "customers.export-truncated"

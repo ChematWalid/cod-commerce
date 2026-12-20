@@ -1,5 +1,11 @@
 import { type StoreId, type TenantScope, toBusinessId, toSnowflake, toStoreId } from '@cod/shared';
-import type { CustomerActivity, CustomerReadStore, CustomerRows } from '../../application/ports/customers-api.port';
+import type {
+  CustomerActivity,
+  CustomerExportFilesPort,
+  CustomerReadStore,
+  CustomerRows,
+} from '../../application/ports/customers-api.port';
+import type { CustomerExportCell } from '../../domain/customer-export';
 import type { CustomerCaller, CustomerReach } from '../../domain/customer-reach';
 import type { CustomerQuery, CustomerRecord } from '../../domain/customer-record';
 
@@ -62,5 +68,12 @@ export function listWorld(rows: readonly CustomerRecord[] = [aRecord()], total =
       return Promise.resolve();
     },
   };
-  return { customers, activity: log, queries, recorded: activity, notes };
+  const written: { format: string; header: readonly string[]; rows: readonly (readonly CustomerExportCell[])[] }[] = [];
+  const files: CustomerExportFilesPort = {
+    write(format, header, fileRows) {
+      written.push({ format, header, rows: fileRows });
+      return Promise.resolve({ bytes: new Uint8Array([1]), contentType: `type/${format}`, extension: format });
+    },
+  };
+  return { customers, activity: log, files, queries, recorded: activity, notes, written };
 }

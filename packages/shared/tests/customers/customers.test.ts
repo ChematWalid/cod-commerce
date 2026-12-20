@@ -3,6 +3,7 @@ import {
   COD_ORDER_STATES,
   CUSTOMER_STATUS_GROUPS,
   customerBlockBodySchema,
+  customerExportQuerySchema,
   customerFilterOf,
   customerListQuerySchema,
   customerNoteBodySchema,
@@ -102,6 +103,20 @@ describe('customer list query', () => {
     expect(customerListQuerySchema.safeParse({ ordersMin: '3', ordersMax: '2' }).success).toBe(false);
     expect(customerListQuerySchema.safeParse({ wilaya: '99' }).success).toBe(false);
     expect(customerListQuerySchema.safeParse({ phone: '0555' }).success).toBe(false);
+  });
+});
+
+describe('customer export query', () => {
+  it('defaults to CSV, takes xlsx, and keeps the format out of the filter', () => {
+    // Act
+    const plain = customerExportQuerySchema.parse({});
+    const excel = customerExportQuerySchema.parse({ format: 'xlsx', view: 'repeat' });
+
+    // Assert
+    expect([plain.format, excel.format]).toEqual(['csv', 'xlsx']);
+    expect(customerFilterOf(excel)).not.toHaveProperty('format');
+    expect(customerExportQuerySchema.safeParse({ format: 'pdf' }).success).toBe(false);
+    expect(customerListQuerySchema.safeParse({ format: 'xlsx' }).success).toBe(false);
   });
 });
 

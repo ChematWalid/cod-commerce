@@ -14,8 +14,10 @@ import {
 } from '../application/ports/customer-projection.port';
 import {
   CUSTOMER_ACTIVITY,
+  CUSTOMER_EXPORT_FILES,
   CUSTOMER_READS,
   type CustomerActivityPort,
+  type CustomerExportFilesPort,
   type CustomerReadStore,
   ORDER_CANCELS,
   ORDER_REACH,
@@ -25,6 +27,7 @@ import {
 import { CUSTOMERS_SIGNALS, type CustomersSignals } from '../application/ports/customers-signals.port';
 import { logBlockCancelFailure, logBlocked } from './customer-block-log';
 import { CustomerActivityAdapter } from './customer-activity.adapter';
+import { CustomerExportFilesAdapter } from './customer-export-files.adapter';
 import { TypeOrmCustomerReads } from './customer-read.repository';
 import { OrderOpsCanceller } from './order-canceller.adapter';
 import { IntakeOrderReach } from './order-reach.adapter';
@@ -59,11 +62,12 @@ type BlockDeps = [
 export const CUSTOMERS_API_PROVIDERS: Provider[] = [
   { provide: CUSTOMER_READS, useClass: TypeOrmCustomerReads },
   { provide: CUSTOMER_ACTIVITY, useClass: CustomerActivityAdapter },
+  { provide: CUSTOMER_EXPORT_FILES, useClass: CustomerExportFilesAdapter },
   {
     provide: CustomerListService,
-    useFactory: (customers: CustomerReadStore, activity: CustomerActivityPort) =>
-      new CustomerListService({ customers, activity }),
-    inject: [CUSTOMER_READS, CUSTOMER_ACTIVITY],
+    useFactory: (customers: CustomerReadStore, activity: CustomerActivityPort, files: CustomerExportFilesPort) =>
+      new CustomerListService({ customers, activity, files }),
+    inject: [CUSTOMER_READS, CUSTOMER_ACTIVITY, CUSTOMER_EXPORT_FILES],
   },
   {
     provide: BuyerStandings,

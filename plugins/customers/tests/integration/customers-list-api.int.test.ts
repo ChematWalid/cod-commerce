@@ -1,6 +1,13 @@
+import { spreadsheetFormats } from '@cod/plugin-catalog-import';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
-import { ACTIVITY_ACTIONS, CUSTOMERS_EXPORT_TRUNCATED_HEADER, toBusinessId } from '@cod/shared';
+import {
+  ACTIVITY_ACTIONS,
+  CUSTOMERS_EXPORT_TRUNCATED_HEADER,
+  IMPORT_CONTENT_TYPE_OF_FORMAT,
+  type ImportFormat,
+  toBusinessId,
+} from '@cod/shared';
 import { RequestContextService } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BuyerStandings } from '../../application/buyer-standings.service';
@@ -20,6 +27,13 @@ interface Item {
 
 const itemsOf = (body: unknown): Item[] => (body as { items: Item[] }).items;
 const codeOf = (body: unknown): unknown => (body as { code?: unknown }).code;
+const READ_LIMITS = { maxRows: 100, deadlineAt: Number.MAX_SAFE_INTEGER, now: () => Date.now() };
+
+/** The cells of an export file, read back with the same format's reader. */
+async function sheetOf(bytes: Uint8Array, format: ImportFormat): Promise<string[][]> {
+  const read = await spreadsheetFormats().get(format).reader.read(bytes, READ_LIMITS);
+  return read.rows.map((row) => [...row.cells]);
+}
 
 /** The list and export (P4.S7 Task 5): reach, masking, filters and two businesses. */
 describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
@@ -132,17 +146,48 @@ describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
     expect(rows[0]?.diff).toEqual({ rowCount: 1, truncated: false });
   });
 
-  it("never exports the other business's customers", async () => {
+  it('exports the same filter as xlsx that opens, masked and guarded', async () => {
+    // Arrange
+    const { a } = suite.fixtures;
+    await suite.kit.signInAsMember(a, ['orders.customers.view']);
+
+    // Act
+    const answer = await suite.kit.restRaw('GET', '/customers/export?view=repeat&format=xlsx');
+    const [header, row, ...rest] = await sheetOf(answer.bytes, 'xlsx');
+
+    // Assert
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get('content-type')).toContain(IMPORT_CONTENT_TYPE_OF_FORMAT.xlsx);
+    expect(answer.headers.get('content-disposition')).toContain('customers.xlsx');
+    expect(answer.headers.get(CUSTOMERS_EXPORT_TRUNCATED_HEADER)).toBe('false');
+    expect(header?.slice(0, 2)).toEqual(['name', 'phone']);
+    expect(row?.slice(0, 2)).toEqual([`'=cmd()`, '0555 •• •• 11']);
+    expect(row?.[4]).toBe('3');
+    expect(rest).toEqual([]);
+  });
+
+  it('refuses an unknown export format', async () => {
+    // Arrange
+    await suite.kit.asOwner(suite.fixtures.a);
+
+    // Act
+    const answer = await suite.kit.restRaw('GET', '/customers/export?format=pdf');
+
+    // Assert
+    expect(answer.status).toBe(400);
+  });
+
+  it.each(['csv', 'xlsx'] as const)("never exports the other business's customers as %s", async (format) => {
     // Arrange
     await suite.kit.asOwner(suite.fixtures.b);
 
     // Act
-    const answer = await suite.kit.restRaw('GET', '/customers/export');
-    const text = new TextDecoder().decode(answer.bytes);
+    const answer = await suite.kit.restRaw('GET', `/customers/export?format=${format}`);
+    const rows = await sheetOf(answer.bytes, format);
 
     // Assert
-    expect(text.split('\r\n').filter((line) => line !== '')).toHaveLength(2);
-    expect(text).not.toContain('cmd');
+    expect(rows).toHaveLength(2);
+    expect(JSON.stringify(rows)).not.toContain('cmd');
   });
 
   it("answers a phone's standing in its own business only (BuyerStandings, D4706)", async () => {

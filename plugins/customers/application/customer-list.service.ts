@@ -3,31 +3,38 @@ import {
   ACTIVITY_ENTITY_TYPES,
   type CustomerExportQuery,
   customerFilterOf,
+  type CustomerFilterQuery,
   type CustomerListPage,
   type CustomerListQuery,
   CUSTOMERS_EXPORT_MAX,
 } from '@cod/shared';
-import { customersCsvRecordsOf } from '../domain/customer-csv';
+import { CUSTOMERS_EXPORT_COLUMNS, customerExportRowOf } from '../domain/customer-export';
 import { type CustomerCaller, reachStoresOf, requireGranted, seesPhones } from '../domain/customer-reach';
 import { type CustomerQuery, listItemOf, searchOf } from '../domain/customer-record';
 import { CustomerPhoneSearchForbiddenError } from '../domain/errors';
-import type { CustomerActivityPort, CustomerReadStore } from './ports/customers-api.port';
+import type {
+  CustomerActivityPort,
+  CustomerExportFile,
+  CustomerExportFilesPort,
+  CustomerReadStore,
+} from './ports/customers-api.port';
 
 /** What the list and export read and write through. */
 export interface CustomerListPorts {
   readonly customers: CustomerReadStore;
   readonly activity: CustomerActivityPort;
+  readonly files: CustomerExportFilesPort;
 }
 
-/** An export: its CSV records (header first), how many customers it holds, and whether the cap cut it (D4708). */
+/** An export: its file, how many customers it holds, and whether the cap cut it (D4708). */
 export interface CustomerExport {
-  readonly records: readonly string[][];
+  readonly file: CustomerExportFile;
   readonly rowCount: number;
   readonly truncated: boolean;
 }
 
 /**
- * The business-wide customers list and its CSV export (D4703, D4708, D4710): only customers who ordered in a store
+ * The business-wide customers list and its CSV or xlsx export (D4703, D4708, D4710): only customers who ordered in a store
  * where the caller holds `orders.customers.view` (every customer for a caller granted on every store), the phone
  * masked unless it may see phones, and a phone search refused when it may not. Counters stay business-wide.
  */
@@ -66,14 +73,13 @@ export class CustomerListService {
       summary: `Customers export: ${String(rows.length)} rows`,
       diff: { rowCount: rows.length, truncated },
     });
-    return {
-      records: customersCsvRecordsOf(rows, seesPhones(caller.reach)),
-      rowCount: rows.length,
-      truncated,
-    };
+    const seesPhone = seesPhones(caller.reach);
+    const cells = rows.map((row) => customerExportRowOf(row, seesPhone));
+    const file = await this.ports.files.write(query.format, CUSTOMERS_EXPORT_COLUMNS, cells);
+    return { file, rowCount: rows.length, truncated };
   }
 
-  private queryOf(caller: CustomerCaller, query: CustomerExportQuery): CustomerQuery {
+  private queryOf(caller: CustomerCaller, query: CustomerFilterQuery): CustomerQuery {
     const { reach } = caller;
     const reachStores = reachStoresOf(reach, reach.view);
     if (query.storeId !== undefined) requireGranted(reach.view, query.storeId);

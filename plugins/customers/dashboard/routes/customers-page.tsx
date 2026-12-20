@@ -1,5 +1,5 @@
 import { ListPager } from '@cod/plugin-merchant-shell/shell-api';
-import { CUSTOMERS_EXPORT_MAX, CUSTOMERS_PAGE_DEFAULT, formatAmount } from '@cod/shared';
+import { CUSTOMERS_EXPORT_MAX, CUSTOMERS_PAGE_DEFAULT, formatAmount, type ImportFormat } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Button,
@@ -37,15 +37,21 @@ function download(blob: Blob, name: string): void {
   URL.revokeObjectURL(url);
 }
 
-/** The export of what the filters show; the server caps it and says so. */
-function ExportButton({ state }: { readonly state: ListState }): ReactNode {
+/** Each export format's action label and saved file name. */
+const EXPORTS = {
+  csv: { labelId: 'customers.export', fileName: 'customers.csv' },
+  xlsx: { labelId: 'customers.export-xlsx', fileName: 'customers.xlsx' },
+} as const satisfies Record<ImportFormat, { readonly labelId: string; readonly fileName: string }>;
+
+/** The export of what the filters show, as CSV or Excel; the server caps it and says so. */
+function ExportButtons({ state }: { readonly state: ListState }): ReactNode {
   const { i18n } = useLingui();
   const [busy, setBusy] = useState(false);
-  const run = async (): Promise<void> => {
+  const run = async (format: ImportFormat): Promise<void> => {
     setBusy(true);
     try {
-      const file = await customersExport(filterParamsOf(state));
-      download(file.blob, 'customers.csv');
+      const file = await customersExport({ ...filterParamsOf(state), format });
+      download(file.blob, EXPORTS[format].fileName);
       if (file.truncated)
         toast.warning(i18n._('customers.export-truncated', { max: formatAmount(CUSTOMERS_EXPORT_MAX, i18n.locale) }));
     } catch (error) {
@@ -56,11 +62,13 @@ function ExportButton({ state }: { readonly state: ListState }): ReactNode {
   };
   return (
     <PageActionBar>
-      <ActionBarItem itemId="customers-export">
-        <Button variant="outline" disabled={busy} aria-busy={busy} onClick={() => void run()}>
-          {i18n._('customers.export')}
-        </Button>
-      </ActionBarItem>
+      {(['csv', 'xlsx'] as const).map((format) => (
+        <ActionBarItem key={format} itemId={`customers-export-${format}`}>
+          <Button variant="outline" disabled={busy} aria-busy={busy} onClick={() => void run(format)}>
+            {i18n._(EXPORTS[format].labelId)}
+          </Button>
+        </ActionBarItem>
+      ))}
     </PageActionBar>
   );
 }
@@ -102,7 +110,7 @@ export function CustomersPage(): ReactNode {
   return (
     <Page pageId={LIST_PAGE_ID}>
       <PageTitle>{i18n._('customers.page-title')}</PageTitle>
-      <ExportButton state={state} />
+      <ExportButtons state={state} />
       <PageLayout>
         <FullWidthPageBlock blockId={LIST_BLOCK_ID}>
           <div className="grid gap-4" aria-busy={shown !== state}>

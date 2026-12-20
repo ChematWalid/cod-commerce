@@ -29,7 +29,6 @@ import {
   UseFilters,
 } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
-import { stringify } from 'csv-stringify/sync';
 import { CustomerBlockService } from '../application/customer-block.service';
 import { CustomerDetailService } from '../application/customer-detail.service';
 import { CustomerListService } from '../application/customer-list.service';
@@ -38,12 +37,8 @@ import { CustomerCallers } from './customer-callers';
 import { customersCall, CustomersRestFilter, parsed } from './customers-rest';
 import { CUSTOMERS_PERMISSIONS as P } from './permissions';
 
-/** The type of the export, which Excel opens as UTF-8 thanks to its byte order mark. */
-const CSV_CONTENT_TYPE = 'text/csv; charset=utf-8';
-/** The export's file name: fixed, never built from merchant or buyer text. */
-const CSV_DISPOSITION = 'attachment; filename="customers.csv"';
-/** csv-stringify quotes the whole CRLF delimiter only; a lone LF or CR would split the record in a line reader. */
-const LINE_BREAK = /[\r\n]/u;
+/** The export's file name: fixed, never built from merchant or buyer text; the format gives its extension. */
+const dispositionOf = (extension: string): string => `attachment; filename="customers.${extension}"`;
 
 /** The part of the HTTP response the export sets a header on. */
 interface HeaderResponse {
@@ -80,19 +75,21 @@ export class CustomersController {
     );
   }
 
-  /** The list's matches as CSV, capped; the cap's cut says `x-export-truncated: true`. */
+  /** The list's matches as CSV or xlsx (`format`, CSV by default), capped; the cap's cut says `x-export-truncated: true`. */
   @Get('export')
   @requirePermission(P.view)
-  exportCsv(
+  exportFile(
     @Ctx() ctx: RequestContext,
     @Query() query: unknown,
     @Res({ passthrough: true }) response: HeaderResponse,
   ): Promise<StreamableFile> {
     return customersCall(async () => {
-      const file = await this.list.export(await this.callers.of(ctx), parsed(customerExportQuerySchema, query));
-      response.setHeader(CUSTOMERS_EXPORT_TRUNCATED_HEADER, String(file.truncated));
-      const text = stringify([...file.records], { bom: true, record_delimiter: 'windows', quoted_match: LINE_BREAK });
-      return new StreamableFile(Buffer.from(text, 'utf8'), { type: CSV_CONTENT_TYPE, disposition: CSV_DISPOSITION });
+      const { file, truncated } = await this.list.export(
+        await this.callers.of(ctx),
+        parsed(customerExportQuerySchema, query),
+      );
+      response.setHeader(CUSTOMERS_EXPORT_TRUNCATED_HEADER, String(truncated));
+      return new StreamableFile(file.bytes, { type: file.contentType, disposition: dispositionOf(file.extension) });
     });
   }
 
