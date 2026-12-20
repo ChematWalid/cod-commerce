@@ -105,6 +105,24 @@ describe('merging duplicate orders over the API', () => {
     expect(await kit.rowOf(older.codOrderId)).toMatchObject({ itemCount: 2 });
   });
 
+  it("refuses Vendure's own transitionOrderToState restore of the merged-away order too (D4810)", async () => {
+    // Arrange
+    const older = await placeFor('0555700010');
+    const newer = await placeFor('0555700010');
+    await kit.http().asOwner(a());
+    await merge(newer.codOrderId);
+    const stockBefore = await kit.stockOf(kit.variantOf(store()));
+
+    // Act
+    const answer = await kit.moveAsSuperAdmin(newer.orderId, 'Pending');
+
+    // Assert
+    expect(answer.__typename).toBe('OrderStateTransitionError');
+    expect(await kit.rowOf(newer.codOrderId)).toMatchObject({ status: 'Cancelled' });
+    expect(await kit.rowOf(older.codOrderId)).toMatchObject({ status: 'Pending', itemCount: 2 });
+    expect(await kit.stockOf(kit.variantOf(store()))).toEqual(stockBefore);
+  });
+
   it('merges when the stock holds exactly both orders’ units: the newer order is cancelled first (D4809)', async () => {
     // Arrange
     const scarce = await aTrackedVariant(suite.app, store(), 'Scarce kaftan', { listPrice: 2_500, stockOnHand: 3 });

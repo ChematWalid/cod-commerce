@@ -141,6 +141,12 @@ export class CodOrderReader {
     };
   }
 
+  /** The public id of the business's order on Vendure order `orderId`; null for another business's or none. */
+  async idOfOrder(scope: TenantScope, orderId: string): Promise<string | null> {
+    const row = await this.orders.findOne(scope, { orderId });
+    return row?.id ?? null;
+  }
+
   /** The custom field values of the business's order `codOrderId` (D4307); `{}` for an unknown order or none set. */
   async customFieldValuesOf(scope: TenantScope, codOrderId: string): Promise<CustomFieldValues> {
     const row = await this.orders.findOne(scope, { id: codOrderId });
