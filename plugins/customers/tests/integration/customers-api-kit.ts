@@ -13,7 +13,7 @@ import {
   type StoreFixture,
   type TwoBusinesses,
 } from '@cod/testing';
-import type { Provider } from '@nestjs/common';
+import type { Provider, Type } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin, type VendureConfig } from '@vendure/core';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { CustomerCallers } from '../../api/customer-callers';
@@ -68,6 +68,8 @@ export interface CustomersApiModules {
   readonly partitionedSchemas: readonly PartitionedTableSchema[];
   /** Providers that replace the other lanes' ports (order-intake's reader, spam's facade, order-ops' canceller). */
   readonly fakes?: Provider[];
+  /** Controllers beside the customers' own, e.g. a probe over a provider no route reaches. */
+  readonly controllers?: Type[];
 }
 
 /** A customer row to plant: its business, the stores it ordered in, and any column to set. */
@@ -132,7 +134,7 @@ export function customersSuite(workerId: number, modules: CustomersApiModules): 
       { provide: ORDER_CANCELS, useValue: cancellerFake() },
       ...(modules.fakes ?? []),
     ],
-    controllers: [CustomersController],
+    controllers: [CustomersController, ...(modules.controllers ?? [])],
   })
   // A Vendure plugin is a decorated class; this one only wires the API under test.
   // eslint-disable-next-line @typescript-eslint/no-extraneous-class

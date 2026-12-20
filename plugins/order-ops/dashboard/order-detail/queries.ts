@@ -26,6 +26,7 @@ const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(i
   totals { subtotal shipping shippingPriceSource discountTotal total itemCount }
   discounts { kind amount offerId code id note actorId createdAt }
   buyer { name phone wilayaCode communeOns communeName { name arabicName } address deliveryType note }
+  standing { isBanned banReason customerId }
   source { channel source }
   customFields { values missingFields }
   assignment { how reason ruleId hops flagged assignedAt history { at fromAssigneeId toAssigneeId how reason actorKind actorId } }

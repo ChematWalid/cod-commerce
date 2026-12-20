@@ -99,6 +99,13 @@ export const detailAdminApiSchema = gql`
     history: [CodOrderDetailAssignmentChange!]!
   }
 
+  "The buyer's ban in this business; \`customerId\` names the record the Ban button blocks, set for a viewer who may block."
+  type CodOrderDetailStanding {
+    isBanned: Boolean!
+    banReason: String
+    customerId: String
+  }
+
   type CodOrderDetailCapabilities {
     ban: Boolean!
   }
@@ -120,6 +127,8 @@ export const detailAdminApiSchema = gql`
     totals: CodOrderDetailTotals!
     discounts: [CodOrderDetailDiscount!]!
     buyer: CodOrderDetailBuyer!
+    "Null when no plugin answers or the viewer may not learn a standing."
+    standing: CodOrderDetailStanding
     assigneeId: String
     assignment: CodOrderDetailAssignment!
     source: CodOrderDetailSource!

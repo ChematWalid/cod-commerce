@@ -4,12 +4,13 @@ import { Badge } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { OrderRowView } from '../model/order-row-view';
 
-/** "Returning · N" and "Duplicate", only when they hold: the ordinary order carries no flag. */
+/** "Banned", "Returning · N" and "Duplicate", only when they hold: the ordinary order carries no flag. */
 function ExceptionChips({ row }: { readonly row: OrderRowView }): ReactNode {
   const { i18n } = useLingui();
-  if (row.returning === null && !row.isDuplicate) return null;
+  if (row.returning === null && !row.isDuplicate && !row.isBanned) return null;
   return (
     <div className="flex flex-wrap gap-1">
+      {row.isBanned && <Badge variant="destructive">{i18n._('order-ops.chip-banned')}</Badge>}
       {row.returning !== null && (
         <Badge variant="outline">{i18n._('order-ops.chip-returning', { count: row.returning })}</Badge>
       )}

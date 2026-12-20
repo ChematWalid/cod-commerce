@@ -33,6 +33,9 @@ export interface ExportEnd {
   readonly seconds: number;
 }
 
+/** Where the buyers' standings were read for: an orders list page or one order's page. */
+export type StandingsSurface = 'list' | 'detail';
+
 /** The signals order-ops emits (P4.S2): counters, histograms, spans and JSON logs, none of them with personal data. */
 export interface OrderOpsMeter {
   /** One list or counts read took `seconds`. */
@@ -49,6 +52,8 @@ export interface OrderOpsMeter {
   exportQueued(exportId: string, format: ImportFormat): void;
   /** One order of a bulk status change was run. */
   bulkAction(action: BulkActionLabel, outcome: 'ok' | 'refused'): void;
+  /** A standings read failed and was answered as none: the counter and a log with the error class, no phones. */
+  standingsFailed(surface: StandingsSurface, errorClass: string): void;
   /** Runs `work` in a span; attributes are bounded words and numbers, never query text. `work` may add more as it learns them. */
   span<T>(name: string, attributes: SpanAttributes, work: (annotate: Annotate) => Promise<T>): Promise<T>;
 }

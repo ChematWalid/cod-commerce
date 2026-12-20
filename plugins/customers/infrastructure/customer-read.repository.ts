@@ -85,9 +85,9 @@ export class TypeOrmCustomerReads implements CustomerReadStore {
   standingsOf(
     scope: TenantScope,
     phones: readonly string[],
-  ): Promise<Pick<CustomerRecord, 'phoneE164' | 'isBanned' | 'banReason'>[]> {
+  ): Promise<Pick<CustomerRecord, 'id' | 'phoneE164' | 'isBanned' | 'banReason' | 'storeIds'>[]> {
     return this.customers.find(scope, {
-      select: { phoneE164: true, isBanned: true, banReason: true },
+      select: { id: true, phoneE164: true, isBanned: true, banReason: true, storeIds: true },
       where: { phoneE164: In([...phones]) },
     });
   }

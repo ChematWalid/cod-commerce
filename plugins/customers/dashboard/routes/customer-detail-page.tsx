@@ -4,7 +4,7 @@ import {
   useHeldPermissions,
   useStoreScope,
 } from '@cod/plugin-merchant-shell/shell-api';
-import type { CustomerBlockView, CustomerDetailView, SpamBlockReason } from '@cod/shared';
+import type { CustomerDetailView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link, useParams } from '@tanstack/react-router';
 import { FullWidthPageBlock, Page, PageLayout, PageTitle } from '@vendure/dashboard';
@@ -16,6 +16,7 @@ import { KpiTiles } from '../components/kpi-tiles';
 import { LoadError, LoadingRows } from '../components/list-states';
 import { OrdersTable } from '../components/orders-table';
 import { CUSTOMERS_PATH, DETAIL_BLOCK_ID, DETAIL_PAGE_ID, MANAGE_CUSTOMERS_KEY } from '../constants';
+import { useBlocking } from '../hooks/use-blocking';
 import { UNBLOCK_MESSAGE_IDS } from '../model/block-dialog';
 import { nameOf } from '../model/view';
 import { useCustomer, useCustomersWrite } from '../queries';
@@ -23,45 +24,6 @@ import { useCustomer, useCustomersWrite } from '../queries';
 /** Whether the note is editable, from the grant on the active store; the server checks every write again. */
 function useCanManage(): boolean {
   return useHeldPermissions(useStoreScope(useActiveStore())).has(MANAGE_CUSTOMERS_KEY);
-}
-
-/** The block flow: the dialog's open state, the write and the summary it answered. */
-function useBlocking(customerId: string) {
-  const write = useCustomersWrite();
-  const [open, setOpen] = useState(false);
-  const [result, setResult] = useState<CustomerBlockView | null>(null);
-  const [reason, setReason] = useState<SpamBlockReason>('other');
-  const close = (): void => {
-    setOpen(false);
-    setResult(null);
-  };
-  const start = (): void => {
-    setResult(null);
-    setOpen(true);
-  };
-  const block = (picked: SpamBlockReason, alsoCancelUnshipped: boolean): void => {
-    setReason(picked);
-    write.mutate(
-      { kind: 'block', id: customerId, body: { reason: picked, alsoCancelUnshipped } },
-      {
-        onSuccess: (answer) => {
-          setResult(answer as CustomerBlockView);
-        },
-      },
-    );
-  };
-  return {
-    open,
-    result,
-    pending: write.isPending,
-    start,
-    close,
-    block,
-    // The ban stands already (`created: false`): a new block only cancels what the inline cap left (D4720).
-    cancelRest: () => {
-      block(reason, true);
-    },
-  };
 }
 
 /** The unblock flow: its confirmation (one click lifts a ban on every store) and the write. */

@@ -228,11 +228,11 @@ describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
     const inB = await standings.byPhones(scopeOf(suite.fixtures.b.businessId), [BANNED_PHONE]);
 
     // Assert
-    expect([...inA.values()]).toEqual([
+    expect([...inA.values()].map(({ isBanned, banReason }) => ({ isBanned, banReason }))).toEqual([
       { isBanned: true, banReason: 'abusive' },
       { isBanned: false, banReason: null },
     ]);
-    expect(inB.get(BANNED_PHONE)).toEqual({ isBanned: false, banReason: null });
+    expect(inB.get(BANNED_PHONE)).toMatchObject({ isBanned: false, banReason: null, customerId: null });
   });
 
   // Last in the file: it spends the address's whole export budget (`customers-export-ip`, D4721).

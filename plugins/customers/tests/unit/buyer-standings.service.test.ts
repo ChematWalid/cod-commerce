@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BuyerStandings } from '../../application/buyer-standings.service';
-import { A, aRecord, listWorld } from '../fakes/customer-records';
+import { A, aRecord, listWorld, S1 } from '../fakes/customer-records';
 
 const BANNED = '+213555123411';
 const CLEAR = '+213661000101';
@@ -10,7 +10,7 @@ describe('buyer standings (D4706)', () => {
   it("answers each phone's standing, a phone without a customer as not banned", async () => {
     // Arrange
     const world = listWorld([
-      aRecord({ phoneE164: BANNED, isBanned: true, banReason: 'fake_orders' }),
+      aRecord({ id: '7001', phoneE164: BANNED, isBanned: true, banReason: 'fake_orders' }),
       aRecord({ id: '7002', phoneE164: CLEAR }),
     ]);
     const standings = new BuyerStandings(world.customers);
@@ -20,9 +20,9 @@ describe('buyer standings (D4706)', () => {
 
     // Assert
     expect([...answer.entries()]).toEqual([
-      [BANNED, { isBanned: true, banReason: 'fake_orders' }],
-      [CLEAR, { isBanned: false, banReason: null }],
-      [UNKNOWN, { isBanned: false, banReason: null }],
+      [BANNED, { isBanned: true, banReason: 'fake_orders', customerId: '7001', storeIds: [S1] }],
+      [CLEAR, { isBanned: false, banReason: null, customerId: '7002', storeIds: [S1] }],
+      [UNKNOWN, { isBanned: false, banReason: null, customerId: null, storeIds: [] }],
     ]);
   });
 
