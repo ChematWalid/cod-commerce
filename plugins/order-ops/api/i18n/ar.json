@@ -42,7 +42,8 @@
     "order-ops-list-filter-invalid": "لا يمكن تطبيق أحد عوامل التصفية.",
     "order-ops-export-too-many-rows": "هذا التصدير يجد أكثر من 20000 طلب. ضيّق عوامل التصفية وحاول مرة أخرى.",
     "order-ops-export-not-found": "التصدير غير موجود.",
-    "order-ops-bulk-internal": "تعذّر تغيير هذا الطلب. حاول مرة أخرى."
+    "order-ops-bulk-internal": "تعذّر تغيير هذا الطلب. حاول مرة أخرى.",
+    "order-ops-order-merge-restore-refused": "تم دمج هذا الطلب في طلب آخر، لذلك لا يمكن استعادته."
   },
   "order-ops": {
     "export": {

@@ -60,6 +60,8 @@ export const EDIT_KIND_NONE = 'none';
 export const CANCEL_GROUP_NONE = 'none';
 /** The reason-group label of a cancel whose reason the merchant created or renamed. */
 export const CANCEL_GROUP_CUSTOM = 'custom';
+/** The reason-group label of the system cancel of an order merged into its twin (D4803). */
+export const CANCEL_GROUP_MERGED = 'merged';
 /**
  * The reason-group labels of the seven suggested cancel reasons, in the order of `SUGGESTED_CANCEL_REASONS`: the
  * suggested names are Arabic prose, so the label is this stable key.

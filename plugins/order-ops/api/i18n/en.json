@@ -42,7 +42,8 @@
     "order-ops-list-filter-invalid": "One of the filters cannot be applied.",
     "order-ops-export-too-many-rows": "This export finds more than 20,000 orders. Narrow the filters and try again.",
     "order-ops-export-not-found": "Export not found.",
-    "order-ops-bulk-internal": "This order could not be changed. Try again."
+    "order-ops-bulk-internal": "This order could not be changed. Try again.",
+    "order-ops-order-merge-restore-refused": "This order was merged into another one, so it cannot be restored."
   },
   "order-ops": {
     "export": {
