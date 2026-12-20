@@ -98,11 +98,6 @@ export class CustomerBlockService {
     return { unbanned };
   }
 
-  /** Whether the caller may block a buyer who ordered in `storeId`, by `block`'s rule (the order page's Ban, D4306). */
-  mayBlockIn(caller: CustomerCaller, storeId: string): boolean {
-    return caller.reach.manage.some((granted) => granted === storeId) && this.mayBan(caller);
-  }
-
   private mayBan(caller: CustomerCaller): boolean {
     return this.ports.bans.mayBan(banAuthorityOf(caller.reach));
   }
