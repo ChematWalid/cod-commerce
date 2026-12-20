@@ -5,7 +5,7 @@ import {
   type AssignmentSummaryMember,
   type AssigneeState,
 } from '@cod/shared';
-import { EDIT_KEY, VIEW_ALL_KEY } from '../constants';
+import { EDIT_KEY, TEAM_VIEW_KEY, VIEW_ALL_KEY } from '../constants';
 
 /** The picker's value for "no assignee"; a member's id is never this (ids are numeric text). */
 export const UNASSIGN_CHOICE = 'unassign';
@@ -13,8 +13,12 @@ export const UNASSIGN_CHOICE = 'unassign';
 const TARGET_REFUSED_STATUS = 422;
 const FORBIDDEN_STATUS = 403;
 
-/** Assigning needs `orders.edit` and every order of the store (`orders.view-all`): managers only (R1). */
-export const canAssignOf = (held: ReadonlySet<string>): boolean => held.has(EDIT_KEY) && held.has(VIEW_ALL_KEY);
+/**
+ * Assigning needs `orders.edit` and every order of the store (`orders.view-all`): managers only (R1); the picker's
+ * member list needs `team.members.view`, as the detail's `assign` action does (D4419).
+ */
+export const canAssignOf = (held: ReadonlySet<string>): boolean =>
+  held.has(EDIT_KEY) && held.has(VIEW_ALL_KEY) && held.has(TEAM_VIEW_KEY);
 
 /** The `POST /orders/assignee` body (the API's `AssignRequest`, ids as plain text, which the server checks). */
 export interface AssignBody {

@@ -183,7 +183,9 @@ describe('the assign picker', () => {
   });
 
   it('offers Assign to managers only, and for at most the bulk cap of rows', () => {
-    expect(canAssignOf(new Set(['orders.edit', 'orders.view-all']))).toBe(true);
+    expect(canAssignOf(new Set(['orders.edit', 'orders.view-all', 'team.members.view']))).toBe(true);
+    // The picker lists members from the summary, which needs team.members.view (D4419, as the detail's assign).
+    expect(canAssignOf(new Set(['orders.edit', 'orders.view-all']))).toBe(false);
     expect(canAssignOf(new Set(['orders.edit']))).toBe(false);
     expect(canAssignOf(new Set(['orders.view-all']))).toBe(false);
     expect(fitsBulk(1)).toBe(true);
