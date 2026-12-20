@@ -25,6 +25,9 @@ export class OrderBanCapability implements BanCapability, OnApplicationBootstrap
   async standingsOf(scope: TenantScope, phones: readonly string[]): ReturnType<BanCapability['standingsOf']> {
     const ctx = requestContextOf(scope);
     if (ctx === undefined) throw new Error('A customers scope carries no request context');
-    return this.standings.of(await this.callers.of(ctx), phones);
+    const caller = await this.callers.of(ctx);
+    // The scope is the request's own business: a caller of another business must never be answered.
+    if (caller.scope.businessId !== scope.businessId) throw new Error('A standings scope names another business');
+    return this.standings.of(caller, phones);
   }
 }

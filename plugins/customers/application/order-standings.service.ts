@@ -1,5 +1,12 @@
 import type { SpamBlockReason } from '@cod/shared';
-import { banAuthorityOf, type CustomerCaller, mayBlockOf, seesStanding } from '../domain/customer-reach';
+import {
+  banAuthorityOf,
+  type CustomerCaller,
+  isWithin,
+  mayBlockOf,
+  reachStoresOf,
+  seesStanding,
+} from '../domain/customer-reach';
 import type { BuyerStandings } from './buyer-standings.service';
 import type { BuyerBanPort } from './ports/customer-projection.port';
 
@@ -12,11 +19,15 @@ export interface OrderStandingView {
   readonly canBlock: boolean;
 }
 
+/** The dialog reads the customer page (`GET /customers/:id`, `orders.customers.view`): without that reach the Ban button would be dead. */
+const viewsWithin = (reach: CustomerCaller['reach'], storeIds: readonly string[]): boolean =>
+  reach.view.length > 0 && isWithin(reachStoresOf(reach, reach.view), storeIds);
+
 /**
  * The ban standing of the buyers on an order list or page, for the caller (#525): nothing for a caller spam keeps the
  * standing from (D4718), else each phone's standing, and the customer to block only for one who may block it as the
  * block endpoint rules (`orders.customers.manage` on a store the customer ordered in, plus spam's ban authority,
- * D4704) and who is not banned already. Read in the caller's own business only, through {@link BuyerStandings}.
+ * D4704) and view the customer (`orders.customers.view`, the dialog's own read), and who is not banned already. Read in the caller's own business only, through {@link BuyerStandings}.
  */
 export class OrderStandings {
   constructor(
@@ -32,7 +43,7 @@ export class OrderStandings {
     const found = await this.standings.byPhones(caller.scope, phones);
     return new Map(
       [...found].map(([phone, { isBanned, banReason, customerId, storeIds }]) => {
-        const canBlock = customerId !== null && !isBanned && mayBlockOf(reach, mayBan, storeIds);
+        const canBlock = customerId !== null && !isBanned && mayBlockOf(reach, mayBan, storeIds) && viewsWithin(reach, storeIds);
         return [phone, { isBanned, banReason, customerId: canBlock ? customerId : null, canBlock }];
       }),
     );

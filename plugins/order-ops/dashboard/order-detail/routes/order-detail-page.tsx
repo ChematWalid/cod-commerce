@@ -1,7 +1,5 @@
-import { BuyerBlockDialogSlot } from '@cod/plugin-merchant-shell/shell-api';
 import { idSchema, ORDER_DETAIL_TEST_ID } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { Button, EmptyState, FullWidthPageBlock, Page, PageLayout, PageTitle, Skeleton } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
@@ -11,13 +9,12 @@ import {
   ORDER_DETAIL_ERROR_TEST_ID,
   ORDER_DETAIL_NOT_FOUND_TEST_ID,
   ORDER_DETAIL_PAGE_ID,
-  ORDER_DETAIL_QUERY_KEY,
 } from '../constants';
 import type { OrderDetailDto } from '../dto';
+import { useBanDialog } from '../hooks/use-ban-dialog';
 import { useOrderCommands } from '../hooks/use-order-commands';
 import { useOrderStore } from '../hooks/use-order-store';
 import { codeOf } from '../../model/api-error';
-import { banTargetOf } from '../model/buyer';
 import type { OrderDialog } from '../model/menu';
 import { orderBlocks } from './order-blocks';
 import { useCustomFieldDefinitions, useOrderDetail } from '../queries';
@@ -109,11 +106,9 @@ function LoadError({ onRetry }: { readonly onRetry: () => void }): ReactNode {
 function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
   const { i18n } = useLingui();
   const [dialog, setDialog] = useState<OrderDialog | null>(null);
-  const [banning, setBanning] = useState(false);
-  const client = useQueryClient();
-  const banTarget = banTargetOf(order);
   const { state, scope } = useOrderStore(order.storeId);
   const commands = useOrderCommands(scope, order.id, setDialog);
+  const ban = useBanDialog(order, state);
   const definitions = useCustomFieldDefinitions(scope);
   const blocks = orderBlocks(i18n, {
     order,
@@ -127,23 +122,12 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
     onEditContact: () => {
       setDialog('contact');
     },
-    onBan: () => {
-      setBanning(true);
-    },
+    onBan: ban.open,
   });
   return (
     <Frame orderNumber={order.orderNumber ?? order.id}>
       <PageLayout>{blocks}</PageLayout>
-      {banning && state === 'ready' && banTarget !== null && (
-        <BuyerBlockDialogSlot
-          customerId={banTarget}
-          onClose={() => {
-            setBanning(false);
-            // The block changed the buyer's standing: the page and the list read it again.
-            void client.invalidateQueries({ queryKey: ORDER_DETAIL_QUERY_KEY });
-          }}
-        />
-      )}
+      {ban.slot}
       <OrderDialogs
         dialog={state === 'ready' ? dialog : null}
         scope={scope}

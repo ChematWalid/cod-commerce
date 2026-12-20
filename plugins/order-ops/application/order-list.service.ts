@@ -52,6 +52,7 @@ export class OrderListService<C> {
 
   /** Each row with its buyer's `standing` (null when none shows), read once for the whole page. */
   private async withStandings(ctx: C, page: OrderListPage): Promise<OrderListPage> {
+    // shortcut: rows carry no isMasked until P9.S1; skip masked rows here then.
     const phoneOf = (row: OrderListPage['items'][number]): string => String(row['phoneE164']);
     const standings = await this.standings.of(ctx, page.items.map(phoneOf));
     return { ...page, items: page.items.map((row) => ({ ...row, standing: standings.get(phoneOf(row)) ?? null })) };

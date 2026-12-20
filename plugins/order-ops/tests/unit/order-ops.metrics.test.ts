@@ -153,6 +153,23 @@ describe('the order-ops signals on the platform meter', () => {
     ]);
   });
 
+  it('counts a failed standings read by surface and logs its error class without any phone', () => {
+    // Arrange
+    const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+
+    // Act
+    new OtelOrderOpsMeter().standingsFailed('list', 'TimeoutError');
+
+    // Assert
+    expect(taken).toEqual([
+      { kind: 'counter', name: 'order_ops_standings_failed_total', value: 1, labels: { surface: 'list' } },
+    ]);
+    expect(warn).toHaveBeenCalledWith(
+      JSON.stringify({ event: 'order_ops.standings.failed', surface: 'list', errorClass: 'TimeoutError' }),
+      expect.any(String),
+    );
+  });
+
   it('runs work in a span with its attributes and ends it, marking a throw as an error', async () => {
     // Arrange
     const meter = new OtelOrderOpsMeter();

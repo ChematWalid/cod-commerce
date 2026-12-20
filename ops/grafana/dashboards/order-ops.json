@@ -2779,6 +2779,60 @@
           "sort": "desc"
         }
       }
+    },
+    {
+      "id": 211,
+      "type": "timeseries",
+      "title": "Standings reads failed per hour by surface",
+      "description": "Reads of the buyers' ban standing that the orders list or page ran without an answer (the row or page then shows no standing and no Ban button). Anything above 0 means customers is failing.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 164
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (surface) (increase(order_ops_standings_failed_total[1h]))",
+          "legendFormat": "{{surface}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
     }
   ]
 }

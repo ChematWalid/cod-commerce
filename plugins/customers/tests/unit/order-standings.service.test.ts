@@ -8,7 +8,7 @@ const BANNED = '+213555123411';
 const CLEAR = '+213661000101';
 const UNKNOWN = '+213771000101';
 /** Customers manage on S1 and spam's ban authority on every store: what the block endpoint asks (D4704). */
-const BLOCKER = { manage: [S1], spamManage: [S1, S2], viewPhone: [S1, S2] };
+const BLOCKER = { view: [S1, S2], manage: [S1], spamManage: [S1, S2], viewPhone: [S1, S2] };
 
 function standingsOver(...rows: ReturnType<typeof aRecord>[]): OrderStandings {
   return new OrderStandings(new BuyerStandings(listWorld(rows).customers), buyerBansFake());
@@ -63,6 +63,17 @@ describe('the order pages\' buyer standings (#525)', () => {
 
     // Assert
     expect(answer.get(CLEAR)).toEqual({ isBanned: false, banReason: null, customerId: null, canBlock: false });
+  });
+
+  it('offers no block without orders.customers.view on a store the customer ordered in: the dialog could not load', async () => {
+    // Act
+    const noView = await world().of(aCaller({ ...BLOCKER, view: [] }), [CLEAR]);
+    const otherStore = await world().of(aCaller({ ...BLOCKER, view: [S2] }), [CLEAR]);
+    const viewing = await world().of(aCaller({ ...BLOCKER, view: [S1] }), [CLEAR]);
+
+    // Assert
+    expect([noView.get(CLEAR)?.canBlock, otherStore.get(CLEAR)?.canBlock]).toEqual([false, false]);
+    expect(viewing.get(CLEAR)).toMatchObject({ canBlock: true, customerId: '7002' });
   });
 
   it('offers no block without orders.customers.manage', async () => {

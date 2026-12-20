@@ -141,6 +141,21 @@ describe('the order pages\' ban capability (#525, D4706, D4718)', () => {
     expect(answer[BANNED]).toMatchObject({ isBanned: true, canBlock: false });
   });
 
+  it('offers no block to a manager who cannot view the customer: the dialog could not load', async () => {
+    // Arrange
+    await suite.kit.signInAsMember(
+      suite.fixtures.a,
+      BLOCKER.filter((key) => key !== 'orders.customers.view'),
+    );
+
+    // Act
+    const answer = await standingsAs();
+
+    // Assert
+    expect(answer[CLEAR]).toEqual({ isBanned: false, banReason: null, customerId: null, canBlock: false });
+    expect(answer[BANNED]).toMatchObject({ isBanned: true });
+  });
+
   it('tells a caller who holds nothing on the standing, or the keys on one store only, nothing at all', async () => {
     // Arrange
     const [s1] = suite.fixtures.a.stores;

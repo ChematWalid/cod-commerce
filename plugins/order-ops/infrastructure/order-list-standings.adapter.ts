@@ -11,7 +11,8 @@ export class RegisteredListStandings implements OrderListStandings<RequestContex
   constructor(private readonly capability: BanCapabilities) {}
 
   async of(ctx: RequestContext, phones: readonly string[]): Promise<ReadonlyMap<string, OrderBuyerStanding>> {
-    const found = await this.capability.standingsOf(new RequestTenantScope(ctx, tenantOf(ctx).businessId), phones);
+    const scope = new RequestTenantScope(ctx, tenantOf(ctx).businessId);
+    const found = await this.capability.standingsOf(scope, phones, 'list');
     return new Map([...found].map(([phone, { isBanned, banReason }]) => [phone, { isBanned, banReason }]));
   }
 }

@@ -1,7 +1,12 @@
 import { type Counter, type Histogram, metrics } from '@opentelemetry/api';
 import { Injectable } from '@nestjs/common';
 import { Logger } from '@vendure/core';
-import { ORDER_EXPORT_EVENTS as EVENTS, ORDER_OPS_METER_NAME, ORDER_OPS_METRICS as METRICS } from '../domain/constants';
+import {
+  ORDER_EXPORT_EVENTS as EVENTS,
+  ORDER_OPS_METER_NAME,
+  ORDER_OPS_METRICS as METRICS,
+  ORDER_OPS_STANDINGS_FAILED_EVENT,
+} from '../domain/constants';
 import type {
   BulkActionLabel,
   ExportEnd,
@@ -9,6 +14,7 @@ import type {
   ListLabels,
   OrderOpsMeter,
   SpanAttributes,
+  StandingsSurface,
   Annotate,
 } from '../domain/ports/order-ops-meter.port';
 import { inSpan } from './order-ops.tracing';
@@ -25,6 +31,7 @@ export class OtelOrderOpsMeter implements OrderOpsMeter {
   private exportDuration: Histogram | undefined;
   private exportJobs: Counter | undefined;
   private bulkActions: Counter | undefined;
+  private standingsFailures: Counter | undefined;
 
   listQuery(labels: ListLabels, seconds: number): void {
     this.listDuration ??= this.meter().createHistogram(METRICS.LIST_DURATION, {
@@ -69,6 +76,14 @@ export class OtelOrderOpsMeter implements OrderOpsMeter {
       description: 'Orders a bulk status change ran, by status and outcome',
     });
     this.bulkActions.add(1, { action, outcome });
+  }
+
+  standingsFailed(surface: StandingsSurface, errorClass: string): void {
+    this.standingsFailures ??= this.meter().createCounter(METRICS.STANDINGS_FAILED, {
+      description: "Reads of the buyers' ban standing that failed and were shown as none, by surface",
+    });
+    this.standingsFailures.add(1, { surface });
+    Logger.warn(JSON.stringify({ event: ORDER_OPS_STANDINGS_FAILED_EVENT, surface, errorClass }), LOG_CONTEXT);
   }
 
   span<T>(name: string, attributes: SpanAttributes, work: (annotate: Annotate) => Promise<T>): Promise<T> {
