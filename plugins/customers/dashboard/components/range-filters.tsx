@@ -18,6 +18,9 @@ const RANGES: readonly Range[] = [
   { labelId: 'customers.filter-last-order', type: 'date', from: 'lastOrderFrom', to: 'lastOrderTo' },
 ];
 
+/** A date field needs this much room for its format and picker; a pair of them wraps instead of overflowing the card. */
+const DATE_BOUND_MIN = 'min-w-36';
+
 interface BoundProps {
   readonly id: string;
   readonly label: string;
@@ -37,7 +40,7 @@ function Bound({ id, label, type, value, onValue }: BoundProps): ReactNode {
       <Input
         id={id}
         type={type}
-        className="min-w-0"
+        className={type === 'date' ? DATE_BOUND_MIN : 'min-w-0'}
         value={value}
         {...numeric}
         onChange={(event) => {
@@ -62,7 +65,7 @@ function RangeFields({ range, state, onChange }: RangeFieldsProps): ReactNode {
   return (
     <fieldset className="grid min-w-0 gap-1">
       <legend className="text-sm font-medium">{name}</legend>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Bound
           id={fromId}
           label={i18n._('customers.range-from', { name })}
