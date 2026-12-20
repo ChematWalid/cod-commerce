@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
 import { OrderDetailService, type OrderDetailPorts } from '../../application/detail/order-detail.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import type { OrderSource } from '../../domain/ports/order-detail.port';
+import type { BuyerStandingView, OrderSource } from '../../domain/ports/order-detail.port';
 import type { OrderEventRow } from '../../domain/ports/order-event-store.port';
 import { anEditableOrder, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
@@ -29,7 +29,8 @@ const codeOf = (call: Promise<unknown>): Promise<unknown> =>
 describe('OrderDetailService (D4308)', () => {
   let edit: InMemoryEditPorts;
   let source: OrderSource;
-  let canBan: boolean;
+  let standing: BuyerStandingView | undefined;
+  let askedPhones: readonly string[];
   let commune: PlaceName | null;
   let assignmentRows: OrderEventRow[];
   let service: OrderDetailService;
@@ -49,7 +50,8 @@ describe('OrderDetailService (D4308)', () => {
       ]),
     };
     source = SOURCE;
-    canBan = false;
+    standing = undefined;
+    askedPhones = [];
     commune = { name: 'Alger Centre', arabicName: 'الجزائر الوسطى' };
     const ports: OrderDetailPorts = {
       orders,
@@ -97,7 +99,12 @@ describe('OrderDetailService (D4308)', () => {
         namesOf: (_scope, ids) =>
           Promise.resolve(new Map(ids.filter((id) => id !== 43).map((id) => [id, `Admin ${String(id)}`]))),
       },
-      ban: { canBan: () => Promise.resolve(canBan) },
+      ban: {
+        standingsOf: (_scope, phones) => {
+          askedPhones = phones;
+          return Promise.resolve(new Map(standing === undefined ? [] : [[phones[0] ?? '', standing]]));
+        },
+      },
       communes: { nameOf: () => Promise.resolve(commune) },
       assignments: { stateOf: () => Promise.resolve({ assignedAt: new Date(2), hops: 1, flagged: false }) },
       events: { listOf: () => Promise.resolve(assignmentRows) },
@@ -121,6 +128,7 @@ describe('OrderDetailService (D4308)', () => {
       source: { channel: 'storefront' },
       customFields: { values: {}, missingFields: ['gift_note'] },
       editable: true,
+      standing: null,
       capabilities: { ban: false },
     });
     expect(detail.items[0]).toMatchObject({ name: 'Blue shirt', sku: 'SH-B', quantity: 1, lineTotal: 2_500 });
@@ -172,15 +180,55 @@ describe('OrderDetailService (D4308)', () => {
     expect(JSON.stringify(detail)).not.toContain('555123456');
   });
 
-  it('turns the ban capability on when a plugin answers true', async () => {
+  it('shows the buyer\'s standing and offers the Ban button when the plugin says the viewer may block', async () => {
     // Arrange
-    canBan = true;
+    standing = { isBanned: false, banReason: null, customerId: '7001', canBlock: true };
 
     // Act
     const detail = await service.detailOf(caller, '1001', () => EVERYTHING);
 
     // Assert
+    expect(askedPhones).toEqual(['+213555123456']);
+    expect(detail.standing).toEqual({ isBanned: false, banReason: null, customerId: '7001' });
     expect(detail.capabilities).toEqual({ ban: true });
+  });
+
+  it('shows a banned buyer\'s reason, as the plugin answers it, without the Ban button', async () => {
+    // Arrange
+    standing = { isBanned: true, banReason: 'fake_orders', customerId: '7001', canBlock: false };
+
+    // Act
+    const detail = await service.detailOf(caller, '1001', () => EVERYTHING);
+
+    // Assert
+    expect(detail.standing).toEqual({ isBanned: true, banReason: 'fake_orders', customerId: '7001' });
+    expect(detail.capabilities).toEqual({ ban: false });
+  });
+
+  it('shows a standing without the customer id nor the button to a viewer who may not block', async () => {
+    // Arrange
+    standing = { isBanned: true, banReason: 'abusive', customerId: null, canBlock: false };
+
+    // Act
+    const detail = await service.detailOf(caller, '1001', () => EVERYTHING);
+
+    // Assert
+    expect(detail.standing).toEqual({ isBanned: true, banReason: 'abusive', customerId: null });
+    expect(detail.capabilities).toEqual({ ban: false });
+  });
+
+  it('asks nothing about the buyer of a masked order', async () => {
+    // Arrange
+    source = { ...SOURCE, isMasked: true };
+    standing = { isBanned: true, banReason: 'abusive', customerId: '7001', canBlock: true };
+
+    // Act
+    const detail = await service.detailOf(caller, '1001', () => EVERYTHING);
+
+    // Assert
+    expect(askedPhones).toEqual([]);
+    expect(detail.standing).toBeNull();
+    expect(detail.capabilities).toEqual({ ban: false });
   });
 
   it('answers how the order got its assignee, the history newest first, and names its people', async () => {

@@ -1,4 +1,4 @@
-import type { OrderListQuery, OrderListTab } from '@cod/shared';
+import type { OrderBuyerStanding, OrderListQuery, OrderListTab } from '@cod/shared';
 import type { ListReach } from './order-ops-meter.port';
 
 /** An order row as intake's list answers it (D4200): order-ops passes it through untouched. */
@@ -41,4 +41,10 @@ export interface OrderListPort<C> {
   counts(ctx: C, query: OrderListQuery): Promise<OrderTabCounts>;
   /** `all` when the caller holds `orders.view-all` anywhere, else `assigned`: a metric label, not a permission check. */
   reachOf(ctx: C): ListReach;
+}
+
+/** The ban standing of the buyer phones on a page, within the business of `ctx`'s caller (#525). */
+export interface OrderListStandings<C> {
+  /** The standing of each of `phones` (E.164) the caller may learn; a phone left out has none to show. */
+  of(ctx: C, phones: readonly string[]): Promise<ReadonlyMap<string, OrderBuyerStanding>>;
 }

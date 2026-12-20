@@ -1,4 +1,10 @@
-import { apiStatusOf, type OrderDetail, type OrderDetailPerson, type PermissionKey } from '@cod/shared';
+import {
+  apiStatusOf,
+  type OrderDetail,
+  type OrderDetailPerson,
+  type PermissionKey,
+  type TenantScope,
+} from '@cod/shared';
 import { ORDER_DETAIL_ASSIGNMENT_HISTORY } from '../../domain/constants';
 import { allowedActionsOf } from '../../domain/detail/allowed-actions';
 import { assignmentPeopleOf, assignmentViewOf } from '../../domain/detail/assignment-view';
@@ -16,6 +22,7 @@ import type { OrderCommentStore } from '../../domain/ports/order-comment-store.p
 import type {
   AdministratorNames,
   BanCapability,
+  BuyerStandingView,
   CommuneNames,
   ManualDiscountLister,
   OrderAssignmentStates,
@@ -44,6 +51,12 @@ export interface OrderDetailPorts {
   readonly assignments: OrderAssignmentStates;
   readonly events: Pick<OrderEventStore, 'listOf'>;
 }
+
+const standingViewOf = ({ isBanned, banReason, customerId }: BuyerStandingView): NonNullable<OrderDetail['standing']> => ({
+  isBanned,
+  banReason,
+  customerId,
+});
 
 /** The permissions the caller holds on one store (the handler decides them per store, D4117). */
 export type PermissionsOnStore = (storeId: string) => ReadonlySet<PermissionKey>;
@@ -74,6 +87,7 @@ export class OrderDetailService {
     const { paymentEditable } = locked;
     const flags = { hasDevice: order.deviceId !== null, isSpam: order.isSpam, editReach, paymentEditable };
     const assignment = await this.assignmentOf(caller, order);
+    const standing = source.isMasked ? undefined : await this.standingOf(scope, held.buyer.phoneE164);
     return {
       id: order.id,
       storeId: order.storeId,
@@ -90,6 +104,7 @@ export class OrderDetailService {
       totals: totalsOf(held),
       discounts: discountLinesOf(locked.quoteDiscounts, manual),
       buyer: await this.buyerOf(held.buyer, source.isMasked),
+      standing: standing === undefined ? null : standingViewOf(standing),
       assigneeId: order.assigneeId,
       assignment,
       source: { channel: source.channel, source: source.source, attribution: source.attribution },
@@ -98,8 +113,13 @@ export class OrderDetailService {
       allowedActions: allowedActionsOf(order.status, permissionsOn(order.storeId), flags),
       editable: editReach === 'all',
       editReach,
-      capabilities: { ban: await this.ports.ban.canBan(scope, order.storeId) },
+      capabilities: { ban: standing?.canBlock ?? false },
     };
+  }
+
+  /** The buyer's standing within the caller's business; a masked order never asks (its phone is hidden). */
+  private async standingOf(scope: TenantScope, phone: string): Promise<BuyerStandingView | undefined> {
+    return (await this.ports.ban.standingsOf(scope, [phone])).get(phone);
   }
 
   private async itemsOf(
