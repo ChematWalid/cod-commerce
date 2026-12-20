@@ -65,7 +65,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 ## Domain Behavior Guardrails
 
 1. **[2026-12-04] Vendure's `OrderService` finds an order (and checks its stock) on `ctx`'s channel only; `@requirePermission` checks the active channel only**
-   Do instead: for an action on a store's order, go through order-ops `ActionStores` (stores holding the permission **and** `orders.view`, assigned-only without `orders.view-all`, D4117), read the order within that reach (404 otherwise), and run Vendure on `ctx.copy(storeChannel)`, which keeps the transaction.
+   Do instead: for an action on a store's order, go through order-ops `ActionStores` (stores holding the permission **and** `orders.view`, assigned-only without `orders.view-all`, D4117), read the order within that reach (404 otherwise), and run Vendure on `ctx.copy(storeChannel)`, which keeps the transaction. Every order flow takes its row locks through `inOrderLockOrder` (`@cod/shared`, D4967): order rows, counters, stock. Prove a lock order deterministically, not with a `Promise.all` race (10 rounds missed it): hold one side's first lock in a `rawConnection.createQueryRunner()` transaction, wait for a `Lock` wait in `pg_stat_activity`, then take the second lock (2026-12-20).
 2. **[2026-12-04] Arabic dashboard lists scramble `+213…` numbers, device keys and "name · date" runs; `break-words` never lowers a table cell's min-content**
    Do instead: wrap every phone, key and code in the shell's `LtrRun`, and isolate buyer names with `<bdi>`, in tables, cards and settings lists alike; use `[overflow-wrap:anywhere]` for names in phone table cells and measure with `table.style.width = 'min-content'` per column when a table overflows.
 3. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**
@@ -97,5 +97,3 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: plain Conventional Commits authored by the user identity; merge `main` into a stale branch instead of rebasing a pushed one.
 5. **[2026-11-29] A component library is adopted app-wide (admin + storefront) or not at all; deferred until after P8**
    Do instead: use what the repo has (dashboard: its shadcn atoms; storefront: plain CSS on theme tokens); one component does one thing.
-8. **[2026-12-20] A lock-order deadlock between two HTTP requests (Promise.all) did not show in 10 rounds; the window is too narrow**
-   Do instead: prove a lock order deterministically: hold one side's first lock in a `TransactionalConnection.rawConnection.createQueryRunner()` transaction, start the other request, wait until `pg_stat_activity` shows a `Lock` wait, then take the second lock; `docker logs <pg> | grep 'deadlock detected'` names both statements. Every order flow takes its locks through `inOrderLockOrder` (`@cod/shared`, D4967): order rows, counters, stock.
