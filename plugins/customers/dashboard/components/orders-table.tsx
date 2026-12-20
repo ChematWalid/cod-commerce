@@ -50,7 +50,7 @@ function OrderRows({ title, orders }: Pick<OrdersTableProps, 'title' | 'orders'>
   const { i18n } = useLingui();
   return (
     <div className="relative overflow-x-auto rounded-lg border">
-      <Table aria-label={title} className="max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
+      <Table aria-label={title} className="max-sm:[&_td]:px-2 max-sm:[&_td]:whitespace-normal max-sm:[&_th]:px-2">
         <TableHeader>
           <TableRow>
             {COLUMN_IDS.map((id) => (
