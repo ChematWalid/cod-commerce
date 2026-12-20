@@ -197,7 +197,7 @@ msgstr "التالي"
 
 #. js-lingui-explicit-id
 msgid "catalog-import.page-range"
-msgstr "{first}–{last} من {total}"
+msgstr "{range} من {total}"
 
 #. js-lingui-explicit-id
 msgid "catalog-import.back"

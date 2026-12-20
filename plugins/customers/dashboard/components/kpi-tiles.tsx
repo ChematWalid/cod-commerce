@@ -1,6 +1,6 @@
 import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import type { CustomerKpis } from '@cod/shared';
-import { formatAmount, formatDzdAmount } from '@cod/shared';
+import { formatAmount, formatDzdAmount, isolateLtr } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { dayOf } from '../model/view';
@@ -33,7 +33,10 @@ export function KpiTiles({ kpis }: { readonly kpis: CustomerKpis }): ReactNode {
         note={
           delivered.percent === null
             ? i18n._('customers.kpi-none-finished')
-            : i18n._('customers.kpi-delivered-of', { count: delivered.of, percent: delivered.percent })
+            : i18n._('customers.kpi-delivered-of', {
+                count: isolateLtr(delivered.of),
+                percent: isolateLtr(delivered.percent),
+              })
         }
       />
       <Tile
