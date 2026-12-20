@@ -7,6 +7,8 @@ import {
 import {
   customerBannedPayloadSchema,
   idSchema,
+  orderContactEditedPayloadSchema,
+  orderEditedPayloadSchema,
   orderStatusChangedPayloadSchema,
   type OutboxTopic,
   type QueueName,
@@ -23,13 +25,21 @@ const PROJECTION_QUEUE: QueueName = 'order-effects';
 const LOG_CONTEXT = 'CustomerProjectionConsumer';
 
 /**
- * Every order state change publishes `order.status_changed` (D4104), so with `order.placed` it covers each count.
- * shortcut: P4.S3's `order.edited` and `order.contact_edited` are not on `phase/P4` yet; the nightly rebuild covers
- * them until they are added here.
+ * The order events whose payload names the order to recount: every state change (D4104) and every edit of a total or
+ * of the buyer's contact (D4310). A contact edit names no old phone; the nightly rebuild recounts it (D4714).
  */
+const ORDER_PAYLOADS = {
+  'order.status_changed': orderStatusChangedPayloadSchema,
+  'order.edited': orderEditedPayloadSchema,
+  'order.contact_edited': orderContactEditedPayloadSchema,
+} as const;
+
+const isOrderPayloadTopic = (topic: OutboxTopic): topic is keyof typeof ORDER_PAYLOADS => topic in ORDER_PAYLOADS;
+
+/** With `order.placed`, the order events cover each count. */
 const PROJECTION_TOPICS: readonly OutboxTopic[] = [
   'order.placed',
-  'order.status_changed',
+  ...(Object.keys(ORDER_PAYLOADS) as (keyof typeof ORDER_PAYLOADS)[]),
   'customer.banned',
   'customer.unbanned',
 ];
@@ -47,9 +57,9 @@ function workOf(delivery: OutboxDelivery): ProjectionWork | string {
     const id = idSchema.safeParse(delivery.aggregateId);
     return id.success ? { order: id.data } : 'order.placed carries no order id';
   }
-  if (delivery.topic === 'order.status_changed') {
-    const payload = orderStatusChangedPayloadSchema.safeParse(delivery.payload);
-    return payload.success ? { order: payload.data.codOrderId } : 'the order.status_changed payload is malformed';
+  if (isOrderPayloadTopic(delivery.topic)) {
+    const payload = ORDER_PAYLOADS[delivery.topic].safeParse(delivery.payload);
+    return payload.success ? { order: payload.data.codOrderId } : `the ${delivery.topic} payload is malformed`;
   }
   const ban = customerBannedPayloadSchema.safeParse(delivery.payload);
   if (!ban.success) return `the ${delivery.topic} payload is malformed`;

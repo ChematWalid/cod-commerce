@@ -1,5 +1,5 @@
 import { type TenantScope, toBusinessId } from '@cod/shared';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { projectionWorld } from '../fakes/projection-world';
 
 const A: TenantScope = { businessId: toBusinessId('9501') };
@@ -8,6 +8,10 @@ const PHONE = '+213661000101';
 const OTHER = '+213661000102';
 
 describe('customer projection (D4700, D4706)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('makes a New customer of a first order and a Repeat one of a second', async () => {
     // Arrange
     const world = projectionWorld();
@@ -156,6 +160,61 @@ describe('customer projection (D4700, D4706)', () => {
     // Assert
     expect(outcome).toEqual({ businesses: 2, phones: 3, failed: 0 });
     expect(rebuilt.rows()).toEqual(live.rows());
+  });
+
+  it('leaves no ghost New customer on the old phone once a contact edit moved its only order (D4714)', async () => {
+    // Arrange
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const world = projectionWorld();
+    const order = world.place(A, PHONE, 'Pending');
+    await world.orderChanged(A, order);
+    world.edit(order, { phone: OTHER });
+    await world.orderChanged(A, order);
+    vi.advanceTimersByTime(1000);
+
+    // Act
+    const outcome = await world.projection.rebuildAll();
+
+    // Assert
+    expect(world.rowOf(A, PHONE)).toMatchObject({ ordersCount: 0, inProgressCount: 0, name: null, wilayaCode: null });
+    expect(world.rowOf(A, OTHER)).toMatchObject({ ordersCount: 1, name: 'Buyer' });
+    expect(outcome).toEqual({ businesses: 1, phones: 2, failed: 0 });
+  });
+
+  it('keeps the contact of a phone without orders that holds a note or a ban, counters zeroed', async () => {
+    // Arrange
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const world = projectionWorld();
+    const noted = world.place(A, PHONE, 'Pending');
+    const banned = world.place(A, OTHER, 'Pending');
+    for (const id of [noted, banned]) await world.orderChanged(A, id);
+    world.noteOn(A, PHONE, 'call after 18:00');
+    world.ban(A, OTHER, { reason: 'abusive', since: new Date('2026-12-02T00:00:00Z') });
+    world.edit(noted, { phone: '+213661000199' });
+    world.edit(banned, { phone: '+213661000198' });
+    vi.advanceTimersByTime(1000);
+
+    // Act
+    await world.projection.rebuildAll();
+
+    // Assert
+    expect(world.rowOf(A, PHONE)).toMatchObject({ ordersCount: 0, name: 'Buyer', internalNote: 'call after 18:00' });
+    expect(world.rowOf(A, OTHER)).toMatchObject({ ordersCount: 0, name: 'Buyer', isBanned: true });
+  });
+
+  it("updates spent when an edit changes a delivered order's total", async () => {
+    // Arrange
+    const world = projectionWorld();
+    const order = world.place(A, PHONE, 'Pending', 3000);
+    world.move(order, 'Delivered');
+    await world.orderChanged(A, order);
+    world.edit(order, { total: 4500 });
+
+    // Act
+    await world.orderChanged(A, order);
+
+    // Assert
+    expect(world.rowOf(A, PHONE)).toMatchObject({ spent: 4500, deliveredCount: 1 });
   });
 
   it('counts a business whose rebuild fails and goes on with the next', async () => {

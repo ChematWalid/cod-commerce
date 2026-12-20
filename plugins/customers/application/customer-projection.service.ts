@@ -1,5 +1,5 @@
 import type { TenantScope } from '@cod/shared';
-import { CUSTOMER_REBUILD_BUSINESS_PAGE, CUSTOMER_REBUILD_PHONE_PAGE } from '../domain/constants';
+import { CUSTOMER_REBUILD_BUSINESS_PAGE, CUSTOMER_REBUILD_PHONE_PAGE as PAGE } from '../domain/constants';
 import { counterPatchOf, standingPatchOf } from '../domain/customer-row';
 import type {
   BuyerBanPort,
@@ -65,23 +65,35 @@ export class CustomerProjection {
   }
 
   /**
-   * Every buyer phone of the scope's business, each in its own transaction; how many.
-   * shortcut: a phone banned before any order is listed only through its ban event; read spam's banned phones here if
-   * one goes missing.
+   * Every buyer phone of the scope's business, each in its own transaction; how many. Then every row the walk did not
+   * reach (a phone whose orders all moved to another number by a contact edit, D4714, or banned before any order),
+   * which a recount zeroes and strips of its contact unless it holds a ban or a note.
    */
   async rebuild(scope: TenantScope): Promise<number> {
+    const since = new Date();
+    const withOrders = await this.walk((after) => this.ports.orders.phonesAfter(scope, after, PAGE), scope);
+    const left = await this.walk((after) => this.ports.customers.untouchedSince(scope, since, after, PAGE), scope);
+    return withOrders + left;
+  }
+
+  /** Re-reads and recounts every phone `pageAfter` lists, a page at a time; how many. */
+  private async walk(
+    pageAfter: (after: string | null) => Promise<readonly string[]>,
+    scope: TenantScope,
+  ): Promise<number> {
     let after: string | null = null;
     let phones = 0;
     for (;;) {
-      const page = await this.ports.orders.phonesAfter(scope, after, CUSTOMER_REBUILD_PHONE_PAGE);
+      const page = await pageAfter(after);
       for (const phone of page) {
         await this.ports.transactions.run(scope, async (tx) => {
-          await this.recount(tx, phone);
+          await this.ports.customers.lock(tx, phone);
           await this.writeStanding(tx, phone);
+          await this.countOrders(tx, phone);
         });
       }
       phones += page.length;
-      if (page.length < CUSTOMER_REBUILD_PHONE_PAGE) return phones;
+      if (page.length < PAGE) return phones;
       after = page.at(-1) ?? null;
     }
   }
@@ -98,8 +110,14 @@ export class CustomerProjection {
 
   private async recount(scope: TenantScope, phoneE164: string): Promise<void> {
     await this.ports.customers.lock(scope, phoneE164);
+    await this.countOrders(scope, phoneE164);
+  }
+
+  /** Writes the phone's counters, its row locked by the caller. */
+  private async countOrders(scope: TenantScope, phoneE164: string): Promise<void> {
     const counts = await this.ports.orders.statsOf(scope, phoneE164);
     await this.ports.customers.writeCounters(scope, phoneE164, counterPatchOf(counts));
+    if (counts === null) await this.ports.customers.clearIdleContact(scope, phoneE164);
   }
 
   private async writeStanding(scope: TenantScope, phoneE164: string): Promise<void> {

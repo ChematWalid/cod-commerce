@@ -121,4 +121,26 @@ describe('customer store', () => {
       ordersCount: 2,
     });
   });
+
+  it("lists the business's rows untouched since a time, and strips the contact of an idle one only", async () => {
+    // Arrange
+    const idle = '+213661000302';
+    const since = new Date();
+    await transactions().run(a, (tx) => store().lock(tx, idle));
+    await customers().update(a, { phoneE164: idle }, { name: 'Sara', wilayaCode: '31', updatedAt: AT });
+    await customers().update(a, { phoneE164: PHONE }, { updatedAt: AT });
+    await transactions().run(b, (tx) => store().lock(tx, idle));
+
+    // Act
+    const untouched = await store().untouchedSince(a, since, null, 10);
+    const afterFirst = await store().untouchedSince(a, since, PHONE, 10);
+    await store().clearIdleContact(a, idle);
+    await store().clearIdleContact(a, PHONE);
+
+    // Assert
+    expect(untouched).toEqual([PHONE, idle]);
+    expect(afterFirst).toEqual([idle]);
+    expect(await customers().findOne(a, { phoneE164: idle })).toMatchObject({ name: null, wilayaCode: null });
+    expect(await customers().findOne(a, { phoneE164: PHONE })).toMatchObject({ name: 'Amina', isBanned: true });
+  });
 });

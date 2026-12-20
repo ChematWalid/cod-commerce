@@ -12,9 +12,9 @@ import type { BuyerCounts, PhoneStanding } from '../../domain/customer-row';
 interface FakeOrder {
   readonly id: string;
   readonly businessId: string;
-  readonly phone: string;
+  phone: string;
   state: CodOrderState;
-  readonly total: number;
+  total: number;
   readonly createdAt: Date;
   statusSince: Date;
 }
@@ -57,6 +57,8 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
   const bans = new Map<string, PhoneStanding>();
   const rows = new Map<string, Record<string, unknown>>();
   const locks = new Map<string, Promise<void>>();
+  /** When each row was last locked, as `updatedAt` is; kept apart so rows of two worlds compare equal. */
+  const touched = new Map<string, number>();
   const calls: string[] = [];
   const failures: string[] = [];
   let clock = Date.parse('2026-12-01T00:00:00Z');
@@ -92,6 +94,7 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
       locks.set(key, new Promise<void>((resolve) => (release = resolve)));
       (scope as TxScope).releases.push(release);
       await previous;
+      touched.set(key, Date.now());
       if (!rows.has(key))
         rows.set(key, {
           phoneE164: phone,
@@ -111,6 +114,21 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
     writeStanding: (scope, phone, patch) => {
       rows.set(keyOf(scope, phone), { ...rows.get(keyOf(scope, phone)), ...patch });
       return Promise.resolve();
+    },
+    clearIdleContact: (scope, phone) => {
+      const row = rows.get(keyOf(scope, phone));
+      if (row !== undefined && row['isBanned'] === false && row['internalNote'] === '')
+        rows.set(keyOf(scope, phone), { ...row, name: null, wilayaCode: null, communeOns: null });
+      return Promise.resolve();
+    },
+    untouchedSince: (scope, since, after, limit) => {
+      const prefix = `${scope.businessId}:`;
+      const phones = [...touched.entries()]
+        .filter(([key, at]) => key.startsWith(prefix) && at < since.getTime())
+        .map(([key]) => key.slice(prefix.length))
+        .filter((phone) => after === null || phone > after)
+        .sort();
+      return Promise.resolve(phones.slice(0, limit));
     },
   };
   const transactions: CustomerTransactions = {
@@ -169,6 +187,13 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
       clock += 60_000;
       order.state = state;
       order.statusSince = new Date(clock);
+    },
+    /** An order edit (D4310): its buyer's phone or its total changed. */
+    edit: (id: string, change: { phone?: string; total?: number }): void => {
+      const order = orders.find((o) => o.id === id);
+      if (order === undefined) throw new Error(`no order ${id}`);
+      if (change.phone !== undefined) order.phone = change.phone;
+      if (change.total !== undefined) order.total = change.total;
     },
     ban: (scope: TenantScope, phone: string, standing: PhoneStanding) => bans.set(keyOf(scope, phone), standing),
     unban: (scope: TenantScope, phone: string) => bans.delete(keyOf(scope, phone)),

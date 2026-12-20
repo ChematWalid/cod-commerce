@@ -66,6 +66,40 @@ describe('customer projection consumer (D4700, D4706)', () => {
     expect(calls).toEqual(['order:900', 'order:901']);
   });
 
+  it("recounts the order an edit of its total or of its buyer's contact names (D4310)", async () => {
+    // Arrange
+    const { consumer, calls } = consumerWith();
+    const edited = {
+      orderId: '12',
+      codOrderId: '902',
+      storeId: '3',
+      totalBefore: 2500,
+      totalAfter: 3100,
+      actorKind: 'staff',
+    };
+    const contact = { orderId: '12', codOrderId: '903', storeId: '3' };
+
+    // Act
+    await consumer.handle(delivery('order.edited', edited, '902'), SCOPE);
+    await consumer.handle(delivery('order.contact_edited', contact, '903'), SCOPE);
+
+    // Assert
+    expect(calls).toEqual(['order:902', 'order:903']);
+  });
+
+  it('subscribes to the order edit topics', () => {
+    // Arrange
+    const topics: string[] = [];
+    const registry = { register: (consumer: { topics: string[] }) => topics.push(...consumer.topics) } as never;
+    const consumer = new CustomerProjectionConsumer(registry, {} as CustomerProjection, recordingSignals().signals);
+
+    // Act
+    consumer.onModuleInit();
+
+    // Assert
+    expect(topics).toEqual(expect.arrayContaining(['order.edited', 'order.contact_edited']));
+  });
+
   it('re-reads the standing of a banned or unbanned phone and ignores a device ban', async () => {
     // Arrange
     const { consumer, calls } = consumerWith();

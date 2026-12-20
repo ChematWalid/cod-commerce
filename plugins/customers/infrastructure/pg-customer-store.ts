@@ -8,6 +8,7 @@ import {
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
+import { LessThan, MoreThan } from 'typeorm';
 import type { CustomerStore } from '../application/ports/customer-projection.port';
 import type { CustomerCounterPatch, CustomerStandingPatch } from '../domain/customer-row';
 import { CustomerEntity } from './customer.entity';
@@ -48,5 +49,20 @@ export class PgCustomerStore implements CustomerStore {
 
   async writeStanding(scope: TenantScope, phoneE164: string, patch: CustomerStandingPatch): Promise<void> {
     await this.customers.update(scope, { phoneE164 }, { ...patch, updatedAt: new Date() });
+  }
+
+  async clearIdleContact(scope: TenantScope, phoneE164: string): Promise<void> {
+    const idle = { phoneE164, isBanned: false, internalNote: '' };
+    await this.customers.update(scope, idle, { name: null, wilayaCode: null, communeOns: null });
+  }
+
+  async untouchedSince(scope: TenantScope, since: Date, after: string | null, limit: number): Promise<string[]> {
+    const rows = await this.customers.find(scope, {
+      select: { phoneE164: true },
+      where: { updatedAt: LessThan(since), ...(after === null ? {} : { phoneE164: MoreThan(after) }) },
+      order: { phoneE164: 'ASC' },
+      take: limit,
+    });
+    return rows.map((row) => row.phoneE164);
   }
 }

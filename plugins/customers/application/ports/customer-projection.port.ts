@@ -51,6 +51,10 @@ export interface CustomerStore {
   lock(scope: TenantScope, phoneE164: string): Promise<void>;
   writeCounters(scope: TenantScope, phoneE164: string, patch: CustomerCounterPatch): Promise<void>;
   writeStanding(scope: TenantScope, phoneE164: string, patch: CustomerStandingPatch): Promise<void>;
+  /** Nulls the row's name and address when it holds no ban and no note: a phone without orders keeps no contact. */
+  clearIdleContact(scope: TenantScope, phoneE164: string): Promise<void>;
+  /** Up to `limit` phones after `after`, ascending, whose row was last written before `since`. */
+  untouchedSince(scope: TenantScope, since: Date, after: string | null, limit: number): Promise<readonly string[]>;
 }
 
 /** Runs work in one transaction of the scope's business; `work` gets the transaction's scope. */
