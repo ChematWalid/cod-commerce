@@ -43,7 +43,6 @@ import { transitionStep } from '../domain/transitions';
 import { type ActionCaller, callerOrderOf } from './action-caller';
 
 type ChangedField = (typeof ORDER_ACTIVITY_FIELDS)[number];
-type CancelDetails = NonNullable<MoveDetails['cancel']>;
 
 /** A move's details and the fields its activity row names. */
 interface MoveWrite {
@@ -220,14 +219,13 @@ export class OrderActionsService {
   }
 
   /** The cancel to record: reason ids are looked up among the business's own, so a foreign id is unknown. */
-  private async cancelOf(scope: TenantScope, request: CancelOrderRequest, mode: CancelMode): Promise<CancelDetails> {
+  private async cancelOf(scope: TenantScope, request: CancelOrderRequest, mode: CancelMode) {
     const [settings, reasons] = await Promise.all([this.ports.settings.get(scope), this.ports.reasons.list(scope)]);
-    const reason = reasons.find((row) => row.id === request.cancelReasonId) ?? null;
     const facts = {
       requireReason: settings.requireCancelReason,
       reasonsConfigured: reasons.some((row) => !row.archived),
       reasonId: request.cancelReasonId,
-      reason,
+      reason: reasons.find((row) => row.id === request.cancelReasonId) ?? null,
       note: request.note,
     };
     const outcome = cancelReasonOf(facts, mode);
@@ -235,7 +233,7 @@ export class OrderActionsService {
       reasonId: outcome === NO_REASON_GIVEN ? null : outcome.reasonId,
       note: request.note ?? null,
       source: mode.source,
-      reasonGroup: cancelReasonGroupOf(reason?.name ?? null),
+      reasonGroup: cancelReasonGroupOf(facts.reason?.name ?? null),
     };
   }
 
