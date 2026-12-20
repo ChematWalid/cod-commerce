@@ -292,6 +292,7 @@ link and stop without merging.
 - `docs/research/dashboard-captures.md` → "Team `/team`" (Order distribution tab: modes, "When is an order taken back?", Exceptions)
 - `docs/research/api-surface.md` → "Orders" (`/orders/assignee`, `/orders/assignment-settings`, `/assignment-settings/summary`, `/orders/assignment-rules`, `/assignment-rules/:id`, `/assignment-rules/reorder`, `/employees/order-managers`)
 - `docs/research/data-model.md` → "Order" (`assignee`), `docs/research/second-pass.md` → order record fields `assignmentHops`, `assignmentFlagged`, `assignmentEvents`, `lastTouchedAt/ById`
+- docs/roadmap/plans/P4.S4-plan.md (executable plan)
 
 **High-level plan**
 1. Entities and shared types: `AssignmentSettings` (mode, reclaimMinutes, workingHours, maxHops), `AssignmentRule` (ordered; conditions wilaya/source/total-above; target members), `AssignmentEvent`, product `orderManagers` link → commit `feat(distribution): assignment entities`
