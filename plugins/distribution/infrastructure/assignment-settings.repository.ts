@@ -13,14 +13,9 @@ import {
 } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
+import { AssignmentSettingsInvalidError } from '../domain/errors';
+import type { StoredAssignmentSettings } from '../domain/ports/assignment-store.port';
 import { AssignmentSettingsEntity } from './assignment-settings.entity';
-
-/** A business's saved settings and the in-turn pointer the pick keeps beside them. */
-export interface StoredAssignmentSettings {
-  readonly settings: AssignmentSettings;
-  /** The administrator who got the last in-turn order, or null. */
-  readonly turnPointer: string | null;
-}
 
 /**
  * The raw statements of this file (a `RAW_DATA_ACCESS_FILES` entry), bound to the scope's business: one upsert on the
@@ -55,12 +50,18 @@ export class AssignmentSettingsRepository {
     this.rows = repositories.for(AssignmentSettingsEntity);
   }
 
-  /** The business's settings, or null when it saved none. A stored row the schema refuses throws: it is never guessed. */
+  /**
+   * The business's settings, or null when it saved none. A stored row the schema refuses is never guessed.
+   *
+   * @throws {AssignmentSettingsInvalidError} when the stored row no longer parses.
+   */
   async find(scope: TenantScope): Promise<StoredAssignmentSettings | null> {
     const row = await this.rows.findOne(scope, {});
     if (row === null) return null;
     const { mode, reclaimMinutes, maxHops, workingHours, turnPointer } = row;
-    return { settings: assignmentSettingsSchema.parse({ mode, reclaimMinutes, maxHops, workingHours }), turnPointer };
+    const settings = assignmentSettingsSchema.safeParse({ mode, reclaimMinutes, maxHops, workingHours });
+    if (!settings.success) throw new AssignmentSettingsInvalidError();
+    return { settings: settings.data, turnPointer };
   }
 
   /** Saves the business's settings and keeps its pointer. */

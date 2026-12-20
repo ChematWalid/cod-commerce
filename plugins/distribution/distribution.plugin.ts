@@ -5,6 +5,7 @@ import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { TeamPlugin } from '@cod/plugin-team';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { ASSIGN_PLACED_PROVIDERS } from './infrastructure/assign-placed.providers';
 import { AssignmentRuleRepository } from './infrastructure/assignment-rule.repository';
 import { AssignmentSettingsRepository } from './infrastructure/assignment-settings.repository';
 import { DISTRIBUTION_ENTITIES } from './infrastructure/distribution-entities';
@@ -27,7 +28,7 @@ import { PgDistributionLock } from './infrastructure/pg-distribution-lock';
     CatalogPlugin,
   ],
   entities: DISTRIBUTION_ENTITIES,
-  providers: [AssignmentSettingsRepository, AssignmentRuleRepository, PgDistributionLock],
+  providers: [AssignmentSettingsRepository, AssignmentRuleRepository, PgDistributionLock, ...ASSIGN_PLACED_PROVIDERS],
   compatibility: '^3.8.0',
 })
 // A Vendure plugin is a decorated class; its body stays empty when its metadata is the whole plugin.

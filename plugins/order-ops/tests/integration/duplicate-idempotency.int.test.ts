@@ -28,7 +28,7 @@ describe('duplicating an order with an idempotency key', () => {
   const store = (): StoreFixture => a().stores[0];
   const countOf = async (sql: string, parameters: readonly unknown[]): Promise<number> =>
     (await kit.http().sql<{ n: number }>(sql, [...parameters]))[0]?.n ?? 0;
-  /** The business's orders, pending counter, `order.placed` outbox rows and order-created activity rows. */
+  /** The business's orders, pending counter, `order.placed` outbox rows, creator rows and order-created activity rows. */
   const footprintOf = async (business: BusinessFixture) => ({
     orders: await countOf('SELECT count(*)::int AS n FROM cod_order WHERE "businessId" = $1', [business.businessId]),
     pending: await countOf(
@@ -37,6 +37,10 @@ describe('duplicating an order with an idempotency key', () => {
     ),
     placedEvents: await countOf(
       `SELECT count(*)::int AS n FROM outbox_event WHERE "businessId" = $1 AND topic = 'order.placed'`,
+      [business.businessId],
+    ),
+    assignments: await countOf(
+      `SELECT count(*)::int AS n FROM order_event WHERE "businessId" = $1 AND kind = 'assignment'`,
       [business.businessId],
     ),
     activity: await kit.http().activityCount(business, ACTIVITY_ACTIONS.ORDER_CREATED),
@@ -62,7 +66,13 @@ describe('duplicating an order with an idempotency key', () => {
     expect(orders.map(([status]) => status)).toEqual([201, 201, 201]);
     expect(new Set(orders.map(([, order]) => JSON.stringify(order))).size).toBe(1);
     expect(fieldsOf(first)).toMatchObject({ status: 'pending' });
-    expect(grown(before, await footprintOf(a()))).toEqual({ orders: 1, pending: 1, placedEvents: 1, activity: 1 });
+    expect(grown(before, await footprintOf(a()))).toEqual({
+      orders: 1,
+      pending: 1,
+      placedEvents: 1,
+      assignments: 1,
+      activity: 1,
+    });
   });
 
   it('places two orders for two keys, and refuses a key sent again with another body or source', async () => {
@@ -86,7 +96,7 @@ describe('duplicating an order with an idempotency key', () => {
       [422, 'order-ops.idempotency-key-reused'],
       [422, 'order-ops.idempotency-key-reused'],
     ]);
-    expect(grown(before, await footprintOf(a()))).toMatchObject({ orders: 2, placedEvents: 2 });
+    expect(grown(before, await footprintOf(a()))).toMatchObject({ orders: 2, placedEvents: 2, assignments: 2 });
   });
 
   it('refuses a duplicate without a key or with a key that is not a uuid, placing nothing', async () => {

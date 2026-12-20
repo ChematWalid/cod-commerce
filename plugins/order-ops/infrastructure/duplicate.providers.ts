@@ -4,6 +4,7 @@ import { DuplicateOrderService } from '../application/duplicate-order.service';
 import { PreConfirmService } from '../application/pre-confirm.service';
 import { ORDER_OPS_SIGNALS, type OrderFlowSignals } from '../domain/ports/order-signals.port';
 import { CodOrderRows } from './cod-order-rows.adapter';
+import { CreatorAssignment } from './creator-assignment.adapter';
 import { PgDashboardOrderRequests } from './dashboard-order-request.repository';
 import { MerchantOrders } from './merchant-orders.adapter';
 import { PreConfirmChecks } from './pre-confirm-checks';
@@ -12,6 +13,7 @@ import { SettingsActivityAdapter } from './settings-activity.adapter';
 /** The create, duplicate and pre-confirm use cases over their adapters (D4105, D4110, D4300). */
 export const DUPLICATE_PROVIDERS: Provider[] = [
   MerchantOrders,
+  CreatorAssignment,
   PgDashboardOrderRequests,
   {
     provide: DuplicateOrderService,
@@ -22,8 +24,17 @@ export const DUPLICATE_PROVIDERS: Provider[] = [
       activity: SettingsActivityAdapter,
       requests: PgDashboardOrderRequests,
       signals: OrderFlowSignals,
-    ) => new DuplicateOrderService({ orders, copies: merchant, placer: merchant, activity, requests, signals }),
-    inject: [CodOrderRows, MerchantOrders, SettingsActivityAdapter, PgDashboardOrderRequests, ORDER_OPS_SIGNALS],
+      creator: CreatorAssignment,
+    ) =>
+      new DuplicateOrderService({ orders, copies: merchant, placer: merchant, activity, requests, signals, creator }),
+    inject: [
+      CodOrderRows,
+      MerchantOrders,
+      SettingsActivityAdapter,
+      PgDashboardOrderRequests,
+      ORDER_OPS_SIGNALS,
+      CreatorAssignment,
+    ],
   },
   {
     provide: ManualOrderService,
@@ -34,8 +45,16 @@ export const DUPLICATE_PROVIDERS: Provider[] = [
       activity: SettingsActivityAdapter,
       requests: PgDashboardOrderRequests,
       signals: OrderFlowSignals,
-    ) => new ManualOrderService({ orders, placer, activity, requests, signals }),
-    inject: [CodOrderRows, MerchantOrders, SettingsActivityAdapter, PgDashboardOrderRequests, ORDER_OPS_SIGNALS],
+      creator: CreatorAssignment,
+    ) => new ManualOrderService({ orders, placer, activity, requests, signals, creator }),
+    inject: [
+      CodOrderRows,
+      MerchantOrders,
+      SettingsActivityAdapter,
+      PgDashboardOrderRequests,
+      ORDER_OPS_SIGNALS,
+      CreatorAssignment,
+    ],
   },
   {
     provide: PreConfirmService,

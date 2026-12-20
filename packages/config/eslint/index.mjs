@@ -112,6 +112,12 @@ const boundaryPolicies = [
     from: { element: { type: 'tests', captured: { plugin: 'order-ops' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'order-intake' } } } },
   },
+  // Distribution's tests boot the whole order chain and make real members (P4.S4): intake's orders, order-ops' chain,
+  // team's members and roles, through those plugins' test kits.
+  {
+    from: { element: { type: 'tests', captured: { plugin: 'distribution' } } },
+    allow: { to: { element: { type: 'tests', captured: { plugin: '{order-intake,order-ops,team}' } } } },
+  },
   // Root files (entry, Nest module, tool configs) may import the server layers and each other, inside their own
   // plugin: never tests/, and of dashboard/ only the framework-free files an entry point re-exports.
   {

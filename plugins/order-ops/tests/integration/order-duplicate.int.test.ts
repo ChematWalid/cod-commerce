@@ -109,6 +109,25 @@ describe('duplicating an order (P4.S1 Task 11, D4110)', () => {
     expect((await kit.stockOf(kit.variantOf(store()))).allocated).toBe(stockBefore.allocated + 2);
     expect(await kit.rowOf(source.codOrderId)).toEqual(sourceRow);
     expect(await kit.http().activityCount(a(), ACTIVITY_ACTIONS.ORDER_CREATED)).toBe(1);
+    const [owner] = await kit
+      .http()
+      .sql<{ id: number }>('SELECT id FROM administrator WHERE "emailAddress" = $1', [a().owner.email]);
+    expect((await kit.rowOf(id))['assigneeId']).toBe(String(owner?.id));
+    const creatorRows = await kit
+      .http()
+      .sql<{ payload: unknown }>(`SELECT payload FROM order_event WHERE "codOrderId" = $1 AND kind = 'assignment'`, [
+        id,
+      ]);
+    expect(creatorRows.map(({ payload }) => payload)).toEqual([
+      {
+        fromAssigneeId: null,
+        toAssigneeId: String(owner?.id),
+        how: 'auto',
+        reason: 'creator',
+        ruleId: null,
+        hop: null,
+      },
+    ]);
   });
 
   it('refuses client prices and totals, a variant of another business, and a cart beyond the stock, placing nothing', async () => {

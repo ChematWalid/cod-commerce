@@ -29,7 +29,9 @@
   },
   "devDependencies": {
     "@cod/config": "workspace:*",
+    "@cod/plugin-auth": "workspace:*",
     "@cod/plugin-rate-limit": "workspace:*",
+    "@cod/plugin-rbac": "workspace:*",
     "@cod/testing": "workspace:*",
     "@types/node": "24.19.2",
     "@vendure/testing": "3.8.1",
