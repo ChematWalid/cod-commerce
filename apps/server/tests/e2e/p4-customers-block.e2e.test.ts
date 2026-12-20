@@ -108,7 +108,7 @@ describe('P4 customer block', () => {
 
   it('unblocks: the customer shows no ban and the buyer orders in A again', async () => {
     // Act
-    const unblocked = await asOwner('POST', `/customers/${customer.id}/unblock`);
+    const unblocked = await asOwner('POST', `/customers/${customer.id}/unblock`, {});
     const detail = await asOwner('GET', `/customers/${customer.id}`);
     const placed = await submitFrom(world, a.stores[1], { phone: PHONE });
 

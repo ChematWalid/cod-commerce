@@ -10,6 +10,7 @@ import {
   customerListQuerySchema,
   customerNoteBodySchema,
   type CustomerNoteView,
+  CUSTOMERS_ERROR_CODES,
   CUSTOMERS_EXPORT_TRUNCATED_HEADER,
   type CustomerUnblockView,
   isSnowflake,
@@ -18,6 +19,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Inject,
@@ -27,6 +29,7 @@ import {
   Query,
   Res,
   StreamableFile,
+  UnsupportedMediaTypeException,
   UseFilters,
 } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -44,6 +47,18 @@ const dispositionOf = (extension: string): string => `attachment; filename="cust
 /** The part of the HTTP response the export sets a header on. */
 interface HeaderResponse {
   setHeader(name: string, value: string): void;
+}
+
+const JSON_TYPE = /^application\/json\s*(?:;|$)/iu;
+
+/**
+ * A write must say its body is JSON (415 otherwise), even one without a body: a cross-site form or a plain fetch cannot
+ * send that type without a CORS preflight, so a same-site page cannot ride the session cookie (CSRF).
+ */
+function requireJson(contentType: string | undefined): void {
+  if (!JSON_TYPE.test(contentType ?? '')) {
+    throw new UnsupportedMediaTypeException({ code: CUSTOMERS_ERROR_CODES.JSON_REQUIRED });
+  }
 }
 
 /** A route id; text that can name no customer reads as an unknown one (404). */
@@ -111,8 +126,14 @@ export class CustomersController {
   /** Sets the internal note (`{internalNote}`, clean text; empty clears it). */
   @Patch(':id')
   @requirePermission(P.manage)
-  note(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<CustomerNoteView> {
+  note(
+    @Ctx() ctx: RequestContext,
+    @Param('id') id: string,
+    @Headers('content-type') type: string | undefined,
+    @Body() body: unknown,
+  ): Promise<CustomerNoteView> {
     return customersCall(async () => {
+      requireJson(type);
       const note = parsed(customerNoteBodySchema, body);
       return this.details.writeNote(await this.callers.of(ctx), idOf(id), note);
     });
@@ -127,8 +148,14 @@ export class CustomersController {
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.manage)
   @RateLimit('customers-block-ip')
-  block(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<CustomerBlockView> {
+  block(
+    @Ctx() ctx: RequestContext,
+    @Param('id') id: string,
+    @Headers('content-type') type: string | undefined,
+    @Body() body: unknown,
+  ): Promise<CustomerBlockView> {
     return customersCall(async () => {
+      requireJson(type);
       const block = parsed(customerBlockBodySchema, body);
       return this.blocks.block(await this.callers.of(ctx), idOf(id), block);
     });
@@ -139,7 +166,14 @@ export class CustomersController {
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.manage)
   @RateLimit('customers-block-ip')
-  unblock(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<CustomerUnblockView> {
-    return customersCall(async () => this.blocks.unblock(await this.callers.of(ctx), idOf(id)));
+  unblock(
+    @Ctx() ctx: RequestContext,
+    @Param('id') id: string,
+    @Headers('content-type') type: string | undefined,
+  ): Promise<CustomerUnblockView> {
+    return customersCall(async () => {
+      requireJson(type);
+      return this.blocks.unblock(await this.callers.of(ctx), idOf(id));
+    });
   }
 }

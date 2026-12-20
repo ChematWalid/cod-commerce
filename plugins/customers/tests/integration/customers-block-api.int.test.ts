@@ -1,6 +1,8 @@
 import { RATE_LIMIT_POLICIES } from '@cod/plugin-rate-limit';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { ACTIVITY_ACTIONS, toBusinessId } from '@cod/shared';
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BUYER_BANS, BUYER_ORDERS } from '../../application/ports/customer-projection.port';
 import { ORDER_CANCELS } from '../../application/ports/customers-api.port';
@@ -139,6 +141,26 @@ describe('POST /customers/:id/block and /unblock (D4704, D4705)', () => {
     // Assert
     expect(unblocked.body).toEqual({ unbanned: true });
     expect(fieldsOf(detail.body)).toMatchObject({ isBanned: false, banReason: null });
+  });
+
+  it('refuses a write whose body is not JSON, so a cross-site form cannot send it (CSRF)', async () => {
+    // Arrange
+    await suite.kit.asOwner(suite.fixtures.a);
+    const { port } = (suite.kit.app.getHttpServer() as Server).address() as AddressInfo;
+    const path = `http://localhost:${String(port)}/customers/${ids['a'] ?? ''}`;
+    const send = (method: string, to: string, contentType: string, body?: string) =>
+      suite.kit.client.fetch(`${path}${to}`, { method, headers: { 'Content-Type': contentType }, body });
+
+    // Act
+    const form = await send('POST', '/block', 'application/x-www-form-urlencoded', 'reason=other');
+    const text = await send('PATCH', '', 'text/plain', JSON.stringify({ internalNote: 'x' }));
+    const bare = await send('POST', '/unblock', 'text/plain');
+    const json = await send('POST', '/unblock', 'application/json; charset=utf-8');
+
+    // Assert
+    expect([form.status, text.status, bare.status, json.status]).toEqual([415, 415, 415, 200]);
+    expect(((await form.json()) as Record<string, unknown>)['code']).toBe('customers.json-required');
+    expect(bans.standings.size).toBe(0);
   });
 
   // Last in the file: it spends the address's whole block budget (`customers-block-ip`, D4721).

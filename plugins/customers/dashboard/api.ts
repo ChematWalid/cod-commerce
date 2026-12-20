@@ -17,7 +17,8 @@ async function send(path: string, method: Method, body?: unknown): Promise<Respo
   const token = readRequestToken();
   const headers: Record<string, string> = { accept: 'application/json' };
   if (token !== null) headers['vendure-token'] = token;
-  if (body !== undefined) headers['content-type'] = 'application/json';
+  // Every write says JSON, a bodiless one too: the API refuses any other type (CSRF).
+  if (method !== 'GET') headers['content-type'] = 'application/json';
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method,
     credentials: 'include',

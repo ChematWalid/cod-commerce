@@ -88,7 +88,7 @@ describe('P4 customers isolation', () => {
       await call('GET', path),
       await call('PATCH', path, { internalNote: 'not yours' }),
       await call('POST', `${path}/block`, { reason: 'other' }),
-      await call('POST', `${path}/unblock`),
+      await call('POST', `${path}/unblock`, {}),
     ];
     const search = await get(a.owner, `/customers?search=${B_ONLY}`);
     const exported = await get(a.owner, '/customers/export');
@@ -150,7 +150,7 @@ describe('P4 customers isolation', () => {
     const viewerBlock = await as(viewer, 'POST', `${path}/block`, { reason: 'other' });
     const managerNote = await as(manager, 'PATCH', path, { internalNote: 'checked by phone' });
     const managerBlock = await as(manager, 'POST', `${path}/block`, { reason: 'other' });
-    const managerUnblock = await as(manager, 'POST', `${path}/unblock`);
+    const managerUnblock = await as(manager, 'POST', `${path}/unblock`, {});
     const outsiderList = await as(outsider, 'GET', '/customers');
     const outsiderDetail = await as(outsider, 'GET', path);
 
