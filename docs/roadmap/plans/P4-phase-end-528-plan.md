@@ -60,3 +60,17 @@ The merge still takes the kept order's counters after the merged order's stock: 
 - Unit: `order-move-uses.test.ts` (which moves release/retake, no-op without offers, refusal), signals test for the
   new counter, `offer-usage.service.test.ts` for the ascending order and `moveOrderUses`, merge service test for the
   lock-before-cancel order and no own release.
+
+## Fix round after the Opus review (done)
+
+- [x] A. Red run: the new `order-uses-release` file against the pre-#528 `src` (detached worktree, not committed): 5 of
+  6 tests fail (no release on cancel, no retake on restore, no 422, no release on the superadmin cancel, B's cancel);
+  the merge test passes because the old merge released the merged order's uses itself.
+- [x] B. `order-uses-concurrency.int.test.ts`: a merge, then a cancel, racing a placement on the same offers, code and
+  variants (`Promise.all`, 4 rounds each); asserts no deadlock and exact counts and allocated stock.
+- [x] C1. A restore skips a code deleted after the cancel and logs `order_ops.restore.code_missing` (D4907).
+- [x] C2. `lockOrderCounters` de-duplicates and normalises codes without the quote bounds (7 codes unit test).
+- [x] C3. Vendure `cancelOrder` integration test; its stock-before-counters exception noted in D4900 and D4905.
+- [x] C4. De-dup and pre-deploy recount noted in D4905/D4900; recount issue #569.
+- [ ] C5. Deferred to issue #570 (changes the recorder's contract and needs a new order-intake reader method).
+- [x] C6. Place, edit to another offer, cancel: the edited offer's use is given back.

@@ -166,6 +166,12 @@ export class InMemoryOfferUsageCounter implements OfferUsageCounterPort {
     return Promise.resolve(this.tables.countCode(scope, code, -1));
   }
 
+  missingCodes(_ctx: OperationContext, scope: StoreScope, codes: readonly string[]): Promise<string[]> {
+    const kept = (code: string) =>
+      this.tables.codeRows.some((row) => owns(scope, row) && row.value.code === normaliseCode(code));
+    return Promise.resolve(codes.filter((code) => !kept(code)));
+  }
+
   /** Memory has no row locks. */
   lockCounters(): Promise<void> {
     return Promise.resolve();

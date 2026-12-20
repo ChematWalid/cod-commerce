@@ -19,6 +19,8 @@ export interface OfferUsagePorts {
 export interface RecordedOrderUses {
   readonly refusedOfferIds: readonly string[];
   readonly refusedCodes: readonly string[];
+  /** The refused codes the store has no row for any more (deleted since the order used them): part of `refusedCodes`. */
+  readonly missingCodes: readonly string[];
 }
 
 /** Codes as their rows are keyed, so a code is locked at the same place in the order whatever its case. */
@@ -91,7 +93,8 @@ export class OfferUsageService {
       release: (code) => counter.releaseCodeUse(ctx, scope, code),
       record: (code) => counter.recordCodeUse(ctx, scope, code),
     });
-    return { refusedOfferIds, refusedCodes };
+    const missingCodes = refusedCodes.length === 0 ? [] : await counter.missingCodes(ctx, scope, refusedCodes);
+    return { refusedOfferIds, refusedCodes, missingCodes };
   }
 
   /**
@@ -99,13 +102,13 @@ export class OfferUsageService {
    * then the codes of `uses`, in lock order. A caller that must free stock before it knows the offers it will count
    * (the merge) takes them first, so no count waits behind its stock locks.
    *
-   * @throws {@link InvalidQuoteRequestError} when `uses` breaks the order usage bounds.
    * @throws {@link NoActiveStoreError} when `ctx` is not on `scope`'s store channel (an archived store's is accepted).
    */
   async lockOrderCounters(ctx: OperationContext, scope: StoreScope, uses: OrderUsage): Promise<void> {
     await assertOnOwnChannelOf(this.ports.stores, ctx, scope);
-    const { codes } = parseOrderUsage(uses);
-    await this.ports.counter.lockCounters(ctx, scope, [...codes].sort(compareCodes));
+    // Not parsed: two merged orders may hold more codes together than one quote allows (MAX_QUOTE_CODES).
+    const codes = [...new Set(uses.codes.map(normaliseCode))].sort(compareCodes);
+    await this.ports.counter.lockCounters(ctx, scope, codes);
   }
 }
 

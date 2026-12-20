@@ -3,12 +3,14 @@ import { CodOrderReader } from '@cod/plugin-order-intake';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import { toBusinessId, toStoreId } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import type { Order, RequestContext } from '@vendure/core';
+import { Logger, type Order, type RequestContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderMoveRefusedError } from '../../domain/errors';
 import type { StockEffect } from '../../domain/order-moves';
 import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../../domain/ports/order-signals.port';
 import { OrderMoveRecorder } from './order-move-recorder';
+
+const LOG_CONTEXT = 'OrderMoveUses';
 
 /**
  * Moves a placed order's offer and code uses with its stock (D2447, D4900): a cancel that releases the units gives the
@@ -29,6 +31,8 @@ export class OrderMoveUses {
    * Gives back (`release`) or takes again (`allocate`) the uses `order` holds; an order without offers, or on no
    * store's channel, has none to move.
    *
+   * A code deleted since the cancel is skipped and logged (D4907): no limit can be checked on a row that is gone.
+   *
    * @throws {OrderMoveRefusedError} `RESTORE_OFFER_LIMIT` when a restore finds an offer or code at its limit.
    */
   async move(ctx: RequestContext, order: Order, effect: StockEffect): Promise<void> {
@@ -47,10 +51,14 @@ export class OrderMoveUses {
       this.signals.usesMoved('released', uses.offerIds.length, uses.codes.length);
       return;
     }
-    const refused = await this.usage.recordOrderUses(onStore, scope, uses);
-    if (refused.refusedOfferIds.length > 0 || refused.refusedCodes.length > 0) {
+    const { refusedOfferIds, refusedCodes, missingCodes } = await this.usage.recordOrderUses(onStore, scope, uses);
+    if (refusedOfferIds.length > 0 || refusedCodes.length > missingCodes.length) {
       throw new OrderMoveRefusedError(C.RESTORE_OFFER_LIMIT);
     }
-    this.signals.usesMoved('retaken', uses.offerIds.length, uses.codes.length);
+    if (missingCodes.length > 0) {
+      const line = { event: 'order_ops.restore.code_missing', orderId: String(order.id), codes: missingCodes.length };
+      Logger.warn(JSON.stringify(line), LOG_CONTEXT);
+    }
+    this.signals.usesMoved('retaken', uses.offerIds.length, uses.codes.length - missingCodes.length);
   }
 }

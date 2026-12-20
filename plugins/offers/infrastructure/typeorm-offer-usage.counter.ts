@@ -1,5 +1,5 @@
 import type { TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
-import { MoreThan, Raw } from 'typeorm';
+import { In, MoreThan, Raw } from 'typeorm';
 import { normaliseCode } from '../domain/engine/codes';
 import type { OfferUsageCounterPort } from '../domain/ports/offer-usage-counter.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
@@ -49,6 +49,14 @@ export class TypeOrmOfferUsageCounter implements OfferUsageCounterPort {
   async releaseCodeUse(ctx: OperationContext, scope: StoreScope, code: string): Promise<boolean> {
     const where = { ...inStore(scope), code: normaliseCode(code), usageCount: MoreThan(0) };
     return (await this.codes.update(requestScope(ctx, scope), where, { usageCount: ONE_LESS })) > 0;
+  }
+
+  async missingCodes(ctx: OperationContext, scope: StoreScope, codes: readonly string[]): Promise<string[]> {
+    if (codes.length === 0) return [];
+    const where = { ...inStore(scope), code: In(codes.map(normaliseCode)) };
+    const found = await this.codes.find(requestScope(ctx, scope), { where, select: { code: true } });
+    const kept = new Set(found.map((row) => row.code));
+    return codes.filter((code) => !kept.has(normaliseCode(code)));
   }
 
   async lockCounters(ctx: OperationContext, scope: StoreScope, codes: readonly string[]): Promise<void> {

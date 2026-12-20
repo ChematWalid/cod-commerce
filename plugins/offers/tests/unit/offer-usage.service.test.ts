@@ -32,7 +32,7 @@ describe('OfferUsageService (D2447)', () => {
     const recorded = await service.recordOrderUses(ctx, scopeA, uses);
 
     // Assert
-    expect(recorded).toEqual({ refusedOfferIds: [], refusedCodes: [] });
+    expect(recorded).toEqual({ refusedOfferIds: [], refusedCodes: [], missingCodes: [] });
     expect(counts()).toEqual({ offer: 1, code: 1 });
   });
 
@@ -45,7 +45,7 @@ describe('OfferUsageService (D2447)', () => {
     const recorded = await service.recordOrderUses(ctx, scopeA, uses);
 
     // Assert
-    expect(recorded).toEqual({ refusedOfferIds: uses.offerIds, refusedCodes: ['INFLU10'] });
+    expect(recorded).toEqual({ refusedOfferIds: uses.offerIds, refusedCodes: ['INFLU10'], missingCodes: [] });
     expect(counts()).toEqual({ offer: 1, code: 1 });
   });
 
@@ -69,7 +69,7 @@ describe('OfferUsageService (D2447)', () => {
     const recorded = await service.recordOrderUses(stores.contextOf(scopeB), scopeB, uses);
 
     // Assert
-    expect(recorded).toEqual({ refusedOfferIds: uses.offerIds, refusedCodes: ['INFLU10'] });
+    expect(recorded).toEqual({ refusedOfferIds: uses.offerIds, refusedCodes: ['INFLU10'], missingCodes: ['INFLU10'] });
     expect(counts()).toEqual({ offer: 0, code: 0 });
   });
 
@@ -118,7 +118,7 @@ function setUpOrdered() {
     [high, 'BBB'],
   ] as const) {
     tables.offerRows.push({ ...scopeA, value: anActiveOffer({ id, method: 'codes', totalUsageLimit: 1 }) });
-    tables.codeRows.push({ ...scopeA, value: aCode(id, code) });
+    tables.codeRows.push({ ...scopeA, value: aCode(id, code, { usageLimit: 1 }) });
   }
   const calls: string[] = [];
   const logged =
@@ -133,7 +133,11 @@ function setUpOrdered() {
     recordCodeUse: logged('+code', usage.recordCodeUse.bind(usage)),
     releaseOfferUse: logged('-offer', usage.releaseOfferUse.bind(usage)),
     releaseCodeUse: logged('-code', usage.releaseCodeUse.bind(usage)),
-    lockCounters: usage.lockCounters.bind(usage),
+    missingCodes: usage.missingCodes.bind(usage),
+    lockCounters: (_ctx: unknown, _scope: unknown, codes: readonly string[]) => {
+      calls.push(`lock:${codes.join(',')}`);
+      return Promise.resolve();
+    },
   };
   const service = new OfferUsageService({ counter, stores });
   const countOf = (id: string) => tables.offerRows.find((row) => row.value.id === id)?.value.usageCount;
@@ -171,7 +175,7 @@ describe('OfferUsageService lock order (D4905)', () => {
 
     // Assert
     expect(calls).toEqual([`+offer:${low}`, `-offer:${mid}`, `+offer:${mid}`, `-offer:${high}`]);
-    expect(moved).toEqual({ refusedOfferIds: [], refusedCodes: [] });
+    expect(moved).toEqual({ refusedOfferIds: [], refusedCodes: [], missingCodes: [] });
     expect([countOf(low), countOf(mid), countOf(high)]).toEqual([1, 1, 0]);
   });
 
@@ -188,5 +192,29 @@ describe('OfferUsageService lock order (D4905)', () => {
     // Assert
     expect(moved.refusedOfferIds).toEqual([low]);
     await expect(foreign).rejects.toBeInstanceOf(NoActiveStoreError);
+  });
+
+  it('reports a deleted code apart from one at its limit, both refused', async () => {
+    // Arrange
+    const { service, low } = setUpOrdered();
+    await service.recordOrderUses(ctx, scopeA, orderUsageOf([{ offerId: low, code: 'CCC' }]));
+
+    // Act
+    const moved = await service.recordOrderUses(ctx, scopeA, { offerIds: [], codes: ['CCC', 'GONE1'] });
+
+    // Assert
+    expect(moved).toEqual({ refusedOfferIds: [], refusedCodes: ['CCC', 'GONE1'], missingCodes: ['GONE1'] });
+  });
+
+  it('locks the codes of two merged orders, more than one quote allows, once each and in code order', async () => {
+    // Arrange
+    const { service, calls, low } = setUpOrdered();
+    const merged = { offerIds: [low], codes: ['fff', 'BBB', 'ddd', 'EEE', 'aaa', 'CCC', 'bbb'] };
+
+    // Act
+    await service.lockOrderCounters(ctx, scopeA, merged);
+
+    // Assert
+    expect(calls).toEqual(['lock:AAA,BBB,CCC,DDD,EEE,FFF']);
   });
 });

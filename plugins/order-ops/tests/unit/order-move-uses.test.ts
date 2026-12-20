@@ -11,9 +11,10 @@ const channel = { id: 7 } as unknown as Channel;
 const copy = vi.fn().mockReturnValue({ channelId: 7 });
 const ctx = { copy } as unknown as RequestContext;
 const order = { id: 42 } as unknown as Order;
+const NO_CODES = { refused: [], missing: [] };
 const HELD = [{ offerId: '11', code: 'EID10' }, { offerId: '12' }];
 
-function fakes(applied = HELD, refused: string[] = []) {
+function fakes(applied = HELD, refused: string[] = [], codes: { refused: string[]; missing: string[] } = NO_CODES) {
   const recorder = {
     storeOf: vi.fn().mockResolvedValue({ scope: { businessId: '1', storeId: '2' }, channel }),
   };
@@ -23,7 +24,9 @@ function fakes(applied = HELD, refused: string[] = []) {
   };
   const usage = {
     releaseOrderUses: vi.fn(),
-    recordOrderUses: vi.fn().mockResolvedValue({ refusedOfferIds: refused, refusedCodes: [] }),
+    recordOrderUses: vi
+      .fn()
+      .mockResolvedValue({ refusedOfferIds: refused, refusedCodes: codes.refused, missingCodes: codes.missing }),
   };
   const signals = { usesMoved: vi.fn() };
   const uses = new OrderMoveUses(
@@ -79,6 +82,20 @@ describe('the uses a cancel or restore moves (D2447, D4900)', () => {
     expect(refused).toBeInstanceOf(OrderMoveRefusedError);
     expect((refused as OrderMoveRefusedError).code).toBe(C.RESTORE_OFFER_LIMIT);
     expect(signals.usesMoved).not.toHaveBeenCalled();
+  });
+
+  it('refuses a restore whose code is at its limit, but skips a code deleted since the cancel (D4907)', async () => {
+    // Arrange
+    const atLimit = fakes(HELD, [], { refused: ['EID10'], missing: [] });
+    const deleted = fakes(HELD, [], { refused: ['EID10'], missing: ['EID10'] });
+
+    // Act
+    const refused = await atLimit.uses.move(ctx, order, 'allocate').catch((error: unknown) => error);
+    await deleted.uses.move(ctx, order, 'allocate');
+
+    // Assert
+    expect(refused).toBeInstanceOf(OrderMoveRefusedError);
+    expect(deleted.signals.usesMoved).toHaveBeenCalledWith('retaken', 2, 0);
   });
 
   it('moves nothing for an order without offers, a move without a stock effect, or an order on no store', async () => {
