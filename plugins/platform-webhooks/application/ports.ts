@@ -1,4 +1,5 @@
 import type { BusinessId, TenantScope } from '@cod/shared';
+import type { GatewayOutcome } from '../domain/gateway-outcome';
 import type { InboundJobData, InboundStatus } from '../domain/inbound-webhook-handler';
 
 /** Whether an operational flag is on; the adapter reads the operational flags (D116). */
@@ -117,6 +118,11 @@ export interface InboundClock {
 /** Makes the ids of stored webhooks (snowflakes). */
 export interface InboundIdSource {
   next(): string;
+}
+
+/** Counts what the gateway answered, by provider and outcome (S6). */
+export interface InboundReceiveMeter {
+  received(provider: string, outcome: GatewayOutcome): void;
 }
 
 /** What the services need of their surroundings. */
