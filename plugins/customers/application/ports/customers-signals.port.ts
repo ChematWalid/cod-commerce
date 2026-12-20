@@ -9,6 +9,9 @@ export type BlockOutcome = 'banned' | 'already_banned' | 'refused' | 'failed';
 /** How a block's unshipped orders fared. */
 export type BlockCancels = Omit<CustomerBlockView, 'created'>;
 
+/** How one business fared in the nightly rebuild. */
+export type RebuildBusinessOutcome = 'rebuilt' | 'failed';
+
 /** The customers use cases' operational signals: outcomes and counts only, never who, which store or which buyer. */
 export interface CustomersSignals {
   /** One projection delivery ended with `outcome`. */
@@ -17,6 +20,8 @@ export interface CustomersSignals {
   blockEnded(outcome: BlockOutcome): void;
   /** A block's cancels of unshipped orders, counted by outcome. */
   blockCancelled(cancels: BlockCancels): void;
+  /** One business of the nightly rebuild ended with `outcome`. */
+  rebuildBusiness(outcome: RebuildBusinessOutcome): void;
   /** Runs `work` in a span named `name`, marked failed when it throws. */
   traced<T>(name: string, work: () => Promise<T>): Promise<T>;
 }

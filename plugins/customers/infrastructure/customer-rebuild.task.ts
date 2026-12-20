@@ -3,6 +3,7 @@ import type { TenantScope } from '@cod/shared';
 import { Logger, type RuntimeVendureConfig, type ScheduledTask } from '@vendure/core';
 import { CustomerProjection } from '../application/customer-projection.service';
 import {
+  CUSTOMER_REBUILD_BUDGET_MS,
   CUSTOMER_REBUILD_SCHEDULE,
   CUSTOMER_REBUILD_TASK_ID,
   CUSTOMER_REBUILD_TIMEOUT_MS,
@@ -14,7 +15,8 @@ const LOG_CONTEXT = 'CustomerRebuild';
 /**
  * Nightly: recounts every buyer of every business from its orders and re-reads its ban (D4701). It is the backfill of
  * the orders placed before customers shipped and the reconcile of what no event names (an edited contact phone).
- * Recounting is idempotent, so a late or repeated run is safe.
+ * Recounting is idempotent, so a late or repeated run is safe. It stops at its time budget and resumes after the
+ * last finished business the next night.
  */
 export const customerRebuildTask: ScheduledTask = catchUpTask({
   id: CUSTOMER_REBUILD_TASK_ID,
@@ -22,9 +24,9 @@ export const customerRebuildTask: ScheduledTask = catchUpTask({
   description: 'Recounts every customer of every business from its orders and bans',
   timeoutMs: CUSTOMER_REBUILD_TIMEOUT_MS,
   async run(injector) {
-    const outcome = await injector.get(CustomerProjection).rebuildAll();
-    Logger.info(JSON.stringify({ event: CUSTOMERS_LOG_EVENTS.rebuildDone, ...outcome }), LOG_CONTEXT);
-    return { ...outcome };
+    const { stopped, ...counts } = await injector.get(CustomerProjection).rebuildAll(CUSTOMER_REBUILD_BUDGET_MS);
+    Logger.info(JSON.stringify({ event: CUSTOMERS_LOG_EVENTS.rebuildDone, ...counts, stopped }), LOG_CONTEXT);
+    return { ...counts, stopped: Number(stopped) };
   },
 });
 

@@ -158,7 +158,7 @@ describe('customer projection (D4700, D4706)', () => {
     const outcome = await rebuilt.projection.rebuildAll();
 
     // Assert
-    expect(outcome).toEqual({ businesses: 2, phones: 3, failed: 0 });
+    expect(outcome).toEqual({ businesses: 2, phones: 3, failed: 0, stopped: false });
     expect(rebuilt.rows()).toEqual(live.rows());
   });
 
@@ -178,7 +178,7 @@ describe('customer projection (D4700, D4706)', () => {
     // Assert
     expect(world.rowOf(A, PHONE)).toMatchObject({ ordersCount: 0, inProgressCount: 0, name: null, wilayaCode: null });
     expect(world.rowOf(A, OTHER)).toMatchObject({ ordersCount: 1, name: 'Buyer' });
-    expect(outcome).toEqual({ businesses: 1, phones: 2, failed: 0 });
+    expect(outcome).toEqual({ businesses: 1, phones: 2, failed: 0, stopped: false });
   });
 
   it('keeps the contact of a phone without orders that holds a note or a ban, counters zeroed', async () => {
@@ -227,8 +227,41 @@ describe('customer projection (D4700, D4706)', () => {
     const outcome = await world.projection.rebuildAll();
 
     // Assert
-    expect(outcome).toEqual({ businesses: 2, phones: 1, failed: 1 });
+    expect(outcome).toEqual({ businesses: 2, phones: 1, failed: 1, stopped: false });
     expect(world.failures()).toEqual([A.businessId]);
     expect(world.rowOf(B, PHONE)).toMatchObject({ ordersCount: 1 });
+  });
+
+  it('counts the businesses it rebuilt and failed, one counter value each', async () => {
+    // Arrange
+    const world = projectionWorld({ failingBusiness: A.businessId });
+    world.place(A, PHONE, 'Pending');
+    world.place(B, PHONE, 'Pending');
+
+    // Act
+    await world.projection.rebuildAll();
+
+    // Assert
+    expect(world.rebuilt()).toEqual(['failed', 'rebuilt']);
+  });
+
+  it('stops between two businesses past its budget, keeps its place, and the next run resumes after it', async () => {
+    // Arrange
+    const world = projectionWorld();
+    world.place(A, PHONE, 'Pending');
+    world.place(B, PHONE, 'Pending');
+    world.slowBusinesses(1000);
+
+    // Act
+    const first = await world.projection.rebuildAll(1000);
+    const placeAfterFirst = world.cursor();
+    const second = await world.projection.rebuildAll(1000);
+
+    // Assert
+    expect(first).toEqual({ businesses: 1, phones: 1, failed: 0, stopped: true });
+    expect(placeAfterFirst).toBe(A.businessId);
+    expect(second).toEqual({ businesses: 1, phones: 1, failed: 0, stopped: false });
+    expect(world.rowOf(B, PHONE)).toMatchObject({ ordersCount: 1 });
+    expect(world.cursor()).toBeUndefined();
   });
 });

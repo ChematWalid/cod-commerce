@@ -75,9 +75,18 @@ export interface CustomerBusinesses {
   after(afterId: string | undefined, limit: number): Promise<readonly TenantScope[]>;
 }
 
+/** Where the nightly rebuild keeps its place between runs: the last business it finished. */
+export interface RebuildCursor {
+  /** The last finished business id, or `undefined` for none (start from the first). */
+  get(): Promise<string | undefined>;
+  /** Remembers `businessId`; `undefined` forgets it (the pass reached the end). */
+  set(businessId: string | undefined): Promise<void>;
+}
+
 /** Injection tokens of the ports above. */
 export const BUYER_ORDERS: unique symbol = Symbol('BuyerOrdersPort');
 export const BUYER_BANS: unique symbol = Symbol('BuyerBanPort');
 export const CUSTOMER_STORE: unique symbol = Symbol('CustomerStore');
 export const CUSTOMER_TRANSACTIONS: unique symbol = Symbol('CustomerTransactions');
 export const CUSTOMER_BUSINESSES: unique symbol = Symbol('CustomerBusinesses');
+export const REBUILD_CURSOR: unique symbol = Symbol('RebuildCursor');

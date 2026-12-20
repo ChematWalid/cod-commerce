@@ -53,6 +53,11 @@ function countsOf(orders: readonly FakeOrder[]): BuyerCounts | null {
  * delivery's transaction ends, so a writer that read before the lock would show in `calls()`.
  */
 export function projectionWorld(options: { failingBusiness?: string } = {}) {
+  let cursor: string | undefined;
+  const rebuilt: string[] = [];
+  /** The fake clock of the rebuild's budget: each business takes `tick` ms. */
+  let nowMs = 0;
+  let tick = 0;
   const orders: FakeOrder[] = [];
   const bans = new Map<string, PhoneStanding>();
   const rows = new Map<string, Record<string, unknown>>();
@@ -77,6 +82,7 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
     phoneOf: (scope, id) =>
       Promise.resolve(orders.find((o) => o.id === id && o.businessId === scope.businessId)?.phone ?? null),
     phonesAfter: (scope, after, limit) => {
+      nowMs += tick;
       failIf(scope);
       const phones = [...new Set(orders.filter((o) => o.businessId === scope.businessId).map((o) => o.phone))].sort();
       return Promise.resolve(phones.filter((phone) => after === null || phone > after).slice(0, limit));
@@ -156,6 +162,15 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
     customers: store,
     transactions,
     businesses,
+    cursor: {
+      get: () => Promise.resolve(cursor),
+      set: (id) => {
+        cursor = id;
+        return Promise.resolve();
+      },
+    },
+    signals: { rebuildBusiness: (outcome) => rebuilt.push(outcome) },
+    now: () => nowMs,
     onRebuildFailure: (scope) => failures.push(scope.businessId),
   });
 
@@ -207,5 +222,12 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
     }),
     calls: () => [...calls],
     failures: () => [...failures],
+    /** The rebuild's outcomes, one per business, in order. */
+    rebuilt: () => [...rebuilt],
+    cursor: () => cursor,
+    /** Each business takes `ms` of the fake clock. */
+    slowBusinesses: (ms: number) => {
+      tick = ms;
+    },
   };
 }
