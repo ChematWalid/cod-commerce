@@ -18,11 +18,10 @@ export const MERCHANT_SECTIONS = [
 
 /**
  * Every leaf except `/team`, `/team/roles`, `/settings`, the product and offer lists, the collections, `/delivery`
- * (P3.S1's pricing page), the two spam pages (P4.S5), Status customization (P4.S1) and the orders list (P4.S2), which have real pages, in tree order.
+ * (P3.S1's pricing page), the two spam pages (P4.S5), Status customization (P4.S1), the orders list (P4.S2) and the customers list (P4.S7), which have real pages, in tree order.
  */
 export const SKELETON_LEAVES = [
   '/home',
-  '/cod-orders/customers',
   '/tracking',
   '/tracking/returns',
   '/stores/active/themes',
