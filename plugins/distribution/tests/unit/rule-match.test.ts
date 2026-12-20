@@ -26,6 +26,11 @@ describe('ruleMatches', () => {
     expect(ruleMatches(withConditions({ totalAbove: 0 }), order)).toBe(true);
   });
 
+  it('matches every order when the conditions are empty', () => {
+    // Act / Assert
+    expect(ruleMatches(withConditions({}), order)).toBe(true);
+  });
+
   const failing: [string, AssignmentRuleDraft['conditions']][] = [
     ['store', { storeIds: [toSnowflake('11')], wilayaCodes: ['16'] }],
     ['wilaya', { storeIds: [toSnowflake('10')], wilayaCodes: ['31'] }],
