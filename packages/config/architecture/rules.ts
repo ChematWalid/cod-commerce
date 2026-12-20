@@ -1,6 +1,7 @@
 import type { IForbiddenRuleType } from 'dependency-cruiser' with { 'resolution-mode': 'import' };
 import { featureEntryInfraOnly } from './feature-entry-rule';
 import { INTAKE_TEST_KITS_RULE } from './intake-test-kits-rule';
+import { ORDER_ENTRY_RULES, ORDER_INTAKE_ENTRY, ORDER_OPS_ENTRY, TEAM_ENTRY } from './order-entry-rules';
 
 /** Framework modules that domain code and `@cod/shared` never depend on, resolved or not (CLAUDE.md §3a.1). */
 const FRAMEWORK_MODULES = '^(@nestjs|@vendure)/|^typeorm(/|$)|node_modules/(@nestjs|@vendure|typeorm)/';
@@ -36,9 +37,6 @@ const CATALOG_PACKS_ENTRY = '^plugins/catalog-packs/index[.]ts$';
 const GEO_ENTRY = '^plugins/geo/index[.]ts$';
 /** The delivery-pricing entry point that exposes its module and, later, the shipping quote service (D3118). */
 const DELIVERY_PRICING_ENTRY = '^plugins/delivery-pricing/index[.]ts$';
-/** The order-intake entry point that exposes its module and the migrate role's channel converge (P3.S4). */
-const ORDER_INTAKE_ENTRY = '^plugins/order-intake/index[.]ts$';
-
 /** The catalog-import entry point that exposes its module and the imports-exports job registrar (D2200, D2212). */
 const CATALOG_IMPORT_ENTRY = '^plugins/catalog-import/index[.]ts$';
 
@@ -99,7 +97,7 @@ export const ARCHITECTURE_RULES: IForbiddenRuleType[] = [
   {
     name: 'no-cross-plugin-internals',
     comment:
-      'A plugin never imports another plugin, except the tenancy (D10) and rate-limit (D28) entry points, the platform entry points (D121), the rbac guard entry (D58), the rbac member-access and auth invitations entries (D206), the catalog entry (D2104), the collections entry (D2317), the offers entry (D2402), the catalog-packs and catalog-import entries (D2200), the geo and delivery-pricing entries (D3118), the order-intake entry (P3.S4), and a dashboard may import the merchant shell\'s shell-api (D83); it uses @cod/shared contracts or domain events. Order-ops tests may also use the order-intake integration kits, the only way to a real placed order (D4116; no-intake-test-kits-outside-order-ops-tests narrows the exception). $2 is "dashboard" for a dashboard file and empty otherwise, so only a dashboard matches the shell-api exception.',
+      'A plugin never imports another plugin, except the tenancy (D10) and rate-limit (D28) entry points, the platform entry points (D121), the rbac guard entry (D58), the rbac member-access and auth invitations entries (D206), the catalog entry (D2104), the collections entry (D2317), the offers entry (D2402), the catalog-packs and catalog-import entries (D2200), the geo and delivery-pricing entries (D3118), the order-intake entry (P3.S4), the order-ops and team entries (P4.S4, D4422), and a dashboard may import the merchant shell\'s shell-api (D83); it uses @cod/shared contracts or domain events. Order-ops tests may also use the order-intake integration kits, the only way to a real placed order (D4116; no-intake-test-kits-outside-order-ops-tests narrows the exception). $2 is "dashboard" for a dashboard file and empty otherwise, so only a dashboard matches the shell-api exception.',
     severity: 'error',
     from: { path: '^plugins/([^/]+)/(?:(dashboard)/)?' },
     to: {
@@ -120,6 +118,8 @@ export const ARCHITECTURE_RULES: IForbiddenRuleType[] = [
         GEO_ENTRY,
         DELIVERY_PRICING_ENTRY,
         `${ORDER_INTAKE_ENTRY}|^plugins/order-intake/tests/integration/`,
+        ORDER_OPS_ENTRY,
+        TEAM_ENTRY,
         `^plugins/${SHELL_API_FILE}$`,
       ],
     },
@@ -270,12 +270,7 @@ export const ARCHITECTURE_RULES: IForbiddenRuleType[] = [
     DELIVERY_PRICING_ENTRY,
     "The delivery-pricing entry exports Nest services and its module: outside delivery-pricing only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (D3118, D2104 pattern). Frontend apps never import it (ADR 0017).",
   ),
-  featureEntryInfraOnly(
-    'order-intake-entry-infra-only',
-    'order-intake',
-    ORDER_INTAKE_ENTRY,
-    "The order-intake entry exports Nest services and its module: outside order-intake only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (P3.S4, D2104 pattern). Frontend apps never import it: the storefront calls its routes through the relay (ADR 0017).",
-  ),
+  ...ORDER_ENTRY_RULES,
   {
     name: 'apps-no-plugin-internals',
     comment: 'An app imports a plugin through its entry point, never from its layers.',

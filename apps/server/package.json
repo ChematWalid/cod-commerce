@@ -29,6 +29,7 @@
     "@cod/plugin-catalog-packs": "workspace:*",
     "@cod/plugin-collections-rules": "workspace:*",
     "@cod/plugin-delivery-pricing": "workspace:*",
+    "@cod/plugin-distribution": "workspace:*",
     "@cod/plugin-geo": "workspace:*",
     "@cod/plugin-merchant-shell": "workspace:*",
     "@cod/plugin-offers": "workspace:*",

@@ -59,6 +59,12 @@ export const ACTIVITY_ACTIONS = {
   ORDER_CREATED: 'orders.order.created',
   /** Staff exported orders; the diff names the template and row count, never a buyer value. */
   ORDER_EXPORTED: 'orders.order.exported',
+  /** The business changed how new orders are handed out (mode, reclaim time, hops, working hours; D4417). */
+  ASSIGNMENT_SETTINGS_UPDATED: 'orders.assignment-settings.updated',
+  ASSIGNMENT_RULE_CREATED: 'orders.assignment-rule.created',
+  ASSIGNMENT_RULE_UPDATED: 'orders.assignment-rule.updated',
+  ASSIGNMENT_RULE_DELETED: 'orders.assignment-rule.deleted',
+  ASSIGNMENT_RULE_REORDERED: 'orders.assignment-rule.reordered',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -79,6 +85,8 @@ export const ACTIVITY_ENTITY_TYPES = {
   CANCEL_REASON: 'cancel-reason',
   CUSTOM_STATUS: 'custom-status',
   ORDER_SETTINGS: 'order-settings',
+  ASSIGNMENT_SETTINGS: 'assignment-settings',
+  ASSIGNMENT_RULE: 'assignment-rule',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */

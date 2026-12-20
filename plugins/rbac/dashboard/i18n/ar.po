@@ -196,6 +196,14 @@ msgid "rbac.target-order-settings"
 msgstr "إعدادات الطلبات"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-assignment-settings"
+msgstr "إعدادات توزيع الطلبات"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-assignment-rule"
+msgstr "قاعدة توزيع"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "النظام"
 
@@ -334,6 +342,26 @@ msgstr "إنشاء طلب"
 #. js-lingui-explicit-id
 msgid "orders.order.exported"
 msgstr "تصدير الطلبات"
+
+#. js-lingui-explicit-id
+msgid "orders.assignment-settings.updated"
+msgstr "تحديث إعدادات توزيع الطلبات"
+
+#. js-lingui-explicit-id
+msgid "orders.assignment-rule.created"
+msgstr "إنشاء قاعدة توزيع"
+
+#. js-lingui-explicit-id
+msgid "orders.assignment-rule.updated"
+msgstr "تعديل قاعدة توزيع"
+
+#. js-lingui-explicit-id
+msgid "orders.assignment-rule.deleted"
+msgstr "حذف قاعدة توزيع"
+
+#. js-lingui-explicit-id
+msgid "orders.assignment-rule.reordered"
+msgstr "إعادة ترتيب قواعد التوزيع"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

@@ -1,0 +1,37 @@
+{
+  "name": "@cod/plugin-distribution",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Order distribution: automatic and manual assignment of orders to team members, rules, reclaim by working hours (P4.S4).",
+  "exports": {
+    ".": {
+      "@cod/source": "./index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --configLoader runner",
+    "test:integration": "vitest run --configLoader runner -c vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@cod/plugin-catalog": "workspace:*",
+    "@cod/plugin-order-intake": "workspace:*",
+    "@cod/plugin-order-ops": "workspace:*",
+    "@cod/plugin-platform-outbox": "workspace:*",
+    "@cod/plugin-team": "workspace:*",
+    "@cod/plugin-tenancy": "workspace:*",
+    "@cod/shared": "workspace:*",
+    "@vendure/core": "3.8.1"
+  },
+  "devDependencies": {
+    "@cod/config": "workspace:*",
+    "@cod/testing": "workspace:*",
+    "@types/node": "24.19.2",
+    "@vendure/testing": "3.8.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
+    "vitest": "5.1.0"
+  }
+}
