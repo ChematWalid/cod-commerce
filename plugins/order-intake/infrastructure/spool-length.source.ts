@@ -13,6 +13,10 @@ export class IntakeSpoolLength implements IntakeSpoolLengthSource {
   length(): Promise<number> {
     return this.spool.length();
   }
+
+  deadLetterLength(): Promise<number> {
+    return this.spool.deadLetterLength();
+  }
 }
 
 /** The source and its shared token. */

@@ -11,6 +11,14 @@ export class ModuleSpoolLength implements SpoolLengthPort {
   constructor(private readonly modules: ModuleRef) {}
 
   length(): Promise<number> {
-    return this.modules.get<IntakeSpoolLengthSource>(INTAKE_SPOOL_LENGTH_SOURCE, { strict: false }).length();
+    return this.source().length();
+  }
+
+  deadLetterLength(): Promise<number> {
+    return this.source().deadLetterLength();
+  }
+
+  private source(): IntakeSpoolLengthSource {
+    return this.modules.get<IntakeSpoolLengthSource>(INTAKE_SPOOL_LENGTH_SOURCE, { strict: false });
   }
 }

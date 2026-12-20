@@ -108,18 +108,22 @@ describe('PlatformGaugesService', () => {
 
   it('reports the intake spool length its source reads (D3418)', async () => {
     // Arrange
-    const sources = fakeSources({ spool: { length: () => Promise.resolve(42) } });
+    const sources = fakeSources({
+      spool: { length: () => Promise.resolve(42), deadLetterLength: () => Promise.resolve(3) },
+    });
 
     // Act
     const readings = await new PlatformGaugesService(sources).read();
 
     // Assert
     expect(valueOf(readings, 'intake_spool_length')).toBe(42);
+    expect(valueOf(readings, 'intake_spool_dead_letter_length')).toBe(3);
   });
 
   it('leaves the intake spool gauge out when its source fails, and reports the others', async () => {
     // Arrange
-    const sources = fakeSources({ spool: { length: () => Promise.reject(new Error('Connection is closed.')) } });
+    const closed = (): Promise<number> => Promise.reject(new Error('Connection is closed.'));
+    const sources = fakeSources({ spool: { length: closed, deadLetterLength: closed } });
 
     // Act
     const readings = await new PlatformGaugesService(sources).read();

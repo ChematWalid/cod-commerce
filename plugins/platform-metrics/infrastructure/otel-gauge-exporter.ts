@@ -17,6 +17,10 @@ const GAUGE_SPECS: Readonly<Record<MetricName, { readonly description: string; r
   [METRIC_NAMES.queueJobs]: { description: 'Jobs of a queue by state (sampled, oldest first)', unit: '{job}' },
   [METRIC_NAMES.queueOldestWaitingAge]: { description: 'Age of the oldest waiting job of a queue', unit: 's' },
   [METRIC_NAMES.intakeSpoolLength]: { description: 'Orders waiting in the intake spool', unit: '{order}' },
+  [METRIC_NAMES.intakeSpoolDeadLetterLength]: {
+    description: 'Orders the spool replay gave up on: accepted from the buyer, never written',
+    unit: '{order}',
+  },
 };
 
 /**

@@ -5,6 +5,8 @@
 export interface IntakeSpoolLengthSource {
   /** How many submits wait in the spool for Postgres to come back. */
   length(): Promise<number>;
+  /** How many submits were moved to the dead-letter stream: accepted from the buyer's side, never written. */
+  deadLetterLength(): Promise<number>;
 }
 
 /** Injection token of the {@link IntakeSpoolLengthSource}. */

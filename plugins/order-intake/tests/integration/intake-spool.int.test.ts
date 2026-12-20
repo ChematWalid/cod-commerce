@@ -241,6 +241,8 @@ describe('the degraded-mode intake spool (D3424)', () => {
     expect(report.dead).toBe(1);
     expect(await spoolOf(suite.app).length()).toBe(0);
     expect(await redis.xlen(`${APP_ENV}:intake:spool:dead`)).toBe(1);
+    const source = suite.app.get<IntakeSpoolLengthSource>(INTAKE_SPOOL_LENGTH_SOURCE, { strict: false });
+    expect(await source.deadLetterLength()).toBe(1);
     expect(await redis.ttl(`${APP_ENV}:intake:spool:dead`)).toBeGreaterThan(0);
   });
 
