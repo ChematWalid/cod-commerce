@@ -381,7 +381,7 @@ msgstr "Block {name}?"
 
 #. js-lingui-explicit-id
 msgid "customers.block-body"
-msgstr "New orders from this number will be refused on all your stores. The {count, plural, one {# order already placed stays} other {# orders already placed stay}} as {count, plural, one {it is} other {they are}}."
+msgstr "New orders from this number will be refused on all your stores.{count, plural, =0 {} one { The # order already placed stays as it is.} other { The # orders already placed stay as they are.}}"
 
 #. js-lingui-explicit-id
 msgid "customers.block-reason"

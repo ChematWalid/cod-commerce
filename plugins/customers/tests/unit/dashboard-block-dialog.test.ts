@@ -34,10 +34,20 @@ describe('block dialog wording', () => {
 
     // Assert
     expect(body).toContain('New orders from this number will be refused on all your stores.');
-    expect(body).toContain(
-      '{count, plural, one {# order already placed stays} other {# orders already placed stay}} as',
-    );
+    expect(body).toContain('one { The # order already placed stays as it is.}');
+    expect(body).toContain('other { The # orders already placed stay as they are.}');
     expect(box).toContain("Also cancel the order that hasn't shipped yet");
+  });
+
+  it('never says "0 orders already placed": English drops the sentence, Arabic has its zero form', () => {
+    // Arrange / Act
+    const english = messageOf('en', 'customers.block-body');
+    const arabic = messageOf('ar', 'customers.block-body');
+
+    // Assert
+    expect(english).toContain('{count, plural, =0 {}');
+    expect(english).not.toContain('# orders already placed stay}} as');
+    expect(arabic).toContain('{count, plural, zero {');
   });
 
   it('writes every reason of the ban list in both catalogues', () => {
