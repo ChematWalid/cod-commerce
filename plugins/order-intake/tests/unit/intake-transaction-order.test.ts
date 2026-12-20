@@ -1,3 +1,4 @@
+import { ORDER_LOCK_ORDER } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { IntakeTransaction } from '../../application/intake-transaction';
 import { REPLAY_WINDOW_MS } from '../../domain/constants';
@@ -57,6 +58,9 @@ describe('the intake transaction (D3405)', () => {
     ];
     expect(steps.slice(-tail.length)).toEqual(tail);
     expect(steps.slice(steps.indexOf('recordOfferUses'))).not.toContain('buildOrder');
+    // The shared lock order (D4967): the counters, then the stock rows `addCodPayment` locks.
+    const locks = steps.flatMap((step) => ({ recordOfferUses: 'counters', addCodPayment: 'stock' })[step] ?? []);
+    expect(locks).toEqual(ORDER_LOCK_ORDER.filter((lock) => locks.includes(lock)));
   });
 
   it('places a merchant order without a quote hash: no quote lock or claim, no abandoned conversion (D4110)', async () => {

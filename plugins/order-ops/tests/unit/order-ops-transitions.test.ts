@@ -1,12 +1,21 @@
 import type { SaleableStockCheck } from '@cod/plugin-order-intake';
-import type { Order, OrderService, OrderTransitionData, RequestContext, StockMovementService } from '@vendure/core';
+import type {
+  Order,
+  OrderService,
+  OrderTransitionData,
+  RequestContext,
+  StockMovementService,
+  TransactionalConnection,
+} from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
+import { OrderMoveRefusedError } from '../../domain/errors';
 import { withOrderOpsAction } from '../../infrastructure/vendure/order-ops-action.context';
 import type { OrderMoveRecorder } from '../../infrastructure/vendure/order-move-recorder';
 import type { OrderMoveUses } from '../../infrastructure/vendure/order-move-uses';
 import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-transitions';
-import { recordingSignals } from '../fakes/recording-order-signals';
+import { countsOf, recordingSignals } from '../fakes/recording-order-signals';
+import { ORDER_OPS_METRICS as M } from '../../domain/signals/constants';
 
 const ctx = {} as RequestContext;
 
@@ -18,15 +27,19 @@ function fakes(saleable = true, fulfilmentStates: string[] = [], mergedAway = fa
   const steps: string[] = [];
   stock.createReleasesForOrderLines.mockImplementation(() => steps.push('stock'));
   const uses = { move: vi.fn((_ctx: unknown, _order: unknown, effect: string) => steps.push(`uses:${effect}`)) };
+  const query = { select: () => query, setLock: () => query, where: () => query, getOne: () => steps.push('row') };
+  const connection = { getRepository: () => ({ createQueryBuilder: () => query }) };
+  const { signals, recorded } = recordingSignals();
   const transitions = new OrderOpsTransitions(
     stock as unknown as StockMovementService,
     check as unknown as SaleableStockCheck,
     orders as unknown as OrderService,
     recorder as unknown as OrderMoveRecorder,
     uses as unknown as OrderMoveUses,
-    recordingSignals().signals,
+    connection as unknown as TransactionalConnection,
+    signals,
   );
-  return { stock, check, recorder, uses, steps, transitions };
+  return { stock, check, recorder, uses, steps, recorded, transitions };
 }
 
 const dataOf = (...quantities: number[]): OrderTransitionData => ({
@@ -70,18 +83,16 @@ describe('order-ops transition guard', () => {
     expect(check.isSaleable).not.toHaveBeenCalled();
   });
 
-  it.each([
-    [true, undefined],
-    [false, ORDER_OPS_ERROR_CODES.RESTORE_OUT_OF_STOCK],
-  ])('a restore with saleable stock %s answers %s', async (saleable, expected) => {
+  it('lets a restore through without a stock check: its effects check the units after the counters (D4968)', async () => {
     // Arrange
-    const { transitions } = fakes(saleable);
+    const { transitions, check } = fakes(false);
 
     // Act
     const refusal = await transitions.refusalOf('Cancelled', 'Pending', dataOf(1, 2));
 
     // Assert
-    expect(refusal).toBe(expected);
+    expect(refusal).toBeUndefined();
+    expect(check.isSaleable).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -150,8 +161,38 @@ describe('order-ops transition effects', () => {
     await transitions.afterMove('Pending', 'Confirmed', dataOf(1));
 
     // Assert
-    expect(steps.slice(0, 2)).toEqual(['uses:release', 'stock']);
+    expect(steps.slice(0, 3)).toEqual(['row', 'uses:release', 'stock']);
     expect(uses.move.mock.calls.map(([, , effect]) => effect)).toEqual(['release', 'allocate', 'none']);
+  });
+
+  it('refuses a restore out of stock after the order row and the counters, allocates nothing and counts it', async () => {
+    // Arrange
+    const { transitions, stock, recorder, steps, recorded } = fakes(false);
+
+    // Act
+    const attempt = transitions.afterMove('Cancelled', 'Pending', dataOf(2));
+
+    // Assert
+    await expect(attempt).rejects.toThrow(new OrderMoveRefusedError(ORDER_OPS_ERROR_CODES.RESTORE_OUT_OF_STOCK));
+    expect(steps).toEqual(['row', 'uses:allocate']);
+    expect(stock.createAllocationsForOrderLines).not.toHaveBeenCalled();
+    expect(recorder.record).not.toHaveBeenCalled();
+    expect(countsOf(recorded, M.restoresRefused)).toEqual([
+      [{ reason: ORDER_OPS_ERROR_CODES.RESTORE_OUT_OF_STOCK }, 1],
+    ]);
+  });
+
+  it('counts a restore refused at an offer limit and rethrows it', async () => {
+    // Arrange
+    const { transitions, uses, recorded } = fakes();
+    uses.move.mockRejectedValue(new OrderMoveRefusedError(ORDER_OPS_ERROR_CODES.RESTORE_OFFER_LIMIT));
+
+    // Act
+    const attempt = transitions.afterMove('Cancelled', 'Pending', dataOf(2));
+
+    // Assert
+    await expect(attempt).rejects.toBeInstanceOf(OrderMoveRefusedError);
+    expect(countsOf(recorded, M.restoresRefused)).toEqual([[{ reason: ORDER_OPS_ERROR_CODES.RESTORE_OFFER_LIMIT }, 1]]);
   });
 
   it('releases nothing after a Vendure-native cancel, and re-allocates on restore', async () => {

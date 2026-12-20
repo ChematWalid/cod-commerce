@@ -167,8 +167,8 @@ export class OrderCommentNotFoundError extends DomainError {
 }
 
 /**
- * The process hook refused the move (`onTransitionStart`): a restore out of stock or of cancelled lines, or a cancel
- * while a fulfilment holds the units. `code` is the hook's refusal code.
+ * The process hook refused the move: in `onTransitionStart` a restore of cancelled lines or a cancel while a fulfilment
+ * holds the units, in the effects a restore at an offer limit or out of stock (D4968). `code` is the refusal code.
  */
 export class OrderMoveRefusedError extends DomainError {
   constructor(readonly code: string) {

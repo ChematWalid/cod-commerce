@@ -1,5 +1,6 @@
 import {
   ACTIVITY_ACTIONS,
+  inOrderLockOrder,
   type MergeDuplicatesResult,
   type OrderEditInput,
   type OrderEditPreview,
@@ -90,11 +91,13 @@ export class OrderMergeService {
     const stillTwins = await this.ports.orders.twinsOf(caller.scope, caller.storeIds, clicked.id);
     if (!stillTwins.includes(twin.id)) throw new OrderMergeNoTwinError();
     const [kept, merged] = plan.kept.id === own.side.id ? [own, other] : [other, own];
-    // Every count the cancel and the kept order's re-price may move, locked before the cancel's stock (D4905).
+    // The shared lock order (D4967): every count the cancel and the kept order's re-price may move (D4905), then the
+    // cancel's stock; the merged order is cancelled first, so its units and uses are free for the kept one (D4809).
     const held = [...merged.editable.appliedOffers, ...kept.editable.appliedOffers];
-    await this.ports.repricer.lockUses(caller.scope, kept.order.storeId, held);
-    // Cancelled first, so its units and offer uses are free for the kept order's edit (D4809, D4903).
-    await cancelMerged(this.ports.moves, caller.scope, merged.order, plan.cancelNote);
+    await inOrderLockOrder({
+      counters: () => this.ports.repricer.lockUses(caller.scope, kept.order.storeId, held),
+      stock: () => cancelMerged(this.ports.moves, caller.scope, merged.order, plan.cancelNote),
+    });
     const preview = await this.editKept(caller, plan);
     await this.record(caller.scope, kept.order, merged.order);
     const [keptNumber, mergedNumber] = [orderNumberOf(kept.order), orderNumberOf(merged.order)];

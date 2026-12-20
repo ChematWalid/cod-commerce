@@ -16,6 +16,7 @@ import {
   storeContext,
 } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
+import { OrderMoveRefusedError } from '../../domain/errors';
 import { orderProcessKit, orderProcessSuite } from './order-process-kit';
 
 const suite = orderProcessSuite(961, 'test-order-ops-process');
@@ -170,10 +171,10 @@ describe('order-ops process hooks (D4107, D4109, D4112)', () => {
     const sold = await kit.stockOf(lastUnit);
 
     // Act
-    const refused = await kit.move(store(), first.orderId, 'Pending');
+    const refused = kit.move(store(), first.orderId, 'Pending');
 
-    // Assert
-    expect(refusalOf(refused)).toBe(ORDER_OPS_ERROR_CODES.RESTORE_OUT_OF_STOCK);
+    // Assert: the effects refuse it after the counters (D4968), and the transition rolls back.
+    await expect(refused).rejects.toThrow(new OrderMoveRefusedError(ORDER_OPS_ERROR_CODES.RESTORE_OUT_OF_STOCK));
     expect(await kit.stockOf(lastUnit)).toEqual(sold);
     expect(await kit.rowOf(first.codOrderId)).toMatchObject({ status: 'Cancelled' });
   });

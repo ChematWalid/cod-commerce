@@ -1,4 +1,4 @@
-import type { AcceptRisk, IntakeSignalFlag, OrderChannel } from '@cod/shared';
+import { type AcceptRisk, inOrderLockOrder, type IntakeSignalFlag, type OrderChannel } from '@cod/shared';
 import { newCodOrderOf, type PlacedDraft } from '../domain/cod-order-record';
 import { HoldAlreadyHandledError, IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
@@ -192,12 +192,19 @@ export class IntakeTransaction {
     });
   }
 
-  /** The offers' total uses, then the stock allocation, `Pending` and the number: the last lock-taking statements. */
+  /**
+   * The offers' total uses, then the stock allocation in the shared lock order (D4967), `Pending` and the number: the
+   * last lock-taking statements. The new order's own row is not locked: no other transaction sees it yet.
+   */
   private async allocateAndNumber(ctx: OperationContext, placement: Placement, orderId: string): Promise<string> {
     const { scope, token, pricedWith } = placement;
     const uses = { applied: token.applied, buyerOrdersBefore: pricedWith.orderCount };
-    if (!(await this.ports.usage.recordOrderUses(ctx, scope, uses))) throw new IntakeRaceLostError('usage');
-    await this.ports.writer.addCodPayment(ctx, orderId);
+    await inOrderLockOrder({
+      counters: async () => {
+        if (!(await this.ports.usage.recordOrderUses(ctx, scope, uses))) throw new IntakeRaceLostError('usage');
+      },
+      stock: () => this.ports.writer.addCodPayment(ctx, orderId),
+    });
     await this.ports.writer.transitionPending(ctx, orderId);
     const orderNumber = await this.ports.numbers.next(ctx, scope.businessId);
     await this.ports.writer.setOrderNumber(ctx, orderId, orderNumber);
