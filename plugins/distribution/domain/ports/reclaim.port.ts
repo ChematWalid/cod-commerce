@@ -55,8 +55,16 @@ export interface BusinessPages {
 
 /** What the reclaim reports (D4420): codes and ids only, never a buyer's details. */
 export interface ReclaimSignals {
-  reclaimed(event: { readonly outcome: 'moved' | 'kept' }): void;
+  /** An order was handed on (`moved`), stayed with its member (`kept`) or changed since the scan (`skipped`). */
+  reclaimed(event: { readonly outcome: 'moved' | 'kept' | 'skipped' }): void;
+  /** An order used up its hops; counted instead of `reclaimed`, never as well. */
   flagged(event: AssignmentFlag): void;
   /** A business (`codOrderId` null) or one order failed; the run goes on. */
-  reclaimFailed(event: { readonly businessId: string; readonly codOrderId: string | null; readonly error: unknown }): void;
+  reclaimFailed(event: {
+    readonly businessId: string;
+    readonly codOrderId: string | null;
+    readonly error: unknown;
+  }): void;
+  /** Runs one whole reclaim run inside a span and times it. */
+  running<T>(work: () => Promise<T>): Promise<T>;
 }

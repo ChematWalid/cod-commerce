@@ -1,4 +1,5 @@
 import { type CodOrderState, DISTRIBUTION_DEFAULTS, OPEN_ORDER_STATES, type TenantScope } from '@cod/shared';
+import { MS_PER_SECOND } from '../domain/constants';
 import { type DecideInput, type Decision, decideAssignee } from '../domain/decide';
 import type { AssignableMembers } from '../domain/ports/assignable-members.port';
 import type { AssignmentOrderFacts, AssignmentOrders } from '../domain/ports/assignment-orders.port';
@@ -42,7 +43,11 @@ export class AssignPlacedService {
    *
    * @throws {AssignmentSettingsInvalidError} when the business's stored settings no longer parse.
    */
-  async assign(scope: TenantScope, codOrderId: string): Promise<Decision | 'skipped'> {
+  assign(scope: TenantScope, codOrderId: string): Promise<Decision | 'skipped'> {
+    return this.ports.signals.picking(() => this.pick(scope, codOrderId));
+  }
+
+  private async pick(scope: TenantScope, codOrderId: string): Promise<Decision | 'skipped'> {
     await this.ports.store.lockBusiness(scope);
     const order = await this.ports.orders.factsOf(scope, codOrderId, { lock: true });
     if (order === undefined || !isAutoAssignable(order)) return 'skipped';
@@ -67,13 +72,15 @@ export class AssignPlacedService {
       this.ports.signals.unassignedLeft({ mode, skips });
       return;
     }
-    const change = { assigneeId, at: this.clock(), resetHops: false, onlyIfNeverAssigned: true };
+    const at = this.clock();
+    const change = { assigneeId, at, resetHops: false, onlyIfNeverAssigned: true };
     // Under both locks the order was never assigned, so this writes; the check keeps a lost write from being recorded.
     if ((await this.ports.orders.assign(scope, order.codOrderId, change)) !== 'assigned') return;
     const { codOrderId, storeId } = order;
     const record = { codOrderId, storeId, from: null, to: assigneeId, how: 'auto', reason, ruleId, hop: null } as const;
     await this.ports.recorder.record(scope, { ...record, actorKind: 'system', actorId: null });
     if (pointer !== previousPointer) await this.ports.store.savePointer(scope, pointer);
-    this.ports.signals.assigned({ how: 'auto', reason, mode });
+    const seconds = (at.getTime() - order.createdAt.getTime()) / MS_PER_SECOND;
+    this.ports.signals.assigned({ how: 'auto', reason, mode, skips, seconds });
   }
 }

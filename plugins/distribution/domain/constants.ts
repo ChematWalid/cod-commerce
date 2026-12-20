@@ -48,3 +48,42 @@ export const RECLAIM_BUSINESS_PAGE = 500;
 
 /** The longest user agent an activity row keeps (order-ops' cap, D4113). */
 export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
+
+/** The meter and tracer of the platform's business signals (D3418); distribution shares them with the other plugins. */
+export const DISTRIBUTION_METER_NAME = 'cod-platform';
+export const DISTRIBUTION_TRACER_NAME = 'cod-distribution';
+
+/**
+ * The instruments of order distribution (D4420), named as Prometheus stores them: counters end in `_total`, durations
+ * in `_seconds`. `ops/alerts` and `ops/grafana` read these names. No label holds a business, store, order or member id.
+ */
+export const DISTRIBUTION_METRICS = {
+  /** Orders handed to a member, by `kind` (auto, manual), `reason` and, for auto, the `mode`. */
+  assignments: 'distribution_assignments_total',
+  /** Automatic picks that found nobody eligible, by `mode`. */
+  noneEligible: 'distribution_none_eligible_total',
+  /** Members an automatic pick passed over, by `reason` ({@link MEMBER_SKIP_REASONS}). */
+  memberSkips: 'distribution_member_skips_total',
+  /** Order placed to assignee written, in seconds. */
+  assignDuration: 'distribution_assign_duration_seconds',
+  /** Orders of a manual or bulk assign, by `outcome` (the API's outcomes, plus `failed`). */
+  manualItems: 'distribution_manual_items_total',
+  /** Reclaimed orders by `outcome`: moved, kept, flagged (a flagged hop counts here only), skipped, failed. */
+  reclaims: 'distribution_reclaims_total',
+  /** One reclaim run (every active business), in seconds. */
+  reclaimRunDuration: 'distribution_reclaim_run_duration_seconds',
+  /** Orders left unassigned because the business's stored settings no longer parse. */
+  settingsInvalid: 'distribution_settings_invalid_total',
+} as const;
+
+/** The spans of the three flows. */
+export const DISTRIBUTION_SPANS = {
+  pick: 'distribution.pick',
+  manualAssign: 'distribution.manual_assign',
+  reclaimRun: 'distribution.reclaim_run',
+} as const;
+
+/** Buckets in seconds of order placed to assigned: usually the outbox's delay, a backlog shows in the tail. */
+export const ASSIGN_DURATION_BUCKETS_S = [0.1, 0.5, 1, 2, 5, 10, 30, 60, 300];
+/** Buckets in seconds of a reclaim run; the task's timeout is 240 s. */
+export const RECLAIM_RUN_BUCKETS_S = [0.1, 0.5, 1, 5, 15, 30, 60, 120, 240];

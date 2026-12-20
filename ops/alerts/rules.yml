@@ -295,7 +295,7 @@ groups:
 
   # Orders list and exports (P4.S2, plugins/order-ops). Platform-wide signals: no label names a business, store or
   # order; the api and worker logs hold the ids (docs/ops/runbook.md, Orders list and exports).
-  - name: cod-order-ops
+  - name: cod-order-list
     rules:
       # Exports are the merchant's accounting and delivery sheets: a failure is lost work, but a filter over the cap
       # (too_many_rows) is the merchant's, so only `failed` counts.
@@ -317,3 +317,31 @@ groups:
         annotations:
           summary: The orders list p95 is over 300 ms
           description: A filter may have lost its index or Postgres is slow. Check the list panels by kind and reach, then docs/ops/runbook.md "Orders list and exports".
+
+  # Order distribution (P4.S4, plugins/distribution). Platform-wide signals: no label names a business, store, order or
+  # member; the worker logs hold the ids (docs/ops/runbook.md, Order distribution).
+  - name: cod-distribution
+    rules:
+      # The reclaim task runs every 5 min whatever each business's settings (a business with reclaim off is skipped inside
+      # the run), so the scheduler's heartbeat (D120) is the sound stall signal: it is also stale when runs end in an error,
+      # which a run counter would not show. 3 intervals, as SchedulerStalled. Orders are not lost, they just stop moving on,
+      # so it notifies.
+      - alert: DistributionReclaimStalled
+        expr: max by (task) (scheduler_task_last_success_age_seconds{task="distribution-reclaim"}) > 900
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The order reclaim has not succeeded for 3 intervals
+          description: Untouched orders are not handed on or flagged. Check the worker logs for the task id and distribution.reclaim.failed, then docs/ops/runbook.md "Order distribution".
+      # An order is flagged when it used up its hops without anyone working it: a few a day is a team that is away, a
+      # rise is a business with nobody answering or a rule that sends orders to people who cannot take them. The 20 per
+      # hour line is a first guess: tune it to the measured normal.
+      - alert: DistributionFlaggedRising
+        expr: sum(increase(distribution_reclaims_total{outcome="flagged"}[1h])) > 20
+        for: 10m
+        labels:
+          severity: notify
+        annotations:
+          summary: More than 20 orders were flagged in an hour after their last hand-over
+          description: Orders nobody works are piling up for managers. Check the reclaim panels and docs/ops/runbook.md "Order distribution".

@@ -88,7 +88,12 @@ class World {
           return Promise.resolve({ scopes, nextAfter: page < pages.length ? String(page) : undefined });
         },
       },
-      signals: { reclaimed: () => undefined, flagged: () => undefined, reclaimFailed: () => undefined },
+      signals: {
+        reclaimed: () => undefined,
+        flagged: () => undefined,
+        reclaimFailed: () => undefined,
+        running: (work) => work(),
+      },
       clock: () => this.clockAt,
     });
   }

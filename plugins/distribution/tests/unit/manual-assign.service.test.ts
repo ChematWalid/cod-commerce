@@ -101,7 +101,11 @@ describe('ManualAssignService (D4416, R1, R3)', () => {
         return Promise.resolve();
       },
     };
-    const signals = { assignFailed: (event: { orderId: string; error: string }) => void world.failures.push(event) };
+    const signals = {
+      assignFailed: (event: { orderId: string; error: string }) => void world.failures.push(event),
+      itemEnded: () => undefined,
+      assigning: <T>(work: () => Promise<T>) => work(),
+    };
     const ports = { reach: world, lock: world, members: world, orders: world, recorder, activity, signals };
     service = new ManualAssignService({ ...ports, clock: () => NOW });
   });

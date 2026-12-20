@@ -95,7 +95,12 @@ class World implements AssignmentOrders, AssignmentStore {
       members: { list: () => Promise.resolve(this.members) },
       managers: { of: () => Promise.resolve(this.managerMemberIds) },
       recorder: new AssignmentRecorder({ append: (_scope, entry) => Promise.resolve(void this.rows.push(entry)) }),
-      signals: { assigned: () => undefined, unassignedLeft: ({ skips }) => void this.unassigned.push([...skips]) },
+      signals: {
+        assigned: () => undefined,
+        unassignedLeft: ({ skips }) => void this.unassigned.push([...skips]),
+        settingsInvalid: () => undefined,
+        picking: (work) => work(),
+      },
       clock: () => NOW,
     });
   }

@@ -4,7 +4,7 @@ import { AssignmentRecorder } from '../application/assignment-recorder';
 import { DistributionAssignmentStore } from './assignment-store.adapter';
 import { CatalogProductManagers } from './catalog-product-managers.adapter';
 import { IntakeAssignmentOrders } from './intake-assignment-orders.adapter';
-import { LoggedDistributionSignals } from './logged-distribution-signals';
+import { OtelDistributionSignals } from './metrics/otel-distribution-signals';
 import { OrderOpsAssignmentTimeline } from './order-ops-timeline.adapter';
 import { OrderPlacedConsumer } from './order-placed.consumer';
 import { TeamAssignableMembers } from './team-assignable-members.adapter';
@@ -16,7 +16,7 @@ export const ASSIGN_PLACED_PROVIDERS: Provider[] = [
   TeamAssignableMembers,
   CatalogProductManagers,
   OrderOpsAssignmentTimeline,
-  LoggedDistributionSignals,
+  OtelDistributionSignals,
   {
     provide: AssignmentRecorder,
     useFactory: (timeline: OrderOpsAssignmentTimeline) => new AssignmentRecorder(timeline),
@@ -31,7 +31,7 @@ export const ASSIGN_PLACED_PROVIDERS: Provider[] = [
       members: TeamAssignableMembers,
       managers: CatalogProductManagers,
       recorder: AssignmentRecorder,
-      signals: LoggedDistributionSignals,
+      signals: OtelDistributionSignals,
     ) => new AssignPlacedService({ store, orders, members, managers, recorder, signals }),
     inject: [
       DistributionAssignmentStore,
@@ -39,7 +39,7 @@ export const ASSIGN_PLACED_PROVIDERS: Provider[] = [
       TeamAssignableMembers,
       CatalogProductManagers,
       AssignmentRecorder,
-      LoggedDistributionSignals,
+      OtelDistributionSignals,
     ],
   },
   OrderPlacedConsumer,

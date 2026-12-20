@@ -58,7 +58,11 @@ export class ManualAssignService<C> {
    * @throws {DistributionRefusalError} `assignee-not-eligible` before any write, for a target who is not an active
    * member of the caller's business.
    */
-  async assign(ctx: C, { orderIds, assigneeId }: AssignRequest): Promise<AssignResult> {
+  assign(ctx: C, request: AssignRequest): Promise<AssignResult> {
+    return this.ports.signals.assigning(() => this.assignAll(ctx, request));
+  }
+
+  private async assignAll(ctx: C, { orderIds, assigneeId }: AssignRequest): Promise<AssignResult> {
     const target = await this.ports.reach.run(ctx, ({ scope }) => this.targetOf(scope, assigneeId));
     const results: { orderId: string; outcome: AssignOutcome }[] = [];
     for (const orderId of orderIds) results.push({ orderId, outcome: await this.outcomeOf(ctx, orderId, target) });
@@ -68,7 +72,9 @@ export class ManualAssignService<C> {
   /** One order in its own transaction; a fault is reported by the error's name (no buyer data) and answers `failed`. */
   private async outcomeOf(ctx: C, orderId: string, target: AssignableMember | null): Promise<AssignOutcome> {
     try {
-      return await this.ports.reach.run(ctx, (caller) => this.assignOne(caller, orderId, target));
+      const outcome = await this.ports.reach.run(ctx, (caller) => this.assignOne(caller, orderId, target));
+      this.ports.signals.itemEnded({ outcome, reason: target === null ? 'unassigned' : 'manual' });
+      return outcome;
     } catch (error) {
       this.ports.signals.assignFailed({ orderId, error: error instanceof Error ? error.name : typeof error });
       return 'failed';

@@ -53,8 +53,7 @@ export interface ReclaimTotals {
 }
 
 type OrderResult =
-  | { readonly outcome: 'skipped' }
-  | { readonly outcome: 'moved' | 'kept'; readonly flag: AssignmentFlag | null };
+  { readonly outcome: 'skipped' } | { readonly outcome: 'moved' | 'kept'; readonly flag: AssignmentFlag | null };
 
 const SKIPPED: OrderResult = { outcome: 'skipped' };
 
@@ -82,7 +81,11 @@ export class ReclaimService {
   }
 
   /** Reclaims in every active business, page by page; a business that fails is logged and the run goes on. */
-  async run(now: Date): Promise<ReclaimTotals> {
+  run(now: Date): Promise<ReclaimTotals> {
+    return this.ports.signals.running(() => this.runAll(now));
+  }
+
+  private async runAll(now: Date): Promise<ReclaimTotals> {
     const totals: ReclaimTotals = { businesses: 0, moved: 0, kept: 0, flagged: 0, failed: 0 };
     let after: string | undefined;
     do {
@@ -168,7 +171,16 @@ export class ReclaimService {
     const { hops, flagged } = step;
     await this.ports.orders.markReclaim(tx, codOrderId, { assigneeId: to, hops, flagged, at: step.assignedAt });
     const ruleId = moved ? decision.ruleId : null;
-    const record = { codOrderId, storeId, from: current, to, how: 'auto', reason: step.reason, ruleId, hop: hops } as const;
+    const record = {
+      codOrderId,
+      storeId,
+      from: current,
+      to,
+      how: 'auto',
+      reason: step.reason,
+      ruleId,
+      hop: hops,
+    } as const;
     await this.ports.recorder.record(tx, { ...record, actorKind: 'system', actorId: null });
     if (moved && decision.pointer !== pointer) await this.ports.store.savePointer(tx, decision.pointer);
     const flag = flagged ? { codOrderId, storeId, hops } : null;
@@ -179,9 +191,10 @@ export class ReclaimService {
   /** Counts a committed result and reports it (after the commit, so a rolled-back order is never reported). */
   private count(outcome: ReclaimOutcome, result: OrderResult): void {
     outcome[result.outcome] += 1;
-    if (result.outcome === 'skipped') return;
-    this.ports.signals.reclaimed({ outcome: result.outcome });
-    if (result.flag === null) return;
+    if (result.outcome === 'skipped' || result.flag === null) {
+      this.ports.signals.reclaimed({ outcome: result.outcome });
+      return;
+    }
     outcome.flagged += 1;
     this.ports.signals.flagged(result.flag);
   }

@@ -5,7 +5,7 @@ import { OutboxAssignmentFlags } from './assignment-flagged.outbox';
 import { DistributionAssignmentStore } from './assignment-store.adapter';
 import { CatalogProductManagers } from './catalog-product-managers.adapter';
 import { IntakeAssignmentOrders } from './intake-assignment-orders.adapter';
-import { LoggedReclaimSignals } from './logged-reclaim-signals';
+import { OtelDistributionSignals } from './metrics/otel-distribution-signals';
 import { TeamAssignableMembers } from './team-assignable-members.adapter';
 import { TenancyBusinessPages } from './tenancy-business-pages';
 import { TenantScopedTransactions } from './tenant-scoped-transactions';
@@ -15,7 +15,7 @@ export const RECLAIM_PROVIDERS: Provider[] = [
   TenantScopedTransactions,
   OutboxAssignmentFlags,
   TenancyBusinessPages,
-  LoggedReclaimSignals,
+  OtelDistributionSignals,
   {
     provide: ReclaimService,
     // eslint-disable-next-line max-params -- wiring: one argument per port the use case holds
@@ -28,7 +28,7 @@ export const RECLAIM_PROVIDERS: Provider[] = [
       transactions: TenantScopedTransactions,
       flags: OutboxAssignmentFlags,
       businesses: TenancyBusinessPages,
-      signals: LoggedReclaimSignals,
+      signals: OtelDistributionSignals,
     ) =>
       new ReclaimService({ store, orders, members, managers, recorder, transactions, flags, businesses, signals }),
     inject: [
@@ -40,7 +40,7 @@ export const RECLAIM_PROVIDERS: Provider[] = [
       TenantScopedTransactions,
       OutboxAssignmentFlags,
       TenancyBusinessPages,
-      LoggedReclaimSignals,
+      OtelDistributionSignals,
     ],
   },
 ];

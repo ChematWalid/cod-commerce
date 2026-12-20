@@ -9,6 +9,7 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import { AssignPlacedService } from '../application/assign-placed.service';
 import { AssignmentSettingsInvalidError } from '../domain/errors';
+import { OtelDistributionSignals } from './metrics/otel-distribution-signals';
 
 /** The consumer's name: part of every delivery's job id. */
 export const ASSIGN_CONSUMER_NAME = 'distribution-assign';
@@ -27,6 +28,7 @@ export class OrderPlacedConsumer implements OnModuleInit {
   constructor(
     private readonly registry: OutboxConsumerRegistry,
     @Inject(AssignPlacedService) private readonly service: AssignPlacedService,
+    @Inject(OtelDistributionSignals) private readonly signals: OtelDistributionSignals,
   ) {}
 
   onModuleInit(): void {
@@ -54,6 +56,7 @@ export class OrderPlacedConsumer implements OnModuleInit {
       await this.service.assign(scope, codOrderId);
     } catch (error: unknown) {
       if (!(error instanceof AssignmentSettingsInvalidError)) throw error;
+      this.signals.settingsInvalid();
       const line = {
         event: 'distribution.settings.invalid',
         businessId: scope.businessId,

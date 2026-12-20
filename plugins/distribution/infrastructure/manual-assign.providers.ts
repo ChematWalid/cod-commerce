@@ -4,7 +4,7 @@ import { AssignmentRecorder } from '../application/assignment-recorder';
 import { ManualAssignService } from '../application/manual-assign.service';
 import { ORDER_REACH, type OrderReach } from '../application/order-reach';
 import { IntakeAssignmentOrders } from './intake-assignment-orders.adapter';
-import { LoggedDistributionSignals } from './logged-distribution-signals';
+import { OtelDistributionSignals } from './metrics/otel-distribution-signals';
 import { OrderOpsAssigneeActivity } from './order-ops-assignee-activity.adapter';
 import { OrderOpsOrderReach } from './order-ops-reach.adapter';
 import { PgDistributionLock } from './pg-distribution-lock';
@@ -24,7 +24,7 @@ export const MANUAL_ASSIGN_PROVIDERS: Provider[] = [
       orders: IntakeAssignmentOrders,
       recorder: AssignmentRecorder,
       activity: OrderOpsAssigneeActivity,
-      signals: LoggedDistributionSignals,
+      signals: OtelDistributionSignals,
     ) => new ManualAssignService<RequestContext>({ reach, lock, members, orders, recorder, activity, signals }),
     inject: [
       ORDER_REACH,
@@ -33,7 +33,7 @@ export const MANUAL_ASSIGN_PROVIDERS: Provider[] = [
       IntakeAssignmentOrders,
       AssignmentRecorder,
       OrderOpsAssigneeActivity,
-      LoggedDistributionSignals,
+      OtelDistributionSignals,
     ],
   },
 ];
