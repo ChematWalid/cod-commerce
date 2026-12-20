@@ -1,10 +1,4 @@
-import {
-  type AssignmentMode,
-  type CodOrderState,
-  DISTRIBUTION_DEFAULTS,
-  OPEN_ORDER_STATES,
-  type TenantScope,
-} from '@cod/shared';
+import { type CodOrderState, DISTRIBUTION_DEFAULTS, OPEN_ORDER_STATES, type TenantScope } from '@cod/shared';
 import { type DecideInput, type Decision, decideAssignee } from '../domain/decide';
 import type { AssignableMembers } from '../domain/ports/assignable-members.port';
 import type { AssignmentOrderFacts, AssignmentOrders } from '../domain/ports/assignment-orders.port';
@@ -12,6 +6,7 @@ import type { AssignmentStore } from '../domain/ports/assignment-store.port';
 import type { ProductManagers } from '../domain/ports/product-managers.port';
 import type { DistributionSignals } from '../domain/ports/signals.port';
 import type { AssignmentRecorder } from './assignment-recorder';
+import { pickInputOf } from './pick-input';
 
 /** What an automatic pick reads and writes through; every port runs on the caller's transaction (M10). */
 export interface AssignPlacedPorts {
@@ -55,28 +50,10 @@ export class AssignPlacedService {
     const { mode } = stored?.settings ?? DISTRIBUTION_DEFAULTS;
     const pointer = stored?.turnPointer ?? null;
     if (mode === 'nobody') return { assigneeId: null, reason: null, ruleId: null, skips: [], pointer };
-    const input = await this.inputOf(scope, mode, order, pointer);
+    const input = await pickInputOf(this.ports, scope, { mode, order, pointer });
     const decision = decideAssignee(input);
     await this.write(scope, order, input, decision);
     return decision;
-  }
-
-  /** The pick's facts; product managers are team-member ids, mapped to administrator ids through the members. */
-  private async inputOf(
-    scope: TenantScope,
-    mode: AssignmentMode,
-    order: AssignmentOrderFacts,
-    pointer: string | null,
-  ): Promise<DecideInput> {
-    const members = await this.ports.members.list(scope);
-    const rules = await this.ports.store.rulesOf(scope);
-    const managerMemberIds = await this.ports.managers.of(scope, order.storeId, order.productIds);
-    const ids = members.map(({ administratorId }) => administratorId);
-    const openCounts = await this.ports.orders.openCountsByAssignee(scope, ids);
-    const productManagerIds = members
-      .filter(({ memberId }) => managerMemberIds.includes(memberId))
-      .map(({ administratorId }) => administratorId);
-    return { mode, order, members, openCounts, rules, productManagerIds, pointer };
   }
 
   /** Writes the decision of `input`'s pick on `order`: the assignee, its timeline row and a moved pointer. */

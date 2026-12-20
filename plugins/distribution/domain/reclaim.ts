@@ -7,6 +7,17 @@ export interface ReclaimStep {
   readonly assignedAt: Date;
 }
 
+/** When an order's reclaim clock started (D4413, m7): the later of assigned and touched, else placed. */
+export function clockStartOf(order: {
+  readonly assignedAt: Date | null;
+  readonly lastTouchedAt: Date | null;
+  readonly createdAt: Date;
+}): Date {
+  const starts = [order.assignedAt, order.lastTouchedAt].filter((at): at is Date => at !== null);
+  if (starts.length === 0) return order.createdAt;
+  return new Date(Math.max(...starts.map((at) => at.getTime())));
+}
+
 /**
  * One reclaim of a stale order: the hop counts whether the order `moved` to another member or was kept for lack of
  * one, and reaching `maxHops` flags it so reclaim stops taking it.

@@ -19,6 +19,8 @@ import { DISTRIBUTION_API_PROVIDERS } from './infrastructure/distribution-api.pr
 import { DISTRIBUTION_ENTITIES } from './infrastructure/distribution-entities';
 import { MANUAL_ASSIGN_PROVIDERS } from './infrastructure/manual-assign.providers';
 import { PgDistributionLock } from './infrastructure/pg-distribution-lock';
+import { RECLAIM_PROVIDERS } from './infrastructure/reclaim.providers';
+import { configureReclaim } from './infrastructure/reclaim.task';
 
 /** Every REST controller of distribution (D4417). */
 export const DISTRIBUTION_REST_CONTROLLERS = [
@@ -32,6 +34,7 @@ export const DISTRIBUTION_REST_CONTROLLERS = [
  * and the product order managers, takes stale orders back by working-hour minutes, and lets managers assign by hand.
  * Registered after OrderOpsPlugin, whose timeline and gates it uses through the order-ops entry. This module only wires
  * the layers. Settings and rules writes record rbac's activity rows, with the client address `RateLimitPlugin` resolves.
+ * The reclaim runs as the `distribution-reclaim` scheduled task (D4415).
  */
 @VendurePlugin({
   imports: [
@@ -52,9 +55,11 @@ export const DISTRIBUTION_REST_CONTROLLERS = [
     ...ASSIGN_PLACED_PROVIDERS,
     ...DISTRIBUTION_API_PROVIDERS,
     ...MANUAL_ASSIGN_PROVIDERS,
+    ...RECLAIM_PROVIDERS,
     DistributionTranslations,
   ],
   controllers: DISTRIBUTION_REST_CONTROLLERS,
+  configuration: (config) => configureReclaim(config),
   compatibility: '^3.8.0',
 })
 export class DistributionPlugin implements NestModule {

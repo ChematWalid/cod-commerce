@@ -1,3 +1,4 @@
+import { ReclaimService } from '@cod/plugin-distribution';
 import { DISTRIBUTION_DEFAULTS, DISTRIBUTION_ROUTES as R } from '@cod/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { acceptedOf } from '../isolation/intake-world';
@@ -74,5 +75,33 @@ describe('P4 order distribution', () => {
       ['system', 'evenly'],
       ['staff', 'unassigned'],
     ]);
+  });
+
+  it("reclaims A's stale order by A's settings and leaves B's order alone (D4415)", async () => {
+    // Arrange: Sunday 2026-06-07 11:00 in Algiers; A reclaims after 30 working minutes, B has reclaim off
+    const now = new Date('2026-06-07T10:00:00.000Z');
+    const settings = { ...DISTRIBUTION_DEFAULTS, mode: 'evenly', reclaimMinutes: 30 };
+    await restAs(world, a.owner, a.stores[0], { method: 'PUT', path: R.settings, body: settings });
+    const inA = acceptedOf(await submitFrom(world, a.stores[0], { phone: '0661000202' })).id;
+    const inB = acceptedOf(await submitFrom(world, b.stores[0], { phone: '0661000203' })).id;
+    await until(async () => ((await assignmentRows(inA)).length === 1 ? true : undefined), ASSIGN_TIMEOUT_MS);
+    const hourBefore = new Date(now.getTime() - 60 * 60_000);
+    const holdSince = (codOrderId: string, holder: string) =>
+      world.sql('UPDATE cod_order SET "assigneeId" = $2, "assignedAt" = $3 WHERE "id" = $1', [
+        codOrderId,
+        holder,
+        hourBefore,
+      ]);
+    await holdSince(inA, await ownerIdOf(a));
+    await holdSince(inB, await ownerIdOf(b));
+
+    // Act
+    const run = await world.server.app.get(ReclaimService).run(now);
+
+    // Assert: A's owner is A's only member, so the order is kept with a hop
+    expect(run).toMatchObject({ kept: 1, failed: 0 });
+    const rows = await assignmentRows(inA);
+    expect(rows.at(-1)).toMatchObject({ actorKind: 'system', payload: { reason: 'reclaim-kept', hop: 1 } });
+    expect(await assignmentRows(inB)).toEqual([]);
   });
 });

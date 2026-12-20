@@ -4,13 +4,13 @@ import { Injectable } from '@nestjs/common';
 import type {
   AssigneeChange,
   AssignmentOrderFacts,
-  AssignmentOrders,
   AssignOutcome,
 } from '../domain/ports/assignment-orders.port';
+import type { ReclaimCandidate, ReclaimMark, ReclaimOrders } from '../domain/ports/reclaim.port';
 
-/** {@link AssignmentOrders} over intake's assignment reader and writer, the owners of `cod_order` (D4100, D4403). */
+/** {@link ReclaimOrders} over intake's assignment reader and writer, the owners of `cod_order` (D4100, D4403). */
 @Injectable()
-export class IntakeAssignmentOrders implements AssignmentOrders {
+export class IntakeAssignmentOrders implements ReclaimOrders {
   constructor(
     private readonly reader: CodOrderAssignmentReader,
     private readonly writer: CodOrderAssignmentWriter,
@@ -30,5 +30,13 @@ export class IntakeAssignmentOrders implements AssignmentOrders {
 
   assign(scope: TenantScope, codOrderId: string, change: AssigneeChange): Promise<AssignOutcome> {
     return this.writer.assign(scope, codOrderId, change);
+  }
+
+  reclaimCandidates(scope: TenantScope, cutoff: Date, limit: number): Promise<readonly ReclaimCandidate[]> {
+    return this.reader.reclaimCandidates(scope, cutoff, limit);
+  }
+
+  markReclaim(scope: TenantScope, codOrderId: string, mark: ReclaimMark): Promise<void> {
+    return this.writer.markReclaim(scope, codOrderId, mark);
   }
 }

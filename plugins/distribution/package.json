@@ -19,6 +19,7 @@
     "@cod/plugin-catalog": "workspace:*",
     "@cod/plugin-order-intake": "workspace:*",
     "@cod/plugin-order-ops": "workspace:*",
+    "@cod/plugin-platform-jobs": "workspace:*",
     "@cod/plugin-platform-outbox": "workspace:*",
     "@cod/plugin-rate-limit": "workspace:*",
     "@cod/plugin-rbac": "workspace:*",
