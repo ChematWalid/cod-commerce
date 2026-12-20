@@ -52,6 +52,8 @@ const traces = { resourceSpans: [{ resource, scopeSpans: [{ scope: { name: 'scru
     [{ timeUnixNano: String(now + 1_000_000n), name: 'cache.hit', attributes: [str('key', sessionKey)] }]),
   span(`POST ${verifyPath}`, [str('http.target', verifyPath), str('url.path', verifyPath),
     str('url.full', `http://api:3000${verifyPath}`)]),
+  span('validate', [], [{ timeUnixNano: String(now + 1_000_000n), name: 'exception',
+    attributes: [str('exception.message', `invalid phone ${PHONE} for ${EMAIL} from ${CLIENT_IP}`)] }]),
 ] }] }] };
 const logs = { resourceLogs: [{ resource, scopeLogs: [{ scope: { name: 'scrub-check' }, logRecords: [{
   timeUnixNano: String(now), severityText: 'INFO', severityNumber: 9,
@@ -78,11 +80,11 @@ JS
 logs=''
 for _ in $(seq 1 30); do
   logs="$(docker compose logs --no-color --no-log-prefix otel-collector 2>&1)"
-  if [[ $(grep -c 'Span #' <<<"$logs") -ge 5 ]] && grep -q 'LogRecord #' <<<"$logs"; then break; fi
+  if [[ $(grep -c 'Span #' <<<"$logs") -ge 6 ]] && grep -q 'LogRecord #' <<<"$logs"; then break; fi
   sleep 2
 done
 
-printed="$(grep -E -- '-> (db\.statement|db\.query\.text|cache\.key|key|http\.target|url\.path|url\.full|Name):|Name +:|^Body:|[[:space:]]Body:' <<<"$logs" |
+printed="$(grep -E -- '-> (db\.statement|db\.query\.text|cache\.key|key|exception\.message|http\.target|url\.path|url\.full|Name):|Name +:|^Body:|[[:space:]]Body:' <<<"$logs" |
   sed -E 's/^[[:space:]]+//')"
 failures=()
 grep -qF "$CLIENT_IP" <<<"$logs" && failures+=("the client address $CLIENT_IP got through")
@@ -99,6 +101,8 @@ grep -qF "$VERIFY_TOKEN" <<<"$logs" && failures+=('an e-mail verification token 
 [[ $(grep -c -- '-> db.statement: Str(evalsha)' <<<"$logs") -eq 1 ]] || failures+=('db.statement of the redis span is not "evalsha"')
 [[ $(grep -c -- '-> db.query.text: Str(evalsha)' <<<"$logs") -eq 1 ]] || failures+=('db.query.text of the valkey span is not "evalsha"')
 grep -qF "phone = '?'" <<<"$logs" || failures+=('the SQL literal was not replaced')
+grep -qF -- '-> exception.message: Str(invalid phone <phone> for <email> from <ip>)' <<<"$logs" ||
+  failures+=('the exception.message of the span event was not redacted (S12)')
 grep -qF 'Body: Str(order placed for <phone> (<phone>) by <email> from <ip>; /auth/verify-email/:token)' <<<"$logs" ||
   failures+=('the log message was not redacted')
 
@@ -114,6 +118,7 @@ mkdir -p "$(dirname "$OUT")"
   echo "- postgresql span, \`db.statement\` with a quoted phone literal"
   echo "- CacheService.get span, \`cache.key\` = \`vendure-session-cache:<session token>\`, and its \`cache.hit\` event"
   echo "- \`POST /auth/verify-email/<token>\` span with the token in \`http.target\`, \`url.path\` and \`url.full\`"
+  echo '- a span event `exception` whose `exception.message` holds a phone number, an e-mail and a client address (S12)'
   echo '- log record whose message holds a phone number (two forms), an e-mail, a client address and a verify-email path'
   echo
   echo '## What the debug exporter printed'
