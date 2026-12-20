@@ -1,9 +1,11 @@
+import { asOperationContext as asOffersContext, OfferAdminService } from '@cod/plugin-offers';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
+import { toBusinessId, toStoreId } from '@cod/shared';
 import type { StoreFixture } from '@cod/testing';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { accepted, aQuotedDraft, submit } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import { aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { aTrackedVariant, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderEditKit } from './order-edit-kit';
 import { fieldsOf, type RestAnswer } from './settings-api-kit';
@@ -40,6 +42,27 @@ describe('merging duplicate orders over the API', () => {
       .sql<{ orderId: number }>('SELECT "orderId" FROM cod_order WHERE id = $1', [codOrderId]);
     return { codOrderId, orderId: String(row?.orderId) };
   };
+
+  /** A tracked variant on a "two or more, 10 % off" quantity offer: every order of 2 units uses it once. */
+  let offerId: string;
+  let tiered: string;
+  beforeAll(async () => {
+    tiered = await aTrackedVariant(suite.app, store(), 'Merge tiered', { listPrice: 2_000, stockOnHand: 50 });
+    const scope = { businessId: toBusinessId(a().businessId), storeId: toStoreId(store().id) };
+    const ctx = asOffersContext(await storeContext(suite.app, store(), 'admin'));
+    const offers = suite.app.get(OfferAdminService);
+    const draft = await offers.createDraft(ctx, scope, {
+      kind: 'quantity',
+      title: 'Two or more',
+      config: { priceMode: 'percent', tiers: [{ quantity: 2, price: 10 }] },
+      targets: [{ refType: 'variant', refId: tiered }],
+    });
+    await offers.publish(ctx, scope, draft.id);
+    offerId = draft.id;
+  });
+
+  const usageOf = async (): Promise<number | undefined> =>
+    (await kit.http().sql<{ n: number }>('SELECT "usageCount" AS n FROM offers_offer WHERE id = $1', [offerId]))[0]?.n;
 
   const merge = (codOrderId: string): Promise<RestAnswer> => kit.http().rest('POST', `/orders/${codOrderId}/merge`);
   const codeOf = (answer: RestAnswer) => [answer.status, fieldsOf(answer)['code']];
@@ -121,6 +144,22 @@ describe('merging duplicate orders over the API', () => {
     expect(await kit.rowOf(newer.codOrderId)).toMatchObject({ status: 'Cancelled' });
     expect(await kit.rowOf(older.codOrderId)).toMatchObject({ status: 'Pending', itemCount: 2 });
     expect(await kit.stockOf(kit.variantOf(store()))).toEqual(stockBefore);
+  });
+
+  it("gives the merged order's offer use back and keeps the kept order's one for the summed cart", async () => {
+    // Arrange
+    const older = await placeFor('0555700011', 2, tiered);
+    const newer = await placeFor('0555700011', 2, tiered);
+    await kit.http().asOwner(a());
+    const placed = await usageOf();
+
+    // Act
+    const answer = await merge(newer.codOrderId);
+
+    // Assert
+    expect(answer.status).toBe(200);
+    expect(await usageOf()).toBe(Number(placed) - 1);
+    expect(await kit.rowOf(older.codOrderId)).toMatchObject({ itemCount: 4, offerIds: [offerId] });
   });
 
   it('merges when the stock holds exactly both orders’ units: the newer order is cancelled first (D4809)', async () => {
