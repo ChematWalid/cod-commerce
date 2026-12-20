@@ -35,10 +35,10 @@ describe('masked spam rule (D4614)', () => {
 
   it('cannot be saved back: every masked buyer-data condition fails the draft checks', () => {
     // Arrange
-    const { id: _id, position: _position, ...draft } = maskedRuleOf(RULE);
+    const { name, enabled, action, conditions } = maskedRuleOf(RULE);
 
     // Act
-    const parsed = ruleDraftSchema.safeParse(draft);
+    const parsed = ruleDraftSchema.safeParse({ name, enabled, action, conditions });
 
     // Assert
     expect(parsed.success).toBe(false);

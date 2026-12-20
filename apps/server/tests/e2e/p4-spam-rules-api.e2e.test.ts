@@ -219,7 +219,7 @@ describe('P4 spam rules API', () => {
     // Act
     const masked = ruleIn((await call(member, a.stores[0], 'GET /spam/rules')).body);
     const full = ruleIn((await call(a.owner, a.stores[0], 'GET /spam/rules')).body);
-    const { id: _id, position: _position, ...maskedDraft } = masked as SpamRuleView;
+    const maskedDraft = { ...RULE, name: 'Ban list', conditions: masked?.conditions ?? [] };
     const savedBack = await call(member, a.stores[0], `PUT /spam/rules/${id}`, maskedDraft);
     const typed = await call(member, a.stores[0], `PUT /spam/rules/${id}`, { ...maskedDraft, conditions });
     const after = ruleIn((await call(a.owner, a.stores[0], 'GET /spam/rules')).body);

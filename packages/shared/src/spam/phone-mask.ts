@@ -8,7 +8,7 @@ const SHOWN_TAIL = 2;
  * with it is refused, never stored (D4614).
  */
 export const MASK_MARK = '•';
-const HIDDEN = `${MASK_MARK.repeat(2)} ${MASK_MARK.repeat(2)}`;
+const HIDDEN = `${MASK_MARK}${MASK_MARK} ${MASK_MARK}${MASK_MARK}`;
 
 /**
  * A buyer phone as a reviewer without `orders.spam.view-phone` sees it (D4510): `+213555123411` → `0555 •• •• 11`.

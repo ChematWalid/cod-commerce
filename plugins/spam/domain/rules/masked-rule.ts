@@ -8,7 +8,7 @@ import {
 } from '@cod/shared';
 
 /** A buyer name or address value as a caller without `orders.spam.view-phone` sees it: none of it. */
-const MASKED_TEXT = MASK_MARK.repeat(3);
+const MASKED_TEXT = `${MASK_MARK}${MASK_MARK}${MASK_MARK}`;
 const maskText = (): string => MASKED_TEXT;
 
 /** How each list value of a buyer-data field reads masked; any other type is masked whole. */
