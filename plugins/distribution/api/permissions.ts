@@ -3,7 +3,7 @@ import type { PermissionKey } from '@cod/shared';
 /**
  * The catalog keys distribution's handlers require (D4401): no new key. Settings and rules are read with
  * `orders.view` and written with `store.settings.edit` held on every live store (the settings gate checks the rest);
- * the summary names members and their loads, so it needs `team.members.view`.
+ * the summary names members and their loads, so it needs `team.members.view` (its reach adds `orders.view-all`, D4424).
  */
 export const DISTRIBUTION_PERMISSIONS = {
   view: 'orders.view',

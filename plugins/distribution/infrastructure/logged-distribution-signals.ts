@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Logger } from '@vendure/core';
-import type { DistributionSignals } from '../domain/ports/signals.port';
+import type { DistributionSignals, ManualAssignSignals } from '../domain/ports/signals.port';
 
 const LOG_CONTEXT = 'Distribution';
 
@@ -9,13 +9,17 @@ const LOG_CONTEXT = 'Distribution';
  * shortcut: logs only, no counters yet; Task 8 adds the `distribution` meter beside them.
  */
 @Injectable()
-export class LoggedDistributionSignals implements DistributionSignals {
+export class LoggedDistributionSignals implements DistributionSignals, ManualAssignSignals {
   assigned(event: Parameters<DistributionSignals['assigned']>[0]): void {
     Logger.info(JSON.stringify({ event: 'distribution.assigned', ...event }), LOG_CONTEXT);
   }
 
   unassignedLeft({ mode, skips }: Parameters<DistributionSignals['unassignedLeft']>[0]): void {
     Logger.info(JSON.stringify({ event: 'distribution.unassigned-left', mode, skips: skipCounts(skips) }), LOG_CONTEXT);
+  }
+
+  assignFailed({ orderId, error }: Parameters<ManualAssignSignals['assignFailed']>[0]): void {
+    Logger.error(JSON.stringify({ event: 'distribution.manual-assign.failed', orderId, error }), LOG_CONTEXT);
   }
 }
 

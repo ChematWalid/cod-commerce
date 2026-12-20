@@ -107,14 +107,18 @@ describe('order detail assignment block and touch', () => {
     const owner = fieldsOf(await detailOf(order.codOrderId));
     await kit.http().asMember(a(), ['orders.view', 'orders.view-all', 'orders.edit']);
     const noTeam = fieldsOf(await detailOf(order.codOrderId));
-    await kit.http().asMember(a(), ['orders.view', 'orders.edit', 'team.members.view']);
+    const agent = await kit.http().asMember(a(), ['orders.view', 'orders.edit', 'team.members.view']);
     const assignedOnly = await detailOf(order.codOrderId);
+    await kit.http().sql('UPDATE cod_order SET "assigneeId" = $2 WHERE id = $1', [order.codOrderId, agent]);
+    const ownOrder = await detailOf(order.codOrderId);
 
     // Assert
     expect(owner['allowedActions']).toContain('assign');
     expect(noTeam['allowedActions']).not.toContain('assign');
-    // An assigned-only member never sees an order not assigned to them, so never its assign action (R1).
+    // An assigned-only member never sees an order not assigned to them, and never hands their own away (R1).
     expect(assignedOnly.status).toBe(404);
+    expect(ownOrder.status).toBe(200);
+    expect(fieldsOf(ownOrder)['allowedActions']).not.toContain('assign');
   });
 
   it('touches the order on a staff comment, never on a system row or an assignment row', async () => {

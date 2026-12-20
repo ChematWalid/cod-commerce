@@ -100,14 +100,18 @@ export class CodOrderAssignmentReader {
     return factsOfRow(row, productIds);
   }
 
-  /** The open orders (D4402) each of `administratorIds` holds; an id holding none counts 0. */
+  /**
+   * The open orders (D4402) each of `administratorIds` holds, on `storeIds` only when given (the summary's reach,
+   * D4424); an id holding none counts 0.
+   */
   async openCountsByAssignee(
     scope: TenantScope,
     administratorIds: readonly string[],
+    storeIds?: readonly string[],
   ): Promise<ReadonlyMap<string, number>> {
     const counts = new Map(administratorIds.map((id) => [id, 0]));
     if (administratorIds.length === 0) return counts;
-    const rows = await this.open(scope)
+    const rows = await this.open(scope, storeIds)
       .select('o.assigneeId', 'assigneeId')
       .addSelect('COUNT(*)::int', 'count')
       .andWhere('o.assigneeId IN (:...administratorIds)', { administratorIds: [...administratorIds] })
@@ -135,20 +139,21 @@ export class CodOrderAssignmentReader {
     return rows.map(({ id, assigneeId }) => ({ codOrderId: id, assigneeId: String(assigneeId) }));
   }
 
-  /** The business's open orders nobody holds. */
-  unassignedOpenCount(scope: TenantScope): Promise<number> {
-    return this.open(scope).andWhere('o.assigneeId IS NULL').getCount();
+  /** The business's open orders nobody holds, on `storeIds` only when given. */
+  unassignedOpenCount(scope: TenantScope, storeIds?: readonly string[]): Promise<number> {
+    return this.open(scope, storeIds).andWhere('o.assigneeId IS NULL').getCount();
   }
 
-  /** The business's open orders reclaim gave up on (D4415). */
-  flaggedOpenCount(scope: TenantScope): Promise<number> {
-    return this.open(scope).andWhere('o.assignmentFlagged = true').getCount();
+  /** The business's open orders reclaim gave up on (D4415), on `storeIds` only when given. */
+  flaggedOpenCount(scope: TenantScope, storeIds?: readonly string[]): Promise<number> {
+    return this.open(scope, storeIds).andWhere('o.assignmentFlagged = true').getCount();
   }
 
-  /** The business's open orders (D4402): an open state, not spam. */
-  private open(scope: TenantScope): SelectQueryBuilder<CodOrderEntity> {
-    return tenantQuery(scope, this.orders, 'o')
+  /** The business's open orders (D4402): an open state, not spam; on `storeIds` only when given (empty: none). */
+  private open(scope: TenantScope, storeIds?: readonly string[]): SelectQueryBuilder<CodOrderEntity> {
+    const query = tenantQuery(scope, this.orders, 'o')
       .andWhere('o.status IN (:...openStates)', { openStates: [...OPEN_ORDER_STATES] })
       .andWhere('o.isSpam = false');
+    return storeIds === undefined ? query : query.andWhere('o.storeId = ANY(:storeIds)', { storeIds: [...storeIds] });
   }
 }

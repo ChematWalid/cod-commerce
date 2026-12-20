@@ -22,9 +22,14 @@ export function canTakeManually(member: AssignableMember, storeId: string): bool
   return member.active && viewsStore(member, storeId);
 }
 
+/** Whether `member` holds `orders.view` on one of `storeIds`: who the summary lists to a caller of those stores (D4424). */
+export function seesAnyStore(member: AssignableMember, storeIds: readonly string[]): boolean {
+  return storeIds.some((storeId) => viewsStore(member, storeId));
+}
+
 /**
  * What a member's load row shows (D4408): not active, paused (stopped receiving), full, or free to take orders. The
- * store reach is left out: the summary lists every member, whatever stores they see.
+ * store reach is left out: the summary filters by it first ({@link seesAnyStore}).
  */
 export function assigneeStateOf(member: AssignableMember, openCount: number): AssigneeState {
   if (!member.active) return 'inactive';

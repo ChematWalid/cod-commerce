@@ -48,6 +48,9 @@ class World implements AssignmentOrders, OrderReach<string> {
   readonly changes: AssigneeChange[] = [];
   readonly rows: AssignmentTimelineEntry[] = [];
   readonly activity: string[] = [];
+  readonly failures: { orderId: string; error: string }[] = [];
+  /** The order whose write throws, as a database fault would. */
+  failing: string | undefined;
 
   run<T>(_ctx: string, work: (caller: AssignCaller) => Promise<T>): Promise<T> {
     this.calls.push('transaction');
@@ -72,6 +75,7 @@ class World implements AssignmentOrders, OrderReach<string> {
   assign(_scope: TenantScope, id: string, change: AssigneeChange): Promise<AssignOutcome> {
     const current = this.orders.get(id);
     if (current === undefined) return Promise.resolve('not-found');
+    if (id === this.failing) return Promise.reject(new TypeError('connection reset by +213555000111'));
     if (current.assigneeId === change.assigneeId) return Promise.resolve('unchanged');
     this.changes.push(change);
     this.orders.set(id, { ...current, assigneeId: change.assigneeId });
@@ -97,7 +101,8 @@ describe('ManualAssignService (D4416, R1, R3)', () => {
         return Promise.resolve();
       },
     };
-    const ports = { reach: world, lock: world, members: world, orders: world, recorder, activity };
+    const signals = { assignFailed: (event: { orderId: string; error: string }) => void world.failures.push(event) };
+    const ports = { reach: world, lock: world, members: world, orders: world, recorder, activity, signals };
     service = new ManualAssignService({ ...ports, clock: () => NOW });
   });
 
@@ -134,6 +139,21 @@ describe('ManualAssignService (D4416, R1, R3)', () => {
     // Assert
     expect(answer.results.map((result) => result.outcome)).toEqual(['assigned', 'unchanged', 'not-found', 'not-found']);
     expect(world.rows).toHaveLength(1);
+  });
+
+  it('answers failed for an order whose write throws, reports it without the message and goes on', async () => {
+    // Arrange
+    world.orders.set('503', order('503', '10', null));
+    world.failing = '501';
+
+    // Act
+    const answer = await assign(['500', '501', '503'], '2');
+
+    // Assert
+    expect(answer.results.map((result) => result.outcome)).toEqual(['assigned', 'failed', 'assigned']);
+    expect(world.failures).toEqual([{ orderId: '501', error: 'TypeError' }]);
+    expect(world.rows.map((row) => row.codOrderId)).toEqual(['500', '503']);
+    expect(world.activity).toEqual(['500', '503']);
   });
 
   it('accepts a paused member at their limit and unassigns with reason unassigned', async () => {

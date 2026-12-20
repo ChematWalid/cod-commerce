@@ -11,3 +11,8 @@ export interface DistributionSignals {
   /** An automatic pick found no eligible member; `skips` holds why each member was passed over. */
   unassignedLeft(event: { readonly mode: AssignmentMode; readonly skips: readonly MemberSkipReason[] }): void;
 }
+
+/** What a manual assign reports (D4416): an order it could not write, by id and the error's name, never its message. */
+export interface ManualAssignSignals {
+  assignFailed(event: { readonly orderId: string; readonly error: string }): void;
+}

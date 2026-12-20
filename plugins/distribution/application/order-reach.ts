@@ -25,3 +25,16 @@ export interface OrderReach<C> {
 
 /** The injection token of the {@link OrderReach}. */
 export const ORDER_REACH = Symbol('DistributionOrderReach');
+
+/** The stores the summary reads within (D4424); `C` is the API surface's request context. */
+export interface SummaryReach<C> {
+  /**
+   * The stores where the caller holds `orders.view-all` (with `orders.view`).
+   *
+   * @throws a forbidden error when the active store does not hold `orders.view-all`.
+   */
+  storeIdsOf(ctx: C): Promise<readonly string[]>;
+}
+
+/** The injection token of the {@link SummaryReach}. */
+export const SUMMARY_REACH = Symbol('DistributionSummaryReach');

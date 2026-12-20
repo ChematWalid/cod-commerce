@@ -8,6 +8,7 @@ import {
 import { Body, Controller, Get, Inject, Put, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { SETTINGS_WRITE_GATE, type SettingsWriteGate } from '../application/gates';
+import { SUMMARY_REACH, type SummaryReach } from '../application/order-reach';
 import { SettingsService } from '../application/settings.service';
 import { SummaryService } from '../application/summary.service';
 import { DistributionRestErrorFilter } from './error-mapping';
@@ -22,6 +23,7 @@ export class AssignmentSettingsController {
     private readonly settings: SettingsService,
     private readonly summaries: SummaryService,
     @Inject(SETTINGS_WRITE_GATE) private readonly gate: SettingsWriteGate<RequestContext>,
+    @Inject(SUMMARY_REACH) private readonly reach: SummaryReach<RequestContext>,
   ) {}
 
   /** The settings, the defaults before the first save. */
@@ -39,10 +41,13 @@ export class AssignmentSettingsController {
     return this.gate.write(ctx, (scope) => this.settings.put(scope, input));
   }
 
-  /** The mode, the unassigned and flagged open orders, and every member's load and state. */
+  /**
+   * The mode, the unassigned and flagged open orders, and the members' loads and states, within the stores where the
+   * caller holds `orders.view-all` (D4424); 403 without it on the active store.
+   */
   @Get(R.summary)
   @requirePermission(P.membersView)
-  summary(@Ctx() ctx: RequestContext): Promise<AssignmentSummary> {
-    return this.summaries.summary(scopeOf(ctx));
+  async summary(@Ctx() ctx: RequestContext): Promise<AssignmentSummary> {
+    return this.summaries.summary(scopeOf(ctx), await this.reach.storeIdsOf(ctx));
   }
 }

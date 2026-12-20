@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assigneeStateOf, canTakeManually, skipReasonOf } from '../../domain/eligibility';
+import { assigneeStateOf, canTakeManually, seesAnyStore, skipReasonOf } from '../../domain/eligibility';
 import { member } from './member-fixture';
 
 const STORE = '10';
@@ -71,5 +71,21 @@ describe('assigneeStateOf', () => {
     expect(assigneeStateOf(member('1', { receivingOrders: false, maxOpenOrders: 1 }), 5)).toBe('paused');
     expect(assigneeStateOf(member('1', { maxOpenOrders: 2 }), 2)).toBe('at-limit');
     expect(assigneeStateOf(member('1', { maxOpenOrders: 2, ordersView: null }), 1)).toBe('eligible');
+  });
+});
+
+describe('seesAnyStore', () => {
+  it('keeps a member with orders.view on every store or on one of the stores, and drops the rest (D4424)', () => {
+    // Arrange
+    const everywhere = member('1');
+    const here = member('2', { ordersView: { storeAccess: 'some', storeIds: [OTHER_STORE, STORE] } });
+    const elsewhere = member('3', { ordersView: { storeAccess: 'some', storeIds: [OTHER_STORE] } });
+    const blind = member('4', { ordersView: null });
+
+    // Act
+    const kept = [everywhere, here, elsewhere, blind].filter((candidate) => seesAnyStore(candidate, [STORE]));
+
+    // Assert
+    expect(kept.map((candidate) => candidate.administratorId)).toEqual(['1', '2']);
   });
 });

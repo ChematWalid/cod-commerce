@@ -15,8 +15,11 @@ export const assignRequestSchema = z.strictObject({
 /** A parsed assign request. */
 export type AssignRequest = z.output<typeof assignRequestSchema>;
 
-/** What happened to one order of a bulk assign. */
-export const ASSIGN_OUTCOMES = ['assigned', 'unchanged', 'not-found', 'refused'] as const;
+/**
+ * What happened to one order of a bulk assign; `failed`: a fault rolled that order back alone, the others went on
+ * (D4416).
+ */
+export const ASSIGN_OUTCOMES = ['assigned', 'unchanged', 'not-found', 'refused', 'failed'] as const;
 /** One of the {@link ASSIGN_OUTCOMES}. */
 export type AssignOutcome = (typeof ASSIGN_OUTCOMES)[number];
 

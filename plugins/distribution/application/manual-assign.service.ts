@@ -6,6 +6,7 @@ import type { AssignableMember, AssignableMembers } from '../domain/ports/assign
 import type { AssigneeActivityLog } from '../domain/ports/assignee-activity.port';
 import type { AssignmentOrderFacts, AssignmentOrders } from '../domain/ports/assignment-orders.port';
 import type { BusinessLock } from '../domain/ports/rule-store.port';
+import type { ManualAssignSignals } from '../domain/ports/signals.port';
 import type { AssignmentRecorder } from './assignment-recorder';
 import type { AssignCaller, OrderReach } from './order-reach';
 
@@ -34,6 +35,7 @@ export interface ManualAssignPorts<C> {
   readonly orders: AssignmentOrders;
   readonly recorder: AssignmentRecorder;
   readonly activity: AssigneeActivityLog;
+  readonly signals: ManualAssignSignals;
   readonly clock?: () => Date;
 }
 
@@ -50,7 +52,7 @@ export class ManualAssignService<C> {
 
   /**
    * Assigns each of `request.orderIds` to `request.assigneeId` (null unassigns); one outcome per order, in request
-   * order. The orders before a fault stay committed.
+   * order. A fault rolls back its own order alone, which answers `failed`; the others go on.
    *
    * @throws a forbidden error when no store holds `orders.edit` and `orders.view-all` (before any read).
    * @throws {DistributionRefusalError} `assignee-not-eligible` before any write, for a target who is not an active
@@ -59,11 +61,18 @@ export class ManualAssignService<C> {
   async assign(ctx: C, { orderIds, assigneeId }: AssignRequest): Promise<AssignResult> {
     const target = await this.ports.reach.run(ctx, ({ scope }) => this.targetOf(scope, assigneeId));
     const results: { orderId: string; outcome: AssignOutcome }[] = [];
-    for (const orderId of orderIds) {
-      const outcome = await this.ports.reach.run(ctx, (caller) => this.assignOne(caller, orderId, target));
-      results.push({ orderId, outcome });
-    }
+    for (const orderId of orderIds) results.push({ orderId, outcome: await this.outcomeOf(ctx, orderId, target) });
     return { results };
+  }
+
+  /** One order in its own transaction; a fault is reported by the error's name (no buyer data) and answers `failed`. */
+  private async outcomeOf(ctx: C, orderId: string, target: AssignableMember | null): Promise<AssignOutcome> {
+    try {
+      return await this.ports.reach.run(ctx, (caller) => this.assignOne(caller, orderId, target));
+    } catch (error) {
+      this.ports.signals.assignFailed({ orderId, error: error instanceof Error ? error.name : typeof error });
+      return 'failed';
+    }
   }
 
   /** The target member, or null to unassign. */

@@ -1,5 +1,5 @@
 import { type AssignmentSummary, DISTRIBUTION_DEFAULTS, type TenantScope } from '@cod/shared';
-import { assigneeStateOf } from '../domain/eligibility';
+import { assigneeStateOf, seesAnyStore } from '../domain/eligibility';
 import type { AssignableMembers } from '../domain/ports/assignable-members.port';
 import type { OpenOrderCounts } from '../domain/ports/open-order-counts.port';
 import type { SettingsStore } from '../domain/ports/settings-store.port';
@@ -16,20 +16,22 @@ export class SummaryService {
   constructor(private readonly ports: SummaryPorts) {}
 
   /**
-   * The mode, the open orders nobody holds or reclaim flagged, and every member with an administrator, paused and
-   * inactive ones included (manual assign accepts paused members).
+   * The mode, the open orders on `storeIds` nobody holds or reclaim flagged, and the members with an administrator who
+   * see one of `storeIds` (D4424), paused and inactive ones included (manual assign accepts paused members).
+   * shortcut: a member's state comes from their load on `storeIds` only, so one full on other stores shows eligible;
+   * count business-wide for the state if store-limited managers need it.
    *
    * @throws {AssignmentSettingsInvalidError} when the stored settings no longer parse.
    */
-  async summary(scope: TenantScope): Promise<AssignmentSummary> {
+  async summary(scope: TenantScope, storeIds: readonly string[]): Promise<AssignmentSummary> {
     const stored = await this.ports.settings.find(scope);
-    const members = await this.ports.members.list(scope);
+    const members = (await this.ports.members.list(scope)).filter((member) => seesAnyStore(member, storeIds));
     const ids = members.map(({ administratorId }) => administratorId);
-    const counts = await this.ports.counts.openCountsByAssignee(scope, ids);
+    const counts = await this.ports.counts.openCountsByAssignee(scope, ids, storeIds);
     return {
       mode: (stored?.settings ?? DISTRIBUTION_DEFAULTS).mode,
-      unassignedOpen: await this.ports.counts.unassignedOpenCount(scope),
-      flagged: await this.ports.counts.flaggedOpenCount(scope),
+      unassignedOpen: await this.ports.counts.unassignedOpenCount(scope, storeIds),
+      flagged: await this.ports.counts.flaggedOpenCount(scope, storeIds),
       members: members.map((member) => {
         const openOrders = counts.get(member.administratorId) ?? 0;
         const { administratorId, memberId, name, maxOpenOrders } = member;

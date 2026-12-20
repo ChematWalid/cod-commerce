@@ -189,22 +189,56 @@ describe('GET and PUT /orders/assignment-settings', () => {
   );
 });
 
-/** P4.S4 Task 5 (D4408, M8): the summary every picker reads. */
+/** P4.S4 Task 5 (D4408, M8) and D4424: the summary every picker reads, within the caller's orders.view-all stores. */
 describe('GET /orders/assignment-settings/summary', () => {
   it(
-    'needs team.members.view',
+    'needs team.members.view and orders.view-all on the active store',
     async () => {
       // Arrange
-      await kit.asMember(fixtures.b, ['orders.view']);
+      const { b } = fixtures;
+      await kit.asMember(b, ['orders.view', 'orders.view-all']);
 
       // Act
-      const denied = await kit.rest('GET', R.summary);
-      await kit.asMember(fixtures.b, ['team.members.view']);
+      const noMembers = await kit.rest('GET', R.summary);
+      await kit.asMember(b, ['orders.view', 'team.members.view']);
+      const noViewAll = await kit.rest('GET', R.summary);
+      await kit.asMember(b, ['orders.view', 'orders.view-all', 'team.members.view']);
       const allowed = await kit.rest('GET', R.summary);
 
       // Assert
-      expect(denied.status).toBe(403);
-      expect(allowed.status).toBe(200);
+      expect([noMembers.status, noViewAll.status, allowed.status]).toEqual([403, 403, 200]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'shows a store-limited manager only the members and counts of their orders.view-all stores',
+    async () => {
+      // Arrange
+      const { a } = await createTwoBusinesses(adminClient);
+      const [first, second] = a.stores;
+      const both = await kit.member(a, ['orders.view']);
+      const firstOnly = await kit.member(a, ['orders.view'], [first]);
+      const secondOnly = await kit.member(a, ['orders.view'], [second]);
+      await kit.holding(a, both, 1);
+      const elsewhere = await kit.seedOrder(a, second);
+      await kit.sql('UPDATE cod_order SET "assigneeId" = $2 WHERE id = $1', [elsewhere.id, both.administratorId]);
+      const flaggedElsewhere = await kit.seedOrder(a, second);
+      await kit.sql('UPDATE cod_order SET "assignmentFlagged" = true WHERE id = $1', [flaggedElsewhere.id]);
+      await kit.seedOrder(a, second);
+      await kit.seedOrder(a, first);
+      await kit.asMember(a, ['orders.view', 'orders.view-all', 'team.members.view'], [first]);
+
+      // Act
+      const summary = fieldsOf(await kit.rest('GET', R.summary));
+
+      // Assert
+      const members = summary['members'] as Record<string, unknown>[];
+      const ids = members.map((row) => row['administratorId']);
+      expect(summary).toMatchObject({ unassignedOpen: 1, flagged: 0 });
+      expect(ids).toEqual(expect.arrayContaining([both.administratorId, firstOnly.administratorId]));
+      expect(ids).not.toContain(secondOnly.administratorId);
+      expect(members.find((row) => row['administratorId'] === both.administratorId)).toMatchObject({ openOrders: 1 });
     },
     TEST_TIMEOUT_MS,
   );
