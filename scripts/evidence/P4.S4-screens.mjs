@@ -223,7 +223,7 @@ async function filledShots(page) {
   if (rules !== 2) fail(`filled: ${rules} exceptions, wanted 2`);
   proved('dist-page: evenly, reclaim and working hours saved, two exceptions (one switched off), loads with a paused and a full member');
   await shoot(page, `dist-page-${lang}-${vp}`);
-  await byTestId(page, RULES_LIST_TEST_ID).getByRole('button', { name: TD('distribution.rule-edit'), exact: true }).first().click();
+  await byTestId(page, RULES_LIST_TEST_ID).getByText(TD('distribution.rule-edit'), { exact: true }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
   await dialog.getByRole('textbox').first().waitFor();
