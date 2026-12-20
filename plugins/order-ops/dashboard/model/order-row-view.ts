@@ -33,7 +33,7 @@ export interface OrderRowView {
   /** Earlier orders of the buyer, only when there are some. */
   readonly returning: number | null;
   readonly isDuplicate: boolean;
-  /** The buyer is banned in this business (#525). */
+  /** The buyer is banned in this business (issue 525). */
   readonly isBanned: boolean;
 }
 

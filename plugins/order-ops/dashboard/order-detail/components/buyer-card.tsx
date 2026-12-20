@@ -65,7 +65,7 @@ interface BuyerCardProps {
   readonly order: OrderDetailDto;
   readonly scope: StoreScope | null;
   readonly onEditContact: () => void;
-  /** Opens the block dialog; the button shows only when the server's capability is on (#525). */
+  /** Opens the block dialog; the button shows only when the server's capability is on (issue 525). */
   readonly onBan?: () => void;
 }
 

@@ -21,7 +21,7 @@ const BOOT_TIMEOUT_MS = 120_000;
 const PHONE = '+213555123456';
 const STORE = toStoreId('9301');
 const FIRST: SpamSettingsInput = {
-  level: 'normal',
+  level: 'standard',
   summaryEnabled: false,
   summaryTime: '20:00',
   timezone: 'Africa/Algiers',

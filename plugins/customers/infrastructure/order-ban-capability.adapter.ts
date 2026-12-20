@@ -2,7 +2,7 @@ import { BAN_CAPABILITY_REGISTRAR, type BanCapability, type BanCapabilityRegistr
 import { requestContextOf } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable, type OnApplicationBootstrap } from '@nestjs/common';
-import { CustomerCallers } from '../api/customer-callers';
+import { CUSTOMER_CALLERS, type CustomerCallersPort } from '../application/ports/customer-callers.port';
 import { OrderStandings } from '../application/order-standings.service';
 
 /**
@@ -13,7 +13,7 @@ import { OrderStandings } from '../application/order-standings.service';
 @Injectable()
 export class OrderBanCapability implements BanCapability, OnApplicationBootstrap {
   constructor(
-    private readonly callers: CustomerCallers,
+    @Inject(CUSTOMER_CALLERS) private readonly callers: CustomerCallersPort,
     private readonly standings: OrderStandings,
     @Inject(BAN_CAPABILITY_REGISTRAR) private readonly registrar: BanCapabilityRegistrar,
   ) {}

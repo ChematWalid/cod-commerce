@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { realZipOf, sheetXml, workbookFilesOf } from '../support/real-zip';
 
 // unzipper is exceljs's dependency, not ours: resolve it from exceljs, as exceljs does.
-const fromExcelJs = createRequire(createRequire(import.meta.url).resolve('exceljs'));
+const fromExcelJs = createRequire(createRequire(__filename).resolve('exceljs'));
 const unzipper = fromExcelJs('unzipper') as { Parse: (options?: { forceStream?: boolean }) => NodeJS.ReadWriteStream };
 
 const SHEET = sheetXml([['name', 'price']]);

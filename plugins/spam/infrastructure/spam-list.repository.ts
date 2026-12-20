@@ -6,7 +6,7 @@ import {
 } from '@cod/plugin-tenancy';
 import { isSnowflake, type TenantScope } from '@cod/shared';
 import type { TransactionalConnection } from '@vendure/core';
-import { type EntityTarget, type FindOptionsOrder, type FindOptionsWhere, LessThan } from 'typeorm';
+import { type FindOptionsOrder, type FindOptionsWhere, LessThan, type ObjectType } from 'typeorm';
 import type { ListPage } from '../application/ports/spam-blocks.port';
 import type { SpamListEntry, SpamListStore } from '../application/ports/spam-lists.port';
 
@@ -27,7 +27,7 @@ export class TypeOrmSpamList<E extends ListRow> implements SpamListStore {
     private readonly rows: TenantRepository<E>,
     private readonly column: keyof E & string,
     private readonly ids: SnowflakeIdGeneratorPort,
-    private readonly raw: { readonly connection: TransactionalConnection; readonly entity: EntityTarget<E> },
+    private readonly raw: { readonly connection: TransactionalConnection; readonly entity: ObjectType<E> },
   ) {}
 
   async find(scope: TenantScope, value: string): Promise<SpamListEntry | null> {

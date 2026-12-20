@@ -8,7 +8,7 @@ import { banTargetOf } from '../model/buyer';
 import type { OrderStoreState } from './use-order-store';
 
 /**
- * The Ban button's flow (#525): `open` starts it and `slot` is the customers' block dialog while it runs, only once the
+ * The Ban button's flow (issue 525): `open` starts it and `slot` is the customers' block dialog while it runs, only once the
  * page sits on the order's store. Closing refetches the order, the list and its counts, as the block may have cancelled
  * orders and changed the buyer's standing.
  */

@@ -50,6 +50,6 @@ export const BAN_REASON_LABEL_IDS: Readonly<Record<string, string>> = {
   other: 'order-ops.ban-reason-other',
 };
 
-/** Whether the server named the customer the Ban button blocks, and so the dialog can open (#525). */
+/** Whether the server named the customer the Ban button blocks, and so the dialog can open (issue 525). */
 export const banTargetOf = (order: OrderDetailDto): string | null =>
   showsBan(order) ? (order.standing?.customerId ?? null) : null;

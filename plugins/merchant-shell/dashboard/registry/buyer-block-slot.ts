@@ -9,7 +9,7 @@ export interface BuyerBlockDialogProps {
 let dialog: ComponentType<BuyerBlockDialogProps> | undefined;
 
 /**
- * Registers the block dialog (customers, #525), so the order page opens it without importing customers: a dashboard
+ * Registers the block dialog (customers, issue 525), so the order page opens it without importing customers: a dashboard
  * imports no other plugin but this shell (D83). Called once at module load of the owning dashboard.
  * @throws when a dialog is registered already: two registrations would silently replace each other.
  */
