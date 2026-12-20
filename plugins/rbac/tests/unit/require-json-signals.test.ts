@@ -58,7 +58,7 @@ describe('the CSRF guard signals (D4981)', () => {
       { name: JSON_REQUIRED_REFUSED_METRIC, labels: { route: '/orders/bulk', content_type: 'none' } },
       { name: JSON_REQUIRED_REFUSED_METRIC, labels: { route: '/orders/confirm/:id', content_type: 'form' } },
     ]);
-    expect(warn.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown)).toEqual([
+    expect(warn.mock.calls.map(([line]) => JSON.parse(line) as unknown)).toEqual([
       { event: 'request.json-required', route: '/orders/confirm/:id', method: 'POST', contentType: 'form' },
       { event: 'request.json-required', route: '/orders/bulk', method: 'POST', contentType: 'none' },
       { event: 'request.json-required', route: '/orders/confirm/:id', method: 'POST', contentType: 'form' },

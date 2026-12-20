@@ -106,7 +106,7 @@ describe('RequireJsonGuard (CSRF, D4981)', () => {
         path: '/orders/confirm/1',
       },
     });
-    expect(warn.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown)).toEqual([
+    expect(warn.mock.calls.map(([line]) => JSON.parse(line) as unknown)).toEqual([
       { event: 'request.json-required', route: '/orders/confirm/:id', method: 'POST', contentType: 'text' },
     ]);
   });
