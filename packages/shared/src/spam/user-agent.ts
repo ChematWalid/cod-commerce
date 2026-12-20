@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import userAgentData from './user-agent.json';
+import userAgentData from './user-agent-data.json';
 
 /** What a user agent says about the device (D4502): os, browser, in-app browser (`browser` when none) and form. */
 export interface DeviceOfUserAgent {
@@ -14,7 +14,7 @@ type Field = keyof DeviceOfUserAgent;
 /** One row: the first row whose pattern matches the user agent gives the field its value. */
 const rowsSchema = z.array(z.strictObject({ pattern: z.string().min(1), value: z.string().min(1) }));
 
-/** The shape `user-agent.json` must have; checked when the module loads, so a bad edit fails fast. */
+/** The shape `user-agent-data.json` must have; checked when the module loads, so a bad edit fails fast. */
 const userAgentTableSchema = z.strictObject({
   fallback: z.strictObject({ os: z.string(), browser: z.string(), inApp: z.string(), deviceType: z.string() }),
   os: rowsSchema,
@@ -36,7 +36,7 @@ const MATCHERS = {
 } satisfies Record<Field, unknown>;
 
 /**
- * Reads a user agent through the `user-agent.json` table, ordered rows per field, first match wins; a missing or
+ * Reads a user agent through the `user-agent-data.json` table, ordered rows per field, first match wins; a missing or
  * unknown agent reads as the table's fallback. shortcut: a small table goes stale as agents change, swap for a
  * maintained parser when held-device labels show `other` often.
  */

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { BUYER_PHONE_FORMAT } from '../phone/phone';
 import type { HoldReason } from './gate';
-import levelsData from './levels.json';
+import levelsData from './level-data.json';
 
 /** The protection levels a store picks (D4505). */
 export const SPAM_PROTECTION_LEVELS = ['off', 'standard', 'strict'] as const;
@@ -23,7 +23,7 @@ const levelThresholdsSchema = z.strictObject({
 /** The thresholds of one {@link SpamLevel}. */
 export type SpamLevelThresholds = z.output<typeof levelThresholdsSchema>;
 
-/** The shape `levels.json` must have; checked when the module loads, so a bad edit fails fast. */
+/** The shape `level-data.json` must have; checked when the module loads, so a bad edit fails fast. */
 const levelsFileSchema = z.strictObject({
   off: levelThresholdsSchema,
   standard: levelThresholdsSchema,
@@ -40,7 +40,7 @@ const levelsFileSchema = z.strictObject({
 
 const LEVELS_FILE = levelsFileSchema.parse(levelsData);
 
-/** The thresholds per level, read from `levels.json` (data over constants, D4505). */
+/** The thresholds per level, read from `level-data.json` (data over constants, D4505). */
 export const SPAM_LEVELS: Readonly<Record<SpamLevel, SpamLevelThresholds>> = {
   off: LEVELS_FILE.off,
   standard: LEVELS_FILE.standard,
