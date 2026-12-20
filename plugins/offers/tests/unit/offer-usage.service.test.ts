@@ -2,7 +2,7 @@ import { MAX_LINE_OFFERS_APPLIED, MAX_ORDER_DISCOUNTS_APPLIED, MAX_QUOTE_CODES, 
 import { describe, expect, it } from 'vitest';
 import { OfferUsageService } from '../../application/offer-usage.service';
 import { orderUsageOf } from '../../domain/engine/order-usage';
-import { InvalidQuoteRequestError } from '../../domain/errors';
+import { InvalidQuoteRequestError, NoActiveStoreError } from '../../domain/errors';
 import type { OrderUsage } from '../../domain/engine/order-usage';
 import { FakeActiveStores } from '../fakes/fake-active-stores';
 import { InMemoryOfferTables } from '../fakes/in-memory-offer-repository';
@@ -105,5 +105,88 @@ describe('OfferUsageService (D2447)', () => {
     expect(recorded.refusedOfferIds).toHaveLength(mostApplied);
     expect(recorded.refusedCodes).toEqual(applied.flatMap((use) => use.code ?? []));
     await expect(releasing).resolves.toBeUndefined();
+  });
+});
+
+/** A store with three offers, ids ascending, each with one code, and a service whose counter logs every call. */
+function setUpOrdered() {
+  const tables = new InMemoryOfferTables();
+  const [low, mid, high] = [newId(), newId(), newId()];
+  for (const [id, code] of [
+    [low, 'CCC'],
+    [mid, 'AAA'],
+    [high, 'BBB'],
+  ] as const) {
+    tables.offerRows.push({ ...scopeA, value: anActiveOffer({ id, method: 'codes', totalUsageLimit: 1 }) });
+    tables.codeRows.push({ ...scopeA, value: aCode(id, code) });
+  }
+  const calls: string[] = [];
+  const logged =
+    <A extends unknown[]>(name: string, call: (...args: A) => Promise<boolean>) =>
+    (...args: A): Promise<boolean> => {
+      calls.push(`${name}:${String(args[2])}`);
+      return call(...args);
+    };
+  const usage = tables.usage;
+  const counter = {
+    recordOfferUse: logged('+offer', usage.recordOfferUse.bind(usage)),
+    recordCodeUse: logged('+code', usage.recordCodeUse.bind(usage)),
+    releaseOfferUse: logged('-offer', usage.releaseOfferUse.bind(usage)),
+    releaseCodeUse: logged('-code', usage.releaseCodeUse.bind(usage)),
+    lockCounters: usage.lockCounters.bind(usage),
+  };
+  const service = new OfferUsageService({ counter, stores });
+  const countOf = (id: string) => tables.offerRows.find((row) => row.value.id === id)?.value.usageCount;
+  return { service, calls, low, mid, high, countOf };
+}
+
+describe('OfferUsageService lock order (D4905)', () => {
+  it('takes counters in one order whatever the order applied them in: offer ids by number, then codes', async () => {
+    // Arrange
+    const { service, calls, low, mid, high } = setUpOrdered();
+    const uses = orderUsageOf([
+      { offerId: high, code: 'BBB' },
+      { offerId: low, code: 'CCC' },
+      { offerId: mid, code: 'AAA' },
+    ]);
+
+    // Act
+    await service.recordOrderUses(ctx, scopeA, uses);
+    await service.releaseOrderUses(ctx, scopeA, uses);
+
+    // Assert
+    const order = [`offer:${low}`, `offer:${mid}`, `offer:${high}`, 'code:AAA', 'code:BBB', 'code:CCC'];
+    expect(calls).toEqual([...order.map((key) => `+${key}`), ...order.map((key) => `-${key}`)]);
+  });
+
+  it('moves an edited order’s uses in one ascending pass: each counter once, a kept one released then retaken', async () => {
+    // Arrange
+    const { service, calls, low, mid, high, countOf } = setUpOrdered();
+    const held = orderUsageOf([{ offerId: high }, { offerId: mid }]);
+    await service.recordOrderUses(ctx, scopeA, held);
+    calls.length = 0;
+
+    // Act
+    const moved = await service.moveOrderUses(ctx, scopeA, held, orderUsageOf([{ offerId: low }, { offerId: mid }]));
+
+    // Assert
+    expect(calls).toEqual([`+offer:${low}`, `-offer:${mid}`, `+offer:${mid}`, `-offer:${high}`]);
+    expect(moved).toEqual({ refusedOfferIds: [], refusedCodes: [] });
+    expect([countOf(low), countOf(mid), countOf(high)]).toEqual([1, 1, 0]);
+  });
+
+  it('reports a taken offer at its limit and refuses a scope off the context channel', async () => {
+    // Arrange
+    const { service, low } = setUpOrdered();
+    const taken = orderUsageOf([{ offerId: low }]);
+    await service.recordOrderUses(ctx, scopeA, taken);
+
+    // Act
+    const moved = await service.moveOrderUses(ctx, scopeA, orderUsageOf([]), taken);
+    const foreign = service.moveOrderUses(stores.contextOf(scopeB), scopeA, orderUsageOf([]), taken);
+
+    // Assert
+    expect(moved.refusedOfferIds).toEqual([low]);
+    await expect(foreign).rejects.toBeInstanceOf(NoActiveStoreError);
   });
 });

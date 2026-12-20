@@ -18,4 +18,10 @@ export interface OfferUsageCounterPort {
 
   /** Gives one use of code `code` (normalised first) back; `false` when its count is 0 or there is no such code. */
   releaseCodeUse(ctx: OperationContext, scope: StoreScope, code: string): Promise<boolean>;
+
+  /**
+   * Takes the row lock of every offer of the store, by id, then of each code of `codes` (normalised first) in the
+   * given order, for the rest of `ctx`'s transaction (D4905).
+   */
+  lockCounters(ctx: OperationContext, scope: StoreScope, codes: readonly string[]): Promise<void>;
 }

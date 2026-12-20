@@ -12,6 +12,8 @@ in the move's own transaction: the staff cancel and restore (`order-actions.serv
 placed order: the intake spam verdict `reject` refuses the order before it exists (no uses were recorded), and the
 intake race loser rolls its uses back with it. Mark-as-spam is a flag only (D4114).
 
+- Done: commit 1 (`fix(order-ops): give offer and code uses back…`), commit 2 (#529-1). The red run before the fix
+  could not be observed: the suite's 120 s boot timed out twice on the loaded host (see the PR).
 - New `OrderMoveUses` (`infrastructure/vendure/order-move-uses.ts`): for `→ Cancelled` from a held state it reads the
   `cod_order` row's `appliedOffers`/`buyerOrdersBefore` and calls `OfferUsageService.releaseOrderUses`; for
   `Cancelled → Pending` (restore) it calls `recordOrderUses` and throws `OrderMoveRefusedError(RESTORE_OFFER_LIMIT)`
@@ -42,8 +44,8 @@ The merge still takes the kept order's counters after the merged order's stock: 
 1. `OfferUsageService` takes counter rows in one fixed order: offer ids ascending, then codes ascending, in
    `recordOrderUses`, `releaseOrderUses` and a new `moveOrderUses(held, taken)` (one ascending pass over the union, so
    the edit no longer locks Z then Y). `PricingRepricer.moveUses` uses it.
-2. The merge first locks every counter row its transaction may touch (`lockOrderCounters`: the store's offer rows by
-   id, then the two orders' codes), before the cancel's stock: so all its counters precede stock. The kept order's
+2. The merge first locks every counter row its transaction may touch (`lockOrderCounters`, via `OrderRepricer.lockUses`:
+   the store's offer rows by id, then the two orders' codes), before the cancel's stock: so all its counters precede stock. The kept order's
    re-priced offer set is unknown until after the cancel (the preview needs the merged units free), so the store's
    offers are locked as a whole (a store has tens of offers, merges are rare and short).
 3. `api/merge/order-merges.ts` maps `55P03` and `40001` like `40P01` (retryable 409).

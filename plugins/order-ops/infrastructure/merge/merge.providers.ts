@@ -6,6 +6,7 @@ import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.p
 import { ActingAdministrator } from '../acting-administrator.adapter';
 import { CodOrderRows } from '../cod-order-rows.adapter';
 import { CodOrderEditProjection } from '../edit/cod-order-projection.adapter';
+import { PricingRepricer } from '../edit/pricing-repricer.adapter';
 import { VendureOrderEditor } from '../edit/vendure-order-editor';
 import { SettingsActivityAdapter } from '../settings-activity.adapter';
 import { VendureOrderMoves } from '../vendure/order-move.adapter';
@@ -16,6 +17,7 @@ type MergeDeps = [
   VendureOrderMoves,
   CodOrderEditProjection,
   VendureOrderEditor,
+  PricingRepricer,
   OrderEditService,
   OrderTimelineWriter,
   ActingAdministrator,
@@ -26,13 +28,16 @@ type MergeDeps = [
 export const MERGE_PROVIDERS: Provider[] = [
   {
     provide: OrderMergeService,
-    useFactory: (...[orders, moves, projection, editor, edits, timeline, administrator, activity]: MergeDeps) =>
-      new OrderMergeService({ orders, moves, projection, editor, edits, timeline, administrator, activity }),
+    useFactory: (
+      ...[orders, moves, projection, editor, repricer, edits, timeline, administrator, activity]: MergeDeps
+    ) =>
+      new OrderMergeService({ orders, moves, projection, editor, repricer, edits, timeline, administrator, activity }),
     inject: [
       CodOrderRows,
       VendureOrderMoves,
       CodOrderEditProjection,
       VendureOrderEditor,
+      PricingRepricer,
       OrderEditService,
       ORDER_TIMELINE_WRITER,
       ActingAdministrator,

@@ -62,6 +62,12 @@ class MergeWorld {
           });
         },
       },
+      repricer: {
+        lockUses: (_scope, storeId, held) => {
+          log.push(`lock-uses:${storeId}:${held.map((offer) => offer.code ?? offer.offerId).join(',')}`);
+          return Promise.resolve();
+        },
+      },
       edits: {
         preview: (_caller, id) => {
           log.push(`preview:${id}`);
@@ -107,7 +113,7 @@ describe('OrderMergeService (D4801–D4810)', () => {
     world.orders.twins.set('9', ['10']);
   });
 
-  it('works in order: locks by numeric id, cancels (its uses go with it), previews, edits, links, one activity', async () => {
+  it('works in order: locks rows by numeric id, then every use count, cancels, previews, edits, links, activity', async () => {
     // Act
     const result = await world.service().merge(caller, '10');
 
@@ -115,6 +121,7 @@ describe('OrderMergeService (D4801–D4810)', () => {
     expect(world.log).toEqual([
       'lock:99:true',
       'lock:910:true',
+      'lock-uses:1:EID',
       'move:10:Cancelled',
       'preview:9',
       'edit:9:5600',

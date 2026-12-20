@@ -12,6 +12,8 @@ import { inStore } from './store-where';
 /** The count is raised and lowered in the row itself, so two orders racing for the last use never both get it. */
 const ONE_MORE = () => '"usageCount" + 1';
 const ONE_LESS = () => '"usageCount" - 1';
+/** A `SELECT … FOR UPDATE`: the row stays locked until the transaction ends. */
+const LOCKED = { mode: 'pessimistic_write' } as const;
 
 /** A count still under the row's limit column; no limit means every use counts. */
 const underLimit = (limitColumn: string) => Raw((count) => `("${limitColumn}" IS NULL OR ${count} < "${limitColumn}")`);
@@ -47,5 +49,19 @@ export class TypeOrmOfferUsageCounter implements OfferUsageCounterPort {
   async releaseCodeUse(ctx: OperationContext, scope: StoreScope, code: string): Promise<boolean> {
     const where = { ...inStore(scope), code: normaliseCode(code), usageCount: MoreThan(0) };
     return (await this.codes.update(requestScope(ctx, scope), where, { usageCount: ONE_LESS })) > 0;
+  }
+
+  async lockCounters(ctx: OperationContext, scope: StoreScope, codes: readonly string[]): Promise<void> {
+    const tenant = requestScope(ctx, scope);
+    // shortcut: every offer of the store, not only those the merge may count; narrow it if stores grow to hundreds.
+    await this.offers.find(tenant, { where: inStore(scope), select: { id: true }, order: { id: 'ASC' }, lock: LOCKED });
+    // One by one, so the codes lock in the caller's order, not the database collation's.
+    for (const code of codes) {
+      await this.codes.find(tenant, {
+        where: { ...inStore(scope), code: normaliseCode(code) },
+        select: { id: true },
+        lock: LOCKED,
+      });
+    }
   }
 }
