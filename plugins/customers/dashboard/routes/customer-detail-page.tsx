@@ -1,4 +1,9 @@
-import { useActiveStore, useHeldPermissions, useStoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import {
+  ConfirmDeleteDialog,
+  useActiveStore,
+  useHeldPermissions,
+  useStoreScope,
+} from '@cod/plugin-merchant-shell/shell-api';
 import type { CustomerBlockView, CustomerDetailView, SpamBlockReason } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link, useParams } from '@tanstack/react-router';
@@ -11,6 +16,7 @@ import { KpiTiles } from '../components/kpi-tiles';
 import { LoadError, LoadingRows } from '../components/list-states';
 import { OrdersTable } from '../components/orders-table';
 import { CUSTOMERS_PATH, DETAIL_BLOCK_ID, DETAIL_PAGE_ID, MANAGE_CUSTOMERS_KEY } from '../constants';
+import { UNBLOCK_MESSAGE_IDS } from '../model/block-dialog';
 import { nameOf } from '../model/view';
 import { useCustomer, useCustomersWrite } from '../queries';
 
@@ -19,11 +25,12 @@ function useCanManage(): boolean {
   return useHeldPermissions(useStoreScope(useActiveStore())).has(MANAGE_CUSTOMERS_KEY);
 }
 
-/** The block flow: the dialog's open state, the write and the summary it answered. */
+/** The block flow: the dialogs' open state, the writes and the summary the block answered. */
 function useBlocking(customerId: string) {
   const write = useCustomersWrite();
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<CustomerBlockView | null>(null);
+  const [confirmingUnblock, setConfirmingUnblock] = useState(false);
   const close = (): void => {
     setOpen(false);
     setResult(null);
@@ -43,9 +50,26 @@ function useBlocking(customerId: string) {
     );
   };
   const unblock = (): void => {
-    write.mutate({ kind: 'unblock', id: customerId });
+    write.mutate(
+      { kind: 'unblock', id: customerId },
+      {
+        onSettled: () => {
+          setConfirmingUnblock(false);
+        },
+      },
+    );
   };
-  return { open, result, pending: write.isPending, start, close, block, unblock };
+  return {
+    open,
+    result,
+    pending: write.isPending,
+    start,
+    close,
+    block,
+    unblock,
+    confirmingUnblock,
+    setConfirmingUnblock,
+  };
 }
 
 /** The customer's tables and side sections under the header and KPIs. */
@@ -87,7 +111,14 @@ function CustomerBody({ customer }: { readonly customer: CustomerDetailView }): 
   const blocking = useBlocking(customer.id);
   return (
     <>
-      <DetailHeader customer={customer} busy={blocking.pending} onBlock={blocking.start} onUnblock={blocking.unblock} />
+      <DetailHeader
+        customer={customer}
+        busy={blocking.pending}
+        onBlock={blocking.start}
+        onUnblock={() => {
+          blocking.setConfirmingUnblock(true);
+        }}
+      />
       <KpiTiles kpis={customer.kpis} />
       <Records customer={customer} canManage={canManage} />
       <BlockDialog
@@ -99,6 +130,16 @@ function CustomerBody({ customer }: { readonly customer: CustomerDetailView }): 
         result={blocking.result}
         onConfirm={blocking.block}
         onClose={blocking.close}
+      />
+      <ConfirmDeleteDialog
+        item={blocking.confirmingUnblock ? customer : null}
+        nameOf={(shown) => nameOf(shown.name) ?? shown.phone}
+        messageIds={UNBLOCK_MESSAGE_IDS}
+        pending={blocking.pending}
+        onConfirm={blocking.unblock}
+        onClose={() => {
+          blocking.setConfirmingUnblock(false);
+        }}
       />
     </>
   );

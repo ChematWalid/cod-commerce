@@ -292,6 +292,18 @@ msgid "customers.unblock"
 msgstr "رفع الحظر عن الزبون"
 
 #. js-lingui-explicit-id
+msgid "customers.unblock-title"
+msgstr "رفع الحظر عن هذا الزبون؟"
+
+#. js-lingui-explicit-id
+msgid "customers.unblock-body"
+msgstr "ستُقبل الطلبات الجديدة من {name} من جديد في كل متاجرك."
+
+#. js-lingui-explicit-id
+msgid "customers.unblock-confirm"
+msgstr "رفع الحظر"
+
+#. js-lingui-explicit-id
 msgid "customers.kpi-orders"
 msgstr "الطلبات"
 

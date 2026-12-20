@@ -292,6 +292,18 @@ msgid "customers.unblock"
 msgstr "Unblock customer"
 
 #. js-lingui-explicit-id
+msgid "customers.unblock-title"
+msgstr "Unblock this customer?"
+
+#. js-lingui-explicit-id
+msgid "customers.unblock-body"
+msgstr "New orders from {name} will be accepted again on all your stores."
+
+#. js-lingui-explicit-id
+msgid "customers.unblock-confirm"
+msgstr "Unblock"
+
+#. js-lingui-explicit-id
 msgid "customers.kpi-orders"
 msgstr "Orders"
 

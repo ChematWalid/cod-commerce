@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BLOCK_REASONS, blockResultOf, blockWordingOf } from '../../dashboard/model/block-dialog';
+import { BLOCK_REASONS, blockResultOf, blockWordingOf, UNBLOCK_MESSAGE_IDS } from '../../dashboard/model/block-dialog';
 
 const catalogue = (language: 'en' | 'ar'): string =>
   readFileSync(join(__dirname, `../../dashboard/i18n/${language}.po`), 'utf8');
@@ -48,6 +48,16 @@ describe('block dialog wording', () => {
     expect(english).toContain('{count, plural, =0 {}');
     expect(english).not.toContain('# orders already placed stay}} as');
     expect(arabic).toContain('{count, plural, zero {');
+  });
+
+  it('asks before an unblock, in both catalogues, naming the customer', () => {
+    // Arrange / Act / Assert
+    for (const id of Object.values(UNBLOCK_MESSAGE_IDS)) {
+      expect(messageOf('en', id)).not.toBe('');
+      expect(messageOf('ar', id)).not.toBe('');
+    }
+    expect(messageOf('en', UNBLOCK_MESSAGE_IDS.body)).toContain('{name}');
+    expect(messageOf('ar', UNBLOCK_MESSAGE_IDS.body)).toContain('{name}');
   });
 
   it('writes every reason of the ban list in both catalogues', () => {

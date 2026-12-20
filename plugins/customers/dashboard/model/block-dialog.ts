@@ -28,6 +28,14 @@ export function blockWordingOf(model: BlockDialogModel, name: string): BlockDial
   };
 }
 
+/** The unblock confirmation's wording (the shell's confirm dialog): one click lifts a ban on every store. */
+export const UNBLOCK_MESSAGE_IDS = {
+  title: 'customers.unblock-title',
+  body: 'customers.unblock-body',
+  cancel: 'customers.cancel',
+  confirm: 'customers.unblock-confirm',
+} as const;
+
 /** The reasons in the select, from spam's own list (data), each with its label id. */
 export const BLOCK_REASONS: readonly SpamBlockReason[] = SPAM_BLOCK_REASONS;
 
