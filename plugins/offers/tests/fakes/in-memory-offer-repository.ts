@@ -165,6 +165,17 @@ export class InMemoryOfferUsageCounter implements OfferUsageCounterPort {
   releaseCodeUse(_ctx: OperationContext, scope: StoreScope, code: string): Promise<boolean> {
     return Promise.resolve(this.tables.countCode(scope, code, -1));
   }
+
+  missingCodes(_ctx: OperationContext, scope: StoreScope, codes: readonly string[]): Promise<string[]> {
+    const kept = (code: string) =>
+      this.tables.codeRows.some((row) => owns(scope, row) && row.value.code === normaliseCode(code));
+    return Promise.resolve(codes.filter((code) => !kept(code)));
+  }
+
+  /** Memory has no row locks. */
+  lockCounters(): Promise<void> {
+    return Promise.resolve();
+  }
 }
 
 /** A count moved by `step` when it stays within 0 and the limit; `undefined` when it would leave them. */

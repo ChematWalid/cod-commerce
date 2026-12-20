@@ -1,5 +1,6 @@
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
+import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { SpamPlugin } from '@cod/plugin-spam';
@@ -25,6 +26,7 @@ import { OrderBanCapability } from './infrastructure/order-ban-capability.adapte
     PluginCommonModule,
     TenancyPlugin,
     PlatformOutboxPlugin,
+    PlatformJobsPlugin,
     RateLimitPlugin,
     OrderIntakePlugin,
     SpamPlugin,

@@ -14,13 +14,14 @@ import type { z } from 'zod';
 import {
   CustomerNotFoundError,
   CustomerPhoneSearchForbiddenError,
+  CustomerPhoneSearchInQueryError,
   CustomersForbiddenError,
   CustomerStandingForbiddenError,
 } from '../domain/errors';
 
 /**
  * The one error mapping of the customers REST API (§3a.8, copy of spam's): input that fails its schema is 400 with
- * the field paths (never the values), a store or business the caller holds no grant on and a masked viewer's phone
+ * the field paths (never the values), a phone search in a URL is 400 too, a store or business the caller holds no grant on and a masked viewer's phone
  * search are 403, an unknown customer or one outside the caller's stores 404. Anything else is a fault: logged here by
  * type and stack frames, answered as a bare 500 that never quotes a database message.
  */
@@ -56,6 +57,7 @@ function refusalOf(error: unknown): HttpException | null {
     return new ForbiddenException({ code: error.code });
   }
   if (error instanceof CustomerNotFoundError) return new NotFoundException({ code: error.code });
+  if (error instanceof CustomerPhoneSearchInQueryError) return new BadRequestException({ code: error.code });
   return error instanceof HttpException ? error : null;
 }
 

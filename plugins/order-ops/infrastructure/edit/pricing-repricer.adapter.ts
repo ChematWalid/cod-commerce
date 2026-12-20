@@ -61,10 +61,14 @@ export class PricingRepricer implements OrderRepricer {
   ): Promise<void> {
     const ctx = asOperationContext(await this.stores.onStore(scope, storeId));
     const store = storeScopeOf(scope, storeId);
-    await this.usage.releaseOrderUses(ctx, store, orderUsageOf(held));
-    const refused = await this.usage.recordOrderUses(ctx, store, orderUsageOf(taken));
+    const refused = await this.usage.moveOrderUses(ctx, store, orderUsageOf(held), orderUsageOf(taken));
     if (refused.refusedOfferIds.length > 0 || refused.refusedCodes.length > 0) {
       throw new OrderEditRefusedError(C.ORDER_CHANGED);
     }
+  }
+
+  async lockUses(scope: TenantScope, storeId: string, held: readonly HeldOffer[]): Promise<void> {
+    const ctx = asOperationContext(await this.stores.onStore(scope, storeId));
+    await this.usage.lockOrderCounters(ctx, storeScopeOf(scope, storeId), orderUsageOf(held));
   }
 }

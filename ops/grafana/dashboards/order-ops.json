@@ -2781,6 +2781,70 @@
       }
     },
     {
+      "id": 212,
+      "type": "timeseries",
+      "title": "Customers rebuilt per day (and passes that stopped at the budget)",
+      "description": "The nightly customers-rebuild: businesses recounted or failed, and passes that ended (complete) or stopped at their time budget (stopped).",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 164
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (outcome) (increase(customers_rebuild_businesses_total[1d]))",
+          "legendFormat": "businesses {{outcome}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (outcome) (increase(customers_rebuild_runs_total[1d]))",
+          "legendFormat": "pass {{outcome}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
       "id": 211,
       "type": "timeseries",
       "title": "Standings reads failed per hour by surface",

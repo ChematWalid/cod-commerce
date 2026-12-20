@@ -7,7 +7,9 @@ import type {
   CustomerBusinesses,
   CustomerStore,
   CustomerTransactions,
+  RebuildCursor,
 } from './ports/customer-projection.port';
+import type { CustomersSignals } from './ports/customers-signals.port';
 
 /** What the projection reads and writes through. */
 export interface CustomerProjectionPorts {
@@ -16,6 +18,11 @@ export interface CustomerProjectionPorts {
   readonly customers: CustomerStore;
   readonly transactions: CustomerTransactions;
   readonly businesses: CustomerBusinesses;
+  /** Where a rebuild that ran out of time keeps its place. */
+  readonly cursor: RebuildCursor;
+  readonly signals: Pick<CustomersSignals, 'rebuildBusiness' | 'rebuildRun'>;
+  /** Epoch milliseconds, for the rebuild's time budget. */
+  readonly now: () => number;
   /** Called with a business whose rebuild failed; the others still run. */
   readonly onRebuildFailure: (scope: TenantScope, error: unknown) => void;
 }
@@ -28,6 +35,8 @@ export interface RebuildOutcome {
   businesses: number;
   phones: number;
   failed: number;
+  /** True when the time budget ended the pass before the last business; the next run resumes after it. */
+  stopped: boolean;
 }
 
 /**
@@ -52,14 +61,31 @@ export class CustomerProjection {
     await this.writeStanding(scope, phoneE164);
   }
 
-  /** Recounts and re-reads every buyer of every business (backfill and nightly reconcile, D4701). */
-  async rebuildAll(): Promise<RebuildOutcome> {
-    const outcome: RebuildOutcome = { businesses: 0, phones: 0, failed: 0 };
-    let after: string | undefined;
+  /**
+   * Recounts and re-reads every buyer of the businesses after the saved place (backfill and nightly reconcile, D4701),
+   * recording each finished business. Past `budgetMs` it stops between two businesses and keeps its place, so a
+   * platform too big for one run is finished by the next ones; reaching the end forgets the place.
+   * shortcut: a run that resumes does not go back to the businesses before its place, so they wait for the pass after.
+   */
+  async rebuildAll(budgetMs = Number.POSITIVE_INFINITY): Promise<RebuildOutcome> {
+    const outcome: RebuildOutcome = { businesses: 0, phones: 0, failed: 0, stopped: false };
+    const deadline = this.ports.now() + budgetMs;
+    let after = await this.ports.cursor.get();
     for (;;) {
       const page = await this.ports.businesses.after(after, CUSTOMER_REBUILD_BUSINESS_PAGE);
-      for (const scope of page) await this.rebuildOne(scope, outcome);
-      if (page.length < CUSTOMER_REBUILD_BUSINESS_PAGE) return outcome;
+      for (const scope of page) {
+        if (this.ports.now() >= deadline) {
+          this.ports.signals.rebuildRun('stopped');
+          return { ...outcome, stopped: true };
+        }
+        await this.rebuildOne(scope, outcome);
+        await this.ports.cursor.set(scope.businessId);
+      }
+      if (page.length < CUSTOMER_REBUILD_BUSINESS_PAGE) {
+        await this.ports.cursor.set(undefined);
+        this.ports.signals.rebuildRun('complete');
+        return outcome;
+      }
       after = page.at(-1)?.businessId;
     }
   }
@@ -102,8 +128,10 @@ export class CustomerProjection {
     outcome.businesses += 1;
     try {
       outcome.phones += await this.rebuild(scope);
+      this.ports.signals.rebuildBusiness('rebuilt');
     } catch (error: unknown) {
       outcome.failed += 1;
+      this.ports.signals.rebuildBusiness('failed');
       this.ports.onRebuildFailure(scope, error);
     }
   }

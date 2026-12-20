@@ -207,6 +207,11 @@ export class InMemoryEditPorts
     return Promise.resolve();
   }
 
+  lockUses(): Promise<void> {
+    this.writes.push('lock-uses');
+    return Promise.resolve();
+  }
+
   lock(_scope: TenantScope, _storeId: string, _orderId: string, forUpdate: boolean): Promise<LockedOrder> {
     if (forUpdate) this.writes.push('lock');
     return Promise.resolve(this.locked);

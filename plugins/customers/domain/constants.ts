@@ -10,6 +10,15 @@ export const CUSTOMER_REBUILD_SCHEDULE = '30 2 * * *';
 /** The rebuild's timeout: one hour, well under the day between runs. */
 export const CUSTOMER_REBUILD_TIMEOUT_MS = 3_600_000;
 
+/**
+ * How long one rebuild starts new businesses: ten minutes under the timeout, so a platform too big for one night stops
+ * between two businesses, keeps its place and resumes there the next night (the heartbeat still moves).
+ */
+export const CUSTOMER_REBUILD_BUDGET_MS = 3_000_000;
+
+/** How long the resume place lives in Valkey; a place older than this restarts from the first business. */
+export const CUSTOMER_REBUILD_CURSOR_TTL_SECONDS = 604_800;
+
 /** Buyer phones one rebuild page reads; each is recounted in its own transaction. */
 export const CUSTOMER_REBUILD_PHONE_PAGE = 500;
 
@@ -45,6 +54,8 @@ export const CUSTOMERS_METRICS = {
   projectionEvents: 'customers_projection_events_total',
   blocks: 'customers_block_total',
   blockCancels: 'customers_block_cancels_total',
+  rebuildBusinesses: 'customers_rebuild_businesses_total',
+  rebuildRuns: 'customers_rebuild_runs_total',
 } as const;
 
 /** The span names; their attributes are outcomes and counts only. */

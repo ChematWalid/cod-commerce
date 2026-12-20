@@ -482,6 +482,18 @@ groups:
         annotations:
           summary: The nightly customers rebuild has not succeeded for two days
           description: Customer counts drift from orders. Check the worker logs for customers.rebuild.failed and "Scheduled task customers-rebuild failed".
+      # A platform too big for the 50 min budget stops each night and resumes the next; a pass that never reaches the last
+      # business (no complete run in four days, three or more stops) leaves the first businesses uncounted for ever.
+      - alert: CustomersRebuildNeverFinishes
+        expr: |
+          sum(increase(customers_rebuild_runs_total{outcome="stopped"}[4d])) >= 3
+          and (sum(increase(customers_rebuild_runs_total{outcome="complete"}[4d])) or vector(0)) == 0
+        for: 1h
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly customers rebuild stops at its time budget and never finishes a pass
+          description: Three or more runs in four days stopped at the 50 min budget and none reached the last business. See docs/ops/runbook.md "Customers".
 
   # Order distribution (P4.S4, plugins/distribution). Platform-wide signals: no label names a business, store, order or
   # member; the worker logs hold the ids (docs/ops/runbook.md, Order distribution).

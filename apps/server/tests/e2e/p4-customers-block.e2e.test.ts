@@ -82,6 +82,13 @@ describe('P4 customer block', () => {
       [orders.shipped]: 'Shipped',
     });
     expect(detail.body).toMatchObject({ isBanned: true, banReason: 'fake_orders' });
+    // The timeline names the administrator who blocked (#527): the cancel's source is the platform's, the actor is staff.
+    const cancelRows = await world.sql<{ actorKind: string; actorId: string | null }>(
+      `SELECT "actorKind", "actorId" FROM order_event WHERE "codOrderId" = ANY($1::bigint[]) AND kind = 'status' AND "to" = 'Cancelled'`,
+      [[orders.pending, orders.confirmed, orders.scheduled]],
+    );
+    expect(cancelRows).toHaveLength(3);
+    expect(cancelRows.every((row) => row.actorKind === 'staff' && row.actorId !== null)).toBe(true);
     expect(await customerOnce(world, a, PHONE_E164, (row) => row.canceledCount === 3)).toMatchObject({
       isBanned: true,
       banReason: 'fake_orders',

@@ -53,6 +53,8 @@ export type PreConfirmSignalResult = 'ok' | 'warn' | 'block' | 'failed';
 /** The signals of the order moves and actions (P4.S1, issue 507). */
 export interface OrderMoveSignals extends SpanRunner {
   moved(move: MoveSignal): void;
+  /** A cancel gave back (`released`) or a restore took again (`retaken`) `offers` offer and `codes` code uses. */
+  usesMoved(direction: 'released' | 'retaken', offers: number, codes: number): void;
   preConfirmed(checkId: string, result: PreConfirmSignalResult): void;
   actionEnded(action: string, ok: boolean, seconds: number): void;
 }

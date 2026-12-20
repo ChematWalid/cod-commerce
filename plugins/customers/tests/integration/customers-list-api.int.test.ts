@@ -80,7 +80,7 @@ describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
 
     // Act
     const list = await suite.kit.rest('GET', '/customers?sort=spent&order=desc');
-    const search = await suite.kit.rest('GET', '/customers?search=0661');
+    const search = await suite.kit.rest('POST', '/customers/search', { search: '0661' });
     const otherStore = await suite.kit.rest('GET', `/customers?storeId=${a.stores[0].id}`);
 
     // Assert
@@ -121,11 +121,13 @@ describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
     await suite.kit.asOwner(a);
     const idsOf = async (query: string) =>
       itemsOf((await suite.kit.rest('GET', `/customers?${query}`)).body).map((item) => item.id);
+    const idsBySearch = async (search: string) =>
+      itemsOf((await suite.kit.rest('POST', '/customers/search', { search })).body).map((item) => item.id);
 
     // Act
     const tabs = [await idsOf('view=blocked'), await idsOf('view=repeat'), await idsOf('view=returned')];
     const byStore = await idsOf(`storeId=${a.stores[1].id}&sort=name&order=asc`);
-    const byPhone = await idsOf('search=0661');
+    const byPhone = await idsBySearch('0661');
     const byName = await idsOf('search=cmd');
 
     // Assert

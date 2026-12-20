@@ -133,6 +133,7 @@ function createPlatformValkey(clock: PlatformClock): PlatformValkey {
     CircuitBreaker,
     JobReconciler,
     PlatformQueues,
+    PlatformValkey,
     TASK_HEARTBEAT_WRITER,
     TaskHeartbeatReader,
   ],

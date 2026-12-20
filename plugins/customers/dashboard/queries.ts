@@ -15,11 +15,11 @@ import { customersRequest, queryOf } from './api';
 import { CUSTOMERS_QUERY_KEY } from './constants';
 import { errorMessageIdOf } from './model/errors';
 
-/** One page of the list; the rows shown stay while a new filter loads. */
+/** One page of the list, its filters in a POST body so a phone search stays out of the URL; the rows shown stay while a new filter loads. */
 export function useCustomers(params: Readonly<Record<string, string | undefined>>) {
   return useQuery({
     queryKey: [...CUSTOMERS_QUERY_KEY, 'list', params],
-    queryFn: () => customersRequest<CustomerListPage>(`/customers${queryOf(params)}`),
+    queryFn: () => customersRequest<CustomerListPage>('/customers/search', 'POST', params),
     placeholderData: keepPreviousData,
   });
 }

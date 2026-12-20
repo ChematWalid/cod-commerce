@@ -1060,6 +1060,10 @@ msgid "order-ops.restore-lines-cancelled"
 msgstr "Cannot restore: the order has no items left."
 
 #. js-lingui-explicit-id
+msgid "order-ops.restore-offer-limit"
+msgstr "Cannot restore: an offer or code of this order has reached its usage limit."
+
+#. js-lingui-explicit-id
 msgid "order-ops.restore-out-of-stock"
 msgstr "Cannot restore: an item is out of stock."
 
