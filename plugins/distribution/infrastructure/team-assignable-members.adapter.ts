@@ -7,6 +7,7 @@ import type { AssignableMember, AssignableMembers } from '../domain/ports/assign
 const memberOf = (record: AssignableMemberRecord): AssignableMember => ({
   memberId: record.memberId,
   administratorId: record.administratorId,
+  name: record.name,
   active: record.status === 'active' && record.removedAt === null,
   receivingOrders: record.receivingOrders,
   maxOpenOrders: record.maxOpenOrders,

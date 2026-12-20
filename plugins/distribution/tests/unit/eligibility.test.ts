@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canTakeManually, skipReasonOf } from '../../domain/eligibility';
+import { assigneeStateOf, canTakeManually, skipReasonOf } from '../../domain/eligibility';
 import { member } from './member-fixture';
 
 const STORE = '10';
@@ -61,5 +61,15 @@ describe('canTakeManually', () => {
 
     // Assert
     expect(accepted).toBe(false);
+  });
+});
+
+describe('assigneeStateOf', () => {
+  it('names a member inactive, paused, at their limit or eligible, in that order', () => {
+    // Act and assert
+    expect(assigneeStateOf(member('1', { active: false, receivingOrders: false }), 0)).toBe('inactive');
+    expect(assigneeStateOf(member('1', { receivingOrders: false, maxOpenOrders: 1 }), 5)).toBe('paused');
+    expect(assigneeStateOf(member('1', { maxOpenOrders: 2 }), 2)).toBe('at-limit');
+    expect(assigneeStateOf(member('1', { maxOpenOrders: 2, ordersView: null }), 1)).toBe('eligible');
   });
 });

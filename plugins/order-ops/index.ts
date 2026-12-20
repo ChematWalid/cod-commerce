@@ -10,6 +10,8 @@ export {
   type PreConfirmCheckRegistrar,
 } from './infrastructure/pre-confirm-checks';
 export { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
+// Distribution's settings and rules writes go through the same business-wide gate as the order settings (P4.S4, D4401).
+export { SettingsGate } from './api/settings-gate';
 export type { OrderTimelineEntry, OrderTimelineWriter } from './domain/ports/order-event-store.port';
 export type { PreConfirmResult } from './domain/pre-confirm';
 export { missingFieldsOf } from './domain/custom-fields/missing';

@@ -13,6 +13,8 @@ export interface OrdersViewReach {
 export interface AssignableMember {
   readonly memberId: string;
   readonly administratorId: string;
+  /** The display name, or null while the member has none. */
+  readonly name: string | null;
   readonly active: boolean;
   readonly receivingOrders: boolean;
   readonly maxOpenOrders: number | null;

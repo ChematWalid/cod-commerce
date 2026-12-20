@@ -1,4 +1,4 @@
-import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
+import { DISTRIBUTION_ROUTES, IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
 import { RequestContextService } from '@vendure/core';
 import { randomUUID } from 'node:crypto';
 import { aVariant, type IntakeWorldPorts, placeIn } from './intake-world';
@@ -30,7 +30,7 @@ async function ownerRest(
 /**
  * Seeds `business`'s order-ops rows as its owner on its first store: a variant on that store, a pending order the
  * storefront places for it (the intake kit the P3 intake matrix uses), a cancel reason, a custom status, the order
- * settings, a comment on the order, a custom order field with its value on the order, a manual discount on it (D4303) and a keyed duplicate of it (D4300) and an export of the store; each fills one order-ops tenant table.
+ * settings, a comment on the order, a custom order field with its value on the order, a manual discount on it (D4303) and a keyed duplicate of it (D4300), an export of the store and an assignment rule aimed at the owner (P4.S4); each fills one order-ops or distribution tenant table.
  *
  * @throws Error when a call fails.
  */
@@ -112,6 +112,17 @@ export async function seedOrderOps(
     body: { orderClient: prefill['client'], orderItems: prefill['items'] },
     headers: { [IDEMPOTENCY_KEY_HEADER]: randomUUID() },
   });
+  const ruleName = `Kept rule ${label} ${business.businessId}`;
+  const rule = await ownerRest(http, business, {
+    method: 'POST',
+    path: DISTRIBUTION_ROUTES.rules,
+    body: {
+      name: ruleName,
+      enabled: true,
+      conditions: { wilayaCodes: ['16'] },
+      targetIds: [business.owner.administratorId],
+    },
+  });
   const exported = await ownerRest(http, business, {
     method: 'POST',
     path: '/orders/export',
@@ -130,6 +141,8 @@ export async function seedOrderOps(
     fieldLabel,
     fieldValue,
     discountId: String((discounted['discount'] as Record<string, unknown>)['id']),
+    ruleId: String(rule['id']),
+    ruleName,
   };
 }
 
@@ -159,5 +172,7 @@ export async function orderOpsSnapshotOf(http: IsolationHttp, business: Business
     settings: await read('/order-settings'),
     customFields: await read(`/orders/${orderId}/custom-fields`),
     customFieldDefinitions: await read('/orders/custom-field-definitions'),
+    assignmentRules: await read(DISTRIBUTION_ROUTES.rules),
+    assignmentSettings: await read(DISTRIBUTION_ROUTES.settings),
   };
 }

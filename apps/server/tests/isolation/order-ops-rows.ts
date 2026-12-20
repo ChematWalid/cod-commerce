@@ -12,6 +12,8 @@ export interface OrderOpsTarget {
   readonly discountId: string;
   /** The business's first store, which a create names in its body. */
   readonly storeId: string;
+  /** An assignment rule (P4.S4, m4). */
+  readonly ruleId: string;
 }
 
 /*
@@ -21,7 +23,7 @@ export interface OrderOpsTarget {
 
 /**
  * The order-ops rows (plugins/order-ops, P4.S1) of one business: a pending order its first store placed through the
- * storefront intake, a cancel reason, a custom status and a staff comment on that order, a custom order field (D4307) and its value on that order, a manual discount on it (D4303) and an export of that store.
+ * storefront intake, a cancel reason, a custom status and a staff comment on that order, a custom order field (D4307) and its value on that order, a manual discount on it (D4303), an export of that store and an assignment rule (P4.S4).
  */
 export interface OrderOpsWorld {
   readonly orderId: string;
@@ -37,6 +39,9 @@ export interface OrderOpsWorld {
   readonly fieldLabel: string;
   readonly fieldValue: string;
   readonly discountId: string;
+  /** An assignment rule aimed at the owner (P4.S4, m4). */
+  readonly ruleId: string;
+  readonly ruleName: string;
 }
 
 /** Each business's seeded buyer phone, distinct so a search for the other's finds nothing across the line. */
@@ -70,4 +75,6 @@ export const orderOpsFingerprints = (rows: OrderOpsWorld): string[] => [
   rows.fieldLabel,
   rows.fieldValue,
   rows.discountId,
+  rows.ruleId,
+  rows.ruleName,
 ];

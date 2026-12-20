@@ -1,3 +1,4 @@
+import { DistributionPlugin } from '@cod/plugin-distribution';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { P4_ISOLATION_CASES } from '../isolation/cases';
@@ -61,6 +62,8 @@ function orderOpsOf(label: 'A' | 'B'): OrderOpsWorld {
     fieldLabel: `Kept field ${label}`,
     fieldValue: `Kept value ${label}`,
     discountId: id('5'),
+    ruleId: id('4'),
+    ruleName: `Kept rule ${label}`,
   };
 }
 
@@ -75,7 +78,7 @@ describe('P4 order-ops isolation matrix', () => {
     ORDER_OPS_WORLDS.clear();
   });
 
-  it('names every Admin API operation and REST route the order-ops plugin declares', () => {
+  it('names every Admin API operation and REST route the order-ops and distribution plugins declare', () => {
     // Act
     const named = {
       operations: ORDER_OPS_ENDPOINTS.operations.map((operation) => operation.name).sort(),
@@ -85,13 +88,17 @@ describe('P4 order-ops isolation matrix', () => {
     // Assert
     expect(named).toEqual({
       operations: declaredOperations(OrderOpsPlugin).sort(),
-      routes: declaredRoutes(OrderOpsPlugin).sort(),
+      routes: [...declaredRoutes(OrderOpsPlugin), ...declaredRoutes(DistributionPlugin)].sort(),
     });
   });
 
   it('gives every route and operation of the order-ops plugin a cell', () => {
     // Arrange
-    const declared = [...declaredOperations(OrderOpsPlugin), ...declaredRoutes(OrderOpsPlugin)];
+    const declared = [
+      ...declaredOperations(OrderOpsPlugin),
+      ...declaredRoutes(OrderOpsPlugin),
+      ...declaredRoutes(DistributionPlugin),
+    ];
 
     // Act
     const covered = new Set(P4_ISOLATION_CASES.map((testCase) => testCase.endpoint));
@@ -117,7 +124,9 @@ describe('P4 order-ops isolation matrix', () => {
     // Assert
     expect(foreign.length).toBeGreaterThan(0);
     for (const testCase of foreign) {
-      expect(testCase.expect, testCase.id).toMatchObject({ code: expect.stringMatching(/^order-ops\./) as unknown });
+      expect(testCase.expect, testCase.id).toMatchObject({
+        code: expect.stringMatching(/^(order-ops|distribution)\./) as unknown,
+      });
     }
   });
 

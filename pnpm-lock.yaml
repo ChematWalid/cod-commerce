@@ -1070,6 +1070,12 @@ importers:
       '@cod/plugin-platform-outbox':
         specifier: workspace:*
         version: link:../platform-outbox
+      '@cod/plugin-rate-limit':
+        specifier: workspace:*
+        version: link:../rate-limit
+      '@cod/plugin-rbac':
+        specifier: workspace:*
+        version: link:../rbac
       '@cod/plugin-team':
         specifier: workspace:*
         version: link:../team
@@ -1095,12 +1101,6 @@ importers:
       '@cod/plugin-auth':
         specifier: workspace:*
         version: link:../auth
-      '@cod/plugin-rate-limit':
-        specifier: workspace:*
-        version: link:../rate-limit
-      '@cod/plugin-rbac':
-        specifier: workspace:*
-        version: link:../rbac
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing

@@ -1,0 +1,11 @@
+{
+  "error": {
+    "distribution-invalid-input": "Some of the details are not valid.",
+    "distribution-reclaim-exceeds-week": "The reclaim time is longer than the working hours of a whole week.",
+    "distribution-assignment-rule-not-found": "Rule not found.",
+    "distribution-assignment-rule-limit": "You have reached the most rules you can add.",
+    "distribution-assignment-rule-order-mismatch": "The rules changed meanwhile. Reload and try again.",
+    "distribution-assignment-target-unknown": "Choose active members of your team.",
+    "distribution-assignment-store-unknown": "Choose stores of your business."
+  }
+}

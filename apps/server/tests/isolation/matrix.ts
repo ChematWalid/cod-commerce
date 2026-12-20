@@ -47,7 +47,10 @@ export type IsolationEntity =
   | 'order settings'
   // P4.S3: order detail.
   | 'order custom field'
-  | 'order manual discount';
+  | 'order manual discount'
+  // P4.S4: order distribution.
+  | 'assignment settings'
+  | 'assignment rule';
 
 /** How the attacker reaches for the victim's data; each is a column of the evidence matrix. */
 export type IsolationAccess =

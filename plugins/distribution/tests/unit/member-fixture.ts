@@ -4,6 +4,7 @@ import type { AssignableMember } from '../../domain/ports/assignable-members.por
 export const member = (administratorId: string, overrides: Partial<AssignableMember> = {}): AssignableMember => ({
   memberId: `m${administratorId}`,
   administratorId,
+  name: null,
   active: true,
   receivingOrders: true,
   maxOpenOrders: null,

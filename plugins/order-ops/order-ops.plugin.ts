@@ -160,7 +160,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...ORDER_EXPORT_PROVIDERS,
     OrderExports,
   ],
-  exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER, BAN_CAPABILITY_REGISTRAR],
+  exports: [PRE_CONFIRM_CHECKS, ORDER_TIMELINE_WRITER, BAN_CAPABILITY_REGISTRAR, SettingsGate],
   controllers: ORDER_OPS_REST_CONTROLLERS,
   adminApiExtensions: {
     schema: orderOpsAdminApiSchema,
