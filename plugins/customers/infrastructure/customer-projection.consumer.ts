@@ -1,9 +1,4 @@
-import {
-  type OutboxConsumer,
-  OutboxConsumerRegistry,
-  type OutboxDelivery,
-  OutboxParkError,
-} from '@cod/plugin-platform-outbox';
+import { type OutboxConsumer, OutboxConsumerRegistry, type OutboxDelivery } from '@cod/plugin-platform-outbox';
 import {
   customerBannedPayloadSchema,
   idSchema,
@@ -68,7 +63,7 @@ function workOf(delivery: OutboxDelivery): ProjectionWork | string {
 
 /**
  * Projects order and ban events onto `cod_customer` (D4700, D4706), in the delivery's transaction, so a failed write
- * rolls back with it and the outbox retries. A malformed payload is parked: a retry would never succeed.
+ * rolls back with it and the outbox retries. A malformed payload is logged and counted as `parked`, then acknowledged: a retry would never succeed and a parked row would stay open for ever (the nightly rebuild recounts anyway).
  */
 @Injectable()
 export class CustomerProjectionConsumer implements OnModuleInit {
@@ -99,7 +94,7 @@ export class CustomerProjectionConsumer implements OnModuleInit {
     if (typeof work === 'string') {
       log('warn', { event: CUSTOMERS_LOG_EVENTS.projectionParked, ...ids });
       this.signals.projectionEvent('parked');
-      throw new OutboxParkError(work);
+      return;
     }
     try {
       const outcome = await this.apply(scope, work);
