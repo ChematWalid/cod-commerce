@@ -84,6 +84,8 @@ export interface OrderRepricer {
    * @throws {OrderEditRefusedError} `ORDER_CHANGED` when an offer or code reached its limit meanwhile.
    */
   moveUses(scope: TenantScope, storeId: string, held: readonly HeldOffer[], taken: readonly HeldOffer[]): Promise<void>;
+  /** Locks every use count the store's re-priced orders holding `held` may move, before any stock lock (D4905). */
+  lockUses(scope: TenantScope, storeId: string, held: readonly HeldOffer[]): Promise<void>;
 }
 
 /** The Vendure order as the edit found it under the shared order-row lock. */

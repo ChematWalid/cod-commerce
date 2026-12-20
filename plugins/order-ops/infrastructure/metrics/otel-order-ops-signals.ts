@@ -107,6 +107,13 @@ export class OtelOrderOpsSignals implements OrderFlowSignals, OrderMoveSignals {
     });
   }
 
+  usesMoved(direction: 'released' | 'retaken', offers: number, codes: number): void {
+    this.guard((on) => {
+      if (offers > 0) on.usesMoved.add(offers, { direction, kind: 'offer' });
+      if (codes > 0) on.usesMoved.add(codes, { direction, kind: 'code' });
+    });
+  }
+
   preConfirmed(check: string, result: PreConfirmSignalResult): void {
     this.guard((on) => {
       on.preConfirm.add(1, { check, result });

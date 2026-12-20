@@ -24,6 +24,7 @@ export const ORDER_OPS_METRICS = {
   confirms: 'order_ops_confirms_total',
   cancels: 'order_ops_cancels_total',
   restores: 'order_ops_restores_total',
+  usesMoved: 'order_ops_order_uses_moved_total',
   preConfirm: 'order_ops_pre_confirm_total',
   actionDuration: 'order_ops_action_duration_seconds',
 } as const;

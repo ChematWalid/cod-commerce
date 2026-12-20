@@ -1,9 +1,9 @@
-import type { OrderEditInput, OrderEditPreview, TenantScope } from '@cod/shared';
+import type { OrderEditInput, OrderEditPreview } from '@cod/shared';
 import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
 import type { OrderEditCaller } from '../../application/edit/order-edit.service';
-import type { EditableOrder, HeldOffer } from '../../application/edit/ports';
+import type { EditableOrder } from '../../application/edit/ports';
 import { mergeCallerOf, OrderMergeService } from '../../application/merge/order-merge.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderTotalChangedError } from '../../domain/edit/errors';
@@ -63,8 +63,8 @@ class MergeWorld {
         },
       },
       repricer: {
-        moveUses: (_scope: TenantScope, _storeId: string, held: readonly HeldOffer[], taken: readonly HeldOffer[]) => {
-          log.push(`uses:${held.map((offer) => offer.offerId).join(',')}>${String(taken.length)}`);
+        lockUses: (_scope, storeId, held) => {
+          log.push(`lock-uses:${storeId}:${held.map((offer) => offer.code ?? offer.offerId).join(',')}`);
           return Promise.resolve();
         },
       },
@@ -113,7 +113,7 @@ describe('OrderMergeService (D4801–D4810)', () => {
     world.orders.twins.set('9', ['10']);
   });
 
-  it('works in order: locks by numeric id, releases the uses, cancels, previews, edits, links, one activity', async () => {
+  it('works in order: locks rows by numeric id, then every use count, cancels, previews, edits, links, activity', async () => {
     // Act
     const result = await world.service().merge(caller, '10');
 
@@ -121,7 +121,7 @@ describe('OrderMergeService (D4801–D4810)', () => {
     expect(world.log).toEqual([
       'lock:99:true',
       'lock:910:true',
-      'uses:601>0',
+      'lock-uses:1:EID',
       'move:10:Cancelled',
       'preview:9',
       'edit:9:5600',

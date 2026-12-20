@@ -20,6 +20,7 @@ import {
 } from '../../domain/order-moves';
 import { currentOrderOpsAction } from './order-ops-action.context';
 import { OrderMoveRecorder } from './order-move-recorder';
+import { OrderMoveUses } from './order-move-uses';
 
 /** The lines that still hold units: a line Vendure's own `cancelOrder` set to 0 has nothing allocated. */
 const heldLinesOf = (order: Order) =>
@@ -37,17 +38,18 @@ function actionOf(ctx: RequestContext, orderId: string): OrderOpsAction {
 
 /**
  * The guard and the effects of the COD order process (ADR 0009 §1): what `onTransitionStart` refuses, and what
- * `onTransitionEnd` does in the transition's own transaction (stock, then {@link OrderMoveRecorder}). A throw from the
+ * `onTransitionEnd` does in the transition's own transaction (offer uses, stock, then {@link OrderMoveRecorder}). A throw from the
  * effects rolls the transition back with them; nothing is swallowed.
  */
 @Injectable()
 export class OrderOpsTransitions {
-  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator, the signals the fifth
+  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator, the signals the last
   constructor(
     private readonly stock: StockMovementService,
     private readonly saleable: SaleableStockCheck,
     private readonly orders: OrderService,
     private readonly recorder: OrderMoveRecorder,
+    private readonly uses: OrderMoveUses,
     @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'traced'>,
   ) {}
 
@@ -67,11 +69,14 @@ export class OrderOpsTransitions {
 
   /**
    * The effects of a move between two read-model states. Placement (from `ArrangingPayment` or `PaymentAuthorized`)
-   * is intake's, so it is skipped (D4107), as is every move of a cart.
+   * is intake's, so it is skipped (D4107), as is every move of a cart. The offer uses move with the stock (D4900),
+   * counters first: intake and the edit take counter locks before stock locks, so a move cannot deadlock with them.
    */
   async afterMove(from: OrderState, to: OrderState, { ctx, order }: OrderTransitionData): Promise<void> {
     if (!isCodOrderState(from) || !isCodOrderState(to)) return;
-    await this.moveStock(ctx, order, stockEffectOf(from, to));
+    const effect = stockEffectOf(from, to);
+    await this.uses.move(ctx, order, effect);
+    await this.moveStock(ctx, order, effect);
     const orderId = String(order.id);
     const move = { orderId, from, to, at: new Date(), action: actionOf(ctx, orderId) };
     await this.signals.traced(ORDER_OPS_SPANS.transition, () => this.recorder.record(ctx, order, move), { from, to });
