@@ -142,7 +142,9 @@ export class OrderMergeService {
       storeId: kept.storeId,
       diff: {
         codOrderId: toSnowflake(kept.id),
-        ...{ from: null, to: null, changedFields: ['lines'] },
+        from: null,
+        to: null,
+        changedFields: ['lines'],
         mergedOrderId: toSnowflake(merged.id),
       },
     });
