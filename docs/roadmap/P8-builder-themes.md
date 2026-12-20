@@ -92,6 +92,7 @@ Before P8.S1 or P8.S2 builds anything, one session (its own issue, #474) evaluat
 - [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
 - [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
 - [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit tests for schema, migrations, publish/revert; integration tests for config API; renderer snapshot tests.
@@ -170,6 +171,7 @@ link and stop without merging.
 - [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
 - [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
 - [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit tests for the history stack and reorder logic; integration tests for the draft save/publish endpoints from the editor; Playwright smoke.
@@ -242,6 +244,7 @@ link and stop without merging.
 - [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
 - [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
 - [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit tests for each settings schema/default; renderer snapshot tests; one integration test for product/collection data loading.
@@ -315,6 +318,7 @@ link and stop without merging.
 - [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
 - [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
 - [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit tests for settings defaults and the checkout form config mapper; renderer snapshots; integration test creating an order through the section.
@@ -389,6 +393,7 @@ link and stop without merging.
 - [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
 - [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
 - [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit tests for the CSS generator, palette harmonization and contrast helper; integration test for saving tokens to draft and publishing.
@@ -461,6 +466,7 @@ link and stop without merging.
 - [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
 - [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
 - [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit tests for installer/revert; snapshot render of each preset; integration test for apply/revert.
@@ -536,6 +542,7 @@ link and stop without merging.
 - [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
 - [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
 - [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit tests for layout validation, variant scoping, plan gate; integration tests for CRUD and storefront order.
@@ -608,6 +615,7 @@ link and stop without merging.
 - [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
 - [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
 - [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit tests for the splitter (hash distribution), metrics and lifecycle state machine; integration tests for the API and storefront assignment.
@@ -688,6 +696,7 @@ link and stop without merging.
 - [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
 - [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
 - [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit tests for validators, DNS instruction generator, verification logic; integration tests for APIs, host routing and the Cloudflare client (against its mock).

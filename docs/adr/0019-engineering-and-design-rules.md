@@ -68,8 +68,20 @@ Settled without a conflict:
 
 **Any new conflict between a skill and a user rule not settled above is escalated to the user; agents never pick a side.**
 
+### 6. Observability in every part (amendment)
+**Status**: Accepted (2026-12-20, standing user authorization; user request 2026-12-04)
+
+Every part of every phase ships its observability in the same PR, following the P3.S5a baseline and ADR 0015:
+- structured JSON logs with an `event` name on every failure and important state change, with no PII (phones, names and addresses masked or absent);
+- OTel counters and histograms for the business flow, with low-cardinality labels only (no business, store, order or phone ids), each listed in `packages/config/tests/ops-metrics.ts` and asserted by a unit test;
+- spans on slow or critical paths;
+- a Prometheus alert in `ops/alerts/rules.yml` with a promtool test and a `docs/ops/runbook.md` entry wherever a signal should page or notify;
+- panels in a Grafana dashboard under `ops/grafana/dashboards/`.
+
+Every session's acceptance criteria carry an "Observability shipped" line (P5–P10 roadmap files), and every phase end runs an observability gap audit next to `/ponytail-audit`.
+
 ### How the rules are enforced
-- CLAUDE.md §3b "Required skills and rules" names the skills every session loads (this PR).
+- CLAUDE.md §3b "Required skills and rules" names the skills every session loads (this PR), and §3b.7 the observability rule (amendment, 2026-12-20).
 - Every session's acceptance criteria in `docs/roadmap/P4-*.md` through `P10-*.md` gain three lines: "ponytail-review clean", "UI matches DESIGN.md (screenshots at mobile and desktop widths)" and "napkin updated". Each phase's exit criteria gain `/ponytail-audit`. This lands in the roadmap PR that follows this ADR on 2026-11-29.
 - The autopilot lane and coordinator brief templates (outside the repo) require the same skills.
 
