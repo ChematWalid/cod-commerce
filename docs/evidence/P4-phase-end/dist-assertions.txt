@@ -1,0 +1,5 @@
+dist-default: mode Nobody, no exception (New exception offered), the three members with their loads
+every shot: dir of the display language (ar rtl, en ltr), no sideways scroll, no third-party name, no untranslated id, no raw id
+EVIDENCE FINDING: dist-default-ar-desktop: pointer targets under 24px: Toggle Sidebar (16x800)
+dist-default: mode Nobody, no exception (New exception offered), the three members with their loads
+every shot: dir of the display language (ar rtl, en ltr), no sideways scroll, no third-party name, no untranslated id, no raw id

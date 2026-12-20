@@ -1,0 +1,16 @@
+desktop ar phone hint text nodes: ["مثال: ⁦0551 23 45 67⁩"]
+desktop ar banned buyer's row: "\t\n#00000009\n20‏/12‏/2026، 7:34 م\n\t\nLila Cherif\n+213555010005\nالجزائر الوسطى، الجزائر\nمحظور\n\tمنتج واحد\tإلى المنزل\t\nقيد الانتظار\n\tغير مكلّف\t‏3,700 د.ج.‏\t\nاتصال\nتأكيد\n⋮"
+desktop ar standing note: "هذا المشتري محظور: طلبات وهمية"
+desktop ar ban dialog text: "حظر Omar Brahimi؟\n\nسيُرفض أي طلب جديد من هذا الرقم في كل متاجرك. الطلب الواحد المقدَّم سابقًا يبقى كما هو.\n\nالسبب\nرفض الاستلام أكثر من مرة\nإلغاء الطلب الذي لم يُشحن بعد أيضًا\nإلغاء\nحظر الزبون\nClose"
+desktop en phone hint text nodes: ["For example ⁦0551 23 45 67⁩"]
+desktop en banned buyer's row: "\t\n#00000009\nDec 20, 2026, 7:34 PM\n\t\nLila Cherif\n+213555010005\nAlger Centre, Alger\nBanned\n\t1 item\tHome\t\nPending\n\tUnassigned\tDZD 3,700\t\nCall\nConfirm\n⋮"
+desktop en standing note: "This buyer is banned: Fake orders"
+desktop en ban dialog text: "Block Omar Brahimi?\n\nNew orders from this number will be refused on all your stores. The 1 order already placed stays as it is.\n\nReason\nRefused delivery more than once\nAlso cancel the order that hasn't shipped yet\nCancel\nBlock customer\nClose"
+mobile ar phone hint text nodes: ["مثال: ⁦0551 23 45 67⁩"]
+mobile ar banned buyer's row: "#00000009\n20‏/12‏/2026، 7:34 م\nقيد الانتظار\nLila Cherif\n+213555010005\nالجزائر الوسطى، الجزائر\nمحظور\nالمنتجات\nمنتج واحد\nالتوصيل\nإلى المنزل\nالمكلّف\nغير مكلّف\nالمجموع\n‏3,700 د.ج.‏\nاتصال\nتأكيد\n⋮"
+mobile ar standing note: "هذا المشتري محظور: طلبات وهمية"
+mobile ar ban dialog text: "حظر Omar Brahimi؟\n\nسيُرفض أي طلب جديد من هذا الرقم في كل متاجرك. الطلب الواحد المقدَّم سابقًا يبقى كما هو.\n\nالسبب\nرفض الاستلام أكثر من مرة\nإلغاء الطلب الذي لم يُشحن بعد أيضًا\nإلغاء\nحظر الزبون\nClose"
+mobile en phone hint text nodes: ["For example ⁦0551 23 45 67⁩"]
+mobile en banned buyer's row: "#00000009\nDec 20, 2026, 7:34 PM\nPending\nLila Cherif\n+213555010005\nAlger Centre, Alger\nBanned\nItems\n1 item\nDelivery\nHome\nAssignee\nUnassigned\nTotal\nDZD 3,700\nCall\nConfirm\n⋮"
+mobile en standing note: "This buyer is banned: Fake orders"
+mobile en ban dialog text: "Block Omar Brahimi?\n\nNew orders from this number will be refused on all your stores. The 1 order already placed stays as it is.\n\nReason\nRefused delivery more than once\nAlso cancel the order that hasn't shipped yet\nCancel\nBlock customer\nClose"
