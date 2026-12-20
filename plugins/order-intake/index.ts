@@ -60,3 +60,16 @@ export type { SpamGate } from './domain/spam-gate';
 export { SpamGateRegistry } from './infrastructure/spam-gate.registry';
 export { HoldReview } from './application/hold-review';
 export { type OrderSample, type OrderSampleQuery, OrderSamples } from './infrastructure/order-samples.repository';
+// Distribution's writes and reads of an order's assignee (P4.S4, D4403); order-ops' creator row (D4412) writes
+// through the writer.
+export {
+  type CodOrderAssigneeChange,
+  type CodOrderAssignOutcome,
+  type CodOrderReclaimMark,
+  CodOrderAssignmentWriter,
+} from './infrastructure/cod-order-assignment.writer';
+export {
+  type AssignmentFacts,
+  CodOrderAssignmentReader,
+  type ReclaimCandidate,
+} from './infrastructure/cod-order-assignment.reader';

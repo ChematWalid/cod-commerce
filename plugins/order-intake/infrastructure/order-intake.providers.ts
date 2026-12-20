@@ -16,6 +16,8 @@ import { VisitorService, type VisitorPorts } from '../application/visitor.servic
 import { AbandonedCheckoutRepository } from './abandoned-checkout.repository';
 import { fromPorts } from './from-ports';
 import { AbandonedStoreBucket } from './abandoned-store-bucket';
+import { CodOrderAssignmentReader } from './cod-order-assignment.reader';
+import { CodOrderAssignmentWriter } from './cod-order-assignment.writer';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CodOrderListRepository } from './cod-order-list.repository';
 import { CodOrderProjector } from './cod-order.projector';
@@ -69,6 +71,8 @@ const ADAPTERS: Provider[] = [
   TypeOrmCodOrderStore,
   CodOrderProjector,
   CodOrderReader,
+  CodOrderAssignmentWriter,
+  CodOrderAssignmentReader,
   CodOrderCopyReader,
   DashboardOrderPlacer,
   TenantIntakeTransaction,

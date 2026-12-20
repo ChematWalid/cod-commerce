@@ -15,6 +15,8 @@ import { VisitorsController } from './api/visitors.controller';
 import { CodOrderQueryService } from './application/cod-order-query.service';
 import { HoldReview } from './application/hold-review';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
+import { CodOrderAssignmentReader } from './infrastructure/cod-order-assignment.reader';
+import { CodOrderAssignmentWriter } from './infrastructure/cod-order-assignment.writer';
 import { CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
 import { CodOrderCountsReader } from './infrastructure/cod-order-counts.reader';
 import { CodOrderProjector } from './infrastructure/cod-order.projector';
@@ -87,6 +89,8 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     CodOrderQueryService,
     CodOrderCountsReader,
     OrderSamples,
+    CodOrderAssignmentWriter,
+    CodOrderAssignmentReader,
   ],
   controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
   adminApiExtensions: {

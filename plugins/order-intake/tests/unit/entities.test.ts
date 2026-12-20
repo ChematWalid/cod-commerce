@@ -129,6 +129,40 @@ describe('order intake entities', () => {
     expect(indexes).toContainEqual({ columns: ['businessId', 'storeId', 'deviceId'], unique: true, where: undefined });
   });
 
+  it('adds the assignment columns nullable or with a constant default, so no row is rewritten (D4403)', () => {
+    // Arrange
+    const names = ['assignedAt', 'assignmentHops', 'assignmentFlagged', 'lastTouchedAt', 'lastTouchedById'];
+
+    // Act
+    const columns = getMetadataArgsStorage()
+      .columns.filter((column) => column.target === CodOrderEntity && names.includes(column.propertyName))
+      .map(({ propertyName, options }) => [
+        propertyName,
+        options.type,
+        options.nullable ?? false,
+        options.default as unknown,
+      ]);
+
+    // Assert
+    expect(columns).toEqual([
+      ['assignedAt', 'timestamptz', true, undefined],
+      ['assignmentHops', 'integer', false, 0],
+      ['assignmentFlagged', 'boolean', false, false],
+      ['lastTouchedAt', 'timestamptz', true, undefined],
+      ['lastTouchedById', 'integer', true, undefined],
+    ]);
+  });
+
+  it('declares the open assignee index for TypeORM to leave alone: its migration builds it concurrently (D4403)', () => {
+    // Act
+    const index = getMetadataArgsStorage().indices.find(
+      (entry) => entry.target === CodOrderEntity && entry.name === 'cod_order_open_assignee',
+    );
+
+    // Assert
+    expect(index?.synchronize).toBe(false);
+  });
+
   it('references an item to its order with the whole scope', () => {
     // Act
     const joins = getMetadataArgsStorage().joinColumns.filter((join) => join.target === CodOrderItemEntity);

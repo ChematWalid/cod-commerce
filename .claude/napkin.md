@@ -83,6 +83,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: write `.thing:dir(rtl)`, which reads the store's own `dir` on the locale root.
 10. **[2026-12-04] Hand-written migrations drift; `migration:generate` needs a DB at HEAD's schema**
     Do instead: from `apps/server`, a throwaway script `createDatabase(name)` (tests/e2e/support/test-database) → `runMigrations(buildVendureConfig(env,'migrate'))` → `generateMigration` + `normalizeGeneratedMigration`, then re-run to see "No changes". A unique `@Index(['businessId'])` on a `TenantEntity` collides with its inherited plain index name: give it an explicit name. An index on a hot table goes in its own migration with `transaction = false` + `CONCURRENTLY` (ADR 0016 §5), but its `down` stays plain: TypeORM's undo always wraps `down` in a transaction.
+    Run the script with `TS_NODE_PREFER_TS_EXTS=true` (2026-12-20): ts-node otherwise resolves `./levels` in `packages/shared/src/spam` to `levels.json` and the shared package crashes on load.
 
 ## User Directives
 

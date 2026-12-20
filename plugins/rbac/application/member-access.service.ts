@@ -1,4 +1,4 @@
-import { ACTIVITY_ACTIONS, ACTIVITY_ENTITY_TYPES, type TenantScope } from '@cod/shared';
+import { ACTIVITY_ACTIONS, ACTIVITY_ENTITY_TYPES, type PermissionKey, type TenantScope } from '@cod/shared';
 import type { BusinessRole, MemberAssignment } from '../domain/business-role';
 import type { MemberStoreAccess } from '../domain/constants';
 import { MemberNotFoundError, MemberSuspendedError } from '../domain/errors';
@@ -140,6 +140,14 @@ export class MemberAccessService {
   /** The name of every role of the business, by role id. Team names the roles of invitations and snapshots (D204). */
   async roleNames(ctx: OperationContext, scope: TenantScope): Promise<ReadonlyMap<string, string>> {
     return new Map((await this.ports.roles.all(ctx, scope)).map((role) => [role.id as string, role.name]));
+  }
+
+  /** The permission keys of every role of the business, by role id: who may see orders (distribution, D4408, R3). */
+  async rolePermissions(
+    ctx: OperationContext,
+    scope: TenantScope,
+  ): Promise<ReadonlyMap<string, readonly PermissionKey[]>> {
+    return new Map((await this.ports.roles.all(ctx, scope)).map((role) => [role.id as string, role.permissions]));
   }
 
   /**
