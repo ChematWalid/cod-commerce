@@ -13,6 +13,9 @@ export const ORDER_OPS_ENTRY = '^plugins/order-ops/index[.]ts$';
 /** The team entry point that exposes its module and the business-scoped assignable members reader (P4.S4, D4422). */
 export const TEAM_ENTRY = '^plugins/team/index[.]ts$';
 
+/** The entries of the order lane that other plugins may import (spam, order-ops, team), for `no-cross-plugin-internals`. */
+export const ORDER_LANE_ENTRY_ALLOW: readonly string[] = [SPAM_ENTRY, ORDER_OPS_ENTRY, TEAM_ENTRY];
+
 /** The adapters-only rules of the order lanes' entries, beside `rules.ts` so it stays within its size limit. */
 export const ORDER_LANE_ENTRY_RULES: IForbiddenRuleType[] = [
   featureEntryInfraOnly(
