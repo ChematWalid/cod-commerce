@@ -1,6 +1,7 @@
 import { normalForMatch } from '../../collections/text-normal';
 import { isSnowflake } from '../../ids/snowflake';
 import { buyerPhoneSchema } from '../../phone/phone';
+import { MASK_MARK } from '../phone-mask';
 import { SPAM_RULE_LIMITS, type SpamRuleValueDescriptor } from './files';
 
 /**
@@ -90,6 +91,7 @@ function textListIssue(value: unknown, each: (text: string) => SpamRuleIssue | n
 
 const shapeIssue = (text: string): SpamRuleIssue | null => {
   if (normalForMatch(text) === '') return issue(SPAM_RULE_ISSUES.EMPTY_VALUE);
+  if (text.includes(MASK_MARK)) return issue(SPAM_RULE_ISSUES.INVALID_VALUE);
   if (text.length > maxValueChars) return issue(SPAM_RULE_ISSUES.VALUE_TOO_LONG, { max: maxValueChars });
   return null;
 };
