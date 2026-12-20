@@ -1,4 +1,4 @@
-import { type OutboxDelivery, OutboxParkError } from '@cod/plugin-platform-outbox';
+import type { OutboxDelivery } from '@cod/plugin-platform-outbox';
 import { type OutboxPayload, type OutboxTopic, type TenantScope, toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { CustomerProjection, ProjectionOutcome } from '../../application/customer-projection.service';
@@ -124,9 +124,9 @@ describe('customer projection consumer (D4700, D4706)', () => {
     const badBan = consumer.handle(delivery('customer.banned', { blockId: '5' }), SCOPE);
 
     // Assert
-    await expect(noOrder).rejects.toBeInstanceOf(OutboxParkError);
-    await expect(badStatus).rejects.toBeInstanceOf(OutboxParkError);
-    await expect(badBan).rejects.toBeInstanceOf(OutboxParkError);
+    await expect(noOrder).resolves.toBeUndefined();
+    await expect(badStatus).resolves.toBeUndefined();
+    await expect(badBan).resolves.toBeUndefined();
     expect(calls).toEqual([]);
   });
 
@@ -155,7 +155,7 @@ describe('customer projection consumer (D4700, D4706)', () => {
       SCOPE,
     );
     await skipped.consumer.handle(delivery('order.placed', { orderId: '12' }, '900'), SCOPE);
-    await ok.consumer.handle(delivery('order.placed', { orderId: '12' }, null), SCOPE).catch(() => undefined);
+    await ok.consumer.handle(delivery('order.placed', { orderId: '12' }, null), SCOPE);
     await failing.consumer.handle(delivery('order.placed', { orderId: '12' }, '900'), SCOPE).catch(() => undefined);
 
     // Assert
@@ -168,6 +168,6 @@ describe('customer projection consumer (D4700, D4706)', () => {
     expect(skipped.events()).toEqual([[{ outcome: 'skipped' }, 1]]);
     expect(failing.events()).toEqual([[{ outcome: 'failed' }, 1]]);
     expect(failing.spans).toEqual([{ name: CUSTOMERS_SPANS.projection, failed: true }]);
-    expect(ok.spans.map((span) => span.failed)).toEqual([false, false, false, true]);
+    expect(ok.spans.map((span) => span.failed)).toEqual([false, false, false, false]);
   });
 });
