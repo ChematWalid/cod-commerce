@@ -57,10 +57,12 @@ export async function until<T>(
 }
 
 /**
- * Deliveries of the fixture's own consumers: other plugins' consumers (e.g. `customers-projection` on `order.placed`)
- * subscribe to the same real topics and add deliveries the counts below do not model. They still count as open.
+ * Deliveries of the fixture's own consumers: other plugins' consumers (e.g. `customers-projection` and
+ * `distribution-assign` on `order.placed`) subscribe to the same real topics and add deliveries the counts below do
+ * not model. The fixture's events carry synthetic payloads, so `distribution-assign` parks them for good: they are
+ * neither counted nor waited for.
  */
-export const FIXTURE_DELIVERIES_SQL = `"consumer" <> 'customers-projection'`;
+export const FIXTURE_DELIVERIES_SQL = `"consumer" NOT IN ('customers-projection', 'distribution-assign')`;
 
 /**
  * The rows still open across the whole chain, read in ONE statement so they come from one snapshot. Read one table at a
@@ -68,7 +70,7 @@ export const FIXTURE_DELIVERIES_SQL = `"consumer" <> 'customers-projection'`;
  * they existed and the event count after it stopped being `pending`.
  */
 export const SETTLED_SQL = `SELECT
-    (SELECT count(*)::int FROM "outbox_delivery" WHERE "status" <> 'done') AS "openDeliveries",
+    (SELECT count(*)::int FROM "outbox_delivery" WHERE "status" <> 'done' AND "consumer" <> 'distribution-assign') AS "openDeliveries",
     (SELECT count(*)::int FROM "outbox_delivery" WHERE ${FIXTURE_DELIVERIES_SQL}) AS "deliveries",
     (SELECT count(*)::int FROM "inbound_webhook" WHERE "status" <> 'processed') AS "openWebhooks",
     (SELECT count(*)::int FROM "inbound_webhook") AS "webhooks",
