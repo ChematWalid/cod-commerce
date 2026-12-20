@@ -1,14 +1,26 @@
 import { ACTIVITY_ACTIONS, customerExportQuerySchema, customerListQuerySchema } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { CustomerListService } from '../../application/customer-list.service';
-import { CustomerPhoneSearchForbiddenError, CustomersForbiddenError } from '../../domain/errors';
+import {
+  CustomerPhoneSearchForbiddenError,
+  CustomersForbiddenError,
+  CustomerStandingForbiddenError,
+} from '../../domain/errors';
+import { buyerBansFake } from '../fakes/buyer-bans';
 import { aCaller, aRecord, listWorld, S1, S2 } from '../fakes/customer-records';
 
 const listQuery = (query: Record<string, string> = {}) => customerListQuerySchema.parse(query);
 const exportQuery = (query: Record<string, string> = {}) => customerExportQuerySchema.parse(query);
 
 const serviceOf = (world: ReturnType<typeof listWorld>) =>
-  new CustomerListService({ customers: world.customers, activity: world.activity, files: world.files });
+  new CustomerListService({
+    customers: world.customers,
+    activity: world.activity,
+    files: world.files,
+    bans: buyerBansFake(),
+  });
+
+const BOTH = [S1, S2];
 
 describe('customers list (D4703, D4708, D4710)', () => {
   it('masks the phone of a caller without view-phone on every store, and shows it with it', async () => {
@@ -87,6 +99,42 @@ describe('customers list (D4703, D4708, D4710)', () => {
       limit: 20,
     });
     expect(page).toMatchObject({ page: 3, limit: 20, total: 1 });
+  });
+});
+
+describe('customers ban standing (D4718)', () => {
+  it('omits the standing and refuses the Blocked tab for a caller without spam view or ban authority everywhere', async () => {
+    // Arrange
+    const world = listWorld([aRecord({ isBanned: true })]);
+    const service = serviceOf(world);
+    const oneStoreSpam = aCaller({ view: BOTH, spamView: [S1], spamManage: BOTH });
+
+    // Act
+    const page = await service.list(oneStoreSpam, listQuery());
+    const blocked = service.list(oneStoreSpam, listQuery({ view: 'blocked' }));
+    const file = service.export(oneStoreSpam, exportQuery({ view: 'blocked' }));
+    await service.export(oneStoreSpam, exportQuery());
+
+    // Assert
+    expect(page.items[0]).not.toHaveProperty('isBanned');
+    expect(page.standingVisible).toBe(false);
+    await expect(blocked).rejects.toBeInstanceOf(CustomerStandingForbiddenError);
+    await expect(file).rejects.toBeInstanceOf(CustomerStandingForbiddenError);
+    expect(world.written[0]?.rows[0]?.at(-1)).toBe('');
+  });
+
+  it('shows the standing to a spam viewer on every store and to a caller with ban authority', async () => {
+    // Arrange
+    const world = listWorld([aRecord({ isBanned: true })]);
+    const service = serviceOf(world);
+
+    // Act
+    const viewer = await service.list(aCaller({ view: [S1], spamView: BOTH }), listQuery({ view: 'blocked' }));
+    const banner = await service.list(aCaller({ view: [S1], spamManage: BOTH, viewPhone: BOTH }), listQuery());
+
+    // Assert
+    expect([viewer.items[0]?.isBanned, viewer.standingVisible]).toEqual([true, true]);
+    expect(banner.items[0]?.isBanned).toBe(true);
   });
 });
 

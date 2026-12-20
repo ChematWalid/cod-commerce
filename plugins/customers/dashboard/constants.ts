@@ -2,7 +2,6 @@ import { COD_ORDER_ROUTES, type PermissionKey } from '@cod/shared';
 
 /** What the page reads of the caller's grant to show or hide controls; the server checks every call again (D4703). */
 export const MANAGE_CUSTOMERS_KEY: PermissionKey = 'orders.customers.manage';
-export const SPAM_MANAGE_KEY: PermissionKey = 'orders.spam.manage';
 
 /** Query key prefix of every customers read; a write invalidates it whole. */
 export const CUSTOMERS_QUERY_KEY = ['customers'] as const;

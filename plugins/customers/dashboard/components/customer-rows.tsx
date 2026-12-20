@@ -30,7 +30,7 @@ function RowLink({ item }: { readonly item: CustomerListItemView }): ReactNode {
       aria-label={i18n._('customers.open-customer', { name: item.name ?? item.phone })}
       className="inline-flex min-h-11 items-center hover:underline focus-visible:underline"
     >
-      <CustomerIdentity name={item.name} phone={item.phone} isBanned={item.isBanned} />
+      <CustomerIdentity name={item.name} phone={item.phone} isBanned={item.isBanned === true} />
     </Link>
   );
 }

@@ -9,4 +9,5 @@ export const CUSTOMERS_PERMISSIONS = {
   manage: 'orders.customers.manage',
   viewPhone: 'orders.spam.view-phone',
   spamManage: 'orders.spam.manage',
+  spamView: 'orders.spam.view',
 } as const satisfies Record<string, PermissionKey>;

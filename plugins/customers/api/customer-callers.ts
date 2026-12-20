@@ -42,6 +42,7 @@ export class CustomerCallers {
         manage: storesHolding(ctx, stores, P.manage),
         viewPhone: storesHolding(ctx, stores, P.viewPhone),
         spamManage: storesHolding(ctx, stores, P.spamManage),
+        spamView: storesHolding(ctx, stores, P.spamView),
       },
     };
   }

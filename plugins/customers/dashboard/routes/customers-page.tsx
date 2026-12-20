@@ -104,6 +104,7 @@ export function CustomersPage(): ReactNode {
   const [state, setState] = useState<ListState>(INITIAL_LIST_STATE);
   const shown = useDeferredValue(state);
   const stores = useStores();
+  const standingVisible = useCustomers(listParamsOf(shown)).data?.standingVisible ?? true;
   const change = (next: Partial<ListState>): void => {
     setState((current) => ({ ...current, page: 1, ...next }));
   };
@@ -114,7 +115,7 @@ export function CustomersPage(): ReactNode {
       <PageLayout>
         <FullWidthPageBlock blockId={LIST_BLOCK_ID}>
           <div className="grid gap-4" aria-busy={shown !== state}>
-            <ListFilters state={state} stores={stores} onChange={change} />
+            <ListFilters state={state} stores={stores} standingVisible={standingVisible} onChange={change} />
             <ListBody
               state={shown}
               onClear={() => {

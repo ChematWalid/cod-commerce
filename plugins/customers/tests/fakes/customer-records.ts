@@ -41,7 +41,7 @@ export const aRecord = (overrides: Partial<CustomerRecord> = {}): CustomerRecord
 export function aCaller(grants: Partial<Omit<CustomerReach, 'businessStores'>> = {}): CustomerCaller {
   return {
     scope: A,
-    reach: { businessStores: [S1, S2], view: [], manage: [], viewPhone: [], spamManage: [], ...grants },
+    reach: { businessStores: [S1, S2], view: [], manage: [], viewPhone: [], spamManage: [], spamView: [], ...grants },
   };
 }
 

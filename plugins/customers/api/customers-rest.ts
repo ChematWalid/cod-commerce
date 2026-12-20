@@ -11,7 +11,12 @@ import {
 } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import type { z } from 'zod';
-import { CustomerNotFoundError, CustomerPhoneSearchForbiddenError, CustomersForbiddenError } from '../domain/errors';
+import {
+  CustomerNotFoundError,
+  CustomerPhoneSearchForbiddenError,
+  CustomersForbiddenError,
+  CustomerStandingForbiddenError,
+} from '../domain/errors';
 
 /**
  * The one error mapping of the customers REST API (§3a.8, copy of spam's): input that fails its schema is 400 with
@@ -43,7 +48,11 @@ function faultOf(error: unknown): InternalServerErrorException {
 
 /** The HTTP answer of a customers refusal, or null for an error that is not one. */
 function refusalOf(error: unknown): HttpException | null {
-  if (error instanceof CustomersForbiddenError || error instanceof CustomerPhoneSearchForbiddenError) {
+  if (
+    error instanceof CustomersForbiddenError ||
+    error instanceof CustomerPhoneSearchForbiddenError ||
+    error instanceof CustomerStandingForbiddenError
+  ) {
     return new ForbiddenException({ code: error.code });
   }
   if (error instanceof CustomerNotFoundError) return new NotFoundException({ code: error.code });

@@ -40,7 +40,7 @@ type DetailDeps = [
   OrderCancellerPort,
   CustomerTransactions,
   CustomerActivityPort,
-  CustomersSignals,
+  BuyerBanPort,
 ];
 
 /** What the block is built over, in `inject` order. */
@@ -65,9 +65,15 @@ export const CUSTOMERS_API_PROVIDERS: Provider[] = [
   { provide: CUSTOMER_EXPORT_FILES, useClass: CustomerExportFilesAdapter },
   {
     provide: CustomerListService,
-    useFactory: (customers: CustomerReadStore, activity: CustomerActivityPort, files: CustomerExportFilesPort) =>
-      new CustomerListService({ customers, activity, files }),
-    inject: [CUSTOMER_READS, CUSTOMER_ACTIVITY, CUSTOMER_EXPORT_FILES],
+    useFactory: (
+      ...[customers, activity, files, bans]: [
+        CustomerReadStore,
+        CustomerActivityPort,
+        CustomerExportFilesPort,
+        BuyerBanPort,
+      ]
+    ) => new CustomerListService({ customers, activity, files, bans }),
+    inject: [CUSTOMER_READS, CUSTOMER_ACTIVITY, CUSTOMER_EXPORT_FILES, BUYER_BANS],
   },
   {
     provide: BuyerStandings,
@@ -78,9 +84,17 @@ export const CUSTOMERS_API_PROVIDERS: Provider[] = [
   { provide: ORDER_CANCELS, useClass: OrderOpsCanceller },
   {
     provide: CustomerDetailService,
-    useFactory: (...[customers, orders, reach, cancels, transactions, activity]: DetailDeps) =>
-      new CustomerDetailService({ customers, orders, reach, cancels, transactions, activity }),
-    inject: [CUSTOMER_READS, BUYER_ORDERS, ORDER_REACH, ORDER_CANCELS, CUSTOMER_TRANSACTIONS, CUSTOMER_ACTIVITY],
+    useFactory: (...[customers, orders, reach, cancels, transactions, activity, bans]: DetailDeps) =>
+      new CustomerDetailService({ customers, orders, reach, cancels, transactions, activity, bans }),
+    inject: [
+      CUSTOMER_READS,
+      BUYER_ORDERS,
+      ORDER_REACH,
+      ORDER_CANCELS,
+      CUSTOMER_TRANSACTIONS,
+      CUSTOMER_ACTIVITY,
+      BUYER_BANS,
+    ],
   },
   {
     provide: CustomerBlockService,

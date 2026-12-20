@@ -494,3 +494,7 @@ msgstr "Check the filters and try again."
 #. js-lingui-explicit-id
 msgid "customers.error-phone-search"
 msgstr "Searching by phone needs permission to see phone numbers. Search by name instead."
+
+#. js-lingui-explicit-id
+msgid "customers.error-standing"
+msgstr "Only members who may see blocked numbers on every store can use this tab."

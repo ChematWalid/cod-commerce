@@ -17,8 +17,6 @@ import { dayOf, nameOf, REASON_LABEL_IDS, telUrlOf, whatsappUrlOf } from '../mod
 
 interface HeaderProps {
   readonly customer: CustomerDetailView;
-  readonly canBlock: boolean;
-  readonly canUnblock: boolean;
   readonly busy: boolean;
   readonly onBlock: () => void;
   readonly onUnblock: () => void;
@@ -45,16 +43,19 @@ function Title({ customer }: { readonly customer: CustomerDetailView }): ReactNo
       )}
       {customer.isBanned && (
         <Badge variant="destructive" className="w-fit">
-          {customer.banReason === null
-            ? i18n._('customers.badge-blocked')
-            : i18n._('customers.badge-blocked-reason', { reason: i18n._(REASON_LABEL_IDS[customer.banReason]) })}
+          {customer.banReason
+            ? i18n._('customers.badge-blocked-reason', { reason: i18n._(REASON_LABEL_IDS[customer.banReason]) })
+            : i18n._('customers.badge-blocked')}
         </Badge>
       )}
     </div>
   );
 }
 
-/** More actions: Copy phone (only when the API let the viewer see it) and Block or Unblock; rare actions live here. */
+/**
+ * More actions: Copy phone (only when the API let the viewer see it) and Block or Unblock (only when the API says the
+ * viewer may); rare actions live here.
+ */
 function MoreActions(props: HeaderProps): ReactNode {
   const { i18n } = useLingui();
   const { customer } = props;
@@ -68,7 +69,7 @@ function MoreActions(props: HeaderProps): ReactNode {
       },
     );
   };
-  if (!customer.phoneVisible && !props.canBlock && !props.canUnblock) return null;
+  if (!customer.phoneVisible && !customer.mayBlock) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" disabled={props.busy} />}>
@@ -76,10 +77,10 @@ function MoreActions(props: HeaderProps): ReactNode {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {customer.phoneVisible && <DropdownMenuItem onClick={copy}>{i18n._('customers.copy-phone')}</DropdownMenuItem>}
-        {customer.isBanned && props.canUnblock && (
+        {customer.isBanned === true && customer.mayBlock && (
           <DropdownMenuItem onClick={props.onUnblock}>{i18n._('customers.unblock')}</DropdownMenuItem>
         )}
-        {!customer.isBanned && props.canBlock && (
+        {customer.isBanned === false && customer.mayBlock && (
           <DropdownMenuItem variant="destructive" onClick={props.onBlock}>
             {i18n._('customers.block')}
           </DropdownMenuItem>

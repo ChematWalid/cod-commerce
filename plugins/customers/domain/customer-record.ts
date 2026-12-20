@@ -64,12 +64,18 @@ export function searchOf(search: string | undefined): Pick<CustomerQuery, 'phone
 export const phoneFor = (phoneE164: string, seesPhone: boolean): string =>
   seesPhone ? phoneE164 : maskPhone(phoneE164);
 
-/** A list row of `record`. */
-export function listItemOf(record: CustomerRecord, seesPhone: boolean): CustomerListItemView {
+/** What the caller may see of a record: the full phone (D4703) and the ban standing (D4718). */
+export interface CustomerSight {
+  readonly phone: boolean;
+  readonly standing: boolean;
+}
+
+/** A list row of `record`, the standing omitted unless the caller may see it. */
+export function listItemOf(record: CustomerRecord, sees: CustomerSight): CustomerListItemView {
   return {
     id: record.id,
     name: record.name,
-    phone: phoneFor(record.phoneE164, seesPhone),
+    phone: phoneFor(record.phoneE164, sees.phone),
     wilayaCode: record.wilayaCode,
     communeOns: record.communeOns,
     ordersCount: record.ordersCount,
@@ -77,6 +83,6 @@ export function listItemOf(record: CustomerRecord, seesPhone: boolean): Customer
     returnedCount: record.returnedCount,
     spent: record.spent,
     lastOrderAt: record.lastOrderAt?.toISOString() ?? null,
-    isBanned: record.isBanned,
+    ...(sees.standing ? { isBanned: record.isBanned } : {}),
   };
 }

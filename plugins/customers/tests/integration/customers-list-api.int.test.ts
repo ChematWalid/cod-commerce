@@ -125,6 +125,24 @@ describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
     expect([byPhone, byName]).toEqual([[ids['s2']], [ids['shared']]]);
   });
 
+  it('hides the ban standing and refuses the Blocked tab without spam view or ban authority everywhere (D4718)', async () => {
+    // Arrange
+    const { a } = suite.fixtures;
+    await suite.kit.signInAsMember(a, ['orders.customers.view', 'orders.spam.view'], [a.stores[0]]);
+
+    // Act
+    const page = await suite.kit.rest('GET', '/customers');
+    const blocked = await suite.kit.rest('GET', '/customers?view=blocked');
+    await suite.kit.signInAsMember(a, ['orders.customers.view', 'orders.spam.view']);
+    const viewer = await suite.kit.rest('GET', '/customers?view=blocked');
+
+    // Assert
+    expect(itemsOf(page.body).every((item) => !('isBanned' in item))).toBe(true);
+    expect(page.body).toMatchObject({ standingVisible: false });
+    expect([blocked.status, codeOf(blocked.body)]).toEqual([403, 'customers.standing-forbidden']);
+    expect(itemsOf(viewer.body).map((item) => item.id)).toEqual([ids['banned']]);
+  });
+
   it('exports the same filter as CSV, masked and guarded, and records the count only', async () => {
     // Arrange
     const { a } = suite.fixtures;

@@ -10,15 +10,13 @@ import { AddressesSection, ContactSection, NoteSection } from '../components/det
 import { KpiTiles } from '../components/kpi-tiles';
 import { LoadError, LoadingRows } from '../components/list-states';
 import { OrdersTable } from '../components/orders-table';
-import { CUSTOMERS_PATH, DETAIL_BLOCK_ID, DETAIL_PAGE_ID, MANAGE_CUSTOMERS_KEY, SPAM_MANAGE_KEY } from '../constants';
+import { CUSTOMERS_PATH, DETAIL_BLOCK_ID, DETAIL_PAGE_ID, MANAGE_CUSTOMERS_KEY } from '../constants';
 import { nameOf } from '../model/view';
 import { useCustomer, useCustomersWrite } from '../queries';
 
-/** What the caller may do here, from the grant on the active store; the server checks every write again. */
-function useAbilities(): { readonly canManage: boolean; readonly canBan: boolean } {
-  const held = useHeldPermissions(useStoreScope(useActiveStore()));
-  const canManage = held.has(MANAGE_CUSTOMERS_KEY);
-  return { canManage, canBan: canManage && held.has(SPAM_MANAGE_KEY) };
+/** Whether the note is editable, from the grant on the active store; the server checks every write again. */
+function useCanManage(): boolean {
+  return useHeldPermissions(useStoreScope(useActiveStore())).has(MANAGE_CUSTOMERS_KEY);
 }
 
 /** The block flow: the dialog's open state, the write and the summary it answered. */
@@ -85,25 +83,18 @@ function Records(props: { readonly customer: CustomerDetailView; readonly canMan
 
 /** The loaded customer: header, KPIs, records and the block dialog. */
 function CustomerBody({ customer }: { readonly customer: CustomerDetailView }): ReactNode {
-  const { canManage, canBan } = useAbilities();
+  const canManage = useCanManage();
   const blocking = useBlocking(customer.id);
   return (
     <>
-      <DetailHeader
-        customer={customer}
-        canBlock={canBan}
-        canUnblock={canBan}
-        busy={blocking.pending}
-        onBlock={blocking.start}
-        onUnblock={blocking.unblock}
-      />
+      <DetailHeader customer={customer} busy={blocking.pending} onBlock={blocking.start} onUnblock={blocking.unblock} />
       <KpiTiles kpis={customer.kpis} />
       <Records customer={customer} canManage={canManage} />
       <BlockDialog
         name={nameOf(customer.name) ?? customer.phone}
         open={blocking.open}
-        ordersPlaced={customer.block.ordersPlaced}
-        cancellable={customer.block.cancellable}
+        ordersPlaced={customer.block?.ordersPlaced ?? 0}
+        cancellable={customer.block?.cancellable ?? 0}
         pending={blocking.pending}
         result={blocking.result}
         onConfirm={blocking.block}

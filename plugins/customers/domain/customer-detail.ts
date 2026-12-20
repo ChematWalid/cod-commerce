@@ -6,7 +6,7 @@ import {
   type CustomerOrderView,
   kpisOf,
 } from '@cod/shared';
-import { type CustomerRecord, phoneFor } from './customer-record';
+import { type CustomerRecord, type CustomerSight, phoneFor } from './customer-record';
 import type { BuyerOrder, BuyerOrderPage } from './customer-row';
 
 /** The detail's parts read from orders: the tables and addresses within the viewer's order reach, the block counts. */
@@ -32,8 +32,23 @@ export const orderPageOf = (page: BuyerOrderPage): CustomerOrderPage => ({
   total: page.total,
 });
 
-/** The detail of `record` (D4703): KPIs from the business-wide counters, the phone as the viewer may see it. */
-export function detailOf(record: CustomerRecord, seesPhone: boolean, parts: CustomerOrderParts): CustomerDetailView {
+/** The ban columns of `record` as the API answers them. */
+const standingOf = (record: CustomerRecord) => ({
+  isBanned: record.isBanned,
+  banReason: record.banReason,
+  bannedAt: iso(record.bannedAt),
+});
+
+/**
+ * The detail of `record` (D4703): KPIs from the business-wide counters, the phone as the viewer may see it, the
+ * standing only for a viewer who may learn it (D4718).
+ */
+export function detailOf(
+  record: CustomerRecord,
+  sees: CustomerSight & { readonly block: boolean },
+  parts: CustomerOrderParts,
+): CustomerDetailView {
+  const seesPhone = sees.phone;
   return {
     id: record.id,
     name: record.name,
@@ -45,9 +60,8 @@ export function detailOf(record: CustomerRecord, seesPhone: boolean, parts: Cust
     lastOrderAt: iso(record.lastOrderAt),
     kpis: kpisOf({ ...record, lastReturnedAt: iso(record.lastReturnedAt) }),
     internalNote: record.internalNote,
-    isBanned: record.isBanned,
-    banReason: record.banReason,
-    bannedAt: iso(record.bannedAt),
+    ...(sees.standing ? standingOf(record) : {}),
+    mayBlock: sees.block,
     ...parts,
   };
 }

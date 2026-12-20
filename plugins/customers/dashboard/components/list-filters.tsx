@@ -32,6 +32,8 @@ export interface ListFiltersProps {
   readonly state: ListState;
   readonly stores: readonly { readonly id: string; readonly name: string }[];
   readonly onChange: (change: Partial<ListState>) => void;
+  /** False once the API said the caller may not learn ban standings: the Blocked tab is hidden (D4718). */
+  readonly standingVisible: boolean;
 }
 
 interface Choice {
@@ -74,8 +76,8 @@ function ChoiceSelect(props: {
   );
 }
 
-/** The five tabs; a tab sets the view and returns to page one. */
-function ViewTabs({ state, onChange }: ListFiltersProps): ReactNode {
+/** The tabs, Blocked only when the API shows standings; a tab sets the view and returns to page one. */
+function ViewTabs({ state, onChange, standingVisible }: ListFiltersProps): ReactNode {
   const { i18n } = useLingui();
   return (
     <Tabs
@@ -85,7 +87,7 @@ function ViewTabs({ state, onChange }: ListFiltersProps): ReactNode {
       }}
     >
       <TabsList className="h-auto flex-wrap justify-start">
-        {CUSTOMER_VIEWS.map((view) => (
+        {CUSTOMER_VIEWS.filter((view) => standingVisible || view !== 'blocked').map((view) => (
           <TabsTrigger key={view} value={view} className="min-h-11">
             {i18n._(VIEW_LABEL_IDS[view])}
           </TabsTrigger>

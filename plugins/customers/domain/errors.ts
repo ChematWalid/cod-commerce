@@ -26,3 +26,12 @@ export class CustomerPhoneSearchForbiddenError extends DomainError {
     super('A masked viewer cannot search by phone');
   }
 }
+
+/** The Blocked filter from a caller who may not learn ban standings (403, D4718). */
+export class CustomerStandingForbiddenError extends DomainError {
+  readonly code = CUSTOMERS_ERROR_CODES.STANDING_FORBIDDEN;
+
+  constructor() {
+    super('The caller may not learn ban standings');
+  }
+}

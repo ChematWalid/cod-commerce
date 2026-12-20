@@ -57,17 +57,21 @@ export interface CustomerDetailView {
   readonly lastOrderAt: string | null;
   readonly kpis: CustomerKpis;
   readonly internalNote: string;
-  readonly isBanned: boolean;
-  readonly banReason: SpamBlockReason | null;
-  readonly bannedAt: string | null;
+  /** The ban standing; absent for a caller who may not learn it (D4718). */
+  readonly isBanned?: boolean;
+  readonly banReason?: SpamBlockReason | null;
+  readonly bannedAt?: string | null;
+  /** Whether the caller may block or unblock this customer, as the block endpoint decides (D4704). */
+  readonly mayBlock: boolean;
   readonly inProgress: CustomerOrderPage;
   readonly orders: CustomerOrderPage & { readonly page: number; readonly limit: number };
   readonly addresses: readonly CustomerAddressView[];
   /**
    * The block dialog's counts (D4705): the buyer's orders not shipped yet, business-wide ("the N orders already
-   * placed stay as they are"), and how many of them the caller may cancel (its `orders.cancel` reach).
+   * placed stay as they are"), and how many of them the caller may cancel (its `orders.cancel` reach); null unless
+   * `mayBlock`.
    */
-  readonly block: { readonly ordersPlaced: number; readonly cancellable: number };
+  readonly block: { readonly ordersPlaced: number; readonly cancellable: number } | null;
 }
 
 /** `POST /customers/:id/unblock`: whether a ban was lifted. */

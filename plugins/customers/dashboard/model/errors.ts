@@ -16,6 +16,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [CUSTOMERS_ERROR_CODES.FORBIDDEN]: 'customers.error-forbidden',
   [CUSTOMERS_ERROR_CODES.INVALID_INPUT]: 'customers.error-invalid',
   [CUSTOMERS_ERROR_CODES.PHONE_SEARCH_FORBIDDEN]: 'customers.error-phone-search',
+  [CUSTOMERS_ERROR_CODES.STANDING_FORBIDDEN]: 'customers.error-standing',
 };
 
 /** The message that says what went wrong; any other failure reads as generic. */

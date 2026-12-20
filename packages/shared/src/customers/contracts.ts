@@ -114,6 +114,7 @@ export const CUSTOMERS_ERROR_CODES = {
   FORBIDDEN: 'customers.forbidden',
   NOT_FOUND: 'customers.not-found',
   PHONE_SEARCH_FORBIDDEN: 'customers.phone-search-forbidden',
+  STANDING_FORBIDDEN: 'customers.standing-forbidden',
 } as const;
 
 /**
@@ -132,7 +133,8 @@ export interface CustomerListItemView {
   /** In whole DZD, delivered orders only. */
   readonly spent: number;
   readonly lastOrderAt: string | null;
-  readonly isBanned: boolean;
+  /** Absent for a caller who may not learn ban standings (D4718). */
+  readonly isBanned?: boolean;
 }
 
 /** `GET /customers`: one offset page and how many customers match. */
@@ -141,6 +143,8 @@ export interface CustomerListPage {
   readonly total: number;
   readonly page: number;
   readonly limit: number;
+  /** Whether the caller may learn ban standings, the Blocked tab included (D4718). */
+  readonly standingVisible: boolean;
 }
 
 /** What a block answers (D4705): whether this call made the ban, and how the unshipped orders fared. */

@@ -10,11 +10,11 @@ import {
   UNSHIPPED_STATES,
 } from '@cod/shared';
 import { detailOf, type CustomerOrderParts, orderPageOf } from '../domain/customer-detail';
-import { type CustomerCaller, seesPhones } from '../domain/customer-reach';
+import { banAuthorityOf, type CustomerCaller, mayBlockOf, seesPhones, seesStanding } from '../domain/customer-reach';
 import type { CustomerRecord } from '../domain/customer-record';
 import { CustomerNotFoundError } from '../domain/errors';
 import { customerWithin } from './customer-access';
-import type { BuyerOrdersPort, CustomerTransactions } from './ports/customer-projection.port';
+import type { BuyerBanPort, BuyerOrdersPort, CustomerTransactions } from './ports/customer-projection.port';
 import type {
   CustomerActivityPort,
   CustomerReadStore,
@@ -30,6 +30,8 @@ export interface CustomerDetailPorts {
   readonly cancels: Pick<OrderCancellerPort, 'cancelStoresOf'>;
   readonly transactions: CustomerTransactions;
   readonly activity: CustomerActivityPort;
+  /** Spam's ban rule: who may block, and so learn the standing (D4704, D4718). */
+  readonly bans: Pick<BuyerBanPort, 'mayBan'>;
 }
 
 /**
@@ -45,7 +47,11 @@ export class CustomerDetailService {
     const record = await customerWithin(this.ports.customers, caller, id, caller.reach.view);
     const stores = await this.ports.reach.fullStoresOf(caller.scope);
     const parts = await this.orderParts(caller, stores, record, query);
-    return detailOf(record, seesPhones(caller.reach), { ...parts, block: await this.blockCounts(caller, record) });
+    const { reach } = caller;
+    const mayBan = this.ports.bans.mayBan(banAuthorityOf(reach));
+    const block = mayBlockOf(reach, mayBan, record.storeIds);
+    const sees = { phone: seesPhones(reach), standing: seesStanding(reach, mayBan), block };
+    return detailOf(record, sees, { ...parts, block: block ? await this.blockCounts(caller, record) : null });
   }
 
   /** Sets the note and records the change (the field name, never the text). @throws CustomerNotFoundError */

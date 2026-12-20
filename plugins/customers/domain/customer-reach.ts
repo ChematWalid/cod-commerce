@@ -12,6 +12,7 @@ export interface CustomerReach {
   readonly manage: readonly StoreId[];
   readonly viewPhone: readonly StoreId[];
   readonly spamManage: readonly StoreId[];
+  readonly spamView: readonly StoreId[];
 }
 
 /** The caller of a customers use case: its business scope and its reach. */
@@ -62,3 +63,18 @@ export function requireGranted(granted: readonly StoreId[], storeId: string): St
   if (named === undefined) throw new CustomersForbiddenError();
   return named;
 }
+
+/**
+ * Whether the caller may learn a ban standing (`isBanned`, its reason and date, the Blocked tab): spam's facade keeps it
+ * from a one-store or masked caller, so only one holding ban authority (`mayBan`) or `orders.spam.view` on every
+ * store sees it (D4718).
+ */
+export const seesStanding = (reach: CustomerReach, mayBan: boolean): boolean =>
+  mayBan || coversBusiness(reach, reach.spamView);
+
+/**
+ * Whether the caller may block or unblock a customer who ordered in `storeIds`, the block endpoint's own rule:
+ * `orders.customers.manage` on one of those stores and spam's ban authority (`mayBan`).
+ */
+export const mayBlockOf = (reach: CustomerReach, mayBan: boolean, storeIds: readonly string[]): boolean =>
+  mayBan && reach.manage.length > 0 && isWithin(reachStoresOf(reach, reach.manage), storeIds);
