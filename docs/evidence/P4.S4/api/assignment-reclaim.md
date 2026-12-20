@@ -86,7 +86,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"1db-coS7etW/Au7/7rRLJ8IGEvMkFdo"
-date: Sun, 20 Dec 2026 08:47:31 GMT
+date: Sun, 20 Dec 2026 09:42:52 GMT
 
 {
   "mode": "evenly",
@@ -171,14 +171,14 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"613-8XgCllSMPVGh/NRG5zDnCOzo5uQ"
-date: Sun, 20 Dec 2026 08:47:31 GMT
+etag: W/"613-pPCFwMu1zfw4KIMosC4Q/qaZp1Q"
+date: Sun, 20 Dec 2026 09:42:52 GMT
 
 {
   "id": "<ORDER_O2>",
   "storeId": "<STORE_DEMO>",
   "orderNumber": "#00000002",
-  "createdAt": "2026-12-20T08:47:01.566Z",
+  "createdAt": "2026-12-20T09:42:22.916Z",
   "status": "pending",
   "customStatus": null,
   "isSpam": false,
@@ -231,10 +231,10 @@ date: Sun, 20 Dec 2026 08:47:31 GMT
     "ruleId": null,
     "hops": 0,
     "flagged": false,
-    "assignedAt": "2026-12-20T08:47:02.108Z",
+    "assignedAt": "2026-12-20T09:42:23.809Z",
     "history": [
       {
-        "at": "2026-12-20T08:47:02.110Z",
+        "at": "2026-12-20T09:42:23.813Z",
         "fromAssigneeId": null,
         "toAssigneeId": "10",
         "how": "auto",
@@ -304,7 +304,7 @@ HTTP/1.1 200 OK
 cache-control: no-store
 content-type: application/json; charset=utf-8
 etag: W/"2f-wN1hl7TSDKwm/T192hV+CnVSC6o"
-date: Sun, 20 Dec 2026 08:47:32 GMT
+date: Sun, 20 Dec 2026 09:42:53 GMT
 
 {
   "data": {
@@ -324,14 +324,14 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6c1-c8Q3cftNu7gexsjlbiaw6WRqmmg"
-date: Sun, 20 Dec 2026 08:47:35 GMT
+etag: W/"6c1-+a7H7cxjZdUYUUHvkJOw3xCCiiA"
+date: Sun, 20 Dec 2026 09:43:03 GMT
 
 {
   "id": "<ORDER_O2>",
   "storeId": "<STORE_DEMO>",
   "orderNumber": "#00000002",
-  "createdAt": "2026-12-20T08:47:01.566Z",
+  "createdAt": "2026-12-20T09:42:22.916Z",
   "status": "pending",
   "customStatus": null,
   "isSpam": false,
@@ -384,10 +384,10 @@ date: Sun, 20 Dec 2026 08:47:35 GMT
     "ruleId": null,
     "hops": 1,
     "flagged": false,
-    "assignedAt": "2026-12-20T08:47:34.667Z",
+    "assignedAt": "2026-12-20T09:43:01.534Z",
     "history": [
       {
-        "at": "2026-12-20T08:47:34.669Z",
+        "at": "2026-12-20T09:43:01.536Z",
         "fromAssigneeId": "10",
         "toAssigneeId": "2",
         "how": "auto",
@@ -396,7 +396,7 @@ date: Sun, 20 Dec 2026 08:47:35 GMT
         "actorId": null
       },
       {
-        "at": "2026-12-20T08:47:02.110Z",
+        "at": "2026-12-20T09:42:23.813Z",
         "fromAssigneeId": null,
         "toAssigneeId": "10",
         "how": "auto",
@@ -470,7 +470,7 @@ HTTP/1.1 200 OK
 cache-control: no-store
 content-type: application/json; charset=utf-8
 etag: W/"2f-wN1hl7TSDKwm/T192hV+CnVSC6o"
-date: Sun, 20 Dec 2026 08:47:35 GMT
+date: Sun, 20 Dec 2026 09:43:03 GMT
 
 {
   "data": {
@@ -490,14 +490,14 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"750-jEIhnQnyJFpoQb6iXfZ/cGi72UM"
-date: Sun, 20 Dec 2026 08:47:45 GMT
+etag: W/"750-Ly2VU4gHwka0A5IbFTAHYdCPry4"
+date: Sun, 20 Dec 2026 09:43:13 GMT
 
 {
   "id": "<ORDER_O2>",
   "storeId": "<STORE_DEMO>",
   "orderNumber": "#00000002",
-  "createdAt": "2026-12-20T08:47:01.566Z",
+  "createdAt": "2026-12-20T09:42:22.916Z",
   "status": "pending",
   "customStatus": null,
   "isSpam": false,
@@ -550,10 +550,10 @@ date: Sun, 20 Dec 2026 08:47:45 GMT
     "ruleId": null,
     "hops": 2,
     "flagged": true,
-    "assignedAt": "2026-12-20T08:47:44.647Z",
+    "assignedAt": "2026-12-20T09:43:11.481Z",
     "history": [
       {
-        "at": "2026-12-20T08:47:44.649Z",
+        "at": "2026-12-20T09:43:11.483Z",
         "fromAssigneeId": "2",
         "toAssigneeId": "10",
         "how": "auto",
@@ -562,7 +562,7 @@ date: Sun, 20 Dec 2026 08:47:45 GMT
         "actorId": null
       },
       {
-        "at": "2026-12-20T08:47:34.669Z",
+        "at": "2026-12-20T09:43:01.536Z",
         "fromAssigneeId": "10",
         "toAssigneeId": "2",
         "how": "auto",
@@ -571,7 +571,7 @@ date: Sun, 20 Dec 2026 08:47:45 GMT
         "actorId": null
       },
       {
-        "at": "2026-12-20T08:47:02.110Z",
+        "at": "2026-12-20T09:42:23.813Z",
         "fromAssigneeId": null,
         "toAssigneeId": "10",
         "how": "auto",

@@ -12,7 +12,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"1bd-CchJbGaJOGc2UKYEzjKfvW3dZec"
-date: Sun, 20 Dec 2026 08:46:48 GMT
+date: Sun, 20 Dec 2026 09:42:13 GMT
 
 {
   "mode": "nobody",
@@ -168,7 +168,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"1dd-Jc62unahsWPa//uqJf9HYOWmrz4"
-date: Sun, 20 Dec 2026 08:46:48 GMT
+date: Sun, 20 Dec 2026 09:42:13 GMT
 
 {
   "mode": "evenly",
@@ -254,7 +254,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"1dd-Jc62unahsWPa//uqJf9HYOWmrz4"
-date: Sun, 20 Dec 2026 08:46:48 GMT
+date: Sun, 20 Dec 2026 09:42:13 GMT
 
 {
   "mode": "evenly",
@@ -414,7 +414,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"8a-7PO5PX8VzQuQHKYX32BOuCLXHt8"
-date: Sun, 20 Dec 2026 08:46:48 GMT
+date: Sun, 20 Dec 2026 09:42:13 GMT
 
 {
   "statusCode": 422,
@@ -479,7 +479,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"b1-MME7WwUlBE/Ng9bhr/hCHRDoE1Q"
-date: Sun, 20 Dec 2026 08:46:48 GMT
+date: Sun, 20 Dec 2026 09:42:13 GMT
 
 {
   "statusCode": 422,
@@ -572,13 +572,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"85-0JozgZffBj2vrUitjA5V3Qinyag"
-date: Sun, 20 Dec 2026 08:46:48 GMT
+etag: W/"85-zJNyErAkqTgg4BTVmSycrzvZkVI"
+date: Sun, 20 Dec 2026 09:42:13 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-20T08:46:48.777Z",
+  "timestamp": "2026-12-20T09:42:13.800Z",
   "path": "/orders/assignment-settings"
 }
 ```
@@ -593,7 +593,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"1dd-Jc62unahsWPa//uqJf9HYOWmrz4"
-date: Sun, 20 Dec 2026 08:46:48 GMT
+date: Sun, 20 Dec 2026 09:42:13 GMT
 
 {
   "mode": "evenly",

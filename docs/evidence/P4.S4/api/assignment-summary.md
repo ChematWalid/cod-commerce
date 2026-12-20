@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"1c6-q0b0+Q08wwq+3jNEJJYi7up/IMc"
-date: Sun, 20 Dec 2026 08:47:30 GMT
+etag: W/"1c6-3TWN0ddkl2nIpSIYBpDnp1Otb5U"
+date: Sun, 20 Dec 2026 09:42:52 GMT
 
 {
   "mode": "evenly",
@@ -56,13 +56,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"8d-xMDwj5v1Fdjrz2u6S0tOZfxFQ6s"
-date: Sun, 20 Dec 2026 08:47:30 GMT
+etag: W/"8d-teCiIBDrgjzAOt7afPq/BOqbwhg"
+date: Sun, 20 Dec 2026 09:42:52 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-20T08:47:30.943Z",
+  "timestamp": "2026-12-20T09:42:52.128Z",
   "path": "/orders/assignment-settings/summary"
 }
 ```
@@ -76,8 +76,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"1c7-/qggGF0lPwowEsTY+N0DGhlp0tM"
-date: Sun, 20 Dec 2026 08:47:45 GMT
+etag: W/"1c7-4kUDKlJyQM9exiVtNvhknf71chs"
+date: Sun, 20 Dec 2026 09:43:13 GMT
 
 {
   "mode": "evenly",

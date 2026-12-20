@@ -7,9 +7,9 @@ the first, `second.localhost` of the second), two checkout products in the first
 buyers on documentation addresses (RFC 5737), and three members who receive orders: the owner (no limit), Karim (an orders
 editor who sees the first store only, limit 3, later set to what he holds) and the orders clerk (paused).
 
-- Image `cod-platform:local` (tagged `cod-platform:evidence-4a5a903c`), from a tree with no uncommitted change outside docs, the evidence
-  folders and the test folders, last image-relevant commit `4a5a903c13b1f95dd771150d31f0ffde8f747ebf`; the running storefront's
-  `NEXT_DEPLOYMENT_ID` is `4a5a903c`.
+- Image `cod-platform:local` (tagged `cod-platform:evidence-bdc96a85`), from a tree with no uncommitted change outside docs, the evidence
+  folders and the test folders, last image-relevant commit `bdc96a850867934de0e888a950e24487bb79247f`; the running storefront's
+  `NEXT_DEPLOYMENT_ID` is `bdc96a85`.
 - Compose project `cod-evidence`: api, worker, storefront, mailpit (the invitation mail only). The orders go through the api's
   signed intake; the worker assigns them from the outbox. The reclaim is the worker's scheduled task
   `distribution-reclaim`, run on demand by platform staff; the clock is moved by SQL (an order's `assignedAt` three days
@@ -77,7 +77,7 @@ answers are in the transcripts (`assignment-settings.md`, `assignee.md`, `assign
 
 ## What was seen
 
-Every PNG was opened and looked at (CLAUDE.md §3a.17) after the run at commit `665dc302` (image of `4a5a903c`). No third-party product name or logo is on any screen apart from the dashboard's own licence footer area, which none of the shots reaches; the header shows "CodShop Assistant" and "Credits", our own. The yellow "Verify your email" bar on every dashboard shot is the demo owner's unverified account, not this session's UI.
+Every PNG was opened and looked at (CLAUDE.md §3a.17) after the re-run at commit `bdc96a85` (visual fixes of the first run's defects). No third-party product name or logo is on any screen apart from the dashboard's own licence footer area, which none of the shots reaches; the header shows "CodShop Assistant" and "Credits", our own. The yellow "Verify your email" bar on every dashboard shot is the demo owner's unverified account, not this session's UI.
 
 ### Team, Order distribution (`dist-default-*`, `dist-page-*`)
 - Default (mode Nobody, reclaim off, Saturday to Thursday 09:00 to 18:00, "No exceptions yet"): all strings are translated in Arabic and English, no raw ids. Arabic is mirrored: sidebar on the right, radios and switches on the right, the table of loads reads right to left, and "0 / 3" and "4 / 4" stay left to right.
@@ -95,15 +95,17 @@ Every PNG was opened and looked at (CLAUDE.md §3a.17) after the run at commit `
 ### Order page, Assignment panel (`order-assignment-*`)
 - Shows the assignee, "Taken back: nobody touched it in time", two hand-overs, the "Needs a manager" badge, Change, and three history rows (Automatically: evenly, then two reclaims), each "from -> to" with an Automatic badge. Arabic reads right to left with the arrows turned.
 
-### Defects seen (none fixed here)
-1. **Time inputs clipped on phones (375 px), `dist-default-*-mobile`, `dist-page-*-mobile`:** each working-hours range wraps so the start time is cut ("09:00 AN" instead of "09:00 AM") and the "-" sits alone at the end of the line, in both languages.
-2. **Wilaya search placeholder clipped, `dist-rule-dialog-en-desktop`, `-en-mobile`:** "Search wilayas by name or numbe".
-3. **Date line in the panel, Arabic (`order-assignment-ar-desktop`, `-ar-mobile`):** "8:47 AM" and the date are joined with a comma that lands at the start ("ص 8:47 ,2026/12/20"); the bidi order of the date and time is odd.
-4. **Orders list, Assignee column (seen behind the dialogs):** it says "Assigned" or "Unassigned", not the member's name (P4.S2's column; the names are now available from the summary).
-5. **Order-list checkboxes are 16 x 16 px** (the run's pointer-target finding lists them): under the WCAG 2.2 AA 24 px target. The page's own switches and radios pass.
-6. **"Hand-overs before a manager steps in" label wraps** to a second line with tight line spacing on desktop (`dist-default-en-desktop`, `dist-page-en-desktop`).
-7. **Time fields show "AM/PM" in Arabic** (`dist-*-ar-*`): the browser's native time input; not translated.
+### Fixed since the first run (re-shot and looked at)
+1. **Working-hours ranges on phones:** start, "-" and end now sit on one line in both languages with the times whole ("09:00 AM", "06:00 PM"); Remove drops to its own line under the range (`dist-default-*-mobile`, `dist-page-*-mobile`, Sunday with two ranges). Desktop ranges keep the Remove button beside the times.
+2. **Wilaya search placeholder:** now "Search by name or number" and fits at desktop and phone width in English (`dist-rule-dialog-en-*`); the Arabic copy is shortened too.
+3. **Arabic date line in the panel:** reads "20/12/2026، 9:43 ص" in order, on one line (`order-assignment-ar-*`); the format's direction marks are dropped inside the shell's `LtrRun`. English panel unchanged ("Dec 20, 2026, 9:43 AM").
+4. **"Hand-overs before escalation":** the label is one line on desktop and phone, both languages (`dist-default-*`, `dist-page-*`).
+
+### Still open (filed or out of scope)
+- Assignee column in the list says "Assigned"/"Unassigned", not the name (#540).
+- Order-list checkboxes are 16 x 16 px and the time inputs show the browser's own AM/PM in Arabic pages (#539).
+- The Arabic order-assignment shots in other cards (timeline, info) still use the unwrapped date formatter; only the Assignment panel was changed.
 
 ### Evidence gaps
-- The bulk Assign shot shows no "refused" row. The English-store order that Karim cannot see exists (the `assignee.md` transcript has the `refused` outcome) but the orders list shows the active store only, so the shot's three ticked rows were the three newest of the Arabic store, while the script's baseline reset the three newest orders overall: one ticked order was still Karim's ("Already with them 1" instead of "Assigned 3"). The script's `newest_three` should name the Arabic store's three newest orders (o7, o6, o5) and a refused row needs the all-stores filter.
+- The bulk Assign result shows "Assigned 2, Already with them 1", no `refused` row. The refused outcome needs a target who cannot see the order's store, and the orders list shows the active store only (D4209), so no one list holds both an order Karim can and one he cannot see; there is no all-stores filter. Ticking the Arabic store's newest three includes o5, which a rule gave to Karim (it is also what puts him at 4 / 4), so "Already with them" is real. The `refused` row is in `api/assignee.md`.
 - The 403 and 409 page states are only in the transcripts.

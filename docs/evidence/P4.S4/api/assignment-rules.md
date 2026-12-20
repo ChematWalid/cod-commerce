@@ -12,7 +12,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w"
-date: Sun, 20 Dec 2026 08:46:48 GMT
+date: Sun, 20 Dec 2026 09:42:13 GMT
 
 []
 ```
@@ -38,8 +38,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"88-hPm4zf0AiNgcVhz8FLUpYqdLODQ"
-date: Sun, 20 Dec 2026 08:46:49 GMT
+etag: W/"88-LHEE+z0hHN1vbHkz/NRyXyR8Qas"
+date: Sun, 20 Dec 2026 09:42:14 GMT
 
 {
   "name": "Big orders to Karim",
@@ -78,8 +78,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"93-fqG8R+JmKWBA8dvQLA94pXwP9i8"
-date: Sun, 20 Dec 2026 08:46:49 GMT
+etag: W/"93-qbKRgfO4ak68S2VQKhHpBUS128Q"
+date: Sun, 20 Dec 2026 09:42:14 GMT
 
 {
   "name": "Algiers orders to the clerk",
@@ -120,8 +120,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"92-9ykDUdVrhLhA8d0qYa7BVIkjB9M"
-date: Sun, 20 Dec 2026 08:46:49 GMT
+etag: W/"92-9k8pG8+xTphJi4W0JRuhUoPUA9U"
+date: Sun, 20 Dec 2026 09:42:14 GMT
 
 {
   "name": "Temporary rule",
@@ -163,7 +163,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"8f-Ukn9TWm4ieb5CEwrWnIMcXSKWPk"
-date: Sun, 20 Dec 2026 08:46:49 GMT
+date: Sun, 20 Dec 2026 09:42:14 GMT
 
 {
   "statusCode": 422,
@@ -195,7 +195,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"94-TnxKgBdmLNCK2hb0QXAk2PbXptE"
-date: Sun, 20 Dec 2026 08:46:49 GMT
+date: Sun, 20 Dec 2026 09:42:14 GMT
 
 {
   "statusCode": 422,
@@ -225,7 +225,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"87-zVJAmMj+Q9EHJb9mJLpsr6NxfyE"
-date: Sun, 20 Dec 2026 08:46:49 GMT
+date: Sun, 20 Dec 2026 09:42:15 GMT
 
 {
   "statusCode": 422,
@@ -258,8 +258,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"98-pP+J0+YH7DpGonFktj8tjW5lwFo"
-date: Sun, 20 Dec 2026 08:46:50 GMT
+etag: W/"98-oD5vZ96aDdB0VWOBntjRErV4zrw"
+date: Sun, 20 Dec 2026 09:42:15 GMT
 
 {
   "name": "Algiers desk orders to the owner",
@@ -295,8 +295,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"1b6-P2IuoRk//SXER9vCeJ8ms6lQgUw"
-date: Sun, 20 Dec 2026 08:46:50 GMT
+etag: W/"1b6-Jk2IUFMW1oSvaMK7FKmQyu5gs0U"
+date: Sun, 20 Dec 2026 09:42:15 GMT
 
 [
   {
@@ -359,7 +359,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"b0-3Gus+dwfmNJZTHkFz/5TR8DhDjA"
-date: Sun, 20 Dec 2026 08:46:50 GMT
+date: Sun, 20 Dec 2026 09:42:15 GMT
 
 {
   "statusCode": 422,
@@ -377,7 +377,7 @@ Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 204 No Content
-date: Sun, 20 Dec 2026 08:46:50 GMT
+date: Sun, 20 Dec 2026 09:42:15 GMT
 ```
 
 ### Delete it again: 404 assignment-rule-not-found
@@ -389,8 +389,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
-etag: W/"93-TFTw60wu2v8trEonKlEuBV9C19E"
-date: Sun, 20 Dec 2026 08:46:50 GMT
+etag: W/"93-WD9b7LGlckxdVLUZI1V47w/p8Vs"
+date: Sun, 20 Dec 2026 09:42:15 GMT
 
 {
   "statusCode": 404,
@@ -417,8 +417,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"123-YUmThOUZPQH+3yO8bhmZm2qR/4E"
-date: Sun, 20 Dec 2026 08:46:50 GMT
+etag: W/"123-HjFd1H2l8FQxmLGoQyBtj7a99F0"
+date: Sun, 20 Dec 2026 09:42:15 GMT
 
 [
   {
@@ -459,8 +459,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"123-YUmThOUZPQH+3yO8bhmZm2qR/4E"
-date: Sun, 20 Dec 2026 08:46:50 GMT
+etag: W/"123-HjFd1H2l8FQxmLGoQyBtj7a99F0"
+date: Sun, 20 Dec 2026 09:42:16 GMT
 
 [
   {
