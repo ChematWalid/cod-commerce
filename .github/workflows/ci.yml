@@ -22,8 +22,8 @@ jobs:
   lint:
     name: lint
     runs-on: ubuntu-latest
-    # pnpm lint alone takes about 7 min on a cold turbo cache (main after a phase merge); 8 cancelled it twice (#615).
-    timeout-minutes: 15
+    # Uncached lint (D89) takes 5–7 min depending on the runner; 8 cancelled it twice (#615). 10 is the ADR 0001 job ceiling.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
