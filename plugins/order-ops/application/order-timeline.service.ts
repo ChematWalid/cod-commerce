@@ -31,6 +31,8 @@ export interface OrderTimelineEvent {
   readonly changedFields: readonly string[];
   /** An order edit's numbers (D4309); null on other rows and on a status, spam or callback edit. */
   readonly diff: OrderEditDiff | null;
+  /** The other order of a merge (D4805): the merged one on the kept order's link row, the kept one on the other's. */
+  readonly mergedWith: string | null;
 }
 
 /** What an order edit recorded, whole DZD: never a buyer value (D4309). */
@@ -69,6 +71,10 @@ function editDiffOf({ kind, payload }: OrderEventRow): OrderEditDiff | null {
   };
 }
 
+/** The other order a merge's link row names (D4805); null on any other row. */
+const mergedWithOf = ({ payload }: OrderEventRow): string | null =>
+  textOf(payload?.['mergedFrom']) ?? textOf(payload?.['mergedInto']);
+
 const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
   const { occurredAt, kind, from, to, actorKind, actorId, payload } = row;
   const scheduledAt = textOf(payload?.['scheduledAt']);
@@ -85,6 +91,7 @@ const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
     scheduledAt: scheduledAt === null ? null : new Date(scheduledAt),
     changedFields: Array.isArray(changedFields) ? changedFields : [],
     diff: editDiffOf(row),
+    mergedWith: mergedWithOf(row),
   };
 };
 

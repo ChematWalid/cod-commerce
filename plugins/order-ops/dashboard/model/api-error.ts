@@ -39,6 +39,10 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.idempotency-claim-unfinished',
   'order-ops.edit-variant-unavailable',
   'order-ops.order-total-changed',
+  // What a duplicate merge, or the restore of a merged-away order, can refuse with (P4.S5b).
+  'order-ops.order-merge-no-twin',
+  'order-ops.order-merge-not-pending',
+  'order-ops.order-merge-restore-refused',
   // A bulk change's order that failed for a fault of the server.
   'order-ops.bulk-internal',
   // What an export can refuse with.

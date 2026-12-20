@@ -92,7 +92,10 @@ describe('OrderTimelineService', () => {
     const { events } = await service.timeline(caller, ORDER, at('2026-12-01T12:00:00Z'));
 
     // Assert
-    const none = { commentId: null, cancelReasonId: null, scheduledAt: null, changedFields: [], diff: null };
+    const none = {
+      ...{ commentId: null, cancelReasonId: null, scheduledAt: null, changedFields: [] },
+      ...{ diff: null, mergedWith: null },
+    };
     expect(events).toEqual([
       {
         ...none,
@@ -168,6 +171,21 @@ describe('OrderTimelineService', () => {
         qtyChanges: ['7:1:2'],
       },
     });
+  });
+
+  it('names the other order of a merge on both link rows, as no edit numbers (P4.S5b, D4805)', async () => {
+    // Arrange
+    await notes.append(A, anEvent({ kind: 'edit', payload: { mergedFrom: '1002' } }));
+    await notes.append(A, anEvent({ kind: 'edit', payload: { mergedInto: '1003' } }));
+
+    // Act
+    const { events } = await service.timeline(caller, ORDER, at('2026-12-01T12:00:00Z'));
+
+    // Assert
+    expect(events.map((event) => [event.mergedWith, event.diff, event.changedFields])).toEqual([
+      ['1002', null, []],
+      ['1003', null, []],
+    ]);
   });
 
   it('keeps the status history whole when comments fill the timeline cap', async () => {

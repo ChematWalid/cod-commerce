@@ -1416,6 +1416,18 @@ msgid "order-ops.order-total-changed"
 msgstr "تغيّر المجموع أثناء عملك. لم يتم إنشاء أي طلب."
 
 #. js-lingui-explicit-id
+msgid "order-ops.order-merge-no-twin"
+msgstr "لا يوجد طلب مكرر قيد الانتظار لدمجه مع هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-merge-not-pending"
+msgstr "أحد هذين الطلبين لم يعد قيد الانتظار، لذلك لا يمكن دمجهما."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-merge-restore-refused"
+msgstr "تم دمج هذا الطلب في طلب آخر، لذلك لا يمكن استعادته."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-out-of-stock"
 msgstr "منتج غير متوفر أو مخزونه غير كافٍ. أزله أو خفّض كميته."
 

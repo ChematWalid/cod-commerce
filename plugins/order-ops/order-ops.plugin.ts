@@ -32,6 +32,8 @@ import { CustomFieldsResolver } from './api/custom-fields/custom-fields.resolver
 import { OrderEditController } from './api/edit/order-edit.controller';
 import { OrderEditResolver } from './api/edit/order-edit.resolver';
 import { OrderEdits } from './api/edit/order-edits';
+import { OrderMergeController } from './api/merge/order-merge.controller';
+import { OrderMerges } from './api/merge/order-merges';
 import { OrderBulkActions } from './api/order-bulk-actions';
 import { OrderBulkController } from './api/order-bulk.controller';
 import { OrderBulkResolver } from './api/order-bulk.resolver';
@@ -90,6 +92,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   OrderDuplicatesController,
   CustomFieldsController,
   OrderEditController,
+  OrderMergeController,
   OrderDiscountsController,
   DeliveryOptionsController,
   ClientHistoryController,
@@ -144,6 +147,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ClientHistories,
     CustomFieldActions,
     OrderEdits,
+    OrderMerges,
     SettingsGate,
     SettingsActions,
     ActionStores,
