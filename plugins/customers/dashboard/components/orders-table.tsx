@@ -22,7 +22,7 @@ function OrderRow({ order, locale }: { readonly order: CustomerOrderView; readon
         <LtrRun>{order.orderNumber ?? order.id}</LtrRun>
       </TableHead>
       <TableCell>{dayOf(order.createdAt, locale)}</TableCell>
-      <TableCell>
+      <TableCell className={ITEMS_HIDDEN_ON_PHONE}>
         <LtrRun>{formatAmount(order.itemCount, locale)}</LtrRun>
       </TableCell>
       <TableCell>
@@ -33,10 +33,14 @@ function OrderRow({ order, locale }: { readonly order: CustomerOrderView; readon
   );
 }
 
+/** On a phone the item count goes first, so the status stays on screen without sideways scrolling. */
+const ITEMS_HIDDEN_ON_PHONE = 'max-sm:hidden';
+const ITEMS_COLUMN_ID = 'customers.column-items';
+
 const COLUMN_IDS = [
   'customers.column-order',
   'customers.column-date',
-  'customers.column-items',
+  ITEMS_COLUMN_ID,
   'customers.column-total',
   'customers.column-status',
 ] as const;
@@ -46,11 +50,11 @@ function OrderRows({ title, orders }: Pick<OrdersTableProps, 'title' | 'orders'>
   const { i18n } = useLingui();
   return (
     <div className="relative overflow-x-auto rounded-lg border">
-      <Table aria-label={title}>
+      <Table aria-label={title} className="max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
         <TableHeader>
           <TableRow>
             {COLUMN_IDS.map((id) => (
-              <TableHead key={id} scope="col">
+              <TableHead key={id} scope="col" className={id === ITEMS_COLUMN_ID ? ITEMS_HIDDEN_ON_PHONE : undefined}>
                 {i18n._(id)}
               </TableHead>
             ))}
