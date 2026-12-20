@@ -31,6 +31,9 @@ Rules that hold for every procedure:
 | `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
 | `DistributionReclaimStalled`, `DistributionReclaimFailing`, `DistributionFlaggedRising` | [Order distribution](#order-distribution) |
 | A `Customers*` alert | [Customers](#customers) |
+| `ApiServerErrorRate`, `ReadyzDown`, `IntakeSpoolNonEmpty`, `OutboxLag`, `WebhookBacklog`, `Queue*`, `FailedJobsGrowth`, `SchedulerStalled`, `WorkerAbsent`, `Valkey*`, `VisitorWritesShed`, `Postgres*` | [Platform alerts of P3](#platform-alerts-of-p3) |
+| `IntakeDeadLetterNonEmpty`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
+| `OutboxDeliveriesParked`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -214,6 +217,61 @@ Measured locally by `scripts/ops/chaos-local.sh` (results and caveats: `docs/ops
   `sudo reboot`, then check `cod-edge-firewall.service`, `docker compose ps` in `/opt/cod` and each role's `/readyz`.
 - **Data tier won't start** (the Ansible task hides output with `no_log`): run `docker compose up` by hand in
   `/opt/cod` as root to see the error, without printing `.env`.
+
+## Platform alerts of P3
+
+Rules of the `cod-buying`, `cod-pipeline` and `cod-data-tier` groups of `ops/alerts/rules.yml`; the dashboards are
+"Is buying working?", "Queues" and "Data tier". Metrics carry no business or store label: the logs hold the ids.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `ApiServerErrorRate` (page) | More than 2 % of api answers were 5xx for 5 min. Buyers may not be able to order. | Open the api logs and Sentry for the failing route (the "API p95 latency by route" panel names it), then `/readyz`: its body names the failing check (Postgres, Valkey, migrations). A deploy in the last hour: [Rollback](#rollback). |
+| `ReadyzDown` (page) | A role's `/readyz` has not answered 2xx for 2 min (`http_url` names the role). | Read the role's `/readyz` body and container logs; Postgres or Valkey down is the usual cause ([Known failure behaviour](#known-failure-behaviour)). |
+| `IntakeSpoolNonEmpty` (page) | Orders accepted while Postgres was unreachable wait in the Valkey spool for 5 min. | Fix Postgres first (`pg_isready`, PgBouncer, disk). The `intake-spool-replay` task writes them once `/readyz` is green. Then check `intake_spool_dead_letter_length`: see `IntakeDeadLetterNonEmpty`. |
+| `OutboxLag` (page, daytime) | The oldest pending outbox event is older than 5 min: side effects (CAPI, notifications, webhooks) are stalled. | Check the worker is up (`WorkerAbsent`), the `outbox-relay` queue on the Queues dashboard and the `outbox-sweeper` heartbeat. |
+| `WebhookBacklog` (page, daytime) | An inbound webhook has waited more than 5 min in `inbound-webhooks`: parcel statuses go stale. | Worker up? Then the queue's failures in Bull Board; a provider that answers `bad-signature` on the "Platform signals" dashboard means its secret changed. |
+| `QueueOldestWaitingCritical`, `QueueOldestWaitingBulk` (notify) | A critical queue waits over 5 min, a bulk one over 30 min (`queue` names it). | Worker concurrency and long-running jobs on the Queues dashboard; check the pool's failed set and the circuit breaker log lines. |
+| `FailedJobsGrowth` (notify) | More than 100 jobs failed in an hour in a pool. | A provider outage or a poison message: open the failed set in Bull Board, read the last error, fix or retry in bulk. |
+| `SchedulerStalled` (page) | `outbox-sweeper` or `job-reconciler` has not succeeded for 3 intervals. | No worker, or a stuck task lock (clears at its timeout): worker logs for `Scheduled task <id> failed`. |
+| `WorkerAbsent` (page) | No platform gauge from the worker for 10 min (the gauges come from the worker only). | Start or fix the worker container; nothing is lost, the backlog drains after. |
+| `ValkeyMemoryHigh` (notify), `ValkeyMemoryCritical` (page) | Valkey above 60 % (cache writes off) or 80 % (writes refused, queues stop). | Find what holds the memory: queue sizes on the Queues dashboard, the spool, big key sets (`MEMORY USAGE`); raise `maxmemory` only after that. |
+| `VisitorWritesShed` (notify) | Page views are dropped because Valkey is above half its `maxmemory`. | As above; analytics and live counts are incomplete until it falls. |
+| `PostgresConnectionsHigh` (notify) | Over 80 % of `max_connections`. | PgBouncer pool sizes (`docs/ops/capacity.md`) and long-held connections (`pg_stat_activity`). |
+| `PostgresDiskGrowthFast` (page) | The databases grew by 2 GiB in an hour. | Find the table (`pg_total_relation_size`), then the writer; `visitor_event`, `visitor_session` and `abandoned_checkout` first. |
+
+## Intake alerts
+
+Signals of the order submit (`POST /store/orders`, issue 507): panels "Order submits per minute by answer", "Order submit
+latency", "Honoured quote drift" and "Intake spool dead-letter" on "Is buying working?". `orders_intake_total{result}` has
+`accepted`, `held` (201), `mismatch`, `used` (409), `refused` (403), `spooled` (202) and `error` (a thrown fault). The
+span `order_intake.submit` carries `result` only. `pricing_quote_mismatch_total` is something else: an order honoured at
+its token total although the history recompute differed.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `IntakeDeadLetterNonEmpty` (page) | An entry moved to the spool's dead-letter stream `{APP_ENV}:intake:spool:dead` (30 days): an order the buyer saw accepted (202) that was never written. | Read only the `dead` field of the entries (`XRANGE <key> - + COUNT 20` prints the whole entry, which holds the buyer's phone and address: never paste it). `unreadable` entries are a bug in the spool format; a token no hold can carry (`delivery_unresolved` and similar) is a store whose delivery was removed while Postgres was down. Contact the merchant with the entry's order details to enter it by hand from the dashboard, then `DEL` the stream once every entry is handled, or the alert keeps firing. File an issue for the cause. |
+| `IntakeQuoteMismatchRatio` (notify) | More than 1 % of submits over an hour answered 409 `QUOTE_MISMATCH` (at least 20 submits). | Prices, offers, delivery fees or stock changed under buyers: look at what the merchant edited in the last hour (a price import, a new offer). Many mismatches right after a deploy or key rotation point at quote token verification (`QUOTE_HMAC_*` ring). |
+| `IntakeRefusedSpike` (notify) | More than 5 % of submits over 30 min answered 403 (over a rate bucket and failed the gate). | The spam dashboard (hold reasons) and `spam_gate_decisions_total`: a flood from one source is fine (the gate is working); real buyers refused means a limit is too low (`intake-rate-limits.ts`) or a merchant rule is too wide. |
+| `IntakeLatencySlow` (notify) | The submit p95 has been over 600 ms (SLO) for 15 min. | Compare with the Postgres connections and lock waits (stock row locks under a flash sale, ADR 0009), then Turnstile latency (the verify call); the span `order_intake.submit` in traces shows the long ones. |
+| `CartQuoteLatencySlow` (notify) | The `cart-quote` route p95 has been over 250 ms (SLO) for 15 min. | Pricing reads: Postgres load first, then the offers and delivery tables; the p95 by route panel shows whether other routes are slow too. |
+
+## Platform alerts
+
+Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.json`) and the heartbeat panel of "Queues".
+
+| Alert | What it means | Do |
+|---|---|---|
+| `OutboxDeliveriesParked` (notify) | A consumer ended an outbox delivery `parked` in the last 15 min (`outbox_deliveries_total{result="parked"}`; `consumer` is on the dashboard). The event will not retry by itself. | Find `Outbox delivery <id>:<consumer> of business <id> parked (<code>)` in the worker logs: the code says why. A parked delivery is final: fix the cause, repair the affected data by hand and note it in the incident log. A consumer parking every event is a poisoned consumer: fix it before the backlog grows. |
+| `PartitionMaintenanceStalled` (notify) | `partition-maintenance` (daily 02:00 UTC) has not succeeded for 26 h. Partitions are not premade; inserts into the outbox and webhook tables fail when the last premade day ends (7 days). | Worker logs for `Scheduled task partition-maintenance failed` and the per-table lines; fix the cause (a migration lock, a role without `CREATE`); the task runs again at its next schedule. You have days, not hours, but do not wait. |
+| `RetentionPurgeStalled` (notify) | A purge that keeps buyer data to its retention missed two daily runs (`abandoned-checkout-purge`, `account-token-purge`, `inbound-webhook-key-purge`) or three 10 min runs (`visitor-session-purge`); `task` names it. Data stays past its policy. | Worker logs for the task id; the purges are safe to repeat and resume. If a table grew past its cap check the `PostgresDiskGrowthFast` signals too. |
+| `KekRotationStalled` (notify) | `tenant-secret-kek-rotation` (daily 03:30 UTC) has not succeeded for 26 h. Data keys are not re-wrapped under the current key; nothing breaks while the old key stays in the ring. | Worker logs for `Data key cannot be re-wrapped` and the task failure; do not retire the old key until a run succeeds ([Secret rotation](#secret-rotation)). |
+| `CollectionsReconcileStalled` (notify) | The nightly `collections-reconcile` (01:30 UTC) has not succeeded for 26 h; automatic collections may drift from the catalog. | Worker logs for `Store reconcile job dropped` and the task failure; the next successful run repairs the memberships. |
+| `VisitorFlushStalled` (notify) | `visitor-flush` (every 30 s) has not succeeded for 4 intervals: page views pile up in Valkey and `VisitorWritesShed` follows. | Worker up? Then Postgres and the flush task logs; the buffer is written on the next run. |
+| `StorefrontStoreRefusalsHigh` (notify) | More than one storefront call per second answered the empty 404 of a refused store for 10 min (`tenancy_store_refusals_total`). | After a deploy: the storefront and api disagree on the internal signature key (`kid`) or the store resolution broke, so every store reads 404. Compare the storefront's and api's signing keys, check an archived or renamed store, and the `tenancy.host_cache.*` and `tenancy.host_invalidation.*` log events. A scan from one source is harmless: check the edge firewall logs. |
+
+Signals without an alert yet: `rate_limit_decisions_total{policy,result}` (denied by policy, on the dashboard; a login
+lockout also logs `auth.login.locked` with `keyKind` only, no e-mail or address), `inbound_webhooks_total{provider,result}`
+(`bad-signature` per provider after a carrier changes its secret) and `job_reconciler_requeued_total{queue}`.
 
 ## Order operations
 
