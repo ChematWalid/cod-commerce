@@ -65,8 +65,15 @@ const sum = (list) => list.reduce((total, r) => total + r.ms, 0);
 const line = (r) => `| \`${r.method} ${r.url}\` | ${r.status} | ${MS(r.ms)} |`;
 let md = `## First load of ${PATH} (cold cache, fresh context)\n\nMode field visible after **${shown}** (from \`goto\`).\n\n`;
 md += `### Dashboard scripts and styles: ${scripts.length} files, ${MS(sum(scripts))} summed (they load in parallel)\n\n| Request | Status | Duration |\n| --- | --- | --- |\n`;
-md += `${[...scripts].sort((a, b) => b.ms - a.ms).slice(0, 8).map(line).join('\n')}\n\n(the 8 slowest)\n\n`;
-md += `### API calls: ${calls.length}\n\n| Request | Status | Duration |\n| --- | --- | --- |\n${[...calls].sort((a, b) => b.ms - a.ms).map(line).join('\n')}\n\n`;
+md += `${[...scripts]
+  .sort((a, b) => b.ms - a.ms)
+  .slice(0, 8)
+  .map(line)
+  .join('\n')}\n\n(the 8 slowest)\n\n`;
+md += `### API calls: ${calls.length}\n\n| Request | Status | Duration |\n| --- | --- | --- |\n${[...calls]
+  .sort((a, b) => b.ms - a.ms)
+  .map(line)
+  .join('\n')}\n\n`;
 
 if (apiUrl && session && channel) {
   md += `### The distribution endpoints from Node, warm (${WARM_CALLS} calls each)\n\n| Endpoint | Status | Calls |\n| --- | --- | --- |\n`;

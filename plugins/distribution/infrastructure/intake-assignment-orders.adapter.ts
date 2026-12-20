@@ -1,11 +1,7 @@
 import { CodOrderAssignmentReader, CodOrderAssignmentWriter } from '@cod/plugin-order-intake';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import type {
-  AssigneeChange,
-  AssignmentOrderFacts,
-  AssignOutcome,
-} from '../domain/ports/assignment-orders.port';
+import type { AssigneeChange, AssignmentOrderFacts, AssignOutcome } from '../domain/ports/assignment-orders.port';
 import type { ReclaimCandidate, ReclaimMark, ReclaimOrders } from '../domain/ports/reclaim.port';
 
 /** {@link ReclaimOrders} over intake's assignment reader and writer, the owners of `cod_order` (D4100, D4403). */

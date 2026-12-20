@@ -35,7 +35,13 @@ import { ORDER_DETAIL_TEST_ID } from '../../packages/shared/src/order-edit/route
 import { fail, MAX_BYTES, root, STEP_TIMEOUT_MS } from './lib/p3-s4-browser.mjs';
 
 const [phase, lang, vp, target, outDir, panelOrder] = process.argv.slice(2);
-if (!['default', 'filled'].includes(phase) || !['ar', 'en'].includes(lang) || !['desktop', 'mobile'].includes(vp) || !target || !outDir) {
+if (
+  !['default', 'filled'].includes(phase) ||
+  !['ar', 'en'].includes(lang) ||
+  !['desktop', 'mobile'].includes(vp) ||
+  !target ||
+  !outDir
+) {
   throw new Error('usage: see the header of this file');
 }
 if (phase === 'filled' && !/^[0-9]+$/.test(panelOrder ?? '')) throw new Error('filled needs the panel order id');
@@ -154,7 +160,9 @@ async function checked(page, name) {
   if (id !== null) fail(`${name}: a raw id is visible`);
   const small = await smallTargets(page);
   if (small.length > 0) findings.push(`${name}: pointer targets under ${MIN_TARGET_PX}px: ${small.join(', ')}`);
-  proved('every shot: dir of the display language (ar rtl, en ltr), no sideways scroll, no third-party name, no untranslated id, no raw id');
+  proved(
+    'every shot: dir of the display language (ar rtl, en ltr), no sideways scroll, no third-party name, no untranslated id, no raw id',
+  );
 }
 
 function recorded(file, name) {
@@ -205,7 +213,10 @@ async function distributionPage(page) {
     throw error;
   }
   await byTestId(page, LOAD_LIST_TEST_ID).waitFor();
-  await page.waitForFunction((id) => document.querySelectorAll(`[data-testid="${id}"] tbody tr`).length >= 3, LOAD_LIST_TEST_ID);
+  await page.waitForFunction(
+    (id) => document.querySelectorAll(`[data-testid="${id}"] tbody tr`).length >= 3,
+    LOAD_LIST_TEST_ID,
+  );
 }
 
 async function defaultShots(page) {
@@ -221,7 +232,9 @@ async function filledShots(page) {
   await byTestId(page, RULES_LIST_TEST_ID).waitFor();
   const rules = await byTestId(page, RULE_ROW_TEST_ID).count();
   if (rules !== 2) fail(`filled: ${rules} exceptions, wanted 2`);
-  proved('dist-page: evenly, reclaim and working hours saved, two exceptions (one switched off), loads with a paused and a full member');
+  proved(
+    'dist-page: evenly, reclaim and working hours saved, two exceptions (one switched off), loads with a paused and a full member',
+  );
   await shoot(page, `dist-page-${lang}-${vp}`);
   await byTestId(page, RULES_LIST_TEST_ID).getByText(TD('distribution.rule-edit'), { exact: true }).first().click();
   const dialog = page.getByRole('dialog');
@@ -244,7 +257,9 @@ async function bulkShots(page) {
   const dialog = byTestId(page, ASSIGN_DIALOG_TEST_ID);
   await byTestId(page, ASSIGN_MEMBER_LIST_TEST_ID).waitFor();
   await page.getByText(TO('order-ops.assign-state-paused'), { exact: true }).first().waitFor();
-  proved('bulk-assign: three orders ticked, the picker lists the members with their load and their paused or full state');
+  proved(
+    'bulk-assign: three orders ticked, the picker lists the members with their load and their paused or full state',
+  );
   await shoot(page, `bulk-assign-${lang}-${vp}`);
   await dialog.getByRole('radio', { name: new RegExp(BULK_TARGET) }).click();
   await dialog.getByRole('button', { name: TO('order-ops.bulk-assign'), exact: true }).click();
@@ -261,7 +276,9 @@ async function panelShot(page) {
   await page.getByText(TO('order-ops.assignment-flagged'), { exact: true }).waitFor();
   const title = page.getByText(TO('order-ops.assignment-title'), { exact: true }).first();
   const card = title.locator('xpath=ancestor::*[.//dt][1]');
-  proved('order-assignment: the Assignment panel of a reclaimed order: assignee, how, hand-overs, the flag, the history');
+  proved(
+    'order-assignment: the Assignment panel of a reclaimed order: assignee, how, hand-overs, the flag, the history',
+  );
   await shootElement(page, card, `order-assignment-${lang}-${vp}`);
 }
 

@@ -99,7 +99,7 @@ describe('assignment settings repository (D4405)', () => {
     expect(await settings().find(scopeB)).toEqual({ settings: DISTRIBUTION_DEFAULTS, turnPointer: '99' });
   });
 
-  it("waits for a concurrent first save of the business, then updates that row inside its own transaction", async () => {
+  it('waits for a concurrent first save of the business, then updates that row inside its own transaction', async () => {
     // Arrange: the first save inserted the row and holds its transaction open
     const scope = await scopeOf(BUSINESS_C);
     const inTurn = { ...DISTRIBUTION_DEFAULTS, mode: 'in-turn' as const };
