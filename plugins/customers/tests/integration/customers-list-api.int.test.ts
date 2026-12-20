@@ -101,10 +101,18 @@ describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
     const denied = await suite.kit.rest('GET', '/customers');
     await suite.kit.asOwner(a);
     const malformed = await suite.kit.rest('GET', '/customers?ordersMin=5&ordersMax=1&color=red');
+    const huge = await suite.kit.rest('GET', '/customers?ordersMin=9007199254740991');
+    const deep = await suite.kit.rest('GET', '/customers?page=1000000');
+    const deepOrders = await suite.kit.rest('GET', `/customers/${ids['shared'] ?? ''}?ordersPage=1000000`);
 
     // Assert
     expect(denied.status).toBe(403);
     expect([malformed.status, codeOf(malformed.body)]).toEqual([400, 'customers.invalid-input']);
+    expect([huge, deep, deepOrders].map((answer) => [answer.status, codeOf(answer.body)])).toEqual([
+      [400, 'customers.invalid-input'],
+      [400, 'customers.invalid-input'],
+      [400, 'customers.invalid-input'],
+    ]);
   });
 
   it('filters by tab, store, status and search', async () => {

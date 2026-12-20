@@ -3,6 +3,7 @@ import {
   COD_ORDER_STATES,
   CUSTOMER_STATUS_GROUPS,
   customerBlockBodySchema,
+  customerDetailQuerySchema,
   customerExportQuerySchema,
   customerFilterOf,
   customerListQuerySchema,
@@ -103,6 +104,27 @@ describe('customer list query', () => {
     expect(customerListQuerySchema.safeParse({ ordersMin: '3', ordersMax: '2' }).success).toBe(false);
     expect(customerListQuerySchema.safeParse({ wilaya: '99' }).success).toBe(false);
     expect(customerListQuerySchema.safeParse({ phone: '0555' }).success).toBe(false);
+  });
+});
+
+describe('customer query bounds', () => {
+  it('refuses a count beyond an int4 column and a page past the deepest offset', () => {
+    // Arrange
+    const tooBig = String(2_147_483_648);
+
+    // Act
+    const counts = ['ordersMin', 'ordersMax', 'returnsMin', 'returnsMax', 'spentMin', 'spentMax'].map(
+      (key) => customerListQuerySchema.safeParse({ [key]: tooBig }).success,
+    );
+    const deepList = customerListQuerySchema.safeParse({ page: '101', limit: '100' }).success;
+    const lastList = customerListQuerySchema.safeParse({ page: '100', limit: '100' }).success;
+    const deepOrders = customerDetailQuerySchema.safeParse({ ordersPage: '201' }).success;
+    const lastOrders = customerDetailQuerySchema.safeParse({ ordersPage: '200' }).success;
+
+    // Assert
+    expect(counts).toEqual([false, false, false, false, false, false]);
+    expect([deepList, lastList, deepOrders, lastOrders]).toEqual([false, true, false, true]);
+    expect(customerExportQuerySchema.safeParse({ spentMax: tooBig }).success).toBe(false);
   });
 });
 

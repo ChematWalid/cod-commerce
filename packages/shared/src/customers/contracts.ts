@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { INT_COLUMN_MAX } from '../catalog/constants';
 import { IMPORT_FORMATS } from '../catalog-import/constants';
 import { idSchema } from '../ids/id-schema';
 import { SPAM_BLOCK_REASONS } from '../spam/contracts';
@@ -15,6 +16,11 @@ export const CUSTOMERS_PAGE_MAX = 100;
 export const CUSTOMERS_PAGE_DEFAULT = 50;
 /** Most rows one export writes (D4708); a longer result is cut and says so. */
 export const CUSTOMERS_EXPORT_MAX = 10_000;
+/**
+ * The deepest row an offset page may start at (the export's cap): past it a list asks the database to scan and drop
+ * every row before the page, so it is refused (400) until keyset paging (D4708).
+ */
+export const CUSTOMERS_OFFSET_MAX = CUSTOMERS_EXPORT_MAX;
 /** Longest list search. */
 export const CUSTOMER_SEARCH_MAX = 100;
 /** The export's answer header saying the cap cut the file (D4708); absent when the file holds every match. */
@@ -22,7 +28,11 @@ export const CUSTOMERS_EXPORT_TRUNCATED_HEADER = 'x-export-truncated';
 /** Longest internal note. */
 export const CUSTOMER_NOTE_MAX_LENGTH = 2000;
 
-const count = z.coerce.number().int().min(0);
+/** A count bound: the counters are int4 columns, so a larger bound is refused (400), never sent to the database. */
+const count = z.coerce.number().int().min(0).max(INT_COLUMN_MAX);
+
+/** True when the page `page` of `limit` rows starts before {@link CUSTOMERS_OFFSET_MAX}. */
+export const isWithinOffset = (page: number, limit: number): boolean => (page - 1) * limit < CUSTOMERS_OFFSET_MAX;
 /** A calendar day, `YYYY-MM-DD`, read in `CUSTOMERS_TIME_ZONE` by the server (D4719). */
 const day = z.iso.date();
 
@@ -82,7 +92,8 @@ export const customerListQuerySchema = z
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(CUSTOMERS_PAGE_MAX).default(CUSTOMERS_PAGE_DEFAULT),
   })
-  .refine(boundsInOrder, BOUNDS_MESSAGE);
+  .refine(boundsInOrder, BOUNDS_MESSAGE)
+  .refine((query) => isWithinOffset(query.page, query.limit), { message: 'a page past the deepest', path: ['page'] });
 
 /** A parsed export query. */
 export type CustomerExportQuery = z.output<typeof customerExportQuerySchema>;

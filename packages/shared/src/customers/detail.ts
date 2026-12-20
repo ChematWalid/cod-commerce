@@ -1,14 +1,19 @@
 import { z } from 'zod';
 import type { SpamBlockReason } from '../spam/contracts';
 import type { OrderStatus } from '../statuses/order-statuses';
-import { CUSTOMERS_PAGE_DEFAULT, CUSTOMERS_PAGE_MAX } from './contracts';
+import { CUSTOMERS_PAGE_DEFAULT, CUSTOMERS_PAGE_MAX, isWithinOffset } from './contracts';
 import type { CustomerKpis } from './kpis';
 
 /** `GET /customers/:id`: which page of the "All orders" table (offset paging, like the list). */
-export const customerDetailQuerySchema = z.strictObject({
-  ordersPage: z.coerce.number().int().min(1).default(1),
-  ordersLimit: z.coerce.number().int().min(1).max(CUSTOMERS_PAGE_MAX).default(CUSTOMERS_PAGE_DEFAULT),
-});
+export const customerDetailQuerySchema = z
+  .strictObject({
+    ordersPage: z.coerce.number().int().min(1).default(1),
+    ordersLimit: z.coerce.number().int().min(1).max(CUSTOMERS_PAGE_MAX).default(CUSTOMERS_PAGE_DEFAULT),
+  })
+  .refine((query) => isWithinOffset(query.ordersPage, query.ordersLimit), {
+    message: 'a page past the deepest',
+    path: ['ordersPage'],
+  });
 
 /** A parsed detail query. */
 export type CustomerDetailQuery = z.output<typeof customerDetailQuerySchema>;
