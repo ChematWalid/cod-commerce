@@ -169,7 +169,11 @@ export const ORDER_OPS_METRICS = {
   EXPORT_DURATION: 'order_export_duration',
   EXPORT_JOBS: 'order_export_jobs_total',
   BULK_ACTIONS: 'order_bulk_actions_total',
+  STANDINGS_FAILED: 'order_ops_standings_failed_total',
 } as const;
+
+/** The log event of a buyer-standings read that failed; the page then shows no standing (#525). */
+export const ORDER_OPS_STANDINGS_FAILED_EVENT = 'order_ops.standings.failed';
 
 /** Span names of the slow paths. */
 export const ORDER_OPS_SPANS = { LIST: 'order-ops.list', EXPORT_WRITE: 'order-ops.export.write' } as const;

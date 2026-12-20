@@ -118,6 +118,7 @@ Applies to every session, lane, reviewer and fixer from P4 on.
    - run `/ponytail-audit` at each phase end, before the `phase/P{n}` → `main` PR;
    - UI PRs carry screenshots at mobile and desktop widths (§3a.14), checked against `DESIGN.md` (§3a.17);
    - deferred findings become GitHub issues.
+7. **Observability in every part of every phase (user, 2026-12-04; ADR 0019 §6):** each flow ships its signals in the same PR: JSON logs with an `event` name and no PII, OTel counters/histograms with low-cardinality labels, spans on slow or critical paths, an alert with a promtool test and a runbook entry where it should page or notify (ADR 0015), Grafana panels, and a unit test per counter. Each phase ends with an observability gap audit.
 
 ## 4. Git & GitHub (details in CONTRIBUTING.md)
 - One branch per session; never push to `main`; never force-push. **Working agreement (user, 2026-11-07):** the agent squash-merges its own PR; anything that is the user's decision is asked as a multiple-choice question (the user is the decider).

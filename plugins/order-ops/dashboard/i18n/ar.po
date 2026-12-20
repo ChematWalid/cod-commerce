@@ -1209,7 +1209,7 @@ msgstr "الهاتف"
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-phone-hint"
-msgstr "مثال: 0551 23 45 67"
+msgstr "مثال: {phone}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-delivery-type"
@@ -1565,7 +1565,7 @@ msgstr "جاهزة"
 
 #. js-lingui-explicit-id
 msgid "order-ops.count-capped"
-msgstr "{count}+"
+msgstr "{count}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.search-orders"
@@ -2270,3 +2270,31 @@ msgstr "بقي عنده: لا يوجد من يستلمه غيره"
 #. js-lingui-explicit-id
 msgid "order-ops.assignment-reason-unknown"
 msgstr "مكلّف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-banned"
+msgstr "محظور"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-standing-banned"
+msgstr "هذا المشتري محظور"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-standing-banned-reason"
+msgstr "هذا المشتري محظور: {reason}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.ban-reason-refused-delivery"
+msgstr "رفض الاستلام أكثر من مرة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.ban-reason-fake-orders"
+msgstr "طلبات وهمية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.ban-reason-abusive"
+msgstr "إساءة عبر الهاتف"
+
+#. js-lingui-explicit-id
+msgid "order-ops.ban-reason-other"
+msgstr "سبب آخر"

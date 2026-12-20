@@ -1,10 +1,12 @@
-import { ORDER_DETAIL_ACTIONS } from '@cod/shared';
+import { ORDER_DETAIL_ACTIONS, SPAM_BLOCK_REASONS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { CustomFieldDefinitionDto, OrderDetailDto } from '../../dashboard/order-detail/dto';
 import {
   canEditContact,
   communeNameOf,
   historyCountsOf,
+  banTargetOf,
+  BAN_REASON_LABEL_IDS,
   showsBan,
   showsHistory,
   wilayaNameOf,
@@ -40,6 +42,7 @@ const ORDER: OrderDetailDto = {
     deliveryType: 'home',
     note: null,
   },
+  standing: null,
   assigneeId: null,
   assignment: { how: null, reason: null, ruleId: null, hops: 0, flagged: false, assignedAt: null, history: [] },
   source: { channel: 'storefront', source: '' },
@@ -102,6 +105,17 @@ describe('order page buyer rules', () => {
   it('shows Ban only when the server capability is on', () => {
     expect(showsBan(ORDER)).toBe(false);
     expect(showsBan({ ...ORDER, capabilities: { ban: true } })).toBe(true);
+  });
+
+  it('opens the block dialog on the customer the server names, only while the Ban capability is on (#525)', () => {
+    const standing = { isBanned: false, banReason: null, customerId: '7001' };
+    expect(banTargetOf({ ...ORDER, standing })).toBeNull();
+    expect(banTargetOf({ ...ORDER, standing, capabilities: { ban: true } })).toBe('7001');
+    expect(banTargetOf({ ...ORDER, standing: null, capabilities: { ban: true } })).toBeNull();
+  });
+
+  it('words every reason spam knows, so a banned buyer never shows a bare code', () => {
+    expect(Object.keys(BAN_REASON_LABEL_IDS).sort()).toEqual([...SPAM_BLOCK_REASONS].sort());
   });
 
   it('writes the history as three counts', () => {

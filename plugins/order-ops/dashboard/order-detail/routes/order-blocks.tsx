@@ -29,6 +29,7 @@ export interface OrderBlocksInput {
   readonly onConfirm: () => void;
   readonly onSelect: (action: string) => void;
   readonly onEditContact: () => void;
+  readonly onBan: () => void;
 }
 
 function HeaderBlock(input: OrderBlocksInput): ReactNode {
@@ -104,14 +105,14 @@ function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput):
 
 function sideBlocks(
   i18n: I18n,
-  { order, scope, storeState, showFields, onEditContact }: OrderBlocksInput,
+  { order, scope, storeState, showFields, onEditContact, onBan }: OrderBlocksInput,
 ): ReactNode[] {
   const specs: BlockSpec[] = [
     {
       column: 'side',
       id: BLOCKS.buyer,
       titleId: 'order-ops.detail-buyer-title',
-      content: <BuyerCard order={order} scope={scope} onEditContact={onEditContact} />,
+      content: <BuyerCard order={order} scope={scope} onEditContact={onEditContact} onBan={onBan} />,
     },
     { column: 'side', id: BLOCKS.info, titleId: 'order-ops.detail-info-title', content: <InfoCard order={order} /> },
     {

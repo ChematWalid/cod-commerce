@@ -5,6 +5,7 @@ import { Badge, Button, Table, TableBody, TableCell, TableHead, TableHeader, Tab
 import { type ReactNode, useState } from 'react';
 import { IMPORT_PREVIEW_NEXT_TEST_ID, PREVIEW_PAGE_SIZE } from '../constants';
 import { rowReasonMessageId, UNKNOWN_REASON_MESSAGE_ID } from '../model/import-errors';
+import { pageRangeValuesOf } from '../model/wizard';
 import { type ImportPreviewDto, type ImportPreviewRowDto, useImportPreview } from '../queries';
 import { ImportSummaryView } from './import-steps';
 
@@ -78,7 +79,7 @@ function PreviewPager(props: {
       >
         {i18n._('catalog-import.page-previous')}
       </Button>
-      <span>{i18n._('catalog-import.page-range', { first: props.skip + 1, last, total: props.total })}</span>
+      <span>{i18n._('catalog-import.page-range', pageRangeValuesOf(props.skip, PREVIEW_PAGE_SIZE, props.total))}</span>
       <Button
         variant="outline"
         size="sm"

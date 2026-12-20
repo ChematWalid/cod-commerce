@@ -6,6 +6,12 @@ import gql from 'graphql-tag';
  * `cod_order` state as intake lists it.
  */
 export const orderListAdminApiSchema = gql`
+  "A buyer phone's ban in the caller's business; the row has none when the caller may not learn it (#525)."
+  type CodOrderListStanding {
+    isBanned: Boolean!
+    banReason: String
+  }
+
   type CodOrderListRow {
     id: String!
     orderId: String!
@@ -36,6 +42,7 @@ export const orderListAdminApiSchema = gql`
     statusSince: DateTime!
     scheduledAt: DateTime
     confirmedAt: DateTime
+    standing: CodOrderListStanding
   }
 
   type CodOrderListPageInfo {

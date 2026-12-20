@@ -41,3 +41,15 @@ export const showsHistory = (order: OrderDetailDto): boolean => !isMasked(order)
 
 /** The Ban button shows only when the server says the capability is on (P4.S7 registers it). */
 export const showsBan = (order: OrderDetailDto): boolean => order.capabilities.ban;
+
+/** The catalogue id of each ban reason spam knows; a reason the page does not know shows no reason. */
+export const BAN_REASON_LABEL_IDS: Readonly<Record<string, string>> = {
+  refused_delivery: 'order-ops.ban-reason-refused-delivery',
+  fake_orders: 'order-ops.ban-reason-fake-orders',
+  abusive: 'order-ops.ban-reason-abusive',
+  other: 'order-ops.ban-reason-other',
+};
+
+/** Whether the server named the customer the Ban button blocks, and so the dialog can open (#525). */
+export const banTargetOf = (order: OrderDetailDto): string | null =>
+  showsBan(order) ? (order.standing?.customerId ?? null) : null;

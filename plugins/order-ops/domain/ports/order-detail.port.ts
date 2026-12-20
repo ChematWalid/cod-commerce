@@ -1,4 +1,4 @@
-import type { Attribution, OrderChannel, PlaceName, TenantScope } from '@cod/shared';
+import type { Attribution, OrderChannel, PlaceName, SpamBlockReason, TenantScope } from '@cod/shared';
 
 /** What the catalogue calls a variant. */
 export interface VariantName {
@@ -71,11 +71,26 @@ export interface AdministratorNames {
 }
 
 /**
- * Whether the order's buyer can be banned from the detail page (D4306). Another plugin registers it once both the
- * block dialog (P4.S7) and the ban endpoint (P4.S5) exist; until then nothing is registered and the answer is false.
+ * A buyer phone's ban standing as the order pages show it (#525). The plugin that registers it decides every field,
+ * from the viewer's grants: order-ops holds no ban rule (ADR 0017).
+ */
+export interface BuyerStandingView {
+  readonly isBanned: boolean;
+  readonly banReason: SpamBlockReason | null;
+  /** The record the Ban button blocks; null when none exists or the viewer may not block. */
+  readonly customerId: string | null;
+  /** Whether the viewer may block this buyer now (false for one already banned). */
+  readonly canBlock: boolean;
+}
+
+/**
+ * The ban standing of buyer phones within the scope's business only (D4306, #525), for the orders list, the detail
+ * page and its Ban button. Another plugin registers it (customers); until then nothing is registered and no standing
+ * shows.
  */
 export interface BanCapability {
-  canBan(scope: TenantScope, storeId: string): Promise<boolean>;
+  /** The standing of each of `phones` (E.164) the viewer may learn; a phone left out shows no standing. */
+  standingsOf(scope: TenantScope, phones: readonly string[]): Promise<ReadonlyMap<string, BuyerStandingView>>;
 }
 
 /** What another plugin sees behind `BAN_CAPABILITY_REGISTRAR`. */

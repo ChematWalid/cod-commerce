@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefillDto } from '../../dashboard/order-create/dto';
+import type { PickerProductDto, PickerVariantDto, PrefillDto } from '../../dashboard/order-create/dto';
 import {
   EMPTY_FORM,
   fieldErrorsOf,
   formOfOrder,
   formOfPrefill,
   type LineDraft,
+  lineOfVariant,
   mergedLines,
   type OrderForm,
 } from '../../dashboard/order-create/model/form';
@@ -117,5 +118,33 @@ describe('order form prefill', () => {
     const form = formOfPrefill(prefill, ORDER);
 
     expect(form.lines.map((line) => line.name)).toEqual(['Shoe', null]);
+  });
+});
+
+describe('the line a picked variant adds', () => {
+  const product: PickerProductDto = { id: '5', title: 'Linen shirt', status: 'ENABLED', variants: [] };
+  const lineOf = (name: string): string =>
+    lineOfVariant(product, { id: '11', name, sku: '', price: 100, isHidden: false } satisfies PickerVariantDto).name ??
+    '';
+
+  it('shows the variant name once when it already starts with the product title', () => {
+    expect(lineOf('Linen shirt - small')).toBe('Linen shirt - small');
+  });
+
+  it('shows a name that follows the title with a space once', () => {
+    expect(lineOf('Linen shirt small')).toBe('Linen shirt small');
+  });
+
+  it('does not take a name that only begins with the same letters for one that carries the title', () => {
+    expect(lineOf('Linen shirtwaist')).toBe('Linen shirt · Linen shirtwaist');
+  });
+
+  it('prefixes the title when the variant name does not carry it', () => {
+    expect(lineOf('small')).toBe('Linen shirt · small');
+  });
+
+  it('shows just the title for an empty or identical variant name', () => {
+    expect(lineOf('')).toBe('Linen shirt');
+    expect(lineOf('Linen shirt')).toBe('Linen shirt');
   });
 });

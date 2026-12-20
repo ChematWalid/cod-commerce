@@ -1,5 +1,5 @@
 import type { OfferPreview } from '@cod/shared';
-import { formatAmount } from '@cod/shared';
+import { formatAmount, isolateLtr } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { SUMMARY_CARD_TEST_ID } from '../constants';
@@ -11,12 +11,12 @@ export interface SummaryCardProps {
   readonly preview?: OfferPreview | undefined;
 }
 
-/** A line's values as the merchant reads them: numbers grouped in the dashboard's language, text as typed. */
+/** A line's values as the merchant reads them: numbers grouped in the dashboard's language and kept left to right inside Arabic, text as typed. */
 function valuesOf(line: SummaryLine, language: string): Record<string, string> {
   return Object.fromEntries(
     Object.entries(line.values ?? {}).map(([name, value]) => [
       name,
-      typeof value === 'number' ? formatAmount(value, language) : value,
+      typeof value === 'number' ? isolateLtr(formatAmount(value, language)) : value,
     ]),
   );
 }

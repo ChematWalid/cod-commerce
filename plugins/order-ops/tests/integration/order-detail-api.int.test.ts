@@ -6,7 +6,7 @@ import { BAN_CAPABILITY_REGISTRAR } from '../../infrastructure/detail/ban-capabi
 import type { BanCapabilityRegistrar } from '../../domain/ports/order-detail.port';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderEditKit } from './order-edit-kit';
-import { fieldsOf } from './settings-api-kit';
+import { fieldsOf, type RestAnswer } from './settings-api-kit';
 
 const suite = orderActionsSuite(975, 'test-order-detail-api', {
   plugins: [RbacPlugin],
@@ -16,7 +16,7 @@ const kit = orderEditKit(suite);
 
 const VIEW_ALL = ['orders.view', 'orders.view-all'] as const;
 const DETAIL_DOCUMENT = `query ($id: String!) { codOrderDetail(id: $id) {
-  id status allowedActions editable editReach capabilities { ban }
+  id status allowedActions editable editReach capabilities { ban } standing { isBanned banReason customerId }
   totals { subtotal shipping total itemCount } buyer { phone }
 } }`;
 
@@ -46,6 +46,7 @@ describe('order detail read model (P4.S3 Task 11, D4306, D4308)', () => {
       customFields: { values: {}, missingFields: [] },
       discounts: [],
       editable: true,
+      standing: null,
       capabilities: { ban: false },
     });
     expect(detail['items']).toMatchObject([{ name: expect.stringContaining('Kaftan') as string, quantity: 2 }]);
@@ -143,6 +144,7 @@ describe('order detail read model (P4.S3 Task 11, D4306, D4308)', () => {
     expect(answer.data?.['codOrderDetail']).toMatchObject({
       id: order.codOrderId,
       status: 'pending',
+      standing: null,
       capabilities: { ban: false },
       buyer: { phone: '+213555123456' },
     });
@@ -166,20 +168,58 @@ describe('order detail read model (P4.S3 Task 11, D4306, D4308)', () => {
     expect(JSON.stringify(foreign.body)).not.toContain('555123456');
   });
 
-  it('turns the ban capability on once a plugin registers one, and refuses a second registration', async () => {
+  it("shows each business's own standing of one phone on its list and page, and refuses a second capability", async () => {
     // Arrange
-    const order = await kit.place(store());
+    const inA = await kit.place(store());
+    const inB = await kit.place(suite.fixtures.b.stores[0]);
+    const asked: string[] = [];
+    // The same phone is banned in business A only; B may block it (the plugin decides, order-ops maps what it says).
     const registrar = suite.app.get<BanCapabilityRegistrar>(BAN_CAPABILITY_REGISTRAR);
-    registrar.register({ canBan: () => Promise.resolve(true) });
-    await kit.http().asOwner(a());
+    registrar.register({
+      standingsOf: (scope, phones) => {
+        asked.push(String(scope.businessId));
+        const inBusinessA = String(scope.businessId) === String(a().businessId);
+        return Promise.resolve(
+          new Map(
+            phones.map((phone) => [
+              phone,
+              inBusinessA
+                ? { isBanned: true, banReason: 'abusive' as const, customerId: null, canBlock: false }
+                : { isBanned: false, banReason: null, customerId: '7001', canBlock: true },
+            ]),
+          ),
+        );
+      },
+    });
+    const LIST = 'query ($query: JSON) { codOrderList(query: $query) { items { id standing { isBanned banReason } } } }';
 
     // Act
-    const detail = fieldsOf(await detailOf(order.codOrderId));
+    await kit.http().asOwner(a());
+    const pageA = fieldsOf(await detailOf(inA.codOrderId));
+    const listA = await kit.http().rest('GET', '/orders');
+    const listAGraphql = await kit.gql(LIST, { query: {} });
+    await kit.http().asOwner(suite.fixtures.b);
+    const pageB = fieldsOf(await detailOf(inB.codOrderId));
+    const listB = await kit.http().rest('GET', '/orders');
 
     // Assert
-    expect(detail['capabilities']).toEqual({ ban: true });
+    const standingOf = (answer: RestAnswer, id: string): unknown =>
+      (fieldsOf(answer)['items'] as { id: string; standing: unknown }[]).find((row) => row.id === id)?.standing;
+    expect(pageA['standing']).toEqual({ isBanned: true, banReason: 'abusive', customerId: null });
+    expect(pageA['capabilities']).toEqual({ ban: false });
+    expect(standingOf(listA, inA.codOrderId)).toEqual({ isBanned: true, banReason: 'abusive' });
+    expect(
+      (listAGraphql.data?.['codOrderList'] as { items: { id: string; standing: unknown }[] }).items.find(
+        (row) => row.id === inA.codOrderId,
+      )?.standing,
+    ).toEqual({ isBanned: true, banReason: 'abusive' });
+    expect(pageB['standing']).toEqual({ isBanned: false, banReason: null, customerId: '7001' });
+    expect(pageB['capabilities']).toEqual({ ban: true });
+    expect(standingOf(listB, inB.codOrderId)).toEqual({ isBanned: false, banReason: null });
+    expect(JSON.stringify(listB.body)).not.toContain('abusive');
+    expect(new Set(asked)).toEqual(new Set([String(a().businessId), String(suite.fixtures.b.businessId)]));
     expect(() => {
-      registrar.register({ canBan: () => Promise.resolve(false) });
+      registrar.register({ standingsOf: () => Promise.resolve(new Map()) });
     }).toThrow();
   });
 });

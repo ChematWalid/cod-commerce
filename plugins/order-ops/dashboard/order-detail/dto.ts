@@ -79,6 +79,12 @@ export interface OrderDetailDto {
   };
   readonly discounts: readonly OrderDetailDiscountDto[];
   readonly buyer: OrderDetailBuyerDto;
+  /** The buyer's ban; `customerId` is set only for a viewer the server lets block. */
+  readonly standing: {
+    readonly isBanned: boolean;
+    readonly banReason: string | null;
+    readonly customerId: string | null;
+  } | null;
   readonly assigneeId: string | null;
   readonly assignment: AssignmentDto;
   readonly source: { readonly channel: string; readonly source: string };

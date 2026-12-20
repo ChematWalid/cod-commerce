@@ -11,6 +11,7 @@ import {
   ORDER_DETAIL_PAGE_ID,
 } from '../constants';
 import type { OrderDetailDto } from '../dto';
+import { useBanDialog } from '../hooks/use-ban-dialog';
 import { useOrderCommands } from '../hooks/use-order-commands';
 import { useOrderStore } from '../hooks/use-order-store';
 import { codeOf } from '../../model/api-error';
@@ -107,6 +108,7 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
   const [dialog, setDialog] = useState<OrderDialog | null>(null);
   const { state, scope } = useOrderStore(order.storeId);
   const commands = useOrderCommands(scope, order.id, setDialog);
+  const ban = useBanDialog(order, state);
   const definitions = useCustomFieldDefinitions(scope);
   const blocks = orderBlocks(i18n, {
     order,
@@ -120,10 +122,12 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
     onEditContact: () => {
       setDialog('contact');
     },
+    onBan: ban.open,
   });
   return (
     <Frame orderNumber={order.orderNumber ?? order.id}>
       <PageLayout>{blocks}</PageLayout>
+      {ban.slot}
       <OrderDialogs
         dialog={state === 'ready' ? dialog : null}
         scope={scope}

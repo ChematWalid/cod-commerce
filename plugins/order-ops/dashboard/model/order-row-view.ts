@@ -33,6 +33,8 @@ export interface OrderRowView {
   /** Earlier orders of the buyer, only when there are some. */
   readonly returning: number | null;
   readonly isDuplicate: boolean;
+  /** The buyer is banned in this business (#525). */
+  readonly isBanned: boolean;
 }
 
 /** The catalogue id of each delivery type; a type the list does not know prints as served. */
@@ -65,5 +67,6 @@ export function orderRowViewOf(row: OrderListRowDto, context: RowContext): Order
     total: row.total,
     returning: row.buyerOrdersBefore > 0 ? row.buyerOrdersBefore : null,
     isDuplicate: row.isDuplicate,
+    isBanned: row.standing?.isBanned ?? false,
   };
 }

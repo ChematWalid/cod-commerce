@@ -1,5 +1,11 @@
 import { LtrRun, TextField } from '@cod/plugin-merchant-shell/shell-api';
-import { CODE_MAX_LENGTH, formatAmount, type GenerateCodesInput, GENERATED_CODE_PREFIX_MAX } from '@cod/shared';
+import {
+  CODE_MAX_LENGTH,
+  formatAmount,
+  type GenerateCodesInput,
+  GENERATED_CODE_PREFIX_MAX,
+  isolateLtr,
+} from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button, toast } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
@@ -32,7 +38,10 @@ function CodeRow({ code, onRemove, disabled }: CodeRowProps): ReactNode {
   const usage =
     code.usageLimit === null
       ? i18n._('offers.codes-usage-unlimited', { count })
-      : i18n._('offers.codes-usage', { count, limit: formatAmount(code.usageLimit, i18n.locale) });
+      : i18n._('offers.codes-usage', {
+          count: isolateLtr(count),
+          limit: isolateLtr(formatAmount(code.usageLimit, i18n.locale)),
+        });
   return (
     <li className="flex items-center justify-between gap-2 text-sm">
       <span className="flex items-center gap-3">

@@ -1,4 +1,4 @@
-import type { AssignmentRuleView, AssignmentSummaryMember } from '@cod/shared';
+import { type AssignmentRuleView, type AssignmentSummaryMember, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Button,
@@ -13,7 +13,7 @@ import { RULE_ROW_TEST_ID, RULES_LIST_TEST_ID, SWITCH_TARGET } from '../constant
 import type { useRuleActions } from '../hooks/use-rules';
 import { type RuleWords } from '../hooks/use-rule-words';
 import { clausesOf } from '../model/rule-form';
-import { isolateName, sentenceOf } from '../model/rule-sentence';
+import { sentenceOf } from '../model/rule-sentence';
 
 type Actions = ReturnType<typeof useRuleActions>;
 

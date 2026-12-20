@@ -97,6 +97,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'order-ops', name: 'order_export_duration', unit: 's', kind: 'histogram' },
   { source: 'order-ops', name: 'order_export_jobs_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_bulk_actions_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_standings_failed_total', unit: '', kind: 'counter' },
   // The order distribution signals on the platform meter (plugins/distribution/domain/constants.ts `DISTRIBUTION_METRICS`, P4.S4).
   { source: 'distribution', name: 'distribution_assignments_total', unit: '', kind: 'counter' },
   { source: 'distribution', name: 'distribution_none_eligible_total', unit: '', kind: 'counter' },

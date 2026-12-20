@@ -1,4 +1,4 @@
-import type { HeldDiscardedView, HeldOrderView, HeldReleasedView } from '@cod/shared';
+import { type HeldDiscardedView, type HeldOrderView, type HeldReleasedView, isolateLtr } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
@@ -9,9 +9,6 @@ import { errorMessageIdOf } from '../model/errors';
 import { type BulkOutcome, runBulk } from '../model/held-bulk';
 import { heldFilterOf, type HeldListState } from '../model/held-list-state';
 import { type SpamWrite, useSpamSummary, useSpamWrite } from '../queries';
-
-/** Keeps an order number (a hash sign and eight digits) in reading order inside Arabic text: a left-to-right isolate. */
-const ltrIsolate = (text: string): string => `⁦${text}⁩`;
 
 const holdPathOf = (order: HeldOrderView, action: 'release' | 'discard'): string =>
   `/spam/held/${encodeURIComponent(order.id)}/${action}`;
@@ -53,7 +50,9 @@ function useBulk() {
     if (outcome.refusal !== undefined) toast.error(i18n._(errorMessageIdOf(outcome.refusal)));
     if (outcome.done === outcome.total) succeeded(outcome.count);
     else if (outcome.total > 1) {
-      toast.warning(i18n._('spam.toast-bulk-partial', { done: outcome.done, total: outcome.total }));
+      toast.warning(
+        i18n._('spam.toast-bulk-partial', { done: isolateLtr(outcome.done), total: isolateLtr(outcome.total) }),
+      );
     }
   };
   /** Answers the items that failed (not the ones already gone), so their ticks can stay. */
@@ -94,7 +93,7 @@ function useRowActions() {
       const request = { path: holdPathOf(order, 'release'), method: 'POST' } as const;
       release.mutate(request, {
         onSuccess: (answer) => {
-          toast.success(i18n._('spam.toast-released', { number: ltrIsolate(answer.orderNumber) }));
+          toast.success(i18n._('spam.toast-released', { number: isolateLtr(answer.orderNumber) }));
         },
       });
     },

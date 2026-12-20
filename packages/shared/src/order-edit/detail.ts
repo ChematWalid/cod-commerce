@@ -3,8 +3,23 @@ import type { OrderActorKind } from '../events/order-status';
 import type { Attribution, OrderChannel } from '../intake';
 import type { OrderStatus } from '../statuses/order-statuses';
 import type { StatusColor } from '../orders/status-colors';
+import type { SpamBlockReason } from '../spam/contracts';
 import type { CustomFieldValues } from './custom-fields';
 import type { ShippingPriceSource } from './edit';
+
+/**
+ * A buyer phone's ban as an order list row or page shows it (#525): read from the customers' record of the order's own
+ * business, and present only for a viewer who may learn a standing (D4718).
+ */
+export interface OrderBuyerStanding {
+  isBanned: boolean;
+  banReason: SpamBlockReason | null;
+}
+
+/** The detail page's standing; `customerId` names the record the Ban button blocks, set only for a viewer who may block. */
+export interface OrderDetailStanding extends OrderBuyerStanding {
+  customerId: string | null;
+}
 
 /** What the order detail page may offer beyond the order's own state; the server decides (D4306, ADR 0017). */
 export interface OrderDetailCapabilities {
@@ -149,6 +164,8 @@ export interface OrderDetail {
   totals: OrderDetailTotals;
   discounts: OrderDetailDiscount[];
   buyer: OrderDetailBuyer;
+  /** The buyer's ban standing; null when none is registered or the viewer may not learn it. */
+  standing: OrderDetailStanding | null;
   /** The administrator the order is assigned to; null for none. */
   assigneeId: string | null;
   assignment: OrderDetailAssignment;
