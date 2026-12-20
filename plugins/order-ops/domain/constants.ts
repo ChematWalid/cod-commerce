@@ -84,6 +84,12 @@ export const ORDER_OPS_ERROR_CODES = {
   EXPORT_NOT_FOUND: 'order-ops.export-not-found',
   /** One order of a bulk change failed for a fault of the server, not a refusal; the rest went on (D4210, 500). */
   BULK_INTERNAL: 'order-ops.bulk-internal',
+  /** The order has no pending twin within the caller's reach, or they stopped being twins (D4807, 409). */
+  ORDER_MERGE_NO_TWIN: 'order-ops.order-merge-no-twin',
+  /** An order of a merge is no longer pending (D4803, 409). */
+  ORDER_MERGE_NOT_PENDING: 'order-ops.order-merge-not-pending',
+  /** A restore of an order merged into another (D4810, 409). */
+  ORDER_MERGE_RESTORE_REFUSED: 'order-ops.order-merge-restore-refused',
 } as const;
 
 /** What a cancel records when no reason is chosen: the store has none, or does not require one. */
