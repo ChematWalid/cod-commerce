@@ -21,6 +21,8 @@ export interface ActionFlags {
 /** What one listed action asks of the order and the caller. */
 interface ActionRule {
   readonly permission: PermissionKey;
+  /** Further keys the caller must hold on the store too (m12). */
+  readonly also?: readonly PermissionKey[];
   readonly when: (status: CodOrderState, flags: ActionFlags) => boolean;
 }
 
@@ -49,6 +51,8 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
     permission: 'orders.discount',
     when: (_status, { editReach, paymentEditable }) => editReach === 'all' && paymentEditable,
   },
+  // A manager's action (D4401, R1): an assigned-only agent never hands work away; the picker lists the members.
+  assign: { permission: 'orders.edit', also: ['orders.view-all', 'team.members.view'], when: () => true },
 };
 
 /**
@@ -62,6 +66,7 @@ export function allowedActionsOf(
 ): OrderDetailAction[] {
   return ORDER_DETAIL_ACTIONS.filter((action) => {
     const rule = RULES[action];
-    return permissions.has(rule.permission) && rule.when(status, flags);
+    const held = [rule.permission, ...(rule.also ?? [])].every((key) => permissions.has(key));
+    return held && rule.when(status, flags);
   });
 }

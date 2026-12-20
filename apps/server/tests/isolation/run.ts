@@ -137,6 +137,16 @@ const judgeEachRefused: Judge<'each-refused'> = (exchange, expect) => {
   return refused ? [] : [`wanted every row refused with ${expect.code}, got ${JSON.stringify(exchange.body)}`];
 };
 
+const judgeEachOutcome: Judge<'each-outcome'> = (exchange, expect) => {
+  const results = (exchange.body as { results?: unknown } | null)?.results;
+  const every =
+    exchange.status === 200 &&
+    Array.isArray(results) &&
+    results.length > 0 &&
+    results.every((row: { outcome?: unknown }) => row.outcome === expect.outcome);
+  return every ? [] : [`wanted every row ${expect.outcome}, got ${JSON.stringify(exchange.body)}`];
+};
+
 const judgeOwn: Judge<'own'> = (exchange, expect, attacker) => {
   const codes = errorCodesOf(exchange);
   const answer = JSON.stringify(exchange.body);
@@ -155,6 +165,7 @@ const JUDGES: { readonly [K in Expectation['kind']]: Judge<K> } = {
   code: judgeCode,
   status: judgeStatus,
   'each-refused': judgeEachRefused,
+  'each-outcome': judgeEachOutcome,
   own: judgeOwn,
 };
 

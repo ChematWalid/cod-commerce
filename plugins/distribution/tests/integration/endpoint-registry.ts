@@ -6,8 +6,11 @@ import { DISTRIBUTION_ERROR_CODES as C } from '../../domain/constants';
  * business gets back. The coverage test checks it against the decorators; the integration tests call each one.
  */
 
-/** `not-found`: another business's id is 404 with `notFound`. `own-only`: the call names no id of a business. */
-export type ForeignOutcome = 'not-found' | 'own-only';
+/**
+ * `not-found`: another business's id is 404 with `notFound`. `each-not-found`: a bulk answers 200 with that order
+ * alone `not-found`. `own-only`: the call names no id of a business.
+ */
+export type ForeignOutcome = 'not-found' | 'each-not-found' | 'own-only';
 
 /** One REST route. */
 export interface RouteEntry {
@@ -41,6 +44,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { method: 'PUT', route: R.rulesReorder, access: SETTINGS, foreign: 'own-only', body: () => ({ ids: [] }) },
   { method: 'PUT', route: R.rule, access: SETTINGS, foreign: 'not-found', notFound: C.RULE_NOT_FOUND, body: ruleBody },
   { method: 'DELETE', route: R.rule, access: SETTINGS, foreign: 'not-found', notFound: C.RULE_NOT_FOUND },
+  { method: 'POST', route: R.assignee, access: 'orders.edit', foreign: 'each-not-found' },
 ];
 
 export const routeKey = (entry: RouteEntry): string => `${entry.method} ${entry.route}`;

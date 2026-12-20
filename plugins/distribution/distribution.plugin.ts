@@ -7,6 +7,7 @@ import { TeamPlugin } from '@cod/plugin-team';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { AssigneeController } from './api/assignee.controller';
 import { DistributionTranslations } from './api/distribution-translations';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { AssignmentRulesController } from './api/rules.controller';
@@ -16,10 +17,15 @@ import { AssignmentRuleRepository } from './infrastructure/assignment-rule.repos
 import { AssignmentSettingsRepository } from './infrastructure/assignment-settings.repository';
 import { DISTRIBUTION_API_PROVIDERS } from './infrastructure/distribution-api.providers';
 import { DISTRIBUTION_ENTITIES } from './infrastructure/distribution-entities';
+import { MANUAL_ASSIGN_PROVIDERS } from './infrastructure/manual-assign.providers';
 import { PgDistributionLock } from './infrastructure/pg-distribution-lock';
 
 /** Every REST controller of distribution (D4417). */
-export const DISTRIBUTION_REST_CONTROLLERS = [AssignmentSettingsController, AssignmentRulesController];
+export const DISTRIBUTION_REST_CONTROLLERS = [
+  AssignmentSettingsController,
+  AssignmentRulesController,
+  AssigneeController,
+];
 
 /**
  * Order distribution (P4.S4): hands new orders to team members (evenly, in turn or nobody) after the business's rules
@@ -45,6 +51,7 @@ export const DISTRIBUTION_REST_CONTROLLERS = [AssignmentSettingsController, Assi
     PgDistributionLock,
     ...ASSIGN_PLACED_PROVIDERS,
     ...DISTRIBUTION_API_PROVIDERS,
+    ...MANUAL_ASSIGN_PROVIDERS,
     DistributionTranslations,
   ],
   controllers: DISTRIBUTION_REST_CONTROLLERS,

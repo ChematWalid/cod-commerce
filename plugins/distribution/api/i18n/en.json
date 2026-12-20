@@ -7,6 +7,7 @@
     "distribution-assignment-rule-order-mismatch": "The rules changed meanwhile. Reload and try again.",
     "distribution-assignment-target-unknown": "Choose active members of your team.",
     "distribution-assignment-store-unknown": "Choose stores of your business.",
+    "distribution-assignee-not-eligible": "Choose an active member of your team.",
     "distribution-assignment-settings-invalid": "The saved distribution settings are no longer valid. Review them and save again."
   }
 }

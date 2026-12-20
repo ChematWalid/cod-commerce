@@ -124,9 +124,12 @@ describe('P4 order-ops isolation matrix', () => {
     // Assert
     expect(foreign.length).toBeGreaterThan(0);
     for (const testCase of foreign) {
-      expect(testCase.expect, testCase.id).toMatchObject({
-        code: expect.stringMatching(/^(order-ops|distribution)\./) as unknown,
-      });
+      // A bulk answers 200 with a not-found row per order instead of one code (D4416).
+      const wanted =
+        testCase.expect.kind === 'each-outcome'
+          ? { outcome: 'not-found' }
+          : { code: expect.stringMatching(/^(order-ops|distribution)\./) as unknown };
+      expect(testCase.expect, testCase.id).toMatchObject(wanted);
     }
   });
 

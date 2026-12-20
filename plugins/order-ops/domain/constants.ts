@@ -98,6 +98,9 @@ export const ORDER_EVENT_KINDS = ['status', 'edit', 'comment', 'assignment'] as 
  */
 export const ORDER_COMMENT_MAX_PER_ORDER = 200;
 
+/** Latest `assignment` rows the order detail lists (D4404). */
+export const ORDER_DETAIL_ASSIGNMENT_HISTORY = 20;
+
 /** Latest `order_event` rows one timeline read answers (D4121): the comment cap plus far more moves than an order makes. */
 export const ORDER_TIMELINE_MAX_EVENTS = 500;
 

@@ -9,4 +9,6 @@ export const DISTRIBUTION_PERMISSIONS = {
   view: 'orders.view',
   settingsEdit: 'store.settings.edit',
   membersView: 'team.members.view',
+  /** Manual assign; the reach adds `orders.view-all` on each order's store (R1). */
+  edit: 'orders.edit',
 } as const satisfies Record<string, PermissionKey>;

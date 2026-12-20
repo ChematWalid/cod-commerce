@@ -1,3 +1,4 @@
+import { CodOrderAssignmentWriter } from '@cod/plugin-order-intake';
 import {
   SNOWFLAKE_ID_GENERATOR,
   type SnowflakeIdGeneratorPort,
@@ -28,12 +29,19 @@ export class TypeOrmOrderEventStore implements OrderEventStore {
   constructor(
     repositories: TenantRepositoryFactory,
     @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
+    private readonly assignments: CodOrderAssignmentWriter,
   ) {
     this.events = repositories.for(OrderEventEntity);
   }
 
+  /**
+   * Appends the row; a staff row other than an assignment also touches the order (D4413), in the same transaction, so
+   * the reclaim clock restarts on any staff action. This is the one writer of `order_event`, so no action is missed.
+   */
   async append(scope: TenantScope, event: NewOrderEvent): Promise<void> {
     await this.events.insert(scope, { ...event, id: this.ids.next() });
+    if (event.actorKind !== 'staff' || event.kind === 'assignment') return;
+    await this.assignments.touch(scope, event.codOrderId, event.actorId, event.occurredAt);
   }
 
   async listOf(

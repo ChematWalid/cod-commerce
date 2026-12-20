@@ -5,6 +5,7 @@ import type { ActionCaller } from '../../application/action-caller';
 import { OrderDetailService, type OrderDetailPorts } from '../../application/detail/order-detail.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import type { OrderSource } from '../../domain/ports/order-detail.port';
+import type { OrderEventRow } from '../../domain/ports/order-event-store.port';
 import { anEditableOrder, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 
@@ -30,9 +31,11 @@ describe('OrderDetailService (D4308)', () => {
   let source: OrderSource;
   let canBan: boolean;
   let commune: PlaceName | null;
+  let assignmentRows: OrderEventRow[];
   let service: OrderDetailService;
 
   beforeEach(() => {
+    assignmentRows = [];
     const orders = new InMemoryOrders();
     orders.add(A, aPendingOrder('1001', { orderId: '91001', customStatusId: '5', assigneeId: null }));
     edit = new InMemoryEditPorts();
@@ -96,6 +99,8 @@ describe('OrderDetailService (D4308)', () => {
       },
       ban: { canBan: () => Promise.resolve(canBan) },
       communes: { nameOf: () => Promise.resolve(commune) },
+      assignments: { stateOf: () => Promise.resolve({ assignedAt: new Date(2), hops: 1, flagged: false }) },
+      events: { listOf: () => Promise.resolve(assignmentRows) },
     };
     service = new OrderDetailService(ports);
   });
@@ -176,6 +181,84 @@ describe('OrderDetailService (D4308)', () => {
 
     // Assert
     expect(detail.capabilities).toEqual({ ban: true });
+  });
+
+  it('answers how the order got its assignee, the history newest first, and names its people', async () => {
+    // Arrange
+    const row = (id: string, actorKind: OrderEventRow['actorKind'], actorId: number | null, payload: object) => ({
+      id,
+      storeId: '1',
+      codOrderId: '1001',
+      kind: 'assignment' as const,
+      from: null,
+      to: null,
+      actorId,
+      actorKind,
+      payload: { ruleId: null, hop: null, ...payload },
+      occurredAt: new Date(Number(id)),
+    });
+    assignmentRows = [
+      row('1', 'system', null, { fromAssigneeId: null, toAssigneeId: '44', how: 'auto', reason: 'evenly' }),
+      row('2', 'staff', 46, { fromAssigneeId: '44', toAssigneeId: '45', how: 'manual', reason: 'manual' }),
+    ];
+
+    // Act
+    const detail = await service.detailOf(caller, '1001', () => EVERYTHING);
+
+    // Assert
+    expect(detail.assignment).toEqual({
+      how: 'manual',
+      reason: 'manual',
+      ruleId: null,
+      hops: 1,
+      flagged: false,
+      assignedAt: new Date(2),
+      history: [
+        {
+          at: new Date(2),
+          fromAssigneeId: '44',
+          toAssigneeId: '45',
+          how: 'manual',
+          reason: 'manual',
+          actorKind: 'staff',
+          actorId: '46',
+        },
+        {
+          at: new Date(1),
+          fromAssigneeId: null,
+          toAssigneeId: '44',
+          how: 'auto',
+          reason: 'evenly',
+          actorKind: 'system',
+          actorId: null,
+        },
+      ],
+    });
+    expect(detail.people.map((person) => person.id).sort()).toEqual(['42', '44', '45', '46']);
+  });
+
+  it('answers no how or reason for an order never assigned', async () => {
+    // Act
+    const detail = await service.detailOf(caller, '1001', () => EVERYTHING);
+
+    // Assert
+    expect(detail.assignment).toMatchObject({ how: null, reason: null, ruleId: null, history: [] });
+  });
+
+  it('lists assign only with orders.edit, orders.view-all and team.members.view on the store', async () => {
+    // Arrange
+    const manager = new Set<PermissionKey>([...EVERYTHING, 'orders.view-all', 'team.members.view']);
+    const noTeam = new Set<PermissionKey>([...EVERYTHING, 'orders.view-all']);
+
+    // Act
+    const [full, withoutTeam] = await Promise.all([
+      service.detailOf(caller, '1001', () => manager),
+      service.detailOf(caller, '1001', () => noTeam),
+    ]);
+
+    // Assert
+    expect(full.allowedActions).toContain('assign');
+    expect(withoutTeam.allowedActions).not.toContain('assign');
   });
 
   it('answers not found for an order outside the caller reach, and for another business', async () => {

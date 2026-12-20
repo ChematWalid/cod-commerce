@@ -27,6 +27,8 @@ export const DISTRIBUTION_ERROR_CODES = {
   TARGET_UNKNOWN: 'distribution.assignment-target-unknown',
   /** A rule store the caller's business does not hold (422). */
   STORE_UNKNOWN: 'distribution.assignment-store-unknown',
+  /** A manual assignee who is not an active member of the business with an administrator (D4416; 422). */
+  ASSIGNEE_NOT_ELIGIBLE: 'distribution.assignee-not-eligible',
   /** The stored settings no longer parse (a limit tightened since the save); a save replaces them (409). */
   SETTINGS_INVALID: 'distribution.assignment-settings-invalid',
 } as const;

@@ -42,8 +42,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: every `docker compose` on `cod-evidence` (up, down, restart) runs only inside `flock -w 3600 /tmp/cod-heavy-jobs.lock`; before queueing check `ps -eo pid,cmd | grep <script>`; kill a duplicate waiter by its pid.
 2. **[2026-12-19] A fresh worktree resolves `plugins/order-ops` only after `pnpm install --frozen-lockfile`; the install can delete tracked fixtures under `packages/config/tests/fixtures/arch/node_modules`**
    Do instead: install once in the background, then `git checkout -- packages/config/tests/fixtures/arch` and check `git status` shows no deletions before committing.
-3. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du` to other tools; `--include=*.ts` globs fail in zsh**
-   Do instead: write `command grep`, `command sed -n`, `command cat`, `git grep -l -e … -- <paths>`, or put the logic in a `bash` script.
+3. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du`, `ps` to other tools; `--include=*.ts` globs fail in zsh; zsh never word-splits `$FILES` (eslint got one 38-line "file")**
+   Do instead: write `command grep`, `command sed -n`, `command cat`, `command ps`, `git grep -l -e … -- <paths>`, pipe file lists through `xargs`, or put the logic in a `bash` script. In a plugin run `pnpm test -- <path>`, not bare `pnpm exec vitest run` (in distribution it hung 6+ min once; `pnpm test`, which passes `--configLoader runner`, finished in 35 s, 2026-12-20).
 4. **[2026-11-29] The host default Node is 26; the repo needs 24**
    Do instead: start every shell with `export PATH="$HOME/.mise/installs/node/24.22.1/bin:$PATH"`.
 5. **[2026-11-29] In zsh the variable `path` IS `$PATH` (tied array): `read ... path` wipes PATH mid-loop**

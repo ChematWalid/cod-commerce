@@ -14,6 +14,8 @@ export const ORDER_ACTIVITY_FIELDS = [
   'deviceId',
   'comments',
   'customFields',
+  // A manual or bulk assign (P4.S4, D4416); the timeline row names who to whom.
+  'assigneeId',
 ] as const;
 /** Cancel reason fields a `cancel-reason` activity row may name as changed. */
 export const CANCEL_REASON_ACTIVITY_FIELDS = ['name', 'color', 'askForNote', 'archived'] as const;

@@ -37,6 +37,15 @@ export const DISTRIBUTION_SWEPT_ROUTES: readonly Route[] = [
   own('PUT', R.rulesReorder, RULE_ENTITY, (t) => ({ ids: [t.ruleId] })),
   { method: 'PUT', route: R.rule, entity: RULE_ENTITY, path: ruleUrl, body: () => RULE_BODY, foreign: notFound },
   { method: 'DELETE', route: R.rule, entity: RULE_ENTITY, path: ruleUrl, foreign: notFound },
+  // Task 6: another business's order is a not-found row, never assigned (D4416).
+  {
+    method: 'POST',
+    route: R.assignee,
+    entity: 'order assignee',
+    path: () => R.assignee,
+    body: (t) => ({ orderIds: [t.orderId], assigneeId: null }),
+    foreign: { kind: 'each-outcome', outcome: 'not-found' },
+  },
 ];
 
 const ownRule = (a: BusinessWorld): string[] => [orderOpsOf(a).ruleId, orderOpsOf(a).ruleName];

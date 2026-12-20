@@ -50,6 +50,20 @@ export interface ManualDiscountLister {
   listOf(scope: TenantScope, codOrderId: string): Promise<readonly ManualDiscountRow[]>;
 }
 
+/** An order's reclaim state beside its assignee (D4403, D4415). */
+export interface OrderAssignmentState {
+  /** Null only for an order never assigned nor unassigned by hand. */
+  readonly assignedAt: Date | null;
+  readonly hops: number;
+  readonly flagged: boolean;
+}
+
+/** Reads {@link OrderAssignmentState} from the `cod_order` row (intake's, D4100). */
+export interface OrderAssignmentStates {
+  /** Null for another business's or an unknown order. */
+  stateOf(scope: TenantScope, codOrderId: string): Promise<OrderAssignmentState | null>;
+}
+
 /** Resolves administrator ids to display names. */
 export interface AdministratorNames {
   /** The name of each administrator the platform still holds; an unknown id is absent. */

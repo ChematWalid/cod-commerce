@@ -71,10 +71,32 @@ export const detailAdminApiSchema = gql`
     missingFields: [String!]!
   }
 
-  "An administrator named on the page: a live comment's author or a manual discount's actor."
+  "An administrator named on the page: a comment's author, a discount's actor, an assignee or who assigned."
   type CodOrderDetailPerson {
     id: String!
     name: String!
+  }
+
+  "One assignee change: \`how\` is \`auto\` or \`manual\`, \`reason\` one of the assignment reasons."
+  type CodOrderDetailAssignmentChange {
+    at: DateTime!
+    fromAssigneeId: String
+    toAssigneeId: String
+    how: String!
+    reason: String!
+    actorKind: String!
+    actorId: String
+  }
+
+  "How the order got its assignee (the latest change), its reclaim hops and flag, and the latest changes, newest first."
+  type CodOrderDetailAssignment {
+    how: String
+    reason: String
+    ruleId: String
+    hops: Int!
+    flagged: Boolean!
+    assignedAt: DateTime
+    history: [CodOrderDetailAssignmentChange!]!
   }
 
   type CodOrderDetailCapabilities {
@@ -99,6 +121,7 @@ export const detailAdminApiSchema = gql`
     discounts: [CodOrderDetailDiscount!]!
     buyer: CodOrderDetailBuyer!
     assigneeId: String
+    assignment: CodOrderDetailAssignment!
     source: CodOrderDetailSource!
     customFields: CodOrderDetailCustomFields!
     people: [CodOrderDetailPerson!]!
