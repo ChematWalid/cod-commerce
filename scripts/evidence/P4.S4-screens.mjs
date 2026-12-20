@@ -47,6 +47,7 @@ const DISTRIBUTION_PATH = '/team/distribution';
 const ORDERS_PATH = '/cod-orders';
 const BULK_TARGET = 'Karim';
 const TICKED = 3;
+const FIRST_LOAD_MS = 120_000;
 const LICENCE_NOTICE = '[data-vendure-branding]';
 const VENDOR_NAME = /vendure|tassyir|tassya|next\.js/i;
 const MAX_SHOT_HEIGHT = 4200;
@@ -194,7 +195,14 @@ async function signedIn(browser) {
 
 async function distributionPage(page) {
   await open(page, DISTRIBUTION_PATH);
-  await byTestId(page, MODE_TEST_ID).waitFor();
+  try {
+    // The first page load of a fresh stack takes about a minute (napkin Shell #10).
+    await byTestId(page, MODE_TEST_ID).waitFor({ timeout: FIRST_LOAD_MS });
+  } catch (error) {
+    const text = await page.evaluate(() => document.body.innerText.slice(0, 600));
+    console.error(`distribution page not shown at ${page.url()}: ${JSON.stringify(text)}`);
+    throw error;
+  }
   await byTestId(page, LOAD_LIST_TEST_ID).waitFor();
   await page.waitForFunction((id) => document.querySelectorAll(`[data-testid="${id}"] tbody tr`).length >= 3, LOAD_LIST_TEST_ID);
 }
