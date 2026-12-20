@@ -17,6 +17,7 @@ export interface Instruments {
   readonly confirms: Counter;
   readonly cancels: Counter;
   readonly restores: Counter;
+  readonly usesMoved: Counter;
   readonly preConfirm: Counter;
   readonly actionDuration: Histogram;
 }
@@ -48,6 +49,7 @@ export function instrumentsOn(meter: Meter): Instruments {
     confirms: counter(M.confirms, 'Confirms: the first of an order, or a repeat after a restore'),
     cancels: counter(M.cancels, 'Cancels by reason group and source'),
     restores: counter(M.restores, 'Cancelled orders brought back to pending'),
+    usesMoved: counter(M.usesMoved, 'Offer and code uses a cancel gave back or a restore took again'),
     preConfirm: counter(M.preConfirm, 'Pre-confirm check answers by check and result'),
     actionDuration: seconds(M.actionDuration, 'Time of one order action request, by action and outcome'),
   };

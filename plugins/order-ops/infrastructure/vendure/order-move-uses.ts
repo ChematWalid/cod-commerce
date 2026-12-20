@@ -1,0 +1,56 @@
+import { asOperationContext, OfferUsageService, orderUsageOf } from '@cod/plugin-offers';
+import { CodOrderReader } from '@cod/plugin-order-intake';
+import { RequestTenantScope } from '@cod/plugin-tenancy';
+import { toBusinessId, toStoreId } from '@cod/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import type { Order, RequestContext } from '@vendure/core';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { OrderMoveRefusedError } from '../../domain/errors';
+import type { StockEffect } from '../../domain/order-moves';
+import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../../domain/ports/order-signals.port';
+import { OrderMoveRecorder } from './order-move-recorder';
+
+/**
+ * Moves a placed order's offer and code uses with its stock (D2447, D4900): a cancel that releases the units gives the
+ * uses of the order's stored `appliedOffers` back, a restore that allocates them takes the uses again, in the move's
+ * own transaction on the order's store channel. The recorder refuses a move whose row already left `from`, so each
+ * real move counts once.
+ */
+@Injectable()
+export class OrderMoveUses {
+  constructor(
+    private readonly recorder: OrderMoveRecorder,
+    private readonly reader: CodOrderReader,
+    private readonly usage: OfferUsageService,
+    @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'usesMoved'>,
+  ) {}
+
+  /**
+   * Gives back (`release`) or takes again (`allocate`) the uses `order` holds; an order without offers, or on no
+   * store's channel, has none to move.
+   *
+   * @throws {OrderMoveRefusedError} `RESTORE_OFFER_LIMIT` when a restore finds an offer or code at its limit.
+   */
+  async move(ctx: RequestContext, order: Order, effect: StockEffect): Promise<void> {
+    if (effect === 'none') return;
+    const store = await this.recorder.storeOf(ctx, order);
+    if (store === null) return;
+    const tenant = new RequestTenantScope(ctx, toBusinessId(store.scope.businessId));
+    const codOrderId = await this.reader.idOfOrder(tenant, String(order.id));
+    const row = codOrderId === null ? null : await this.reader.findForEdit(tenant, codOrderId);
+    if (row === null || row.appliedOffers.length === 0) return;
+    const onStore = asOperationContext(ctx.copy(store.channel));
+    const scope = { businessId: toBusinessId(store.scope.businessId), storeId: toStoreId(store.scope.storeId) };
+    const uses = orderUsageOf(row.appliedOffers, row.buyerOrdersBefore);
+    if (effect === 'release') {
+      await this.usage.releaseOrderUses(onStore, scope, uses);
+      this.signals.usesMoved('released', uses.offerIds.length, uses.codes.length);
+      return;
+    }
+    const refused = await this.usage.recordOrderUses(onStore, scope, uses);
+    if (refused.refusedOfferIds.length > 0 || refused.refusedCodes.length > 0) {
+      throw new OrderMoveRefusedError(C.RESTORE_OFFER_LIMIT);
+    }
+    this.signals.usesMoved('retaken', uses.offerIds.length, uses.codes.length);
+  }
+}

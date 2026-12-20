@@ -1060,6 +1060,10 @@ msgid "order-ops.restore-lines-cancelled"
 msgstr "تعذّرت الاستعادة: لم يعد في الطلب أي منتج."
 
 #. js-lingui-explicit-id
+msgid "order-ops.restore-offer-limit"
+msgstr "تعذّرت الاستعادة: بلغ أحد عروض هذا الطلب أو رموزه حد الاستخدام."
+
+#. js-lingui-explicit-id
 msgid "order-ops.restore-out-of-stock"
 msgstr "تعذّرت الاستعادة: أحد المنتجات غير متوفر."
 

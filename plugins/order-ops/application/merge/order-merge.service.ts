@@ -20,7 +20,7 @@ import type {
 } from '../../domain/ports/order-actions.port';
 import { type ActionCaller, callerOrderOf } from '../action-caller';
 import type { OrderEditService } from '../edit/order-edit.service';
-import type { EditableOrder, OrderEditor, OrderEditProjection, OrderRepricer } from '../edit/ports';
+import type { EditableOrder, OrderEditor, OrderEditProjection } from '../edit/ports';
 import { cancelMerged } from './cancel-merged';
 
 /** What a merge reads and writes through; the edit is P4.S3's own service, so its re-price and checks hold. */
@@ -29,7 +29,6 @@ export interface OrderMergePorts {
   readonly moves: OrderMovePort;
   readonly projection: Pick<OrderEditProjection, 'find'>;
   readonly editor: Pick<OrderEditor, 'lock'>;
-  readonly repricer: Pick<OrderRepricer, 'moveUses'>;
   readonly edits: Pick<OrderEditService, 'preview' | 'edit'>;
   readonly timeline: OrderTimelineWriter;
   readonly administrator: ActingAdministratorPort;
@@ -65,7 +64,7 @@ export function mergeCallerOf(edit: ActionCaller, cancel: Omit<ActionCaller, 'sc
 /**
  * Merges a duplicate with its oldest twin the caller reaches (P4.S5b, D4801–D4810), in the caller's one transaction:
  * reach first, then both order rows locked in ascending id order, both re-read and re-checked under the locks, the
- * other order's offer uses given back and the order cancelled (its stock freed), the kept order edited to both carts at
+ * other order cancelled (its stock and offer uses freed by the cancel, D4903), the kept order edited to both carts at
  * the previewed total, the two link rows and one activity row. Any refusal rolls everything back.
  */
 export class OrderMergeService {
@@ -89,9 +88,7 @@ export class OrderMergeService {
     const stillTwins = await this.ports.orders.twinsOf(caller.scope, caller.storeIds, clicked.id);
     if (!stillTwins.includes(twin.id)) throw new OrderMergeNoTwinError();
     const [kept, merged] = plan.kept.id === own.side.id ? [own, other] : [other, own];
-    // Cancel never gives offer uses back (D2447 gap); the merged order's must be, before the kept one is re-priced.
-    await this.ports.repricer.moveUses(caller.scope, merged.order.storeId, merged.editable.appliedOffers, []);
-    // Cancelled first, so its units are free for the kept order's edit (D4809).
+    // Cancelled first, so its units and offer uses are free for the kept order's edit (D4809, D4903).
     await cancelMerged(this.ports.moves, caller.scope, merged.order, plan.cancelNote);
     const preview = await this.editKept(caller, plan);
     await this.record(caller.scope, kept.order, merged.order);
