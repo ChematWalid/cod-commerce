@@ -84,6 +84,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'order-ops', name: 'order_ops_cancels_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_restores_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_order_uses_moved_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_restores_refused_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_pre_confirm_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_action_duration_seconds', unit: 's', kind: 'histogram' },
   // The spam signals on the platform meter (plugins/spam/domain/constants.ts `SPAM_METRICS`, issue 507).

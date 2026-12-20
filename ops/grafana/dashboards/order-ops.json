@@ -1276,7 +1276,7 @@
       "id": 107,
       "type": "timeseries",
       "title": "Confirms and restores per minute",
-      "description": "First confirms, repeat confirms (after a restore) and restores.",
+      "description": "First confirms, repeat confirms (after a restore), restores, and restores refused at an offer limit or out of stock (D4969).",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -1321,6 +1321,16 @@
           },
           "expr": "sum(rate(order_ops_restores_total[$__rate_interval])) * 60",
           "legendFormat": "restore",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (reason) (rate(order_ops_restores_refused_total[$__rate_interval])) * 60",
+          "legendFormat": "restore refused {{reason}}",
           "range": true
         }
       ],

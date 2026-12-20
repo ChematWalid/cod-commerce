@@ -114,6 +114,13 @@ export class OtelOrderOpsSignals implements OrderFlowSignals, OrderMoveSignals {
     });
   }
 
+  restoreRefused(reason: string): void {
+    this.guard((on) => {
+      on.restoresRefused.add(1, { reason });
+      Logger.warn(JSON.stringify({ event: 'order_ops.restore.refused', reason }), LOG_CONTEXT);
+    });
+  }
+
   preConfirmed(check: string, result: PreConfirmSignalResult): void {
     this.guard((on) => {
       on.preConfirm.add(1, { check, result });

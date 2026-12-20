@@ -1,4 +1,4 @@
-import type { OrderEditInput, OrderEditPreview, TenantScope } from '@cod/shared';
+import { inOrderLockOrder, type OrderEditInput, type OrderEditPreview, type TenantScope } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { editedCartOf, quantitiesOf, quoteRequestOf, storedCartOf, targetLinesOf } from '../../domain/edit/cart';
 import { buildEditDiff, buyerOf, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
@@ -233,13 +233,16 @@ export class OrderEditService {
   /** The offer uses the edited cart holds, then Vendure (it refuses short stock before its own writes). */
   private async applyPriced(scope: TenantScope, draft: EditDraft, priced: PricedEdit): Promise<void> {
     const { order, preview, adjustment } = draft;
-    // Lock order: offer-use counters before stock rows, as intake takes them, so an edit and a placement cannot deadlock.
-    await this.ports.repricer.moveUses(scope, order.storeId, order.appliedOffers, priced.appliedOffers);
-    await this.ports.editor.apply(scope, order.storeId, order.orderId, {
-      lines: targetLinesOf(priced.after.lines),
-      quotedShipping: preview.after.shipping,
-      quoteDiscounts: quoteDiscountsWith(priced.quoteDiscounts, adjustment),
-      expectedTotal: preview.after.total,
+    // The shared lock order (D4967): the order row was locked on load, then the counters, then the stock rows.
+    await inOrderLockOrder({
+      counters: () => this.ports.repricer.moveUses(scope, order.storeId, order.appliedOffers, priced.appliedOffers),
+      stock: () =>
+        this.ports.editor.apply(scope, order.storeId, order.orderId, {
+          lines: targetLinesOf(priced.after.lines),
+          quotedShipping: preview.after.shipping,
+          quoteDiscounts: quoteDiscountsWith(priced.quoteDiscounts, adjustment),
+          expectedTotal: preview.after.total,
+        }),
     });
   }
 

@@ -9,9 +9,8 @@ import { administratorIdOf } from '../settings-activity.adapter';
 import { withOrderOpsAction } from './order-ops-action.context';
 import { lockOrderRow } from './vendure-order-rows';
 
-/** The refusals `onTransitionStart` answers with (`OrderOpsTransitions.refusalOf`). */
+/** The refusals `onTransitionStart` answers with (`OrderOpsTransitions.refusalOf`); the effects throw theirs. */
 const HOOK_REFUSALS: ReadonlySet<string> = new Set([
-  C.RESTORE_OUT_OF_STOCK,
   C.RESTORE_LINES_CANCELLED,
   C.CANCEL_FULFILMENT_FIRST,
   C.ORDER_MERGE_RESTORE_REFUSED,

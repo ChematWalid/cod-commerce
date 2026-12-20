@@ -1,4 +1,5 @@
 import { SaleableStockCheck } from '@cod/plugin-order-intake';
+import { inOrderLockOrder } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type Order,
@@ -7,8 +8,10 @@ import {
   type OrderTransitionData,
   type RequestContext,
   StockMovementService,
+  TransactionalConnection,
 } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
+import { OrderMoveRefusedError } from '../../domain/errors';
 import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../../domain/ports/order-signals.port';
 import { ORDER_OPS_SPANS } from '../../domain/signals/constants';
 import {
@@ -21,6 +24,7 @@ import {
 import { currentOrderOpsAction } from './order-ops-action.context';
 import { OrderMoveRecorder } from './order-move-recorder';
 import { OrderMoveUses } from './order-move-uses';
+import { lockOrderRow } from './vendure-order-rows';
 
 /** The lines that still hold units: a line Vendure's own `cancelOrder` set to 0 has nothing allocated. */
 const heldLinesOf = (order: Order) =>
@@ -50,33 +54,45 @@ export class OrderOpsTransitions {
     private readonly orders: OrderService,
     private readonly recorder: OrderMoveRecorder,
     private readonly uses: OrderMoveUses,
-    @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'traced'>,
+    private readonly connection: TransactionalConnection,
+    @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'traced' | 'restoreRefused'>,
   ) {}
 
   /**
    * The refusal code of a move that cannot happen, or undefined to let it run: a cancel or un-confirm while a
-   * fulfilment holds the units, or a restore (`Cancelled → Pending`) whose lines Vendure's `cancelOrder` cancelled or
-   * whose variant no longer has the units (D4112), or of an order merged into another (D4810). The legal moves themselves are the merged transitions; the confirm
-   * checks run in the confirm use case, not here.
+   * fulfilment holds the units, or a restore (`Cancelled → Pending`) whose lines Vendure's `cancelOrder` cancelled, or
+   * of an order merged into another (D4810). It takes no lock: the restore's stock check runs in {@link afterMove},
+   * after the counters (D4968). The legal moves themselves are the merged transitions; the confirm checks run in the
+   * confirm use case, not here.
    */
   async refusalOf(from: OrderState, to: OrderState, { ctx, order }: OrderTransitionData): Promise<string | undefined> {
     if (await this.fulfilmentHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST;
     if (from !== 'Cancelled' || to !== 'Pending') return undefined;
     if (await this.recorder.isMergedAway(ctx, order)) return ORDER_OPS_ERROR_CODES.ORDER_MERGE_RESTORE_REFUSED;
-    if (heldLinesOf(order).length === 0) return ORDER_OPS_ERROR_CODES.RESTORE_LINES_CANCELLED;
-    return (await this.saleable.isSaleable(ctx, order)) ? undefined : ORDER_OPS_ERROR_CODES.RESTORE_OUT_OF_STOCK;
+    return heldLinesOf(order).length === 0 ? ORDER_OPS_ERROR_CODES.RESTORE_LINES_CANCELLED : undefined;
   }
 
   /**
    * The effects of a move between two read-model states. Placement (from `ArrangingPayment` or `PaymentAuthorized`)
-   * is intake's, so it is skipped (D4107), as is every move of a cart. The offer uses move with the stock (D4900),
-   * counters first: intake and the edit take counter locks before stock locks, so a move cannot deadlock with them.
+   * is intake's, so it is skipped (D4107), as is every move of a cart. The offer uses move with the stock (D4900) in
+   * the shared lock order (D4967): the order row (before `appliedOffers` is read, issue 594), the counters, then the
+   * stock, where a restore re-checks the units (D4112).
+   *
+   * @throws {OrderMoveRefusedError} `RESTORE_OFFER_LIMIT` or `RESTORE_OUT_OF_STOCK`; the move rolls back with it.
    */
   async afterMove(from: OrderState, to: OrderState, { ctx, order }: OrderTransitionData): Promise<void> {
     if (!isCodOrderState(from) || !isCodOrderState(to)) return;
     const effect = stockEffectOf(from, to);
-    await this.uses.move(ctx, order, effect);
-    await this.moveStock(ctx, order, effect);
+    try {
+      await inOrderLockOrder({
+        orderRows: () => lockOrderRow(this.connection, ctx, order.id),
+        counters: () => this.uses.move(ctx, order, effect),
+        stock: () => this.moveStock(ctx, order, effect),
+      });
+    } catch (error: unknown) {
+      if (error instanceof OrderMoveRefusedError) this.signals.restoreRefused(error.code);
+      throw error;
+    }
     const orderId = String(order.id);
     const move = { orderId, from, to, at: new Date(), action: actionOf(ctx, orderId) };
     await this.signals.traced(ORDER_OPS_SPANS.transition, () => this.recorder.record(ctx, order, move), { from, to });
@@ -95,11 +111,21 @@ export class OrderOpsTransitions {
     return fulfilments.some((fulfilment) => fulfilment.state !== 'Cancelled');
   }
 
-  /** Releases or re-allocates only the lines that hold units, so a Vendure-cancelled line is never released twice. */
+  /**
+   * Releases or re-allocates only the lines that hold units, so a Vendure-cancelled line is never released twice. Both
+   * first lock the stock rows in ascending variant id (D4967); a re-allocation also checks the units under them.
+   */
   private async moveStock(ctx: RequestContext, order: Order, effect: StockEffect): Promise<void> {
     const lines = heldLinesOf(order);
     if (effect === 'none' || lines.length === 0) return;
-    if (effect === 'release') await this.stock.createReleasesForOrderLines(ctx, lines);
-    else await this.stock.createAllocationsForOrderLines(ctx, lines);
+    if (effect === 'release') {
+      await this.saleable.lockStockOf(ctx, order);
+      await this.stock.createReleasesForOrderLines(ctx, lines);
+      return;
+    }
+    if (!(await this.saleable.isSaleable(ctx, order))) {
+      throw new OrderMoveRefusedError(ORDER_OPS_ERROR_CODES.RESTORE_OUT_OF_STOCK);
+    }
+    await this.stock.createAllocationsForOrderLines(ctx, lines);
   }
 }
