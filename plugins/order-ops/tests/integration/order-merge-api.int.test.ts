@@ -43,11 +43,13 @@ describe('merging duplicate orders over the API', () => {
     return { codOrderId, orderId: String(row?.orderId) };
   };
 
-  /** A tracked variant on a "two or more, 10 % off" quantity offer: every order of 2 units uses it once. */
+  /** Two tracked variants on a "two or more, 10 % off" quantity offer: every order of 2 units uses it once. */
   let offerId: string;
   let tiered: string;
+  let tieredScarce: string;
   beforeAll(async () => {
     tiered = await aTrackedVariant(suite.app, store(), 'Merge tiered', { listPrice: 2_000, stockOnHand: 50 });
+    tieredScarce = await aTrackedVariant(suite.app, store(), 'Merge scarce', { listPrice: 2_000, stockOnHand: 4 });
     const scope = { businessId: toBusinessId(a().businessId), storeId: toStoreId(store().id) };
     const ctx = asOffersContext(await storeContext(suite.app, store(), 'admin'));
     const offers = suite.app.get(OfferAdminService);
@@ -55,7 +57,10 @@ describe('merging duplicate orders over the API', () => {
       kind: 'quantity',
       title: 'Two or more',
       config: { priceMode: 'percent', tiers: [{ quantity: 2, price: 10 }] },
-      targets: [{ refType: 'variant', refId: tiered }],
+      targets: [
+        { refType: 'variant', refId: tiered },
+        { refType: 'variant', refId: tieredScarce },
+      ],
     });
     await offers.publish(ctx, scope, draft.id);
     offerId = draft.id;
@@ -160,6 +165,41 @@ describe('merging duplicate orders over the API', () => {
     expect(answer.status).toBe(200);
     expect(await usageOf()).toBe(Number(placed) - 1);
     expect(await kit.rowOf(older.codOrderId)).toMatchObject({ itemCount: 4, offerIds: [offerId] });
+  });
+
+  it('rolls the cancel back when the kept order’s edit refuses: the other order, its stock and uses as they were', async () => {
+    // Arrange
+    const older = await placeFor('0555700012', 2, tieredScarce);
+    const newer = await placeFor('0555700012', 2, tieredScarce);
+    await kit.http().asOwner(a());
+    // One unit is gone since placement, so the kept order cannot also hold the newer one's two (stock 422).
+    await kit.http().sql('UPDATE stock_level SET "stockOnHand" = 3 WHERE "productVariantId" = $1', [tieredScarce]);
+    const before = {
+      stock: await kit.stockOf(tieredScarce),
+      usage: await usageOf(),
+      activity: await kit.http().activityCount(a(), MERGED),
+      older: await kit.rowOf(older.codOrderId),
+      newer: await kit.rowOf(newer.codOrderId),
+    };
+
+    // Act
+    const answer = await merge(newer.codOrderId);
+
+    // Assert
+    expect(codeOf(answer)).toEqual([422, C.ORDER_OUT_OF_STOCK]);
+    expect(await kit.rowOf(newer.codOrderId)).toEqual(before.newer);
+    expect(await kit.rowOf(older.codOrderId)).toEqual(before.older);
+    const [vendure] = await kit
+      .http()
+      .sql<{ state: string }>('SELECT state FROM "order" WHERE id = $1', [newer.orderId]);
+    expect(vendure?.state).toBe('Pending');
+    expect(await kit.stockOf(tieredScarce)).toEqual(before.stock);
+    expect(await usageOf()).toBe(before.usage);
+    expect(await kit.editRowsOf(newer.codOrderId)).toEqual([]);
+    expect(await kit.editRowsOf(older.codOrderId)).toEqual([]);
+    expect(await kit.topicsOf(newer.codOrderId)).toEqual(['order.placed']);
+    expect(await kit.topicsOf(older.codOrderId)).toEqual(['order.placed']);
+    expect(await kit.http().activityCount(a(), MERGED)).toBe(before.activity);
   });
 
   it('merges when the stock holds exactly both orders’ units: the newer order is cancelled first (D4809)', async () => {
