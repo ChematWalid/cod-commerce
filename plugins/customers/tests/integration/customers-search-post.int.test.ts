@@ -5,8 +5,8 @@ import { customersSuite } from './customers-api-kit';
 const suite = customersSuite(956, { plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
 
 const SHARED_PHONE = '+213555123411';
-const JSON_HEADERS = { 'content-type': 'application/json' };
-const TEXT_HEADERS = { 'content-type': 'text/plain' };
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+const TEXT_HEADERS = { 'Content-Type': 'text/plain' };
 
 interface Item {
   readonly id: string;

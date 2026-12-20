@@ -1,5 +1,4 @@
 import { BuyerOrders } from '@cod/plugin-order-intake';
-import { PlatformValkey } from '@cod/plugin-platform-jobs';
 import { BuyerBanService } from '@cod/plugin-spam';
 import type { Provider } from '@nestjs/common';
 import { CustomerProjection } from '../application/customer-projection.service';
