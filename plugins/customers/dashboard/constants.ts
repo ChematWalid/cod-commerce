@@ -1,4 +1,4 @@
-import type { PermissionKey } from '@cod/shared';
+import { COD_ORDER_ROUTES, type PermissionKey } from '@cod/shared';
 
 /** What the page reads of the caller's grant to show or hide controls; the server checks every call again (D4703). */
 export const MANAGE_CUSTOMERS_KEY: PermissionKey = 'orders.customers.manage';
@@ -13,10 +13,11 @@ export const CUSTOMER_DETAIL_ROUTE = `${CUSTOMERS_PATH}/$customerId`;
 export const customerPathOf = (id: string): string => `${CUSTOMERS_PATH}/${id}`;
 
 /**
- * The create-order page's address with the buyer's phone filled in. shortcut: P4.S3's route constant is not on this
- * branch yet, so this documented path stands in; swap it for the constant when S3 is merged.
+ * The create-order page's address with the buyer's phone. shortcut: P4.S3's create page does not read `phone` yet, so
+ * the form opens empty; prefill it there when that page reads its search params.
  */
-export const createOrderPathOf = (phone: string): string => `/cod-orders/create?phone=${encodeURIComponent(phone)}`;
+export const createOrderPathOf = (phone: string): string =>
+  `${COD_ORDER_ROUTES.create}?phone=${encodeURIComponent(phone)}`;
 
 /** Page ids and test ids for the browser tests and the evidence script. */
 export const LIST_PAGE_ID = 'customers-list-page';
