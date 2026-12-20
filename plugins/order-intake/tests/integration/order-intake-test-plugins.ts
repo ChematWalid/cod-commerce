@@ -34,6 +34,8 @@ export interface OrderIntakeForeignModules {
   /** Plugins registered after the intake, so their configuration runs after its (order-ops' process, D3406). */
   readonly after?: NonNullable<VendureConfig['plugins']>;
   readonly partitionedSchemas: readonly PartitionedTableSchema[];
+  /** The header a test names its client address with; empty (the default) means the socket's address. */
+  readonly clientIpHeader?: string;
 }
 
 const NO_FOREIGN_MODULES: OrderIntakeForeignModules = { plugins: [], partitionedSchemas: [] };
@@ -51,7 +53,7 @@ export function orderIntakeTestEnvironment(
   const environment = createPluginTestEnvironment({
     plugins: [
       PlatformPartitionsPlugin,
-      RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: '' }),
+      RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: foreign.clientIpHeader ?? '' }),
       TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId }),
       PlatformJobsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
       PlatformFlagsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),

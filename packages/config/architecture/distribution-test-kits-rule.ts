@@ -15,9 +15,6 @@ export const DISTRIBUTION_TEST_KITS_RULE: IForbiddenRuleType = {
   from: { path: DISTRIBUTION_TESTS },
   to: {
     path: '^plugins/(?!distribution/)[^/]+/',
-    pathNot: [
-      '^plugins/[^/]+/index[.]ts$',
-      '^plugins/(order-intake|order-ops|team)/tests/integration/',
-    ],
+    pathNot: ['^plugins/[^/]+/index[.]ts$', '^plugins/(order-intake|order-ops|team)/tests/integration/'],
   },
 };

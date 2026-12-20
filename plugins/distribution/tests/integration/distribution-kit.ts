@@ -12,6 +12,7 @@ import { TransactionalConnection } from '@vendure/core';
 import { projectionKit } from '../../../order-intake/tests/integration/cod-order-projection-kit';
 import { orderIntakeTestEnvironment } from '../../../order-intake/tests/integration/order-intake-test-plugins';
 import { ORDER_OPS_TEST_PLUGINS } from '../../../order-ops/tests/integration/order-ops-kit';
+import { signInFromFreshAddresses, TEST_CLIENT_IP_HEADER } from '../../../team/tests/integration/fresh-sign-in-address';
 import { authTestOptions, TEST_DASHBOARD_URL, TeamKit } from '../../../team/tests/integration/team-kit';
 import { DistributionPlugin } from '../../distribution.plugin';
 import { AssignmentSettingsRepository } from '../../infrastructure/assignment-settings.repository';
@@ -22,11 +23,15 @@ import { ASSIGN_CONSUMER_NAME, OrderPlacedConsumer } from '../../infrastructure/
  * timeline, team and the plugin. One snowflake worker id per file.
  */
 export function distributionTestEnvironment(snowflakeWorkerId: number): ReturnType<typeof createPluginTestEnvironment> {
-  return orderIntakeTestEnvironment(snowflakeWorkerId, `test-distribution-${String(snowflakeWorkerId)}`, {
+  const environment = orderIntakeTestEnvironment(snowflakeWorkerId, `test-distribution-${String(snowflakeWorkerId)}`, {
     plugins: [RbacPlugin, AuthPlugin.init(authTestOptions())],
     after: [...ORDER_OPS_TEST_PLUGINS, TeamPlugin.init({ dashboardUrl: TEST_DASHBOARD_URL }), DistributionPlugin],
     partitionedSchemas: [ACTIVITY_LOG_SCHEMA, ORDER_EVENT_SCHEMA],
+    clientIpHeader: TEST_CLIENT_IP_HEADER,
   });
+  // The files share one Valkey and auth's per-address login limit: sign in from a fresh address each time (as Team's tests).
+  signInFromFreshAddresses(environment.adminClient);
+  return environment;
 }
 
 /** A team member as the tests hand orders to them. */

@@ -2,7 +2,13 @@ import type { IForbiddenRuleType } from 'dependency-cruiser' with { 'resolution-
 import { DISTRIBUTION_TEST_KITS_RULE, DISTRIBUTION_TESTS } from './distribution-test-kits-rule';
 import { featureEntryInfraOnly } from './feature-entry-rule';
 import { INTAKE_TEST_KITS_RULE } from './intake-test-kits-rule';
-import { ORDER_INTAKE_ENTRY, ORDER_LANE_ENTRY_RULES, ORDER_OPS_ENTRY, SPAM_ENTRY, TEAM_ENTRY } from './order-lane-entries';
+import {
+  ORDER_INTAKE_ENTRY,
+  ORDER_LANE_ENTRY_RULES,
+  ORDER_OPS_ENTRY,
+  SPAM_ENTRY,
+  TEAM_ENTRY,
+} from './order-lane-entries';
 
 /** Framework modules that domain code and `@cod/shared` never depend on, resolved or not (CLAUDE.md §3a.1). */
 const FRAMEWORK_MODULES = '^(@nestjs|@vendure)/|^typeorm(/|$)|node_modules/(@nestjs|@vendure|typeorm)/';
