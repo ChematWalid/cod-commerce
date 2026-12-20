@@ -1,19 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { mergeToastValuesOf } from '../../dashboard/model/row-actions';
 
 /** `@lingui/core` is a dependency of `@lingui/react`, not of this plugin: reach it the way the dashboard does. */
-const linguiCore = createRequire(createRequire(import.meta.url).resolve('@lingui/react'))('@lingui/core') as {
+const linguiCore = createRequire(createRequire(__filename).resolve('@lingui/react'))('@lingui/core') as {
   setupI18n: (params: { locale: string; messages: Record<string, Record<string, unknown>> }) => {
     _: (id: string, values: Record<string, string>) => string;
   };
 };
 
 const MESSAGE_ID = 'order-ops.row-merged';
-const AR_CATALOG = resolve(dirname(fileURLToPath(import.meta.url)), '../../dashboard/i18n/ar.po');
+const AR_CATALOG = resolve(__dirname, '../../dashboard/i18n/ar.po');
 
 /** The `msgstr` of `id` in the Arabic catalogue as Lingui's compiled tokens: text and `[name]` placeholders. */
 function compiledArabicMessage(id: string): (string | string[])[] {
