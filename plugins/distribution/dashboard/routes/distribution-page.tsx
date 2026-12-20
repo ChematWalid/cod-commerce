@@ -4,8 +4,8 @@ import { useLingui } from '@lingui/react';
 import { Page, PageBlock, PageLayout, PageTitle, toast } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { ExceptionsBlock } from '../components/exceptions-block';
-import { LoadSection } from '../components/load-section';
-import { SettingsSection } from '../components/settings-section';
+import { loadBlock } from '../components/load-block';
+import { settingsBlocks } from '../components/settings-blocks';
 import { Note } from '../components/states';
 import { UnsavedBar } from '../components/unsaved-bar';
 import { PAGE_ID, SETTINGS_EDIT_KEY } from '../constants';
@@ -15,40 +15,38 @@ import { useSummary } from '../hooks/use-summary';
 import { isForbidden, isSettingsInvalid } from '../model/errors';
 import { settingsOfForm } from '../model/settings-form';
 
-/** The stored settings can no longer be read: saying so, and that saving replaces them. */
-function InvalidNotice({ canEdit }: { readonly canEdit: boolean }): ReactNode {
-  const { i18n } = useLingui();
-  return (
-    <PageBlock column="main" blockId="distribution-invalid">
-      <div role="alert" className="text-sm">
-        {i18n._(canEdit ? 'distribution.settings-invalid' : 'distribution.settings-invalid-readonly')}
-      </div>
-    </PageBlock>
-  );
-}
+type I18n = ReturnType<typeof useLingui>['i18n'];
 
-function RulesSection(props: {
-  readonly scope: ReturnType<typeof useStoreScope>;
-  readonly canEdit: boolean;
-  readonly summary: ReturnType<typeof useSummary>;
-}): ReactNode {
-  const { i18n } = useLingui();
-  return (
-    <PageBlock
-      column="main"
-      blockId="distribution-rules"
-      title={i18n._('distribution.rules-title')}
-      description={i18n._('distribution.rules-description')}
-    >
-      <ExceptionsBlock
-        scope={props.scope}
-        canEdit={props.canEdit}
-        members={props.summary.data?.members}
-        forbidden={isForbidden(props.summary.error)}
-      />
-    </PageBlock>
-  );
-}
+/** The stored settings can no longer be read: saying so, and that saving replaces them. */
+const invalidBlock = (i18n: I18n, canEdit: boolean): ReactNode => (
+  <PageBlock key="distribution-invalid" column="main" blockId="distribution-invalid">
+    <div role="alert" className="text-sm">
+      {i18n._(canEdit ? 'distribution.settings-invalid' : 'distribution.settings-invalid-readonly')}
+    </div>
+  </PageBlock>
+);
+
+const rulesBlock = (
+  i18n: I18n,
+  scope: ReturnType<typeof useStoreScope>,
+  canEdit: boolean,
+  summary: ReturnType<typeof useSummary>,
+): ReactNode => (
+  <PageBlock
+    key="distribution-rules"
+    column="main"
+    blockId="distribution-rules"
+    title={i18n._('distribution.rules-title')}
+    description={i18n._('distribution.rules-description')}
+  >
+    <ExceptionsBlock
+      scope={scope}
+      canEdit={canEdit}
+      members={summary.data?.members}
+      forbidden={isForbidden(summary.error)}
+    />
+  </PageBlock>
+);
 
 /** The settings query, its draft and the save, for the page's store. */
 function useSettingsPage(scope: ReturnType<typeof useStoreScope>) {
@@ -85,10 +83,10 @@ export function DistributionPage(): ReactNode {
             <Note messageId="distribution.read-only" />
           </PageBlock>
         )}
-        {page.invalid && <InvalidNotice canEdit={canEdit} />}
-        <SettingsSection draft={page.draft} disabled={!canEdit || page.saving} failure={page.failure} />
-        <RulesSection scope={scope} canEdit={canEdit} summary={summary} />
-        <LoadSection summary={summary} />
+        {page.invalid && invalidBlock(i18n, canEdit)}
+        {settingsBlocks(i18n, { draft: page.draft, disabled: !canEdit || page.saving, failure: page.failure })}
+        {rulesBlock(i18n, scope, canEdit, summary)}
+        {loadBlock(i18n, summary)}
       </PageLayout>
       {canEdit && (
         <UnsavedBar
