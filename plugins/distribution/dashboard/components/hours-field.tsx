@@ -89,7 +89,7 @@ function TimeInput(props: TimeInputProps): ReactNode {
       dir="ltr"
       required
       autoFocus={props.focusOnMount === true}
-      className="w-full"
+      className="w-full px-2 sm:px-3"
       aria-label={i18n._(props.labelId, props.named)}
       aria-invalid={props.errorId !== undefined}
       aria-describedby={props.errorId}
@@ -138,7 +138,7 @@ function RangeRow(props: RangeRowProps): ReactNode {
   const shared = { named, errorId: linked, disabled: props.disabled };
   return (
     <li className="grid gap-1">
-      <div className="grid max-w-sm grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:max-w-none sm:grid-cols-[8rem_auto_8rem_auto]">
+      <div className="grid max-w-sm grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 sm:max-w-none sm:gap-2 sm:grid-cols-[8rem_auto_8rem_auto]">
         <TimeInput
           {...shared}
           labelId="distribution.range-start"

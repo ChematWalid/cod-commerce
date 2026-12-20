@@ -5,7 +5,7 @@ import { type ReactNode, useId, useState } from 'react';
 import { AssignDialog } from '../../components/assign-dialog';
 import { useAssignRuleName } from '../../hooks/use-assign-members';
 import type { OrderDetailDto } from '../dto';
-import { formatDateTime } from '../model/format';
+import { formatDateTimeLtr } from '../model/format';
 import {
   type AssignmentPanelView,
   type HistoryEntry,
@@ -44,7 +44,7 @@ function HistoryRow({ entry }: { readonly entry: HistoryEntry }): ReactNode {
   return (
     <li className="grid gap-0.5 py-2 text-sm">
       <time dateTime={entry.at} className="text-muted-foreground text-xs">
-        <LtrRun>{formatDateTime(entry.at, i18n.locale)}</LtrRun>
+        <LtrRun>{formatDateTimeLtr(entry.at, i18n.locale)}</LtrRun>
       </time>
       <span className="flex flex-wrap items-center gap-1.5">
         <Person person={entry.from} />
