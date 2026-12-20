@@ -70,6 +70,7 @@ Model: **O** = Opus (architecture, tricky logic), **S** = Sonnet (well-specified
 | P4.S3 | Order detail, create/edit & agent upsell | `feat/p4-s3-order-detail` | P4.S1, P2.S5 | P4.S2, P4.S4, P4.S5, P4.S7 | S | L | |
 | P4.S4 | Assignment & order distribution | `feat/p4-s4-distribution` | P4.S1, P1.S4 | P4.S2, P4.S3, P4.S5, P4.S7 | O | M | |
 | P4.S5 | Spam engine & held orders | `feat/p4-s5-spam-engine` | P3.S4a | P4.S1–S4 | O | L | |
+| P4.S5b | Duplicate order merge | `feat/p4-s5b-duplicate-merge` | P4.S1, P4.S3, P4.S5 | P4.S2 list action | O | M | |
 | P4.S6 | Spam rule builder | `feat/p4-s6-spam-rules` | P4.S5 | P4.S2–S4, P4.S7 | S | M | |
 | P4.S7 | Customers & bans | `feat/p4-s7-customers` | P4.S1, P4.S5 | P4.S2–S4, P4.S6 | S | M | |
 | P5.S1 | Carrier adapter interface, Private Courier & dispatch | `feat/p5-s1-carrier-dispatch` | P4.S1, P3.S1, P1.S4, P1.S6 | — | O | L | |
