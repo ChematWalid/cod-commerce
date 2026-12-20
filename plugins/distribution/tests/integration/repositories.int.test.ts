@@ -13,6 +13,7 @@ const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
 const BOOT_TIMEOUT_MS = 240_000;
 const BUSINESS_A = '9590001';
 const BUSINESS_B = '9590002';
+const BUSINESS_C = '9590003';
 
 /**
  * Distribution's tables and stores alone: the plugin itself imports the order and team modules, whose whole chain
@@ -97,7 +98,49 @@ describe('assignment settings repository (D4405)', () => {
     expect((await settings().find(await scopeOf(BUSINESS_A)))?.turnPointer).toBe('12');
     expect(await settings().find(scopeB)).toEqual({ settings: DISTRIBUTION_DEFAULTS, turnPointer: '99' });
   });
+
+  it("waits for a concurrent first save of the business, then updates that row inside its own transaction", async () => {
+    // Arrange: the first save inserted the row and holds its transaction open
+    const scope = await scopeOf(BUSINESS_C);
+    const inTurn = { ...DISTRIBUTION_DEFAULTS, mode: 'in-turn' as const };
+    const connection = server.app.get(TransactionalConnection);
+    const inTx = (work: (txScope: RequestTenantScope) => Promise<void>): Promise<void> =>
+      connection.withTransaction(scope.ctx, (ctx) => work(new RequestTenantScope(ctx, scope.businessId)));
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let inserted = (): void => undefined;
+    const firstInserted = new Promise<void>((resolve) => (inserted = resolve));
+    const first = inTx(async (txScope) => {
+      await settings().savePointer(txScope, '21');
+      inserted();
+      await held;
+    });
+    await firstInserted;
+
+    // Act: the second save blocks on the business's unique index until the first commits
+    const second = inTx((txScope) => settings().save(txScope, inTurn));
+    await untilATransactionWaits();
+    release();
+    await Promise.all([first, second]);
+
+    // Assert
+    expect(await settings().find(scope)).toEqual({ settings: inTurn, turnPointer: '21' });
+  });
 });
+
+/** Resolves once a backend of this database waits on another transaction (here: on the unique index). */
+async function untilATransactionWaits(timeoutMs = 10_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  const raw = server.app.get(TransactionalConnection).rawConnection;
+  while (Date.now() < deadline) {
+    const [row] = await raw.query<{ waiting: number }[]>(
+      "SELECT count(*)::int AS waiting FROM pg_locks WHERE NOT granted AND locktype = 'transactionid'",
+    );
+    if ((row?.waiting ?? 0) > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error('No transaction started waiting');
+}
 
 describe('assignment rule repository (D4406)', () => {
   it('lists rules by position after a renumber, and updates and deletes by id', async () => {
