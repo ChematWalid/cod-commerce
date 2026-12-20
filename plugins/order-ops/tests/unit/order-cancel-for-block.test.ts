@@ -35,6 +35,7 @@ describe("a customer block's cancel (D4705)", () => {
 
     // Assert
     expect(cancelled).toMatchObject({ status: 'canceled', cancelReasonId: null });
-    expect(orders.moves[0]?.details.cancel).toEqual({ reasonId: null, note: 'customer blocked', source: 'system' });
+    const cancel = { reasonId: null, note: 'customer blocked', source: 'system', reasonGroup: 'none' };
+    expect(orders.moves[0]?.details.cancel).toEqual(cancel);
   });
 });
