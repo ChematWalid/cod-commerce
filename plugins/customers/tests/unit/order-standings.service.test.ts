@@ -20,7 +20,7 @@ const world = () =>
     aRecord({ id: '7002', phoneE164: CLEAR }),
   );
 
-describe('the order pages\' buyer standings (#525)', () => {
+describe("the order pages' buyer standings (#525)", () => {
   it('lets a caller with block authority see each standing, and block only a buyer not banned yet', async () => {
     // Act
     const answer = await world().of(aCaller(BLOCKER), [BANNED, CLEAR, UNKNOWN]);

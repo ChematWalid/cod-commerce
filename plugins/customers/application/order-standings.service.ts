@@ -43,7 +43,8 @@ export class OrderStandings {
     const found = await this.standings.byPhones(caller.scope, phones);
     return new Map(
       [...found].map(([phone, { isBanned, banReason, customerId, storeIds }]) => {
-        const canBlock = customerId !== null && !isBanned && mayBlockOf(reach, mayBan, storeIds) && viewsWithin(reach, storeIds);
+        const canBlock =
+          customerId !== null && !isBanned && mayBlockOf(reach, mayBan, storeIds) && viewsWithin(reach, storeIds);
         return [phone, { isBanned, banReason, customerId: canBlock ? customerId : null, canBlock }];
       }),
     );

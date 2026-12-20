@@ -46,7 +46,9 @@ describe('the daily summary schedule (D4505)', () => {
     // Act / Assert
     expect(dueSummaryDay(state, new Date('2026-12-04T22:30:00.000Z'))).toBeNull();
     expect(dueSummaryDay(state, new Date('2026-12-04T22:45:00.000Z'))).toBe('2026-12-04');
-    expect(dueSummaryDay(stateOf({ summaryTime: '23:50' }, '2026-12-04'), new Date('2026-12-04T23:00:00.000Z'))).toBeNull();
+    expect(
+      dueSummaryDay(stateOf({ summaryTime: '23:50' }, '2026-12-04'), new Date('2026-12-04T23:00:00.000Z')),
+    ).toBeNull();
   });
 
   it('keeps a time on the quarter hour due from that run exactly', () => {

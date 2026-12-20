@@ -44,7 +44,9 @@ describe('a failing ban capability (#525)', () => {
       counts: () => Promise.reject(new Error('not asked')),
       reachOf: () => 'all',
     };
-    const service = new OrderListService(orders, meter, { of: (_ctx, phones) => registry.standingsOf(A, phones, 'list') });
+    const service = new OrderListService(orders, meter, {
+      of: (_ctx, phones) => registry.standingsOf(A, phones, 'list'),
+    });
 
     // Act
     const answer = await service.list('ctx', orderListQuerySchema.parse({ wilayaCodes: ['16'] }));

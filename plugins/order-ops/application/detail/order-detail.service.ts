@@ -116,11 +116,16 @@ export class OrderDetailService {
     buyer: EditBuyer,
     isMasked: boolean,
   ): Promise<Pick<OrderDetail, 'buyer' | 'standing' | 'capabilities'>> {
-    const found = isMasked ? undefined : (await this.ports.ban.standingsOf(scope, [buyer.phoneE164])).get(buyer.phoneE164);
+    const found = isMasked
+      ? undefined
+      : (await this.ports.ban.standingsOf(scope, [buyer.phoneE164])).get(buyer.phoneE164);
     const communeName = await this.ports.communes.nameOf(buyer.wilayaCode, buyer.communeOns);
     return {
       buyer: buyerViewOf(buyer, isMasked, communeName),
-      standing: found === undefined ? null : { isBanned: found.isBanned, banReason: found.banReason, customerId: found.customerId },
+      standing:
+        found === undefined
+          ? null
+          : { isBanned: found.isBanned, banReason: found.banReason, customerId: found.customerId },
       capabilities: { ban: found?.canBlock ?? false },
     };
   }

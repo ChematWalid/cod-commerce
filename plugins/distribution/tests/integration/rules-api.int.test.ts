@@ -84,7 +84,11 @@ describe('the assignment rules over REST', () => {
       expect(idsOf(listed)).toEqual([third, second]);
       expect(positionsOf(listed)).toEqual([0, 1]);
       // The three posts run at once, so which name got position 2 is not fixed: read it from the answer.
-      expect(rowsOf(listed)[0]).toEqual({ ...ruleBody(owner, String(created.map((answer) => fieldsOf(answer)['name'])[2])), id: third, position: 0 });
+      expect(rowsOf(listed)[0]).toEqual({
+        ...ruleBody(owner, String(created.map((answer) => fieldsOf(answer)['name'])[2])),
+        id: third,
+        position: 0,
+      });
       const counts = await Promise.all(
         [
           ACTIVITY_ACTIONS.ASSIGNMENT_RULE_CREATED,
