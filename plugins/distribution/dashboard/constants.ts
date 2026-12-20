@@ -1,4 +1,4 @@
-import type { PermissionKey } from '@cod/shared';
+import { DISTRIBUTION_ROUTES, type PermissionKey } from '@cod/shared';
 
 /** The key that unlocks the page's writes; the server checks it again on every store (D4401). */
 export const SETTINGS_EDIT_KEY: PermissionKey = 'store.settings.edit';
@@ -6,10 +6,10 @@ export const SETTINGS_EDIT_KEY: PermissionKey = 'store.settings.edit';
 /** Query key prefix of every distribution read; a write invalidates it whole, so the blocks agree. */
 export const DISTRIBUTION_QUERY_KEY = ['distribution'] as const;
 
-export const SETTINGS_PATH = '/orders/assignment-settings';
-export const SUMMARY_PATH = '/orders/assignment-settings/summary';
-export const RULES_PATH = '/orders/assignment-rules';
-export const RULES_REORDER_PATH = '/orders/assignment-rules/reorder';
+export const SETTINGS_PATH = DISTRIBUTION_ROUTES.settings;
+export const SUMMARY_PATH = DISTRIBUTION_ROUTES.summary;
+export const RULES_PATH = DISTRIBUTION_ROUTES.rules;
+export const RULES_REORDER_PATH = DISTRIBUTION_ROUTES.rulesReorder;
 
 /** The server's code of a refusal, `distribution.<name>`; joined so the i18n scan does not take a code for a message id. */
 const codeOf = (name: string): string => ['distribution', name].join('.');
