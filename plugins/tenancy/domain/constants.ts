@@ -68,6 +68,15 @@ export const HOST_INVALIDATE_RETRY_BASE_MS = 1000;
 /** The backstop on a cached host: a key whose every delete failed during an outage is gone after a day (D16). */
 export const HOST_CACHE_TTL_SECONDS = 86_400;
 
+/** The least time between two log lines about a failing Valkey host cache: an outage fails every request's read (S4). */
+export const HOST_CACHE_LOG_INTERVAL_MS = 30_000;
+
+/** The meter the platform's metrics live on; tenancy adds its refusal counter to it (ADR 0015). */
+export const TENANCY_METER_NAME = 'cod-platform';
+
+/** Counts storefront calls answered 404 for want of a signed, active store (P4 phase-end S4); no labels. */
+export const STORE_REFUSALS_METRIC = 'tenancy_store_refusals_total';
+
 /** How long a request waits for Valkey before reading the database instead; well under the storefront's timeout. */
 export const HOST_CACHE_COMMAND_TIMEOUT_MS = 200;
 
