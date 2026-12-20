@@ -78,7 +78,8 @@ describe('the order pages\' ban capability (#525, D4706, D4718)', () => {
   };
 
   it('registers itself on order-ops\' registrar', () => {
-    // Assert: the test server may boot the plugin's providers more than once, so the count is not asserted.
+    // Assert: `server.init` boots the app twice (once to populate data, then the one under test) into this shared array,
+    // so one registration per boot is expected; the real registrar throws on a second one in a single app.
     expect(registered.length).toBeGreaterThan(0);
     expect(registered.every((capability) => capability instanceof OrderBanCapability)).toBe(true);
   });
