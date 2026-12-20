@@ -11,13 +11,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"641-rhS8w8A1RxJ+YtoHliehFncziIA"
-date: Sun, 20 Dec 2026 02:12:09 GMT
+etag: W/"641-LiV7OaxL/3P7WshCoZy/b8gHcmk"
+date: Sun, 20 Dec 2026 03:28:36 GMT
 
 {
   "items": [
     {
-      "id": "260227743428382720",
+      "id": "260246984911228928",
       "orderId": "10",
       "orderNumber": "#00000010",
       "storeId": "<STORE_DEMO>",
@@ -41,8 +41,8 @@ date: Sun, 20 Dec 2026 02:12:09 GMT
       "signals": [
         "TURNSTILE_MISSING"
       ],
-      "createdAt": "2026-12-20T02:12:08.300Z",
-      "statusSince": "2026-12-20T02:12:08.300Z",
+      "createdAt": "2026-12-20T03:28:36.039Z",
+      "statusSince": "2026-12-20T03:28:36.039Z",
       "scheduledAt": null,
       "confirmedAt": null,
       "customStatusId": null,
@@ -51,7 +51,7 @@ date: Sun, 20 Dec 2026 02:12:09 GMT
       "address": "Rue de test 1"
     },
     {
-      "id": "260227734033141760",
+      "id": "260246976749113344",
       "orderId": "9",
       "orderNumber": "#00000009",
       "storeId": "<STORE_DEMO>",
@@ -75,8 +75,8 @@ date: Sun, 20 Dec 2026 02:12:09 GMT
       "signals": [
         "TURNSTILE_MISSING"
       ],
-      "createdAt": "2026-12-20T02:12:06.145Z",
-      "statusSince": "2026-12-20T02:12:06.145Z",
+      "createdAt": "2026-12-20T03:28:34.048Z",
+      "statusSince": "2026-12-20T03:28:34.048Z",
       "scheduledAt": null,
       "confirmedAt": null,
       "customStatusId": null,
@@ -86,8 +86,8 @@ date: Sun, 20 Dec 2026 02:12:09 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "WyIyMDI2LTEyLTIwVDAyOjEyOjA4LjMwMDAwMFoiLCIyNjAyMjc3NDM0MjgzODI3MjAiXQ",
-    "endCursor": "WyIyMDI2LTEyLTIwVDAyOjEyOjA2LjE0NTAwMFoiLCIyNjAyMjc3MzQwMzMxNDE3NjAiXQ",
+    "startCursor": "WyIyMDI2LTEyLTIwVDAzOjI4OjM2LjAzOTAwMFoiLCIyNjAyNDY5ODQ5MTEyMjg5MjgiXQ",
+    "endCursor": "WyIyMDI2LTEyLTIwVDAzOjI4OjM0LjA0ODAwMFoiLCIyNjAyNDY5NzY3NDkxMTMzNDQiXQ",
     "hasNextPage": false,
     "hasPreviousPage": false
   },
@@ -98,20 +98,20 @@ date: Sun, 20 Dec 2026 02:12:09 GMT
 ### The older order: one piece
 
 ```http
-GET http://127.0.0.1:23100/orders/260227734033141760/detail
+GET http://127.0.0.1:23100/orders/260246976749113344/detail
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4cd-E6pQDt9E4iNLXxe57Sjehyzxhyo"
-date: Sun, 20 Dec 2026 02:12:09 GMT
+etag: W/"4cd-WgtazBYxFpNT+wI1KHZp/ybdLJM"
+date: Sun, 20 Dec 2026 03:28:36 GMT
 
 {
-  "id": "260227734033141760",
+  "id": "260246976749113344",
   "storeId": "<STORE_DEMO>",
   "orderNumber": "#00000009",
-  "createdAt": "2026-12-20T02:12:06.145Z",
+  "createdAt": "2026-12-20T03:28:34.048Z",
   "status": "pending",
   "customStatus": null,
   "isSpam": false,
@@ -190,20 +190,20 @@ date: Sun, 20 Dec 2026 02:12:09 GMT
 ### The newer order: two pieces
 
 ```http
-GET http://127.0.0.1:23100/orders/260227743428382720/detail
+GET http://127.0.0.1:23100/orders/260246984911228928/detail
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4cd-0xgLuCE4K12MTRTjAmrAxQaWhw4"
-date: Sun, 20 Dec 2026 02:12:09 GMT
+etag: W/"4cd-oF+WLNA1hM1Z+R/m7v4GZSxMblY"
+date: Sun, 20 Dec 2026 03:28:36 GMT
 
 {
-  "id": "260227743428382720",
+  "id": "260246984911228928",
   "storeId": "<STORE_DEMO>",
   "orderNumber": "#00000010",
-  "createdAt": "2026-12-20T02:12:08.300Z",
+  "createdAt": "2026-12-20T03:28:36.039Z",
   "status": "pending",
   "customStatus": null,
   "isSpam": false,
@@ -282,19 +282,19 @@ date: Sun, 20 Dec 2026 02:12:09 GMT
 ### Merge the newer order: 200, the older one kept with both orders' pieces and the server's total
 
 ```http
-POST http://127.0.0.1:23100/orders/260227743428382720/merge
+POST http://127.0.0.1:23100/orders/260246984911228928/merge
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"181-F1UV34D0P6RZ1pvyBtIbVjBtEHw"
-date: Sun, 20 Dec 2026 02:12:12 GMT
+etag: W/"181-UGmXGxtfWA1U1dH/u7bNJE+l9Ao"
+date: Sun, 20 Dec 2026 03:28:39 GMT
 
 {
-  "keptId": "260227734033141760",
+  "keptId": "260246976749113344",
   "keptNumber": "#00000009",
-  "mergedId": "260227743428382720",
+  "mergedId": "260246984911228928",
   "mergedNumber": "#00000010",
   "preview": {
     "before": {
@@ -330,20 +330,20 @@ date: Sun, 20 Dec 2026 02:12:12 GMT
 ### The kept order: three pieces, the previewed total, still pending
 
 ```http
-GET http://127.0.0.1:23100/orders/260227734033141760/detail
+GET http://127.0.0.1:23100/orders/260246976749113344/detail
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4ce-0OOjgKhw19Xhz1iCuoeYg0A03Sw"
-date: Sun, 20 Dec 2026 02:12:13 GMT
+etag: W/"4ce-ZaeMpDMQSjQwneJZlja+2bcDK58"
+date: Sun, 20 Dec 2026 03:28:40 GMT
 
 {
-  "id": "260227734033141760",
+  "id": "260246976749113344",
   "storeId": "<STORE_DEMO>",
   "orderNumber": "#00000009",
-  "createdAt": "2026-12-20T02:12:06.145Z",
+  "createdAt": "2026-12-20T03:28:34.048Z",
   "status": "pending",
   "customStatus": null,
   "isSpam": false,
@@ -422,20 +422,20 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
 ### The merged order: cancelled by the system
 
 ```http
-GET http://127.0.0.1:23100/orders/260227743428382720/detail
+GET http://127.0.0.1:23100/orders/260246984911228928/detail
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4a0-J7REwKqagrEr8STw9UBH73S+l6k"
-date: Sun, 20 Dec 2026 02:12:13 GMT
+etag: W/"4a0-fPPCZMqWBZQe8PXVcZ3cEMorMME"
+date: Sun, 20 Dec 2026 03:28:40 GMT
 
 {
-  "id": "260227743428382720",
+  "id": "260246984911228928",
   "storeId": "<STORE_DEMO>",
   "orderNumber": "#00000010",
-  "createdAt": "2026-12-20T02:12:08.300Z",
+  "createdAt": "2026-12-20T03:28:36.039Z",
   "status": "canceled",
   "customStatus": null,
   "isSpam": false,
@@ -509,26 +509,26 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
 ### The kept order's timeline: a row linking to the merged order
 
 ```http
-GET http://127.0.0.1:23100/orders/260227734033141760/timeline
+GET http://127.0.0.1:23100/orders/260246976749113344/timeline
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2ba-v60z8RrkBeU4lCG4nJEjbI1auqQ"
-date: Sun, 20 Dec 2026 02:12:13 GMT
+etag: W/"2ba-Pa5iHKp6vkVRyHRJG8n0iQVVZ5E"
+date: Sun, 20 Dec 2026 03:28:40 GMT
 
 {
   "statusHistory": [
     {
-      "date": "2026-12-20T02:12:06.145Z",
+      "date": "2026-12-20T03:28:34.048Z",
       "status": "pending",
-      "duration": 7236
+      "duration": 6164
     }
   ],
   "events": [
     {
-      "at": "2026-12-20T02:12:12.953Z",
+      "at": "2026-12-20T03:28:39.800Z",
       "kind": "edit",
       "from": null,
       "to": null,
@@ -555,7 +555,7 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
       "mergedWith": null
     },
     {
-      "at": "2026-12-20T02:12:12.956Z",
+      "at": "2026-12-20T03:28:39.805Z",
       "kind": "edit",
       "from": null,
       "to": null,
@@ -566,7 +566,7 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
       "scheduledAt": null,
       "changedFields": [],
       "diff": null,
-      "mergedWith": "260227743428382720"
+      "mergedWith": "260246984911228928"
     }
   ]
 }
@@ -575,31 +575,31 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
 ### The merged order's timeline: a row linking back to the kept one
 
 ```http
-GET http://127.0.0.1:23100/orders/260227743428382720/timeline
+GET http://127.0.0.1:23100/orders/260246984911228928/timeline
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"26f-69wIbjjzwWe6h7xMbeR13yQRSDA"
-date: Sun, 20 Dec 2026 02:12:13 GMT
+etag: W/"26f-ykXAXDKZLqBcMw2tQd/PfFknWzw"
+date: Sun, 20 Dec 2026 03:28:40 GMT
 
 {
   "statusHistory": [
     {
-      "date": "2026-12-20T02:12:08.300Z",
+      "date": "2026-12-20T03:28:36.039Z",
       "status": "pending",
-      "duration": 4302
+      "duration": 3521
     },
     {
-      "date": "2026-12-20T02:12:12.602Z",
+      "date": "2026-12-20T03:28:39.560Z",
       "status": "canceled",
-      "duration": 916
+      "duration": 742
     }
   ],
   "events": [
     {
-      "at": "2026-12-20T02:12:12.602Z",
+      "at": "2026-12-20T03:28:39.560Z",
       "kind": "status",
       "from": "pending",
       "to": "canceled",
@@ -613,7 +613,7 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
       "mergedWith": null
     },
     {
-      "at": "2026-12-20T02:12:12.957Z",
+      "at": "2026-12-20T03:28:39.805Z",
       "kind": "edit",
       "from": null,
       "to": null,
@@ -624,7 +624,7 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
       "scheduledAt": null,
       "changedFields": [],
       "diff": null,
-      "mergedWith": "260227734033141760"
+      "mergedWith": "260246976749113344"
     }
   ]
 }
@@ -639,13 +639,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"646-zrdcRZr1QHzJVeiZ4t1t/z7JZPo"
-date: Sun, 20 Dec 2026 02:12:13 GMT
+etag: W/"646-71xC0eFQ1vrQOYTGi+msUvhyLBo"
+date: Sun, 20 Dec 2026 03:28:40 GMT
 
 {
   "items": [
     {
-      "id": "260227743428382720",
+      "id": "260246984911228928",
       "orderId": "10",
       "orderNumber": "#00000010",
       "storeId": "<STORE_DEMO>",
@@ -669,8 +669,8 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
       "signals": [
         "TURNSTILE_MISSING"
       ],
-      "createdAt": "2026-12-20T02:12:08.300Z",
-      "statusSince": "2026-12-20T02:12:12.602Z",
+      "createdAt": "2026-12-20T03:28:36.039Z",
+      "statusSince": "2026-12-20T03:28:39.560Z",
       "scheduledAt": null,
       "confirmedAt": null,
       "customStatusId": null,
@@ -679,7 +679,7 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
       "address": "Rue de test 1"
     },
     {
-      "id": "260227734033141760",
+      "id": "260246976749113344",
       "orderId": "9",
       "orderNumber": "#00000009",
       "storeId": "<STORE_DEMO>",
@@ -703,8 +703,8 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
       "signals": [
         "TURNSTILE_MISSING"
       ],
-      "createdAt": "2026-12-20T02:12:06.145Z",
-      "statusSince": "2026-12-20T02:12:06.145Z",
+      "createdAt": "2026-12-20T03:28:34.048Z",
+      "statusSince": "2026-12-20T03:28:34.048Z",
       "scheduledAt": null,
       "confirmedAt": null,
       "customStatusId": null,
@@ -714,8 +714,8 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "WyIyMDI2LTEyLTIwVDAyOjEyOjA4LjMwMDAwMFoiLCIyNjAyMjc3NDM0MjgzODI3MjAiXQ",
-    "endCursor": "WyIyMDI2LTEyLTIwVDAyOjEyOjA2LjE0NTAwMFoiLCIyNjAyMjc3MzQwMzMxNDE3NjAiXQ",
+    "startCursor": "WyIyMDI2LTEyLTIwVDAzOjI4OjM2LjAzOTAwMFoiLCIyNjAyNDY5ODQ5MTEyMjg5MjgiXQ",
+    "endCursor": "WyIyMDI2LTEyLTIwVDAzOjI4OjM0LjA0ODAwMFoiLCIyNjAyNDY5NzY3NDkxMTMzNDQiXQ",
     "hasNextPage": false,
     "hasPreviousPage": false
   },
@@ -726,40 +726,40 @@ date: Sun, 20 Dec 2026 02:12:13 GMT
 ### Merge the cancelled order again: 409 order-merge-not-pending, nothing written
 
 ```http
-POST http://127.0.0.1:23100/orders/260227743428382720/merge
+POST http://127.0.0.1:23100/orders/260246984911228928/merge
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"b7-AZLZVVmRty/gnBBvZxpNLD+N6Rs"
-date: Sun, 20 Dec 2026 02:12:13 GMT
+etag: W/"b7-lpZVtJtaLHmy5bECHogbQnssm2E"
+date: Sun, 20 Dec 2026 03:28:40 GMT
 
 {
   "statusCode": 409,
   "code": "order-ops.order-merge-not-pending",
   "message": "One of these orders is no longer pending, so they cannot be merged.",
-  "path": "/orders/260227743428382720/merge"
+  "path": "/orders/260246984911228928/merge"
 }
 ```
 
 ### Merge the kept order: 409 order-merge-no-twin (its twin is cancelled)
 
 ```http
-POST http://127.0.0.1:23100/orders/260227734033141760/merge
+POST http://127.0.0.1:23100/orders/260246976749113344/merge
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"a2-nZzWeIRYazDF9IJ3LZN4aY5YtSE"
-date: Sun, 20 Dec 2026 02:12:13 GMT
+etag: W/"a2-BYqTVVFdraf3iE98HWUoTuseorg"
+date: Sun, 20 Dec 2026 03:28:40 GMT
 
 {
   "statusCode": 409,
   "code": "order-ops.order-merge-no-twin",
   "message": "This order has no pending duplicate to merge with.",
-  "path": "/orders/260227734033141760/merge"
+  "path": "/orders/260246976749113344/merge"
 }
 ```
 

@@ -7,9 +7,9 @@ is hand-written except the "What was seen" notes. Data is synthetic: the demo se
 and five pairs of pending orders of the Arabic store, each pair one made-up buyer phone (`0555123401` to `0555123405`):
 the older order one piece, the newer two, placed through the api's signed intake.
 
-- Image `cod-platform:local` (tagged `cod-platform:evidence-3d2d1d13`), from a tree with no uncommitted change outside docs, the evidence
-  folders and the test folders, last image-relevant commit `3d2d1d13d35a8019d45a0a614adeff55be175a09`; the running storefront's
-  `NEXT_DEPLOYMENT_ID` is `3d2d1d13`.
+- Image `cod-platform:local` (tagged `cod-platform:evidence-6cb3e2de`), from a tree with no uncommitted change outside docs, the evidence
+  folders and the test folders, last image-relevant commit `6cb3e2debac8e52a2748bb7f0d0aa068c7e7ad39`; the running storefront's
+  `NEXT_DEPLOYMENT_ID` is `6cb3e2de`.
 - Compose project `cod-evidence`: api, worker, storefront (`APP_ENV=development`).
 - Not shown: an order of the second business. Its store has no catalogue in the shared evidence kit, so the isolation is
   shown by its owner's 404 on the first business's order and by their empty list; the cross-business cells are in the
@@ -46,7 +46,8 @@ page with the merge in its timeline). 20 files, each at most 300 KB.
 - mobile en: toast "Merged #00000008 into #00000007. New total: 10,100 DA."
 
 
-## What was seen (opened by eye, 2026-12-20, run at 3d2d1d13)
+
+## What was seen (opened by eye, 2026-12-20, re-run at 064fbce0 after the toast fix)
 
 All 20 shots were opened. The script's checks (`dir`/`lang`, no raw message key or snowflake id, no third-party name, no
 sideways scroll, PNG size) passed on every one; the words of the menu, dialog, flag and timeline row come from the
@@ -65,7 +66,7 @@ dashboard catalogues.
   mobile: stacked, full width. Arabic is mirrored with the order number and the name in correct order. The page behind is
   blurred.
 - **list-merged-en/ar-desktop, -mobile:** the success toast at the top ("Merged #…4 into #…3. New total: 10,100 DA."
-  and its Arabic sentence), the newer row Canceled (ملغاة) with no Confirm, the older row Pending with 3 items and
+  and its Arabic sentence, now with the total isolated: "10 100 د.ج." reads in order), the newer row Canceled (ملغاة) with no Confirm, the older row Pending with 3 items and
   10,100 (the server's total: 3 × 3,200 + 500), and no Duplicate chip left anywhere. The tab counts moved (To confirm
   one lower). The Arabic order numbers read `#00000002` and `#00000001` in correct order.
 - **kept-en/ar-desktop, -mobile:** the kept order's page: Products one line with quantity 3 and 9,600, Totals 9,600 +
@@ -77,11 +78,7 @@ dashboard catalogues.
 
 ### Defects seen
 
-1. **The merge toast's total is scrambled in Arabic** (`list-merged-ar-desktop`, `list-merged-ar-mobile`): "10 100 د.ج."
-   reads "100 10 د.ج." because a toast is plain text and the amount's digit groups reorder in an RTL sentence. The order
-   numbers are isolated (`mergeToastValuesOf`, `plugins/order-ops/dashboard/model/row-actions.ts`, around line 97-100),
-   the total is not: wrap it as `isolated(formatDzdAmount(...))` (U+2066 ... U+2069), like `kept` and `merged`. Not fixed
-   here (it needs a new image and a rerun).
+1. **Fixed (6cb3e2de), confirmed in this run:** the Arabic merge toast's total (`list-merged-ar-desktop`, `list-merged-ar-mobile`) read "100 10 د.ج." in the first run; it now reads "10 100 د.ج.", digit groups in order (opened both and zoomed on the toast).
 2. **The timeline names no order** ("Merged with another order", all `kept-*` shots): `mergedWith` is the other order's
    internal id, not its number, so the row has no number and no link (backend report, Task 8 deviation). The API
    transcript shows the link rows; the screen cannot yet.
