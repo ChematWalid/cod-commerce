@@ -7,6 +7,7 @@ import {
   type SpamBlockReason,
   type StoreId,
 } from '@cod/shared';
+import type { DayRange } from './local-day';
 
 /** A `cod_customer` row as the read side sees it (D4700). */
 export interface CustomerRecord {
@@ -33,8 +34,10 @@ export interface CustomerRecord {
 
 /** Which customers a list or export reads, and in which order. */
 export interface CustomerQuery {
-  /** The filter without its search, which {@link searchOf} splits. */
-  readonly filter: Omit<CustomerFilter, 'search'>;
+  /** The filter without its search, which {@link searchOf} splits, and its days, which `lastOrder` bounds. */
+  readonly filter: Omit<CustomerFilter, 'search' | 'lastOrderFrom' | 'lastOrderTo'>;
+  /** The last order's range, the picked days read in the business's zone (D4719). */
+  readonly lastOrder: DayRange;
   /** The stores a customer must have ordered in (D4710); null for every customer of the business. */
   readonly reachStores: readonly StoreId[] | null;
   /** Digits of the phone, matched anywhere in it. */

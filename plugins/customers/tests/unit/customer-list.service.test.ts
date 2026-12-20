@@ -102,6 +102,27 @@ describe('customers list (D4703, D4708, D4710)', () => {
   });
 });
 
+describe('customers last order range (D4719)', () => {
+  it('reads the picked days as Algiers days, the end day whole, and refuses an instant', async () => {
+    // Arrange
+    const world = listWorld();
+
+    // Act
+    await serviceOf(world).list(
+      aCaller({ view: BOTH }),
+      listQuery({ lastOrderFrom: '2026-12-01', lastOrderTo: '2026-12-01' }),
+    );
+
+    // Assert
+    expect(world.queries[0]?.query.lastOrder).toEqual({
+      from: new Date('2026-11-30T23:00:00.000Z'),
+      before: new Date('2026-12-01T23:00:00.000Z'),
+    });
+    expect(world.queries[0]?.query.filter).not.toHaveProperty('lastOrderFrom');
+    expect(customerListQuerySchema.safeParse({ lastOrderFrom: '2026-12-01T00:00:00Z' }).success).toBe(false);
+  });
+});
+
 describe('customers ban standing (D4718)', () => {
   it('omits the standing and refuses the Blocked tab for a caller without spam view or ban authority everywhere', async () => {
     // Arrange

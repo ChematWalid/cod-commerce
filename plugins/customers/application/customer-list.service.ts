@@ -7,6 +7,7 @@ import {
   type CustomerListPage,
   type CustomerListQuery,
   CUSTOMERS_EXPORT_MAX,
+  CUSTOMERS_TIME_ZONE,
 } from '@cod/shared';
 import { CUSTOMERS_EXPORT_COLUMNS, customerExportRowOf } from '../domain/customer-export';
 import {
@@ -19,6 +20,7 @@ import {
 } from '../domain/customer-reach';
 import { type CustomerQuery, type CustomerSight, listItemOf, searchOf } from '../domain/customer-record';
 import { CustomerPhoneSearchForbiddenError, CustomerStandingForbiddenError } from '../domain/errors';
+import { dayRangeIn } from '../domain/local-day';
 import type { BuyerBanPort } from './ports/customer-projection.port';
 import type {
   CustomerActivityPort,
@@ -102,10 +104,11 @@ export class CustomerListService {
     const { reach } = caller;
     const reachStores = reachStoresOf(reach, reach.view);
     if (query.storeId !== undefined) requireGranted(reach.view, query.storeId);
-    const { search, ...filter } = customerFilterOf(query);
+    const { search, lastOrderFrom, lastOrderTo, ...filter } = customerFilterOf(query);
     const searched = searchOf(search);
     if (searched.phoneDigits !== null && !sees.phone) throw new CustomerPhoneSearchForbiddenError();
     if (filter.banned === true && !sees.standing) throw new CustomerStandingForbiddenError();
-    return { filter, reachStores, ...searched, sort: query.sort, order: query.order };
+    const lastOrder = dayRangeIn(lastOrderFrom, lastOrderTo, CUSTOMERS_TIME_ZONE);
+    return { filter, lastOrder, reachStores, ...searched, sort: query.sort, order: query.order };
   }
 }

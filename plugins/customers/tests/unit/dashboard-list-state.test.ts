@@ -29,7 +29,7 @@ describe('customers list state', () => {
     expect(params['ordersMin']).toBeUndefined();
   });
 
-  it('drops a number that is not a whole number and turns a day into the start and end of that day', () => {
+  it('drops a number that is not a whole number and sends the picked days as they are, for the server to bound', () => {
     // Arrange
     const state = { ...INITIAL_LIST_STATE, ordersMin: 'abc', lastOrderFrom: '2026-12-01', lastOrderTo: '2026-12-02' };
 
@@ -38,8 +38,8 @@ describe('customers list state', () => {
 
     // Assert
     expect(params['ordersMin']).toBeUndefined();
-    expect(params['lastOrderFrom']).toBe('2026-12-01T00:00:00.000Z');
-    expect(params['lastOrderTo']).toBe('2026-12-02T23:59:59.999Z');
+    expect(params['lastOrderFrom']).toBe('2026-12-01');
+    expect(params['lastOrderTo']).toBe('2026-12-02');
   });
 
   it('adds the page to the list query only', () => {

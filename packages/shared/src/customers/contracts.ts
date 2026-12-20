@@ -23,7 +23,8 @@ export const CUSTOMERS_EXPORT_TRUNCATED_HEADER = 'x-export-truncated';
 export const CUSTOMER_NOTE_MAX_LENGTH = 2000;
 
 const count = z.coerce.number().int().min(0);
-const instant = z.iso.datetime({ offset: true });
+/** A calendar day, `YYYY-MM-DD`, read in `CUSTOMERS_TIME_ZONE` by the server (D4719). */
+const day = z.iso.date();
 
 const inOrder = (min: number | undefined, max: number | undefined): boolean =>
   min === undefined || max === undefined || min <= max;
@@ -41,8 +42,9 @@ const filterShape = {
   returnsMax: count.optional(),
   spentMin: count.optional(),
   spentMax: count.optional(),
-  lastOrderFrom: instant.optional(),
-  lastOrderTo: instant.optional(),
+  /** The first and the last day (both whole) of the last order. */
+  lastOrderFrom: day.optional(),
+  lastOrderTo: day.optional(),
   wilaya: z.string().refine(isWilayaCode).optional(),
   /** A name, or a phone for a caller who may see phones. */
   search: z.string().trim().min(1).max(CUSTOMER_SEARCH_MAX).optional(),

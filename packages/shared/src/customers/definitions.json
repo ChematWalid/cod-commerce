@@ -6,6 +6,7 @@
     "cancelled": ["Cancelled"]
   },
   "finished": ["delivered", "returned"],
+  "timeZone": "Africa/Algiers",
   "views": {
     "all": {},
     "repeat": { "ordersMin": 2 },

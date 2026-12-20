@@ -28,16 +28,19 @@ const BOUNDS = [
   ['returnsMax', 'c.returnedCount <= :returnsMax'],
   ['spentMin', 'c.spent >= :spentMin'],
   ['spentMax', 'c.spent <= :spentMax'],
-  ['lastOrderFrom', 'c.lastOrderAt >= :lastOrderFrom'],
-  ['lastOrderTo', 'c.lastOrderAt <= :lastOrderTo'],
   ['wilaya', 'c.wilayaCode = :wilaya'],
 ] as const;
 
 /** `%` and `_` are LIKE wildcards; a searched text means them literally. */
 const likeOf = (text: string): string => `%${text.replace(/[\\%_]/gu, (character) => `\\${character}`)}%`;
 
+function applyLastOrder(query: SelectQueryBuilder<CustomerEntity>, range: CustomerQuery['lastOrder']): void {
+  if (range.from !== undefined) query.andWhere('c.lastOrderAt >= :from', { from: range.from });
+  if (range.before !== undefined) query.andWhere('c.lastOrderAt < :before', { before: range.before });
+}
+
 function applyFilter(query: SelectQueryBuilder<CustomerEntity>, customers: CustomerQuery): void {
-  const { filter, reachStores, phoneDigits, nameText } = customers;
+  const { filter, lastOrder, reachStores, phoneDigits, nameText } = customers;
   // shortcut: array overlap without a GIN index, add one if a business passes ~100k customers (D4703).
   if (reachStores !== null) query.andWhere('c.storeIds && CAST(:reach AS bigint[])', { reach: [...reachStores] });
   if (filter.storeId !== undefined) query.andWhere(':storeId = ANY(c.storeIds)', { storeId: filter.storeId });
@@ -47,6 +50,7 @@ function applyFilter(query: SelectQueryBuilder<CustomerEntity>, customers: Custo
     const value = filter[key];
     if (value !== undefined) query.andWhere(condition, { [key]: value });
   }
+  applyLastOrder(query, lastOrder);
   if (phoneDigits !== null) query.andWhere('c.phoneE164 LIKE :phone', { phone: likeOf(phoneDigits) });
   if (nameText !== null) query.andWhere('c.name ILIKE :name', { name: likeOf(nameText) });
 }

@@ -39,6 +39,7 @@ const definitionsSchema = z.strictObject({
     .strictObject({ inProgress: states, delivered: states, returned: states, cancelled: states })
     .refine(isPartition, { message: 'every order state in exactly one group' }),
   finished: z.array(z.enum(CUSTOMER_STATUS_GROUP_KEYS)).min(1),
+  timeZone: z.string().refine((zone) => Intl.supportedValuesOf('timeZone').includes(zone), { message: 'unknown zone' }),
   views: z.strictObject({
     all: viewBoundsSchema,
     repeat: viewBoundsSchema,
@@ -56,6 +57,9 @@ export const CUSTOMER_STATUS_GROUPS: Readonly<Record<CustomerStatusGroup, readon
 
 /** The groups whose orders are finished, the base of "delivered x of y" (Cancelled is not finished). */
 export const CUSTOMER_FINISHED_GROUPS: readonly CustomerStatusGroup[] = DEFINITIONS.finished;
+
+/** The zone whose calendar days the list's date filters mean (D4719): customers are business-wide, Algeria's. */
+export const CUSTOMERS_TIME_ZONE: string = DEFINITIONS.timeZone;
 
 /** The bounds of each tab. */
 export const CUSTOMER_VIEW_BOUNDS: Readonly<Record<CustomerView, CustomerViewBounds>> = DEFINITIONS.views;

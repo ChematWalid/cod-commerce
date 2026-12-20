@@ -79,8 +79,8 @@ const numberParam = (text: string): string | undefined => {
   return typeof value === 'number' ? String(value) : undefined;
 };
 const choice = (text: string): string | undefined => (text === ANY ? undefined : text);
-const dayStart = (day: string): string | undefined => (day === '' ? undefined : `${day}T00:00:00.000Z`);
-const dayEnd = (day: string): string | undefined => (day === '' ? undefined : `${day}T23:59:59.999Z`);
+/** A picked day as it is: the server reads it in the business's zone (D4719). */
+const dayParam = (day: string): string | undefined => (day === '' ? undefined : day);
 
 /** The query of the list and of the export: the same filters, the export without the page. */
 export function filterParamsOf(state: ListState): Record<string, string | undefined> {
@@ -97,8 +97,8 @@ export function filterParamsOf(state: ListState): Record<string, string | undefi
     returnsMax: numberParam(state.returnsMax),
     spentMin: numberParam(state.spentMin),
     spentMax: numberParam(state.spentMax),
-    lastOrderFrom: dayStart(state.lastOrderFrom),
-    lastOrderTo: dayEnd(state.lastOrderTo),
+    lastOrderFrom: dayParam(state.lastOrderFrom),
+    lastOrderTo: dayParam(state.lastOrderTo),
     sort: state.sort,
     order: state.order,
   };
