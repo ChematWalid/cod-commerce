@@ -86,7 +86,7 @@ function ViewTabs({ state, onChange, standingVisible }: ListFiltersProps): React
         if (isCustomerView(next)) onChange({ view: next });
       }}
     >
-      <TabsList className="h-auto flex-wrap justify-start">
+      <TabsList className="h-auto w-full justify-start overflow-x-auto">
         {CUSTOMER_VIEWS.filter((view) => standingVisible || view !== 'blocked').map((view) => (
           <TabsTrigger key={view} value={view} className="min-h-11">
             {i18n._(VIEW_LABEL_IDS[view])}
