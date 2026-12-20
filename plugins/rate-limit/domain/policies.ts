@@ -12,6 +12,8 @@ import {
   CATALOG_SCRAPE_BUSINESS_CAPACITY,
   COLLECTIONS_PREVIEW_ACTOR_CAPACITY,
   COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY,
+  CUSTOMERS_BLOCK_IP_CAPACITY,
+  CUSTOMERS_EXPORT_IP_CAPACITY,
   DAY_WINDOW_SECONDS,
   HOUR_WINDOW_SECONDS,
   IP_CAPACITY,
@@ -109,6 +111,10 @@ export const RATE_LIMIT_POLICIES = {
   // Order upsell options and re-price previews by client address (D4304): each runs the pricing engine uncached, so
   // they keep limiting from memory too.
   'order-reprice-ip': perMinute(ORDER_REPRICE_IP_CAPACITY, 'in-process'),
+  // Customers exports and blocks by client address (D4721): an export builds a file of up to 10,000 rows in memory, a
+  // block cancels orders one by one, so they keep limiting from memory too.
+  'customers-export-ip': perMinute(CUSTOMERS_EXPORT_IP_CAPACITY, 'in-process'),
+  'customers-block-ip': perMinute(CUSTOMERS_BLOCK_IP_CAPACITY, 'in-process'),
   // Catalog import, export, link import, bulk edit and pack preview (D2217): bucket, CPU and worker work, so they keep
   // limiting from memory too. Actor buckets are spent before business ones.
   'catalog-import-actor': perHour(CATALOG_IMPORT_ACTOR_CAPACITY),

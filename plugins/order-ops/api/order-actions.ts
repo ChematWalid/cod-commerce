@@ -6,8 +6,11 @@ import {
 } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
-import type { ActionCaller } from '../application/action-caller';
+import { ACTION_REACH, type ActionCaller, type ActionReachPort } from '../application/action-caller';
+import type { OrderCanceller } from '../application/order-canceller';
 import { type OrderActionResult, OrderActionsService } from '../application/order-actions.service';
+import { BLOCK_CANCEL } from '../domain/cancel-policy';
+import { BLOCK_CANCEL_NOTE } from '../domain/constants';
 import { OrderNotFoundError } from '../domain/errors';
 import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../domain/ports/order-signals.port';
 import { secondsSince } from '../application/signals/observe';
@@ -34,11 +37,12 @@ const ROUTED_STATUSES: Readonly<Record<string, RoutedStatus>> = {
  * one tenant transaction with its activity row. An order outside those stores is not found, whoever owns it.
  */
 @Injectable()
-export class OrderActions {
+export class OrderActions implements OrderCanceller<RequestContext> {
   constructor(
     private readonly service: OrderActionsService,
     private readonly stores: ActionStores,
     @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'actionEnded'>,
+    @Inject(ACTION_REACH) private readonly reach: ActionReachPort<RequestContext>,
   ) {}
 
   confirm(ctx: RequestContext, id: unknown): Promise<OrderActionResult> {
@@ -48,6 +52,19 @@ export class OrderActions {
   cancel(ctx: RequestContext, id: unknown, body: unknown): Promise<OrderActionResult> {
     const input = parseInput(cancelOrderRequestSchema, body ?? {});
     return this.run(ctx, P.cancel, id, (caller, orderId) => this.service.cancel(caller, orderId, input));
+  }
+
+  /** A customer block's cancel (D4705): no reason asked, noted "customer blocked", in the `orders.cancel` reach. */
+  async cancelForBlock(ctx: RequestContext, id: string): Promise<void> {
+    const note = { note: BLOCK_CANCEL_NOTE };
+    await this.run(ctx, P.cancel, id, (caller, orderId) => this.service.cancel(caller, orderId, note, BLOCK_CANCEL));
+  }
+
+  /** The stores where the caller cancels every order; an assigned-only store (no `orders.view-all`) is left out. */
+  async cancelStoresOf(ctx: RequestContext): Promise<readonly string[]> {
+    const reach = await this.reach.reachOf(ctx, P.cancel);
+    const assigned = reach?.assigned?.storeIds ?? [];
+    return (reach?.storeIds ?? []).filter((storeId) => !assigned.includes(storeId));
   }
 
   schedule(ctx: RequestContext, id: unknown, body: unknown): Promise<OrderActionResult> {

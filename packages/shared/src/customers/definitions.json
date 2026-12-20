@@ -1,0 +1,18 @@
+{
+  "statusGroups": {
+    "inProgress": ["Pending", "Confirmed", "Scheduled", "PartiallyShipped", "Shipped", "PartiallyDelivered"],
+    "delivered": ["Delivered"],
+    "returned": ["Returned"],
+    "cancelled": ["Cancelled"]
+  },
+  "finished": ["delivered", "returned"],
+  "timeZone": "Africa/Algiers",
+  "blockCancelInlineMax": 200,
+  "views": {
+    "all": {},
+    "repeat": { "ordersMin": 2 },
+    "new": { "ordersMin": 1, "ordersMax": 1 },
+    "returned": { "returnsMin": 1 },
+    "blocked": { "banned": true }
+  }
+}

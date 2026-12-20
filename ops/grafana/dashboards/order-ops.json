@@ -37,7 +37,7 @@
   ],
   "uid": "cod-order-ops",
   "title": "Order ops",
-  "description": "Order operations: spam protection (issue 507, plugins/spam), the orders list and exports (P4.S2) and order flow (P4.S1 and P4.S3), plugins/order-ops. Platform-wide only: no panel names a business, store or order; find whose in the logs by event name (docs/ops/runbook.md, Spam protection and Order operations).",
+  "description": "Order operations: spam protection (issue 507, plugins/spam), the orders list and exports (P4.S2), order flow (P4.S1 and P4.S3), plugins/order-ops, and customers (P4.S7, plugins/customers). Platform-wide only: no panel names a business, store or order; find whose in the logs by event name (docs/ops/runbook.md, Spam protection, Order operations and Customers).",
   "tags": ["cod", "ops"],
   "timezone": "utc",
   "editable": true,
@@ -2073,6 +2073,124 @@
           },
           "expr": "sum by (outcome) (rate(order_ops_merges_total[$__rate_interval])) * 60",
           "legendFormat": "{{outcome}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 121,
+      "type": "timeseries",
+      "title": "Customer projection events per minute",
+      "description": "Deliveries onto the customers list by outcome. failed is retried by the outbox (CustomersProjectionFailing when sustained); parked never retries and waits for the nightly rebuild.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 126
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (outcome) (rate(customers_projection_events_total[$__rate_interval])) * 60",
+          "legendFormat": "{{outcome}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 122,
+      "type": "timeseries",
+      "title": "Customer blocks and their cancels per hour",
+      "description": "Blocks by outcome, and the unshipped orders they cancelled, skipped (no orders.cancel on that store) or failed to cancel (CustomersBlockCancelsFailing).",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 126
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (outcome) (increase(customers_block_total[1h]))",
+          "legendFormat": "block {{outcome}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (outcome) (increase(customers_block_cancels_total[1h]))",
+          "legendFormat": "cancel {{outcome}}",
           "range": true
         }
       ],

@@ -29,6 +29,7 @@ Rules that hold for every procedure:
 | An `OrderReadModelDrift`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
 | A `Spam*` alert | [Spam protection](#spam-protection) |
 | `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
+| A `Customers*` alert | [Customers](#customers) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -245,7 +246,7 @@ as ids only: search the JSON `event` names below to find whose store is affected
 ## Orders list and exports
 
 Signals of the orders list, bulk status change and export in `plugins/order-ops` (P4.S2): panels at the bottom of the
-dashboard `Order ops`, alerts in the `cod-order-ops` group of `ops/alerts/rules.yml`. Metrics carry no business, store,
+dashboard `Order ops`, alerts in the `cod-order-list` group of `ops/alerts/rules.yml`. Metrics carry no business, store,
 order or phone label; the api and worker logs carry the export id, so search the JSON `event` names below. Logs never
 hold a search text, phone, name or address.
 
@@ -258,3 +259,16 @@ Re-running an export: the dashboard's "Export" button starts a new one with the 
 repeat it. A `failed` row is never retried by hand; a queued one lost by a crashed worker stays `queued` until the
 reconciler re-enqueues it (2 min). `order-export.queued`, `order-export.done` and `order-export.failed` are the events
 of one export's life; the `order-bulk.done` and `order-list.refused` events carry counts and a refusal code only.
+
+## Customers
+
+Signals of `plugins/customers` (P4.S7): panels at the bottom of dashboard `Order ops`, alerts in the `cod-customers`
+group of `ops/alerts/rules.yml`. Metrics carry outcomes only; the logs carry ids (business, customer, outbox, order),
+never a phone, name or address. The customers table is a projection: the ban itself lives in spam (`spam_block`), so
+a stale projection never lets a banned buyer order.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `CustomersProjectionFailing` (notify) | More than 5 projection deliveries threw in 15 min, for 15 min (`customers.projection.failed`, with `outboxId`, `topic`, `attempt`, `errorClass`). Lists and records go stale; the outbox retries each delivery. | Check Postgres (lock timeouts on `cod_customer`, pool) and the error class in Sentry. Once fixed, the retries catch up; anything parked (`customers.projection.parked`) or exhausted is repaired by the nightly rebuild, or run the `customers-rebuild` task by hand. |
+| `CustomersBlockCancelsFailing` (notify) | A block with "also cancel unshipped orders" could not cancel some orders (`customers.block.cancel_failed`, with `codOrderId` and `errorClass`). The ban stands. | Find the orders by id; tell the merchant to cancel them from the order page before they ship (an order that moved on is not cancellable, which is expected). |
+| `CustomersRebuildStalled` (notify) | The nightly `customers-rebuild` (02:30 UTC) has not succeeded for over 50 h. Counts drift from orders (edited phones, parked events). | Check the worker logs for `Scheduled task customers-rebuild failed` and `customers.rebuild.failed` (per business, `businessId`, `errorClass`); a single business failing does not fail the run. |

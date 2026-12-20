@@ -17,7 +17,7 @@ export interface SpamReach {
  * True when `granted` covers every active store of the business: business-wide lists and writes (blocks, bans,
  * trusted devices, never-hold numbers, D4506) need the key at that level, so a one-store role cannot change them.
  */
-export function coversBusiness(reach: SpamReach, granted: readonly StoreId[]): boolean {
+export function coversBusiness(reach: Pick<SpamReach, 'businessStores'>, granted: readonly StoreId[]): boolean {
   return reach.businessStores.length > 0 && reach.businessStores.every((storeId) => granted.includes(storeId));
 }
 
@@ -46,6 +46,6 @@ export function requireStores(granted: readonly StoreId[], storeId: string | und
 }
 
 /** Refuses a business-wide change unless `granted` covers every store. @throws SpamBusinessRefusedError */
-export function requireBusiness(reach: SpamReach, granted: readonly StoreId[]): void {
+export function requireBusiness(reach: Pick<SpamReach, 'businessStores'>, granted: readonly StoreId[]): void {
   if (!coversBusiness(reach, granted)) throw new SpamBusinessRefusedError();
 }

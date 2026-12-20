@@ -57,6 +57,15 @@ export const ACTIVITY_ACTIONS = {
   ORDER_UPDATED: 'orders.order.updated',
   /** Staff placed an order (a duplicate, D4110); the diff names the new order. */
   ORDER_CREATED: 'orders.order.created',
+  /** Staff downloaded the customers CSV (D4708); the diff holds the row count only, never a buyer. */
+  // Not `customers.export`: the dashboards share one message catalogue, where that id is the Export button.
+  CUSTOMERS_EXPORTED: 'customers.list.exported',
+  /** Staff changed a customer's internal note; the diff names the field, never the text. */
+  CUSTOMER_NOTE_UPDATED: 'customers.customer.note-updated',
+  /** Staff blocked a customer (D4705); the diff names the reason and the cancel counts, never the phone. */
+  CUSTOMER_BLOCKED: 'customers.customer.blocked',
+  /** Staff unblocked a customer. */
+  CUSTOMER_UNBLOCKED: 'customers.customer.unblocked',
   /** Staff exported orders; the diff names the template and row count, never a buyer value. */
   ORDER_EXPORTED: 'orders.order.exported',
   /** Staff merged a duplicate into its oldest twin (D4806); the diff names the kept and the merged order. */
@@ -81,6 +90,9 @@ export const ACTIVITY_ENTITY_TYPES = {
   CANCEL_REASON: 'cancel-reason',
   CUSTOM_STATUS: 'custom-status',
   ORDER_SETTINGS: 'order-settings',
+  CUSTOMER: 'customer',
+  /** A customers export; one business's exports share its id, as `order-settings` does. */
+  CUSTOMER_EXPORT: 'customer-export',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */
