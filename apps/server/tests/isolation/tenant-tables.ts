@@ -150,6 +150,11 @@ export const DISTRIBUTION_TABLE_COUNTS = {
   assignment_rule: BY_BUSINESS('assignment_rule'),
 } as const;
 
+/** The customers projection (P4.S7, D4700): one row per buyer phone of a business, filled by its orders. */
+export const CUSTOMERS_TABLE_COUNTS = {
+  cod_customer: BY_BUSINESS('cod_customer'),
+} as const;
+
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
 const P2_TABLE_COUNTS = {
   ...TENANT_TABLE_COUNTS,
@@ -164,8 +169,13 @@ const P2_TABLE_COUNTS = {
 /** The tables only the P3 world fills: delivery pricing's (P3.S1), the storefront's (P3.S2), the intake's (P3.S4). */
 const P3_TABLE_COUNTS = { ...DELIVERY_PRICING_TABLE_COUNTS, ...STOREFRONT_TABLE_COUNTS, ...ORDER_INTAKE_TABLE_COUNTS };
 
-/** The P4 tables: order-ops' (P4.S1), distribution's (P4.S4) and spam's (P4.S5). */
-const P4_TABLE_COUNTS = { ...ORDER_OPS_TABLE_COUNTS, ...DISTRIBUTION_TABLE_COUNTS, ...SPAM_TABLE_COUNTS };
+/** The P4 tables: order-ops' (P4.S1), distribution's (P4.S4), spam's (P4.S5) and customers' (P4.S7). */
+const P4_TABLE_COUNTS = {
+  ...ORDER_OPS_TABLE_COUNTS,
+  ...DISTRIBUTION_TABLE_COUNTS,
+  ...SPAM_TABLE_COUNTS,
+  ...CUSTOMERS_TABLE_COUNTS,
+};
 
 /** Every counted table: the P2 world's, the P3 world's and the P4 tables. */
 const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS, ...P4_TABLE_COUNTS };
@@ -212,6 +222,9 @@ export const DISTRIBUTION_TABLES = Object.keys(DISTRIBUTION_TABLE_COUNTS) as Ten
 
 /** The spam tables (P4.S5): none is in P2's or P3's. */
 export const SPAM_TABLES = Object.keys(SPAM_TABLE_COUNTS) as TenantTable[];
+
+/** The customers table (P4.S7). */
+export const CUSTOMERS_TABLES = Object.keys(CUSTOMERS_TABLE_COUNTS) as TenantTable[];
 
 /** Runs one SQL statement with parameters; the e2e test passes TypeORM's, the evidence runner a `pg` client's. */
 export interface SqlRunner {

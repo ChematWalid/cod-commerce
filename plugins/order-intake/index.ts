@@ -1,6 +1,7 @@
 // The public entry of the order intake: only the server registers the plugin and runs its channel converge on
 // `migrate` (D3407); the spam plugin registers its evaluator in the gate registry (D4501) and reviews holds through
-// `HoldReview` (D4500) and reads past orders for its rule backtest through `OrderSamples` (D4606); the storefront app calls its REST routes through the same-origin relay (ADR 0017) and never
+// `HoldReview` (D4500) and reads past orders for its rule backtest through `OrderSamples` (D4606); customers projects
+// and shows a buyer through `BuyerOrders` (D4701); the storefront app calls its REST routes through the same-origin relay (ADR 0017) and never
 // imports it. Order-ops' infrastructure projects its state changes onto `cod_order` and reads it through the
 // projector and the reader (D4100, D4109), re-checks a restored order's stock with the saleable check (D4112), and
 // acts only within the order list's reach (`listCallerOf`, `codOrderScopeOf`, D4117).
@@ -73,3 +74,11 @@ export {
   CodOrderAssignmentReader,
   type ReclaimCandidate,
 } from './infrastructure/cod-order-assignment.reader';
+export {
+  type BuyerAddress,
+  type BuyerOrderPage,
+  type BuyerOrderQuery,
+  BuyerOrders,
+  type BuyerOrderView,
+  type BuyerStats,
+} from './infrastructure/buyer-orders.reader';

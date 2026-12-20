@@ -1,0 +1,25 @@
+import type { CustomerBlockView } from '@cod/shared';
+
+/** What one projection delivery did: written, nothing to count, unreadable (parked) or thrown (retried). */
+export type ProjectionEventOutcome = 'applied' | 'skipped' | 'parked' | 'failed';
+
+/** How a block ended: a new ban, a ban that stood already, a typed refusal (403/404), or a fault. */
+export type BlockOutcome = 'banned' | 'already_banned' | 'refused' | 'failed';
+
+/** How a block's unshipped orders fared. */
+export type BlockCancels = Omit<CustomerBlockView, 'created'>;
+
+/** The customers use cases' operational signals: outcomes and counts only, never who, which store or which buyer. */
+export interface CustomersSignals {
+  /** One projection delivery ended with `outcome`. */
+  projectionEvent(outcome: ProjectionEventOutcome): void;
+  /** One block ended with `outcome`. */
+  blockEnded(outcome: BlockOutcome): void;
+  /** A block's cancels of unshipped orders, counted by outcome. */
+  blockCancelled(cancels: BlockCancels): void;
+  /** Runs `work` in a span named `name`, marked failed when it throws. */
+  traced<T>(name: string, work: () => Promise<T>): Promise<T>;
+}
+
+/** Injection token of {@link CustomersSignals}. */
+export const CUSTOMERS_SIGNALS: unique symbol = Symbol('CustomersSignals');

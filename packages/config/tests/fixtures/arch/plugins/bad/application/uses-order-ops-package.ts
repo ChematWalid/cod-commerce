@@ -1,4 +1,4 @@
 import { orderOpsEntry } from '@cod/plugin-order-ops';
 
-/** Forbidden: application/ declares ports, never the order-ops entry (P4.S4). */
-export const order_opsInApplication = orderOpsEntry;
+/** Forbidden: application/ declares ports, it never imports the order-ops entry (D4705). */
+export const orderOpsInApplication = orderOpsEntry;

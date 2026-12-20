@@ -30,6 +30,7 @@ Rules that hold for every procedure:
 | A `Spam*` alert | [Spam protection](#spam-protection) |
 | `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
 | `DistributionReclaimStalled`, `DistributionReclaimFailing`, `DistributionFlaggedRising` | [Order distribution](#order-distribution) |
+| A `Customers*` alert | [Customers](#customers) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -279,3 +280,16 @@ take it, orders stay unassigned for the manager), `distribution_settings_invalid
 parse after a limit changed; the merchant's next save replaces them; the order stays unassigned) and the p95 of
 `distribution_assign_duration_seconds` (order placed to assignee written; a tail beyond a minute means the outbox
 consumer is behind, see `OutboxLag`).
+
+## Customers
+
+Signals of `plugins/customers` (P4.S7): panels at the bottom of dashboard `Order ops`, alerts in the `cod-customers`
+group of `ops/alerts/rules.yml`. Metrics carry outcomes only; the logs carry ids (business, customer, outbox, order),
+never a phone, name or address. The customers table is a projection: the ban itself lives in spam (`spam_block`), so
+a stale projection never lets a banned buyer order.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `CustomersProjectionFailing` (notify) | More than 5 projection deliveries threw in 15 min, for 15 min (`customers.projection.failed`, with `outboxId`, `topic`, `attempt`, `errorClass`). Lists and records go stale; the outbox retries each delivery. | Check Postgres (lock timeouts on `cod_customer`, pool) and the error class in Sentry. Once fixed, the retries catch up; anything parked (`customers.projection.parked`) or exhausted is repaired by the nightly rebuild, or run the `customers-rebuild` task by hand. |
+| `CustomersBlockCancelsFailing` (notify) | A block with "also cancel unshipped orders" could not cancel some orders (`customers.block.cancel_failed`, with `codOrderId` and `errorClass`). The ban stands. | Find the orders by id; tell the merchant to cancel them from the order page before they ship (an order that moved on is not cancellable, which is expected). |
+| `CustomersRebuildStalled` (notify) | The nightly `customers-rebuild` (02:30 UTC) has not succeeded for over 50 h. Counts drift from orders (edited phones, parked events). | Check the worker logs for `Scheduled task customers-rebuild failed` and `customers.rebuild.failed` (per business, `businessId`, `errorClass`); a single business failing does not fail the run. |

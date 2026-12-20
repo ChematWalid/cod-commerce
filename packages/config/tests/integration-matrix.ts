@@ -72,6 +72,8 @@ const ORDER_OPS = '@cod/plugin-order-ops';
 const DISTRIBUTION = '@cod/plugin-distribution';
 /** Spam has a part of its own: its test-server suites grow through P4.S5 beside order intake's. */
 const SPAM = '@cod/plugin-spam';
+/** Customers has a part of its own: its test-server suites sit beside spam's (P4.S7). */
+const CUSTOMERS = '@cod/plugin-customers';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -102,6 +104,7 @@ const othersExclusions = [
   ORDER_OPS,
   DISTRIBUTION,
   SPAM,
+  CUSTOMERS,
   TEAM,
 ]
   .map((name) => `--filter=!${name}`)
@@ -134,6 +137,7 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'order-ops-2', command: shardedCommand(ORDER_OPS, 2) },
   { part: 'distribution', command: unshardedCommand(DISTRIBUTION) },
   { part: 'spam', command: unshardedCommand(SPAM) },
+  { part: 'customers', command: unshardedCommand(CUSTOMERS) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
 

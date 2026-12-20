@@ -10,11 +10,9 @@ import {
   type TenantScope,
   toSnowflake,
 } from '@cod/shared';
-import { cancelReasonOf } from '../domain/cancel-policy';
+import { type CancelMode, STAFF_CANCEL } from '../domain/cancel-policy';
 import { OrderMergeRestoreRefusedError } from '../domain/merge/errors';
-import { cancelReasonGroupOf } from '../domain/signals/classify';
 import { editEntryOf } from '../domain/changed-fields';
-import { NO_REASON_GIVEN } from '../domain/constants';
 import {
   IllegalTransitionError,
   OrderConfirmBlockedError,
@@ -42,6 +40,7 @@ import type { OrderSettingsStore } from '../domain/ports/order-settings-store.po
 import type { PreConfirmWarning } from '../domain/pre-confirm';
 import { transitionStep } from '../domain/transitions';
 import { type ActionCaller, callerOrderOf } from './action-caller';
+import { cancelDetailsOf } from './cancel-details';
 
 type ChangedField = (typeof ORDER_ACTIVITY_FIELDS)[number];
 
@@ -125,11 +124,16 @@ export class OrderActionsService {
     return this.resultOf(caller, id, warnings);
   }
 
-  /** Cancels with the reason the business's policy allows (`cancelReasonOf`), checked before the move. */
-  async cancel(caller: ActionCaller, id: string, request: CancelOrderRequest): Promise<OrderActionResult> {
+  /** Cancels with the reason the policy allows (`cancelReasonOf`), checked before the move; `mode` a block's (D4705). */
+  async cancel(
+    caller: ActionCaller,
+    id: string,
+    request: CancelOrderRequest,
+    mode: CancelMode = STAFF_CANCEL,
+  ): Promise<OrderActionResult> {
     const order = await this.orderOf(caller, id);
     if (transitionStep(order.status, 'Cancelled') === 'already-there') return this.resultOf(caller, id);
-    const cancel = await this.cancelOf(caller.scope, request);
+    const cancel = await cancelDetailsOf(this.ports, caller.scope, request, mode);
     const changed: ChangedField[] = ['status'];
     if (cancel.reasonId !== null) changed.push('cancelReasonId');
     if (cancel.note !== null) changed.push('cancelNote');
@@ -213,25 +217,6 @@ export class OrderActionsService {
     }
     await this.move(caller.scope, order, 'Pending', { details: {}, changed: ['status'] });
     return this.resultOf(caller, id);
-  }
-
-  /** The cancel to record: reason ids are looked up among the business's own, so a foreign id is unknown. */
-  private async cancelOf(scope: TenantScope, request: CancelOrderRequest): Promise<NonNullable<MoveDetails['cancel']>> {
-    const [settings, reasons] = await Promise.all([this.ports.settings.get(scope), this.ports.reasons.list(scope)]);
-    const reason = reasons.find((row) => row.id === request.cancelReasonId) ?? null;
-    const outcome = cancelReasonOf({
-      requireReason: settings.requireCancelReason,
-      reasonsConfigured: reasons.some((row) => !row.archived),
-      reasonId: request.cancelReasonId,
-      reason,
-      note: request.note,
-    });
-    return {
-      reasonId: outcome === NO_REASON_GIVEN ? null : outcome.reasonId,
-      note: request.note ?? null,
-      source: 'staff',
-      reasonGroup: cancelReasonGroupOf(reason?.name ?? null),
-    };
   }
 
   /** Moves and records; a move a sibling request already made changes nothing (D4119). */

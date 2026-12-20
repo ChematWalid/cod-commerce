@@ -30,6 +30,7 @@ describe('order action latency (issue 507)', () => {
       service as unknown as OrderActionsService,
       stores as unknown as ActionStores,
       signals,
+      { reachOf: vi.fn() },
     );
 
     // Act

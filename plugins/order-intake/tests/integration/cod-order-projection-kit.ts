@@ -15,6 +15,13 @@ export interface SeededOrder {
 export interface OrderSeed {
   readonly status?: string;
   readonly cancelReasonId?: string;
+  readonly phone?: string;
+  readonly name?: string;
+  readonly total?: number;
+  /** ISO instant of `createdAt` and `statusSince`. */
+  readonly at?: string;
+  readonly communeOns?: number;
+  readonly deliveryType?: string;
 }
 
 /** Every store id of `businesses`: a caller who reaches all of them. */
@@ -40,10 +47,23 @@ export function projectionKit(app: INestApplicationContext, firstId: number) {
          "deliveryType", "phoneE164", "customerName", "itemCount", "total", "discountTotal", "hasDiscount",
          "offerIds", "source", "channel", "signals", "lastStatusAt", "createdAt", "statusSince", "searchText",
          "quoteHash", "buyerOrdersBefore", "appliedOffers", "deviceId", "cancelReasonId")
-       VALUES ($1, $2, $3, $6, $4, '16', 1601, 'home', '+213555000001', 'Buyer', 2, 9100, 0, false, '{}',
-         'storefront', 'storefront', '{}', '2026-01-01Z', '2026-01-01Z', '2026-01-01Z', 'buyer', NULL, 0, '[]',
+       VALUES ($1, $2, $3, $6, $4, '16', $7, $8, $9, $10, 2, $11, 0, false, '{}',
+         'storefront', 'storefront', '{}', $12, $12, $12, 'buyer', NULL, 0, '[]',
          '00000000-0000-4000-8000-000000000001', $5)`,
-      [id, business.businessId, store.id, status, seed.cancelReasonId ?? null, next],
+      [
+        id,
+        business.businessId,
+        store.id,
+        status,
+        seed.cancelReasonId ?? null,
+        next,
+        seed.communeOns ?? 1601,
+        seed.deliveryType ?? 'home',
+        seed.phone ?? '+213555000001',
+        seed.name ?? 'Buyer',
+        seed.total ?? 9100,
+        seed.at ?? '2026-01-01Z',
+      ],
     );
     await sql(
       `INSERT INTO cod_order_item ("id", "businessId", "storeId", "codOrderId", "variantId", "productId", "quantity",

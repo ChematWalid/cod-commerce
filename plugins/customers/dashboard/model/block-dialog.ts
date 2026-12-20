@@ -1,0 +1,61 @@
+import type { CustomerBlockView, SpamBlockReason } from '@cod/shared';
+import { SPAM_BLOCK_REASONS } from '@cod/shared';
+
+/** What the block dialog is asked: the customer's counts as the API gave them, and the merchant's choices. */
+export interface BlockDialogModel {
+  /** The N of "the N orders already placed stay as they are". */
+  readonly ordersPlaced: number;
+  /** How many of the unshipped orders the caller may cancel; the checkbox is offered only above zero. */
+  readonly cancellable: number;
+}
+
+/** The dialog's wording: catalogue ids and their values, so a test can pin the exact text per language. */
+export interface BlockDialogWording {
+  readonly titleId: string;
+  readonly bodyId: string;
+  readonly bodyValues: { readonly name: string; readonly count: number };
+  readonly cancelBox: { readonly id: string; readonly values: { readonly count: number } } | null;
+}
+
+/** The refusal wording and, when the caller may cancel any unshipped order, the "also cancel" checkbox. */
+export function blockWordingOf(model: BlockDialogModel, name: string): BlockDialogWording {
+  return {
+    titleId: 'customers.block-title',
+    bodyId: 'customers.block-body',
+    bodyValues: { name, count: model.ordersPlaced },
+    cancelBox:
+      model.cancellable > 0 ? { id: 'customers.block-cancel-box', values: { count: model.cancellable } } : null,
+  };
+}
+
+/** The unblock confirmation's wording (the shell's confirm dialog): one click lifts a ban on every store. */
+export const UNBLOCK_MESSAGE_IDS = {
+  title: 'customers.unblock-title',
+  body: 'customers.unblock-body',
+  cancel: 'customers.cancel',
+  confirm: 'customers.unblock-confirm',
+} as const;
+
+/** The reasons in the select, from spam's own list (data), each with its label id. */
+export const BLOCK_REASONS: readonly SpamBlockReason[] = SPAM_BLOCK_REASONS;
+
+/** The result line's parts: only the counts that are not zero are said. */
+export interface BlockResultLine {
+  readonly id: string;
+  readonly values: { readonly count: number };
+}
+
+/**
+ * What the result summary says after a block: always that it is blocked, then cancelled, skipped and failed counts,
+ * and the orders the inline cap left for "Cancel the rest" (D4720).
+ */
+export function blockResultOf(result: CustomerBlockView): readonly BlockResultLine[] {
+  const lines: BlockResultLine[] = [
+    { id: result.created ? 'customers.result-blocked' : 'customers.result-already-blocked', values: { count: 0 } },
+  ];
+  if (result.cancelled > 0) lines.push({ id: 'customers.result-cancelled', values: { count: result.cancelled } });
+  if (result.skipped > 0) lines.push({ id: 'customers.result-skipped', values: { count: result.skipped } });
+  if (result.failed > 0) lines.push({ id: 'customers.result-failed', values: { count: result.failed } });
+  if (result.remaining > 0) lines.push({ id: 'customers.result-remaining', values: { count: result.remaining } });
+  return lines;
+}

@@ -8,6 +8,7 @@ import { BUYER_STANDING, type BuyerStandingPort } from './application/ports/buye
 import { DEVICE_VELOCITY, type DeviceVelocityPort } from './application/ports/device-velocity.port';
 import { SPAM_LEVEL, type SpamLevelPort } from './application/ports/spam-level.port';
 import { SPAM_GATE_RULES, type SpamRulesPort } from './application/ports/spam-rules.port';
+import { BuyerBanService } from './application/buyer-ban.service';
 import { SpamEvaluator } from './application/spam-evaluator';
 import { BansController } from './api/bans.controller';
 import { HeldOrdersController } from './api/held-orders.controller';
@@ -69,6 +70,8 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
     ...SPAM_SUMMARY_PROVIDERS,
     SpamCallers,
   ],
+  // The ban surface customers reads (D4704).
+  exports: [BuyerBanService],
   controllers: [HeldOrdersController, SpamSettingsController, SpamListsController, BansController, SpamRulesController],
   configuration: configureDailySummary,
   dashboard: './dashboard/index.tsx',

@@ -1,0 +1,520 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "customers.page-title"
+msgstr "Customers"
+
+#. js-lingui-explicit-id
+msgid "customers.loading"
+msgstr "Loading customers"
+
+#. js-lingui-explicit-id
+msgid "customers.retry"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
+msgid "customers.back"
+msgstr "Back to customers"
+
+#. js-lingui-explicit-id
+msgid "customers.none"
+msgstr "—"
+
+#. js-lingui-explicit-id
+msgid "customers.empty"
+msgstr "No customers yet. They appear here when someone orders from one of your stores."
+
+#. js-lingui-explicit-id
+msgid "customers.empty-filtered"
+msgstr "No customer matches these filters."
+
+#. js-lingui-explicit-id
+msgid "customers.clear-filters"
+msgstr "Clear filters"
+
+#. js-lingui-explicit-id
+msgid "customers.filters-on"
+msgstr "{count, plural, one {# filter on} other {# filters on}}"
+
+#. js-lingui-explicit-id
+msgid "customers.view-all"
+msgstr "All"
+
+#. js-lingui-explicit-id
+msgid "customers.view-repeat"
+msgstr "Repeat"
+
+#. js-lingui-explicit-id
+msgid "customers.view-new"
+msgstr "New"
+
+#. js-lingui-explicit-id
+msgid "customers.view-returned"
+msgstr "Returned an order"
+
+#. js-lingui-explicit-id
+msgid "customers.view-blocked"
+msgstr "Blocked"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-store"
+msgstr "Store"
+
+#. js-lingui-explicit-id
+msgid "customers.all-stores"
+msgstr "All stores"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-status"
+msgstr "Order status"
+
+#. js-lingui-explicit-id
+msgid "customers.any-status"
+msgstr "Any status"
+
+#. js-lingui-explicit-id
+msgid "customers.group-in-progress"
+msgstr "In progress"
+
+#. js-lingui-explicit-id
+msgid "customers.group-delivered"
+msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "customers.group-returned"
+msgstr "Returned"
+
+#. js-lingui-explicit-id
+msgid "customers.group-cancelled"
+msgstr "Canceled"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-wilaya"
+msgstr "Wilaya"
+
+#. js-lingui-explicit-id
+msgid "customers.all-wilayas"
+msgstr "All wilayas"
+
+#. js-lingui-explicit-id
+msgid "customers.sort-by"
+msgstr "Sort by"
+
+#. js-lingui-explicit-id
+msgid "customers.sort-last-order"
+msgstr "Last order"
+
+#. js-lingui-explicit-id
+msgid "customers.sort-orders"
+msgstr "Orders"
+
+#. js-lingui-explicit-id
+msgid "customers.sort-spent"
+msgstr "Spent"
+
+#. js-lingui-explicit-id
+msgid "customers.sort-name"
+msgstr "Name"
+
+#. js-lingui-explicit-id
+msgid "customers.order-asc"
+msgstr "Ascending"
+
+#. js-lingui-explicit-id
+msgid "customers.order-desc"
+msgstr "Descending"
+
+#. js-lingui-explicit-id
+msgid "customers.more-filters"
+msgstr "More filters"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-orders"
+msgstr "Orders"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-returns"
+msgstr "Returns"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-spent"
+msgstr "Spent (DZD)"
+
+#. js-lingui-explicit-id
+msgid "customers.filter-last-order"
+msgstr "Last order"
+
+#. js-lingui-explicit-id
+msgid "customers.range-from"
+msgstr "{name}, from"
+
+#. js-lingui-explicit-id
+msgid "customers.range-to"
+msgstr "{name}, to"
+
+#. js-lingui-explicit-id
+msgid "customers.search-label"
+msgstr "Search"
+
+#. js-lingui-explicit-id
+msgid "customers.search"
+msgstr "Name or phone"
+
+#. js-lingui-explicit-id
+msgid "customers.export"
+msgstr "Export CSV"
+
+#. js-lingui-explicit-id
+msgid "customers.export-xlsx"
+msgstr "Export Excel"
+
+#. js-lingui-explicit-id
+msgid "customers.export-truncated"
+msgstr "The file holds the first {max} customers only. Narrow the filters to export the rest."
+
+#. js-lingui-explicit-id
+msgid "customers.previous"
+msgstr "Previous"
+
+#. js-lingui-explicit-id
+msgid "customers.next"
+msgstr "Next"
+
+#. js-lingui-explicit-id
+msgid "customers.column-customer"
+msgstr "Customer"
+
+#. js-lingui-explicit-id
+msgid "customers.column-wilaya"
+msgstr "Wilaya"
+
+#. js-lingui-explicit-id
+msgid "customers.column-orders"
+msgstr "Orders"
+
+#. js-lingui-explicit-id
+msgid "customers.column-record"
+msgstr "Delivery record"
+
+#. js-lingui-explicit-id
+msgid "customers.column-spent"
+msgstr "Spent"
+
+#. js-lingui-explicit-id
+msgid "customers.column-last-order"
+msgstr "Last order"
+
+#. js-lingui-explicit-id
+msgid "customers.column-order"
+msgstr "Order"
+
+#. js-lingui-explicit-id
+msgid "customers.column-date"
+msgstr "Date"
+
+#. js-lingui-explicit-id
+msgid "customers.column-items"
+msgstr "Items"
+
+#. js-lingui-explicit-id
+msgid "customers.column-total"
+msgstr "Total"
+
+#. js-lingui-explicit-id
+msgid "customers.column-status"
+msgstr "Status"
+
+#. js-lingui-explicit-id
+msgid "customers.record-delivered"
+msgstr "{count} delivered"
+
+#. js-lingui-explicit-id
+msgid "customers.record-returned"
+msgstr "{count} returned"
+
+#. js-lingui-explicit-id
+msgid "customers.card-orders"
+msgstr "{count, plural, one {# order} other {# orders}}"
+
+#. js-lingui-explicit-id
+msgid "customers.card-last-order"
+msgstr "Last order {date}"
+
+#. js-lingui-explicit-id
+msgid "customers.open-customer"
+msgstr "Open the record of {name}"
+
+#. js-lingui-explicit-id
+msgid "customers.badge-blocked"
+msgstr "Blocked"
+
+#. js-lingui-explicit-id
+msgid "customers.badge-blocked-reason"
+msgstr "Blocked: {reason}"
+
+#. js-lingui-explicit-id
+msgid "customers.since"
+msgstr "Customer since {date}"
+
+#. js-lingui-explicit-id
+msgid "customers.whatsapp"
+msgstr "WhatsApp"
+
+#. js-lingui-explicit-id
+msgid "customers.call"
+msgstr "Call"
+
+#. js-lingui-explicit-id
+msgid "customers.create-order"
+msgstr "Create order"
+
+#. js-lingui-explicit-id
+msgid "customers.more-actions"
+msgstr "More actions"
+
+#. js-lingui-explicit-id
+msgid "customers.copy-phone"
+msgstr "Copy phone"
+
+#. js-lingui-explicit-id
+msgid "customers.phone-copied"
+msgstr "Phone copied"
+
+#. js-lingui-explicit-id
+msgid "customers.block"
+msgstr "Block customer"
+
+#. js-lingui-explicit-id
+msgid "customers.unblock"
+msgstr "Unblock customer"
+
+#. js-lingui-explicit-id
+msgid "customers.unblock-title"
+msgstr "Unblock this customer?"
+
+#. js-lingui-explicit-id
+msgid "customers.unblock-body"
+msgstr "New orders from {name} will be accepted again on all your stores."
+
+#. js-lingui-explicit-id
+msgid "customers.unblock-confirm"
+msgstr "Unblock"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-orders"
+msgstr "Orders"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-in-progress"
+msgstr "{count} in progress"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-delivered"
+msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-delivered-of"
+msgstr "of {count} finished ({percent}%)"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-none-finished"
+msgstr "None finished yet"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-returned"
+msgstr "Returned"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-returned-last"
+msgstr "Last on {date}"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-spent"
+msgstr "Spent"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-spent-note"
+msgstr "Delivered orders only"
+
+#. js-lingui-explicit-id
+msgid "customers.in-progress"
+msgstr "In progress"
+
+#. js-lingui-explicit-id
+msgid "customers.all-orders"
+msgstr "All orders"
+
+#. js-lingui-explicit-id
+msgid "customers.orders-empty"
+msgstr "No orders to show."
+
+#. js-lingui-explicit-id
+msgid "customers.contact"
+msgstr "Contact"
+
+#. js-lingui-explicit-id
+msgid "customers.addresses"
+msgstr "Addresses"
+
+#. js-lingui-explicit-id
+msgid "customers.addresses-empty"
+msgstr "No addresses yet."
+
+#. js-lingui-explicit-id
+msgid "customers.address-home"
+msgstr "Home"
+
+#. js-lingui-explicit-id
+msgid "customers.address-desk"
+msgstr "Desk"
+
+#. js-lingui-explicit-id
+msgid "customers.address-used"
+msgstr "{count, plural, one {# order} other {# orders}}"
+
+#. js-lingui-explicit-id
+msgid "customers.note"
+msgstr "Internal note"
+
+#. js-lingui-explicit-id
+msgid "customers.note-placeholder"
+msgstr "Only your team sees this note."
+
+#. js-lingui-explicit-id
+msgid "customers.note-save"
+msgstr "Save note"
+
+#. js-lingui-explicit-id
+msgid "customers.block-title"
+msgstr "Block {name}?"
+
+#. js-lingui-explicit-id
+msgid "customers.block-body"
+msgstr "New orders from this number will be refused on all your stores.{count, plural, =0 {} one { The # order already placed stays as it is.} other { The # orders already placed stay as they are.}}"
+
+#. js-lingui-explicit-id
+msgid "customers.block-reason"
+msgstr "Reason"
+
+#. js-lingui-explicit-id
+msgid "customers.reason-refused-delivery"
+msgstr "Refused delivery more than once"
+
+#. js-lingui-explicit-id
+msgid "customers.reason-fake-orders"
+msgstr "Fake orders"
+
+#. js-lingui-explicit-id
+msgid "customers.reason-abusive"
+msgstr "Abusive on the phone"
+
+#. js-lingui-explicit-id
+msgid "customers.reason-other"
+msgstr "Other"
+
+#. js-lingui-explicit-id
+msgid "customers.block-cancel-box"
+msgstr "{count, plural, one {Also cancel the order that hasn't shipped yet} other {Also cancel the # orders that haven't shipped yet}}"
+
+#. js-lingui-explicit-id
+msgid "customers.cancel"
+msgstr "Cancel"
+
+#. js-lingui-explicit-id
+msgid "customers.block-confirm"
+msgstr "Block customer"
+
+#. js-lingui-explicit-id
+msgid "customers.close"
+msgstr "Close"
+
+#. js-lingui-explicit-id
+msgid "customers.block-done-title"
+msgstr "{name} is blocked"
+
+#. js-lingui-explicit-id
+msgid "customers.result-blocked"
+msgstr "New orders from this number are now refused on all your stores."
+
+#. js-lingui-explicit-id
+msgid "customers.result-already-blocked"
+msgstr "This number was already blocked."
+
+#. js-lingui-explicit-id
+msgid "customers.result-cancelled"
+msgstr "{count, plural, one {# order canceled} other {# orders canceled}}"
+
+#. js-lingui-explicit-id
+msgid "customers.result-skipped"
+msgstr "{count, plural, one {# order left as it is: you can't cancel it} other {# orders left as they are: you can't cancel them}}"
+
+#. js-lingui-explicit-id
+msgid "customers.result-failed"
+msgstr "{count, plural, one {# order could not be canceled: cancel it by hand} other {# orders could not be canceled: cancel them by hand}}"
+
+#. js-lingui-explicit-id
+msgid "customers.result-remaining"
+msgstr "{count, plural, one {# more order has not shipped yet: press Cancel the rest to cancel it} other {# more orders have not shipped yet: press Cancel the rest to cancel them}}"
+
+#. js-lingui-explicit-id
+msgid "customers.cancel-rest"
+msgstr "Cancel the rest"
+
+#. js-lingui-explicit-id
+msgid "customers.status-pending"
+msgstr "Pending"
+
+#. js-lingui-explicit-id
+msgid "customers.status-confirmed"
+msgstr "Confirmed"
+
+#. js-lingui-explicit-id
+msgid "customers.status-scheduled"
+msgstr "Scheduled"
+
+#. js-lingui-explicit-id
+msgid "customers.status-canceled"
+msgstr "Canceled"
+
+#. js-lingui-explicit-id
+msgid "customers.status-abandoned"
+msgstr "Abandoned"
+
+#. js-lingui-explicit-id
+msgid "customers.status-dispatched"
+msgstr "Dispatched"
+
+#. js-lingui-explicit-id
+msgid "customers.status-delivered"
+msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "customers.status-returned"
+msgstr "Returned"
+
+#. js-lingui-explicit-id
+msgid "customers.error-generic"
+msgstr "Something went wrong. Try again."
+
+#. js-lingui-explicit-id
+msgid "customers.error-forbidden"
+msgstr "You don't have access to this."
+
+#. js-lingui-explicit-id
+msgid "customers.error-not-found"
+msgstr "This customer doesn't exist or you can't see them."
+
+#. js-lingui-explicit-id
+msgid "customers.error-invalid"
+msgstr "Check the filters and try again."
+
+#. js-lingui-explicit-id
+msgid "customers.error-phone-search"
+msgstr "Searching by phone needs permission to see phone numbers. Search by name instead."
+
+#. js-lingui-explicit-id
+msgid "customers.error-standing"
+msgstr "Only members who may see blocked numbers on every store can use this tab."

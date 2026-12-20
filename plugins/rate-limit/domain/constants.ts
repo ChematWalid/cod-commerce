@@ -35,6 +35,10 @@ export const SPAM_BACKTEST_IP_CAPACITY = 30;
  * carts with the engine (D4304); an office of agents shares one address, so the budget is wide.
  */
 export const ORDER_REPRICE_IP_CAPACITY = 120;
+/** Customers exports one client address may ask for per minute: each reads up to 10,000 rows into a file (D4721). */
+export const CUSTOMERS_EXPORT_IP_CAPACITY = 10;
+/** Customer blocks and unblocks one client address may send per minute: each may cancel orders one by one (D4721). */
+export const CUSTOMERS_BLOCK_IP_CAPACITY = 30;
 
 /** Spreadsheet import steps (upload, analyze, preview, confirm) per hour: each parses a file in the API (D2217). */
 export const CATALOG_IMPORT_ACTOR_CAPACITY = 30;

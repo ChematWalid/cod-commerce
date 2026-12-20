@@ -44,6 +44,7 @@ import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
 import { VendureOrderWriter } from './vendure-order-writer';
 import { OrderSamples } from './order-samples.repository';
+import { BuyerOrders } from './buyer-orders.reader';
 import { PgVisitorWriter } from './pg-visitor.writer';
 import { ValkeyPurgeCursor } from './valkey-purge-cursor';
 import { ValkeyVisitorBuffer } from './valkey-visitor-buffer';
@@ -64,6 +65,7 @@ const ADAPTERS: Provider[] = [
   VendureOrderWriter,
   CodOrderHistoryRepository,
   OrderSamples,
+  BuyerOrders,
   CodOrderListRepository,
   TenancyStoreChannels,
   OffersBuyerHistoryAdapter,

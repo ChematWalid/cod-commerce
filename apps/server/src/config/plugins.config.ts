@@ -4,6 +4,7 @@ import { CatalogPlugin } from '@cod/plugin-catalog';
 import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
 import { CollectionsRulesPlugin } from '@cod/plugin-collections-rules';
+import { CustomersPlugin } from '@cod/plugin-customers';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { DistributionPlugin } from '@cod/plugin-distribution';
 import { GeoPlugin } from '@cod/plugin-geo';
@@ -239,6 +240,8 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     OrderOpsPlugin,
     // After order-ops, whose timeline writer and gates it uses; after team and catalog, whose readers it uses (P4.S4).
     DistributionPlugin,
+    // After order-ops: customers project the orders and bans of intake, order-ops and spam (P4.S7).
+    CustomersPlugin,
   ];
 }
 

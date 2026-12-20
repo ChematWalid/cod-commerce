@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type CancelRequestFacts, cancelReasonOf } from '../../domain/cancel-policy';
+import { BLOCK_CANCEL, type CancelRequestFacts, cancelReasonOf, STAFF_CANCEL } from '../../domain/cancel-policy';
 import { NO_REASON_GIVEN, ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 
 const REASON_ID = '7301';
@@ -81,5 +81,23 @@ describe('cancelReasonOf', () => {
 
     // Assert
     expect(outcome).toEqual({ reasonId: REASON_ID });
+  });
+
+  it("lets a customer block's cancel through without a reason even when one is required (D4705)", () => {
+    // Act
+    const outcome = cancelReasonOf(facts({ requireReason: true }), BLOCK_CANCEL);
+    const staff = (): unknown => cancelReasonOf(facts({ requireReason: true }), STAFF_CANCEL);
+
+    // Assert
+    expect(outcome).toBe(NO_REASON_GIVEN);
+    expect(staff).toThrow(expect.objectContaining({ code: ORDER_OPS_ERROR_CODES.CANCEL_REASON_REQUIRED }));
+  });
+
+  it("still refuses a block's cancel naming a reason of another business", () => {
+    // Act
+    const cancel = (): unknown => cancelReasonOf(facts({ reasonId: REASON_ID, reason: null }), BLOCK_CANCEL);
+
+    // Assert
+    expect(cancel).toThrow(expect.objectContaining({ code: ORDER_OPS_ERROR_CODES.CANCEL_REASON_UNKNOWN }));
   });
 });

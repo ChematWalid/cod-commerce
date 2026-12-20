@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { FormFrame, FormLoading, FormNotice } from '../components/form-frame';
 import { FormSelect } from '../components/form-select';
 import { OrderFormView } from '../components/order-form-view';
-import { DUPLICATE_SEARCH_KEY, EDIT_BLOCKED_TEST_ID, ORDER_CREATE_PAGE_ID } from '../constants';
+import { DUPLICATE_SEARCH_KEY, EDIT_BLOCKED_TEST_ID, ORDER_CREATE_PAGE_ID, PHONE_SEARCH_KEY } from '../constants';
 import { useOrderForm } from '../hooks/use-order-form';
 import { useOrderPricing } from '../hooks/use-order-pricing';
 import { useOrderSubmit } from '../hooks/use-order-submit';
@@ -38,8 +38,14 @@ function StoreField({
   );
 }
 
-function NewOrderForm({ choice }: { readonly choice: ReturnType<typeof useStoreChoice> }): ReactNode {
-  const binding = useOrderForm(EMPTY_FORM);
+function NewOrderForm({
+  choice,
+  phone,
+}: {
+  readonly choice: ReturnType<typeof useStoreChoice>;
+  readonly phone: string;
+}): ReactNode {
+  const binding = useOrderForm({ ...EMPTY_FORM, phone });
   const storeId = choice.storeId ?? '';
   const { state, scope } = useOrderStore(choice.storeId);
   const { pricing, refresh } = useOrderPricing({ kind: 'quote', scope, storeId, form: binding.form });
@@ -68,7 +74,7 @@ function NewOrderForm({ choice }: { readonly choice: ReturnType<typeof useStoreC
   );
 }
 
-function NewOrderPage(): ReactNode {
+function NewOrderPage({ phone }: { readonly phone: string }): ReactNode {
   const { i18n } = useLingui();
   const choice = useStoreChoice();
   const noStore = choice.loaded && choice.stores.length === 0;
@@ -79,7 +85,7 @@ function NewOrderPage(): ReactNode {
           {i18n._('order-ops.form-no-store')}
         </p>
       )}
-      {!noStore && (choice.storeId === undefined ? <FormLoading /> : <NewOrderForm choice={choice} />)}
+      {!noStore && (choice.storeId === undefined ? <FormLoading /> : <NewOrderForm choice={choice} phone={phone} />)}
     </FormFrame>
   );
 }
@@ -91,7 +97,10 @@ function NewOrderPage(): ReactNode {
 export function OrderCreatePage(): ReactNode {
   const search: Record<string, unknown> = useSearch({ strict: false });
   const duplicate = search[DUPLICATE_SEARCH_KEY];
-  if (duplicate === undefined) return <NewOrderPage />;
+  // The customers page opens the form with the buyer's phone (`?phone=`); the server still validates it on submit.
+  const phone = search[PHONE_SEARCH_KEY];
+  if (duplicate === undefined)
+    return <NewOrderPage phone={typeof phone === 'string' || typeof phone === 'number' ? String(phone) : ''} />;
   // The router reads a number-like value as a number.
   const parsed = idSchema.safeParse(typeof duplicate === 'number' ? String(duplicate) : duplicate);
   if (parsed.success) return <DuplicateOrderPage sourceId={parsed.data} />;

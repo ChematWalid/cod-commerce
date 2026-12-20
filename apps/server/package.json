@@ -28,6 +28,7 @@
     "@cod/plugin-catalog-import": "workspace:*",
     "@cod/plugin-catalog-packs": "workspace:*",
     "@cod/plugin-collections-rules": "workspace:*",
+    "@cod/plugin-customers": "workspace:*",
     "@cod/plugin-delivery-pricing": "workspace:*",
     "@cod/plugin-distribution": "workspace:*",
     "@cod/plugin-geo": "workspace:*",

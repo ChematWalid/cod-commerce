@@ -143,6 +143,9 @@ export const CONSISTENCY_DRIFT_LOG_MAX = 100;
 export const CONSISTENCY_DRIFT_METRIC = 'order_read_model_drift_total';
 export const CONSISTENCY_METER_NAME = 'cod-platform';
 
+/** The note a customer block's cancel records (D4705). */
+export const BLOCK_CANCEL_NOTE = 'customer blocked';
+
 /** Longest user agent a settings activity row keeps, as rbac's own rows. */
 export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
 

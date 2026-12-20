@@ -21,6 +21,8 @@ describe('activity target', () => {
       'rbac.target-order-settings',
       'rbac.target-assignment-settings',
       'rbac.target-assignment-rule',
+      'rbac.target-customer',
+      'rbac.target-customer-export',
     ]);
   });
 
