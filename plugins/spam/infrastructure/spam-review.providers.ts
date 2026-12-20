@@ -1,5 +1,6 @@
 import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
+import { TransactionalConnection } from '@vendure/core';
 import { BuyerBanService } from '../application/buyer-ban.service';
 import { BuyerBans } from '../application/buyer-bans.service';
 import { HeldOrdersService } from '../application/held-orders.service';
@@ -32,7 +33,7 @@ import { TypeOrmSpamSettings } from './spam-settings.repository';
 import { TenantSpamTransactions } from './spam-transactions';
 import { TrustedDeviceEntity } from './trusted-device.entity';
 
-const LIST_DEPS = [TenantRepositoryFactory, SNOWFLAKE_ID_GENERATOR];
+const LIST_DEPS = [TenantRepositoryFactory, SNOWFLAKE_ID_GENERATOR, TransactionalConnection];
 
 /**
  * The held review, the bans, the business-wide lists and the store settings (P4.S5 Tasks 9-11): the adapters behind
@@ -62,14 +63,28 @@ export const SPAM_REVIEW_PROVIDERS: Provider[] = [
   },
   {
     provide: ALLOWED_PHONES,
-    useFactory: (repositories: TenantRepositoryFactory, ids: SnowflakeIdGeneratorPort) =>
-      new TypeOrmSpamList(repositories.for(AllowedPhoneEntity), 'phoneE164', ids),
+    useFactory: (
+      repositories: TenantRepositoryFactory,
+      ids: SnowflakeIdGeneratorPort,
+      connection: TransactionalConnection,
+    ) =>
+      new TypeOrmSpamList(repositories.for(AllowedPhoneEntity), 'phoneE164', ids, {
+        connection,
+        entity: AllowedPhoneEntity,
+      }),
     inject: LIST_DEPS,
   },
   {
     provide: TRUSTED_DEVICES,
-    useFactory: (repositories: TenantRepositoryFactory, ids: SnowflakeIdGeneratorPort) =>
-      new TypeOrmSpamList(repositories.for(TrustedDeviceEntity), 'deviceKey', ids),
+    useFactory: (
+      repositories: TenantRepositoryFactory,
+      ids: SnowflakeIdGeneratorPort,
+      connection: TransactionalConnection,
+    ) =>
+      new TypeOrmSpamList(repositories.for(TrustedDeviceEntity), 'deviceKey', ids, {
+        connection,
+        entity: TrustedDeviceEntity,
+      }),
     inject: LIST_DEPS,
   },
   {
