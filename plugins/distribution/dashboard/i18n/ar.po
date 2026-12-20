@@ -37,7 +37,7 @@ msgstr "لديك تغييرات غير محفوظة"
 
 #. js-lingui-explicit-id
 msgid "distribution.fix-fields"
-msgstr "بعض الحقول تحتاج إلى تصحيح. راجع الرسائل باللون الأحمر."
+msgstr "بعض الحقول تحتاج إلى تصحيح. راجع الرسائل أسفل الحقول."
 
 #. js-lingui-explicit-id
 msgid "distribution.read-only"
@@ -85,7 +85,7 @@ msgstr "لا أحد"
 
 #. js-lingui-explicit-id
 msgid "distribution.mode-nobody-hint"
-msgstr "سأُسند الطلبات بنفسي."
+msgstr "سأكلّف الطلبات بنفسي."
 
 #. js-lingui-explicit-id
 msgid "distribution.reclaim-title"

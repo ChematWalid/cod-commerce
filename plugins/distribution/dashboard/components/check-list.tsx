@@ -107,7 +107,7 @@ export function CheckList(props: CheckListProps): ReactNode {
         <SearchBox labelId={props.searchLabelId} value={query} onChange={setQuery} />
       )}
       {shown.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
+        <p role="status" className="text-muted-foreground text-sm">
           {i18n._(query === '' ? props.emptyId : 'distribution.no-match')}
         </p>
       ) : (

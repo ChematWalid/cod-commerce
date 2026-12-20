@@ -8,6 +8,7 @@ import { distributionRequest } from '../api';
 import { DISTRIBUTION_QUERY_KEY, RULES_PATH, RULES_REORDER_PATH } from '../constants';
 import { errorMessageIdOf } from '../model/errors';
 import { draftWithEnabled } from '../model/rule-form';
+import { isolateName } from '../model/rule-sentence';
 
 /** The rules, first tried first. */
 export function useRules(scope: StoreScope | null) {
@@ -116,7 +117,7 @@ export function useRuleActions(scope: StoreScope | null, rules: readonly Assignm
         by,
       );
       if (ids === null) return;
-      const moved = { name: `⁨${rule.name}⁩`, position: index + by + 1, count: rules.length };
+      const moved = { name: isolateName(rule.name), position: index + by + 1, count: rules.length };
       write.mutate(
         { path: RULES_REORDER_PATH, method: 'PUT', body: { ids } },
         {

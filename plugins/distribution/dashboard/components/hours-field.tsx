@@ -76,6 +76,8 @@ interface TimeInputProps {
   readonly value: string;
   readonly errorId: string | undefined;
   readonly disabled: boolean;
+  /** Focus on mount: a range just added puts the cursor in its first time, not back on the page. */
+  readonly focusOnMount?: boolean;
   readonly onChange: (value: string) => void;
 }
 
@@ -86,6 +88,7 @@ function TimeInput(props: TimeInputProps): ReactNode {
       type="time"
       dir="ltr"
       required
+      autoFocus={props.focusOnMount === true}
       className="w-32"
       aria-label={i18n._(props.labelId, props.named)}
       aria-invalid={props.errorId !== undefined}
@@ -138,6 +141,7 @@ function RangeRow(props: RangeRowProps): ReactNode {
         <TimeInput
           {...shared}
           labelId="distribution.range-start"
+          focusOnMount={props.range.start === ''}
           value={props.range.start}
           onChange={(start) => {
             props.onChange({ ...props.range, start });

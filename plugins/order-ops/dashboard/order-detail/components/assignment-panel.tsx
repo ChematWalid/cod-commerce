@@ -1,7 +1,7 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Badge, Button } from '@vendure/dashboard';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { AssignDialog } from '../../components/assign-dialog';
 import { useAssignRuleName } from '../../hooks/use-assign-members';
 import type { OrderDetailDto } from '../dto';
@@ -64,10 +64,11 @@ function HistoryRow({ entry }: { readonly entry: HistoryEntry }): ReactNode {
 /** The latest changes, newest first. */
 function History({ history }: { readonly history: readonly HistoryEntry[] }): ReactNode {
   const { i18n } = useLingui();
+  const titleId = useId();
   if (history.length === 0) return null;
   return (
-    <section aria-labelledby="assignment-history-title" className="grid gap-1">
-      <h4 id="assignment-history-title" className="text-sm font-medium">
+    <section aria-labelledby={titleId} className="grid gap-1">
+      <h4 id={titleId} className="text-sm font-medium">
         {i18n._('order-ops.assignment-history')}
       </h4>
       <ol className="divide-y">

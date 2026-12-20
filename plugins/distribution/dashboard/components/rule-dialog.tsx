@@ -150,7 +150,7 @@ export function RuleDialog(props: RuleDialogProps): ReactNode {
         if (!open) props.onClose();
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {i18n._(props.rule === null ? 'distribution.rule-new-title' : 'distribution.rule-edit-title')}
