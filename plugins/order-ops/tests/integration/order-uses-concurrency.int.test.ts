@@ -17,14 +17,15 @@ const ROUNDS = 4;
 /** How long a test waits for a request to block on a row lock, in 100 ms steps. */
 const LOCK_WAIT_STEPS = 100;
 
-/** Resolves once a session of the test database waits on a row lock. @throws Error after 10 s. */
-async function untilOneWaitsOnALock(): Promise<void> {
+/**
+ * Resolves once another session of the test database waits on a row lock in a statement on `table` (the restore's).
+ * @throws Error after 10 s.
+ */
+async function untilOneWaitsOnALock(table: string): Promise<void> {
+  const waiting = `SELECT count(*)::int AS n FROM pg_stat_activity
+    WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event_type = 'Lock' AND query LIKE $1`;
   for (let step = 0; step < LOCK_WAIT_STEPS; step += 1) {
-    const [row] = await kit
-      .http()
-      .sql<{ n: number }>(
-        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
-      );
+    const [row] = await kit.http().sql<{ n: number }>(waiting, [`%${table}%`]);
     if (Number(row?.n) > 0) return;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
@@ -108,7 +109,7 @@ describe('offer uses under concurrent moves', () => {
     try {
       await placement.query('SELECT id FROM offers_offer WHERE id = $1 FOR UPDATE', [a.offerId]);
       const restoring = restore(order.codOrderId);
-      await untilOneWaitsOnALock();
+      await untilOneWaitsOnALock('offers_offer');
 
       // Act
       await placement.query('SELECT id FROM stock_level WHERE "productVariantId" = ANY($1) FOR UPDATE', [
