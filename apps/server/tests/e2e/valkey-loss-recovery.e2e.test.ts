@@ -35,6 +35,7 @@ import {
   LONG_BACKOFF_MS,
   MINUTE_MS,
   PROVISION_BUSINESS,
+  FIXTURE_DELIVERIES_SQL,
   SETTLED_SQL,
   SHORT_BACKOFF_MS,
   STATUS_REPORT_SQL,
@@ -102,7 +103,9 @@ describe('recovery after the loss of Valkey', () => {
   }
 
   const deliveryRows = (): Promise<Record<string, unknown>[]> =>
-    sql(`SELECT "outboxId"::text AS "outboxId", "consumer", "status", "attempts" FROM "outbox_delivery"`);
+    sql(
+      `SELECT "outboxId"::text AS "outboxId", "consumer", "status", "attempts" FROM "outbox_delivery" WHERE ${FIXTURE_DELIVERIES_SQL}`,
+    );
 
   const countWhere = async (table: string, where: string): Promise<number> =>
     Number((await sql(`SELECT count(*)::int AS n FROM "${table}" WHERE ${where}`))[0]?.['n']);
@@ -235,7 +238,9 @@ describe('recovery after the loss of Valkey', () => {
     await until(async () => ((await jobCount('critical')) >= WEBHOOKS + PENDING_EVENTS ? true : undefined));
     expect(await countWhere('outbox_event', `"status" = 'pending'`)).toBe(PENDING_EVENTS);
     expect(await countWhere('inbound_webhook', `"status" = 'received'`)).toBe(WEBHOOKS);
-    expect(await countWhere('outbox_delivery', `"status" = 'enqueued'`)).toBe(BULK_EVENTS + DELAYED_EVENTS);
+    expect(await countWhere('outbox_delivery', `"status" = 'enqueued' AND ${FIXTURE_DELIVERIES_SQL}`)).toBe(
+      BULK_EVENTS + DELAYED_EVENTS,
+    );
 
     // Act (2): Valkey loses everything, the workers resume, the reconciler and the sweeper run.
     expect(redis.options.db).toBe(VALKEY_TEST_DATABASE);
