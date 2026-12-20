@@ -65,6 +65,8 @@ export interface ReclaimSignals {
     readonly codOrderId: string | null;
     readonly error: unknown;
   }): void;
+  /** A business was skipped: its stored settings no longer parse (the merchant's data, not a failed run). */
+  settingsInvalid(): void;
   /** Runs one whole reclaim run inside a span and times it. */
   running<T>(work: () => Promise<T>): Promise<T>;
 }

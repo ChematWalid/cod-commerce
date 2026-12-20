@@ -1,6 +1,7 @@
 import { type AssignmentSettings, DISTRIBUTION_DEFAULTS, RECLAIMABLE_STATE, type TenantScope } from '@cod/shared';
 import { RECLAIM_BATCH_SIZE } from '../domain/constants';
 import { decideAssignee } from '../domain/decide';
+import { AssignmentSettingsInvalidError } from '../domain/errors';
 import type { AssignableMembers } from '../domain/ports/assignable-members.port';
 import type { AssignmentOrderFacts } from '../domain/ports/assignment-orders.port';
 import type { AssignmentStore } from '../domain/ports/assignment-store.port';
@@ -128,6 +129,11 @@ export class ReclaimService {
       totals.flagged += flagged;
       totals.failed += failed;
     } catch (error: unknown) {
+      // The merchant's data, not a fault of the run: skipped like the order.placed consumer, so no failure alert fires.
+      if (error instanceof AssignmentSettingsInvalidError) {
+        this.ports.signals.settingsInvalid();
+        return;
+      }
       totals.failed += 1;
       this.ports.signals.reclaimFailed({ businessId: scope.businessId, codOrderId: null, error });
     }
