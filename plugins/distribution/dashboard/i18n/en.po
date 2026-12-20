@@ -1,0 +1,540 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "distribution.page-title"
+msgstr "Order distribution"
+
+#. js-lingui-explicit-id
+msgid "distribution.loading"
+msgstr "Loading…"
+
+#. js-lingui-explicit-id
+msgid "distribution.retry"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
+msgid "distribution.cancel"
+msgstr "Cancel"
+
+#. js-lingui-explicit-id
+msgid "distribution.save"
+msgstr "Save changes"
+
+#. js-lingui-explicit-id
+msgid "distribution.saved"
+msgstr "Distribution settings saved"
+
+#. js-lingui-explicit-id
+msgid "distribution.discard"
+msgstr "Discard"
+
+#. js-lingui-explicit-id
+msgid "distribution.unsaved"
+msgstr "You have unsaved changes"
+
+#. js-lingui-explicit-id
+msgid "distribution.fix-fields"
+msgstr "Some fields need attention. Check the messages in red."
+
+#. js-lingui-explicit-id
+msgid "distribution.read-only"
+msgstr "You can look at these settings but not change them. Ask the owner or a manager to edit them."
+
+#. js-lingui-explicit-id
+msgid "distribution.settings-invalid"
+msgstr "The saved settings can no longer be read, so they are not shown. The form below holds the default settings; saving replaces the stored ones."
+
+#. js-lingui-explicit-id
+msgid "distribution.settings-invalid-readonly"
+msgstr "The saved settings can no longer be read. Ask the owner or a manager to save them again."
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-title"
+msgstr "How new orders are handed out"
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-description"
+msgstr "Choose who gets an order when it arrives."
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-legend"
+msgstr "How new orders are handed out"
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-evenly"
+msgstr "Evenly"
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-evenly-hint"
+msgstr "To whoever has the fewest open orders."
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-in-turn"
+msgstr "In turn"
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-in-turn-hint"
+msgstr "One after another, each member in their turn."
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-nobody"
+msgstr "Nobody"
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-nobody-hint"
+msgstr "I'll assign orders myself."
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-title"
+msgstr "When is an order taken back?"
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-description"
+msgstr "An order nobody has touched goes to someone else after this long."
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-label"
+msgstr "Take back untouched orders"
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-hint"
+msgstr "Only working hours count towards the time."
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-minutes"
+msgstr "Minutes before an order is taken back"
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-minutes-hint"
+msgstr "Between {min} and {max} working minutes."
+
+#. js-lingui-explicit-id
+msgid "distribution.max-hops"
+msgstr "Hand-overs before a manager steps in"
+
+#. js-lingui-explicit-id
+msgid "distribution.max-hops-hint"
+msgstr "After this many hand-overs the order is flagged for a manager. Between {min} and {max}."
+
+#. js-lingui-explicit-id
+msgid "distribution.hours-title"
+msgstr "Working hours"
+
+#. js-lingui-explicit-id
+msgid "distribution.hours-description"
+msgstr "Only these hours count when an untouched order is timed."
+
+#. js-lingui-explicit-id
+msgid "distribution.hours-hint"
+msgstr "Only these hours count. A day can have up to three ranges."
+
+#. js-lingui-explicit-id
+msgid "distribution.hours-list"
+msgstr "Working hours by day"
+
+#. js-lingui-explicit-id
+msgid "distribution.time-zone"
+msgstr "Time zone"
+
+#. js-lingui-explicit-id
+msgid "distribution.day-open"
+msgstr "Open on {day}"
+
+#. js-lingui-explicit-id
+msgid "distribution.day-closed"
+msgstr "Closed"
+
+#. js-lingui-explicit-id
+msgid "distribution.range-start"
+msgstr "Start of range {number}, {day}"
+
+#. js-lingui-explicit-id
+msgid "distribution.range-end"
+msgstr "End of range {number}, {day}"
+
+#. js-lingui-explicit-id
+msgid "distribution.range-add"
+msgstr "Add a range on {day}"
+
+#. js-lingui-explicit-id
+msgid "distribution.range-remove"
+msgstr "Remove range {number} on {day}"
+
+#. js-lingui-explicit-id
+msgid "distribution.range-remove-short"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-title"
+msgstr "Exceptions"
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-description"
+msgstr "Orders that match an exception skip the mode above and go to the people you pick. The first exception that matches wins."
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-count"
+msgstr "Exceptions: {count}"
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-cap"
+msgstr "You have reached the most exceptions allowed ({max}). Delete one to add another."
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-empty"
+msgstr "No exceptions yet. Orders follow the mode above."
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-caption"
+msgstr "Exceptions in the order they are tried"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-position"
+msgstr "#"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-rule"
+msgstr "Exception"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-goes-to"
+msgstr "Goes to"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-enabled"
+msgstr "On"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-actions"
+msgstr "Actions"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-new"
+msgstr "New exception"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-edit"
+msgstr "Edit"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-edit-named"
+msgstr "Edit the exception {name}"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-more"
+msgstr "More actions for {name}"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-move-up"
+msgstr "Move up"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-move-down"
+msgstr "Move down"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-delete"
+msgstr "Delete"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-toggle"
+msgstr "Turn the exception {name} on or off"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-moved"
+msgstr "{name} is now number {position} of {count}"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-deleted"
+msgstr "Exception deleted"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-saved"
+msgstr "Exception saved"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-delete-title"
+msgstr "Delete this exception?"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-delete-body"
+msgstr "{name} will be deleted. Orders it caught will follow the next exception or the mode above."
+
+#. js-lingui-explicit-id
+msgid "distribution.clause-stores"
+msgstr "Store {names}"
+
+#. js-lingui-explicit-id
+msgid "distribution.clause-wilayas"
+msgstr "Wilaya {names}"
+
+#. js-lingui-explicit-id
+msgid "distribution.clause-sources"
+msgstr "Source {names}"
+
+#. js-lingui-explicit-id
+msgid "distribution.clause-total"
+msgstr "Total above {names} DA"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-new-title"
+msgstr "New exception"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-edit-title"
+msgstr "Edit exception"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-dialog-hint"
+msgstr "Say which orders it catches and who gets them."
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-name"
+msgstr "Name"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-enabled"
+msgstr "On"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-save"
+msgstr "Save exception"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-title"
+msgstr "Which orders"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-hint"
+msgstr "An order must match every condition you set. Leave a condition empty to match anything. Set at least one."
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-stores"
+msgstr "Stores"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-stores-empty"
+msgstr "No stores to choose from."
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-wilayas"
+msgstr "Wilayas"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-wilayas-empty"
+msgstr "No wilayas to choose from."
+
+#. js-lingui-explicit-id
+msgid "distribution.wilayas-search"
+msgstr "Search wilayas by name or number"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-sources"
+msgstr "Order sources"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-sources-empty"
+msgstr "No sources to choose from."
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-total"
+msgstr "Order total above (DA)"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-total-hint"
+msgstr "Whole dinars. Leave empty for any total."
+
+#. js-lingui-explicit-id
+msgid "distribution.no-match"
+msgstr "Nothing matches your search."
+
+#. js-lingui-explicit-id
+msgid "distribution.source-storefront"
+msgstr "Storefront"
+
+#. js-lingui-explicit-id
+msgid "distribution.source-dashboard"
+msgstr "Dashboard"
+
+#. js-lingui-explicit-id
+msgid "distribution.source-integration"
+msgstr "Integration"
+
+#. js-lingui-explicit-id
+msgid "distribution.targets-title"
+msgstr "Who gets these orders"
+
+#. js-lingui-explicit-id
+msgid "distribution.targets-hint"
+msgstr "Pick one or more members. The order goes to the first one who can take it."
+
+#. js-lingui-explicit-id
+msgid "distribution.targets-empty"
+msgstr "No members to choose from."
+
+#. js-lingui-explicit-id
+msgid "distribution.targets-forbidden"
+msgstr "You cannot see the team list, so members cannot be picked here. What is saved stays as it is."
+
+#. js-lingui-explicit-id
+msgid "distribution.unknown-member"
+msgstr "Unknown member"
+
+#. js-lingui-explicit-id
+msgid "distribution.unknown-store"
+msgstr "Unknown store"
+
+#. js-lingui-explicit-id
+msgid "distribution.unknown-wilaya"
+msgstr "Unknown wilaya"
+
+#. js-lingui-explicit-id
+msgid "distribution.unknown-source"
+msgstr "Unknown source"
+
+#. js-lingui-explicit-id
+msgid "distribution.unnamed-member"
+msgstr "Member without a name"
+
+#. js-lingui-explicit-id
+msgid "distribution.state-eligible"
+msgstr "Can take orders"
+
+#. js-lingui-explicit-id
+msgid "distribution.state-at-limit"
+msgstr "At the limit"
+
+#. js-lingui-explicit-id
+msgid "distribution.state-paused"
+msgstr "Paused"
+
+#. js-lingui-explicit-id
+msgid "distribution.state-inactive"
+msgstr "Not active"
+
+#. js-lingui-explicit-id
+msgid "distribution.load-title"
+msgstr "Team load"
+
+#. js-lingui-explicit-id
+msgid "distribution.load-description"
+msgstr "Open orders per member, within the stores whose orders you can see."
+
+#. js-lingui-explicit-id
+msgid "distribution.load-caption"
+msgstr "Open orders per team member"
+
+#. js-lingui-explicit-id
+msgid "distribution.load-unassigned"
+msgstr "Unassigned open orders"
+
+#. js-lingui-explicit-id
+msgid "distribution.load-flagged"
+msgstr "Flagged for a manager"
+
+#. js-lingui-explicit-id
+msgid "distribution.load-empty"
+msgstr "No members to show yet."
+
+#. js-lingui-explicit-id
+msgid "distribution.load-forbidden"
+msgstr "You cannot see the team's load. It needs access to every order of your stores."
+
+#. js-lingui-explicit-id
+msgid "distribution.col-member"
+msgstr "Member"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-open"
+msgstr "Open orders"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-state"
+msgstr "State"
+
+#. js-lingui-explicit-id
+msgid "distribution.error-generic"
+msgstr "Something went wrong. Try again."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-forbidden"
+msgstr "You do not have permission to do this in every store of your business. Ask the owner."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-invalid"
+msgstr "Some values are not accepted. Check the form and try again."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-settings-invalid"
+msgstr "The saved settings can no longer be read. Saving the form replaces them."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-reclaim-exceeds-week"
+msgstr "The time to take an order back is longer than a week of working hours. Shorten it or add working hours."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-limit"
+msgstr "You have reached the most exceptions allowed. Delete one first."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-not-found"
+msgstr "This exception no longer exists. The list has been refreshed."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-order"
+msgstr "The list changed while you were moving. It has been refreshed; try again."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-target-unknown"
+msgstr "One of the members you picked is no longer on the team or cannot take orders. Pick again."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-store-unknown"
+msgstr "One of the stores you picked does not belong to your business. Pick again."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-time-zone"
+msgstr "Choose a time zone."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-minutes"
+msgstr "Enter a whole number of minutes within the limits."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-hops"
+msgstr "Enter a whole number within the limits."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-day-empty"
+msgstr "Add a range, or mark the day closed."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-range-empty"
+msgstr "Enter a start and an end time."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-range-order"
+msgstr "The end must be after the start."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-range-overlap"
+msgstr "This range overlaps another one of the same day."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-name"
+msgstr "Give the exception a name."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-conditions"
+msgstr "Set at least one condition."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-targets"
+msgstr "Pick at least one member."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-total"
+msgstr "Enter a whole number of dinars."

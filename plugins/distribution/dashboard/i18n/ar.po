@@ -1,0 +1,540 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: ar\n"
+
+#. js-lingui-explicit-id
+msgid "distribution.page-title"
+msgstr "توزيع الطلبات"
+
+#. js-lingui-explicit-id
+msgid "distribution.loading"
+msgstr "جارٍ التحميل…"
+
+#. js-lingui-explicit-id
+msgid "distribution.retry"
+msgstr "أعد المحاولة"
+
+#. js-lingui-explicit-id
+msgid "distribution.cancel"
+msgstr "إلغاء"
+
+#. js-lingui-explicit-id
+msgid "distribution.save"
+msgstr "حفظ التغييرات"
+
+#. js-lingui-explicit-id
+msgid "distribution.saved"
+msgstr "تم حفظ إعدادات التوزيع"
+
+#. js-lingui-explicit-id
+msgid "distribution.discard"
+msgstr "تجاهل"
+
+#. js-lingui-explicit-id
+msgid "distribution.unsaved"
+msgstr "لديك تغييرات غير محفوظة"
+
+#. js-lingui-explicit-id
+msgid "distribution.fix-fields"
+msgstr "بعض الحقول تحتاج إلى تصحيح. راجع الرسائل باللون الأحمر."
+
+#. js-lingui-explicit-id
+msgid "distribution.read-only"
+msgstr "يمكنك الاطلاع على هذه الإعدادات دون تغييرها. اطلب من صاحب النشاط أو أحد المديرين تعديلها."
+
+#. js-lingui-explicit-id
+msgid "distribution.settings-invalid"
+msgstr "تعذّرت قراءة الإعدادات المحفوظة فلا تظهر هنا. يعرض النموذج أدناه الإعدادات الافتراضية، وسيحلّ الحفظ محلّ الإعدادات المخزَّنة."
+
+#. js-lingui-explicit-id
+msgid "distribution.settings-invalid-readonly"
+msgstr "تعذّرت قراءة الإعدادات المحفوظة. اطلب من صاحب النشاط أو أحد المديرين حفظها من جديد."
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-title"
+msgstr "كيف تُوزَّع الطلبات الجديدة"
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-description"
+msgstr "اختر من يستلم الطلب عند وصوله."
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-legend"
+msgstr "كيف تُوزَّع الطلبات الجديدة"
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-evenly"
+msgstr "بالتساوي"
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-evenly-hint"
+msgstr "إلى من لديه أقل عدد من الطلبات المفتوحة."
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-in-turn"
+msgstr "بالتناوب"
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-in-turn-hint"
+msgstr "واحدًا بعد الآخر، لكل عضو دوره."
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-nobody"
+msgstr "لا أحد"
+
+#. js-lingui-explicit-id
+msgid "distribution.mode-nobody-hint"
+msgstr "سأُسند الطلبات بنفسي."
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-title"
+msgstr "متى يُسترجع الطلب؟"
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-description"
+msgstr "الطلب الذي لم يلمسه أحد ينتقل إلى عضو آخر بعد هذه المدة."
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-label"
+msgstr "استرجاع الطلبات التي لم يُتعامل معها"
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-hint"
+msgstr "تُحسب ساعات العمل فقط ضمن هذه المدة."
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-minutes"
+msgstr "الدقائق قبل استرجاع الطلب"
+
+#. js-lingui-explicit-id
+msgid "distribution.reclaim-minutes-hint"
+msgstr "بين {min} و{max} دقيقة عمل."
+
+#. js-lingui-explicit-id
+msgid "distribution.max-hops"
+msgstr "عدد مرات التحويل قبل تدخل المدير"
+
+#. js-lingui-explicit-id
+msgid "distribution.max-hops-hint"
+msgstr "بعد هذا العدد من التحويلات يُعلَّم الطلب لينظر فيه مدير. بين {min} و{max}."
+
+#. js-lingui-explicit-id
+msgid "distribution.hours-title"
+msgstr "ساعات العمل"
+
+#. js-lingui-explicit-id
+msgid "distribution.hours-description"
+msgstr "تُحتسب هذه الساعات فقط عند توقيت الطلب الذي لم يُتعامل معه."
+
+#. js-lingui-explicit-id
+msgid "distribution.hours-hint"
+msgstr "هذه الساعات فقط تُحتسب. يمكن لليوم الواحد أن يضم حتى ثلاث فترات."
+
+#. js-lingui-explicit-id
+msgid "distribution.hours-list"
+msgstr "ساعات العمل حسب اليوم"
+
+#. js-lingui-explicit-id
+msgid "distribution.time-zone"
+msgstr "المنطقة الزمنية"
+
+#. js-lingui-explicit-id
+msgid "distribution.day-open"
+msgstr "العمل مفتوح يوم {day}"
+
+#. js-lingui-explicit-id
+msgid "distribution.day-closed"
+msgstr "مغلق"
+
+#. js-lingui-explicit-id
+msgid "distribution.range-start"
+msgstr "بداية الفترة {number}، {day}"
+
+#. js-lingui-explicit-id
+msgid "distribution.range-end"
+msgstr "نهاية الفترة {number}، {day}"
+
+#. js-lingui-explicit-id
+msgid "distribution.range-add"
+msgstr "إضافة فترة يوم {day}"
+
+#. js-lingui-explicit-id
+msgid "distribution.range-remove"
+msgstr "حذف الفترة {number} يوم {day}"
+
+#. js-lingui-explicit-id
+msgid "distribution.range-remove-short"
+msgstr "حذف"
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-title"
+msgstr "الاستثناءات"
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-description"
+msgstr "الطلبات المطابقة لاستثناء تتجاوز الوضع أعلاه وتذهب إلى من تختارهم. يُطبَّق أول استثناء مطابق."
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-count"
+msgstr "الاستثناءات: {count}"
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-cap"
+msgstr "بلغت الحد الأقصى من الاستثناءات ({max}). احذف أحدها لإضافة آخر."
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-empty"
+msgstr "لا توجد استثناءات بعد. تتبع الطلبات الوضع أعلاه."
+
+#. js-lingui-explicit-id
+msgid "distribution.rules-caption"
+msgstr "الاستثناءات بحسب ترتيب تطبيقها"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-position"
+msgstr "#"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-rule"
+msgstr "الاستثناء"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-goes-to"
+msgstr "يذهب إلى"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-enabled"
+msgstr "مفعّل"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-actions"
+msgstr "إجراءات"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-new"
+msgstr "استثناء جديد"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-edit"
+msgstr "تعديل"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-edit-named"
+msgstr "تعديل الاستثناء {name}"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-more"
+msgstr "المزيد من الإجراءات لـ {name}"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-move-up"
+msgstr "نقل لأعلى"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-move-down"
+msgstr "نقل لأسفل"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-delete"
+msgstr "حذف"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-toggle"
+msgstr "تشغيل الاستثناء {name} أو إيقافه"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-moved"
+msgstr "أصبح {name} رقم {position} من {count}"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-deleted"
+msgstr "تم حذف الاستثناء"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-saved"
+msgstr "تم حفظ الاستثناء"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-delete-title"
+msgstr "حذف هذا الاستثناء؟"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-delete-body"
+msgstr "سيُحذف {name}. ستتبع الطلبات التي كان يلتقطها الاستثناء التالي أو الوضع أعلاه."
+
+#. js-lingui-explicit-id
+msgid "distribution.clause-stores"
+msgstr "المتجر {names}"
+
+#. js-lingui-explicit-id
+msgid "distribution.clause-wilayas"
+msgstr "الولاية {names}"
+
+#. js-lingui-explicit-id
+msgid "distribution.clause-sources"
+msgstr "المصدر {names}"
+
+#. js-lingui-explicit-id
+msgid "distribution.clause-total"
+msgstr "المجموع أكبر من {names} د.ج"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-new-title"
+msgstr "استثناء جديد"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-edit-title"
+msgstr "تعديل الاستثناء"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-dialog-hint"
+msgstr "حدّد الطلبات التي يلتقطها ومن يستلمها."
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-name"
+msgstr "الاسم"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-enabled"
+msgstr "مفعّل"
+
+#. js-lingui-explicit-id
+msgid "distribution.rule-save"
+msgstr "حفظ الاستثناء"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-title"
+msgstr "أي الطلبات"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-hint"
+msgstr "يجب أن يطابق الطلب كل شرط تحدده. اترك الشرط فارغًا ليطابق أي شيء. حدّد شرطًا واحدًا على الأقل."
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-stores"
+msgstr "المتاجر"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-stores-empty"
+msgstr "لا توجد متاجر للاختيار."
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-wilayas"
+msgstr "الولايات"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-wilayas-empty"
+msgstr "لا توجد ولايات للاختيار."
+
+#. js-lingui-explicit-id
+msgid "distribution.wilayas-search"
+msgstr "ابحث عن ولاية بالاسم أو الرقم"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-sources"
+msgstr "مصادر الطلب"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-sources-empty"
+msgstr "لا توجد مصادر للاختيار."
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-total"
+msgstr "مجموع الطلب أكبر من (د.ج)"
+
+#. js-lingui-explicit-id
+msgid "distribution.cond-total-hint"
+msgstr "دنانير صحيحة. اتركه فارغًا لأي مجموع."
+
+#. js-lingui-explicit-id
+msgid "distribution.no-match"
+msgstr "لا شيء يطابق بحثك."
+
+#. js-lingui-explicit-id
+msgid "distribution.source-storefront"
+msgstr "المتجر الإلكتروني"
+
+#. js-lingui-explicit-id
+msgid "distribution.source-dashboard"
+msgstr "لوحة التحكم"
+
+#. js-lingui-explicit-id
+msgid "distribution.source-integration"
+msgstr "تكامل خارجي"
+
+#. js-lingui-explicit-id
+msgid "distribution.targets-title"
+msgstr "من يستلم هذه الطلبات"
+
+#. js-lingui-explicit-id
+msgid "distribution.targets-hint"
+msgstr "اختر عضوًا أو أكثر. يذهب الطلب إلى أول من يستطيع استلامه."
+
+#. js-lingui-explicit-id
+msgid "distribution.targets-empty"
+msgstr "لا يوجد أعضاء للاختيار."
+
+#. js-lingui-explicit-id
+msgid "distribution.targets-forbidden"
+msgstr "لا يمكنك الاطلاع على قائمة الفريق، لذا لا يمكن اختيار الأعضاء هنا. يبقى المحفوظ كما هو."
+
+#. js-lingui-explicit-id
+msgid "distribution.unknown-member"
+msgstr "عضو غير معروف"
+
+#. js-lingui-explicit-id
+msgid "distribution.unknown-store"
+msgstr "متجر غير معروف"
+
+#. js-lingui-explicit-id
+msgid "distribution.unknown-wilaya"
+msgstr "ولاية غير معروفة"
+
+#. js-lingui-explicit-id
+msgid "distribution.unknown-source"
+msgstr "مصدر غير معروف"
+
+#. js-lingui-explicit-id
+msgid "distribution.unnamed-member"
+msgstr "عضو بلا اسم"
+
+#. js-lingui-explicit-id
+msgid "distribution.state-eligible"
+msgstr "يستلم الطلبات"
+
+#. js-lingui-explicit-id
+msgid "distribution.state-at-limit"
+msgstr "بلغ الحد"
+
+#. js-lingui-explicit-id
+msgid "distribution.state-paused"
+msgstr "متوقف مؤقتًا"
+
+#. js-lingui-explicit-id
+msgid "distribution.state-inactive"
+msgstr "غير نشط"
+
+#. js-lingui-explicit-id
+msgid "distribution.load-title"
+msgstr "حمل الفريق"
+
+#. js-lingui-explicit-id
+msgid "distribution.load-description"
+msgstr "الطلبات المفتوحة لكل عضو، ضمن المتاجر التي ترى طلباتها."
+
+#. js-lingui-explicit-id
+msgid "distribution.load-caption"
+msgstr "الطلبات المفتوحة لكل عضو في الفريق"
+
+#. js-lingui-explicit-id
+msgid "distribution.load-unassigned"
+msgstr "طلبات مفتوحة بلا مسؤول"
+
+#. js-lingui-explicit-id
+msgid "distribution.load-flagged"
+msgstr "معلَّمة لمدير"
+
+#. js-lingui-explicit-id
+msgid "distribution.load-empty"
+msgstr "لا يوجد أعضاء لعرضهم بعد."
+
+#. js-lingui-explicit-id
+msgid "distribution.load-forbidden"
+msgstr "لا يمكنك الاطلاع على حمل الفريق. يتطلب ذلك صلاحية رؤية كل طلبات متاجرك."
+
+#. js-lingui-explicit-id
+msgid "distribution.col-member"
+msgstr "العضو"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-open"
+msgstr "الطلبات المفتوحة"
+
+#. js-lingui-explicit-id
+msgid "distribution.col-state"
+msgstr "الحالة"
+
+#. js-lingui-explicit-id
+msgid "distribution.error-generic"
+msgstr "حدث خطأ ما. حاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-forbidden"
+msgstr "لا تملك صلاحية القيام بذلك في كل متاجر نشاطك. اطلب ذلك من صاحب النشاط."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-invalid"
+msgstr "بعض القيم غير مقبولة. راجع النموذج وحاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-settings-invalid"
+msgstr "تعذّرت قراءة الإعدادات المحفوظة. سيحلّ حفظ النموذج محلّها."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-reclaim-exceeds-week"
+msgstr "مدة استرجاع الطلب أطول من ساعات العمل في أسبوع كامل. اختصرها أو أضف ساعات عمل."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-limit"
+msgstr "بلغت الحد الأقصى من الاستثناءات. احذف أحدها أولًا."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-not-found"
+msgstr "هذا الاستثناء لم يعد موجودًا. تم تحديث القائمة."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-order"
+msgstr "تغيّرت القائمة أثناء النقل. تم تحديثها؛ حاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-target-unknown"
+msgstr "أحد الأعضاء الذين اخترتهم لم يعد في الفريق أو لا يستطيع استلام الطلبات. اختر من جديد."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-store-unknown"
+msgstr "أحد المتاجر التي اخترتها لا يتبع نشاطك. اختر من جديد."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-time-zone"
+msgstr "اختر منطقة زمنية."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-minutes"
+msgstr "أدخل عددًا صحيحًا من الدقائق ضمن الحدود."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-hops"
+msgstr "أدخل عددًا صحيحًا ضمن الحدود."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-day-empty"
+msgstr "أضف فترة أو اجعل اليوم مغلقًا."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-range-empty"
+msgstr "أدخل وقت البداية ووقت النهاية."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-range-order"
+msgstr "يجب أن تكون النهاية بعد البداية."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-range-overlap"
+msgstr "تتداخل هذه الفترة مع فترة أخرى من اليوم نفسه."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-name"
+msgstr "أعطِ الاستثناء اسمًا."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-conditions"
+msgstr "حدّد شرطًا واحدًا على الأقل."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-rule-targets"
+msgstr "اختر عضوًا واحدًا على الأقل."
+
+#. js-lingui-explicit-id
+msgid "distribution.error-total"
+msgstr "أدخل عددًا صحيحًا من الدنانير."

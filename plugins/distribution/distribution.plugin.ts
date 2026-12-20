@@ -60,6 +60,7 @@ export const DISTRIBUTION_REST_CONTROLLERS = [
   ],
   controllers: DISTRIBUTION_REST_CONTROLLERS,
   configuration: (config) => configureReclaim(config),
+  dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })
 export class DistributionPlugin implements NestModule {
