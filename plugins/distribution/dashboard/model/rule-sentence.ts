@@ -1,15 +1,5 @@
 import type { Clause } from './rule-form';
 
-const FIRST_STRONG_ISOLATE = '⁨';
-const LEFT_TO_RIGHT_ISOLATE = '⁦';
-const POP_DIRECTIONAL_ISOLATE = '⁩';
-
-/** A merchant's name set apart from the sentence around it, so a Latin name keeps its order inside Arabic text. */
-export const isolateName = (text: string): string => `${FIRST_STRONG_ISOLATE}${text}${POP_DIRECTIONAL_ISOLATE}`;
-
-/** A number or time kept in reading order inside right-to-left text. */
-export const isolateLtr = (text: string): string => `${LEFT_TO_RIGHT_ISOLATE}${text}${POP_DIRECTIONAL_ISOLATE}`;
-
 const CLAUSE_MESSAGE_IDS: Readonly<Record<Clause['kind'], string>> = {
   stores: 'distribution.clause-stores',
   wilayas: 'distribution.clause-wilayas',

@@ -3,6 +3,7 @@ import {
   type CodOrderState,
   codOrderStateOf,
   formatDzdAmount,
+  isolateLtr,
   isLegalTransition,
   type MergeDuplicatesResult,
 } from '@cod/shared';
@@ -94,16 +95,12 @@ export function requestOf(id: string, job: OrderActionJob): OrderActionRequest {
 export const isMergeResult = (result: OrderActionResultDto | MergeDuplicatesResult): result is MergeDuplicatesResult =>
   'keptNumber' in result;
 
-const LEFT_TO_RIGHT_ISOLATE = '\u2066';
-const POP_ISOLATE = '\u2069';
-
 /** The values of the merge toast; a toast is plain text, so each order number and the amount are isolated to read left to right. */
 export function mergeToastValuesOf(result: MergeDuplicatesResult, language: string): Record<string, string> {
-  const isolated = (code: string): string => `${LEFT_TO_RIGHT_ISOLATE}${code}${POP_ISOLATE}`;
   return {
-    kept: isolated(result.keptNumber),
-    merged: isolated(result.mergedNumber),
-    total: isolated(formatDzdAmount(result.preview.after.total, language)),
+    kept: isolateLtr(result.keptNumber),
+    merged: isolateLtr(result.mergedNumber),
+    total: isolateLtr(formatDzdAmount(result.preview.after.total, language)),
   };
 }
 

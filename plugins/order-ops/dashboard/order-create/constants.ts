@@ -27,6 +27,9 @@ export const COMMUNES_QUERY_KEY = ['order-ops', 'communes'] as const;
 /** The public wilaya detail with its communes (`GET /provinces/code/:code`). */
 export const PROVINCE_BY_CODE_ENDPOINT = '/provinces/code/';
 
+/** The phone the hint shows as an example; the hint isolates it so Arabic keeps its digit groups in order. */
+export const PHONE_EXAMPLE = '0551 23 45 67';
+
 /** How long the form waits after the last change before it asks the server for a total again. */
 export const PRICING_DEBOUNCE_MS = 400;
 /** Products one search answers with; the agent narrows by typing more. */

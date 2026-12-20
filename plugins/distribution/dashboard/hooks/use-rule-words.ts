@@ -1,7 +1,7 @@
 import { useSettledActiveChannel, useSwitchableStores } from '@cod/plugin-merchant-shell/shell-api';
-import type { AssignmentSummaryMember } from '@cod/shared';
+import { type AssignmentSummaryMember, isolateLtr, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { isolateLtr, isolateName, type SentenceWords } from '../model/rule-sentence';
+import type { SentenceWords } from '../model/rule-sentence';
 import { SOURCE_MESSAGE_IDS } from '../model/state-labels';
 import { wilayaNameOf } from '../model/wilaya-options';
 

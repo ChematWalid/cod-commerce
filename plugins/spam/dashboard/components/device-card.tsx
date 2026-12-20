@@ -1,5 +1,5 @@
 import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
-import type { HeldDevice, HeldDeviceView } from '@cod/shared';
+import { type HeldDevice, type HeldDeviceView, isolateLtr } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button, useLocalFormat } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
@@ -46,10 +46,10 @@ function DeviceFacts({ view }: { readonly view: HeldDeviceView }): ReactNode {
         {device === null
           ? i18n._('spam.device-held', { held })
           : i18n._('spam.device-facts', {
-              held,
-              orders: device.submissions24h,
-              numbers: device.phones24h,
-              wilayas: device.wilayas24h,
+              held: isolateLtr(held),
+              orders: isolateLtr(device.submissions24h),
+              numbers: isolateLtr(device.phones24h),
+              wilayas: isolateLtr(device.wilayas24h),
             })}
       </p>
       <p className="text-sm">

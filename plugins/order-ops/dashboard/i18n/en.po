@@ -1205,7 +1205,7 @@ msgstr "Phone"
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-phone-hint"
-msgstr "For example 0551 23 45 67"
+msgstr "For example {phone}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-delivery-type"
@@ -1561,7 +1561,7 @@ msgstr "Ready"
 
 #. js-lingui-explicit-id
 msgid "order-ops.count-capped"
-msgstr "{count}+"
+msgstr "{count}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.search-orders"
