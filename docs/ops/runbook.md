@@ -29,7 +29,7 @@ Rules that hold for every procedure:
 | An `OrderReadModelDrift`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
 | A `Spam*` alert | [Spam protection](#spam-protection) |
 | `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
-| `DistributionReclaimStalled`, `DistributionFlaggedRising` | [Order distribution](#order-distribution) |
+| `DistributionReclaimStalled`, `DistributionReclaimFailing`, `DistributionFlaggedRising` | [Order distribution](#order-distribution) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -271,6 +271,7 @@ order or member label; the worker and api logs carry the order id and, for a fai
 | Alert | What it means | Do |
 |---|---|---|
 | `DistributionReclaimStalled` (notify) | The `distribution-reclaim` task (every 5 min, all businesses) has not succeeded for 15 min, so stale orders are neither handed on nor flagged. It runs whatever the settings, so a business with reclaim off cannot cause it. | Check the worker is up (`WorkerAbsent`), then the worker logs for `Scheduled task distribution-reclaim failed` and `distribution.reclaim.failed` (`errorClass`, `code`): a database error means Postgres, a tenancy error the business directory. One failing business is logged and does not fail the task; the task fails only when the business list itself cannot be read. A stuck lock clears when its timeout (4 min) passes. The run is safe to repeat: the clock is recomputed from the data. |
+| `DistributionReclaimFailing` (notify) | More than 3 businesses or orders failed in reclaim runs within 30 min (`distribution_reclaims_total{outcome="failed"}`), while the task itself may still succeed: their stale orders are neither handed on nor flagged. A business whose settings no longer parse is skipped and counted in `distribution_settings_invalid_total`, never here. | Read the `distribution.reclaim.failed` lines: `codOrderId` null is a whole business (its settings or members could not be read), otherwise one order; `errorClass` and `code` name the fault. A database or lock error that repeats means Postgres; one class on every order is a code fault to fix forward. The run retries every 5 min by itself. |
 | `DistributionFlaggedRising` (notify) | More than 20 orders used up their hops in an hour (`distribution_reclaims_total{outcome="flagged"}`). | On the dashboard, see which outcomes rose and whether `none eligible` and member skips by `paused` or `at-limit` rose too: a team that is away or full. The `distribution.flagged` lines give the order and store ids; the merchant's manager is told by the P7.S3 notice. A rule that sends orders to people who cannot take them shows as `skips`; ask the merchant to review "Order distribution" in the dashboard. The 20 per hour line is a first guess: tune it to the measured normal. |
 
 Other signals worth a look when a merchant reports "orders are not assigned": `distribution_none_eligible_total` (nobody could

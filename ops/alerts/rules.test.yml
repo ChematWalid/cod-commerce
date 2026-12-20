@@ -470,6 +470,36 @@ tests:
               summary: The order reclaim has not succeeded for 3 intervals
               description: Untouched orders are not handed on or flagged. Check the worker logs for the task id and distribution.reclaim.failed, then docs/ops/runbook.md "Order distribution".
 
+  - name: Reclaim failures on every run notify; a one-off failure and many moves stay quiet
+    interval: 5m
+    input_series:
+      - series: 'distribution_reclaims_total{job="cod/cod-worker", outcome="failed"}'
+        values: '0+1x24'
+      - series: 'distribution_reclaims_total{job="cod/cod-worker", outcome="moved"}'
+        values: '0+10x24'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: DistributionReclaimFailing
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: DistributionReclaimFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Order reclaim runs keep failing on some businesses or orders
+              description: Stale orders in those businesses are neither handed on nor flagged. Check the worker logs for distribution.reclaim.failed (errorClass, code), then docs/ops/runbook.md "Order distribution".
+
+  - name: A single reclaim failure stays quiet
+    interval: 5m
+    input_series:
+      - series: 'distribution_reclaims_total{job="cod/cod-worker", outcome="failed"}'
+        values: '0 0 1 1x20'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: DistributionReclaimFailing
+        exp_alerts: []
+
   - name: Flagged orders notify above 20 an hour; a few flags and many moves stay quiet
     interval: 1m
     input_series:
