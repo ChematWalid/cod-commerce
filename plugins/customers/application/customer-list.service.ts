@@ -83,6 +83,9 @@ export class CustomerListService {
       CUSTOMERS_EXPORT_MAX,
     );
     const truncated = total > rows.length;
+    const cells = rows.map((row) => customerExportRowOf(row, sees));
+    const file = await this.ports.files.write(query.format, CUSTOMERS_EXPORT_COLUMNS, cells);
+    // Recorded once the file exists, so a failed write never logs an export.
     await this.ports.activity.record(caller.scope, {
       action: ACTIVITY_ACTIONS.CUSTOMERS_EXPORTED,
       entityType: ACTIVITY_ENTITY_TYPES.CUSTOMER_EXPORT,
@@ -90,8 +93,6 @@ export class CustomerListService {
       summary: `Customers export: ${String(rows.length)} rows`,
       diff: { rowCount: rows.length, truncated },
     });
-    const cells = rows.map((row) => customerExportRowOf(row, sees));
-    const file = await this.ports.files.write(query.format, CUSTOMERS_EXPORT_COLUMNS, cells);
     return { file, rowCount: rows.length, truncated };
   }
 

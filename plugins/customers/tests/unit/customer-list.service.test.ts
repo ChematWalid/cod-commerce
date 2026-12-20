@@ -180,6 +180,24 @@ describe('customers export (D4708)', () => {
     expect(JSON.stringify(world.recorded)).not.toContain('Amina');
   });
 
+  it('records no export when the file could not be written', async () => {
+    // Arrange
+    const world = listWorld();
+    const service = new CustomerListService({
+      customers: world.customers,
+      activity: world.activity,
+      files: { write: () => Promise.reject(new Error('disk full')) },
+      bans: buyerBansFake(),
+    });
+
+    // Act
+    const failed = service.export(aCaller({ view: BOTH }), exportQuery());
+
+    // Assert
+    await expect(failed).rejects.toThrow('disk full');
+    expect(world.recorded).toEqual([]);
+  });
+
   it('says when the cap cut the file', async () => {
     // Arrange
     const world = listWorld([aRecord()], 10_001);
