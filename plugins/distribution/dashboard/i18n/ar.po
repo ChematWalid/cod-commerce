@@ -113,7 +113,7 @@ msgstr "بين {min} و{max} دقيقة عمل."
 
 #. js-lingui-explicit-id
 msgid "distribution.max-hops"
-msgstr "عدد مرات التحويل قبل تدخل المدير"
+msgstr "عدد التحويلات قبل التصعيد"
 
 #. js-lingui-explicit-id
 msgid "distribution.max-hops-hint"
@@ -329,7 +329,7 @@ msgstr "لا توجد ولايات للاختيار."
 
 #. js-lingui-explicit-id
 msgid "distribution.wilayas-search"
-msgstr "ابحث عن ولاية بالاسم أو الرقم"
+msgstr "ابحث بالاسم أو الرقم"
 
 #. js-lingui-explicit-id
 msgid "distribution.cond-sources"

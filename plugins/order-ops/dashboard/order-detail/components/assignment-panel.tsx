@@ -1,4 +1,4 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Badge, Button } from '@vendure/dashboard';
 import { type ReactNode, useId, useState } from 'react';
@@ -44,7 +44,7 @@ function HistoryRow({ entry }: { readonly entry: HistoryEntry }): ReactNode {
   return (
     <li className="grid gap-0.5 py-2 text-sm">
       <time dateTime={entry.at} className="text-muted-foreground text-xs">
-        {formatDateTime(entry.at, i18n.locale)}
+        <LtrRun>{formatDateTime(entry.at, i18n.locale)}</LtrRun>
       </time>
       <span className="flex flex-wrap items-center gap-1.5">
         <Person person={entry.from} />

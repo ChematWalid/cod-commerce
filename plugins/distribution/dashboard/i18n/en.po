@@ -113,7 +113,7 @@ msgstr "Between {min} and {max} working minutes."
 
 #. js-lingui-explicit-id
 msgid "distribution.max-hops"
-msgstr "Hand-overs before a manager steps in"
+msgstr "Hand-overs before escalation"
 
 #. js-lingui-explicit-id
 msgid "distribution.max-hops-hint"
@@ -329,7 +329,7 @@ msgstr "No wilayas to choose from."
 
 #. js-lingui-explicit-id
 msgid "distribution.wilayas-search"
-msgstr "Search wilayas by name or number"
+msgstr "Search by name or number"
 
 #. js-lingui-explicit-id
 msgid "distribution.cond-sources"

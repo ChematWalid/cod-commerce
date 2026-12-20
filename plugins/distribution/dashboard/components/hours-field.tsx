@@ -89,7 +89,7 @@ function TimeInput(props: TimeInputProps): ReactNode {
       dir="ltr"
       required
       autoFocus={props.focusOnMount === true}
-      className="w-32"
+      className="w-full"
       aria-label={i18n._(props.labelId, props.named)}
       aria-invalid={props.errorId !== undefined}
       aria-describedby={props.errorId}
@@ -112,6 +112,7 @@ function RemoveRange(props: {
       type="button"
       size="sm"
       variant="ghost"
+      className="col-span-3 justify-self-start sm:col-span-1"
       aria-label={i18n._('distribution.range-remove', props.named)}
       onClick={props.onRemove}
     >
@@ -137,7 +138,7 @@ function RangeRow(props: RangeRowProps): ReactNode {
   const shared = { named, errorId: linked, disabled: props.disabled };
   return (
     <li className="grid gap-1">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid max-w-sm grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:max-w-none sm:grid-cols-[8rem_auto_8rem_auto]">
         <TimeInput
           {...shared}
           labelId="distribution.range-start"
