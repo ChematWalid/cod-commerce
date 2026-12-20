@@ -177,8 +177,8 @@ describe('order detail read model (P4.S3 Task 11, D4306, D4308)', () => {
     const registrar = suite.app.get<BanCapabilityRegistrar>(BAN_CAPABILITY_REGISTRAR);
     registrar.register({
       standingsOf: (scope, phones) => {
-        asked.push(String(scope.businessId));
-        const inBusinessA = String(scope.businessId) === String(a().businessId);
+        asked.push(scope.businessId);
+        const inBusinessA = scope.businessId === a().businessId;
         return Promise.resolve(
           new Map(
             phones.map((phone) => [
@@ -217,7 +217,7 @@ describe('order detail read model (P4.S3 Task 11, D4306, D4308)', () => {
     expect(pageB['capabilities']).toEqual({ ban: true });
     expect(standingOf(listB, inB.codOrderId)).toEqual({ isBanned: false, banReason: null });
     expect(JSON.stringify(listB.body)).not.toContain('abusive');
-    expect(new Set(asked)).toEqual(new Set([String(a().businessId), String(suite.fixtures.b.businessId)]));
+    expect(new Set(asked)).toEqual(new Set([a().businessId, suite.fixtures.b.businessId]));
     expect(() => {
       registrar.register({ standingsOf: () => Promise.resolve(new Map()) });
     }).toThrow();
