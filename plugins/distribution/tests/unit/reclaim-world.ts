@@ -69,7 +69,8 @@ export class World {
     return new ReclaimService({
       store: {
         lockBusiness: () => Promise.resolve(void this.calls.push('lock')),
-        settingsOf: () => (this.settingsError === null ? Promise.resolve(this.stored) : Promise.reject(this.settingsError)),
+        settingsOf: () =>
+          this.settingsError === null ? Promise.resolve(this.stored) : Promise.reject(this.settingsError),
         savePointer: (_s, id) => Promise.resolve(void this.pointers.push(id)),
         rulesOf: (): Promise<readonly AssignmentRuleView[]> => Promise.resolve([]),
       },
