@@ -10,6 +10,7 @@ import { COLLECTION_LIST_CASES } from './collections-lists';
 import { COLLECTION_STOCK_CASES } from './collections-stock';
 import { COLLECTION_SWEEP_CASES } from './collections-sweep';
 import { OFFERS_SWEEP_CASES } from './offers-sweep';
+import { ORDER_OPS_CASES } from './order-ops';
 import { IMPORT_EXPORT_CASES } from './import-export';
 import { PACKS_CASES } from './packs';
 import { TEAM_CASES } from './team';
@@ -62,3 +63,6 @@ export const P2_ISOLATION_CASES: readonly IsolationCase[] = [
  * world seeds no fee group of its own.
  */
 export const P3_ISOLATION_CASES: readonly IsolationCase[] = [...DELIVERY_PRICING_CASES];
+
+/** Every cell of the P4 isolation matrix (P4.S1 order-ops): its world places an order in each business. */
+export const P4_ISOLATION_CASES: readonly IsolationCase[] = [...ORDER_OPS_CASES];

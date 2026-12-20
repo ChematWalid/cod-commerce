@@ -1,0 +1,68 @@
+{
+  "mode": "nobody",
+  "reclaimMinutes": null,
+  "maxHops": 3,
+  "workingHours": {
+    "timeZone": "Africa/Algiers",
+    "week": [
+      {
+        "day": 0,
+        "ranges": [
+          {
+            "start": "09:00",
+            "end": "18:00"
+          }
+        ]
+      },
+      {
+        "day": 1,
+        "ranges": [
+          {
+            "start": "09:00",
+            "end": "18:00"
+          }
+        ]
+      },
+      {
+        "day": 2,
+        "ranges": [
+          {
+            "start": "09:00",
+            "end": "18:00"
+          }
+        ]
+      },
+      {
+        "day": 3,
+        "ranges": [
+          {
+            "start": "09:00",
+            "end": "18:00"
+          }
+        ]
+      },
+      {
+        "day": 4,
+        "ranges": [
+          {
+            "start": "09:00",
+            "end": "18:00"
+          }
+        ]
+      },
+      {
+        "day": 5,
+        "ranges": []
+      },
+      {
+        "day": 6,
+        "ranges": [
+          {
+            "start": "09:00",
+            "end": "18:00"
+          }
+        ]
+      }
+    ]
+  }
+}

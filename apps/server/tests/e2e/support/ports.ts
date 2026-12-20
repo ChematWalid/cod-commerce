@@ -29,4 +29,30 @@ export const E2E_PORTS = {
   p3IntakeSiteverify: 3069,
   /** The Apollo CSRF prevention check on GraphQL multipart uploads (#312). */
   csrfPrevention: 3070,
+  /** P4.S5's spam gate: two businesses' storefront submits weighed by the spam evaluator through the full server. */
+  p4SpamGate: 3071,
+  /** P4.S5's held orders API (Task 9): list, by device, not spam, discard, block, summary. */
+  p4SpamHeld: 3072,
+  /** P4.S5's spam settings and lists API (Task 10). */
+  p4SpamLists: 3073,
+  /** P4.S5's ban and unban (Task 11). */
+  p4SpamBan: 3074,
+  /** P4.S5's daily summary job (Task 12). */
+  p4SpamSummary: 3075,
+  /** P4.S1's order-ops rows: two businesses with a placed order each, acting on, commenting and settling their own. */
+  p4OrderOpsIsolation: 3076,
+  /** P4.S2's orders list rows: list, counts, search, bulk and export of two businesses through the full server. */
+  p4OrdersList: 3077,
+  /** P4.S4's order distribution (Task 6): automatic pick of a storefront order, manual reassign, B kept out. */
+  p4Distribution: 3078,
+  /** P4.S6's spam rules API (Task 2): rule CRUD, order and schema. */
+  p4SpamRules: 3086,
+  /** P4.S6's rule evaluation (Task 3): storefront submits weighed by each store's rules. */
+  p4SpamRulesEval: 3087,
+  /** P4.S6's rule quality hints (Task 5): a draft replayed over a store's recent orders. */
+  p4SpamRulesBacktest: 3088,
+  /** P4.S7's customers isolation rows: two businesses' buyers, store reach, masking, the deny matrix. */
+  p4CustomersIsolation: 3089,
+  /** P4.S7's customer block (ban refusal across stores, cancel of unshipped orders) and projection ordering. */
+  p4CustomersBlock: 3090,
 } as const;

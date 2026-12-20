@@ -7,6 +7,7 @@ import { DefaultSpamGate } from '../../domain/spam-gate';
 import { aDraft, aQuote, aVerifiedToken } from '../support/intake-fixtures';
 import {
   A_CONTEXT,
+  NO_TWIN,
   recordingGuards,
   recordingOrders,
   recordingTransactionPorts,
@@ -37,6 +38,7 @@ function serviceCounting(meter: { count: number }, claim: IntakeClaim | null = n
       },
     },
     placement: new IntakeTransaction(recordingTransactionPorts(steps, claim)),
+    inflight: NO_TWIN,
   });
 }
 

@@ -68,7 +68,7 @@ export const SHELL_TREE = [
   group('orders', [
     leaf('orders.all', '/cod-orders', ['orders.view'], 'P4.S2'),
     leaf('orders.customers', '/cod-orders/customers', ['orders.customers.view'], 'P4.S7'),
-    leaf('orders.spam', '/cod-orders/spam', ['orders.view'], 'P4.S5'),
+    leaf('orders.spam', '/cod-orders/spam', ['orders.spam.view'], 'P4.S5'),
   ]),
   group('tracking', [
     leaf('tracking.shipments', '/tracking', ['tracking.view'], 'P5.S2'),
@@ -115,7 +115,7 @@ export const SHELL_TREE = [
     storeLeaf('settings.billing', 'settings/billing', ['settings.business.view'], 'P9.S1'),
     storeLeaf('settings.statuses', 'settings/statuses', ['store.stores.view'], 'P4.S1'),
     storeLeaf('settings.locations', 'settings/locations', ['inventory.stock.view'], 'P6.S2'),
-    storeLeaf('settings.spam', 'settings/spam', ['store.stores.view'], 'P4.S6'),
+    storeLeaf('settings.spam', 'settings/spam', ['orders.spam.manage'], 'P4.S5'),
   ]),
 ] as const;
 

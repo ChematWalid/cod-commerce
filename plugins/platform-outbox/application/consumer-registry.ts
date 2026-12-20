@@ -37,6 +37,11 @@ export class OutboxConsumerRegistry {
     this.closed = true;
   }
 
+  /** The registered consumer names. */
+  names(): string[] {
+    return [...this.consumers.keys()];
+  }
+
   /** The consumers whose topics include `topic`, in registration order. */
   forTopic(topic: string): OutboxConsumer[] {
     return [...this.consumers.values()].filter((consumer) => (consumer.topics as readonly string[]).includes(topic));

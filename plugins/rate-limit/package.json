@@ -18,6 +18,7 @@
   "dependencies": {
     "@nestjs/common": "12.4.0",
     "@nestjs/core": "12.4.0",
+    "@opentelemetry/api": "1.9.1",
     "@vendure/core": "3.8.1",
     "ioredis": "5.11.1",
     "ipaddr.js": "2.5.0",
@@ -27,7 +28,7 @@
     "@cod/config": "workspace:*",
     "@types/node": "24.19.2",
     "typescript": "5.9.3",
-    "vite": "7.3.7",
+    "vite": "7.3.8",
     "vitest": "5.1.0"
   }
 }

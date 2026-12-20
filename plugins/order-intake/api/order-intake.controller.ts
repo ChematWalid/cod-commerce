@@ -1,12 +1,13 @@
 import type { ClientRequest } from '@cod/plugin-rate-limit';
 import { StorefrontCtx, StorefrontScoped, StorefrontStoreRefusedError, storefrontStoreOf } from '@cod/plugin-tenancy';
 import { type PublicOrderAccepted, QUOTE_MISMATCH_CODE, QUOTE_USED_CODE } from '@cod/shared';
-import { Body, Controller, Header, HttpCode, HttpStatus, Post, Req, UseFilters } from '@nestjs/common';
+import { Body, Controller, Header, HttpCode, HttpStatus, Inject, Post, Req, UseFilters } from '@nestjs/common';
 import { Allow, Permission, type RequestContext } from '@vendure/core';
 import { parseIntakeDraft } from '../application/intake-draft';
 import { IntakeSpoolService } from '../application/intake-spool.service';
 import { INTAKE_REFUSED_CODE, INTAKE_CACHE_CONTROL } from '../domain/constants';
 import type { IntakeClient, IntakeResult } from '../domain/intake';
+import { INTAKE_SUBMIT_METER, type IntakeSubmitMeter } from '../domain/ports/intake-submit-meter.port';
 import { asOperationContext } from '../domain/ports/operation-context.port';
 import { IntakeAnswer, IntakeErrorFilter } from './intake-error-mapping';
 
@@ -46,7 +47,10 @@ function intakeClientOf(request: ClientRequest): IntakeClient {
 @StorefrontScoped()
 @UseFilters(IntakeErrorFilter)
 export class OrderIntakeController {
-  constructor(private readonly intake: IntakeSpoolService) {}
+  constructor(
+    private readonly intake: IntakeSpoolService,
+    @Inject(INTAKE_SUBMIT_METER) private readonly signals: IntakeSubmitMeter,
+  ) {}
 
   /**
    * Places a COD order from a quoted draft: 201 with the pending order, 409 `QUOTE_MISMATCH` with a fresh quote, 409
@@ -65,11 +69,15 @@ export class OrderIntakeController {
     const receivedAt = new Date();
     const { businessId, storeId } = storefrontStoreOf(ctx);
     const draft = parseIntakeDraft(body);
-    const result = await this.intake.accept(asOperationContext(ctx), { businessId, storeId }, draft, {
-      client: intakeClientOf(request),
-      receivedAt,
-      ...(draft.turnstileToken === undefined ? {} : { turnstileToken: draft.turnstileToken }),
-    });
+    // Read before the measured call: an unsigned request is a store refusal (404), not an intake that failed.
+    const client = intakeClientOf(request);
+    const result = await this.signals.measure(() =>
+      this.intake.accept(asOperationContext(ctx), { businessId, storeId }, draft, {
+        client,
+        receivedAt,
+        ...(draft.turnstileToken === undefined ? {} : { turnstileToken: draft.turnstileToken }),
+      }),
+    );
     return answerOf(result);
   }
 }

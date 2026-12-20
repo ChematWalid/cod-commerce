@@ -11,7 +11,7 @@ import { createRbacTestEnvironment } from './rbac-test-environment';
 import { allStoresRole, RoleApi, type RoleAnswer, RoleTeam } from './roles-kit';
 
 const SNOWFLAKE_WORKER_ID = 1020;
-const ORDERS_VIEW_KEYS = 3;
+const ORDERS_VIEW_KEYS = 4;
 
 describe('custom roles', () => {
   const { server, adminClient } = createRbacTestEnvironment(SNOWFLAKE_WORKER_ID);
@@ -50,7 +50,7 @@ describe('custom roles', () => {
       expect(role.isBuiltIn).toBe(false);
     });
 
-    it('grants only the three view keys for Orders at View', async () => {
+    it('grants only the four view keys for Orders at View', async () => {
       await team.asOwner();
 
       const role = await api.create(allStoresRole(unique('Viewer'), { orders: 'view' }));

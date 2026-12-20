@@ -19,6 +19,13 @@ export const INBOUND_WEBHOOKS_FLAG = 'inbound-webhooks.enabled';
 /** The job queue that processes stored webhooks (D101). */
 export const INBOUND_WEBHOOKS_QUEUE = 'inbound-webhooks' as const;
 
+/** The meter the platform's metrics live on, and the gateway's counter of requests by answer (P4 phase-end S6). */
+export const WEBHOOKS_METER_NAME = 'cod-platform';
+export const INBOUND_WEBHOOKS_METRIC = 'inbound_webhooks_total';
+
+/** The `provider` label of a request whose path segment no registered handler vouched for: the segment is the caller's. */
+export const UNKNOWN_PROVIDER_LABEL = 'unknown';
+
 /** The Vendure log context of the gateway. */
 export const WEBHOOKS_LOG_CONTEXT = 'InboundWebhooks';
 

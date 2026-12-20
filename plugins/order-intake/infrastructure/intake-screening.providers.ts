@@ -1,8 +1,9 @@
 import type { Provider } from '@nestjs/common';
-import { DefaultSpamGate, SPAM_GATE } from '../domain/spam-gate';
+import { SPAM_GATE } from '../domain/spam-gate';
 import type { IntakeChallengePort } from '../domain/ports/intake-guards.port';
 import { IntakeRateLimits } from './intake-rate-limits';
 import { ORDER_INTAKE_OPTIONS, type OrderIntakePluginOptions } from './plugin-options';
+import { SpamGateRegistry } from './spam-gate.registry';
 import { DisabledIntakeChallenge, TurnstileIntakeVerifier } from './turnstile-intake-verifier';
 
 /** Injection token of the {@link IntakeChallengePort} the screening asks. */
@@ -18,9 +19,10 @@ export function intakeChallengeFor({ challenge }: OrderIntakePluginOptions): Int
   });
 }
 
-/** The adapters of the intake's screening (D3410, D3413) and the P3 spam gate (D3411; P4.S5 replaces it). */
+/** The adapters of the intake's screening (D3410, D3413) and the spam gate registry (D3411, D4501). */
 export const INTAKE_SCREENING_ADAPTERS: Provider[] = [
   IntakeRateLimits,
   { provide: INTAKE_CHALLENGE, useFactory: intakeChallengeFor, inject: [ORDER_INTAKE_OPTIONS] },
-  { provide: SPAM_GATE, useClass: DefaultSpamGate },
+  SpamGateRegistry,
+  { provide: SPAM_GATE, useExisting: SpamGateRegistry },
 ];

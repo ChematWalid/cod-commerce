@@ -1,4 +1,6 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
+import { type Counter, metrics } from '@opentelemetry/api';
+import { STORE_REFUSALS_METRIC, TENANCY_METER_NAME } from '../domain/constants';
 
 /** A storefront call with no signed, active store: answered 404 with an empty body (D3201). */
 export class StorefrontStoreRefusedError extends Error {
@@ -19,7 +21,15 @@ interface RefusalResponse {
 
 @Catch(StorefrontStoreRefusedError)
 export class StorefrontStoreRefusedFilter implements ExceptionFilter<StorefrontStoreRefusedError> {
+  private refusals: Counter | undefined;
+
   catch(_error: StorefrontStoreRefusedError, host: ArgumentsHost): void {
+    // The silent 404 is the point (D112), so the count is the only trace: a bad signature or an archived store after a
+    // deploy shows as a rise. Taken on first use, so a provider registered after boot still counts.
+    this.refusals ??= metrics.getMeter(TENANCY_METER_NAME).createCounter(STORE_REFUSALS_METRIC, {
+      description: 'Storefront calls refused for want of a signed, active store',
+    });
+    this.refusals.add(1);
     host.switchToHttp().getResponse<RefusalResponse>().status(HttpStatus.NOT_FOUND).end();
   }
 }

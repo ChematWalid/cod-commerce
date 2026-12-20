@@ -1,0 +1,8 @@
+desktop ar: toast "تم دمج الطلب #00000002 في الطلب #00000001. الإجمالي الجديد: 10 100 د.ج."
+desktop ar: flagged list, row menu, confirm dialog, merged list with its toast, the kept order
+desktop en: toast "Merged #00000004 into #00000003. New total: 10,100 DA."
+desktop en: flagged list, row menu, confirm dialog, merged list with its toast, the kept order
+mobile ar: toast "تم دمج الطلب #00000006 في الطلب #00000005. الإجمالي الجديد: 10 100 د.ج."
+mobile ar: flagged list, row menu, confirm dialog, merged list with its toast, the kept order
+mobile en: toast "Merged #00000008 into #00000007. New total: 10,100 DA."
+mobile en: flagged list, row menu, confirm dialog, merged list with its toast, the kept order

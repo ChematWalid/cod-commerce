@@ -4,6 +4,7 @@ import {
   initialWizard,
   jobPollInterval,
   mappingOf,
+  pageRangeValuesOf,
   previousStep,
   uploadFormatOf,
   withAnalyzed,
@@ -99,5 +100,15 @@ describe('import wizard', () => {
     expect(uploadFormatOf('products.csv')).toBe('csv');
     expect(uploadFormatOf('products.xls')).toBeNull();
     expect(uploadFormatOf('csv')).toBeNull();
+  });
+});
+
+describe('the preview page range', () => {
+  it('isolates the range and the total so Arabic keeps 21–40 in order', () => {
+    expect(pageRangeValuesOf(20, 20, 55)).toEqual({ range: '\u206621–40\u2069', total: '\u206655\u2069' });
+  });
+
+  it('stops the range at the last row', () => {
+    expect(pageRangeValuesOf(40, 20, 55).range).toBe('\u206641–55\u2069');
   });
 });

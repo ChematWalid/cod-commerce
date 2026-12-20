@@ -123,6 +123,7 @@
   "checkout.error.address.length": "هذا العنوان طويل جدًا",
   "checkout.error.note.length": "هذه الملاحظة طويلة جدًا",
   "success.title": "شكرًا لك، تم تسجيل طلبك",
+  "success.receivedTitle": "شكرًا لك، لقد استلمنا طلبك",
   "success.body": "سنتصل بك قريبًا لتأكيد التوصيل.",
   "success.received": "لقد استلمنا طلبك. سيصلك تأكيده قريبًا.",
   "success.orderNumber": "رقم الطلب: {number}",

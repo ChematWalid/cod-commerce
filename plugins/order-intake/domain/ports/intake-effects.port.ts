@@ -41,6 +41,26 @@ export interface ReplayGuardPort {
   remember(quoteHash: string, ref: string): Promise<void>;
 }
 
+/** Rewrites a cached claim once it changed: a released hold's `hold:<id>` becomes its order's `order:<id>` (D4507). */
+export interface ReplayRewritePort {
+  /** Caches `ref` for the hash whatever was cached; a failed write is logged, never thrown. */
+  rewrite(quoteHash: string, ref: string): Promise<void>;
+}
+
+/**
+ * The in-flight marker of #334 (D4508): the copies of one submit (same quote hash, same device) in flight for a few
+ * seconds, so a copy the screening would hold can answer its clean twin's order instead. It fails open: a Valkey fault
+ * is logged and reads as no twin, and the copy is held as before.
+ */
+export interface InFlightMarkerPort {
+  /** Counts this copy in flight. */
+  enter(quoteHash: string, deviceId: string): Promise<void>;
+  /** Counts this copy out once its answer is known, so a retry never waits on a copy that is gone. */
+  leave(quoteHash: string, deviceId: string): Promise<void>;
+  /** Whether another copy of the submit is in flight. */
+  twinInFlight(quoteHash: string, deviceId: string): Promise<boolean>;
+}
+
 /** Counts an honoured token whose recompute differs from its total (D3418). */
 export interface MismatchMeter {
   increment(): void;

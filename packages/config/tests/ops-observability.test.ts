@@ -39,13 +39,22 @@ interface CollectorConfig {
 }
 
 const DASHBOARD_DIR = 'ops/grafana/dashboards';
-const DASHBOARD_FILES = ['is-buying-working.json', 'queues.json', 'data-tier.json'] as const;
+const DASHBOARD_FILES = [
+  'is-buying-working.json',
+  'queues.json',
+  'data-tier.json',
+  'order-ops.json',
+  'platform.json',
+] as const;
 const rules = (parse(read('ops/alerts/rules.yml')) as RuleFile).groups.flatMap((group) => group.rules);
 const dashboards = DASHBOARD_FILES.map((file) => JSON.parse(read(`${DASHBOARD_DIR}/${file}`)) as Dashboard);
 const collector = parse(read('otel/collector.yaml')) as CollectorConfig;
 const metricsDump = read('docs/evidence/P3.S5a/otel/metrics-dump.md');
 
 const PLATFORM_METRICS = 'plugins/platform-metrics';
+
+/** Gauges created after the P3.S5a dump was recorded; the dump is evidence and is not rewritten. */
+const ADDED_AFTER_DUMP = new Set(['intake_spool_dead_letter_length']);
 
 /**
  * The gauges `plugins/platform-metrics` creates: each `METRIC_NAMES` entry and the unit its exporter declares for it.
@@ -83,8 +92,8 @@ describe('the platform gauges read from plugins/platform-metrics', () => {
     const gauges = platformGauges();
 
     // Assert
-    expect(gauges.length).toBe(7);
-    for (const gauge of gauges) {
+    expect(gauges.length).toBe(8);
+    for (const gauge of gauges.filter(({ name }) => !ADDED_AFTER_DUMP.has(name))) {
       expect(metricsDump, gauge.name).toContain(`-> Name: ${gauge.name}\n-> Unit: ${gauge.unit}\n`);
     }
   });
@@ -140,6 +149,8 @@ describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
     'QueueOldestWaitingCritical',
     'QueueOldestWaitingBulk',
     'WorkerAbsent',
+    'OrderExportFailures',
+    'OrderListSlow',
   ])('has the %s alert', (name) => {
     // Assert
     expect(rules.map((rule) => rule.alert)).toContain(name);
@@ -173,7 +184,7 @@ describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
 });
 
 describe('ops/grafana/dashboards', () => {
-  it('holds exactly the three dashboards of ADR 0015 this session builds', () => {
+  it('holds exactly the dashboards of ADR 0015, order-ops (issue 507) and platform', () => {
     // Assert
     expect(readdirSync(join(ROOT, DASHBOARD_DIR)).sort()).toEqual([...DASHBOARD_FILES].sort());
   });
@@ -221,10 +232,53 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
 
   it('names only order-intake counters the plugin really creates', () => {
     // Arrange
-    const constants = read('plugins/order-intake/domain/visitor-constants.ts');
+    const constants =
+      read('plugins/order-intake/domain/visitor-constants.ts') + read('plugins/order-intake/domain/constants.ts');
 
     // Assert
     for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'order-intake')) {
+      expect(constants, metric.name).toContain(`'${metric.name}'`);
+    }
+  });
+
+  it('names only order-ops metrics the plugin really creates', () => {
+    // Arrange
+    const constants =
+      read('plugins/order-ops/domain/signals/constants.ts') + read('plugins/order-ops/domain/constants.ts');
+
+    // Assert
+    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'order-ops')) {
+      expect(constants, metric.name).toContain(`'${metric.name}'`);
+    }
+  });
+
+  it.each([
+    ['spam', 'plugins/spam/domain/constants.ts'],
+    ['customers', 'plugins/customers/domain/constants.ts'],
+    ['platform-webhooks', 'plugins/platform-webhooks/domain/constants.ts'],
+    ['platform-outbox', 'plugins/platform-outbox/domain/constants.ts'],
+    ['platform-jobs', 'plugins/platform-jobs/domain/constants.ts'],
+    ['rate-limit', 'plugins/rate-limit/domain/constants.ts'],
+    ['tenancy', 'plugins/tenancy/domain/constants.ts'],
+    ['rbac', 'plugins/rbac/domain/constants.ts'],
+  ] as const)('names only %s metrics the plugin really creates', (source, file) => {
+    // Arrange
+    const constants = read(file);
+    const named = EXTERNAL_METRICS.filter((m) => m.source === source);
+
+    // Assert
+    expect(named.length).toBeGreaterThan(0);
+    for (const metric of named) {
+      expect(constants, metric.name).toContain(`'${metric.name}'`);
+    }
+  });
+
+  it('names only distribution metrics the plugin really creates', () => {
+    // Arrange
+    const constants = read('plugins/distribution/domain/constants.ts');
+
+    // Assert
+    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'distribution')) {
       expect(constants, metric.name).toContain(`'${metric.name}'`);
     }
   });

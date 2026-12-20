@@ -31,6 +31,12 @@ export interface ReconcileSource {
   markExhausted(jobs: readonly DueJob[], now: Date): Promise<void>;
 }
 
+/** Counts what a reconciler run did to each queue's rows (P4 phase-end S3). */
+export interface ReconcileMeter {
+  /** `count` jobs of `queue` were added again, or ended as failed for want of attempts. */
+  counted(queue: QueueName, outcome: 'requeued' | 'exhausted', count: number): void;
+}
+
 /** What {@link JobReconciler} reports of its logging. */
 export interface ReconcileLogger {
   error(message: string): void;

@@ -85,6 +85,18 @@ export class PlatformStoreLookup extends BusinessStoreDirectory implements Platf
     return row === null ? undefined : toStore(row);
   }
 
+  /**
+   * The store whose Vendure channel is `channelId`, whatever its status: a Vendure-native order transition names only
+   * the channel, so the order hooks resolve the business from it (D4109).
+   */
+  async findStoreByChannel(ctx: OperationContext, channelId: string): Promise<Store | undefined> {
+    const row = await this.repository(ctx, StoreEntity)
+      .createQueryBuilder('store')
+      .where('store.channelId = :channelId', { channelId })
+      .getOne();
+    return row === null ? undefined : toStore(row);
+  }
+
   async activeStoreLinks(
     ctx: OperationContext,
     afterId: StoreId | undefined,

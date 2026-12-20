@@ -3,10 +3,17 @@
  * `@cod/plugin-merchant-shell/shell-api` (D83, D92). Dashboard code only: it reaches `@vendure/dashboard`.
  */
 export { registerShellPage, type ShellPage } from './registry/shell-pages';
+export {
+  BuyerBlockDialogSlot,
+  type BuyerBlockDialogProps,
+  registerBuyerBlockDialog,
+} from './registry/buyer-block-slot';
 export { ACTIVE_STORE_ALIAS, storePathFor } from './model/store-path';
 export type { ShellLeafId } from './model/tree';
 export type { ShellPageProps, SwitchableStoreView } from './model/types';
 export { useActiveStore } from './hooks/use-store-session';
+export { useSettledActiveChannel } from './hooks/use-settled-active-channel';
+export { useSwitchableStores } from './queries';
 export { type SubdomainCheck, useSubdomainAvailability } from './hooks/use-subdomain-availability';
 export { StoreLanguageSelect } from './components/store-language-select';
 export { SubdomainField } from './components/subdomain-field';

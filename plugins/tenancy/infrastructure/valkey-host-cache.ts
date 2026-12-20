@@ -3,6 +3,7 @@ import type { Redis, RedisOptions } from 'ioredis';
 import {
   HOST_CACHE_COMMAND_TIMEOUT_MS,
   HOST_CACHE_DEFAULT_NAMESPACE,
+  HOST_CACHE_LOG_INTERVAL_MS,
   HOST_CACHE_TTL_SECONDS,
   hostCacheKey,
   hostInvalidateChannel,
@@ -11,6 +12,7 @@ import {
 } from '../domain/constants';
 import type { HostCachePort } from '../domain/ports/host-cache.port';
 import { isStoreResolution, type StoreResolution } from '../domain/store-resolution';
+import { faultLine } from './error-class';
 
 const LOG_CONTEXT = 'ValkeyHostCache';
 
@@ -32,6 +34,8 @@ export const HOST_CACHE_REDIS_OPTIONS: RedisOptions = {
  * miss.
  */
 export class ValkeyHostCache implements HostCachePort {
+  private lastWarnedAtMs = Number.NEGATIVE_INFINITY;
+
   constructor(
     private readonly redis: Redis,
     private readonly namespace: string = HOST_CACHE_DEFAULT_NAMESPACE,
@@ -46,7 +50,7 @@ export class ValkeyHostCache implements HostCachePort {
       Logger.warn(`Ignored a malformed cache entry for host '${host}'`, LOG_CONTEXT);
       return null;
     } catch (error) {
-      Logger.warn(`Could not read host '${host}' from Valkey: ${String(error)}`, LOG_CONTEXT);
+      this.warnOnce(faultLine('tenancy.host_cache.read_failed', error));
       return null;
     }
   }
@@ -55,7 +59,7 @@ export class ValkeyHostCache implements HostCachePort {
     try {
       await this.redis.set(this.keyOf(host), JSON.stringify(value), 'EX', HOST_CACHE_TTL_SECONDS);
     } catch (error) {
-      Logger.warn(`Could not write host '${host}' to Valkey: ${String(error)}`, LOG_CONTEXT);
+      this.warnOnce(faultLine('tenancy.host_cache.write_failed', error));
     }
   }
 
@@ -69,6 +73,14 @@ export class ValkeyHostCache implements HostCachePort {
     const message = JSON.stringify(hosts);
     await this.redis.publish(hostInvalidateChannel(this.namespace), message);
     await this.redis.publish(LEGACY_HOST_INVALIDATE_CHANNEL, message);
+  }
+
+  /** A Valkey outage fails every request's read: one line per interval, not one per request. */
+  private warnOnce(line: string): void {
+    const nowMs = Date.now();
+    if (nowMs - this.lastWarnedAtMs < HOST_CACHE_LOG_INTERVAL_MS) return;
+    this.lastWarnedAtMs = nowMs;
+    Logger.warn(line, LOG_CONTEXT);
   }
 
   private keyOf(host: string): string {

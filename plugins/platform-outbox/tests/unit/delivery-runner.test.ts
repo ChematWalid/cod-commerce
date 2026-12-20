@@ -1,15 +1,22 @@
 import { OUTBOX_TOPICS, type TenantScope } from '@cod/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { OutboxConsumerRegistry } from '../../application/consumer-registry';
 import { DeliveryRunner } from '../../application/delivery-runner';
-import type { OutboxEnvironment, OutboxPorts } from '../../application/ports';
+import type { DeliveryResult, OutboxEnvironment, OutboxPorts } from '../../application/ports';
+import { OutboxParkError } from '../../domain/errors';
 
 const LEAK = 'Key (email)=(a@b.c) already exists';
 const scope = {} as TenantScope;
 
 class HandlerError extends Error {}
 
-function runnerWhoseHandlerThrows(error: Error): DeliveryRunner {
+beforeEach(() => {
+  ends.length = 0;
+});
+
+const ends: [string, DeliveryResult][] = [];
+
+function runnerWhoseHandlerThrows(error: Error | undefined): DeliveryRunner {
   const ports = {
     scopes: {
       plain: <T>(_id: string, work: (s: TenantScope) => Promise<T>) => work(scope),
@@ -25,11 +32,12 @@ function runnerWhoseHandlerThrows(error: Error): DeliveryRunner {
   } as unknown as OutboxPorts;
   const registry = {
     bindDispatch: () => undefined,
-    get: () => ({ handle: () => Promise.reject(error) }),
+    get: () => ({ handle: () => (error === undefined ? Promise.resolve() : Promise.reject(error)) }),
   } as unknown as OutboxConsumerRegistry;
   const environment: OutboxEnvironment = {
     logger: { error: () => undefined, warn: () => undefined },
     clock: { now: () => 0 },
+    meter: { delivered: (consumer, result) => ends.push([consumer, result]), seed: () => undefined },
   };
   return new DeliveryRunner(ports, registry, environment);
 }
@@ -44,5 +52,31 @@ describe('DeliveryRunner retry', () => {
     expect(thrown).toBeInstanceOf(Error);
     expect((thrown as Error).message).not.toContain('a@b.c');
     expect((thrown as Error).message).toBe('HandlerError (unexpected)');
+  });
+});
+
+describe('DeliveryRunner counts (S7)', () => {
+  const data = { jobId: '1', outboxId: '1', createdAt: '2026-01-01T00:00:00.000Z', businessId: '1', consumer: 'c' };
+
+  it('counts a handled delivery as ok', async () => {
+    await runnerWhoseHandlerThrows(undefined).run(data, { attempts: 1, retries: 3 });
+
+    expect(ends).toEqual([['c', 'ok']]);
+  });
+
+  it('counts nothing for a retry, then failed on the last attempt', async () => {
+    const runner = runnerWhoseHandlerThrows(new HandlerError('x'));
+
+    await runner.run(data, { attempts: 1, retries: 3 }).catch(() => undefined);
+    expect(ends).toEqual([]);
+    await runner.run(data, { attempts: 4, retries: 3 });
+
+    expect(ends).toEqual([['c', 'failed']]);
+  });
+
+  it('counts a parked delivery at once', async () => {
+    await runnerWhoseHandlerThrows(new OutboxParkError('park')).run(data, { attempts: 1, retries: 3 });
+
+    expect(ends).toEqual([['c', 'parked']]);
   });
 });

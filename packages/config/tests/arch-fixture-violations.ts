@@ -18,6 +18,9 @@ const OFFERS_ENTRY = 'plugins/offers/index.ts';
 const GEO_ENTRY = 'plugins/geo/index.ts';
 const DELIVERY_PRICING_ENTRY = 'plugins/delivery-pricing/index.ts';
 const ORDER_INTAKE_ENTRY = 'plugins/order-intake/index.ts';
+const SPAM_ENTRY = 'plugins/spam/index.ts';
+const ORDER_OPS_ENTRY = 'plugins/order-ops/index.ts';
+const TEAM_ENTRY = 'plugins/team/index.ts';
 const ADAPTER = `${BAD}/infrastructure/adapter.ts`;
 const OWN_ENTRY = `${BAD}/index.ts`;
 /** Code parked where the permission and data access gates do not scan: production code must not import it. */
@@ -62,6 +65,24 @@ export const BAD_FIXTURE_VIOLATIONS: readonly ArchitectureViolation[] = [
   ),
   violation('order-intake-entry-infra-only', 'api/uses-order-intake-package.ts', ORDER_INTAKE_ENTRY),
   violation('order-intake-entry-infra-only', 'application/uses-order-intake-package.ts', ORDER_INTAKE_ENTRY),
+  violation('spam-entry-infra-only', 'api/uses-spam-package.ts', SPAM_ENTRY),
+  violation('spam-entry-infra-only', 'application/uses-spam-package.ts', SPAM_ENTRY),
+  violation('order-ops-entry-infra-only', 'api/uses-order-ops-package.ts', ORDER_OPS_ENTRY),
+  violation('order-ops-entry-infra-only', 'application/uses-order-ops-package.ts', ORDER_OPS_ENTRY),
+  // Distribution reaches order-ops and team through its own ports, adapters in infrastructure/ only (D4422).
+  violation('team-entry-infra-only', 'api/uses-team-package.ts', TEAM_ENTRY),
+  violation('team-entry-infra-only', 'application/uses-team-package.ts', TEAM_ENTRY),
+  violation(
+    'no-intake-test-kits-outside-order-ops-tests',
+    'tests/unit/uses-intake-kit.ts',
+    'plugins/order-intake/tests/integration/placing-kit.ts',
+  ),
+  // order-ops reaches the cod_order read model through intake's entry from infrastructure/ only (D4100).
+  {
+    rule: 'order-intake-entry-infra-only',
+    from: 'plugins/order-ops/application/uses-order-intake-package.ts',
+    to: ORDER_INTAKE_ENTRY,
+  },
   // Catalog never imports offers (D2402); the fixture lives in the catalog plugin, not in `bad`.
   {
     rule: 'catalog-no-offers',

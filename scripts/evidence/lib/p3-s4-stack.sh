@@ -148,7 +148,7 @@ ev_build_or_reuse() {
     return 0
   fi
   local started=$SECONDS
-  timeout 1500 docker compose build migrate
+  timeout 3000 docker compose build migrate
   docker tag "$APP_IMAGE" "$built_tag"
   echo "image built in $((SECONDS - started))s"
 }

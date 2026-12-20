@@ -105,6 +105,7 @@
   "checkout.error.address.length": "Cette adresse est trop longue",
   "checkout.error.note.length": "Cette remarque est trop longue",
   "success.title": "Merci, votre commande est enregistrée",
+  "success.receivedTitle": "Merci, nous avons bien reçu votre commande",
   "success.body": "Nous vous appellerons bientôt pour confirmer la livraison.",
   "success.received": "Nous avons bien reçu votre commande. Sa confirmation suivra sous peu.",
   "success.orderNumber": "Numéro de commande : {number}",

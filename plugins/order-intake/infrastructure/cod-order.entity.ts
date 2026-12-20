@@ -1,10 +1,14 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
 import {
+  type AcceptRisk,
   type Attribution,
   BUYER_ADDRESS_MAX,
   BUYER_NOTE_MAX,
+  type CustomFieldValues,
   type IntakeSignalFlag,
+  type OrderActorKind,
   type OrderChannel,
+  type ShippingPriceSource,
 } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { AppliedOfferRecord, CodOrderStatus } from '../domain/rows';
@@ -20,10 +24,25 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Entity('cod_order')
 @Check('CHK_cod_order_store', STORE_REQUIRED_CHECK)
 @Index(['businessId', 'storeId', 'id'], { unique: true })
-@Index(['businessId', 'quoteHash'], { unique: true })
+@Index(['businessId', 'quoteHash'], { unique: true, where: '"quoteHash" IS NOT NULL' })
 @Index(['businessId', 'orderNumber'], { unique: true, where: '"orderNumber" IS NOT NULL' })
 @Index(['businessId', 'phoneE164'])
 @Index(['businessId', 'storeId', 'status', 'createdAt', 'id'])
+@Index(['businessId', 'cancelReasonId'])
+// The order list's indexes (P4.S2, migration `CodOrderListIndexes1796000000004`): one store's and the whole business's
+// newest first, a wilaya's, and the pending orders a duplicates-only list self-joins.
+@Index('cod_order_list_newest', ['businessId', 'storeId', 'createdAt', 'id'])
+@Index('cod_order_list_business_newest', ['businessId', 'createdAt', 'id'])
+@Index('cod_order_list_wilaya', ['businessId', 'wilayaCode', 'createdAt'])
+@Index('cod_order_pending_twins', ['businessId', 'storeId', 'phoneE164', 'createdAt', 'id'], {
+  where: `"status" = 'Pending'`,
+})
+// Operator-class GIN indexes TypeORM cannot declare (`appliedOffers jsonb_path_ops`; `btree_gin` store id, then
+// `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
+@Index('cod_order_list_applied_offers', { synchronize: false })
+@Index('cod_order_list_search', { synchronize: false })
+// Each assignee's open orders (P4.S4, D4403): partial, built concurrently by migration 1796200000001.
+@Index('cod_order_open_assignee', { synchronize: false })
 export class CodOrderEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -40,6 +59,14 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'boolean', default: false })
   isSpam!: boolean;
+
+  /** `suspicious` when a flag rule matched at intake (D4605); null otherwise. */
+  @Column({ type: 'text', nullable: true })
+  riskLevel!: AcceptRisk['level'] | null;
+
+  /** `RULE:<ruleId>` per matched flag rule (D4610 g); null whenever `riskLevel` is. */
+  @Column({ type: 'text', array: true, nullable: true })
+  riskReasons!: string[] | null;
 
   @Column({ type: 'bigint', nullable: true })
   assigneeId!: string | null;
@@ -131,13 +158,76 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'text' })
   searchText!: string;
 
-  @Column({ type: 'text' })
-  quoteHash!: string;
+  /** The signed quote the order claimed (D3409); null on an order a merchant placed, which has no token (D4108). */
+  @Column({ type: 'text', nullable: true })
+  quoteHash!: string | null;
 
-  /** The buyer's orders in the store before this one (D2442), the per-buyer history source with `appliedOffers`. */
+  /**
+   * The buyer's orders in the store before this one (D2442), the per-buyer history source with `appliedOffers`. A
+   * dashboard order records the count read under the same buyer lock, like an intake (D4108).
+   */
   @Column({ type: 'integer' })
   buyerOrdersBefore!: number;
 
+  /** The offers the quote applied; a dashboard order records those of its server-built quote, `[]` when none. */
   @Column({ type: 'jsonb' })
   appliedOffers!: AppliedOfferRecord[];
+
+  /*
+   * Order-ops (P4.S1, D4100): the merchant's custom status, the cancel the order is in (cleared by a restore) and the
+   * first confirm. All nullable without a default, so rows recorded before stay as they are.
+   */
+
+  @Column({ type: 'bigint', nullable: true })
+  customStatusId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  cancelReasonId!: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  cancelNote!: string | null;
+
+  /** Who cancelled: an `ORDER_ACTOR_KINDS` value. */
+  @Column({ type: 'text', nullable: true })
+  cancelSource!: OrderActorKind | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  confirmedAt!: Date | null;
+
+  /*
+   * Order detail (P4.S3, D4303, D4307). The shipping price is never stored: it is `total + discountTotal − Σ item
+   * totalPrice`, which holds for every row. A constant default adds the column without rewriting the table.
+   */
+
+  /** Where the shipping price came from; null reads as `quote` (every order before P4.S3). */
+  @Column({ type: 'text', nullable: true })
+  shippingPriceSource!: ShippingPriceSource | null;
+
+  @Column({ type: 'jsonb', default: () => "'{}'" })
+  customFieldValues!: CustomFieldValues;
+
+  /*
+   * Distribution (P4.S4, D4403): written only by `CodOrderAssignmentWriter`. `assignedAt` is stamped by every assign,
+   * an unassign included, so the automatic path acts on never-assigned orders only (m10). Nullable or constant
+   * defaults: metadata-only adds.
+   */
+
+  @Column({ type: 'timestamptz', nullable: true })
+  assignedAt!: Date | null;
+
+  /** How many times reclaim took the order back (D4415); a manual assign resets it. */
+  @Column({ type: 'integer', default: 0 })
+  assignmentHops!: number;
+
+  /** Set when the hops reached the business's `maxHops`: reclaim leaves the order alone. */
+  @Column({ type: 'boolean', default: false })
+  assignmentFlagged!: boolean;
+
+  /** The last staff action on the order (D4413); the reclaim clock starts at the later of this and `assignedAt`. */
+  @Column({ type: 'timestamptz', nullable: true })
+  lastTouchedAt!: Date | null;
+
+  /** The administrator of that action; null for a superadmin's. */
+  @Column({ type: 'integer', nullable: true })
+  lastTouchedById!: number | null;
 }

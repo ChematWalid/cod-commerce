@@ -15,6 +15,14 @@ describe('activity target', () => {
       'rbac.target-commission',
       'rbac.target-product',
       'rbac.target-catalog-job',
+      'rbac.target-order',
+      'rbac.target-cancel-reason',
+      'rbac.target-custom-status',
+      'rbac.target-order-settings',
+      'rbac.target-assignment-settings',
+      'rbac.target-assignment-rule',
+      'rbac.target-customer',
+      'rbac.target-customer-export',
     ]);
   });
 

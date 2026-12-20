@@ -128,7 +128,7 @@ describe('OfferUsageService channel guard (D2448)', () => {
 
     // Assert
     expect(afterRelease).toEqual([0, 0]);
-    expect(recorded).toEqual({ refusedOfferIds: [], refusedCodes: [] });
+    expect(recorded).toEqual({ refusedOfferIds: [], refusedCodes: [], missingCodes: [] });
     expect(tables.offerRows[0]?.value.usageCount).toBe(1);
     expect(tables.codeRows[0]?.value.usageCount).toBe(1);
   });

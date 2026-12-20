@@ -3,10 +3,10 @@
 # same inline): one checkout product with two sizes in the Arabic and the English store, written over the Admin API and
 # waited for in the projection; Algiers and one of its communes with a desk; $work/stores.json for the screens; quote
 # tokens from the api or the relay; draft and cart bodies; the siteverify stub's answer. Sourced after lib/p3-s4-http.sh
-# and `ev_signins`; `ev_catalog` sets ar_variant, en_variant and desk_town and exports EV_STORES_JSON.
+# and `ev_signins`; `ev_catalog` sets ar_product (the Arabic product's id), ar_variant, en_variant and desk_town and exports EV_STORES_JSON.
 
 export ALGIERS=16
-export BUYER_NAME='Test Buyer' BUYER_PHONE=0555123456 BUYER_E164=+213555123456
+export BUYER_NAME='Amina Buyer' BUYER_PHONE=0555123456 BUYER_E164=+213555123456
 export AR_PRODUCT_TITLE='قميص كتان للدفع عند الاستلام' EN_PRODUCT_TITLE='Linen shirt for cash on delivery'
 export CHALLENGE_HOST=challenge.localhost TURNSTILE_ACTION=cod_submit
 turnstile_tokens=()
@@ -76,7 +76,7 @@ product_page() { # product_page <list-json> <name> <store-id> <out-json>: the st
 ev_catalog() {
   make_png "$work/sand.png" 194 160 110
   make_png "$work/navy.png" 40 60 110
-  checkout_product "$AR_PRODUCT_TITLE" 'المقاس' 'صغير' 'كبير' EV4B-AR-SHIRT "$owner" "$demo" >/dev/null
+  ar_product=$(checkout_product "$AR_PRODUCT_TITLE" 'المقاس' 'صغير' 'كبير' EV4B-AR-SHIRT "$owner" "$demo")
   checkout_product "$EN_PRODUCT_TITLE" Size Small Large EV4B-EN-SHIRT "$owner" "$en" >/dev/null
   wait_listed "$demo_store" "b.items.some((p)=>p.name==='$AR_PRODUCT_TITLE')" "Arabic store"
   command cp "$work/b" "$work/demo-list.json"

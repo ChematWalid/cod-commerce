@@ -73,7 +73,11 @@ describe('HostInvalidator', () => {
 
     // Assert
     expect(error).toHaveBeenCalledWith(expect.stringContaining('old.localhost'), expect.any(String));
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('valkey gone'), expect.any(String));
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining('"event":"tenancy.host_invalidator.publish_failed"'),
+      expect.any(String),
+    );
+    expect(error).not.toHaveBeenCalledWith(expect.stringContaining('valkey gone'), expect.any(String));
     expect(local.delete).toHaveBeenCalledTimes(1);
   });
 

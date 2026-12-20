@@ -7,6 +7,14 @@ const ENTITY_MESSAGE_IDS: Readonly<Record<ActivityEntityType, string>> = {
   [ACTIVITY_ENTITY_TYPES.COMMISSION_CONFIG]: 'rbac.target-commission',
   [ACTIVITY_ENTITY_TYPES.PRODUCT]: 'rbac.target-product',
   [ACTIVITY_ENTITY_TYPES.CATALOG_JOB]: 'rbac.target-catalog-job',
+  [ACTIVITY_ENTITY_TYPES.ORDER]: 'rbac.target-order',
+  [ACTIVITY_ENTITY_TYPES.CANCEL_REASON]: 'rbac.target-cancel-reason',
+  [ACTIVITY_ENTITY_TYPES.CUSTOM_STATUS]: 'rbac.target-custom-status',
+  [ACTIVITY_ENTITY_TYPES.ORDER_SETTINGS]: 'rbac.target-order-settings',
+  [ACTIVITY_ENTITY_TYPES.ASSIGNMENT_SETTINGS]: 'rbac.target-assignment-settings',
+  [ACTIVITY_ENTITY_TYPES.ASSIGNMENT_RULE]: 'rbac.target-assignment-rule',
+  [ACTIVITY_ENTITY_TYPES.CUSTOMER]: 'rbac.target-customer',
+  [ACTIVITY_ENTITY_TYPES.CUSTOMER_EXPORT]: 'rbac.target-customer-export',
 };
 
 function isKnownEntityType(entityType: string): entityType is ActivityEntityType {

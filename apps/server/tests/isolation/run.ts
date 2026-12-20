@@ -5,6 +5,7 @@ import { CATALOG_WORLDS, catalogFingerprints } from './catalog-world';
 import { COLLECTION_WORLDS, collectionsFingerprints } from './collections-world';
 import { DELIVERY_PRICING_WORLDS, deliveryPricingFingerprints } from './delivery-pricing-rows';
 import { OFFERS_WORLDS, offersFingerprints } from './offers-rows';
+import { ORDER_OPS_WORLDS, orderOpsFingerprints } from './order-ops-rows';
 import { TEAM_WORLDS, teamFingerprints } from './team-world';
 import type { BusinessWorld, World } from './world-types';
 
@@ -35,6 +36,7 @@ export function fingerprintsOf(victim: BusinessWorld): string[] {
   const offers = OFFERS_WORLDS.get(victim.label);
   const imported = CATALOG_IMPORT_WORLDS.get(victim.label);
   const pricing = DELIVERY_PRICING_WORLDS.get(victim.label);
+  const orderOps = ORDER_OPS_WORLDS.get(victim.label);
   return [
     ...allValuesOf(victim),
     ...(team === undefined ? [] : teamFingerprints(team)),
@@ -43,6 +45,7 @@ export function fingerprintsOf(victim: BusinessWorld): string[] {
     ...(offers === undefined ? [] : offersFingerprints(offers)),
     ...(imported === undefined ? [] : catalogImportFingerprints(imported)),
     ...(pricing === undefined ? [] : deliveryPricingFingerprints(pricing)),
+    ...(orderOps === undefined ? [] : orderOpsFingerprints(orderOps)),
   ].filter((value) => value.length >= MIN_FINGERPRINT_LENGTH);
 }
 
@@ -117,6 +120,33 @@ const judgeStatus: Judge<'status'> = (exchange, expect) => {
     : [`wanted HTTP ${String(expect.status)} ${expect.code ?? ''}, got ${String(exchange.status)} ${code ?? ''}`];
 };
 
+/** The per-row outcomes of a bulk answer: the REST body, or the GraphQL operation's data. */
+const outcomesOf = (exchange: Exchange): unknown => {
+  if (Array.isArray(exchange.body)) return exchange.body;
+  const operation = operationOf(exchange.request);
+  return operation === undefined ? undefined : bodyOf(exchange).data?.[operation];
+};
+
+const judgeEachRefused: Judge<'each-refused'> = (exchange, expect) => {
+  const outcomes = outcomesOf(exchange);
+  const refused =
+    exchange.status === 200 &&
+    Array.isArray(outcomes) &&
+    outcomes.length > 0 &&
+    outcomes.every((row: { ok?: unknown; code?: unknown }) => row.ok === false && row.code === expect.code);
+  return refused ? [] : [`wanted every row refused with ${expect.code}, got ${JSON.stringify(exchange.body)}`];
+};
+
+const judgeEachOutcome: Judge<'each-outcome'> = (exchange, expect) => {
+  const results = (exchange.body as { results?: unknown } | null)?.results;
+  const every =
+    exchange.status === 200 &&
+    Array.isArray(results) &&
+    results.length > 0 &&
+    results.every((row: { outcome?: unknown }) => row.outcome === expect.outcome);
+  return every ? [] : [`wanted every row ${expect.outcome}, got ${JSON.stringify(exchange.body)}`];
+};
+
 const judgeOwn: Judge<'own'> = (exchange, expect, attacker) => {
   const codes = errorCodesOf(exchange);
   const answer = JSON.stringify(exchange.body);
@@ -134,6 +164,8 @@ const JUDGES: { readonly [K in Expectation['kind']]: Judge<K> } = {
   null: judgeNull,
   code: judgeCode,
   status: judgeStatus,
+  'each-refused': judgeEachRefused,
+  'each-outcome': judgeEachOutcome,
   own: judgeOwn,
 };
 

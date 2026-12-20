@@ -1,5 +1,5 @@
 /**
- * Why an intake is held instead of placed (D3410, D3411, D3424). A held intake answers with the accepted 201 shape,
+ * Why an intake is held instead of placed (D3410, D3411, D3424); the last five are the spam engine's (D4504, D4603). A held intake answers with the accepted 201 shape,
  * with `track: null`, and takes no order number.
  */
 export const INTAKE_HOLD_REASONS = [
@@ -9,6 +9,11 @@ export const INTAKE_HOLD_REASONS = [
   'RATE_LIMIT_STORE',
   'SPOOL_REPRICE_MISMATCH',
   'SPOOL_REFUSED',
+  'TEST_ORDER',
+  'JUNK_PHONE',
+  'DEVICE_VELOCITY',
+  'PHONE_VELOCITY',
+  'RULE',
 ] as const;
 
 /** One of the {@link INTAKE_HOLD_REASONS}. */

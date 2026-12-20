@@ -11,6 +11,7 @@ import { BusinessSemaphore } from './domain/semaphore';
 import { TaskHeartbeatReader } from './domain/task-heartbeat.port';
 import { BullMqJobPresence } from './infrastructure/bullmq-job-presence';
 import { cleanPoolIndexesTask } from './infrastructure/clean-pool-indexes.task';
+import { OtelReconcileMeter } from './infrastructure/job-reconciler.meter';
 import { jobReconcilerTask } from './infrastructure/job-reconciler.task';
 import { PooledJobQueueStrategy } from './infrastructure/pooled-job-queue.strategy';
 import { TaskHeartbeatEntity } from './infrastructure/task-heartbeat.entity';
@@ -96,6 +97,7 @@ function createPlatformValkey(clock: PlatformClock): PlatformValkey {
           presence,
           queues,
           clock,
+          meter: new OtelReconcileMeter(),
           logger: {
             error: (message) => {
               Logger.error(message, LOG_CONTEXT);
@@ -131,6 +133,7 @@ function createPlatformValkey(clock: PlatformClock): PlatformValkey {
     CircuitBreaker,
     JobReconciler,
     PlatformQueues,
+    PlatformValkey,
     TASK_HEARTBEAT_WRITER,
     TaskHeartbeatReader,
   ],

@@ -1,8 +1,9 @@
 import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { toBusinessId } from '@cod/shared';
+import { SPAM_DUPLICATE_WINDOW_HOURS, toBusinessId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
 import type {
+  CodOrderCursor,
   CodOrderListEntry,
   CodOrderListItem,
   CodOrderListQuery,
@@ -11,16 +12,22 @@ import type {
 import type { CodOrderListPort } from '../domain/ports/cod-order-list.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { CodOrderEntity } from './cod-order.entity';
+import { DUPLICATE_SQL, DUPLICATE_WINDOW_PARAMETER, LIST_ALIAS, listFilterWhere } from './cod-order-list.filters';
 import { toRequestContext } from './request-context';
 
-const ALIAS = 'o';
+const ALIAS = LIST_ALIAS;
+const COUNTED_ALIAS = 'counted';
 /** The raw column carrying a row's `createdAt` to the microsecond, as the cursor needs it. */
 const CURSOR_AT_COLUMN = 'cursor_at';
 /** `createdAt` as UTC ISO text with six fraction digits: a JS `Date` would cut it to the millisecond. */
 const CURSOR_AT_SQL = `to_char(${ALIAS}."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
-interface CursorRaw {
+/** The raw column carrying whether a row has a duplicate twin. */
+const DUPLICATE_COLUMN = 'is_duplicate';
+
+interface ListRaw {
   readonly [CURSOR_AT_COLUMN]: string;
+  readonly [DUPLICATE_COLUMN]: boolean;
 }
 
 /** The row's store; `CHK_cod_order_store` makes it present, so a missing one is a broken table, never a blank. */
@@ -29,17 +36,21 @@ function storeIdOf(row: CodOrderEntity): string {
   return row.storeId;
 }
 
-const itemOf = (row: CodOrderEntity): CodOrderListItem => ({
+const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => ({
   id: row.id,
   orderId: row.orderId,
   orderNumber: row.orderNumber,
   storeId: storeIdOf(row),
   status: row.status,
   isSpam: row.isSpam,
+  isDuplicate,
+  riskLevel: row.riskLevel,
+  riskReasons: row.riskReasons ?? [],
   assigneeId: row.assigneeId,
   wilayaCode: row.wilayaCode,
   communeOns: row.communeOns,
   deliveryType: row.deliveryType,
+  // shortcut: shown to every `orders.view` holder within reach; P9.S1 gates it on `isMasked` here (D4204).
   phoneE164: row.phoneE164,
   customerName: row.customerName,
   itemCount: row.itemCount,
@@ -51,10 +62,16 @@ const itemOf = (row: CodOrderEntity): CodOrderListItem => ({
   signals: row.signals,
   createdAt: row.createdAt,
   statusSince: row.statusSince,
+  scheduledAt: row.scheduledAt,
+  confirmedAt: row.confirmedAt,
+  customStatusId: row.customStatusId,
+  cancelReasonId: row.cancelReasonId,
+  buyerOrdersBefore: row.buyerOrdersBefore,
+  address: row.address,
 });
 
 /** `storeId IN (:all) OR (storeId IN (:assigned) AND assigneeId = :me)`, each side only when it names a store. */
-const inScope = (scope: CodOrderListScope): Brackets =>
+export const inScope = (scope: CodOrderListScope): Brackets =>
   new Brackets((where: WhereExpressionBuilder) => {
     if (scope.allStoreIds.length > 0) {
       where.orWhere(`${ALIAS}.storeId IN (:...allStoreIds)`, { allStoreIds: [...scope.allStoreIds] });
@@ -67,18 +84,22 @@ const inScope = (scope: CodOrderListScope): Brackets =>
     });
   });
 
-/** Narrows a business-scoped select to the query's scope, status and keyset position. */
+/** Rows strictly older (`after`) or newer (`before`) than `cursor` in the `(createdAt, id)` order. */
+const beyond = (cursor: CodOrderCursor, side: 'after' | 'before'): string =>
+  `(${ALIAS}.createdAt, ${ALIAS}.id) ${side === 'after' ? '<' : '>'} (CAST(:${side}At AS timestamptz), CAST(:${side}Id AS bigint))`;
+
+/** Narrows a business-scoped select to the query's scope, filter and keyset position. */
 function narrowed(
   select: SelectQueryBuilder<CodOrderEntity>,
   query: CodOrderListQuery,
 ): SelectQueryBuilder<CodOrderEntity> {
   select.andWhere(inScope(query.scope));
-  if (query.status !== undefined) select.andWhere(`${ALIAS}.status = :status`, { status: query.status });
-  if (query.after !== undefined) {
-    select.andWhere(`(${ALIAS}.createdAt, ${ALIAS}.id) < (CAST(:afterAt AS timestamptz), CAST(:afterId AS bigint))`, {
-      afterAt: query.after.at,
-      afterId: query.after.id,
-    });
+  if (query.filter !== undefined) select.andWhere(listFilterWhere(query.filter, query.businessId));
+  for (const side of ['after', 'before'] as const) {
+    const cursor = query[side];
+    if (cursor !== undefined) {
+      select.andWhere(beyond(cursor, side), { [`${side}At`]: cursor.at, [`${side}Id`]: cursor.id });
+    }
   }
   return select;
 }
@@ -97,17 +118,34 @@ export class CodOrderListRepository implements CodOrderListPort {
 
   async list(ctx: OperationContext, query: CodOrderListQuery): Promise<readonly CodOrderListEntry[]> {
     const scope = new RequestTenantScope(toRequestContext(ctx), toBusinessId(query.businessId));
+    const direction = query.before === undefined ? 'DESC' : 'ASC';
     const select = narrowed(tenantQuery(scope, this.orders, ALIAS), query)
       .addSelect(CURSOR_AT_SQL, CURSOR_AT_COLUMN)
-      .orderBy(`${ALIAS}.createdAt`, 'DESC')
-      .addOrderBy(`${ALIAS}.id`, 'DESC')
+      .addSelect(DUPLICATE_SQL, DUPLICATE_COLUMN)
+      .setParameter(DUPLICATE_WINDOW_PARAMETER, SPAM_DUPLICATE_WINDOW_HOURS)
+      // A `before` page reads up from its cursor, so the nearest rows come first; it is turned back below.
+      .orderBy(`${ALIAS}.createdAt`, direction)
+      .addOrderBy(`${ALIAS}.id`, direction)
       .limit(query.limit);
-    const { entities, raw } = await select.getRawAndEntities<CursorRaw>();
+    const { entities, raw } = await select.getRawAndEntities<ListRaw>();
     // Without joins TypeORM answers one raw row per entity, in the same order.
-    return entities.map((row, index) => {
+    const entries = entities.map((row, index) => {
       const at = raw[index]?.[CURSOR_AT_COLUMN];
       if (at === undefined) throw new Error('A cod_order list row came back without its cursor');
-      return { item: itemOf(row), cursor: { at, id: row.id } };
+      return { item: itemOf(row, raw[index]?.[DUPLICATE_COLUMN] === true), cursor: { at, id: row.id } };
     });
+    return query.before === undefined ? entries : entries.reverse();
+  }
+
+  /** The matching ids, read no further than the cap, counted in an outer select (the counts reader's bounded count). */
+  async countUpTo(ctx: OperationContext, query: CodOrderListQuery): Promise<number> {
+    const scope = new RequestTenantScope(toRequestContext(ctx), toBusinessId(query.businessId));
+    const ids = narrowed(tenantQuery(scope, this.orders, ALIAS), { ...query, after: undefined, before: undefined })
+      .select(`${ALIAS}.id`)
+      .setParameter(DUPLICATE_WINDOW_PARAMETER, SPAM_DUPLICATE_WINDOW_HOURS)
+      .limit(query.limit);
+    return tenantQuery(scope, this.orders, COUNTED_ALIAS)
+      .andWhere(`${COUNTED_ALIAS}.id IN (${ids.getQuery()})`, ids.getParameters())
+      .getCount();
   }
 }

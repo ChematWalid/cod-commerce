@@ -82,6 +82,7 @@ export const BULK_EDIT_CHANGED_FIELDS = ['status', 'brand', 'tags', 'price'] as 
 export const IMPORTS_EXPORTS_JOB_KINDS = {
   productImport: 'product-import',
   productExport: 'product-export',
+  orderExport: 'order-export',
 } as const;
 
 /** One of the {@link IMPORT_JOB_STATUSES}. */

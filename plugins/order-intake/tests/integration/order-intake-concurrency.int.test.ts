@@ -91,7 +91,7 @@ describe('concurrent intakes (D3405, D3409)', () => {
     expect(await businessLast(suite.fixtures.b.businessId)).toBe(before + 1);
   });
 
-  it('a duplicate the device bucket holds is adopted by its clean twin, which places the one order (D3450)', async () => {
+  it("a duplicate the device bucket would hold answers its clean twin's one order with its number (D3450, #334)", async () => {
     // Arrange
     const guard = suite.app.get(ValkeyReplayGuard);
     const peek = vi.spyOn(guard, 'peek').mockResolvedValue(null);
@@ -116,8 +116,9 @@ describe('concurrent intakes (D3405, D3409)', () => {
     expect(answers.map((answer) => answer.status)).toEqual([201, 201]);
     expect(await codOrdersWhere(suite.app, '"quoteHash"', quoteHash)).toBe(1);
     expect(await holdsOf(suite.app, quoteHash)).toEqual([]);
-    const placed = answers.map(accepted).filter((answer) => answer.track !== null);
-    expect(placed.length).toBeGreaterThan(0);
+    // #334: the held copy answers its twin's order too, never a `track: null` the buyer could see.
+    const placed = answers.map(accepted);
+    expect(placed.map((answer) => answer.track)).not.toContain(null);
     expect(new Set(placed.map((answer) => answer.id)).size).toBe(1);
     expect(replay.status).toBe(201);
     expect(accepted(replay)).toMatchObject({ id: placed[0]?.id, track: placed[0]?.track });

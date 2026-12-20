@@ -1,0 +1,45 @@
+import type { IForbiddenRuleType } from 'dependency-cruiser' with { 'resolution-mode': 'import' };
+import { featureEntryInfraOnly } from './feature-entry-rule';
+
+/** The order-intake entry point that exposes its module and the migrate role's channel converge (P3.S4). */
+export const ORDER_INTAKE_ENTRY = '^plugins/order-intake/index[.]ts$';
+
+/** The spam entry point that exposes its module and the buyer ban facade customers reads (D4704). */
+export const SPAM_ENTRY = '^plugins/spam/index[.]ts$';
+
+/** The order-ops entry point that exposes its module, its registrars and the cancel port customers uses (D4705). */
+export const ORDER_OPS_ENTRY = '^plugins/order-ops/index[.]ts$';
+
+/** The team entry point that exposes its module and the business-scoped assignable members reader (P4.S4, D4422). */
+export const TEAM_ENTRY = '^plugins/team/index[.]ts$';
+
+/** The entries of the order lane that other plugins may import (spam, order-ops, team), for `no-cross-plugin-internals`. */
+export const ORDER_LANE_ENTRY_ALLOW: readonly string[] = [SPAM_ENTRY, ORDER_OPS_ENTRY, TEAM_ENTRY];
+
+/** The adapters-only rules of the order lanes' entries, beside `rules.ts` so it stays within its size limit. */
+export const ORDER_LANE_ENTRY_RULES: IForbiddenRuleType[] = [
+  featureEntryInfraOnly(
+    'order-intake-entry-infra-only',
+    'order-intake',
+    ORDER_INTAKE_ENTRY,
+    "The order-intake entry exports Nest services and its module: outside order-intake only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (P3.S4, D2104 pattern). Frontend apps never import it: the storefront calls its routes through the relay (ADR 0017).",
+  ),
+  featureEntryInfraOnly(
+    'spam-entry-infra-only',
+    'spam',
+    SPAM_ENTRY,
+    "The spam entry exports Nest services and its module: outside spam only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (D4704, D2104 pattern). Frontend apps never import it (ADR 0017).",
+  ),
+  featureEntryInfraOnly(
+    'order-ops-entry-infra-only',
+    'order-ops',
+    ORDER_OPS_ENTRY,
+    "The order-ops entry exports Nest services and its module: outside order-ops only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (D4705, D2104 pattern). Frontend apps never import it (ADR 0017).",
+  ),
+  featureEntryInfraOnly(
+    'team-entry-infra-only',
+    'team',
+    TEAM_ENTRY,
+    "The team entry exports Nest services and its module: outside team only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (P4.S4, D4422, D2104 pattern). Frontend apps never import it (ADR 0017).",
+  ),
+];

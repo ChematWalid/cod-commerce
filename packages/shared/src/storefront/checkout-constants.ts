@@ -12,6 +12,9 @@ export const BUYER_NOTE_MAX = 2000;
 
 /** Longest Meta browser id (`_fbp` cookie) an order draft may carry. */
 export const FBP_MAX_LENGTH = 128;
+
+/** Longest request `User-Agent` an order draft keeps; the storefront relay clips to it (D4502). */
+export const USER_AGENT_MAX_LENGTH = 512;
 /** Most milliseconds a draft may report on the page or in the form: one day; more is a stale tab, not a buyer. */
 export const ORDER_TIMING_MAX_MS = 86_400_000;
 

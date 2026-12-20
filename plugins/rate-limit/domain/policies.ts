@@ -12,13 +12,18 @@ import {
   CATALOG_SCRAPE_BUSINESS_CAPACITY,
   COLLECTIONS_PREVIEW_ACTOR_CAPACITY,
   COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY,
+  CUSTOMERS_BLOCK_IP_CAPACITY,
+  CUSTOMERS_EXPORT_IP_CAPACITY,
   DAY_WINDOW_SECONDS,
   HOUR_WINDOW_SECONDS,
   IP_CAPACITY,
+  ORDER_EXPORT_BUSINESS_CAPACITY,
   MINUTE_WINDOW_SECONDS,
+  ORDER_REPRICE_IP_CAPACITY,
   OTP_DAILY_CAPACITY,
   PROVINCES_IP_CAPACITY,
   REGISTER_IP_CAPACITY,
+  SPAM_BACKTEST_IP_CAPACITY,
   STOREFRONT_ABANDONED_IP_CAPACITY,
   STOREFRONT_ABANDONED_PLATFORM_CAPACITY,
   STOREFRONT_ABANDONED_STORE_ALL_CAPACITY,
@@ -101,6 +106,15 @@ export const RATE_LIMIT_POLICIES = {
   // Collection rule previews and builder options (D2338): each reads the whole store, so they keep limiting too.
   'collections-preview-actor': perMinute(COLLECTIONS_PREVIEW_ACTOR_CAPACITY, 'in-process'),
   'collections-rule-options-actor': perMinute(COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY, 'in-process'),
+  // Spam rule backtests by client address (D4614): each reads up to 500 orders, so they keep limiting from memory too.
+  'spam-backtest-ip': perMinute(SPAM_BACKTEST_IP_CAPACITY, 'in-process'),
+  // Order upsell options and re-price previews by client address (D4304): each runs the pricing engine uncached, so
+  // they keep limiting from memory too.
+  'order-reprice-ip': perMinute(ORDER_REPRICE_IP_CAPACITY, 'in-process'),
+  // Customers exports and blocks by client address (D4721): an export builds a file of up to 10,000 rows in memory, a
+  // block cancels orders one by one, so they keep limiting from memory too.
+  'customers-export-ip': perMinute(CUSTOMERS_EXPORT_IP_CAPACITY, 'in-process'),
+  'customers-block-ip': perMinute(CUSTOMERS_BLOCK_IP_CAPACITY, 'in-process'),
   // Catalog import, export, link import, bulk edit and pack preview (D2217): bucket, CPU and worker work, so they keep
   // limiting from memory too. Actor buckets are spent before business ones.
   'catalog-import-actor': perHour(CATALOG_IMPORT_ACTOR_CAPACITY),
@@ -111,6 +125,9 @@ export const RATE_LIMIT_POLICIES = {
   'catalog-bulk-edit-actor': perHour(CATALOG_BULK_EDIT_ACTOR_CAPACITY),
   'catalog-bulk-edit-business': perHour(CATALOG_BULK_EDIT_BUSINESS_CAPACITY),
   'catalog-pack-preview-actor': perHour(CATALOG_PACK_PREVIEW_ACTOR_CAPACITY),
+  // Order exports (D4209): each counts the filter, then writes a file or queues a job on the shared worker and bucket,
+  // so they keep limiting from memory too.
+  'order-export-business': perHour(ORDER_EXPORT_BUSINESS_CAPACITY),
   // Signed storefront renders that name no buyer, keyed by signing key (D3213); reads only, so they fail open.
   'storefront-render': perMinute(STOREFRONT_RENDER_CAPACITY, 'open'),
   // Public storefront catalog reads by buyer address (D3213); reads only, so they fail open.

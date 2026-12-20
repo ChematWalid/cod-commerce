@@ -1,0 +1,28 @@
+// The public entry of order-ops: only the server registers the plugin and checks its partitioned schema (P4.S1);
+// another plugin's module injects `PRE_CONFIRM_CHECKS` to register a pre-confirm check (D4105, the P6.S1 stock check)
+// and `ORDER_TIMELINE_WRITER` to append an order's assignment or edit rows (P4.S4); customers injects `ORDER_CANCELLER`
+// to cancel a blocked buyer's unshipped orders (D4705).
+export { OrderOpsPlugin } from './order-ops.plugin';
+export { orderOpsProcess } from './infrastructure/vendure/order-ops-process';
+export { ORDER_EVENT_SCHEMA } from './infrastructure/order-event-schema';
+export {
+  type OrderPreConfirmCheck,
+  PRE_CONFIRM_CHECKS,
+  type PreConfirmCheckRegistrar,
+} from './infrastructure/pre-confirm-checks';
+export { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
+// Distribution's settings and rules writes go through the same business-wide gate as the order settings (P4.S4, D4401).
+export { SettingsGate } from './api/settings-gate';
+// Distribution's manual assign acts within the order actions' reach (orders.edit, D4401), records the actor and writes
+// the order's activity row like an order action (P4.S4, D4416).
+export { ActionStores } from './api/action-stores';
+export { administratorIdOf, SettingsActivityAdapter } from './infrastructure/settings-activity.adapter';
+export { ORDER_CANCELLER, type OrderCanceller } from './application/order-canceller';
+export type { OrderTimelineEntry, OrderTimelineWriter } from './domain/ports/order-event-store.port';
+export type { PreConfirmResult } from './domain/pre-confirm';
+export { missingFieldsOf } from './domain/custom-fields/missing';
+export type { ActionOrder as PreConfirmOrder } from './domain/ports/order-actions.port';
+// Another plugin injects `BAN_CAPABILITY_REGISTRAR` and registers one `BanCapability` (D4306, #525): the buyers' ban standing
+// on the orders list and page, and the detail page's `capabilities.ban`, are empty until customers does; a second registration throws.
+export { BAN_CAPABILITY_REGISTRAR } from './infrastructure/detail/ban-capability.registry';
+export type { BanCapability, BanCapabilityRegistrar, BuyerStandingView } from './domain/ports/order-detail.port';

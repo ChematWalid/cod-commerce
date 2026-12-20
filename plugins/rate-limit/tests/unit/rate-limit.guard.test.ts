@@ -1,6 +1,7 @@
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { describe, expect, it } from 'vitest';
+import { type MeterProvider, metrics } from '@opentelemetry/api';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { ClientIpResolver } from '../../api/client-ip.resolver';
 import { RATE_LIMIT_METADATA } from '../../api/rate-limit.metadata';
 import { RateLimitGuard } from '../../api/rate-limit.guard';
@@ -42,6 +43,35 @@ const restContext = (handler: () => void, request: object = { ip: '203.0.113.5',
 
 const guardWith = (limiter: RateLimiter): RateLimitGuard =>
   new RateLimitGuard(new Reflector(), limiter, new ClientIpResolver(''));
+
+const decided: { name: string; labels: unknown }[] = [];
+
+beforeAll(() => {
+  metrics.setGlobalMeterProvider({
+    getMeter: () => ({
+      createCounter: (name: string) => ({ add: (_n: number, labels: unknown) => decided.push({ name, labels }) }),
+    }),
+  } as unknown as MeterProvider);
+});
+
+describe('RateLimitGuard decisions counter (S5)', () => {
+  it.each([
+    [true, 'allowed'],
+    [false, 'denied'],
+  ])('counts allowed=%s as %s under the handler policy, never the key', async (allowed, result) => {
+    // Arrange
+    decided.length = 0;
+    const limiter = new RecordingLimiter({ allowed, retryAfterSeconds: 3, exhausted: false });
+
+    // Act
+    await guardWith(limiter)
+      .canActivate(restContext(limitedHandler))
+      .catch(() => undefined);
+
+    // Assert
+    expect(decided).toEqual([{ name: 'rate_limit_decisions_total', labels: { policy: 'subdomain-ip', result } }]);
+  });
+});
 
 describe('RateLimitGuard', () => {
   it('consumes the handler policy, keyed by the client address, and lets an allowed request through', async () => {

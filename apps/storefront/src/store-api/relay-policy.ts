@@ -63,13 +63,17 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 /**
  * The body sent upstream: the client's JSON object without the keys that could name a store (`storeId`,
- * `businessId`), re-serialized. Anything but a JSON object is refused. The api validates the rest.
+ * `businessId`), with `overrides` written over it (an `undefined` one removes the key), re-serialized. Anything but a
+ * JSON object is refused. The api validates the rest.
  */
-export function forwardedJsonOf(text: string): { readonly ok: true; readonly body: string } | { readonly ok: false } {
+export function forwardedJsonOf(
+  text: string,
+  overrides: Readonly<Record<string, string | undefined>> = {},
+): { readonly ok: true; readonly body: string } | { readonly ok: false } {
   const parsed = parseJsonOrUndefined(text);
   if (!isPlainObject(parsed)) return { ok: false };
   const kept = Object.entries(parsed).filter(([key]) => !CLIENT_STORE_KEYS.includes(key));
-  return { ok: true, body: JSON.stringify(Object.fromEntries(kept)) };
+  return { ok: true, body: JSON.stringify({ ...Object.fromEntries(kept), ...overrides }) };
 }
 
 function codeOf(value: unknown): string | null {

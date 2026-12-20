@@ -117,5 +117,17 @@ export function describeOfferUsageCounterContract(name: string, make: MakeOfferH
       expect(results).toEqual([false, false, false, false]);
       await expect(counts()).resolves.toEqual({ offer: 1, code: 1 });
     });
+
+    it("names the codes the store has no row for, another store's code included, as they were given", async () => {
+      // Arrange
+      const { usage, ctx } = await withLimitedOffer(make, null);
+
+      // Act
+      const ownStore = await usage.missingCodes(ctx, scopeA, [' influ10 ', 'GONE1']);
+      const otherStore = await usage.missingCodes(ctx, scopeA2, ['INFLU10']);
+
+      // Assert
+      expect([ownStore, otherStore]).toEqual([['GONE1'], ['INFLU10']]);
+    });
   });
 }

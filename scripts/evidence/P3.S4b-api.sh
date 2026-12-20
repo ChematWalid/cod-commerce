@@ -61,7 +61,7 @@ abandoned_rows() { # abandoned_rows: the Arabic store's abandoned page as its ow
   gql "$Q_ABANDONED" "$(vars "{storeId:'$demo_store',first:50}")" "$owner" "$demo"; expect_ok "abandonedCheckouts"
 }
 begin "$f" "POST /api/store/abandoned-checkouts (the storefront relay)" "The checkout form sends what the buyer typed once its name, phone, wilaya and commune are valid, debounced (D3470); the storefront names the store of the \`Host\`, signs the call with the buyer's address and relays the api's \`POST /store/abandoned-checkouts\` (D3465). The answer is always 200 \`{ status: 'abandoned' }\`, with no row id, whether the row was created, updated or already converted (D3466); 400 \`{ code }\` for a body off the contract; 429 with \`Retry-After\` past \`storefront-abandoned\` (30 a minute per address, D3467). Items only: no client total is stored (D3422)."
-site_call POST /api/store/abandoned-checkouts "$DEMO_HOST" "$(abandoned_body 'Test Buyer')" "$ORIGIN" "$json" "CF-Connecting-IP: $ABANDONED_IP"
+site_call POST /api/store/abandoned-checkouts "$DEMO_HOST" "$(abandoned_body 'Amina Buyer')" "$ORIGIN" "$json" "CF-Connecting-IP: $ABANDONED_IP"
 expect_status "abandoned" 200
 assert_js "abandoned" "JSON.stringify(b)==='{\"status\":\"abandoned\"}'" "$work/b"
 emit_site "$f" "A form with a valid name, phone, wilaya and commune: 200, abandoned" POST /api/store/abandoned-checkouts

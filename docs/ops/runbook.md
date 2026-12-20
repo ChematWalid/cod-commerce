@@ -26,6 +26,14 @@ Rules that hold for every procedure:
 | Cloudflare is down or misbehaving | [Cloudflare DNS-only fallback](#cloudflare-dns-only-fallback) |
 | A secret leaked or is due | [Secret rotation](#secret-rotation) |
 | Valkey, worker or database trouble | [Known failure behaviour](#known-failure-behaviour) |
+| An `OrderReadModelDrift`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
+| A `Spam*` alert | [Spam protection](#spam-protection) |
+| `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
+| `DistributionReclaimStalled`, `DistributionReclaimFailing`, `DistributionFlaggedRising` | [Order distribution](#order-distribution) |
+| A `Customers*` alert | [Customers](#customers) |
+| `ApiServerErrorRate`, `ReadyzDown`, `IntakeSpoolNonEmpty`, `OutboxLag`, `WebhookBacklog`, `Queue*`, `FailedJobsGrowth`, `SchedulerStalled`, `WorkerAbsent`, `Valkey*`, `VisitorWritesShed`, `Postgres*` | [Platform alerts of P3](#platform-alerts-of-p3) |
+| `IntakeDeadLetterNonEmpty`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
+| `OutboxDeliveriesParked`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -209,3 +217,138 @@ Measured locally by `scripts/ops/chaos-local.sh` (results and caveats: `docs/ops
   `sudo reboot`, then check `cod-edge-firewall.service`, `docker compose ps` in `/opt/cod` and each role's `/readyz`.
 - **Data tier won't start** (the Ansible task hides output with `no_log`): run `docker compose up` by hand in
   `/opt/cod` as root to see the error, without printing `.env`.
+
+## Platform alerts of P3
+
+Rules of the `cod-buying`, `cod-pipeline` and `cod-data-tier` groups of `ops/alerts/rules.yml`; the dashboards are
+"Is buying working?", "Queues" and "Data tier". Metrics carry no business or store label: the logs hold the ids.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `ApiServerErrorRate` (page) | More than 2 % of api answers were 5xx for 5 min. Buyers may not be able to order. | Open the api logs and Sentry for the failing route (the "API p95 latency by route" panel names it), then `/readyz`: its body names the failing check (Postgres, Valkey, migrations). A deploy in the last hour: [Rollback](#rollback). |
+| `ReadyzDown` (page) | A role's `/readyz` has not answered 2xx for 2 min (`http_url` names the role). | Read the role's `/readyz` body and container logs; Postgres or Valkey down is the usual cause ([Known failure behaviour](#known-failure-behaviour)). |
+| `IntakeSpoolNonEmpty` (page) | Orders accepted while Postgres was unreachable wait in the Valkey spool for 5 min. | Fix Postgres first (`pg_isready`, PgBouncer, disk). The `intake-spool-replay` task writes them once `/readyz` is green. Then check `intake_spool_dead_letter_length`: see `IntakeDeadLetterNonEmpty`. |
+| `OutboxLag` (page, daytime) | The oldest pending outbox event is older than 5 min: side effects (CAPI, notifications, webhooks) are stalled. | Check the worker is up (`WorkerAbsent`), the `outbox-relay` queue on the Queues dashboard and the `outbox-sweeper` heartbeat. |
+| `WebhookBacklog` (page, daytime) | An inbound webhook has waited more than 5 min in `inbound-webhooks`: parcel statuses go stale. | Worker up? Then the queue's failures in Bull Board; a provider that answers `bad-signature` on the "Platform signals" dashboard means its secret changed. |
+| `QueueOldestWaitingCritical`, `QueueOldestWaitingBulk` (notify) | A critical queue waits over 5 min, a bulk one over 30 min (`queue` names it). | Worker concurrency and long-running jobs on the Queues dashboard; check the pool's failed set and the circuit breaker log lines. |
+| `FailedJobsGrowth` (notify) | More than 100 jobs failed in an hour in a pool. | A provider outage or a poison message: open the failed set in Bull Board, read the last error, fix or retry in bulk. |
+| `SchedulerStalled` (page) | `outbox-sweeper` or `job-reconciler` has not succeeded for 3 intervals. | No worker, or a stuck task lock (clears at its timeout): worker logs for `Scheduled task <id> failed`. |
+| `WorkerAbsent` (page) | No platform gauge from the worker for 10 min (the gauges come from the worker only). | Start or fix the worker container; nothing is lost, the backlog drains after. |
+| `ValkeyMemoryHigh` (notify), `ValkeyMemoryCritical` (page) | Valkey above 60 % (cache writes off) or 80 % (writes refused, queues stop). | Find what holds the memory: queue sizes on the Queues dashboard, the spool, big key sets (`MEMORY USAGE`); raise `maxmemory` only after that. |
+| `VisitorWritesShed` (notify) | Page views are dropped because Valkey is above half its `maxmemory`. | As above; analytics and live counts are incomplete until it falls. |
+| `PostgresConnectionsHigh` (notify) | Over 80 % of `max_connections`. | PgBouncer pool sizes (`docs/ops/capacity.md`) and long-held connections (`pg_stat_activity`). |
+| `PostgresDiskGrowthFast` (page) | The databases grew by 2 GiB in an hour. | Find the table (`pg_total_relation_size`), then the writer; `visitor_event`, `visitor_session` and `abandoned_checkout` first. |
+
+## Intake alerts
+
+Signals of the order submit (`POST /store/orders`, issue 507): panels "Order submits per minute by answer", "Order submit
+latency", "Honoured quote drift" and "Intake spool dead-letter" on "Is buying working?". `orders_intake_total{result}` has
+`accepted`, `held` (201), `mismatch`, `used` (409), `refused` (403), `spooled` (202) and `error` (any thrown fault, a 4xx included). The
+span `order_intake.submit` carries `result` only. `pricing_quote_mismatch_total` is something else: an order honoured at
+its token total although the history recompute differed.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `IntakeDeadLetterNonEmpty` (page) | An entry moved to the spool's dead-letter stream `{APP_ENV}:intake:spool:dead` (30 days): an order the buyer saw accepted (202) that was never written. | Read only the `dead` field of the entries (`XRANGE <key> - + COUNT 20` prints the whole entry, which holds the buyer's phone and address: never paste it). `unreadable` entries are a bug in the spool format; a token no hold can carry (`delivery_unresolved` and similar) is a store whose delivery was removed while Postgres was down. Contact the merchant with the entry's order details to enter it by hand from the dashboard, then `DEL` the stream once every entry is handled, or the alert keeps firing. File an issue for the cause. |
+| `IntakeQuoteMismatchRatio` (notify) | More than 1 % of submits over an hour answered 409 `QUOTE_MISMATCH` (at least 20 submits). | Prices, offers, delivery fees or stock changed under buyers: look at what the merchant edited in the last hour (a price import, a new offer). Many mismatches right after a deploy or key rotation point at quote token verification (`QUOTE_HMAC_*` ring). |
+| `IntakeRefusedSpike` (notify) | More than 5 % of submits over 30 min answered 403 (over a rate bucket and failed the gate). | The spam dashboard (hold reasons) and `spam_gate_decisions_total`: a flood from one source is fine (the gate is working); real buyers refused means a limit is too low (`intake-rate-limits.ts`) or a merchant rule is too wide. |
+| `IntakeLatencySlow` (notify) | The submit p95 has been over 600 ms (SLO) for 15 min. | Compare with the Postgres connections and lock waits (stock row locks under a flash sale, ADR 0009), then Turnstile latency (the verify call); the span `order_intake.submit` in traces shows the long ones. |
+| `CartQuoteLatencySlow` (notify) | The `cart-quote` route p95 has been over 250 ms (SLO) for 15 min. | Pricing reads: Postgres load first, then the offers and delivery tables; the p95 by route panel shows whether other routes are slow too. |
+
+## Platform alerts
+
+Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.json`) and the heartbeat panel of "Queues".
+
+| Alert | What it means | Do |
+|---|---|---|
+| `OutboxDeliveriesParked` (notify) | A consumer ended an outbox delivery `parked` in the last 15 min (`outbox_deliveries_total{result="parked"}`; `consumer` is on the dashboard). The event will not retry by itself. | Find `Outbox delivery <id>:<consumer> of business <id> parked (<code>)` in the worker logs: the code says why. A parked delivery is final: fix the cause, repair the affected data by hand and note it in the incident log. A consumer parking every event is a poisoned consumer: fix it before the backlog grows. |
+| `PartitionMaintenanceStalled` (notify) | `partition-maintenance` (daily 02:00 UTC) has not succeeded for 26 h. Partitions are not premade; inserts into the outbox and webhook tables fail when the last premade day ends (7 days). | Worker logs for `Scheduled task partition-maintenance failed` and the per-table lines; fix the cause (a migration lock, a role without `CREATE`); the task runs again at its next schedule. You have days, not hours, but do not wait. |
+| `RetentionPurgeStalled` (notify) | A purge that keeps buyer data to its retention missed two daily runs (`abandoned-checkout-purge`, `inbound-webhook-key-purge`; `account-token-purge` has no heartbeat yet, see its issue) or three 10 min runs (`visitor-session-purge`); `task` names it. Data stays past its policy. | Worker logs for the task id; the purges are safe to repeat and resume. If a table grew past its cap check the `PostgresDiskGrowthFast` signals too. |
+| `KekRotationStalled` (notify) | `tenant-secret-kek-rotation` (daily 03:30 UTC) has not succeeded for 26 h. Data keys are not re-wrapped under the current key; nothing breaks while the old key stays in the ring. | Worker logs for `Data key cannot be re-wrapped` and the task failure; do not retire the old key until a run succeeds ([Secret rotation](#secret-rotation)). |
+| `CollectionsReconcileStalled` (notify) | The nightly `collections-reconcile` (01:30 UTC) has not succeeded for 26 h; automatic collections may drift from the catalog. | Worker logs for `Store reconcile job dropped` and the task failure; the next successful run repairs the memberships. |
+| `VisitorFlushStalled` (notify) | `visitor-flush` (every 30 s) has not succeeded for 4 intervals: page views pile up in Valkey and `VisitorWritesShed` follows. | Worker up? Then Postgres and the flush task logs; the buffer is written on the next run. |
+| `StorefrontStoreRefusalsHigh` (notify) | More than one storefront call per second answered the empty 404 of a refused store for 10 min (`tenancy_store_refusals_total`). | After a deploy: the storefront and api disagree on the internal signature key (`kid`) or the store resolution broke, so every store reads 404. Compare the storefront's and api's signing keys, check an archived or renamed store, and the `tenancy.host_cache.*` and `tenancy.host_invalidation.*` log events. A scan from one source is harmless: check the edge firewall logs. |
+
+Signals without an alert yet: `rate_limit_decisions_total{policy,result}` (denied by policy, on the dashboard; a login
+lockout also logs `auth.login.locked` with `keyKind` only, no e-mail or address), `inbound_webhooks_total{provider,result}`
+(`bad-signature` per provider after a carrier changes its secret) and `job_reconciler_requeued_total{queue}`.
+
+## Order operations
+
+Signals of `plugins/order-ops` (issue 507, P4.S1 and P4.S3): dashboard `Order ops` (`ops/grafana/dashboards/order-ops.json`),
+alerts in the `cod-order-ops` group of `ops/alerts/rules.yml`. Metrics carry no business, store, order or phone label;
+the api and worker logs are JSON lines with an `event` name, holding codes and class names only: search them by event.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `OrderReadModelDrift` (notify) | The nightly check (`order-read-model-consistency`, 03:30 UTC) found `cod_order` rows whose status differs from their Vendure order. | The worker logs one `Read model drift` warning per order (first 100) with the two states. A move that committed in Vendure but not in the read model means the process hook failed: check `order_ops.transition` spans and recent deploys, then fix the rows by hand with a move through the API. Confirm the next night's run adds 0. |
+| `OrderEditRefusalSpike` (notify) | Over 30 % of edits refused or failed for 5 min (a stale total, `stale_409`, is not counted). | On the dashboard, "Edits by outcome" names the refusal code. `order-ops.edit-payment-locked`, `order-not-editable`: a state or payment rule, usually a real order state. `edit-variant-unavailable`, `order-out-of-stock`: stock or catalogue. `error` outcomes are `order_ops.edit.failed` lines with the error class: check Postgres and the pricing engine. |
+| `DashboardOrderRefusalSpike` (notify) | Over 30 % of dashboard creates and duplicates refused or failed for 5 min. | Same as edits, from `order_ops.placement.refused` / `.failed`. `order-total-changed` after a price change is normal; `idempotency-*` codes point at a client resending with another body. |
+| `PreConfirmCheckFailing` (notify) | A registered pre-confirm check threw: confirms are blocked until it stops. | The `order_ops.pre_confirm.failed` line names the check id and the error class. Fix or roll back the plugin that registers it. |
+
+Duplicate merges (P4.S5b, no alert): panel "Duplicate merges per minute by outcome" counts `order_ops_merges_total{outcome}`. `refused:order-ops.order-merge-no-twin` / `order-merge-not-pending` mean the twin moved or was merged first, normal; `stale_409` and `refused:order-ops.move-conflict` are a lost race the agent retries; `error` is an `order_ops.merge.failed` line with the error class: check Postgres and stock. A rise in refusals is a reason to add an alert.
+
+## Spam protection
+
+Signals of `plugins/spam` (issue 507): dashboard `Order ops` (`ops/grafana/dashboards/order-ops.json`), alerts in the
+`cod-spam` group of `ops/alerts/rules.yml`. Metrics carry no business, store, rule or phone label; the api logs do,
+as ids only: search the JSON `event` names below to find whose store is affected.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `SpamHoldRateSpike` (page, daytime) | Over 30 % of submits held for 30 min with traffic: real buyers may be held. | On the dashboard, find the reason that rose in "Hold reasons". `RULE`: a merchant rule; the recent holds' reasons (`intake_hold`) name its id and store, so ask that merchant to fix or switch it off. `JUNK_PHONE`, `DEVICE_VELOCITY`, `PHONE_VELOCITY`: a recent deploy changed a built-in check, roll back. `RATE_LIMIT_*`, `TURNSTILE_FAILED`: a flood or a Turnstile outage, check Cloudflare. Held orders stay 30 days; merchants release them with "Not spam". The 30 % line is a first guess: tune it to the measured normal share. |
+| `SpamVelocityStoreDown` (notify) | Over 10 % of submits weighed without device and phone velocity (`spam.velocity.unavailable`). Orders still flow; velocity holds are off. | Check Valkey (`/readyz`, `ValkeyMemory*`) and its latency: the gate waits 250 ms at most. Recovers by itself once Valkey answers. |
+| `SpamRulesReadFailing` (notify) | Stores' rules unread for 15 min (`spam.rules.unavailable`, with `errorClass`): submits are weighed without them. | Check Postgres and the api logs. A single store's rows that no longer read are `spam.rules.invalid_row` (skipped, not an outage): the merchant sees them flagged and deletes them. |
+| `SpamReleaseFailures` (notify) | "Not spam" threw more than twice in 15 min (`spam.release.failed`, with `holdId` and `errorClass`). A 404 or 409 is not a failure. | Find the error in Sentry by time; the hold stays held, so nothing is lost. |
+| `SpamTasksStalled` (notify) | `spam-daily-summary` (every 15 min) or `intake-hold-purge` (daily 04:15 UTC) has not succeeded on time. | Check the worker logs for `Scheduled task <id> failed`. A store whose summary fails is `spam.daily_summary.store_failed` and retried at the next run; it never fails the task, so watch the "Daily summaries" panel. |
+
+## Orders list and exports
+
+Signals of the orders list, bulk status change and export in `plugins/order-ops` (P4.S2): panels at the bottom of the
+dashboard `Order ops`, alerts in the `cod-order-list` group of `ops/alerts/rules.yml`. Metrics carry no business, store,
+order or phone label; the api and worker logs carry the export id, so search the JSON `event` names below. Logs never
+hold a search text, phone, name or address.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `OrderExportFailures` (notify) | More than 3 exports ended `failed` in 30 min (`order-export.failed`, with `errorCode` and `errorClass`). A filter over 20 000 orders is `too_many_rows`, the merchant's, and does not count. | Find `order-export.failed` in the logs and read `errorClass`: a storage error (`S3ServiceException`, `TimeoutError`) means Garage is unreachable or full (see [Garage](#garage): check the bucket and its keys); a database error means Postgres. Then read the export row: `select id, status, "errorCode", "rowCount", "updatedAt" from order_export_job where id = '<exportId>'`. A `running` row older than 30 min is failed `STALLED` by the reconciler, a `queued` one older than 2 min is re-enqueued. |
+| `OrderListSlow` (notify) | The p95 of list and tab-count reads has been over 300 ms for 15 min. | On the dashboard, see whether `list` or `counts` and `all` or `assigned` rose. Take the slow filter from a merchant report or the api's slow-query log, run `EXPLAIN (ANALYZE, BUFFERS)` on it (the P4.S2 evidence folder `docs/evidence/P4.S2/explain/` holds the expected plans), and look for a seq scan on `cod_order`: a missing index after a migration, or stale statistics (`ANALYZE cod_order`). Check Postgres load before blaming the query. |
+
+Re-running an export: the dashboard's "Export" button starts a new one with the same filters, so ask the merchant to
+repeat it. A `failed` row is never retried by hand; a queued one lost by a crashed worker stays `queued` until the
+reconciler re-enqueues it (2 min). `order-export.queued`, `order-export.done` and `order-export.failed` are the events
+of one export's life; the `order-bulk.done` and `order-list.refused` events carry counts and a refusal code only.
+
+## Order distribution
+
+Signals of `plugins/distribution` (P4.S4): the "Order distribution" row at the bottom of the dashboard `Order ops`,
+alerts in the `cod-distribution` group of `ops/alerts/rules.yml`. Metrics (`distribution_*`) carry no business, store,
+order or member label; the worker and api logs carry the order id and, for a failed reclaim, the business id. Events:
+`distribution.assigned`, `.unassigned-left` (with the count of members passed over per reason), `.reclaimed`,
+`.flagged`, `.reclaim.failed`, `.manual-assign.failed` and `.settings.invalid`; none holds a name, phone or address.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `DistributionReclaimStalled` (notify) | The `distribution-reclaim` task (every 5 min, all businesses) has not succeeded for 15 min, so stale orders are neither handed on nor flagged. It runs whatever the settings, so a business with reclaim off cannot cause it. | Check the worker is up (`WorkerAbsent`), then the worker logs for `Scheduled task distribution-reclaim failed` and `distribution.reclaim.failed` (`errorClass`, `code`): a database error means Postgres, a tenancy error the business directory. One failing business is logged and does not fail the task; the task fails only when the business list itself cannot be read. A stuck lock clears when its timeout (4 min) passes. The run is safe to repeat: the clock is recomputed from the data. |
+| `DistributionReclaimFailing` (notify) | More than 3 businesses or orders failed in reclaim runs within 30 min (`distribution_reclaims_total{outcome="failed"}`), while the task itself may still succeed: their stale orders are neither handed on nor flagged. A business whose settings no longer parse is skipped and counted in `distribution_settings_invalid_total`, never here. | Read the `distribution.reclaim.failed` lines: `codOrderId` null is a whole business (its settings or members could not be read), otherwise one order; `errorClass` and `code` name the fault. A database or lock error that repeats means Postgres; one class on every order is a code fault to fix forward. The run retries every 5 min by itself. |
+| `DistributionFlaggedRising` (notify) | More than 20 orders used up their hops in an hour (`distribution_reclaims_total{outcome="flagged"}`). | On the dashboard, see which outcomes rose and whether `none eligible` and member skips by `paused` or `at-limit` rose too: a team that is away or full. The `distribution.flagged` lines give the order and store ids; the merchant's manager is told by the P7.S3 notice. A rule that sends orders to people who cannot take them shows as `skips`; ask the merchant to review "Order distribution" in the dashboard. The 20 per hour line is a first guess: tune it to the measured normal. |
+
+Other signals worth a look when a merchant reports "orders are not assigned": `distribution_none_eligible_total` (nobody could
+take it, orders stay unassigned for the manager), `distribution_settings_invalid_total` (the stored settings no longer
+parse after a limit changed; the merchant's next save replaces them; the order stays unassigned) and the p95 of
+`distribution_assign_duration_seconds` (order placed to assignee written; a tail beyond a minute means the outbox
+consumer is behind, see `OutboxLag`).
+
+## Customers
+
+Signals of `plugins/customers` (P4.S7): panels at the bottom of dashboard `Order ops`, alerts in the `cod-customers`
+group of `ops/alerts/rules.yml`. Metrics carry outcomes only; the logs carry ids (business, customer, outbox, order),
+never a phone, name or address. The customers table is a projection: the ban itself lives in spam (`spam_block`), so
+a stale projection never lets a banned buyer order.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `CustomersProjectionFailing` (notify) | More than 5 projection deliveries threw in 15 min, for 15 min (`customers.projection.failed`, with `outboxId`, `topic`, `attempt`, `errorClass`). Lists and records go stale; the outbox retries each delivery. | Check Postgres (lock timeouts on `cod_customer`, pool) and the error class in Sentry. Once fixed, the retries catch up; anything parked (`customers.projection.parked`) or exhausted is repaired by the nightly rebuild, or run the `customers-rebuild` task by hand. |
+| `CustomersBlockCancelsFailing` (notify) | A block with "also cancel unshipped orders" could not cancel some orders (`customers.block.cancel_failed`, with `codOrderId` and `errorClass`). The ban stands. | Find the orders by id; tell the merchant to cancel them from the order page before they ship (an order that moved on is not cancellable, which is expected). |
+| `CustomersRebuildStalled` (notify) | The nightly `customers-rebuild` (02:30 UTC) has not succeeded for over 50 h. Counts drift from orders (edited phones, parked events). | Check the worker logs for `Scheduled task customers-rebuild failed` and `customers.rebuild.failed` (per business, `businessId`, `errorClass`); a single business failing does not fail the run (`customers_rebuild_businesses_total{outcome}` counts them). A platform too big for one run stops after 50 min and resumes after the last finished business the next night (`customers.rebuild.done` says `stopped: true`). |
+| `CustomersRebuildNeverFinishes` (notify) | Three or more nightly `customers-rebuild` runs in four days stopped at their 50 min budget and none reached the last business (`customers_rebuild_runs_total{outcome=stopped|complete}`). The businesses after the stop are not reconciled; the events keep counts current. | Usually Valkey lost the place (the run restarts from the first business each night): check Valkey and the key `{APP_ENV}:customers-rebuild:cursor`. Otherwise one business or the platform outgrew the budget: raise `CUSTOMER_REBUILD_BUDGET_MS` and the task timeout together, or shard the rebuild per business (D4931). |

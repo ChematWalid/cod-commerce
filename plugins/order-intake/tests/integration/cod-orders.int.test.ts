@@ -202,7 +202,7 @@ describe('codOrders lists the cod_order read model for merchants', () => {
 
     // Act
     const garbage = await failureOf(kit.codOrders({ after: 'not-a-cursor' }));
-    const unknownStatus = await failureOf(kit.codOrders({ status: 'Shipped' }));
+    const unknownStatus = await failureOf(kit.codOrders({ status: 'Lost' }));
 
     // Assert
     expect(garbage.codes).toEqual([USER_INPUT_ERROR]);

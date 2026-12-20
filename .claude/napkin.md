@@ -20,66 +20,70 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: run `git worktree add`, `git fetch`, `pnpm install` and repo-wide `find` in the background, or use `git ls-files` / `git grep` instead of `find` and recursive grep (the main checkout has huge `node_modules`).
 4. **[2026-11-29] Evidence runs read the worktree's HEAD and tree for their whole run, not only at build time**
    Do instead: never switch branches or edit tracked files in a worktree while `design.sh` (or any `ev_stack_up`) runs; pin it to the built commit (`git switch --detach <sha>`), or use a second worktree.
-5. **[2026-11-30] The stack lib kills `docker compose build` after 1500 s; a loaded host needs ~40 min**
-   Do instead: `scripts/evidence/design.sh` builds with `EV_BUILD_TIMEOUT_SECONDS` (default 5400), tags `evidence-<commit>`, then reuses it.
-6. **[2026-11-29] Host is often saturated (load 30+); heavy jobs collide across sessions**
-   Do instead: wrap stack/image runs in `flock -w 3600 /tmp/cod-heavy-jobs.lock timeout … bash …` and run them in the background.
-7. **[2026-11-30] Dashboard routes are store-scoped and register late**
-   Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows.
-8. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
+5. **[2026-11-29] Host is often saturated (load 30+); heavy jobs collide across sessions**
+   Do instead: wrap stack/image runs in `flock -w 3600 /tmp/cod-heavy-jobs.lock timeout … bash …` and run them in the background. Never run `pnpm test:arch` beside an e2e boot: its ESLint config-load hooks (30 s) and workspace scans time out; run it alone (`--fileParallelism=false` for a rerun of the failed files).
+6. **[2026-11-30] Dashboard routes are store-scoped and register late**
+   Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows. A dashboard `PageBlock` must be a direct child of `PageLayout`; wrapped in a component it renders nothing (P4.S4).
+7. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
-9. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
+   `the database system is in recovery mode` / `Connection terminated unexpectedly` in every suite = the test Postgres (`cod-postgres-1`) crashed and is fsyncing for minutes: poll `docker exec cod-postgres-1 pg_isready` and rerun, never debug the code.
+   Plugin integration suites all bind port 3050 and (via `withPartitionedSchemas`) one DB `e2e_partitioned_schema_ts`: run one at a time, wait on `ss -ltn | grep ':3050 '` (never `ps | grep vitest`: it matches your own wait loop). A suite failing in setup with `relation "zone" does not exist` (all tests skipped) is a shared-DB setup race: rerun it once before debugging.
+8. **[2026-11-30] `main` requires PR branches to be up to date; every merge by any session resets the others' CI (~25 min)**
    Do instead: agree a merge window with the coordinator, merge one PR at a time (`gh pr update-branch`, then squash only once all 32 checks are registered and green: at 30 the merge is still BLOCKED). Still BLOCKED with every check green: the ruleset wants each review thread resolved (Copilot opens some); list them with `gh api graphql` `reviewThreads`, fix or answer, then `resolveReviewThread`.
-10. **[2026-11-30] A PR stacked on another PR conflicts after the base is squash-merged**
-    Do instead: open independent PRs from `origin/main`; if stacked, `git merge origin/main` locally (never force-push), keep your side of the code, take `main`'s lockfile and re-run `pnpm install`. Never `gh pr merge --delete-branch` a base branch with open stacked PRs: GitHub closes them instead of retargeting.
+9. **[2026-12-04] Several agents committing in one worktree sweep each other's edits into their commits**
+   Do instead: each agent stages only its own paths (`git add <paths>` or `git commit --only <paths>`), never `git add -A`/`commit -a`; give UI and evidence agents separate files or a detached worktree. For a file both agents edited, stage only your hunks (`git diff <file>`, keep yours in a scratch patch, `git apply --cached`), then plain `git commit` after checking `git diff --cached --stat`. Never leave anything staged while another agent works (a `git rm` stages at once: `git restore --staged <path>` until your own commit), or their next commit takes it.
+   Evidence runs share one compose project (`cod-evidence`): run them from a detached worktree under `flock -w 3600 /tmp/cod-heavy-jobs.lock` and never `docker compose down` it outside that lock (P4.S2 killed P4.S3's run that way).
+10. **[2026-12-04] Typecheck and tests pass but the Docker image build fails: they resolve sibling plugins through `@cod/source` (source), the build through `dist/*.d.ts`**
+    Do instead: a `declare module` augmentation (e.g. Vendure `CustomOrderStates`) must sit in a file the entry `index.ts` re-exports, or packages built against `dist` never see it; before a PR run `pnpm --filter "@cod/server..." run build` once when a plugin consumes another plugin's types. The same gap hides a Nest boot fault: a function-typed or defaulted constructor parameter has no provider in the built server, but vitest emits no parameter metadata and passes (P4.S4); register such a class with `useValue`/a factory and boot the built `dist` once.
 
 ## Shell & Command Reliability
 
-1. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du` to other tools; `--include=*.ts` globs fail in zsh**
-   Do instead: write `command grep`, `command sed -n`, `command cat`, `git grep -l -e … -- <paths>`, or put the logic in a `bash` script.
-2. **[2026-11-29] The host default Node is 26; the repo needs 24**
+1. **[2026-12-20] Plugin integration tests need a free Postgres and Valkey; the shared `cod-postgres-1`/`cod-valkey-1` are often stopped for weeks or busy**
+   Do instead: start throwaway `postgres`/`valkey` containers on free ports with unique names, point the DB/Redis env at them, run one integration file at a time, remove them at the end; never touch `cod-evidence` or other lanes' stacks. The evidence image build can exceed the old 1500 s limit (now 3000 s in `p3-s4-stack.sh`).
+   On a loaded host (load 15+) the intake suite's `BOOT_TIMEOUT_MS = 120_000` (`order-intake-http-kit.ts`) times out in `beforeAll` (all tests skipped; `--hookTimeout` does not override it): raise it locally for the run and never commit that (2026-12-20). An integration order meant to hold two product offers needs `combinesWith: { product: true }` on both, or only the better one applies (D2411).
+2. **[2026-12-19] Evidence agents tear down or queue the shared `cod-evidence` stack outside the heavy lock; a stray `compose down` killed another lane's run, and two queued copies of one script ran twice**
+   Do instead: every `docker compose` on `cod-evidence` (up, down, restart) runs only inside `flock -w 3600 /tmp/cod-heavy-jobs.lock`; before queueing check `ps -eo pid,cmd | grep <script>`; kill a duplicate waiter by its pid.
+3. **[2026-12-19] A fresh worktree resolves `plugins/order-ops` only after `pnpm install --frozen-lockfile`; the install can delete tracked fixtures under `packages/config/tests/fixtures/arch/node_modules`**
+   Do instead: install once in the background, then `git checkout -- packages/config/tests/fixtures/arch` and check `git status` shows no deletions before committing. Adding dashboard deps (`@lingui/react`, `@vendure/dashboard`, `react`) to a plugin's `package.json` needs a non-frozen `pnpm install --offline`, which also rewrites unrelated peer suffixes in `pnpm-lock.yaml` (`@babel/core`, eslint resolver): `git checkout pnpm-lock.yaml` and hand-add only that plugin's importer entries, copied from `plugins/spam`.
+4. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du`, `ps` to other tools; `--include=*.ts` globs fail in zsh; zsh never word-splits `$FILES` (eslint got one 38-line "file"); a zsh variable named `path` IS `$PATH` (`read ... path` wipes PATH mid-loop)**
+   Do instead: write `command grep`, `command sed -n`, `command cat`, `command ps`, `git grep -l -e … -- <paths>`, pipe file lists through `xargs`, or put the logic in a `bash` script. In a plugin run `pnpm test <path>` (no `--`: with it vitest ignores the path and runs the whole suite), not bare `pnpm exec vitest run` (in distribution it hung 6+ min once; `pnpm test`, which passes `--configLoader runner`, finished in 35 s, 2026-12-20). Never name a variable `path`.
+5. **[2026-11-29] The host default Node is 26; the repo needs 24**
    Do instead: start every shell with `export PATH="$HOME/.mise/installs/node/24.22.1/bin:$PATH"`.
-3. **[2026-11-29] In zsh the variable `path` IS `$PATH` (tied array): `read ... path` wipes PATH mid-loop**
-   Do instead: write loops to a `.sh` file and run it with `bash`, or never name a variable `path`.
-4. **[2026-11-29] `gh` outside a git repo fails ("not a git repository")**
-   Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad.
-5. **[2026-11-29] A Python helper named `build.py` is shadowed by the installed `build` package**
-   Do instead: give scratch modules unique names (`auditlib.py`) and run `python3 -I`.
-6. **[2026-11-29] `git fetch` can fail once with "Could not resolve host: github.com"**
-   Do instead: retry once; DNS recovers within seconds (`getent hosts github.com` to check).
-7. **[2026-11-30] `curl … | grep -q` under `set -o pipefail` fails even on a match (curl exits 23 when grep closes the pipe)**
-   Do instead: `page=$(curl -fsS … || true)` then `[[ "$page" == *needle* ]]`.
+6. **[2026-12-04] A fresh worktree has no `apps/server/.env`: integration tests throw for `QUOTE_HMAC_*` / `DATABASE_URL_DIRECT`**
+   Do instead: `set -a; . /mnt/drive3/Coding/commerce/cod-commerce/apps/server/.env; set +a` before `pnpm test:integration` (never copy or print the values).
+7. **[2026-12-04] A running `vitest` transforms source lazily: an edit made during its multi-minute boot is what it tests**
+   Do instead: to watch a test fail first, wait for that run to end before editing the code under test; a test DB name in use by another session fails the whole file ("being accessed by other users"), so rerun later.
 8. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
    Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
-9. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
+9. **[2026-11-29] `gh` outside a git repo fails ("not a git repository")**
+   Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad.
+10. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
    Do instead: keep the evidence stack's api up, run `apps/server` `vite dev` with the Dockerfile's build-stage
    placeholder env plus `TZ=UTC`, `API_PORT` pointing at a tiny same-origin proxy (`/dashboard` → vite, rest → api
    :23100; the api's CORS refuses the vite origin), and shoot with Playwright. First page load takes ~1 min.
-10. **[2026-11-30] `design.sh up` in a fresh worktree fails after the ~5-min image build: no `.env`, then "shared package is not built"**
-    Do instead: before `design.sh`, run `cp .env.example .env`, `pnpm install --frozen-lockfile --prefer-offline` and `pnpm --filter @cod/shared build` in that worktree.
 
 ## Domain Behavior Guardrails
 
-1. **[2026-11-29] The repo is `commerce/cod-commerce`, not `commerce/`**
-   Do instead: `cd /mnt/drive3/Coding/commerce/cod-commerce`; worktrees go in `/mnt/drive3/Coding/commerce/cod-worktrees/`.
-2. **[2026-11-29] Frontends hold no business rules (ADR 0017)**
-   Do instead: put pricing, validation and eligibility logic in plugins behind APIs; the storefront and dashboards only render.
+1. **[2026-12-04] Vendure's `OrderService` finds an order (and checks its stock) on `ctx`'s channel only; `@requirePermission` checks the active channel only**
+   Do instead: for an action on a store's order, go through order-ops `ActionStores` (stores holding the permission **and** `orders.view`, assigned-only without `orders.view-all`, D4117), read the order within that reach (404 otherwise), and run Vendure on `ctx.copy(storeChannel)`, which keeps the transaction. Every order flow takes its row locks through `inOrderLockOrder` (`@cod/shared`, D4967): order rows, counters, stock. Prove a lock order deterministically, not with a `Promise.all` race (10 rounds missed it): hold one side's first lock in a `rawConnection.createQueryRunner()` transaction, wait for a `Lock` wait in `pg_stat_activity`, then take the second lock (2026-12-20).
+2. **[2026-12-04] Arabic dashboard lists scramble `+213…` numbers, device keys and "name · date" runs; `break-words` never lowers a table cell's min-content**
+   Do instead: wrap every phone, key and code in the shell's `LtrRun`, and isolate buyer names with `<bdi>`, in tables, cards and settings lists alike; use `[overflow-wrap:anywhere]` for names in phone table cells and measure with `table.style.width = 'min-content'` per column when a table overflows.
 3. **[2026-11-29] Storefront theme is data (`ThemeTokens` in packages/shared), rendered to CSS vars by `render-page.tsx`**
    Do instead: read `--color-*` tokens in CSS, never hex literals; derived colours via `color-mix()` in the storefront token stylesheet (DESIGN.md §1); `--color-on-primary` comes from the renderer; new token fields must be optional (`z.strictObject`), so stored themes still parse.
 4. **[2026-11-29] Dashboard theme goes through `vendureDashboardPlugin({ theme })`, file `*.vite.ts`**
-   Do instead: edit `apps/server/src/config/dashboard-theme.vite.ts`; `*.vite.ts` is excluded from the server build. Plugin CSS uses `var(--radius-*)` and the shell's shared rules, never copies. `dashboard-styles.test.ts` reads any `#123`-like text in `plugins/*/dashboard` (even an issue number in a comment) as a colour literal: cite issues outside dashboard files.
-5. **[2026-11-30] A store page's `<html lang>` is always the platform's `ar` on the server (D3221); the store language is on `<div class="locale-root" lang=…>`**
-   Do instead: check `<div lang="xx"` in served HTML, never `<html lang>`; evidence shots of one store per language use `design.sh store-shots`.
-6. **[2026-11-30] Worker `timeout exceeded when trying to connect` = pool smaller than the jobs holding transactions (#482)**
-   Do instead: never hard-code a worker `DB_POOL_MAX`; it derives from `concurrentJobsOf(WORKER_POOL)` in `packages/shared/src/queues.ts`. A job that holds a transaction must not read on a second pooled connection (D2282, #485).
-7. **[2026-11-29] Storefront CSS tests match exact selector lists**
-   Do instead: keep `.cod-form input,\n.cod-form select,\n.cod-form textarea`, `.button:disabled`, `.cart-line`, `.discount-code*` selectors as they are when restyling.
+   Do instead: edit `apps/server/src/config/dashboard-theme.vite.ts`; `*.vite.ts` is excluded from the server build. Plugin CSS uses `var(--radius-*)` and the shell's shared rules, never copies. `dashboard-styles.test.ts` reads any `#123`-like text in `plugins/*/dashboard` (even an issue number in a comment) as a colour literal: cite issues outside dashboard files. The style gate also flags a bare colour-name literal such as `'gray'`: put it in a named constant (`DEFAULT_STATUS_COLOR`). The dashboard i18n scan reads a dotted class like `mt-0.5` as a message id: use `mt-1` or a non-dotted class.
+5. **[2026-11-30] Worker `timeout exceeded when trying to connect` = pool smaller than the jobs holding transactions (#482)**
+   Do instead: never hard-code a worker `DB_POOL_MAX`; it derives from `concurrentJobsOf(WORKER_POOL)` in `packages/shared/src/queues.ts`. A job that holds a transaction must not read on a second pooled connection (D2282, #485), nor `Promise.all` reads on its one client: pg warns "client.query() when the client is already executing a query" (removed in pg 9); await them one by one (2026-12-20, team's assignable-members reader).
+6. **[2026-12-05] New OTel metrics, alerts and Grafana dashboards are cross-checked by `packages/config/tests/ops-observability.test.ts`**
+   Do instead: add each new metric to `EXTERNAL_METRICS` in `packages/config/tests/ops-metrics.ts` (name, unit, kind) and a new dashboard file to its `DASHBOARD_FILES`; give histograms `advice.explicitBucketBoundaries` in seconds (OTel's default buckets are ms-sized); prove rules with `bash scripts/ops/alerts-check.sh` (pulls the pinned promtool image, no host install). A plugin that adds a counter declares `@opentelemetry/api` 1.9.1 itself (hand-add its three importer lines to `pnpm-lock.yaml`, then `pnpm install --frozen-lockfile`), and the platform gauge spec in `otel-gauge-exporter.ts` must stay on one line (the test reads it with a regex); `@vercel/otel` exports no storefront metrics without `metricReaders` (2026-12-20).
 7. **[2026-11-30] The COD form's Confirm is always enabled (#454); a tap before the chosen method's signed quote is held does nothing**
    Do instead: in browser tests wait for a signed `cart-quote` answer naming the commune (and the checked method) before clicking Confirm, never for `isEnabled()`.
-8. **[2026-11-30] `break-words` (`overflow-wrap: break-word`) never lowers a table cell's min-content; one long word widens a phone table**
-   Do instead: use `[overflow-wrap:anywhere]` for names in phone table cells; measure with `table.style.width = 'min-content'` per column when a table overflows.
-9. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl`; `[dir='rtl'] …` CSS matches French and English stores too**
-   Do instead: write `.thing:dir(rtl)`, which reads the store's own `dir` on the locale root.
+8. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl` and `<html lang>` its `ar` (D3221); `[dir='rtl'] …` CSS matches French and English stores too**
+   Do instead: write `.thing:dir(rtl)`, which reads the store's own `dir` on the locale root; check `<div lang="xx"` in served HTML, never `<html lang>`; evidence shots of one store per language use `design.sh store-shots`.
+9. **[2026-12-04] Hand-written migrations drift; `migration:generate` needs a DB at HEAD's schema**
+    Do instead: from `apps/server`, a throwaway script `createDatabase(name)` (tests/e2e/support/test-database) → `runMigrations(buildVendureConfig(env,'migrate'))` → `generateMigration` + `normalizeGeneratedMigration`, then re-run to see "No changes". A unique `@Index(['businessId'])` on a `TenantEntity` collides with its inherited plain index name: give it an explicit name. An index on a hot table goes in its own migration with `transaction = false` + `CONCURRENTLY` (ADR 0016 §5), but its `down` stays plain: TypeORM's undo always wraps `down` in a transaction.
+10. **[2026-12-19] Vendure owns the table name `customer`; `pnpm migration:generate` fails at HEAD (`packages/shared` does not load under ts-node)**
+   Do instead: name plugin tables `cod_<thing>`; generate migrations through a throwaway vitest test against your own Postgres, then rerun to see "No changes".
 
 ## User Directives
 

@@ -40,6 +40,7 @@ Brief format: [_session-template.md](_session-template.md). Rules: [CONTRIBUTING
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P4.S1-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff notes of P3.S4a (the minimal `Pending` process to extend, `cod_order` read model), P1.S6 (outbox, partition helper), P1.S3 (permissions: confirm, cancel, schedule, comment, give discount); ADR 0009 (order lifecycle on Vendure: states vs custom statuses, payment/fulfillment handling, §8 read model, §9 events), ADR 0016 (outbox, partitioning)
 - `docs/architecture/system-design.md` §2.6 (dashboard confirm → dispatch), §5 (data)
 - `docs/research/second-pass.md` → "Other order actions (performed)" (full action/API table and per-state menu), "Status settings (performed)", "Storefront order → delivered" steps 4–5
@@ -124,6 +125,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P4.S2-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff notes of P4.S1 (statuses, actions, read model), P3.S4a (attribution fields, `cod_order`, `order_counter`); ADR 0016 §4 (list indexes, keyset pagination)
 - `docs/research/dashboard-captures.md` → "Orders `/orders`" (buttons, tabs, filters, columns, export and Change Status dialogs)
 - `docs/research/data-model.md` → "Order (dashboard)" (list response and `pagination{}` shape)
@@ -209,6 +211,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P4.S3-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff notes of P4.S1, P2.S5 (offers), P2.S4 (`PricingService.quote()` / `repriceOrder()`), P3.S1 (shipping quote); ADR 0004 (re-pricing an existing Vendure order to quote-exact totals)
 - `docs/research/dashboard-captures.md` → "Create order `/orders/create`", "Order detail `/orders/:orderId`"
 - `docs/research/second-pass.md` → "Storefront order → delivered" step 4 (offers panel, audit diff "Total 5,700 → 9,620; Items ×1 → ×2"), "Other order actions" (per-state More-actions menu, duplicate prefill banner)
@@ -289,6 +292,7 @@ link and stop without merging.
 - `docs/research/dashboard-captures.md` → "Team `/team`" (Order distribution tab: modes, "When is an order taken back?", Exceptions)
 - `docs/research/api-surface.md` → "Orders" (`/orders/assignee`, `/orders/assignment-settings`, `/assignment-settings/summary`, `/orders/assignment-rules`, `/assignment-rules/:id`, `/assignment-rules/reorder`, `/employees/order-managers`)
 - `docs/research/data-model.md` → "Order" (`assignee`), `docs/research/second-pass.md` → order record fields `assignmentHops`, `assignmentFlagged`, `assignmentEvents`, `lastTouchedAt/ById`
+- docs/roadmap/plans/P4.S4-plan.md (executable plan)
 
 **High-level plan**
 1. Entities and shared types: `AssignmentSettings` (mode, reclaimMinutes, workingHours, maxHops), `AssignmentRule` (ordered; conditions wilaya/source/total-above; target members), `AssignmentEvent`, product `orderManagers` link → commit `feat(distribution): assignment entities`
@@ -360,6 +364,7 @@ link and stop without merging.
 - Ban / unban by phone or device — `/orders/ban`, `/orders/unban` (**endpoints and block list here**; customer UI, cancel-unshipped and `isBanned` projection in P4.S7, which ticks the row)
 
 **Read first**
+- docs/roadmap/plans/P4.S5-plan.md (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoff notes of P3.S4a (`SpamGate` hook, deviceId, formMs), P4.S1 if merged (mark-spam, `DeviceTrusted` event); if P4.S1 is not merged yet, subscribe to the event name from `packages/shared/src/events/` and leave the "trust from an order" button for P4.S1's menu
 - `docs/research/api-surface.md` → "Orders" (`/orders/ban`, `/orders/unban`), `docs/research/second-pass.md` → "Customers (with data)" (block reasons wording)
@@ -440,6 +445,7 @@ link and stop without merging.
 - `docs/research/data-model.md` → "Spam rules" (limits, all fields with ops and value types, thresholds, built-in reasons)
 - `docs/research/dashboard-captures.md` → "Store settings → Spam protection" ("Your rules" + "Start from a ready-made rule" → `/settings/spam-rules/new?template&store`)
 - `docs/research/api-surface.md` → "Customers & spam" (`/spam/rules`, `/spam/rules/schema`)
+- docs/roadmap/plans/P4.S6-plan.md (executable plan)
 
 **High-level plan**
 1. Shared schema module: fields, groups, ops, value types and limits exactly as in data-model.md (`maxRules 25`, `maxConditions 10`, `maxListValues 500`, `nameMax 60`, …) + zod validators → commit `feat(spam): rule schema and limits`
@@ -514,6 +520,7 @@ link and stop without merging.
 - `docs/research/dashboard-captures.md` → "Customers `/orders/customers`"
 - `docs/research/data-model.md` → "Order (dashboard)" (`orderClient.isBanned`, `banReason`)
 - `docs/research/api-surface.md` → "Customers & spam" (`/customers`, `/customers/export`), "Orders" (`/orders/ban`, `/orders/unban`, `/orders/client-history`)
+- docs/roadmap/plans/P4.S7-plan.md (executable plan)
 
 **High-level plan**
 1. Customer model: `Customer` keyed by (businessId, E.164 phone) maintained from orders (name, wilaya/commune, first/last order, counters, `internalNote`, `isBanned`, `banReason`, `bannedAt`, `bannedBy`); backfill from existing orders; update on order events → commit `feat(customers): customer entity and projection`
@@ -559,3 +566,17 @@ link and stop without merging.
 ```
 
 **Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P4.S7.md` → commit → push → `gh pr create` → report PR link → stop.
+
+---
+
+## P4.S5b — Duplicate order merge
+
+Split out of P4.S5 (D4513). Issue 493. Branch `feat/p4-s5b-duplicate-merge`. Needs P4.S1, P4.S3, P4.S5 merged.
+
+**Read first**
+- docs/roadmap/plans/P4.S5b-plan.md (executable plan)
+- docs/roadmap/handoff/P4.S1.md, P4.S3.md, P4.S5.md
+
+**Build:** merge a duplicate-flagged pending order with its oldest twin: the older keeps its number and gains the other's lines (quantities added), totals and delivery re-priced through the P4.S3 edit service, the newer is cancelled and linked, one audit entry; REST `POST /orders/:id/merge` and a merge action on flagged list rows. Owner is order-ops (D4800 amends D4512).
+
+**Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P4.S5b.md` → commit → push → `gh pr create` → report PR link → stop.

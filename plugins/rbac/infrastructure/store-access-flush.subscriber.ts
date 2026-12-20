@@ -30,7 +30,13 @@ export class StoreAccessFlushSubscriber implements OnApplicationBootstrap {
       });
       await this.flusher.flushAdministrators(administratorIds);
     } catch (error: unknown) {
-      Logger.error(`Could not flush all-stores members of a business: ${String(error)}`, LOG_CONTEXT);
+      Logger.error(
+        JSON.stringify({
+          event: 'rbac.store_access.flush_failed',
+          errorClass: error instanceof Error ? error.name : typeof error,
+        }),
+        LOG_CONTEXT,
+      );
     }
   }
 }

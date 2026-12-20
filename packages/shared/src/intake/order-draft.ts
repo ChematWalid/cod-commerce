@@ -9,6 +9,7 @@ import {
   BUYER_NOTE_MAX,
   FBP_MAX_LENGTH,
   ORDER_TIMING_MAX_MS,
+  USER_AGENT_MAX_LENGTH,
 } from '../storefront/checkout-constants';
 import { ATTRIBUTION_FIELD_MAX, TURNSTILE_TOKEN_MAX, TURNSTILE_TOKEN_PATTERN } from './constants';
 import { lenientIntakeText, safeIntakeText } from './safe-text';
@@ -94,6 +95,8 @@ export const publicOrderDraftSchema = z.object({
   orderItems: draftLinesSchema,
   attribution: optionalAttributionSchema,
   turnstileToken: turnstileTokenSchema,
+  /** The request `User-Agent` the storefront relay writes over any client value (D4502); a bad one is dropped. */
+  userAgent: safeIntakeText(USER_AGENT_MAX_LENGTH).optional().catch(undefined),
 });
 
 /** An order draft as a client writes it. */

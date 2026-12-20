@@ -1,0 +1,13 @@
+{
+  "error": {
+    "distribution-invalid-input": "بعض البيانات غير صالحة.",
+    "distribution-reclaim-exceeds-week": "مدة الاسترجاع أطول من ساعات العمل في أسبوع كامل.",
+    "distribution-assignment-rule-not-found": "القاعدة غير موجودة.",
+    "distribution-assignment-rule-limit": "بلغت الحد الأقصى لعدد القواعد.",
+    "distribution-assignment-rule-order-mismatch": "تغيّرت القواعد في الأثناء. أعد التحميل وحاول مجددًا.",
+    "distribution-assignment-target-unknown": "اختر أعضاء نشطين من فريقك.",
+    "distribution-assignment-store-unknown": "اختر متاجر تابعة لنشاطك.",
+    "distribution-assignee-not-eligible": "اختر عضوًا نشطًا من فريقك.",
+    "distribution-assignment-settings-invalid": "إعدادات التوزيع المحفوظة لم تعد صالحة. راجعها واحفظها من جديد."
+  }
+}

@@ -105,6 +105,7 @@
   "checkout.error.address.length": "This address is too long",
   "checkout.error.note.length": "This note is too long",
   "success.title": "Thank you, your order is placed",
+  "success.receivedTitle": "Thank you, we have received your order",
   "success.body": "We will call you soon to confirm the delivery.",
   "success.received": "We have received your order. Its confirmation will follow shortly.",
   "success.orderNumber": "Order number: {number}",

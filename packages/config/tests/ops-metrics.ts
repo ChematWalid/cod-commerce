@@ -9,7 +9,22 @@ export type OtlpKind = 'gauge' | 'counter' | 'updown' | 'histogram';
 
 /** Where an emitted metric comes from, so the test can prove it exists. */
 export type MetricSource =
-  'instrumentation-http' | 'runtime-node' | 'redis' | 'postgresql' | 'httpcheck' | 'order-intake';
+  | 'instrumentation-http'
+  | 'runtime-node'
+  | 'redis'
+  | 'postgresql'
+  | 'httpcheck'
+  | 'order-intake'
+  | 'spam'
+  | 'order-ops'
+  | 'distribution'
+  | 'customers'
+  | 'platform-webhooks'
+  | 'platform-outbox'
+  | 'platform-jobs'
+  | 'rate-limit'
+  | 'rbac'
+  | 'tenancy';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -47,6 +62,73 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'httpcheck', name: 'httpcheck.error', unit: '{error}', kind: 'updown' },
   // Counters the order intake creates on the platform meter (plugins/order-intake/domain/visitor-constants.ts, #356).
   { source: 'order-intake', name: 'visitor_events_dropped_total', unit: '{event}', kind: 'counter' },
+  // The submit path and the honoured-drift counter (plugins/order-intake/domain/constants.ts, P4 phase-end S1, issue 507).
+  { source: 'order-intake', name: 'orders_intake_total', unit: '', kind: 'counter' },
+  { source: 'order-intake', name: 'order_intake_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'order-intake', name: 'pricing_quote_mismatch_total', unit: '', kind: 'counter' },
+  // The order flows on the platform meter (plugins/order-ops/domain/signals/constants.ts `ORDER_OPS_METRICS`, issue 507)
+  // and the nightly consistency counter (plugins/order-ops/domain/constants.ts).
+  { source: 'order-ops', name: 'order_read_model_drift_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_edits_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_reprices_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_edit_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'order-ops', name: 'order_ops_reprice_drift_dzd', unit: '', kind: 'histogram' },
+  { source: 'order-ops', name: 'order_ops_upsell_options_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_upsell_switches_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_manual_discounts_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_merges_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_dashboard_orders_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_placement_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'order-ops', name: 'order_ops_transitions_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_confirms_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_cancels_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_restores_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_order_uses_moved_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_restores_refused_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_pre_confirm_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_action_duration_seconds', unit: 's', kind: 'histogram' },
+  // The spam signals on the platform meter (plugins/spam/domain/constants.ts `SPAM_METRICS`, issue 507).
+  { source: 'spam', name: 'spam_gate_decisions_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_hold_reasons_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_gate_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'spam', name: 'spam_rule_matches_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_rules_invalid_rows_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_rules_unavailable_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_velocity_unavailable_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_backtests_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_backtest_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'spam', name: 'spam_hold_releases_total', unit: '', kind: 'counter' },
+  { source: 'spam', name: 'spam_daily_summary_stores_total', unit: '', kind: 'counter' },
+  // The customers signals on the platform meter (plugins/customers/domain/constants.ts `CUSTOMERS_METRICS`, P4.S7).
+  { source: 'customers', name: 'customers_projection_events_total', unit: '', kind: 'counter' },
+  { source: 'customers', name: 'customers_block_total', unit: '', kind: 'counter' },
+  { source: 'customers', name: 'customers_block_cancels_total', unit: '', kind: 'counter' },
+  { source: 'customers', name: 'customers_rebuild_businesses_total', unit: '', kind: 'counter' },
+  { source: 'customers', name: 'customers_rebuild_runs_total', unit: '', kind: 'counter' },
+  // The orders list, export and bulk signals on the platform meter (plugins/order-ops/domain/constants.ts `ORDER_OPS_METRICS`, P4.S2).
+  { source: 'order-ops', name: 'order_list_query_duration', unit: 's', kind: 'histogram' },
+  { source: 'order-ops', name: 'order_export_duration', unit: 's', kind: 'histogram' },
+  { source: 'order-ops', name: 'order_export_jobs_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_bulk_actions_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_standings_failed_total', unit: '', kind: 'counter' },
+  // The order distribution signals on the platform meter (plugins/distribution/domain/constants.ts `DISTRIBUTION_METRICS`, P4.S4).
+  { source: 'distribution', name: 'distribution_assignments_total', unit: '', kind: 'counter' },
+  { source: 'distribution', name: 'distribution_none_eligible_total', unit: '', kind: 'counter' },
+  { source: 'distribution', name: 'distribution_member_skips_total', unit: '', kind: 'counter' },
+  { source: 'distribution', name: 'distribution_assign_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'distribution', name: 'distribution_manual_items_total', unit: '', kind: 'counter' },
+  { source: 'distribution', name: 'distribution_reclaims_total', unit: '', kind: 'counter' },
+  { source: 'distribution', name: 'distribution_reclaim_run_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'distribution', name: 'distribution_settings_invalid_total', unit: '', kind: 'counter' },
+  // The P1-P3 platform counters of the phase-end gap fixes (P4 phase-end S3-S7), all on the platform meter.
+  { source: 'platform-webhooks', name: 'inbound_webhooks_total', unit: '', kind: 'counter' },
+  { source: 'platform-outbox', name: 'outbox_deliveries_total', unit: '', kind: 'counter' },
+  { source: 'platform-jobs', name: 'job_reconciler_requeued_total', unit: '', kind: 'counter' },
+  { source: 'platform-jobs', name: 'job_reconciler_exhausted_total', unit: '', kind: 'counter' },
+  { source: 'rate-limit', name: 'rate_limit_decisions_total', unit: '', kind: 'counter' },
+  { source: 'tenancy', name: 'tenancy_store_refusals_total', unit: '', kind: 'counter' },
+  // The CSRF guard's refusals on the platform meter (plugins/rbac/domain/constants.ts, D4981).
+  { source: 'rbac', name: 'api_json_required_refused_total', unit: '', kind: 'counter' },
 ];
 
 /** OTLP units the Prometheus translation spells out; `{…}` annotations are dropped. */

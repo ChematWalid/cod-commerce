@@ -177,6 +177,7 @@ describe('plugin layer boundaries', () => {
         'bad/infrastructure/uses-provisioning-entry.ts',
         'bad/infrastructure/uses-tests.ts',
         'bad/tests-leak.plugin.ts',
+        'bad/tests/unit/uses-intake-kit.ts',
       ].sort(),
     );
   });

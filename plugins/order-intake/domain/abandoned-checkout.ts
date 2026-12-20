@@ -8,14 +8,21 @@ import { ORDER_INTAKE_ERROR_CODES } from './constants';
  * transaction that places the buyer's order. Items only: the client's totals are never stored (ADR 0017).
  */
 
-/** The states of an abandoned checkout row; `converted` is final (a re-send never reopens it). */
-export const ABANDONED_STATUSES = ['abandoned', 'converted'] as const;
+/**
+ * The states of an abandoned checkout row; `converted` is final (a re-send never reopens it). `on_hold` is a buyer
+ * whose submit the spam review holds (#342, D4509): off the abandoned list, converted on release, `abandoned` again
+ * on discard.
+ */
+export const ABANDONED_STATUSES = ['abandoned', 'on_hold', 'converted'] as const;
 
 /** One of the {@link ABANDONED_STATUSES}. */
 export type AbandonedStatus = (typeof ABANDONED_STATUSES)[number];
 
 /** The status of a row the storefront wrote and no order has converted yet. */
 export const ABANDONED_STATUS = 'abandoned' as const satisfies AbandonedStatus;
+
+/** The status of a row whose buyer's submit is held for the spam review (#342). */
+export const ON_HOLD_STATUS = 'on_hold' as const satisfies AbandonedStatus;
 
 /** The status of a row whose buyer placed an order from the same device and phone. */
 export const CONVERTED_STATUS = 'converted' as const satisfies AbandonedStatus;
@@ -49,6 +56,9 @@ export interface AbandonedConversion {
   readonly codOrderId: string;
   readonly at: Date;
 }
+
+/** The buyer a row is keyed by in its store: the device and the phone (E.164). */
+export type AbandonedBuyer = Pick<AbandonedCapture, 'deviceId' | 'phoneE164'>;
 
 /** A row of the merchant list (D3419): the buyer's form as last sent; never the device or the ad cookie. */
 export interface AbandonedListItem {

@@ -1,5 +1,7 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { PublicOrderDraft, QuoteRequestInput } from '@cod/shared';
 import { acceptedAnswerOf } from '../domain/accepted-answer';
+import { TWIN_CLAIM_POLL_MS, TWIN_CLAIM_WAIT_MS } from '../domain/constants';
 import { isConnectionFault } from '../domain/connection-fault';
 import type {
   IntakeClaim,
@@ -10,7 +12,7 @@ import type {
   VerifiedQuoteToken,
 } from '../domain/intake';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
-import type { ReplayGuardPort } from '../domain/ports/intake-effects.port';
+import type { InFlightMarkerPort, ReplayGuardPort } from '../domain/ports/intake-effects.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { replaysClaim } from '../domain/replay';
@@ -20,6 +22,7 @@ export interface IntakeClaimsPorts {
   readonly pricing: IntakePricingPort;
   readonly orders: CodOrderStore;
   readonly replay: ReplayGuardPort;
+  readonly inflight: InFlightMarkerPort;
 }
 
 /**
@@ -65,6 +68,35 @@ export class IntakeClaims {
     if (verified === null) return { kind: 'used' };
     const answer = acceptedAnswerOf({ id: claim.id, track: claim.orderNumber, token: verified, draft: submit.draft });
     return { kind: 'accepted', answer };
+  }
+
+  /** Runs `work` with the submit counted in flight (#334, D4508), counted out however it ends; a replay is not counted. */
+  async inFlight(submit: Submit, work: () => Promise<IntakeResult>): Promise<IntakeResult> {
+    if (submit.replay !== undefined) return work();
+    const { quoteHash, draft } = submit;
+    await this.ports.inflight.enter(quoteHash, draft.deviceId);
+    try {
+      return await work();
+    } finally {
+      await this.ports.inflight.leave(quoteHash, draft.deviceId);
+    }
+  }
+
+  /**
+   * The claim of the submit's in-flight twin (#334, D4508), for a copy the screening would hold: waits up to
+   * {@link TWIN_CLAIM_WAIT_MS} for it, so the copy answers its twin's order instead of a hold with no number. Null when
+   * no twin is in flight or none claimed in time; a spool replay never waits.
+   */
+  async twinClaim(submit: Submit): Promise<IntakeClaim | null> {
+    const { quoteHash, draft } = submit;
+    if (submit.replay !== undefined || !(await this.ports.inflight.twinInFlight(quoteHash, draft.deviceId)))
+      return null;
+    for (let waited = 0; waited < TWIN_CLAIM_WAIT_MS; waited += TWIN_CLAIM_POLL_MS) {
+      await sleep(TWIN_CLAIM_POLL_MS);
+      const claim = await this.ports.orders.findClaim(submit.ctx, submit.scope, quoteHash);
+      if (claim !== null) return claim;
+    }
+    return null;
   }
 
   private async tableClaim(submit: Submit): Promise<IntakeClaim | null> {

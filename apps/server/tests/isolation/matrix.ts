@@ -38,7 +38,20 @@ export type IsolationEntity =
   | 'product origin'
   // P3.S1: delivery pricing.
   | 'delivery fee group'
-  | 'delivery fee commune rate';
+  | 'delivery fee commune rate'
+  // P4.S1: order-ops.
+  | 'cod order'
+  | 'cancel reason'
+  | 'custom status'
+  | 'order comment'
+  | 'order settings'
+  // P4.S3: order detail.
+  | 'order custom field'
+  | 'order manual discount'
+  // P4.S4: order distribution.
+  | 'assignment settings'
+  | 'assignment rule'
+  | 'order assignee';
 
 /** How the attacker reaches for the victim's data; each is a column of the evidence matrix. */
 export type IsolationAccess =
@@ -61,6 +74,10 @@ export type Expectation =
   | { readonly kind: 'code'; readonly code: string }
   /** A REST status, and optionally the body's `code`. */
   | { readonly kind: 'status'; readonly status: number; readonly code?: string }
+  /** A bulk answer (REST body or GraphQL data) whose every per-row outcome is `ok: false` with this code. */
+  | { readonly kind: 'each-refused'; readonly code: string }
+  /** A REST bulk answer `{results: [{outcome}]}` whose every row has this outcome (distribution's assign, D4416). */
+  | { readonly kind: 'each-outcome'; readonly outcome: string }
   /**
    * A success that holds the attacker's own data (`mustInclude`, a positive control) and, like every answer, none
    * of the victim's; nor `mustExclude`, the attacker's own data that the caller may still not see (another store's).

@@ -8,3 +8,4 @@ export const KEY_PURGE_STORE = Symbol('INBOUND_KEY_PURGE_STORE');
 export const INBOUND_IDS = Symbol('INBOUND_IDS');
 export const INBOUND_ENVIRONMENT = Symbol('INBOUND_ENVIRONMENT');
 export const INBOUND_PORTS = Symbol('INBOUND_PORTS');
+export const INBOUND_RECEIVE_METER = Symbol('INBOUND_RECEIVE_METER');

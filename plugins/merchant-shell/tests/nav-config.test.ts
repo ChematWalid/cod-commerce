@@ -55,10 +55,10 @@ describe('isPlatformStaff and isMerchant', () => {
 describe('buildMerchantNav', () => {
   const nav = buildMerchantNav(stockConfig(), ICONS);
 
-  it('shows a merchant with only orders.view Home and Orders with All orders and Spam', () => {
+  it('shows a merchant with only orders.view Home and Orders with All orders, without Spam', () => {
     const visible = resolveNav(nav, contextOf({ held: [ORDERS_VIEW] }));
 
-    expect(shapeOf(visible)).toEqual({ 'shell-home': [], 'shell-orders': ['orders.all', 'orders.spam'] });
+    expect(shapeOf(visible)).toEqual({ 'shell-home': [], 'shell-orders': ['orders.all'] });
   });
 
   it('shows a merchant with no permission only Home, and no empty group', () => {

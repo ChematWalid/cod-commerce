@@ -1,6 +1,13 @@
-import type { IntakeSignalFlag, OrderChannel, PublicOrderDraft } from '@cod/shared';
+import {
+  type AcceptRisk,
+  BUYER_PHONE_FORMAT,
+  type HoldReason,
+  type IntakeSignalFlag,
+  normalizeForSearch,
+  type OrderChannel,
+  type PublicOrderDraft,
+} from '@cod/shared';
 import { discountTotalOf, orderLinesOf } from './accepted-answer';
-import { STOREFRONT_ORDER_SOURCE } from './constants';
 import type { IntakeScope, TokenAddonLine, TokenCartLine, VerifiedQuoteToken } from './intake';
 import type { ProductIdsByVariant } from './order-build';
 import type { CodOrderItemRow, CodOrderRow } from './rows';
@@ -16,28 +23,77 @@ export interface NewCodOrder {
   readonly items: readonly NewCodOrderItemRow[];
 }
 
+/**
+ * What a placement keeps of its draft: the buyer and the delivery, and the storefront form's client facts, which are
+ * null on an order a merchant placed (D4110).
+ */
+export type PlacedDraft = Pick<
+  PublicOrderDraft,
+  'orderClient' | 'stopdesk' | 'overweightFeeShown' | 'attribution' | 'fbp'
+> & {
+  readonly deviceId: string | null;
+  readonly pageMs: number | null;
+  readonly formMs: number | null;
+};
+
 /** What the read model is built from: the placed Vendure order, its number, the token and the request. */
 export interface CodOrderSource {
   readonly scope: IntakeScope;
   readonly orderId: string;
   readonly orderNumber: string;
-  readonly quoteHash: string;
+  /** Null for a merchant's order, which claims no quote token (D4108). */
+  readonly quoteHash: string | null;
   readonly token: VerifiedQuoteToken;
-  readonly draft: PublicOrderDraft;
+  readonly draft: PlacedDraft;
   readonly channel: OrderChannel;
   readonly signals: readonly IntakeSignalFlag[];
   readonly buyerOrdersBefore: number;
   readonly receivedAt: Date;
   /** The product of each variant, as the built Vendure order holds it. */
   readonly productIds: ProductIdsByVariant;
+  /** Every translated name of the order's products. */
+  readonly productNames: readonly string[];
+  /** The gate's suspicious flag (D4605); absent on a plain accept and on a released hold. */
+  readonly risk?: AcceptRisk | undefined;
 }
 
-/** The words a merchant search matches: the number, the buyer's name and phone, lower-cased. */
-const searchTextOf = (source: CodOrderSource): string =>
-  [source.orderNumber, source.draft.orderClient.name, source.draft.orderClient.phone].join(' ').toLowerCase();
+/** What an order's search text is built from; an edit of the order (P4.S3) rebuilds it from the same facts. */
+export interface SearchTextFacts {
+  readonly orderNumber: string | null;
+  readonly customerName: string;
+  readonly phoneE164: string;
+  readonly productNames: readonly string[];
+}
+
+/** The number as typed at home (`0555…`), or `''` for a phone of another country. */
+function localPhoneOf(phoneE164: string): string {
+  const countryPrefix = `+${BUYER_PHONE_FORMAT.countryCode}`;
+  return phoneE164.startsWith(countryPrefix)
+    ? BUYER_PHONE_FORMAT.trunkPrefix + phoneE164.slice(countryPrefix.length)
+    : '';
+}
+
+/**
+ * The words a merchant search matches (D4205): the number, the buyer's name, the phone in E.164 and local form, and
+ * the product names (distinct, code-point order), in search normal form (ADR 0014). The backfill migration
+ * `CodOrderSearchText1796000000003` builds the same text in SQL; keep the two equal.
+ */
+export function searchTextOf(facts: SearchTextFacts): string {
+  const names = [...new Set(facts.productNames)].sort();
+  const words = [facts.orderNumber ?? '', facts.customerName, facts.phoneE164, localPhoneOf(facts.phoneE164), ...names];
+  return normalizeForSearch(words.filter((word) => word !== '').join(' '));
+}
+
+/** The search text of a placed order, from its number, its draft's buyer and its products. */
+const placedSearchTextOf = ({ orderNumber, draft, productNames }: CodOrderSource): string =>
+  searchTextOf({ orderNumber, customerName: draft.orderClient.name, phoneE164: draft.orderClient.phone, productNames });
+
+/** A flag's reasons as stored: `RULE:<ruleId>` for a rule (D4610 g), the bare code for any other reason. */
+export const riskReasonsOf = (reasons: readonly HoldReason[]): string[] =>
+  reasons.map(({ code, params }) => (params?.['ruleId'] === undefined ? code : `${code}:${String(params['ruleId'])}`));
 
 /** Who receives the parcel, where and how, as the buyer typed it (D3416); no address or note stays null (#352). */
-const buyerFactsOf = ({ orderClient, stopdesk, overweightFeeShown }: PublicOrderDraft) => ({
+const buyerFactsOf = ({ orderClient, stopdesk, overweightFeeShown }: PlacedDraft) => ({
   wilayaCode: orderClient.provinceCode,
   communeOns: Number(orderClient.townOns),
   deliveryType: stopdesk ? 'stopdesk' : 'home',
@@ -58,6 +114,8 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
     orderNumber: source.orderNumber,
     status: 'Pending',
     isSpam: false,
+    riskLevel: source.risk?.level ?? null,
+    riskReasons: source.risk === undefined ? null : riskReasonsOf(source.risk.reasons),
     assigneeId: null,
     ...buyerFactsOf(draft),
     itemCount: orderLinesOf(token).reduce((sum, line) => sum + line.quantity, 0),
@@ -65,7 +123,8 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
     discountTotal,
     hasDiscount: token.applied.length > 0,
     offerIds: [...new Set(token.applied.map((use) => use.offerId))],
-    source: STOREFRONT_ORDER_SOURCE,
+    // The source is the channel that placed it: the storefront submit, or a merchant's dashboard (D4110).
+    source: source.channel,
     channel: source.channel,
     attribution: draft.attribution ?? null,
     deviceId: draft.deviceId,
@@ -79,7 +138,7 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
     scheduledAt: null,
     createdAt: receivedAt,
     statusSince: receivedAt,
-    searchText: searchTextOf(source),
+    searchText: placedSearchTextOf(source),
     quoteHash: source.quoteHash,
     buyerOrdersBefore: source.buyerOrdersBefore,
     appliedOffers: [...token.applied],

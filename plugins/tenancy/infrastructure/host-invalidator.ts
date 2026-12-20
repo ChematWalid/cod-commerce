@@ -6,6 +6,7 @@ import type { HostCachePort } from '../domain/ports/host-cache.port';
 import type { HostStoreLookupPort } from '../domain/ports/host-store-lookup.port';
 import type { StoreHostChange, StoreHostInvalidatorPort } from '../domain/ports/store-host-invalidator.port';
 import type { ValkeyHostCache } from './valkey-host-cache';
+import { faultLine } from './error-class';
 
 const LOG_CONTEXT = 'HostInvalidator';
 
@@ -70,9 +71,9 @@ export class HostInvalidator implements StoreHostInvalidatorPort, OnApplicationS
 
   /** @returns whether the Valkey delete went through */
   private async sweep(hosts: readonly string[]): Promise<boolean> {
-    const deleted = await this.attempt('delete from Valkey', hosts, () => this.shared.delete(hosts));
-    await this.attempt('publish the invalidation of', hosts, () => this.shared.publish(hosts));
-    await this.attempt('drop from memory', hosts, () => this.local.delete(hosts));
+    const deleted = await this.attempt('delete', hosts, () => this.shared.delete(hosts));
+    await this.attempt('publish', hosts, () => this.shared.publish(hosts));
+    await this.attempt('drop', hosts, () => this.local.delete(hosts));
     return deleted;
   }
 
@@ -81,7 +82,7 @@ export class HostInvalidator implements StoreHostInvalidatorPort, OnApplicationS
       await step();
       return true;
     } catch (error) {
-      Logger.error(`Could not ${action} hosts ${hosts.join(', ')}: ${String(error)}`, LOG_CONTEXT);
+      Logger.error(faultLine(`tenancy.host_invalidator.${action}_failed`, error, { hosts }), LOG_CONTEXT);
       return false;
     }
   }
@@ -90,7 +91,7 @@ export class HostInvalidator implements StoreHostInvalidatorPort, OnApplicationS
     try {
       return await this.lookup.findCustomDomains(storeId);
     } catch (error) {
-      Logger.error(`Could not list the custom domains of store ${storeId}: ${String(error)}`, LOG_CONTEXT);
+      Logger.error(faultLine('tenancy.host_invalidator.domains_failed', error, { storeId }), LOG_CONTEXT);
       return [];
     }
   }

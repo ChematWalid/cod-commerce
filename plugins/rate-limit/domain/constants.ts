@@ -28,12 +28,25 @@ export const CATALOG_MEDIA_ACTOR_CAPACITY = 120;
 export const COLLECTIONS_PREVIEW_ACTOR_CAPACITY = 30;
 /** Reads of the collection condition builder's options one administrator may make per minute (D2338). */
 export const COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY = 30;
+/** Spam rule backtests one client address may run per minute: each replays a draft over 500 orders (D4614). */
+export const SPAM_BACKTEST_IP_CAPACITY = 30;
+/**
+ * Upsell options and re-price previews one client address may ask for per minute: an options list prices up to six
+ * carts with the engine (D4304); an office of agents shares one address, so the budget is wide.
+ */
+export const ORDER_REPRICE_IP_CAPACITY = 120;
+/** Customers exports one client address may ask for per minute: each reads up to 10,000 rows into a file (D4721). */
+export const CUSTOMERS_EXPORT_IP_CAPACITY = 10;
+/** Customer blocks and unblocks one client address may send per minute: each may cancel orders one by one (D4721). */
+export const CUSTOMERS_BLOCK_IP_CAPACITY = 30;
 
 /** Spreadsheet import steps (upload, analyze, preview, confirm) per hour: each parses a file in the API (D2217). */
 export const CATALOG_IMPORT_ACTOR_CAPACITY = 30;
 export const CATALOG_IMPORT_BUSINESS_CAPACITY = 200;
 /** Exports one business may start per hour; each writes a file to the private bucket (D2217). */
 export const CATALOG_EXPORT_BUSINESS_CAPACITY = 120;
+/** Order exports one business may start per hour; each counts up to 20 001 orders and writes a file (D4209). */
+export const ORDER_EXPORT_BUSINESS_CAPACITY = 120;
 /** Link imports and AI polish per hour; each fetches a remote page or calls a model (D2217). */
 export const CATALOG_SCRAPE_ACTOR_CAPACITY = 60;
 export const CATALOG_SCRAPE_BUSINESS_CAPACITY = 300;
@@ -156,3 +169,7 @@ export const KEY_PREFIX = 'rl';
 
 /** What the limiter keys a request by when the client address cannot be read at all. */
 export const UNKNOWN_CLIENT = 'unknown';
+
+/** The meter the platform's metrics live on, and the counter of limiter decisions per policy (ADR 0015, S5). */
+export const RATE_LIMIT_METER_NAME = 'cod-platform';
+export const RATE_LIMIT_DECISIONS_METRIC = 'rate_limit_decisions_total';

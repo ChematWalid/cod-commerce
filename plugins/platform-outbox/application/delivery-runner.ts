@@ -59,10 +59,11 @@ export class DeliveryRunner {
     const consumer = this.registry.get(data.consumer);
     const attempt = await this.beginAttempt(businessId, key);
     if (attempt === null) return;
+    let handled: boolean;
     try {
-      await this.ports.scopes.transactional(businessId, async (scope) => {
+      handled = await this.ports.scopes.transactional(businessId, async (scope) => {
         const row = await this.ports.store.lockDelivery(scope, key);
-        if (row === null || isTerminalDelivery(row.status)) return;
+        if (row === null || isTerminalDelivery(row.status)) return false;
         const event = await this.ports.store.findEvent(scope, eventKey);
         if (event === null || !isOutboxTopic(event.topic)) {
           throw new OutboxDeliveryMissingError(data.outboxId, data.consumer);
@@ -70,10 +71,14 @@ export class DeliveryRunner {
         await consumer.handle(deliveryOf(data, event, attempt), scope);
         const done = { status: 'done', lastError: null } as const;
         await this.ports.store.finishDelivery(scope, key, done, new Date(this.environment.clock.now()));
+        return true;
       });
     } catch (error) {
       await this.fail(error, data, key, job);
+      return;
     }
+    // After the try: a meter fault must not turn a committed delivery into a failed one.
+    if (handled) this.environment.meter?.delivered(data.consumer, 'ok');
   }
 
   /** Counts the attempt on its own commit; null when the delivery is already over. */
@@ -105,6 +110,7 @@ export class DeliveryRunner {
         new Date(this.environment.clock.now()),
       ),
     );
+    this.environment.meter?.delivered(data.consumer, parked ? 'parked' : 'failed');
     const code = error instanceof DomainError ? error.code : 'unexpected';
     this.environment.logger.error(
       `Outbox delivery ${data.outboxId}:${data.consumer} of business ${data.businessId} ${parked ? 'parked' : 'failed'} (${code})`,

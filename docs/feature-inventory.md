@@ -44,24 +44,24 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 
 | ✓ | Feature | Type | Where / notes |
 |---|---|---|---|
-| [ ] | Orders list: tabs All / To confirm / Callbacks / Ready to ship with counts; search by number, customer, phone, product; pagination | C | `/orders` |
+| [x] | Orders list: tabs All / To confirm / Callbacks / Ready to ship with counts; search by number, customer, phone, product; pagination | C | `/orders` |
 | [ ] | Filters: store, status, stock (short on stock), date presets + range, wilaya, product/variant, assignee, delivery type, duplicates, offer, promo code, has discount, item count | C | |
 | [ ] | Statuses: Pending, Confirmed, Scheduled (callback), Canceled, Abandoned + merchant custom statuses; delivery and payment sub-statuses | C | |
 | [ ] | Row actions: call, confirm, edit, inline status change, returning badge | C | |
 | [ ] | Bulk: change status, assign, dispatch to carrier, export | C | |
-| [ ] | Export dialog: all / this page; templates Everything / Delivery sheet / Accounting; Excel / CSV | C | `/orders/export` |
-| [ ] | Create order manually: product/variant picker with qty, customer dialog (name, phone, wilaya, commune, address, home/stopdesk), notes | C | `/orders/create` |
-| [ ] | Order detail: items, subtotal/shipping/total, delivery + payment status pills | C | `/orders/:id` |
-| [ ] | Timeline of status changes with time spent in each stage | C | |
-| [ ] | Internal comments on orders | C | |
+| [x] | Export dialog: all / this page; templates Everything / Delivery sheet / Accounting; Excel / CSV | C | `/orders/export` |
+| [x] | Create order manually: product/variant picker with qty, customer dialog (name, phone, wilaya, commune, address, home/stopdesk), notes | C | `/orders/create` |
+| [x] | Order detail: items, subtotal/shipping/total, delivery + payment status pills | C | `/orders/:id` |
+| [x] | Timeline of status changes with time spent in each stage | C | data and API in P4.S1; screen in P4.S3 (P4.S3 ticks) |
+| [x] | Internal comments on orders | C | API in P4.S1; screen in P4.S3 (P4.S3 ticks) |
 | [ ] | Buyer record on order (orders / delivered / returned by phone), link to customer, edit contact, ban customer | C | `/orders/client-history?phone` |
-| [ ] | Assignment panel: assignee, how assigned (auto/manual), assignment history | C | |
+| [x] | Assignment panel: assignee, how assigned (auto/manual), assignment history | C | |
 | [ ] | Parcel opening allowed / not (per carrier setting) | S | |
 | [ ] | Order source attribution: channel (store, dashboard, integration), traffic source, campaign/ad/UTM | C | |
 | [ ] | More actions: set custom status, schedule (callback date), exchange order (linked second parcel), add discount, duplicate order, trust this device, cancel with reason | C | |
-| [ ] | Cancel reasons (coloured, optional required note, suggested set) | C | settings |
+| [x] | Cancel reasons (coloured, optional required note, suggested set) | C | settings (P4.S1) |
 | [ ] | Custom order fields | S | `/orders/:id/custom-fields` |
-| [ ] | Duplicate detection and merge | C | |
+| [x] | Duplicate detection and merge | C | `POST /orders/:id/merge` (P4.S5b) |
 | [ ] | Abandoned checkouts captured from storefront form | C | `/orders?status=abandoned` |
 | [ ] | Stock warning when confirming | C | `/orders/:id/stock` |
 | [ ] | WhatsApp order confirmation | I | `/integrations/whatsapp` |
@@ -71,14 +71,14 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 
 | ✓ | Feature | Type | Where / notes |
 |---|---|---|---|
-| [ ] | Customers list: All / Repeat / New / Returned an order / Blocked; filters store, order status, orders, returns, spent, last order, wilaya; sort; export | C | `/orders/customers` |
-| [ ] | Customer detail page | C | `/orders/customers/:id` |
-| [ ] | Ban / unban by phone or device | C | `/orders/ban`, `/orders/unban` |
-| [ ] | Spam: held orders list (by order / by device) | C | `/orders/spam` |
-| [ ] | Protection level Off / Standard / Strict | C | `S:/store_settings?tab=spam` |
-| [ ] | Rule builder with templates (schema-driven conditions) | C | `/settings/spam-rules/new` |
-| [ ] | Trusted team devices, allow-listed numbers, blocked devices/numbers list | C | |
-| [ ] | Daily summary of held orders at 20:00 | S | |
+| [x] | Customers list: All / Repeat / New / Returned an order / Blocked; filters store, order status, orders, returns, spent, last order, wilaya; sort; export | C | `/orders/customers` |
+| [x] | Customer detail page | C | `/orders/customers/:id` |
+| [x] | Ban / unban by phone or device | C | `/orders/ban`, `/orders/unban` |
+| [x] | Spam: held orders list (by order / by device) | C | `/orders/spam` |
+| [x] | Protection level Off / Standard / Strict | C | `S:/store_settings?tab=spam` |
+| [x] | Rule builder with templates (schema-driven conditions) | C | `/settings/spam-rules/new` |
+| [x] | Trusted team devices, allow-listed numbers, blocked devices/numbers list | C | |
+| [x] | Daily summary of held orders at 20:00 | S | |
 
 ## 5. Tracking, returns, exchanges
 
@@ -194,7 +194,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [x] | Invite by email with roles, store access (all / selected), base salary, commission structures | C | P1.S4; the invitation email was not exercised in the source (real address needed), built from the brief |
 | [x] | Member actions: view details, edit, set limit (max open orders), stop receiving orders, pay salary | C | P1.S4; pay salary is a placeholder row plus `salary.paid` on the outbox (D222), ledger in P6.S4; the salary dialog was not exercised in the source |
 | [x] | Roles: 7 built-in templates; custom roles with name, description, start-from template; 94 permissions (the research list of 93 plus `store.stores.archive`, D97) in 12 areas with None/View/Full per area and "Sensitive" flags (full list in research notes) | C | `?tab=roles` |
-| [ ] | Order distribution: Evenly (fewest open) / In turn / Nobody; reclaim timeout; exception rules (ordered) | C | `?tab=distribution` |
+| [x] | Order distribution: Evenly (fewest open) / In turn / Nobody; reclaim timeout; exception rules (ordered) | C | `?tab=distribution` |
 | [ ] | Team stats report and commissions | S | |
 
 ## 13. Apps and integrations
@@ -238,9 +238,9 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Storefront pricing engine: cart-quote with offers applied/skipped + reasons, upsell nudge ("add 1 more, save X"), signed quote token, shipping-quote (base, overweight, waived, speed) | C | Storefront |
 | [x] | Commune data with ONS codes and per-commune home/stop-desk availability | C | Delivery |
 | [x] | Anti-bot signals on order submit: deviceId, page/form fill time, fbp | C | Spam |
-| [ ] | Spam engine: built-in reasons (TEST_ORDER, JUNK_PHONE…), device fingerprint and 24h velocity, held list by order/by device, "Not spam" releases into orders, "Discard and block device", 30-day expiry | C | Spam |
+| [x] | Spam engine: built-in reasons (TEST_ORDER, JUNK_PHONE…), device fingerprint and 24h velocity, held list by order/by device, "Not spam" releases into orders, "Discard and block device", 30-day expiry | C | Spam |
 | [ ] | Spam rule builder: If (≤10 conditions over order fields, buyer history, device/IP/ad-click/shared-link velocity, fill time, network abroad, in-app browser) Then To Spam / Flag as suspicious / Always accept; ≤25 rules | C | Spam |
-| [ ] | Agent upsell panel on the order page (switch to quantity-offer tier with price delta) + audit diff in timeline | C | Orders |
+| [x] | Agent upsell panel on the order page (switch to quantity-offer tier with price delta) + audit diff in timeline | C | Orders |
 | [ ] | Order states and actions: confirm, dispatch (with failure taxonomy), schedule callback, custom status, cancel with numbered reasons + note, restore, duplicate (prefill + recalculated total), mark as spam | C | Orders |
 | [x] | Order numbering per business (#00000001) | C | Orders |
 | [ ] | Parcel drawer: stepper, Overview/History/Notes, Print label, Undispatch, Update Status (To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned) | C | Tracking |
@@ -249,8 +249,8 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [ ] | Carrier connect forms: credentials per carrier (API ID/Token/Webhook secret/departure wilaya for Yalidine; Token/Base URL for Ecotrack; API key/ID for ZR; GUID/Token for NOEST…), auto-validate on dispatch, parcel-opening note, overweight fee (allowance + rate, volumetric for ZR), parcel opening allow/deny | I | Delivery |
 | [ ] | Private courier tied to a team member | C | Delivery |
 | [ ] | Default "Tassyir prices" delivery-fee table; carrier price sync keeps your overrides | C | Delivery |
-| [ ] | Customer detail page: KPIs, orders, addresses, internal note, WhatsApp/Call/Create order, block with reason (+ cancel unshipped) across all stores | C | Customers |
-| [ ] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings |
+| [x] | Customer detail page: KPIs, orders, addresses, internal note, WhatsApp/Call/Create order, block with reason (+ cancel unshipped) across all stores | C | Customers |
+| [ ] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings done in P4.S1; tracking use in P5.S2 (P5.S2 ticks) |
 | [ ] | Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations | C | Inventory |
 | [ ] | Automatic wallet ledger: stock purchases, return fees, carrier payouts; overdrawn warning; "What's coming" cash forecast | S | Finance |
 | [ ] | Carrier collection with expected vs received and difference category | C | Finance |
@@ -263,7 +263,7 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [ ] | Builder: page templates (Home, Product pages incl. per-product override, Collection, Checkout, Success, Search); full section settings; styles (palettes, Arabic font pairings, RTL/LTR, order button, global product card, filters, layout & motion, page code JS, custom CSS); keyboard shortcuts; Tassya AI design tab | C | Store |
 | [ ] | Plans as data (features + limits), providers Stripe / Chargily / SlickPay, quota with grace period and masked orders, credit packs | C | Billing |
 | [ ] | Ask Tassya side panel (AI chat, page-aware context) | I | AI |
-| [ ] | Order distribution: reclaim after N min of working hours, max hops then flag manager; exceptions by wilaya/source/total; product managers | C | Team |
+| [x] | Order distribution: reclaim after N min of working hours, max hops then flag manager; exceptions by wilaya/source/total; product managers | C | Team |
 | [x] | Commissions configs, role duplicate, permissions catalog, invitation resend/revoke | S | Team (role duplicate and catalog P1.S3; commission configs and resend/revoke P1.S4; commission calculation is P7.S1; invitation emails were not exercised in the source) |
 | [ ] | CAPI test events and test mode for Meta/TikTok/Snapchat | I | Pixels |
 | [ ] | YouCan / Ayor / Shopify order & product sync; media library | I | Integrations |

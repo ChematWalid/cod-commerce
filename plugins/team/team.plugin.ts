@@ -41,6 +41,7 @@ import {
 } from './application/tokens';
 import { CatalogOrderManagerCheck } from './infrastructure/catalog-order-manager.check';
 import { CommissionConfigEntity } from './infrastructure/commission-config.entity';
+import { AssignableMembersReader } from './infrastructure/assignable-members.reader';
 import { COMMISSION_PROVIDERS } from './infrastructure/commission.providers';
 import { CONVERGE_PROVIDERS } from './infrastructure/converge.providers';
 import { InvitationEntity } from './infrastructure/invitation.entity';
@@ -116,6 +117,7 @@ function requireOptions(): TeamPluginOptions {
     TeamThrottle,
     TeamTranslations,
     CatalogOrderManagerCheck,
+    AssignableMembersReader,
   ],
   adminApiExtensions: {
     schema: teamAdminApiSchema,
@@ -138,8 +140,8 @@ function requireOptions(): TeamPluginOptions {
     SalaryController,
     CommissionsController,
   ],
-  // The `migrate` role runs the member converge after rbac's (D215).
-  exports: [TeamConvergeService],
+  // The `migrate` role runs the member converge after rbac's (D215); distribution reads its members (D4408).
+  exports: [TeamConvergeService, AssignableMembersReader],
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

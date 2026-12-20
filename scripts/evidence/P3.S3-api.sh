@@ -5,7 +5,7 @@
 # second, *_store, out, work, api, site); writes $work/stores.json for P3.S3-screens.mjs and fills quote_tokens.
 
 export GOOD_CODE=SAVE10 BAD_CODE=NOPE CLOSED_WILAYA=50 ALGIERS=16
-export BUYER_NAME='Test Buyer' BUYER_PHONE=0555123456 BUYER_E164=+213555123456 LANDLINE=0251234567
+export BUYER_NAME='Amina Buyer' BUYER_PHONE=0555123456 BUYER_E164=+213555123456 LANDLINE=0251234567
 export AR_PRODUCT_TITLE='قميص كتان للدفع عند الاستلام' EN_PRODUCT_TITLE='Linen shirt for cash on delivery'
 # The api's per-client-IP quote bucket holds 120 and refills 2 a second (STOREFRONT_QUOTE_IP_CAPACITY, D3302): the burst
 # calls until the first 429, at most this many times.
