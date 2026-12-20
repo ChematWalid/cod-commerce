@@ -263,5 +263,6 @@ describe('customer projection (D4700, D4706)', () => {
     expect(second).toEqual({ businesses: 1, phones: 1, failed: 0, stopped: false });
     expect(world.rowOf(B, PHONE)).toMatchObject({ ordersCount: 1 });
     expect(world.cursor()).toBeUndefined();
+    expect(world.runs()).toEqual(['stopped', 'complete']);
   });
 });

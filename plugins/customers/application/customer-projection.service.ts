@@ -20,7 +20,7 @@ export interface CustomerProjectionPorts {
   readonly businesses: CustomerBusinesses;
   /** Where a rebuild that ran out of time keeps its place. */
   readonly cursor: RebuildCursor;
-  readonly signals: Pick<CustomersSignals, 'rebuildBusiness'>;
+  readonly signals: Pick<CustomersSignals, 'rebuildBusiness' | 'rebuildRun'>;
   /** Epoch milliseconds, for the rebuild's time budget. */
   readonly now: () => number;
   /** Called with a business whose rebuild failed; the others still run. */
@@ -74,12 +74,16 @@ export class CustomerProjection {
     for (;;) {
       const page = await this.ports.businesses.after(after, CUSTOMER_REBUILD_BUSINESS_PAGE);
       for (const scope of page) {
-        if (this.ports.now() >= deadline) return { ...outcome, stopped: true };
+        if (this.ports.now() >= deadline) {
+          this.ports.signals.rebuildRun('stopped');
+          return { ...outcome, stopped: true };
+        }
         await this.rebuildOne(scope, outcome);
         await this.ports.cursor.set(scope.businessId);
       }
       if (page.length < CUSTOMER_REBUILD_BUSINESS_PAGE) {
         await this.ports.cursor.set(undefined);
+        this.ports.signals.rebuildRun('complete');
         return outcome;
       }
       after = page.at(-1)?.businessId;

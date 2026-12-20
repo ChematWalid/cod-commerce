@@ -7,10 +7,14 @@ function fakeValkey(down = false): { valkey: PlatformValkey; keys: Map<string, s
   const keys = new Map<string, string>();
   const redis = {
     get: (key: string) => Promise.resolve(keys.get(key) ?? null),
-    set: (key: string, value: string) => Promise.resolve(keys.set(key, value) && 'OK'),
+    set: (key: string, value: string) => {
+      keys.set(key, value);
+      return Promise.resolve('OK');
+    },
     del: (key: string) => Promise.resolve(Number(keys.delete(key))),
   };
-  const valkey = { run: (command: (r: typeof redis) => Promise<unknown>) => (down ? undefined : command(redis)) };
+  const run = (command: (r: typeof redis) => Promise<unknown>) => (down ? undefined : command(redis));
+  const valkey = { run, runCleanup: run };
   return { valkey: valkey as unknown as PlatformValkey, keys };
 }
 

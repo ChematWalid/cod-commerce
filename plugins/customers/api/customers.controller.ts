@@ -37,7 +37,7 @@ import { Ctx, type RequestContext } from '@vendure/core';
 import { CustomerBlockService } from '../application/customer-block.service';
 import { CustomerDetailService } from '../application/customer-detail.service';
 import { CustomerListService } from '../application/customer-list.service';
-import { searchOf } from '../domain/customer-record';
+import { isPhoneText } from '../domain/customer-record';
 import { CustomerNotFoundError, CustomerPhoneSearchInQueryError } from '../domain/errors';
 import { CustomerCallers } from './customer-callers';
 import { customersCall, CustomersRestFilter, parsed } from './customers-rest';
@@ -69,9 +69,9 @@ function idOf(id: string): string {
   return id;
 }
 
-/** @throws {CustomerPhoneSearchInQueryError} for a phone search: in a URL it would land in the access logs. */
+/** @throws {CustomerPhoneSearchInQueryError} for a search that is only a phone (a name with a digit stays allowed): in a URL it would land in the access logs. */
 function refusePhoneInUrl<T extends { readonly search?: string }>(query: T): T {
-  if (searchOf(query.search).phoneDigits !== null) throw new CustomerPhoneSearchInQueryError();
+  if (isPhoneText(query.search)) throw new CustomerPhoneSearchInQueryError();
   return query;
 }
 
@@ -106,8 +106,15 @@ export class CustomersController {
   @Post('search')
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.view)
-  searchCustomers(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CustomerListPage> {
-    return customersCall(async () => this.list.list(await this.callers.of(ctx), parsed(customerListQuerySchema, body)));
+  searchCustomers(
+    @Ctx() ctx: RequestContext,
+    @Headers('content-type') type: string | undefined,
+    @Body() body: unknown,
+  ): Promise<CustomerListPage> {
+    return customersCall(async () => {
+      requireJson(type);
+      return this.list.list(await this.callers.of(ctx), parsed(customerListQuerySchema, body));
+    });
   }
 
   /**
@@ -132,10 +139,15 @@ export class CustomersController {
   @RateLimit('customers-export-ip')
   exportFileFromBody(
     @Ctx() ctx: RequestContext,
+    @Headers('content-type') type: string | undefined,
     @Body() body: unknown,
     @Res({ passthrough: true }) response: HeaderResponse,
   ): Promise<StreamableFile> {
-    return this.exportOf(ctx, () => parsed(customerExportQuerySchema, body), response);
+    const query = (): CustomerExportQuery => {
+      requireJson(type);
+      return parsed(customerExportQuerySchema, body);
+    };
+    return this.exportOf(ctx, query, response);
   }
 
   private exportOf(

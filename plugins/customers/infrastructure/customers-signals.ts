@@ -6,6 +6,7 @@ import type {
   CustomersSignals,
   ProjectionEventOutcome,
   RebuildBusinessOutcome,
+  RebuildRunOutcome,
 } from '../application/ports/customers-signals.port';
 import {
   CUSTOMERS_LOG_EVENTS,
@@ -21,6 +22,7 @@ interface Instruments {
   readonly blocks: Counter;
   readonly blockCancels: Counter;
   readonly rebuildBusinesses: Counter;
+  readonly rebuildRuns: Counter;
 }
 
 function instrumentsOn(meter: Meter): Instruments {
@@ -29,7 +31,11 @@ function instrumentsOn(meter: Meter): Instruments {
     projectionEvents: counter(CUSTOMERS_METRICS.projectionEvents, 'Customer projection deliveries, by outcome'),
     blocks: counter(CUSTOMERS_METRICS.blocks, 'Customer blocks, by outcome'),
     blockCancels: counter(CUSTOMERS_METRICS.blockCancels, 'Unshipped orders a block cancelled, skipped or failed'),
-    rebuildBusinesses: counter(CUSTOMERS_METRICS.rebuildBusinesses, 'Businesses the nightly rebuild recounted or failed'),
+    rebuildRuns: counter(CUSTOMERS_METRICS.rebuildRuns, 'Nightly rebuild runs, by how they ended'),
+    rebuildBusinesses: counter(
+      CUSTOMERS_METRICS.rebuildBusinesses,
+      'Businesses the nightly rebuild recounted or failed',
+    ),
   };
 }
 
@@ -69,6 +75,12 @@ export class OtelCustomersSignals implements CustomersSignals {
   rebuildBusiness(outcome: RebuildBusinessOutcome): void {
     this.guard((on) => {
       on.rebuildBusinesses.add(1, { outcome });
+    });
+  }
+
+  rebuildRun(outcome: RebuildRunOutcome): void {
+    this.guard((on) => {
+      on.rebuildRuns.add(1, { outcome });
     });
   }
 

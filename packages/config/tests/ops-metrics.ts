@@ -92,6 +92,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'customers', name: 'customers_block_total', unit: '', kind: 'counter' },
   { source: 'customers', name: 'customers_block_cancels_total', unit: '', kind: 'counter' },
   { source: 'customers', name: 'customers_rebuild_businesses_total', unit: '', kind: 'counter' },
+  { source: 'customers', name: 'customers_rebuild_runs_total', unit: '', kind: 'counter' },
   // The orders list, export and bulk signals on the platform meter (plugins/order-ops/domain/constants.ts `ORDER_OPS_METRICS`, P4.S2).
   { source: 'order-ops', name: 'order_list_query_duration', unit: 's', kind: 'histogram' },
   { source: 'order-ops', name: 'order_export_duration', unit: 's', kind: 'histogram' },

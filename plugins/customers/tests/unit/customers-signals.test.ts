@@ -32,6 +32,21 @@ describe('customers signals (OTel)', () => {
     ]);
   });
 
+  it('counts each rebuild run by how it ended', () => {
+    // Arrange
+    const { signals, recorded } = recordingSignals();
+
+    // Act
+    signals.rebuildRun('stopped');
+    signals.rebuildRun('complete');
+
+    // Assert
+    expect(countsOf(recorded, CUSTOMERS_METRICS.rebuildRuns)).toEqual([
+      [{ outcome: 'stopped' }, 1],
+      [{ outcome: 'complete' }, 1],
+    ]);
+  });
+
   it('never throws when the meter fails, and a traced work keeps its answer', async () => {
     // Arrange
     const signals = failingSignals();
@@ -40,6 +55,7 @@ describe('customers signals (OTel)', () => {
     signals.projectionEvent('applied');
     signals.blockEnded('banned');
     signals.rebuildBusiness('rebuilt');
+    signals.rebuildRun('stopped');
     signals.blockCancelled({ cancelled: 1, skipped: 1, failed: 1, remaining: 0 });
     const answer = await signals.traced('customers.block', () => Promise.resolve(42));
 

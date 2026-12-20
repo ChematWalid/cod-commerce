@@ -12,6 +12,9 @@ export type BlockCancels = Omit<CustomerBlockView, 'created'>;
 /** How one business fared in the nightly rebuild. */
 export type RebuildBusinessOutcome = 'rebuilt' | 'failed';
 
+/** How one nightly rebuild pass ended: at the last business, or at its time budget with the rest left for the next run. */
+export type RebuildRunOutcome = 'complete' | 'stopped';
+
 /** The customers use cases' operational signals: outcomes and counts only, never who, which store or which buyer. */
 export interface CustomersSignals {
   /** One projection delivery ended with `outcome`. */
@@ -20,8 +23,10 @@ export interface CustomersSignals {
   blockEnded(outcome: BlockOutcome): void;
   /** A block's cancels of unshipped orders, counted by outcome. */
   blockCancelled(cancels: BlockCancels): void;
-  /** One business of the nightly rebuild ended with `outcome`. */
+  /** Counts one business of the nightly rebuild that ended with `outcome`. */
   rebuildBusiness(outcome: RebuildBusinessOutcome): void;
+  /** Counts one nightly rebuild run that ended with `outcome`. */
+  rebuildRun(outcome: RebuildRunOutcome): void;
   /** Runs `work` in a span named `name`, marked failed when it throws. */
   traced<T>(name: string, work: () => Promise<T>): Promise<T>;
 }

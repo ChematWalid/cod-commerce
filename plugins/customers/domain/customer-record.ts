@@ -50,6 +50,8 @@ export interface CustomerQuery {
 }
 
 const DIGIT = /\d/u;
+/** Text that can only be a phone: digits, spaces and the signs a number is written with. */
+const PHONE_TEXT = /^[\d\s+().-]+$/u;
 const NOT_DIGIT = /\D/gu;
 
 /**
@@ -63,6 +65,10 @@ export function searchOf(search: string | undefined): Pick<CustomerQuery, 'phone
   const { trunkPrefix } = BUYER_PHONE_FORMAT;
   return { phoneDigits: digits.startsWith(trunkPrefix) ? digits.slice(trunkPrefix.length) : digits, nameText: null };
 }
+
+/** True when `search` is a phone search by its text alone (`0661 12`, `+213 5`), not a name that holds a digit (`Store 2`). */
+export const isPhoneText = (search: string | undefined): boolean =>
+  search !== undefined && DIGIT.test(search) && PHONE_TEXT.test(search);
 
 /**
  * `records` with the contact of each one's latest order in the viewer's stores (D4722): the row holds the latest

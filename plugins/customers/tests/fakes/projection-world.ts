@@ -55,6 +55,7 @@ function countsOf(orders: readonly FakeOrder[]): BuyerCounts | null {
 export function projectionWorld(options: { failingBusiness?: string } = {}) {
   let cursor: string | undefined;
   const rebuilt: string[] = [];
+  const runs: string[] = [];
   /** The fake clock of the rebuild's budget: each business takes `tick` ms. */
   let nowMs = 0;
   let tick = 0;
@@ -169,7 +170,10 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
         return Promise.resolve();
       },
     },
-    signals: { rebuildBusiness: (outcome) => rebuilt.push(outcome) },
+    signals: {
+      rebuildBusiness: (outcome) => rebuilt.push(outcome),
+      rebuildRun: (outcome) => runs.push(outcome),
+    },
     now: () => nowMs,
     onRebuildFailure: (scope) => failures.push(scope.businessId),
   });
@@ -224,6 +228,8 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
     failures: () => [...failures],
     /** The rebuild's outcomes, one per business, in order. */
     rebuilt: () => [...rebuilt],
+    /** How each rebuild run ended, in order. */
+    runs: () => [...runs],
     cursor: () => cursor,
     /** Each business takes `ms` of the fake clock. */
     slowBusinesses: (ms: number) => {

@@ -55,6 +55,7 @@ export const CUSTOMERS_METRICS = {
   blocks: 'customers_block_total',
   blockCancels: 'customers_block_cancels_total',
   rebuildBusinesses: 'customers_rebuild_businesses_total',
+  rebuildRuns: 'customers_rebuild_runs_total',
 } as const;
 
 /** The span names; their attributes are outcomes and counts only. */
