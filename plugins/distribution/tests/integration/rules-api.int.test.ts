@@ -234,6 +234,8 @@ describe('the assignment rules over REST', () => {
       const { b } = fresh;
       const owner = await kit.ownerId(b);
       await kit.asOwner(b);
+      // Business b already holds the rule an earlier case made ('theirs'): the refusals must leave the list as it was.
+      const before = await kit.rest('GET', R.rules);
       const { port } = (server.app.getHttpServer() as Server).address() as AddressInfo;
       const typed = (contentType: string, body: string) =>
         adminClient.fetch(`http://localhost:${String(port)}${R.rules}`, {
@@ -250,7 +252,7 @@ describe('the assignment rules over REST', () => {
       // Assert
       expect([form.status, text.status]).toEqual([415, 415]);
       expect(((await form.json()) as Record<string, unknown>)['code']).toBe(REQUEST_ERROR_CODES.JSON_REQUIRED);
-      expect(listed.body).toEqual([]);
+      expect(listed.body).toEqual(before.body);
     },
     TEST_TIMEOUT_MS,
   );
