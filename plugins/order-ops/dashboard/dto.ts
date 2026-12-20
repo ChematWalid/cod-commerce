@@ -27,7 +27,7 @@ export interface OrderSettingsDto {
   readonly useLabelStatuses: boolean;
 }
 
-/** A buyer phone's ban as the list row carries it (#525); the row has none when the caller may not learn it. */
+/** A buyer phone's ban as the list row carries it (issue 525); the row has none when the caller may not learn it. */
 export interface OrderStandingDto {
   readonly isBanned: boolean;
   readonly banReason: string | null;

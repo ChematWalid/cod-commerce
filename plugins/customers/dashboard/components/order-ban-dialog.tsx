@@ -9,7 +9,7 @@ import { useCustomer } from '../queries';
 import { BlockDialog } from './block-dialog';
 
 /**
- * The block dialog the order page opens (#525): the customer's name and counts are read as the customer page reads
+ * The block dialog the order page opens (issue 525): the customer's name and counts are read as the customer page reads
  * them, so the server decides what the caller may cancel; nothing shows until they load. A failed read says so in a
  * toast and closes, so the order page's Ban button works again.
  */
