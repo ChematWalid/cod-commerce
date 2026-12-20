@@ -2266,3 +2266,31 @@ msgstr "Kept: no one else could take it"
 #. js-lingui-explicit-id
 msgid "order-ops.assignment-reason-unknown"
 msgstr "Assigned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-banned"
+msgstr "Banned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-standing-banned"
+msgstr "This buyer is banned"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-standing-banned-reason"
+msgstr "This buyer is banned: {reason}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.ban-reason-refused-delivery"
+msgstr "Refused delivery more than once"
+
+#. js-lingui-explicit-id
+msgid "order-ops.ban-reason-fake-orders"
+msgstr "Fake orders"
+
+#. js-lingui-explicit-id
+msgid "order-ops.ban-reason-abusive"
+msgstr "Abusive on the phone"
+
+#. js-lingui-explicit-id
+msgid "order-ops.ban-reason-other"
+msgstr "Other"

@@ -11,6 +11,7 @@ const ROW: OrderListRowDto = {
   status: 'Pending',
   customStatusId: null,
   isDuplicate: false,
+  standing: null,
   buyerOrdersBefore: 0,
   assigneeId: null,
   wilayaCode: '16',
@@ -53,6 +54,13 @@ describe('orderRowViewOf', () => {
 
     expect(plain).toMatchObject({ returning: null, isDuplicate: false, assigned: false });
     expect(flagged).toMatchObject({ returning: 3, isDuplicate: true, assigned: true });
+  });
+
+  it("flags a banned buyer from the server's standing and never an unlisted one (#525)", () => {
+    const banned = orderRowViewOf({ ...ROW, standing: { isBanned: true, banReason: 'abusive' } }, CONTEXT);
+    const clear = orderRowViewOf({ ...ROW, standing: { isBanned: false, banReason: null } }, CONTEXT);
+
+    expect([banned.isBanned, clear.isBanned, orderRowViewOf(ROW, CONTEXT).isBanned]).toEqual([true, false, false]);
   });
 
   it('maps the cod_order state to the API status, label and colour', () => {

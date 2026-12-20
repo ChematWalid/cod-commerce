@@ -43,6 +43,7 @@ export const ORDER_TIMELINE_TEST_ID = 'order-detail-timeline-list';
 export const ORDER_COMMENT_INPUT_TEST_ID = 'order-detail-comment-input';
 export const ORDER_BUYER_TEST_ID = 'order-detail-buyer-card';
 export const ORDER_BAN_TEST_ID = 'order-detail-ban';
+export const ORDER_STANDING_TEST_ID = 'order-detail-standing';
 export const ORDER_UPSELL_TEST_ID = 'order-detail-upsell';
 export const ORDER_MISSING_FIELDS_TEST_ID = 'order-detail-missing-fields';
 
