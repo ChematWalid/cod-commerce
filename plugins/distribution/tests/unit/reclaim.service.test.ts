@@ -1,10 +1,4 @@
-import {
-  type AssignmentRuleView,
-  type AssignmentSettings,
-  DISTRIBUTION_DEFAULTS,
-  type TenantScope,
-  toBusinessId,
-} from '@cod/shared';
+import { type AssignmentRuleView, type TenantScope, toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AssignmentRecorder } from '../../application/assignment-recorder';
 import { ReclaimService } from '../../application/reclaim.service';
@@ -15,32 +9,10 @@ import type { AssignmentTimelineEntry } from '../../domain/ports/assignment-time
 import type { AssignmentFlag, ReclaimCandidate, ReclaimMark } from '../../domain/ports/reclaim.port';
 import { clockStartOf } from '../../domain/reclaim';
 import { member } from './member-fixture';
+import { ago, MINUTE, NOW, RECLAIM_ON, stale } from './reclaim-fixture';
 
 const A: TenantScope = { businessId: toBusinessId('1') };
 const B: TenantScope = { businessId: toBusinessId('2') };
-/** Sunday 2026-06-07 11:00 in Algiers (UTC+1), inside the default 09:00–18:00. */
-const NOW = new Date('2026-06-07T10:00:00.000Z');
-const MINUTE = 60_000;
-const ago = (minutes: number): Date => new Date(NOW.getTime() - minutes * MINUTE);
-const RECLAIM_ON: AssignmentSettings = { ...DISTRIBUTION_DEFAULTS, mode: 'evenly', reclaimMinutes: 30, maxHops: 3 };
-
-const stale = (codOrderId: string, overrides: Partial<AssignmentOrderFacts> = {}): AssignmentOrderFacts => ({
-  codOrderId,
-  storeId: '10',
-  status: 'Pending',
-  isSpam: false,
-  assigneeId: '1',
-  assignedAt: ago(60),
-  hops: 0,
-  flagged: false,
-  lastTouchedAt: null,
-  createdAt: ago(600),
-  wilayaCode: '16',
-  source: 'storefront',
-  total: 5000,
-  productIds: [],
-  ...overrides,
-});
 
 /** One business's orders, settings and members in memory, with every write recorded. */
 class World {
@@ -55,6 +27,8 @@ class World {
   /** Runs inside a transaction before its work: a concurrent change landing between the scan and the lock. */
   beforeWork: (codOrderId: string) => void = () => undefined;
   failOn: string | null = null;
+  /** The wall clock while the run works; a slow run reads it later than the run's `now`. */
+  clockAt = NOW;
   private current = '';
 
   add(order: AssignmentOrderFacts): void {
@@ -115,6 +89,7 @@ class World {
         },
       },
       signals: { reclaimed: () => undefined, flagged: () => undefined, reclaimFailed: () => undefined },
+      clock: () => this.clockAt,
     });
   }
 
@@ -197,6 +172,20 @@ describe('ReclaimService (D4415)', () => {
     // Assert
     expect(world.marks).toEqual([{ codOrderId: '500', mark: { assigneeId: '1', hops: 1, flagged: false, at: NOW } }]);
     expect(world.rows[0]?.payload).toMatchObject({ fromAssigneeId: '1', toAssigneeId: '1', reason: 'reclaim-kept' });
+    expect(next).toEqual({ moved: 0, kept: 0, flagged: 0, skipped: 0, failed: 0 });
+  });
+
+  it('restarts the clock when the hop is written, not when a slow run began, so an overlapping run cannot hop it again', async () => {
+    // Arrange: the run began at NOW but reaches the order 6 minutes later
+    world.add(stale('500'));
+    world.clockAt = new Date(NOW.getTime() + 6 * MINUTE);
+    await world.service().runBusiness(A, NOW);
+
+    // Act: the next run, 31 minutes after NOW, has a cutoff past NOW but before the hop
+    const next = await world.service().runBusiness(A, new Date(NOW.getTime() + 31 * MINUTE));
+
+    // Assert
+    expect(world.marks.map(({ mark }) => mark.at)).toEqual([world.clockAt]);
     expect(next).toEqual({ moved: 0, kept: 0, flagged: 0, skipped: 0, failed: 0 });
   });
 

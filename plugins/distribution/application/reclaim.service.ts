@@ -30,6 +30,8 @@ export interface ReclaimPorts {
   readonly flags: AssignmentFlags;
   readonly businesses: BusinessPages;
   readonly signals: ReclaimSignals;
+  /** The wall clock a hop is stamped with; defaults to the system clock. */
+  readonly clock?: () => Date;
 }
 
 /** What one business's run did; `skipped` orders changed between the scan and their lock (M1). */
@@ -73,7 +75,11 @@ function isStillStale(order: AssignmentOrderFacts | undefined, scanned: ReclaimC
  * order is re-checked under its lock.
  */
 export class ReclaimService {
-  constructor(private readonly ports: ReclaimPorts) {}
+  private readonly clock: () => Date;
+
+  constructor(private readonly ports: ReclaimPorts) {
+    this.clock = ports.clock ?? (() => new Date());
+  }
 
   /** Reclaims in every active business, page by page; a business that fails is logged and the run goes on. */
   async run(now: Date): Promise<ReclaimTotals> {
@@ -153,7 +159,10 @@ export class ReclaimService {
     const input = await pickInputOf(this.ports, tx, { mode: settings.mode, order, pointer });
     const decision = decideAssignee({ ...input, exclude: current });
     const moved = decision.assigneeId !== null;
-    const step = reclaimStep(order, settings.maxHops, moved, now);
+    // Stamped when written, not at the run's start: a slow run would hand the next member a shortened clock, and an
+    // overlapping later run would pass the re-check and hop the order again.
+    const at = new Date(Math.max(now.getTime(), this.clock().getTime()));
+    const step = reclaimStep(order, settings.maxHops, moved, at);
     const to = decision.assigneeId ?? current;
     const { codOrderId, storeId } = order;
     const { hops, flagged } = step;

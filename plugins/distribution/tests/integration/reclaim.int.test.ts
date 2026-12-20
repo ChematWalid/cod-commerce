@@ -100,13 +100,10 @@ describe('reclaim of stale orders', () => {
 
     // Assert
     expect(outcome).toEqual({ moved: 1, kept: 0, flagged: 0, skipped: 0, failed: 0 });
-    expect(await columnsOf(order)).toEqual({
-      assigneeId: second.administratorId,
-      hops: 1,
-      flagged: false,
-      assignedAt: NOW.toISOString(),
-      lastTouchedAt: null,
-    });
+    const { assignedAt, ...columns } = await columnsOf(order);
+    expect(columns).toEqual({ assigneeId: second.administratorId, hops: 1, flagged: false, lastTouchedAt: null });
+    // The clock restarts when the hop is written (the wall clock, never before the run's `now`).
+    expect(new Date(assignedAt ?? 0).getTime()).toBeGreaterThanOrEqual(NOW.getTime());
     expect((await kit.assignmentOf(order)).events).toEqual([
       {
         actorKind: 'system',
