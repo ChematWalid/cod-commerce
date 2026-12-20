@@ -17,6 +17,7 @@ export const ORDER_OPS_METRICS = {
   upsellOptions: 'order_ops_upsell_options_total',
   upsellSwitches: 'order_ops_upsell_switches_total',
   manualDiscounts: 'order_ops_manual_discounts_total',
+  merges: 'order_ops_merges_total',
   dashboardOrders: 'order_ops_dashboard_orders_total',
   placementDuration: 'order_ops_placement_duration_seconds',
   transitions: 'order_ops_transitions_total',
@@ -33,6 +34,7 @@ export const ORDER_OPS_SPANS = {
   editReprice: 'order_ops.edit.reprice',
   placement: 'order_ops.placement',
   offerOptions: 'order_ops.upsell.offer_options',
+  merge: 'order_ops.merge',
   transition: 'order_ops.transition',
 } as const;
 

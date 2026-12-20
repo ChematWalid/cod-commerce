@@ -64,6 +64,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'order-ops', name: 'order_ops_upsell_options_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_upsell_switches_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_manual_discounts_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_ops_merges_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_dashboard_orders_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_placement_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'order-ops', name: 'order_ops_transitions_total', unit: '', kind: 'counter' },
