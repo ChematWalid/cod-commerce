@@ -25,7 +25,15 @@ describe("a customer block's cancel (D4705)", () => {
     const ports = { orders, moves: orders, flags: orders, preConfirm: orders, devices: orders, activity: orders };
     const timeline = timelineWriterOf(notes);
     const statuses = new InMemoryCustomStatusStore();
-    const service = new OrderActionsService({ ...ports, reasons, statuses, settings, timeline, administrator: notes });
+    const service = new OrderActionsService({
+      ...ports,
+      reasons,
+      statuses,
+      settings,
+      timeline,
+      administrator: notes,
+      merges: notes,
+    });
     orders.add(A, aPendingOrder('1001'));
     await settings.save(A, { requireCancelReason: true });
     await reasons.insert(A, { name: 'Other', color: 'gray', askForNote: false, sortOrder: 1 });
