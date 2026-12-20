@@ -90,7 +90,11 @@ describe('P4 customers isolation', () => {
       await call('POST', `${path}/block`, { reason: 'other' }),
       await call('POST', `${path}/unblock`, {}),
     ];
-    const search = await get(a.owner, `/customers?search=${B_ONLY}`);
+    const search = await customersCall(world, a.owner, a, {
+      method: 'POST',
+      path: '/customers/search',
+      body: { search: B_ONLY },
+    });
     const exported = await get(a.owner, '/customers/export');
 
     // Assert
@@ -124,7 +128,11 @@ describe('P4 customers isolation', () => {
 
   it('masks phones for a viewer without view-phone: no phone search, masked list, detail and export', async () => {
     // Act
-    const search = await get(viewer, `/customers?search=${SHARED}`);
+    const search = await customersCall(world, viewer, a, {
+      method: 'POST',
+      path: '/customers/search',
+      body: { search: SHARED },
+    });
     const list = await get(viewer, '/customers');
     const detail = await get(viewer, `/customers/${rows.aShared.id}`);
     const exported = await get(viewer, '/customers/export');

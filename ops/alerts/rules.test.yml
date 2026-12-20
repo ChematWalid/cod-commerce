@@ -520,6 +520,33 @@ tests:
               summary: The nightly customers rebuild has not succeeded for two days
               description: Customer counts drift from orders. Check the worker logs for customers.rebuild.failed and "Scheduled task customers-rebuild failed".
 
+  - name: The customers rebuild that stops at its budget night after night raises an alert
+    interval: 1h
+    input_series:
+      - series: 'customers_rebuild_runs_total{job="cod/cod-worker", outcome="stopped"}'
+        values: '0x23 1x23 2x23 3x23 4x23 5x23'
+    alert_rule_test:
+      - eval_time: 120h
+        alertname: CustomersRebuildNeverFinishes
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The nightly customers rebuild stops at its time budget and never finishes a pass
+              description: Three or more runs in four days stopped at the 50 min budget and none reached the last business. See docs/ops/runbook.md "Customers".
+
+  - name: A customers rebuild that stopped but finished a pass since stays quiet
+    interval: 1h
+    input_series:
+      - series: 'customers_rebuild_runs_total{job="cod/cod-worker", outcome="stopped"}'
+        values: '0x23 1x23 2x23 3x23 4x23 5x23'
+      - series: 'customers_rebuild_runs_total{job="cod/cod-worker", outcome="complete"}'
+        values: '0x47 1x47 1x47'
+    alert_rule_test:
+      - eval_time: 120h
+        alertname: CustomersRebuildNeverFinishes
+        exp_alerts: []
+
   - name: The order reclaim stalls after 3 missed runs; a recent success stays quiet
     interval: 1m
     input_series:

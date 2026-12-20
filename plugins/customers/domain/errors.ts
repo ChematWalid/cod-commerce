@@ -27,6 +27,15 @@ export class CustomerPhoneSearchForbiddenError extends DomainError {
   }
 }
 
+/** A phone search sent in a URL (400): it would land in access logs; `POST /customers/search` takes it in the body. */
+export class CustomerPhoneSearchInQueryError extends DomainError {
+  readonly code = CUSTOMERS_ERROR_CODES.PHONE_SEARCH_IN_QUERY;
+
+  constructor() {
+    super('A phone search belongs in the body of a POST, never in the URL');
+  }
+}
+
 /** The Blocked filter from a caller who may not learn ban standings (403, D4718). */
 export class CustomerStandingForbiddenError extends DomainError {
   readonly code = CUSTOMERS_ERROR_CODES.STANDING_FORBIDDEN;

@@ -215,8 +215,8 @@ masked_api() {
   rest GET "/customers?limit=100" - "$masked" "$demo"; expect_status "masked list" 200
   assert_js "masked list" "b.total===$BUYERS&&b.standingVisible===false&&b.items.every((i)=>!i.phone.includes('0555010001')&&!('isBanned' in i)&&/•/.test(i.phone))" "$work/b"
   emit_rest "$f" "The list: phones masked, no standing" GET "/customers?limit=100" -
-  rest GET "/customers?search=0555010001" - "$masked" "$demo"; expect_rest_code "masked phone search" 403 customers.phone-search-forbidden
-  emit_rest "$f" "Searching by phone is refused: 403 customers.phone-search-forbidden" GET "/customers?search=0555010001" -
+  rest POST "/customers/search" '{"search":"0555010001"}' "$masked" "$demo"; expect_rest_code "masked phone search" 403 customers.phone-search-forbidden
+  emit_rest "$f" "Searching by phone is refused: 403 customers.phone-search-forbidden" POST "/customers/search" '{"search":"0555010001"}'
   rest GET "/customers/$amina" - "$masked" "$demo"; expect_status "masked detail" 200
   assert_js "masked detail" 'b.phoneVisible===false&&b.mayBlock===false&&b.block===null&&/•/.test(b.phone)&&!("isBanned" in b)' "$work/b"
   emit_rest "$f" "The detail: masked phone, phoneVisible false, mayBlock false, no block counts" GET "/customers/$amina" -

@@ -78,14 +78,15 @@ const boundsInOrder = (filter: FilterBounds): boolean =>
 const BOUNDS_MESSAGE = { message: 'a lower bound above its upper bound' };
 
 /**
- * `GET /customers/export`: which customers, in which order, and the file format (CSV unless asked); the view's bounds
+ * `GET /customers/export` and `POST /customers/export` (the same fields in the body, so a phone search stays out of the
+ * URL and the access logs): which customers, in which order, and the file format (CSV unless asked); the view's bounds
  * are merged by `customerFilterOf`.
  */
 export const customerExportQuerySchema = z
   .strictObject({ ...filterShape, format: z.enum(IMPORT_FORMATS).default('csv') })
   .refine(boundsInOrder, BOUNDS_MESSAGE);
 
-/** `GET /customers`: the export's filter and sort, and an offset page (D4708). */
+/** `GET /customers` and `POST /customers/search` (body): the export's filter and sort, and an offset page (D4708). */
 export const customerListQuerySchema = z
   .strictObject({
     ...filterShape,
@@ -127,6 +128,7 @@ export const CUSTOMERS_ERROR_CODES = {
   FORBIDDEN: 'customers.forbidden',
   NOT_FOUND: 'customers.not-found',
   PHONE_SEARCH_FORBIDDEN: 'customers.phone-search-forbidden',
+  PHONE_SEARCH_IN_QUERY: 'customers.phone-search-in-query',
   STANDING_FORBIDDEN: 'customers.standing-forbidden',
   JSON_REQUIRED: 'customers.json-required',
 } as const;

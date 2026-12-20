@@ -18,7 +18,7 @@ This is a map of features to rebuild. Our clone must not call these endpoints.
 /employees/order-managers
 
 ## Customers & spam
-/customers · /customers/export
+/customers · /customers/search (POST, the list query in the body) · /customers/export (GET, or POST with the query in the body)
 /spam · /spam/summary · /spam/held · /spam/settings · /spam/rules · /spam/rules/schema · /spam/blocks · /spam/trusted-devices
 
 ## Catalog & store

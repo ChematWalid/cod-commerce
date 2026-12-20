@@ -117,11 +117,17 @@ export class StoreKit {
     return { status: response.status, body: text === '' ? null : (JSON.parse(text) as unknown), text };
   }
 
-  /** A REST call whose body and answer are bytes (an upload or a download), with the client's session and channel. */
-  async restRaw(method: StoreRestMethod, path: string, body?: Uint8Array): Promise<StoreRawAnswer> {
+  /** A REST call whose body and answer are bytes (an upload or a download), with the client's session and channel; `headers` are added to the client's own. */
+  async restRaw(
+    method: StoreRestMethod,
+    path: string,
+    body?: Uint8Array,
+    headers?: Record<string, string>,
+  ): Promise<StoreRawAnswer> {
     const response = await this.client.fetch(`${this.baseUrl()}${path}`, {
       method,
       ...(body === undefined ? {} : { body: Buffer.from(body) }),
+      ...(headers === undefined ? {} : { headers }),
     });
     return { status: response.status, headers: response.headers, bytes: new Uint8Array(await response.arrayBuffer()) };
   }

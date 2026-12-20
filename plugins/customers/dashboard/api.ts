@@ -40,10 +40,10 @@ export async function customersRequest<T>(path: string, method: Method = 'GET', 
   return (await (await send(path, method, body)).json()) as T;
 }
 
-/** The export file of the filtered list, and whether the server's cap cut it. */
+/** The export file of the filtered list, and whether the server's cap cut it; the filters travel in the body, never the URL. */
 export async function customersExport(
   params: Readonly<Record<string, string | undefined>>,
 ): Promise<{ readonly blob: Blob; readonly truncated: boolean }> {
-  const response = await send(`/customers/export${queryOf(params)}`, 'GET');
+  const response = await send('/customers/export', 'POST', params);
   return { blob: await response.blob(), truncated: response.headers.get(CUSTOMERS_EXPORT_TRUNCATED_HEADER) === 'true' };
 }
