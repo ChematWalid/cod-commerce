@@ -57,13 +57,19 @@ export async function until<T>(
 }
 
 /**
+ * Deliveries of the fixture's own consumers: other plugins' consumers (e.g. `customers-projection` on `order.placed`)
+ * subscribe to the same real topics and add deliveries the counts below do not model. They still count as open.
+ */
+export const FIXTURE_DELIVERIES_SQL = `"consumer" <> 'customers-projection'`;
+
+/**
  * The rows still open across the whole chain, read in ONE statement so they come from one snapshot. Read one table at a
  * time, an event relayed between the reads would hide its new `pending` deliveries: the delivery count was taken before
  * they existed and the event count after it stopped being `pending`.
  */
 export const SETTLED_SQL = `SELECT
     (SELECT count(*)::int FROM "outbox_delivery" WHERE "status" <> 'done') AS "openDeliveries",
-    (SELECT count(*)::int FROM "outbox_delivery") AS "deliveries",
+    (SELECT count(*)::int FROM "outbox_delivery" WHERE ${FIXTURE_DELIVERIES_SQL}) AS "deliveries",
     (SELECT count(*)::int FROM "inbound_webhook" WHERE "status" <> 'processed') AS "openWebhooks",
     (SELECT count(*)::int FROM "inbound_webhook") AS "webhooks",
     (SELECT count(*)::int FROM "outbox_event" WHERE "status" = 'pending') AS "pendingEvents"`;
