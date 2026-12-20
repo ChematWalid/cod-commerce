@@ -20,6 +20,7 @@
     "order-ops-cancel-reason-archived": "This cancel reason is archived.",
     "order-ops-restore-out-of-stock": "The order cannot be restored: some products are out of stock.",
     "order-ops-restore-lines-cancelled": "The order cannot be restored: its lines were cancelled.",
+    "order-ops-restore-offer-limit": "The order cannot be restored: one of its offers or codes has reached its usage limit.",
     "order-ops-cancel-fulfilment-first": "Cancel the order's shipment first.",
     "order-ops-order-out-of-stock": "The order cannot be placed: some products are unavailable or out of stock.",
     "order-ops-delivery-unavailable": "The store does not deliver to this commune.",

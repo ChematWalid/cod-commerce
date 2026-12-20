@@ -1,4 +1,5 @@
 import {
+  requestContextOf,
   SNOWFLAKE_ID_GENERATOR,
   type SnowflakeIdGeneratorPort,
   type TenantRepository,
@@ -6,13 +7,25 @@ import {
 } from '@cod/plugin-tenancy';
 import type { SpamSettingsInput, StoreId, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { TransactionalConnection } from '@vendure/core';
 import type { SpamSettingsStore } from '../application/ports/spam-lists.port';
 import { SpamSettingsEntity } from './spam-settings.entity';
-import { isUniqueViolation } from './unique-violation';
 
 /**
- * {@link SpamSettingsStore} over `spam_settings` through `TenantRepository` (ADR 0002): one row per store of one
- * business. A save updates the row, or inserts it; when a concurrent save inserted it first, it updates that one.
+ * The raw statement of this file (a `RAW_DATA_ACCESS_FILES` entry), bound to the scope's business: one upsert on the
+ * store's unique row. A losing insert would abort the caller's transaction; this one waits for the winner and updates
+ * it. `lastSummaryOn` is not in the update list, so a save never resets the summary's day.
+ */
+const SAVE_SQL =
+  'INSERT INTO "spam_settings" ("id", "businessId", "storeId", "level", "summaryEnabled", "summaryTime", "timezone", ' +
+  '"lastSummaryOn") VALUES ($1, $2, $3, $4, $5, $6, $7, NULL) ' +
+  'ON CONFLICT ("businessId", "storeId") DO UPDATE SET "level" = EXCLUDED."level", ' +
+  '"summaryEnabled" = EXCLUDED."summaryEnabled", "summaryTime" = EXCLUDED."summaryTime", ' +
+  '"timezone" = EXCLUDED."timezone"';
+
+/**
+ * {@link SpamSettingsStore} over `spam_settings`: reads through `TenantRepository` (ADR 0002), saves as one upsert on
+ * the store's row (one row per store of one business).
  */
 @Injectable()
 export class TypeOrmSpamSettings implements SpamSettingsStore {
@@ -20,6 +33,7 @@ export class TypeOrmSpamSettings implements SpamSettingsStore {
 
   constructor(
     repositories: TenantRepositoryFactory,
+    private readonly connection: TransactionalConnection,
     @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
   ) {
     this.settings = repositories.for(SpamSettingsEntity);
@@ -33,12 +47,9 @@ export class TypeOrmSpamSettings implements SpamSettingsStore {
   }
 
   async save(scope: TenantScope, storeId: StoreId, input: SpamSettingsInput): Promise<void> {
-    if ((await this.settings.update(scope, { storeId }, input)) > 0) return;
-    try {
-      await this.settings.insert(scope, { ...input, id: this.ids.next(), storeId, lastSummaryOn: null });
-    } catch (error: unknown) {
-      if (!isUniqueViolation(error)) throw error;
-      await this.settings.update(scope, { storeId }, input);
-    }
+    const { level, summaryEnabled, summaryTime, timezone } = input;
+    await this.connection
+      .getRepository(requestContextOf(scope), SpamSettingsEntity)
+      .query(SAVE_SQL, [this.ids.next(), scope.businessId, storeId, level, summaryEnabled, summaryTime, timezone]);
   }
 }

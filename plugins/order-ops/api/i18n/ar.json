@@ -20,6 +20,7 @@
     "order-ops-cancel-reason-archived": "سبب الإلغاء هذا مؤرشف.",
     "order-ops-restore-out-of-stock": "لا يمكن استرجاع الطلب: بعض المنتجات غير متوفرة في المخزون.",
     "order-ops-restore-lines-cancelled": "لا يمكن استرجاع الطلب: تم إلغاء منتجاته.",
+    "order-ops-restore-offer-limit": "لا يمكن استرجاع الطلب: بلغ أحد عروضه أو رموزه حد الاستخدام.",
     "order-ops-cancel-fulfilment-first": "ألغِ شحنة الطلب أولاً.",
     "order-ops-order-out-of-stock": "لا يمكن إنشاء الطلب: بعض المنتجات غير متوفرة أو نفد مخزونها.",
     "order-ops-delivery-unavailable": "المتجر لا يوصل إلى هذه البلدية.",

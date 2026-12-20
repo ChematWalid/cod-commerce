@@ -17,6 +17,7 @@ const LABEL_KEYS = new Set([
   'check',
   'result',
   'action',
+  'direction',
 ]);
 const move = (over: Partial<MoveSignal> = {}): MoveSignal => ({
   from: 'Pending',
@@ -213,6 +214,22 @@ describe('order flow signals (issue 507)', () => {
     // Assert
     expect(countsOf(recorded, M.cancels)).toEqual([[{ reason_group: 'no_answer', source: 'staff' }, 1]]);
     expect(countsOf(recorded, M.restores)).toEqual([[{}, 1]]);
+  });
+
+  it('counts the offer and code uses a cancel gave back and a restore took again, and nothing for none', () => {
+    // Arrange
+    const { signals, recorded } = recordingSignals();
+
+    // Act
+    signals.usesMoved('released', 2, 1);
+    signals.usesMoved('retaken', 1, 0);
+
+    // Assert
+    expect(countsOf(recorded, M.usesMoved)).toEqual([
+      [{ direction: 'released', kind: 'offer' }, 2],
+      [{ direction: 'released', kind: 'code' }, 1],
+      [{ direction: 'retaken', kind: 'offer' }, 1],
+    ]);
   });
 
   it('counts each pre-confirm answer by check and result', () => {

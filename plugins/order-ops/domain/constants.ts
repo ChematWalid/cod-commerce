@@ -10,6 +10,8 @@ export const ORDER_OPS_ERROR_CODES = {
   RESTORE_OUT_OF_STOCK: 'order-ops.restore-out-of-stock',
   /** A restore refused because Vendure's own `cancelOrder` set every line to 0 (ADR 0009 §1). */
   RESTORE_LINES_CANCELLED: 'order-ops.restore-lines-cancelled',
+  /** A restore refused because an offer or code of the order reached its usage limit meanwhile (D4902, 422). */
+  RESTORE_OFFER_LIMIT: 'order-ops.restore-offer-limit',
   /** A cancel or un-confirm refused while a fulfilment holds the units: Vendure sold them; cancel the fulfilment first. */
   CANCEL_FULFILMENT_FIRST: 'order-ops.cancel-fulfilment-first',
   /** Another transition of the same order committed first; this one rolled back with its stock moves (409). */

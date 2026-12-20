@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { withOrderOpsAction } from '../../infrastructure/vendure/order-ops-action.context';
 import type { OrderMoveRecorder } from '../../infrastructure/vendure/order-move-recorder';
+import type { OrderMoveUses } from '../../infrastructure/vendure/order-move-uses';
 import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-transitions';
 import { recordingSignals } from '../fakes/recording-order-signals';
 
@@ -14,14 +15,18 @@ function fakes(saleable = true, fulfilmentStates: string[] = [], mergedAway = fa
   const check = { isSaleable: vi.fn().mockResolvedValue(saleable) };
   const orders = { getOrderFulfillments: vi.fn().mockResolvedValue(fulfilmentStates.map((state) => ({ state }))) };
   const recorder = { record: vi.fn(), isMergedAway: vi.fn().mockResolvedValue(mergedAway) };
+  const steps: string[] = [];
+  stock.createReleasesForOrderLines.mockImplementation(() => steps.push('stock'));
+  const uses = { move: vi.fn((_ctx: unknown, _order: unknown, effect: string) => steps.push(`uses:${effect}`)) };
   const transitions = new OrderOpsTransitions(
     stock as unknown as StockMovementService,
     check as unknown as SaleableStockCheck,
     orders as unknown as OrderService,
     recorder as unknown as OrderMoveRecorder,
+    uses as unknown as OrderMoveUses,
     recordingSignals().signals,
   );
-  return { stock, check, recorder, transitions };
+  return { stock, check, recorder, uses, steps, transitions };
 }
 
 const dataOf = (...quantities: number[]): OrderTransitionData => ({
@@ -133,6 +138,20 @@ describe('order-ops transition effects', () => {
       expect.anything(),
       expect.objectContaining({ orderId: '42', from: 'Confirmed', to: 'Cancelled', action: { actorKind: 'system' } }),
     );
+  });
+
+  it("moves the offer uses with the stock, before it, as intake's lock order (D4900)", async () => {
+    // Arrange
+    const { transitions, uses, steps } = fakes();
+
+    // Act
+    await transitions.afterMove('Pending', 'Cancelled', dataOf(1));
+    await transitions.afterMove('Cancelled', 'Pending', dataOf(1));
+    await transitions.afterMove('Pending', 'Confirmed', dataOf(1));
+
+    // Assert
+    expect(steps.slice(0, 2)).toEqual(['uses:release', 'stock']);
+    expect(uses.move.mock.calls.map(([, , effect]) => effect)).toEqual(['release', 'allocate', 'none']);
   });
 
   it('releases nothing after a Vendure-native cancel, and re-allocates on restore', async () => {
