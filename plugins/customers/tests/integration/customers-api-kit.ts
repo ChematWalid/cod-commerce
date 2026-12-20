@@ -17,6 +17,7 @@ import type { Provider, Type } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin, type VendureConfig } from '@vendure/core';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { CustomerCallers } from '../../api/customer-callers';
+import { CUSTOMER_CALLERS } from '../../application/ports/customer-callers.port';
 import { CustomersController } from '../../api/customers.controller';
 import { CustomerProjection } from '../../application/customer-projection.service';
 import {
@@ -127,6 +128,7 @@ export function customersSuite(workerId: number, modules: CustomersApiModules): 
     providers: [
       ...CUSTOMERS_API_PROVIDERS,
       CustomerCallers,
+      { provide: CUSTOMER_CALLERS, useExisting: CustomerCallers },
       { provide: CUSTOMER_TRANSACTIONS, useClass: TenantCustomerTransactions },
       { provide: CUSTOMER_STORE, useClass: PgCustomerStore },
       { provide: CUSTOMERS_SIGNALS, useValue: customersSignals },

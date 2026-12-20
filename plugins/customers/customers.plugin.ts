@@ -7,6 +7,7 @@ import { SpamPlugin } from '@cod/plugin-spam';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { CustomerCallers } from './api/customer-callers';
+import { CUSTOMER_CALLERS } from './application/ports/customer-callers.port';
 import { BuyerStandings } from './application/buyer-standings.service';
 import { CustomersController } from './api/customers.controller';
 import { CustomerEntity } from './infrastructure/customer.entity';
@@ -33,7 +34,13 @@ import { OrderBanCapability } from './infrastructure/order-ban-capability.adapte
     OrderOpsPlugin,
   ],
   entities: [CustomerEntity],
-  providers: [...CUSTOMER_PROJECTION_PROVIDERS, ...CUSTOMERS_API_PROVIDERS, CustomerCallers, OrderBanCapability],
+  providers: [
+    ...CUSTOMER_PROJECTION_PROVIDERS,
+    ...CUSTOMERS_API_PROVIDERS,
+    CustomerCallers,
+    { provide: CUSTOMER_CALLERS, useExisting: CustomerCallers },
+    OrderBanCapability,
+  ],
   // A buyer's ban standing (D4706); the order pages read it through the ban capability this plugin registers (#525).
   exports: [BuyerStandings],
   controllers: [CustomersController],
