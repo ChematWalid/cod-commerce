@@ -980,6 +980,10 @@ msgid "order-ops.event-edit"
 msgstr "Order edited"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-merged"
+msgstr "Merged with another order"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-other"
 msgstr "Order updated"
 
@@ -1888,6 +1892,14 @@ msgid "order-ops.row-status-set"
 msgstr "Status updated"
 
 #. js-lingui-explicit-id
+msgid "order-ops.row-merge"
+msgstr "Merge duplicate"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-merged"
+msgstr "Merged {merged} into {kept}. New total: {total}."
+
+#. js-lingui-explicit-id
 msgid "order-ops.schedule-title"
 msgstr "Schedule a callback"
 
@@ -1922,6 +1934,22 @@ msgstr "Keep order"
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-order-confirm"
 msgstr "Cancel order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.merge-title"
+msgstr "Merge this duplicate order?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.merge-body"
+msgstr "The newer duplicate is cancelled and its lines are added to the oldest order. Totals and delivery are recalculated. A promo code on the cancelled order is not carried over."
+
+#. js-lingui-explicit-id
+msgid "order-ops.merge-keep"
+msgstr "Keep both"
+
+#. js-lingui-explicit-id
+msgid "order-ops.merge-confirm"
+msgstr "Merge orders"
 
 #. js-lingui-explicit-id
 msgid "order-ops.select-page"

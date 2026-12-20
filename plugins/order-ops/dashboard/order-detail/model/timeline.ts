@@ -24,6 +24,7 @@ export const CHANGED_FIELD_IDS: Readonly<Record<string, string>> = {
 export const EVENT_KIND_IDS: Readonly<Record<string, string>> = {
   status: 'order-ops.event-status',
   edit: 'order-ops.event-edit',
+  merge: 'order-ops.event-merged',
   comment: 'order-ops.event-comment',
   assignment: 'order-ops.event-assignment',
 };
@@ -45,6 +46,12 @@ export interface TimelineRow {
   readonly total: { readonly before: number; readonly after: number } | null;
 }
 
+/** The link row of a merge is an edit row with no fields: it reads as the merge, not as an empty edit. */
+const kindIdOf = ({ kind, mergedWith }: TimelineEventDto): string => {
+  const known = mergedWith === null ? kind : 'merge';
+  return Object.hasOwn(EVENT_KIND_IDS, known) ? (EVENT_KIND_IDS[known] ?? FALLBACK_KIND_ID) : FALLBACK_KIND_ID;
+};
+
 function rowOf(event: TimelineEventDto, index: number): TimelineRow {
   const knownFields = event.changedFields.flatMap((field) =>
     Object.hasOwn(CHANGED_FIELD_IDS, field) ? [CHANGED_FIELD_IDS[field] ?? field] : [],
@@ -52,9 +59,7 @@ function rowOf(event: TimelineEventDto, index: number): TimelineRow {
   return {
     key: `${event.at}-${String(index)}`,
     at: event.at,
-    kindId: Object.hasOwn(EVENT_KIND_IDS, event.kind)
-      ? (EVENT_KIND_IDS[event.kind] ?? FALLBACK_KIND_ID)
-      : FALLBACK_KIND_ID,
+    kindId: kindIdOf(event),
     from: event.from,
     to: event.to,
     actorKind: event.actorKind,

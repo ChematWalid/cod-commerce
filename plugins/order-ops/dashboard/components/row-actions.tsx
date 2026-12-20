@@ -16,6 +16,7 @@ import type { OrderActions } from '../hooks/use-order-actions';
 import type { OrderRowView } from '../model/order-row-view';
 import { RESTORE_STATUS, type RowActionPlan, rowActionPlanOf } from '../model/row-actions';
 import { CancelOrderDialog } from './cancel-order-dialog';
+import { MergeOrderDialog } from './merge-order-dialog';
 import { ScheduleDialog } from './schedule-dialog';
 
 /** A custom order status the menu can set. */
@@ -32,7 +33,7 @@ interface RowActionsProps {
   readonly actions: OrderActions;
 }
 
-type OpenDialog = 'cancel' | 'schedule';
+type OpenDialog = 'cancel' | 'schedule' | 'merge';
 
 interface MenuProps extends RowActionsProps {
   readonly plan: RowActionPlan;
@@ -60,7 +61,38 @@ function StatusItems({ row, statuses, actions }: Pick<MenuProps, 'row' | 'status
   );
 }
 
-/** The menu's items: Schedule, Restore, the custom statuses to set, and Cancel last, apart. */
+/** The items that end the menu: Merge, then Cancel apart. */
+function EndItems({ plan, onOpen }: Pick<MenuProps, 'plan' | 'onOpen'>): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <>
+      {plan.merge && (
+        <DropdownMenuItem
+          onClick={() => {
+            onOpen('merge');
+          }}
+        >
+          {i18n._('order-ops.row-merge')}
+        </DropdownMenuItem>
+      )}
+      {plan.cancel && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => {
+              onOpen('cancel');
+            }}
+          >
+            {i18n._('order-ops.row-cancel')}
+          </DropdownMenuItem>
+        </>
+      )}
+    </>
+  );
+}
+
+/** The menu's items: Schedule, Restore, the custom statuses to set, Merge, and Cancel last, apart. */
 function MenuItems({ row, plan, statuses, actions, onOpen }: MenuProps): ReactNode {
   const { i18n } = useLingui();
   return (
@@ -84,19 +116,7 @@ function MenuItems({ row, plan, statuses, actions, onOpen }: MenuProps): ReactNo
         </DropdownMenuItem>
       )}
       {plan.setStatus && statuses.length > 0 && <StatusItems row={row} statuses={statuses} actions={actions} />}
-      {plan.cancel && (
-        <>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => {
-              onOpen('cancel');
-            }}
-          >
-            {i18n._('order-ops.row-cancel')}
-          </DropdownMenuItem>
-        </>
-      )}
+      <EndItems plan={plan} onOpen={onOpen} />
     </>
   );
 }
@@ -156,6 +176,9 @@ function RowDialogs({
       />
     );
   }
+  if (open === 'merge') {
+    return <MergeOrderDialog row={row} onMerge={() => actions.perform(row, { kind: 'merge' })} onClose={onClose} />;
+  }
   return null;
 }
 
@@ -207,8 +230,8 @@ function PrimaryActions({
  */
 export function RowActions(props: RowActionsProps): ReactNode {
   const [open, setOpen] = useState<OpenDialog | null>(null);
-  const plan = rowActionPlanOf(props.row.state, props.held);
-  const hasMenu = plan.schedule || plan.cancel || plan.restore || (plan.setStatus && props.statuses.length > 0);
+  const plan = rowActionPlanOf(props.row.state, props.held, props.row.isDuplicate);
+  const hasMenu = plan.schedule || plan.cancel || plan.restore || plan.merge || (plan.setStatus && props.statuses.length > 0);
   return (
     <div className="flex items-center justify-end gap-2">
       <PrimaryActions row={props.row} plan={plan} actions={props.actions} />
