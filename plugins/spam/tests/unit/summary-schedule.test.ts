@@ -39,6 +39,25 @@ describe('the daily summary schedule (D4505)', () => {
     expect(dueSummaryDay(stateOf({}), at)).toBe('2026-12-04');
   });
 
+  it('sends a time off the quarter hour at the run before it, never a day late', () => {
+    // Arrange: 23:50 in Algiers (UTC+1); the 15-minute runs are 22:30Z, 22:45Z and 23:00Z.
+    const state = stateOf({ summaryTime: '23:50' });
+
+    // Act / Assert
+    expect(dueSummaryDay(state, new Date('2026-12-04T22:30:00.000Z'))).toBeNull();
+    expect(dueSummaryDay(state, new Date('2026-12-04T22:45:00.000Z'))).toBe('2026-12-04');
+    expect(dueSummaryDay(stateOf({ summaryTime: '23:50' }, '2026-12-04'), new Date('2026-12-04T23:00:00.000Z'))).toBeNull();
+  });
+
+  it('keeps a time on the quarter hour due from that run exactly', () => {
+    // Arrange
+    const state = stateOf({ summaryTime: '23:45' });
+
+    // Act / Assert
+    expect(dueSummaryDay(state, new Date('2026-12-04T22:30:00.000Z'))).toBeNull();
+    expect(dueSummaryDay(state, new Date('2026-12-04T22:45:00.000Z'))).toBe('2026-12-04');
+  });
+
   it('follows the store zone, not UTC', () => {
     // Arrange
     const now = new Date('2026-12-04T19:30:00.000Z');
