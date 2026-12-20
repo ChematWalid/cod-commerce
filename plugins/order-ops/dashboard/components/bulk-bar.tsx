@@ -6,7 +6,10 @@ import { fitsBulk } from '../model/bulk-status';
 
 interface BulkBarProps {
   readonly count: number;
+  /** Whether the caller may hand orders over (`orders.edit` and `orders.view-all`); without it Assign is absent. */
+  readonly canAssign: boolean;
   readonly onChangeStatus: () => void;
+  readonly onAssign: () => void;
   readonly onClear: () => void;
 }
 
@@ -42,10 +45,10 @@ function UnavailableAction({ labelId, reasonId, testId }: UnavailableProps): Rea
 }
 
 /**
- * What an agent can do with the ticked orders. The count is announced as it changes. Assign (P4.S4) and Dispatch
- * (P5.S1) are shown with the reason they cannot be used yet, so nobody looks for them in vain.
+ * What an agent can do with the ticked orders. The count is announced as it changes. Dispatch (P5.S1) is shown with
+ * the reason it cannot be used yet, so nobody looks for it in vain.
  */
-export function BulkBar({ count, onChangeStatus, onClear }: BulkBarProps): ReactNode {
+export function BulkBar({ count, canAssign, onChangeStatus, onAssign, onClear }: BulkBarProps): ReactNode {
   const { i18n } = useLingui();
   const fits = fitsBulk(count);
   return (
@@ -63,11 +66,11 @@ export function BulkBar({ count, onChangeStatus, onClear }: BulkBarProps): React
         </Button>
         {!fits && <span className="text-muted-foreground max-w-48 text-xs">{i18n._('order-ops.bulk-too-many')}</span>}
       </div>
-      <UnavailableAction
-        labelId="order-ops.bulk-assign"
-        reasonId="order-ops.bulk-assign-reason"
-        testId={BULK_ASSIGN_TEST_ID}
-      />
+      {canAssign && (
+        <Button size="sm" variant="outline" data-testid={BULK_ASSIGN_TEST_ID} disabled={!fits} onClick={onAssign}>
+          {i18n._('order-ops.bulk-assign')}
+        </Button>
+      )}
       <UnavailableAction
         labelId="order-ops.bulk-dispatch"
         reasonId="order-ops.bulk-dispatch-reason"

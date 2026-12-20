@@ -2,6 +2,7 @@ import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { FullWidthPageBlock, PageBlock } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
+import { AssignmentPanel } from '../components/assignment-panel';
 import { BuyerCard } from '../components/buyer-card';
 import { CommentsCard } from '../components/comments-card';
 import { CustomFieldsCard } from '../components/custom-fields-card';
@@ -101,7 +102,10 @@ function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput):
   return specs.map((spec) => block(i18n, spec));
 }
 
-function sideBlocks(i18n: I18n, { order, scope, showFields, onEditContact }: OrderBlocksInput): ReactNode[] {
+function sideBlocks(
+  i18n: I18n,
+  { order, scope, storeState, showFields, onEditContact }: OrderBlocksInput,
+): ReactNode[] {
   const specs: BlockSpec[] = [
     {
       column: 'side',
@@ -110,6 +114,12 @@ function sideBlocks(i18n: I18n, { order, scope, showFields, onEditContact }: Ord
       content: <BuyerCard order={order} scope={scope} onEditContact={onEditContact} />,
     },
     { column: 'side', id: BLOCKS.info, titleId: 'order-ops.detail-info-title', content: <InfoCard order={order} /> },
+    {
+      column: 'side',
+      id: BLOCKS.assignment,
+      titleId: 'order-ops.assignment-title',
+      content: <AssignmentPanel order={order} scope={scope} ready={storeState === 'ready'} />,
+    },
   ];
   if (showFields) {
     specs.push({

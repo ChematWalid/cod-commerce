@@ -31,6 +31,9 @@ export const FILTER_MEMBERS_QUERY_KEY = ['order-ops', 'filter-members'] as const
 export const FILTER_PRODUCTS_QUERY_KEY = ['order-ops', 'filter-products'] as const;
 export const EXPORT_QUERY_KEY = ['order-ops', 'order-export'] as const;
 export const STORE_CHANNELS_QUERY_KEY = ['order-ops', 'store-channels'] as const;
+/** The team and its loads for the assign picker, and the distribution rules an order's panel names. */
+export const ASSIGN_MEMBERS_QUERY_KEY = ['order-ops', 'assign-members'] as const;
+export const ASSIGN_RULES_QUERY_KEY = ['order-ops', 'assign-rules'] as const;
 /** Offers listed in the offer filter, and product matches shown under the product search. */
 export const FILTER_OFFERS_LIMIT = 50;
 export const FILTER_PRODUCTS_LIMIT = 8;
@@ -61,6 +64,9 @@ export const ORDER_SELECT_PAGE_TEST_ID = 'order-ops-order-select-page';
 export const BULK_BAR_TEST_ID = 'order-ops-bulk-bar';
 export const BULK_STATUS_TEST_ID = 'order-ops-bulk-status';
 export const BULK_ASSIGN_TEST_ID = 'order-ops-bulk-assign';
+export const ASSIGN_DIALOG_TEST_ID = 'order-ops-assign-dialog';
+export const ASSIGN_SUMMARY_TEST_ID = 'order-ops-assign-summary';
+export const ASSIGN_MEMBER_LIST_TEST_ID = 'order-ops-assign-members';
 export const BULK_DISPATCH_TEST_ID = 'order-ops-bulk-dispatch';
 export const BULK_DIALOG_TEST_ID = 'order-ops-bulk-dialog';
 export const BULK_SUMMARY_TEST_ID = 'order-ops-bulk-summary';

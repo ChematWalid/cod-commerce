@@ -60,6 +60,7 @@ export const ORDER: OrderDetailDto = {
     note: null,
   },
   assigneeId: null,
+  assignment: { how: null, reason: null, ruleId: null, hops: 0, flagged: false, assignedAt: null, history: [] },
   source: { channel: 'storefront', source: '' },
   customFields: { values: {}, missingFields: [] },
   people: [],

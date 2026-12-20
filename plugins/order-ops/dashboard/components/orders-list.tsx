@@ -47,6 +47,7 @@ export function OrdersList({ scope }: { readonly scope: StoreScope | null }): Re
         scope={scope}
         rows={selection.ticked}
         statuses={data.settableStatuses}
+        held={held}
         onKeepOnly={selection.keepOnly}
         onClear={selection.clear}
       />
