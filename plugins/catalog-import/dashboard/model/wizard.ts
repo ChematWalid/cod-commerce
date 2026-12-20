@@ -1,4 +1,4 @@
-import { IMPORT_FIELD_KEYS, IMPORT_FORMATS, type ImportFieldKey, type ImportFormat } from '@cod/shared';
+import { IMPORT_FIELD_KEYS, IMPORT_FORMATS, type ImportFieldKey, type ImportFormat, isolateLtr } from '@cod/shared';
 import { JOB_POLL_INTERVAL_MS } from '../constants';
 
 /** The wizard's steps, in order (D2210): a file, its columns, the rows it would write, then the write itself. */
@@ -101,4 +101,10 @@ export function uploadFormatOf(fileName: string): ImportFormat | null {
   if (dot <= 0) return null;
   const extension = fileName.slice(dot + 1).toLowerCase();
   return IMPORT_FORMATS.find((format) => format === extension) ?? null;
+}
+
+/** The values of "{range} of {total}" under the preview: each is one left-to-right run, so the dash keeps its order in Arabic. */
+export function pageRangeValuesOf(skip: number, pageSize: number, total: number): { range: string; total: string } {
+  const last = Math.min(skip + pageSize, total);
+  return { range: isolateLtr(`${String(skip + 1)}–${String(last)}`), total: isolateLtr(total) };
 }

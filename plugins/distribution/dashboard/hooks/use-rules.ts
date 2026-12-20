@@ -1,5 +1,5 @@
 import { readRequestToken, sendForStore, type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
-import type { AssignmentRuleDraft, AssignmentRuleView } from '@cod/shared';
+import { type AssignmentRuleDraft, type AssignmentRuleView, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
@@ -8,7 +8,6 @@ import { distributionRequest } from '../api';
 import { DISTRIBUTION_QUERY_KEY, RULES_PATH, RULES_REORDER_PATH } from '../constants';
 import { errorMessageIdOf } from '../model/errors';
 import { draftWithEnabled } from '../model/rule-form';
-import { isolateName } from '../model/rule-sentence';
 
 /** The rules, first tried first. */
 export function useRules(scope: StoreScope | null) {

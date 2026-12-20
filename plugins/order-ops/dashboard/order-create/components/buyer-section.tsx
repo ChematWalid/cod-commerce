@@ -1,10 +1,11 @@
 import { type StoreScope, TextField } from '@cod/plugin-merchant-shell/shell-api';
-import { WILAYAS } from '@cod/shared';
+import { isolateLtr, WILAYAS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useMemo } from 'react';
 import { wilayaNameOf } from '../../order-detail/model/buyer';
 import type { FormBinding } from '../hooks/use-order-form';
 import type { DeliveryType } from '../model/form';
+import { PHONE_EXAMPLE } from '../constants';
 import { useCommunes, useStopdeskCommunes } from '../queries';
 import { DeliveryTypeField } from './delivery-type-field';
 import { FormSelect, type FormSelectOption } from './form-select';
@@ -97,7 +98,7 @@ function ContactFields({ binding, locks }: Pick<BuyerSectionProps, 'binding' | '
       />
       <TextField
         label={i18n._('order-ops.form-phone')}
-        hint={i18n._('order-ops.form-phone-hint')}
+        hint={i18n._('order-ops.form-phone-hint', { phone: isolateLtr(PHONE_EXAMPLE) })}
         type="tel"
         dir="ltr"
         inputMode="tel"

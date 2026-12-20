@@ -1,5 +1,5 @@
 import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
-import { ORDER_LIST_TAB_IDS, type OrderListTab } from '@cod/shared';
+import { isolateLtr, ORDER_LIST_TAB_IDS, type OrderListTab } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Tabs, TabsList, TabsTrigger, useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -29,7 +29,7 @@ function TabCount({ tab, counts }: Pick<OrderTabsProps, 'counts'> & { readonly t
   const found = tabCountOf(counts, tab);
   if (found === null) return null;
   const text = found.capped
-    ? i18n._('order-ops.count-capped', { count: formatNumber(found.count) })
+    ? i18n._('order-ops.count-capped', { count: isolateLtr(`${formatNumber(found.count)}+`) })
     : formatNumber(found.count);
   return <LtrRun>{text}</LtrRun>;
 }
