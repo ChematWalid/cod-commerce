@@ -23,7 +23,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 5. **[2026-11-29] Host is often saturated (load 30+); heavy jobs collide across sessions**
    Do instead: wrap stack/image runs in `flock -w 3600 /tmp/cod-heavy-jobs.lock timeout … bash …` and run them in the background. Never run `pnpm test:arch` beside an e2e boot: its ESLint config-load hooks (30 s) and workspace scans time out; run it alone (`--fileParallelism=false` for a rerun of the failed files).
 6. **[2026-11-30] Dashboard routes are store-scoped and register late**
-   Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows.
+   Do instead: open `/dashboard/stores/<storeId>/products` (ids from `stores.json`), wait for `networkidle` plus a beat, and fail if "Page not found" shows. A dashboard `PageBlock` must be a direct child of `PageLayout`; wrapped in a component it renders nothing (P4.S4).
 7. **[2026-11-29] The first `vitest run` in a package takes 2-3 minutes (91% import time)**
    Do instead: give it a 10-minute timeout or run it in the background; run one package's `tests/unit`, not the whole repo.
    `the database system is in recovery mode` / `Connection terminated unexpectedly` in every suite = the test Postgres (`cod-postgres-1`) crashed and is fsyncing for minutes: poll `docker exec cod-postgres-1 pg_isready` and rerun, never debug the code.
@@ -34,7 +34,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: each agent stages only its own paths (`git add <paths>` or `git commit --only <paths>`), never `git add -A`/`commit -a`; give UI and evidence agents separate files or a detached worktree. For a file both agents edited, stage only your hunks (`git diff <file>`, keep yours in a scratch patch, `git apply --cached`), then plain `git commit` after checking `git diff --cached --stat`. Never leave anything staged while another agent works (a `git rm` stages at once: `git restore --staged <path>` until your own commit), or their next commit takes it.
    Evidence runs share one compose project (`cod-evidence`): run them from a detached worktree under `flock -w 3600 /tmp/cod-heavy-jobs.lock` and never `docker compose down` it outside that lock (P4.S2 killed P4.S3's run that way).
 10. **[2026-12-04] Typecheck and tests pass but the Docker image build fails: they resolve sibling plugins through `@cod/source` (source), the build through `dist/*.d.ts`**
-    Do instead: a `declare module` augmentation (e.g. Vendure `CustomOrderStates`) must sit in a file the entry `index.ts` re-exports, or packages built against `dist` never see it; before a PR run `pnpm --filter "@cod/server..." run build` once when a plugin consumes another plugin's types.
+    Do instead: a `declare module` augmentation (e.g. Vendure `CustomOrderStates`) must sit in a file the entry `index.ts` re-exports, or packages built against `dist` never see it; before a PR run `pnpm --filter "@cod/server..." run build` once when a plugin consumes another plugin's types. The same gap hides a Nest boot fault: a function-typed or defaulted constructor parameter has no provider in the built server, but vitest emits no parameter metadata and passes (P4.S4); register such a class with `useValue`/a factory and boot the built `dist` once.
 
 ## Shell & Command Reliability
 
