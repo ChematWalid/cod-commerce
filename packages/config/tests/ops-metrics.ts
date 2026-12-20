@@ -23,6 +23,7 @@ export type MetricSource =
   | 'platform-outbox'
   | 'platform-jobs'
   | 'rate-limit'
+  | 'rbac'
   | 'tenancy';
 
 /** One OTLP metric as its producer declares it. */
@@ -125,6 +126,8 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'platform-jobs', name: 'job_reconciler_exhausted_total', unit: '', kind: 'counter' },
   { source: 'rate-limit', name: 'rate_limit_decisions_total', unit: '', kind: 'counter' },
   { source: 'tenancy', name: 'tenancy_store_refusals_total', unit: '', kind: 'counter' },
+  // The CSRF guard's refusals on the platform meter (plugins/rbac/domain/constants.ts, D4981).
+  { source: 'rbac', name: 'api_json_required_refused_total', unit: '', kind: 'counter' },
 ];
 
 /** OTLP units the Prometheus translation spells out; `{…}` annotations are dropped. */

@@ -29,7 +29,8 @@ export async function spamRequest<T>(path: string, method: Method = 'GET', body?
   const token = readRequestToken();
   const headers: Record<string, string> = { accept: 'application/json' };
   if (token !== null) headers['vendure-token'] = token;
-  if (body !== undefined) headers['content-type'] = 'application/json';
+  // Every write says JSON, even one without a body: the api refuses any other write (CSRF, D4981).
+  if (method !== 'GET') headers['content-type'] = 'application/json';
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method,
     credentials: 'include',

@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import type { BulkStatusResult } from '@cod/shared';
 import { Body, Controller, HttpCode, HttpStatus, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -8,6 +8,7 @@ import { ORDER_OPS_PERMISSIONS as P } from './permissions';
 
 /** The bulk order actions over REST (ADR 0017). */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderBulkController {
   constructor(private readonly bulk: OrderBulkActions) {}

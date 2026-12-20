@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderSettings } from '@cod/shared';
 import {
   Body,
@@ -26,6 +26,7 @@ import { SettingsActions } from './settings-actions';
  * and the two switches. Reads need `orders.view`, writes `store.settings.edit` (D4113); another business's id is 404.
  */
 @Controller()
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class SettingsController {
   constructor(private readonly actions: SettingsActions) {}

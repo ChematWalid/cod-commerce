@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderContactEdit, OrderEditPreview } from '@cod/shared';
 import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -12,6 +12,7 @@ import { OrderEdits } from './order-edits';
  * is 404, and a typed shipping price also needs `orders.discount` (403).
  */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderEditController {
   constructor(private readonly edits: OrderEdits) {}

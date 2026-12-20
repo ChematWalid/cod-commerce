@@ -56,7 +56,8 @@ export async function ordersSend<T>(
   token: string,
 ): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json', 'vendure-token': token };
-  if (body !== undefined) headers['content-type'] = 'application/json';
+  // Every write says JSON, even one without a body: the api refuses any other write (CSRF, D4981).
+  headers['content-type'] = 'application/json';
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method,
     credentials: 'include',

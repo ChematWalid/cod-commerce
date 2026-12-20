@@ -130,7 +130,6 @@ export const CUSTOMERS_ERROR_CODES = {
   PHONE_SEARCH_FORBIDDEN: 'customers.phone-search-forbidden',
   PHONE_SEARCH_IN_QUERY: 'customers.phone-search-in-query',
   STANDING_FORBIDDEN: 'customers.standing-forbidden',
-  JSON_REQUIRED: 'customers.json-required',
 } as const;
 
 /**

@@ -260,6 +260,7 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     ['platform-jobs', 'plugins/platform-jobs/domain/constants.ts'],
     ['rate-limit', 'plugins/rate-limit/domain/constants.ts'],
     ['tenancy', 'plugins/tenancy/domain/constants.ts'],
+    ['rbac', 'plugins/rbac/domain/constants.ts'],
   ] as const)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
     const constants = read(file);

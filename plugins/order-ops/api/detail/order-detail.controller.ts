@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderDetail } from '@cod/shared';
 import { Controller, Get, Param, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -8,6 +8,7 @@ import { OrderDetails } from './order-details';
 
 /** The order detail over REST (D4308). `:id` is the public `cod_order` id (ADR 0003). */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderDetailController {
   constructor(private readonly details: OrderDetails) {}

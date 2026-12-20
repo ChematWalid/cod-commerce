@@ -1,5 +1,5 @@
 import { RateLimit } from '@cod/plugin-rate-limit';
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import type { OfferOptions, OrderEditPreview } from '@cod/shared';
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -13,6 +13,7 @@ import { UpsellOptions } from './upsell-options';
  * option is `POST /orders/:id/edit` (orders.edit) with the option's cart and its `total` as `expectedTotal`.
  */
 @Controller('orders')
+@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class UpsellController {
   constructor(private readonly upsell: UpsellOptions) {}

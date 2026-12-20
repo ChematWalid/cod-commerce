@@ -1,4 +1,6 @@
-import { ACTIVITY_ACTIONS, DISTRIBUTION_LIMITS, DISTRIBUTION_ROUTES as R } from '@cod/shared';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { ACTIVITY_ACTIONS, DISTRIBUTION_LIMITS, DISTRIBUTION_ROUTES as R, REQUEST_ERROR_CODES } from '@cod/shared';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DISTRIBUTION_ERROR_CODES as C } from '../../domain/constants';
@@ -221,6 +223,34 @@ describe('the assignment rules over REST', () => {
       expect(ids).toHaveLength(DISTRIBUTION_LIMITS.rules);
       expect(positionsOf(listed)).toEqual(ids.map((_, index) => index));
       expect([forward, backward]).toContainEqual(idsOf(listed));
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'refuses a write that does not say JSON, so a cross-site form cannot send it (CSRF, D4981)',
+    async () => {
+      // Arrange
+      const { b } = fresh;
+      const owner = await kit.ownerId(b);
+      await kit.asOwner(b);
+      const { port } = (server.app.getHttpServer() as Server).address() as AddressInfo;
+      const typed = (contentType: string, body: string) =>
+        adminClient.fetch(`http://localhost:${String(port)}${R.rules}`, {
+          method: 'POST',
+          headers: { 'Content-Type': contentType },
+          body,
+        });
+
+      // Act
+      const form = await typed('application/x-www-form-urlencoded', 'name=csrf');
+      const text = await typed('text/plain', JSON.stringify(ruleBody(owner, 'csrf')));
+      const listed = await kit.rest('GET', R.rules);
+
+      // Assert
+      expect([form.status, text.status]).toEqual([415, 415]);
+      expect(((await form.json()) as Record<string, unknown>)['code']).toBe(REQUEST_ERROR_CODES.JSON_REQUIRED);
+      expect(listed.body).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

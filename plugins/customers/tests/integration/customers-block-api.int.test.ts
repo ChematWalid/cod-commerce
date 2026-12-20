@@ -1,6 +1,6 @@
 import { RATE_LIMIT_POLICIES } from '@cod/plugin-rate-limit';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { ACTIVITY_ACTIONS, toBusinessId } from '@cod/shared';
+import { ACTIVITY_ACTIONS, REQUEST_ERROR_CODES, toBusinessId } from '@cod/shared';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -159,7 +159,7 @@ describe('POST /customers/:id/block and /unblock (D4704, D4705)', () => {
 
     // Assert
     expect([form.status, text.status, bare.status, json.status]).toEqual([415, 415, 415, 200]);
-    expect(((await form.json()) as Record<string, unknown>)['code']).toBe('customers.json-required');
+    expect(((await form.json()) as Record<string, unknown>)['code']).toBe(REQUEST_ERROR_CODES.JSON_REQUIRED);
     expect(bans.standings.size).toBe(0);
   });
 
