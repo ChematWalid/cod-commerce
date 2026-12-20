@@ -132,7 +132,8 @@ async function listShots(page, lang, vp, pair) {
   const rows = rowsOf(page);
   if ((await rows.count()) !== 2) note(`list-flagged-${lang}-${vp}: ${await rows.count()} rows, wanted the pair`);
   for (const [index, row] of (await rows.all()).entries()) {
-    if (!(await row.innerText()).includes(flag)) note(`list-flagged-${lang}-${vp}: row ${index + 1} has no "${flag}" flag`);
+    if (!(await row.innerText()).includes(flag))
+      note(`list-flagged-${lang}-${vp}: row ${index + 1} has no "${flag}" flag`);
   }
   await shoot(page, lang, `list-flagged-${lang}-${vp}`);
 }
@@ -165,7 +166,8 @@ async function mergeShot(page, dialog, lang, vp) {
   await page
     .waitForFunction(
       ([row, confirm]) => {
-        const shown = (id) => [...document.querySelectorAll(`[data-testid="${id}"]`)].filter((el) => el.offsetParent !== null);
+        const shown = (id) =>
+          [...document.querySelectorAll(`[data-testid="${id}"]`)].filter((el) => el.offsetParent !== null);
         return shown(row).length === 2 && shown(confirm).length === 1;
       },
       [ORDER_ROW_TEST_ID, ROW_CONFIRM_TEST_ID],
