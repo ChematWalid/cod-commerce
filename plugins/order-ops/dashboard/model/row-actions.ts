@@ -22,7 +22,14 @@ export interface RowActionPlan {
   readonly merge: boolean;
 }
 
-const NONE: RowActionPlan = { confirm: false, schedule: false, cancel: false, restore: false, setStatus: false, merge: false };
+const NONE: RowActionPlan = {
+  confirm: false,
+  schedule: false,
+  cancel: false,
+  restore: false,
+  setStatus: false,
+  merge: false,
+};
 
 const isCodOrderState = (state: string): state is CodOrderState =>
   (COD_ORDER_STATES as readonly string[]).includes(state);

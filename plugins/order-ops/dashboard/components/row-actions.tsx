@@ -231,7 +231,8 @@ function PrimaryActions({
 export function RowActions(props: RowActionsProps): ReactNode {
   const [open, setOpen] = useState<OpenDialog | null>(null);
   const plan = rowActionPlanOf(props.row.state, props.held, props.row.isDuplicate);
-  const hasMenu = plan.schedule || plan.cancel || plan.restore || plan.merge || (plan.setStatus && props.statuses.length > 0);
+  const hasMenu =
+    plan.schedule || plan.cancel || plan.restore || plan.merge || (plan.setStatus && props.statuses.length > 0);
   return (
     <div className="flex items-center justify-end gap-2">
       <PrimaryActions row={props.row} plan={plan} actions={props.actions} />
