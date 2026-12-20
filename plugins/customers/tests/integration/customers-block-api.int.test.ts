@@ -1,3 +1,4 @@
+import { RATE_LIMIT_POLICIES } from '@cod/plugin-rate-limit';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { ACTIVITY_ACTIONS, toBusinessId } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -138,5 +139,25 @@ describe('POST /customers/:id/block and /unblock (D4704, D4705)', () => {
     // Assert
     expect(unblocked.body).toEqual({ unbanned: true });
     expect(fieldsOf(detail.body)).toMatchObject({ isBanned: false, banReason: null });
+  });
+
+  // Last in the file: it spends the address's whole block budget (`customers-block-ip`, D4721).
+  it('answers 429 once the address spent its block and unblock budget', async () => {
+    // Arrange
+    await suite.kit.asOwner(suite.fixtures.a);
+    const capacity = RATE_LIMIT_POLICIES['customers-block-ip'].capacity;
+    const statuses: number[] = [];
+
+    // Act
+    for (let sent = 0; sent <= capacity; sent += 1) {
+      const path = sent % 2 === 0 ? '/customers/1/block' : '/customers/1/unblock';
+      statuses.push((await suite.kit.rest('POST', path, { reason: 'other' })).status);
+    }
+    const limited = await suite.kit.rest('POST', '/customers/1/block', { reason: 'other' });
+
+    // Assert
+    expect(statuses[0]).toBe(404);
+    expect(statuses.at(-1)).toBe(429);
+    expect([limited.status, typeof fieldsOf(limited.body)['retryAfterSeconds']]).toEqual([429, 'number']);
   });
 });

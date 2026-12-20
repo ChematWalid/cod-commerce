@@ -1,3 +1,4 @@
+import { RATE_LIMIT_POLICIES } from '@cod/plugin-rate-limit';
 import { spreadsheetFormats } from '@cod/plugin-catalog-import';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
@@ -224,5 +225,22 @@ describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
       { isBanned: false, banReason: null },
     ]);
     expect(inB.get(BANNED_PHONE)).toEqual({ isBanned: false, banReason: null });
+  });
+
+  // Last in the file: it spends the address's whole export budget (`customers-export-ip`, D4721).
+  it('answers 429 once the address spent its export budget', async () => {
+    // Arrange
+    await suite.kit.asOwner(suite.fixtures.a);
+    const capacity = RATE_LIMIT_POLICIES['customers-export-ip'].capacity;
+    const statuses: number[] = [];
+
+    // Act
+    for (let sent = 0; sent <= capacity; sent += 1) {
+      statuses.push((await suite.kit.restRaw('GET', '/customers/export')).status);
+    }
+
+    // Assert
+    expect(statuses.at(-1)).toBe(429);
+    expect(statuses.filter((status) => status === 200).length).toBeLessThanOrEqual(capacity);
   });
 });

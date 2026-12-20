@@ -1,3 +1,4 @@
+import { RateLimit } from '@cod/plugin-rate-limit';
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   customerBlockBodySchema,
@@ -75,9 +76,13 @@ export class CustomersController {
     );
   }
 
-  /** The list's matches as CSV or xlsx (`format`, CSV by default), capped; the cap's cut says `x-export-truncated: true`. */
+  /**
+   * The list's matches as CSV or xlsx (`format`, CSV by default), capped; the cap's cut says `x-export-truncated: true`.
+   * 429 past `customers-export-ip`.
+   */
   @Get('export')
   @requirePermission(P.view)
+  @RateLimit('customers-export-ip')
   exportFile(
     @Ctx() ctx: RequestContext,
     @Query() query: unknown,
@@ -116,11 +121,12 @@ export class CustomersController {
   /**
    * Blocks the customer in every store (`{reason, alsoCancelUnshipped}`): `orders.customers.manage` plus spam's ban
    * authority (`orders.spam.manage` and `.view-phone` on every store, 403 otherwise). The ban stands whatever the
-   * cancels do; the answer counts them.
+   * cancels do; the answer counts them. 429 past `customers-block-ip`, shared with the unblock.
    */
   @Post(':id/block')
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.manage)
+  @RateLimit('customers-block-ip')
   block(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<CustomerBlockView> {
     return customersCall(async () => {
       const block = parsed(customerBlockBodySchema, body);
@@ -132,6 +138,7 @@ export class CustomersController {
   @Post(':id/unblock')
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.manage)
+  @RateLimit('customers-block-ip')
   unblock(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<CustomerUnblockView> {
     return customersCall(async () => this.blocks.unblock(await this.callers.of(ctx), idOf(id)));
   }
