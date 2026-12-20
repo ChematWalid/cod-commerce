@@ -34,7 +34,14 @@ export class AfterCommitRelaySubscriber implements OnApplicationBootstrap {
           businessId,
         });
       } catch (error: unknown) {
-        Logger.error(`Could not queue the relay of outbox event ${written.id}: ${String(error)}`, OUTBOX_LOG_CONTEXT);
+        Logger.error(
+          JSON.stringify({
+            event: 'outbox.relay.enqueue_failed',
+            outboxId: String(written.id),
+            errorClass: error instanceof Error ? error.name : typeof error,
+          }),
+          OUTBOX_LOG_CONTEXT,
+        );
       }
     }
   }

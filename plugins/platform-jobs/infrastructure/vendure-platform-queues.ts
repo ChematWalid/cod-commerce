@@ -41,7 +41,14 @@ export class VendurePlatformQueues extends PlatformQueues implements OnApplicati
     });
     // The failure reaches bootstrap and every `add`; this only makes sure it is logged once and never unhandled.
     created.then(undefined, (error: unknown) => {
-      Logger.error(`Queue ${name} could not be created: ${String(error)}`, LOG_CONTEXT);
+      Logger.error(
+        JSON.stringify({
+          event: 'platform_jobs.queue.create_failed',
+          queue: name,
+          errorClass: error instanceof Error ? error.name : typeof error,
+        }),
+        LOG_CONTEXT,
+      );
     });
     this.queues.set(name, created);
   }
