@@ -22,7 +22,8 @@ jobs:
   lint:
     name: lint
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # pnpm lint alone takes about 7 min on a cold turbo cache (main after a phase merge); 8 cancelled it twice (#615).
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
