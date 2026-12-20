@@ -81,6 +81,7 @@ function ViewTabs({ state, onChange, standingVisible }: ListFiltersProps): React
   const { i18n } = useLingui();
   return (
     <Tabs
+      className="min-w-0"
       value={state.view}
       onValueChange={(next: string) => {
         if (isCustomerView(next)) onChange({ view: next });
