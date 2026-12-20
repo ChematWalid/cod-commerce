@@ -22,15 +22,12 @@ interface HeaderProps {
   readonly onUnblock: () => void;
 }
 
-/** The whole name line: the buyer's name or phone, Blocked with its reason, and "customer since". */
+/** The lines under the page title (which already names the buyer): phone, "customer since" and Blocked with its reason. */
 function Title({ customer }: { readonly customer: CustomerDetailView }): ReactNode {
   const { i18n } = useLingui();
   const name = nameOf(customer.name);
   return (
     <div className="grid gap-1">
-      <h1 className="text-2xl font-semibold [overflow-wrap:anywhere]">
-        {name === null ? <LtrRun>{customer.phone}</LtrRun> : <bdi>{name}</bdi>}
-      </h1>
       {name !== null && (
         <p className="text-muted-foreground">
           <LtrRun>{customer.phone}</LtrRun>
