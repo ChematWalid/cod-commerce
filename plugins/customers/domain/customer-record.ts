@@ -55,12 +55,13 @@ const PHONE_TEXT = /^[\d\s+().-]+$/u;
 const NOT_DIGIT = /\D/gu;
 
 /**
- * A search with a digit is a phone search, else a name search. A national number loses its trunk prefix, so
+ * A search that can only be a phone number (see {@link isPhoneText}) is a phone search, else a name search, so
+ * `Store 2` finds names and never reads as the digit 2. A national number loses its trunk prefix, so
  * `0555 12` finds `+213555 12…`.
  */
 export function searchOf(search: string | undefined): Pick<CustomerQuery, 'phoneDigits' | 'nameText'> {
   if (search === undefined) return { phoneDigits: null, nameText: null };
-  if (!DIGIT.test(search)) return { phoneDigits: null, nameText: search };
+  if (!isPhoneText(search)) return { phoneDigits: null, nameText: search };
   const digits = search.replace(NOT_DIGIT, '');
   const { trunkPrefix } = BUYER_PHONE_FORMAT;
   return { phoneDigits: digits.startsWith(trunkPrefix) ? digits.slice(trunkPrefix.length) : digits, nameText: null };
