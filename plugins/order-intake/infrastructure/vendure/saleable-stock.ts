@@ -1,3 +1,4 @@
+import { compareLockIds } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
   type Order,
@@ -14,7 +15,10 @@ interface VariantDemand {
   readonly quantity: number;
 }
 
-/** What the order asks of each variant, summed over its lines that still hold units (Vendure zeroes cancelled ones). */
+/**
+ * What the order asks of each variant, summed over its lines that still hold units (Vendure zeroes cancelled ones), in
+ * ascending variant id: the stock rows' one lock order (D4967), whatever the order of the lines.
+ */
 function demandOf(order: Order): VariantDemand[] {
   const byVariant = new Map<string, VariantDemand>();
   for (const line of order.lines.filter(({ quantity }) => quantity > 0)) {
@@ -22,7 +26,7 @@ function demandOf(order: Order): VariantDemand[] {
     const quantity = (byVariant.get(key)?.quantity ?? 0) + line.quantity;
     byVariant.set(key, { variant: line.productVariant, quantity });
   }
-  return [...byVariant.values()];
+  return [...byVariant.entries()].sort(([left], [right]) => compareLockIds(left, right)).map(([, demand]) => demand);
 }
 
 /**
@@ -51,13 +55,25 @@ export class SaleableStockCheck {
     return (await this.firstShortfall(ctx, order)) === null;
   }
 
-  /** The first variant short of the order's demand, described, or null when none is. */
-  private async firstShortfall(ctx: RequestContext, order: Order): Promise<string | null> {
-    const demand = demandOf(order);
+  /**
+   * Locks the stock rows of the variants the order's held lines use, in ascending variant id (D4967), until commit: a
+   * release takes them so before Vendure moves the units.
+   */
+  async lockStockOf(ctx: RequestContext, order: Order): Promise<void> {
+    await this.lockDemand(ctx, demandOf(order));
+  }
+
+  private async lockDemand(ctx: RequestContext, demand: readonly VariantDemand[]): Promise<void> {
     await this.stockLevels.lockStockLevelsForVariants(
       ctx,
       demand.map(({ variant }) => variant.id),
     );
+  }
+
+  /** The first variant short of the order's demand, described, or null when none is. */
+  private async firstShortfall(ctx: RequestContext, order: Order): Promise<string | null> {
+    const demand = demandOf(order);
+    await this.lockDemand(ctx, demand);
     for (const { variant, quantity } of demand) {
       const saleable = await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
       if (quantity > saleable) return `variant ${String(variant.id)} has ${String(saleable)} left`;

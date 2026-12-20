@@ -5,6 +5,13 @@
  */
 export const ORDER_LOCK_ORDER = ['orderRows', 'counters', 'stock'] as const;
 
+/**
+ * Orders ids for locking within one kind (stock rows by variant id, D4967): ascending for numeric ids, so two flows
+ * locking the same rows from lines in another order never cross.
+ */
+export const compareLockIds = (left: string, right: string): number =>
+  left.length - right.length || left.localeCompare(right);
+
 /** One kind of row lock of {@link ORDER_LOCK_ORDER}. */
 export type OrderLock = (typeof ORDER_LOCK_ORDER)[number];
 

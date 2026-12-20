@@ -1,4 +1,4 @@
-import type { TenantScope } from '@cod/shared';
+import { compareLockIds, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
   type Order,
@@ -41,9 +41,6 @@ const keyedOf = (line: OrderLine): KeyedQuantity => ({
   parentVariantId: line.customFields.addonParentVariantId ?? null,
   quantity: line.quantity,
 });
-
-/** Decimal ids in numeric order: every edit locks stock rows in the same order, so two edits cannot deadlock. */
-const byId = (left: string, right: string): number => left.length - right.length || left.localeCompare(right);
 
 const livePaymentsOf = (payments: readonly Payment[]) =>
   payments.filter((payment) => !DEAD_PAYMENT_STATES.has(payment.state));
@@ -119,7 +116,7 @@ export class VendureOrderEditor implements OrderEditor {
 
   /** Locks every touched variant's stock once, then refuses before any write when one lacks its net added units. */
   private async assertStock(ctx: RequestContext, changes: readonly LineChange[]): Promise<void> {
-    const touched = [...new Set(changes.map((change) => change.variantId))].sort(byId);
+    const touched = [...new Set(changes.map((change) => change.variantId))].sort(compareLockIds);
     if (touched.length === 0) return;
     await this.stockLevels.lockStockLevelsForVariants(ctx, touched);
     for (const [variantId, units] of addedUnitsOf(changes)) {

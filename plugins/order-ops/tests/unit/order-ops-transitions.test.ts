@@ -21,7 +21,7 @@ const ctx = {} as RequestContext;
 
 function fakes(saleable = true, fulfilmentStates: string[] = [], mergedAway = false) {
   const stock = { createReleasesForOrderLines: vi.fn(), createAllocationsForOrderLines: vi.fn() };
-  const check = { isSaleable: vi.fn().mockResolvedValue(saleable) };
+  const check = { isSaleable: vi.fn().mockResolvedValue(saleable), lockStockOf: vi.fn() };
   const orders = { getOrderFulfillments: vi.fn().mockResolvedValue(fulfilmentStates.map((state) => ({ state }))) };
   const recorder = { record: vi.fn(), isMergedAway: vi.fn().mockResolvedValue(mergedAway) };
   const steps: string[] = [];

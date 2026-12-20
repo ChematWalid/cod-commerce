@@ -112,13 +112,14 @@ export class OrderOpsTransitions {
   }
 
   /**
-   * Releases or re-allocates only the lines that hold units, so a Vendure-cancelled line is never released twice; a
-   * re-allocation first checks the units under the stock locks.
+   * Releases or re-allocates only the lines that hold units, so a Vendure-cancelled line is never released twice. Both
+   * first lock the stock rows in ascending variant id (D4967); a re-allocation also checks the units under them.
    */
   private async moveStock(ctx: RequestContext, order: Order, effect: StockEffect): Promise<void> {
     const lines = heldLinesOf(order);
     if (effect === 'none' || lines.length === 0) return;
     if (effect === 'release') {
+      await this.saleable.lockStockOf(ctx, order);
       await this.stock.createReleasesForOrderLines(ctx, lines);
       return;
     }

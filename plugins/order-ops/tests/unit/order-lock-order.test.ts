@@ -1,7 +1,9 @@
+import { SaleableStockCheck } from '@cod/plugin-order-intake';
 import { ORDER_LOCK_ORDER, type OrderEditPreview, type OrderLock, toBusinessId } from '@cod/shared';
 import type { OrderState, RequestContext } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { OrderEditService } from '../../application/edit/order-edit.service';
+import type { HeldOffer } from '../../application/edit/ports';
 import { OrderMergeService } from '../../application/merge/order-merge.service';
 import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-transitions';
 import { anEditableOrder, anEditInput, InMemoryEditPorts } from '../fakes/edit-fakes';
@@ -42,11 +44,17 @@ async function editLocks(): Promise<OrderLock[]> {
 }
 
 /** The merge (D4801): both rows, every count, then the cancel's stock and the kept order's edit (counters, stock). */
-async function mergeLocks(): Promise<OrderLock[]> {
+async function mergeRun(): Promise<{ locks: OrderLock[]; lockedUses: HeldOffer[]; keptUses: readonly HeldOffer[] }> {
   const locks: OrderLock[] = [];
+  const lockedUses: HeldOffer[] = [];
   const orders = new InMemoryOrders();
-  const [older, newer] = [aPendingOrder('9', { orderId: '99' }), aPendingOrder('10', { orderId: '910' })];
-  const editable = new Map([older, newer].map((order) => [order.id, anEditableOrder({ ...order, id: order.id })]));
+  const older = aPendingOrder('9', { orderId: '99', createdAt: new Date('2026-12-01T10:00:00Z') });
+  const newer = aPendingOrder('10', { orderId: '910', createdAt: new Date('2026-12-01T12:00:00Z') });
+  const keptUses = [{ offerId: '601', code: 'EID' }];
+  const editable = new Map([
+    [older.id, anEditableOrder({ id: older.id, orderId: older.orderId, appliedOffers: keptUses })],
+    [newer.id, anEditableOrder({ id: newer.id, orderId: newer.orderId, appliedOffers: [{ offerId: '602' }] })],
+  ]);
   for (const order of [older, newer]) orders.add(A, order);
   orders.twins.set('10', ['9']).set('9', ['10']);
   const preview = { after: { total: 2_500 } } as OrderEditPreview;
@@ -55,7 +63,9 @@ async function mergeLocks(): Promise<OrderLock[]> {
     moves: { move: (...args) => (locks.push('stock'), orders.move(...args)) },
     projection: { find: (_scope, id) => Promise.resolve(editable.get(id) ?? null) },
     editor: { lock: () => (locks.push('orderRows'), Promise.resolve(new InMemoryEditPorts().locked)) },
-    repricer: { lockUses: () => (locks.push('counters'), Promise.resolve()) },
+    repricer: {
+      lockUses: (_scope, _store, held) => (locks.push('counters'), lockedUses.push(...held), Promise.resolve()),
+    },
     edits: {
       preview: () => Promise.resolve(preview),
       edit: () => (locks.push('counters', 'stock'), Promise.resolve(preview)),
@@ -65,49 +75,93 @@ async function mergeLocks(): Promise<OrderLock[]> {
     activity: { recordOrder: (scope, activity) => orders.recordOrder(scope, activity) },
   });
   await service.merge(caller, '10');
-  return locks;
+  return { locks, lockedUses, keptUses };
 }
 
-/** A process move through the COD hooks (cancel, restore, a superadmin's transition), each lock-taking call recorded. */
-async function moveLocks(from: OrderState, to: OrderState, activeUserId?: number): Promise<OrderLock[]> {
-  const locks: OrderLock[] = [];
-  const take = (lock: OrderLock) => () => (locks.push(lock), Promise.resolve(true));
+/** A move's run: the locks in call order and the variant ids of each stock lock. */
+interface MoveRun {
+  readonly locks: OrderLock[];
+  readonly stockIds: string[][];
+}
+
+/**
+ * A process move through the COD hooks (cancel, restore, a superadmin's transition) with intake's real stock check, so
+ * the stock rows' own order shows; lines hold variants 20 then 3, out of id order.
+ */
+async function moveRun(from: OrderState, to: OrderState, activeUserId?: number): Promise<MoveRun> {
+  const run: MoveRun = { locks: [], stockIds: [] };
+  const take = (lock: OrderLock) => () => (run.locks.push(lock), Promise.resolve(true));
   const query = { select: () => query, setLock: () => query, where: () => query, getOne: take('orderRows') };
   const connection = { getRepository: () => ({ createQueryBuilder: () => query }) };
+  const stockLevels = {
+    lockStockLevelsForVariants: (_ctx: unknown, ids: readonly unknown[]) => {
+      run.stockIds.push(ids.map(String));
+      return take('stock')();
+    },
+  };
+  const variants = { getSaleableStockLevel: () => Promise.resolve(100) };
   const transitions = new OrderOpsTransitions(
-    {
-      createReleasesForOrderLines: take('stock'),
-      createAllocationsForOrderLines: take('stock'),
-    } as never,
-    { isSaleable: take('stock') } as never,
+    { createReleasesForOrderLines: take('stock'), createAllocationsForOrderLines: take('stock') } as never,
+    new SaleableStockCheck(stockLevels as never, variants as never),
     { getOrderFulfillments: () => Promise.resolve([]) } as never,
     { record: () => Promise.resolve(), isMergedAway: () => Promise.resolve(false) } as never,
     { move: take('counters') } as never,
     connection as never,
     recordingSignals().signals,
   );
+  const lineOf = (id: number, variantId: number) => ({
+    id,
+    quantity: 1,
+    productVariantId: variantId,
+    productVariant: { id: variantId },
+  });
   const data = {
     ctx: { activeUserId } as RequestContext,
-    order: { id: 42, lines: [{ id: 1, quantity: 1 }] } as never,
+    order: { id: 42, lines: [lineOf(1, 20), lineOf(2, 3)] } as never,
   };
   if ((await transitions.refusalOf(from, to, data)) === undefined) await transitions.afterMove(from, to, data);
-  return locks;
+  return run;
 }
+
+const IN_ORDER = ['orderRows', 'counters', 'stock'];
 
 /** Placement's counters-then-stock is pinned by order-intake's `intake-transaction-order.test.ts`. */
 describe('the one lock order of every order flow (D4905, D4967)', () => {
   it.each([
-    ['edit', editLocks, ['orderRows', 'counters', 'stock']],
-    ['merge', mergeLocks, ['orderRows', 'counters', 'stock']],
-    ['cancel', () => moveLocks('Pending', 'Cancelled'), ['orderRows', 'counters', 'stock']],
-    ['restore', () => moveLocks('Cancelled', 'Pending'), ['orderRows', 'counters', 'stock']],
-    ['superadmin cancel', () => moveLocks('Confirmed', 'Cancelled', 1), ['orderRows', 'counters', 'stock']],
-  ] as const)('%s takes its locks in the shared order', async (_flow, locksOf, expected) => {
+    ['edit', editLocks],
+    ['merge', async () => (await mergeRun()).locks],
+    ['cancel', async () => (await moveRun('Pending', 'Cancelled')).locks],
+    ['restore', async () => (await moveRun('Cancelled', 'Pending')).locks],
+    ['superadmin cancel', async () => (await moveRun('Confirmed', 'Cancelled', 1)).locks],
+    ['superadmin restore', async () => (await moveRun('Cancelled', 'Pending', 1)).locks],
+  ] as const)('%s takes its locks in the shared order', async (_flow, locksOf) => {
     // Act
     const taken = firstTaken(await locksOf());
 
     // Assert
-    expect(taken).toEqual(expected);
+    expect(taken).toEqual(IN_ORDER);
     expect(taken).toEqual(ORDER_LOCK_ORDER.filter((lock) => taken.includes(lock)));
   });
+
+  it("locks the kept order's uses with the merge's counters, so its edit re-takes only held counters", async () => {
+    // Act
+    const { lockedUses, keptUses } = await mergeRun();
+
+    // Assert: the re-priced offers are covered by the store-wide offer lock (D4905), the codes by this.
+    expect(lockedUses).toEqual(expect.arrayContaining([...keptUses]));
+  });
+
+  it.each([
+    ['cancel', 'Pending', 'Cancelled'],
+    ['restore', 'Cancelled', 'Pending'],
+  ] as const)(
+    'a %s locks stock rows in ascending variant id whatever the order of the lines',
+    async (_flow, from, to) => {
+      // Act
+      const { stockIds } = await moveRun(from, to);
+
+      // Assert
+      expect(stockIds).toEqual([['3', '20']]);
+    },
+  );
 });
