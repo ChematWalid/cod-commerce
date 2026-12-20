@@ -95,8 +95,11 @@ describe('merge plan (D4801, D4802)', () => {
   });
 
   it('locks Vendure orders in ascending numeric id order', () => {
+    // Arrange
+    const [nine, ten] = [{ orderId: '9' }, { orderId: '10' }];
+
     // Act / Assert
-    expect(lockOrderOf(['10', '9'])).toEqual(['9', '10']);
-    expect(lockOrderOf(['9', '10'])).toEqual(['9', '10']);
+    expect(lockOrderOf([ten, nine])).toEqual([nine, ten]);
+    expect(lockOrderOf([nine, ten])).toEqual([nine, ten]);
   });
 });

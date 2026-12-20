@@ -68,6 +68,7 @@ import { DETAIL_PROVIDERS } from './infrastructure/detail/detail.providers';
 import { DISCOUNT_PROVIDERS } from './infrastructure/discounts/discounts.providers';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
 import { EDIT_PROVIDERS } from './infrastructure/edit/edit.providers';
+import { MERGE_PROVIDERS } from './infrastructure/merge/merge.providers';
 import { ORDER_ACTIONS_PROVIDERS } from './infrastructure/order-actions.providers';
 import { ORDER_EXPORT_PROVIDERS } from './infrastructure/order-export.providers';
 import { OrderListAdapter } from './infrastructure/order-list.adapter';
@@ -130,6 +131,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...ORDER_ACTIONS_PROVIDERS,
     ...DUPLICATE_PROVIDERS,
     ...EDIT_PROVIDERS,
+    ...MERGE_PROVIDERS,
     ...DISCOUNT_PROVIDERS,
     OrderDiscounts,
     DeliveryOptions,

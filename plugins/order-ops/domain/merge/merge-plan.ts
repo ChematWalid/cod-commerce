@@ -63,5 +63,6 @@ export function mergePlanOf(clicked: MergeSide, twin: MergeSide): MergePlan {
   };
 }
 
-/** Vendure order ids in the order their rows are locked: ascending by number, so two merges never deadlock (D4809). */
-export const lockOrderOf = (orderIds: readonly string[]): string[] => [...orderIds].sort(byNumericId);
+/** Orders in the order their Vendure rows are locked: ascending by number, so two merges never deadlock (D4809). */
+export const lockOrderOf = <T extends { readonly orderId: string }>(orders: readonly T[]): T[] =>
+  [...orders].sort((left, right) => byNumericId(left.orderId, right.orderId));
