@@ -10,7 +10,7 @@ const caller: ActionCaller = { scope: { businessId: toBusinessId('1') }, storeId
 const EVERYTHING: ReadonlySet<PermissionKey> = new Set(['orders.view', 'orders.confirm', 'orders.cancel']);
 const SOURCE: OrderSource = { channel: 'storefront', source: 'direct', attribution: null, isMasked: false };
 
-describe('the order page\'s ban standing and capability (#525)', () => {
+describe("the order page's ban standing and capability (#525)", () => {
   let source: OrderSource;
   let standing: BuyerStandingView | undefined;
   let askedPhones: readonly string[];
@@ -48,7 +48,7 @@ describe('the order page\'s ban standing and capability (#525)', () => {
     });
   });
 
-  it('shows the buyer\'s standing and offers the Ban button when the plugin says the viewer may block', async () => {
+  it("shows the buyer's standing and offers the Ban button when the plugin says the viewer may block", async () => {
     // Arrange
     standing = { isBanned: false, banReason: null, customerId: '7001', canBlock: true };
 
@@ -61,7 +61,7 @@ describe('the order page\'s ban standing and capability (#525)', () => {
     expect(detail.capabilities).toEqual({ ban: true });
   });
 
-  it('shows a banned buyer\'s reason, as the plugin answers it, without the Ban button', async () => {
+  it("shows a banned buyer's reason, as the plugin answers it, without the Ban button", async () => {
     // Arrange
     standing = { isBanned: true, banReason: 'fake_orders', customerId: '7001', canBlock: false };
 

@@ -49,7 +49,7 @@ const BLOCKER: readonly PermissionKey[] = [
   'orders.spam.view-phone',
 ];
 
-describe('the order pages\' ban capability (#525, D4706, D4718)', () => {
+describe("the order pages' ban capability (#525, D4706, D4718)", () => {
   const ids: Record<string, string> = {};
 
   beforeAll(async () => {
@@ -77,7 +77,7 @@ describe('the order pages\' ban capability (#525, D4706, D4718)', () => {
     return answer.body as Record<string, Record<string, unknown>>;
   };
 
-  it('registers itself on order-ops\' registrar', () => {
+  it("registers itself on order-ops' registrar", () => {
     // Assert: `server.init` boots the app twice (once to populate data, then the one under test) into this shared array,
     // so one registration per boot is expected; the real registrar throws on a second one in a single app.
     expect(registered.length).toBeGreaterThan(0);

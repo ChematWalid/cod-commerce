@@ -191,7 +191,8 @@ describe('order detail read model (P4.S3 Task 11, D4306, D4308)', () => {
         );
       },
     });
-    const LIST = 'query ($query: JSON) { codOrderList(query: $query) { items { id standing { isBanned banReason } } } }';
+    const LIST =
+      'query ($query: JSON) { codOrderList(query: $query) { items { id standing { isBanned banReason } } } }';
 
     // Act
     await kit.http().asOwner(a());

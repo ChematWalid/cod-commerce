@@ -26,11 +26,9 @@ export class StorefrontStoreRefusedFilter implements ExceptionFilter<StorefrontS
   catch(_error: StorefrontStoreRefusedError, host: ArgumentsHost): void {
     // The silent 404 is the point (D112), so the count is the only trace: a bad signature or an archived store after a
     // deploy shows as a rise. Taken on first use, so a provider registered after boot still counts.
-    this.refusals ??= metrics
-      .getMeter(TENANCY_METER_NAME)
-      .createCounter(STORE_REFUSALS_METRIC, {
-        description: 'Storefront calls refused for want of a signed, active store',
-      });
+    this.refusals ??= metrics.getMeter(TENANCY_METER_NAME).createCounter(STORE_REFUSALS_METRIC, {
+      description: 'Storefront calls refused for want of a signed, active store',
+    });
     this.refusals.add(1);
     host.switchToHttp().getResponse<RefusalResponse>().status(HttpStatus.NOT_FOUND).end();
   }

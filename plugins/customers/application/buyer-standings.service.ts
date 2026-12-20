@@ -29,7 +29,10 @@ export class BuyerStandings {
       unique.map((phone) => {
         const row = banned.get(phone);
         if (row === undefined) return [phone, NO_CUSTOMER];
-        return [phone, { isBanned: row.isBanned, banReason: row.banReason, customerId: row.id, storeIds: row.storeIds }];
+        return [
+          phone,
+          { isBanned: row.isBanned, banReason: row.banReason, customerId: row.id, storeIds: row.storeIds },
+        ];
       }),
     );
   }
