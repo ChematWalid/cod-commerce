@@ -80,7 +80,7 @@ describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
 
     // Act
     const list = await suite.kit.rest('GET', '/customers?sort=spent&order=desc');
-    const search = await suite.kit.rest('GET', '/customers?search=0661');
+    const search = await suite.kit.rest('POST', '/customers/search', { search: '0661' });
     const otherStore = await suite.kit.rest('GET', `/customers?storeId=${a.stores[0].id}`);
 
     // Assert
@@ -121,17 +121,41 @@ describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
     await suite.kit.asOwner(a);
     const idsOf = async (query: string) =>
       itemsOf((await suite.kit.rest('GET', `/customers?${query}`)).body).map((item) => item.id);
+    const idsBySearch = async (search: string) =>
+      itemsOf((await suite.kit.rest('POST', '/customers/search', { search })).body).map((item) => item.id);
 
     // Act
     const tabs = [await idsOf('view=blocked'), await idsOf('view=repeat'), await idsOf('view=returned')];
     const byStore = await idsOf(`storeId=${a.stores[1].id}&sort=name&order=asc`);
-    const byPhone = await idsOf('search=0661');
+    const byPhone = await idsBySearch('0661');
     const byName = await idsOf('search=cmd');
 
     // Assert
     expect(tabs).toEqual([[ids['banned']], [ids['shared']], [ids['banned']]]);
     expect(byStore.sort()).toEqual([ids['s2'], ids['banned']].sort());
     expect([byPhone, byName]).toEqual([[ids['s2']], [ids['shared']]]);
+  });
+
+  it('keeps a phone search out of the URL: 400 on GET, answered from the body of POST, one business only', async () => {
+    // Arrange
+    const { a, b } = suite.fixtures;
+    await suite.kit.asOwner(a);
+    const post = (search: string) => suite.kit.rest('POST', '/customers/search', { search, page: 1 });
+
+    // Act
+    const inUrl = await suite.kit.rest('GET', `/customers?search=${SHARED_PHONE.slice(1)}`);
+    const exportInUrl = await suite.kit.restRaw('GET', '/customers/export?search=0555');
+    const asA = await post(SHARED_PHONE);
+    await suite.kit.asOwner(b);
+    const asB = await post(SHARED_PHONE);
+    const malformed = await suite.kit.rest('POST', '/customers/search', { color: 'red' });
+
+    // Assert
+    expect([inUrl.status, codeOf(inUrl.body)]).toEqual([400, 'customers.phone-search-in-query']);
+    expect(exportInUrl.status).toBe(400);
+    expect(itemsOf(asA.body).map((item) => item.id)).toEqual([ids['shared']]);
+    expect(itemsOf(asB.body).map((item) => item.id)).toEqual([ids['theirs']]);
+    expect([malformed.status, codeOf(malformed.body)]).toEqual([400, 'customers.invalid-input']);
   });
 
   it('hides the ban standing and refuses the Blocked tab without spam view or ban authority everywhere (D4718)', async () => {
@@ -171,6 +195,28 @@ describe('GET /customers and /customers/export (D4703, D4708, D4710)', () => {
     expect(text).toContain('0555 •• •• 11');
     expect(text).not.toContain(SHARED_PHONE);
     expect(rows[0]?.diff).toEqual({ rowCount: 1, truncated: false });
+  });
+
+  it('exports a phone search from the body of POST, its own business only, and refuses a masked viewer', async () => {
+    // Arrange
+    const { a } = suite.fixtures;
+    const body = (search: string) => new TextEncoder().encode(JSON.stringify({ search }));
+    await suite.kit.asOwner(a);
+
+    // Act
+    const owner = await suite.kit.restRaw('POST', '/customers/export', body(SHARED_PHONE));
+    await suite.kit.signInAsMember(a, ['orders.customers.view']);
+    const masked = await suite.kit.restRaw('POST', '/customers/export', body(SHARED_PHONE));
+
+    // Assert
+    const lines = new TextDecoder()
+      .decode(owner.bytes)
+      .split('\r\n')
+      .filter((line) => line !== '');
+    expect(owner.status).toBe(200);
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toContain(SHARED_PHONE);
+    expect(masked.status).toBe(403);
   });
 
   it('exports the same filter as xlsx that opens, masked and guarded', async () => {
