@@ -12,6 +12,7 @@ import { CustomerEntity } from './infrastructure/customer.entity';
 import { CUSTOMERS_API_PROVIDERS } from './infrastructure/customers-api.providers';
 import { CUSTOMER_PROJECTION_PROVIDERS } from './infrastructure/customer-projection.providers';
 import { configureCustomerRebuild } from './infrastructure/customer-rebuild.task';
+import { OrderBanCapability } from './infrastructure/order-ban-capability.adapter';
 
 /**
  * Customers (P4.S7): a business-wide buyer list and record derived from orders (D4700), projected from order-intake's
@@ -30,15 +31,14 @@ import { configureCustomerRebuild } from './infrastructure/customer-rebuild.task
     OrderOpsPlugin,
   ],
   entities: [CustomerEntity],
-  providers: [...CUSTOMER_PROJECTION_PROVIDERS, ...CUSTOMERS_API_PROVIDERS, CustomerCallers],
-  // A buyer's ban standing, for the order lists and pages (D4706).
+  providers: [...CUSTOMER_PROJECTION_PROVIDERS, ...CUSTOMERS_API_PROVIDERS, CustomerCallers, OrderBanCapability],
+  // A buyer's ban standing (D4706); the order pages read it through the ban capability this plugin registers (#525).
   exports: [BuyerStandings],
   controllers: [CustomersController],
   configuration: configureCustomerRebuild,
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })
-// No order-page ban capability is registered: its Ban button has no click handler nor customer id yet (dead button).
 // A Vendure plugin is a decorated class; its body stays empty when its metadata is the whole plugin.
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class
 export class CustomersPlugin {}
