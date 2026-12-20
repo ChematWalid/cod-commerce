@@ -106,7 +106,8 @@ const smallTargets = (page) =>
     for (const el of document.querySelectorAll(selector)) {
       if (!el.checkVisibility({ visibilityProperty: true }) || el.disabled) continue;
       const box = el.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) continue;
+      // A 1 x 1 box is a visually hidden native input behind its styled control.
+      if (box.width <= 1 || box.height <= 1) continue;
       if (box.width >= min && box.height >= min) continue;
       if (el.tagName === 'A' && getComputedStyle(el).display === 'inline') continue;
       const name = el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 30) ?? el.tagName;
@@ -222,7 +223,7 @@ async function filledShots(page) {
   if (rules !== 2) fail(`filled: ${rules} exceptions, wanted 2`);
   proved('dist-page: evenly, reclaim and working hours saved, two exceptions (one switched off), loads with a paused and a full member');
   await shoot(page, `dist-page-${lang}-${vp}`);
-  await page.getByRole('button', { name: TD('distribution.rule-edit') }).first().click();
+  await byTestId(page, RULES_LIST_TEST_ID).getByRole('button', { name: TD('distribution.rule-edit'), exact: true }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
   await dialog.getByRole('textbox').first().waitFor();
