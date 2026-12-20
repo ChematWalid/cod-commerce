@@ -39,6 +39,8 @@ import { IntakeRateLimits } from './intake-rate-limits';
 import { INTAKE_CHALLENGE, INTAKE_SCREENING_ADAPTERS } from './intake-screening.providers';
 import { PgAbandonedCheckoutWriter } from './pg-abandoned-checkout.writer';
 import { PgOrderCounter } from './pg-order-counter';
+import { INTAKE_SUBMIT_METER } from '../domain/ports/intake-submit-meter.port';
+import { IntakeSubmitSignals } from './intake-submit.signals';
 import { OtelQuoteMismatchMeter } from './quote-mismatch.metric';
 import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
@@ -83,6 +85,8 @@ const ADAPTERS: Provider[] = [
   TenancyOrderNumbers,
   OutboxOrderPlaced,
   OtelQuoteMismatchMeter,
+  IntakeSubmitSignals,
+  { provide: INTAKE_SUBMIT_METER, useExisting: IntakeSubmitSignals },
   ValkeyReplayGuard,
   TypeOrmIntakeHoldStore,
   PgAbandonedCheckoutWriter,

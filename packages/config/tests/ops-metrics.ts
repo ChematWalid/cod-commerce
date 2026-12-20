@@ -56,6 +56,10 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'httpcheck', name: 'httpcheck.error', unit: '{error}', kind: 'updown' },
   // Counters the order intake creates on the platform meter (plugins/order-intake/domain/visitor-constants.ts, #356).
   { source: 'order-intake', name: 'visitor_events_dropped_total', unit: '{event}', kind: 'counter' },
+  // The submit path and the honoured-drift counter (plugins/order-intake/domain/constants.ts, P4 phase-end S1, issue 507).
+  { source: 'order-intake', name: 'orders_intake_total', unit: '', kind: 'counter' },
+  { source: 'order-intake', name: 'order_intake_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'order-intake', name: 'pricing_quote_mismatch_total', unit: '', kind: 'counter' },
   // The order flows on the platform meter (plugins/order-ops/domain/signals/constants.ts `ORDER_OPS_METRICS`, issue 507)
   // and the nightly consistency counter (plugins/order-ops/domain/constants.ts).
   { source: 'order-ops', name: 'order_read_model_drift_total', unit: '', kind: 'counter' },
