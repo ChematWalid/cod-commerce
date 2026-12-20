@@ -1,10 +1,18 @@
-import { listCharsOf, SPAM_RULE_LIMITS, type SpamRuleDraft, type SpamRuleView } from '@cod/shared';
+import {
+  listCharsOf,
+  SPAM_RULE_LIMITS,
+  type SpamRuleDraft,
+  type SpamRuleView,
+  type StoreId,
+  touchesBuyerData,
+} from '@cod/shared';
 import {
   SpamRuleListsTooLargeError,
   SpamRuleNotFoundError,
   SpamRuleOrderError,
   SpamRulesFullError,
 } from '../domain/errors';
+import { maskedRuleOf } from '../domain/rules/masked-rule';
 import { requireStore } from '../domain/spam-reach';
 import type { SpamCaller } from './held-orders.service';
 import type { SpamTransactionPort } from './ports/spam-blocks.port';
@@ -15,6 +23,21 @@ export interface SpamRulesPorts {
   readonly rules: SpamRuleStore;
   readonly lock: SpamRulesLock;
   readonly transactions: SpamTransactionPort;
+}
+
+/** The rules as `caller` may read them: buyer-data values masked without `orders.spam.view-phone` on the store. */
+function readableBy(caller: SpamCaller, store: StoreId, rules: SpamRuleView[]): SpamRuleView[] {
+  return caller.reach.viewPhone.includes(store) ? rules : rules.map(maskedRuleOf);
+}
+
+/**
+ * The store a write acts on: `orders.spam.manage` there, plus `orders.spam.view-phone` for a draft on buyer data,
+ * whose values a masked caller may neither read nor write (D4614). @throws SpamStoreRefusedError
+ */
+function writableStore(caller: SpamCaller, storeId: string | undefined, draft: SpamRuleDraft): StoreId {
+  const store = requireStore(caller.reach.manage, storeId ?? caller.activeStoreId);
+  if (touchesBuyerData(draft)) requireStore(caller.reach.viewPhone, store);
+  return store;
 }
 
 /**
@@ -28,8 +51,8 @@ function requireListRoom(others: readonly SpamRuleView[], draft: SpamRuleDraft):
 
 /**
  * A store's spam rules (D4600): reading needs `orders.spam.view` on the store, writing `orders.spam.manage` on it; the
- * request's active store when none is named. Drafts arrive parsed by `ruleDraftSchema` (D4601). Every write runs under
- * the store's lock, so two writers never pass the rule or list-character caps together or interleave positions
+ * request's active store when none is named. Without `orders.spam.view-phone` lists mask buyer-data values and writes on them are refused (D4614).
+ * Drafts arrive parsed by `ruleDraftSchema` (D4601). Every write runs under the store's lock, so two writers never pass the rule or list-character caps together or interleave positions
  * (D4610 f, D4615).
  */
 export class SpamRulesService {
@@ -38,7 +61,7 @@ export class SpamRulesService {
   /** The store's rules in evaluation order. @throws SpamStoreRefusedError */
   async list(caller: SpamCaller, storeId: string | undefined): Promise<SpamRuleView[]> {
     const store = requireStore(caller.reach.view, storeId ?? caller.activeStoreId);
-    return this.ports.rules.list(caller.scope, store);
+    return readableBy(caller, store, await this.ports.rules.list(caller.scope, store));
   }
 
   /**
@@ -46,7 +69,7 @@ export class SpamRulesService {
    * @throws SpamStoreRefusedError, SpamRulesFullError, SpamRuleListsTooLargeError
    */
   async create(caller: SpamCaller, storeId: string | undefined, draft: SpamRuleDraft): Promise<SpamRuleView> {
-    const store = requireStore(caller.reach.manage, storeId ?? caller.activeStoreId);
+    const store = writableStore(caller, storeId, draft);
     return this.ports.transactions.run(caller.scope, async (tx) => {
       await this.ports.lock.lockStore(tx, store);
       const rules = await this.ports.rules.list(tx, store);
@@ -64,7 +87,7 @@ export class SpamRulesService {
     id: string,
     draft: SpamRuleDraft,
   ): Promise<SpamRuleView> {
-    const store = requireStore(caller.reach.manage, storeId ?? caller.activeStoreId);
+    const store = writableStore(caller, storeId, draft);
     return this.ports.transactions.run(caller.scope, async (tx) => {
       await this.ports.lock.lockStore(tx, store);
       const rules = await this.ports.rules.list(tx, store);
@@ -95,7 +118,7 @@ export class SpamRulesService {
       if (ids.some((id) => !held.has(id))) throw new SpamRuleNotFoundError();
       if (ids.length !== held.size || new Set(ids).size !== ids.length) throw new SpamRuleOrderError();
       await this.ports.rules.setPositions(tx, store, ids);
-      return this.ports.rules.list(tx, store);
+      return readableBy(caller, store, await this.ports.rules.list(tx, store));
     });
   }
 }

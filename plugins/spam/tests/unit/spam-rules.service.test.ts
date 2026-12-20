@@ -235,6 +235,30 @@ describe('spam rules service (D4600)', () => {
     for (const write of writes) await expect(write).rejects.toBeInstanceOf(SpamStoreRefusedError);
   });
 
+  it('masks buyer-data values to a caller without view-phone on the store and refuses its writes on them (D4614)', async () => {
+    // Arrange
+    const { service } = serviceOf();
+    const phoneRule = { ...DRAFT, conditions: [{ field: 'phone', op: 'in_list', value: ['+213555123411'] }] };
+    const { id } = await service.create(callerOf(), S1, phoneRule);
+    const masked = callerOf({ viewPhone: [S2] });
+
+    // Act
+    const listed = await service.list(masked, S1);
+    const reordered = await service.reorder(masked, S1, [id]);
+    const full = await service.list(callerOf(), S1);
+    const added = service.create(masked, S1, phoneRule);
+    const replaced = service.update(masked, S1, id, phoneRule);
+    const plain = await service.update(masked, S1, id, DRAFT);
+
+    // Assert
+    await expect(added).rejects.toBeInstanceOf(SpamStoreRefusedError);
+    await expect(replaced).rejects.toBeInstanceOf(SpamStoreRefusedError);
+    expect(plain.conditions).toEqual(DRAFT.conditions);
+    expect(listed[0]?.conditions).toEqual([{ field: 'phone', op: 'in_list', value: ['0555 •• •• 11'] }]);
+    expect(reordered[0]?.conditions).toEqual(listed[0]?.conditions);
+    expect(full[0]?.conditions).toEqual(phoneRule.conditions);
+  });
+
   it("refuses a write that takes the store's lists past maxListCharsBusiness, counting its other rules only", async () => {
     // Arrange
     const { service, state } = serviceOf();

@@ -2,7 +2,13 @@ import { BUYER_PHONE_FORMAT } from '../phone/phone';
 
 const SHOWN_HEAD = 4;
 const SHOWN_TAIL = 2;
-const HIDDEN = '•• ••';
+
+/**
+ * The mark every masked value carries. A spam rule value holding it was masked on the way out, so a rule saved back
+ * with it is refused, never stored (D4614).
+ */
+export const MASK_MARK = '•';
+const HIDDEN = `${MASK_MARK}${MASK_MARK} ${MASK_MARK}${MASK_MARK}`;
 
 /**
  * A buyer phone as a reviewer without `orders.spam.view-phone` sees it (D4510): `+213555123411` → `0555 •• •• 11`.

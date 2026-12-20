@@ -205,4 +205,30 @@ describe('P4 spam rules API', () => {
     expect(answers.map((answer) => codeOf(answer.body))).toContain(SPAM_ERROR_CODES.RULES_FULL);
     expect((listed.body as SpamRuleView[]).length).toBe(SPAM_RULE_LIMITS.maxRules);
   });
+
+  it('masks buyer-data values for a member without view-phone, who cannot save or write them (D4614)', async () => {
+    // Arrange
+    const conditions = [
+      { field: 'phone', op: 'in_list', value: ['+213555123411'] },
+      { field: 'name', op: 'contains', value: ['Karim'] },
+    ];
+    const created = await call(a.owner, a.stores[0], 'POST /spam/rules', { ...RULE, name: 'Ban list', conditions });
+    const { id } = created.body as SpamRuleView;
+    const ruleIn = (body: unknown) => (body as SpamRuleView[]).find((rule) => rule.id === id);
+
+    // Act
+    const masked = ruleIn((await call(member, a.stores[0], 'GET /spam/rules')).body);
+    const full = ruleIn((await call(a.owner, a.stores[0], 'GET /spam/rules')).body);
+    const maskedDraft = { ...RULE, name: 'Ban list', conditions: masked?.conditions ?? [] };
+    const savedBack = await call(member, a.stores[0], `PUT /spam/rules/${id}`, maskedDraft);
+    const typed = await call(member, a.stores[0], `PUT /spam/rules/${id}`, { ...maskedDraft, conditions });
+    const after = ruleIn((await call(a.owner, a.stores[0], 'GET /spam/rules')).body);
+    await call(a.owner, a.stores[0], `DELETE /spam/rules/${id}`);
+
+    // Assert
+    expect(masked?.conditions.map((condition) => condition.value)).toEqual([['0555 •• •• 11'], ['•••']]);
+    expect(full?.conditions).toEqual(conditions);
+    expect([savedBack.status, typed.status]).toEqual([400, 403]);
+    expect(after?.conditions).toEqual(conditions);
+  });
 });
