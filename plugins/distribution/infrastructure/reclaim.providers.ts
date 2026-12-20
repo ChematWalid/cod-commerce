@@ -15,7 +15,6 @@ export const RECLAIM_PROVIDERS: Provider[] = [
   TenantScopedTransactions,
   OutboxAssignmentFlags,
   TenancyBusinessPages,
-  OtelDistributionSignals,
   {
     provide: ReclaimService,
     // eslint-disable-next-line max-params -- wiring: one argument per port the use case holds
@@ -29,8 +28,7 @@ export const RECLAIM_PROVIDERS: Provider[] = [
       flags: OutboxAssignmentFlags,
       businesses: TenancyBusinessPages,
       signals: OtelDistributionSignals,
-    ) =>
-      new ReclaimService({ store, orders, members, managers, recorder, transactions, flags, businesses, signals }),
+    ) => new ReclaimService({ store, orders, members, managers, recorder, transactions, flags, businesses, signals }),
     inject: [
       DistributionAssignmentStore,
       IntakeAssignmentOrders,

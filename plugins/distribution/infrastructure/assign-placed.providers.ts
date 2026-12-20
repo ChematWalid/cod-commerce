@@ -16,7 +16,8 @@ export const ASSIGN_PLACED_PROVIDERS: Provider[] = [
   TeamAssignableMembers,
   CatalogProductManagers,
   OrderOpsAssignmentTimeline,
-  OtelDistributionSignals,
+  // A value, as order-ops' signals: Nest cannot resolve the meter factory parameter of the built class.
+  { provide: OtelDistributionSignals, useValue: new OtelDistributionSignals() },
   {
     provide: AssignmentRecorder,
     useFactory: (timeline: OrderOpsAssignmentTimeline) => new AssignmentRecorder(timeline),
