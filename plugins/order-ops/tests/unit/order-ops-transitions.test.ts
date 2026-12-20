@@ -9,11 +9,11 @@ import { recordingSignals } from '../fakes/recording-order-signals';
 
 const ctx = {} as RequestContext;
 
-function fakes(saleable = true, fulfilmentStates: string[] = []) {
+function fakes(saleable = true, fulfilmentStates: string[] = [], mergedAway = false) {
   const stock = { createReleasesForOrderLines: vi.fn(), createAllocationsForOrderLines: vi.fn() };
   const check = { isSaleable: vi.fn().mockResolvedValue(saleable) };
   const orders = { getOrderFulfillments: vi.fn().mockResolvedValue(fulfilmentStates.map((state) => ({ state }))) };
-  const recorder = { record: vi.fn() };
+  const recorder = { record: vi.fn(), isMergedAway: vi.fn().mockResolvedValue(mergedAway) };
   const transitions = new OrderOpsTransitions(
     stock as unknown as StockMovementService,
     check as unknown as SaleableStockCheck,
@@ -51,6 +51,18 @@ describe('order-ops transition guard', () => {
 
     // Assert
     expect(refusal).toBe(ORDER_OPS_ERROR_CODES.RESTORE_LINES_CANCELLED);
+  });
+
+  it('refuses to restore an order merged into another, whoever moves it, before any stock check (D4810)', async () => {
+    // Arrange
+    const { transitions, check } = fakes(true, [], true);
+
+    // Act
+    const refusal = await transitions.refusalOf('Cancelled', 'Pending', dataOf(1));
+
+    // Assert
+    expect(refusal).toBe(ORDER_OPS_ERROR_CODES.ORDER_MERGE_RESTORE_REFUSED);
+    expect(check.isSaleable).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -3,7 +3,14 @@ import type { OrderActionResultDto, OrderListPageDto, OrderListRowDto } from '..
 import { SHOWN_ERROR_CODES, errorMessageIdOf, FORBIDDEN_MESSAGE_ID } from '../../dashboard/model/api-error';
 import { cancelFormMissing, noteOf } from '../../dashboard/model/cancel-form';
 import { scheduleBoundsOf, scheduleDateOf } from '../../dashboard/model/schedule-input';
-import { pageWithResult, patchedRowOf, requestOf, rowActionPlanOf } from '../../dashboard/model/row-actions';
+import {
+  isMergeResult,
+  mergeToastValuesOf,
+  pageWithResult,
+  patchedRowOf,
+  requestOf,
+  rowActionPlanOf,
+} from '../../dashboard/model/row-actions';
 
 const ALL = new Set(['orders.confirm', 'orders.cancel', 'orders.schedule', 'orders.edit']);
 
@@ -44,6 +51,7 @@ describe('rowActionPlanOf', () => {
       cancel: true,
       restore: false,
       setStatus: true,
+      merge: false,
     });
   });
 
@@ -54,6 +62,7 @@ describe('rowActionPlanOf', () => {
       cancel: false,
       restore: true,
       setStatus: false,
+      merge: false,
     });
   });
 
@@ -69,7 +78,7 @@ describe('rowActionPlanOf', () => {
       cancel: false,
       restore: false,
     });
-    expect(Object.values(rowActionPlanOf('Nope', ALL))).toEqual([false, false, false, false, false]);
+    expect(Object.values(rowActionPlanOf('Nope', ALL))).toEqual([false, false, false, false, false, false]);
   });
 
   it('hides what the caller does not hold', () => {
@@ -79,7 +88,16 @@ describe('rowActionPlanOf', () => {
       cancel: false,
       restore: false,
       setStatus: false,
+      merge: false,
     });
+  });
+
+  it('offers merge only on a pending duplicate to a caller who may edit and cancel', () => {
+    expect(rowActionPlanOf('Pending', ALL, true).merge).toBe(true);
+    expect(rowActionPlanOf('Pending', ALL, false).merge).toBe(false);
+    expect(rowActionPlanOf('Confirmed', ALL, true).merge).toBe(false);
+    expect(rowActionPlanOf('Pending', new Set(['orders.edit']), true).merge).toBe(false);
+    expect(rowActionPlanOf('Pending', new Set(['orders.cancel']), true).merge).toBe(false);
   });
 });
 
@@ -99,6 +117,7 @@ describe('requestOf', () => {
       path: '/orders/schedule/11',
       body: { scheduleDate: '2027-01-01T10:00:00.000Z' },
     });
+    expect(requestOf('11', { kind: 'merge' })).toEqual({ method: 'POST', path: '/orders/11/merge', body: undefined });
     expect(requestOf('11', { kind: 'status', status: 'pending' })).toEqual({
       method: 'PATCH',
       path: '/orders/11',
@@ -135,6 +154,29 @@ describe('patching the list with an action result', () => {
   });
 });
 
+describe('the merge answer', () => {
+  const merged = {
+    keptId: '11',
+    keptNumber: 'A-1001',
+    mergedId: '12',
+    mergedNumber: 'A-1002',
+    preview: { after: { total: 9000 } },
+  };
+
+  it('tells a merge answer from an action result', () => {
+    expect(isMergeResult(merged as never)).toBe(true);
+    expect(isMergeResult(RESULT)).toBe(false);
+  });
+
+  it('names both order numbers as left-to-right runs and the new total', () => {
+    const values = mergeToastValuesOf(merged as never, 'en');
+
+    expect(values['kept']).toBe('\u2066A-1001\u2069');
+    expect(values['merged']).toBe('\u2066A-1002\u2069');
+    expect(values['total']).toMatch(/^\u2066.*9,000.*\u2069$/);
+  });
+});
+
 describe('the message of a refused action', () => {
   it('reads the stable code of a REST refusal and a 403 as forbidden', () => {
     expect(errorMessageIdOf({ status: 409, code: 'order-ops.illegal-transition' })).toBe(
@@ -157,6 +199,9 @@ describe('the message of a refused action', () => {
         'order-ops.cancel-fulfilment-first',
         'order-ops.move-conflict',
         'order-ops.order-status-unknown',
+        'order-ops.order-merge-no-twin',
+        'order-ops.order-merge-not-pending',
+        'order-ops.order-total-changed',
       ]),
     );
   });

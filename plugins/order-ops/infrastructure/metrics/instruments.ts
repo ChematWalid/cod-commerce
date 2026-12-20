@@ -10,6 +10,7 @@ export interface Instruments {
   readonly upsellOptions: Counter;
   readonly upsellSwitches: Counter;
   readonly manualDiscounts: Counter;
+  readonly merges: Counter;
   readonly dashboardOrders: Counter;
   readonly placementDuration: Histogram;
   readonly transitions: Counter;
@@ -40,6 +41,7 @@ export function instrumentsOn(meter: Meter): Instruments {
     upsellOptions: counter(M.upsellOptions, 'Upsell option lists served to an agent, by outcome'),
     upsellSwitches: counter(M.upsellSwitches, 'Upsell Switch edits (a quantity-only edit of a one-variant order)'),
     manualDiscounts: counter(M.manualDiscounts, 'Manual discounts added or removed, by outcome'),
+    merges: counter(M.merges, 'Duplicate merges by outcome'),
     dashboardOrders: counter(M.dashboardOrders, 'Dashboard creates and duplicates, by outcome (replay: same key)'),
     placementDuration: seconds(M.placementDuration, 'Time of one dashboard create or duplicate'),
     transitions: counter(M.transitions, 'Order moves between states, by who moved them'),

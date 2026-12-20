@@ -32,6 +32,7 @@ export interface OrderFlowSignals extends SpanRunner {
   editEnded(ended: EditEnded): void;
   discountEnded(op: 'add' | 'remove', ended: CallEnded): void;
   upsellOptionsEnded(ended: CallEnded): void;
+  mergeEnded(ended: CallEnded): void;
   placementEnded(source: 'create' | 'duplicate', ended: CallEnded, seconds: number): void;
 }
 

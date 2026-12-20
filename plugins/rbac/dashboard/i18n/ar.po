@@ -344,6 +344,10 @@ msgid "orders.order.exported"
 msgstr "تصدير الطلبات"
 
 #. js-lingui-explicit-id
+msgid "orders.order.merged"
+msgstr "دمج طلبات مكررة"
+
+#. js-lingui-explicit-id
 msgid "orders.assignment-settings.updated"
 msgstr "تحديث إعدادات توزيع الطلبات"
 

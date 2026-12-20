@@ -11,6 +11,7 @@ import type {
   OrderFlagsPort,
   OrderMovePort,
   PreConfirmPort,
+  TwinOrderReader,
 } from '../../domain/ports/order-actions.port';
 import type { PreConfirmOutcome } from '../../domain/pre-confirm';
 
@@ -39,7 +40,14 @@ export const aPendingOrder = (id: string, over: Partial<ActionOrder> = {}): Acti
  * use cases can be read back; each call is kept for the assertions.
  */
 export class InMemoryOrders
-  implements ActionOrderReader, OrderMovePort, OrderFlagsPort, PreConfirmPort, DeviceTrustPort, OrderActivityPort
+  implements
+    ActionOrderReader,
+    TwinOrderReader,
+    OrderMovePort,
+    OrderFlagsPort,
+    PreConfirmPort,
+    DeviceTrustPort,
+    OrderActivityPort
 {
   private readonly orders = new Map<string, ActionOrder[]>();
   readonly moves: { id: string; to: CodOrderState; details: MoveDetails }[] = [];
@@ -47,6 +55,8 @@ export class InMemoryOrders
   readonly activities: OrderActivity[] = [];
   /** Per order id, the state a sibling request commits just before this one moves (Vendure then refuses the move). */
   readonly siblingMoves = new Map<string, CodOrderState>();
+  /** Per order id, its twins oldest first, as the read model's predicate would find them. */
+  readonly twins = new Map<string, readonly string[]>();
   preConfirmRuns = 0;
   preConfirmOutcome: PreConfirmOutcome = { warnings: [] };
 
@@ -57,6 +67,16 @@ export class InMemoryOrders
   find(scope: TenantScope, storeIds: readonly string[], id: string): Promise<ActionOrder | null> {
     const order = this.orders.get(scope.businessId)?.find((row) => row.id === id && storeIds.includes(row.storeId));
     return Promise.resolve(order ?? null);
+  }
+
+  /** The planted twins still pending in the business and `storeIds`; none unless `id` itself is pending there. */
+  async twinsOf(scope: TenantScope, storeIds: readonly string[], id: string): Promise<readonly string[]> {
+    const pendingHere = async (candidate: string) =>
+      (await this.find(scope, storeIds, candidate))?.status === 'Pending';
+    if (!(await pendingHere(id))) return [];
+    const twins = this.twins.get(id) ?? [];
+    const kept = await Promise.all(twins.map(pendingHere));
+    return twins.filter((_, index) => kept[index]);
   }
 
   move(scope: TenantScope, order: ActionOrder, to: CodOrderState, details: MoveDetails): Promise<void> {

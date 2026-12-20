@@ -976,6 +976,10 @@ msgid "order-ops.event-edit"
 msgstr "تم تعديل الطلب"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-merged"
+msgstr "تم الدمج مع طلب آخر"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-other"
 msgstr "تم تحديث الطلب"
 
@@ -1410,6 +1414,22 @@ msgstr "الطرد عند شركة التوصيل. يمكنك تغيير الا�
 #. js-lingui-explicit-id
 msgid "order-ops.order-total-changed"
 msgstr "تغيّر المجموع أثناء عملك. لم يتم إنشاء أي طلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-merge-no-twin"
+msgstr "لا يوجد طلب مكرر قيد الانتظار لدمجه مع هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-merge-not-pending"
+msgstr "أحد هذين الطلبين لم يعد قيد الانتظار، لذلك لا يمكن دمجهما."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-merge-restore-refused"
+msgstr "تم دمج هذا الطلب في طلب آخر، لذلك لا يمكن استعادته."
+
+#. js-lingui-explicit-id
+msgid "order-ops.order-merge-too-large"
+msgstr "هذان الطلبان معًا أكبر من أن يُدمجا في طلب واحد. عدّل أحدهما بدلًا من ذلك."
 
 #. js-lingui-explicit-id
 msgid "order-ops.order-out-of-stock"
@@ -1872,6 +1892,14 @@ msgid "order-ops.row-status-set"
 msgstr "تم تحديث الحالة"
 
 #. js-lingui-explicit-id
+msgid "order-ops.row-merge"
+msgstr "دمج الطلب المكرر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.row-merged"
+msgstr "تم دمج الطلب {merged} في الطلب {kept}. الإجمالي الجديد: {total}."
+
+#. js-lingui-explicit-id
 msgid "order-ops.schedule-title"
 msgstr "جدولة معاودة اتصال"
 
@@ -1906,6 +1934,22 @@ msgstr "إبقاء الطلب"
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-order-confirm"
 msgstr "إلغاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.merge-title"
+msgstr "هل تريد دمج هذا الطلب المكرر؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.merge-body"
+msgstr "يُلغى الطلب المكرر الأحدث وتُضاف منتجاته إلى أقدم طلب. يُعاد حساب الإجمالي والتوصيل. لا يُنقل رمز الخصم المستخدم في الطلب الملغى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.merge-keep"
+msgstr "إبقاء الطلبين"
+
+#. js-lingui-explicit-id
+msgid "order-ops.merge-confirm"
+msgstr "دمج الطلبين"
 
 #. js-lingui-explicit-id
 msgid "order-ops.select-page"

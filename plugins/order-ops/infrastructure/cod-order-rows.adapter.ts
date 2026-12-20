@@ -3,12 +3,18 @@ import { RequestTenantScope } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { OrderMoveConflictError, OrderNotFoundError } from '../domain/errors';
-import type { ActionOrder, ActionOrderReader, OrderFlags, OrderFlagsPort } from '../domain/ports/order-actions.port';
+import type {
+  ActionOrder,
+  ActionOrderReader,
+  OrderFlags,
+  OrderFlagsPort,
+  TwinOrderReader,
+} from '../domain/ports/order-actions.port';
 import { actionContextOf } from './order-store-channels';
 
 /** The order actions' reads and flag writes on intake's `cod_order` read model (D4100), in the caller's transaction. */
 @Injectable()
-export class CodOrderRows implements ActionOrderReader, OrderFlagsPort {
+export class CodOrderRows implements ActionOrderReader, TwinOrderReader, OrderFlagsPort {
   constructor(
     private readonly reader: CodOrderReader,
     private readonly projector: CodOrderProjector,
@@ -16,6 +22,10 @@ export class CodOrderRows implements ActionOrderReader, OrderFlagsPort {
 
   find(scope: TenantScope, storeIds: readonly string[], id: string): Promise<ActionOrder | null> {
     return this.reader.findById(scope, storeIds, id);
+  }
+
+  twinsOf(scope: TenantScope, storeIds: readonly string[], id: string): Promise<readonly string[]> {
+    return this.reader.twinsOf(scope, storeIds, id);
   }
 
   /**

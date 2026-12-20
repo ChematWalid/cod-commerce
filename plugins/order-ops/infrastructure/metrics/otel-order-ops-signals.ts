@@ -74,6 +74,13 @@ export class OtelOrderOpsSignals implements OrderFlowSignals, OrderMoveSignals {
     });
   }
 
+  mergeEnded({ outcome, error }: CallEnded): void {
+    this.guard((on) => {
+      on.merges.add(1, { outcome });
+      logUnlessOk('order_ops.merge', { outcome, error });
+    });
+  }
+
   upsellOptionsEnded({ outcome, error }: CallEnded): void {
     this.guard((on) => {
       on.upsellOptions.add(1, { outcome });

@@ -129,6 +129,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     (id) => `/orders/${id}/edit`,
     () => EDIT_BODY,
   ),
+  onOrder('/orders/:id/merge', 'orders.edit', (id) => `/orders/${id}/merge`),
   onOrder('GET /orders/client-history', VIEW, (id) => `/orders/client-history?orderId=${id}`),
   onOrder(
     'PATCH /orders/:id/contact',

@@ -4,11 +4,13 @@ import {
   type SnowflakeIdGeneratorPort,
   type TenantRepository,
   TenantRepositoryFactory,
+  tenantQuery,
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type {
+  MergedOrderLookup,
   NewOrderEvent,
   OrderEventQuery,
   OrderEventRow,
@@ -23,7 +25,7 @@ const toRow = (entity: OrderEventEntity): OrderEventRow => {
 
 /** {@link OrderEventStore} on `TenantRepository` (ADR 0002), over the monthly-partitioned `order_event`. */
 @Injectable()
-export class TypeOrmOrderEventStore implements OrderEventStore {
+export class TypeOrmOrderEventStore implements OrderEventStore, MergedOrderLookup {
   private readonly events: TenantRepository<OrderEventEntity>;
 
   constructor(
@@ -57,5 +59,15 @@ export class TypeOrmOrderEventStore implements OrderEventStore {
       take: limit,
     });
     return rows.reverse().map(toRow);
+  }
+
+  /** On `IDX_order_event_order_time` (business, order): every partition's rows of one order, no time bound. */
+  async isMergedAway(scope: TenantScope, codOrderId: string): Promise<boolean> {
+    const linked = await tenantQuery(scope, this.events, 'event')
+      .andWhere('event.codOrderId = :codOrderId', { codOrderId })
+      .andWhere(`event.kind = 'edit'`)
+      .andWhere(`event.payload ->> 'mergedInto' IS NOT NULL`)
+      .getCount();
+    return linked > 0;
   }
 }

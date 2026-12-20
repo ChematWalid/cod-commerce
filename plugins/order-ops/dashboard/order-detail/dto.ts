@@ -109,6 +109,8 @@ export interface TimelineEventDto {
   readonly actorId: string | null;
   readonly changedFields: readonly string[];
   readonly diff: { readonly totalBefore: number; readonly totalAfter: number } | null;
+  /** The other order of a merge, on the row that links the two; null on every other row. */
+  readonly mergedWith: string | null;
 }
 
 export interface OrderTimelineDto {

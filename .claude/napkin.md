@@ -38,28 +38,28 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 
 ## Shell & Command Reliability
 
-1. **[2026-12-19] Evidence agents tear down or queue the shared `cod-evidence` stack outside the heavy lock; a stray `compose down` killed another lane's run, and two queued copies of one script ran twice**
+1. **[2026-12-20] The test Postgres `cod-postgres-1` and `cod-valkey-1` can be stopped for weeks; plugin integration suites then cannot run**
+   Do instead: `docker start cod-postgres-1 cod-valkey-1`, wait for `docker exec cod-postgres-1 pg_isready`, then run one integration file at a time. The evidence image build can exceed the old 1500 s limit (now 3000 s in `p3-s4-stack.sh`).
+2. **[2026-12-19] Evidence agents tear down or queue the shared `cod-evidence` stack outside the heavy lock; a stray `compose down` killed another lane's run, and two queued copies of one script ran twice**
    Do instead: every `docker compose` on `cod-evidence` (up, down, restart) runs only inside `flock -w 3600 /tmp/cod-heavy-jobs.lock`; before queueing check `ps -eo pid,cmd | grep <script>`; kill a duplicate waiter by its pid.
-2. **[2026-12-19] A fresh worktree resolves `plugins/order-ops` only after `pnpm install --frozen-lockfile`; the install can delete tracked fixtures under `packages/config/tests/fixtures/arch/node_modules`**
+3. **[2026-12-19] A fresh worktree resolves `plugins/order-ops` only after `pnpm install --frozen-lockfile`; the install can delete tracked fixtures under `packages/config/tests/fixtures/arch/node_modules`**
    Do instead: install once in the background, then `git checkout -- packages/config/tests/fixtures/arch` and check `git status` shows no deletions before committing. Adding dashboard deps (`@lingui/react`, `@vendure/dashboard`, `react`) to a plugin's `package.json` needs a non-frozen `pnpm install --offline`, which also rewrites unrelated peer suffixes in `pnpm-lock.yaml` (`@babel/core`, eslint resolver): `git checkout pnpm-lock.yaml` and hand-add only that plugin's importer entries, copied from `plugins/spam`.
-3. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du`, `ps` to other tools; `--include=*.ts` globs fail in zsh; zsh never word-splits `$FILES` (eslint got one 38-line "file")**
+4. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du`, `ps` to other tools; `--include=*.ts` globs fail in zsh; zsh never word-splits `$FILES` (eslint got one 38-line "file")**
    Do instead: write `command grep`, `command sed -n`, `command cat`, `command ps`, `git grep -l -e … -- <paths>`, pipe file lists through `xargs`, or put the logic in a `bash` script. In a plugin run `pnpm test <path>` (no `--`: with it vitest ignores the path and runs the whole suite), not bare `pnpm exec vitest run` (in distribution it hung 6+ min once; `pnpm test`, which passes `--configLoader runner`, finished in 35 s, 2026-12-20).
-4. **[2026-11-29] The host default Node is 26; the repo needs 24**
+5. **[2026-11-29] The host default Node is 26; the repo needs 24**
    Do instead: start every shell with `export PATH="$HOME/.mise/installs/node/24.22.1/bin:$PATH"`.
-5. **[2026-11-29] In zsh the variable `path` IS `$PATH` (tied array): `read ... path` wipes PATH mid-loop**
+6. **[2026-11-29] In zsh the variable `path` IS `$PATH` (tied array): `read ... path` wipes PATH mid-loop**
    Do instead: write loops to a `.sh` file and run it with `bash`, or never name a variable `path`.
-6. **[2026-11-29] `gh` outside a git repo fails ("not a git repository")**
+7. **[2026-11-29] `gh` outside a git repo fails ("not a git repository")**
    Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad.
-7. **[2026-12-04] A fresh worktree has no `apps/server/.env`: integration tests throw for `QUOTE_HMAC_*` / `DATABASE_URL_DIRECT`**
+8. **[2026-12-04] A fresh worktree has no `apps/server/.env`: integration tests throw for `QUOTE_HMAC_*` / `DATABASE_URL_DIRECT`**
    Do instead: `set -a; . /mnt/drive3/Coding/commerce/cod-commerce/apps/server/.env; set +a` before `pnpm test:integration` (never copy or print the values).
-8. **[2026-12-04] A running `vitest` transforms source lazily: an edit made during its multi-minute boot is what it tests**
+9. **[2026-12-04] A running `vitest` transforms source lazily: an edit made during its multi-minute boot is what it tests**
    Do instead: to watch a test fail first, wait for that run to end before editing the code under test; a test DB name in use by another session fails the whole file ("being accessed by other users"), so rerun later.
-9. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
+10. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
    Do instead: keep the evidence stack's api up, run `apps/server` `vite dev` with the Dockerfile's build-stage
    placeholder env plus `TZ=UTC`, `API_PORT` pointing at a tiny same-origin proxy (`/dashboard` → vite, rest → api
    :23100; the api's CORS refuses the vite origin), and shoot with Playwright. First page load takes ~1 min.
-10. **[2026-11-30] `design.sh up` in a fresh worktree fails after the ~5-min image build: no `.env`, then "shared package is not built"**
-    Do instead: before `design.sh`, run `cp .env.example .env`, `pnpm install --frozen-lockfile --prefer-offline` and `pnpm --filter @cod/shared build` in that worktree.
 
 ## Domain Behavior Guardrails
 

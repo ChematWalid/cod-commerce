@@ -30,7 +30,16 @@ const editRoute = (route: string): SweptRoute<EditTarget> => ({
   foreign: { kind: 'status', status: 404, code: ORDER_NOT_FOUND },
 });
 
-const EDIT_ROUTES: readonly SweptRoute<EditTarget>[] = [editRoute('edit-preview'), editRoute('edit')];
+/** The merge (P4.S5b) names the order only: another business's or an unreachable store's is 404, nothing merged. */
+const MERGE_ROUTE: SweptRoute<EditTarget> = {
+  method: 'POST',
+  route: '/orders/:id/merge',
+  entity: ENTITY,
+  path: (t) => `/orders/${t.orderId}/merge`,
+  foreign: { kind: 'status', status: 404, code: ORDER_NOT_FOUND },
+};
+
+const EDIT_ROUTES: readonly SweptRoute<EditTarget>[] = [editRoute('edit-preview'), editRoute('edit'), MERGE_ROUTE];
 
 const editOperation = (name: string, type: 'query' | 'mutation'): SweptOperation<EditTarget> => ({
   name,

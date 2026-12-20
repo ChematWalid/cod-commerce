@@ -1,17 +1,19 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type {
-  Attribution,
-  CodOrderState,
-  CustomFieldValues,
-  OrderChannel,
-  ShippingPriceSource,
-  TenantScope,
+import {
+  type Attribution,
+  type CodOrderState,
+  type CustomFieldValues,
+  type OrderChannel,
+  SPAM_DUPLICATE_WINDOW_HOURS,
+  type ShippingPriceSource,
+  type TenantScope,
 } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
 import { type AppliedOfferRecord, type CodOrderEditItem, editItemOf } from '../domain/rows';
 import { CodOrderItemEntity } from './cod-order-item.entity';
+import { DUPLICATE_WINDOW_PARAMETER, LIST_ALIAS, TWIN_OF_PARAMETER, TWIN_OF_SQL } from './cod-order-list.filters';
 import { inScope } from './cod-order-list.repository';
 import { CodOrderEntity } from './cod-order.entity';
 
@@ -139,6 +141,12 @@ export class CodOrderReader {
     };
   }
 
+  /** The public id of the business's order on Vendure order `orderId`; null for another business's or none. */
+  async idOfOrder(scope: TenantScope, orderId: string): Promise<string | null> {
+    const row = await this.orders.findOne(scope, { orderId });
+    return row?.id ?? null;
+  }
+
   /** The custom field values of the business's order `codOrderId` (D4307); `{}` for an unknown order or none set. */
   async customFieldValuesOf(scope: TenantScope, codOrderId: string): Promise<CustomFieldValues> {
     const row = await this.orders.findOne(scope, { id: codOrderId });
@@ -211,6 +219,22 @@ export class CodOrderReader {
       .groupBy('o.cancelReasonId')
       .getRawMany<CancelReasonCount>();
     return rows.map(({ cancelReasonId, count }) => ({ cancelReasonId, count }));
+  }
+
+  /**
+   * The public ids of the business's pending twins of order `id` (D4512: same store, phone and a shared variant within
+   * the window) in `storeIds`, oldest first (tie: lower id); none when `id` is not pending or out of reach (P4.S5b).
+   */
+  async twinsOf(scope: TenantScope, storeIds: readonly string[], id: string): Promise<readonly string[]> {
+    if (storeIds.length === 0) return [];
+    const rows = await tenantQuery(scope, this.orders, LIST_ALIAS)
+      .select(`${LIST_ALIAS}.id`, 'id')
+      .andWhere(`${LIST_ALIAS}.storeId IN (:...storeIds)`, { storeIds: [...storeIds] })
+      .andWhere(TWIN_OF_SQL, { [TWIN_OF_PARAMETER]: id, [DUPLICATE_WINDOW_PARAMETER]: SPAM_DUPLICATE_WINDOW_HOURS })
+      .orderBy(`${LIST_ALIAS}.createdAt`, 'ASC')
+      .addOrderBy(`${LIST_ALIAS}.id`, 'ASC')
+      .getRawMany<{ id: string }>();
+    return rows.map((row) => row.id);
   }
 
   /**

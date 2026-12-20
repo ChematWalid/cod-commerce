@@ -1,4 +1,5 @@
 export * from './edit';
+export * from './merge';
 export * from './upsell';
 export * from './client-history';
 export * from './contact';

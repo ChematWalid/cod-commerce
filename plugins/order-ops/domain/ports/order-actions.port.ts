@@ -35,6 +35,12 @@ export interface ActionOrderReader {
   find(scope: TenantScope, storeIds: readonly string[], id: string): Promise<ActionOrder | null>;
 }
 
+/** Reads an order's pending twins (D4512), the merge's partner candidates (P4.S5b). */
+export interface TwinOrderReader {
+  /** Public ids of the pending twins of order `id` in `storeIds`, oldest first; none unless `id` is pending. */
+  twinsOf(scope: TenantScope, storeIds: readonly string[], id: string): Promise<readonly string[]>;
+}
+
 /** What a move records beyond its states; who acts is the request's. */
 export type MoveDetails = Pick<OrderOpsAction, 'cancel' | 'scheduledAt'>;
 
