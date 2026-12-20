@@ -1432,6 +1432,10 @@ msgid "order-ops.order-merge-restore-refused"
 msgstr "تم دمج هذا الطلب في طلب آخر، لذلك لا يمكن استعادته."
 
 #. js-lingui-explicit-id
+msgid "order-ops.order-merge-too-large"
+msgstr "هذان الطلبان معًا أكبر من أن يُدمجا في طلب واحد. عدّل أحدهما بدلًا من ذلك."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-out-of-stock"
 msgstr "منتج غير متوفر أو مخزونه غير كافٍ. أزله أو خفّض كميته."
 

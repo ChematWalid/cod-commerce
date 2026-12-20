@@ -1432,6 +1432,10 @@ msgid "order-ops.order-merge-restore-refused"
 msgstr "This order was merged into another one, so it cannot be restored."
 
 #. js-lingui-explicit-id
+msgid "order-ops.order-merge-too-large"
+msgstr "These two orders together are too large to merge into one. Edit one of them instead."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-out-of-stock"
 msgstr "A product is unavailable or short of stock. Remove it or lower its quantity."
 
