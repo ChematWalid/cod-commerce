@@ -21,7 +21,7 @@ export const CONNECT: CarrierAccountCreate = {
 };
 
 /** The accounts use case over in-memory ports; `inTransaction` says whether one is open right now. */
-export function accountsWorld({ experimental = false } = {}) {
+export function accountsWorld({ experimental = false, prices = false } = {}) {
   const accounts = new Map<string, CarrierAccountRecord>();
   const secrets = new Map<string, Record<string, string>>();
   const activity: CarrierActivity[] = [];
@@ -29,7 +29,9 @@ export function accountsWorld({ experimental = false } = {}) {
   /** The businesses the experimental gate was asked about. */
   const gated: string[] = [];
   const counted: string[] = [];
-  const adapter = new FakeCarrier({ experimental });
+  const adapter = Object.assign(new FakeCarrier({ experimental, capabilities: { prices } }), {
+    syncPrices: () => Promise.resolve(null),
+  });
   const registry = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
   registry.register(adapter);
   const state = { inTransaction: false, inUse: false, isOpen: true, lastId: 100, clock: 0 };
@@ -74,6 +76,8 @@ export function accountsWorld({ experimental = false } = {}) {
           returnFeeHome: null,
           returnFeeDesk: null,
           credentialsVersion: 0,
+          pricesSyncedAt: null,
+          pricesProblem: null,
           createdAt: at,
           updatedAt: at,
         });
@@ -82,6 +86,11 @@ export function accountsWorld({ experimental = false } = {}) {
       update: (_scope, id, patch) => {
         accounts.set(id, { ...(accounts.get(id) as CarrierAccountRecord), ...patch, updatedAt: now() });
         return Promise.resolve();
+      },
+      note: (_scope, id, note) => {
+        const account = accounts.get(id);
+        if (account !== undefined) accounts.set(id, { ...account, ...note });
+        return Promise.resolve(account !== undefined);
       },
       markDeleted: (_scope, id) => {
         accounts.delete(id);

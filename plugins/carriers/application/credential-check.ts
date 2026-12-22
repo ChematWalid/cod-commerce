@@ -25,16 +25,17 @@ export class CredentialCheck {
   ) {}
 
   /**
-   * Returns when the credentials work or when the carrier could not say: an outage must not stop a merchant from
+   * True when the credentials work, false when the carrier could not say: an outage must not stop a merchant from
    * saving. An error's message is dropped, since an adapter's fault may quote the credentials.
    *
    * @throws {CarrierAuthError} when the carrier refuses them.
    */
-  async run(adapter: CarrierAdapter, account: CarrierAccountView): Promise<void> {
+  async run(adapter: CarrierAdapter, account: CarrierAccountView): Promise<boolean> {
     const { accountId, system } = account;
     try {
       await answerWithin(this.settings, (call) => adapter.validateCredentials(account, call));
       this.signals.credentialsChecked({ accountId, system, outcome: 'accepted' });
+      return true;
     } catch (error: unknown) {
       if (error instanceof CarrierAuthError) {
         this.signals.credentialsChecked({ accountId, system, outcome: 'refused' });
@@ -43,6 +44,7 @@ export class CredentialCheck {
       }
       const reason = error instanceof DomainError ? error.code : 'unexpected';
       this.signals.credentialsChecked({ accountId, system, outcome: 'unchecked', reason });
+      return false;
     }
   }
 }
