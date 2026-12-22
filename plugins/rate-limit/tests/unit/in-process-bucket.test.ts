@@ -19,6 +19,10 @@ describeLimiterContract('InProcessBucket', () => {
         return Promise.resolve();
       },
       lockout: (key) => Promise.resolve(bucket.lockout(key)),
+      hold: (key, seconds) => {
+        bucket.holdLockout(key, seconds);
+        return Promise.resolve();
+      },
       isLocked: (key) => Promise.resolve(bucket.isLocked(key)),
       clearLockout: (key) => {
         bucket.clearLockout(key);

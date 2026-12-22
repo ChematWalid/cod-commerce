@@ -42,6 +42,11 @@ export class InMemoryRateLimiter extends RateLimiter {
     return Promise.resolve({ locked: true, retryAfterSeconds: LOCKOUT_SECONDS });
   }
 
+  hold(key: string): Promise<void> {
+    this.locked.add(key);
+    return Promise.resolve();
+  }
+
   isLocked(key: string): Promise<LockoutStatus> {
     return Promise.resolve(this.locked.has(key) ? { locked: true, retryAfterSeconds: LOCKOUT_SECONDS } : NOT_LOCKED);
   }
