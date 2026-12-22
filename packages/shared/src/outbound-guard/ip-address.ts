@@ -1,7 +1,7 @@
 import { BlockList, isIP } from 'node:net';
 
 /**
- * IPv4 networks no link import may reach (D2214): this network, private, CGNAT, loopback, link-local, IETF protocol
+ * IPv4 networks no outbound call to a merchant's address may reach (D2214, D5122): this network, private, CGNAT, loopback, link-local, IETF protocol
  * assignments, documentation, the 6to4 relay, benchmarking, multicast and reserved (broadcast included).
  */
 const NON_PUBLIC_IPV4 = [
@@ -84,7 +84,7 @@ function isPublicIpv6(address: string): boolean {
 }
 
 /**
- * Whether a link import may connect to `address` (D2214): a valid IPv4 or IPv6 address of the public internet. An
+ * Whether the server may connect to `address` on a merchant's behalf (D2214): a valid IPv4 or IPv6 address of the public internet. An
  * address with a zone id, or anything that is no address, is not.
  */
 export function isPublicAddress(address: string): boolean {

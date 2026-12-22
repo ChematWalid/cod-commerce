@@ -16,6 +16,10 @@
       "@cod/source": "./src/internal-auth/index.ts",
       "default": "./dist/internal-auth/index.js"
     },
+    "./outbound-guard": {
+      "@cod/source": "./src/outbound-guard/index.ts",
+      "default": "./dist/outbound-guard/index.js"
+    },
     "./quote-keys": {
       "@cod/source": "./src/quote-keys/index.ts",
       "default": "./dist/quote-keys/index.js"
