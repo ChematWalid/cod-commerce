@@ -1,4 +1,5 @@
 const DAY_MS = 86_400_000;
+const SECOND_MS = 1000;
 const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length;
 const DATE_TIME_LENGTH = 'YYYY-MM-DDTHH:mm'.length;
 
@@ -31,7 +32,7 @@ export const dayOf = (at: Date, timeZone: string): string => dateTimeOf(at, time
 
 /** `at` as the wall clock of `timeZone` reads it: `YYYY-MM-DD HH:mm`. */
 export const dateTimeOf = (at: Date, timeZone: string): string => {
-  const second = Math.floor(at.getTime() / 1000) * 1000;
+  const second = Math.floor(at.getTime() / SECOND_MS) * SECOND_MS;
   return new Date(second + offsetAt(second, timeZone)).toISOString().slice(0, DATE_TIME_LENGTH).replace('T', ' ');
 };
 
