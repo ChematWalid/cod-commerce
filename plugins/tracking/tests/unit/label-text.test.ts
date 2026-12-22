@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { code128B } from '../../domain/labels/code128';
 import { fitText, type FittedLine } from '../../domain/labels/fit-text';
-import { labelTextsOf } from '../../domain/labels/label-model';
+import { labelTextsOf, moreItemsOf } from '../../domain/labels/label-model';
 import { directionOf, type FontCoverage, visualRuns } from '../../domain/labels/visual-runs';
 
 /** The two font files, roughly: no script is in both. */
@@ -59,7 +59,36 @@ describe('fitText', () => {
 
     // Assert
     expect([shrunk.size, shrunk.lines.map(({ text }) => text)]).toEqual([6, ['aaaaaaaa']]);
-    expect(cut.lines.map(({ text }) => text)).toEqual(['aaaaaaaaaa', 'aaaaaaaaa…']);
+    expect(cut.lines.map(({ text }) => text)).toEqual(['aaaaaaaaaa', 'aaaaaaa[…]']);
+  });
+
+  it('replaces the items it cannot show with a line saying how many are missing', () => {
+    // Arrange
+    const box = { width: 200, height: 41, size: 10, minSize: 10 };
+    const list = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'].join('\n');
+
+    // Act
+    const { lines } = fitText(list, box, measure, (hidden) => `+ ${String(hidden)}`);
+
+    // Assert: three lines of room, two items and the count of the other five.
+    expect(lines.map(({ text }) => text)).toEqual(['one', 'two', '+ 5']);
+  });
+
+  it('keeps the start of an item too long by itself, marked cut, and still counts the rest', () => {
+    const box = { width: 50, height: 28, size: 10, minSize: 10 };
+
+    const { lines } = fitText(`${'a'.repeat(40)}\nb\nc`, box, measure, (hidden) => `+ ${String(hidden)}`);
+
+    expect(lines.map(({ text }) => text)).toEqual(['aa[…]', '+ 2']);
+  });
+});
+
+describe('moreItemsOf', () => {
+  it.each([
+    [1, '+ 1 autre / + 1 أخرى'],
+    [5, '+ 5 autres / + 5 أخرى'],
+  ])('says %i items are not listed, in both languages', (count, line) => {
+    expect(moreItemsOf(count)).toBe(line);
   });
 });
 

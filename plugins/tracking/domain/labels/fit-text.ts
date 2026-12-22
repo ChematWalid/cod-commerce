@@ -24,7 +24,8 @@ type Measure = (line: FittedLine, size: number) => number;
 /** Room for the marks above and below Arabic letters. */
 export const LINE_HEIGHT = 1.35;
 const SIZE_STEP = 0.5;
-const ELLIPSIS = '…';
+/** Ends a cut text; a bare `…` reads as punctuation. */
+const CUT_MARK = '[…]';
 
 /** `text` on lines no wider than `fits` allows, split at spaces, or inside a word longer than a line. */
 function wrap(text: string, fits: (line: string) => boolean): string[] {
@@ -57,8 +58,11 @@ function linesAt(text: string, size: number, width: number, measure: Measure): F
   });
 }
 
-/** The largest size at which `text` fits its box; at the smallest one, what does not fit is cut and marked `…`. */
-export function fitText(text: string, box: TextBox, measure: Measure): FittedText {
+/**
+ * The largest size at which `text` fits its box. At the smallest one what does not fit is cut and marked `[…]`; given
+ * `more`, whole paragraphs are dropped instead and the last line says how many.
+ */
+export function fitText(text: string, box: TextBox, measure: Measure, more?: (hidden: number) => string): FittedText {
   const roomAt = (size: number): number => Math.max(1, Math.floor(box.height / (size * LINE_HEIGHT)));
   for (let { size } = box; size > box.minSize; size -= SIZE_STEP) {
     const lines = linesAt(text, size, box.width, measure);
@@ -68,12 +72,22 @@ export function fitText(text: string, box: TextBox, measure: Measure): FittedTex
   const lines = linesAt(text, size, box.width, measure);
   const room = roomAt(size);
   if (lines.length <= room) return { size, lines };
-  const kept = lines.slice(0, room);
-  return { size, lines: kept.map((line, index) => (index === room - 1 ? shortened(line, size, box, measure) : line)) };
+  const cut = (all: FittedLine[], kept: number): FittedLine[] =>
+    all.slice(0, kept).map((line, index) => (index === kept - 1 ? shortened(line, size, box, measure) : line));
+  const paragraphs = text.split('\n');
+  if (more === undefined || paragraphs.length === 1) return { size, lines: cut(lines, room) };
+  const listing = (count: number) => linesAt(paragraphs.slice(0, count).join('\n'), size, box.width, measure);
+  const counted = (hidden: number) => linesAt(more(hidden), size, box.width, measure);
+  for (let count = paragraphs.length - 1; count > 0; count -= 1) {
+    const shown = [...listing(count), ...counted(paragraphs.length - count)];
+    if (shown.length <= room) return { size, lines: shown };
+  }
+  const last = counted(paragraphs.length - 1);
+  return { size, lines: [...cut(listing(1), Math.max(1, room - last.length)), ...last] };
 }
 
 function shortened(line: FittedLine, size: number, { width }: TextBox, measure: Measure): FittedLine {
   let { text } = line;
-  while (text !== '' && measure({ ...line, text: text + ELLIPSIS }, size) > width) text = text.slice(0, -1);
-  return { ...line, text: text + ELLIPSIS };
+  while (text !== '' && measure({ ...line, text: text + CUT_MARK }, size) > width) text = text.slice(0, -1);
+  return { ...line, text: text + CUT_MARK };
 }

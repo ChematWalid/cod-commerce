@@ -4,7 +4,13 @@ import { grayscale, PDFDocument, type PDFPage } from 'pdf-lib';
 import { code128B, isCode128B } from '../../domain/labels/code128';
 import { fitText, LINE_HEIGHT, type TextBox } from '../../domain/labels/fit-text';
 import layout from '../../domain/labels/label-layout.json';
-import { LABEL_HEADINGS, type LabelField, labelTextsOf, type ParcelLabel } from '../../domain/labels/label-model';
+import {
+  LABEL_HEADINGS,
+  type LabelField,
+  labelTextsOf,
+  moreItemsOf,
+  type ParcelLabel,
+} from '../../domain/labels/label-model';
 import type { LabelRenderer } from '../../domain/ports/labels.port';
 import { type FontPair, labelFontsOf } from './label-fonts';
 
@@ -40,9 +46,16 @@ const placed = ({ xMm, yMm, widthMm, heightMm, size, minSize }: BoxData): Placed
   minSize,
 });
 
+/** Where a text goes; `more` ends a list that does not fit. */
+interface Slot {
+  readonly box: PlacedBox;
+  readonly align: Align;
+  readonly more?: (hidden: number) => string;
+}
+
 /** Writes `text` in its box, shrunk to fit; `start` sets an Arabic paragraph right and a Latin one left. */
-function write(page: PDFPage, fonts: FontPair, text: string, { box, align }: { box: PlacedBox; align: Align }): void {
-  const { size, lines } = fitText(text, box, (line, at) => fonts.widthOf(line, at));
+function write(page: PDFPage, fonts: FontPair, text: string, { box, align, more }: Slot): void {
+  const { size, lines } = fitText(text, box, (line, at) => fonts.widthOf(line, at), more);
   lines.forEach((line, index) => {
     const free = box.width - fonts.widthOf(line, size);
     const side = align === 'start' ? (line.direction === 'rtl' ? 'right' : 'left') : align;
@@ -105,6 +118,10 @@ export class PdfLabelRenderer implements LabelRenderer {
     write(page, fonts.regular, LABEL_HEADINGS[field].fr, { box: heading, align: 'left' });
     write(page, fonts.regular, LABEL_HEADINGS[field].ar, { box: heading, align: 'right' });
     const value = { ...box, y: box.y + headingHeight, height: box.height - headingHeight };
-    write(page, data.bold ? fonts.bold : fonts.regular, text, { box: value, align: 'start' });
+    write(page, data.bold ? fonts.bold : fonts.regular, text, {
+      box: value,
+      align: 'start',
+      ...(field === 'items' && { more: moreItemsOf }),
+    });
   }
 }

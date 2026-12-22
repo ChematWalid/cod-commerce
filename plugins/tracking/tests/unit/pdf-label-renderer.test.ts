@@ -2,7 +2,7 @@ import { formatDzd } from '@cod/shared';
 import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { directionOf } from '../../domain/labels/visual-runs';
-import { LABEL_HEADINGS, labelTextsOf, type ParcelLabel } from '../../domain/labels/label-model';
+import { LABEL_HEADINGS, labelTextsOf, moreItemsOf, type ParcelLabel } from '../../domain/labels/label-model';
 import { labelFontsOf } from '../../infrastructure/labels/label-fonts';
 import { PdfLabelRenderer } from '../../infrastructure/labels/pdf-label-renderer';
 
@@ -43,7 +43,15 @@ describe('PdfLabelRenderer', () => {
     const headings = Object.values(LABEL_HEADINGS).flatMap(({ fr, ar }) => [fr, ar]);
 
     // Act
-    const drawn = [...headings, opening, refused, formatDzd('fr', 1_234_500), '2 × a…'].flatMap((text) =>
+    const drawn = [
+      ...headings,
+      opening,
+      refused,
+      formatDzd('fr', 1_234_500),
+      '2 × a[…]',
+      moreItemsOf(1),
+      moreItemsOf(5),
+    ].flatMap((text) =>
       [regular, bold].flatMap((font) => font.runsOf({ text, direction: directionOf(text) }).map((run) => run.text)),
     );
 

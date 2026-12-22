@@ -26,6 +26,10 @@ export type LabelField = keyof typeof texts.headings;
 export const LABEL_HEADINGS: Readonly<Record<LabelField, { readonly fr: string; readonly ar: string }>> =
   texts.headings;
 
+/** The line that ends a list of items too long for the label: the packer must know some are missing. */
+export const moreItemsOf = (count: number): string =>
+  (count === 1 ? texts.moreItemsOne : texts.moreItems).replaceAll('{count}', String(count));
+
 /** What each box says; a line per item. */
 export function labelTextsOf(label: ParcelLabel): Record<LabelField, string> {
   return {
@@ -38,6 +42,8 @@ export function labelTextsOf(label: ParcelLabel): Record<LabelField, string> {
     address: label.address ?? texts.none,
     collect: formatDzd('fr', label.collect),
     opening: label.openingAllowed ? texts.openingAllowed : texts.openingRefused,
-    items: label.items.map((item) => `${String(item.quantity)} × ${item.label ?? texts.unnamedItem}`).join('\n'),
+    items: label.items
+      .map((item) => `${String(item.quantity)} × ${(item.label ?? texts.unnamedItem).replace(/\s+/g, ' ')}`)
+      .join('\n'),
   };
 }

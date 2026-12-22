@@ -14,5 +14,7 @@
   "openingAllowed": "Autorisée / مسموح",
   "openingRefused": "Non autorisée / غير مسموح",
   "unnamedItem": "Article",
+  "moreItemsOne": "+ {count} autre / + {count} أخرى",
+  "moreItems": "+ {count} autres / + {count} أخرى",
   "none": "-"
 }
