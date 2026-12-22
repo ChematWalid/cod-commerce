@@ -103,7 +103,10 @@ export interface CarrierRate {
 export interface CarrierCapabilities {
   /** False for a carrier with no API (private courier): no rate limit, no breaker. */
   readonly usesNetwork: boolean;
-  /** A second create with the same reference returns the first parcel instead of making another. */
+  /**
+   * A second create with the same reference returns the first parcel instead of making another, even while the first
+   * create is still running: we ask again seconds after one that got no answer.
+   */
   readonly idempotentReference: boolean;
   /** Parcels can wait to be validated (`validate`). */
   readonly validation: boolean;

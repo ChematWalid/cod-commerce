@@ -1,7 +1,7 @@
 import { type DispatchReason, inOrderLockOrder, type TenantScope } from '@cod/shared';
 import { DISPATCH_LEASE_MS } from '../domain/constants';
 import type { ParcelRecord } from '../domain/parcel';
-import type { DispatchAnnouncer, OrderFulfilments, ParcelStore } from '../domain/ports/dispatch-job.port';
+import type { DispatchAnnouncer, OrderFulfilments, ParcelStore, ShippedOrder } from '../domain/ports/dispatch-job.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 
 /** A parcel this job holds until `lease`, with its fulfilment open. */
@@ -79,7 +79,7 @@ export class ParcelSettlement {
    * at the carrier whatever an admin did to the order meanwhile, so it always ends `dispatched`; only a fulfilment
    * cancelled alone is opened again, so the order still ships.
    */
-  async ship(scope: TenantScope, parcelId: string): Promise<ParcelRecord | null> {
+  async ship(scope: TenantScope, parcelId: string): Promise<ShippedOrder | null> {
     return this.withParcel(scope, parcelId, async (tx, parcel) => {
       const { id, codOrderId, storeId, orderId, carrierAccountId, trackingNumber } = parcel;
       if (trackingNumber === null) return null;
@@ -93,8 +93,7 @@ export class ParcelSettlement {
       const order = { codOrderId, storeId };
       await this.ports.fulfilments.ship(tx, { ...order, fulfilmentId, trackingNumber });
       const announced = { parcelId: id, orderId, carrierAccountId, trackingNumber, trackingStatus, dispatchedAt };
-      await this.ports.announcer.dispatched(tx, { ...order, ...announced });
-      return { ...parcel, ...sent };
+      return this.ports.announcer.dispatched(tx, { ...order, ...announced });
     });
   }
 

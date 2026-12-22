@@ -135,6 +135,7 @@ describe('dispatching an order the carrier may already have (B1)', { timeout: TE
   it('starts afresh once the carrier refused that reference, so it certainly has nothing', async () => {
     // Arrange
     const { order, accountId, first } = await unanswered('idempotent');
+    await kit.passGrace(String(first['id']));
     fakes.idempotent.script.push(refusing('wrongPhone'));
     const refused = await dispatched(order.codOrderId, accountId);
     await kit.api().sql(`UPDATE cod_order SET "phoneE164" = '+213661000002' WHERE id = $1`, [order.codOrderId]);

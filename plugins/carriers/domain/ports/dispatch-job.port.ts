@@ -1,4 +1,4 @@
-import type { DispatchReason, TenantScope, TrackingStatus } from '@cod/shared';
+import type { CodOrderState, DispatchReason, TenantScope, TrackingStatus } from '@cod/shared';
 import type { NewParcel, ParcelPatch, ParcelRecord } from '../parcel';
 
 /** The business's parcels; another business's is not found. */
@@ -66,9 +66,18 @@ export interface DispatchedParcel extends OrderRef {
   readonly dispatchedAt: Date;
 }
 
+/** Whether the order left with its parcel. */
+export interface ShippedOrder {
+  /**
+   * The state an admin's own move kept the order in, such as Cancelled, though the carrier has its parcel: no event says
+   * it is coming, and someone must call the parcel back or put the order right. Null when it shipped.
+   */
+  readonly heldIn: CodOrderState | null;
+}
+
 /** Tells the rest of the platform, in the transaction that ships: the order's copies and `order.dispatched` (D5119). */
 export interface DispatchAnnouncer {
-  dispatched(scope: TenantScope, parcel: DispatchedParcel): Promise<void>;
+  dispatched(scope: TenantScope, parcel: DispatchedParcel): Promise<ShippedOrder>;
 }
 
 /** The job of one parcel, as the queue carries it. */
@@ -103,7 +112,7 @@ export interface DispatchSignals {
   preflightRefused(refusal: { readonly businessId: string; readonly reason: DispatchReason }): void;
   /** A job took the parcel. */
   started(parcel: DispatchSignal): void;
-  succeeded(parcel: DispatchSignal): void;
+  succeeded(parcel: DispatchSignal & ShippedOrder): void;
   failed(parcel: DispatchSignal & { readonly reason: DispatchReason }): void;
   /** The attempt ended and another follows; `why` is a call failure's kind, or an error's class name. */
   putOff(parcel: DispatchSignal & { readonly why: string }): void;

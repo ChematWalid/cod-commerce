@@ -3,6 +3,7 @@ import {
   type CarrierAdapter,
   carrierIdSchema,
   type ParcelOutcome,
+  type ParcelRejection,
   type TenantScope,
 } from '@cod/shared';
 import {
@@ -20,13 +21,8 @@ import type { DispatchOrderFacts, DispatchOrders, ParcelProducts } from '../doma
 import type { AcceptedParcel, DispatchSignals, ParcelStore } from '../domain/ports/dispatch-job.port';
 import { canAskAgain } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
-import {
-  type CarrierCallFailure,
-  type CarrierCallResult,
-  type CarrierCalls,
-  type CarrierWork,
-  OwnStepError,
-} from './carrier-calls';
+import { type CarrierCallFailure, type CarrierCallResult, type CarrierCalls, type CarrierWork } from './carrier-calls';
+import { OwnStepError, ownStep } from './own-step';
 import type { ParcelClaim, ParcelFailure } from './parcel-settlement';
 
 /** What handing one parcel to its carrier came to. */
@@ -62,6 +58,8 @@ interface Sending {
 interface Answer {
   readonly outcome: ParcelOutcome | undefined;
   readonly hash: string | null;
+  /** False while an earlier create may still make a parcel: a refusal of this one says nothing of that. */
+  readonly isAlone: boolean;
 }
 
 /** The carrier has none, but its last create began too recently for that to prove anything. */
@@ -147,22 +145,22 @@ export class CarrierHandover {
     return async (adapter, account, call) => {
       const sent = { inputHash: hash, openingAllowed: input.openingAllowed, loginStamp: loginStampOf(account) };
       if (callStartedAt !== null && loginStamp !== sent.loginStamp) throw new OwnStepError(new LoginChangedError());
+      const sinceSeconds = secondsBetween(callStartedAt, this.ports.now());
       if (callStartedAt !== null && adapter.findParcel !== undefined) {
-        const askedAt = this.ports.now();
         await this.mark(scope, claim, counted);
         // The time may have run out while we saved; a call the caller gave up on must not start.
         call.signal.throwIfAborted();
         const outcome = await adapter.findParcel(account, reference, call);
         if (outcome !== null)
-          return { outcome: outcome.reference === reference ? outcome : undefined, hash: inputHash };
-        const sinceSeconds = (askedAt.getTime() - callStartedAt.getTime()) / MS_PER_SECOND;
+          return { outcome: outcome.reference === reference ? outcome : undefined, hash: inputHash, isAlone: true };
         const waitSeconds = graceOf(adapter, inputHash === hash) - sinceSeconds;
         if (waitSeconds > 0) return { waitSeconds };
       }
       await this.mark(scope, claim, { callStartedAt: this.ports.now(), ...counted, ...sent });
       call.signal.throwIfAborted();
       const outcomes = await adapter.createParcels(account, [input], call);
-      return { outcome: outcomes.find((candidate) => candidate.reference === reference), hash };
+      const isAlone = sinceSeconds >= fullGraceOf(adapter);
+      return { outcome: outcomes.find((candidate) => candidate.reference === reference), hash, isAlone };
     };
   }
 
@@ -172,9 +170,7 @@ export class CarrierHandover {
     { parcel, lease }: ParcelClaim,
     patch: Parameters<ParcelStore['updateHeld']>[3],
   ): Promise<void> {
-    const held = await this.ports.parcels.updateHeld(scope, parcel.id, lease, patch).catch((error: unknown) => {
-      throw new OwnStepError(error);
-    });
+    const held = await ownStep(this.ports.parcels.updateHeld(scope, parcel.id, lease, patch));
     if (!held) throw new OwnStepError(new ParcelNotHeldError());
   }
 
@@ -188,7 +184,7 @@ export class CarrierHandover {
     if ('waitSeconds' in result.value) return tooEarly(parcel, result.value.waitSeconds);
     const { outcome, hash } = result.value;
     if (outcome?.kind === 'rejected') {
-      return { kind: 'failed', reason: outcome.reason, detail: detailOf(outcome.detail), callStartedAt: null };
+      return refusedAs(outcome, result.value, parcel);
     }
     const accepted = outcome === undefined ? null : acceptedOf(outcome);
     if (accepted === null) return this.maybeMade(sending, adapter, 'answer_unusable');
@@ -240,6 +236,18 @@ export class CarrierHandover {
   }
 }
 
+/** The end of a refused parcel; a refusal says nothing of an earlier create that may still be under way (B1). */
+const refusedAs = (
+  { reason, detail }: ParcelRejection,
+  { isAlone }: Answer,
+  { callStartedAt }: ParcelRecord,
+): Handover => ({
+  kind: 'failed',
+  reason,
+  detail: detailOf(detail),
+  callStartedAt: isAlone ? null : callStartedAt,
+});
+
 /** The end of a parcel the carrier may have: a person decides what to do about it. */
 const noAnswer = (callStartedAt: Date | null, detail: string | null = null): Handover => ({
   kind: 'failed',
@@ -248,14 +256,20 @@ const noAnswer = (callStartedAt: Date | null, detail: string | null = null): Han
   callStartedAt,
 });
 
+/** How many seconds after a create the carrier can no longer make its parcel. */
+const fullGraceOf = ({ capabilities }: CarrierAdapter): number =>
+  Math.max(CARRIER_LIMITS.createGraceSeconds, capabilities.lateCreateSeconds ?? 0);
+
+/** How long before `now` a create started; for ever when there was none. */
+const secondsBetween = (startedAt: Date | null, now: Date): number =>
+  startedAt === null ? Infinity : (now.getTime() - startedAt.getTime()) / MS_PER_SECOND;
+
 /**
  * How many seconds after a create a carrier's "none" is proof. One that dedupes needs none: it would answer the late
  * parcel again. That holds for the same version of the order only, or an old one would pass for the new.
  */
-const graceOf = ({ capabilities }: CarrierAdapter, sameVersion: boolean): number =>
-  capabilities.idempotentReference && sameVersion
-    ? 0
-    : Math.max(CARRIER_LIMITS.createGraceSeconds, capabilities.lateCreateSeconds ?? 0);
+const graceOf = (adapter: CarrierAdapter, sameVersion: boolean): number =>
+  adapter.capabilities.idempotentReference && sameVersion ? 0 : fullGraceOf(adapter);
 
 /** Puts the parcel off for the rest of the grace, unless it has no call left to ask again with. */
 const tooEarly = ({ attempts, callStartedAt }: ParcelRecord, delaySeconds: number): Handover =>

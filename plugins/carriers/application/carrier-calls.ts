@@ -24,6 +24,7 @@ import type {
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import { answerWithin, type CallSettings } from './answer-within';
+import { OwnStepError } from './own-step';
 
 /**
  * Why a call gave no value. After `unavailable` and `no_answer` the carrier may still have done what was asked (B1);
@@ -48,23 +49,11 @@ export type CarrierCallFailure =
 export type CarrierCallResult<T> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly failure: CarrierCallFailure };
 
-/** The caller's own step failed: it says nothing about the carrier, so the breaker sees an answer and `call` throws. */
+/** The caller's own step failed: it says nothing about the carrier, so no breaker counts it and `call` throws. */
 interface OwnStepFailure {
   readonly ok: false;
   readonly failure: { readonly kind: 'own_step' };
   readonly cause: unknown;
-}
-
-/**
- * What a caller's work throws when a step of its own failed (its database, its lease) and the carrier was not asked
- * after it. {@link CarrierCalls.call} throws the `cause`, and neither the breaker nor the metrics count an outage.
- */
-export class OwnStepError extends Error {
-  override readonly name = 'OwnStepError';
-
-  constructor(override readonly cause: unknown) {
-    super('A step of the caller failed');
-  }
 }
 
 /** What a caller does with the carrier, once every gate let the call through. */
@@ -91,6 +80,8 @@ const refusedFor = (kind: 'rate_limited' | 'bucket_empty', retryAfterSeconds: nu
   ok: false,
   failure: { kind, retryAfterSeconds },
 });
+
+const isOwnStep = (error: unknown): boolean => error instanceof OwnStepError;
 
 /** The failures of revealing an account that have a name here; anything else is a fault of ours. */
 const UNREADY = new Map<string, PlainKind>([
@@ -121,10 +112,14 @@ export class CarrierCalls {
     // Before the breaker: an empty bucket must not use up its only probe.
     const empty = await this.emptyBucketOf(adapter, accountId);
     if (empty !== null) return empty;
-    const ask = (): Promise<CarrierCallResult<T> | OwnStepFailure> =>
-      this.ports.signals.calling(adapter.system, () => this.answerOf((call) => work(adapter, account, call)));
+    const ask = async (): Promise<CarrierCallResult<T>> => {
+      const answer = await this.ports.signals.calling(adapter.system, () =>
+        this.answerOf((call) => work(adapter, account, call)),
+      );
+      if ('cause' in answer) throw new OwnStepError(answer.cause);
+      return answer;
+    };
     const result = await this.guarded(scope, account, { adapter, ask });
-    if ('cause' in result) throw result.cause;
     if (!result.ok && result.failure.kind === 'auth') await this.markRefused(scope, account, adapter.system);
     return result;
   }
@@ -149,15 +144,13 @@ export class CarrierCalls {
   private async guarded<T>(
     { businessId }: TenantScope,
     { accountId }: CarrierCallAccount,
-    {
-      adapter: { capabilities, system },
-      ask,
-    }: { adapter: CarrierAdapter; ask: () => Promise<CarrierCallResult<T> | OwnStepFailure> },
-  ): Promise<CarrierCallResult<T> | OwnStepFailure> {
+    { adapter: { capabilities, system }, ask }: { adapter: CarrierAdapter; ask: () => Promise<CarrierCallResult<T>> },
+  ): Promise<CarrierCallResult<T>> {
     try {
       if (!capabilities.usesNetwork) return await ask();
-      return await this.ports.breaker.withCircuitBreaker({ provider: system, accountId }, ask);
+      return await this.ports.breaker.withCircuitBreaker({ provider: system, accountId }, ask, isOwnStep);
     } catch (error: unknown) {
+      if (error instanceof OwnStepError) throw error.cause;
       return refused(this.outageOf(error, { businessId, accountId, system }));
     }
   }

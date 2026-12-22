@@ -68,3 +68,5 @@ export const DISPATCH_DURATION_BUCKETS_S = [1, 2, 5, 10, 30, 60, 120, 300, 600, 
 /** One carrier call, up to {@link CARRIER_CALL_TIMEOUT_MS}. */
 export const CALL_DURATION_BUCKETS_S = [0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30];
 export const MS_PER_SECOND = 1_000;
+/** How long a caller's own step (saving a call's mark) may take inside a carrier call. */
+export const OWN_STEP_TIMEOUT_MS = 10_000;

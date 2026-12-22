@@ -1,101 +1,13 @@
-import { CARRIER_LIMITS, type CarrierCapabilities } from '@cod/shared';
+import { CARRIER_LIMITS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { type CarrierCallFailure, type CarrierCalls, OwnStepError } from '../../application/carrier-calls';
-import { CarrierHandover } from '../../application/carrier-handover';
+import type { CarrierCallFailure } from '../../application/carrier-calls';
 import { CARRIER_CALL_TIMEOUT_MS, DISPATCH_LEASE_MS } from '../../domain/constants';
 import { loginStampOf } from '../../domain/login-stamp';
-import type { ParcelPatch, ParcelRecord } from '../../domain/parcel';
-import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
-import type { DispatchOrderFacts } from '../../domain/ports/dispatch-orders.port';
-import { type DispatchFake, DispatchingCarrier } from '../fixtures/dispatching-carrier';
-import { NO_HTTP } from '../fixtures/no-http';
+import type { ParcelRecord } from '../../domain/parcel';
+import { refusing } from '../fixtures/dispatching-carrier';
 import { SCOPE } from './accounts-world';
 
-const NOW = new Date('2026-12-22T10:00:00Z');
-const LEASE = new Date(NOW.getTime() + DISPATCH_LEASE_MS);
-const ORDER = {
-  id: '1001',
-  storeId: '11',
-  orderNumber: '#7',
-  buyerNote: null,
-  recipient: { name: 'Amina', phoneE164: '+213555000001', wilayaCode: '16', communeOns: 1601, address: null },
-  deliveryType: 'home',
-  collect: 900,
-  items: [],
-} as unknown as DispatchOrderFacts;
-const PARCEL = {
-  id: '5',
-  codOrderId: '1001',
-  storeId: '11',
-  reference: 'r1',
-  attempts: 0,
-  callStartedAt: null,
-  carrierAccountId: '9',
-};
-const LOGIN = { config: { baseUrl: 'https://api.invalid' }, credentialsVersion: 1 };
-const ACCOUNT = {
-  ...LOGIN,
-  id: '9',
-  system: 'noest',
-  openingAllowed: true,
-  writeOpeningNote: false,
-} as unknown as CarrierAccountRecord;
-/** What a first create marks beside its start. */
-const SENT = 'inputHash,loginStamp,openingAllowed';
-
-const secondsAgo = (seconds: number): Date => new Date(NOW.getTime() - seconds * 1_000);
-
-interface Given {
-  readonly kind?: DispatchFake;
-  readonly capabilities?: Partial<CarrierCapabilities>;
-  readonly signal?: AbortSignal;
-  readonly failure?: CarrierCallFailure;
-  readonly row?: Partial<ParcelRecord>;
-  /** The login the call itself reveals, when it was saved after the account was read. */
-  readonly revealed?: typeof LOGIN;
-  readonly updateHeld?: () => Promise<boolean>;
-  readonly saved?: 'saved' | 'over';
-}
-
-/** A handover whose guarded call runs its work on `signal`, or fails with `failure`. */
-function handoverOf(given: Given = {}) {
-  const adapter = new DispatchingCarrier(given.kind ?? 'neither', given.capabilities);
-  const row = { ...PARCEL, ...given.row } as ParcelRecord;
-  const steps: string[] = [];
-  const lost: unknown[] = [];
-  adapter.script.push((_input, make) => (steps.push('create'), Promise.resolve(make())));
-  const { signal = new AbortController().signal, failure, revealed = LOGIN } = given;
-  const call: CarrierCalls['call'] = async (_scope, _id, work) => {
-    if (failure !== undefined) return { ok: false, failure };
-    try {
-      const view = { ...revealed, credentials: {} } as never;
-      return { ok: true, value: await work(adapter, view, { signal, http: NO_HTTP(signal) }) };
-    } catch (error: unknown) {
-      if (error instanceof OwnStepError) throw error.cause;
-      return { ok: false, failure: { kind: 'no_answer' } };
-    }
-  };
-  const handover = new CarrierHandover({
-    calls: { call },
-    adapters: { find: () => adapter },
-    orders: { findForDispatch: () => Promise.resolve([ORDER]) },
-    products: { of: () => Promise.resolve(new Map()) },
-    parcels: {
-      find: () => Promise.resolve(row),
-      updateHeld: (_scope, _id, _lease, patch: ParcelPatch) => {
-        if (given.updateHeld !== undefined) return given.updateHeld();
-        steps.push(`mark ${Object.keys(patch).sort().join(',')}`);
-        Object.assign(row, patch);
-        return Promise.resolve(true);
-      },
-      accept: () => (steps.push('accept'), Promise.resolve(given.saved ?? 'saved')),
-    },
-    signals: { answerUnsaved: (parcel) => lost.push(parcel) },
-    now: () => NOW,
-  });
-  const claim = { parcel: { ...row }, lease: LEASE };
-  return { run: () => handover.run(SCOPE, claim, ACCOUNT), adapter, steps, row, lost };
-}
+import { handoverOf, LOGIN, NOW, secondsAgo, SENT } from './handover-world';
 
 describe('CarrierHandover (B1)', () => {
   it('saves that a call started before it asks for the parcel, and the number after', async () => {
@@ -224,6 +136,27 @@ describe('CarrierHandover after an unanswered create (B1)', () => {
     expect(same).toEqual({ kind: 'accepted' });
     expect(changed).toMatchObject({ kind: 'later', why: 'create_grace' });
   });
+
+  it.each([
+    ['may still make', 35, secondsAgo(35)],
+    ['can no longer make', GRACE, null],
+  ])(
+    'takes a refusal as word of an earlier create the carrier %s a parcel for',
+    async (_case, since, callStartedAt) => {
+      // Arrange: a carrier that dedupes is asked again at once, while the first create may still run
+      const fresh = handoverOf({ kind: 'idempotent' });
+      await fresh.run();
+      const { inputHash } = fresh.row;
+      const { run, adapter } = handoverOf({ kind: 'idempotent', row: unanswered(since, { inputHash }) });
+      adapter.script[0] = refusing('carrierRejected');
+
+      // Act
+      const result = await run();
+
+      // Assert
+      expect(result).toEqual({ kind: 'failed', reason: 'carrierRejected', detail: null, callStartedAt });
+    },
+  );
 
   it('ends as unanswered instead of waiting for a call it no longer has', async () => {
     // Act

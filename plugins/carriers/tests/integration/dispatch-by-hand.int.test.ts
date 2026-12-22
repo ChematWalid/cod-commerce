@@ -67,6 +67,36 @@ describe('an order moved by hand while the carrier takes its parcel', { timeout:
     expect(await kit.eventsOf(order)).toEqual([]);
   });
 
+  it.each<[string, (order: ConfirmedOrder) => Promise<void>]>([
+    [
+      'its fulfilment, then the order, cancelled',
+      async (order) => {
+        await moveFulfilment(order, 'Cancelled');
+        await cancelOrder(order);
+      },
+    ],
+    ['cancelled with its fulfilment still open', cancelOrder],
+  ])('gives a cancelled order its units back once, and the late yes takes none again (%s)', async (_case, byHand) => {
+    // Arrange
+    const unplaced = await kit.stockIn();
+    const stock = { cancelled: unplaced };
+
+    // Act
+    const { order } = await acceptedThen(async (moved) => {
+      await byHand(moved);
+      stock.cancelled = await kit.stockIn();
+    });
+
+    // Assert
+    expect(stock.cancelled).toEqual(unplaced);
+    expect(await kit.stockIn()).toEqual(unplaced);
+    const units = (await kit.movementsOf(order)).filter(({ type }) => type === 'SALE' || type === 'CANCELLATION');
+    expect(units).toEqual([
+      { type: 'SALE', quantity: -1 },
+      { type: 'CANCELLATION', quantity: 1 },
+    ]);
+  });
+
   it('is dispatched with its number when it was marked delivered', async () => {
     // Act
     const { order, parcel, trackingNumber } = await acceptedThen((moved) =>
@@ -77,6 +107,16 @@ describe('an order moved by hand while the carrier takes its parcel', { timeout:
     expect(parcel).toMatchObject({ state: 'dispatched' });
     expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Delivered', trackingNumber });
     expect(await kit.eventsOf(order)).toHaveLength(1);
+  });
+
+  it('tells nobody of an order that Vendure left Confirmed when its open fulfilment was marked delivered', async () => {
+    // Act
+    const { order, parcel, trackingNumber } = await acceptedThen((moved) => moveFulfilment(moved, 'Delivered'));
+
+    // Assert
+    expect(parcel).toMatchObject({ state: 'dispatched' });
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed', trackingNumber });
+    expect(await kit.eventsOf(order)).toEqual([]);
   });
 
   it('ships on a new fulfilment when only the first one was cancelled', async () => {

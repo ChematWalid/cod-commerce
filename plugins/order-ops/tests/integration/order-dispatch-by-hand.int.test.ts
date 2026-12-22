@@ -57,6 +57,22 @@ describe('ORDER_DISPATCH beside a fulfilment made by hand', () => {
     expect(opening).toEqual({ kind: 'refused', reason: 'partlyFulfilled' });
   });
 
+  it('refuses an order already delivered by hand, which Vendure leaves Confirmed', async () => {
+    // Arrange
+    const order = await dispatch.confirmed(store());
+    const fulfilmentId = await dispatch.opened(a(), order);
+    const ctx = await storeContext(suite.app, store(), 'admin');
+    await suite.app.get(OrderService).transitionFulfillmentToState(ctx, fulfilmentId, 'Delivered');
+
+    // Act
+    const opening = await dispatch.open(a(), order);
+
+    // Assert
+    expect(await dispatch.fulfilmentsOf(order.orderId)).toMatchObject([{ state: 'Delivered' }]);
+    expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Confirmed' });
+    expect(opening).toEqual({ kind: 'refused', reason: 'partlyFulfilled' });
+  });
+
   it('takes one that holds every unit', async () => {
     // Arrange
     const order = await dispatch.confirmed(store(), 2);

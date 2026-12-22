@@ -108,7 +108,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     const { onStore, orderId } = target;
     const live = (await this.fulfilmentsOf(target)).filter((fulfilment) => fulfilment.state !== 'Cancelled');
     const whole = await this.wholeOf(target, held, live);
-    if (whole !== undefined) return { kind: 'opened', fulfilmentId: String(whole.id) };
+    if (whole?.state === 'Pending') return { kind: 'opened', fulfilmentId: String(whole.id) };
     if (live.length > 0) return { kind: 'refused', reason: 'partlyFulfilled' };
     await this.saleable.lockStockOf(onStore, held);
     const result = await this.orders.createFulfillment(onStore, fulfilmentInputOf(held));

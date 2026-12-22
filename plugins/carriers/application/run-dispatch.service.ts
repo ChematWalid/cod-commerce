@@ -85,7 +85,8 @@ export class RunDispatchService {
       const handover = await this.ports.handover.run(scope, claim, account);
       if (handover.kind !== 'accepted') return this.settle(scope, { job, claim, signal }, handover);
     }
-    if ((await this.ports.settlement.ship(scope, parcel.id)) !== null) this.ports.signals.succeeded(signal);
+    const shipped = await this.ports.settlement.ship(scope, parcel.id);
+    if (shipped !== null) this.ports.signals.succeeded({ ...signal, ...shipped });
   }
 
   private async settle(

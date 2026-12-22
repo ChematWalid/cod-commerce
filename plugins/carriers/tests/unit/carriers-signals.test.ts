@@ -55,7 +55,7 @@ describe('carriers signals', () => {
   it('counts a dispatched and a failed parcel by system, result and reason, and times both from the POST', () => {
     const { signals, recorded } = recordingSignals();
 
-    signals.succeeded(PARCEL);
+    signals.succeeded({ ...PARCEL, heldIn: null });
     signals.failed({ ...PARCEL, reason: 'carrierNoAnswer' });
 
     expect(of(recorded, M.attempts)).toEqual([
@@ -65,6 +65,19 @@ describe('carriers signals', () => {
     expect(of(recorded, M.dispatchDuration)).toEqual([
       [{ carrier_system: 'private_courier' }, 4],
       [{ carrier_system: 'private_courier' }, 4],
+    ]);
+  });
+
+  it('counts apart, and warns of, a parcel that left for an order an admin kept back', () => {
+    const { signals, recorded } = recordingSignals();
+
+    signals.succeeded({ ...PARCEL, heldIn: 'Cancelled' });
+
+    expect(of(recorded, M.attempts)).toEqual([
+      [{ carrier_system: 'private_courier', result: 'succeeded', reason: 'orderNotShipped' }, 1],
+    ]);
+    expect(lines).toMatchObject([
+      { event: 'carriers.dispatch.order_not_shipped', heldIn: 'Cancelled', parcelId: PARCEL.parcelId },
     ]);
   });
 
@@ -138,7 +151,7 @@ describe('carriers signals', () => {
     } as unknown as Meter;
 
     expect(() => {
-      new OtelCarrierSignals(() => meter).succeeded(PARCEL);
+      new OtelCarrierSignals(() => meter).succeeded({ ...PARCEL, heldIn: null });
     }).not.toThrow();
     expect(lines).toContainEqual({ event: 'carriers.signals.failed', errorClass: 'TypeError' });
   });

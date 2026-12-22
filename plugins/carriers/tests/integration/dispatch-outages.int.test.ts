@@ -1,4 +1,5 @@
 import { PLATFORM_CLOCK, type PlatformClock, PlatformQueues } from '@cod/plugin-platform-jobs';
+import { RateLimiter } from '@cod/plugin-rate-limit';
 import { CarrierUnavailableError } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -86,22 +87,25 @@ describe('a carrier that is down (D5112)', { timeout: TEST_TIMEOUT_MS }, () => {
   });
 
   it('puts a parcel off without using a call when the account has none left this second', async () => {
-    // Arrange
-    const accountId = await kit.account('finds');
-    const parcelIds: string[] = [];
-    for (let index = 0; index < 8; index += 1) parcelIds.push(await kit.parcel(await kit.confirmed(), accountId));
+    // Arrange: the bucket itself is tested on Valkey; here it is empty once, whatever the machine's speed
+    const parcelId = await kit.parcel(await kit.confirmed(), await kit.account('finds'));
     kit.jobs.length = 0;
+    const consume = vi.spyOn(suite.app.get(RateLimiter), 'consumeRule');
+    consume.mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 1, exhausted: true });
 
     // Act
-    await Promise.all(parcelIds.map((id) => kit.run(id)));
+    await kit.run(parcelId);
 
     // Assert
-    const rows = await Promise.all(parcelIds.map((id) => kit.rowOf(id)));
-    const waiting = rows.filter(({ state }) => state === 'dispatching');
-    expect(waiting.length).toBeGreaterThan(0);
-    expect(kit.jobs).toHaveLength(waiting.length);
-    for (const row of waiting) expect(row).toMatchObject({ attempts: 0, callStartedAt: null, claimedUntil: null });
-    for (const { delayMs } of kit.jobs) expect(delayMs).toBeGreaterThanOrEqual(1_000);
+    expect(consume).toHaveBeenCalledOnce();
+    expect(await kit.rowOf(parcelId)).toMatchObject({
+      state: 'dispatching',
+      attempts: 0,
+      callStartedAt: null,
+      claimedUntil: null,
+    });
+    expect(kit.jobs).toMatchObject([{ parcelId }]);
+    expect(kit.jobs[0]?.delayMs).toBeGreaterThanOrEqual(1_000);
   });
 });
 

@@ -74,9 +74,10 @@ export class OtelCarrierSignals implements DispatchSignals, CarrierCallSignals, 
     Logger.verbose(line('dispatch.started', parcel), LOG_CONTEXT);
   }
 
-  succeeded(parcel: DispatchSignal): void {
-    this.settled(parcel, 'succeeded', 'none');
-    Logger.info(line('dispatch.succeeded', parcel), LOG_CONTEXT);
+  succeeded(parcel: Parameters<DispatchSignals['succeeded']>[0]): void {
+    this.settled(parcel, 'succeeded', parcel.heldIn === null ? 'none' : 'orderNotShipped');
+    if (parcel.heldIn === null) Logger.info(line('dispatch.succeeded', parcel), LOG_CONTEXT);
+    else Logger.warn(line('dispatch.order_not_shipped', parcel), LOG_CONTEXT);
   }
 
   failed(parcel: Parameters<DispatchSignals['failed']>[0]): void {

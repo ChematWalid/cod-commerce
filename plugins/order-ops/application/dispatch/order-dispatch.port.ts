@@ -30,8 +30,9 @@ export interface OrderDispatchPort {
   lock(scope: TenantScope, order: DispatchOrder): Promise<void>;
   /**
    * Opens a fulfilment of every unit a Confirmed order holds: its stock is sold and the order stays Confirmed, but can
-   * no longer be cancelled or have its items edited. An order with a live fulfilment of every unit answers that one;
-   * one made by hand for some of them refuses `partlyFulfilled`, since shipping it would send half the order.
+   * no longer be cancelled or have its items edited. An order with an open fulfilment of every unit answers that one.
+   * One made by hand for some of them, or that an admin moved on (Vendure lets it go to Delivered and leaves the order
+   * Confirmed), refuses `partlyFulfilled`: shipping would send half the order, or one the buyer has.
    */
   open(scope: TenantScope, order: DispatchOrder): Promise<DispatchOpening>;
   /**

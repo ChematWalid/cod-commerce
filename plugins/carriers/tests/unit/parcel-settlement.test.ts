@@ -39,7 +39,7 @@ function settlementOf(opening: Opening, row: Partial<ParcelRecord> = {}) {
       ship: (_scope, { fulfilmentId }) => step(`ship ${fulfilmentId}`),
       release: (_scope, { fulfilmentId }) => step(`release ${fulfilmentId}`),
     },
-    announcer: { dispatched: () => step('announce') },
+    announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
     now: () => NOW,
   });
   return { settlement, steps, patches };

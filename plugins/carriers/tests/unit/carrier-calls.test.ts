@@ -9,7 +9,8 @@ import {
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { CarrierAdapterRegistry } from '../../application/adapter-registry';
-import { type CarrierCallFailure, CarrierCalls, OwnStepError } from '../../application/carrier-calls';
+import { type CarrierCallFailure, CarrierCalls } from '../../application/carrier-calls';
+import { OwnStepError } from '../../application/own-step';
 import { CARRIER_CATALOGUE } from '../../domain/catalogue';
 import { CarrierAccountRefusalError, CarrierFieldsError } from '../../domain/errors';
 import type { CarrierAccountPatch, CarrierAccountRecord } from '../../domain/ports/account-store.port';
@@ -78,11 +79,11 @@ function callsOf(given: Partial<World> = {}, usesNetwork = true, timeoutMs = 1_0
       },
     },
     breaker: {
-      withCircuitBreaker: async ({ provider, accountId }, work) => {
+      withCircuitBreaker: async ({ provider, accountId }, work, isNeutral = () => false) => {
         asked.push(`breaker ${provider} ${accountId}`);
         if (world.breakerOpen) throw new CircuitOpen('open');
         return work().catch((error: unknown) => {
-          outages.push(error);
+          if (!isNeutral(error)) outages.push(error);
           throw error;
         });
       },

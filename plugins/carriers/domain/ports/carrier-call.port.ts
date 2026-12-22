@@ -31,11 +31,12 @@ export interface CallLimiter {
   ): Promise<{ readonly allowed: boolean; readonly retryAfterSeconds: number }>;
 }
 
-/** The circuit breaker's shape (D103): a rejection of `work` is an outage, and an open one throws without calling it. */
+/** The circuit breaker's shape (D103): a rejection of `work` is an outage unless it `isNeutral`, and an open one throws without calling it. */
 export interface CallBreaker {
   withCircuitBreaker<T>(
     key: { readonly provider: string; readonly accountId: string },
     work: () => Promise<T>,
+    isNeutral?: (error: unknown) => boolean,
   ): Promise<T>;
 }
 
