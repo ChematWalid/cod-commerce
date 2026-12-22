@@ -23,10 +23,14 @@ describe('a store save beside the delete of a record it defaults to', () => {
     });
 
     // Act: the form resends the defaults it was loaded with
-    await api.adminClient.query(UPDATE_STORE, { id, input: { ...REFERENCES, description: 'saved' } });
+    const answer = await api.adminClient.query<{ updateStore: object }>(UPDATE_STORE, {
+      id,
+      input: { ...REFERENCES, description: 'saved' },
+    });
     spy.mockRestore();
 
-    // Assert
+    // Assert: neither the row nor the answer holds them
+    expect(answer.updateStore).toMatchObject({ defaultCarrierId: null, defaultDeliveryFeeGroupId: null });
     expect(await api.rows().findOneByOrFail({ id })).toMatchObject({
       description: 'saved',
       defaultCarrierId: null,

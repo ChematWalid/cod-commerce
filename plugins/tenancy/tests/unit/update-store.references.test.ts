@@ -48,7 +48,7 @@ const storeRow = (id: StoreId, channelId: number, fields: Partial<Store> = {}): 
 class InMemoryStores implements TenantStoresPort {
   readonly writes: StoreWrite[] = [];
 
-  constructor(private readonly rows: Store[]) {}
+  constructor(private rows: readonly Store[]) {}
 
   list(): Promise<readonly Store[]> {
     return Promise.resolve(this.rows);
@@ -66,8 +66,9 @@ class InMemoryStores implements TenantStoresPort {
     return Promise.resolve(this.rows.length);
   }
 
-  update(_ctx: unknown, _businessId: unknown, _id: StoreId, write: StoreWrite): Promise<void> {
+  update(_ctx: unknown, _businessId: unknown, id: StoreId, write: StoreWrite): Promise<void> {
     this.writes.push(write);
+    this.rows = this.rows.map((row) => (row.id === id ? { ...row, ...write } : row));
     return Promise.resolve();
   }
 }
