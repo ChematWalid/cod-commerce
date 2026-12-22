@@ -5,6 +5,8 @@ export { CatalogPlugin } from './catalog.plugin';
 export { CatalogProductQueries } from './infrastructure/catalog-product-queries';
 // Distribution reads the order managers of an order's products (P4.S4, D4407).
 export { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';
+// Carriers reads what a parcel says of an order's products (P5.S1).
+export { type ProductParcelFacts, ProductParcelFactsReader } from './infrastructure/product-parcel-facts.reader';
 export {
   CATALOG_FACTS_MAX_IDS,
   type CatalogFactsIdPage,

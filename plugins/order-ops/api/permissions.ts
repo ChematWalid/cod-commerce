@@ -24,4 +24,6 @@ export const ORDER_OPS_PERMISSIONS = {
   viewAll: 'orders.view-all',
   /** The detail's assign picker lists the team (P4.S4, m12). */
   membersView: 'team.members.view',
+  /** The detail lists Dispatch; the carriers endpoints check it (P5.S1). */
+  dispatch: 'orders.dispatch',
 } as const satisfies Record<string, PermissionKey>;

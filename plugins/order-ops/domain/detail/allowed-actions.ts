@@ -55,6 +55,7 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
   },
   // A manager's action (D4401, R1): an assigned-only agent never hands work away; the picker lists the members.
   assign: { permission: 'orders.edit', also: ['orders.view-all', 'team.members.view'], when: () => true },
+  dispatch: { permission: 'orders.dispatch', when: (status) => status === 'Confirmed' },
 };
 
 /**

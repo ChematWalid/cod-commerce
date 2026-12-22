@@ -21,6 +21,7 @@ import { CodOrderAssignmentWriter } from './cod-order-assignment.writer';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CodOrderListRepository } from './cod-order-list.repository';
 import { CodOrderProjector } from './cod-order.projector';
+import { CodOrderDispatchReader } from './cod-order-dispatch.reader';
 import { CodOrderCopyReader } from './cod-order-copy.reader';
 import { CodOrderReader } from './cod-order.reader';
 import { DashboardOrderPlacer } from './dashboard-order.placer';
@@ -79,6 +80,7 @@ const ADAPTERS: Provider[] = [
   CodOrderAssignmentWriter,
   CodOrderAssignmentReader,
   CodOrderCopyReader,
+  CodOrderDispatchReader,
   DashboardOrderPlacer,
   OrderDbConflictSignals,
   TenantIntakeTransaction,

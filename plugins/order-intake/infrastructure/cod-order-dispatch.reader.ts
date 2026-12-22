@@ -1,0 +1,139 @@
+import { requestContextOf, type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
+import type { DeliveryType, ParcelInput, TenantScope } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import { type ProductVariant, ProductVariantService } from '@vendure/core';
+import { In } from 'typeorm';
+import { asOperationContext } from '../domain/ports/operation-context.port';
+import type { CodOrderStatus } from '../domain/rows';
+import { CodOrderItemEntity } from './cod-order-item.entity';
+import { CodOrderEntity } from './cod-order.entity';
+import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
+import { StoreChannelContexts } from './vendure/store-channel-contexts';
+
+/** One line of an order as a parcel lists it. */
+export interface CodOrderDispatchItem {
+  readonly variantId: string;
+  /** Null for a line recorded before its product was kept whose variant the store no longer has. */
+  readonly productId: string | null;
+  /** The variant's name today, in the store's language; null when the store no longer has the variant. */
+  readonly label: string | null;
+  readonly quantity: number;
+}
+
+/** An order as a carrier is asked to carry it (#509): every buyer value is `cod_order`'s, edits included. */
+export interface CodOrderForDispatch extends Pick<ParcelInput, 'recipient' | 'deliveryType' | 'collect'> {
+  readonly id: string;
+  /** The Vendure order id. */
+  readonly orderId: string;
+  readonly storeId: string;
+  readonly orderNumber: string | null;
+  readonly status: CodOrderStatus;
+  readonly carrierAccountId: string | null;
+  readonly assigneeId: string | null;
+  readonly buyerNote: string | null;
+  readonly items: readonly CodOrderDispatchItem[];
+}
+
+type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
+
+const deliveryTypeOf = (stored: string): DeliveryType => (stored === 'stopdesk' ? 'desk' : 'home');
+
+const itemOf = (item: CodOrderItemEntity, variant: VariantFacts | undefined): CodOrderDispatchItem => ({
+  variantId: item.variantId,
+  productId: item.productId ?? (variant === undefined ? null : String(variant.productId)),
+  label: variant?.name ?? null,
+  quantity: item.quantity,
+});
+
+const orderOf = (row: CodOrderEntity, items: readonly CodOrderDispatchItem[]): CodOrderForDispatch => ({
+  id: row.id,
+  orderId: row.orderId,
+  storeId: String(row.storeId),
+  orderNumber: row.orderNumber,
+  status: row.status,
+  carrierAccountId: row.carrierAccountId,
+  assigneeId: row.assigneeId,
+  buyerNote: row.buyerNote,
+  recipient: {
+    name: row.customerName,
+    phoneE164: row.phoneE164,
+    wilayaCode: row.wilayaCode,
+    communeOns: row.communeOns,
+    address: row.address,
+  },
+  deliveryType: deliveryTypeOf(row.deliveryType),
+  collect: row.total,
+  items,
+});
+
+/**
+ * Reads what a dispatch sends to a carrier from `cod_order` and its lines, never from the Vendure order, whose address
+ * and note an edit does not rewrite (#509). A line keeps no name, so its label is the catalogue's, read on the channel
+ * of the order's own store: another business's variant is never named.
+ */
+@Injectable()
+export class CodOrderDispatchReader {
+  private readonly orders: TenantRepository<CodOrderEntity>;
+  private readonly items: TenantRepository<CodOrderItemEntity>;
+
+  constructor(
+    repositories: TenantRepositoryFactory,
+    private readonly channels: TenancyStoreChannels,
+    private readonly contexts: StoreChannelContexts,
+    private readonly variants: ProductVariantService,
+  ) {
+    this.orders = repositories.for(CodOrderEntity);
+    this.items = repositories.for(CodOrderItemEntity);
+  }
+
+  /**
+   * The business's orders among `ids` that belong to one of `storeIds` (the caller's reachable stores), by id, lines in
+   * placement order; any other id is left out. The orders and their lines are one read each, the names one per store.
+   */
+  async findForDispatch(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    ids: readonly string[],
+  ): Promise<readonly CodOrderForDispatch[]> {
+    if (storeIds.length === 0 || ids.length === 0) return [];
+    const rows = await this.orders.find(scope, {
+      where: { id: In([...ids]), storeId: In([...storeIds]) },
+      order: { id: 'ASC' },
+    });
+    if (rows.length === 0) return [];
+    const lines = await this.items.find(scope, {
+      where: { codOrderId: In(rows.map((row) => row.id)) },
+      order: { id: 'ASC' },
+    });
+    const variants = await this.variantsOf(scope, lines);
+    return rows.map((row) => {
+      const held = lines.filter((line) => line.codOrderId === row.id);
+      return orderOf(
+        row,
+        held.map((line) => itemOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`))),
+      );
+    });
+  }
+
+  /** The variants of `lines` by store and variant id, each store's read on its own channel. */
+  private async variantsOf(
+    scope: TenantScope,
+    lines: readonly CodOrderItemEntity[],
+  ): Promise<ReadonlyMap<string, VariantFacts>> {
+    const ctx = requestContextOf(scope);
+    if (ctx === undefined) throw new Error('A dispatch reads its orders within a request or a job');
+    const found = new Map<string, VariantFacts>();
+    for (const { storeId, channelId } of await this.channels.storeChannelsOf(
+      asOperationContext(ctx),
+      String(scope.businessId),
+    )) {
+      const ids = new Set(lines.filter((line) => String(line.storeId) === storeId).map((line) => line.variantId));
+      if (ids.size === 0) continue;
+      const onStore = await this.contexts.onChannel(ctx, channelId);
+      for (const variant of await this.variants.findByIds(onStore, [...ids])) {
+        found.set(`${storeId}:${String(variant.id)}`, variant);
+      }
+    }
+    return found;
+  }
+}

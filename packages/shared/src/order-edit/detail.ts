@@ -43,6 +43,7 @@ export const ORDER_DETAIL_ACTIONS = [
   'edit',
   'discount',
   'assign',
+  'dispatch',
 ] as const;
 
 /** One of the {@link ORDER_DETAIL_ACTIONS}. */

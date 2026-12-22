@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { OrderEditService } from '../../application/edit/order-edit.service';
 import type { HeldOffer } from '../../application/edit/ports';
 import { OrderMergeService } from '../../application/merge/order-merge.service';
+import { VendureOrderDispatch } from '../../infrastructure/vendure/order-dispatch.adapter';
 import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-transitions';
 import { anEditableOrder, anEditInput, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
@@ -123,6 +124,29 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
   return run;
 }
 
+/** Opening then releasing a fulfilment (P5.S1), each in its own transaction; Vendure's stock writes come last. */
+async function dispatchRun(step: 'open' | 'release'): Promise<OrderLock[]> {
+  const locks: OrderLock[] = [];
+  const take = (lock: OrderLock, answer?: unknown) => () => (locks.push(lock), Promise.resolve(answer));
+  const query = { select: () => query, setLock: () => query, where: () => query, getOne: take('orderRows') };
+  const fulfilments = step === 'open' ? [] : [{ id: 5, state: 'Pending' }];
+  const dispatch = new VendureOrderDispatch(
+    { findById: () => Promise.resolve({ orderId: '42' }) } as never,
+    { onStore: () => Promise.resolve({}) } as never,
+    {
+      findOne: () => Promise.resolve({ id: 42, state: 'Confirmed', lines: [] }),
+      getOrderFulfillments: () => Promise.resolve(fulfilments),
+      createFulfillment: take('stock', { id: 5 }),
+      transitionFulfillmentToState: take('stock', { id: 5 }),
+    } as never,
+    { lockStockOf: take('stock') } as never,
+    { getRepository: () => ({ createQueryBuilder: () => query }) } as never,
+  );
+  const order = { codOrderId: '1001', storeId: '1', fulfilmentId: '5' };
+  await dispatch[step](A, order);
+  return locks;
+}
+
 const IN_ORDER = ['orderRows', 'counters', 'stock'];
 
 /** Placement's counters-then-stock is pinned by order-intake's `intake-transaction-order.test.ts`. */
@@ -142,6 +166,17 @@ describe('the one lock order of every order flow (D4905, D4967)', () => {
     expect(taken).toEqual(IN_ORDER);
     expect(taken).toEqual(ORDER_LOCK_ORDER.filter((lock) => taken.includes(lock)));
   });
+
+  it.each(['open', 'release'] as const)(
+    "a dispatch's %s locks the order row, then the stock, then writes",
+    async (step) => {
+      // Act
+      const locks = await dispatchRun(step);
+
+      // Assert
+      expect(locks).toEqual(['orderRows', 'stock', 'stock']);
+    },
+  );
 
   it("locks the kept order's uses with the merge's counters, so its edit re-takes only held counters", async () => {
     // Act

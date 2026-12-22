@@ -54,6 +54,12 @@ export { type SearchTextFacts, searchTextOf } from './domain/cod-order-record';
 export { listCallerOf } from './api/list-caller';
 // A merchant's order (D4110): the duplicate reads its source order and places through the intake transaction.
 export { type DashboardPlacedOrder, DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
+// What carriers send of an order (P5.S1, #509): never read the buyer from the Vendure order.
+export {
+  type CodOrderDispatchItem,
+  CodOrderDispatchReader,
+  type CodOrderForDispatch,
+} from './infrastructure/cod-order-dispatch.reader';
 export { type CodOrderCopy, type CodOrderCopyLine, CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
 export type { DashboardOrder, DashboardOrderLine } from './domain/dashboard-order';
 export { type DashboardOrderRefusal, DashboardOrderRefusedError } from './domain/errors';

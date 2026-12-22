@@ -10,6 +10,7 @@ const ALL_PERMISSIONS: readonly PermissionKey[] = [
   'orders.edit',
   'orders.create',
   'orders.discount',
+  'orders.dispatch',
 ];
 const FLAGS: ActionFlags = {
   hasDevice: true,
@@ -59,7 +60,7 @@ describe('allowedActionsOf, per status with every permission', () => {
         'discount',
       ],
     ],
-    ['Confirmed', EDITABLE, ['cancel', ...OFTEN, 'edit', 'discount']],
+    ['Confirmed', EDITABLE, ['cancel', ...OFTEN, 'edit', 'discount', 'dispatch']],
     ['Cancelled', NOTE_ONLY, ['restore', ...OFTEN]],
     ['Shipped', CONTACT, [...OFTEN, 'edit']],
     ['Delivered', NOTE_ONLY, OFTEN],
@@ -101,6 +102,11 @@ describe('allowedActionsOf, per permission', () => {
     // Assert
     expect(withIt).toContain(action);
     expect(withoutIt).not.toContain(action);
+  });
+
+  it('lists dispatch only with orders.dispatch', () => {
+    expect(allowed('Confirmed', ['orders.dispatch'])).toEqual(['dispatch']);
+    expect(allowed('Confirmed', ['orders.view', 'orders.edit'])).not.toContain('dispatch');
   });
 
   it('lists nothing for a caller holding only orders.view', () => {
