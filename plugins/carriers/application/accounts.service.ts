@@ -16,7 +16,7 @@ import { CarrierAccountRefusalError } from '../domain/errors';
 import type { AccountUsage, CarrierMembers, StoreDefaults } from '../domain/ports/account-guards.port';
 import type { AccountSecrets } from '../domain/ports/account-secrets.port';
 import { type CarrierAccountRecord, type CarrierAccountStore, isSameSave } from '../domain/ports/account-store.port';
-import type { CarrierActivity, CarrierActivityLog } from '../domain/ports/carrier-activity.port';
+import type { CarrierAccountSignals, CarrierActivity, CarrierActivityLog } from '../domain/ports/carrier-activity.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import type { CredentialCheck } from './credential-check';
@@ -32,6 +32,7 @@ export interface CarrierAccountsPorts {
   readonly usage: AccountUsage;
   readonly storeDefaults: StoreDefaults;
   readonly activity: CarrierActivityLog;
+  readonly signals: CarrierAccountSignals;
 }
 
 /** The account a form is planned and checked for. */
@@ -77,6 +78,7 @@ export class CarrierAccountsService {
         summary: 'Carrier connected',
       });
     });
+    this.ports.signals.accountChanged({ action: 'connected', system: input.system });
     return id;
   }
 
@@ -117,18 +119,21 @@ export class CarrierAccountsService {
         },
       );
     });
+    this.ports.signals.accountChanged({ action: 'updated', system: before.system });
   }
 
   /** Sets what the carrier bills for a returned parcel (D5106). */
   async setRefundRates(scope: TenantScope, id: string, { home, desk }: CarrierRefundRates): Promise<void> {
-    await this.ports.transactions.run(scope, async (tx) => {
+    const system = await this.ports.transactions.run(scope, async (tx) => {
       const account = await this.found(this.ports.accounts.lock(tx, id));
       await this.ports.accounts.update(tx, id, { returnFeeHome: home, returnFeeDesk: desk });
       await this.record(tx, account, {
         action: ACTIVITY_ACTIONS.CARRIER_REFUND_RATES_UPDATED,
         summary: 'Carrier refund rates updated',
       });
+      return account.system;
     });
+    this.ports.signals.accountChanged({ action: 'refund_rates', system });
   }
 
   /**
@@ -138,14 +143,16 @@ export class CarrierAccountsService {
    * @throws {CarrierAccountRefusalError} `account-busy` while the account is in use.
    */
   async delete(scope: TenantScope, id: string): Promise<void> {
-    await this.ports.transactions.run(scope, async (tx) => {
+    const system = await this.ports.transactions.run(scope, async (tx) => {
       const account = await this.found(this.ports.accounts.lock(tx, id));
       if (await this.ports.usage.isInUse(tx, id)) throw new CarrierAccountRefusalError(C.BUSY);
       await this.ports.secrets.removeAll(tx, id);
       await this.ports.storeDefaults.clear(tx, id);
       await this.ports.accounts.markDeleted(tx, id);
       await this.record(tx, account, { action: ACTIVITY_ACTIONS.CARRIER_ACCOUNT_DELETED, summary: 'Carrier removed' });
+      return account.system;
     });
+    this.ports.signals.accountChanged({ action: 'deleted', system });
   }
 
   /**

@@ -1,4 +1,4 @@
-import type { QueuePool } from '@cod/shared';
+import type { DispatchBacklogSource, QueuePool } from '@cod/shared';
 import type { QueueSnapshot } from '../domain/queue-gauges';
 
 /** Reads one pool's BullMQ queue. */
@@ -38,6 +38,8 @@ export interface PlatformGaugeSources {
   readonly outbox: OutboxBacklogPort;
   readonly tasks: TaskSuccessPort;
   readonly spool: SpoolLengthPort;
+  /** Carriers provides it under a shared token, as order intake does the spool. */
+  readonly dispatch: DispatchBacklogSource;
   readonly now: () => number;
   readonly logger: MetricsLogger;
 }

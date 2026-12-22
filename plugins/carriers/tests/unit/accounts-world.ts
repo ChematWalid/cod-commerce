@@ -26,6 +26,7 @@ export function accountsWorld() {
   const secrets = new Map<string, Record<string, string>>();
   const activity: CarrierActivity[] = [];
   const cleared: string[] = [];
+  const counted: string[] = [];
   const adapter = new FakeCarrier();
   const registry = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
   registry.register(adapter);
@@ -39,6 +40,7 @@ export function accountsWorld() {
   const find = (_scope: TenantScope, id: string) => Promise.resolve(accounts.get(id) ?? null);
 
   const service = new CarrierAccountsService({
+    signals: { accountChanged: ({ action, system }) => counted.push(`${action} ${system}`) },
     adapters: registry,
     check: new CredentialCheck({ credentialsChecked: () => undefined }, { timeoutMs: 1000, httpOf: NO_HTTP }),
     transactions: {
@@ -124,5 +126,5 @@ export function accountsWorld() {
       },
     },
   });
-  return { service, adapter, accounts, secrets, activity, cleared, state, race, revealed, unreadable };
+  return { counted, service, adapter, accounts, secrets, activity, cleared, state, race, revealed, unreadable };
 }

@@ -18,6 +18,7 @@ import type {
   CallBreaker,
   CallLimiter,
   CarrierCallAccount,
+  CarrierCallRef,
   CarrierCallSignals,
 } from '../domain/ports/carrier-call.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
@@ -100,9 +101,10 @@ export class CarrierCalls {
     // Before the breaker: an empty bucket must not use up its only probe.
     const empty = await this.emptyBucketOf(adapter, accountId);
     if (empty !== null) return empty;
-    const ask = (): Promise<CarrierCallResult<T>> => this.answerOf((call) => work(adapter, account, call));
-    const result = await this.guarded(adapter, account, ask);
-    if (!result.ok && result.failure.kind === 'auth') await this.markRefused(scope, account);
+    const ask = (): Promise<CarrierCallResult<T>> =>
+      this.ports.signals.calling(adapter.system, () => this.answerOf((call) => work(adapter, account, call)));
+    const result = await this.guarded(scope, account, { adapter, ask });
+    if (!result.ok && result.failure.kind === 'auth') await this.markRefused(scope, account, adapter.system);
     return result;
   }
 
@@ -124,15 +126,15 @@ export class CarrierCalls {
   }
 
   private async guarded<T>(
-    { capabilities, system }: CarrierAdapter,
+    { businessId }: TenantScope,
     { accountId }: CarrierCallAccount,
-    ask: () => Promise<CarrierCallResult<T>>,
+    { adapter: { capabilities, system }, ask }: { adapter: CarrierAdapter; ask: () => Promise<CarrierCallResult<T>> },
   ): Promise<CarrierCallResult<T>> {
     try {
       if (!capabilities.usesNetwork) return await ask();
       return await this.ports.breaker.withCircuitBreaker({ provider: system, accountId }, ask);
     } catch (error: unknown) {
-      return refused(this.outageOf(error, { accountId, system }));
+      return refused(this.outageOf(error, { businessId, accountId, system }));
     }
   }
 
@@ -148,20 +150,30 @@ export class CarrierCalls {
   }
 
   /** Anything unexpected counts as unanswered, since the request may be out; its message may quote a credential. */
-  private outageOf(error: unknown, account: { accountId: string; system: string }): PlainKind {
+  private outageOf(error: unknown, ref: CarrierCallRef): PlainKind {
     if (error instanceof CarrierUnavailableError) return 'unavailable';
     if (error instanceof CarrierNoAnswerError) return 'no_answer';
-    if (error instanceof DomainError && error.code === CIRCUIT_OPEN_CODE) return 'breaker_open';
-    this.ports.signals.callFaulted({ ...account, error: error instanceof Error ? error.name : 'unknown' });
+    if (error instanceof DomainError && error.code === CIRCUIT_OPEN_CODE) {
+      this.ports.signals.breakerOpen(ref);
+      return 'breaker_open';
+    }
+    const { accountId, system } = ref;
+    this.ports.signals.callFaulted({ accountId, system, error: error instanceof Error ? error.name : 'unknown' });
     return 'no_answer';
   }
 
   /** Only while the refused credentials are still the saved ones (M4). */
-  private async markRefused(scope: TenantScope, { accountId, credentialsVersion }: CarrierCallAccount): Promise<void> {
-    await this.ports.transactions.run(scope, async (tx) => {
+  private async markRefused(
+    scope: TenantScope,
+    { accountId, credentialsVersion }: CarrierCallAccount,
+    system: string,
+  ): Promise<void> {
+    const marked = await this.ports.transactions.run(scope, async (tx) => {
       const saved = await this.ports.store.lock(tx, accountId);
-      if (saved?.status !== 'active' || saved.credentialsVersion !== credentialsVersion) return;
+      if (saved?.status !== 'active' || saved.credentialsVersion !== credentialsVersion) return false;
       await this.ports.store.update(tx, accountId, { status: 'auth_failed' });
+      return true;
     });
+    if (marked) this.ports.signals.authFailed({ businessId: scope.businessId, accountId, system });
   }
 }

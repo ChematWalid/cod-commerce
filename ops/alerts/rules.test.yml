@@ -994,3 +994,60 @@ tests:
       - eval_time: 40m
         alertname: RetentionPurgeStalled
         exp_alerts: []
+
+  - name: A carrier system failing more than a fifth of its dispatches notifies after 15 minutes
+    interval: 1m
+    input_series:
+      - series: 'dispatch_attempts_total{carrier_system="down", result="succeeded", reason="none"}'
+        values: '0+1x60'
+      - series: 'dispatch_attempts_total{carrier_system="down", result="failed", reason="carrierUnavailable"}'
+        values: '0+1x60'
+      - series: 'dispatch_attempts_total{carrier_system="typos", result="succeeded", reason="none"}'
+        values: '0+1x60'
+      - series: 'dispatch_attempts_total{carrier_system="typos", result="failed", reason="wrongPhone"}'
+        values: '0+4x60'
+      - series: 'dispatch_attempts_total{carrier_system="fine", result="succeeded", reason="none"}'
+        values: '0+9x60'
+      - series: 'dispatch_attempts_total{carrier_system="fine", result="failed", reason="carrierNoAnswer"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: DispatchFailureRatioHigh
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: DispatchFailureRatioHigh
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: down
+            exp_annotations:
+              summary: More than 20 % of dispatches to a carrier system have failed for 15 minutes
+              description: The carrier is down, slow, rate limiting or refusing. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
+
+  - name: One failed parcel of a quiet carrier system stays quiet
+    interval: 1m
+    input_series:
+      - series: 'dispatch_attempts_total{carrier_system="quiet", result="failed", reason="carrierUnavailable"}'
+        values: '0x20 1x40'
+    alert_rule_test:
+      - eval_time: 34m
+        alertname: DispatchFailureRatioHigh
+        exp_alerts: []
+
+  - name: A parcel dispatching for more than 10 minutes notifies
+    interval: 1m
+    input_series:
+      - series: 'dispatch_oldest_dispatching_seconds{job="cod/cod-worker"}'
+        values: '0+60x20'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: DispatchStuck
+        exp_alerts: []
+      - eval_time: 13m
+        alertname: DispatchStuck
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: A parcel has been dispatching for more than 10 minutes
+              description: The dispatch queue or a ship is not finishing. See docs/ops/runbook.md "Carriers and dispatch".

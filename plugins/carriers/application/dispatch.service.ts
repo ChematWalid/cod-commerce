@@ -13,7 +13,7 @@ export interface DispatchPorts<Ctx> {
   readonly batches: Pick<DispatchBatches, 'newId' | 'insert'>;
   readonly activity: DispatchActivity;
   readonly queue: Pick<DispatchQueuePort, 'add'>;
-  readonly signals: Pick<DispatchSignals, 'preflightRefused' | 'notQueued'>;
+  readonly signals: Pick<DispatchSignals, 'preflightRefused' | 'notQueued' | 'batch'>;
   /** The administrator behind the request, or null. */
   readonly requesterOf: (ctx: Ctx) => Promise<string | null>;
 }
@@ -48,7 +48,11 @@ export class DispatchService<Ctx> {
    * @throws {CarrierAccountRefusalError} `account-not-found` for an `agentId` the business does not have; nothing is
    * written.
    */
-  async start(ctx: Ctx, request: DispatchRequest): Promise<DispatchStartResult> {
+  start(ctx: Ctx, request: DispatchRequest): Promise<DispatchStartResult> {
+    return this.ports.signals.batch(() => this.startBatch(ctx, request));
+  }
+
+  private async startBatch(ctx: Ctx, request: DispatchRequest): Promise<DispatchStartResult> {
     const requestedById = await this.ports.requesterOf(ctx);
     const started = await this.ports.reach.run(ctx, (caller) => this.open(caller, request, requestedById));
     const { caller, batchId, plan } = started;

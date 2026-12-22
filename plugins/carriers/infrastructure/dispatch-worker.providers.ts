@@ -1,7 +1,7 @@
 import { ProductParcelFactsReader } from '@cod/plugin-catalog';
 import { CodOrderDispatchReader } from '@cod/plugin-order-intake';
 import { JobReconciler, PlatformQueues } from '@cod/plugin-platform-jobs';
-import { toBusinessId } from '@cod/shared';
+import { DISPATCH_BACKLOG_SOURCE, toBusinessId } from '@cod/shared';
 import { Injectable, type OnModuleInit, type Provider } from '@nestjs/common';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierCalls } from '../application/carrier-calls';
@@ -14,7 +14,7 @@ import { OutboxDispatchAnnouncer } from './dispatch-announcer';
 import { DISPATCH_QUEUE, DispatchQueue } from './dispatch.queue';
 import { DispatchReconcileSource } from './dispatch.reconcile-source';
 import { DispatchScan } from './dispatch.scan';
-import { dispatchSignals } from './dispatch.signals';
+import { carrierSignals } from './carriers.signals';
 import { OrderOpsFulfilments } from './order-fulfilments.adapter';
 import { ParcelRepository } from './parcel.repository';
 import { TenantScopedTransactions } from './tenant-scoped-transactions';
@@ -83,7 +83,7 @@ const RUNNER: Provider = {
       accounts,
       parcels,
       queue,
-      signals: dispatchSignals,
+      signals: carrierSignals,
       now,
       random: Math.random,
     }),
@@ -95,6 +95,7 @@ export const DISPATCH_WORKER_PROVIDERS: Provider[] = [
   CarrierWorkerScopes,
   DispatchQueue,
   DispatchScan,
+  { provide: DISPATCH_BACKLOG_SOURCE, useExisting: DispatchScan },
   OrderOpsFulfilments,
   OutboxDispatchAnnouncer,
   SETTLEMENT,

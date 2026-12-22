@@ -18,3 +18,12 @@ export interface CarrierActivity {
 export interface CarrierActivityLog {
   record(scope: TenantScope, activity: CarrierActivity): Promise<void>;
 }
+
+/** Counts a saved change of an account, after its commit. */
+export interface CarrierAccountSignals {
+  accountChanged(change: {
+    readonly action: 'connected' | 'updated' | 'refund_rates' | 'deleted';
+    /** The catalogue key. */
+    readonly system: string;
+  }): void;
+}

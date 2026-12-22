@@ -151,3 +151,21 @@ describe('PlatformGaugesService', () => {
     expect(valueOf(readings, 'intake_spool_dead_letter_length')).toBeUndefined();
   });
 });
+
+describe('the oldest dispatching parcel', () => {
+  const METRIC = 'dispatch_oldest_dispatching_seconds';
+
+  it.each([
+    ['its age', secondsAgo(610), 610],
+    ['zero when none is dispatching', null, 0],
+  ])('reports %s', async (_name, oldest, expected) => {
+    // Arrange
+    const sources = fakeSources({ dispatch: { oldestDispatchingAt: () => Promise.resolve(oldest) } });
+
+    // Act
+    const readings = await new PlatformGaugesService(sources).read();
+
+    // Assert
+    expect(valueOf(readings, METRIC)).toBe(expected);
+  });
+});

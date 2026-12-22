@@ -1,6 +1,7 @@
 import { CARRIER_ACCOUNT_ERROR_CODES as C, CarrierAuthError, CarrierUnavailableError } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
+import { FAKE_SYSTEM } from '../fixtures/fake-carrier';
 import { accountsWorld, CONNECT, SCOPE } from './accounts-world';
 
 const recordOf = (world: ReturnType<typeof accountsWorld>, id: string): CarrierAccountRecord => {
@@ -270,5 +271,26 @@ describe('CarrierAccountsService.delete', () => {
     world.state.inUse = false;
     await world.service.delete(SCOPE, id);
     expect([world.accounts.size, world.secrets.size, world.cleared]).toEqual([0, 0, [id]]);
+  });
+});
+
+describe('what an account change counts', () => {
+  it('reports each saved change by action and system, and nothing for a refused one', async () => {
+    // Arrange
+    const { service, counted, state } = accountsWorld();
+    const id = await service.connect(SCOPE, CONNECT, 'en');
+
+    // Act
+    await service.update(SCOPE, id, { name: 'Renamed' });
+    await service.setRefundRates(SCOPE, id, { home: 100, desk: 50 });
+    state.inUse = true;
+    await expect(service.delete(SCOPE, id)).rejects.toThrow();
+    state.inUse = false;
+    await service.delete(SCOPE, id);
+
+    // Assert
+    expect(counted).toEqual(
+      ['connected', 'updated', 'refund_rates', 'deleted'].map((action) => `${action} ${FAKE_SYSTEM}`),
+    );
   });
 });

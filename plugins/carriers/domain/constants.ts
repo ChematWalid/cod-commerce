@@ -43,3 +43,28 @@ export const DISPATCH_STALE_MS = 60_000;
 
 /** The detail of a parcel the carrier has as an older version of the order (B1). */
 export const OUTDATED_DETAIL = 'outdated';
+
+/** The platform meter and tracer every plugin's signals go to (ADR 0015). */
+export const CARRIERS_METER_NAME = 'cod-platform';
+
+/** The counters and histograms of carriers; every label is a catalogue key or a closed code. */
+export const CARRIERS_METRICS = {
+  attempts: 'dispatch_attempts_total',
+  preflightFailures: 'dispatch_preflight_failures_total',
+  accountsChanged: 'carrier_accounts_changed_total',
+  dispatchDuration: 'dispatch_duration_seconds',
+  callDuration: 'carrier_call_duration_seconds',
+} as const;
+
+/** The spans on the paths that wait on a carrier. */
+export const CARRIERS_SPANS = {
+  batch: 'carriers.dispatch.batch',
+  parcel: 'carriers.dispatch.parcel',
+  call: 'carriers.adapter.call',
+} as const;
+
+/** From a POST to a settled parcel: seconds, up to the reconciler's and the retries' time. */
+export const DISPATCH_DURATION_BUCKETS_S = [1, 2, 5, 10, 30, 60, 120, 300, 600, 1800];
+/** One carrier call, up to {@link CARRIER_CALL_TIMEOUT_MS}. */
+export const CALL_DURATION_BUCKETS_S = [0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30];
+export const MS_PER_SECOND = 1_000;

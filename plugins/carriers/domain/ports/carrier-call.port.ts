@@ -46,7 +46,24 @@ export interface CarrierCallFault {
   readonly error: string;
 }
 
-/** Where a fault is reported. */
+/** Which account a call signal is about: ids and the catalogue key. */
+export interface CarrierCallRef {
+  readonly businessId: string;
+  readonly accountId: string;
+  readonly system: string;
+}
+
+/** As much of a call's answer as its signal needs. */
+export type CarrierCallOutcome =
+  { readonly ok: true } | { readonly ok: false; readonly failure: { readonly kind: string } };
+
+/** Where the calls report what they did; no call but {@link calling} may throw. */
 export interface CarrierCallSignals {
   callFaulted(fault: CarrierCallFault): void;
+  /** Runs one request to the carrier in its span and times it; a throw of `work` comes through. */
+  calling<T extends CarrierCallOutcome>(system: string, work: () => Promise<T>): Promise<T>;
+  /** A call was refused because the account's breaker is open. */
+  breakerOpen(call: CarrierCallRef): void;
+  /** The carrier refused the saved credentials, and the account is now marked so. */
+  authFailed(call: CarrierCallRef): void;
 }

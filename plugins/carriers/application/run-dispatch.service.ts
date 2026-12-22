@@ -49,7 +49,11 @@ export class RunDispatchService {
    * Runs one attempt of `job` in its business's `scope`. It ends quietly when another job holds the parcel or it is
    * over, and throws to be run again by the queue.
    */
-  async run(scope: TenantScope, job: DispatchJob): Promise<void> {
+  run(scope: TenantScope, job: DispatchJob): Promise<void> {
+    return this.ports.signals.parcel(() => this.runParcel(scope, job));
+  }
+
+  private async runParcel(scope: TenantScope, job: DispatchJob): Promise<void> {
     const claiming = await this.ports.settlement.claim(scope, job.parcelId);
     if (claiming === null) return;
     if (claiming.kind === 'refused') return this.reportFailed(scope, claiming);

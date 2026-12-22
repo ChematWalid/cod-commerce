@@ -108,4 +108,8 @@ export interface DispatchSignals {
   putOff(parcel: DispatchSignal & { readonly why: string }): void;
   /** The parcels are saved but their jobs are not queued: the reconciler queues them. */
   notQueued(lost: { readonly businessId: string; readonly count: number; readonly error: string }): void;
+  /** Runs one request's batch in its span. */
+  batch<T>(work: () => Promise<T>): Promise<T>;
+  /** Runs one attempt of a parcel's job in its span. */
+  parcel<T>(work: () => Promise<T>): Promise<T>;
 }

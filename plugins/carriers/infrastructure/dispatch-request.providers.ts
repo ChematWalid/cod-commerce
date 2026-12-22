@@ -11,9 +11,9 @@ import type { DispatchActivity } from '../domain/ports/dispatch-request.port';
 import type { DispatchReach } from '../domain/ports/order-carrier.port';
 import { STOCK_AVAILABILITY, type StockAvailability } from '../domain/ports/stock-availability.port';
 import { CarrierAccountRepository } from './carrier-account.repository';
+import { carrierSignals } from './carriers.signals';
 import { DispatchBatchRepository } from './dispatch-batch.repository';
 import { DispatchQueue } from './dispatch.queue';
-import { dispatchSignals } from './dispatch.signals';
 import { GeoPlaces } from './geo-places.adapter';
 import { ParcelRepository } from './parcel.repository';
 
@@ -84,7 +84,7 @@ const STARTER: Provider = {
       batches,
       activity: activityOf(activity),
       queue,
-      signals: dispatchSignals,
+      signals: carrierSignals,
       requesterOf: requesterOf(administrators),
     }),
   inject: [

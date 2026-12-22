@@ -1,4 +1,9 @@
-import { CARRIER_ACCOUNT_ERROR_CODES as A, CARRIER_ROUTES } from '@cod/shared';
+import {
+  CARRIER_ACCOUNT_ERROR_CODES as A,
+  CARRIER_ROUTES,
+  DISPATCH_BACKLOG_SOURCE,
+  type DispatchBacklogSource,
+} from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { untilOneWaitsOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
@@ -198,6 +203,9 @@ describe('dispatches at the same moment', { timeout: TEST_TIMEOUT_MS }, () => {
     const ids = [await kit.parcel(busy, accountId), await kit.parcel(waiting, accountId)] as const;
     await kit.api().sql(`UPDATE parcel SET "stateAt" = now() - interval '1 hour' WHERE id = ANY($1)`, [ids]);
     await kit.api().sql(`UPDATE parcel SET "nextAttemptAt" = now() + interval '1 minute' WHERE id = $1`, [ids[1]]);
+    const backlog = suite.app.get<DispatchBacklogSource>(DISPATCH_BACKLOG_SOURCE, { strict: false });
+    // The platform gauge reads the same rows: the oldest one has been dispatching for the hour set above.
+    expect(Date.now() - ((await backlog.oldestDispatchingAt())?.getTime() ?? Date.now())).toBeGreaterThan(3_500_000);
     let answer = (): void => undefined;
     const inTheCall = new Promise<void>((reached) => {
       fakes.finds.script.push(async (_input, make) => {

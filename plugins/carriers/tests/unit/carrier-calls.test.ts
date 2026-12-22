@@ -48,6 +48,7 @@ function callsOf(given: Partial<World> = {}, usesNetwork = true, timeoutMs = 1_0
   const outages: unknown[] = [];
   const patches: CarrierAccountPatch[] = [];
   const faults: unknown[] = [];
+  const reported: string[] = [];
   const adapter = new FakeCarrier({ capabilities: { usesNetwork } });
   const adapters = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
   adapters.register(adapter);
@@ -86,10 +87,15 @@ function callsOf(given: Partial<World> = {}, usesNetwork = true, timeoutMs = 1_0
         });
       },
     },
-    signals: { callFaulted: (fault) => faults.push(fault) },
+    signals: {
+      callFaulted: (fault) => faults.push(fault),
+      calling: (_system, work) => work(),
+      breakerOpen: (ref) => reported.push(`breakerOpen ${ref.accountId}`),
+      authFailed: (ref) => reported.push(`authFailed ${ref.accountId}`),
+    },
     settings: { timeoutMs, httpOf: NO_HTTP },
   });
-  return { calls, adapter, asked, outages, patches, faults };
+  return { calls, adapter, asked, outages, patches, faults, reported };
 }
 
 const failure = (kind: CarrierCallFailure['kind'], more: object = {}) => ({ ok: false, failure: { kind, ...more } });
@@ -215,17 +221,29 @@ describe('CarrierCalls', () => {
   });
 
   it.each([
-    ['marks the account refused', 3, [{ status: 'auth_failed' }]],
-    ['leaves an account whose credentials were saved since', 4, []],
-  ])('after an auth failure %s', async (_name, savedVersion, expected) => {
+    ['marks the account refused and says so', 3, [{ status: 'auth_failed' }], ['authFailed 9']],
+    ['leaves an account whose credentials were saved since', 4, [], []],
+  ])('after an auth failure %s', async (_name, savedVersion, expected, said) => {
     // Arrange
-    const { calls, patches } = callsOf({ savedVersion });
+    const { calls, patches, reported } = callsOf({ savedVersion });
 
     // Act
     await calls.call(SCOPE, '9', () => Promise.reject(new CarrierAuthError()));
 
     // Assert
     expect(patches).toEqual(expected);
+    expect(reported).toEqual(said);
+  });
+
+  it('reports a call an open breaker refused', async () => {
+    // Arrange
+    const { calls, reported } = callsOf({ breakerOpen: true });
+
+    // Act
+    await calls.call(SCOPE, '9', () => Promise.resolve());
+
+    // Assert
+    expect(reported).toEqual(['breakerOpen 9']);
   });
 
   it('skips the bucket and the breaker for a carrier with no network', async () => {
