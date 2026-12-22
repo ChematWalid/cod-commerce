@@ -170,6 +170,8 @@ export interface OrderDetail {
   /** The administrator the order is assigned to; null for none. */
   assigneeId: string | null;
   assignment: OrderDetailAssignment;
+  /** The carrier account chosen for the order; it may no longer exist. */
+  carrierAccountId: string | null;
   source: { channel: OrderChannel; source: string; attribution: Attribution | null };
   customFields: { values: CustomFieldValues; missingFields: string[] };
   /** The names of the live comments' authors, the manual discounts' actors and the people of the assignment. */

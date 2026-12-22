@@ -19,7 +19,7 @@ import type {
 } from './dto';
 
 const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(id: $id) {
-  id storeId orderNumber createdAt status isSpam scheduledAt confirmedAt assigneeId editable editReach
+  id storeId orderNumber createdAt status isSpam scheduledAt confirmedAt assigneeId carrierAccountId editable editReach
   customStatus { id name color }
   pills { delivery payment }
   items { variantId productId name sku quantity unitPrice lineTotal originalUnitPrice kind }

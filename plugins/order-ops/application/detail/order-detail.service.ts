@@ -97,7 +97,7 @@ export class OrderDetailService {
       totals: totalsOf(held),
       discounts: discountLinesOf(locked.quoteDiscounts, manual),
       ...(await this.buyerPartsOf(scope, held.buyer, source.isMasked)),
-      assigneeId: order.assigneeId,
+      ...{ assigneeId: order.assigneeId, carrierAccountId: order.carrierAccountId },
       assignment,
       source: { channel: source.channel, source: source.source, attribution: source.attribution },
       customFields: { values, missingFields },

@@ -24,6 +24,7 @@ export interface ActionOrder {
   readonly isSpam: boolean;
   readonly customStatusId: string | null;
   readonly cancelReasonId: string | null;
+  readonly carrierAccountId: string | null;
   readonly scheduledAt: Date | null;
   readonly confirmedAt: Date | null;
   readonly items: readonly ActionOrderLine[];
