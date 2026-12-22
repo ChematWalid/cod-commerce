@@ -14,7 +14,7 @@ export interface OpenedOrder extends DispatchOrder {
 /** What opening a fulfilment answers; a refusal wrote nothing. */
 export type DispatchOpening =
   | { readonly kind: 'opened'; readonly fulfilmentId: string }
-  | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' };
+  | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'partlyFulfilled' };
 
 /**
  * The only way to move an order through a fulfilment (D5111). Each call runs in the transaction `scope` carries, on the
@@ -26,12 +26,15 @@ export type DispatchOpening =
  * not the order's.
  */
 export interface OrderDispatchPort {
+  /** Takes the order row lock alone, for a caller that locks its own rows next (`ORDER_LOCK_ORDER`: the parcel). */
+  lock(scope: TenantScope, order: DispatchOrder): Promise<void>;
   /**
    * Opens a fulfilment of every unit a Confirmed order holds: its stock is sold and the order stays Confirmed, but can
-   * no longer be cancelled or have its items edited. An order with a live fulfilment answers that one.
+   * no longer be cancelled or have its items edited. An order with a live fulfilment of every unit answers that one;
+   * one made by hand for some of them refuses `partlyFulfilled`, since shipping it would send half the order.
    */
   open(scope: TenantScope, order: DispatchOrder): Promise<DispatchOpening>;
-  /** Ships the open fulfilment under `trackingNumber`, which moves the order to Shipped. */
+  /** Ships the open fulfilment under `trackingNumber`, which moves the order to Shipped; one shipped by hand only gets the number. */
   ship(scope: TenantScope, order: OpenedOrder & { readonly trackingNumber: string }): Promise<void>;
   /**
    * Cancels a fulfilment not yet shipped, so the order holds its units again; one already cancelled is left alone.

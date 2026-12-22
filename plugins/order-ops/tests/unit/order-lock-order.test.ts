@@ -139,6 +139,7 @@ async function dispatchRun(step: 'open' | 'release'): Promise<OrderLock[]> {
       createFulfillment: take('stock', { id: 5 }),
       transitionFulfillmentToState: take('stock', { id: 5 }),
     } as never,
+    { getFulfillmentLines: () => Promise.resolve([]) } as never,
     { lockStockOf: take('stock') } as never,
     { getRepository: () => ({ createQueryBuilder: () => query }) } as never,
   );
