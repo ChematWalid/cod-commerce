@@ -5,9 +5,12 @@ import type { MigrationInterface, QueryRunner } from "typeorm";
  * - Every `store.defaultCarrierId` is cleared: no valid id can exist before `carrier_account` does (issue 292).
  * - `cod_order` gains two nullable columns: metadata-only, no table rewrite. They come last, so the lock they take on
  *   the table is held only until the commit that follows.
+ * Before `down`, stop new dispatches and let the queue drain until no parcel is `dispatching`: a carrier may be making
+ * one, and its row is all that says so.
  * `down` cannot restore the cleared ids, which pointed at nothing, and it drops the accounts and parcels with their
- * tables. It then deletes the carrier credentials, which the release before would list: it knows no internal provider.
- * Last, because the drop waits for a connect that is still saving, whose credential must go too.
+ * tables, so it clears the stores' defaults again. `cod_order` comes after `parcel`, as in the transaction that ships.
+ * It then deletes the carrier credentials, which the release before would list: it knows no internal provider. Last,
+ * because the drop waits for a connect that is still saving, whose credential must go too.
  */
 export class Carriers1797899876257 implements MigrationInterface {
 
@@ -29,8 +32,6 @@ export class Carriers1797899876257 implements MigrationInterface {
    }
 
    public async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`ALTER TABLE "cod_order" DROP COLUMN "dispatchedAt"`, undefined);
-        await queryRunner.query(`ALTER TABLE "cod_order" DROP COLUMN "trackingNumber"`, undefined);
         await queryRunner.query(`DROP INDEX "public"."parcel_live_order"`, undefined);
         await queryRunner.query(`DROP INDEX "public"."parcel_live_tracking"`, undefined);
         await queryRunner.query(`DROP INDEX "public"."parcel_order"`, undefined);
@@ -42,6 +43,9 @@ export class Carriers1797899876257 implements MigrationInterface {
         await queryRunner.query(`DROP INDEX "public"."carrier_account_webhook_key"`, undefined);
         await queryRunner.query(`DROP INDEX "public"."IDX_e2a7d205142f185c5712524302"`, undefined);
         await queryRunner.query(`DROP TABLE "carrier_account"`, undefined);
+        await queryRunner.query(`UPDATE "store" SET "defaultCarrierId" = NULL WHERE "defaultCarrierId" IS NOT NULL`, undefined);
+        await queryRunner.query(`ALTER TABLE "cod_order" DROP COLUMN "dispatchedAt"`, undefined);
+        await queryRunner.query(`ALTER TABLE "cod_order" DROP COLUMN "trackingNumber"`, undefined);
         await queryRunner.query(`DELETE FROM "tenant_secret" WHERE "provider" = 'carrier'`, undefined);
    }
 

@@ -85,6 +85,9 @@ describe('carriers migration with stores', () => {
     await insertSecret(client, '7600000000', 'carrier', 'stored');
     await insertSecret(client, '7600000001', 'demo', 'stored');
 
+    // Arrange: a store that defaults to an account which goes with its table
+    await client.query('UPDATE "store" SET "defaultCarrierId" = 1 WHERE "id" = $1', [DANGLING.id]);
+
     // Arrange: a connect that writes its account and its credential, and commits only once `down` waits for its table
     const connecting = await connectTo(env.DATABASE_URL_DIRECT);
     await connecting.query('BEGIN');
@@ -111,7 +114,7 @@ describe('carriers migration with stores', () => {
     await connecting.end();
     await reverting;
 
-    // Assert: the tables, columns and carrier credentials are gone; a cleared id stays cleared
+    // Assert: the tables, columns and carrier credentials are gone, and no store names an account
     expect(
       await rows(`SELECT 1 FROM pg_tables WHERE tablename IN ('carrier_account', 'dispatch_batch', 'parcel')`),
     ).toEqual([]);
