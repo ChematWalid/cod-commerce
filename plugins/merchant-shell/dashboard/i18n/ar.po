@@ -470,3 +470,23 @@ msgstr "غير محدّد"
 #. js-lingui-explicit-id
 msgid "shell.store.create.recheck"
 msgstr "تحقّق مرة أخرى"
+
+#. js-lingui-explicit-id
+msgid "shell.settings.store.carrier"
+msgstr "وكيل التوصيل الافتراضي"
+
+#. js-lingui-explicit-id
+msgid "shell.settings.store.carrier-hint"
+msgstr "تبدأ الطلبات الجديدة لهذا المتجر بوكيل التوصيل هذا."
+
+#. js-lingui-explicit-id
+msgid "shell.settings.store.carrier-none"
+msgstr "بدون وكيل افتراضي"
+
+#. js-lingui-explicit-id
+msgid "shell.settings.store.carrier-loading"
+msgstr "جارٍ التحميل…"
+
+#. js-lingui-explicit-id
+msgid "shell.settings.store.carrier-failed"
+msgstr "تعذر تحميل وكلاء التوصيل. أعد تحميل الصفحة."

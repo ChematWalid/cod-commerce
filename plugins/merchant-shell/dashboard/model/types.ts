@@ -54,6 +54,7 @@ export interface StoreRecord {
   readonly showAddressField: boolean;
   readonly soldOutBehavior: SoldOutBehavior;
   readonly defaultDeliveryFeeGroupId: string | null;
+  readonly defaultCarrierId: string | null;
 }
 
 /**

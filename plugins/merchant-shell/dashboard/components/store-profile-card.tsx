@@ -11,6 +11,7 @@ import {
 } from '../constants';
 import { useUpdateStore } from '../hooks/use-settings-mutations';
 import { settingsErrorMessageId } from '../model/api-error';
+import type { CarrierFieldView } from '../model/default-carrier';
 import type { FeeGroupFieldView } from '../model/fee-group-field';
 import { canSaveStore, draftOfStore, type StoreDraft, storePatchOf } from '../model/settings-form';
 import type { StoreRecord } from '../model/types';
@@ -32,6 +33,8 @@ interface StoreProfileCardProps {
   readonly canUploadLogo: boolean;
   /** The Default delivery fee group field: the store's options, or only whether one is set. */
   readonly feeGroupField: FeeGroupFieldView;
+  /** The Default carrier field: the business's accounts, or hidden without `delivery.carriers.view`. */
+  readonly carrierField: CarrierFieldView;
 }
 
 function DescriptionField({
@@ -122,11 +125,10 @@ function useStoreForm(store: StoreRecord, canEdit: boolean) {
 }
 
 /**
- * The store's logo, name, description, language, address field, sold-out behaviour and default delivery fee group. The
- * form restarts from the
- * saved record whenever the record changes.
+ * The store's logo, name, description, language, address field, sold-out behaviour, default delivery fee group and
+ * default carrier. The form restarts from the saved record whenever the record changes.
  */
-function StoreForm({ store, canEdit, canUploadLogo, feeGroupField }: StoreProfileCardProps): ReactNode {
+function StoreForm({ store, canEdit, canUploadLogo, feeGroupField, carrierField }: StoreProfileCardProps): ReactNode {
   const { i18n } = useLingui();
   const { draft, setDraft, update, canSave, submit } = useStoreForm(store, canEdit);
   return (
@@ -147,6 +149,8 @@ function StoreForm({ store, canEdit, canUploadLogo, feeGroupField }: StoreProfil
         soldOutBehavior={draft.soldOutBehavior}
         defaultDeliveryFeeGroupId={draft.defaultDeliveryFeeGroupId}
         feeGroupField={feeGroupField}
+        defaultCarrierId={draft.defaultCarrierId}
+        carrierField={carrierField}
         disabled={!canEdit}
         onChange={(patch) => {
           setDraft((current) => ({ ...current, ...patch }));
@@ -164,8 +168,9 @@ function StoreForm({ store, canEdit, canUploadLogo, feeGroupField }: StoreProfil
   );
 }
 
-/** The active store's card of General settings (CO-6). The default carrier (P5.S1) waits for carriers. */
-export function StoreProfileCard({ store, canEdit, canUploadLogo, feeGroupField }: StoreProfileCardProps): ReactNode {
+/** The active store's card of General settings (CO-6). */
+export function StoreProfileCard(props: StoreProfileCardProps): ReactNode {
+  const { store } = props;
   const savedKey = [
     store.id,
     store.name,
@@ -175,16 +180,11 @@ export function StoreProfileCard({ store, canEdit, canUploadLogo, feeGroupField 
     String(store.showAddressField),
     store.soldOutBehavior,
     store.defaultDeliveryFeeGroupId ?? '',
+    store.defaultCarrierId ?? '',
   ].join(':');
   return (
     <div data-testid={STORE_CARD_TEST_ID}>
-      <StoreForm
-        key={savedKey}
-        store={store}
-        canEdit={canEdit}
-        canUploadLogo={canUploadLogo}
-        feeGroupField={feeGroupField}
-      />
+      <StoreForm key={savedKey} {...props} />
     </div>
   );
 }
