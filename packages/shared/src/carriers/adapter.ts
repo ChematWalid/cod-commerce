@@ -1,0 +1,189 @@
+import type { DeliveryType } from '../storefront/checkout-constants';
+import type { TrackingStatus } from '../statuses/tracking-statuses';
+import type { WilayaCode } from '../wilayas/wilayas';
+import type { CarrierRejection } from './dispatch';
+import type { CarrierField } from './fields';
+
+/** One connected account as an adapter sees it for a call. `credentials` are revealed: never log or return them. */
+export interface CarrierAccountView {
+  readonly accountId: string;
+  readonly system: string;
+  /** The account's "validate on dispatch" switch, for carriers that hold a parcel until it is validated. */
+  readonly autoValidate: boolean;
+  readonly credentials: Readonly<Record<string, string>>;
+  readonly config: Readonly<Record<string, string>>;
+}
+
+/** One order as a carrier is asked to carry it; every buyer value comes from `cod_order` (issue 509). */
+export interface ParcelInput {
+  readonly reference: string;
+  readonly orderNumber: string;
+  readonly storeId: string;
+  readonly recipient: {
+    readonly name: string;
+    readonly phoneE164: string;
+    readonly wilayaCode: string;
+    readonly communeOns: number;
+    readonly address: string | null;
+  };
+  readonly deliveryType: DeliveryType;
+  /** Cash to collect, whole DZD. */
+  readonly collect: number;
+  readonly note: string;
+  readonly openingAllowed: boolean;
+  readonly items: readonly { readonly label: string; readonly quantity: number }[];
+  readonly weightGrams: number | null;
+}
+
+/** A parcel the carrier already has. */
+export interface ParcelRef {
+  readonly reference: string;
+  readonly trackingNumber: string;
+  readonly carrierParcelId: string | null;
+}
+
+/** A parcel the carrier refused: it created nothing under this reference. */
+export interface ParcelRejection {
+  readonly reference: string;
+  readonly reason: CarrierRejection;
+  /** The carrier's own short explanation; never a credential or a request payload. */
+  readonly detail: string | null;
+}
+
+/** What the carrier answered for one parcel. */
+export type ParcelOutcome =
+  | {
+      readonly kind: 'accepted';
+      readonly reference: string;
+      readonly trackingNumber: string;
+      readonly carrierParcelId: string | null;
+      /** True when the carrier holds the parcel until it is validated. */
+      readonly awaitingValidation: boolean;
+    }
+  | ({ readonly kind: 'rejected' } & ParcelRejection);
+
+/** One change of a parcel as a carrier reports it, by webhook or poll alike. */
+export interface ParcelStatusEvent {
+  readonly trackingNumber: string;
+  /** Null for a carrier status we do not map; `rawStatus` still says what it was. */
+  readonly status: TrackingStatus | null;
+  readonly rawStatus: string;
+  /** ISO 8601 with offset. */
+  readonly occurredAt: string;
+  /** Stable per carrier event, so a replay or a second poll is applied once. */
+  readonly eventKey: string;
+  readonly note?: string;
+  readonly driverPhone?: string;
+}
+
+/** A webhook the gateway has already verified. */
+export interface CarrierWebhookRequest {
+  /** Lower-case header names. */
+  readonly headers: Readonly<Record<string, string>>;
+  readonly rawBody: Uint8Array;
+  readonly contentType: string;
+}
+
+/** One price a carrier bills (D3107, D3125): a wilaya's (`codeOns` null) or one commune's. Whole DZD. */
+export interface CarrierRate {
+  readonly provinceCode: WilayaCode;
+  readonly codeOns: number | null;
+  readonly home: number;
+  readonly desk: number;
+}
+
+/** What an adapter can do; screens and jobs read these, never the system name. */
+export interface CarrierCapabilities {
+  /** False for a carrier with no API (private courier): no rate limit, no breaker. */
+  readonly usesNetwork: boolean;
+  /** A second create with the same reference returns the first parcel instead of making another. */
+  readonly idempotentReference: boolean;
+  /** Parcels can wait to be validated (`validate`). */
+  readonly validation: boolean;
+  /** The carrier prints the label (`getLabels`); otherwise we render ours. */
+  readonly ownLabel: boolean;
+  /** Statuses are set by hand in the dashboard. */
+  readonly manualStatus: boolean;
+  /** A dispatched parcel can be taken back (`cancel`, or nothing to call without a network). */
+  readonly undispatch: boolean;
+  readonly webhook: boolean;
+  readonly polling: boolean;
+  readonly prices: boolean;
+  readonly supportsExchange: boolean;
+}
+
+/**
+ * One carrier system (D5101). Every call takes an `AbortSignal` the adapter must pass to its HTTP client. Errors are
+ * the typed `Carrier*Error`s, and no error, detail or log may carry a credential or a request payload.
+ */
+export interface CarrierAdapter {
+  /** The catalogue key, unique across adapters. */
+  readonly system: string;
+  readonly capabilities: CarrierCapabilities;
+  /** The connect form. */
+  readonly form: readonly CarrierField[];
+
+  /** Asks the carrier whether the credentials work; throws `CarrierAuthError` when they do not. */
+  validateCredentials(account: CarrierAccountView, signal: AbortSignal): Promise<void>;
+
+  /**
+   * Creates parcels and answers one outcome per parcel, matched by `reference`.
+   *
+   * A second real parcel costs the merchant money, so: answer `rejected`, or throw `CarrierAuthError` or
+   * `CarrierRateLimitedError`, only when the carrier's answer proves nothing was created. Everything else (timeout,
+   * abort, server error, unreadable body) throws `CarrierUnavailableError` or `CarrierNoAnswerError`, and the parcel
+   * counts as possibly created; so does a reference missing from the answer. Send `reference` to the carrier, never
+   * retry a create inside the adapter, and set `idempotentReference` only when the carrier itself dedupes on it.
+   */
+  createParcels(
+    account: CarrierAccountView,
+    parcels: readonly ParcelInput[],
+    signal: AbortSignal,
+  ): Promise<readonly ParcelOutcome[]>;
+
+  /**
+   * Looks a parcel up by the reference sent to `createParcels`, before any retry. Null means the carrier certainly
+   * has none, and allows a new create: when it cannot tell, throw instead.
+   */
+  findParcel?(account: CarrierAccountView, reference: string, signal: AbortSignal): Promise<ParcelOutcome | null>;
+
+  /** Cancels a parcel; false when the carrier refuses. Idempotent: a parcel already gone is a success. */
+  cancel?(account: CarrierAccountView, parcel: ParcelRef, signal: AbortSignal): Promise<boolean>;
+
+  /** Validates waiting parcels and answers the tracking numbers the carrier validated. */
+  validate?(
+    account: CarrierAccountView,
+    parcels: readonly ParcelRef[],
+    signal: AbortSignal,
+  ): Promise<readonly string[]>;
+
+  /** Polls the current events of these parcels. */
+  getStatuses?(
+    account: CarrierAccountView,
+    parcels: readonly ParcelRef[],
+    signal: AbortSignal,
+  ): Promise<readonly ParcelStatusEvent[]>;
+
+  /** Reads the events of a verified webhook; the gateway handler checks the signature before calling this. */
+  parseWebhook?(account: CarrierAccountView, request: CarrierWebhookRequest): readonly ParcelStatusEvent[];
+
+  /** One PDF of the carrier's labels for these parcels, or null when it has none. */
+  getLabels?(
+    account: CarrierAccountView,
+    parcels: readonly ParcelRef[],
+    signal: AbortSignal,
+  ): Promise<Uint8Array | null>;
+
+  /**
+   * The prices the carrier bills, wilaya and commune rows kept apart; the adapter never merges or writes them (D5116).
+   * Null: this carrier gives none. Empty: it answered and serves nowhere.
+   */
+  syncPrices?(account: CarrierAccountView, signal: AbortSignal): Promise<readonly CarrierRate[] | null>;
+
+  /** Refusals the carrier can tell before any create; `reference` only matches an answer to its input. */
+  preflight?(
+    account: CarrierAccountView,
+    parcels: readonly ParcelInput[],
+    signal: AbortSignal,
+  ): Promise<readonly ParcelRejection[]>;
+}

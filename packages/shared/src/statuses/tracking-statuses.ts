@@ -1,16 +1,18 @@
 /**
- * Carrier-neutral parcel tracking statuses.
- *
- * @remarks Stub — owner: P5.S1, which maps each carrier's statuses onto this list.
+ * Where a parcel is, in no carrier's words (D5108). Adapters map their statuses onto this list; it is not our dispatch
+ * lifecycle, which is `PARCEL_STATES`.
  */
 export const TRACKING_STATUSES = [
-  'created',
-  'picked-up',
+  'awaiting-validation',
+  'to-desk',
+  'in-desk',
   'in-transit',
+  'arrived-at-province',
   'out-for-delivery',
-  'delivered',
+  'suspended',
   'delivery-failed',
   'returning',
+  'delivered',
   'returned',
 ] as const;
 
