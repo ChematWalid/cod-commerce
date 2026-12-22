@@ -1,8 +1,18 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
-import { TRACKING_ROUTES as R, type TrackingDetail, type TrackingListPage, type TrackingViewCount } from '@cod/shared';
-import { Controller, Get, Param, Query, UseFilters } from '@nestjs/common';
+import {
+  parcelStatusBodySchema,
+  TRACKING_ERROR_CODES,
+  TRACKING_ROUTES as R,
+  type TrackingDetail,
+  type TrackingListPage,
+  type TrackingStatus,
+  type TrackingViewCount,
+} from '@cod/shared';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
+import { ParcelStatusService } from '../application/parcel-status.service';
 import { TrackingListService } from '../application/tracking-list.service';
+import { TrackingRefusalError } from '../domain/errors';
 import { TrackingRestErrorFilter } from './error-mapping';
 import { TRACKING_PERMISSIONS as P } from './permissions';
 import { trackingQueryOf } from './tracking-query';
@@ -15,7 +25,10 @@ import { trackingQueryOf } from './tracking-query';
 @RequireJson()
 @UseFilters(TrackingRestErrorFilter)
 export class TrackingController {
-  constructor(private readonly tracking: TrackingListService<RequestContext>) {}
+  constructor(
+    private readonly tracking: TrackingListService<RequestContext>,
+    private readonly statuses: ParcelStatusService<RequestContext>,
+  ) {}
 
   /** A keyset page, newest dispatch first; the query string is the dashboard's URL state. */
   @Get(R.list)
@@ -37,6 +50,39 @@ export class TrackingController {
   @Get(R.parcel)
   @requirePermission(P.view)
   detail(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<TrackingDetail> {
+    return this.tracking.detail(ctx, id);
+  }
+
+  /** A stage short of the final two, for a carrier that reports none. */
+  @Patch(R.parcel)
+  @requirePermission(P.update)
+  async update(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<TrackingDetail> {
+    const parsed = parcelStatusBodySchema.safeParse(body);
+    if (!parsed.success) throw new TrackingRefusalError(TRACKING_ERROR_CODES.INVALID_INPUT);
+    return this.moved(ctx, id, parsed.data.trackingStatus, 'update');
+  }
+
+  /** The courier handed it over and holds the money: the order is Delivered and paid, for good. */
+  @Post(R.deliver)
+  @requirePermission(P.deliver)
+  deliver(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<TrackingDetail> {
+    return this.moved(ctx, id, 'delivered', 'deliver');
+  }
+
+  /** The parcel came back: the order is Returned and its units are on the shelf again. */
+  @Post(R.return)
+  @requirePermission(P.update)
+  return(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<TrackingDetail> {
+    return this.moved(ctx, id, 'returned', 'update');
+  }
+
+  private async moved(
+    ctx: RequestContext,
+    id: string,
+    status: TrackingStatus,
+    needs: 'update' | 'deliver',
+  ): Promise<TrackingDetail> {
+    await this.statuses.set(ctx, id, status, needs);
     return this.tracking.detail(ctx, id);
   }
 }

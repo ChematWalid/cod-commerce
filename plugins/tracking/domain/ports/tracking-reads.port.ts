@@ -1,4 +1,4 @@
-import type { OrderListQuery, TrackingListPage, TrackingRow, TrackingStatus } from '@cod/shared';
+import type { OrderListQuery, ParcelEventOutcome, TrackingListPage, TrackingRow, TrackingStatus } from '@cod/shared';
 import type { ParcelHistoryRow } from './apply-parcel-event.port';
 
 /** The tracking filters in the order list's terms; each status set narrows on its own. */
@@ -46,4 +46,10 @@ export interface TrackingReads<Ctx> {
   /** The history of the order's live parcel. */
   history(ctx: Ctx, codOrderId: string): Promise<readonly ParcelHistoryRow[]>;
   grants(ctx: Ctx, storeId: string): Promise<TrackingGrants>;
+}
+
+/** The staff's way into the event path. */
+export interface StaffParcels<Ctx> {
+  /** Applies the stage to the order's live parcel as the caller's event. */
+  set(ctx: Ctx, codOrderId: string, status: TrackingStatus): Promise<ParcelEventOutcome>;
 }

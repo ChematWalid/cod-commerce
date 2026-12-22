@@ -9,6 +9,9 @@ const INTERNAL_MESSAGE = 'The request could not be completed';
 const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.INVALID_INPUT, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.NOT_FOUND, HttpStatus.NOT_FOUND],
+  [C.NOT_MANUAL_CARRIER, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.PARCEL_FINISHED, HttpStatus.CONFLICT],
+  [C.PARCEL_BUSY, HttpStatus.CONFLICT],
 ]);
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */

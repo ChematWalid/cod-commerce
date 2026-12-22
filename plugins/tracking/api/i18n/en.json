@@ -1,6 +1,9 @@
 {
   "error": {
     "tracking-invalid-input": "Some of the details are not valid.",
-    "tracking-parcel-not-found": "Shipment not found."
+    "tracking-parcel-not-found": "Shipment not found.",
+    "tracking-not-manual-carrier": "This carrier reports the parcel's status itself.",
+    "tracking-parcel-finished": "This shipment is already delivered or returned.",
+    "tracking-parcel-busy": "This shipment is still being sent to the carrier. Try again shortly."
   }
 }

@@ -45,6 +45,12 @@ export type TrackingListQuery = z.output<typeof trackingListQuerySchema>;
 export const TRACKING_ERROR_CODES = {
   INVALID_INPUT: 'tracking.invalid-input',
   NOT_FOUND: 'tracking.parcel-not-found',
+  /** The carrier reports this parcel itself, so nobody sets its stage (422). */
+  NOT_MANUAL_CARRIER: 'tracking.not-manual-carrier',
+  /** Delivered or returned: nothing moves it again (409). */
+  PARCEL_FINISHED: 'tracking.parcel-finished',
+  /** The dispatch has not finished yet (409); ask again. */
+  PARCEL_BUSY: 'tracking.parcel-busy',
 } as const;
 
 /** One tab's count, capped like the order tabs. */
@@ -115,3 +121,8 @@ export interface ParcelNote {
   readonly driverPhone: string | null;
   readonly occurredAt: string;
 }
+
+/** The body of the manual update: every stage but the two final ones, which have their own routes. */
+export const parcelStatusBodySchema = z.strictObject({
+  trackingStatus: z.enum(TRACKING_STATUSES).exclude(['delivered', 'returned']),
+});

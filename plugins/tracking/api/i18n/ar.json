@@ -1,6 +1,9 @@
 {
   "error": {
     "tracking-invalid-input": "بعض المعلومات غير صحيحة.",
-    "tracking-parcel-not-found": "الشحنة غير موجودة."
+    "tracking-parcel-not-found": "الشحنة غير موجودة.",
+    "tracking-not-manual-carrier": "شركة التوصيل هذه تُبلغ بحالة الطرد بنفسها.",
+    "tracking-parcel-finished": "هذه الشحنة سُلّمت أو أُرجعت بالفعل.",
+    "tracking-parcel-busy": "ما زالت هذه الشحنة قيد الإرسال إلى شركة التوصيل. أعيدوا المحاولة بعد قليل."
   }
 }
