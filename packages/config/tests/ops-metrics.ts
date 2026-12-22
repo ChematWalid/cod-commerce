@@ -17,6 +17,7 @@ export type MetricSource =
   | 'order-intake'
   | 'spam'
   | 'order-ops'
+  | 'order-db-conflict'
   | 'distribution'
   | 'customers'
   | 'platform-webhooks'
@@ -87,6 +88,8 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'order-ops', name: 'order_ops_restores_refused_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_pre_confirm_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_action_duration_seconds', unit: 's', kind: 'histogram' },
+  // Counted by order-intake and order-ops alike (packages/shared/src/orders/lock-conflict.ts, issue 607).
+  { source: 'order-db-conflict', name: 'order_db_conflict_total', unit: '', kind: 'counter' },
   // The spam signals on the platform meter (plugins/spam/domain/constants.ts `SPAM_METRICS`, issue 507).
   { source: 'spam', name: 'spam_gate_decisions_total', unit: '', kind: 'counter' },
   { source: 'spam', name: 'spam_hold_reasons_total', unit: '', kind: 'counter' },

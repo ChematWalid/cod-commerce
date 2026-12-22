@@ -69,6 +69,12 @@ export const INTAKE_SUBMIT_METRICS = {
   duration: 'order_intake_duration_seconds',
 } as const;
 
+/** Times an intake transaction runs at most when Postgres aborts it on a lock conflict (D5118). */
+export const INTAKE_TRANSACTION_MAX_TRIES = 3;
+
+/** The wait before a second try, in ms, doubled by up to 100 % jitter and grown with each try: 25-50, then 50-100. */
+export const INTAKE_RETRY_BASE_DELAY_MS = 25;
+
 /** The submit span of the platform tracer. */
 export const INTAKE_SUBMIT_SPAN = 'order_intake.submit';
 

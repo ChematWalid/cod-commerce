@@ -253,7 +253,9 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
   });
 
   it.each([
+    ['order-db-conflict', 'packages/shared/src/orders/lock-conflict.ts'],
     ['spam', 'plugins/spam/domain/constants.ts'],
+    ['distribution', 'plugins/distribution/domain/constants.ts'],
     ['customers', 'plugins/customers/domain/constants.ts'],
     ['platform-webhooks', 'plugins/platform-webhooks/domain/constants.ts'],
     ['platform-outbox', 'plugins/platform-outbox/domain/constants.ts'],
@@ -269,16 +271,6 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     // Assert
     expect(named.length).toBeGreaterThan(0);
     for (const metric of named) {
-      expect(constants, metric.name).toContain(`'${metric.name}'`);
-    }
-  });
-
-  it('names only distribution metrics the plugin really creates', () => {
-    // Arrange
-    const constants = read('plugins/distribution/domain/constants.ts');
-
-    // Assert
-    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'distribution')) {
       expect(constants, metric.name).toContain(`'${metric.name}'`);
     }
   });
