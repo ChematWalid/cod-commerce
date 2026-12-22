@@ -1,5 +1,6 @@
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
+import { GeoPlugin } from '@cod/plugin-geo';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
@@ -12,10 +13,12 @@ import { Inject, type MiddlewareConsumer, type NestModule, type OnModuleInit } f
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { CarrierAccountsController } from './api/accounts.controller';
 import { CarriersTranslations } from './api/carriers-translations';
+import { DispatchController } from './api/dispatch.controller';
 import { OrderCarrierController } from './api/order-carrier.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './application/adapter-registry';
 import { CarrierCalls } from './application/carrier-calls';
+import { STOCK_AVAILABILITY } from './domain/ports/stock-availability.port';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
 import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
 import { CarrierAccounts } from './infrastructure/carrier-accounts';
@@ -23,6 +26,7 @@ import { CARRIER_CALLS_PROVIDER } from './infrastructure/carrier-calls.providers
 import { CARRIER_PRICE_SYNC_PROVIDER } from './infrastructure/carrier-price-sync.adapter';
 import { CARRIERS_ENTITIES } from './infrastructure/carriers-entities';
 import { DispatchBatchRepository } from './infrastructure/dispatch-batch.repository';
+import { DISPATCH_REQUEST_PROVIDERS } from './infrastructure/dispatch-request.providers';
 import { DISPATCH_WORKER_PROVIDERS } from './infrastructure/dispatch-worker.providers';
 import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
@@ -31,7 +35,7 @@ import { StoreCarrierCheck } from './infrastructure/store-carrier.check';
 import { CarrierWorkerScopes } from './infrastructure/worker-scopes';
 
 /** Every REST controller of carriers. */
-export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrierController];
+export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrierController, DispatchController];
 
 /**
  * Carriers (P5.S1): the delivery companies a business connected and the parcels it handed them (D5100). Tenancy asks it
@@ -50,6 +54,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     TeamPlugin,
     RateLimitPlugin,
     CatalogPlugin,
+    GeoPlugin,
     DeliveryPricingPlugin,
     OrderIntakePlugin,
     OrderOpsPlugin,
@@ -58,6 +63,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   providers: [
     ...CARRIER_ACCOUNT_PROVIDERS,
     ...ORDER_CARRIER_PROVIDERS,
+    ...DISPATCH_REQUEST_PROVIDERS,
     ...DISPATCH_WORKER_PROVIDERS,
     CARRIER_CALLS_PROVIDER,
     CARRIER_PRICE_SYNC_PROVIDER,
@@ -67,7 +73,14 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     CarriersTranslations,
   ],
   controllers: CARRIERS_REST_CONTROLLERS,
-  exports: [CARRIER_ADAPTER_REGISTRAR, CarrierAccounts, CarrierCalls, CarrierWorkerScopes, ParcelRepository],
+  exports: [
+    CARRIER_ADAPTER_REGISTRAR,
+    STOCK_AVAILABILITY,
+    CarrierAccounts,
+    CarrierCalls,
+    CarrierWorkerScopes,
+    ParcelRepository,
+  ],
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

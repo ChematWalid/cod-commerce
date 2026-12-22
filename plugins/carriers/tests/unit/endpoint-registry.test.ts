@@ -1,4 +1,4 @@
-import { CARRIER_ROUTES, vendurePermissionName } from '@cod/shared';
+import { CARRIER_ROUTES, DISPATCH_ROUTES, vendurePermissionName } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { declaredRoutes } from '../integration/declared-handlers';
 import { ROUTE_REGISTRY, routeKey } from '../integration/endpoint-registry';
@@ -17,14 +17,15 @@ describe('the carriers endpoint registry', () => {
     expect(entries.sort(byKey)).toEqual([...declaredRoutes()].sort(byKey));
   });
 
-  it('declares the catalogue route before the account id route, so `catalogue` never reads as an id', () => {
+  it.each([
+    [CARRIER_ROUTES.catalogue, CARRIER_ROUTES.account],
+    [DISPATCH_ROUTES.agents, DISPATCH_ROUTES.batch],
+  ])('declares %s before %s, so its last word never reads as an id', (named, byId) => {
     // Act
     const routes = declaredRoutes().map((entry) => entry.key);
 
     // Assert
-    expect(routes).toContain(`GET ${CARRIER_ROUTES.catalogue}`);
-    expect(routes.indexOf(`GET ${CARRIER_ROUTES.catalogue}`)).toBeLessThan(
-      routes.indexOf(`GET ${CARRIER_ROUTES.account}`),
-    );
+    expect(routes).toContain(`GET ${named}`);
+    expect(routes.indexOf(`GET ${named}`)).toBeLessThan(routes.indexOf(`GET ${byId}`));
   });
 });

@@ -17,3 +17,5 @@ export { CarrierAccounts } from './infrastructure/carrier-accounts';
 export { ParcelRepository } from './infrastructure/parcel.repository';
 export type { ParcelPatch, ParcelRecord } from './domain/parcel';
 export { CarrierWorkerScopes } from './infrastructure/worker-scopes';
+// The warehouse (P6.S1) answers whether the goods of a dispatch are there by binding `STOCK_AVAILABILITY`.
+export { STOCK_AVAILABILITY, type StockAvailability, type StockOrder } from './domain/ports/stock-availability.port';

@@ -10,6 +10,7 @@
     "carriers-account-changed": "تغيّر هذا الحساب في الأثناء. أعد التحميل وحاول مجددًا.",
     "carriers-order-not-found": "الطلب غير موجود.",
     "carriers-order-not-confirmed": "أكّد الطلب قبل اختيار شركة التوصيل.",
-    "carriers-order-has-parcel": "هذا الطلب لدى شركة توصيل بالفعل، لذلك لا يمكن تغييرها."
+    "carriers-order-has-parcel": "هذا الطلب لدى شركة توصيل بالفعل، لذلك لا يمكن تغييرها.",
+    "carriers-batch-not-found": "لم يتم العثور على عملية الإرسال هذه."
   }
 }

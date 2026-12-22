@@ -10,6 +10,7 @@
     "carriers-account-changed": "This account changed meanwhile. Reload and try again.",
     "carriers-order-not-found": "Order not found.",
     "carriers-order-not-confirmed": "Confirm the order before choosing its delivery company.",
-    "carriers-order-has-parcel": "This order is already with a delivery company, so it cannot be changed."
+    "carriers-order-has-parcel": "This order is already with a delivery company, so it cannot be changed.",
+    "carriers-batch-not-found": "Dispatch not found."
   }
 }
