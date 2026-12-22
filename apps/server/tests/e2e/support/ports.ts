@@ -55,4 +55,8 @@ export const E2E_PORTS = {
   p4CustomersIsolation: 3089,
   /** P4.S7's customer block (ban refusal across stores, cancel of unshipped orders) and projection ordering. */
   p4CustomersBlock: 3090,
+  /** Malformed request bodies: no part of one in the answer, the log, the error handlers or the spans. */
+  malformedBody: 3091,
+  /** P5.S1's carriers rows: two businesses' accounts, orders, batches and parcels swept over every carriers route. */
+  p5CarriersIsolation: 3093,
 } as const;

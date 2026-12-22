@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { ParcelSettlement } from '../../application/parcel-settlement';
+import type { ParcelPatch, ParcelRecord } from '../../domain/parcel';
+import type { OrderFulfilments } from '../../domain/ports/dispatch-job.port';
+import { SCOPE } from './accounts-world';
+
+const NOW = new Date('2026-12-22T10:00:00Z');
+const PARCEL = {
+  id: '5',
+  codOrderId: '1001',
+  storeId: '11',
+  state: 'dispatching',
+  trackingNumber: null,
+  fulfilmentId: '70',
+  claimedUntil: null,
+  callStartedAt: null,
+} as unknown as ParcelRecord;
+
+type Opening = Awaited<ReturnType<OrderFulfilments['open']>>;
+
+/** A settlement of {@link PARCEL}, changed by `row`, whose order answers `opening`; `steps` is what it did. */
+function settlementOf(opening: Opening, row: Partial<ParcelRecord> = {}) {
+  const parcel = { ...PARCEL, ...row };
+  const steps: string[] = [];
+  const patches: ParcelPatch[] = [];
+  const step = (name: string): Promise<void> => (steps.push(name), Promise.resolve());
+  const settlement = new ParcelSettlement({
+    transactions: { run: (scope, work) => work(scope) },
+    parcels: {
+      find: () => Promise.resolve(parcel),
+      lock: () => Promise.resolve(parcel),
+      update: (_scope, _id, patch) => (patches.push(patch), Promise.resolve()),
+      updateHeld: () => Promise.resolve(true),
+      accept: () => Promise.resolve('saved'),
+    },
+    fulfilments: {
+      lock: () => step('lock'),
+      open: () => Promise.resolve(opening),
+      ship: (_scope, { fulfilmentId }) => step(`ship ${fulfilmentId}`),
+      release: (_scope, { fulfilmentId }) => step(`release ${fulfilmentId}`),
+    },
+    announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
+    now: () => NOW,
+  });
+  return { settlement, steps, patches };
+}
+
+const PARTLY = { kind: 'refused', reason: 'partlyFulfilled' } as const;
+
+describe('ParcelSettlement', () => {
+  it('gives back the fulfilment it had opened when a later claim is refused', async () => {
+    // Arrange
+    const { settlement, steps, patches } = settlementOf(PARTLY);
+
+    // Act
+    const claiming = await settlement.claim(SCOPE, '5');
+
+    // Assert
+    expect(claiming).toMatchObject({ kind: 'refused', reason: 'partlyFulfilled' });
+    expect(steps).toEqual(['lock', 'release 70']);
+    expect(patches).toMatchObject([{ state: 'failed', reason: 'partlyFulfilled' }]);
+  });
+
+  it('has nothing to give back when the first claim is refused', async () => {
+    // Arrange
+    const { settlement, steps } = settlementOf(PARTLY, { fulfilmentId: null });
+
+    // Act
+    await settlement.claim(SCOPE, '5');
+
+    // Assert
+    expect(steps).toEqual(['lock']);
+  });
+
+  it('ships under the fulfilment that is live now, when its own was cancelled by hand', async () => {
+    // Arrange
+    const { settlement, steps, patches } = settlementOf(
+      { kind: 'opened', fulfilmentId: '71' },
+      { trackingNumber: 'T-1' },
+    );
+
+    // Act
+    await settlement.ship(SCOPE, '5');
+
+    // Assert
+    expect(steps).toEqual(['lock', 'ship 71', 'announce']);
+    expect(patches).toMatchObject([{ state: 'dispatched', fulfilmentId: '71' }]);
+  });
+
+  it('still ends an accepted parcel whose order opens nothing any more', async () => {
+    // Arrange
+    const { settlement, steps, patches } = settlementOf(PARTLY, { trackingNumber: 'T-1' });
+
+    // Act
+    await settlement.ship(SCOPE, '5');
+
+    // Assert
+    expect(steps).toEqual(['lock', 'ship 70', 'announce']);
+    expect(patches).toMatchObject([{ state: 'dispatched', fulfilmentId: '70' }]);
+  });
+});

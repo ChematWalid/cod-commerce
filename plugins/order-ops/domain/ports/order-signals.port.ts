@@ -59,4 +59,6 @@ export interface OrderMoveSignals extends SpanRunner {
   restoreRefused(reason: string): void;
   preConfirmed(checkId: string, result: PreConfirmSignalResult): void;
   actionEnded(action: string, ok: boolean, seconds: number): void;
+  /** Postgres rolled an action back on a lock conflict of SQLSTATE `code`, answered as the move conflict (#607). */
+  dbConflicted(code: string): void;
 }

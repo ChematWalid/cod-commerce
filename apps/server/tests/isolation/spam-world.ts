@@ -133,16 +133,16 @@ export function spamSuite(suite: string, port: number): SpamSuite {
  * superadmin and linked to the business (as `createMember` does); answers the signed-in session.
  */
 export async function storeLimitedMember(
-  spam: SpamSuite,
-  business: SpamBusiness,
-  store: IntakeBusiness,
+  spam: Pick<SpamSuite, 'http' | 'sql'>,
+  business: Pick<SpamBusiness, 'businessId'>,
+  store: { readonly label: string; readonly channelToken: string },
   grants: readonly PermissionKey[],
 ): Promise<Caller> {
   const env = e2eEnv({ env: ENV });
   const superadmin = await spam.http.login('superadmin', env.SUPERADMIN_USERNAME, env.SUPERADMIN_PASSWORD);
   const code = `m-${randomBytes(4).toString('hex')}`;
   const channel = fieldOf(
-    await spam.http.graphql(superadmin, STOCK_ACTIVE_CHANNEL, {}, channelOf(store)),
+    await spam.http.graphql(superadmin, STOCK_ACTIVE_CHANNEL, {}, { label: store.label, token: store.channelToken }),
     'activeChannel',
   ) as { id: string };
   const permissions = grants.map(vendurePermissionName);

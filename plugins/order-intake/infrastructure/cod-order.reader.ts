@@ -37,6 +37,8 @@ export interface CodOrderView {
   readonly createdAt: Date;
   readonly customStatusId: string | null;
   readonly cancelReasonId: string | null;
+  /** The account chosen to carry the order; it may no longer exist. */
+  readonly carrierAccountId: string | null;
   readonly scheduledAt: Date | null;
   readonly confirmedAt: Date | null;
   readonly items: readonly CodOrderLineView[];
@@ -135,6 +137,7 @@ export class CodOrderReader {
       createdAt: row.createdAt,
       customStatusId: row.customStatusId,
       cancelReasonId: row.cancelReasonId,
+      carrierAccountId: row.carrierAccountId,
       scheduledAt: row.scheduledAt,
       confirmedAt: row.confirmedAt,
       items: lines.map(lineOf),

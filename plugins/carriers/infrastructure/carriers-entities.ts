@@ -1,0 +1,6 @@
+import { CarrierAccountEntity } from './carrier-account.entity';
+import { DispatchBatchEntity } from './dispatch-batch.entity';
+import { ParcelEntity } from './parcel.entity';
+
+/** Every table carriers owns; the plugin registers exactly these. */
+export const CARRIERS_ENTITIES = [CarrierAccountEntity, DispatchBatchEntity, ParcelEntity];

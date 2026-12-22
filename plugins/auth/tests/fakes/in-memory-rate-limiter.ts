@@ -3,6 +3,7 @@ import {
   RATE_LIMIT_POLICIES,
   type RateLimitDecision,
   RateLimiter,
+  type RateLimitPolicy,
   type RateLimitPolicyName,
 } from '@cod/plugin-rate-limit';
 
@@ -20,9 +21,8 @@ export class InMemoryRateLimiter extends RateLimiter {
   private readonly tokens = new Map<string, number>();
   private readonly locked = new Set<string>();
 
-  consume(policy: RateLimitPolicyName, key: string): Promise<RateLimitDecision> {
-    const id = `${policy}:${key}`;
-    const left = this.tokensOf(policy, id);
+  consumeRule(rule: RateLimitPolicy, id: string): Promise<RateLimitDecision> {
+    const left = this.tokens.get(id) ?? rule.capacity;
     if (left < 1) {
       return Promise.resolve({ allowed: false, retryAfterSeconds: RETRY_AFTER_SECONDS, exhausted: true });
     }

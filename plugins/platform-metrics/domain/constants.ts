@@ -14,6 +14,7 @@ export const METRIC_NAMES = {
   queueOldestWaitingAge: 'queue_oldest_waiting_age_seconds',
   intakeSpoolLength: 'intake_spool_length',
   intakeSpoolDeadLetterLength: 'intake_spool_dead_letter_length',
+  dispatchOldestAge: 'dispatch_oldest_dispatching_seconds',
 } as const;
 
 /** One of the {@link METRIC_NAMES}. */

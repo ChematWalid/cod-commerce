@@ -38,6 +38,9 @@ export const rowsOf = (answer: RestAnswer): Record<string, unknown>[] => answer.
 export interface RbacModules {
   readonly plugins: NonNullable<VendureConfig['plugins']>;
   readonly partitionedSchemas: readonly PartitionedTableSchema[];
+  /** Plugins that import order-ops, registered after it, and the client address header their sign-ins need. */
+  readonly after?: NonNullable<VendureConfig['plugins']>;
+  readonly clientIpHeader?: string;
 }
 
 /**

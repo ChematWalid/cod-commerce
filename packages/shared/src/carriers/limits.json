@@ -1,0 +1,12 @@
+{
+  "dispatchOrders": 100,
+  "accountNameMax": 60,
+  "fieldKeyMax": 40,
+  "fieldValueMax": 500,
+  "fields": 20,
+  "weightKgMax": 1000,
+  "detailMax": 200,
+  "carrierIdMax": 100,
+  "createGraceSeconds": 120,
+  "credentialChecks": { "capacity": 60, "windowSeconds": 3600 }
+}

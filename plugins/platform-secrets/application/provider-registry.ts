@@ -5,6 +5,8 @@ import { InvalidSecretValueError, ProviderRegistrationError, UnknownProviderErro
 export interface TenantSecretProvider {
   readonly provider: string;
   readonly refPattern: RegExp;
+  /** The feature manages these secrets itself: the generic Admin API refuses to set, list or delete them. */
+  readonly internal?: true;
 }
 
 /**
@@ -13,6 +15,7 @@ export interface TenantSecretProvider {
  */
 export class TenantSecretProviderRegistry {
   private readonly providers = new Map<string, RegExp>();
+  private readonly internal = new Set<string>();
 
   /**
    * @throws {ProviderRegistrationError} for a name that is not kebab-case within 40 characters, or a name already registered.
@@ -29,6 +32,12 @@ export class TenantSecretProviderRegistry {
       provider.provider,
       new RegExp(provider.refPattern.source, provider.refPattern.flags.replace(/[gy]/g, '')),
     );
+    if (provider.internal === true) this.internal.add(provider.provider);
+  }
+
+  /** Whether `provider`'s secrets are kept out of the generic Admin API. */
+  isInternal(provider: string): boolean {
+    return this.internal.has(provider);
   }
 
   /**

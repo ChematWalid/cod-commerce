@@ -470,3 +470,23 @@ msgstr "Not set"
 #. js-lingui-explicit-id
 msgid "shell.store.create.recheck"
 msgstr "Check again"
+
+#. js-lingui-explicit-id
+msgid "shell.settings.store.carrier"
+msgstr "Default carrier"
+
+#. js-lingui-explicit-id
+msgid "shell.settings.store.carrier-hint"
+msgstr "New orders of this store start with this delivery agent."
+
+#. js-lingui-explicit-id
+msgid "shell.settings.store.carrier-none"
+msgstr "No default carrier"
+
+#. js-lingui-explicit-id
+msgid "shell.settings.store.carrier-loading"
+msgstr "Loading…"
+
+#. js-lingui-explicit-id
+msgid "shell.settings.store.carrier-failed"
+msgstr "Could not load the delivery agents. Reload the page."

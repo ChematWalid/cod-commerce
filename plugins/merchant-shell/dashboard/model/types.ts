@@ -54,4 +54,15 @@ export interface StoreRecord {
   readonly showAddressField: boolean;
   readonly soldOutBehavior: SoldOutBehavior;
   readonly defaultDeliveryFeeGroupId: string | null;
+  readonly defaultCarrierId: string | null;
+}
+
+/**
+ * The store a query answers for: its id goes in the key, its channel token is what the answer must be fetched with.
+ * A store switch refetches the mounted queries with the new token while they are still keyed by the old store, so an
+ * answer fetched with another token is dropped ({@link fetchForStore}) instead of cached under this store.
+ */
+export interface StoreScope {
+  readonly storeId: string;
+  readonly channelToken: string;
 }

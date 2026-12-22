@@ -205,6 +205,7 @@ export class PlatformStoreLookup extends BusinessStoreDirectory implements Platf
       .addSelect('store.subdomain', 'subdomain')
       .addSelect('store.showAddressField', 'showAddressField')
       .addSelect('store.soldOutBehavior', 'soldOutBehavior')
+      .addSelect('store.defaultCarrierId', 'defaultCarrierId')
       .addSelect('asset.preview', 'logo')
       .where('store.status = :storeStatus', { storeStatus: 'active' })
       .andWhere('business.status = :businessStatus', { businessStatus: 'active' });

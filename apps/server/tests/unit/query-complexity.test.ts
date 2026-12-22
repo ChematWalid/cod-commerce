@@ -10,7 +10,7 @@ import {
 import { defaultVendureComplexityEstimator } from '@vendure/harden-plugin';
 import gql from 'graphql-tag';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { HARDEN_MAX_QUERY_COMPLEXITY } from '../../src/config/plugins.config';
+import { HARDEN_MAX_QUERY_COMPLEXITY } from '../../src/config/api-hardening.config';
 
 type Schema = Parameters<typeof buildSchemaFromVendureConfig>[0];
 type Document = ReturnType<typeof gql>;

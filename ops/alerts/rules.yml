@@ -535,3 +535,28 @@ groups:
         annotations:
           summary: More than 20 orders were flagged in an hour after their last hand-over
           description: Orders nobody works are piling up for managers. Check the reclaim panels and docs/ops/runbook.md "Order distribution".
+
+  - name: cod-delivery
+    rules:
+      # Only failures that are the carrier's or the platform's: a wrong phone, an unknown town, no stock or an order
+      # that is not confirmed is the merchant's data. A new reason counts only once it is added here. At least 5
+      # parcels in the window, so one refused parcel of a quiet system is not a ratio of 100 %.
+      - alert: DispatchFailureRatioHigh
+        expr: |
+          sum by (carrier_system) (rate(dispatch_attempts_total{result="failed", reason=~"carrierUnavailable|carrierNoAnswer|carrierRateLimited|carrierRejected"}[15m]))
+            / sum by (carrier_system) (rate(dispatch_attempts_total[15m])) > 0.2
+          and sum by (carrier_system) (increase(dispatch_attempts_total[15m])) >= 5
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: More than 20 % of dispatches to a carrier system have failed for 15 minutes
+          description: The carrier is down, slow, rate limiting or refusing. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
+      - alert: DispatchStuck
+        expr: max(dispatch_oldest_dispatching_seconds) > 600
+        for: 1m
+        labels:
+          severity: notify
+        annotations:
+          summary: A parcel has been dispatching for more than 10 minutes
+          description: The dispatch queue or a ship is not finishing. See docs/ops/runbook.md "Carriers and dispatch".

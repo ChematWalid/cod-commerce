@@ -1,0 +1,22 @@
+// The public entry of carriers (P5.S1). The server registers the plugin; a carrier plugin (P5.S4 to S7) imports it and
+// registers its adapter through `CARRIER_ADAPTER_REGISTRAR`; tracking (P5.S2) finds accounts through `CarrierAccounts` and calls carriers
+// through `CarrierCalls`.
+export { CarriersPlugin } from './carriers.plugin';
+export { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './application/adapter-registry';
+export type { CarrierAccountRef } from './infrastructure/carrier-account-directory';
+export {
+  type CarrierCallFailure,
+  type CarrierCallResult,
+  CarrierCalls,
+  type CarrierWork,
+} from './application/carrier-calls';
+export type { CarrierCallAccount } from './domain/ports/carrier-call.port';
+export { CarrierAccounts } from './infrastructure/carrier-accounts';
+// Tracking (P5.S2) reads and writes parcels through `ParcelRepository`, in its own scope and transaction, and runs its
+// jobs in a scope from `CarrierWorkerScopes`.
+export { ParcelRepository } from './infrastructure/parcel.repository';
+export type { ParcelPatch, ParcelRecord } from './domain/parcel';
+export { CarrierWorkerScopes } from './infrastructure/worker-scopes';
+// The warehouse (P6.S1) answers whether the goods of a dispatch are there by binding `STOCK_AVAILABILITY`.
+export { STOCK_AVAILABILITY, type StockAvailability, type StockOrder } from './domain/ports/stock-availability.port';
+export { ownStep, OwnStepError } from './application/own-step';

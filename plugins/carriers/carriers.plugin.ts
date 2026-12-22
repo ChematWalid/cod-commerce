@@ -1,0 +1,112 @@
+import { CatalogPlugin } from '@cod/plugin-catalog';
+import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
+import { GeoPlugin } from '@cod/plugin-geo';
+import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { OrderOpsPlugin } from '@cod/plugin-order-ops';
+import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
+import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
+import { PlatformSecretsPlugin, TenantSecretProviderRegistry } from '@cod/plugin-platform-secrets';
+import { RateLimitPlugin } from '@cod/plugin-rate-limit';
+import { TeamPlugin } from '@cod/plugin-team';
+import { TenancyPlugin } from '@cod/plugin-tenancy';
+import { Inject, type MiddlewareConsumer, type NestModule, type OnModuleInit } from '@nestjs/common';
+import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { CarrierAccountsController } from './api/accounts.controller';
+import { CredentialThrottle } from './api/credential-throttle';
+import { CarriersTranslations } from './api/carriers-translations';
+import { DispatchController } from './api/dispatch.controller';
+import { OrderCarrierController } from './api/order-carrier.controller';
+import { RestI18nMiddleware } from './api/rest-i18n.middleware';
+import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './application/adapter-registry';
+import { CarrierCalls } from './application/carrier-calls';
+import { STOCK_AVAILABILITY } from './domain/ports/stock-availability.port';
+import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
+import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
+import { CarrierAccounts } from './infrastructure/carrier-accounts';
+import { CARRIER_CALLS_PROVIDER } from './infrastructure/carrier-calls.providers';
+import { CARRIER_PRICE_SYNC_PROVIDER } from './infrastructure/carrier-price-sync.adapter';
+import { CARRIERS_ENTITIES } from './infrastructure/carriers-entities';
+import { DispatchBatchRepository } from './infrastructure/dispatch-batch.repository';
+import { DISPATCH_REQUEST_PROVIDERS } from './infrastructure/dispatch-request.providers';
+import { DISPATCH_WORKER_PROVIDERS } from './infrastructure/dispatch-worker.providers';
+import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
+import { ParcelRepository } from './infrastructure/parcel.repository';
+import { PRIVATE_COURIER } from './infrastructure/private-courier/private-courier.adapter';
+import { StoreCarrierCheck } from './infrastructure/store-carrier.check';
+import { CarrierWorkerScopes } from './infrastructure/worker-scopes';
+
+/** Every REST controller of carriers. */
+export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrierController, DispatchController];
+
+/**
+ * Carriers (P5.S1): the delivery companies a business connected and the parcels it handed them (D5100). Tenancy asks it
+ * whether a store may default to an account, and delivery-pricing for a carrier's prices (D5116); it sets an order's
+ * carrier within order-ops' reach on intake's `cod_order` (D5119), and dispatches orders through it: a request opens
+ * parcels, one job each on the `dispatch` queue calls the carrier and ships (D5109 to D5113). Carrier plugins import it and register their adapters
+ * in `onModuleInit` (D5101). This module only wires the layers.
+ */
+@VendurePlugin({
+  imports: [
+    PluginCommonModule,
+    TenancyPlugin,
+    PlatformJobsPlugin,
+    PlatformOutboxPlugin,
+    PlatformSecretsPlugin,
+    TeamPlugin,
+    RateLimitPlugin,
+    CatalogPlugin,
+    GeoPlugin,
+    DeliveryPricingPlugin,
+    OrderIntakePlugin,
+    OrderOpsPlugin,
+  ],
+  entities: CARRIERS_ENTITIES,
+  providers: [
+    ...CARRIER_ACCOUNT_PROVIDERS,
+    ...ORDER_CARRIER_PROVIDERS,
+    ...DISPATCH_REQUEST_PROVIDERS,
+    ...DISPATCH_WORKER_PROVIDERS,
+    CARRIER_CALLS_PROVIDER,
+    CARRIER_PRICE_SYNC_PROVIDER,
+    StoreCarrierCheck,
+    DispatchBatchRepository,
+    ParcelRepository,
+    CarriersTranslations,
+    CredentialThrottle,
+  ],
+  controllers: CARRIERS_REST_CONTROLLERS,
+  exports: [
+    CARRIER_ADAPTER_REGISTRAR,
+    STOCK_AVAILABILITY,
+    CarrierAccounts,
+    CarrierCalls,
+    CarrierWorkerScopes,
+    ParcelRepository,
+  ],
+  dashboard: './dashboard/index.tsx',
+  compatibility: '^3.8.0',
+})
+export class CarriersPlugin implements NestModule, OnModuleInit {
+  constructor(
+    @Inject(TenantSecretProviderRegistry) private readonly secretProviders: TenantSecretProviderRegistry,
+    @Inject(CARRIER_ADAPTER_REGISTRAR) private readonly adapters: CarrierAdapterRegistrar,
+  ) {}
+
+  /**
+   * Carrier credentials are `internal`: only the account routes reach them, behind their own permissions (M7). The
+   * private courier is the one adapter that needs no plugin of its own.
+   */
+  onModuleInit(): void {
+    this.secretProviders.register({
+      provider: CARRIER_SECRET_PROVIDER,
+      refPattern: CARRIER_SECRET_REF_PATTERN,
+      internal: true,
+    });
+    this.adapters.register(PRIVATE_COURIER);
+  }
+
+  /** REST refusals are translated, like GraphQL ones. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RestI18nMiddleware).forRoutes(...CARRIERS_REST_CONTROLLERS);
+  }
+}

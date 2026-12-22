@@ -9,7 +9,7 @@ import type { StoreScope } from '../domain/store-scope';
 import type { FeeGroupPorts } from './fee-group-ports';
 
 /**
- * The group's settings from a parsed input. Until P5.S1 no carrier exists, so any carrier id is refused as not found
+ * The group's settings from a parsed input. Until P5.S4 a group cannot name a carrier: any id is refused as not found
  * (D3109).
  */
 function settingsOf(input: DeliveryFeeGroupInput): FeeGroupSettings {

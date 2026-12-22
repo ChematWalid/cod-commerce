@@ -1,0 +1,156 @@
+Descriptor:
+     -> Name: dispatch_attempts_total
+     -> Description: Parcels settled, by carrier system, result and reason
+     -> Unit: 
+     -> DataType: Sum
+     -> IsMonotonic: true
+     -> AggregationTemporality: Cumulative
+NumberDataPoints #0
+Data point attributes:
+     -> carrier_system: Str(private-courier)
+     -> result: Str(succeeded)
+     -> reason: Str(none)
+StartTimestamp: 2026-12-22 07:03:05.478 +0000 UTC
+Timestamp: 2026-12-22 07:05:01.442 +0000 UTC
+Value: 4.000000
+NumberDataPoints #1
+Data point attributes:
+     -> carrier_system: Str(private-courier)
+     -> result: Str(failed)
+     -> reason: Str(notConfirmed)
+StartTimestamp: 2026-12-22 07:03:08.192 +0000 UTC
+Timestamp: 2026-12-22 07:05:01.442 +0000 UTC
+Value: 2.000000
+
+Descriptor:
+     -> Name: dispatch_preflight_failures_total
+     -> Description: Orders refused before any parcel, by reason
+     -> Unit: 
+     -> DataType: Sum
+     -> IsMonotonic: true
+     -> AggregationTemporality: Cumulative
+NumberDataPoints #0
+Data point attributes:
+     -> reason: Str(notConfirmed)
+StartTimestamp: 2026-12-22 07:03:04.994 +0000 UTC
+Timestamp: 2026-12-22 07:05:01.818 +0000 UTC
+Value: 2.000000
+
+Descriptor:
+     -> Name: carrier_accounts_changed_total
+     -> Description: Carrier accounts changed, by action and system
+     -> Unit: 
+     -> DataType: Sum
+     -> IsMonotonic: true
+     -> AggregationTemporality: Cumulative
+NumberDataPoints #0
+Data point attributes:
+     -> action: Str(connected)
+     -> carrier_system: Str(private-courier)
+StartTimestamp: 2026-12-22 07:03:00.527 +0000 UTC
+Timestamp: 2026-12-22 07:05:01.818 +0000 UTC
+Value: 2.000000
+
+Descriptor:
+     -> Name: dispatch_duration_seconds
+     -> Description: Dispatch asked to parcel settled
+     -> Unit: s
+     -> DataType: Histogram
+     -> AggregationTemporality: Cumulative
+HistogramDataPoints #0
+Data point attributes:
+     -> carrier_system: Str(private-courier)
+StartTimestamp: 2026-12-22 07:03:05.478 +0000 UTC
+Timestamp: 2026-12-22 07:05:01.442 +0000 UTC
+Count: 6
+Sum: 3.691000
+Min: 0.510000
+Max: 0.776000
+ExplicitBounds #0: 1.000000
+ExplicitBounds #1: 2.000000
+ExplicitBounds #2: 5.000000
+ExplicitBounds #3: 10.000000
+ExplicitBounds #4: 30.000000
+ExplicitBounds #5: 60.000000
+ExplicitBounds #6: 120.000000
+ExplicitBounds #7: 300.000000
+ExplicitBounds #8: 600.000000
+ExplicitBounds #9: 1800.000000
+Buckets #0, Count: 6
+Buckets #1, Count: 0
+Buckets #2, Count: 0
+Buckets #3, Count: 0
+Buckets #4, Count: 0
+Buckets #5, Count: 0
+Buckets #6, Count: 0
+Buckets #7, Count: 0
+Buckets #8, Count: 0
+Buckets #9, Count: 0
+Buckets #10, Count: 0
+
+Descriptor:
+     -> Name: dispatch_oldest_dispatching_seconds
+     -> Description: Age of the oldest parcel still dispatching
+     -> Unit: s
+     -> DataType: Gauge
+NumberDataPoints #0
+StartTimestamp: 2026-12-22 07:03:01.442 +0000 UTC
+Timestamp: 2026-12-22 07:05:01.442 +0000 UTC
+Value: 0.000000
+
+Descriptor:
+     -> Name: carrier_call_duration_seconds
+     -> Description: One carrier call, by system and result
+     -> Unit: s
+     -> DataType: Histogram
+     -> AggregationTemporality: Cumulative
+HistogramDataPoints #0
+Data point attributes:
+     -> carrier_system: Str(private-courier)
+     -> result: Str(ok)
+StartTimestamp: 2026-12-22 07:03:05.248 +0000 UTC
+Timestamp: 2026-12-22 07:05:01.442 +0000 UTC
+Count: 4
+Sum: 0.112000
+Min: 0.014000
+Max: 0.045000
+ExplicitBounds #0: 0.100000
+ExplicitBounds #1: 0.250000
+ExplicitBounds #2: 0.500000
+ExplicitBounds #3: 1.000000
+ExplicitBounds #4: 2.500000
+ExplicitBounds #5: 5.000000
+ExplicitBounds #6: 10.000000
+ExplicitBounds #7: 30.000000
+Buckets #0, Count: 4
+Buckets #1, Count: 0
+Buckets #2, Count: 0
+Buckets #3, Count: 0
+Buckets #4, Count: 0
+Buckets #5, Count: 0
+Buckets #6, Count: 0
+Buckets #7, Count: 0
+Buckets #8, Count: 0
+
+Descriptor:
+     -> Name: order_db_conflict_total
+     -> Description: Order transactions Postgres aborted on a lock conflict, by flow and outcome
+     -> Unit: 
+     -> DataType: Sum
+     -> IsMonotonic: true
+     -> AggregationTemporality: Cumulative
+NumberDataPoints #0
+Data point attributes:
+     -> flow: Str(checkout)
+     -> outcome: Str(retried)
+StartTimestamp: 2026-12-22 07:02:08.349 +0000 UTC
+Timestamp: 2026-12-22 07:05:01.818 +0000 UTC
+Value: 0.000000
+NumberDataPoints #1
+Data point attributes:
+     -> flow: Str(checkout)
+     -> outcome: Str(gave_up)
+StartTimestamp: 2026-12-22 07:02:08.349 +0000 UTC
+Timestamp: 2026-12-22 07:05:01.818 +0000 UTC
+Value: 0.000000
+

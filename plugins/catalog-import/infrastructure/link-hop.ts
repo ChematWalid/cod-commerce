@@ -1,8 +1,7 @@
 import { type ClientRequest, type IncomingMessage, request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
-import { isIP, type LookupFunction } from 'node:net';
+import { type VettedUrl, vettedLookup } from '@cod/shared/outbound-guard';
 import { LinkRefusedError, LinkUnreachableError } from '../domain/errors';
-import type { VettedLink } from '../domain/ssrf';
 import { decodePage } from './page-charset';
 
 /** Every address a host name resolves to, each already vetted public (D2214); refusing rejects. */
@@ -33,32 +32,13 @@ const OK_MAX = 299;
 /** A generic client name: nothing about the platform, a store or the merchant (privacy). */
 const USER_AGENT = 'Mozilla/5.0 (compatible; product-link-import/1.0)';
 
-type LookupCallback = Parameters<LookupFunction>[2];
-
-/**
- * The `lookup` of every connection of a hop (D2214): Node calls it for each new socket of a name (an address literal
- * was classified before), so a rebinding name and every redirect hop are vetted again. Any failure is a refusal.
- */
-function vettedLookup(settings: HopSettings): LookupFunction {
-  return (hostname, options, callback: LookupCallback) => {
-    settings.phase('resolving');
-    const refuse = (): void => {
-      callback(new LinkRefusedError(), '', 0);
-    };
-    settings.addresses.addressesOf(hostname).then((addresses) => {
-      const entries = addresses.map((address) => ({ address, family: isIP(address) }));
-      const [first] = entries;
-      if (first === undefined) {
-        refuse();
-        return;
-      }
-      settings.phase('connected');
-      // `all` is how Node's happy-eyeballs connect asks; a plain lookup wants one address.
-      if (options.all === true) (callback as (error: null, all: typeof entries) => void)(null, entries);
-      else callback(null, first.address, first.family);
-    }, refuse);
-  };
-}
+/** The addresses of every connection of a hop, telling the fetch when it leaves DNS. */
+const phasedAddresses = (settings: HopSettings) => async (hostname: string) => {
+  settings.phase('resolving');
+  const addresses = await settings.addresses.addressesOf(hostname);
+  if (addresses.length > 0) settings.phase('connected');
+  return addresses;
+};
 
 /** Reads at most `maxBytes` of a 2xx HTML answer, then stops receiving; decodes it in the page's charset. */
 function readPage(response: IncomingMessage, settings: HopSettings, request: ClientRequest): Promise<HopResult> {
@@ -106,7 +86,7 @@ function answerOf(response: IncomingMessage, settings: HopSettings, request: Cli
  * One GET of a vetted link (D2214): its own socket (`agent: false`, so no proxy agent and no keep-alive reuse), the
  * vetted lookup for a name, `accept-encoding: identity`. A failure answers a fixed error, never the library's.
  */
-export function fetchHop(link: VettedLink, settings: HopSettings): Promise<HopResult> {
+export function fetchHop(link: VettedUrl, settings: HopSettings): Promise<HopResult> {
   return new Promise((resolve, reject) => {
     const send = link.url.protocol === 'https:' ? httpsRequest : httpRequest;
     settings.phase(link.isIpLiteral ? 'connected' : 'resolving');
@@ -117,7 +97,12 @@ export function fetchHop(link: VettedLink, settings: HopSettings): Promise<HopRe
       method: 'GET',
       agent: false,
       headers: { accept: 'text/html', 'accept-encoding': 'identity', 'user-agent': USER_AGENT },
-      ...(link.isIpLiteral ? {} : { lookup: vettedLookup(settings), servername: link.hostname }),
+      ...(link.isIpLiteral
+        ? {}
+        : {
+            lookup: vettedLookup(phasedAddresses(settings), () => new LinkRefusedError()),
+            servername: link.hostname,
+          }),
     });
     settings.track(request);
     request.on('error', (error: Error) => {

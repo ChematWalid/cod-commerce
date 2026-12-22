@@ -38,6 +38,16 @@ export class TenantRepository<T extends TenantEntity> {
     await this.repository(scope).insert({ ...row, businessId: scope.businessId });
   }
 
+  /**
+   * Inserts `rows` under the scope's business in one statement, leaving out those a unique index refuses (`ON CONFLICT
+   * DO NOTHING`), so a lost race never aborts the caller's transaction; read the winners after it.
+   */
+  async insertAbsent(scope: TenantScope, rows: readonly QueryDeepPartialEntity<T>[]): Promise<void> {
+    if (rows.length === 0) return;
+    const values = rows.map((row) => ({ ...row, businessId: scope.businessId }));
+    await this.repository(scope).createQueryBuilder().insert().values(values).orIgnore().execute();
+  }
+
   /** Updates the scope's matching rows and returns how many changed; a row can never move to another business. */
   async update(scope: TenantScope, where: Where<T>, patch: QueryDeepPartialEntity<T>): Promise<number> {
     const result = await this.repository(scope).update(inScope(scope, where), {

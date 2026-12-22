@@ -433,6 +433,60 @@
         }
       ],
       "description": "415 request.json-required (D4981). A steady form or text rate on one route is a cross-site page riding the session cookie; a rise right after a deploy is a client that stopped sending application/json."
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Order lock conflicts per minute by flow and outcome",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (flow, outcome) (rate(order_db_conflict_total[$__rate_interval])) * 60",
+          "legendFormat": "{{flow}} {{outcome}}",
+          "range": true
+        }
+      ],
+      "description": "Deadlocks and serialization failures of order writes (issue 607): retried then succeeded, or answered 409."
     }
   ]
 }

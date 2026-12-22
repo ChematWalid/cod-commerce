@@ -8,7 +8,7 @@ export { TenantGuard } from './api/tenant.guard';
 export { StorefrontStoreGuard } from './api/storefront-store.guard';
 export { StorefrontStoreContexts } from './api/storefront-store-contexts';
 export { StorefrontCtx, StorefrontScoped } from './api/storefront-ctx.decorator';
-export { storefrontStoreOf } from './api/storefront-store-of';
+export { findStorefrontStore, storefrontStoreOf } from './api/storefront-store-of';
 export { StorefrontStoreRefusedError } from './api/storefront-store-refused.filter';
 export type { StorefrontStoreContext } from './domain/storefront-store';
 export {
@@ -34,6 +34,7 @@ export {
   type BusinessSummary,
   type StoreDeliveryLink,
 } from './domain/ports/business-store-directory.port';
+export { StoreCarrierDefaults } from './domain/ports/store-carrier-defaults.port';
 export { StoreDeliveryDefaults } from './domain/ports/store-delivery-defaults.port';
 export { type StoreSettings, StoreSettingsReader } from './domain/ports/store-settings-reader.port';
 export type {

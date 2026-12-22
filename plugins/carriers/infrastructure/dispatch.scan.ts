@@ -1,0 +1,53 @@
+import type { DispatchBacklogSource } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import { TransactionalConnection } from '@vendure/core';
+
+/** A parcel still dispatching that nobody touched for a while. */
+export interface StaleParcel {
+  readonly id: string;
+  readonly businessId: string;
+  readonly attempts: number;
+  /** The carrier gave it a number, so only our own shipping is left. */
+  readonly accepted: boolean;
+  readonly stateAt: Date;
+  readonly nextAttemptAt: Date | null;
+}
+
+/** Which parcels: untouched, and past their next attempt, since `before`. */
+export interface StaleParcelQuery {
+  readonly before: Date;
+  readonly limit: number;
+  readonly after?: { readonly stateAt: Date; readonly id: string } | undefined;
+}
+
+const FROM_THE_START = { stateAt: new Date(0), id: '0' };
+
+const STALE_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId", "attempts", "stateAt", "nextAttemptAt",
+    "trackingNumber" IS NOT NULL AS "accepted"
+  FROM "parcel"
+  WHERE "state" = 'dispatching' AND "stateAt" < $1 AND ("nextAttemptAt" IS NULL OR "nextAttemptAt" < $1)
+    AND ("stateAt", "id") > ($2, $3::bigint)
+  ORDER BY "stateAt", "id"
+  LIMIT $4`;
+
+const OLDEST_SQL = `SELECT min("stateAt") AS "oldest" FROM "parcel" WHERE "state" = 'dispatching'`;
+
+/**
+ * The reconciler's and the gauge's reads of `parcel` across businesses (a `RAW_DATA_ACCESS_FILES` entry): ids, `businessId`, the
+ * call count and times only. Every write after it runs in that business's scope.
+ */
+@Injectable()
+export class DispatchScan implements DispatchBacklogSource {
+  constructor(private readonly connection: TransactionalConnection) {}
+
+  /** For the platform gauge: a time only, on the partial index `parcel_dispatching`. */
+  async oldestDispatchingAt(): Promise<Date | null> {
+    const [row] = await this.connection.rawConnection.query<{ oldest: Date | null }[]>(OLDEST_SQL);
+    return row?.oldest ?? null;
+  }
+
+  /** Oldest first, on the partial index `parcel_dispatching`. */
+  stale({ before, limit, after = FROM_THE_START }: StaleParcelQuery): Promise<StaleParcel[]> {
+    return this.connection.rawConnection.query<StaleParcel[]>(STALE_SQL, [before, after.stateAt, after.id, limit]);
+  }
+}

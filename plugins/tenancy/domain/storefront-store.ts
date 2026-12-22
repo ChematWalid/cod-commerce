@@ -3,9 +3,11 @@ import {
   isPlatformLanguageCode,
   isSnowflake,
   type PlatformLanguageCode,
+  type Snowflake,
   type SoldOutBehavior,
   type StoreId,
   toBusinessId,
+  toSnowflake,
   toStoreId,
 } from '@cod/shared';
 import type { HostStoreRow } from './ports/host-store-lookup.port';
@@ -20,6 +22,8 @@ export interface StorefrontStoreContext {
   readonly channelId: number;
   readonly soldOutBehavior: SoldOutBehavior;
   readonly language: PlatformLanguageCode;
+  /** The carrier account the store dispatches with by default, or null. */
+  readonly defaultCarrierId: Snowflake | null;
 }
 
 /** The store id a signature carried, when it has the form of one; anything else names no store. */
@@ -39,5 +43,6 @@ export function toStorefrontStore(row: HostStoreRow): StorefrontStoreContext | u
     channelId: row.channelId,
     soldOutBehavior: row.soldOutBehavior,
     language: row.language,
+    defaultCarrierId: row.defaultCarrierId === null ? null : toSnowflake(row.defaultCarrierId),
   };
 }

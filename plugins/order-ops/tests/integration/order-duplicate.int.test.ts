@@ -130,6 +130,27 @@ describe('duplicating an order (P4.S1 Task 11, D4110)', () => {
     ]);
   });
 
+  it("gives the copy its source's carrier, which the prefill shows and the client cannot choose", async () => {
+    // Arrange: the store's default changed since the source was placed
+    const source = await kit.place(store());
+    await kit.http().sql('UPDATE cod_order SET "carrierAccountId" = 7001 WHERE id = $1', [source.codOrderId]);
+    await kit.http().sql('UPDATE store SET "defaultCarrierId" = 7002 WHERE id = $1', [store().id]);
+    await kit.http().asOwner(a());
+    const path = `/orders/${source.codOrderId}/duplicate`;
+    const body = bodyOf(kit.variantOf(store()));
+
+    // Act
+    const prefill = await kit.http().rest('GET', `${path}-prefill`);
+    const placed = await kit.http().rest('POST', path, body, keyed());
+    const chosen = await kit.http().rest('POST', path, { ...body, deliveryAgentId: '7003' }, keyed());
+    await kit.http().sql('UPDATE store SET "defaultCarrierId" = NULL WHERE id = $1', [store().id]);
+
+    // Assert
+    expect(fieldsOf(prefill)).toMatchObject({ deliveryAgentId: '7001' });
+    expect(await kit.rowOf(fieldsOf(placed)['id'] as string)).toMatchObject({ carrierAccountId: '7001' });
+    expect([chosen.status, codeOf(chosen)]).toEqual([400, 'order-ops.invalid-input']);
+  });
+
   it('refuses client prices and totals, a variant of another business, and a cart beyond the stock, placing nothing', async () => {
     // Arrange
     const source = await kit.place(store());

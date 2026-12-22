@@ -1,0 +1,193 @@
+import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
+import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
+import { TransactionalConnection } from '@vendure/core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CodOrderDispatchReader } from '../../infrastructure/cod-order-dispatch.reader';
+import { projectionKit, storesOf } from './cod-order-projection-kit';
+import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
+import { aVariant } from './order-mechanics-kit';
+
+const BOOT_TIMEOUT_MS = 120_000;
+const SNOWFLAKE_WORKER_ID = 949;
+
+/** What carriers read of an order to dispatch it (P5.S1, #509), as a worker: on no store's channel. */
+describe('cod order dispatch reader', () => {
+  const { server, adminClient } = orderIntakeTestEnvironment(SNOWFLAKE_WORKER_ID, 'test-cod-order-dispatch-reader');
+  let fixtures: TwoBusinesses;
+  let kit: ReturnType<typeof projectionKit>;
+  const reader = (): CodOrderDispatchReader => server.app.get(CodOrderDispatchReader);
+
+  /** Points the seeded order's one line at `variantId`. */
+  const setVariant = (codOrderId: string, variantId: string, productId: string | null = '3') =>
+    kit.sql('UPDATE cod_order_item SET "variantId" = $2, "productId" = $3 WHERE "codOrderId" = $1', [
+      codOrderId,
+      variantId,
+      productId,
+    ]);
+
+  /** The statements `work` sent that read `table`. */
+  const readsOf = async (table: string, work: () => Promise<unknown>): Promise<number> => {
+    const { logger } = server.app.get(TransactionalConnection).rawConnection;
+    const original = logger.logQuery.bind(logger);
+    let reads = 0;
+    logger.logQuery = (query, parameters, runner) => {
+      if (query.includes(`FROM "${table}"`)) reads += 1;
+      original(query, parameters, runner);
+    };
+    await work().finally(() => {
+      logger.logQuery = original;
+    });
+    return reads;
+  };
+
+  beforeAll(async () => {
+    await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
+    fixtures = await createTwoBusinesses(adminClient);
+    kit = projectionKit(server.app, 40_000);
+  }, BOOT_TIMEOUT_MS);
+
+  afterAll(async () => {
+    await server.destroy();
+  });
+
+  it('reads the buyer, the money and the named lines of an order', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const order = await kit.seedOrder(a, a.stores[1], { status: 'Confirmed', deliveryType: 'stopdesk', total: 9_600 });
+    const variantId = await aVariant(server.app, a.stores[1], 'Blue scarf', 4_550);
+    await setVariant(order.id, variantId);
+    await kit.sql(
+      `UPDATE cod_order SET "orderNumber" = '#00000007', address = '3 rue Didouche', "buyerNote" = 'Call first',
+         "carrierAccountId" = 88, "assigneeId" = 42 WHERE id = $1`,
+      [order.id],
+    );
+
+    // Act
+    const found = await reader().findForDispatch(await kit.scopeOf(a), storesOf(a), [order.id]);
+
+    // Assert
+    expect(found).toEqual([
+      {
+        id: order.id,
+        orderId: order.orderId,
+        storeId: a.stores[1].id,
+        orderNumber: '#00000007',
+        status: 'Confirmed',
+        carrierAccountId: '88',
+        assigneeId: '42',
+        buyerNote: 'Call first',
+        recipient: {
+          name: 'Buyer',
+          phoneE164: '+213555000001',
+          wilayaCode: '16',
+          communeOns: 1601,
+          address: '3 rue Didouche',
+        },
+        deliveryType: 'desk',
+        collect: 9_600,
+        items: [{ variantId, productId: '3', label: 'Blue scarf', quantity: 2 }],
+      },
+    ]);
+  });
+
+  it('reads the orders and their lines once each, however many are asked', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const ids: string[] = [];
+    for (const store of [a.stores[0], a.stores[1], a.stores[0], a.stores[0]]) {
+      ids.push((await kit.seedOrder(a, store)).id);
+    }
+    const scope = await kit.scopeOf(a);
+    const read = () => reader().findForDispatch(scope, storesOf(a), ids);
+
+    // Act
+    const found = await read();
+    const reads = [await readsOf('cod_order', read), await readsOf('cod_order_item', read)];
+
+    // Assert
+    expect(found.map((order) => order.id)).toEqual(ids);
+    expect(found.every((order) => order.items.length === 1 && order.deliveryType === 'home')).toBe(true);
+    expect(reads).toEqual([1, 1]);
+  });
+
+  it('locks the orders for the rest of the transaction when asked, and only then', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const order = await kit.seedOrder(a, a.stores[0]);
+    const other = server.app.get(TransactionalConnection).rawConnection.createQueryRunner();
+    const locksIn = async (lock: boolean): Promise<boolean> => {
+      const { ctx, businessId } = await kit.scopeOf(a);
+      return server.app.get(TenantTransaction).run(ctx, { businessId }, async (tx) => {
+        await reader().findForDispatch(new RequestTenantScope(tx, businessId), storesOf(a), [order.id], { lock });
+        const sql = 'SELECT id FROM cod_order WHERE id = $1 FOR UPDATE SKIP LOCKED';
+        const free = (await other.query(sql, [order.id])) as unknown[];
+        return free.length === 0;
+      });
+    };
+
+    // Act
+    const held = [await locksIn(true), await locksIn(false)];
+    await other.release();
+
+    // Assert
+    expect(held).toEqual([true, false]);
+  });
+
+  it('says where orders are and whose, within the business and the stores given', async () => {
+    // Arrange
+    const { a, b } = fixtures;
+    const [own, hidden, foreign] = [
+      await kit.seedOrder(a, a.stores[0]),
+      await kit.seedOrder(a, a.stores[1]),
+      await kit.seedOrder(b, b.stores[0]),
+    ];
+    await kit.sql('UPDATE cod_order SET "assigneeId" = 42 WHERE id = $1', [own.id]);
+    const ids = [own.id, hidden.id, foreign.id];
+
+    // Act
+    const places = await reader().placesOf(await kit.scopeOf(a), [a.stores[0].id, b.stores[0].id], ids);
+
+    // Assert
+    expect(places).toEqual([{ id: own.id, storeId: a.stores[0].id, assigneeId: '42' }]);
+  });
+
+  it("reads nothing of another business's or an unreachable store's order", async () => {
+    // Arrange
+    const { a, b } = fixtures;
+    const foreign = await kit.seedOrder(b, b.stores[0]);
+    const hidden = await kit.seedOrder(a, a.stores[1]);
+    const scope = await kit.scopeOf(a);
+
+    // Act
+    const crossed = await reader().findForDispatch(scope, storesOf(a, b), [foreign.id, '999999']);
+    const unreached = await reader().findForDispatch(scope, [a.stores[0].id], [hidden.id]);
+    const noStores = await reader().findForDispatch(scope, [], [hidden.id]);
+
+    // Assert
+    expect([crossed, unreached, noStores]).toEqual([[], [], []]);
+  });
+
+  it("never names another business's variant, and names one of its own that was deleted since", async () => {
+    // Arrange
+    const { a, b } = fixtures;
+    const store = a.stores[0];
+    const [crossed, gone] = [await kit.seedOrder(a, store), await kit.seedOrder(a, store)];
+    const foreignVariant = await aVariant(server.app, b.stores[0], 'Foreign secret', 100);
+    const deletedVariant = await aVariant(server.app, store, 'Old kaftan', 100);
+    await setVariant(crossed.id, foreignVariant, null);
+    await setVariant(gone.id, deletedVariant, null);
+    await kit.sql('UPDATE product_variant SET "deletedAt" = now() WHERE id = $1', [deletedVariant]);
+    const [variant] = await kit.sql<{ productId: number }>('SELECT "productId" FROM product_variant WHERE id = $1', [
+      deletedVariant,
+    ]);
+
+    // Act
+    const found = await reader().findForDispatch(await kit.scopeOf(a), storesOf(a), [crossed.id, gone.id]);
+
+    // Assert
+    expect(found.flatMap((order) => order.items)).toEqual([
+      { variantId: foreignVariant, productId: null, label: null, quantity: 2 },
+      { variantId: deletedVariant, productId: String(variant?.productId), label: 'Old kaftan', quantity: 2 },
+    ]);
+  });
+});

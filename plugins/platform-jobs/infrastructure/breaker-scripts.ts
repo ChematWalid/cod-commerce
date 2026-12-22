@@ -76,3 +76,15 @@ end
 redis.call('DEL', KEYS[1], KEYS[2])
 return 1
 `;
+
+/**
+ * Gives up a probe that learnt nothing of the provider, so the next caller probes at once; the breaker stays as it is.
+ * KEYS[1] the breaker record; ARGV[1] the probe token. Returns 1 when the probe was still that one.
+ */
+export const BREAKER_PROBE_RELEASE_SCRIPT = `
+if redis.call('HGET', KEYS[1], 'probeToken') ~= ARGV[1] then
+  return 0
+end
+redis.call('HDEL', KEYS[1], 'probeUntil', 'probeToken')
+return 1
+`;

@@ -1,5 +1,5 @@
-import { lookup } from 'node:dns/promises';
 import type { ClientRequest } from 'node:http';
+import { SYSTEM_RESOLVER } from '@cod/shared/outbound-guard';
 import type { LinkScraper, ScrapedProduct } from '../application/ports/link-scraper.port';
 import { LINK_FETCH_TIMEOUT_MS, LINK_MAX_BYTES, LINK_MAX_REDIRECTS } from '../domain/constants';
 import { LinkRefusedError, LinkUnreachableError } from '../domain/errors';
@@ -25,18 +25,13 @@ export interface HttpLinkScraperOptions {
   readonly timeoutMs?: number;
 }
 
-/** The operating system's resolver: every address of a name, in its own order. */
-const systemResolver: HostResolver = {
-  resolve: async (hostname) => (await lookup(hostname, { all: true, order: 'verbatim' })).map((entry) => entry.address),
-};
-
 /** The addresses `resolver` gives a name, refused unless every one is public (D2214); tests pass a stub resolver. */
 export const vettedAddressesOf = (resolver: HostResolver): AddressSource => ({
   addressesOf: (hostname) => resolveVettedHost(hostname, resolver),
 });
 
 /** Production addresses: resolved by the system, refused unless every one is public (D2214). */
-export const VETTED_DNS_ADDRESSES: AddressSource = vettedAddressesOf(systemResolver);
+export const VETTED_DNS_ADDRESSES: AddressSource = vettedAddressesOf(SYSTEM_RESOLVER);
 
 /** One scrape: its current request (to destroy on timeout), whether it is waiting on DNS, and whether it timed out. */
 class LinkFetch {

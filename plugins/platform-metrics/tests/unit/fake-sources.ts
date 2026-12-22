@@ -17,6 +17,7 @@ export function fakeSources(overrides: Partial<PlatformGaugeSources> = {}): Plat
     outbox: { pendingSummary: () => Promise.resolve({ pending: 0, oldest: null }) },
     tasks: { lastSuccess: () => Promise.resolve(new Map()), scheduledTaskIds: () => [] },
     spool: { length: () => Promise.resolve(0), deadLetterLength: () => Promise.resolve(0) },
+    dispatch: { oldestDispatchingAt: () => Promise.resolve(null) },
     now: () => NOW,
     logger: { error: (message) => errors.push(message) },
     ...overrides,

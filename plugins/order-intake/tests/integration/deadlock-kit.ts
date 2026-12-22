@@ -1,0 +1,81 @@
+import type { INestApplication } from '@nestjs/common';
+import { StockLevel, StockLevelService, TransactionalConnection } from '@vendure/core';
+import { vi } from 'vitest';
+import { sql } from './order-intake-http-kit';
+
+/** How long a test waits for a request to block on a row lock, in {@link LOCK_WAIT_STEP_MS} steps: 10 s. */
+const LOCK_WAIT_STEPS = 200;
+const LOCK_WAIT_STEP_MS = 50;
+
+/**
+ * Resolves once another session of the test database waits on a row lock in a statement on `table`.
+ * @throws Error after 10 s.
+ */
+export async function untilOneWaitsOnALock(app: INestApplication, table: string): Promise<void> {
+  const waiting = `SELECT count(*)::int AS n FROM pg_stat_activity
+    WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event_type = 'Lock' AND query LIKE $1`;
+  for (let step = 0; step < LOCK_WAIT_STEPS; step += 1) {
+    const [row] = await sql<{ n: number }>(app, waiting, [`%${table}%`]);
+    if (Number(row?.n) > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, LOCK_WAIT_STEP_MS));
+  }
+  throw new Error('no request waited on a lock');
+}
+
+/**
+ * Makes the app's stock locks look for a deadlock after 5 s, not 1 s. Postgres looks once per wait, so the cycle must
+ * be closed by then, also on a loaded host. @returns the undo.
+ */
+function slowDeadlockCheck(app: INestApplication): () => void {
+  const levels = app.get(StockLevelService);
+  const lock = levels.lockStockLevelsForVariants.bind(levels);
+  const spy = vi.spyOn(levels, 'lockStockLevelsForVariants').mockImplementation(async (ctx, variantIds) => {
+    await app.get(TransactionalConnection).getRepository(ctx, StockLevel).query("SET LOCAL deadlock_timeout = '5s'");
+    return lock(ctx, variantIds);
+  });
+  return () => {
+    spy.mockRestore();
+  };
+}
+
+/** The rows the two transactions fight over: the offer counter `request` locks first and the stock it locks next. */
+export interface ContestedRows {
+  readonly offerId: string;
+  readonly variantId: string;
+}
+
+/**
+ * Runs `request` into one real 40P01: another connection holds the variant's stock, `request` takes the offer's
+ * counter and waits for that stock, then the other connection asks for the counter. `request` alone looks for the
+ * cycle in time, so Postgres always aborts it, and the other connection commits as soon as it has the counter.
+ */
+export async function deadlockedOnce<T>(
+  app: INestApplication,
+  { offerId, variantId }: ContestedRows,
+  request: () => Promise<T>,
+): Promise<T> {
+  const other = app.get(TransactionalConnection).rawConnection.createQueryRunner();
+  const restore = slowDeadlockCheck(app);
+  await other.connect();
+  await other.startTransaction();
+  try {
+    await other.query("SET LOCAL deadlock_timeout = '60s'");
+    await other.query('SELECT id FROM stock_level WHERE "productVariantId" = $1 FOR UPDATE', [variantId]);
+    const answering = request();
+    await untilOneWaitsOnALock(app, 'stock_level');
+    await other.query('SELECT id FROM offers_offer WHERE id = $1 FOR UPDATE', [offerId]);
+    await other.commitTransaction();
+    return await answering;
+  } finally {
+    if (other.isTransactionActive) await other.rollbackTransaction();
+    await other.release();
+    restore();
+  }
+}
+
+/** The `order_db_conflict` lines a spied `Logger.warn` received, parsed. */
+export const conflictLinesOf = (warn: { mock: { calls: unknown[][] } }): unknown[] =>
+  warn.mock.calls
+    .map(([line]) => String(line))
+    .filter((line) => line.includes('"order_db_conflict"'))
+    .map((line) => JSON.parse(line) as unknown);

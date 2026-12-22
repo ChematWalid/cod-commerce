@@ -48,7 +48,7 @@ const storeRow = (id: StoreId, channelId: number, fields: Partial<Store> = {}): 
 class InMemoryStores implements TenantStoresPort {
   readonly writes: StoreWrite[] = [];
 
-  constructor(private readonly rows: Store[]) {}
+  constructor(private rows: readonly Store[]) {}
 
   list(): Promise<readonly Store[]> {
     return Promise.resolve(this.rows);
@@ -66,8 +66,9 @@ class InMemoryStores implements TenantStoresPort {
     return Promise.resolve(this.rows.length);
   }
 
-  update(_ctx: unknown, _businessId: unknown, _id: StoreId, write: StoreWrite): Promise<void> {
+  update(_ctx: unknown, _businessId: unknown, id: StoreId, write: StoreWrite): Promise<void> {
     this.writes.push(write);
+    this.rows = this.rows.map((row) => (row.id === id ? { ...row, ...write } : row));
     return Promise.resolve();
   }
 }
@@ -208,6 +209,17 @@ describe('UpdateStoreService store references (#230, #153, D3111)', () => {
     // Assert
     expect(check.asked).toEqual([]);
     expect(stores.writes).toHaveLength(1);
+  });
+
+  it('never writes back an id that does not change, since nothing holds its record', async () => {
+    // Arrange
+    const { stores, service } = setUp([], { defaultDeliveryFeeGroupId: GROUP, defaultCarrierId: CARRIER });
+
+    // Act
+    await update(service, { defaultDeliveryFeeGroupId: GROUP, defaultCarrierId: CARRIER, name: 'Renamed' });
+
+    // Assert
+    expect(stores.writes).toEqual([{ name: 'Renamed', updatedAt: new Date('2026-11-22T11:00:00.000Z') }]);
   });
 
   it("asks about the updated store's scope, never the session's active store", async () => {

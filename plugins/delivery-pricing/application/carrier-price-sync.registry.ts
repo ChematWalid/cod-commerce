@@ -1,0 +1,28 @@
+import type { CarrierRate, Snowflake } from '@cod/shared';
+import type { CarrierPriceSyncPort } from '../domain/ports/carrier-price-sync.port';
+import type { OperationContext } from '../domain/ports/operation-context';
+import type { StoreScope } from '../domain/store-scope';
+
+/** What the carriers plugin gets: it adds its one port and never reads this one. */
+export interface CarrierPriceSyncRegistrar {
+  /** @throws Error when a port is already registered: one plugin routes every carrier (D5116). */
+  register(port: CarrierPriceSyncPort): void;
+}
+
+/** The carrier prices of whichever port is registered; none until one is, so a sync changes nothing (D3136). */
+export class CarrierPriceSyncRegistry implements CarrierPriceSyncRegistrar, CarrierPriceSyncPort {
+  private port: CarrierPriceSyncPort | undefined;
+
+  register(port: CarrierPriceSyncPort): void {
+    if (this.port !== undefined) throw new Error('A carrier price sync port is already registered');
+    this.port = port;
+  }
+
+  ratesFor(
+    ctx: OperationContext,
+    scope: StoreScope,
+    carrierId: Snowflake | null,
+  ): Promise<readonly CarrierRate[] | null> {
+    return this.port?.ratesFor(ctx, scope, carrierId) ?? Promise.resolve(null);
+  }
+}

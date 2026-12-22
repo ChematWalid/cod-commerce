@@ -3,6 +3,7 @@ import eslint from '@eslint/js';
 import prettierConfig from 'eslint-config-prettier';
 import boundaries from 'eslint-plugin-boundaries';
 import tseslint from 'typescript-eslint';
+import { carrierHttpConfig } from './carrier-http.mjs';
 import { LINT_LIMITS } from './lint-limits.mjs';
 import { numericIdConfig } from './numeric-id.mjs';
 import { PLUGIN_ENTRY_IMPORT_PATTERNS, PLUGIN_ENTRY_SYNTAX, pluginEntryConfig } from './plugin-entry.mjs';
@@ -112,11 +113,15 @@ const boundaryPolicies = [
     from: { element: { type: 'tests', captured: { plugin: 'order-ops' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'order-intake' } } } },
   },
-  // Distribution's tests boot the whole order chain and make real members (P4.S4): intake's orders, order-ops' chain,
-  // team's members and roles, through those plugins' test kits.
+  // Distribution's and carriers' tests boot the whole order chain and make real members (P4.S4, P5.S1): intake's orders, order-ops' chain,
+  // team's members and roles, through those plugins' test kits; carriers' queue runs on platform-jobs' real BullMQ kit.
   {
-    from: { element: { type: 'tests', captured: { plugin: 'distribution' } } },
+    from: { element: { type: 'tests', captured: { plugin: '{distribution,carriers}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: '{order-intake,order-ops,team}' } } } },
+  },
+  {
+    from: { element: { type: 'tests', captured: { plugin: 'carriers' } } },
+    allow: { to: { element: { type: 'tests', captured: { plugin: 'platform-jobs' } } } },
   },
   // Root files (entry, Nest module, tool configs) may import the server layers and each other, inside their own
   // plugin: never tests/, and of dashboard/ only the framework-free files an entry point re-exports.
@@ -266,6 +271,7 @@ export function codEslintConfig({ tsconfigRootDir }) {
       serverAppGatesConfig,
       pluginStaticOptionsConfig,
       processEnvConfig,
+      carrierHttpConfig,
       numericIdConfig,
       frameworkFree(DOMAIN_FILES, DOMAIN_PURITY_MESSAGE, RAW_DATA_GATE),
       frameworkFree(SHARED_FILES, DOMAIN_PURITY_MESSAGE, PLUGIN_ENTRY_GATE),

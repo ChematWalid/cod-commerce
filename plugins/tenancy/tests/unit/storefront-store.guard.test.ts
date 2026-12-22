@@ -15,6 +15,7 @@ const STORE_A: StorefrontStoreContext = {
   channelId: 3,
   soldOutBehavior: 'hide',
   language: 'ar',
+  defaultCarrierId: null,
 };
 
 /** Knows store A only; store B is disabled (archived, or of a suspended business), so it is not found. */

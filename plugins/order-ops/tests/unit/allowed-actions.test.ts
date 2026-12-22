@@ -10,8 +10,15 @@ const ALL_PERMISSIONS: readonly PermissionKey[] = [
   'orders.edit',
   'orders.create',
   'orders.discount',
+  'orders.dispatch',
 ];
-const FLAGS: ActionFlags = { hasDevice: true, isSpam: false, editReach: 'all', paymentEditable: true };
+const FLAGS: ActionFlags = {
+  hasDevice: true,
+  isSpam: false,
+  mergedAway: false,
+  editReach: 'all',
+  paymentEditable: true,
+};
 
 const allowed = (status: CodOrderState, permissions = ALL_PERMISSIONS, flags = FLAGS): OrderDetailAction[] =>
   allowedActionsOf(status, new Set(permissions), flags);
@@ -53,7 +60,7 @@ describe('allowedActionsOf, per status with every permission', () => {
         'discount',
       ],
     ],
-    ['Confirmed', EDITABLE, ['cancel', ...OFTEN, 'edit', 'discount']],
+    ['Confirmed', EDITABLE, ['cancel', ...OFTEN, 'edit', 'discount', 'dispatch']],
     ['Cancelled', NOTE_ONLY, ['restore', ...OFTEN]],
     ['Shipped', CONTACT, [...OFTEN, 'edit']],
     ['Delivered', NOTE_ONLY, OFTEN],
@@ -97,6 +104,11 @@ describe('allowedActionsOf, per permission', () => {
     expect(withoutIt).not.toContain(action);
   });
 
+  it('lists dispatch only with orders.dispatch', () => {
+    expect(allowed('Confirmed', ['orders.dispatch'])).toEqual(['dispatch']);
+    expect(allowed('Confirmed', ['orders.view', 'orders.edit'])).not.toContain('dispatch');
+  });
+
   it('lists nothing for a caller holding only orders.view', () => {
     expect(allowed('Pending', ['orders.view'])).toEqual([]);
   });
@@ -138,6 +150,15 @@ describe('allowedActionsOf, per fact', () => {
   it('lists mark-spam only for a pending order not yet flagged', () => {
     expect(allowed('Pending', ALL_PERMISSIONS, { ...FLAGS, isSpam: true })).not.toContain('mark_spam');
     expect(allowed('Scheduled')).not.toContain('mark_spam');
+  });
+
+  it('leaves restore out for an order merged into another, which the server never restores (#580)', () => {
+    // Act
+    const actions = allowed('Cancelled', ALL_PERMISSIONS, { ...FLAGS, mergedAway: true });
+
+    // Assert
+    expect(actions).not.toContain('restore');
+    expect(actions).toContain('duplicate');
   });
 
   it('lists edit for a dispatched order (contact only) but discount only while fully editable', () => {

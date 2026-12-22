@@ -3,7 +3,9 @@ import { useLingui } from '@lingui/react';
 import { Label, RadioGroup, RadioGroupItem, Switch } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
 import { soldOutOptionTestId, STORE_SHOW_ADDRESS_TEST_ID, STORE_SOLD_OUT_TEST_ID } from '../constants';
+import type { CarrierFieldView } from '../model/default-carrier';
 import type { FeeGroupFieldView } from '../model/fee-group-field';
+import { DefaultCarrierField } from './default-carrier-field';
 import { DeliveryFeeGroupField } from './delivery-fee-group-field';
 
 /** The sentence of each sold-out behaviour. */
@@ -20,6 +22,7 @@ export interface OperationsPatch {
   readonly showAddressField?: boolean;
   readonly soldOutBehavior?: SoldOutBehavior;
   readonly defaultDeliveryFeeGroupId?: string;
+  readonly defaultCarrierId?: string | null;
 }
 
 interface OperationsFieldsProps {
@@ -28,6 +31,8 @@ interface OperationsFieldsProps {
   readonly defaultDeliveryFeeGroupId: string | null;
   /** The fee group field's options, or only whether one is set (no `delivery.pricing.view`). */
   readonly feeGroupField: FeeGroupFieldView;
+  readonly defaultCarrierId: string | null;
+  readonly carrierField: CarrierFieldView;
   readonly disabled: boolean;
   readonly onChange: (patch: OperationsPatch) => void;
 }
@@ -97,15 +102,55 @@ function SoldOutField({
   );
 }
 
+/** What a new order of the store starts with: its pricing option and its carrier. */
+function NewOrderDefaults({
+  feeGroupId,
+  feeGroupField,
+  carrierId,
+  carrierField,
+  disabled,
+  onChange,
+}: {
+  readonly feeGroupId: string | null;
+  readonly feeGroupField: FeeGroupFieldView;
+  readonly carrierId: string | null;
+  readonly carrierField: CarrierFieldView;
+  readonly disabled: boolean;
+  readonly onChange: (patch: OperationsPatch) => void;
+}): ReactNode {
+  return (
+    <>
+      <DeliveryFeeGroupField
+        value={feeGroupId}
+        view={feeGroupField}
+        disabled={disabled}
+        onChange={(groupId) => {
+          onChange({ defaultDeliveryFeeGroupId: groupId });
+        }}
+      />
+      <DefaultCarrierField
+        value={carrierId}
+        view={carrierField}
+        disabled={disabled}
+        onChange={(defaultCarrierId) => {
+          onChange({ defaultCarrierId });
+        }}
+      />
+    </>
+  );
+}
+
 /**
- * The store's operations settings (D2120): the address field, sold-out products and the default delivery fee group
- * (D3114). The default carrier (P5.S1) joins here once carriers exist.
+ * The store's operations settings (D2120): the address field, sold-out products, the default delivery fee group
+ * (D3114) and the default carrier.
  */
 export function StoreOperationsFields({
   showAddressField,
   soldOutBehavior,
   defaultDeliveryFeeGroupId,
   feeGroupField,
+  defaultCarrierId,
+  carrierField,
   disabled,
   onChange,
 }: OperationsFieldsProps): ReactNode {
@@ -125,13 +170,13 @@ export function StoreOperationsFields({
           onChange({ soldOutBehavior: behavior });
         }}
       />
-      <DeliveryFeeGroupField
-        value={defaultDeliveryFeeGroupId}
-        view={feeGroupField}
+      <NewOrderDefaults
+        feeGroupId={defaultDeliveryFeeGroupId}
+        feeGroupField={feeGroupField}
+        carrierId={defaultCarrierId}
+        carrierField={carrierField}
         disabled={disabled}
-        onChange={(groupId) => {
-          onChange({ defaultDeliveryFeeGroupId: groupId });
-        }}
+        onChange={onChange}
       />
     </>
   );

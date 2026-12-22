@@ -18,6 +18,14 @@ export { SettingsGate } from './api/settings-gate';
 export { ActionStores } from './api/action-stores';
 export { administratorIdOf, SettingsActivityAdapter } from './infrastructure/settings-activity.adapter';
 export { ORDER_CANCELLER, type OrderCanceller } from './application/order-canceller';
+// Carriers moves an order through its fulfilment only here (P5.S1, D5111).
+export {
+  type DispatchOpening,
+  type DispatchOrder,
+  type OpenedOrder,
+  ORDER_DISPATCH,
+  type OrderDispatchPort,
+} from './application/dispatch/order-dispatch.port';
 export type { OrderTimelineEntry, OrderTimelineWriter } from './domain/ports/order-event-store.port';
 export type { PreConfirmResult } from './domain/pre-confirm';
 export { missingFieldsOf } from './domain/custom-fields/missing';

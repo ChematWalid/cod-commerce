@@ -1,3 +1,5 @@
+import { ORDER_DB_CONFLICT_METRIC } from '@cod/shared';
+
 /** The meter of the platform's business signals (D3418); order-ops shares it with the other plugins. */
 export const ORDER_OPS_METER_NAME = 'cod-platform';
 
@@ -28,6 +30,7 @@ export const ORDER_OPS_METRICS = {
   restoresRefused: 'order_ops_restores_refused_total',
   preConfirm: 'order_ops_pre_confirm_total',
   actionDuration: 'order_ops_action_duration_seconds',
+  dbConflicts: ORDER_DB_CONFLICT_METRIC,
 } as const;
 
 /** The spans of the slow or critical paths. */

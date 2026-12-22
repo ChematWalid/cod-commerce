@@ -47,9 +47,10 @@ const TOTALS = { total: 6_100, shipping: 600, discounts: 0, unavailableVariantId
 class RecordingMerchantOrders implements OrderCopyPort, OrderPlacerPort {
   readonly quoted: MerchantOrder[] = [];
   readonly placed: { storeId: string; order: MerchantOrder }[] = [];
+  copy = COPY;
 
   find(scope: TenantScope, id: string): Promise<OrderCopy | null> {
-    return Promise.resolve(scope.businessId === A.businessId && id === '1001' ? COPY : null);
+    return Promise.resolve(scope.businessId === A.businessId && id === '1001' ? this.copy : null);
   }
 
   quote(_scope: TenantScope, _storeId: string, order: MerchantOrder): Promise<OrderTotals> {
@@ -83,10 +84,10 @@ describe('DuplicateOrderService (D4110)', () => {
       signals: recordingSignals().signals,
       creator: { assignCreator: (_scope, order) => Promise.resolve(void creators.push(order)) },
     });
-    orders.add(A, aPendingOrder('1001'));
+    orders.add(A, aPendingOrder('1001', { carrierAccountId: '88' }));
   });
 
-  it('prefills the buyer and the cart with gifts folded back and add-ons dropped, both totals and no agent', async () => {
+  it('prefills the buyer and the cart with gifts folded back and add-ons dropped, both totals and its carrier', async () => {
     // Act
     const prefill = await service.prefill(caller, '1001');
 
@@ -94,7 +95,7 @@ describe('DuplicateOrderService (D4110)', () => {
     expect(prefill).toEqual({
       client: CLIENT,
       items: [{ variantId: '7', productId: '70', quantity: 3 }],
-      deliveryAgentId: null,
+      deliveryAgentId: '88',
       original: { total: 5_500 },
       calculated: TOTALS,
       copiedFrom: '#00000001',
@@ -117,7 +118,7 @@ describe('DuplicateOrderService (D4110)', () => {
     // Assert
     expect(placed).toEqual({ id: '2002', orderNumber: '#00000002', status: 'pending' });
     expect(merchant.placed).toEqual([
-      { storeId: '1', order: { client: CLIENT, lines: [{ variantId: '7', quantity: 2 }] } },
+      { storeId: '1', order: { client: CLIENT, lines: [{ variantId: '7', quantity: 2 }], carrierAccountId: '88' } },
     ]);
     expect(orders.activities).toEqual([
       expect.objectContaining({
@@ -126,6 +127,21 @@ describe('DuplicateOrderService (D4110)', () => {
         diff: { codOrderId: '2002', from: null, to: 'Pending', changedFields: [] },
       }),
     ]);
+  });
+
+  it("prefills no carrier for a source without one, and leaves the copy to the store's default", async () => {
+    // Arrange
+    const source = await orders.find(A, ['1'], '1001');
+    Object.assign(source ?? {}, { carrierAccountId: null });
+    const body = { orderClient: CLIENT, orderItems: [{ variantId: '7', quantity: 1 }] };
+
+    // Act
+    const prefill = await service.prefill(caller, '1001');
+    await service.duplicate(caller, '1001', body, KEY);
+
+    // Assert
+    expect(prefill.deliveryAgentId).toBeNull();
+    expect(merchant.placed[0]?.order).not.toHaveProperty('carrierAccountId');
   });
 
   it("refuses another business's or store's order as not found and places nothing", async () => {

@@ -273,6 +273,25 @@ Signals without an alert yet: `rate_limit_decisions_total{policy,result}` (denie
 lockout also logs `auth.login.locked` with `keyKind` only, no e-mail or address), `inbound_webhooks_total{provider,result}`
 (`bad-signature` per provider after a carrier changes its secret) and `job_reconciler_requeued_total{queue}`.
 
+## Carriers and dispatch
+
+Signals of `plugins/carriers` (P5.S1): dashboard "Are parcels moving?" (`ops/grafana/dashboards/delivery.json`),
+alerts in the `cod-delivery` group. Metrics carry the catalogue key of the carrier system and closed codes; the logs
+carry ids: `carriers.dispatch.{started,succeeded,failed,put_off,not_queued,answer_unsaved,refused}`, `carriers.call.faulted`,
+`carriers.breaker.open` and `carriers.account.auth_failed`. No line holds a buyer value, a carrier's wording or a
+credential. `answer_unsaved` (error): the carrier said yes to a parcel whose row was over or had its number; look its
+`reference` up in the carrier's portal, and cancel it there unless the order's parcel is that one.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `DispatchFailureRatioHigh` (notify) | For 15 min more than 20 % of a carrier system's parcels failed for a carrier or platform reason (`carrierUnavailable`, `carrierNoAnswer`, `carrierRateLimited`, `carrierRejected`), with at least 5 parcels. | On the dashboard, the reason and the call results say which. `unavailable` / `no_answer` and `carriers.breaker.open`: the carrier is down or slow, tell the merchants to dispatch again later (orders stay Confirmed). `carrierNoAnswer` may mean the carrier has the parcel: the merchant checks its portal before sending again. `rate_limited`: check the system's limit in `plugins/carriers/data/catalogue.json`. `carrierRejected` or `carriers.call.faulted`: the adapter and the carrier's API disagree, read the class name and fix forward. |
+| `DispatchStuck` (notify) | A parcel has been `dispatching` for over 10 min. | Find it: `SELECT id, "businessId", "carrierAccountId", attempts, "callStartedAt", "nextAttemptAt", "trackingNumber" IS NOT NULL AS accepted FROM parcel WHERE state = 'dispatching' ORDER BY "stateAt" LIMIT 20;`. Worker up (`WorkerAbsent`)? The `dispatch` queue and `job-reconciler` on "Queues"; the `carriers.dispatch.put_off` lines name why (`why`). `create_grace`: the carrier says it has no parcel too soon after a create that got no answer; the job asks again when `createGraceSeconds` (`packages/shared/src/carriers/limits.json`) is over, and at most five calls later the parcel ends by itself. `accepted` true: the carrier has the parcel and only our own save fails, so fix that error; never set the row to `failed` by hand, or the order could be sent twice. An order cancelled by hand meanwhile does not hold its parcel up: it ends `dispatched` with its tracking number on the Cancelled order, the order page warns of it, a `carriers.dispatch.order_not_shipped` line names the ids and the order's state (`heldIn`), and `dispatch_attempts_total{result="succeeded",reason="orderNotShipped"}` counts it; the merchant calls the parcel back in the carrier's own portal. |
+
+`order_db_conflict_total{flow,outcome}` (panel "Order lock conflicts" on "Platform signals", no alert): an order write
+lost a lock race (`flow` is `checkout` or `action`; the `order_db_conflict` line adds the SQLSTATE). `retried` is normal
+under load; a steady `gave_up` (the caller got the error) means two flows take locks in different orders: compare the
+flow with `ORDER_LOCK_ORDER` (`@cod/shared`), and check `pg_stat_activity` for a transaction holding rows for long.
+
 ## Order operations
 
 Signals of `plugins/order-ops` (issue 507, P4.S1 and P4.S3): dashboard `Order ops` (`ops/grafana/dashboards/order-ops.json`),

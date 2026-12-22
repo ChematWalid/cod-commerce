@@ -15,6 +15,7 @@ const ENTITY_MESSAGE_IDS: Readonly<Record<ActivityEntityType, string>> = {
   [ACTIVITY_ENTITY_TYPES.ASSIGNMENT_RULE]: 'rbac.target-assignment-rule',
   [ACTIVITY_ENTITY_TYPES.CUSTOMER]: 'rbac.target-customer',
   [ACTIVITY_ENTITY_TYPES.CUSTOMER_EXPORT]: 'rbac.target-customer-export',
+  [ACTIVITY_ENTITY_TYPES.CARRIER_ACCOUNT]: 'rbac.target-carrier-account',
 };
 
 function isKnownEntityType(entityType: string): entityType is ActivityEntityType {

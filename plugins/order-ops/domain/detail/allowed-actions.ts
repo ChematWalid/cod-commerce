@@ -12,6 +12,8 @@ export interface ActionFlags {
   /** The order came from a device staff may trust. */
   readonly hasDevice: boolean;
   readonly isSpam: boolean;
+  /** The order was merged into another, so it is never restored (D4810). */
+  readonly mergedAway: boolean;
   /** How far an edit reaches now (`editReachOf`, D4305). */
   readonly editReach: OrderEditReach;
   /** The COD payment can follow a price change: one live payment, still authorized (a settled one locks the money). */
@@ -35,7 +37,7 @@ const moves = (from: CodOrderState, to: CodOrderState): boolean => isLegalTransi
 const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
   confirm: { permission: 'orders.confirm', when: (status) => moves(status, 'Confirmed') },
   cancel: { permission: 'orders.cancel', when: (status) => moves(status, 'Cancelled') },
-  restore: { permission: 'orders.cancel', when: (status) => status === 'Cancelled' },
+  restore: { permission: 'orders.cancel', when: (status, { mergedAway }) => status === 'Cancelled' && !mergedAway },
   // A scheduled order may be given a new callback time, so it lists `schedule` too.
   schedule: { permission: 'orders.schedule', when: (status) => status === 'Pending' || status === 'Scheduled' },
   unschedule: { permission: 'orders.schedule', when: (status) => status === 'Scheduled' },
@@ -53,6 +55,7 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
   },
   // A manager's action (D4401, R1): an assigned-only agent never hands work away; the picker lists the members.
   assign: { permission: 'orders.edit', also: ['orders.view-all', 'team.members.view'], when: () => true },
+  dispatch: { permission: 'orders.dispatch', when: (status) => status === 'Confirmed' },
 };
 
 /**

@@ -155,6 +155,13 @@ export const CUSTOMERS_TABLE_COUNTS = {
   cod_customer: BY_BUSINESS('cod_customer'),
 } as const;
 
+/** The carriers tables (P5.S1, D5105, D5109): connected accounts, dispatch batches and parcels. Counted from P5 on. */
+export const CARRIERS_TABLE_COUNTS = {
+  carrier_account: BY_BUSINESS('carrier_account'),
+  dispatch_batch: BY_BUSINESS('dispatch_batch'),
+  parcel: BY_BUSINESS('parcel'),
+} as const;
+
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
 const P2_TABLE_COUNTS = {
   ...TENANT_TABLE_COUNTS,
@@ -177,8 +184,8 @@ const P4_TABLE_COUNTS = {
   ...CUSTOMERS_TABLE_COUNTS,
 };
 
-/** Every counted table: the P2 world's, the P3 world's and the P4 tables. */
-const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS, ...P4_TABLE_COUNTS };
+/** Every counted table: the P2 world's, the P3 world's, the P4 tables and the carriers'. */
+const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS, ...P4_TABLE_COUNTS, ...CARRIERS_TABLE_COUNTS };
 
 export type TenantTable = keyof typeof ALL_TABLE_COUNTS;
 
@@ -225,6 +232,9 @@ export const SPAM_TABLES = Object.keys(SPAM_TABLE_COUNTS) as TenantTable[];
 
 /** The customers table (P4.S7). */
 export const CUSTOMERS_TABLES = Object.keys(CUSTOMERS_TABLE_COUNTS) as TenantTable[];
+
+/** The carriers tables (P5.S1): none is in an earlier phase's. */
+export const CARRIERS_TABLES = Object.keys(CARRIERS_TABLE_COUNTS) as TenantTable[];
 
 /** Runs one SQL statement with parameters; the e2e test passes TypeORM's, the evidence runner a `pg` client's. */
 export interface SqlRunner {

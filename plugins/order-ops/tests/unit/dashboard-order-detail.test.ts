@@ -44,6 +44,7 @@ const ORDER: OrderDetailDto = {
   },
   standing: null,
   assigneeId: null,
+  carrierAccountId: null,
   assignment: { how: null, reason: null, ruleId: null, hops: 0, flagged: false, assignedAt: null, history: [] },
   source: { channel: 'storefront', source: '' },
   customFields: { values: {}, missingFields: [] },
