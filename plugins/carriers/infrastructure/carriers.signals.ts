@@ -12,6 +12,7 @@ import {
 import type { CarrierAccountSignals } from '../domain/ports/carrier-activity.port';
 import type { CarrierCallOutcome, CarrierCallSignals } from '../domain/ports/carrier-call.port';
 import type { DispatchSignal, DispatchSignals } from '../domain/ports/dispatch-job.port';
+import type { ParcelActionSignals } from '../domain/ports/parcel-action.port';
 
 const LOG_CONTEXT = 'Carriers';
 
@@ -55,7 +56,9 @@ const traced = <T>(name: string, work: () => Promise<T>): Promise<T> =>
  * Carriers' signals (ADR 0015): JSON log lines holding ids, codes and class names only, and OTel counters, histograms
  * and spans whose labels are catalogue keys and closed codes. A failing meter never reaches the caller.
  */
-export class OtelCarrierSignals implements DispatchSignals, CarrierCallSignals, CarrierAccountSignals {
+export class OtelCarrierSignals
+  implements DispatchSignals, CarrierCallSignals, CarrierAccountSignals, ParcelActionSignals
+{
   private instruments: Instruments | undefined;
 
   constructor(
@@ -95,6 +98,20 @@ export class OtelCarrierSignals implements DispatchSignals, CarrierCallSignals, 
 
   notQueued(lost: Parameters<DispatchSignals['notQueued']>[0]): void {
     Logger.error(line('dispatch.not_queued', lost), LOG_CONTEXT);
+  }
+
+  actionEnded(action: Parameters<ParcelActionSignals['actionEnded']>[0]): void {
+    const ended = line('parcel_action.ended', action);
+    if (action.status === 'failed') Logger.warn(ended, LOG_CONTEXT);
+    else Logger.info(ended, LOG_CONTEXT);
+  }
+
+  actionsPutOff({ groupId, businessId, kind, why }: Parameters<ParcelActionSignals['actionsPutOff']>[0]): void {
+    Logger.info(line('parcel_action.put_off', { groupId, businessId, kind, why }), LOG_CONTEXT);
+  }
+
+  actionsNotQueued(lost: Parameters<ParcelActionSignals['actionsNotQueued']>[0]): void {
+    Logger.error(line('parcel_action.not_queued', lost), LOG_CONTEXT);
   }
 
   accountChanged({ action, system }: Parameters<CarrierAccountSignals['accountChanged']>[0]): void {

@@ -19,6 +19,8 @@ import { OrderCarrierController } from './api/order-carrier.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './application/adapter-registry';
 import { CarrierCalls } from './application/carrier-calls';
+import { ParcelActionHandlers } from './application/parcel-action-handlers';
+import { ParcelActions } from './application/parcel-actions.service';
 import { STOCK_AVAILABILITY } from './domain/ports/stock-availability.port';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
 import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
@@ -31,6 +33,7 @@ import { DispatchBatchRepository } from './infrastructure/dispatch-batch.reposit
 import { DISPATCH_REQUEST_PROVIDERS } from './infrastructure/dispatch-request.providers';
 import { DISPATCH_WORKER_PROVIDERS } from './infrastructure/dispatch-worker.providers';
 import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
+import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
 import { PRIVATE_COURIER } from './infrastructure/private-courier/private-courier.adapter';
 import { StoreCarrierCheck } from './infrastructure/store-carrier.check';
@@ -67,6 +70,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ...ORDER_CARRIER_PROVIDERS,
     ...DISPATCH_REQUEST_PROVIDERS,
     ...DISPATCH_WORKER_PROVIDERS,
+    ...PARCEL_ACTION_PROVIDERS,
     CARRIER_CALLS_PROVIDER,
     CARRIER_PRICE_SYNC_PROVIDER,
     StoreCarrierCheck,
@@ -77,7 +81,6 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   ],
   controllers: CARRIERS_REST_CONTROLLERS,
   exports: [
-    CarrierShipments,
     CARRIER_ADAPTER_REGISTRAR,
     STOCK_AVAILABILITY,
     CarrierAccounts,
@@ -85,6 +88,8 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     CarrierCalls,
     CarrierWorkerScopes,
     ParcelRepository,
+    ParcelActions,
+    ParcelActionHandlers,
   ],
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',

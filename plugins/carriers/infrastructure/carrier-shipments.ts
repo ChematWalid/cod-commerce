@@ -7,13 +7,15 @@ import { CarrierAccountRepository } from './carrier-account.repository';
 export interface CarrierShipment {
   readonly name: string;
   readonly system: string;
+  /** False: nothing is asked over the network, so a request settles an action itself (D5214). */
+  readonly usesNetwork: boolean;
   readonly manualStatus: boolean;
   readonly validation: boolean;
   readonly undispatch: boolean;
   readonly polling: boolean;
 }
 
-const NONE = { manualStatus: false, validation: false, undispatch: false, polling: false };
+const NONE = { usesNetwork: false, manualStatus: false, validation: false, undispatch: false, polling: false };
 
 /** The account side of a parcel, for tracking's screens and rules (P5.S2). */
 @Injectable()
@@ -33,7 +35,7 @@ export class CarrierShipments {
   /** A system without an adapter offers nothing. */
   private offeredBy(system: string): Omit<CarrierShipment, 'name' | 'system'> {
     const offered = this.adapters.find(system)?.capabilities;
-    const { manualStatus, validation, undispatch, polling } = offered ?? NONE;
-    return { manualStatus, validation, undispatch, polling };
+    const { usesNetwork, manualStatus, validation, undispatch, polling } = offered ?? NONE;
+    return { usesNetwork, manualStatus, validation, undispatch, polling };
   }
 }

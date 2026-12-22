@@ -155,11 +155,12 @@ export const CUSTOMERS_TABLE_COUNTS = {
   cod_customer: BY_BUSINESS('cod_customer'),
 } as const;
 
-/** The carriers tables (P5.S1, D5105, D5109): connected accounts, dispatch batches and parcels. Counted from P5 on. */
+/** The carriers tables (P5.S1, D5105, D5109): connected accounts, dispatch batches, parcels and what is asked about them (P5.S2). Counted from P5 on. */
 export const CARRIERS_TABLE_COUNTS = {
   carrier_account: BY_BUSINESS('carrier_account'),
   dispatch_batch: BY_BUSINESS('dispatch_batch'),
   parcel: BY_BUSINESS('parcel'),
+  parcel_action: BY_BUSINESS('parcel_action'),
 } as const;
 
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */

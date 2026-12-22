@@ -125,6 +125,8 @@ export const DURABLE_JOB_KINDS = {
   orderExport: 'oex',
   // Parcel dispatch of plugins/carriers (P5.S1), on the `dispatch` queue.
   dispatch: 'dsp',
+  // The cancel, validate and refresh of dispatched parcels (P5.S2, D5214), on the same queue.
+  parcelAction: 'pac',
   // The storefront revalidation and the projection rebuild of plugins/storefront-api (D3222).
   storefrontRevalidate: 'srv',
   storefrontProjectionRebuild: 'spr',
