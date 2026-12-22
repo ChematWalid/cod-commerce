@@ -117,6 +117,8 @@ export interface CarrierCapabilities {
   readonly polling: boolean;
   readonly prices: boolean;
   readonly supportsExchange: boolean;
+  /** The carrier bills by volume, so the account's volumetric allowance applies; absent means it does not. */
+  readonly volumetric?: boolean;
 }
 
 /**

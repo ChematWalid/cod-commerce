@@ -28,11 +28,11 @@ export const dispatchFailureSchema = z.strictObject({
   detail: z.string().max(CARRIER_LIMITS.detailMax).nullable(),
 });
 
+/** What `POST /orders/dispatch/preflight` answers: the orders a dispatch would refuse now. */
+export const dispatchPreflightResultSchema = z.strictObject({ preflightFailures: z.array(dispatchFailureSchema) });
+
 /** What `POST /orders/dispatch` answers. */
-export const dispatchStartResultSchema = z.strictObject({
-  dispatchBatchId: idSchema,
-  preflightFailures: z.array(dispatchFailureSchema),
-});
+export const dispatchStartResultSchema = dispatchPreflightResultSchema.extend({ dispatchBatchId: idSchema });
 
 /** What `GET /orders/dispatch/:batchId` answers: order ids by result; `pending` are still dispatching. */
 export const dispatchBatchResultSchema = z.strictObject({
@@ -84,6 +84,8 @@ export const orderCarrierUpdateSchema = z.strictObject({ agentId: idSchema.nulla
 export type DispatchRequest = z.output<typeof dispatchRequestSchema>;
 /** One refused order of a dispatch. */
 export type DispatchFailure = z.output<typeof dispatchFailureSchema>;
+/** The answer of a dispatch preflight. */
+export type DispatchPreflightResult = z.output<typeof dispatchPreflightResultSchema>;
 /** The answer of a dispatch request. */
 export type DispatchStartResult = z.output<typeof dispatchStartResultSchema>;
 /** The per-order results of a batch. */

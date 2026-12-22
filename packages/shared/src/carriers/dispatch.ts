@@ -24,6 +24,12 @@ export const DISPATCH_REASONS = [
   'stockShort',
   'notConfirmed',
   'notFound',
+  /** The order names no carrier account that still exists: one must be chosen. */
+  'noCarrier',
+  /** Someone already put some of the order's units on a fulfilment by hand. */
+  'partlyFulfilled',
+  /** The business was suspended before the carrier was called. */
+  'businessSuspended',
 ] as const;
 /** One of the {@link DISPATCH_REASONS}. */
 export type DispatchReason = (typeof DISPATCH_REASONS)[number];

@@ -3,8 +3,8 @@ import {
   type CarrierAccountErrorCode,
   type CarrierFieldProblemsBody,
   DomainError,
+  type OrderCarrierErrorCode,
 } from '@cod/shared';
-import type { OrderCarrierErrorCode } from './constants';
 
 /** A carrier account request that is refused; the code says why and maps to one HTTP status. */
 export class CarrierAccountRefusalError extends DomainError {

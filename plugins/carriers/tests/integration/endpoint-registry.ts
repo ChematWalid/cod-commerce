@@ -1,5 +1,10 @@
-import { CARRIER_ACCOUNT_ERROR_CODES, CARRIER_ROUTES as R, type PermissionKey } from '@cod/shared';
-import { ORDER_CARRIER_ERROR_CODES, ORDER_CARRIER_ROUTE } from '../../domain/constants';
+import {
+  CARRIER_ACCOUNT_ERROR_CODES,
+  CARRIER_ROUTES as R,
+  ORDER_CARRIER_ERROR_CODES,
+  ORDER_CARRIER_ROUTE,
+  type PermissionKey,
+} from '@cod/shared';
 import { FAKE_SYSTEM } from '../fixtures/fake-carrier';
 
 /** One REST route of carriers: the permission its guard asks, and what another business's id answers. */

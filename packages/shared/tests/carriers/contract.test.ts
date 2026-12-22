@@ -75,7 +75,9 @@ describe('dispatch schemas', () => {
     expect(dispatchBatchResultSchema.parse(emptyResult)).toEqual(emptyResult);
     const bad = { ...emptyResult, failureReasons: [{ codOrderId: '1', reason: 'nope', detail: null }] };
     expect(dispatchBatchResultSchema.safeParse(bad).success).toBe(false);
-    expect(DISPATCH_REASONS).toContain('carrierRateLimited');
+    expect(DISPATCH_REASONS).toEqual(
+      expect.arrayContaining(['carrierRateLimited', 'noCarrier', 'partlyFulfilled', 'businessSuspended']),
+    );
   });
 
   it('accepts an order.dispatched payload that the outbox can carry', () => {

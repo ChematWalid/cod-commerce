@@ -1,5 +1,4 @@
-import { CARRIER_ACCOUNT_ERROR_CODES } from '@cod/shared';
-import { ORDER_CARRIER_ERROR_CODES as C } from '../domain/constants';
+import { CARRIER_ACCOUNT_ERROR_CODES, ORDER_CARRIER_ERROR_CODES as C } from '@cod/shared';
 import { CarrierAccountRefusalError, OrderCarrierRefusalError } from '../domain/errors';
 import type {
   CarrierOrder,

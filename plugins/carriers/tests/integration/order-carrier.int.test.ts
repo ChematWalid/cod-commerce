@@ -1,4 +1,12 @@
-import { ACTIVITY_ACTIONS, CARRIER_ACCOUNT_ERROR_CODES as A, CARRIER_ROUTES, type PermissionKey } from '@cod/shared';
+import {
+  ACTIVITY_ACTIONS,
+  CARRIER_ACCOUNT_ERROR_CODES as A,
+  CARRIER_ROUTES,
+  MOVE_CONFLICT_CODE,
+  ORDER_CARRIER_ERROR_CODES as C,
+  ORDER_CARRIER_ROUTE,
+  type PermissionKey,
+} from '@cod/shared';
 import {
   type BusinessFixture,
   createTwoBusinesses,
@@ -10,7 +18,6 @@ import { ActionStores } from '@cod/plugin-order-ops';
 import { TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { projectionKit } from '../../../order-intake/tests/integration/cod-order-projection-kit';
-import { MOVE_CONFLICT_CODE, ORDER_CARRIER_ERROR_CODES as C, ORDER_CARRIER_ROUTE } from '../../domain/constants';
 import { CarrierAccountRefusalError } from '../../domain/errors';
 import { ParcelRepository } from '../../infrastructure/parcel.repository';
 import {

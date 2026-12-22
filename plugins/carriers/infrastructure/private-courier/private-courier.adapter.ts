@@ -20,6 +20,7 @@ export const PRIVATE_COURIER: CarrierAdapter = {
     polling: false,
     prices: false,
     supportsExchange: false,
+    volumetric: false,
   },
   form: [
     {

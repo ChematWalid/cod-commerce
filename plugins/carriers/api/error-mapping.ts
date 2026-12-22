@@ -1,7 +1,11 @@
-import { CARRIER_ACCOUNT_ERROR_CODES as C, DomainError } from '@cod/shared';
+import {
+  CARRIER_ACCOUNT_ERROR_CODES as C,
+  DomainError,
+  MOVE_CONFLICT_CODE,
+  ORDER_CARRIER_ERROR_CODES as O,
+} from '@cod/shared';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, Logger, parseContext } from '@vendure/core';
-import { MOVE_CONFLICT_CODE, ORDER_CARRIER_ERROR_CODES as O } from '../domain/constants';
 import { CarrierFieldsError } from '../domain/errors';
 
 const LOG_CONTEXT = 'CarriersApi';

@@ -1,9 +1,8 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
-import { orderCarrierUpdateSchema } from '@cod/shared';
+import { ORDER_CARRIER_ROUTE, orderCarrierUpdateSchema } from '@cod/shared';
 import { Body, Controller, HttpCode, HttpStatus, Param, Patch, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { OrderCarrierService } from '../application/order-carrier.service';
-import { ORDER_CARRIER_ROUTE } from '../domain/constants';
 import { CarriersRestErrorFilter } from './error-mapping';
 import { CARRIERS_PERMISSIONS as P } from './permissions';
 import { parseBody } from './request-body';

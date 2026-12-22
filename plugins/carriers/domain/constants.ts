@@ -32,22 +32,3 @@ export const CARRIER_CONNECT_TIMEOUT_MS = 5_000;
 export const CARRIER_REQUEST_MAX_BYTES = 1_024 * 1_024;
 /** The largest answer read: a batch's label PDF is the biggest one. */
 export const CARRIER_RESPONSE_MAX_BYTES = 10 * 1_024 * 1_024;
-
-/** The route that chooses one order's carrier; its body is `orderCarrierUpdateSchema`. */
-export const ORDER_CARRIER_ROUTE = '/orders/:id/carrier';
-
-/** The stable codes of {@link ORDER_CARRIER_ROUTE}, beside the account codes. */
-export const ORDER_CARRIER_ERROR_CODES = {
-  /** No order within the caller's reach has this id: another business's and unknown alike (404). */
-  ORDER_NOT_FOUND: 'carriers.order-not-found',
-  /** Only a Confirmed order can be given a carrier (409). */
-  ORDER_NOT_CONFIRMED: 'carriers.order-not-confirmed',
-  /** The order is at a carrier, or on its way there (409). */
-  PARCEL_LIVE: 'carriers.order-has-parcel',
-} as const;
-
-/** One of the {@link ORDER_CARRIER_ERROR_CODES}. */
-export type OrderCarrierErrorCode = (typeof ORDER_CARRIER_ERROR_CODES)[keyof typeof ORDER_CARRIER_ERROR_CODES];
-
-/** The code order-ops' `ActionStores` refuses an action with when Postgres aborted it on a lock conflict (D5118). */
-export const MOVE_CONFLICT_CODE = 'order-ops.move-conflict';

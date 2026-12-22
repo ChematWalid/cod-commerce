@@ -1,7 +1,6 @@
-import { type TenantScope, toBusinessId } from '@cod/shared';
+import { ORDER_CARRIER_ERROR_CODES as C, type TenantScope, toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { OrderCarrierService } from '../../application/order-carrier.service';
-import { ORDER_CARRIER_ERROR_CODES as C } from '../../domain/constants';
 import type { CarrierOrder, DispatchCaller } from '../../domain/ports/order-carrier.port';
 
 const SCOPE: TenantScope = { businessId: toBusinessId('1') };

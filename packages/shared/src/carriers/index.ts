@@ -5,5 +5,6 @@ export * from './errors';
 export * from './fields';
 export * from './http';
 export * from './limits';
+export * from './order-carrier';
 export * from './schemas';
 export * from './views';
