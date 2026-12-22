@@ -45,7 +45,8 @@ jobs:
   unit:
     name: unit
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # Uncached (a change to packages/shared) the 34 packages take over 8 min; 10 is the ADR 0001 job ceiling.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
