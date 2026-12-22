@@ -20,14 +20,14 @@
     {
       "key": "yalidine",
       "names": {
-        "ar": "منصة ياليدين",
+        "ar": "منصة Yalidine",
         "en": "Yalidine platform"
       },
       "systems": [
         {
           "key": "yalidine",
           "names": {
-            "ar": "ياليدين إكسبريس",
+            "ar": "Yalidine Express",
             "en": "Yalidine Express"
           },
           "rateLimit": {
@@ -38,7 +38,7 @@
         {
           "key": "goupex",
           "names": {
-            "ar": "غوبكس",
+            "ar": "Goupex",
             "en": "Goupex"
           },
           "rateLimit": {
@@ -49,7 +49,7 @@
         {
           "key": "economiqua",
           "names": {
-            "ar": "إيكونوميكا",
+            "ar": "Economiqua",
             "en": "Economiqua"
           },
           "rateLimit": {
@@ -60,7 +60,7 @@
         {
           "key": "wecan",
           "names": {
-            "ar": "وي كان سيرفيسز",
+            "ar": "WeCan Services",
             "en": "WeCan Services"
           },
           "rateLimit": {
@@ -73,14 +73,14 @@
     {
       "key": "ecotrack",
       "names": {
-        "ar": "منصة إيكوتراك",
+        "ar": "منصة Ecotrack",
         "en": "Ecotrack platform"
       },
       "systems": [
         {
           "key": "ecotrack",
           "names": {
-            "ar": "إيكوتراك",
+            "ar": "Ecotrack",
             "en": "Ecotrack"
           },
           "rateLimit": {
@@ -91,7 +91,7 @@
         {
           "key": "dhd",
           "names": {
-            "ar": "دي إتش دي إكسبريس",
+            "ar": "DHD Express",
             "en": "DHD Express"
           },
           "rateLimit": {
@@ -102,7 +102,7 @@
         {
           "key": "anderson",
           "names": {
-            "ar": "أندرسون",
+            "ar": "Anderson",
             "en": "Anderson"
           },
           "rateLimit": {
@@ -113,7 +113,7 @@
         {
           "key": "tsl",
           "names": {
-            "ar": "تي إس إل إكسبريس",
+            "ar": "TSL Express",
             "en": "TSL Express"
           },
           "rateLimit": {
@@ -124,7 +124,7 @@
         {
           "key": "navex",
           "names": {
-            "ar": "نافكس ديليفري",
+            "ar": "Navex Delivery",
             "en": "Navex Delivery"
           },
           "rateLimit": {
@@ -135,7 +135,7 @@
         {
           "key": "48hr",
           "names": {
-            "ar": "48 ساعة إكسبريس",
+            "ar": "48HR Express",
             "en": "48HR Express"
           },
           "rateLimit": {
@@ -146,7 +146,7 @@
         {
           "key": "48hr-2",
           "names": {
-            "ar": "48 ساعة 2 إكسبريس",
+            "ar": "48HR 2 Express",
             "en": "48HR 2 Express"
           },
           "rateLimit": {
@@ -159,14 +159,14 @@
     {
       "key": "zr-express",
       "names": {
-        "ar": "زد آر إكسبريس",
+        "ar": "ZR Express",
         "en": "ZR Express"
       },
       "systems": [
         {
           "key": "zr-express",
           "names": {
-            "ar": "زد آر إكسبريس",
+            "ar": "ZR Express",
             "en": "ZR Express"
           },
           "rateLimit": {
@@ -179,14 +179,14 @@
     {
       "key": "noest",
       "names": {
-        "ar": "نويست",
+        "ar": "NOEST",
         "en": "NOEST"
       },
       "systems": [
         {
           "key": "noest",
           "names": {
-            "ar": "نويست",
+            "ar": "NOEST",
             "en": "NOEST"
           },
           "rateLimit": {
@@ -199,14 +199,14 @@
     {
       "key": "maystro",
       "names": {
-        "ar": "مايسترو ديليفري",
+        "ar": "Maystro Delivery",
         "en": "Maystro Delivery"
       },
       "systems": [
         {
           "key": "maystro",
           "names": {
-            "ar": "مايسترو ديليفري",
+            "ar": "Maystro Delivery",
             "en": "Maystro Delivery"
           },
           "rateLimit": {
@@ -219,14 +219,14 @@
     {
       "key": "elogistia",
       "names": {
-        "ar": "إيلوجيستيا",
+        "ar": "Elogistia",
         "en": "Elogistia"
       },
       "systems": [
         {
           "key": "elogistia",
           "names": {
-            "ar": "إيلوجيستيا",
+            "ar": "Elogistia",
             "en": "Elogistia"
           },
           "rateLimit": {
@@ -239,14 +239,14 @@
     {
       "key": "ecom-delivery",
       "names": {
-        "ar": "إيكوم ديليفري",
+        "ar": "Ecom Delivery",
         "en": "Ecom Delivery"
       },
       "systems": [
         {
           "key": "ecom-delivery",
           "names": {
-            "ar": "إيكوم ديليفري",
+            "ar": "Ecom Delivery",
             "en": "Ecom Delivery"
           },
           "rateLimit": {
@@ -259,14 +259,14 @@
     {
       "key": "zimou",
       "names": {
-        "ar": "زيمو إكسبريس",
+        "ar": "Zimou Express",
         "en": "Zimou Express"
       },
       "systems": [
         {
           "key": "zimou",
           "names": {
-            "ar": "زيمو إكسبريس",
+            "ar": "Zimou Express",
             "en": "Zimou Express"
           },
           "rateLimit": {
@@ -279,14 +279,14 @@
     {
       "key": "osen",
       "names": {
-        "ar": "أوسن إكسبريس",
+        "ar": "Osen Express",
         "en": "Osen Express"
       },
       "systems": [
         {
           "key": "osen",
           "names": {
-            "ar": "أوسن إكسبريس",
+            "ar": "Osen Express",
             "en": "Osen Express"
           },
           "rateLimit": {
