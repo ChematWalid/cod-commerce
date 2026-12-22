@@ -166,3 +166,7 @@ msgstr "تشغيل ميزات الذكاء الاصطناعي (الاقتراح�
 #. js-lingui-explicit-id
 msgid "flags.description.capi.enabled"
 msgstr "إرسال أحداث التحويل من الخادم إلى منصات الإعلانات. إيقافه يوقف عمليات الإرسال."
+
+#. js-lingui-explicit-id
+msgid "flags.description.experimental-carriers.enabled"
+msgstr "السماح للتجار بربط شركات توصيل لم تُؤكَّد واجهتها البرمجية بعد. إيقافه يوقف عمليات الربط والشحنات الجديدة معها."

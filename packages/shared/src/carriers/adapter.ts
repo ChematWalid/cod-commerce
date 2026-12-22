@@ -140,6 +140,8 @@ export interface CarrierAdapter {
   /** The catalogue key, unique across adapters. */
   readonly system: string;
   readonly capabilities: CarrierCapabilities;
+  /** Built from unconfirmed sources: connecting it needs the `experimental-carriers.enabled` flag. */
+  readonly experimental?: boolean;
   /** The connect form. */
   readonly form: readonly CarrierField[];
 
