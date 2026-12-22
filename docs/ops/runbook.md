@@ -33,7 +33,7 @@ Rules that hold for every procedure:
 | A `Customers*` alert | [Customers](#customers) |
 | `ApiServerErrorRate`, `ReadyzDown`, `IntakeSpoolNonEmpty`, `OutboxLag`, `WebhookBacklog`, `Queue*`, `FailedJobsGrowth`, `SchedulerStalled`, `WorkerAbsent`, `Valkey*`, `VisitorWritesShed`, `Postgres*` | [Platform alerts of P3](#platform-alerts-of-p3) |
 | `IntakeDeadLetterNonEmpty`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
-| `OutboxDeliveriesParked`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
+| `OutboxDeliveriesParked`, `JobFailureRatioHigh`, `BreakerOpenLong`, `SemaphoreSaturated`, `SchedulerTaskFailingRepeatedly`, `OutboxDeliveryLagHigh`, `OutboxConsumerFailingRatio`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -268,6 +268,12 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 | `CollectionsReconcileStalled` (notify) | The nightly `collections-reconcile` (01:30 UTC) has not succeeded for 26 h; automatic collections may drift from the catalog. | Worker logs for `Store reconcile job dropped` and the task failure; the next successful run repairs the memberships. |
 | `VisitorFlushStalled` (notify) | `visitor-flush` (every 30 s) has not succeeded for 4 intervals: page views pile up in Valkey and `VisitorWritesShed` follows. | Worker up? Then Postgres and the flush task logs; the buffer is written on the next run. |
 | `StorefrontStoreRefusalsHigh` (notify) | More than one storefront call per second answered the empty 404 of a refused store for 10 min (`tenancy_store_refusals_total`). | After a deploy: the storefront and api disagree on the internal signature key (`kid`) or the store resolution broke, so every store reads 404. Compare the storefront's and api's signing keys, check an archived or renamed store, and the `tenancy.host_cache.*` and `tenancy.host_invalidation.*` log events. A scan from one source is harmless: check the edge firewall logs. |
+| `JobFailureRatioHigh` (notify) | The queue's runs fail (`jobs_runs_total`); `queue` names it. | Worker logs for that job; the failed set in the dashboard's Scheduled tasks and jobs view. `exhausted` runs do not retry by themselves unless a reconciler owns the row. |
+| `BreakerOpenLong` (notify) | A provider failed, and failed again at each probe, more than 5 times in 15 min; `breaker` names it. | Check the provider's status and the `jobs.breaker.opened` lines. Nothing to restart: the breaker closes at the first successful probe. |
+| `SemaphoreSaturated` (notify) | Jobs of `queue` were re-queued because their business was at its limit, more than once every 10 s for 15 min. | Find the `jobs.semaphore.saturated` lines and the queue's oldest waiting age. Usually one large import or rebuild: it ends by itself. A leaked lease expires on its own. |
+| `SchedulerTaskFailingRepeatedly` (notify) | A frequent scheduled task threw on at least 3 runs in 30 min; `task` names it. Daily tasks are covered by their `*Stalled` alerts. | Worker logs for `Scheduled task <task> failed`; the line carries the error code. The next run catches up once the cause is fixed. |
+| `OutboxDeliveryLagHigh` (notify) | The p95 time from an event's creation to its handling by `consumer` was above 300 s for 15 min. | Check the consumer's queue depth and oldest age, the worker, and `jobs_runs_total` failures of that queue. |
+| `OutboxConsumerFailingRatio` (notify) | `consumer` retries, fails or parks more than a fifth of its attempts. | Worker logs for `Outbox delivery` lines of that consumer. Fix the cause before the retries run out: a delivery that ends `failed` needs the reconciler or a repair by hand. |
 
 Signals without an alert yet: `rate_limit_decisions_total{policy,result}` (denied by policy, on the dashboard; a login
 lockout also logs `auth.login.locked` with `keyKind` only, no e-mail or address), `inbound_webhooks_total{provider,result}`
