@@ -8,7 +8,7 @@ import {
   SEMAPHORE_DENIALS_METRIC,
   SEMAPHORE_LOG_INTERVAL_MS,
   TASK_METRICS,
-  type TASK_RESULTS,
+  TASK_RESULTS,
 } from '../domain/constants';
 import { quietly } from '../domain/quietly';
 
@@ -20,6 +20,14 @@ const lastSaturationLog = new Map<QueueName, number>();
 const count = (name: string, attributes: Attributes): void => {
   metrics.getMeter(JOBS_METER_NAME).createCounter(name).add(1, attributes);
 };
+
+/** Starts every task's run series at 0: a series that first appears at 1 has no `increase()` for an alert to see. */
+export function seedTaskRuns(tasks: readonly string[]): void {
+  quietly(() => {
+    const runs = metrics.getMeter(JOBS_METER_NAME).createCounter(TASK_METRICS.runs);
+    for (const task of tasks) for (const result of TASK_RESULTS) runs.add(0, { task, result });
+  });
+}
 
 /** One finished run of a scheduled task. */
 export function taskRan(task: string, result: (typeof TASK_RESULTS)[number], startedAt: number): void {
