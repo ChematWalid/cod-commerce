@@ -9,6 +9,7 @@ import {
   UnregisteredQueueError,
 } from '../domain/errors';
 import { jobAttemptOf } from './job-attempt';
+import { enveloped, JobTelemetry } from './job-telemetry';
 
 const LOG_CONTEXT = 'PlatformQueues';
 
@@ -16,6 +17,7 @@ const LOG_CONTEXT = 'PlatformQueues';
 @Injectable()
 export class VendurePlatformQueues extends PlatformQueues implements OnApplicationBootstrap {
   private readonly queues = new Map<QueueName, Promise<JobQueue<DurableJobData>>>();
+  private readonly telemetry = new JobTelemetry();
   private closed = false;
 
   constructor(
@@ -37,7 +39,10 @@ export class VendurePlatformQueues extends PlatformQueues implements OnApplicati
     if (this.queues.has(name)) throw new QueueAlreadyDefinedError(name);
     const created = this.jobQueues.createQueue<DurableJobData>({
       name,
-      process: (job) => process(job.data as Data, jobAttemptOf(job, this.config)),
+      process: (job) =>
+        this.telemetry.run(name, job.data, jobAttemptOf(job, this.config), (own, attempt) =>
+          process(own as Data, attempt),
+        ),
     });
     // The failure reaches bootstrap and every `add`; this only makes sure it is logged once and never unhandled.
     created.then(undefined, (error: unknown) => {
@@ -51,6 +56,7 @@ export class VendurePlatformQueues extends PlatformQueues implements OnApplicati
       );
     });
     this.queues.set(name, created);
+    this.telemetry.seed(name);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- see PlatformQueues.add
@@ -58,6 +64,6 @@ export class VendurePlatformQueues extends PlatformQueues implements OnApplicati
     const created = this.queues.get(name);
     if (created === undefined) throw new QueueNotDefinedError(name);
     const queue = await created;
-    await queue.add(data, { retries: QUEUES[name].attempts - 1 });
+    await queue.add(enveloped<DurableJobData>(data), { retries: QUEUES[name].attempts - 1 });
   }
 }
