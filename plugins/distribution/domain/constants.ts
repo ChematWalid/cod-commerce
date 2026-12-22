@@ -35,9 +35,6 @@ export const DISTRIBUTION_ERROR_CODES = {
 /** One of the {@link DISTRIBUTION_ERROR_CODES}. */
 export type DistributionErrorCode = (typeof DISTRIBUTION_ERROR_CODES)[keyof typeof DISTRIBUTION_ERROR_CODES];
 
-/** order-ops' refusal of a manual assignment that lost its rows to another transaction (`ActionStores.run`; 409). */
-export const MOVE_CONFLICT_CODE = 'order-ops.move-conflict';
-
 /** The reclaim's scheduled task id (D4415; D120 heartbeat, alert `DistributionReclaimStalled`). */
 export const RECLAIM_TASK_ID = 'distribution-reclaim';
 /** Every 5 minutes UTC; a missed run is made up by the next, the clock is recomputed from the data. */

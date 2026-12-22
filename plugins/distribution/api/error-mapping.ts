@@ -1,7 +1,7 @@
-import { DomainError } from '@cod/shared';
+import { DomainError, MOVE_CONFLICT_CODE } from '@cod/shared';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, Logger, parseContext } from '@vendure/core';
-import { DISTRIBUTION_ERROR_CODES as C, MOVE_CONFLICT_CODE } from '../domain/constants';
+import { DISTRIBUTION_ERROR_CODES as C } from '../domain/constants';
 
 const LOG_CONTEXT = 'DistributionApi';
 /** What a client reads for a fault of the server: never SQL, an entity name or a stack. */
