@@ -1233,3 +1233,24 @@ tests:
             exp_annotations:
               summary: 'Product changes are slow to reach the storefront'
               description: 'More than 10 % of them take over a minute. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: StorefrontServerErrorRate pages and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'storefront_request_duration_seconds_count{status="2xx"}'
+        values: '0+60x30'
+      - series: 'storefront_request_duration_seconds_count{status="5xx"}'
+        values: '0+6x30'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: StorefrontServerErrorRate
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: StorefrontServerErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              page_hours: daytime
+            exp_annotations:
+              summary: 'More than 2 % of storefront pages fail'
+              description: 'Buyers see server errors. See docs/ops/runbook.md "Platform alerts".'

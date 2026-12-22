@@ -27,7 +27,8 @@ export type MetricSource =
   | 'rbac'
   | 'tenancy'
   | 'carriers'
-  | 'storefront-api';
+  | 'storefront-api'
+  | 'storefront';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -137,6 +138,8 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'platform-jobs', name: 'business_semaphore_denials_total', unit: '', kind: 'counter' },
   { source: 'storefront-api', name: 'storefront_client_issues_total', unit: '', kind: 'counter' },
   { source: 'storefront-api', name: 'storefront_cdn_purges_total', unit: '', kind: 'counter' },
+  { source: 'storefront', name: 'storefront_request_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'storefront', name: 'storefront_cache_lookups_total', unit: '', kind: 'counter' },
   { source: 'platform-outbox', name: 'outbox_delivery_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'platform-outbox', name: 'outbox_delivery_lag_seconds', unit: 's', kind: 'histogram' },
   { source: 'platform-outbox', name: 'outbox_delivery_attempts', unit: '{attempt}', kind: 'histogram' },

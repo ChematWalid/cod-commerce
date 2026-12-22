@@ -14,3 +14,11 @@ emit_post "$events" 'Any other field is refused' /store/client-events
 api_post /store/client-events unsigned '{"event":"order_failed"}'
 expect_status unsigned 404
 emit_post "$events" 'An unsigned call' /store/client-events
+
+# Storefront pages, so its request and cache metrics have data.
+for _ in 1 2 3 4; do
+  for path in / /products; do
+    site_call GET "$path" demo.localhost -
+    expect_status "storefront $path" 200
+  done
+done

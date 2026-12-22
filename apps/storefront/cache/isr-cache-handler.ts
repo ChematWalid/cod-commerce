@@ -3,6 +3,7 @@ import { boundedClientOf } from './command-timeout';
 import { CACHE_ENTRY_MAX_TTL_SECONDS, MS_PER_SECOND, NEXT_CACHE_TAGS_HEADER, SCORE_MIN } from './constants';
 import { deserializeIsrEntry, serializeIsrEntry } from './isr-serialization';
 import { isrEntryKey, isrTagKey } from './keys';
+import { countCacheLookup } from './metrics';
 import {
   type CacheHandlerDeps,
   type CacheRedisClient,
@@ -139,8 +140,10 @@ export function createIsrCacheHandler(deps: CacheHandlerDeps): new (options: unk
       this.options = options;
     }
 
-    get(key: string): Promise<StoredIsrEntry | null> {
-      return readEntry(deps, key);
+    async get(key: string): Promise<StoredIsrEntry | null> {
+      const entry = await readEntry(deps, key);
+      countCacheLookup('isr', entry !== null);
+      return entry;
     }
 
     set(key: string, data: unknown, ctx?: IsrSetContext): Promise<void> {
