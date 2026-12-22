@@ -1,6 +1,7 @@
 import {
   type DispatchAgentView,
   type DispatchBatchResult,
+  type DispatchOrderView,
   isSnowflake,
   ORDER_CARRIER_ERROR_CODES as C,
   type OrderParcelView,
@@ -18,7 +19,7 @@ import { reachesOrder } from '../domain/reach';
 /** What {@link DispatchViewsService} reads. */
 export interface DispatchViewsPorts<Ctx> {
   readonly reach: DispatchReach<Ctx>;
-  readonly orders: Pick<DispatchOrders, 'placesOf'>;
+  readonly orders: Pick<DispatchOrders, 'placesOf' | 'findForDispatch'>;
   readonly parcels: Pick<OrderParcels, 'ofOrders' | 'byIds'>;
   readonly batches: Pick<DispatchBatches, 'find'>;
   readonly accounts: Pick<DispatchAccounts, 'list' | 'named'>;
@@ -34,6 +35,22 @@ export class DispatchViewsService<Ctx> {
     return this.ports.reach.run(ctx, async ({ scope }) =>
       (await this.ports.accounts.list(scope)).map(({ id, name, system }) => ({ id, name, system })),
     );
+  }
+
+  /** The orders of `ids` the caller reaches, as the dispatch dialog shows them: no phone and no address. */
+  orders(ctx: Ctx, ids: readonly string[]): Promise<readonly DispatchOrderView[]> {
+    return this.ports.reach.run(ctx, async (caller) => {
+      const found = await this.ports.orders.findForDispatch(caller.scope, caller.storeIds, ids);
+      return found
+        .filter((order) => reachesOrder(caller, order))
+        .map(({ id, orderNumber, recipient, items, carrierAccountId }) => ({
+          id,
+          orderNumber,
+          customerName: recipient.name,
+          items: items.map(({ label, quantity }) => ({ label, quantity })),
+          carrierAccountId,
+        }));
+    });
   }
 
   /**

@@ -2,6 +2,8 @@ import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type DispatchAgentView,
   type DispatchBatchResult,
+  type DispatchOrderView,
+  dispatchOrdersRequestSchema,
   type DispatchPreflightResult,
   dispatchRequestSchema,
   type DispatchStartResult,
@@ -47,6 +49,14 @@ export class DispatchController {
   @requirePermission(P.dispatch)
   start(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<DispatchStartResult> {
     return this.dispatches.start(ctx, parseBody(dispatchRequestSchema, body));
+  }
+
+  /** What the dialog shows of the orders asked about; one the caller cannot reach is left out. It writes nothing. */
+  @Post(R.orders)
+  @HttpCode(HttpStatus.OK)
+  @requirePermission(P.dispatch)
+  orders(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<readonly DispatchOrderView[]> {
+    return this.views.orders(ctx, parseBody(dispatchOrdersRequestSchema, body).ids);
   }
 
   /** The accounts to choose from; declared before `:batchId`, so `agents` is never a batch. */

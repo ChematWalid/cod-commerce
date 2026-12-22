@@ -4,12 +4,14 @@ import type { DispatchReason, ParcelState } from './dispatch';
 /** The route that chooses one order's carrier; its body is `orderCarrierUpdateSchema`. */
 export const ORDER_CARRIER_ROUTE = '/orders/:id/carrier';
 
-/** The REST routes of a dispatch; `preflight` and `agents` are declared before `batch` in the controller. */
+/** The REST routes of a dispatch; `preflight`, `orders` and `agents` are declared before `batch` in the controller. */
 export const DISPATCH_ROUTES = {
   /** POST `dispatchRequestSchema`, answers `dispatchPreflightResultSchema` and writes nothing. */
   preflight: '/orders/dispatch/preflight',
   /** POST `dispatchRequestSchema`, answers 202 and `dispatchStartResultSchema`. */
   dispatch: '/orders/dispatch',
+  /** POST `dispatchOrdersRequestSchema`, answers {@link DispatchOrderView}s and writes nothing. */
+  orders: '/orders/dispatch/orders',
   /** GET, answers {@link DispatchAgentView}s. */
   agents: '/orders/dispatch/agents',
   /** GET, answers `dispatchBatchResultSchema`. */
@@ -41,6 +43,20 @@ export interface DispatchAgentView {
   readonly name: string;
   /** The catalogue key. */
   readonly system: string;
+}
+
+/**
+ * One order as the dispatch dialog shows it, and no more: no phone and no address. An id the caller cannot reach, of
+ * another business or unknown has no entry, all alike.
+ */
+export interface DispatchOrderView {
+  readonly id: string;
+  readonly orderNumber: string | null;
+  readonly customerName: string;
+  /** `label` is the variant's name today, or null once it is gone. */
+  readonly items: readonly { readonly label: string | null; readonly quantity: number }[];
+  /** The account chosen for the order; it may no longer exist. */
+  readonly carrierAccountId: string | null;
 }
 
 /** What `GET /orders/:id/parcel` answers: the order's newest parcel, or null before its first dispatch. */

@@ -24,6 +24,9 @@ export const dispatchRequestSchema = z.strictObject({
   retryUnanswered: z.boolean().optional(),
 });
 
+/** `POST /orders/dispatch/orders`: the orders the dialog is about to send. */
+export const dispatchOrdersRequestSchema = dispatchRequestSchema.pick({ ids: true });
+
 /** One order that was not dispatched, and why. */
 export const dispatchFailureSchema = z.strictObject({
   codOrderId: idSchema,

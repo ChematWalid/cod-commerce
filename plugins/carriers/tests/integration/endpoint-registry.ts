@@ -57,6 +57,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   },
   { method: 'POST', route: D.preflight, access: DISPATCH, body: { ids: ['1'] } },
   { method: 'POST', route: D.dispatch, access: DISPATCH, body: { ids: ['1'] } },
+  { method: 'POST', route: D.orders, access: DISPATCH, body: { ids: ['1'] } },
   { method: 'GET', route: D.agents, access: DISPATCH },
   { method: 'GET', route: D.batch, access: DISPATCH, notFound: ORDER_CARRIER_ERROR_CODES.BATCH_NOT_FOUND },
   { method: 'GET', route: D.parcel, access: DISPATCH, notFound: ORDER_CARRIER_ERROR_CODES.ORDER_NOT_FOUND },
