@@ -1,0 +1,109 @@
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { AuthPlugin } from '@cod/plugin-auth';
+import { parseKekRing, PlatformSecretsPlugin } from '@cod/plugin-platform-secrets';
+import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
+import { RequestTenantScope } from '@cod/plugin-tenancy';
+import { type CarrierAccountDetails, CARRIER_ROUTES, type PermissionKey, toBusinessId } from '@cod/shared';
+import type { BusinessFixture, createPluginTestEnvironment, StoreFixture } from '@cod/testing';
+import { Inject, type INestApplication } from '@nestjs/common';
+import { PluginCommonModule, RequestContextService, TransactionalConnection, VendurePlugin } from '@vendure/core';
+import type { SimpleGraphQLClient } from '@vendure/testing';
+import { authTestOptions, createTeamTestEnvironment, TeamKit } from '../../../team/tests/integration/team-kit';
+import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar, CarriersPlugin } from '../../index';
+import { FakeCarrier } from '../fixtures/fake-carrier';
+
+export const BOOT_TIMEOUT_MS = 240_000;
+export const TEST_TIMEOUT_MS = 120_000;
+/** The placeholder ring of `apps/server/.env.example`: it protects nothing. */
+const TEST_KEKS = `k1:${'00'.repeat(32)}`;
+
+/** The adapter every carriers integration test connects to. */
+export const fakeCarrier = new FakeCarrier();
+
+/** Registers {@link fakeCarrier} the way a carrier plugin does, in `onModuleInit`. */
+@VendurePlugin({ imports: [PluginCommonModule, CarriersPlugin] })
+class FakeCarrierPlugin {
+  constructor(@Inject(CARRIER_ADAPTER_REGISTRAR) private readonly registrar: CarrierAdapterRegistrar) {}
+
+  onModuleInit(): void {
+    this.registrar.register(fakeCarrier);
+  }
+}
+
+/** A test server with carriers and what it imports: tenancy, rbac, team and the tenant secrets. */
+export function carriersTestEnvironment(snowflakeWorkerId: number): ReturnType<typeof createPluginTestEnvironment> {
+  return createTeamTestEnvironment(snowflakeWorkerId, {
+    plugins: [
+      RbacPlugin,
+      AuthPlugin.init(authTestOptions()),
+      PlatformSecretsPlugin.init({ kekRing: parseKekRing(TEST_KEKS, 'k1') }),
+      CarriersPlugin,
+      FakeCarrierPlugin,
+    ],
+    partitionedSchemas: [ACTIVITY_LOG_SCHEMA],
+  });
+}
+
+/** A REST answer. */
+export interface RestAnswer {
+  readonly status: number;
+  readonly text: string;
+  readonly body: Record<string, unknown>;
+}
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+/** Sign-ins, REST calls and direct reads for the carriers integration tests. */
+export function carriersKit(app: INestApplication, client: SimpleGraphQLClient) {
+  const team = new TeamKit(app, client);
+
+  const asOwner = (business: BusinessFixture): Promise<void> => team.signIn(business.owner, business.stores[0]);
+
+  /** A new member of `business` whose one role holds `grants` on `stores` (every store when omitted). */
+  const member = async (
+    business: BusinessFixture,
+    grants: readonly PermissionKey[],
+    stores?: readonly StoreFixture[],
+  ) => team.teamMemberWith(business, await team.customRole(business, grants), stores);
+
+  /** Signs in as a new {@link member}. */
+  const asMember = async (
+    business: BusinessFixture,
+    grants: readonly PermissionKey[],
+    stores?: readonly StoreFixture[],
+  ): Promise<void> => {
+    await team.signIn(await member(business, grants, stores), stores?.[0] ?? business.stores[0]);
+  };
+
+  /** A call with the client's session and channel; `body` goes as it is when it is text, else as JSON. */
+  const rest = async (method: Method, path: string, body?: unknown): Promise<RestAnswer> => {
+    const { port } = (app.getHttpServer() as Server).address() as AddressInfo;
+    const sent = body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) };
+    const response = await client.fetch(`http://localhost:${String(port)}${path}`, { method, ...sent });
+    const text = await response.text();
+    return { status: response.status, text, body: (text === '' ? {} : JSON.parse(text)) as Record<string, unknown> };
+  };
+
+  /** Connects an account as the signed-in caller and answers it; anything but 201 fails the test. */
+  const connect = async (body: unknown): Promise<CarrierAccountDetails> => {
+    const answer = await rest('POST', CARRIER_ROUTES.accounts, body);
+    if (answer.status !== 201) throw new Error(`connect answered ${String(answer.status)}: ${answer.text}`);
+    return answer.body as unknown as CarrierAccountDetails;
+  };
+
+  const scopeOf = async (business: BusinessFixture): Promise<RequestTenantScope> =>
+    new RequestTenantScope(
+      await app.get(RequestContextService).create({ apiType: 'admin' }),
+      toBusinessId(business.businessId),
+    );
+
+  /** Test-only direct SQL. */
+  const sql = <T = Record<string, unknown>>(statement: string, parameters: readonly unknown[] = []): Promise<T[]> =>
+    app.get(TransactionalConnection).rawConnection.query<T[]>(statement, [...parameters]);
+
+  return { asOwner, member, asMember, rest, connect, scopeOf, sql };
+}
+
+/** The path of an account route. */
+export const pathOf = (route: string, id: string): string => route.replace(':id', id);

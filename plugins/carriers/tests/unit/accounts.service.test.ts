@@ -1,0 +1,168 @@
+import { CARRIER_ACCOUNT_ERROR_CODES as C, CarrierAuthError, CarrierUnavailableError } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
+import { accountsWorld, CONNECT, SCOPE } from './accounts-world';
+
+const recordOf = (world: ReturnType<typeof accountsWorld>, id: string): CarrierAccountRecord => {
+  const record = world.accounts.get(id);
+  if (record === undefined) throw new Error(`no account ${id}`);
+  return record;
+};
+
+describe('CarrierAccountsService.connect', () => {
+  it('checks the credentials with no transaction open, then saves the account under its system name', async () => {
+    // Arrange
+    const world = accountsWorld();
+    const open: boolean[] = [];
+    world.adapter.onCheck = () => {
+      open.push(world.state.inTransaction);
+      return Promise.resolve();
+    };
+
+    // Act
+    const id = await world.service.connect(SCOPE, CONNECT, 'en');
+
+    // Assert
+    expect(open).toEqual([false]);
+    expect(world.adapter.checked[0]).toMatchObject({ accountId: id, credentials: { token: 'token-one' } });
+    expect(recordOf(world, id)).toMatchObject({ name: 'Ecotrack', config: { baseUrl: 'https://api.example.dz' } });
+    expect(recordOf(world, id).webhookKey).toMatch(/^[0-9a-f]{32}$/);
+    expect(world.secrets.get(id)).toEqual({ token: 'token-one' });
+  });
+
+  it('saves nothing when the carrier refuses the credentials, and saves them when it is down', async () => {
+    // Arrange
+    const world = accountsWorld();
+    world.adapter.onCheck = () => Promise.reject(new CarrierAuthError());
+
+    // Act and assert
+    await expect(world.service.connect(SCOPE, CONNECT, 'en')).rejects.toMatchObject({ code: C.AUTH_FAILED });
+    expect([world.accounts.size, world.secrets.size, world.activity.length]).toEqual([0, 0, 0]);
+
+    // Act and assert
+    world.adapter.onCheck = () => Promise.reject(new CarrierUnavailableError());
+    await world.service.connect(SCOPE, CONNECT, 'en');
+    expect(world.accounts.size).toBe(1);
+  });
+
+  it.each(['noest', 'unlisted'])('refuses %s, which has no adapter', async (system) => {
+    await expect(accountsWorld().service.connect(SCOPE, { ...CONNECT, system }, 'en')).rejects.toMatchObject({
+      code: C.SYSTEM_UNAVAILABLE,
+    });
+  });
+});
+
+describe('CarrierAccountsService.update', () => {
+  it('leaves the credentials, their version and the status alone on an edit without credentials', async () => {
+    // Arrange
+    const world = accountsWorld();
+    const id = await world.service.connect(SCOPE, CONNECT, 'en');
+    world.accounts.set(id, { ...recordOf(world, id), status: 'auth_failed' });
+
+    // Act
+    await world.service.update(SCOPE, id, { name: 'North', fields: { branch: 'north' } });
+
+    // Assert
+    expect(recordOf(world, id)).toMatchObject({ name: 'North', status: 'auth_failed', credentialsVersion: 0 });
+    expect(world.secrets.get(id)).toEqual({ token: 'token-one' });
+    expect(world.adapter.checked).toHaveLength(1);
+  });
+
+  it('checks new credentials beside the stored ones, raises the version and sets the account back to active', async () => {
+    // Arrange
+    const world = accountsWorld();
+    const id = await world.service.connect(SCOPE, CONNECT, 'en');
+    world.accounts.set(id, { ...recordOf(world, id), status: 'auth_failed' });
+
+    // Act
+    await world.service.update(SCOPE, id, { fields: { webhookSecret: 'hook-one' } });
+
+    // Assert
+    expect(world.adapter.checked[1]?.credentials).toEqual({ token: 'token-one', webhookSecret: 'hook-one' });
+    expect(recordOf(world, id)).toMatchObject({ status: 'active', credentialsVersion: 1 });
+  });
+
+  it('refuses to save over an account someone else saved while the carrier was asked', async () => {
+    // Arrange
+    const world = accountsWorld();
+    const id = await world.service.connect(SCOPE, CONNECT, 'en');
+    world.adapter.onCheck = async () => {
+      world.adapter.onCheck = () => Promise.resolve();
+      await world.service.update(SCOPE, id, { name: 'Saved first' });
+    };
+
+    // Act
+    const late = world.service.update(SCOPE, id, { name: 'Saved late', fields: { token: 'token-two' } });
+
+    // Assert
+    await expect(late).rejects.toMatchObject({ code: C.CHANGED });
+    expect(recordOf(world, id).name).toBe('Saved first');
+    expect(world.secrets.get(id)).toEqual({ token: 'token-one' });
+  });
+
+  it('accepts only an active member as the one who delivers', async () => {
+    // Arrange
+    const world = accountsWorld();
+    const id = await world.service.connect(SCOPE, CONNECT, 'en');
+
+    // Act and assert
+    await world.service.update(SCOPE, id, { fields: { courier: '7' } });
+    expect(recordOf(world, id).assigneeId).toBe('7');
+    await expect(world.service.update(SCOPE, id, { fields: { courier: '8' } })).rejects.toMatchObject({
+      code: C.ASSIGNEE_NOT_ELIGIBLE,
+    });
+  });
+
+  it('records the changed fields by name and never a value', async () => {
+    // Arrange
+    const world = accountsWorld();
+    const id = await world.service.connect(SCOPE, CONNECT, 'en');
+
+    // Act
+    await world.service.update(SCOPE, id, { name: 'North', fields: { token: 'token-two' } });
+
+    // Assert
+    expect(world.activity[1]).toMatchObject({
+      entityId: id,
+      diff: { system: 'ecotrack', name: 'North', changedFields: ['name', 'token'] },
+    });
+    expect(JSON.stringify(world.activity)).not.toMatch(/token-(one|two)/);
+  });
+});
+
+describe('what an edit records as changed', () => {
+  it('leaves out what was sent unchanged and a secret left blank', async () => {
+    // Arrange
+    const world = accountsWorld();
+    const id = await world.service.connect(SCOPE, { ...CONNECT, name: 'Main' }, 'en');
+
+    // Act: the whole form sent back, as a dashboard does, with one courier picked and the note switched off
+    await world.service.update(SCOPE, id, {
+      name: 'Main',
+      autoValidate: false,
+      writeOpeningNote: false,
+      fields: { token: '', baseUrl: 'https://api.example.dz', branch: '', courier: '7' },
+    });
+
+    // Assert
+    expect(world.activity[1]?.diff.changedFields).toEqual(['writeOpeningNote', 'assigneeId']);
+  });
+});
+
+describe('CarrierAccountsService.delete', () => {
+  it('refuses while the account is in use, then removes the secrets, the store defaults and the account', async () => {
+    // Arrange
+    const world = accountsWorld();
+    const id = await world.service.connect(SCOPE, CONNECT, 'en');
+    world.state.inUse = true;
+
+    // Act and assert
+    await expect(world.service.delete(SCOPE, id)).rejects.toMatchObject({ code: C.BUSY });
+    expect([world.accounts.size, world.secrets.size, world.cleared.length]).toEqual([1, 1, 0]);
+
+    // Act and assert
+    world.state.inUse = false;
+    await world.service.delete(SCOPE, id);
+    expect([world.accounts.size, world.secrets.size, world.cleared]).toEqual([0, 0, [id]]);
+  });
+});

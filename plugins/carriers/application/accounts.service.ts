@@ -1,0 +1,219 @@
+import { randomBytes } from 'node:crypto';
+import {
+  ACTIVITY_ACTIONS,
+  CARRIER_ACCOUNT_ERROR_CODES as C,
+  type CarrierAccountCreate,
+  type CarrierAccountUpdate,
+  type CarrierAdapter,
+  type CarrierNames,
+  type CarrierRefundRates,
+  type TenantScope,
+} from '@cod/shared';
+import { changedKeys, type FieldsPlan, planFields, type StoredFields } from '../domain/account-fields';
+import { carrierSystemOf } from '../domain/catalogue';
+import { WEBHOOK_KEY_BYTES } from '../domain/constants';
+import { CarrierAccountRefusalError } from '../domain/errors';
+import type { AccountUsage, CarrierMembers, StoreDefaults } from '../domain/ports/account-guards.port';
+import type { AccountSecrets } from '../domain/ports/account-secrets.port';
+import type { CarrierAccountRecord, CarrierAccountStore } from '../domain/ports/account-store.port';
+import type { CarrierActivity, CarrierActivityLog } from '../domain/ports/carrier-activity.port';
+import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
+import type { CarrierAdapterRegistry } from './adapter-registry';
+import type { CredentialCheck } from './credential-check';
+
+/** What the account writes go through. */
+export interface CarrierAccountsPorts {
+  readonly adapters: CarrierAdapterRegistry;
+  readonly check: CredentialCheck;
+  readonly transactions: ScopedTransactions;
+  readonly accounts: CarrierAccountStore;
+  readonly secrets: AccountSecrets;
+  readonly members: CarrierMembers;
+  readonly usage: AccountUsage;
+  readonly storeDefaults: StoreDefaults;
+  readonly activity: CarrierActivityLog;
+}
+
+/** The account a form is planned and checked for. */
+type Target = Pick<CarrierAccountRecord, 'id' | 'system' | 'autoValidate' | 'config' | 'assigneeId'>;
+
+const NOT_STORED: Pick<StoredFields, 'config' | 'assigneeId'> = { config: {}, assigneeId: null };
+
+/**
+ * Connects, edits and removes the business's carrier accounts (D5104 to D5106). The caller has checked the permission.
+ * Each write opens its own transaction only after the carrier was asked, so none is held while the carrier answers.
+ */
+export class CarrierAccountsService {
+  constructor(private readonly ports: CarrierAccountsPorts) {}
+
+  /**
+   * Connects an account and returns its id. Without a name it takes the system's in `language`.
+   *
+   * @throws {CarrierAccountRefusalError}, {CarrierFieldsError} or {CarrierAuthError} when the request is refused.
+   */
+  async connect(scope: TenantScope, input: CarrierAccountCreate, language: keyof CarrierNames): Promise<string> {
+    const { fields, name = carrierSystemOf(input.system)?.names[language] ?? input.system, ...settings } = input;
+    const id = this.ports.accounts.newId();
+    const target = { id, system: input.system, autoValidate: input.autoValidate, ...NOT_STORED };
+    const adapter = this.adapterOf(input.system);
+    const plan = await this.planOf(scope, target, { adapter, fields });
+    await this.checkWithCarrier({ ...target, config: plan.config }, { adapter, credentials: plan.credentials });
+    const account = {
+      ...settings,
+      id,
+      name,
+      overweightAllowanceKg: input.overweightAllowanceKg ?? null,
+      overweightRate: input.overweightRate ?? null,
+      volumetricAllowance: input.volumetricAllowance ?? null,
+      config: plan.config,
+      assigneeId: plan.assigneeId,
+      webhookKey: randomBytes(WEBHOOK_KEY_BYTES).toString('hex'),
+    };
+    await this.ports.transactions.run(scope, async (tx) => {
+      await this.ports.accounts.insert(tx, account);
+      await this.ports.secrets.put(tx, id, plan.credentials);
+      await this.record(tx, account, {
+        action: ACTIVITY_ACTIONS.CARRIER_ACCOUNT_CONNECTED,
+        summary: 'Carrier connected',
+      });
+    });
+    return id;
+  }
+
+  /**
+   * Edits an account; what the request leaves out stays. New credentials are checked with the carrier, raise
+   * `credentialsVersion` and make a refused account active again.
+   *
+   * @throws {CarrierAccountRefusalError} `account-changed` when it was saved by someone else meanwhile, or as
+   * {@link connect}.
+   */
+  async update(scope: TenantScope, id: string, { fields, ...settings }: CarrierAccountUpdate): Promise<void> {
+    const before = await this.found(this.ports.accounts.find(scope, id));
+    const plan = fields === undefined ? undefined : await this.checkedPlan(scope, before, fields);
+    const credentials = plan?.credentials ?? {};
+    const renewed = Object.keys(credentials).length > 0;
+    await this.ports.transactions.run(scope, async (tx) => {
+      const locked = await this.found(this.ports.accounts.lock(tx, id));
+      if (!isSameSave(locked, before)) throw new CarrierAccountRefusalError(C.CHANGED);
+      const patch = { ...settings, assigneeId: plan === undefined ? locked.assigneeId : plan.assigneeId };
+      const config = plan?.config ?? locked.config;
+      await this.ports.accounts.update(tx, id, {
+        ...patch,
+        config,
+        ...(renewed ? { credentialsVersion: locked.credentialsVersion + 1, status: 'active' } : {}),
+      });
+      if (renewed) await this.ports.secrets.put(tx, id, credentials);
+      await this.record(
+        tx,
+        { ...locked, name: settings.name ?? locked.name },
+        {
+          action: ACTIVITY_ACTIONS.CARRIER_ACCOUNT_UPDATED,
+          summary: 'Carrier account updated',
+          changedFields: [
+            ...changedKeys({ ...locked }, { ...locked, ...patch }),
+            ...changedKeys(locked.config, config),
+            ...Object.keys(credentials),
+          ],
+        },
+      );
+    });
+  }
+
+  /** Sets what the carrier bills for a returned parcel (D5106). */
+  async setRefundRates(scope: TenantScope, id: string, { home, desk }: CarrierRefundRates): Promise<void> {
+    await this.ports.transactions.run(scope, async (tx) => {
+      const account = await this.found(this.ports.accounts.lock(tx, id));
+      await this.ports.accounts.update(tx, id, { returnFeeHome: home, returnFeeDesk: desk });
+      await this.record(tx, account, {
+        action: ACTIVITY_ACTIONS.CARRIER_REFUND_RATES_UPDATED,
+        summary: 'Carrier refund rates updated',
+      });
+    });
+  }
+
+  /**
+   * Removes an account with its credentials, and clears it from the stores that default to it. The row stays, since
+   * its parcels keep pointing at it. Its lock stops a dispatch from starting meanwhile (M13).
+   *
+   * @throws {CarrierAccountRefusalError} `account-busy` while the account is in use.
+   */
+  async delete(scope: TenantScope, id: string): Promise<void> {
+    await this.ports.transactions.run(scope, async (tx) => {
+      const account = await this.found(this.ports.accounts.lock(tx, id));
+      if (await this.ports.usage.isInUse(tx, id)) throw new CarrierAccountRefusalError(C.BUSY);
+      await this.ports.secrets.removeAll(tx, id);
+      await this.ports.storeDefaults.clear(tx, id);
+      await this.ports.accounts.markDeleted(tx, id);
+      await this.record(tx, account, { action: ACTIVITY_ACTIONS.CARRIER_ACCOUNT_DELETED, summary: 'Carrier removed' });
+    });
+  }
+
+  /** The plan of an edit, its new credentials checked with the carrier beside the stored ones. */
+  private async checkedPlan(
+    scope: TenantScope,
+    target: Target,
+    fields: Readonly<Record<string, string>>,
+  ): Promise<FieldsPlan> {
+    const adapter = this.adapterOf(target.system);
+    const plan = await this.planOf(scope, target, { adapter, fields });
+    if (Object.keys(plan.credentials).length > 0) {
+      const credentials = { ...(await this.ports.secrets.reveal(scope, target.id)), ...plan.credentials };
+      await this.checkWithCarrier({ ...target, config: plan.config }, { adapter, credentials });
+    }
+    return plan;
+  }
+
+  private async planOf(
+    scope: TenantScope,
+    { id, config, assigneeId }: Target,
+    { adapter, fields }: { adapter: CarrierAdapter; fields: Readonly<Record<string, string>> },
+  ): Promise<FieldsPlan> {
+    const stored = (await this.ports.secrets.states(scope)).get(id) ?? {};
+    const plan = planFields(adapter.form, fields, { config, assigneeId, credentialKeys: Object.keys(stored) });
+    if (plan.newAssigneeId !== null) await this.assertActiveMember(scope, plan.newAssigneeId);
+    return plan;
+  }
+
+  private async assertActiveMember(scope: TenantScope, id: string): Promise<void> {
+    const members = await this.ports.members.list(scope);
+    if (!members.some((member) => member.id === id && member.active)) {
+      throw new CarrierAccountRefusalError(C.ASSIGNEE_NOT_ELIGIBLE);
+    }
+  }
+
+  private async checkWithCarrier(
+    { id, system, autoValidate, config }: Target,
+    { adapter, credentials }: { adapter: CarrierAdapter; credentials: Readonly<Record<string, string>> },
+  ): Promise<void> {
+    if (!adapter.capabilities.usesNetwork) return;
+    await this.ports.check.run(adapter, { accountId: id, system, autoValidate, credentials, config });
+  }
+
+  private adapterOf(system: string): CarrierAdapter {
+    const adapter = this.ports.adapters.find(system);
+    if (adapter === undefined) throw new CarrierAccountRefusalError(C.SYSTEM_UNAVAILABLE);
+    return adapter;
+  }
+
+  private async found(reading: Promise<CarrierAccountRecord | null>): Promise<CarrierAccountRecord> {
+    const account = await reading;
+    if (account === null) throw new CarrierAccountRefusalError(C.NOT_FOUND);
+    return account;
+  }
+
+  private record(
+    tx: TenantScope,
+    { id, system, name }: Pick<CarrierAccountRecord, 'id' | 'system' | 'name'>,
+    {
+      changedFields,
+      ...entry
+    }: Pick<CarrierActivity, 'action' | 'summary'> & { readonly changedFields?: readonly string[] },
+  ): Promise<void> {
+    const diff = { system, name, ...(changedFields === undefined ? {} : { changedFields }) };
+    return this.ports.activity.record(tx, { ...entry, entityId: id, diff });
+  }
+}
+
+/** Whether nobody saved the account between the two reads. */
+const isSameSave = (now: CarrierAccountRecord, before: CarrierAccountRecord): boolean =>
+  now.credentialsVersion === before.credentialsVersion && now.updatedAt.getTime() === before.updatedAt.getTime();

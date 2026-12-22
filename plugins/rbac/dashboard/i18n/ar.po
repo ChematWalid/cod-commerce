@@ -212,6 +212,10 @@ msgid "rbac.target-customer-export"
 msgstr "تصدير الزبائن"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-carrier-account"
+msgstr "حساب شركة توصيل"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "النظام"
 
@@ -390,6 +394,22 @@ msgstr "حذف قاعدة توزيع"
 #. js-lingui-explicit-id
 msgid "orders.assignment-rule.reordered"
 msgstr "إعادة ترتيب قواعد التوزيع"
+
+#. js-lingui-explicit-id
+msgid "delivery.carrier-account.connected"
+msgstr "ربط شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "delivery.carrier-account.updated"
+msgstr "تعديل حساب شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "delivery.carrier-account.refund-rates-updated"
+msgstr "تحديث رسوم إرجاع شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "delivery.carrier-account.deleted"
+msgstr "إزالة شركة توصيل"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

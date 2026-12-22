@@ -1,31 +1,22 @@
-import { RateLimitPlugin } from '@cod/plugin-rate-limit';
-import { RequestTenantScope, TenancyPlugin, type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
+import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import { toBusinessId, toSnowflake } from '@cod/shared';
-import { createPluginTestEnvironment, loadPluginTestDbConfig, PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
+import { PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
 import { RequestContextService } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CarriersPlugin } from '../../carriers.plugin';
+import type { NewCarrierAccount } from '../../domain/ports/account-store.port';
 import { CarrierAccountEntity } from '../../infrastructure/carrier-account.entity';
-import { CarrierAccountRepository, type NewCarrierAccount } from '../../infrastructure/carrier-account.repository';
+import { CarrierAccountRepository } from '../../infrastructure/carrier-account.repository';
 import { DispatchBatchRepository } from '../../infrastructure/dispatch-batch.repository';
 import { ParcelEntity } from '../../infrastructure/parcel.entity';
 import { type NewParcel, ParcelRepository } from '../../infrastructure/parcel.repository';
+import { BOOT_TIMEOUT_MS, carriersTestEnvironment } from './carriers-kit';
 
-const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
-const BOOT_TIMEOUT_MS = 240_000;
 const BUSINESS_A = '9610001';
 const BUSINESS_B = '9610002';
 const ACCOUNT = '77';
 const TRACKING = '#00000042';
 
-const { server } = createPluginTestEnvironment({
-  plugins: [
-    RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: '' }),
-    TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId: 961 }),
-    CarriersPlugin,
-  ],
-  db: loadPluginTestDbConfig(process.env),
-});
+const { server } = carriersTestEnvironment(961);
 
 const scopeOf = async (business: string): Promise<RequestTenantScope> =>
   new RequestTenantScope(
@@ -38,7 +29,7 @@ const batches = (): DispatchBatchRepository => server.app.get(DispatchBatchRepos
 const parcels = (): ParcelRepository => server.app.get(ParcelRepository);
 const parcelRows = (): TenantRepository<ParcelEntity> => server.app.get(TenantRepositoryFactory).for(ParcelEntity);
 
-const accountDraft = (webhookKey: string): NewCarrierAccount => ({
+const accountDraft = (webhookKey: string): Omit<NewCarrierAccount, 'id'> => ({
   system: 'private-courier',
   name: 'Our driver',
   autoValidate: false,
@@ -51,6 +42,12 @@ const accountDraft = (webhookKey: string): NewCarrierAccount => ({
   assigneeId: '12',
   webhookKey,
 });
+
+const insertAccount = async (scope: RequestTenantScope, webhookKey: string): Promise<string> => {
+  const id = accounts().newId();
+  await accounts().insert(scope, { ...accountDraft(webhookKey), id });
+  return id;
+};
 
 const parcelDraft = (codOrderId: string): NewParcel => ({
   storeId: '5',
@@ -76,7 +73,7 @@ describe('carrier account repository (D5105)', () => {
     const scopeA = await scopeOf(BUSINESS_A);
 
     // Act
-    const id = await accounts().insert(scopeA, accountDraft('key-a'));
+    const id = await insertAccount(scopeA, 'key-a');
 
     // Assert
     expect(await accounts().find(scopeA, id)).toMatchObject({
@@ -94,7 +91,7 @@ describe('carrier account repository (D5105)', () => {
   it('no longer finds a soft-deleted account', async () => {
     // Arrange
     const scope = await scopeOf(BUSINESS_A);
-    const id = await accounts().insert(scope, accountDraft('key-deleted'));
+    const id = await insertAccount(scope, 'key-deleted');
 
     // Act
     await server.app
@@ -109,10 +106,10 @@ describe('carrier account repository (D5105)', () => {
   it('refuses a webhook key another business already has, and a status outside the closed set', async () => {
     // Arrange
     const scope = await scopeOf(BUSINESS_B);
-    const id = await accounts().insert(scope, accountDraft('key-b'));
+    const id = await insertAccount(scope, 'key-b');
 
     // Act
-    const taken = accounts().insert(await scopeOf(BUSINESS_A), accountDraft('key-b'));
+    const taken = insertAccount(await scopeOf(BUSINESS_A), 'key-b');
     const unknownStatus = server.app
       .get(TenantRepositoryFactory)
       .for(CarrierAccountEntity)

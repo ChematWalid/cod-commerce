@@ -1,0 +1,12 @@
+{
+  "error": {
+    "carriers-invalid-input": "Some of the details are not valid.",
+    "carriers-fields-invalid": "Check the connection fields that are marked.",
+    "carriers-system-unavailable": "This delivery company is not available yet.",
+    "carriers-assignee-not-eligible": "Choose an active member of your team.",
+    "carriers-auth-failed": "The delivery company refused these credentials. Check them and try again.",
+    "carriers-account-not-found": "Delivery company account not found.",
+    "carriers-account-busy": "Orders are being dispatched with this account. Wait for them to finish, then try again.",
+    "carriers-account-changed": "This account changed meanwhile. Reload and try again."
+  }
+}

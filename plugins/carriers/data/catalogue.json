@@ -1,0 +1,300 @@
+{
+  "families": [
+    {
+      "key": "private-courier",
+      "names": {
+        "ar": "موصّل خاص",
+        "en": "Private Courier"
+      },
+      "systems": [
+        {
+          "key": "private-courier",
+          "names": {
+            "ar": "موصّل خاص",
+            "en": "Private Courier"
+          },
+          "rateLimit": null
+        }
+      ]
+    },
+    {
+      "key": "yalidine",
+      "names": {
+        "ar": "منصة ياليدين",
+        "en": "Yalidine platform"
+      },
+      "systems": [
+        {
+          "key": "yalidine",
+          "names": {
+            "ar": "ياليدين إكسبريس",
+            "en": "Yalidine Express"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        },
+        {
+          "key": "goupex",
+          "names": {
+            "ar": "غوبكس",
+            "en": "Goupex"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        },
+        {
+          "key": "economiqua",
+          "names": {
+            "ar": "إيكونوميكا",
+            "en": "Economiqua"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        },
+        {
+          "key": "wecan",
+          "names": {
+            "ar": "وي كان سيرفيسز",
+            "en": "WeCan Services"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "key": "ecotrack",
+      "names": {
+        "ar": "منصة إيكوتراك",
+        "en": "Ecotrack platform"
+      },
+      "systems": [
+        {
+          "key": "ecotrack",
+          "names": {
+            "ar": "إيكوتراك",
+            "en": "Ecotrack"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        },
+        {
+          "key": "dhd",
+          "names": {
+            "ar": "دي إتش دي إكسبريس",
+            "en": "DHD Express"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        },
+        {
+          "key": "anderson",
+          "names": {
+            "ar": "أندرسون",
+            "en": "Anderson"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        },
+        {
+          "key": "tsl",
+          "names": {
+            "ar": "تي إس إل إكسبريس",
+            "en": "TSL Express"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        },
+        {
+          "key": "navex",
+          "names": {
+            "ar": "نافكس ديليفري",
+            "en": "Navex Delivery"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        },
+        {
+          "key": "48hr",
+          "names": {
+            "ar": "48 ساعة إكسبريس",
+            "en": "48HR Express"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        },
+        {
+          "key": "48hr-2",
+          "names": {
+            "ar": "48 ساعة 2 إكسبريس",
+            "en": "48HR 2 Express"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "key": "zr-express",
+      "names": {
+        "ar": "زد آر إكسبريس",
+        "en": "ZR Express"
+      },
+      "systems": [
+        {
+          "key": "zr-express",
+          "names": {
+            "ar": "زد آر إكسبريس",
+            "en": "ZR Express"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "key": "noest",
+      "names": {
+        "ar": "نويست",
+        "en": "NOEST"
+      },
+      "systems": [
+        {
+          "key": "noest",
+          "names": {
+            "ar": "نويست",
+            "en": "NOEST"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "key": "maystro",
+      "names": {
+        "ar": "مايسترو ديليفري",
+        "en": "Maystro Delivery"
+      },
+      "systems": [
+        {
+          "key": "maystro",
+          "names": {
+            "ar": "مايسترو ديليفري",
+            "en": "Maystro Delivery"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "key": "elogistia",
+      "names": {
+        "ar": "إيلوجيستيا",
+        "en": "Elogistia"
+      },
+      "systems": [
+        {
+          "key": "elogistia",
+          "names": {
+            "ar": "إيلوجيستيا",
+            "en": "Elogistia"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "key": "ecom-delivery",
+      "names": {
+        "ar": "إيكوم ديليفري",
+        "en": "Ecom Delivery"
+      },
+      "systems": [
+        {
+          "key": "ecom-delivery",
+          "names": {
+            "ar": "إيكوم ديليفري",
+            "en": "Ecom Delivery"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "key": "zimou",
+      "names": {
+        "ar": "زيمو إكسبريس",
+        "en": "Zimou Express"
+      },
+      "systems": [
+        {
+          "key": "zimou",
+          "names": {
+            "ar": "زيمو إكسبريس",
+            "en": "Zimou Express"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "key": "osen",
+      "names": {
+        "ar": "أوسن إكسبريس",
+        "en": "Osen Express"
+      },
+      "systems": [
+        {
+          "key": "osen",
+          "names": {
+            "ar": "أوسن إكسبريس",
+            "en": "Osen Express"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 1
+          }
+        }
+      ]
+    }
+  ]
+}

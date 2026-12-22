@@ -34,6 +34,7 @@ export {
   type BusinessSummary,
   type StoreDeliveryLink,
 } from './domain/ports/business-store-directory.port';
+export { StoreCarrierDefaults } from './domain/ports/store-carrier-defaults.port';
 export { StoreDeliveryDefaults } from './domain/ports/store-delivery-defaults.port';
 export { type StoreSettings, StoreSettingsReader } from './domain/ports/store-settings-reader.port';
 export type {

@@ -14,7 +14,7 @@ import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { TenantSecretService } from '../../application/tenant-secret.service';
 import { PlatformSecretsPlugin } from '../../platform-secrets.plugin';
-import { TEST_PROVIDER, TestProviderPlugin } from '../fixtures/test-provider.plugin';
+import { INTERNAL_PROVIDER, TEST_PROVIDER, TestProviderPlugin } from '../fixtures/test-provider.plugin';
 import { declaredOperations } from './declared-handlers';
 import {
   DELETE_TENANT_SECRET,
@@ -177,6 +177,32 @@ describe('tenant secrets Admin API', () => {
 
     // Assert
     expect(failure.codes).toEqual(['tenant-secret.unknown-provider']);
+  });
+
+  it("refuses to set, hides and does not delete an internal provider's secret, which its feature still reveals", async () => {
+    // Arrange
+    const ctx = await server.app.get(RequestContextService).create({ apiType: 'admin' });
+    const scope = new RequestTenantScope(ctx, toBusinessId(businesses.a.businessId));
+    const service = server.app.get(TenantSecretService);
+    const own = await service.put(scope, { provider: INTERNAL_PROVIDER, ref: 'account', value: PLAINTEXT_ONE });
+    await members.asOwner();
+    const visible = await set('beside-internal', PLAINTEXT_TWO);
+
+    // Act
+    const written = await failureOf(
+      adminClient.query(SET_TENANT_SECRET, {
+        input: { provider: INTERNAL_PROVIDER, ref: 'account', value: PLAINTEXT_TWO },
+      }),
+    );
+    const listed = (await list()).map((secret) => secret.id);
+    const deleted = await failureOf(adminClient.query(DELETE_TENANT_SECRET, { id: own.id }));
+
+    // Assert
+    expect(written.codes).toEqual(['tenant-secret.unknown-provider']);
+    expect(listed).toContain(visible.id);
+    expect(listed).not.toContain(own.id);
+    expect(deleted.codes).toEqual(['tenant-secret.not-found']);
+    expect(await service.reveal(scope, INTERNAL_PROVIDER, 'account')).toBe(PLAINTEXT_ONE);
   });
 
   it.each([

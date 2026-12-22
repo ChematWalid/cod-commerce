@@ -1,0 +1,25 @@
+import type { TenantScope } from '@cod/shared';
+
+/** Whether an account still has work at its carrier, which a delete must not cut off (M13). */
+export interface AccountUsage {
+  isInUse(scope: TenantScope, accountId: string): Promise<boolean>;
+}
+
+/** Drops an account from the stores of the business that dispatch with it by default. */
+export interface StoreDefaults {
+  clear(scope: TenantScope, accountId: string): Promise<void>;
+}
+
+/** A team member who can be the one who delivers. */
+export interface CarrierMember {
+  /** The administrator id, as orders name their assignee. */
+  readonly id: string;
+  readonly name: string | null;
+  /** Active and not removed. */
+  readonly active: boolean;
+}
+
+/** The members of the scope's business, removed ones included. */
+export interface CarrierMembers {
+  list(scope: TenantScope): Promise<readonly CarrierMember[]>;
+}

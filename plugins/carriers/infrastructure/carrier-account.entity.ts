@@ -1,6 +1,6 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
+import { CARRIER_ACCOUNT_STATUSES, type CarrierAccountStatus } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import { CARRIER_ACCOUNT_STATUSES, type CarrierAccountStatus } from '../domain/constants';
 import { BUSINESS_WIDE_CHECK, oneOf } from './checks';
 
 /**

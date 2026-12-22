@@ -51,6 +51,7 @@ import {
 import type { AssetAccessPort } from './domain/ports/asset-access.port';
 import { BusinessStoreDirectory } from './domain/ports/business-store-directory.port';
 import { StoreSettingsReader } from './domain/ports/store-settings-reader.port';
+import { StoreCarrierDefaults } from './domain/ports/store-carrier-defaults.port';
 import { StoreDeliveryDefaults } from './domain/ports/store-delivery-defaults.port';
 import type { ChannelProvisionerPort } from './domain/ports/channel-provisioner.port';
 import type { IdGeneratorPort } from './domain/ports/id-generator.port';
@@ -262,6 +263,8 @@ const STORE_USE_CASES = [
     STORE_REFERENCE_CHECK_REGISTRAR,
     // Delivery-pricing links a new or converged store to its default fee group (D3111, D3112).
     StoreDeliveryDefaults,
+    // Carriers clears a deleted account from the stores that default to it (D5105).
+    StoreCarrierDefaults,
     TenantContextResolver,
     TENANT_CONTEXT_RESOLVER,
     TenantGuard,
