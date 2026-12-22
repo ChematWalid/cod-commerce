@@ -57,4 +57,6 @@ export const E2E_PORTS = {
   p4CustomersBlock: 3090,
   /** Malformed request bodies: no part of one in the answer, the log, the error handlers or the spans. */
   malformedBody: 3091,
+  /** P5.S1's carriers rows: two businesses' accounts, orders, batches and parcels swept over every carriers route. */
+  p5CarriersIsolation: 3093,
 } as const;
