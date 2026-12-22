@@ -8,6 +8,14 @@ export {
   type BuyerBlockDialogProps,
   registerBuyerBlockDialog,
 } from './registry/buyer-block-slot';
+export {
+  DispatchDialogSlot,
+  type DispatchDialogProps,
+  type DispatchScreens,
+  registerDispatch,
+  ShipmentCardSlot,
+  type ShipmentCardProps,
+} from './registry/dispatch-slot';
 export { CarriersTabSlot, type CarriersTabProps, registerCarriersTab } from './registry/carriers-tab-slot';
 export { ACTIVE_STORE_ALIAS, storePathFor } from './model/store-path';
 export type { ShellLeafId } from './model/tree';

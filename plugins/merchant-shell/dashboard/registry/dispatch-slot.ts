@@ -1,0 +1,51 @@
+import { type ComponentType, createElement, type ReactNode } from 'react';
+import type { StoreScope } from '../model/types';
+
+/** What the "Select delivery agent" dialog is given: the orders to dispatch, through the store of `scope`. */
+export interface DispatchDialogProps {
+  readonly scope: StoreScope | null;
+  readonly orderIds: readonly string[];
+  /** Called once it closes, with the orders that are not dispatched. */
+  readonly onClose: (notDispatched: readonly string[]) => void;
+}
+
+/** What one order's shipment card is given. */
+export interface ShipmentCardProps {
+  readonly scope: StoreScope | null;
+  readonly orderId: string;
+  /** The account chosen for the order; it may no longer exist. */
+  readonly carrierAccountId: string | null;
+  /** Whether the server still lets the order be dispatched, and so be given another carrier. */
+  readonly canChoose: boolean;
+  /** Called after the order's carrier changed. */
+  readonly onChanged: () => void;
+}
+
+/** The dispatch screens of the plugin that owns carriers. */
+export interface DispatchScreens {
+  readonly Dialog: ComponentType<DispatchDialogProps>;
+  readonly ShipmentCard: ComponentType<ShipmentCardProps>;
+}
+
+let screens: DispatchScreens | undefined;
+
+/**
+ * Registers the dispatch screens (carriers), so the order pages host them without importing carriers: a dashboard
+ * imports no other plugin but this shell (D83). Called once at module load of the owning dashboard. The host shows them
+ * only to holders of `orders.dispatch`.
+ * @throws when they are registered already: two registrations would silently replace each other.
+ */
+export function registerDispatch(registered: DispatchScreens): void {
+  if (screens !== undefined) throw new Error('Dispatch screens are already registered.');
+  screens = registered;
+}
+
+/** The registered dispatch dialog, open while mounted; nothing before one registers. */
+export function DispatchDialogSlot(props: DispatchDialogProps): ReactNode {
+  return screens === undefined ? null : createElement(screens.Dialog, props);
+}
+
+/** The registered shipment card; nothing before one registers. */
+export function ShipmentCardSlot(props: ShipmentCardProps): ReactNode {
+  return screens === undefined ? null : createElement(screens.ShipmentCard, props);
+}
