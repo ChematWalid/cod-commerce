@@ -1,6 +1,7 @@
-import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
+import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import type { TenantScope, TrackingStatus } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** What tracking copies onto the order; the parcel owns the stage. */
@@ -45,6 +46,21 @@ export class CodOrderTrackingWriter {
   /** Forgets the parcel the carrier gave up. @throws Error as {@link apply}. */
   clear(scope: TenantScope, codOrderId: string): Promise<void> {
     return this.write(scope, codOrderId, NO_TRACKING);
+  }
+
+  /**
+   * Sets or clears (null) the label of dispatched orders, locked by id ascending. False, writing nothing, when one of
+   * `codOrderIds` is not a dispatched order of the business. Needs the caller's transaction.
+   */
+  async label(scope: TenantScope, codOrderIds: readonly string[], labelStatusId: string | null): Promise<boolean> {
+    const found = await tenantQuery(scope, this.orders, 'labelled')
+      .andWhere('labelled.id IN (:...ids) AND labelled."dispatchedAt" IS NOT NULL', { ids: [...codOrderIds] })
+      .orderBy('labelled.id', 'ASC')
+      .setLock('pessimistic_write')
+      .getMany();
+    if (found.length !== codOrderIds.length) return false;
+    await this.orders.update(scope, { id: In([...codOrderIds]) }, { labelStatusId });
+    return true;
   }
 
   private async write(

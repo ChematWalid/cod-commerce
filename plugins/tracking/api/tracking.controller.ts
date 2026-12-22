@@ -1,5 +1,6 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
+  labelStatusBodySchema,
   parcelStatusBodySchema,
   TRACKING_ERROR_CODES,
   TRACKING_ROUTES as R,
@@ -8,8 +9,9 @@ import {
   type TrackingStatus,
   type TrackingViewCount,
 } from '@cod/shared';
-import { Body, Controller, Get, Param, Patch, Post, Query, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Put, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
+import { LabelStatusService } from '../application/label-status.service';
 import { ParcelStatusService } from '../application/parcel-status.service';
 import { TrackingListService } from '../application/tracking-list.service';
 import { TrackingRefusalError } from '../domain/errors';
@@ -28,6 +30,7 @@ export class TrackingController {
   constructor(
     private readonly tracking: TrackingListService<RequestContext>,
     private readonly statuses: ParcelStatusService<RequestContext>,
+    private readonly labels: LabelStatusService<RequestContext>,
   ) {}
 
   /** A keyset page, newest dispatch first; the query string is the dashboard's URL state. */
@@ -51,6 +54,15 @@ export class TrackingController {
   @requirePermission(P.view)
   detail(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<TrackingDetail> {
     return this.tracking.detail(ctx, id);
+  }
+
+  /** `{ids, statusId}`: the business's own label on dispatched parcels; a null status clears it. */
+  @Put(R.labelStatus)
+  @requirePermission(P.update)
+  label(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<{ updated: number }> {
+    const parsed = labelStatusBodySchema.safeParse(body);
+    if (!parsed.success) throw new TrackingRefusalError(TRACKING_ERROR_CODES.INVALID_INPUT);
+    return this.labels.set(ctx, parsed.data.ids, parsed.data.statusId);
   }
 
   /** A stage short of the final two, for a carrier that reports none. */

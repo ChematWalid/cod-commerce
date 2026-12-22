@@ -81,6 +81,8 @@ export interface CodOrderRow extends ReadModelScope {
   readonly lateSince?: Date | null;
   readonly payoutState?: string | null;
   readonly hasCourierNotes?: boolean;
+  readonly labelStatusId?: string | null;
+  readonly deliveredAt?: Date | null;
   readonly lastStatusAt: Date;
   readonly scheduledAt: Date | null;
   readonly createdAt: Date;

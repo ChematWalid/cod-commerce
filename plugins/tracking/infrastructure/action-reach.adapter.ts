@@ -12,6 +12,7 @@ const PERMISSION_OF: Readonly<Record<Need, PermissionKey>> = {
   undispatch: 'orders.dispatch',
   validate: 'orders.dispatch',
   refresh: 'tracking.view',
+  label: 'tracking.update',
   read: 'orders.view',
 };
 

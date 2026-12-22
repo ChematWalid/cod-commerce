@@ -11,7 +11,7 @@ import {
   CodOrderStoreRefusedError,
   listCallerOf,
 } from '@cod/plugin-order-intake';
-import { ActionStores } from '@cod/plugin-order-ops';
+import { ActionStores, LabelStatuses } from '@cod/plugin-order-ops';
 import { RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
 import {
   idSchema,
@@ -70,6 +70,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     private readonly events: ParcelHistoryRepository,
     private readonly stores: ActionStores,
     private readonly administrators: AdministratorService,
+    private readonly labels: LabelStatuses,
   ) {}
 
   async page(ctx: RequestContext, search: TrackedSearch): Promise<TrackingListPage> {
@@ -126,7 +127,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     return translated(this.orders.page(asOperationContext(ctx), request));
   }
 
-  /** The products and the carrier accounts of a page, each read once. */
+  /** The products, the carrier accounts and the labels of a page, each read once. */
   private async beside(ctx: RequestContext, items: CodOrderListPage['items']) {
     const scope = scopeOf(ctx);
     const storeIds = [...new Set(items.map((item) => item.storeId))];
@@ -140,11 +141,12 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     return {
       orders: new Map<string, CodOrderForDispatch>(found.map((order) => [order.id, order])),
       carriers: new Map<string, CarrierShipment | null>(carriers),
+      labels: await this.labels.shown(scope),
     };
   }
 
   private rowOf(item: CodOrderListPage['items'][number], read: Awaited<ReturnType<TrackingReadsAdapter['beside']>>) {
     const carrier = read.carriers.get(item.tracking?.carrierAccountId ?? '') ?? null;
-    return trackedRowOf(item, read.orders.get(item.id), carrier);
+    return trackedRowOf(item, read.orders.get(item.id), carrier, read.labels);
   }
 }

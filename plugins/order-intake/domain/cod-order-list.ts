@@ -62,6 +62,8 @@ export type CodOrderTrackingFacts = Pick<
   | 'lateSince'
   | 'payoutState'
   | 'hasCourierNotes'
+  | 'labelStatusId'
+  | 'deliveredAt'
 >;
 
 /** The keyset position of a row: its `createdAt` as UTC ISO text with microseconds, and its id. */

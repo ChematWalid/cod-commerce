@@ -6,6 +6,8 @@
     "tracking-parcel-finished": "هذه الشحنة سُلّمت أو أُرجعت بالفعل.",
     "tracking-parcel-busy": "ما زالت شركة التوصيل تعالج هذه الشحنة. أعيدوا المحاولة بعد قليل.",
     "tracking-batch-not-found": "العملية غير موجودة.",
+    "tracking-label-status-not-found": "التسمية غير موجودة.",
+    "tracking-label-status-unusable": "لا يمكن استعمال هذه الحالة كتسمية.",
     "tracking-action-not-supported": "شركة التوصيل هذه لا توفّر هذه الخدمة.",
     "tracking-stage-not-eligible": "تجاوزت الشحنة المرحلة التي تسمح بذلك.",
     "tracking-carrier-refused-cancel": "رفضت شركة التوصيل إلغاء الشحنة.",

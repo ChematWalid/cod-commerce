@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CARRIER_LIMITS } from '../carriers/limits';
+import type { StatusColor } from '../orders/status-colors';
 import type { ParcelActionStatus } from '../carriers/parcel-actions';
 import { idSchema } from '../ids/id-schema';
 import { TRACKING_STATUSES } from '../statuses/tracking-statuses';
@@ -16,6 +17,7 @@ export const TRACKING_ROUTES = {
   undispatch: '/orders/undispatch',
   validate: '/orders/validate',
   refresh: '/orders/tracking/refresh',
+  labelStatus: '/orders/tracking/label-status',
   actions: '/orders/tracking/actions/:batchId',
 } as const;
 
@@ -59,6 +61,10 @@ export const TRACKING_ERROR_CODES = {
   PARCEL_BUSY: 'tracking.parcel-busy',
   /** Another member's batch, another business's and an unknown one alike (404). */
   BATCH_NOT_FOUND: 'tracking.batch-not-found',
+  /** No custom status of the business has that id (404). */
+  LABEL_STATUS_NOT_FOUND: 'tracking.label-status-not-found',
+  /** An order status, or an inactive label (422). */
+  LABEL_STATUS_UNUSABLE: 'tracking.label-status-unusable',
 } as const;
 
 /** Why one order of a parcel request ended otherwise than `done`; {@link TRACKING_ERROR_CODES} apply too. */
@@ -71,14 +77,17 @@ export const TRACKING_ACTION_CODES = {
   VALIDATION_REFUSED: 'tracking.validation-refused',
 } as const;
 
+const orderIds = z
+  .array(idSchema)
+  .min(1)
+  .max(CARRIER_LIMITS.dispatchOrders)
+  .refine((ids) => new Set(ids).size === ids.length, { message: 'duplicate ids' });
+
 /** The body of the undispatch, validate and refresh requests: the orders' public ids. */
-export const parcelActionBodySchema = z.strictObject({
-  ids: z
-    .array(idSchema)
-    .min(1)
-    .max(CARRIER_LIMITS.dispatchOrders)
-    .refine((ids) => new Set(ids).size === ids.length, { message: 'duplicate ids' }),
-});
+export const parcelActionBodySchema = z.strictObject({ ids: orderIds });
+
+/** The body of `PUT .../label-status`; a null status clears the label. */
+export const labelStatusBodySchema = z.strictObject({ ids: orderIds, statusId: idSchema.nullable() });
 
 /** Where one order's request stands; `code` says why it is `refused` or `failed`. */
 export interface ParcelActionResult {
@@ -122,6 +131,8 @@ export interface TrackingRow {
   readonly late: boolean;
   readonly payoutState: string | null;
   readonly hasCourierNotes: boolean;
+  /** Null when none is set, or when the business does not use label statuses. */
+  readonly labelStatus: { readonly id: string; readonly name: string; readonly color: StatusColor } | null;
 }
 
 export interface TrackingListPage {

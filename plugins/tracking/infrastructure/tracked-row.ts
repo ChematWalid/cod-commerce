@@ -1,5 +1,6 @@
 import type { CarrierShipment } from '@cod/plugin-carriers';
 import type { CodOrderForDispatch, CodOrderListItem } from '@cod/plugin-order-intake';
+import type { LabelStatuses } from '@cod/plugin-order-ops';
 import type { TrackingRow, TrackingStatus } from '@cod/shared';
 
 const isoOf = (at: Date | null | undefined): string | null => at?.toISOString() ?? null;
@@ -33,7 +34,9 @@ export function trackedRowOf(
   item: CodOrderListItem,
   order: CodOrderForDispatch | undefined,
   carrier: CarrierShipment | null,
+  labels: Awaited<ReturnType<LabelStatuses['shown']>>,
 ): TrackingRow {
+  const label = labels.get(item.tracking?.labelStatusId ?? '');
   return {
     id: item.id,
     storeId: item.storeId,
@@ -48,5 +51,6 @@ export function trackedRowOf(
     products: (order?.items ?? []).map(({ label, quantity }) => ({ label, quantity })),
     carrier: carrier === null ? null : { name: carrier.name, system: carrier.system },
     ...parcelFactsOf(item),
+    labelStatus: label === undefined ? null : { id: label.id, name: label.name, color: label.color },
   };
 }

@@ -83,8 +83,8 @@ export interface ReachedOrders {
 }
 
 export interface ActionReach<Ctx> {
-  /** Runs `work` in one tenant transaction; `need` names the permission: a kind of action's, or `read` to list orders. */
-  run<T>(ctx: Ctx, need: ParcelActionKind | 'read', work: (reached: ReachedOrders) => Promise<T>): Promise<T>;
+  /** Runs `work` in one tenant transaction; `need` names the permission: a kind of action's, `label`, or `read`. */
+  run<T>(ctx: Ctx, need: ParcelActionKind | 'label' | 'read', work: (reached: ReachedOrders) => Promise<T>): Promise<T>;
   /** The caller's administrator, or null for a superadmin. */
   requesterOf(ctx: Ctx): Promise<string | null>;
 }
