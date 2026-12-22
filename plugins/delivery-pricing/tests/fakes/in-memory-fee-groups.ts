@@ -1,4 +1,4 @@
-import { type Snowflake, type StoreId, toSnowflake, type WilayaCode } from '@cod/shared';
+import { type Snowflake, type StoreId, type TenantScope, toSnowflake, toStoreId, type WilayaCode } from '@cod/shared';
 import type {
   CommuneRateRow,
   FeeGroupHeader,
@@ -11,6 +11,7 @@ import type {
 } from '../../domain/fee-group';
 import type {
   CommuneRowsChange,
+  FeeGroupRef,
   FeeGroupRepositoryPort,
   QuoteRows,
   QuoteRowsQuery,
@@ -42,6 +43,21 @@ export class InMemoryFeeGroups implements FeeGroupRepositoryPort {
 
   find(_ctx: OperationContext, scope: StoreScope, id: Snowflake): Promise<FeeGroupRecord | undefined> {
     return Promise.resolve(this.of(scope).get(id));
+  }
+
+  namingCarrier(
+    _ctx: OperationContext,
+    { businessId }: TenantScope,
+    carrierId: Snowflake,
+  ): Promise<readonly FeeGroupRef[]> {
+    const named = [...this.stores].flatMap(([key, groups]) => {
+      const [business, storeId = ''] = key.split(':');
+      if (business !== businessId) return [];
+      return [...groups.values()]
+        .filter((group) => group.carrierId === carrierId)
+        .map(({ id }) => ({ id, storeId: toStoreId(toSnowflake(storeId)) }));
+    });
+    return Promise.resolve(named);
   }
 
   share(_ctx: OperationContext, scope: StoreScope, id: Snowflake): Promise<boolean> {

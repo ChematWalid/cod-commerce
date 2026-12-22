@@ -1,10 +1,11 @@
-import { DELIVERY_PRICING_ERROR_CODES, type WilayaCode } from '@cod/shared';
+import { DELIVERY_PRICING_ERROR_CODES, toSnowflake, type WilayaCode } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { CarrierRate } from '../../domain/carrier-prices';
 import { InvalidCarrierRatesError } from '../../domain/errors';
 import { ctx, groupInput, STORE_A1, STORE_A2, STORE_B1, syncWorld } from '../support/world';
 
 const C = DELIVERY_PRICING_ERROR_CODES;
+const ACCOUNT = toSnowflake('77');
 
 const rate = (provinceCode: WilayaCode, codeOns: number | null, home: number, desk: number): CarrierRate => ({
   provinceCode,
@@ -92,6 +93,39 @@ describe('CarrierSyncService', () => {
 
     // Act and Assert
     await expect(world.sync.syncDefaults(ctx, caller, group.id)).rejects.toMatchObject({ code: C.NOT_FOUND });
+    expect(world.carrier.asked).toEqual([]);
+  });
+
+  it("writes an account's prices into every group of the business that names it, asking once", async () => {
+    // Arrange: two stores of A and one of B name the account; a third group of A does not
+    const world = syncWorld([rate('16', null, 700, 450)]);
+    const named = { carrierId: ACCOUNT };
+    for (const { businessId } of [STORE_A1, STORE_B1]) world.carrier.accounts.add(`${businessId}:${ACCOUNT}`);
+    const one = await world.saving.create(ctx, STORE_A1, groupInput(named));
+    const two = await world.saving.create(ctx, STORE_A2, groupInput(named));
+    const other = await world.saving.create(ctx, STORE_A1, groupInput({}));
+    const foreign = await world.saving.create(ctx, STORE_B1, groupInput(named));
+    const algerBase = async (scope: typeof STORE_A1, id: typeof one.id) =>
+      (await world.groups.find(ctx, scope, id))?.rates.find((row) => row.provinceCode === '16')?.baseHome;
+    const before = await algerBase(STORE_A1, other.id);
+
+    // Act
+    const result = await world.sync.syncAccount(ctx, STORE_A1, ACCOUNT);
+
+    // Assert
+    expect(result).toBe('synced');
+    expect(world.carrier.asked).toEqual([ACCOUNT]);
+    expect([await algerBase(STORE_A1, one.id), await algerBase(STORE_A2, two.id)]).toEqual([700, 700]);
+    expect([await algerBase(STORE_A1, other.id), await algerBase(STORE_B1, foreign.id)]).toEqual([before, before]);
+  });
+
+  it('asks no carrier for an account no group names', async () => {
+    // Arrange
+    const world = syncWorld([rate('16', null, 700, 450)]);
+    await arrangeGroup(world);
+
+    // Act and Assert
+    expect(await world.sync.syncAccount(ctx, STORE_A1, ACCOUNT)).toBe('unused');
     expect(world.carrier.asked).toEqual([]);
   });
 

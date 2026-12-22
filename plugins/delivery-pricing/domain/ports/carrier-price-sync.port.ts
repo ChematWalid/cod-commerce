@@ -15,8 +15,8 @@ export interface CarrierPriceSyncPort {
     carrierId: Snowflake | null,
   ): Promise<readonly CarrierRate[] | null>;
   /**
-   * Whether `carrierId` is a live carrier account of the business (issue 622). A yes holds it `FOR SHARE` until the
-   * transaction of `ctx` ends, so a concurrent delete waits.
+   * Whether `carrierId` is a live carrier account of the business (issue 622). A yes holds it locked until the
+   * transaction of `ctx` ends, so a concurrent delete waits, and asks for the account's prices.
    */
   holdsAccount(ctx: OperationContext, scope: StoreScope, carrierId: Snowflake): Promise<boolean>;
 }

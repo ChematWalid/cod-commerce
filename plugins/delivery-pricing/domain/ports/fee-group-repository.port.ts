@@ -1,4 +1,4 @@
-import type { Snowflake, WilayaCode } from '@cod/shared';
+import type { Snowflake, StoreId, TenantScope, WilayaCode } from '@cod/shared';
 import type {
   CommuneRateRow,
   FeeGroupHeader,
@@ -18,6 +18,12 @@ export interface CommuneRowsChange {
   readonly removals: readonly number[];
 }
 
+/** A group and its store. */
+export interface FeeGroupRef {
+  readonly id: Snowflake;
+  readonly storeId: StoreId;
+}
+
 /** Which rows one quote reads: the group, the wilaya and, when not null, the commune of that wilaya. */
 export interface QuoteRowsQuery {
   readonly groupId: Snowflake;
@@ -33,13 +39,16 @@ export interface QuoteRows {
 }
 
 /**
- * The fee groups of one store and their wilaya and commune rows. Every call is confined to `(businessId, storeId)`:
+ * The fee groups of one store and their wilaya and commune rows. Every call but {@link namingCarrier} is confined to
+ * `(businessId, storeId)`:
  * a group of another business or another store of the same business is never read or written (ADR 0002). Every call
  * joins the transaction `ctx` carries.
  */
 export interface FeeGroupRepositoryPort {
   list(ctx: OperationContext, scope: StoreScope, query: FeeGroupListQuery): Promise<FeeGroupPage>;
   find(ctx: OperationContext, scope: StoreScope, id: Snowflake): Promise<FeeGroupRecord | undefined>;
+  /** The business's groups that name the carrier account, in every store, oldest first. */
+  namingCarrier(ctx: OperationContext, scope: TenantScope, carrierId: Snowflake): Promise<readonly FeeGroupRef[]>;
   /** Whether the group is the store's; it holds the row `FOR SHARE` until the transaction ends (D3111). */
   share(ctx: OperationContext, scope: StoreScope, id: Snowflake): Promise<boolean>;
   /** The group's own row, locked `FOR UPDATE` until the transaction ends. */

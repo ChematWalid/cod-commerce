@@ -1,4 +1,4 @@
-import type { Snowflake } from '@cod/shared';
+import type { Snowflake, TenantScope } from '@cod/shared';
 import { type CarrierRate, carrierRatesProblem, mergeCarrierPrices } from '../domain/carrier-prices';
 import { DeliveryFeeGroupNotFoundError, InvalidCarrierRatesError } from '../domain/errors';
 import type { FeeGroupHeader, FeeGroupSettings } from '../domain/fee-group';
@@ -20,7 +20,7 @@ const settingsOf = (group: FeeGroupHeader): FeeGroupSettings => ({
 
 /**
  * Carrier price sync (D3107, D3136): writes a carrier's prices into a fee group's `base*` at wilaya and commune level,
- * keeping every merchant override and switch. No endpoint calls it yet (P5.S4–S7).
+ * keeping every merchant override and switch. The carriers plugin runs it in the worker (P5.S4).
  */
 export class CarrierSyncService {
   constructor(
@@ -40,12 +40,42 @@ export class CarrierSyncService {
     const rates = await this.carrier.ratesFor(ctx, scope, group.carrierId);
     if (rates === null) return 'skipped';
     await this.assertMergeable(rates);
+    return this.merge(ctx, scope, group, rates);
+  }
+
+  /**
+   * Merges the prices of the business's carrier account into every group that names it, in every store. The carrier is
+   * asked once, and not at all when no group names the account (`unused`).
+   * @throws {InvalidCarrierRatesError} when the carrier's rates cannot be merged; nothing is written.
+   */
+  async syncAccount(
+    ctx: OperationContext,
+    { businessId }: TenantScope,
+    carrierId: Snowflake,
+  ): Promise<CarrierSyncResult | 'unused'> {
+    const [first, ...others] = await this.ports.groups.namingCarrier(ctx, { businessId }, carrierId);
+    if (first === undefined) return 'unused';
+    const rates = await this.carrier.ratesFor(ctx, { businessId, storeId: first.storeId }, carrierId);
+    if (rates === null) return 'skipped';
+    await this.assertMergeable(rates);
+    for (const { id, storeId } of [first, ...others]) {
+      await this.merge(ctx, { businessId, storeId }, { id, carrierId }, rates);
+    }
+    return 'synced';
+  }
+
+  /** Writes `rates` into the group, unless it names another carrier or is gone by now. */
+  private merge(
+    ctx: OperationContext,
+    scope: StoreScope,
+    { id: groupId, carrierId }: Pick<FeeGroupHeader, 'id' | 'carrierId'>,
+    rates: readonly CarrierRate[],
+  ): Promise<CarrierSyncResult> {
     return this.ports.transaction.run(ctx, scope, async (tx) => {
       const locked = await this.ports.groups.lock(tx, scope, groupId);
-      if (locked === undefined) throw new DeliveryFeeGroupNotFoundError();
-      if (locked.carrierId !== group.carrierId) return 'skipped';
+      if (locked?.carrierId !== carrierId) return 'skipped';
       const stored = await this.ports.groups.find(tx, scope, groupId);
-      if (stored === undefined) throw new DeliveryFeeGroupNotFoundError();
+      if (stored === undefined) return 'skipped';
       const merged = mergeCarrierPrices(stored.rates, stored.communeRates, rates);
       await this.ports.groups.update(tx, scope, groupId, { settings: settingsOf(locked), rates: merged.rates });
       await this.ports.groups.writeCommuneRows(tx, scope, groupId, { upserts: merged.communeUpserts, removals: [] });
