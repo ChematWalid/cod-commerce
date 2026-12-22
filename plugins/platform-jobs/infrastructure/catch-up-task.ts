@@ -5,6 +5,7 @@ import { PLATFORM_CLOCK, type PlatformClock } from '../domain/clock.port';
 import { TASK_ID_MAX_LENGTH } from '../domain/constants';
 import { InvalidTaskIdError } from '../domain/errors';
 import type { TaskHeartbeatWriter } from '../domain/task-heartbeat.port';
+import { taskRan } from './platform-jobs.signals';
 
 const LOG_CONTEXT = 'CatchUpTask';
 
@@ -44,11 +45,14 @@ export function catchUpTask(config: CatchUpTaskConfig): ScheduledTask {
     ...(config.timeoutMs === undefined ? {} : { timeout: config.timeoutMs }),
     async execute({ injector }) {
       const now = new Date(injector.get<PlatformClock>(PLATFORM_CLOCK).now());
+      const startedAt = Date.now();
       try {
         const counts = await config.run(injector, now);
         await injector.get<TaskHeartbeatWriter>(TASK_HEARTBEAT_WRITER).recordSuccess(config.id, now);
+        taskRan(config.id, 'ok', startedAt);
         return counts;
       } catch (error) {
+        taskRan(config.id, 'failed', startedAt);
         Logger.error(`Scheduled task ${config.id} failed: ${describeFailure(error)}`, LOG_CONTEXT);
         throw error;
       }

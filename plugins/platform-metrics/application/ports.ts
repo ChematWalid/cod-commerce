@@ -9,6 +9,7 @@ export interface QueueSnapshotPort {
 /** The outbox's pending events across businesses: the count and the creation time of the oldest (D120). */
 export interface OutboxBacklogPort {
   pendingSummary(): Promise<{ readonly pending: number; readonly oldest: Date | null }>;
+  deadSummary(): Promise<{ readonly parked: number; readonly failed: number }>;
 }
 
 /** The scheduled tasks: when each last finished a run without error, by task id (D120), and every configured id. */

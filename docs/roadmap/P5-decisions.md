@@ -34,3 +34,14 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5123 | **Proof before a second create.** "No such parcel" is believed only from the same login (`parcel.loginStamp`: a hash of `credentialsVersion` and the config) and only `createGraceSeconds` = 120 s after the last create began. Without proof the parcel ends `failed` / `carrierNoAnswer` and only a member's `retryUnanswered` sends it again. | A second real parcel costs the merchant money. We hang up after 30 s; a server was assumed to go on for up to about 60 s more, and 120 s leaves room. No carrier documents a figure. | One number in `limits.json`; an adapter raises it with the optional `lateCreateSeconds`. |
 | D5124 | **A parcel the carrier took for an order an admin moved by hand** ends `dispatched` with its number, the order keeps its state, and no `order.dispatched` is sent. The order page warns, a log line and the reason `orderNotShipped` record it. | The parcel is real whatever we think of the order; an event would tell the buyer it is coming. | — |
 | D5125 | **Credential checks** are limited to 60 an hour per business (connect, and edits that send fields). | Each check is a sign-in at the carrier from our address: unlimited, it lets one member guess credentials or get us banned. | Data in the policy. |
+
+## P5 monitoring
+
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D5800 | A job's data carries `_trace {traceparent, queuedAt}`, added by `PlatformQueues.add` and removed before the processor; `job.run` is a new trace with a link to the adder's | One change covers every platform queue (issue 628); a child span would tie a trace to jobs that run hours later | Change one file; jobs already queued run with or without the field |
+| D5801 | No separate `outbox.relay` / `outbox.deliver` spans: the relay and each delivery are jobs, so `job.run{queue}` and its links give the chain request, relay, delivery | Two spans around one job add nothing | Add them in the delivery runner |
+| D5802 | `jobs_runs_total` has `ok`, `retry`, `exhausted`; no `failed`. `ok` means the processor returned | A failed run is either retried or exhausted; an outbox delivery counts its own final failure in `outbox_deliveries_total` | A new result value and an alert edit |
+| D5803 | `partition_maintenance_total` is `scheduler_task_runs_total{task="partition-maintenance"}` | Same count, one name | Add the counter |
+| D5804 | `outbox_parked` and `outbox_failed` scan the retained delivery partitions on each export, without a new index | Seven days of rows are small today; a migration is not worth it yet | A partial index in its own migration |
+| D5805 | `BreakerOpenLong` counts openings (more than 5 in 15 min) instead of a state gauge | State is per account, which a label may not hold | A gauge per provider |

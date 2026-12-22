@@ -8,6 +8,8 @@ export const METER_NAME = 'cod-platform';
 export const METRIC_NAMES = {
   outboxPending: 'outbox_pending',
   outboxOldestAge: 'outbox_oldest_age_seconds',
+  outboxParked: 'outbox_parked',
+  outboxFailed: 'outbox_failed',
   schedulerLastSuccessAge: 'scheduler_task_last_success_age_seconds',
   queuePoolJobs: 'queue_pool_jobs',
   queueJobs: 'queue_jobs',
