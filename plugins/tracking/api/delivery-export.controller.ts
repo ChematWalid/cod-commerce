@@ -1,9 +1,14 @@
 import { RateLimitedFilter } from '@cod/plugin-rate-limit';
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
-import { OrderExports } from '@cod/plugin-order-ops';
-import { type OrderExportView, TRACKING_ERROR_CODES, TRACKING_ROUTES as R, trackingExportBodySchema } from '@cod/shared';
+import {
+  type OrderExportView,
+  TRACKING_ERROR_CODES,
+  TRACKING_ROUTES as R,
+  trackingExportBodySchema,
+} from '@cod/shared';
 import { Body, Controller, HttpCode, HttpStatus, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
+import { DeliveryExportService } from '../application/delivery-export.service';
 import { TrackingRefusalError } from '../domain/errors';
 import { TrackingRestErrorFilter } from './error-mapping';
 import { TRACKING_PERMISSIONS as P } from './permissions';
@@ -14,7 +19,7 @@ import { trackingQueryOf } from './tracking-query';
 @RequireJson()
 @UseFilters(TrackingRestErrorFilter, RateLimitedFilter)
 export class DeliveryExportController {
-  constructor(private readonly exports: OrderExports) {}
+  constructor(private readonly exports: DeliveryExportService<RequestContext>) {}
 
   @Post(R.export)
   @HttpCode(HttpStatus.OK)
@@ -24,6 +29,6 @@ export class DeliveryExportController {
     if (!parsed.success) throw new TrackingRefusalError(TRACKING_ERROR_CODES.INVALID_INPUT);
     const { query, ...order } = parsed.data;
     const { orders, tracking } = trackingQueryOf(query);
-    return this.exports.startDeliveries(ctx, { ...order, query: orders, tracking });
+    return this.exports.start(ctx, { ...order, query: orders, tracking });
   }
 }

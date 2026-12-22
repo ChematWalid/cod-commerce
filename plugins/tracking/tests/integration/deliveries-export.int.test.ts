@@ -42,41 +42,44 @@ describe('the deliveries export (P5.S2)', { timeout: 300_000 }, () => {
   const rowsOf = (answer: { body: unknown }, format: string) =>
     fileRowsOf(suite.app, String(view(answer)['downloadUrl']), format);
 
-  it.each(['csv', 'xlsx'])('writes each template as %s, a carrier word that looks like a formula as text', async (format) => {
-    // Arrange
-    const { id, storeId } = await dispatched();
-    await kit.api().sql(`UPDATE cod_order SET "rawTrackingStatus" = '=1+1' WHERE id = $1`, [id]);
-    const [order] = await kit
-      .api()
-      .sql<{ number: string; tracking: string }>(
-        'SELECT "orderNumber" AS number, "trackingNumber" AS tracking FROM cod_order WHERE id = $1',
-        [id],
-      );
-    const base = { storeId, scope: 'page', format, query: { ids: [id] } };
+  it.each(['csv', 'xlsx'])(
+    'writes each template as %s, a carrier word that looks like a formula as text',
+    async (format) => {
+      // Arrange
+      const { id, storeId } = await dispatched();
+      await kit.api().sql(`UPDATE cod_order SET "rawTrackingStatus" = '=1+1' WHERE id = $1`, [id]);
+      const [order] = await kit
+        .api()
+        .sql<{ number: string; tracking: string }>(
+          'SELECT "orderNumber" AS number, "trackingNumber" AS tracking FROM cod_order WHERE id = $1',
+          [id],
+        );
+      const base = { storeId, scope: 'page', format, query: { ids: [id] } };
 
-    // Act
-    const answers = [];
-    for (const template of ['deliveries', 'follow-up', 'cash-reconciliation']) {
-      answers.push(await ask({ ...base, template }));
-    }
+      // Act
+      const answers = [];
+      for (const template of ['deliveries', 'follow-up', 'cash-reconciliation']) {
+        answers.push(await ask({ ...base, template }));
+      }
 
-    // Assert
-    expect(answers.map((answer) => [answer.status, view(answer)['rowCount']])).toEqual([
-      [200, 1],
-      [200, 1],
-      [200, 1],
-    ]);
-    expect(keyOf(String(view(answers[0] ?? { body: {} })['downloadUrl']))).toContain(`/s/${storeId}/exports/`);
-    for (const answer of answers) {
-      const [header, row] = await rowsOf(answer, format);
-      expect(row).toContain(order?.number);
-      expect(row).toContain(order?.tracking);
-      expect(header).toContain('Tracking number');
-      expect(row).not.toContain('=1+1');
-    }
-    const all = await rowsOf(answers[0] ?? { body: {} }, format);
-    expect(all[1]?.some((cell) => cell.endsWith('=1+1'))).toBe(true);
-  });
+      // Assert
+      expect(answers.map((answer) => [answer.status, view(answer)['rowCount']])).toEqual([
+        [200, 1],
+        [200, 1],
+        [200, 1],
+      ]);
+      expect(keyOf(String(view(answers[0] ?? { body: {} })['downloadUrl']))).toContain(`/s/${storeId}/exports/`);
+      for (const answer of answers) {
+        const [header, row] = await rowsOf(answer, format);
+        expect(row).toContain(order?.number);
+        expect(row).toContain(order?.tracking);
+        expect(header).toContain('Tracking number');
+        expect(row).not.toContain('=1+1');
+      }
+      const all = await rowsOf(answers[0] ?? { body: {} }, format);
+      expect(all[1]?.some((cell) => cell.endsWith('=1+1'))).toBe(true);
+    },
+  );
 
   it('keeps the tracking filter on a queued export, which its worker writes', async () => {
     // Arrange

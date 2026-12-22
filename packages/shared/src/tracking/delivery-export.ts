@@ -75,3 +75,5 @@ export const trackingExportBodySchema = z
     message: 'a page export names the ids it shows',
     path: ['query', 'ids'],
   });
+
+export type TrackingExportBody = z.output<typeof trackingExportBodySchema>;

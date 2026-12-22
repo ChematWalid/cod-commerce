@@ -49,6 +49,7 @@ function jobCallerOf(ctx: Ctx): ListCaller | undefined {
  */
 @Injectable()
 export class OrderExportReadsAdapter implements OrderExportReadsPort<Ctx> {
+  // eslint-disable-next-line max-params -- wiring: one argument per source of an export row
   constructor(
     private readonly list: OrderListAdapter,
     private readonly reader: CodOrderReader,
