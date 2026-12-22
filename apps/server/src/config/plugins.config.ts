@@ -30,12 +30,11 @@ import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { parseInternalKeys } from '@cod/shared/internal-auth';
 import { parseQuoteKeys, quoteKeyRing } from '@cod/shared/quote-keys';
 import { DashboardPlugin } from '@vendure/dashboard/plugin';
-import { HardenPlugin } from '@vendure/harden-plugin';
 import { BullMQJobQueuePlugin } from '@vendure/job-queue-plugin/package/bullmq';
 import { DefaultSchedulerPlugin, RedisCachePlugin, type VendureConfig } from '@vendure/core';
 import { authEmailTemplates } from '../email';
+import { apiHardeningPlugins } from './api-hardening.config';
 import { assetServerPlugin } from './asset-storage.config';
-import { isDeployed } from './deployed-env';
 import { MigrateNoSchedulerPlugin } from './migrate-no-scheduler.plugin';
 import { observabilityPlugins } from './observability.config';
 import { storefrontTargetOf } from './storefront-revalidate-env';
@@ -50,27 +49,12 @@ export type VendurePluginEntry = NonNullable<VendureConfig['plugins']>[number];
 export const CACHE_NAMESPACE_PREFIX = 'vendure-cache';
 
 /**
- * The Shop API query cost at which the api rejects a query: twice the heaviest real document, a 48-product list page
- * (323, measured in `query-complexity.test.ts`, #208), rounded up. Nested pages score far above it (173 080).
- * `HardenPlugin` skips the Admin API (`isAdminApi`): merchant queries need a session and only Vendure's
- * `adminListQueryLimit` bounds them; a depth and `take` guard there is a follow-up issue.
- */
-export const HARDEN_MAX_QUERY_COMPLEXITY = 650;
-
-/**
  * The built dashboard (`build:dashboard`). The same relative path holds from `src/config` (host-run) and
  * from `dist/config` (the image): both resolve to `apps/server/dist/dashboard`.
  */
 type AuthOAuthProviderSettings = AuthOAuthOptions['providers']['google'];
 
 const DASHBOARD_APP_DIR = path.join(__dirname, '../../dist/dashboard');
-
-/** The api's GraphQL hardening. It declares no entities, so leaving it out elsewhere keeps the schema equal. */
-const hardenPlugin = (env: AppEnv): VendurePluginEntry =>
-  HardenPlugin.init({
-    maxQueryComplexity: HARDEN_MAX_QUERY_COMPLEXITY,
-    apiMode: isDeployed(env) ? 'prod' : 'dev',
-  });
 
 /** The readiness probes; only the worker serves its own health port. */
 const healthPlugin = (env: AppEnv, role: ServerRole): VendurePluginEntry =>
@@ -293,7 +277,7 @@ export function buildPlugins(env: AppEnv, role: ServerRole): VendurePluginEntry[
   }
   return [
     ...everyRole,
-    hardenPlugin(env),
+    ...apiHardeningPlugins(env),
     DashboardPlugin.init({ route: DASHBOARD_ROUTE, appDir: DASHBOARD_APP_DIR }),
     MerchantShellPlugin,
   ];
