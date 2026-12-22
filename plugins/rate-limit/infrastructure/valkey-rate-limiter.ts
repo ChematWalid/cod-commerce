@@ -9,7 +9,7 @@ import {
   MS_PER_SECOND,
 } from '../domain/constants';
 import { ALLOWED, type LockoutStatus, NOT_LOCKED, type RateLimitDecision } from '../domain/decision';
-import { RATE_LIMIT_POLICIES, type RateLimitPolicyName } from '../domain/policies';
+import { RATE_LIMIT_POLICIES, type RateLimitPolicy, type RateLimitPolicyName } from '../domain/policies';
 import { RateLimiter } from '../domain/rate-limiter';
 import { InProcessBucket } from './in-process-bucket';
 import { LOCKOUT_SCRIPT, REFUND_SCRIPT, TOKEN_BUCKET_SCRIPT } from './limiter-scripts';
@@ -143,15 +143,15 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
     });
   }
 
-  async consume(policy: RateLimitPolicyName, key: string): Promise<RateLimitDecision> {
+  async consumeRule(rule: RateLimitPolicy, key: string): Promise<RateLimitDecision> {
     const fromValkey = await this.viaValkey(async () => {
-      const [allowed, retryAfterSeconds, exhausted] = await this.redis.rlTokenBucket(...this.bucketArgs(policy, key));
+      const [allowed, retryAfterSeconds, exhausted] = await this.redis.rlTokenBucket(...this.bucketArgs(rule, key));
       return { allowed: allowed === 1, retryAfterSeconds, exhausted: exhausted === 1 };
     });
     if (fromValkey !== undefined) {
       return fromValkey;
     }
-    return RATE_LIMIT_POLICIES[policy].outage === 'in-process' ? this.fallback.consume(policy, key) : ALLOWED;
+    return rule.outage === 'in-process' ? this.fallback.consumeRule(rule, key) : ALLOWED;
   }
 
   /**
@@ -160,19 +160,19 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
    * bucket that may still be full, so the refund is lost, which errs on the side of limiting.
    */
   async refund(policy: RateLimitPolicyName, key: string): Promise<void> {
-    const refunded = await this.viaValkey(() => this.redis.rlRefund(...this.bucketArgs(policy, key)));
-    if (refunded === undefined && RATE_LIMIT_POLICIES[policy].outage === 'in-process') {
+    const rule = RATE_LIMIT_POLICIES[policy];
+    const refunded = await this.viaValkey(() => this.redis.rlRefund(...this.bucketArgs(rule, `${policy}:${key}`)));
+    if (refunded === undefined && rule.outage === 'in-process') {
       this.fallback.refund(policy, key);
     }
   }
 
   /** The bucket script arguments: key, capacity, window in ms and, in tests only, the clock. */
-  private bucketArgs(policy: RateLimitPolicyName, key: string): [string, number, number, ...number[]] {
-    const definition = RATE_LIMIT_POLICIES[policy];
+  private bucketArgs(rule: RateLimitPolicy, key: string): [string, number, number, ...number[]] {
     return [
-      `${KEY_PREFIX}:${policy}:${key}`,
-      definition.capacity,
-      definition.windowSeconds * MS_PER_SECOND,
+      `${KEY_PREFIX}:${key}`,
+      rule.capacity,
+      rule.windowSeconds * MS_PER_SECOND,
       ...(this.options.bucketClock === undefined ? [] : [this.options.bucketClock()]),
     ];
   }
