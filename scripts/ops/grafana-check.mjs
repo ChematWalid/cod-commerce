@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 const [grafana, directory, datasource, shots] = process.argv.slice(2);
-const START_TRIES = 90;
+const START_TRIES = 240;
 const failures = [];
 
 async function get(path) {

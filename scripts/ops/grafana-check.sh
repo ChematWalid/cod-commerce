@@ -14,6 +14,7 @@ grafana_image=$(scripts/ops/tool.sh image grafana)
 prometheus_image=$(scripts/ops/tool.sh image promtool)
 work=$(mktemp -d)
 cleanup() {
+  [ "$?" = 0 ] || docker logs --tail 15 "$GRAFANA" 2>&1 | cut -c1-250 || true
   docker rm -fv "$GRAFANA" "$PROM" >/dev/null 2>&1 || true
   [ -z "${PROM_CONTAINER:-}" ] || docker network disconnect "$NET" "$PROM_CONTAINER" >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
@@ -39,7 +40,7 @@ for file in ops/grafana/dashboards/*.json; do
 done
 chmod -R a+rX "$work"
 
-docker run -d --pull never --name "$GRAFANA" --network "$NET" --memory 400m \
+docker run -d --pull never --name "$GRAFANA" --network "$NET" --memory 600m --tmpfs /var/lib/grafana:mode=1777 \
   -e GF_AUTH_ANONYMOUS_ENABLED=true -e GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer -e GF_AUTH_DISABLE_LOGIN_FORM=true \
   -e GF_ANALYTICS_REPORTING_ENABLED=false -e GF_ANALYTICS_CHECK_FOR_UPDATES=false \
   -e GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false -e GF_PLUGINS_PREINSTALL_DISABLED=true \
