@@ -10,14 +10,14 @@ Content-Type: application/json
 x-internal-kid: k1
 x-internal-ts: <unix seconds>
 x-internal-sig: [REDACTED]
-x-store-id: 261244959900835840
+x-store-id: 261255984951861248
 
 {
   "event": "order_failed"
 }
 
 HTTP/1.1 204 No Content
-date: Tue, 22 Dec 2026 21:34:42 GMT
+date: Tue, 22 Dec 2026 22:19:27 GMT
 ```
 
 ### Any other field is refused
@@ -28,7 +28,7 @@ Content-Type: application/json
 x-internal-kid: k1
 x-internal-ts: <unix seconds>
 x-internal-sig: [REDACTED]
-x-store-id: 261244959900835840
+x-store-id: 261255984951861248
 
 {
   "event": "order_failed",
@@ -36,7 +36,7 @@ x-store-id: 261244959900835840
 }
 
 HTTP/1.1 400 Bad Request
-date: Tue, 22 Dec 2026 21:34:42 GMT
+date: Tue, 22 Dec 2026 22:19:28 GMT
 ```
 
 ### An unsigned call
@@ -50,6 +50,6 @@ Content-Type: application/json
 }
 
 HTTP/1.1 404 Not Found
-date: Tue, 22 Dec 2026 21:34:42 GMT
+date: Tue, 22 Dec 2026 22:19:28 GMT
 ```
 
