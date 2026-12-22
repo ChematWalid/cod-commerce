@@ -19,6 +19,7 @@
     "@cod/plugin-carriers": "workspace:*",
     "@cod/plugin-order-intake": "workspace:*",
     "@cod/plugin-order-ops": "workspace:*",
+    "@cod/plugin-platform-jobs": "workspace:*",
     "@cod/plugin-platform-outbox": "workspace:*",
     "@cod/plugin-platform-partitions": "workspace:*",
     "@cod/plugin-rbac": "workspace:*",

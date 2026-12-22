@@ -2587,6 +2587,9 @@ importers:
       '@cod/plugin-order-ops':
         specifier: workspace:*
         version: link:../order-ops
+      '@cod/plugin-platform-jobs':
+        specifier: workspace:*
+        version: link:../platform-jobs
       '@cod/plugin-platform-outbox':
         specifier: workspace:*
         version: link:../platform-outbox

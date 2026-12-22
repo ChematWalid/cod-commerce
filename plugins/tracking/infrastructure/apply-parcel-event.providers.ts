@@ -8,7 +8,7 @@ import { ParcelHistoryRepository } from './parcel-history.repository';
 import { TrackedOrdersAdapter } from './tracked-orders.adapter';
 
 /** Tenancy's transaction, the tenant set in Postgres (ADR 0016 §6). */
-const scoped = (transactions: TenantTransaction): ScopedTransactions => ({
+export const scopedTransactions = (transactions: TenantTransaction): ScopedTransactions => ({
   run: (scope, work) => {
     const ctx = requestContextOf(scope);
     if (ctx === undefined) throw new Error('A tracking scope carries no request context');
@@ -33,7 +33,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       events: OutboxParcelEvents,
     ) =>
       new ApplyParcelEventService({
-        transactions: scoped(transactions),
+        transactions: scopedTransactions(transactions),
         parcels,
         actions: {
           hasOpenChange: async (scope, parcelId) =>

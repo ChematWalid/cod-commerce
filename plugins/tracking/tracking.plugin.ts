@@ -12,6 +12,8 @@ import { TrackingTranslations } from './api/tracking-translations';
 import { TrackingController } from './api/tracking.controller';
 import { ApplyParcelEventService } from './application/apply-parcel-event.service';
 import { APPLY_PARCEL_EVENT_PROVIDERS } from './infrastructure/apply-parcel-event.providers';
+import { configureLateParcelScan } from './infrastructure/late-parcel.task';
+import { LATE_SCAN_PROVIDERS } from './infrastructure/late-scan.providers';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { TRACKING_LIST_PROVIDERS } from './infrastructure/tracking-list.providers';
 import { ParcelEventsBootstrap } from './infrastructure/parcel-events-bootstrap';
@@ -35,9 +37,11 @@ import { TRACKING_ENTITIES } from './infrastructure/tracking-entities';
     ...APPLY_PARCEL_EVENT_PROVIDERS,
     ...TRACKING_LIST_PROVIDERS,
     ...PARCEL_ACTION_PROVIDERS,
+    ...LATE_SCAN_PROVIDERS,
   ],
   controllers: [TrackingController, ParcelActionsController],
   exports: [ApplyParcelEventService],
+  configuration: configureLateParcelScan,
   compatibility: '^3.8.0',
 })
 export class TrackingPlugin implements NestModule {

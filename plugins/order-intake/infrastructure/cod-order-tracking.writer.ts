@@ -63,6 +63,27 @@ export class CodOrderTrackingWriter {
     return true;
   }
 
+  /**
+   * Marks late, since `at`, up to `limit` orders whose parcel has been at `status` since before `before`. Locked by id
+   * ascending; one that another transaction holds is left for the next run. Needs the caller's transaction.
+   */
+  async flagLate(
+    scope: TenantScope,
+    { status, before, at, limit }: { status: TrackingStatus; before: Date; at: Date; limit: number },
+  ): Promise<number> {
+    const found = await tenantQuery(scope, this.orders, 'late')
+      .andWhere('late."trackingStatus" = :status AND late."lateSince" IS NULL', { status })
+      .andWhere('late."dispatchedAt" IS NOT NULL')
+      .andWhere('COALESCE(late."trackingStatusSince", late."dispatchedAt") < :before', { before })
+      .orderBy('late.id', 'ASC')
+      .limit(limit)
+      .setLock('pessimistic_write')
+      .setOnLocked('skip_locked')
+      .getMany();
+    if (found.length === 0) return 0;
+    return this.orders.update(scope, { id: In(found.map(({ id }) => id)) }, { lateSince: at });
+  }
+
   private async write(
     scope: TenantScope,
     codOrderId: string,
