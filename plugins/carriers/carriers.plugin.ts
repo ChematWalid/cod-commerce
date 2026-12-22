@@ -3,6 +3,7 @@ import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
+import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformSecretsPlugin, TenantSecretProviderRegistry } from '@cod/plugin-platform-secrets';
@@ -49,6 +50,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   imports: [
     PluginCommonModule,
     TenancyPlugin,
+    PlatformFlagsPlugin,
     PlatformJobsPlugin,
     PlatformOutboxPlugin,
     PlatformSecretsPlugin,

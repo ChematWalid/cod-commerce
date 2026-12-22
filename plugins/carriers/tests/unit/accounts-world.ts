@@ -21,16 +21,18 @@ export const CONNECT: CarrierAccountCreate = {
 };
 
 /** The accounts use case over in-memory ports; `inTransaction` says whether one is open right now. */
-export function accountsWorld() {
+export function accountsWorld({ experimental = false } = {}) {
   const accounts = new Map<string, CarrierAccountRecord>();
   const secrets = new Map<string, Record<string, string>>();
   const activity: CarrierActivity[] = [];
   const cleared: string[] = [];
+  /** The businesses the experimental gate was asked about. */
+  const gated: string[] = [];
   const counted: string[] = [];
-  const adapter = new FakeCarrier();
+  const adapter = new FakeCarrier({ experimental });
   const registry = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
   registry.register(adapter);
-  const state = { inTransaction: false, inUse: false, lastId: 100, clock: 0 };
+  const state = { inTransaction: false, inUse: false, isOpen: true, lastId: 100, clock: 0 };
   /** What another request commits just before the credentials' keys, or their values, are read. */
   const race = { beforeStates: () => Promise.resolve(), beforeReveal: () => Promise.resolve() };
   /** The keys asked for by each read of values, and the ones that can no longer be decrypted. */
@@ -41,6 +43,12 @@ export function accountsWorld() {
 
   const service = new CarrierAccountsService({
     signals: { accountChanged: ({ action, system }) => counted.push(`${action} ${system}`) },
+    experimental: {
+      isOpen: ({ businessId }) => {
+        gated.push(businessId);
+        return Promise.resolve(state.isOpen);
+      },
+    },
     adapters: registry,
     check: new CredentialCheck({ credentialsChecked: () => undefined }, { timeoutMs: 1000, httpOf: NO_HTTP }),
     transactions: {
@@ -126,5 +134,5 @@ export function accountsWorld() {
       },
     },
   });
-  return { counted, service, adapter, accounts, secrets, activity, cleared, state, race, revealed, unreadable };
+  return { gated, counted, service, adapter, accounts, secrets, activity, cleared, state, race, revealed, unreadable };
 }

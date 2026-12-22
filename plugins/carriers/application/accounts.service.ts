@@ -17,6 +17,7 @@ import type { AccountUsage, CarrierMembers, StoreDefaults } from '../domain/port
 import type { AccountSecrets } from '../domain/ports/account-secrets.port';
 import { type CarrierAccountRecord, type CarrierAccountStore, isSameSave } from '../domain/ports/account-store.port';
 import type { CarrierAccountSignals, CarrierActivity, CarrierActivityLog } from '../domain/ports/carrier-activity.port';
+import type { ExperimentalGate } from '../domain/ports/experimental-gate.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import type { CredentialCheck } from './credential-check';
@@ -33,6 +34,7 @@ export interface CarrierAccountsPorts {
   readonly storeDefaults: StoreDefaults;
   readonly activity: CarrierActivityLog;
   readonly signals: CarrierAccountSignals;
+  readonly experimental: ExperimentalGate;
 }
 
 /** The account a form is planned and checked for. */
@@ -57,6 +59,7 @@ export class CarrierAccountsService {
     const id = this.ports.accounts.newId();
     const target = { id, system: input.system, autoValidate: input.autoValidate, ...NOT_STORED };
     const adapter = this.adapterOf(input.system);
+    await this.assertOpen(scope, adapter);
     const plan = await this.planOf(scope, target, { adapter, fields, credentialKeys: [] });
     await this.checkWithCarrier({ ...target, config: plan.config }, { adapter, credentials: plan.credentials });
     const account = {
@@ -169,6 +172,7 @@ export class CarrierAccountsService {
     await this.assertUnchanged(scope, target);
     const plan = await this.planOf(scope, target, { adapter, fields, credentialKeys });
     if (Object.keys(plan.credentials).length === 0 || !adapter.capabilities.usesNetwork) return plan;
+    await this.assertOpen(scope, adapter);
     const kept = adapter.form
       .map((field) => field.key)
       .filter((key) => credentialKeys.includes(key) && !Object.hasOwn(plan.credentials, key));
@@ -216,6 +220,12 @@ export class CarrierAccountsService {
   ): Promise<void> {
     if (!adapter.capabilities.usesNetwork) return;
     await this.ports.check.run(adapter, { accountId: id, system, autoValidate, credentials, config });
+  }
+
+  /** An experimental carrier takes new credentials only behind its flag; an account connected before keeps working (D5404). */
+  private async assertOpen(scope: TenantScope, { experimental }: CarrierAdapter): Promise<void> {
+    if (experimental !== true || (await this.ports.experimental.isOpen(scope))) return;
+    throw new CarrierAccountRefusalError(C.SYSTEM_UNAVAILABLE);
   }
 
   private adapterOf(system: string): CarrierAdapter {

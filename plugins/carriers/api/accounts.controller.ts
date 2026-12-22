@@ -52,8 +52,8 @@ export class CarrierAccountsController {
   /** Every carrier family and system; declared before `:id`, so `catalogue` is never an id. */
   @Get(R.catalogue)
   @requirePermission(P.view)
-  systems(): CarrierCatalogueView {
-    return this.catalogue.view();
+  systems(@Ctx() ctx: RequestContext): Promise<CarrierCatalogueView> {
+    return this.catalogue.view(scopeOf(ctx));
   }
 
   /** The connected accounts, oldest first. */

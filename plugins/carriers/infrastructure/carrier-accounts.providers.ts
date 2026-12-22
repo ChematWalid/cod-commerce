@@ -20,6 +20,7 @@ import { CarrierAccounts } from './carrier-accounts';
 import { CarrierActivityAdapter } from './carrier-activity.adapter';
 import { credentialCheckSignals } from './credential-check.signals';
 import { TenancyEveryStoreGate } from './every-store.gate';
+import { FlagExperimentalGate } from './flag-experimental-gate';
 import { carrierSignals } from './carriers.signals';
 import { guardedCarrierHttp } from './guarded-carrier-http';
 import { TeamCarrierMembers } from './team-carrier-members.adapter';
@@ -39,15 +40,16 @@ const REGISTRY_PROVIDERS: Provider[] = [
   },
   {
     provide: CarrierCatalogueService,
-    useFactory: (registry: CarrierAdapterRegistry) => new CarrierCatalogueService(CARRIER_CATALOGUE, registry),
-    inject: [CarrierAdapterRegistry],
+    useFactory: (registry: CarrierAdapterRegistry, experimental: FlagExperimentalGate) =>
+      new CarrierCatalogueService(CARRIER_CATALOGUE, registry, experimental),
+    inject: [CarrierAdapterRegistry, FlagExperimentalGate],
   },
 ];
 
 const ACCOUNTS_SERVICE: Provider = {
   provide: CarrierAccountsService,
   useFactory: (
-    ...[adapters, transactions, accounts, secrets, members, usage, storeDefaults, activity]: [
+    ...[adapters, transactions, accounts, secrets, members, usage, storeDefaults, activity, experimental]: [
       CarrierAdapterRegistry,
       TenantScopedTransactions,
       CarrierAccountRepository,
@@ -56,6 +58,7 @@ const ACCOUNTS_SERVICE: Provider = {
       CarrierAccountUsage,
       StoreCarrierDefaults,
       CarrierActivityAdapter,
+      FlagExperimentalGate,
     ]
   ) =>
     new CarrierAccountsService({
@@ -72,6 +75,7 @@ const ACCOUNTS_SERVICE: Provider = {
       storeDefaults,
       activity,
       signals: carrierSignals,
+      experimental,
     }),
   inject: [
     CarrierAdapterRegistry,
@@ -82,6 +86,7 @@ const ACCOUNTS_SERVICE: Provider = {
     CarrierAccountUsage,
     StoreCarrierDefaults,
     CarrierActivityAdapter,
+    FlagExperimentalGate,
   ],
 };
 
@@ -93,6 +98,7 @@ export const CARRIER_ACCOUNT_PROVIDERS: Provider[] = [
   CarrierAccounts,
   CarrierAccountUsage,
   CarrierActivityAdapter,
+  FlagExperimentalGate,
   TeamCarrierMembers,
   TenantAccountSecrets,
   TenantScopedTransactions,

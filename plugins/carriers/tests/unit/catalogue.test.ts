@@ -1,10 +1,23 @@
-import { describe, expect, it } from 'vitest';
+import { FLAG_KEYS } from '@cod/shared';
+import { Logger } from '@vendure/core';
+import { describe, expect, it, vi } from 'vitest';
 import { CarrierAdapterRegistry } from '../../application/adapter-registry';
 import { CarrierCatalogueService } from '../../application/catalogue.service';
 import { CARRIER_CATALOGUE, carrierSystemOf, parseCatalogue } from '../../domain/catalogue';
+import { FlagExperimentalGate } from '../../infrastructure/flag-experimental-gate';
 import { FAKE_FORM, FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
+import { SCOPE } from './accounts-world';
 
 const SYSTEM = { key: 'one', names: { ar: 'واحد', en: 'One' }, rateLimit: { capacity: 5, windowSeconds: 1 } };
+/** The systems as the business of `SCOPE` sees them, `adapter` registered and the flag `isOpen`. */
+async function systemsWith(adapter: FakeCarrier, isOpen: boolean) {
+  const registry = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
+  registry.register(adapter);
+  const gate = { isOpen: () => Promise.resolve(isOpen) };
+  const { families } = await new CarrierCatalogueService(CARRIER_CATALOGUE, registry, gate).view(SCOPE);
+  return families.flatMap((family) => family.systems);
+}
+
 const FAMILY = { key: 'family', names: { ar: 'عائلة', en: 'Family' }, systems: [SYSTEM] };
 
 describe('the carrier catalogue (D5102)', () => {
@@ -53,14 +66,12 @@ describe('the carrier catalogue (D5102)', () => {
     expect(() => parseCatalogue(data)).toThrow();
   });
 
-  it('shows a system as available, with its form and capabilities, only once its adapter is registered', () => {
+  it('shows a system as available, with its form and capabilities, only once its adapter is registered', async () => {
     // Arrange
-    const registry = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
     const adapter = new FakeCarrier();
-    registry.register(adapter);
 
     // Act
-    const systems = new CarrierCatalogueService(CARRIER_CATALOGUE, registry).view().families.flatMap((f) => f.systems);
+    const systems = await systemsWith(adapter, false);
 
     // Assert
     expect(systems.filter((system) => system.status === 'available')).toEqual([
@@ -77,5 +88,50 @@ describe('the carrier catalogue (D5102)', () => {
       names: carrierSystemOf('noest')?.names,
       status: 'coming_soon',
     });
+  });
+
+  it('shows an experimental system as coming soon until the flag is on', async () => {
+    // Arrange
+    const adapter = new FakeCarrier({ experimental: true });
+
+    // Act
+    const seen = await Promise.all([false, true].map((isOpen) => systemsWith(adapter, isOpen)));
+
+    // Assert
+    expect(seen.map((systems) => systems.find(({ key }) => key === FAKE_SYSTEM)?.status)).toEqual([
+      'coming_soon',
+      'available',
+    ]);
+  });
+});
+
+describe('FlagExperimentalGate', () => {
+  it("asks for the scope's business", async () => {
+    // Arrange
+    const isEnabledFor = vi.fn(() => Promise.resolve(true));
+
+    // Act
+    const isOpen = await new FlagExperimentalGate({ isEnabledFor }).isOpen(SCOPE);
+
+    // Assert
+    expect(isOpen).toBe(true);
+    expect(isEnabledFor).toHaveBeenCalledWith({ businessId: SCOPE.businessId }, FLAG_KEYS.experimentalCarriers);
+  });
+
+  it('treats an unreadable flag as off, and logs the error class only', async () => {
+    // Arrange
+    const warn = vi.spyOn(Logger, 'warn').mockReturnValue();
+    const gate = new FlagExperimentalGate({ isEnabledFor: () => Promise.reject(new TypeError('secret-text')) });
+
+    // Act
+    const isOpen = await gate.isOpen(SCOPE);
+
+    // Assert
+    expect(isOpen).toBe(false);
+    expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toEqual({
+      event: 'carriers.experimental_flag.unreadable',
+      errorClass: 'TypeError',
+    });
+    warn.mockRestore();
   });
 });
