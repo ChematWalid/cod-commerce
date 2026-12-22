@@ -15,7 +15,7 @@ ev_final_checks() {
     (($(command stat -c %s "$f") <= MAX_PNG_BYTES)) || fail "$f is over 300 KB"
   done
   ((${#session_tokens[@]} >= 2)) || fail "the redaction check would be vacuous"
-  ((${#quote_tokens[@]} >= 2)) || fail "the quote-token redaction check would be vacuous"
+  ((${#quote_tokens[@]} >= ${EV_MIN_QUOTE_TOKENS:-2})) || fail "the quote-token redaction check would be vacuous"
   for secret in "${secret_values[@]}" "$TURNSTILE_SECRET_KEY" "${turnstile_tokens[@]}" "$AUTH_TOKEN_SECRET" "$DEMO_OWNER_PASSWORD" \
     "$SUPERADMIN_PASSWORD" "${session_tokens[@]}" "${cookies[@]}" "${quote_tokens[@]}" "$demo" "$second" "$en"; do
     if command grep -rqaF -- "$secret" "$out/api" "$out/README.md"; then fail "a raw secret or token appears in $out"; fi
