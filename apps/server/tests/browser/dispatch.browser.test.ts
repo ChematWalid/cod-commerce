@@ -2,7 +2,7 @@ import { CARRIER_ROUTES, type CarrierAccountDetails } from '@cod/shared';
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { carriersApi, connectCourier, removeAccountsNamed } from './carriers-fixtures';
-import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
+import { DASHBOARD_URL } from './dashboard-pages';
 import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
 import { type PlacedOrder, placeOrder, storeAndVariant } from './dispatch-fixtures';
 import { addActiveMember, uniqueEmail } from './team-fixtures';
@@ -11,25 +11,9 @@ const runId = Date.now().toString(36);
 const ORIGIN = new URL(DASHBOARD_URL).origin;
 const ADMIN_API = `${ORIGIN}/admin-api`;
 const ACCOUNT = `Courier ${runId}`;
-/** Screenshots are taken only when asked for (`DISPATCH_SHOTS=1`), at both widths and in both languages. */
-const SHOTS = process.env['DISPATCH_SHOTS'] === '1';
-
-async function shoot(page: Page, name: string): Promise<void> {
-  if (!SHOTS) return;
-  const before = page.viewportSize();
-  for (const [device, size] of [
-    ['desktop', { width: 1280, height: 800 }],
-    ['mobile', { width: 375, height: 812 }],
-  ] as const) {
-    await page.setViewportSize(size);
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/dispatch-${name}-${device}.png` });
-  }
-  if (before !== null) await page.setViewportSize(before);
-}
-
 /** Ticks the order's row on the orders list. */
 const tick = (page: Page, { orderNumber }: PlacedOrder) =>
-  page.getByRole('row').filter({ hasText: orderNumber }).getByRole('checkbox').click();
+  page.getByRole('checkbox', { name: `Select order ${orderNumber}` }).click();
 
 /** Picks the account in the agent select of `order`'s row. */
 async function chooseAgent(page: Page, { orderNumber }: PlacedOrder): Promise<void> {
@@ -87,7 +71,7 @@ describe('dispatch', () => {
   });
 
   it('dispatches the valid orders of a mixed selection and says why the rest did not go', async () => {
-    await page.goto(`${DASHBOARD_URL}/orders`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${DASHBOARD_URL}/cod-orders?tab=all`, { waitUntil: 'domcontentloaded' });
     for (const order of [own, other, pending]) await tick(page, order);
     await page.getByRole('button', { name: 'Dispatch', exact: true }).click();
     const dialog = page.getByRole('dialog');
@@ -95,14 +79,12 @@ describe('dispatch', () => {
     await expect.poll(() => ownSelect.innerText()).toContain(ACCOUNT);
     await chooseAgent(page, other);
     await chooseAgent(page, pending);
-    await shoot(page, 'choose-en');
 
     await dialog.getByRole('button', { name: 'Dispatch', exact: true }).click();
 
     await page.getByText('Successfully dispatched 2 out of 3 order(s)').first().waitFor();
     await expect.poll(() => dialog.getByRole('status').innerText()).toContain('Dispatched 2 of 3');
     await expect.poll(() => dialog.innerText()).toContain('The order is not confirmed.');
-    await shoot(page, 'results-en');
     await dialog.getByRole('button', { name: 'Close' }).first().click();
     await dialog.waitFor({ state: 'hidden' });
   });
@@ -122,13 +104,9 @@ describe('dispatch', () => {
 
     await expect.poll(() => card.innerText()).toContain('Tracking number');
     await expect.poll(() => card.innerText()).toContain(single.orderNumber);
-    await card.scrollIntoViewIfNeeded();
-    await shoot(page, 'shipment-en');
     await setDisplayLanguage(page, 'ar');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect.poll(() => card.innerText()).toContain('رقم التتبع');
-    await card.scrollIntoViewIfNeeded();
-    await shoot(page, 'shipment-ar');
     await setDisplayLanguage(page, 'en');
   });
 });
