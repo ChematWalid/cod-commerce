@@ -4,6 +4,7 @@ import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
 import { NodeSDK, type NodeSDKConfiguration } from '@opentelemetry/sdk-node';
 import { getSdkConfiguration } from '@vendure/telemetry-plugin/preload';
 import type { TelemetrySettings } from '../telemetry-env';
+import { METRIC_VIEWS } from './metric-views';
 import { RedactingSpanProcessor } from './redacting-span-processor';
 
 /** How often the metric reader collects the gauges and exports them (ADR 0015 dashboards read 1 min points). */
@@ -66,6 +67,7 @@ export function startOpenTelemetry(settings: TelemetrySettings): NodeSDK {
   const configuration = getSdkConfiguration({
     config: {
       resource: resourceFromAttributes(resourceAttributesOf(settings)),
+      views: [...METRIC_VIEWS],
       metricReaders: [
         new PeriodicExportingMetricReader({
           exporter: new OTLPMetricExporter(),
