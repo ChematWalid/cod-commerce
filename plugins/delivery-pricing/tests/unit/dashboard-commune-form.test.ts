@@ -37,11 +37,15 @@ describe('commune rows of a wilaya (D3125)', () => {
 
   it('falls back to the commune base, then the wilaya, and inherits a switch the commune leaves unset', () => {
     // Act
-    const fallbacks = [fallbackPriceOf(500, '700'), fallbackPriceOf(null, '700')];
+    const fallbacks = [
+      fallbackPriceOf(500, '700', 700),
+      fallbackPriceOf(null, '700', 700),
+      fallbackPriceOf(500, '650', 700),
+    ];
     const switches = [effectiveSwitchOf(null, true), effectiveSwitchOf(false, true), effectiveSwitchOf(true, false)];
 
     // Assert
-    expect(fallbacks).toEqual(['500', '700']);
+    expect(fallbacks).toEqual(['500', '700', '650']);
     expect(switches).toEqual([true, false, true]);
   });
 

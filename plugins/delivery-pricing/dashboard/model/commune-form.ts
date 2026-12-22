@@ -75,9 +75,12 @@ export const communeOverridden = (row: CommuneRow): boolean =>
   row.deliveryEnabled !== null ||
   row.deskEnabled !== null;
 
-/** The price a blank commune price falls back to: the commune base, then the wilaya's typed price. */
-export const fallbackPriceOf = (base: number | null, wilayaPrice: string): string =>
-  base === null ? wilayaPrice : String(base);
+/**
+ * The price a blank commune price falls back to: the merchant's own wilaya price (one that differs from its base),
+ * else the commune base, then the wilaya's (issue 359).
+ */
+export const fallbackPriceOf = (base: number | null, wilayaPrice: string, wilayaBase: number): string =>
+  base === null || Number(wilayaPrice) !== wilayaBase ? wilayaPrice : String(base);
 
 /** A commune switch as it acts: its own value, else the wilaya's (D3125). */
 export const effectiveSwitchOf = (own: boolean | null, wilaya: boolean): boolean => own ?? wilaya;

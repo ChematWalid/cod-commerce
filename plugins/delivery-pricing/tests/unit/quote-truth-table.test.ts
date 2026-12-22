@@ -66,15 +66,13 @@ function communeRowOf(
 
 /** The merchant's own price (commune, else wilaya) beats the carrier's bases (issue 359). */
 function priceOf(
-  communeLabel: string,
-  communePrices: MethodPrices | null,
-  wilayaLabel: string,
-  wilayaPrices: MethodPrices,
+  [communeLabel, commune]: readonly [string, PriceCase<unknown, MethodPrices | null>],
+  [wilayaLabel, wilaya]: readonly [string, PriceCase<unknown, MethodPrices>],
   method: DeliveryMethod,
 ): TruthRow['price'] {
   const merchantWilaya = wilayaLabel === 'override' && communeLabel !== 'override';
-  if (communePrices === null || merchantWilaya) return { baseFee: wilayaPrices[method], source: 'wilaya' };
-  return { baseFee: communePrices[method], source: 'commune' };
+  if (commune.expected === null || merchantWilaya) return { baseFee: wilaya.expected[method], source: 'wilaya' };
+  return { baseFee: commune.expected[method], source: 'commune' };
 }
 
 /** Every combination: commune prices × commune switches × wilaya prices × wilaya switches × town × method. */
@@ -97,7 +95,7 @@ function allRows(): TruthRow[] {
                   rate: { ...WILAYA, ...wilayaPrices.fields, deliveryEnabled: wilayaDelivery, deskEnabled: wilayaDesk },
                   town,
                   method,
-                  price: priceOf(priceLabel, communePrices.expected, wilayaLabel, wilayaPrices.expected, method),
+                  price: priceOf([priceLabel, communePrices], [wilayaLabel, wilayaPrices], method),
                 })),
               ),
             ),
