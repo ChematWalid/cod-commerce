@@ -14,6 +14,7 @@ interface SettingFieldsProps {
   readonly form: AccountForm;
   readonly errors: FormErrors;
   readonly validation: boolean;
+  readonly volumetric: boolean;
   readonly onChange: (change: Partial<AccountForm>) => void;
 }
 
@@ -75,8 +76,9 @@ function OpeningField({ form, onChange }: Pick<SettingFieldsProps, 'form' | 'onC
 }
 
 /** The settings every carrier shares: dispatch, parcel opening and the weight fees. */
-export function SettingFields({ form, errors, validation, onChange }: SettingFieldsProps): ReactNode {
+export function SettingFields({ form, errors, validation, volumetric, onChange }: SettingFieldsProps): ReactNode {
   const { i18n } = useLingui();
+  const numberKeys = NUMBER_KEYS.filter((key) => volumetric || key !== 'volumetricAllowance');
   return (
     <>
       {validation && (
@@ -98,7 +100,7 @@ export function SettingFields({ form, errors, validation, onChange }: SettingFie
         }}
       />
       <OpeningField form={form} onChange={onChange} />
-      {NUMBER_KEYS.map((key) => (
+      {numberKeys.map((key) => (
         <TextField
           key={key}
           label={i18n._('carriers.optional', { label: i18n._(NUMBER_LABEL_IDS[key]) })}

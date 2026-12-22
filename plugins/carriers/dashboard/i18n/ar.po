@@ -318,3 +318,259 @@ msgstr "ليست لديك الصلاحية لذلك. التغييرات تتطل
 #. js-lingui-explicit-id
 msgid "carriers.error-generic"
 msgstr "حدث خطأ. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-title"
+msgstr "اختيار عامل التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-description"
+msgstr "{count, plural, zero {لا طلبات للإرسال} one {طلب واحد للإرسال} two {طلبان للإرسال} few {# طلبات للإرسال} many {# طلبًا للإرسال} other {# طلب للإرسال}}"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-submit"
+msgstr "إرسال"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-close"
+msgstr "إغلاق"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-agent"
+msgstr "عامل التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-agent-for"
+msgstr "عامل التوصيل للطلب {order}"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-choose-all"
+msgstr "اختاروا عامل توصيل لكل طلب."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-no-agents"
+msgstr "لا يوجد عامل توصيل بعد. أضيفوا واحدًا من التوصيل والشحن."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-sending"
+msgstr "جارٍ الإرسال…"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-progress"
+msgstr "أُرسل {done} من {total}. {pending, plural, zero {وصلت كل الردود.} one {في انتظار طلب واحد.} two {في انتظار طلبين.} few {في انتظار # طلبات.} many {في انتظار # طلبًا.} other {في انتظار # طلب.}}"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-toast"
+msgstr "تم إرسال {done} من أصل {total} من الطلبات بنجاح"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-pending"
+msgstr "في انتظار شركة التوصيل…"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-done"
+msgstr "تم الإرسال"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-poll-failed"
+msgstr "تعذرت قراءة النتائج. الإرسال مستمر."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-unsent-retry"
+msgstr "إعادة إرسال الطلبات غير المرسلة"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-unanswered"
+msgstr "{count, plural, zero {لا ردود ناقصة.} one {لم تُجب شركة التوصيل عن طلب واحد.} two {لم تُجب شركة التوصيل عن طلبين.} few {لم تُجب شركة التوصيل عن # طلبات.} many {لم تُجب شركة التوصيل عن # طلبًا.} other {لم تُجب شركة التوصيل عن # طلب.}} قد يكون الطرد لديها بالفعل. تأكدوا منها أولًا: إعادة الإرسال قد تنشئ طردًا ثانيًا."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-resend"
+msgstr "أقبل المخاطرة، أعد الإرسال"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-item"
+msgstr "{name} × {quantity}"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-none"
+msgstr "لم يُرسل بعد."
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-carrier"
+msgstr "عامل التوصيل لهذا الطلب"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-no-carrier"
+msgstr "بدون عامل توصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-agent"
+msgstr "عامل التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-state"
+msgstr "الإرسال"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-state-dispatching"
+msgstr "قيد الإرسال إلى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-state-dispatched"
+msgstr "تم الإرسال"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-state-failed"
+msgstr "فشل"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-reason"
+msgstr "سبب الفشل"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-tracking-number"
+msgstr "رقم التتبع"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-tracking-status"
+msgstr "حالة التتبع"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-asked"
+msgstr "طُلب الإرسال"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-dispatched-at"
+msgstr "تاريخ الإرسال"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-opening"
+msgstr "فتح الطرد"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-opening-allowed"
+msgstr "مسموح"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-opening-refused"
+msgstr "غير مسموح"
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-order-carrier"
+msgstr "تم حفظ عامل التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.error-order-not-confirmed"
+msgstr "لا يمكن تعيين عامل توصيل إلا لطلب مؤكد."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-order-parcel"
+msgstr "الطلب لدى شركة توصيل بالفعل."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-order-not-found"
+msgstr "الطلب غير موجود."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-wrong-phone"
+msgstr "رقم الهاتف غير صالح لدى شركة التوصيل."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-province-unavailable"
+msgstr "شركة التوصيل لا توصل إلى هذه الولاية."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-town-unavailable"
+msgstr "شركة التوصيل لا توصل إلى هذه البلدية."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-sender-balance"
+msgstr "رصيدكم لدى شركة التوصيل غير كافٍ."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-rejected"
+msgstr "رفضت شركة التوصيل الطرد."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-auth-failed"
+msgstr "رفضت شركة التوصيل تسجيل الدخول. احفظوا بيانات الحساب من جديد."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-rate-limited"
+msgstr "تتلقى شركة التوصيل طلبات كثيرة. أعيدوا المحاولة لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-carrier-unavailable"
+msgstr "شركة التوصيل غير متاحة. أعيدوا المحاولة لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-no-answer"
+msgstr "لم تُجب شركة التوصيل؛ قد يكون الطرد لديها بالفعل."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-stock-short"
+msgstr "المخزون غير كافٍ."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-not-confirmed"
+msgstr "الطلب غير مؤكد."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-not-found"
+msgstr "الطلب غير موجود، أو لا تملكون صلاحية الوصول إليه."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-no-carrier"
+msgstr "لم يُختر عامل توصيل للطلب."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-partly-fulfilled"
+msgstr "جُهّزت بعض المنتجات يدويًا من قبل."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-business-suspended"
+msgstr "النشاط التجاري موقوف."
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-awaiting-validation"
+msgstr "في انتظار التأكيد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-to-desk"
+msgstr "في الطريق إلى المكتب"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-in-desk"
+msgstr "في المكتب"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-in-transit"
+msgstr "قيد النقل"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-arrived-at-province"
+msgstr "وصل إلى الولاية"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-out-for-delivery"
+msgstr "خرج للتوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-suspended"
+msgstr "معلّق"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-delivery-failed"
+msgstr "فشل التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-returning"
+msgstr "في طريق الإرجاع"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-delivered"
+msgstr "تم التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-returned"
+msgstr "مُرجع"

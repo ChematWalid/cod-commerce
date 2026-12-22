@@ -11,6 +11,7 @@ export const ORDER_DETAIL_BLOCK_IDS = {
   totals: 'order-detail-totals',
   timeline: 'order-detail-timeline',
   comments: 'order-detail-comments',
+  shipment: 'order-detail-shipment',
   buyer: 'order-detail-buyer',
   info: 'order-detail-info',
   assignment: 'order-detail-assignment',
@@ -36,6 +37,7 @@ export const ORDER_QUERY_KEYS = [
 /** `data-testid`s the browser spec and the evidence script look for. */
 export const ORDER_DETAIL_NOT_FOUND_TEST_ID = 'order-detail-not-found';
 export const ORDER_DETAIL_ERROR_TEST_ID = 'order-detail-error';
+export const ORDER_DISPATCH_TEST_ID = 'order-ops-detail-dispatch';
 export const ORDER_CONFIRM_TEST_ID = 'order-detail-confirm';
 export const ORDER_MORE_ACTIONS_TEST_ID = 'order-detail-more-actions';
 export const ORDER_ITEMS_TEST_ID = 'order-detail-items-table';

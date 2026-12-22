@@ -318,3 +318,259 @@ msgstr "You do not have permission for this. Changes need the permission on ever
 #. js-lingui-explicit-id
 msgid "carriers.error-generic"
 msgstr "Something went wrong. Try again."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-title"
+msgstr "Select delivery agent"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-description"
+msgstr "{count, plural, one {# order} other {# orders}} to dispatch"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-submit"
+msgstr "Dispatch"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-close"
+msgstr "Close"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-agent"
+msgstr "Delivery agent"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-agent-for"
+msgstr "Delivery agent for order {order}"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-choose-all"
+msgstr "Choose a delivery agent for every order."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-no-agents"
+msgstr "No delivery agent is connected yet. Add one in Delivery & shipping."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-sending"
+msgstr "Sending…"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-progress"
+msgstr "Dispatched {done} of {total}. {pending, plural, =0 {All answers are in.} one {Waiting for # more.} other {Waiting for # more.}}"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-toast"
+msgstr "Successfully dispatched {done} out of {total} order(s)"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-pending"
+msgstr "Waiting for the carrier…"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-done"
+msgstr "Dispatched"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-poll-failed"
+msgstr "The results could not be read. The dispatch goes on."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-unsent-retry"
+msgstr "Send the unsent orders again"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-unanswered"
+msgstr "{count, plural, one {The carrier did not answer for # order.} other {The carrier did not answer for # orders.}} It may already have the parcel. Check with the carrier first: sending again can create a second parcel."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-resend"
+msgstr "I accept the risk, send again"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-item"
+msgstr "{name} × {quantity}"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-none"
+msgstr "Not dispatched yet."
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-carrier"
+msgstr "Carrier for this order"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-no-carrier"
+msgstr "No delivery agent"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-agent"
+msgstr "Delivery agent"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-state"
+msgstr "Dispatch"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-state-dispatching"
+msgstr "Being sent to the carrier"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-state-dispatched"
+msgstr "Dispatched"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-state-failed"
+msgstr "Failed"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-reason"
+msgstr "Why it failed"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-tracking-number"
+msgstr "Tracking number"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-tracking-status"
+msgstr "Tracking status"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-asked"
+msgstr "Dispatch requested"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-dispatched-at"
+msgstr "Dispatched on"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-opening"
+msgstr "Opening the parcel"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-opening-allowed"
+msgstr "Allowed"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-opening-refused"
+msgstr "Not allowed"
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-order-carrier"
+msgstr "Delivery agent saved"
+
+#. js-lingui-explicit-id
+msgid "carriers.error-order-not-confirmed"
+msgstr "Only a confirmed order can be given a delivery agent."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-order-parcel"
+msgstr "The order is already at a carrier."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-order-not-found"
+msgstr "The order was not found."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-wrong-phone"
+msgstr "The phone number is not valid for this carrier."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-province-unavailable"
+msgstr "The carrier does not deliver to this wilaya."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-town-unavailable"
+msgstr "The carrier does not deliver to this commune."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-sender-balance"
+msgstr "Your balance with the carrier is too low."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-rejected"
+msgstr "The carrier refused the parcel."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-auth-failed"
+msgstr "The carrier refused the sign-in. Save the account’s credentials again."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-rate-limited"
+msgstr "The carrier is receiving too many requests. Try again later."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-carrier-unavailable"
+msgstr "The carrier is unavailable. Try again later."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-no-answer"
+msgstr "The carrier did not answer; it may already have the parcel."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-stock-short"
+msgstr "Not enough stock."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-not-confirmed"
+msgstr "The order is not confirmed."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-not-found"
+msgstr "The order was not found, or you cannot reach it."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-no-carrier"
+msgstr "No delivery agent is chosen for the order."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-partly-fulfilled"
+msgstr "Some items were already fulfilled by hand."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-business-suspended"
+msgstr "The business is suspended."
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-awaiting-validation"
+msgstr "Awaiting validation"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-to-desk"
+msgstr "To be dropped at the desk"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-in-desk"
+msgstr "At the desk"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-in-transit"
+msgstr "In transit"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-arrived-at-province"
+msgstr "Arrived in the wilaya"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-out-for-delivery"
+msgstr "Out for delivery"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-suspended"
+msgstr "Suspended"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-delivery-failed"
+msgstr "Delivery failed"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-returning"
+msgstr "Returning"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-delivered"
+msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-returned"
+msgstr "Returned"

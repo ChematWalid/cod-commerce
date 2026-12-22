@@ -1,0 +1,110 @@
+import { LtrRun, type ShipmentCardProps } from '@cod/plugin-merchant-shell/shell-api';
+import { type DispatchAgentView, ORDER_CARRIER_ROUTE, type OrderParcelView } from '@cod/shared';
+import { useLingui } from '@lingui/react';
+import { useLocalFormat } from '@vendure/dashboard';
+import type { ReactNode } from 'react';
+import { SHIPMENT_TEST_ID } from '../constants';
+import { useDispatchAgents, useOrderParcel } from '../dispatch-queries';
+import { REASON_MESSAGE_IDS, STATE_MESSAGE_IDS, TRACKING_MESSAGE_IDS } from '../model/dispatch-messages';
+import { useCarrierWrite } from '../queries';
+import { CarrierName } from './carrier-name';
+import { AgentSelect } from './dispatch-choices';
+import { LoadError, LoadingRows } from './states';
+
+const NO_AGENT = 'none';
+
+type Parcel = NonNullable<OrderParcelView['parcel']>;
+
+function CarrierChoice({
+  scope,
+  orderId,
+  carrierAccountId,
+  agents,
+  onChanged,
+}: Omit<ShipmentCardProps, 'canChoose'> & { readonly agents: readonly DispatchAgentView[] }): ReactNode {
+  const { i18n } = useLingui();
+  const write = useCarrierWrite(scope);
+  const label = i18n._('carriers.shipment-carrier');
+  return (
+    <div className="grid gap-1.5">
+      <p className="text-muted-foreground text-xs">{label}</p>
+      <AgentSelect
+        label={label}
+        emptyLabel={label}
+        none={{ value: NO_AGENT, label: i18n._('carriers.shipment-no-carrier') }}
+        agents={agents}
+        value={agents.find(({ id }) => id === carrierAccountId)?.id ?? NO_AGENT}
+        disabled={write.isPending}
+        onChange={(agentId) => {
+          const path = ORDER_CARRIER_ROUTE.replace(':id', orderId);
+          const body = { agentId: agentId === NO_AGENT ? null : agentId };
+          const done = { id: 'carriers.toast-order-carrier' };
+          write.mutate({ path, method: 'PATCH', body, done }, { onSettled: onChanged });
+        }}
+      />
+    </div>
+  );
+}
+
+function Fact({ labelId, children }: { readonly labelId: string; readonly children: ReactNode }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <div className="grid gap-0.5">
+      <dt className="text-muted-foreground text-xs">{i18n._(labelId)}</dt>
+      <dd className="text-sm [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  );
+}
+
+function ParcelFacts({ parcel }: { readonly parcel: Parcel }): ReactNode {
+  const { i18n } = useLingui();
+  const { formatDate } = useLocalFormat();
+  const when = (iso: string) => formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' });
+  const opening = parcel.openingAllowed ? 'carriers.shipment-opening-allowed' : 'carriers.shipment-opening-refused';
+  return (
+    <dl className="grid gap-3">
+      <Fact labelId="carriers.shipment-agent">
+        <CarrierName>{parcel.agent.name}</CarrierName>
+      </Fact>
+      <Fact labelId="carriers.shipment-state">{i18n._(STATE_MESSAGE_IDS[parcel.state])}</Fact>
+      {parcel.state === 'failed' && parcel.reason !== null && (
+        <Fact labelId="carriers.shipment-reason">{i18n._(REASON_MESSAGE_IDS[parcel.reason])}</Fact>
+      )}
+      {parcel.trackingNumber !== null && (
+        <Fact labelId="carriers.shipment-tracking-number">
+          <LtrRun>{parcel.trackingNumber}</LtrRun>
+        </Fact>
+      )}
+      {parcel.trackingStatus !== null && (
+        <Fact labelId="carriers.shipment-tracking-status">{i18n._(TRACKING_MESSAGE_IDS[parcel.trackingStatus])}</Fact>
+      )}
+      <Fact labelId="carriers.shipment-opening">{i18n._(opening)}</Fact>
+      <Fact labelId="carriers.shipment-asked">{when(parcel.createdAt)}</Fact>
+      {parcel.dispatchedAt !== null && (
+        <Fact labelId="carriers.shipment-dispatched-at">{when(parcel.dispatchedAt)}</Fact>
+      )}
+    </dl>
+  );
+}
+
+/** The order's carrier, while it can still change, and what became of its newest parcel. */
+export function ShipmentCard(props: ShipmentCardProps): ReactNode {
+  const { i18n } = useLingui();
+  const parcel = useOrderParcel(props.scope, props.orderId);
+  const agents = useDispatchAgents(props.scope);
+  if (parcel.isError) return <LoadError error={parcel.error} onRetry={() => void parcel.refetch()} />;
+  if (agents.isError) return <LoadError error={agents.error} onRetry={() => void agents.refetch()} />;
+  if (parcel.data === undefined || agents.data === undefined) return <LoadingRows />;
+  const current = parcel.data.parcel;
+  const live = current !== null && current.state !== 'failed';
+  return (
+    <div data-testid={SHIPMENT_TEST_ID} className="grid gap-4" aria-live="polite">
+      {props.canChoose && !live && <CarrierChoice {...props} agents={agents.data} />}
+      {current === null ? (
+        <p className="text-muted-foreground text-sm">{i18n._('carriers.shipment-none')}</p>
+      ) : (
+        <ParcelFacts parcel={current} />
+      )}
+    </div>
+  );
+}

@@ -7,6 +7,8 @@ export interface FormSystem {
   readonly fields: readonly CarrierField[];
   /** Whether parcels can wait to be validated, so "validate on dispatch" means something. */
   readonly validation: boolean;
+  /** Whether the carrier bills by volume, so the volumetric allowance applies. */
+  readonly volumetric: boolean;
 }
 
 /** A name of the catalogue or of a form label in the dashboard's language. */
@@ -27,5 +29,11 @@ export function availableSystemOf(catalogue: CarrierCatalogueView | undefined, k
   const system = systemOf(catalogue, key);
   if (system?.status !== 'available') return null;
   const { names, form, capabilities } = system;
-  return { key: system.key, names, fields: form, validation: capabilities.validation };
+  return {
+    key: system.key,
+    names,
+    fields: form,
+    validation: capabilities.validation,
+    volumetric: capabilities.volumetric === true,
+  };
 }

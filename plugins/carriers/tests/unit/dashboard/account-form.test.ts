@@ -26,7 +26,7 @@ const FIELDS = [
   field('apiId', 'text', 'credential'),
   field('token', 'secret', 'credential'),
 ];
-const SYSTEM = { key: 'demo', fields: FIELDS, validation: true };
+const SYSTEM = { key: 'demo', fields: FIELDS, validation: true, volumetric: false };
 
 const ACCOUNT: CarrierAccountDetails = {
   id: '9',

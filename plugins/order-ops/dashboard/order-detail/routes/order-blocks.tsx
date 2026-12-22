@@ -1,4 +1,4 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { ShipmentCardSlot, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { FullWidthPageBlock, PageBlock } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -30,6 +30,10 @@ export interface OrderBlocksInput {
   readonly onSelect: (action: string) => void;
   readonly onEditContact: () => void;
   readonly onBan: () => void;
+  /** Whether the caller holds `orders.dispatch` on the order's store: without it nothing of dispatch is shown. */
+  readonly canDispatch: boolean;
+  readonly onDispatch: () => void;
+  readonly onCarrierChanged: () => void;
 }
 
 function HeaderBlock(input: OrderBlocksInput): ReactNode {
@@ -49,6 +53,7 @@ function HeaderBlock(input: OrderBlocksInput): ReactNode {
         confirmPending={input.confirmPending}
         onConfirm={input.onConfirm}
         onSelect={input.onSelect}
+        onDispatch={input.onDispatch}
       />
     </>
   );
@@ -103,10 +108,26 @@ function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput):
   return specs.map((spec) => block(i18n, spec));
 }
 
-function sideBlocks(
-  i18n: I18n,
-  { order, scope, storeState, showFields, onEditContact, onBan }: OrderBlocksInput,
-): ReactNode[] {
+/** The shipment card of the carriers plugin, for those who may dispatch. */
+function shipmentSpec({ order, scope, onCarrierChanged }: OrderBlocksInput): BlockSpec {
+  return {
+    column: 'side',
+    id: BLOCKS.shipment,
+    titleId: 'order-ops.detail-shipment-title',
+    content: (
+      <ShipmentCardSlot
+        scope={scope}
+        orderId={order.id}
+        carrierAccountId={order.carrierAccountId}
+        canChoose={order.allowedActions.includes('dispatch')}
+        onChanged={onCarrierChanged}
+      />
+    ),
+  };
+}
+
+function sideBlocks(i18n: I18n, input: OrderBlocksInput): ReactNode[] {
+  const { order, scope, storeState, showFields, onEditContact, onBan } = input;
   const specs: BlockSpec[] = [
     {
       column: 'side',
@@ -122,6 +143,7 @@ function sideBlocks(
       content: <AssignmentPanel order={order} scope={scope} ready={storeState === 'ready'} />,
     },
   ];
+  if (input.canDispatch) specs.push(shipmentSpec(input));
   if (showFields) {
     specs.push({
       column: 'side',

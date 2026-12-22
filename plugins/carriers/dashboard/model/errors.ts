@@ -1,4 +1,9 @@
-import { CARRIER_ACCOUNT_ERROR_CODES as C, type CarrierFieldProblemsBody } from '@cod/shared';
+import {
+  CARRIER_ACCOUNT_ERROR_CODES as C,
+  type CarrierFieldProblemsBody,
+  MOVE_CONFLICT_CODE,
+  ORDER_CARRIER_ERROR_CODES as O,
+} from '@cod/shared';
 
 /** A refusal of the carriers REST API: its status, the stable `code` of its body and any refused form fields. */
 export class CarriersApiError extends Error {
@@ -21,6 +26,10 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.NOT_FOUND]: 'carriers.error-not-found',
   [C.BUSY]: 'carriers.error-busy',
   [C.CHANGED]: 'carriers.error-changed',
+  [O.ORDER_NOT_FOUND]: 'carriers.error-order-not-found',
+  [O.ORDER_NOT_CONFIRMED]: 'carriers.error-order-not-confirmed',
+  [O.PARCEL_LIVE]: 'carriers.error-order-parcel',
+  [MOVE_CONFLICT_CODE]: 'carriers.error-busy',
 };
 
 /** The message that says what went wrong and what to do; any other failure reads as generic. */
