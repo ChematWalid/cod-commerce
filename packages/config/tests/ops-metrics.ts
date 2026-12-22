@@ -26,7 +26,8 @@ export type MetricSource =
   | 'rate-limit'
   | 'rbac'
   | 'tenancy'
-  | 'carriers';
+  | 'carriers'
+  | 'carrier-yalidine';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -149,6 +150,8 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'carriers', name: 'carrier_accounts_changed_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'carriers', name: 'carrier_call_duration_seconds', unit: 's', kind: 'histogram' },
+  // The adapter's own signal (plugins/carrier-yalidine/domain/constants.ts, P5.S4).
+  { source: 'carrier-yalidine', name: 'carrier_adapter_problems_total', unit: '', kind: 'counter' },
   // The CSRF guard's refusals on the platform meter (plugins/rbac/domain/constants.ts, D4981).
   { source: 'rbac', name: 'api_json_required_refused_total', unit: '', kind: 'counter' },
 ];

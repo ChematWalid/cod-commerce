@@ -487,6 +487,60 @@
         }
       ],
       "description": "Connected, updated, refund rates and deleted."
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Unusable carrier answers per hour by problem",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (carrier_system, operation, problem) (increase(carrier_adapter_problems_total[1h]))",
+          "legendFormat": "{{carrier_system}} {{operation}} {{problem}}",
+          "range": true
+        }
+      ],
+      "description": "answer_unreadable: not the shape or status we expect. place_unmatched: a commune name not found once in the lists. price_unreadable: a price that is no whole amount above 0."
     }
   ]
 }

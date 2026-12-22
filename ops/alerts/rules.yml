@@ -560,6 +560,15 @@ groups:
         annotations:
           summary: A parcel has been dispatching for more than 10 minutes
           description: The dispatch queue or a ship is not finishing. See docs/ops/runbook.md "Carriers and dispatch".
+      - alert: CarrierAdapterProblems
+        expr: |
+          sum by (carrier_system, problem) (increase(carrier_adapter_problems_total[1h])) >= 5
+        for: 0m
+        labels:
+          severity: notify
+        annotations:
+          summary: A carrier's answers cannot be used
+          description: The carrier's API is not what the adapter expects. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
 
   - name: cod-platform-jobs
     rules:

@@ -269,6 +269,7 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     ['tenancy', 'plugins/tenancy/domain/constants.ts'],
     ['rbac', 'plugins/rbac/domain/constants.ts'],
     ['carriers', 'plugins/carriers/domain/constants.ts'],
+    ['carrier-yalidine', 'plugins/carrier-yalidine/domain/constants.ts'],
   ] as const)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
     const constants = read(file);
