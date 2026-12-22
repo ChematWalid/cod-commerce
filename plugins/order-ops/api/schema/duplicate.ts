@@ -32,7 +32,7 @@ export const duplicateAdminApiSchema = gql`
     deliveryPriced: Boolean!
   }
 
-  "The duplicate form's start: \`deliveryAgentId\` is null until delivery agents exist (P5)."
+  "The duplicate form's start: \`deliveryAgentId\` is the source order's carrier account, which the copy takes; it may no longer exist."
   type CodOrderDuplicatePrefill {
     client: CodOrderClient!
     items: [CodOrderDuplicateItem!]!

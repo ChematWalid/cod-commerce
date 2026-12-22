@@ -18,6 +18,7 @@ import { fromPorts } from './from-ports';
 import { AbandonedStoreBucket } from './abandoned-store-bucket';
 import { CodOrderAssignmentReader } from './cod-order-assignment.reader';
 import { CodOrderAssignmentWriter } from './cod-order-assignment.writer';
+import { CodOrderCarrierWriter } from './cod-order-carrier.writer';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CodOrderListRepository } from './cod-order-list.repository';
 import { CodOrderProjector } from './cod-order.projector';
@@ -31,6 +32,7 @@ import { OffersIntakePricing } from './offers-pricing.adapter';
 import { OffersOrderUsage } from './offer-usage.adapter';
 import { TenancyOrderNumbers } from './order-number.adapter';
 import { TenancyBusinessDirectory } from './tenancy-business-directory.adapter';
+import { TenancyStoreCarrier } from './tenancy-store-carrier.adapter';
 import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
 import { OutboxOrderPlaced } from './order-placed.outbox';
 import { SPAM_GATE } from '../domain/spam-gate';
@@ -71,6 +73,7 @@ const ADAPTERS: Provider[] = [
   OrderSamples,
   BuyerOrders,
   CodOrderListRepository,
+  TenancyStoreCarrier,
   TenancyStoreChannels,
   OffersBuyerHistoryAdapter,
   PgOrderCounter,
@@ -79,6 +82,7 @@ const ADAPTERS: Provider[] = [
   CodOrderReader,
   CodOrderAssignmentWriter,
   CodOrderAssignmentReader,
+  CodOrderCarrierWriter,
   CodOrderCopyReader,
   CodOrderDispatchReader,
   DashboardOrderPlacer,
@@ -119,6 +123,7 @@ const TRANSACTION_PORTS = {
   usage: OffersOrderUsage,
   events: OutboxOrderPlaced,
   abandoned: PgAbandonedCheckoutWriter,
+  carriers: TenancyStoreCarrier,
 } as const satisfies Record<keyof IntakeTransactionPorts, InjectionToken>;
 
 const SERVICE_PORTS = {

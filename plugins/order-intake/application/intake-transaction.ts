@@ -1,5 +1,5 @@
 import { type AcceptRisk, inOrderLockOrder, type IntakeSignalFlag, type OrderChannel } from '@cod/shared';
-import { newCodOrderOf, type PlacedDraft } from '../domain/cod-order-record';
+import { type CodOrderSource, newCodOrderOf, type PlacedDraft } from '../domain/cod-order-record';
 import { HoldAlreadyHandledError, IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
 import type { NewIntakeHold } from '../domain/intake-hold-record';
@@ -13,6 +13,7 @@ import type { IntakeTransactionPort, IntakeTx } from '../domain/ports/intake-tra
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { BuiltOrder } from '../domain/order-build';
 import type { OrderWriterPort } from '../domain/ports/order-writer.port';
+import type { StoreCarrierPort } from '../domain/ports/store-carrier.port';
 import { adoptsHold, sameBuyerSnapshot } from '../domain/replay';
 
 /** What the intake transaction writes through. */
@@ -25,6 +26,7 @@ export interface IntakeTransactionPorts {
   readonly usage: OfferUsagePort;
   readonly events: OrderPlacedPublisher;
   readonly abandoned: AbandonedConversionPort;
+  readonly carriers: StoreCarrierPort;
 }
 
 /** One verified, priced intake to place: the token, the draft, and the buyer history it was priced with. */
@@ -40,6 +42,8 @@ export interface Placement {
   readonly receivedAt: Date;
   /** The gate's suspicious flag (D4605), recorded on the order; a release carries none (D4603). */
   readonly risk?: AcceptRisk | undefined;
+  /** The carrier account of the order it copies; without one the order takes its store's default. */
+  readonly carrierAccountId?: string;
   /**
    * The hold this placement releases (D4507): deleted first, in the same transaction, and it must still be there, else
    * the placement throws {@link HoldAlreadyHandledError} and nothing is written.
@@ -135,9 +139,11 @@ export class IntakeTransaction {
     // A release places under its hold's hash, deleted just above: a claim still there is another release's order.
     if (claim !== null && released !== undefined) throw new HoldAlreadyHandledError();
     if (claim !== null) return { kind: 'claimed', claim };
+    const carrierAccountId =
+      placement.carrierAccountId ?? (await this.ports.carriers.defaultOf(tx.ctx, placement.scope));
     const built = await this.buildOrder(tx.ctx, placement);
     const orderNumber = await this.allocateAndNumber(tx.ctx, placement, built.orderId);
-    const codOrderId = await this.record(tx.ctx, placement, built, orderNumber);
+    const codOrderId = await this.record(tx.ctx, { ...placement, carrierAccountId }, built, orderNumber);
     return { kind: 'placed', codOrderId, orderNumber };
   }
 
@@ -217,7 +223,7 @@ export class IntakeTransaction {
    */
   private async record(
     ctx: OperationContext,
-    placement: Placement,
+    placement: Omit<Placement, 'carrierAccountId'> & Pick<CodOrderSource, 'carrierAccountId'>,
     { orderId, productIds, productNames }: BuiltOrder,
     orderNumber: string,
   ): Promise<string> {

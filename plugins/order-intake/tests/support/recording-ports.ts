@@ -135,6 +135,7 @@ export function recordingTransactionPorts(steps: StepLog, claim: IntakeClaim | n
         return Promise.resolve();
       },
     },
+    carriers: { defaultOf: () => Promise.resolve(null) },
   };
 }
 

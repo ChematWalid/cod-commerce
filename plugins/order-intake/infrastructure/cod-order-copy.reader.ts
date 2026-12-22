@@ -20,6 +20,8 @@ export interface CodOrderCopy {
   readonly total: number;
   readonly client: DashboardOrderClient;
   readonly lines: readonly CodOrderCopyLine[];
+  /** The carrier account chosen for it, as stored: it may have been deleted since. */
+  readonly carrierAccountId: string | null;
 }
 
 const clientOf = (row: CodOrderEntity): DashboardOrderClient => ({
@@ -53,6 +55,7 @@ export class CodOrderCopyReader {
       total: row.total,
       client: clientOf(row),
       lines: lines.map(({ variantId, productId, quantity, kind }) => ({ variantId, productId, quantity, kind })),
+      carrierAccountId: row.carrierAccountId,
     };
   }
 }

@@ -8,12 +8,16 @@ export interface OrderCopy {
   readonly total: number;
   readonly client: DashboardOrderClient;
   readonly lines: readonly CopiedLine[];
+  /** The carrier account chosen for it, as stored. */
+  readonly carrierAccountId: string | null;
 }
 
 /** An order a merchant enters: the buyer and the cart lines; never a price. */
 export interface MerchantOrder {
   readonly client: DashboardOrderClient;
   readonly lines: readonly { readonly variantId: string; readonly quantity: number }[];
+  /** The carrier account of the order it duplicates, never a client's value; absent, the store's default. */
+  readonly carrierAccountId?: string;
 }
 
 /**

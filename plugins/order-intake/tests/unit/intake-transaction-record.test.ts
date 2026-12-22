@@ -20,9 +20,12 @@ interface Written {
 }
 
 /** Places `placement` over the recording ports, keeping the build request and the read-model insert. */
-async function placeRecording(placement: Placement): Promise<Written> {
+async function placeRecording(placement: Placement, defaultCarrier: string | null = null): Promise<Written> {
   const written: Written = {};
-  const ports = recordingTransactionPorts([]);
+  const ports = {
+    ...recordingTransactionPorts([]),
+    carriers: { defaultOf: () => Promise.resolve(defaultCarrier) },
+  };
   const writer = {
     ...ports.writer,
     buildOrder: (_ctx: unknown, request: OrderBuildRequest) => {
@@ -80,5 +83,23 @@ describe('what the intake transaction writes of the draft and the token (#352, #
     expect(written.build?.lines[1]).toMatchObject({ variantId: '9', unitPrice: 900, addon: ADDON });
     expect(written.record?.items[1]).toMatchObject({ kind: 'addon', addonOfferId: '63', parentVariantId: '7' });
     expect(written.record?.items[0]).toMatchObject({ kind: 'cart', productId: '71' });
+  });
+});
+
+describe('the carrier a placed order starts with (P5.S1)', () => {
+  it.each([['77'], [null]])("records the store's default carrier (%s)", async (carrier) => {
+    // Act
+    const written = await placeRecording(aPlacement(), carrier);
+
+    // Assert
+    expect(written.record?.order.carrierAccountId).toBe(carrier);
+  });
+
+  it("records the placement's own carrier instead of the default", async () => {
+    // Act
+    const written = await placeRecording(aPlacement({ carrierAccountId: '55' }), '77');
+
+    // Assert
+    expect(written.record?.order.carrierAccountId).toBe('55');
   });
 });
