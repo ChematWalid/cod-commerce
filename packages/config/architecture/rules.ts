@@ -162,10 +162,10 @@ export const ARCHITECTURE_RULES: IForbiddenRuleType[] = [
   {
     name: 'production-no-tests',
     comment:
-      "Nothing outside a tests/ folder imports a plugin's tests/: the permission and data access gates do not scan it, so code registered from there would pass them.",
+      "Nothing outside a tests/ folder imports a plugin's tests/, which the permission and data access gates do not scan, nor @cod/testing, which holds a carrier client without the address guard (D5122).",
     severity: 'error',
-    from: { pathNot: '(^|/)tests/' },
-    to: { path: '^plugins/[^/]+/tests/' },
+    from: { pathNot: '(^|/)tests/|^packages/testing/' },
+    to: { path: '^plugins/[^/]+/tests/|^packages/testing/' },
   },
   {
     name: 'layers-no-dashboard',

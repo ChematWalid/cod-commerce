@@ -133,6 +133,7 @@ export const BAD_FIXTURE_VIOLATIONS: readonly ArchitectureViolation[] = [
   violation('plugin-root-no-dashboard', 'dashboard-leak.plugin.ts', HIDDEN_IN_DASHBOARD),
   violation('production-no-tests', 'infrastructure/uses-tests.ts', HIDDEN_IN_TESTS),
   violation('production-no-tests', 'tests-leak.plugin.ts', HIDDEN_IN_TESTS),
+  violation('production-no-tests', 'infrastructure/uses-testing-package.ts', 'packages/testing/src/index.ts'),
   violation('rbac-guard-entry-api-only', 'application/uses-rbac-guard-package.ts', RBAC_GUARD_ENTRY),
   violation('rbac-guard-entry-api-only', 'dashboard/uses-rbac-guard-package.ts', RBAC_GUARD_ENTRY),
   violation('rbac-guard-entry-api-only', 'domain/uses-rbac-guard-package.ts', RBAC_GUARD_ENTRY),
