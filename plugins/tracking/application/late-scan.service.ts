@@ -54,6 +54,7 @@ export class LateScanService {
       do {
         count = await this.ports.parcels.flag(scope, batch);
         total += count;
+        this.ports.signals.flagged(status, count);
       } while (count === BATCH);
     }
     return total;

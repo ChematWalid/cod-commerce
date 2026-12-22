@@ -19,4 +19,5 @@ export interface LateBusinesses {
 
 export interface LateScanSignals {
   failed(businessId: string, error: unknown): void;
+  flagged(stage: TrackingStatus, count: number): void;
 }

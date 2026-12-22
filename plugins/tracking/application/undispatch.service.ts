@@ -13,27 +13,37 @@ import type {
   ActionRule,
   UndispatchedOrders,
 } from '../domain/ports/parcel-actions.port';
+import type { UndispatchSignals } from '../domain/ports/signals.port';
 import type { ParcelEligibility } from './parcel-eligibility';
+
+/** What {@link UndispatchService} works with. */
+export interface UndispatchPorts {
+  readonly eligibility: ParcelEligibility;
+  readonly parcels: Pick<ActionParcels, 'find' | 'lock' | 'update'>;
+  readonly orders: UndispatchedOrders;
+  readonly signals: UndispatchSignals;
+  readonly now: () => Date;
+}
 
 /** Taking a parcel back from its carrier before it leaves (D5206). */
 export class UndispatchService implements ActionRule<boolean> {
-  constructor(
-    private readonly eligibility: ParcelEligibility,
-    private readonly parcels: Pick<ActionParcels, 'find' | 'lock' | 'update'>,
-    private readonly orders: UndispatchedOrders,
-    private readonly now: () => Date,
-  ) {}
+  constructor(private readonly ports: UndispatchPorts) {}
 
   async check(scope: TenantScope, parcelId: string): Promise<ActionEnd | null> {
-    const refused = await this.eligibility.check(scope, 'undispatch', parcelId);
+    const refused = await this.ports.eligibility.check(scope, 'undispatch', parcelId);
     if (refused !== null) return refused;
-    const parcel = await this.parcels.find(scope, parcelId);
-    const isEnded = parcel !== null && (await this.orders.ended(scope, parcel));
+    const parcel = await this.ports.parcels.find(scope, parcelId);
+    const isEnded = parcel !== null && (await this.ports.orders.ended(scope, parcel));
     return isEnded ? { status: 'failed', code: C.PARCEL_FINISHED } : null;
   }
 
   /** Whatever stage the parcel reached meanwhile, an accepted cancel stands, unless it was delivered or returned (D5215). */
-  async settle(scope: TenantScope, answer: ActionAnswer<boolean>): Promise<ActionEnd> {
+  settle(scope: TenantScope, answer: ActionAnswer<boolean>): Promise<ActionEnd> {
+    const ref = { businessId: scope.businessId, parcelId: answer.parcelId };
+    return this.ports.signals.undispatching(ref, () => this.settled(scope, answer));
+  }
+
+  private async settled(scope: TenantScope, answer: ActionAnswer<boolean>): Promise<ActionEnd> {
     if (!answer.outcome) return { status: 'refused', code: A.CARRIER_REFUSED_CANCEL };
     const parcel = await this.locked(scope, answer.parcelId);
     if (parcel?.state !== 'dispatched') return { status: 'failed', code: C.NOT_FOUND };
@@ -41,20 +51,20 @@ export class UndispatchService implements ActionRule<boolean> {
     if (trackingStatus !== null && TERMINAL_TRACKING_STATUSES.includes(trackingStatus)) {
       return { status: 'failed', code: C.PARCEL_FINISHED };
     }
-    const at = this.now();
-    await this.parcels.update(scope, parcel.id, { state: 'undispatched', stateAt: at, undispatchedAt: at });
-    await this.orders.undispatch(scope, parcel, answer.requestedById);
+    const at = this.ports.now();
+    await this.ports.parcels.update(scope, parcel.id, { state: 'undispatched', stateAt: at, undispatchedAt: at });
+    await this.ports.orders.undispatch(scope, parcel, answer.requestedById);
     return { status: 'done' };
   }
 
   private async locked(scope: TenantScope, parcelId: string): Promise<ActionParcel | null> {
-    const found = await this.parcels.find(scope, parcelId);
+    const found = await this.ports.parcels.find(scope, parcelId);
     if (found === null) return null;
     let parcel: ActionParcel | null = null;
     await inOrderLockOrder({
-      orderRows: () => this.orders.lock(scope, found),
+      orderRows: () => this.ports.orders.lock(scope, found),
       parcelRows: async () => {
-        parcel = await this.parcels.lock(scope, parcelId);
+        parcel = await this.ports.parcels.lock(scope, parcelId);
       },
     });
     return parcel;

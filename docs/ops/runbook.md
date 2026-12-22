@@ -298,6 +298,20 @@ lost a lock race (`flow` is `checkout` or `action`; the `order_db_conflict` line
 under load; a steady `gave_up` (the caller got the error) means two flows take locks in different orders: compare the
 flow with `ORDER_LOCK_ORDER` (`@cod/shared`), and check `pg_stat_activity` for a transaction holding rows for long.
 
+## Tracking
+
+Signals of `plugins/tracking` (P5.S2): the same dashboard (`delivery.json`), alerts in `cod-delivery`. Logs carry ids and
+codes only: `parcel.event.{failed,after_terminal}`, `parcel.undispatch.{failed,conflict}`, `parcel.late_scan.failed`,
+`tracking.parcel_action.settled` (settled in the request) and `carriers.parcel_action.ended` (settled by the worker).
+Spans `tracking.apply_event`, `tracking.undispatch`, `tracking.labels`.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `ParcelActionStuck` (notify) | An undispatch, validation or refresh has been open over 10 min. | `SELECT "id", "businessId", "kind", attempts, "nextAttemptAt", "createdAt" FROM parcel_action WHERE status = 'open' ORDER BY "createdAt" LIMIT 20;`. Worker up (`WorkerAbsent`)? Check the `dispatch` queue, `job-reconciler` and the `carriers.parcel_action.put_off` lines (`why`). |
+| `UndispatchFailing` (notify) | More than 3 undispatches failed in 30 min. | The `reason` label names why: `carriers.no-answer` (carrier down, safe to ask again), `tracking.settle-failed` (the carrier cancelled but our own save fails: fix that error; see `parcel.undispatch.failed`). `parcel.undispatch.conflict` (delivered or returned first) is expected and not counted. |
+| `ParcelEventFailures` (notify) | More than 5 status updates failed in 15 min. | `parcel.event.failed` names the parcel and the error class. A carrier's next poll or webhook retry applies it again once fixed. |
+| `LateParcelScanStalled` (notify) | The hourly `late-parcel-scan` has not succeeded for 3 h. | Worker up? Search the worker logs for the task id and `parcel.late_scan.failed`. The next run catches up. |
+
 ## Order operations
 
 Signals of `plugins/order-ops` (issue 507, P4.S1 and P4.S3): dashboard `Order ops` (`ops/grafana/dashboards/order-ops.json`),

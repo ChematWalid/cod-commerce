@@ -6,3 +6,23 @@ export const PARCEL_EVENT_ARCHIVE_PENDING_REASON = 'parcel_event has no archive 
 
 /** A history row is a stage (or a carrier's word for one) or a courier's note. */
 export type ParcelEventKind = 'status' | 'note';
+
+/** The platform meter (ADR 0015). */
+export const TRACKING_METER_NAME = 'cod-platform';
+/** Labels stay closed sets: a source, an outcome, a request kind, a code or a stage. */
+export const TRACKING_METRICS = {
+  events: 'parcel_events_total',
+  labels: 'parcel_labels_total',
+  flaggedLate: 'parcels_flagged_late_total',
+  /** Carriers counts the worker's runs under this name; tracking adds those settled in the request. */
+  parcelActions: 'parcel_actions_total',
+  applyDuration: 'parcel_apply_duration_seconds',
+  labelRenderDuration: 'parcel_label_render_duration_seconds',
+} as const;
+export const TRACKING_SPANS = {
+  applyEvent: 'tracking.apply_event',
+  undispatch: 'tracking.undispatch',
+  labels: 'tracking.labels',
+} as const;
+export const APPLY_DURATION_BUCKETS_S = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5];
+export const RENDER_DURATION_BUCKETS_S = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];

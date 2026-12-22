@@ -169,12 +169,32 @@ describe('the oldest dispatching parcel', () => {
     ['zero when none is dispatching', null, 0],
   ])('reports %s', async (_name, oldest, expected) => {
     // Arrange
-    const sources = fakeSources({ dispatch: { oldestDispatchingAt: () => Promise.resolve(oldest) } });
+    const sources = fakeSources({
+      dispatch: { oldestDispatchingAt: () => Promise.resolve(oldest), oldestOpenActionAt: () => Promise.resolve(null) },
+    });
 
     // Act
     const readings = await new PlatformGaugesService(sources).read();
 
     // Assert
     expect(valueOf(readings, METRIC)).toBe(expected);
+  });
+});
+
+describe('the oldest open parcel request', () => {
+  it('reports its age', async () => {
+    // Arrange
+    const sources = fakeSources({
+      dispatch: {
+        oldestDispatchingAt: () => Promise.resolve(null),
+        oldestOpenActionAt: () => Promise.resolve(secondsAgo(700)),
+      },
+    });
+
+    // Act
+    const readings = await new PlatformGaugesService(sources).read();
+
+    // Assert
+    expect(valueOf(readings, 'parcel_action_oldest_open_seconds')).toBe(700);
   });
 });

@@ -12,7 +12,7 @@ import type { ParcelCarrier, ParcelCarriers } from '../domain/ports/parcel-actio
 import { ActionReachAdapter } from './action-reach.adapter';
 import { ParcelActionRulesBootstrap } from './parcel-action-rules-bootstrap';
 import { TrackedOrdersAdapter } from './tracked-orders.adapter';
-import { trackingActionSignals } from './tracking-action.signals';
+import { trackingSignals } from './tracking.signals';
 
 const now = (): Date => new Date();
 
@@ -38,7 +38,7 @@ const RULES: Provider[] = [
   {
     provide: UndispatchService,
     useFactory: (eligibility: ParcelEligibility, parcels: ParcelRepository, orders: TrackedOrdersAdapter) =>
-      new UndispatchService(eligibility, parcels, orders, now),
+      new UndispatchService({ eligibility, parcels, orders, signals: trackingSignals, now }),
     inject: [ParcelEligibility, ParcelRepository, TrackedOrdersAdapter],
   },
   {
@@ -50,7 +50,7 @@ const RULES: Provider[] = [
   {
     provide: RefreshService,
     useFactory: (eligibility: ParcelEligibility, events: ApplyParcelEventService) =>
-      new RefreshService(eligibility, events, trackingActionSignals),
+      new RefreshService(eligibility, events, trackingSignals),
     inject: [ParcelEligibility, ApplyParcelEventService],
   },
 ];
@@ -75,7 +75,7 @@ const STARTER: Provider = {
       orders,
       queued,
       rules: { undispatch, validate, refresh },
-      signals: trackingActionSignals,
+      signals: trackingSignals,
       now,
     }),
   inject: [

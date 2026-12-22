@@ -1052,6 +1052,78 @@ tests:
               summary: A parcel has been dispatching for more than 10 minutes
               description: The dispatch queue or a ship is not finishing. See docs/ops/runbook.md "Carriers and dispatch".
 
+  - name: ParcelActionStuck notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'parcel_action_oldest_open_seconds'
+        values: '0+60x20'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: ParcelActionStuck
+        exp_alerts: []
+      - eval_time: 13m
+        alertname: ParcelActionStuck
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: An undispatch, validation or refresh has been open for more than 10 minutes
+              description: 'The dispatch queue or a settle is not finishing. See docs/ops/runbook.md "Tracking".'
+
+  - name: UndispatchFailing notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'parcel_actions_total{kind="undispatch", outcome="failed", reason="carriers.no-answer"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: UndispatchFailing
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: UndispatchFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Undispatches keep failing
+              description: 'Parcels merchants wanted back are still with the carrier. See docs/ops/runbook.md "Tracking".'
+
+  - name: ParcelEventFailures notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'parcel_events_total{source="carrier", outcome="failed"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ParcelEventFailures
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: ParcelEventFailures
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Parcel status updates keep failing
+              description: 'Parcels and orders show an old stage. See docs/ops/runbook.md "Tracking".'
+
+  - name: LateParcelScanStalled notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{task="late-parcel-scan"}'
+        values: '0+60x300'
+    alert_rule_test:
+      - eval_time: 170m
+        alertname: LateParcelScanStalled
+        exp_alerts: []
+      - eval_time: 200m
+        alertname: LateParcelScanStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The late-parcel scan has not succeeded for 3 intervals
+              description: 'Parcels stuck at a stage are not marked late. See docs/ops/runbook.md "Tracking".'
+
   - name: JobFailureRatioHigh notifies and stays quiet at the start
     interval: 1m
     input_series:

@@ -25,7 +25,7 @@ describe('the late-parcel scan', () => {
           return Promise.resolve(flagged);
         },
       },
-      signals: { failed: (businessId) => failed.push(businessId) },
+      signals: { failed: (businessId) => failed.push(businessId), flagged: () => undefined },
     });
 
     // Act

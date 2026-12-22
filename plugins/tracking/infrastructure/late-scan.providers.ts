@@ -5,6 +5,7 @@ import { Logger } from '@vendure/core';
 import { LateScanService } from '../application/late-scan.service';
 import { scopedTransactions } from './apply-parcel-event.providers';
 import { LateBusinessesAdapter } from './late-businesses.adapter';
+import { trackingSignals } from './tracking.signals';
 
 /** The late scan over tenancy's businesses and intake's order copies. */
 export const LATE_SCAN_PROVIDERS: Provider[] = [
@@ -17,6 +18,9 @@ export const LATE_SCAN_PROVIDERS: Provider[] = [
         businesses,
         parcels: { flag: (scope, batch) => scoped.run(scope, (tx) => rows.flagLate(tx, batch)) },
         signals: {
+          flagged: (stage, count) => {
+            trackingSignals.flagged(stage, count);
+          },
           failed: (businessId, error) => {
             const errorClass = error instanceof Error ? error.constructor.name : typeof error;
             Logger.error(JSON.stringify({ event: 'parcel.late_scan.failed', businessId, errorClass }), 'Tracking');

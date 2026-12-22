@@ -17,6 +17,7 @@ import type {
   TrackedParcel,
   TrackedParcels,
 } from '../domain/ports/apply-parcel-event.port';
+import type { ParcelEventSignals } from '../domain/ports/signals.port';
 
 /** What applying needs. */
 export interface ApplyParcelEventPorts {
@@ -26,6 +27,7 @@ export interface ApplyParcelEventPorts {
   readonly orders: TrackedOrders;
   readonly history: ParcelHistory;
   readonly events: ParcelEvents;
+  readonly signals: ParcelEventSignals;
   readonly now: () => Date;
 }
 
@@ -65,7 +67,12 @@ const rawCopyOf = ({ rawStatus }: ParcelEventInput) => (rawStatus === null ? {} 
 export class ApplyParcelEventService {
   constructor(private readonly ports: ApplyParcelEventPorts) {}
 
-  async apply(scope: TenantScope, input: ParcelEventInput): Promise<ParcelEventOutcome> {
+  apply(scope: TenantScope, input: ParcelEventInput): Promise<ParcelEventOutcome> {
+    const ref = { businessId: scope.businessId, parcelId: input.parcelId, source: input.source };
+    return this.ports.signals.applying(ref, () => this.applied(scope, input));
+  }
+
+  private applied(scope: TenantScope, input: ParcelEventInput): Promise<ParcelEventOutcome> {
     return this.ports.transactions.run(scope, async (tx) => {
       const found = await this.ports.parcels.find(tx, input.parcelId);
       if (found === null) return 'not-found';

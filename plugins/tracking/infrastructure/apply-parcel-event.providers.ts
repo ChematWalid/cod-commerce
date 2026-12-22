@@ -6,6 +6,7 @@ import type { ScopedTransactions } from '../domain/ports/apply-parcel-event.port
 import { OutboxParcelEvents } from './parcel-events.outbox';
 import { ParcelHistoryRepository } from './parcel-history.repository';
 import { TrackedOrdersAdapter } from './tracked-orders.adapter';
+import { trackingSignals } from './tracking.signals';
 
 /** Tenancy's transaction, the tenant set in Postgres (ADR 0016 §6). */
 export const scopedTransactions = (transactions: TenantTransaction): ScopedTransactions => ({
@@ -42,6 +43,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
         orders,
         history,
         events,
+        signals: trackingSignals,
         now: () => new Date(),
       }),
     inject: [

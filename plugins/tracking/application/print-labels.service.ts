@@ -3,6 +3,7 @@ import { TrackingRefusalError } from '../domain/errors';
 import type { ParcelLabel } from '../domain/labels/label-model';
 import type { LabelFiles, LabelledParcel, LabelReads, LabelRenderer } from '../domain/ports/labels.port';
 import type { ActionReach } from '../domain/ports/parcel-actions.port';
+import type { LabelSignals } from '../domain/ports/signals.port';
 
 function printable(parcel: LabelledParcel | undefined): ParcelLabel {
   if (parcel === undefined) throw new TrackingRefusalError(C.NOT_FOUND);
@@ -12,25 +13,33 @@ function printable(parcel: LabelledParcel | undefined): ParcelLabel {
   return parcel.label;
 }
 
+/** What {@link PrintLabelsService} works with. */
+export interface PrintLabelsPorts<Ctx> {
+  readonly reach: ActionReach<Ctx>;
+  readonly labels: LabelReads;
+  readonly renderer: LabelRenderer;
+  readonly files: LabelFiles;
+  readonly signals: LabelSignals;
+}
+
 /** Our own labels of several parcels in one PDF, all or none (D5207). */
 export class PrintLabelsService<Ctx> {
-  constructor(
-    private readonly reach: ActionReach<Ctx>,
-    private readonly labels: LabelReads,
-    private readonly renderer: LabelRenderer,
-    private readonly files: LabelFiles,
-  ) {}
+  constructor(private readonly ports: PrintLabelsPorts<Ctx>) {}
 
   /** @throws {TrackingRefusalError} when an order is out of reach, has no dispatched parcel, or its carrier prints. */
-  async print(ctx: Ctx, ids: readonly string[]): Promise<LabelFile> {
-    const { scope, labels } = await this.reach.run(ctx, 'print', async (reached) => {
+  print(ctx: Ctx, ids: readonly string[]): Promise<LabelFile> {
+    return this.ports.signals.labelling(() => this.printed(ctx, ids));
+  }
+
+  private async printed(ctx: Ctx, ids: readonly string[]): Promise<LabelFile> {
+    const { scope, labels } = await this.ports.reach.run(ctx, 'print', async (reached) => {
       const found = await reached.of(ids);
       if (found.size !== ids.length) throw new TrackingRefusalError(C.NOT_FOUND);
-      const parcels = await this.labels.of(reached.scope, ids);
+      const parcels = await this.ports.labels.of(reached.scope, ids);
       return { scope: reached.scope, labels: ids.map((id) => printable(parcels.get(id))) };
     });
     // Outside the transaction: drawing and storing take their time and need no row.
-    const { url, expiresAt } = await this.files.store(scope, await this.renderer.render(labels));
+    const { url, expiresAt } = await this.ports.files.store(scope, await this.ports.renderer.render(labels));
     return { url, expiresAt: expiresAt.toISOString() };
   }
 }

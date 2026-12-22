@@ -26,7 +26,8 @@ export type MetricSource =
   | 'rate-limit'
   | 'rbac'
   | 'tenancy'
-  | 'carriers';
+  | 'carriers'
+  | 'tracking';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -150,6 +151,12 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'carriers', name: 'parcel_actions_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'carriers', name: 'carrier_call_duration_seconds', unit: 's', kind: 'histogram' },
+  // The tracking signals on the platform meter (plugins/tracking/domain/constants.ts `TRACKING_METRICS`, P5.S2).
+  { source: 'tracking', name: 'parcel_events_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcel_labels_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcels_flagged_late_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcel_apply_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'tracking', name: 'parcel_label_render_duration_seconds', unit: 's', kind: 'histogram' },
   // The CSRF guard's refusals on the platform meter (plugins/rbac/domain/constants.ts, D4981).
   { source: 'rbac', name: 'api_json_required_refused_total', unit: '', kind: 'counter' },
 ];
