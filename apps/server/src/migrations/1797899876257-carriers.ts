@@ -6,7 +6,7 @@ import type { MigrationInterface, QueryRunner } from "typeorm";
  * - `cod_order` gains two nullable columns: metadata-only, no table rewrite. They come last, so the lock they take on
  *   the table is held only until the commit that follows.
  * `down` cannot restore the cleared ids, which pointed at nothing, and it drops the accounts and parcels with their
- * tables.
+ * tables. It deletes the carrier credentials too: the release before knows no internal provider and would list them.
  */
 export class Carriers1797899876257 implements MigrationInterface {
 
@@ -28,6 +28,7 @@ export class Carriers1797899876257 implements MigrationInterface {
    }
 
    public async down(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`DELETE FROM "tenant_secret" WHERE "provider" = 'carrier'`, undefined);
         await queryRunner.query(`ALTER TABLE "cod_order" DROP COLUMN "dispatchedAt"`, undefined);
         await queryRunner.query(`ALTER TABLE "cod_order" DROP COLUMN "trackingNumber"`, undefined);
         await queryRunner.query(`DROP INDEX "public"."parcel_live_order"`, undefined);

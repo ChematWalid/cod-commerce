@@ -73,13 +73,23 @@ describe('carriers migration with stores', () => {
     expect(await orderColumns()).toEqual(NEW_ORDER_COLUMNS);
     expect(await orderTable()).toEqual(orderFile);
 
+    // Arrange: a carrier credential and one of another provider
+    for (const [index, provider] of ['carrier', 'demo'].entries()) {
+      await client.query(
+        `INSERT INTO "tenant_secret" ("id", "businessId", "provider", "ref", "dataKeyId", "iv", "ciphertext", "tag")
+         VALUES ($1, $2, $3, 'synthetic', 1, '\\x00', '\\x00', '\\x00')`,
+        [7600000000 + index, DANGLING.businessId, provider],
+      );
+    }
+
     // Act: down
     await revertThrough(env, CARRIERS_MIGRATION);
 
-    // Assert: the tables and columns are gone; a cleared id stays cleared
+    // Assert: the tables, columns and carrier credentials are gone; a cleared id stays cleared
     expect(
       await rows(`SELECT 1 FROM pg_tables WHERE tablename IN ('carrier_account', 'dispatch_batch', 'parcel')`),
     ).toEqual([]);
+    expect(await rows(`SELECT "provider" FROM "tenant_secret"`)).toEqual([{ provider: 'demo' }]);
     expect(await orderColumns()).toEqual([]);
     expect(await stores()).toEqual([{ ...dangling, defaultCarrierId: null }, untouched]);
   });
