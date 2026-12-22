@@ -1,13 +1,9 @@
-import {
-  CARRIER_ACCOUNT_ERROR_CODES,
-  type CarrierAccountStatus,
-  type CarrierAccountView,
-  type TenantScope,
-} from '@cod/shared';
+import { CARRIER_ACCOUNT_ERROR_CODES, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierAccountRefusalError } from '../domain/errors';
 import { isSameSave } from '../domain/ports/account-store.port';
+import type { CallAccounts, CarrierCallAccount } from '../domain/ports/carrier-call.port';
 import { TenantAccountSecrets } from './account-secrets.adapter';
 import { CarrierAccountDirectory, type CarrierAccountRef } from './carrier-account-directory';
 import { CarrierAccountRepository } from './carrier-account.repository';
@@ -15,16 +11,9 @@ import { CarrierAccountRepository } from './carrier-account.repository';
 /** A save landing between the two reads is rare; a second one in a row is left to the caller's own retry. */
 const FOR_CALL_TRIES = 2;
 
-/** An account ready for a carrier call, with what the caller checks around it (M4). Never log, return or enqueue one. */
-export interface CarrierCallAccount extends CarrierAccountView {
-  readonly status: CarrierAccountStatus;
-  /** Of the credentials beside it: unchanged after a refused call, it proves the refused ones are still the saved ones. */
-  readonly credentialsVersion: number;
-}
-
 /** The carrier accounts for the other delivery plugins (M8): webhooks, polling and workers. */
 @Injectable()
-export class CarrierAccounts {
+export class CarrierAccounts implements CallAccounts {
   constructor(
     private readonly directory: CarrierAccountDirectory,
     private readonly accounts: CarrierAccountRepository,
@@ -32,7 +21,13 @@ export class CarrierAccounts {
     private readonly adapters: CarrierAdapterRegistry,
   ) {}
 
-  /** The account of `system` a webhook names by its key, in whatever business; null for none or a malformed key. */
+  /**
+   * The account of `system` a webhook names by its key, in whatever business; null for none or a malformed key.
+   *
+   * A suspended business's account is found too, on purpose: its parcels already on the road keep moving, and a webhook
+   * that is dropped is lost, while the polling it skips ({@link pollable}) catches up once the business is active. Apply
+   * the events; only calls to the carrier stop.
+   */
   byWebhookKey(system: string, webhookKey: string): Promise<CarrierAccountRef | null> {
     return this.directory.byWebhookKey(system, webhookKey);
   }

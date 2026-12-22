@@ -1,6 +1,7 @@
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
+import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformSecretsPlugin, TenantSecretProviderRegistry } from '@cod/plugin-platform-secrets';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TeamPlugin } from '@cod/plugin-team';
@@ -12,9 +13,11 @@ import { CarriersTranslations } from './api/carriers-translations';
 import { OrderCarrierController } from './api/order-carrier.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './application/adapter-registry';
+import { CarrierCalls } from './application/carrier-calls';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
 import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
 import { CarrierAccounts } from './infrastructure/carrier-accounts';
+import { CARRIER_CALLS_PROVIDER } from './infrastructure/carrier-calls.providers';
 import { CARRIER_PRICE_SYNC_PROVIDER } from './infrastructure/carrier-price-sync.adapter';
 import { CARRIERS_ENTITIES } from './infrastructure/carriers-entities';
 import { DispatchBatchRepository } from './infrastructure/dispatch-batch.repository';
@@ -36,6 +39,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   imports: [
     PluginCommonModule,
     TenancyPlugin,
+    PlatformJobsPlugin,
     PlatformSecretsPlugin,
     TeamPlugin,
     RateLimitPlugin,
@@ -47,6 +51,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   providers: [
     ...CARRIER_ACCOUNT_PROVIDERS,
     ...ORDER_CARRIER_PROVIDERS,
+    CARRIER_CALLS_PROVIDER,
     CARRIER_PRICE_SYNC_PROVIDER,
     StoreCarrierCheck,
     DispatchBatchRepository,
@@ -54,7 +59,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     CarriersTranslations,
   ],
   controllers: CARRIERS_REST_CONTROLLERS,
-  exports: [CARRIER_ADAPTER_REGISTRAR, CarrierAccounts],
+  exports: [CARRIER_ADAPTER_REGISTRAR, CarrierAccounts, CarrierCalls],
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

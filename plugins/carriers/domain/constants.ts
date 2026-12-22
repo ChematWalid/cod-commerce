@@ -17,6 +17,13 @@ export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
 /** How long a price sync waits for the carrier's whole price list. */
 export const PRICE_SYNC_TIMEOUT_MS = 30_000;
 
+/** How long one carrier call may take, every request of it together. Under the breaker's probe lease (60 s). */
+export const CARRIER_CALL_TIMEOUT_MS = 30_000;
+/** How long to wait after a "too many requests" that named no delay (M5). */
+export const RATE_LIMITED_DEFAULT_DELAY_SECONDS = 30;
+/** The code platform-jobs' breaker refuses a call with while it is open (D103). */
+export const CIRCUIT_OPEN_CODE = 'jobs.circuit-open';
+
 /** The only port a carrier is called on (D5122). */
 export const CARRIER_PORT = 443;
 /** How long one connection to a carrier may take, DNS and TLS included; the call's own time limit covers the rest. */

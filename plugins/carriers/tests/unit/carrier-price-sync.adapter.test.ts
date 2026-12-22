@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { CarrierAdapterRegistry } from '../../application/adapter-registry';
 import { CARRIER_CATALOGUE } from '../../domain/catalogue';
 import { RegisteredCarrierPrices } from '../../infrastructure/carrier-price-sync.adapter';
-import type { CarrierAccounts, CarrierCallAccount } from '../../infrastructure/carrier-accounts';
+import type { CarrierCallAccount } from '../../domain/ports/carrier-call.port';
+import type { CarrierAccounts } from '../../infrastructure/carrier-accounts';
 import { FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
 
 const CTX = asOperationContext({});
