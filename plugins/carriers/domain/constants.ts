@@ -41,7 +41,7 @@ export const RETRY_AFTER_MAX_SECONDS = 300;
 /** How long a parcel must be left alone, or past its next attempt, before the reconciler takes its job for lost. */
 export const DISPATCH_STALE_MS = 60_000;
 
-/** The detail of a parcel the carrier has as an older version of the order (B1). */
+/** The detail of a parcel the carrier may have as an older version of the order, or under an older login (B1). */
 export const OUTDATED_DETAIL = 'outdated';
 
 /** The platform meter and tracer every plugin's signals go to (ADR 0015). */

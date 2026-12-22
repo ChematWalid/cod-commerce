@@ -81,6 +81,39 @@ describe('dispatching an order the carrier may already have (B1)', { timeout: TE
     expect(asked).toEqual({ reason: 'carrierNoAnswer', parcel: null });
   });
 
+  it.each(['finds', 'idempotent'] as const)(
+    'asks the member first once the account has another login (a carrier that %s)',
+    async (kind) => {
+      // Arrange
+      const { order, accountId, made } = await unanswered(kind);
+      await kit.changeLogin(accountId);
+
+      // Act
+      const asked = await dispatched(order.codOrderId, accountId);
+
+      // Assert
+      expect(asked).toEqual({ reason: 'carrierNoAnswer', parcel: null });
+      expect(made()).toBe(1);
+    },
+  );
+
+  it('asks nothing of a login saved between the new dispatch and its job', async () => {
+    // Arrange
+    const { order, accountId, made } = await unanswered('finds');
+    await kit.dispatch({ ids: [order.codOrderId], agentId: accountId });
+    const parcelId = kit.jobs[0]?.parcelId ?? '';
+    await kit.changeLogin(accountId);
+    const { finds } = fakes.finds;
+
+    // Act
+    await kit.run(parcelId);
+
+    // Assert
+    expect(await kit.rowOf(parcelId)).toMatchObject({ reason: 'carrierNoAnswer', reasonDetail: 'outdated' });
+    expect(fakes.finds.finds).toBe(finds);
+    expect(made()).toBe(1);
+  });
+
   it('asks the member first once the carrier is known to have an older version, then sends the new one', async () => {
     // Arrange
     const { order, accountId, made } = await unanswered('finds');

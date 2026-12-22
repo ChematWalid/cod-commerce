@@ -48,6 +48,25 @@ export type CarrierCallFailure =
 export type CarrierCallResult<T> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly failure: CarrierCallFailure };
 
+/** The caller's own step failed: it says nothing about the carrier, so the breaker sees an answer and `call` throws. */
+interface OwnStepFailure {
+  readonly ok: false;
+  readonly failure: { readonly kind: 'own_step' };
+  readonly cause: unknown;
+}
+
+/**
+ * What a caller's work throws when a step of its own failed (its database, its lease) and the carrier was not asked
+ * after it. {@link CarrierCalls.call} throws the `cause`, and neither the breaker nor the metrics count an outage.
+ */
+export class OwnStepError extends Error {
+  override readonly name = 'OwnStepError';
+
+  constructor(override readonly cause: unknown) {
+    super('A step of the caller failed');
+  }
+}
+
 /** What a caller does with the carrier, once every gate let the call through. */
 export type CarrierWork<T> = (adapter: CarrierAdapter, account: CarrierCallAccount, call: CarrierCall) => Promise<T>;
 
@@ -89,7 +108,8 @@ export class CarrierCalls {
   /**
    * Runs `work` against the carrier of `accountId`, or says why not. `work` starts only when the call is going ahead, so
    * that is where a caller records a started call. Workers only, never inside a transaction; a request handler may call
-   * it for an adapter with `usesNetwork: false`. A fault of our own (the database) is thrown, not answered.
+   * it for an adapter with `usesNetwork: false`. A fault of our own (the database, an {@link OwnStepError}) is thrown,
+   * not answered.
    */
   async call<T>(scope: TenantScope, accountId: string, work: CarrierWork<T>): Promise<CarrierCallResult<T>> {
     if (!(await this.ports.businesses.isActive(scope))) return refused('business_suspended');
@@ -101,9 +121,10 @@ export class CarrierCalls {
     // Before the breaker: an empty bucket must not use up its only probe.
     const empty = await this.emptyBucketOf(adapter, accountId);
     if (empty !== null) return empty;
-    const ask = (): Promise<CarrierCallResult<T>> =>
+    const ask = (): Promise<CarrierCallResult<T> | OwnStepFailure> =>
       this.ports.signals.calling(adapter.system, () => this.answerOf((call) => work(adapter, account, call)));
     const result = await this.guarded(scope, account, { adapter, ask });
+    if ('cause' in result) throw result.cause;
     if (!result.ok && result.failure.kind === 'auth') await this.markRefused(scope, account, adapter.system);
     return result;
   }
@@ -128,8 +149,11 @@ export class CarrierCalls {
   private async guarded<T>(
     { businessId }: TenantScope,
     { accountId }: CarrierCallAccount,
-    { adapter: { capabilities, system }, ask }: { adapter: CarrierAdapter; ask: () => Promise<CarrierCallResult<T>> },
-  ): Promise<CarrierCallResult<T>> {
+    {
+      adapter: { capabilities, system },
+      ask,
+    }: { adapter: CarrierAdapter; ask: () => Promise<CarrierCallResult<T> | OwnStepFailure> },
+  ): Promise<CarrierCallResult<T> | OwnStepFailure> {
     try {
       if (!capabilities.usesNetwork) return await ask();
       return await this.ports.breaker.withCircuitBreaker({ provider: system, accountId }, ask);
@@ -139,10 +163,11 @@ export class CarrierCalls {
   }
 
   /** The carrier's answer; one that proves it is up is a value here, so the breaker counts outages only (M4). */
-  private async answerOf<T>(ask: (call: CarrierCall) => Promise<T>): Promise<CarrierCallResult<T>> {
+  private async answerOf<T>(ask: (call: CarrierCall) => Promise<T>): Promise<CarrierCallResult<T> | OwnStepFailure> {
     try {
       return { ok: true, value: await answerWithin(this.ports.settings, ask) };
     } catch (error: unknown) {
+      if (error instanceof OwnStepError) return { ok: false, failure: { kind: 'own_step' }, cause: error.cause };
       if (error instanceof CarrierAuthError) return refused('auth');
       if (!(error instanceof CarrierRateLimitedError)) throw error;
       return refusedFor('rate_limited', error.retryAfterSeconds ?? RATE_LIMITED_DEFAULT_DELAY_SECONDS);

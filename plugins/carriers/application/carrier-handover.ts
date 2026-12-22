@@ -7,18 +7,26 @@ import {
 } from '@cod/shared';
 import {
   MAX_CARRIER_CALLS,
+  MS_PER_SECOND,
   OUTDATED_DETAIL,
   RATE_LIMITED_DEFAULT_DELAY_SECONDS,
   RETRY_AFTER_MAX_SECONDS,
 } from '../domain/constants';
+import { loginStampOf } from '../domain/login-stamp';
 import type { ParcelRecord } from '../domain/parcel';
 import { hashOf, parcelInputOf } from '../domain/parcel-input';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
 import type { DispatchOrderFacts, DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-orders.port';
-import type { AcceptedParcel, ParcelStore } from '../domain/ports/dispatch-job.port';
+import type { AcceptedParcel, DispatchSignals, ParcelStore } from '../domain/ports/dispatch-job.port';
 import { canAskAgain } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
-import type { CarrierCallFailure, CarrierCallResult, CarrierCalls, CarrierWork } from './carrier-calls';
+import {
+  type CarrierCallFailure,
+  type CarrierCallResult,
+  type CarrierCalls,
+  type CarrierWork,
+  OwnStepError,
+} from './carrier-calls';
 import type { ParcelClaim, ParcelFailure } from './parcel-settlement';
 
 /** What handing one parcel to its carrier came to. */
@@ -26,7 +34,7 @@ export type Handover =
   /** The carrier has it, and its tracking number is saved. */
   | { readonly kind: 'accepted' }
   | ({ readonly kind: 'failed' } & ParcelFailure)
-  /** Nothing was made; ask again in a while. */
+  /** The carrier made nothing now, or may still be making it; ask again in a while. */
   | { readonly kind: 'later'; readonly why: string; readonly delaySeconds: number; readonly callStartedAt: Date | null }
   /** It may have been made, or our own database failed; the queue's next attempt finds out. */
   | { readonly kind: 'again'; readonly why: string };
@@ -38,6 +46,7 @@ export interface HandoverPorts {
   readonly orders: Pick<DispatchOrders, 'findForDispatch'>;
   readonly products: ParcelProducts;
   readonly parcels: Pick<ParcelStore, 'find' | 'updateHeld' | 'accept'>;
+  readonly signals: Pick<DispatchSignals, 'answerUnsaved'>;
   readonly now: () => Date;
 }
 
@@ -53,6 +62,11 @@ interface Sending {
 interface Answer {
   readonly outcome: ParcelOutcome | undefined;
   readonly hash: string | null;
+}
+
+/** The carrier has none, but its last create began too recently for that to prove anything. */
+interface TooEarly {
+  readonly waitSeconds: number;
 }
 
 type PlainFailure = Exclude<CarrierCallFailure['kind'], 'rate_limited' | 'bucket_empty' | 'account_changed'>;
@@ -94,6 +108,11 @@ class ParcelNotHeldError extends Error {
   override readonly name = 'ParcelNotHeldError';
 }
 
+/** The login was saved after the account was read; the next attempt reads it again and ends the parcel. */
+class LoginChangedError extends Error {
+  override readonly name = 'LoginChangedError';
+}
+
 /** Hands one claimed parcel to its carrier, outside any transaction, and never makes a second real one (B1). */
 export class CarrierHandover {
   constructor(private readonly ports: HandoverPorts) {}
@@ -107,7 +126,7 @@ export class CarrierHandover {
     const input = parcelInputOf({ reference, order, account, products: await this.productsOf(scope, order) });
     const hash = hashOf(input);
     const adapter = this.ports.adapters.find(account.system);
-    const hopeless = hopelessRetryOf(parcel, adapter, hash);
+    const hopeless = hopelessRetryOf(parcel, adapter, { hash, account });
     if (hopeless !== null) return hopeless;
     const sending = { scope, claim, input, hash };
     return this.verdictOf(sending, adapter, await this.ports.calls.call(scope, account.id, this.workOf(sending)));
@@ -118,53 +137,68 @@ export class CarrierHandover {
     return this.ports.products.of(scope, storeId, ids);
   }
 
-  /** The mark is committed before the adapter is asked, so a parcel that may be at the carrier always says so (B1). */
-  private workOf({ scope, claim, input, hash }: Sending): CarrierWork<Answer> {
-    const { parcel } = claim;
-    const { reference, attempts, callStartedAt, inputHash } = parcel;
-    const sent = { inputHash: hash, openingAllowed: input.openingAllowed };
+  /**
+   * The mark of a create is committed before the adapter is asked, so a parcel that may be at the carrier always says so
+   * (B1). Asking for an earlier one leaves that mark alone: the grace runs from the create.
+   */
+  private workOf({ scope, claim, input, hash }: Sending): CarrierWork<Answer | TooEarly> {
+    const { reference, attempts, callStartedAt, inputHash, loginStamp } = claim.parcel;
+    const counted = { attempts: attempts + 1 };
     return async (adapter, account, call) => {
-      const again = callStartedAt !== null;
-      const counted = { callStartedAt: this.ports.now(), attempts: attempts + 1 };
-      await this.mark(scope, claim, again ? counted : { ...counted, ...sent });
-      if (again && adapter.findParcel !== undefined) {
+      const sent = { inputHash: hash, openingAllowed: input.openingAllowed, loginStamp: loginStampOf(account) };
+      if (callStartedAt !== null && loginStamp !== sent.loginStamp) throw new OwnStepError(new LoginChangedError());
+      if (callStartedAt !== null && adapter.findParcel !== undefined) {
+        const askedAt = this.ports.now();
+        await this.mark(scope, claim, counted);
         // The time may have run out while we saved; a call the caller gave up on must not start.
         call.signal.throwIfAborted();
         const outcome = await adapter.findParcel(account, reference, call);
         if (outcome !== null)
           return { outcome: outcome.reference === reference ? outcome : undefined, hash: inputHash };
-        // The carrier has none, so from here on it can only have this version.
-        await this.mark(scope, claim, sent);
+        const sinceSeconds = (askedAt.getTime() - callStartedAt.getTime()) / MS_PER_SECOND;
+        const waitSeconds = graceOf(adapter, inputHash === hash) - sinceSeconds;
+        if (waitSeconds > 0) return { waitSeconds };
       }
+      await this.mark(scope, claim, { callStartedAt: this.ports.now(), ...counted, ...sent });
       call.signal.throwIfAborted();
       const outcomes = await adapter.createParcels(account, [input], call);
       return { outcome: outcomes.find((candidate) => candidate.reference === reference), hash };
     };
   }
 
+  /** Saves `patch` while this job holds the parcel; a failure is ours, never the carrier's. */
   private async mark(
     scope: TenantScope,
     { parcel, lease }: ParcelClaim,
     patch: Parameters<ParcelStore['updateHeld']>[3],
   ): Promise<void> {
-    if (!(await this.ports.parcels.updateHeld(scope, parcel.id, lease, patch))) throw new ParcelNotHeldError();
+    const held = await this.ports.parcels.updateHeld(scope, parcel.id, lease, patch).catch((error: unknown) => {
+      throw new OwnStepError(error);
+    });
+    if (!held) throw new OwnStepError(new ParcelNotHeldError());
   }
 
   private async verdictOf(
     sending: Sending,
     adapter: CarrierAdapter | undefined,
-    result: CarrierCallResult<Answer>,
+    result: CarrierCallResult<Answer | TooEarly>,
   ): Promise<Handover> {
     if (!result.ok) return this.failureOf(sending, adapter, result.failure);
+    const { parcel } = sending.claim;
+    if ('waitSeconds' in result.value) return tooEarly(parcel, result.value.waitSeconds);
     const { outcome, hash } = result.value;
     if (outcome?.kind === 'rejected') {
       return { kind: 'failed', reason: outcome.reason, detail: detailOf(outcome.detail), callStartedAt: null };
     }
     const accepted = outcome === undefined ? null : acceptedOf(outcome);
     if (accepted === null) return this.maybeMade(sending, adapter, 'answer_unusable');
-    const { parcel } = sending.claim;
-    if (hash !== sending.hash) return outdated(parcel.callStartedAt);
+    if (hash !== sending.hash) return noAnswer(parcel.callStartedAt, OUTDATED_DETAIL);
     const saved = await this.ports.parcels.accept(sending.scope, parcel.id, accepted);
+    if (saved === 'over') {
+      const { id: parcelId, carrierAccountId, reference } = parcel;
+      const { businessId } = sending.scope;
+      this.ports.signals.answerUnsaved({ businessId, parcelId, carrierAccountId, reference });
+    }
     return saved === 'duplicate' ? this.maybeMade(sending, adapter, 'tracking_number_taken') : { kind: 'accepted' };
   }
 
@@ -202,26 +236,44 @@ export class CarrierHandover {
     const { callStartedAt, attempts } = (await this.ports.parcels.find(scope, claim.parcel.id)) ?? claim.parcel;
     if (callStartedAt === null) return { kind: 'again', why: 'not_started' };
     if (attempts < MAX_CARRIER_CALLS && canAskAgain(adapter)) return { kind: 'again', why };
-    return { kind: 'failed', reason: 'carrierNoAnswer', detail: null, callStartedAt };
+    return noAnswer(callStartedAt);
   }
 }
 
-const outdated = (callStartedAt: Date | null): Handover => ({
+/** The end of a parcel the carrier may have: a person decides what to do about it. */
+const noAnswer = (callStartedAt: Date | null, detail: string | null = null): Handover => ({
   kind: 'failed',
   reason: 'carrierNoAnswer',
-  detail: OUTDATED_DETAIL,
+  detail,
   callStartedAt,
 });
 
-/** The end of a parcel an earlier call may have made, when asking again could make a second or ship an old version. */
+/**
+ * How many seconds after a create a carrier's "none" is proof. One that dedupes needs none: it would answer the late
+ * parcel again. That holds for the same version of the order only, or an old one would pass for the new.
+ */
+const graceOf = ({ capabilities }: CarrierAdapter, sameVersion: boolean): number =>
+  capabilities.idempotentReference && sameVersion
+    ? 0
+    : Math.max(CARRIER_LIMITS.createGraceSeconds, capabilities.lateCreateSeconds ?? 0);
+
+/** Puts the parcel off for the rest of the grace, unless it has no call left to ask again with. */
+const tooEarly = ({ attempts, callStartedAt }: ParcelRecord, delaySeconds: number): Handover =>
+  attempts + 1 >= MAX_CARRIER_CALLS
+    ? noAnswer(callStartedAt)
+    : { kind: 'later', why: 'create_grace', delaySeconds, callStartedAt };
+
+/**
+ * The end of a parcel an earlier call may have made, when asking again could make a second, ship an old
+ * version or ask another login.
+ */
 function hopelessRetryOf(
-  { callStartedAt, attempts, inputHash }: ParcelRecord,
+  { callStartedAt, attempts, inputHash, loginStamp }: ParcelRecord,
   adapter: CarrierAdapter | undefined,
-  hash: string,
+  { hash, account }: { readonly hash: string; readonly account: CarrierAccountRecord },
 ): Handover | null {
   if (callStartedAt === null) return null;
-  if (attempts >= MAX_CARRIER_CALLS || !canAskAgain(adapter)) {
-    return { kind: 'failed', reason: 'carrierNoAnswer', detail: null, callStartedAt };
-  }
-  return adapter?.findParcel === undefined && inputHash !== hash ? outdated(callStartedAt) : null;
+  if (attempts >= MAX_CARRIER_CALLS || !canAskAgain(adapter)) return noAnswer(callStartedAt);
+  const isOutdated = loginStamp !== loginStampOf(account) || (adapter?.findParcel === undefined && inputHash !== hash);
+  return isOutdated ? noAnswer(callStartedAt, OUTDATED_DETAIL) : null;
 }

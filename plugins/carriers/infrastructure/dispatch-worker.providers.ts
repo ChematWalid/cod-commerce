@@ -63,7 +63,7 @@ const HANDOVER: Provider = {
     orders: CodOrderDispatchReader,
     products: ProductParcelFactsReader,
     parcels: ParcelRepository,
-  ) => new CarrierHandover({ calls, adapters, orders, products, parcels, now }),
+  ) => new CarrierHandover({ calls, adapters, orders, products, parcels, signals: carrierSignals, now }),
   inject: [CarrierCalls, CarrierAdapterRegistry, CodOrderDispatchReader, ProductParcelFactsReader, ParcelRepository],
 };
 

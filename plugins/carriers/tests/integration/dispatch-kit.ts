@@ -10,6 +10,7 @@ import { parseKekRing, PlatformSecretsPlugin } from '@cod/plugin-platform-secret
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { TeamPlugin } from '@cod/plugin-team';
 import {
+  CARRIER_ROUTES,
   DISPATCH_ROUTES,
   type DispatchBatchResult,
   dispatchBatchResultSchema,
@@ -31,8 +32,8 @@ import type { DispatchJob } from '../../domain/ports/dispatch-job.port';
 import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar, CarriersPlugin } from '../../index';
 import { dispatchJobOf } from '../../infrastructure/dispatch.queue';
 import { DISPATCH_FAKES, type DispatchFake, DispatchingCarrier } from '../fixtures/dispatching-carrier';
-import { carriersKit, TEST_KEKS } from './carriers-kit';
-import { TOKEN_ONE } from './endpoint-registry';
+import { carriersKit, pathOf, TEST_KEKS } from './carriers-kit';
+import { TOKEN_ONE, TOKEN_TWO } from './endpoint-registry';
 import { insertParcel } from './parcel-seed';
 
 /** The three carriers of every dispatch test: one that finds a parcel, one that dedupes, one that can do neither. */
@@ -133,11 +134,23 @@ export function dispatchKit(suite: IntakeSuite) {
       [codOrderId],
     );
 
-  /** Makes a dead job's lease run out, and the parcel old enough for the reconciler to look at. */
+  /** Makes the last create old enough for the carrier's "none" to be believed. */
+  const passGrace = (parcelId: string) =>
+    api().sql(`UPDATE parcel SET "callStartedAt" = "callStartedAt" - interval '1 hour' WHERE id = $1`, [parcelId]);
+
+  /** Types the account's token again, as its signed-in owner: from here on it is another login. */
+  const changeLogin = async (accountId: string): Promise<void> => {
+    const path = pathOf(CARRIER_ROUTES.account, accountId);
+    const answer = await api().rest('PATCH', path, { fields: { token: TOKEN_TWO } });
+    if (answer.status !== 200) throw new Error(`the edit answered ${String(answer.status)}: ${answer.text}`);
+  };
+
+  /** An hour goes by after a job died: its lease ran out and the reconciler looks at the parcel. */
   const expire = (parcelId: string) =>
     api().sql(
       `UPDATE parcel SET "claimedUntil" = "claimedUntil" - interval '1 hour', "stateAt" = "stateAt" - interval '1 hour',
-         "nextAttemptAt" = "nextAttemptAt" - interval '1 hour' WHERE id = $1`,
+         "nextAttemptAt" = "nextAttemptAt" - interval '1 hour', "callStartedAt" = "callStartedAt" - interval '1 hour'
+       WHERE id = $1`,
       [parcelId],
     );
 
@@ -192,6 +205,8 @@ export function dispatchKit(suite: IntakeSuite) {
     rowOf,
     eventsOf,
     expire,
+    passGrace,
+    changeLogin,
     reconcile,
     stockIn,
     orderRowOf,

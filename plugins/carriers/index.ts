@@ -9,6 +9,7 @@ export {
   type CarrierCallResult,
   CarrierCalls,
   type CarrierWork,
+  OwnStepError,
 } from './application/carrier-calls';
 export type { CarrierCallAccount } from './domain/ports/carrier-call.port';
 export { CarrierAccounts } from './infrastructure/carrier-accounts';

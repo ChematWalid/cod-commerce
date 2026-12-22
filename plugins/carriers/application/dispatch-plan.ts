@@ -32,7 +32,7 @@ export interface PlannerPorts {
 
 /** A parcel to open; it takes over the reference of an unanswered one, with what is known of that call (B1). */
 export type PlannedParcel = Pick<NewParcel, 'storeId' | 'codOrderId' | 'orderId' | 'carrierAccountId'> &
-  Partial<Pick<NewParcel, 'reference' | 'callStartedAt' | 'inputHash'>>;
+  Partial<Pick<NewParcel, 'reference' | 'callStartedAt' | 'inputHash' | 'loginStamp'>>;
 
 /** What a dispatch request comes to before any carrier is asked. */
 export interface DispatchPlan {
@@ -114,7 +114,7 @@ export class DispatchPlanner {
     if (account === undefined) return order.status === 'Confirmed' ? 'noCarrier' : 'notConfirmed';
     const adapter = this.ports.adapters.find(account.system);
     const unanswered = unansweredOf(parcelsOf.get(codOrderId) ?? []);
-    const reused = unanswered !== undefined && canReuse(unanswered, account.id, adapter) ? unanswered : undefined;
+    const reused = unanswered !== undefined && canReuse(unanswered, account, adapter) ? unanswered : undefined;
     const place = await this.ports.places.check(recipient.wilayaCode, recipient.communeOns);
     const refusal = refusalOf({
       status: order.status,
@@ -132,6 +132,6 @@ export class DispatchPlanner {
 
 const takenOverOf = (reused: ParcelRecord | undefined): Partial<NewParcel> => {
   if (reused === undefined) return {};
-  const { reference, callStartedAt, inputHash } = reused;
-  return { reference, callStartedAt, inputHash };
+  const { reference, callStartedAt, inputHash, loginStamp } = reused;
+  return { reference, callStartedAt, inputHash, loginStamp };
 };

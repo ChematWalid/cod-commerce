@@ -74,11 +74,18 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'text', nullable: true })
   inputHash!: string | null;
 
+  /** A hash that names the login the last create went to, never a credential: another login cannot tell of it (B1). */
+  @Column({ type: 'text', nullable: true })
+  loginStamp!: string | null;
+
   /** Carrier calls started, not job runs (B2). */
   @Column({ type: 'integer', default: 0 })
   attempts!: number;
 
-  /** Committed before each carrier call; only a definite rejection clears it, so a failed parcel holding it is unanswered (B1). */
+  /**
+   * Committed before each create and left alone by a lookup; only a definite rejection clears it, so a failed parcel
+   * holding it is unanswered (B1).
+   */
   @Column({ type: 'timestamptz', nullable: true })
   callStartedAt!: Date | null;
 

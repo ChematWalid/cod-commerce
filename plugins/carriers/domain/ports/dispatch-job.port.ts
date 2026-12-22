@@ -47,11 +47,12 @@ export interface OrderFulfilments {
     | { readonly kind: 'opened'; readonly fulfilmentId: string }
     | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'partlyFulfilled' }
   >;
+  /** Ships the order; one moved by hand only gets the number. */
   ship(
     scope: TenantScope,
     order: OrderRef & { readonly fulfilmentId: string; readonly trackingNumber: string },
   ): Promise<void>;
-  /** Gives the units back; does nothing for an order that has left Confirmed, whose fulfilment is no longer ours. */
+  /** Gives the units back; does nothing for a fulfilment moved by hand or an order that has left Confirmed. */
   release(scope: TenantScope, order: OrderRef & { readonly fulfilmentId: string }): Promise<void>;
 }
 
@@ -106,6 +107,8 @@ export interface DispatchSignals {
   failed(parcel: DispatchSignal & { readonly reason: DispatchReason }): void;
   /** The attempt ended and another follows; `why` is a call failure's kind, or an error's class name. */
   putOff(parcel: DispatchSignal & { readonly why: string }): void;
+  /** The carrier took a parcel whose row had ended or had its number already, so nobody may be following it. */
+  answerUnsaved(parcel: Omit<DispatchSignal, 'system' | 'askedAt'> & { readonly reference: string }): void;
   /** The parcels are saved but their jobs are not queued: the reconciler queues them. */
   notQueued(lost: { readonly businessId: string; readonly count: number; readonly error: string }): void;
   /** Runs one request's batch in its span. */

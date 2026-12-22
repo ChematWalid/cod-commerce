@@ -20,6 +20,8 @@ export interface ParcelRecord {
   readonly fulfilmentId: string | null;
   readonly openingAllowed: boolean;
   readonly inputHash: string | null;
+  /** The login the last create went to (`loginStampOf`); null before the first one. */
+  readonly loginStamp: string | null;
   readonly attempts: number;
   readonly callStartedAt: Date | null;
   readonly claimedUntil: Date | null;
@@ -33,12 +35,12 @@ export interface ParcelRecord {
 export const isLiveParcel = ({ state }: Pick<ParcelRecord, 'state'>): boolean =>
   (LIVE_PARCEL_STATES as readonly ParcelState[]).includes(state);
 
-/** What a dispatch sets when it opens a parcel; the call's mark and hash come with a reused reference (B1). */
+/** What a dispatch sets when it opens a parcel; the call's mark, hash and login come with a reused reference (B1). */
 export type NewParcel = Pick<
   ParcelRecord,
   'id' | 'storeId' | 'codOrderId' | 'orderId' | 'carrierAccountId' | 'batchId' | 'reference'
 > &
-  Partial<Pick<ParcelRecord, 'callStartedAt' | 'inputHash'>>;
+  Partial<Pick<ParcelRecord, 'callStartedAt' | 'inputHash' | 'loginStamp'>>;
 
 type Fixed = 'id' | 'storeId' | 'codOrderId' | 'orderId' | 'carrierAccountId' | 'batchId' | 'reference' | 'createdAt';
 /** What may change on a parcel; which order, account and reference it is never do. */

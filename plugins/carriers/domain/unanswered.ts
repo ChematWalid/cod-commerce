@@ -1,6 +1,8 @@
 import type { CarrierAdapter } from '@cod/shared';
 import { OUTDATED_DETAIL } from './constants';
+import { loginStampOf } from './login-stamp';
 import type { ParcelRecord } from './parcel';
+import type { CarrierAccountRecord } from './ports/account-store.port';
 
 type Told = Pick<ParcelRecord, 'reference' | 'state' | 'callStartedAt'>;
 
@@ -22,12 +24,16 @@ export function unansweredOf<P extends Told>(parcels: readonly P[]): P | undefin
 }
 
 /**
- * Whether a new dispatch through `adapter` and `accountId` may go on under the unanswered parcel's reference. Not once
- * the carrier's copy is known to be an older version of the order: only a new parcel can replace that one.
+ * Whether a new dispatch through `adapter` and `account` may go on under the unanswered parcel's reference. Not with
+ * another login, which cannot see that parcel, nor once the carrier's copy is known to be an older version of the
+ * order: only a new parcel can replace that one.
  */
 export const canReuse = (
-  unanswered: Pick<ParcelRecord, 'carrierAccountId' | 'reasonDetail'>,
-  accountId: string,
+  unanswered: Pick<ParcelRecord, 'carrierAccountId' | 'reasonDetail' | 'loginStamp'>,
+  account: Pick<CarrierAccountRecord, 'id' | 'credentialsVersion' | 'config'>,
   adapter: CarrierAdapter | undefined,
 ): boolean =>
-  unanswered.carrierAccountId === accountId && unanswered.reasonDetail !== OUTDATED_DETAIL && canAskAgain(adapter);
+  unanswered.carrierAccountId === account.id &&
+  unanswered.loginStamp === loginStampOf(account) &&
+  unanswered.reasonDetail !== OUTDATED_DETAIL &&
+  canAskAgain(adapter);

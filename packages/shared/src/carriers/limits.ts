@@ -14,6 +14,13 @@ const limitsFileSchema = z.strictObject({
   detailMax: cap,
   /** A tracking number, or a carrier's own parcel id. */
   carrierIdMax: cap,
+  /**
+   * How long after a create began the carrier may still make the parcel, so that "no such parcel" proves nothing yet.
+   * A call is given up on after 30 s, and a server commonly works on for up to 60 s once its client left.
+   */
+  createGraceSeconds: cap,
+  /** How often one business may have carrier credentials checked. */
+  credentialChecks: z.strictObject({ capacity: cap, windowSeconds: cap }),
 });
 
 /** The caps of carrier requests, read from `limits.json` (data over constants). */

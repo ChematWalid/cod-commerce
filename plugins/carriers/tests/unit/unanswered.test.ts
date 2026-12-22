@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loginStampOf } from '../../domain/login-stamp';
 import { canAskAgain, canReuse, unansweredOf } from '../../domain/unanswered';
 import { DispatchingCarrier } from '../fixtures/dispatching-carrier';
 
@@ -23,13 +24,14 @@ describe('a parcel the carrier may already have (B1)', () => {
     expect(settled).toBeUndefined();
   });
 
-  it('keeps its reference only with the same account, a carrier that can tell, and the same version', () => {
+  it('keeps its reference only with the same account and login, a carrier that can tell, and the same version', () => {
     const [finds, idempotent, neither] = [
       new DispatchingCarrier('finds'),
       new DispatchingCarrier('idempotent'),
       new DispatchingCarrier('neither'),
     ];
-    const parcel = { carrierAccountId: '7', reasonDetail: null };
+    const account = { id: '7', config: { user: 'one' }, credentialsVersion: 1 };
+    const parcel = { carrierAccountId: '7', reasonDetail: null, loginStamp: loginStampOf(account) };
 
     expect([canAskAgain(finds), canAskAgain(idempotent), canAskAgain(neither), canAskAgain(undefined)]).toEqual([
       true,
@@ -37,10 +39,13 @@ describe('a parcel the carrier may already have (B1)', () => {
       false,
       false,
     ]);
-    expect(canReuse(parcel, '7', finds)).toBe(true);
-    expect(canReuse(parcel, '7', idempotent)).toBe(true);
-    expect(canReuse(parcel, '7', neither)).toBe(false);
-    expect(canReuse(parcel, '8', finds)).toBe(false);
-    expect(canReuse({ ...parcel, reasonDetail: 'outdated' }, '7', finds)).toBe(false);
+    expect(canReuse(parcel, account, finds)).toBe(true);
+    expect(canReuse(parcel, account, idempotent)).toBe(true);
+    expect(canReuse(parcel, account, neither)).toBe(false);
+    expect(canReuse(parcel, { ...account, id: '8' }, finds)).toBe(false);
+    expect(canReuse({ ...parcel, reasonDetail: 'outdated' }, account, finds)).toBe(false);
+    expect(canReuse(parcel, { ...account, credentialsVersion: 2 }, finds)).toBe(false);
+    expect(canReuse(parcel, { ...account, config: { user: 'two' } }, idempotent)).toBe(false);
+    expect(canReuse({ ...parcel, loginStamp: null }, account, finds)).toBe(false);
   });
 });

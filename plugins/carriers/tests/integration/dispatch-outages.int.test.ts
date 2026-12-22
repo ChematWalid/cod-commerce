@@ -4,6 +4,7 @@ import { Logger } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { failing, refusing } from '../fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
+import { ParcelRepository } from '../../index';
 import { dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
 
 /** One window of the catalogue's rate, so a call finds a full bucket. */
@@ -59,6 +60,29 @@ describe('a carrier that is down (D5112)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(during.row).toMatchObject({ status: 'Confirmed' });
     expect(fakes.finds.creates).toHaveLength(creates + 1);
     expect((await kit.batch(again.batchId)).dispatchedOrders).toEqual([order.codOrderId]);
+  });
+
+  it('never takes our own database for the carrier: its faults open no breaker', async () => {
+    // Arrange: every mark of a started call fails, as often as opens a breaker
+    const { parcelId } = await asked();
+    const parcels = suite.app.get(ParcelRepository);
+    const updateHeld = parcels.updateHeld.bind(parcels);
+    const away = vi
+      .spyOn(parcels, 'updateHeld')
+      .mockImplementation((scope, id, lease, patch) =>
+        patch.attempts === undefined ? updateHeld(scope, id, lease, patch) : Promise.reject(new Error('database away')),
+      );
+    for (let call = 0; call < OUTAGES; call += 1) {
+      await expect(kit.run(parcelId)).rejects.toThrow('database away');
+    }
+    away.mockRestore();
+    await refill();
+
+    // Act
+    await kit.run(parcelId);
+
+    // Assert
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', attempts: 1 });
   });
 
   it('puts a parcel off without using a call when the account has none left this second', async () => {

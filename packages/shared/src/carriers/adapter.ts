@@ -119,6 +119,11 @@ export interface CarrierCapabilities {
   readonly supportsExchange: boolean;
   /** The carrier bills by volume, so the account's volumetric allowance applies; absent means it does not. */
   readonly volumetric?: boolean;
+  /**
+   * How long after a create began this carrier may still make the parcel, when that is longer than the platform's
+   * `CARRIER_LIMITS.createGraceSeconds`; a shorter time changes nothing.
+   */
+  readonly lateCreateSeconds?: number;
 }
 
 /**
@@ -155,7 +160,8 @@ export interface CarrierAdapter {
 
   /**
    * Looks a parcel up by the reference sent to `createParcels`, before any retry. Null means the carrier certainly
-   * has none, and allows a new create: when it cannot tell, throw instead.
+   * has none now: when it cannot tell, throw instead. A new create follows only once the earlier one can no longer
+   * arrive (`lateCreateSeconds`).
    */
   findParcel?(account: CarrierAccountView, reference: string, call: CarrierCall): Promise<ParcelOutcome | null>;
 

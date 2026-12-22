@@ -140,9 +140,10 @@ describe('the dispatch job (P5.S1)', { timeout: TEST_TIMEOUT_MS }, () => {
     // Assert
     expect(waiting).toMatchObject({ state: 'dispatching', callStartedAt: null, claimedUntil: null, attempts: 1 });
     expect((waiting['nextAttemptAt'] as Date).getTime()).toBeGreaterThan(Date.now());
-    expect(kit.jobs).toHaveLength(4);
+    // BullMQ drops a job whose id it still knows, so four waits need four ids.
+    expect(new Set(kit.jobs.map(({ jobId }) => jobId)).size).toBe(4);
     for (const { jobId, delayMs } of kit.jobs) {
-      expect(jobId).toBe(`dsp-${parcelId}-r1`);
+      expect(jobId).toMatch(new RegExp(`^dsp-${parcelId}-r\\d+$`));
       expect(delayMs).toBeGreaterThanOrEqual(12_000);
       expect(delayMs).toBeLessThanOrEqual(24_000);
     }
@@ -180,7 +181,7 @@ describe('the dispatch job (P5.S1)', { timeout: TEST_TIMEOUT_MS }, () => {
     vi.spyOn(suite.app.get(ParcelRepository), 'updateHeld').mockRejectedValueOnce(new Error('database away'));
 
     // Act
-    await expect(kit.run(parcelId)).rejects.toThrow('not_started');
+    await expect(kit.run(parcelId)).rejects.toThrow('database away');
     const unsent = { row: await kit.rowOf(parcelId), carrier: atCarrier() };
     await kit.run(parcelId);
 

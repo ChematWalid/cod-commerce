@@ -136,4 +136,83 @@ describe('an answer that does not say whether there is a parcel (B1)', { timeout
     expect(atCarrier()).toEqual({ creates: 1, parcels: 1 });
     await expectReleased(order);
   });
+
+  it('finds a parcel the carrier made only after it said it had none, and makes no second', async () => {
+    // Arrange: the answer is lost, and the carrier is still working on the request
+    let makeIt = (): void => undefined;
+    const { parcelId, atCarrier } = await aParcel('finds', (_input, make) => {
+      makeIt = () => void make();
+      return Promise.reject(new CarrierNoAnswerError());
+    });
+    await kit.run(parcelId).catch(() => undefined);
+    const { callStartedAt } = await kit.rowOf(parcelId);
+    kit.jobs.length = 0;
+
+    // Act
+    await kit.run(parcelId);
+    const waiting = await kit.rowOf(parcelId);
+    const [next] = [...kit.jobs];
+    makeIt();
+    await kit.passGrace(parcelId);
+    await kit.run(parcelId);
+
+    // Assert
+    expect(waiting).toMatchObject({ state: 'dispatching', attempts: 2, callStartedAt, claimedUntil: null });
+    expect(next?.delayMs).toBeGreaterThan(60_000);
+    expect(atCarrier()).toEqual({ creates: 1, parcels: 1 });
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', attempts: 3 });
+  });
+
+  it('creates again once the carrier has had the time and still has none', async () => {
+    // Arrange
+    const { parcelId, atCarrier } = await aParcel('finds', failing(new CarrierNoAnswerError()));
+    await kit.run(parcelId).catch(() => undefined);
+    await kit.passGrace(parcelId);
+
+    // Act
+    await kit.run(parcelId);
+
+    // Assert
+    expect(atCarrier()).toEqual({ creates: 2, parcels: 1 });
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', attempts: 2 });
+  });
+
+  it('ends as unanswered when the carrier never says whether it has it', async () => {
+    // Arrange
+    const { order, parcelId, atCarrier } = await aParcel('finds', losing(new CarrierNoAnswerError()));
+    fakes.finds.onFind = () => Promise.reject(new CarrierNoAnswerError());
+
+    // Act
+    for (let call = 0; call < 6; call += 1) await kit.run(parcelId).catch(() => undefined);
+    fakes.finds.onFind = () => Promise.resolve();
+
+    // Assert
+    expect(atCarrier()).toEqual({ creates: 1, parcels: 1 });
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', attempts: 5 });
+    await expectReleased(order);
+  });
+
+  it.each(['finds', 'idempotent'] as const)(
+    'asks nothing more once the account has another login (a carrier that %s)',
+    async (kind) => {
+      // Arrange
+      const { order, accountId, parcelId, atCarrier } = await aParcel(kind, losing(new CarrierNoAnswerError()));
+      await kit.run(parcelId).catch(() => undefined);
+      await kit.changeLogin(accountId);
+      const { finds } = fakes[kind];
+
+      // Act
+      await kit.run(parcelId);
+
+      // Assert
+      expect(await kit.rowOf(parcelId)).toMatchObject({
+        state: 'failed',
+        reason: 'carrierNoAnswer',
+        reasonDetail: 'outdated',
+      });
+      expect(fakes[kind].finds).toBe(finds);
+      expect(atCarrier()).toEqual({ creates: 1, parcels: 1 });
+      await expectReleased(order);
+    },
+  );
 });

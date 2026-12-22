@@ -9,7 +9,7 @@ import {
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { CarrierAdapterRegistry } from '../../application/adapter-registry';
-import { type CarrierCallFailure, CarrierCalls } from '../../application/carrier-calls';
+import { type CarrierCallFailure, CarrierCalls, OwnStepError } from '../../application/carrier-calls';
 import { CARRIER_CATALOGUE } from '../../domain/catalogue';
 import { CarrierAccountRefusalError, CarrierFieldsError } from '../../domain/errors';
 import type { CarrierAccountPatch, CarrierAccountRecord } from '../../domain/ports/account-store.port';
@@ -89,7 +89,11 @@ function callsOf(given: Partial<World> = {}, usesNetwork = true, timeoutMs = 1_0
     },
     signals: {
       callFaulted: (fault) => faults.push(fault),
-      calling: (_system, work) => work(),
+      calling: async (_system, work) => {
+        const answer = await work();
+        reported.push(`called ${answer.ok ? 'ok' : answer.failure.kind}`);
+        return answer;
+      },
       breakerOpen: (ref) => reported.push(`breakerOpen ${ref.accountId}`),
       authFailed: (ref) => reported.push(`authFailed ${ref.accountId}`),
     },
@@ -208,6 +212,19 @@ describe('CarrierCalls', () => {
     expect(JSON.stringify([result, faults])).not.toContain(SECRET);
   });
 
+  it("throws the caller's own fault through, without counting an outage or a carrier failure", async () => {
+    // Arrange
+    const { calls, outages, faults, reported } = callsOf();
+    const databaseAway = new Error('database away');
+
+    // Act
+    const result = calls.call(SCOPE, '9', () => Promise.reject(new OwnStepError(databaseAway)));
+
+    // Assert
+    await expect(result).rejects.toBe(databaseAway);
+    expect({ outages, faults, reported }).toEqual({ outages: [], faults: [], reported: ['called own_step'] });
+  });
+
   it('gives up on a call that hangs', async () => {
     // Arrange
     const { calls, outages } = callsOf({}, true, 20);
@@ -232,7 +249,7 @@ describe('CarrierCalls', () => {
 
     // Assert
     expect(patches).toEqual(expected);
-    expect(reported).toEqual(said);
+    expect(reported).toEqual(['called auth', ...said]);
   });
 
   it('reports a call an open breaker refused', async () => {

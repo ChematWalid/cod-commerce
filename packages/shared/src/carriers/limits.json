@@ -6,5 +6,7 @@
   "fields": 20,
   "weightKgMax": 1000,
   "detailMax": 200,
-  "carrierIdMax": 100
+  "carrierIdMax": 100,
+  "createGraceSeconds": 120,
+  "credentialChecks": { "capacity": 60, "windowSeconds": 3600 }
 }

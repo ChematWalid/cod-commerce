@@ -121,6 +121,15 @@ describe('carriers signals', () => {
     ]);
   });
 
+  it('logs a yes it could not save as an error, with the ids to find the parcel by', () => {
+    const { signals } = recordingSignals();
+    const lost = { businessId: '9', parcelId: '5', carrierAccountId: '7', reference: '5' };
+
+    signals.answerUnsaved(lost);
+
+    expect(lines).toEqual([{ event: 'carriers.dispatch.answer_unsaved', ...lost }]);
+  });
+
   it('never lets a throwing meter reach the caller', () => {
     const meter = {
       createCounter: () => {
