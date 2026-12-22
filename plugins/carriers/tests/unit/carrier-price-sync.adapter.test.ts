@@ -1,12 +1,11 @@
 import { asOperationContext } from '@cod/plugin-delivery-pricing';
-import { type CarrierCall, type CarrierRate, toBusinessId, toSnowflake, toStoreId } from '@cod/shared';
+import { type CarrierAdapter, type CarrierRate, toBusinessId, toSnowflake, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { CarrierAdapterRegistry } from '../../application/adapter-registry';
-import { CARRIER_CATALOGUE } from '../../domain/catalogue';
-import { RegisteredCarrierPrices } from '../../infrastructure/carrier-price-sync.adapter';
+import type { CarrierCallFailure, CarrierCalls } from '../../application/carrier-calls';
 import type { CarrierCallAccount } from '../../domain/ports/carrier-call.port';
-import type { CarrierAccounts } from '../../infrastructure/carrier-accounts';
+import { RegisteredCarrierPrices } from '../../infrastructure/carrier-price-sync.adapter';
 import { FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
+import { NO_HTTP } from '../fixtures/no-http';
 
 const CTX = asOperationContext({});
 const SCOPE = { businessId: toBusinessId('1'), storeId: toStoreId('11') };
@@ -21,22 +20,20 @@ const ACCOUNT: CarrierCallAccount = {
   credentialsVersion: 0,
 };
 const RATE: CarrierRate = { provinceCode: '16', codeOns: null, home: 700, desk: 450 };
-const HTTP = { request: () => Promise.reject(new Error('this test reaches no carrier')) };
+const CALL = { signal: new AbortController().signal, http: NO_HTTP(new AbortController().signal) };
 
-type SyncPrices = (account: unknown, call: CarrierCall) => Promise<readonly CarrierRate[] | null>;
+type SyncPrices = NonNullable<CarrierAdapter['syncPrices']>;
 
-/** The adapter for business 1's one account, whose carrier answers through `syncPrices` when given. */
-function pricesOf(syncPrices?: SyncPrices, timeoutMs = 1_000): RegisteredCarrierPrices {
-  const adapters = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
-  adapters.register(Object.assign(new FakeCarrier(), syncPrices === undefined ? {} : { syncPrices }));
-  const forCall: CarrierAccounts['forCall'] = (scope, id) =>
-    Promise.resolve(scope.businessId === SCOPE.businessId && id === ACCOUNT_ID ? ACCOUNT : null);
-  return new RegisteredCarrierPrices(
-    { forCall },
-    adapters,
-    { register: () => undefined },
-    { timeoutMs, httpOf: () => HTTP },
-  );
+/** The port over a guarded call that goes ahead for business 1's one account, or fails with `failure`. */
+function pricesOf(syncPrices?: SyncPrices, failure?: CarrierCallFailure): RegisteredCarrierPrices {
+  const adapter: CarrierAdapter = Object.assign(new FakeCarrier(), syncPrices === undefined ? {} : { syncPrices });
+  const call: CarrierCalls['call'] = async ({ businessId }, id, work) => {
+    if (failure !== undefined) return { ok: false, failure };
+    if (businessId !== SCOPE.businessId || id !== ACCOUNT_ID)
+      return { ok: false, failure: { kind: 'account_missing' } };
+    return { ok: true, value: await work(adapter, ACCOUNT, CALL) };
+  };
+  return new RegisteredCarrierPrices({ call }, { register: () => undefined });
 }
 
 describe('RegisteredCarrierPrices (D5116)', () => {
@@ -47,8 +44,8 @@ describe('RegisteredCarrierPrices (D5116)', () => {
   ])("answers what the group's carrier answers: %s", async (_label, answer) => {
     // Arrange
     const asked: unknown[] = [];
-    const prices = pricesOf((account, { signal, http }) => {
-      asked.push(account, signal.aborted, http);
+    const prices = pricesOf((...args) => {
+      asked.push(...args);
       return Promise.resolve(answer);
     });
 
@@ -57,7 +54,7 @@ describe('RegisteredCarrierPrices (D5116)', () => {
 
     // Assert
     expect(rates).toEqual(answer);
-    expect(asked).toEqual([ACCOUNT, false, HTTP]);
+    expect(asked).toEqual([ACCOUNT, CALL]);
   });
 
   it('answers none, asking no carrier, for no account, an unknown one and another business', async () => {
@@ -75,27 +72,34 @@ describe('RegisteredCarrierPrices (D5116)', () => {
     expect(answers).toEqual([null, null, null]);
   });
 
-  it('answers none for a carrier that gives no prices', async () => {
+  it('answers none for a carrier that gives no prices, and for a suspended business', async () => {
     // Act
-    const rates = await pricesOf().ratesFor(CTX, SCOPE, ACCOUNT_ID);
+    const answers = [
+      await pricesOf().ratesFor(CTX, SCOPE, ACCOUNT_ID),
+      await pricesOf(undefined, { kind: 'business_suspended' }).ratesFor(CTX, SCOPE, ACCOUNT_ID),
+    ];
 
     // Assert
-    expect(rates).toBeNull();
+    expect(answers).toEqual([null, null]);
   });
 
-  it('gives up on a carrier that never answers, even when its adapter ignores the signal', async () => {
-    // Arrange
-    let signal: AbortSignal | undefined;
-    const prices = pricesOf((_account, call) => {
-      ({ signal } = call);
-      return new Promise(() => undefined);
-    }, 20);
-
+  it.each<[CarrierCallFailure, string]>([
+    [{ kind: 'auth' }, 'carriers.auth-failed'],
+    [{ kind: 'credentials_unreadable' }, 'carriers.auth-failed'],
+    [{ kind: 'rate_limited', retryAfterSeconds: 12 }, 'carriers.rate-limited'],
+    [{ kind: 'bucket_empty', retryAfterSeconds: 1 }, 'carriers.rate-limited'],
+    [{ kind: 'no_answer' }, 'carriers.no-answer'],
+    [{ kind: 'unavailable' }, 'carriers.unavailable'],
+    [{ kind: 'breaker_open' }, 'carriers.unavailable'],
+    [{ kind: 'account_changed' }, 'carriers.unavailable'],
+  ])('throws the typed error of a call that failed: %o', async (failure, code) => {
     // Act
-    const rates = prices.ratesFor(CTX, SCOPE, ACCOUNT_ID);
+    const rates = pricesOf(undefined, failure).ratesFor(CTX, SCOPE, ACCOUNT_ID);
 
     // Assert
-    await expect(rates).rejects.toMatchObject({ code: 'carriers.no-answer' });
-    expect(signal?.aborted).toBe(true);
+    await expect(rates).rejects.toMatchObject({
+      code,
+      ...('retryAfterSeconds' in failure ? { retryAfterSeconds: failure.retryAfterSeconds } : {}),
+    });
   });
 });

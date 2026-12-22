@@ -14,9 +14,6 @@ export const CREDENTIAL_CHECK_TIMEOUT_MS = 10_000;
 /** The longest user agent an activity row keeps (order-ops' cap, D4113). */
 export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
 
-/** How long a price sync waits for the carrier's whole price list. */
-export const PRICE_SYNC_TIMEOUT_MS = 30_000;
-
 /** How long one carrier call may take, every request of it together. Under the breaker's probe lease (60 s). */
 export const CARRIER_CALL_TIMEOUT_MS = 30_000;
 /** How long to wait after a "too many requests" that named no delay (M5). */
