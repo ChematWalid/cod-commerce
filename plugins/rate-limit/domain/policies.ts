@@ -37,6 +37,7 @@ import {
   STOREFRONT_BEACON_DEVICE_CAPACITY,
   STOREFRONT_CLIENT_EVENT_IP_CAPACITY,
   STOREFRONT_CLIENT_EVENT_SIGNER_CAPACITY,
+  STOREFRONT_CLIENT_EVENT_WINDOW_SECONDS,
   STOREFRONT_TRACK_DEVICE_CAPACITY,
   STOREFRONT_VISITOR_IP_CAPACITY,
   STOREFRONT_VISITOR_PLATFORM_CAPACITY,
@@ -165,7 +166,11 @@ export const RATE_LIMIT_POLICIES = {
   // many stores a flood spreads over. It fails open: during an outage the buffer drops the hit anyway.
   'storefront-visitor-platform': perMinute(STOREFRONT_VISITOR_PLATFORM_CAPACITY, 'open'),
   // Browser failure reports (#554): they only move a counter that can raise an alert, so they keep limiting.
-  'storefront-client-event-ip': perMinute(STOREFRONT_CLIENT_EVENT_IP_CAPACITY, 'in-process'),
+  'storefront-client-event-ip': {
+    capacity: STOREFRONT_CLIENT_EVENT_IP_CAPACITY,
+    windowSeconds: STOREFRONT_CLIENT_EVENT_WINDOW_SECONDS,
+    outage: 'in-process',
+  },
   'storefront-client-event-signer': perMinute(STOREFRONT_CLIENT_EVENT_SIGNER_CAPACITY, 'in-process'),
 } as const satisfies Record<string, RateLimitPolicy>;
 

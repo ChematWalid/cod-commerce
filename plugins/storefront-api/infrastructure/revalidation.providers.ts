@@ -55,7 +55,8 @@ export function revalidationProviders(options: () => StorefrontApiPluginOptions)
           hosts: new TenancyStoreHosts(stores, options().platformDomain ?? DEFAULT_PURGE_PLATFORM_DOMAIN),
           purge: cdnPurgeOf(options()),
           coalescer: new PurgeCoalescer(() => clock.now()),
-          signals,
+          // Without a CDN adapter nothing is sent, so nothing is counted.
+          signals: options().cloudflare === undefined ? { cdnPurge: () => undefined } : signals,
           log: {
             warn: (message) => {
               Logger.warn(message, LOG_CONTEXT);

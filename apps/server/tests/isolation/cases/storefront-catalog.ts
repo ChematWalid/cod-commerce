@@ -122,6 +122,23 @@ const ROUTE_CASES: readonly StorefrontIsolationCase[] = [
   },
 ];
 
+/** The browser failure report (#554) reads and stores nothing: it answers the signed store an empty 204. */
+const REPORT_CASES: readonly StorefrontIsolationCase[] = [
+  {
+    id: 'storefront.client-event',
+    endpoint: 'POST /store/client-events',
+    title: "A's signed failure report answers an empty 204 and nothing of B",
+    call: (pair) => ({
+      path: '/store/client-events',
+      method: 'POST',
+      body: { event: 'order_failed' },
+      signing: asAttacker(pair),
+    }),
+    expect: { kind: 'answers', status: 204, shows: () => [], hides: (pair) => pair.victim.names },
+    reachesGuard: true,
+  },
+];
+
 /** Cells where the store comes from anything but the signature (D111, D3201). */
 const SIGNING_CASES: readonly StorefrontIsolationCase[] = [
   {
@@ -173,6 +190,7 @@ const SIGNING_CASES: readonly StorefrontIsolationCase[] = [
 /** Every cell of the P3 storefront isolation matrix. */
 export const STOREFRONT_ISOLATION_CASES: readonly StorefrontIsolationCase[] = [
   ...ROUTE_CASES,
+  ...REPORT_CASES,
   ...SIGNING_CASES,
   ...STOREFRONT_QUOTE_CASES,
 ];

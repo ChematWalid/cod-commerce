@@ -1217,11 +1217,9 @@ tests:
   - name: ProjectionLagHigh fires and stays quiet at the start
     interval: 1m
     input_series:
-      - series: 'outbox_delivery_lag_seconds_bucket{consumer="storefront-projection", le="120"}'
-        values: '0x40'
-      - series: 'outbox_delivery_lag_seconds_bucket{consumer="storefront-projection", le="300"}'
-        values: '0+5x40'
-      - series: 'outbox_delivery_lag_seconds_bucket{consumer="storefront-projection", le="+Inf"}'
+      - series: 'outbox_delivery_lag_seconds_bucket{consumer="storefront-projection", le="60"}'
+        values: '0+4x40'
+      - series: 'outbox_delivery_lag_seconds_count{consumer="storefront-projection"}'
         values: '0+5x40'
     alert_rule_test:
       - eval_time: 0m
@@ -1233,5 +1231,5 @@ tests:
           - exp_labels:
               severity: notify
             exp_annotations:
-              summary: 'Product changes take over 2 minutes to reach the storefront'
-              description: 'The projection consumer is slow or behind. See docs/ops/runbook.md "Platform alerts".'
+              summary: 'Product changes are slow to reach the storefront'
+              description: 'More than 10 % of them take over a minute. See docs/ops/runbook.md "Platform alerts".'
