@@ -12,6 +12,8 @@ const limitsFileSchema = z.strictObject({
   fields: cap,
   weightKgMax: cap,
   detailMax: cap,
+  /** A tracking number, or a carrier's own parcel id. */
+  carrierIdMax: cap,
 });
 
 /** The caps of carrier requests, read from `limits.json` (data over constants). */

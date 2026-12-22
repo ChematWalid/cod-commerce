@@ -19,7 +19,6 @@ import { TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { projectionKit } from '../../../order-intake/tests/integration/cod-order-projection-kit';
 import { CarrierAccountRefusalError } from '../../domain/errors';
-import { ParcelRepository } from '../../infrastructure/parcel.repository';
 import {
   BOOT_TIMEOUT_MS,
   carriersKit,
@@ -29,6 +28,7 @@ import {
   TEST_TIMEOUT_MS,
 } from './carriers-kit';
 import { connectBody } from './endpoint-registry';
+import { insertParcel } from './parcel-seed';
 
 const { server, adminClient } = carriersTestEnvironment(943);
 const DISPATCH: readonly PermissionKey[] = ['orders.view', 'orders.dispatch'];
@@ -60,14 +60,13 @@ const anAccount = async (business: BusinessFixture): Promise<string> => {
 };
 
 const aParcel = async (business: BusinessFixture, codOrderId: string, carrierAccountId: string): Promise<string> =>
-  server.app.get(ParcelRepository).insert(await kit.scopeOf(business), {
+  insertParcel(server.app, await kit.scopeOf(business), {
     storeId: business.stores[0].id,
     codOrderId,
     orderId: codOrderId,
     carrierAccountId,
     batchId: '9',
     reference: `ref-${codOrderId}`,
-    openingAllowed: true,
   });
 
 describe('PATCH /orders/:id/carrier', { timeout: TEST_TIMEOUT_MS }, () => {

@@ -22,7 +22,7 @@ import { FakeCarrier } from '../fixtures/fake-carrier';
 export const BOOT_TIMEOUT_MS = 240_000;
 export const TEST_TIMEOUT_MS = 120_000;
 /** The placeholder ring of `apps/server/.env.example`: it protects nothing. */
-const TEST_KEKS = `k1:${'00'.repeat(32)}`;
+export const TEST_KEKS = `k1:${'00'.repeat(32)}`;
 
 /** The adapter every carriers integration test connects to. */
 export const fakeCarrier = new FakeCarrier();
@@ -118,8 +118,8 @@ export function carriersKit(app: INestApplication, client: SimpleGraphQLClient) 
   return { team, asOwner, member, asMember, rest, connect, scopeOf, sql };
 }
 
-/** The path of an account route. */
-export const pathOf = (route: string, id: string): string => route.replace(':id', id);
+/** The path of a route that names one id. */
+export const pathOf = (route: string, id: string): string => route.replace(/:\w+/, id);
 
 /** Resolves once one session of the test database waits for a row lock. */
 export const untilOneWaits = ({ sql }: Pick<ReturnType<typeof carriersKit>, 'sql'>): Promise<void> =>

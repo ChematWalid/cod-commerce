@@ -4,10 +4,10 @@ import { type BusinessFixture, createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, ty
 import { TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CarrierAccounts } from '../../index';
-import { type NewParcel, ParcelRepository } from '../../infrastructure/parcel.repository';
 import { FAKE_SYSTEM } from '../fixtures/fake-carrier';
 import { BOOT_TIMEOUT_MS, carriersKit, carriersTestEnvironment, pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
 import { connectBody, TOKEN_ONE } from './endpoint-registry';
+import { insertParcel, type ParcelDraft } from './parcel-seed';
 
 const { server, adminClient } = carriersTestEnvironment(973);
 let fixtures: TwoBusinesses;
@@ -27,7 +27,7 @@ afterAll(async () => {
 const accounts = (): CarrierAccounts => server.app.get(CarrierAccounts);
 
 /** A parcel being dispatched with `carrierAccountId`. */
-const parcelOf = (business: BusinessFixture, carrierAccountId: string): NewParcel => {
+const parcelOf = (business: BusinessFixture, carrierAccountId: string): ParcelDraft => {
   orders += 1;
   return {
     storeId: business.stores[0].id,
@@ -36,7 +36,6 @@ const parcelOf = (business: BusinessFixture, carrierAccountId: string): NewParce
     carrierAccountId,
     batchId: '9',
     reference: `ref-${String(orders)}`,
-    openingAllowed: true,
   };
 };
 
@@ -77,7 +76,7 @@ describe('DELETE /delivery/carriers/:id (D5105, M13)', { timeout: TEST_TIMEOUT_M
     const { a } = fixtures;
     await kit.asOwner(a);
     const { id } = await kit.connect(connectBody());
-    const parcel = await server.app.get(ParcelRepository).insert(await kit.scopeOf(a), parcelOf(a, id));
+    const parcel = await insertParcel(server.app, await kit.scopeOf(a), parcelOf(a, id));
 
     // Act
     const busy = await kit.rest('DELETE', pathOf(R.account, id));

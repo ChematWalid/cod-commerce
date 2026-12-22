@@ -1,4 +1,4 @@
-import type { ParcelState } from '@cod/shared';
+import { type ParcelState, QUEUES } from '@cod/shared';
 
 /** The states of a parcel that is, or may soon be, at the carrier: an order has one such parcel at most (D5109). */
 export const LIVE_PARCEL_STATES = ['dispatching', 'dispatched'] as const satisfies readonly ParcelState[];
@@ -29,3 +29,17 @@ export const CARRIER_CONNECT_TIMEOUT_MS = 5_000;
 export const CARRIER_REQUEST_MAX_BYTES = 1_024 * 1_024;
 /** The largest answer read: a batch's label PDF is the biggest one. */
 export const CARRIER_RESPONSE_MAX_BYTES = 10 * 1_024 * 1_024;
+
+/** The most calls one parcel starts: the dispatch queue's own attempts (D5112), whatever job each one ran in. */
+export const MAX_CARRIER_CALLS = QUEUES.dispatch.attempts;
+/** How long a job holds its parcel (B2): the longest carrier call and a minute to save what came of it. */
+export const DISPATCH_LEASE_MS = CARRIER_CALL_TIMEOUT_MS + 60_000;
+/** How long a failed attempt keeps the reconciler away: past the queue's own longest wait before the next one. */
+export const DISPATCH_RETRY_HOLD_MS = QUEUES.dispatch.backoff.delayMs * 2 ** (QUEUES.dispatch.attempts - 1);
+/** The longest a "too many requests" may put a parcel off, so a wrong `Retry-After` cannot hold an order for a day. */
+export const RETRY_AFTER_MAX_SECONDS = 300;
+/** How long a parcel must be left alone, or past its next attempt, before the reconciler takes its job for lost. */
+export const DISPATCH_STALE_MS = 60_000;
+
+/** The detail of a parcel the carrier has as an older version of the order (B1). */
+export const OUTDATED_DETAIL = 'outdated';

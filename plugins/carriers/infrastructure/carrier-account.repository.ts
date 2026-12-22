@@ -5,10 +5,11 @@ import {
   TenantRepositoryFactory,
   tenantQuery,
 } from '@cod/plugin-tenancy';
-import { isSnowflake, type TenantScope } from '@cod/shared';
+import { type DispatchAgentView, isSnowflake, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { IsNull } from 'typeorm';
+import { In, IsNull } from 'typeorm';
 import type { CarrierAccountPatch, CarrierAccountStore, NewCarrierAccount } from '../domain/ports/account-store.port';
+import type { DispatchAccounts } from '../domain/ports/dispatch-request.port';
 import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import { CarrierAccountEntity } from './carrier-account.entity';
 
@@ -20,7 +21,7 @@ const NEXT_SAVE_TIME = `GREATEST(date_trunc('milliseconds', clock_timestamp()), 
 
 /** The business's `carrier_account` rows through `TenantRepository` (ADR 0002); a soft-deleted one is not found. */
 @Injectable()
-export class CarrierAccountRepository implements CarrierAccountStore, SharedAccounts {
+export class CarrierAccountRepository implements CarrierAccountStore, SharedAccounts, DispatchAccounts {
   private readonly accounts: TenantRepository<CarrierAccountEntity>;
 
   constructor(
@@ -55,6 +56,25 @@ export class CarrierAccountRepository implements CarrierAccountStore, SharedAcco
 
   async share(scope: TenantScope, id: string): Promise<boolean> {
     return (await this.locked(scope, id, 'pessimistic_read')) !== null;
+  }
+
+  async shareAll(scope: TenantScope, ids: readonly string[]): Promise<readonly CarrierAccountEntity[]> {
+    const wanted = ids.filter(isSnowflake);
+    if (wanted.length === 0) return [];
+    return tenantQuery(scope, this.accounts, 'account')
+      .andWhere('account.id IN (:...wanted) AND account.deletedAt IS NULL', { wanted })
+      .orderBy('account.id', 'ASC')
+      .setLock('pessimistic_read')
+      .getMany();
+  }
+
+  async named(scope: TenantScope, id: string): Promise<DispatchAgentView | null> {
+    // No `deletedAt` filter: a parcel keeps pointing at its account's name (D5105).
+    const [row] = await this.accounts.find(scope, {
+      select: { id: true, name: true, system: true },
+      where: { id: In([id]) },
+    });
+    return row === undefined ? null : { id: row.id, name: row.name, system: row.system };
   }
 
   async update(scope: TenantScope, id: string, patch: CarrierAccountPatch): Promise<void> {

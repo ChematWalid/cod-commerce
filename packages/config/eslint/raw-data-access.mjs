@@ -173,6 +173,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // Two reads of `carrier_account` across businesses, selecting the id and `businessId` only: the account a webhook
   // names by its 128-bit key, and the pages of the polling task. Everything after runs in that business's scope (P5.S1, M8).
   '**/plugins/carriers/infrastructure/carrier-account-directory.ts',
+  // Reads `parcel` across businesses for the job reconciler (ids, `businessId`, the call count and times; no buyer value,
+  // number or reference); every write after it goes through TenantRepository in that business's scope (P5.S1, B2).
+  '**/plugins/carriers/infrastructure/dispatch.scan.ts',
 ];
 
 export const RAW_DATA_ACCESS_MESSAGE =

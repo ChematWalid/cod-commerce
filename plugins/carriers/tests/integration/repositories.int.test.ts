@@ -8,8 +8,9 @@ import { CarrierAccountEntity } from '../../infrastructure/carrier-account.entit
 import { CarrierAccountRepository } from '../../infrastructure/carrier-account.repository';
 import { DispatchBatchRepository } from '../../infrastructure/dispatch-batch.repository';
 import { ParcelEntity } from '../../infrastructure/parcel.entity';
-import { type NewParcel, ParcelRepository } from '../../infrastructure/parcel.repository';
+import { ParcelRepository } from '../../infrastructure/parcel.repository';
 import { BOOT_TIMEOUT_MS, carriersTestEnvironment } from './carriers-kit';
+import { insertParcel, type ParcelDraft } from './parcel-seed';
 
 const BUSINESS_A = '9610001';
 const BUSINESS_B = '9610002';
@@ -49,14 +50,16 @@ const insertAccount = async (scope: RequestTenantScope, webhookKey: string): Pro
   return id;
 };
 
-const parcelDraft = (codOrderId: string): NewParcel => ({
+const insert = (scope: RequestTenantScope, draft: ParcelDraft): Promise<string> =>
+  insertParcel(server.app, scope, draft);
+
+const parcelDraft = (codOrderId: string): ParcelDraft => ({
   storeId: '5',
   codOrderId,
   orderId: '31',
   carrierAccountId: ACCOUNT,
   batchId: '9',
   reference: `ref-${codOrderId}`,
-  openingAllowed: true,
 });
 
 beforeAll(async () => {
@@ -125,7 +128,9 @@ describe('dispatch batch repository (D5109)', () => {
   it('keeps the preflight failures and parcel ids, and hides the batch from another business', async () => {
     // Arrange
     const scope = await scopeOf(BUSINESS_A);
+    const id = batches().newId();
     const batch = {
+      id,
       carrierAccountId: ACCOUNT,
       requestedById: '3',
       preflightFailures: [{ codOrderId: toSnowflake('8'), reason: 'notConfirmed' as const, detail: null }],
@@ -133,7 +138,7 @@ describe('dispatch batch repository (D5109)', () => {
     };
 
     // Act
-    const id = await batches().insert(scope, batch);
+    await batches().insert(scope, batch);
 
     // Assert
     expect(await batches().find(scope, id)).toMatchObject({ ...batch, storeId: null });
@@ -147,7 +152,7 @@ describe('parcel repository (D5108, D5109, D5120)', () => {
     const scope = await scopeOf(BUSINESS_A);
 
     // Act
-    const id = await parcels().insert(scope, parcelDraft('100'));
+    const id = await insert(scope, parcelDraft('100'));
 
     // Assert
     expect(await parcels().find(scope, id)).toMatchObject({
@@ -165,13 +170,13 @@ describe('parcel repository (D5108, D5109, D5120)', () => {
   it('refuses a second live parcel of an order, and allows one after the first failed', async () => {
     // Arrange
     const scope = await scopeOf(BUSINESS_A);
-    const first = await parcels().insert(scope, parcelDraft('200'));
+    const first = await insert(scope, parcelDraft('200'));
 
     // Act
-    const whileLive = parcels().insert(scope, parcelDraft('200'));
+    const whileLive = insert(scope, parcelDraft('200'));
     await expect(whileLive).rejects.toThrow('parcel_live_order');
     await parcelRows().update(scope, { id: first }, { state: 'failed', reason: 'carrierRejected' });
-    const second = await parcels().insert(scope, parcelDraft('200'));
+    const second = await insert(scope, parcelDraft('200'));
 
     // Assert
     expect(await parcels().find(scope, second)).toMatchObject({ codOrderId: '200', state: 'dispatching' });
@@ -180,10 +185,10 @@ describe('parcel repository (D5108, D5109, D5120)', () => {
   it('lets a failed parcel keep a tracking number a live one takes, and refuses it to a second live one', async () => {
     // Arrange
     const scope = await scopeOf(BUSINESS_A);
-    const failed = await parcels().insert(scope, parcelDraft('300'));
+    const failed = await insert(scope, parcelDraft('300'));
     await parcelRows().update(scope, { id: failed }, { state: 'failed', trackingNumber: TRACKING });
-    const live = await parcels().insert(scope, parcelDraft('300'));
-    const other = await parcels().insert(scope, parcelDraft('301'));
+    const live = await insert(scope, parcelDraft('300'));
+    const other = await insert(scope, parcelDraft('301'));
 
     // Act
     await parcelRows().update(scope, { id: live }, { state: 'dispatched', trackingNumber: TRACKING });
@@ -201,7 +206,7 @@ describe('parcel repository (D5108, D5109, D5120)', () => {
     // Act
     for (const business of [BUSINESS_A, BUSINESS_B]) {
       const scope = await scopeOf(business);
-      const id = await parcels().insert(scope, parcelDraft('400'));
+      const id = await insert(scope, parcelDraft('400'));
       await parcelRows().update(scope, { id }, { state: 'dispatched', trackingNumber: '#00000400' });
       ids.push((await parcels().find(scope, id))?.trackingNumber);
     }
@@ -213,7 +218,7 @@ describe('parcel repository (D5108, D5109, D5120)', () => {
   it('refuses a state outside the closed set', async () => {
     // Arrange
     const scope = await scopeOf(BUSINESS_A);
-    const id = await parcels().insert(scope, parcelDraft('500'));
+    const id = await insert(scope, parcelDraft('500'));
 
     // Act
     const unknownState = parcelRows().update(scope, { id }, { state: 'lost' as never });

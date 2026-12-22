@@ -1,0 +1,104 @@
+import { ProductParcelFactsReader } from '@cod/plugin-catalog';
+import { CodOrderDispatchReader } from '@cod/plugin-order-intake';
+import { JobReconciler, PlatformQueues } from '@cod/plugin-platform-jobs';
+import { toBusinessId } from '@cod/shared';
+import { Injectable, type OnModuleInit, type Provider } from '@nestjs/common';
+import { CarrierAdapterRegistry } from '../application/adapter-registry';
+import { CarrierCalls } from '../application/carrier-calls';
+import { CarrierHandover } from '../application/carrier-handover';
+import { ParcelSettlement } from '../application/parcel-settlement';
+import { RunDispatchService } from '../application/run-dispatch.service';
+import type { DispatchJob } from '../domain/ports/dispatch-job.port';
+import { CarrierAccountRepository } from './carrier-account.repository';
+import { OutboxDispatchAnnouncer } from './dispatch-announcer';
+import { DISPATCH_QUEUE, DispatchQueue } from './dispatch.queue';
+import { DispatchReconcileSource } from './dispatch.reconcile-source';
+import { DispatchScan } from './dispatch.scan';
+import { dispatchSignals } from './dispatch.signals';
+import { OrderOpsFulfilments } from './order-fulfilments.adapter';
+import { ParcelRepository } from './parcel.repository';
+import { TenantScopedTransactions } from './tenant-scoped-transactions';
+import { CarrierWorkerScopes } from './worker-scopes';
+
+const now = (): Date => new Date();
+
+/** Starts the worker side: the queue's processor and the reconciler's source for parcels whose job was lost. */
+@Injectable()
+export class DispatchRegistration implements OnModuleInit {
+  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
+  constructor(
+    private readonly queues: PlatformQueues,
+    private readonly reconciler: JobReconciler,
+    private readonly scan: DispatchScan,
+    private readonly scopes: CarrierWorkerScopes,
+    private readonly parcels: ParcelRepository,
+    private readonly runner: RunDispatchService,
+  ) {}
+
+  onModuleInit(): void {
+    this.queues.define<DispatchJob>(DISPATCH_QUEUE, async (job) => {
+      await this.runner.run(await this.scopes.of(toBusinessId(job.businessId)), job);
+    });
+    this.reconciler.registerSource(new DispatchReconcileSource(this.scan, this.scopes, this.parcels, this.runner));
+  }
+}
+
+const SETTLEMENT: Provider = {
+  provide: ParcelSettlement,
+  useFactory: (
+    transactions: TenantScopedTransactions,
+    parcels: ParcelRepository,
+    fulfilments: OrderOpsFulfilments,
+    announcer: OutboxDispatchAnnouncer,
+  ) => new ParcelSettlement({ transactions, parcels, fulfilments, announcer, now }),
+  inject: [TenantScopedTransactions, ParcelRepository, OrderOpsFulfilments, OutboxDispatchAnnouncer],
+};
+
+const HANDOVER: Provider = {
+  provide: CarrierHandover,
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
+  useFactory: (
+    calls: CarrierCalls,
+    adapters: CarrierAdapterRegistry,
+    orders: CodOrderDispatchReader,
+    products: ProductParcelFactsReader,
+    parcels: ParcelRepository,
+  ) => new CarrierHandover({ calls, adapters, orders, products, parcels, now }),
+  inject: [CarrierCalls, CarrierAdapterRegistry, CodOrderDispatchReader, ProductParcelFactsReader, ParcelRepository],
+};
+
+const RUNNER: Provider = {
+  provide: RunDispatchService,
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
+  useFactory: (
+    settlement: ParcelSettlement,
+    handover: CarrierHandover,
+    accounts: CarrierAccountRepository,
+    parcels: ParcelRepository,
+    queue: DispatchQueue,
+  ) =>
+    new RunDispatchService({
+      settlement,
+      handover,
+      accounts,
+      parcels,
+      queue,
+      signals: dispatchSignals,
+      now,
+      random: Math.random,
+    }),
+  inject: [ParcelSettlement, CarrierHandover, CarrierAccountRepository, ParcelRepository, DispatchQueue],
+};
+
+/** The worker side of a dispatch: one job per parcel over the guarded carrier call (B1, B2). */
+export const DISPATCH_WORKER_PROVIDERS: Provider[] = [
+  CarrierWorkerScopes,
+  DispatchQueue,
+  DispatchScan,
+  OrderOpsFulfilments,
+  OutboxDispatchAnnouncer,
+  SETTLEMENT,
+  HANDOVER,
+  RUNNER,
+  DispatchRegistration,
+];

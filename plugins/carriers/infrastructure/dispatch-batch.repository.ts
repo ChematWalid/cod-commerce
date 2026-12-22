@@ -11,7 +11,7 @@ import { DispatchBatchEntity } from './dispatch-batch.entity';
 /** What a dispatch request records. */
 export type NewDispatchBatch = Pick<
   DispatchBatchEntity,
-  'carrierAccountId' | 'requestedById' | 'preflightFailures' | 'parcelIds'
+  'id' | 'carrierAccountId' | 'requestedById' | 'preflightFailures' | 'parcelIds'
 >;
 
 /** The business's `dispatch_batch` rows through `TenantRepository` (ADR 0002). */
@@ -26,11 +26,13 @@ export class DispatchBatchRepository {
     this.batches = repositories.for(DispatchBatchEntity);
   }
 
-  /** Adds a batch and returns its id. */
-  async insert(scope: TenantScope, batch: NewDispatchBatch): Promise<string> {
-    const id = this.ids.next();
-    await this.batches.insert(scope, { ...batch, id, storeId: null, createdAt: new Date() });
-    return id;
+  /** A fresh id for a batch or one of its parcels, which name each other. */
+  newId(): string {
+    return this.ids.next();
+  }
+
+  async insert(scope: TenantScope, batch: NewDispatchBatch): Promise<void> {
+    await this.batches.insert(scope, { ...batch, storeId: null, createdAt: new Date() });
   }
 
   /** The business's batch, or null when it has none by that id. */

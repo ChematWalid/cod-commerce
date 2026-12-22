@@ -1,7 +1,9 @@
+import { CatalogPlugin } from '@cod/plugin-catalog';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
+import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformSecretsPlugin, TenantSecretProviderRegistry } from '@cod/plugin-platform-secrets';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TeamPlugin } from '@cod/plugin-team';
@@ -21,10 +23,12 @@ import { CARRIER_CALLS_PROVIDER } from './infrastructure/carrier-calls.providers
 import { CARRIER_PRICE_SYNC_PROVIDER } from './infrastructure/carrier-price-sync.adapter';
 import { CARRIERS_ENTITIES } from './infrastructure/carriers-entities';
 import { DispatchBatchRepository } from './infrastructure/dispatch-batch.repository';
+import { DISPATCH_WORKER_PROVIDERS } from './infrastructure/dispatch-worker.providers';
 import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
 import { PRIVATE_COURIER } from './infrastructure/private-courier/private-courier.adapter';
 import { StoreCarrierCheck } from './infrastructure/store-carrier.check';
+import { CarrierWorkerScopes } from './infrastructure/worker-scopes';
 
 /** Every REST controller of carriers. */
 export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrierController];
@@ -32,7 +36,8 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
 /**
  * Carriers (P5.S1): the delivery companies a business connected and the parcels it handed them (D5100). Tenancy asks it
  * whether a store may default to an account, and delivery-pricing for a carrier's prices (D5116); it sets an order's
- * carrier within order-ops' reach on intake's `cod_order` (D5119). Carrier plugins import it and register their adapters
+ * carrier within order-ops' reach on intake's `cod_order` (D5119), and dispatches orders through it: a request opens
+ * parcels, one job each on the `dispatch` queue calls the carrier and ships (D5109 to D5113). Carrier plugins import it and register their adapters
  * in `onModuleInit` (D5101). This module only wires the layers.
  */
 @VendurePlugin({
@@ -40,9 +45,11 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     PluginCommonModule,
     TenancyPlugin,
     PlatformJobsPlugin,
+    PlatformOutboxPlugin,
     PlatformSecretsPlugin,
     TeamPlugin,
     RateLimitPlugin,
+    CatalogPlugin,
     DeliveryPricingPlugin,
     OrderIntakePlugin,
     OrderOpsPlugin,
@@ -51,6 +58,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   providers: [
     ...CARRIER_ACCOUNT_PROVIDERS,
     ...ORDER_CARRIER_PROVIDERS,
+    ...DISPATCH_WORKER_PROVIDERS,
     CARRIER_CALLS_PROVIDER,
     CARRIER_PRICE_SYNC_PROVIDER,
     StoreCarrierCheck,
@@ -59,7 +67,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     CarriersTranslations,
   ],
   controllers: CARRIERS_REST_CONTROLLERS,
-  exports: [CARRIER_ADAPTER_REGISTRAR, CarrierAccounts, CarrierCalls],
+  exports: [CARRIER_ADAPTER_REGISTRAR, CarrierAccounts, CarrierCalls, CarrierWorkerScopes, ParcelRepository],
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

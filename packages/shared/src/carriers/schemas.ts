@@ -9,6 +9,9 @@ const dzd = z.number().int().min(0).max(MONEY_MAX_DZD);
 const weightKg = z.number().int().min(0).max(CARRIER_LIMITS.weightKgMax);
 const orderIds = z.array(idSchema);
 
+/** A tracking number, or a carrier's own parcel id, as a carrier answers one; anything else names no parcel. */
+export const carrierIdSchema = z.string().trim().min(1).max(CARRIER_LIMITS.carrierIdMax).refine(isCleanLine);
+
 /** `POST /orders/dispatch` and its preflight; `agentId` is the carrier account, else each order's own. */
 export const dispatchRequestSchema = z.strictObject({
   ids: z

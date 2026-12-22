@@ -5,5 +5,6 @@
   "fieldValueMax": 500,
   "fields": 20,
   "weightKgMax": 1000,
-  "detailMax": 200
+  "detailMax": 200,
+  "carrierIdMax": 100
 }

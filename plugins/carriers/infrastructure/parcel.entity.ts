@@ -66,6 +66,7 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'bigint', nullable: true })
   fulfilmentId!: string | null;
 
+  /** What the carrier was told; false until the first call. */
   @Column({ type: 'boolean' })
   openingAllowed!: boolean;
 

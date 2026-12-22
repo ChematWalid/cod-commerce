@@ -1,7 +1,6 @@
 import { CARRIER_ACCOUNT_ERROR_CODES, ORDER_CARRIER_ERROR_CODES as C } from '@cod/shared';
 import { CarrierAccountRefusalError, OrderCarrierRefusalError } from '../domain/errors';
 import type {
-  CarrierOrder,
   CarrierOrders,
   DispatchCaller,
   DispatchReach,
@@ -9,6 +8,7 @@ import type {
   OrderCarrierActivity,
   SharedAccounts,
 } from '../domain/ports/order-carrier.port';
+import { reachesOrder } from '../domain/reach';
 
 /** What a change of an order's carrier goes through; every port but the reach joins the reach's transaction. */
 export interface OrderCarrierPorts<Ctx> {
@@ -18,10 +18,6 @@ export interface OrderCarrierPorts<Ctx> {
   readonly parcels: LiveParcels;
   readonly activity: OrderCarrierActivity;
 }
-
-const reaches = ({ storeIds, assigned }: DispatchCaller, { storeId, assigneeId }: CarrierOrder): boolean =>
-  storeIds.includes(storeId) &&
-  (assigned?.storeIds.includes(storeId) !== true || assigneeId === assigned.administratorId);
 
 /** Chooses the carrier one order will be dispatched with. */
 export class OrderCarrierService<Ctx> {
@@ -41,7 +37,7 @@ export class OrderCarrierService<Ctx> {
   private async change(caller: DispatchCaller, codOrderId: string, accountId: string | null): Promise<void> {
     const { scope, storeIds } = caller;
     const order = await this.ports.orders.lock(scope, codOrderId);
-    if (order === undefined || !reaches(caller, order)) throw new OrderCarrierRefusalError(C.ORDER_NOT_FOUND);
+    if (order === undefined || !reachesOrder(caller, order)) throw new OrderCarrierRefusalError(C.ORDER_NOT_FOUND);
     if (order.status !== 'Confirmed') throw new OrderCarrierRefusalError(C.ORDER_NOT_CONFIRMED);
     if (accountId !== null && !(await this.ports.accounts.share(scope, accountId))) {
       throw new CarrierAccountRefusalError(CARRIER_ACCOUNT_ERROR_CODES.NOT_FOUND);
