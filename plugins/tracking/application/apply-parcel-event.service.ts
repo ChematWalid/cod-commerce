@@ -1,0 +1,137 @@
+import {
+  judgeParcelEvent,
+  type ParcelEventJudgement,
+  type ParcelEventOutcome,
+  type TenantScope,
+  type TrackingStatus,
+} from '@cod/shared';
+import type {
+  ParcelEventInput,
+  ParcelEvents,
+  ParcelHistory,
+  ParcelHistoryRow,
+  ScopedTransactions,
+  TrackedOrderCopy,
+  TrackedOrders,
+  TrackedParcel,
+  TrackedParcels,
+} from '../domain/ports/apply-parcel-event.port';
+
+/** What applying needs. */
+export interface ApplyParcelEventPorts {
+  readonly transactions: ScopedTransactions;
+  readonly parcels: TrackedParcels;
+  readonly orders: TrackedOrders;
+  readonly history: ParcelHistory;
+  readonly events: ParcelEvents;
+  readonly now: () => Date;
+}
+
+/** One event on a parcel held under its locks. */
+interface Held {
+  readonly tx: TenantScope;
+  readonly parcel: TrackedParcel;
+  readonly input: ParcelEventInput;
+}
+
+const rowOf = (
+  { parcel, input }: Held,
+  { status, at }: { status: TrackingStatus | null; at: Date },
+  note: string | null,
+): ParcelHistoryRow => ({
+  parcelId: parcel.id,
+  storeId: parcel.storeId,
+  codOrderId: parcel.codOrderId,
+  kind: note === null ? 'status' : 'note',
+  status,
+  rawStatus: input.rawStatus,
+  occurredAt: at,
+  source: input.source,
+  actorId: input.actorId ?? null,
+  note,
+  driverPhone: input.driverPhone ?? null,
+});
+
+const rawOf = ({ rawStatus }: ParcelEventInput) => (rawStatus === null ? {} : { rawStatus });
+const rawCopyOf = ({ rawStatus }: ParcelEventInput) => (rawStatus === null ? {} : { rawTrackingStatus: rawStatus });
+
+/**
+ * The one way a parcel changes stage (ADR 0016): carrier webhooks and polls, staff updates and validations all pass
+ * here. One transaction: the event's key, the parcel, its history, the order's copy and move, and the outbox event
+ * commit together or not at all.
+ */
+export class ApplyParcelEventService {
+  constructor(private readonly ports: ApplyParcelEventPorts) {}
+
+  async apply(scope: TenantScope, input: ParcelEventInput): Promise<ParcelEventOutcome> {
+    return this.ports.transactions.run(scope, async (tx) => {
+      const found = await this.ports.parcels.find(tx, input.parcelId);
+      if (found === null) return 'not-found';
+      await this.ports.orders.lock(tx, found);
+      const parcel = await this.ports.parcels.lock(tx, input.parcelId);
+      if (parcel?.state !== 'dispatched') return 'inactive';
+      if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return 'duplicate';
+      return this.judged({ tx, parcel, input });
+    });
+  }
+
+  private async judged(held: Held): Promise<ParcelEventOutcome> {
+    const { parcel, input } = held;
+    const { trackingStatus, lastEventAt, dispatchedAt } = parcel;
+    if (trackingStatus === null) return 'inactive';
+    if (input.onlyFrom !== undefined && input.onlyFrom !== trackingStatus) return 'unchanged';
+    const current = { status: trackingStatus, lastEventAt: lastEventAt ?? dispatchedAt ?? new Date(0) };
+    const verdict = judgeParcelEvent(current, input, this.ports.now());
+    const noted = await this.noteOf(held, verdict);
+    const outcome = await this.enact(held, verdict);
+    const moved = outcome === 'applied';
+    if (noted && !moved) return 'note-only';
+    return outcome;
+  }
+
+  /** A courier's note is kept whatever the event does to the stage. */
+  private async noteOf(held: Held, { at }: ParcelEventJudgement): Promise<boolean> {
+    const { tx, parcel, input } = held;
+    if (input.note === undefined) return false;
+    await this.ports.history.append(tx, rowOf(held, { status: input.status, at }, input.note));
+    await this.ports.orders.copy(tx, parcel.codOrderId, { hasCourierNotes: true });
+    return true;
+  }
+
+  private async enact(held: Held, verdict: ParcelEventJudgement): Promise<ParcelEventOutcome> {
+    const { tx, parcel, input } = held;
+    const { outcome, at } = verdict;
+    if (outcome === 'applied') await this.move(held, verdict);
+    if (outcome === 'unchanged') await this.ports.parcels.update(tx, parcel.id, { lastEventAt: at, ...rawOf(input) });
+    // An unmapped word never moves `lastEventAt`: an earlier-stamped real stage must still apply.
+    if (outcome === 'raw-only' && input.rawStatus !== null) {
+      await this.ports.parcels.update(tx, parcel.id, rawOf(input));
+      await this.ports.history.append(tx, rowOf(held, { status: null, at }, null));
+      await this.ports.orders.copy(tx, parcel.codOrderId, rawCopyOf(input));
+    }
+    return outcome;
+  }
+
+  private async move(held: Held, { status, at }: ParcelEventJudgement): Promise<void> {
+    const { tx, parcel, input } = held;
+    await this.ports.parcels.update(tx, parcel.id, { trackingStatus: status, lastEventAt: at, ...rawOf(input) });
+    await this.ports.history.append(tx, rowOf(held, { status, at }, null));
+    const copy: TrackedOrderCopy = { trackingStatus: status, trackingStatusSince: at, lateSince: null };
+    if (status === 'delivered') copy.deliveredAt = at;
+    if (status === 'returned') copy.returnedAt = at;
+    await this.ports.orders.copy(tx, parcel.codOrderId, { ...copy, ...rawCopyOf(input) });
+    if (status === 'delivered' || status === 'returned') {
+      await this.ports.orders.finish(tx, parcel, status, { source: input.source, actorId: input.actorId ?? null });
+    }
+    await this.ports.events.statusChanged(tx, {
+      orderId: parcel.orderId,
+      codOrderId: parcel.codOrderId,
+      storeId: parcel.storeId,
+      parcelId: parcel.id,
+      from: parcel.trackingStatus ?? status,
+      to: status,
+      at: at.toISOString(),
+      source: input.source,
+    });
+  }
+}

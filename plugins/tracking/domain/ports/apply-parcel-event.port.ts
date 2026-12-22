@@ -1,0 +1,102 @@
+import type {
+  ParcelEventSource,
+  ParcelState,
+  ParcelStatusChangedInput,
+  TenantScope,
+  TrackingStatus,
+} from '@cod/shared';
+import type { ParcelEventKind } from '../constants';
+
+/** One thing heard about a parcel, from a carrier, a member or the platform. */
+export interface ParcelEventInput {
+  readonly parcelId: string;
+  /** Stable per event, so hearing it twice applies it once. */
+  readonly eventKey: string;
+  readonly occurredAt: Date;
+  /** Null for a carrier word we do not map: kept as `rawStatus`, the parcel does not move. */
+  readonly status: TrackingStatus | null;
+  readonly rawStatus: string | null;
+  readonly source: ParcelEventSource;
+  /** Applies only to a parcel still at this stage. */
+  readonly onlyFrom?: TrackingStatus;
+  readonly actorId?: number | null;
+  readonly note?: string;
+  readonly driverPhone?: string;
+}
+
+/** The parcel as tracking reads and moves it. */
+export interface TrackedParcel {
+  readonly id: string;
+  readonly storeId: string;
+  readonly codOrderId: string;
+  readonly orderId: string;
+  readonly state: ParcelState;
+  readonly trackingStatus: TrackingStatus | null;
+  readonly fulfilmentId: string | null;
+  readonly dispatchedAt: Date | null;
+  readonly lastEventAt: Date | null;
+}
+
+export interface TrackedParcels {
+  find(scope: TenantScope, id: string): Promise<TrackedParcel | null>;
+  /** Locks the parcel's row; the order's row is locked first (`ORDER_LOCK_ORDER`). */
+  lock(scope: TenantScope, id: string): Promise<TrackedParcel | null>;
+  update(
+    scope: TenantScope,
+    id: string,
+    patch: { trackingStatus?: TrackingStatus; lastEventAt?: Date; rawStatus?: string },
+  ): Promise<void>;
+}
+
+/** A new history row. */
+export interface ParcelHistoryRow {
+  readonly parcelId: string;
+  readonly storeId: string;
+  readonly codOrderId: string;
+  readonly kind: ParcelEventKind;
+  readonly status: TrackingStatus | null;
+  readonly rawStatus: string | null;
+  readonly occurredAt: Date;
+  readonly source: ParcelEventSource;
+  readonly actorId: number | null;
+  readonly note: string | null;
+  readonly driverPhone: string | null;
+}
+
+export interface ParcelHistory {
+  /** Records the key; false when the parcel had it already. The caller holds the parcel's row lock. */
+  claim(scope: TenantScope, parcel: TrackedParcel, eventKey: string): Promise<boolean>;
+  append(scope: TenantScope, row: ParcelHistoryRow): Promise<void>;
+}
+
+/** The copies on the order's read model. */
+export interface TrackedOrderCopy {
+  trackingStatus?: TrackingStatus;
+  rawTrackingStatus?: string;
+  trackingStatusSince?: Date;
+  lateSince?: null;
+  deliveredAt?: Date;
+  returnedAt?: Date;
+  hasCourierNotes?: true;
+}
+
+export interface TrackedOrders {
+  /** Takes the order's row lock. */
+  lock(scope: TenantScope, parcel: TrackedParcel): Promise<void>;
+  copy(scope: TenantScope, codOrderId: string, copy: TrackedOrderCopy): Promise<void>;
+  /** Moves the order to Delivered or Returned; one that is no longer Shipped is left alone. */
+  finish(
+    scope: TenantScope,
+    parcel: TrackedParcel,
+    to: 'delivered' | 'returned',
+    by: { source: ParcelEventSource; actorId: number | null },
+  ): Promise<void>;
+}
+
+export interface ParcelEvents {
+  statusChanged(scope: TenantScope, payload: ParcelStatusChangedInput): Promise<void>;
+}
+
+export interface ScopedTransactions {
+  run<T>(scope: TenantScope, work: (tx: TenantScope) => Promise<T>): Promise<T>;
+}

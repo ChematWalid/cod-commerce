@@ -1,0 +1,44 @@
+import { ParcelRepository } from '@cod/plugin-carriers';
+import { RequestTenantScope, requestContextOf, TenantTransaction } from '@cod/plugin-tenancy';
+import type { Provider } from '@nestjs/common';
+import { ApplyParcelEventService } from '../application/apply-parcel-event.service';
+import type { ScopedTransactions } from '../domain/ports/apply-parcel-event.port';
+import { OutboxParcelEvents } from './parcel-events.outbox';
+import { ParcelHistoryRepository } from './parcel-history.repository';
+import { TrackedOrdersAdapter } from './tracked-orders.adapter';
+
+/** Tenancy's transaction, the tenant set in Postgres (ADR 0016 §6). */
+const scoped = (transactions: TenantTransaction): ScopedTransactions => ({
+  run: (scope, work) => {
+    const ctx = requestContextOf(scope);
+    if (ctx === undefined) throw new Error('A tracking scope carries no request context');
+    return transactions.run(ctx, scope, (tx) => work(new RequestTenantScope(tx, scope.businessId)));
+  },
+});
+
+/** The use case, wired to its adapters. */
+export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
+  ParcelHistoryRepository,
+  TrackedOrdersAdapter,
+  OutboxParcelEvents,
+  {
+    provide: ApplyParcelEventService,
+    // eslint-disable-next-line max-params -- Nest factory: one argument per collaborator
+    useFactory: (
+      transactions: TenantTransaction,
+      parcels: ParcelRepository,
+      orders: TrackedOrdersAdapter,
+      history: ParcelHistoryRepository,
+      events: OutboxParcelEvents,
+    ) =>
+      new ApplyParcelEventService({
+        transactions: scoped(transactions),
+        parcels,
+        orders,
+        history,
+        events,
+        now: () => new Date(),
+      }),
+    inject: [TenantTransaction, ParcelRepository, TrackedOrdersAdapter, ParcelHistoryRepository, OutboxParcelEvents],
+  },
+];

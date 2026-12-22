@@ -1,0 +1,37 @@
+import {
+  SNOWFLAKE_ID_GENERATOR,
+  type SnowflakeIdGeneratorPort,
+  type TenantRepository,
+  TenantRepositoryFactory,
+} from '@cod/plugin-tenancy';
+import type { TenantScope } from '@cod/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import type { ParcelHistory, ParcelHistoryRow, TrackedParcel } from '../domain/ports/apply-parcel-event.port';
+import { ParcelEventKeyEntity } from './parcel-event-key.entity';
+import { ParcelEventEntity } from './parcel-event.entity';
+
+/** A parcel's history and the keys already applied, through `TenantRepository` (ADR 0002). */
+@Injectable()
+export class ParcelHistoryRepository implements ParcelHistory {
+  private readonly events: TenantRepository<ParcelEventEntity>;
+  private readonly keys: TenantRepository<ParcelEventKeyEntity>;
+
+  constructor(
+    repositories: TenantRepositoryFactory,
+    @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
+  ) {
+    this.events = repositories.for(ParcelEventEntity);
+    this.keys = repositories.for(ParcelEventKeyEntity);
+  }
+
+  async claim(scope: TenantScope, { id, storeId }: TrackedParcel, eventKey: string): Promise<boolean> {
+    // Read then insert is safe: the parcel's row lock serialises its events.
+    if ((await this.keys.count(scope, { parcelId: id, eventKey })) > 0) return false;
+    await this.keys.insert(scope, { parcelId: id, eventKey, storeId, receivedAt: new Date() });
+    return true;
+  }
+
+  async append(scope: TenantScope, row: ParcelHistoryRow): Promise<void> {
+    await this.events.insert(scope, { ...row, id: this.ids.next(), recordedAt: new Date() });
+  }
+}

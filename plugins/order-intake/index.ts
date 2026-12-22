@@ -63,6 +63,7 @@ export {
 } from './infrastructure/cod-order-dispatch.reader';
 // Carriers' writes of an order's carrier and its dispatch copies (P5.S1, D5119).
 export { CodOrderCarrierWriter, type CodOrderDispatch } from './infrastructure/cod-order-carrier.writer';
+export { CodOrderTrackingWriter, type CodOrderTrackingCopy } from './infrastructure/cod-order-tracking.writer';
 export { type CodOrderCopy, type CodOrderCopyLine, CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
 export type { DashboardOrder, DashboardOrderLine } from './domain/dashboard-order';
 export { type DashboardOrderRefusal, DashboardOrderRefusedError } from './domain/errors';
