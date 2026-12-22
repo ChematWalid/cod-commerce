@@ -22,7 +22,10 @@ export class DispatchQueue implements DispatchQueuePort {
     return this.queues.add(DISPATCH_QUEUE, dispatchJobOf(businessId, parcelId));
   }
 
-  later(job: DispatchJob, delayMs: number): Promise<void> {
+  later({ businessId, parcelId }: DispatchJob, delayMs: number): Promise<void> {
+    // Counted from the clock: BullMQ keeps ended jobs, so an earlier chain's `-r1` would swallow this one.
+    const { jobId } = dispatchJobOf(businessId, parcelId);
+    const job = { jobId: `${jobId}-r${String(Date.now())}`, businessId, parcelId };
     return this.queues.requeueWithDelay(DISPATCH_QUEUE, job, delayMs);
   }
 }
