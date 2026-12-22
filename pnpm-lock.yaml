@@ -88,6 +88,9 @@ importers:
       '@cod/plugin-auth':
         specifier: workspace:*
         version: link:../../plugins/auth
+      '@cod/plugin-carrier-yalidine':
+        specifier: workspace:*
+        version: link:../../plugins/carrier-yalidine
       '@cod/plugin-carriers':
         specifier: workspace:*
         version: link:../../plugins/carriers

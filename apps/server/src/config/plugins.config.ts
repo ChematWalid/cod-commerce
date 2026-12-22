@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { AuthPlugin, type AuthOAuthOptions, type AuthPluginOptions, type SmtpOptions } from '@cod/plugin-auth';
+import { CarrierYalidinePlugin } from '@cod/plugin-carrier-yalidine';
 import { CarriersPlugin } from '@cod/plugin-carriers';
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
@@ -226,6 +227,8 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     // After order-ops: customers project the orders and bans of intake, order-ops and spam (P4.S7).
     CustomersPlugin,
     CarriersPlugin,
+    // After carriers, whose registry it adds its adapters to (P5.S4).
+    CarrierYalidinePlugin,
   ];
 }
 

@@ -26,6 +26,7 @@ import {
   type SweptCarrierRoute,
   UNKNOWN_ROWS,
 } from '../isolation/carriers-sweep';
+import { expectYalidineClosed } from '../isolation/experimental-carrier';
 import { type Caller, type Exchange, IsolationHttp, type MatrixRequest } from '../isolation/http';
 import { asOwner, type SeededCarriers, seedCarriers, shapeOf } from '../isolation/carriers-world';
 import type { IntakeWorldPorts } from '../isolation/intake-world';
@@ -285,6 +286,11 @@ describe('P5 isolation: carriers accounts, batches and parcels stay inside their
 
     if (swept.secondStoreMember === null) expect(answer.status, JSON.stringify(answer.body)).toBe(200);
     else expectRefusal(answer, swept.secondStoreMember);
+  });
+
+  it.each(LABELS)('business %s cannot connect a carrier whose flag is off', async (label) => {
+    const { owner } = world[label];
+    await expectYalidineClosed((method, call) => send(method, call, owner, ownChannel(world[label])));
   });
 
   it('has written nothing to either business, through any of the calls above', async () => {
