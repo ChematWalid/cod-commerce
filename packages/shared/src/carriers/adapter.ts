@@ -31,8 +31,11 @@ export interface ParcelInput {
   readonly collect: number;
   readonly note: string;
   readonly openingAllowed: boolean;
-  readonly items: readonly { readonly label: string; readonly quantity: number }[];
+  /** `variantId` is ours, for a carrier that keeps its own product ids. */
+  readonly items: readonly { readonly variantId: string; readonly label: string; readonly quantity: number }[];
   readonly weightGrams: number | null;
+  /** The delivered parcel this one is exchanged for, or null; set only for an adapter with `supportsExchange`. */
+  readonly exchangeOf: ParcelRef | null;
 }
 
 /** A parcel the carrier already has. */
@@ -115,6 +118,8 @@ export interface CarrierCapabilities {
 /**
  * One carrier system (D5101). Every call takes an `AbortSignal` the adapter must pass to its HTTP client. Errors are
  * the typed `Carrier*Error`s, and no error, detail or log may carry a credential or a request payload.
+ *
+ * Several sessions build adapters at once, so extend this contract by optional methods and fields only.
  */
 export interface CarrierAdapter {
   /** The catalogue key, unique across adapters. */
