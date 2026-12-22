@@ -17,6 +17,15 @@ export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
 /** How long a price sync waits for the carrier's whole price list. */
 export const PRICE_SYNC_TIMEOUT_MS = 30_000;
 
+/** The only port a carrier is called on (D5122). */
+export const CARRIER_PORT = 443;
+/** How long one connection to a carrier may take, DNS and TLS included; the call's own time limit covers the rest. */
+export const CARRIER_CONNECT_TIMEOUT_MS = 5_000;
+/** The largest request body: a full dispatch batch is a few hundred KiB of JSON. */
+export const CARRIER_REQUEST_MAX_BYTES = 1_024 * 1_024;
+/** The largest answer read: a batch's label PDF is the biggest one. */
+export const CARRIER_RESPONSE_MAX_BYTES = 10 * 1_024 * 1_024;
+
 /** The route that chooses one order's carrier; its body is `orderCarrierUpdateSchema`. */
 export const ORDER_CARRIER_ROUTE = '/orders/:id/carrier';
 
