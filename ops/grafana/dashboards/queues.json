@@ -38,10 +38,7 @@
   "uid": "cod-queues",
   "title": "Queues",
   "description": "Depth and age per worker pool and per queue (BullMQ job name, ADR 0013/0015), the failed sets (DLQ) and the scheduler heartbeats. Per-queue counts are an oldest-first sample of 200 jobs per state (D3519); pool totals are exact.",
-  "tags": [
-    "cod",
-    "ops"
-  ],
+  "tags": ["cod", "ops"],
   "timezone": "utc",
   "editable": true,
   "graphTooltip": 1,
