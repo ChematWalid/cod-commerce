@@ -14,7 +14,7 @@ export class TrackingIndexes1798000000001 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DROP INDEX CONCURRENTLY IF EXISTS "cod_order_tracking_number"`);
-    await queryRunner.query(`DROP INDEX CONCURRENTLY IF EXISTS "cod_order_tracking_list"`);
+    await queryRunner.query(`DROP INDEX IF EXISTS "cod_order_tracking_number"`);
+    await queryRunner.query(`DROP INDEX IF EXISTS "cod_order_tracking_list"`);
   }
 }
