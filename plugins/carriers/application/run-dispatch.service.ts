@@ -118,7 +118,8 @@ export class RunDispatchService {
     const nextAttemptAt = new Date(this.ports.now().getTime() + DISPATCH_RETRY_HOLD_MS);
     const why = error instanceof Error ? error.name : 'unknown';
     try {
-      await this.ports.parcels.updateHeld(scope, parcel.id, lease, { claimedUntil: null, nextAttemptAt });
+      const waiting = { claimedUntil: null, nextAttemptAt };
+      if (!(await this.ports.parcels.updateHeld(scope, parcel.id, lease, waiting))) return;
       this.ports.signals.putOff({ ...signalOf(scope, parcel), why });
     } catch {
       // The database is away: the lease runs out by itself and the reconciler goes on; the first error is the one to throw.
