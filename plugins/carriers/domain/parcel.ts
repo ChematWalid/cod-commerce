@@ -29,6 +29,11 @@ export interface ParcelRecord {
   readonly createdAt: Date;
   readonly stateAt: Date;
   readonly dispatchedAt: Date | null;
+  /** The newest applied event's time; null before the first, when `dispatchedAt` stands for it. */
+  readonly lastEventAt: Date | null;
+  /** The carrier's own word for the stage. */
+  readonly rawStatus: string | null;
+  readonly undispatchedAt: Date | null;
 }
 
 /** Whether the parcel is at the carrier, or may soon be: an order has one such parcel at most (D5109). */

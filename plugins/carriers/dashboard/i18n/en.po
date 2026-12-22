@@ -424,6 +424,10 @@ msgid "carriers.shipment-state-failed"
 msgstr "Failed"
 
 #. js-lingui-explicit-id
+msgid "carriers.shipment-state-undispatched"
+msgstr "Sending undone"
+
+#. js-lingui-explicit-id
 msgid "carriers.shipment-reason"
 msgstr "Why it failed"
 

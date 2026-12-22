@@ -41,7 +41,7 @@ const emptyResult = {
 
 describe('carrier vocabularies', () => {
   it('keeps parcel states and tracking statuses apart (D5108)', () => {
-    expect(PARCEL_STATES).toEqual(['dispatching', 'dispatched', 'failed']);
+    expect(PARCEL_STATES).toEqual(['dispatching', 'dispatched', 'failed', 'undispatched']);
     expect(TRACKING_STATUSES).toEqual([
       'awaiting-validation',
       'to-desk',

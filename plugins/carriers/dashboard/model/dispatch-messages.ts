@@ -39,4 +39,5 @@ export const STATE_MESSAGE_IDS: Readonly<Record<ParcelState, string>> = {
   dispatching: 'carriers.shipment-state-dispatching',
   dispatched: 'carriers.shipment-state-dispatched',
   failed: 'carriers.shipment-state-failed',
+  undispatched: 'carriers.shipment-state-undispatched',
 };
