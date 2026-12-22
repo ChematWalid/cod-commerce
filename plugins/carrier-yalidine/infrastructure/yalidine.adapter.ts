@@ -1,0 +1,204 @@
+import {
+  type CarrierAccountView,
+  type CarrierAdapter,
+  CarrierAuthError,
+  type CarrierCall,
+  type CarrierCapabilities,
+  CarrierRateLimitedError,
+  DomainError,
+  type ParcelInput,
+  type ParcelOutcome,
+  type ParcelRef,
+  type ParcelRejection,
+} from '@cod/shared';
+import { z } from 'zod';
+import { type CarrierParcelRow, deleteAnswer, parcelList } from '../domain/answers';
+import { LATE_CREATE_SECONDS, REJECTION_DETAILS as D } from '../domain/constants';
+import { createAnswer, verdictOf } from '../domain/create-answer';
+import { YALIDINE_FORM } from '../domain/form';
+import { payloadOf, type YalidineParcel } from '../domain/parcel-payload';
+import type { CreateGate } from '../domain/ports/create-gate.port';
+import type { Operation } from '../domain/ports/signals.port';
+import { isCancelled } from '../domain/statuses';
+import type { Destinations } from './destinations';
+import type { YalidineApi } from './yalidine-api';
+
+/** What {@link YalidineAdapter} works with. */
+export interface YalidineAdapterOptions {
+  readonly system: string;
+  readonly api: YalidineApi;
+  readonly destinations: Destinations;
+  readonly gate: CreateGate;
+  /** The most the carrier collects for one parcel, whole DZD. */
+  readonly maxCollect: number;
+}
+
+type Rejected = Extract<ParcelOutcome, { kind: 'rejected' }>;
+type Prepared = { readonly ok: true; readonly payload: YalidineParcel } | { readonly ok: false; readonly no: Rejected };
+
+const rejected = (
+  reference: string,
+  detail: string | null,
+  reason: ParcelRejection['reason'] = 'carrierRejected',
+): Rejected => ({ kind: 'rejected', reference, reason, detail });
+
+const accepted = (reference: string, trackingNumber: string): ParcelOutcome => ({
+  kind: 'accepted',
+  reference,
+  trackingNumber,
+  carrierParcelId: null,
+  awaitingValidation: false,
+});
+
+/** The errors that say the carrier did nothing and stop the whole call: they are for the account, not one parcel. */
+const isAboutAccount = (error: unknown): boolean =>
+  error instanceof CarrierAuthError || error instanceof CarrierRateLimitedError;
+
+/**
+ * The adapter of one company on the Yalidine platform (P5.S4), built from third-party descriptions of its API
+ * (API-SOURCE.md). Whatever is not surely a no is left open, so no unclear answer makes a second parcel.
+ */
+export class YalidineAdapter implements CarrierAdapter {
+  readonly system: string;
+  readonly experimental = true;
+  readonly form = YALIDINE_FORM;
+  readonly capabilities: CarrierCapabilities = {
+    usesNetwork: true,
+    idempotentReference: false,
+    validation: false,
+    ownLabel: false,
+    manualStatus: false,
+    undispatch: true,
+    webhook: false,
+    polling: false,
+    prices: false,
+    supportsExchange: false,
+    lateCreateSeconds: LATE_CREATE_SECONDS,
+  };
+
+  constructor(private readonly options: YalidineAdapterOptions) {
+    this.system = options.system;
+  }
+
+  /** One small authenticated read; its rows do not matter. */
+  async validateCredentials(account: CarrierAccountView, call: CarrierCall): Promise<void> {
+    const schema = z.object({ data: z.array(z.unknown()) });
+    await this.options.api.ask(
+      account,
+      { method: 'GET', path: 'wilayas/?page_size=1', schema, operation: 'check' },
+      call,
+    );
+  }
+
+  async createParcels(
+    account: CarrierAccountView,
+    parcels: readonly ParcelInput[],
+    call: CarrierCall,
+  ): Promise<readonly ParcelOutcome[]> {
+    const outcomes: ParcelOutcome[] = [];
+    const payloads: YalidineParcel[] = [];
+    // One at a time: they share the carrier's lists, which the first one fetches.
+    for (const parcel of parcels) {
+      const prepared = await this.prepare(account, parcel, call);
+      if (prepared.ok) payloads.push(prepared.payload);
+      else outcomes.push(prepared.no);
+    }
+    if (payloads.length === 0) return outcomes;
+    const answer = await this.options.api.ask(
+      account,
+      { method: 'POST', path: 'parcels/', body: payloads, schema: createAnswer, operation: 'create' },
+      call,
+    );
+    for (const { order_id: reference } of payloads) {
+      const outcome = await this.outcomeOf(account, { answer, reference }, call);
+      if (outcome !== null) outcomes.push(outcome);
+    }
+    return outcomes;
+  }
+
+  /** A cancelled parcel answers `rejected`: the carrier will not carry it, so its reference is free again. */
+  async findParcel(account: CarrierAccountView, reference: string, call: CarrierCall): Promise<ParcelOutcome | null> {
+    const { api } = this.options;
+    const path = `parcels/?order_id=${encodeURIComponent(reference)}`;
+    const { data, total_data: total } = await api.ask(
+      account,
+      { method: 'GET', path, schema: parcelList, operation: 'find' },
+      call,
+    );
+    const [row, ...others] = data;
+    if (row === undefined && total === 0) return null;
+    if (row?.order_id !== reference || others.length > 0) throw api.unreadable('find');
+    return isCancelled(row.last_status) ? rejected(reference, D.cancelled) : accepted(reference, row.tracking);
+  }
+
+  async cancel(account: CarrierAccountView, { trackingNumber }: ParcelRef, call: CarrierCall): Promise<boolean> {
+    const path = `parcels/${encodeURIComponent(trackingNumber)}`;
+    const answer = await this.options.api.ask(
+      account,
+      { method: 'DELETE', path, schema: deleteAnswer, operation: 'cancel' },
+      call,
+    );
+    if (answer.some(({ tracking, deleted }) => tracking === trackingNumber && deleted)) return true;
+    // "Not deleted" is also what an earlier cancel gets, so the parcel itself has the last word.
+    return isCancelled((await this.parcelAt(account, { path, trackingNumber }, call)).last_status);
+  }
+
+  private async parcelAt(
+    account: CarrierAccountView,
+    { path, trackingNumber }: { path: string; trackingNumber: string },
+    call: CarrierCall,
+  ): Promise<CarrierParcelRow> {
+    const { api } = this.options;
+    const { data } = await api.ask(account, { method: 'GET', path, schema: parcelList, operation: 'cancel' }, call);
+    const row = data.find(({ tracking }) => tracking === trackingNumber);
+    if (row === undefined) throw api.unreadable('cancel');
+    return row;
+  }
+
+  /** What to send for one parcel, or why nothing is sent. Nothing is out yet, so even a failed lookup is a sure no. */
+  private async prepare(account: CarrierAccountView, parcel: ParcelInput, call: CarrierCall): Promise<Prepared> {
+    const { gate, maxCollect, destinations } = this.options;
+    const { reference, collect, storeId } = parcel;
+    if (!(await gate.isOpen(storeId))) return { ok: false, no: rejected(reference, D.notOpen) };
+    if (collect > maxCollect) return { ok: false, no: rejected(reference, D.overMaximum) };
+    try {
+      const from = await destinations.departureOf(account, call);
+      if (from === null) return { ok: false, no: rejected(reference, D.departureUnknown) };
+      const to = await destinations.resolve(account, parcel, call);
+      if (!to.ok) return { ok: false, no: rejected(reference, null, to.reason) };
+      return { ok: true, payload: payloadOf(parcel, { ...to, from: from.name }) };
+    } catch (error: unknown) {
+      if (isAboutAccount(error)) throw error;
+      this.reportFault(error, 'places');
+      return { ok: false, no: rejected(reference, D.placesUnreadable) };
+    }
+  }
+
+  /** The outcome of one parcel that was sent, or null when only a later lookup can tell. */
+  private async outcomeOf(
+    account: CarrierAccountView,
+    { answer, reference }: { answer: z.output<typeof createAnswer>; reference: string },
+    call: CarrierCall,
+  ): Promise<ParcelOutcome | null> {
+    const verdict = verdictOf(answer, reference);
+    if (verdict.kind === 'accepted') return accepted(reference, verdict.trackingNumber);
+    if (verdict.kind === 'unclear') {
+      this.options.api.unreadable('create');
+      return null;
+    }
+    try {
+      // A refusal may mean "this order_id exists": then the parcel is there, and refusing it would make a second.
+      const found = await this.findParcel(account, reference, call);
+      return found ?? (verdict.namesParcel ? null : rejected(reference, D.refused));
+    } catch (error: unknown) {
+      // The create is out, so no error of the lookup may say that nothing was made.
+      this.reportFault(error, 'find');
+      return null;
+    }
+  }
+
+  /** The typed errors were reported where they were made; anything else, such as our own database, is told here. */
+  private reportFault(error: unknown, operation: Operation): void {
+    if (!(error instanceof DomainError)) this.options.api.unreadable(operation);
+  }
+}
