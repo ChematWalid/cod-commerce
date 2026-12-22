@@ -11,12 +11,17 @@ export {
   DeliveryDefaultsConvergeService,
 } from './application/delivery-defaults-converge.service';
 export { type DeliveryDefaultsConvergeFailure, DeliveryDefaultsConvergeFailedError } from './domain/errors';
-export { asOperationContext } from './domain/ports/operation-context';
+export { asOperationContext, type OperationContext } from './domain/ports/operation-context';
 
 // The store's delivery quote (D3125): the storefront checkout (P3.S3) and the order form (P4.S3) inject it by class.
 export { ShippingQuoteService } from './application/shipping-quote.service';
 export type { ShippingQuoteItem, ShippingQuoteRequest } from './domain/quote-request';
 export type { StoreScope as DeliveryStoreScope } from './domain/store-scope';
+
+// The carriers plugin registers the one port a carrier's prices come through (D5116).
+export { CARRIER_PRICE_SYNC_REGISTRAR } from './application/tokens';
+export type { CarrierPriceSyncRegistrar } from './application/carrier-price-sync.registry';
+export type { CarrierPriceSyncPort } from './domain/ports/carrier-price-sync.port';
 
 // The dashboard's route paths and test ids, for the browser spec and the evidence script (framework-free).
 export {
