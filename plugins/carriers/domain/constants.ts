@@ -56,6 +56,7 @@ export const CARRIERS_METRICS = {
   accountsChanged: 'carrier_accounts_changed_total',
   dispatchDuration: 'dispatch_duration_seconds',
   callDuration: 'carrier_call_duration_seconds',
+  parcelActions: 'parcel_actions_total',
 } as const;
 
 /** The spans on the paths that wait on a carrier. */

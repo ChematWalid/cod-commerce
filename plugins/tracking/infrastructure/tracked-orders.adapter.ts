@@ -4,10 +4,11 @@ import type { ParcelEventSource, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import type { TrackedOrderCopy, TrackedOrders, TrackedParcel } from '../domain/ports/apply-parcel-event.port';
+import type { UndispatchedOrders } from '../domain/ports/parcel-actions.port';
 
 /** {@link TrackedOrders}: order-ops moves the order, order-intake writes its read model. */
 @Injectable()
-export class TrackedOrdersAdapter implements TrackedOrders {
+export class TrackedOrdersAdapter implements TrackedOrders, UndispatchedOrders {
   constructor(
     @Inject(ORDER_DISPATCH) private readonly orders: OrderDispatchPort,
     private readonly rows: CodOrderTrackingWriter,
@@ -19,6 +20,17 @@ export class TrackedOrdersAdapter implements TrackedOrders {
 
   copy(scope: TenantScope, codOrderId: string, copy: TrackedOrderCopy): Promise<void> {
     return this.rows.apply(scope, codOrderId, copy);
+  }
+
+  async undispatch(scope: TenantScope, parcel: TrackedParcel, requestedById: string | null): Promise<void> {
+    const { codOrderId, storeId, fulfilmentId } = parcel;
+    if (fulfilmentId !== null) {
+      // eslint-disable-next-line cod-ids/no-numeric-id -- Vendure core id: an int4 column value, exact as a number
+      const actorId = requestedById === null ? null : Number(requestedById);
+      const actor = { actorKind: 'staff', actorId } as const;
+      await this.orders.undispatch(scope, { codOrderId, storeId, fulfilmentId, actor });
+    }
+    await this.rows.clear(scope, codOrderId);
   }
 
   async finish(

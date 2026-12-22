@@ -22,6 +22,7 @@ interface Instruments {
   readonly attempts: Counter;
   readonly preflightFailures: Counter;
   readonly accountsChanged: Counter;
+  readonly parcelActions: Counter;
   readonly dispatchDuration: Histogram;
   readonly callDuration: Histogram;
 }
@@ -34,6 +35,7 @@ function instrumentsOn(meter: Meter): Instruments {
     attempts: counter(M.attempts, 'Parcels settled, by carrier system, result and reason'),
     preflightFailures: counter(M.preflightFailures, 'Orders refused before any parcel, by reason'),
     accountsChanged: counter(M.accountsChanged, 'Carrier accounts changed, by action and system'),
+    parcelActions: counter(M.parcelActions, 'Parcel requests ended, by kind, outcome and reason'),
     dispatchDuration: seconds(M.dispatchDuration, 'Dispatch asked to parcel settled', DISPATCH_DURATION_BUCKETS_S),
     callDuration: seconds(M.callDuration, 'One carrier call, by system and result', CALL_DURATION_BUCKETS_S),
   };
@@ -101,6 +103,9 @@ export class OtelCarrierSignals
   }
 
   actionEnded(action: Parameters<ParcelActionSignals['actionEnded']>[0]): void {
+    this.record((on) => {
+      on.parcelActions.add(1, { kind: action.kind, outcome: action.status, reason: action.code ?? 'none' });
+    });
     const ended = line('parcel_action.ended', action);
     if (action.status === 'failed') Logger.warn(ended, LOG_CONTEXT);
     else Logger.info(ended, LOG_CONTEXT);

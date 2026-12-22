@@ -6,6 +6,7 @@ import {
   type TrackingStatus,
 } from '@cod/shared';
 import type {
+  OpenParcelActions,
   ParcelEventInput,
   ParcelEvents,
   ParcelHistory,
@@ -21,6 +22,7 @@ import type {
 export interface ApplyParcelEventPorts {
   readonly transactions: ScopedTransactions;
   readonly parcels: TrackedParcels;
+  readonly actions: OpenParcelActions;
   readonly orders: TrackedOrders;
   readonly history: ParcelHistory;
   readonly events: ParcelEvents;
@@ -72,6 +74,8 @@ export class ApplyParcelEventService {
       // The dispatch worker has not committed yet: the key stays unclaimed, so the caller's retry applies it.
       if (parcel?.state === 'dispatching') return 'busy';
       if (parcel?.state !== 'dispatched') return 'inactive';
+      // A member waits for the carrier's answer to what was asked before; what the carrier reports always counts (D5215).
+      if (input.source === 'staff' && (await this.ports.actions.hasOpenChange(tx, parcel.id))) return 'busy';
       if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return 'duplicate';
       return this.judged({ tx, parcel, input });
     });

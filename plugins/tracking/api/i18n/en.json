@@ -4,6 +4,12 @@
     "tracking-parcel-not-found": "Shipment not found.",
     "tracking-not-manual-carrier": "This carrier reports the parcel's status itself.",
     "tracking-parcel-finished": "This shipment is already delivered or returned.",
-    "tracking-parcel-busy": "This shipment is still being sent to the carrier. Try again shortly."
+    "tracking-parcel-busy": "The carrier is still working on this shipment. Try again shortly.",
+    "tracking-batch-not-found": "Request not found.",
+    "tracking-action-not-supported": "This carrier does not offer this.",
+    "tracking-stage-not-eligible": "The shipment has moved too far for this.",
+    "tracking-carrier-refused-cancel": "The carrier refused to cancel the shipment.",
+    "tracking-validation-refused": "The carrier did not validate the shipment.",
+    "tracking-settle-failed": "The carrier's answer could not be recorded. Check the shipment with the carrier."
   }
 }

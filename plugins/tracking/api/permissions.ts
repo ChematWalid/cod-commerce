@@ -5,4 +5,6 @@ export const TRACKING_PERMISSIONS = {
   view: 'tracking.view',
   update: 'tracking.update',
   deliver: 'orders.mark-delivered',
+  dispatch: 'orders.dispatch',
+  orders: 'orders.view',
 } as const satisfies Record<string, PermissionKey>;

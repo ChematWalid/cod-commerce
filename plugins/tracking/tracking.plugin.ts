@@ -6,11 +6,13 @@ import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { ParcelActionsController } from './api/parcel-actions.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { TrackingTranslations } from './api/tracking-translations';
 import { TrackingController } from './api/tracking.controller';
 import { ApplyParcelEventService } from './application/apply-parcel-event.service';
 import { APPLY_PARCEL_EVENT_PROVIDERS } from './infrastructure/apply-parcel-event.providers';
+import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { TRACKING_LIST_PROVIDERS } from './infrastructure/tracking-list.providers';
 import { ParcelEventsBootstrap } from './infrastructure/parcel-events-bootstrap';
 import { TRACKING_ENTITIES } from './infrastructure/tracking-entities';
@@ -27,13 +29,19 @@ import { TRACKING_ENTITIES } from './infrastructure/tracking-entities';
     CarriersPlugin,
   ],
   entities: TRACKING_ENTITIES,
-  providers: [ParcelEventsBootstrap, TrackingTranslations, ...APPLY_PARCEL_EVENT_PROVIDERS, ...TRACKING_LIST_PROVIDERS],
-  controllers: [TrackingController],
+  providers: [
+    ParcelEventsBootstrap,
+    TrackingTranslations,
+    ...APPLY_PARCEL_EVENT_PROVIDERS,
+    ...TRACKING_LIST_PROVIDERS,
+    ...PARCEL_ACTION_PROVIDERS,
+  ],
+  controllers: [TrackingController, ParcelActionsController],
   exports: [ApplyParcelEventService],
   compatibility: '^3.8.0',
 })
 export class TrackingPlugin implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RestI18nMiddleware).forRoutes(TrackingController);
+    consumer.apply(RestI18nMiddleware).forRoutes(TrackingController, ParcelActionsController);
   }
 }

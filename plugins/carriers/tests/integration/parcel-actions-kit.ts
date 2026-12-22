@@ -12,7 +12,6 @@ import {
 import { type BusinessFixture, carrierMockServer, type CarrierMockServer, carrierTestCall } from '@cod/testing';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import { RunParcelActionService } from '../../application/run-parcel-action.service';
 import type { ParcelActionJob } from '../../domain/ports/parcel-action.port';
 import {
   type ParcelActionAnswer,
@@ -23,6 +22,7 @@ import {
 } from '../../index';
 import { TenantScopedTransactions } from '../../infrastructure/tenant-scoped-transactions';
 import { type dispatchKit, fakes } from './dispatch-kit';
+import { parcelActionRunner } from './parcel-action-runner';
 import { insertParcel } from './parcel-seed';
 
 const HTTP = { ok: 200, unauthorized: 401, tooMany: 429, serverError: 500 } as const;
@@ -55,6 +55,7 @@ export function parcelActionsKit(suite: IntakeSuite, kit: ReturnType<typeof disp
   /** What the next settles throw. */
   const settleFaults: Error[] = [];
   const settled: (ParcelActionAnswer<ParcelActionKind> & { readonly kind: ParcelActionKind })[] = [];
+  const { actionsOf, actionOf, run, expire } = parcelActionRunner(suite, kit);
   const app = () => suite.app;
   const a = () => suite.fixtures.a;
 
@@ -123,21 +124,6 @@ export function parcelActionsKit(suite: IntakeSuite, kit: ReturnType<typeof disp
   const heldJobs = () =>
     (kit.jobs as unknown as (ParcelActionJob & { readonly delayMs?: number })[]).filter((job) => 'groupId' in job);
 
-  const actionsOf = (parcelId: string) =>
-    kit.api().sql('SELECT * FROM parcel_action WHERE "parcelId" = $1 ORDER BY id', [parcelId]);
-  const actionOf = async (parcelId: string): Promise<Record<string, unknown>> =>
-    (await actionsOf(parcelId)).at(-1) ?? {};
-
-  /** One run of the job of the parcel's newest action. */
-  const run = async (parcelId: string, business: BusinessFixture = a()): Promise<void> => {
-    const { groupId, kind } = (await actionOf(parcelId)) as { groupId: string; kind: ParcelActionKind };
-    const { businessId } = business;
-    const job = { jobId: `pac-${groupId}`, businessId, groupId, kind };
-    await app()
-      .get(RunParcelActionService)
-      .run(await kit.api().scopeOf(business), job);
-  };
-
   /** An open cancel of a new parcel at a new account. */
   const aCancel = async () => {
     const accountId = await kit.account('finds');
@@ -145,15 +131,6 @@ export function parcelActionsKit(suite: IntakeSuite, kit: ReturnType<typeof disp
     const { batchId } = await start('undispatch', [parcel.id]);
     return { accountId, parcel, batchId: batchId ?? '' };
   };
-
-  /** An hour goes by: leases run out and the reconciler looks at the parcel's actions. */
-  const expire = (parcelId: string) =>
-    kit.api().sql(
-      `UPDATE parcel_action SET "claimedUntil" = "claimedUntil" - interval '1 hour',
-           "nextAttemptAt" = "nextAttemptAt" - interval '1 hour', "createdAt" = "createdAt" - interval '1 hour'
-         WHERE "parcelId" = $1`,
-      [parcelId],
-    );
 
   return {
     server: () => server,

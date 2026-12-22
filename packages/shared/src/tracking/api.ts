@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { CARRIER_LIMITS } from '../carriers/limits';
+import type { ParcelActionStatus } from '../carriers/parcel-actions';
 import { idSchema } from '../ids/id-schema';
 import { TRACKING_STATUSES } from '../statuses/tracking-statuses';
 import type { TrackingStatus } from '../statuses/tracking-statuses';
@@ -11,6 +13,10 @@ export const TRACKING_ROUTES = {
   parcel: '/orders/tracking/:id',
   deliver: '/orders/deliver/:id',
   return: '/orders/return/:id',
+  undispatch: '/orders/undispatch',
+  validate: '/orders/validate',
+  refresh: '/orders/tracking/refresh',
+  actions: '/orders/tracking/actions/:batchId',
 } as const;
 
 /** What the payment filter offers; only delivered orders have a payment to follow (D5209). */
@@ -49,9 +55,43 @@ export const TRACKING_ERROR_CODES = {
   NOT_MANUAL_CARRIER: 'tracking.not-manual-carrier',
   /** Delivered or returned: nothing moves it again (409). */
   PARCEL_FINISHED: 'tracking.parcel-finished',
-  /** The dispatch has not finished yet (409); ask again. */
+  /** The dispatch, or another request to the carrier, has not finished yet (409); ask again. */
   PARCEL_BUSY: 'tracking.parcel-busy',
+  /** Another member's batch, another business's and an unknown one alike (404). */
+  BATCH_NOT_FOUND: 'tracking.batch-not-found',
 } as const;
+
+/** Why one order of a parcel request ended otherwise than `done`; {@link TRACKING_ERROR_CODES} apply too. */
+export const TRACKING_ACTION_CODES = {
+  /** This carrier cannot do it. */
+  NOT_SUPPORTED: 'tracking.action-not-supported',
+  /** The parcel is past the stages it can be done at. */
+  STAGE_NOT_ELIGIBLE: 'tracking.stage-not-eligible',
+  CARRIER_REFUSED_CANCEL: 'tracking.carrier-refused-cancel',
+  VALIDATION_REFUSED: 'tracking.validation-refused',
+} as const;
+
+/** The body of the undispatch, validate and refresh requests: the orders' public ids. */
+export const parcelActionBodySchema = z.strictObject({
+  ids: z
+    .array(idSchema)
+    .min(1)
+    .max(CARRIER_LIMITS.dispatchOrders)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'duplicate ids' }),
+});
+
+/** Where one order's request stands; `code` says why it is `refused` or `failed`. */
+export interface ParcelActionResult {
+  readonly id: string;
+  readonly status: ParcelActionStatus;
+  readonly code?: string;
+}
+
+/** What a request answers, and its poll. `batchId` is null when no carrier has to be waited for. */
+export interface ParcelActionBatch {
+  readonly batchId: string | null;
+  readonly results: readonly ParcelActionResult[];
+}
 
 /** One tab's count, capped like the order tabs. */
 export interface TrackingViewCount {

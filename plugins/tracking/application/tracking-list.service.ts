@@ -13,10 +13,9 @@ import {
   type TrackingViewCount,
 } from '@cod/shared';
 import { TrackingRefusalError } from '../domain/errors';
+import { stageAllows } from '../domain/parcel-action-rules';
 import { historyOf, notesOf } from '../domain/history';
 import type { TrackedOrder, TrackedSearch, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
-
-const UNDISPATCHABLE = new Set(['awaiting-validation', 'to-desk', 'in-desk']);
 
 function searchOf(orders: OrderListQuery, query: TrackingListQuery): TrackedSearch {
   const viewed = query.view === undefined ? null : TRACKING_VIEW_STATUSES[query.view];
@@ -43,8 +42,8 @@ function offers({ row, capabilities }: TrackedOrder, grants: TrackingGrants) {
   return {
     canUpdateStatus: manual && grants.update,
     canDeliver: manual && grants.deliver,
-    canUndispatch: grants.dispatch && capabilities.undispatch && UNDISPATCHABLE.has(status ?? ''),
-    canValidate: grants.dispatch && capabilities.validation && status === 'awaiting-validation',
+    canUndispatch: grants.dispatch && capabilities.undispatch && stageAllows('undispatch', status),
+    canValidate: grants.dispatch && capabilities.validation && stageAllows('validate', status),
   };
 }
 

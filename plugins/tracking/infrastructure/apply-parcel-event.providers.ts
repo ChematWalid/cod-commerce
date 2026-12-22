@@ -1,4 +1,4 @@
-import { ParcelRepository } from '@cod/plugin-carriers';
+import { ParcelActions, ParcelRepository } from '@cod/plugin-carriers';
 import { RequestTenantScope, requestContextOf, TenantTransaction } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { ApplyParcelEventService } from '../application/apply-parcel-event.service';
@@ -27,6 +27,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
     useFactory: (
       transactions: TenantTransaction,
       parcels: ParcelRepository,
+      actions: ParcelActions,
       orders: TrackedOrdersAdapter,
       history: ParcelHistoryRepository,
       events: OutboxParcelEvents,
@@ -34,11 +35,22 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       new ApplyParcelEventService({
         transactions: scoped(transactions),
         parcels,
+        actions: {
+          hasOpenChange: async (scope, parcelId) =>
+            (await actions.openFor(scope, [parcelId])).some(({ kind }) => kind !== 'refresh'),
+        },
         orders,
         history,
         events,
         now: () => new Date(),
       }),
-    inject: [TenantTransaction, ParcelRepository, TrackedOrdersAdapter, ParcelHistoryRepository, OutboxParcelEvents],
+    inject: [
+      TenantTransaction,
+      ParcelRepository,
+      ParcelActions,
+      TrackedOrdersAdapter,
+      ParcelHistoryRepository,
+      OutboxParcelEvents,
+    ],
   },
 ];

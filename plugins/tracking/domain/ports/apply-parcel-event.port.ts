@@ -48,6 +48,12 @@ export interface TrackedParcels {
   ): Promise<void>;
 }
 
+/** What members have asked of the parcel's carrier. */
+export interface OpenParcelActions {
+  /** Whether an undispatch or a validation of the parcel is still open; a refresh changes nothing by itself. */
+  hasOpenChange(scope: TenantScope, parcelId: string): Promise<boolean>;
+}
+
 /** A new history row. */
 export interface ParcelHistoryRow {
   readonly parcelId: string;
