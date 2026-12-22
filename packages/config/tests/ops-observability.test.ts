@@ -55,12 +55,9 @@ const metricsDump = read('docs/evidence/P3.S5a/otel/metrics-dump.md');
 const PLATFORM_METRICS = 'plugins/platform-metrics';
 
 /** Gauges created after the P3.S5a dump was recorded; the dump is evidence and is not rewritten. */
-const ADDED_AFTER_DUMP = new Set([
-  'intake_spool_dead_letter_length',
-  'dispatch_oldest_dispatching_seconds',
-  'outbox_parked',
-  'outbox_failed',
-]);
+const ADDED_AFTER_DUMP = new Set(
+  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds outbox_parked outbox_failed'.split(' '),
+);
 
 /**
  * The gauges `plugins/platform-metrics` creates: each `METRIC_NAMES` entry and the unit its exporter declares for it.
