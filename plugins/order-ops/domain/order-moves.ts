@@ -50,6 +50,8 @@ export function statusTopicsOf(from: CodOrderState, to: CodOrderState, firstConf
   const topics: OutboxTopic[] = ['order.status_changed'];
   if (to === 'Confirmed' && firstConfirm) topics.push('order.confirmed');
   if (to === 'Cancelled') topics.push('order.canceled');
+  if (to === 'Delivered') topics.push('order.delivered');
+  if (to === 'Returned') topics.push('order.returned');
   if (to === 'Scheduled') topics.push('order.scheduled');
   if (from === 'Cancelled' && to === 'Pending') topics.push('order.restored');
   return topics;

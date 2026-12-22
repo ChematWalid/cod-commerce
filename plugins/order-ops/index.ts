@@ -25,6 +25,9 @@ export {
   type OpenedOrder,
   ORDER_DISPATCH,
   type OrderDispatchPort,
+  type ParcelActor,
+  type ParcelMove,
+  type ParcelMoveResult,
 } from './application/dispatch/order-dispatch.port';
 export type { OrderTimelineEntry, OrderTimelineWriter } from './domain/ports/order-event-store.port';
 export type { PreConfirmResult } from './domain/pre-confirm';

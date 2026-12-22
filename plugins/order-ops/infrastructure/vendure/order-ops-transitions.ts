@@ -106,7 +106,8 @@ export class OrderOpsTransitions {
    */
   private async fulfilmentHolds(from: OrderState, to: OrderState, ctx: RequestContext, order: Order): Promise<boolean> {
     const cancels = to === 'Cancelled' && isCodOrderState(from) && heldLinesOf(order).length > 0;
-    if (!cancels && !(from === 'Confirmed' && to === 'Pending')) return false;
+    const unconfirms = from === 'Confirmed' && to === 'Pending';
+    if (!cancels && !unconfirms && !(from === 'Shipped' && to === 'Confirmed')) return false;
     const fulfilments = await this.orders.getOrderFulfillments(ctx, order);
     return fulfilments.some((fulfilment) => fulfilment.state !== 'Cancelled');
   }

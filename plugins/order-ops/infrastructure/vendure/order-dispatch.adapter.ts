@@ -9,6 +9,7 @@ import {
   manualFulfillmentHandler,
   Order,
   OrderService,
+  PaymentService,
   type RequestContext,
   TransactionalConnection,
 } from '@vendure/core';
@@ -17,6 +18,8 @@ import type {
   DispatchOrder,
   OpenedOrder,
   OrderDispatchPort,
+  ParcelMove,
+  ParcelMoveResult,
 } from '../../application/dispatch/order-dispatch.port';
 import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
@@ -63,6 +66,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     private readonly fulfilments: FulfillmentService,
     private readonly saleable: SaleableStockCheck,
     private readonly connection: TransactionalConnection,
+    private readonly payments: PaymentService,
   ) {}
 
   async lock(scope: TenantScope, order: DispatchOrder): Promise<void> {
@@ -102,6 +106,85 @@ export class VendureOrderDispatch implements OrderDispatchPort {
       orderRows: () => this.lockOrder(target),
       stock: () => this.releaseFor(target, order.fulfilmentId),
     });
+  }
+
+  async deliver(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
+    return this.fromShipped(scope, move, async (target) => {
+      const fulfilment = await this.fulfilmentOf(target, move.fulfilmentId);
+      // One an admin already delivered is all but the order's own state.
+      await (fulfilment.state === 'Shipped'
+        ? this.moveFulfilment(target, move.fulfilmentId, 'Delivered')
+        : this.moveOrder(target, 'Delivered'));
+      await this.closePayments(target, 'settle');
+    });
+  }
+
+  async takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
+    return this.fromShipped(scope, move, async (target) => {
+      await this.moveOrder(target, 'Returned');
+      await this.closePayments(target, 'cancel');
+    });
+  }
+
+  async undispatch(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
+    const target = await this.targetOf(scope, move);
+    let result: ParcelMoveResult = 'left';
+    await inOrderLockOrder({
+      orderRows: () => this.lockOrder(target),
+      stock: async () => {
+        const held = await this.orderOf(target);
+        if (held.state !== 'Shipped' && held.state !== 'Confirmed') return;
+        await this.saleable.lockStockOf(target.onStore, held);
+        await withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
+          const { state } = await this.fulfilmentOf(target, move.fulfilmentId);
+          if (state !== 'Cancelled') await this.moveFulfilment(target, move.fulfilmentId, 'Cancelled');
+          if (held.state === 'Shipped') await this.moveOrder(target, 'Confirmed');
+        });
+        result = 'moved';
+      },
+    });
+    return result;
+  }
+
+  /** Runs `act` as the move's actor when the order is Shipped, under its row lock. */
+  private async fromShipped(
+    scope: TenantScope,
+    move: ParcelMove,
+    act: (target: DispatchTarget) => Promise<void>,
+  ): Promise<ParcelMoveResult> {
+    const target = await this.targetOf(scope, move);
+    await this.lockOrder(target);
+    if ((await this.orderOf(target)).state !== 'Shipped') return 'left';
+    await withOrderOpsAction({ orderId: target.orderId, ...move.actor }, () => act(target));
+    return 'moved';
+  }
+
+  private async moveFulfilment(
+    { onStore, orderId }: DispatchTarget,
+    fulfilmentId: string,
+    to: 'Delivered' | 'Cancelled',
+  ): Promise<void> {
+    const result = await this.orders.transitionFulfillmentToState(onStore, fulfilmentId, to);
+    if (isGraphQlErrorResult(result)) throw refusedBy(`move to ${to}`, orderId, result);
+  }
+
+  private async moveOrder(
+    { onStore, orderId }: DispatchTarget,
+    to: 'Delivered' | 'Returned' | 'Confirmed',
+  ): Promise<void> {
+    const result = await this.orders.transitionToState(onStore, orderId, to);
+    if (isGraphQlErrorResult(result)) throw new Error(`Vendure refused to move order ${orderId} to ${to}`);
+  }
+
+  /** The cash on delivery is collected, or never will be (ADR 0009 §4). */
+  private async closePayments({ onStore, orderId }: DispatchTarget, how: 'settle' | 'cancel'): Promise<void> {
+    for (const payment of await this.orders.getOrderPayments(onStore, orderId)) {
+      if (payment.state !== 'Authorized') continue;
+      const result = await (how === 'settle'
+        ? this.payments.settlePayment(onStore, payment.id)
+        : this.payments.cancelPayment(onStore, payment.id));
+      if (isGraphQlErrorResult(result)) throw new Error(`Vendure refused to ${how} the payment of order ${orderId}`);
+    }
   }
 
   private async openFor(target: DispatchTarget, held: Order): Promise<DispatchOpening> {

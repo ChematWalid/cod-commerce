@@ -15,6 +15,7 @@ import {
   type DispatchOrder,
   ORDER_DISPATCH,
   type OrderDispatchPort,
+  type ParcelMove,
 } from '../../application/dispatch/order-dispatch.port';
 import { allocatedUnitsOf } from '../../infrastructure/vendure/vendure-order-rows';
 import type { orderEditKit } from './order-edit-kit';
@@ -75,6 +76,13 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
     order: DispatchOrder & { readonly fulfilmentId: string },
   ): Promise<void> => inTransaction(business, (scope) => port().release(scope, order));
 
+  const deliver = (business: BusinessFixture, move: ParcelMove) =>
+    inTransaction(business, (scope) => port().deliver(scope, move));
+  const takeBack = (business: BusinessFixture, move: ParcelMove) =>
+    inTransaction(business, (scope) => port().takeBack(scope, move));
+  const undispatch = (business: BusinessFixture, move: ParcelMove) =>
+    inTransaction(business, (scope) => port().undispatch(scope, move));
+
   /** What carriers read of `order` to dispatch it. */
   const buyerFactsOf = (business: BusinessFixture, order: DispatchOrder): Promise<readonly CodOrderForDispatch[]> =>
     inTransaction(business, (scope) =>
@@ -124,6 +132,9 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
     opened,
     ship,
     release,
+    deliver,
+    takeBack,
+    undispatch,
     confirmed,
     fulfilmentsOf,
     movementsOf,

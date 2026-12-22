@@ -142,6 +142,7 @@ async function dispatchRun(step: 'open' | 'release'): Promise<OrderLock[]> {
     { getFulfillmentLines: () => Promise.resolve([]) } as never,
     { lockStockOf: take('stock') } as never,
     { getRepository: () => ({ createQueryBuilder: () => query }) } as never,
+    {} as never,
   );
   const order = { codOrderId: '1001', storeId: '1', fulfilmentId: '5' };
   await dispatch[step](A, order);
