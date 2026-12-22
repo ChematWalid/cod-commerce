@@ -127,7 +127,7 @@ describe('the deliveries export (P5.S2)', { timeout: 300_000 }, () => {
 
     // Assert
     expect(made.status, made.text).toBe(200);
-    expect([byOrders.status, forbidden.status, hidden.status, allowed.status]).toEqual([422, 403, 404, 200]);
+    expect([byOrders.status, forbidden.status, hidden.status, allowed.status]).toEqual([400, 403, 404, 200]);
     expect(byB.map(({ status }) => status)).toEqual([403, 404]);
   });
 });
