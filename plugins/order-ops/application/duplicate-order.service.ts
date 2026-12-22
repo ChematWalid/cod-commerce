@@ -27,13 +27,13 @@ export interface DuplicateOrderPorts {
 }
 
 /**
- * The duplicate form's starting point: the order's buyer and cart, no delivery agent (`null` until P5 adds agents),
- * the total it was placed at and the total the same cart costs today.
+ * The duplicate form's starting point: the order's buyer and cart, its carrier account as stored (it may have been
+ * deleted since, which carriers reads as none, M14), the total it was placed at and the total the same cart costs today.
  */
 export interface DuplicatePrefill {
   readonly client: DashboardOrderClient;
   readonly items: readonly DuplicateItem[];
-  readonly deliveryAgentId: null;
+  readonly deliveryAgentId: string | null;
   readonly original: { readonly total: number };
   readonly calculated: OrderTotals;
   readonly copiedFrom: string | null;
@@ -62,7 +62,7 @@ export class DuplicateOrderService {
     return {
       client: copy.client,
       items,
-      deliveryAgentId: null,
+      deliveryAgentId: order.carrierAccountId,
       original: { total: copy.total },
       calculated,
       copiedFrom: copy.orderNumber,
@@ -71,7 +71,8 @@ export class DuplicateOrderService {
 
   /**
    * Places the copy in the source order's store, once per idempotency `key` (D4300): a replay answers the order the
-   * key placed and writes nothing.
+   * key placed and writes nothing. The copy takes the source's carrier, or the store's default when it has none; the
+   * request names none, since nothing here can check that an account is the business's.
    */
   async duplicate(
     caller: ActionCaller,
@@ -91,7 +92,12 @@ export class DuplicateOrderService {
 
   private async place(caller: ActionCaller, source: ActionOrder, request: DuplicateOrderRequest): Promise<PlacedOrder> {
     const lines = request.orderItems.map(({ variantId, quantity }) => ({ variantId, quantity }));
-    const placed = await this.ports.placer.place(caller.scope, source.storeId, { client: request.orderClient, lines });
+    const { carrierAccountId } = source;
+    const placed = await this.ports.placer.place(caller.scope, source.storeId, {
+      client: request.orderClient,
+      lines,
+      ...(carrierAccountId === null ? {} : { carrierAccountId }),
+    });
     await this.ports.activity.recordOrder(caller.scope, {
       action: ACTIVITY_ACTIONS.ORDER_CREATED,
       summary: `Order duplicated from ${source.orderNumber ?? source.id}`,

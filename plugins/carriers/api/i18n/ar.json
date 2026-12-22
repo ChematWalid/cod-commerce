@@ -1,0 +1,16 @@
+{
+  "error": {
+    "carriers-invalid-input": "بعض البيانات غير صالحة.",
+    "carriers-fields-invalid": "راجع حقول الربط المحددة.",
+    "carriers-system-unavailable": "شركة التوصيل هذه غير متاحة بعد.",
+    "carriers-assignee-not-eligible": "اختر عضوًا نشطًا من فريقك.",
+    "carriers-auth-failed": "رفضت شركة التوصيل بيانات الدخول. تحقق منها وحاول مجددًا.",
+    "carriers-account-not-found": "حساب شركة التوصيل غير موجود.",
+    "carriers-account-busy": "توجد طلبات قيد الإرسال بهذا الحساب. انتظر انتهاءها ثم حاول مجددًا.",
+    "carriers-account-changed": "تغيّر هذا الحساب في الأثناء. أعد التحميل وحاول مجددًا.",
+    "carriers-order-not-found": "الطلب غير موجود.",
+    "carriers-order-not-confirmed": "أكّد الطلب قبل اختيار شركة التوصيل.",
+    "carriers-order-has-parcel": "هذا الطلب لدى شركة توصيل بالفعل، لذلك لا يمكن تغييرها.",
+    "carriers-batch-not-found": "لم يتم العثور على عملية الإرسال هذه."
+  }
+}

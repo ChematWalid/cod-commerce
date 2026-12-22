@@ -37,6 +37,7 @@ export class PlatformGaugesService {
       this.guarded('intake spool dead-letter', async () => [
         reading(METRIC_NAMES.intakeSpoolDeadLetterLength, await this.sources.spool.deadLetterLength()),
       ]),
+      this.guarded('dispatch backlog', () => this.dispatchReadings()),
     ]);
     return parts.flat();
   }
@@ -57,6 +58,12 @@ export class PlatformGaugesService {
     if (summary.oldest === null) return [pending, reading(METRIC_NAMES.outboxOldestAge, 0)];
     const age = ageSeconds(this.sources.now(), summary.oldest.getTime());
     return [pending, reading(METRIC_NAMES.outboxOldestAge, age)];
+  }
+
+  private async dispatchReadings(): Promise<GaugeReading[]> {
+    const oldest = await this.sources.dispatch.oldestDispatchingAt();
+    const age = oldest === null ? 0 : ageSeconds(this.sources.now(), oldest.getTime());
+    return [reading(METRIC_NAMES.dispatchOldestAge, age)];
   }
 
   /** A task that never succeeded is left without a value: an alert on a missing series catches it. */

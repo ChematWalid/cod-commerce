@@ -58,6 +58,7 @@ export interface AssignmentDto {
 }
 
 export interface OrderDetailDto {
+  readonly carrierAccountId: string | null;
   readonly id: string;
   readonly storeId: string;
   readonly orderNumber: string | null;

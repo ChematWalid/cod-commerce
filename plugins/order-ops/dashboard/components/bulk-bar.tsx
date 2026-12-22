@@ -8,47 +8,19 @@ interface BulkBarProps {
   readonly count: number;
   /** Whether the caller may hand orders over (`orders.edit` and `orders.view-all`); without it Assign is absent. */
   readonly canAssign: boolean;
+  /** Whether the caller holds `orders.dispatch`; without it Dispatch is absent. */
+  readonly canDispatch: boolean;
+  readonly onDispatch: () => void;
   readonly onChangeStatus: () => void;
   readonly onAssign: () => void;
   readonly onClear: () => void;
 }
 
-interface UnavailableProps {
-  readonly labelId: string;
-  readonly reasonId: string;
-  readonly testId: string;
-}
-
 /**
- * A button that is not available yet. It is `aria-disabled`, not `disabled`, so it stays in the tab order and a
- * screen reader finds it with its reason, which is also written out for everyone (D4211).
+ * What an agent can do with the ticked orders. The count is announced as it changes.
  */
-function UnavailableAction({ labelId, reasonId, testId }: UnavailableProps): ReactNode {
-  const { i18n } = useLingui();
-  return (
-    <div className="grid gap-1">
-      <Button
-        variant="outline"
-        size="sm"
-        aria-disabled="true"
-        aria-describedby={`${testId}-reason`}
-        data-testid={testId}
-        className="opacity-60"
-      >
-        {i18n._(labelId)}
-      </Button>
-      <span id={`${testId}-reason`} className="text-muted-foreground max-w-48 text-xs">
-        {i18n._(reasonId)}
-      </span>
-    </div>
-  );
-}
-
-/**
- * What an agent can do with the ticked orders. The count is announced as it changes. Dispatch (P5.S1) is shown with
- * the reason it cannot be used yet, so nobody looks for it in vain.
- */
-export function BulkBar({ count, canAssign, onChangeStatus, onAssign, onClear }: BulkBarProps): ReactNode {
+export function BulkBar(props: BulkBarProps): ReactNode {
+  const { count, canAssign, canDispatch, onChangeStatus, onAssign, onDispatch, onClear } = props;
   const { i18n } = useLingui();
   const fits = fitsBulk(count);
   return (
@@ -71,11 +43,11 @@ export function BulkBar({ count, canAssign, onChangeStatus, onAssign, onClear }:
           {i18n._('order-ops.bulk-assign')}
         </Button>
       )}
-      <UnavailableAction
-        labelId="order-ops.bulk-dispatch"
-        reasonId="order-ops.bulk-dispatch-reason"
-        testId={BULK_DISPATCH_TEST_ID}
-      />
+      {canDispatch && (
+        <Button size="sm" variant="outline" data-testid={BULK_DISPATCH_TEST_ID} disabled={!fits} onClick={onDispatch}>
+          {i18n._('order-ops.bulk-dispatch')}
+        </Button>
+      )}
       <Button variant="ghost" size="sm" onClick={onClear}>
         {i18n._('order-ops.bulk-clear')}
       </Button>

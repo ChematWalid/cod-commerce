@@ -3,7 +3,7 @@ import { LOCKOUT_MEMORY_SECONDS, MS_PER_SECOND } from '../domain/constants';
 import type { LockoutStatus, RateLimitDecision } from '../domain/decision';
 import { NOT_LOCKED } from '../domain/decision';
 import { nextLockoutSeconds } from '../domain/lockout';
-import { RATE_LIMIT_POLICIES, type RateLimitPolicyName } from '../domain/policies';
+import { RATE_LIMIT_POLICIES, type RateLimitPolicy, type RateLimitPolicyName } from '../domain/policies';
 import { type BucketState, idleExpiryMs, returnToken, takeToken } from '../domain/token-bucket';
 
 /** Most buckets and lockouts kept in memory; above it, the least recently used go first. */
@@ -41,11 +41,13 @@ export class InProcessBucket {
 
   /** Takes one token from the bucket of `key` under `policy`. */
   consume(policy: RateLimitPolicyName, key: string): RateLimitDecision {
-    const nowMs = this.now();
-    const definition = RATE_LIMIT_POLICIES[policy];
-    const bucketKey = `${policy}:${key}`;
-    const { decision, state } = takeToken(this.buckets.get(bucketKey), definition, nowMs);
-    this.buckets.set(bucketKey, state, { ttl: idleExpiryMs(definition) });
+    return this.consumeRule(RATE_LIMIT_POLICIES[policy], `${policy}:${key}`);
+  }
+
+  /** Takes one token from the bucket `key`, which `rule` sizes. */
+  consumeRule(rule: RateLimitPolicy, key: string): RateLimitDecision {
+    const { decision, state } = takeToken(this.buckets.get(key), rule, this.now());
+    this.buckets.set(key, state, { ttl: idleExpiryMs(rule) });
     return decision;
   }
 

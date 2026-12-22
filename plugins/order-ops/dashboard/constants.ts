@@ -10,12 +10,15 @@ export const CONFIRM_KEY: PermissionKey = 'orders.confirm';
 export const CANCEL_KEY: PermissionKey = 'orders.cancel';
 export const SCHEDULE_KEY: PermissionKey = 'orders.schedule';
 export const EDIT_KEY: PermissionKey = 'orders.edit';
+export const DISPATCH_KEY: PermissionKey = 'orders.dispatch';
 /** Exporting needs every order of the store, not only the caller's own (D4203, D4209). */
 export const VIEW_ALL_KEY: PermissionKey = 'orders.view-all';
 
 /** Reading the settings needs `orders.view`, changing them `store.settings.edit` (D4113); the server checks both. */
 export const EDIT_SETTINGS_KEY: PermissionKey = 'store.settings.edit';
 
+/** The prefix every order-ops read shares. */
+export const ORDER_OPS_QUERY_KEY = ['order-ops'] as const;
 /** Query key prefixes; each adds the store the request goes through (`StoreScope`). */
 export const CUSTOM_STATUSES_QUERY_KEY = ['order-ops', 'custom-statuses'] as const;
 export const CANCEL_REASONS_QUERY_KEY = ['order-ops', 'cancel-reasons'] as const;

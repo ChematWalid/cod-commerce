@@ -57,6 +57,7 @@ describe('a merchant order (D4110)', () => {
       receivedAt: new Date('2026-12-04T10:00:00Z'),
       productIds: {},
       productNames: [],
+      carrierAccountId: null,
     });
 
     // Assert

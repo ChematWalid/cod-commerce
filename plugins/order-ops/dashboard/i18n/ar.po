@@ -692,10 +692,6 @@ msgid "order-ops.detail-dispatch"
 msgstr "إرسال"
 
 #. js-lingui-explicit-id
-msgid "order-ops.detail-dispatch-hint"
-msgstr "متاح بعد ربط شركات التوصيل."
-
-#. js-lingui-explicit-id
 msgid "order-ops.detail-edit"
 msgstr "تعديل الطلب"
 
@@ -1988,10 +1984,6 @@ msgid "order-ops.bulk-dispatch"
 msgstr "إرسال للشحن"
 
 #. js-lingui-explicit-id
-msgid "order-ops.bulk-dispatch-reason"
-msgstr "يتطلب شركة توصيل مربوطة."
-
-#. js-lingui-explicit-id
 msgid "order-ops.bulk-clear"
 msgstr "إلغاء التحديد"
 
@@ -2298,3 +2290,7 @@ msgstr "إساءة عبر الهاتف"
 #. js-lingui-explicit-id
 msgid "order-ops.ban-reason-other"
 msgstr "سبب آخر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-shipment-title"
+msgstr "الشحنة"

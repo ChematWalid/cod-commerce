@@ -1,17 +1,10 @@
 import { skipToken } from '@tanstack/react-query';
 import { LS_KEY_SELECTED_CHANNEL_TOKEN } from '@vendure/dashboard';
+import type { StoreScope } from '../model/types';
 import { fetchForStore, retriesStoreSwitch } from './store-fetch';
 import { placeholderWithinStore } from './store-placeholder';
 
-/**
- * The store a query answers for: its id goes in the key, its channel token is what the answer must be fetched with.
- * A store switch refetches the mounted queries with the new token while they are still keyed by the old store, so an
- * answer fetched with another token is dropped ({@link fetchForStore}) instead of cached under this store.
- */
-export interface StoreScope {
-  readonly storeId: string;
-  readonly channelToken: string;
-}
+export type { StoreScope };
 
 /** The channel token requests are sent with, or null when the browser's storage cannot be read or holds none. */
 export function readRequestToken(): string | null {

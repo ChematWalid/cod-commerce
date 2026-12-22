@@ -15,8 +15,15 @@ export type BreakerState = 'closed' | 'open' | 'half-open';
  * Throws `CircuitOpenError` while open.
  */
 export abstract class CircuitBreaker {
-  /** Runs `work` unless the breaker of `key` is open; a rejection of `work` counts as a failure and is rethrown. */
-  abstract withCircuitBreaker<T>(key: BreakerKey, work: () => Promise<T>): Promise<T>;
+  /**
+   * Runs `work` unless the breaker of `key` is open; a rejection of `work` counts as a failure and is rethrown. One that
+   * `isNeutral` says nothing about the provider: it counts neither way, and a probe leaves its place to the next caller.
+   */
+  abstract withCircuitBreaker<T>(
+    key: BreakerKey,
+    work: () => Promise<T>,
+    isNeutral?: (error: unknown) => boolean,
+  ): Promise<T>;
 
   /** The state of the breaker of `key` now. */
   abstract stateOf(key: BreakerKey): Promise<BreakerState>;

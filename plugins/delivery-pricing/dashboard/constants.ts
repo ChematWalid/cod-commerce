@@ -33,7 +33,7 @@ export const EMPTY_VALUE = '—';
 /** `data-testid`s the browser spec and the evidence script look for. */
 export const DELIVERY_PAGE_TEST_ID = 'delivery-page';
 export const DELIVERY_TABS_TEST_ID = 'delivery-tabs';
-export const CARRIERS_PLACEHOLDER_TEST_ID = 'delivery-carriers-placeholder';
+export const CARRIERS_TAB_TEST_ID = 'delivery-carriers-tab';
 export const PRICING_LIST_TEST_ID = 'delivery-pricing-list';
 export const PRICING_ROW_TEST_ID = 'delivery-pricing-row';
 export const PRICING_EMPTY_TEST_ID = 'delivery-pricing-empty';

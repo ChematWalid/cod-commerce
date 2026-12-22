@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RATE_LIMIT_POLICIES } from '../../domain/policies';
+import { RATE_LIMIT_POLICIES, type RateLimitPolicy } from '../../domain/policies';
 import type { RateLimiter } from '../../domain/rate-limiter';
 import type { ManualClock } from './manual-clock';
 
@@ -120,6 +120,37 @@ export function describeLimiterContract(name: string, create: () => LimiterHarne
       // Assert
       expect(otherPolicy.allowed).toBe(true);
       expect(otherKey.allowed).toBe(true);
+    });
+  });
+
+  describe(`${name}: rules from data`, () => {
+    const RULE: RateLimitPolicy = { capacity: 2, windowSeconds: 1, outage: 'open' };
+
+    it('limits a key by the rule it is given', async () => {
+      // Arrange
+      const { limiter, clock, uniqueKey } = create();
+      const key = uniqueKey();
+
+      // Act
+      const decisions = [];
+      for (let i = 0; i <= RULE.capacity; i += 1) decisions.push(await limiter.consumeRule(RULE, key));
+      clock.advanceSeconds(RULE.windowSeconds);
+
+      // Assert
+      expect(decisions.map(({ allowed }) => allowed)).toEqual([true, true, false]);
+      expect((await limiter.consumeRule(RULE, key)).allowed).toBe(true);
+    });
+
+    it('is what a named policy goes through', async () => {
+      // Arrange
+      const { limiter, uniqueKey } = create();
+      const key = uniqueKey();
+
+      // Act: the policy's bucket, drained through its rule
+      for (let i = 0; i < LOGIN_PAIR.capacity; i += 1) await limiter.consumeRule(LOGIN_PAIR, `login-pair:${key}`);
+
+      // Assert
+      expect((await limiter.consume('login-pair', key)).allowed).toBe(false);
     });
   });
 

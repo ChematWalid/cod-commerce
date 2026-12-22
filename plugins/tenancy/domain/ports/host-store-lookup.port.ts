@@ -13,6 +13,8 @@ export interface HostStoreRow {
   readonly subdomain: string;
   readonly showAddressField: boolean;
   readonly soldOutBehavior: SoldOutBehavior;
+  /** Internal like the channel: the carrier account new orders start with. */
+  readonly defaultCarrierId: string | null;
 }
 
 /** Finds the stores that serve buyers. A store that is archived, or of a suspended business, is not found. */

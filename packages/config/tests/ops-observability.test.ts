@@ -45,6 +45,7 @@ const DASHBOARD_FILES = [
   'data-tier.json',
   'order-ops.json',
   'platform.json',
+  'delivery.json',
 ] as const;
 const rules = (parse(read('ops/alerts/rules.yml')) as RuleFile).groups.flatMap((group) => group.rules);
 const dashboards = DASHBOARD_FILES.map((file) => JSON.parse(read(`${DASHBOARD_DIR}/${file}`)) as Dashboard);
@@ -54,7 +55,7 @@ const metricsDump = read('docs/evidence/P3.S5a/otel/metrics-dump.md');
 const PLATFORM_METRICS = 'plugins/platform-metrics';
 
 /** Gauges created after the P3.S5a dump was recorded; the dump is evidence and is not rewritten. */
-const ADDED_AFTER_DUMP = new Set(['intake_spool_dead_letter_length']);
+const ADDED_AFTER_DUMP = new Set(['intake_spool_dead_letter_length', 'dispatch_oldest_dispatching_seconds']);
 
 /**
  * The gauges `plugins/platform-metrics` creates: each `METRIC_NAMES` entry and the unit its exporter declares for it.
@@ -92,7 +93,7 @@ describe('the platform gauges read from plugins/platform-metrics', () => {
     const gauges = platformGauges();
 
     // Assert
-    expect(gauges.length).toBe(8);
+    expect(gauges.length).toBe(9);
     for (const gauge of gauges.filter(({ name }) => !ADDED_AFTER_DUMP.has(name))) {
       expect(metricsDump, gauge.name).toContain(`-> Name: ${gauge.name}\n-> Unit: ${gauge.unit}\n`);
     }
@@ -151,6 +152,8 @@ describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
     'WorkerAbsent',
     'OrderExportFailures',
     'OrderListSlow',
+    'DispatchFailureRatioHigh',
+    'DispatchStuck',
   ])('has the %s alert', (name) => {
     // Assert
     expect(rules.map((rule) => rule.alert)).toContain(name);
@@ -253,7 +256,9 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
   });
 
   it.each([
+    ['order-db-conflict', 'packages/shared/src/orders/lock-conflict.ts'],
     ['spam', 'plugins/spam/domain/constants.ts'],
+    ['distribution', 'plugins/distribution/domain/constants.ts'],
     ['customers', 'plugins/customers/domain/constants.ts'],
     ['platform-webhooks', 'plugins/platform-webhooks/domain/constants.ts'],
     ['platform-outbox', 'plugins/platform-outbox/domain/constants.ts'],
@@ -261,6 +266,7 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     ['rate-limit', 'plugins/rate-limit/domain/constants.ts'],
     ['tenancy', 'plugins/tenancy/domain/constants.ts'],
     ['rbac', 'plugins/rbac/domain/constants.ts'],
+    ['carriers', 'plugins/carriers/domain/constants.ts'],
   ] as const)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
     const constants = read(file);
@@ -269,16 +275,6 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     // Assert
     expect(named.length).toBeGreaterThan(0);
     for (const metric of named) {
-      expect(constants, metric.name).toContain(`'${metric.name}'`);
-    }
-  });
-
-  it('names only distribution metrics the plugin really creates', () => {
-    // Arrange
-    const constants = read('plugins/distribution/domain/constants.ts');
-
-    // Assert
-    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'distribution')) {
       expect(constants, metric.name).toContain(`'${metric.name}'`);
     }
   });

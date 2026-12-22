@@ -16,6 +16,7 @@ const row: HostStoreRow = {
   subdomain: 'demo',
   showAddressField: false,
   soldOutBehavior: 'hide',
+  defaultCarrierId: null,
 };
 
 const resolution: StoreResolution = {

@@ -4,8 +4,8 @@ import { assertValidName } from '../domain/name';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { Store, StoreActor, StorePatch } from '../domain/store';
 import { assertAssetInChannels } from './asset-rules';
-import { requireActiveStore } from './store-access';
-import { assertReferencesOwned } from './store-reference.registry';
+import { requireActiveStore, requireStore } from './store-access';
+import { assertReferencesOwned, withoutUnchangedReferences } from './store-reference.registry';
 import type { StoreAdminPorts } from './store-admin-ports';
 
 function assertValidPatch({ name, language }: StorePatch): void {
@@ -45,10 +45,11 @@ export class UpdateStoreService {
     if (patch.language !== undefined && patch.language !== store.language) {
       await this.ports.channels.updateChannelLanguage(ctx, store.channelId, patch.language);
     }
-    const write = { ...patch, updatedAt: this.ports.clock() };
+    const write = { ...withoutUnchangedReferences(store, patch), updatedAt: this.ports.clock() };
     await this.ports.stores.update(ctx, actor.businessId, id, write);
     await this.ports.lifecycle.storeChanged?.(ctx, { businessId: actor.businessId, storeId: id, change: 'settings' });
-    return { ...store, ...write };
+    // Read again, not merged: a reference deleted since the first read was cleared on the row meanwhile.
+    return requireStore(this.ports.stores, ctx, actor, id);
   }
 
   private async assertLogoAllowed(ctx: OperationContext, store: Store, { logoAssetId }: StorePatch): Promise<void> {

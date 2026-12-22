@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { Logger } from '@vendure/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { quoteHashOf } from '../../domain/intake-request';
 import { ValkeyReplayGuard } from '../../infrastructure/valkey-replay-guard';
@@ -12,8 +13,9 @@ import {
   sql,
   submit,
 } from './order-intake-http-kit';
-import { drainBucket, holdsOf, refillBucket } from './intake-holds-kit';
-import { aVariant } from './order-mechanics-kit';
+import { conflictLinesOf, deadlockedOnce } from './deadlock-kit';
+import { drainBucket, holdsOf, placedEventsOf, refillBucket } from './intake-holds-kit';
+import { aStockLocation, aTrackedVariant, aVariant } from './order-mechanics-kit';
 
 // CI only (one local integration file per task, ADR 0018): the D3405 races on a real Postgres.
 const suite = intakeSuite(975, 'test-order-intake-concurrency');
@@ -152,5 +154,50 @@ describe('concurrent intakes (D3405, D3409)', () => {
     // Assert
     const numbers = answers.map((answer) => numberOf(accepted(answer).track)).sort((x, y) => x - y);
     expect(numbers).toEqual(Array.from({ length: BRIEF_SUBMITS }, (_, index) => before + index + 1));
+  });
+});
+
+describe('a checkout Postgres aborts on a deadlock (#607, D5118)', () => {
+  it('places exactly one order, with one number and one order.placed event', async () => {
+    // Arrange
+    const [business, store] = [suite.fixtures.a, suite.fixtures.a.stores[1]];
+    await aStockLocation(suite.app, store);
+    const stock = { listPrice: LIST_PRICE, stockOnHand: 10 };
+    const variantId = await aTrackedVariant(suite.app, store, 'Contested caftan', stock);
+    await aFirstOrderOffer(suite.app, business, store, variantId);
+    const [offer] = await sql<{ id: string }>(
+      suite.app,
+      'SELECT id::text AS id FROM offers_offer WHERE "storeId" = $1',
+      [store.id],
+    );
+    const { draft } = await aQuotedDraft(suite.app, business, store, { variantId, phone: '0555999222' });
+    const before = {
+      last: await businessLast(business.businessId),
+      events: await placedEventsOf(suite.app, business.businessId),
+    };
+    const warn = vi.spyOn(Logger, 'warn');
+
+    // Act
+    const answer = await deadlockedOnce(suite.app, { offerId: offer?.id ?? '', variantId }, () =>
+      submit(suite.app, store.id, draft),
+    );
+
+    // Assert
+    expect(answer.status).toBe(201);
+    expect(numberOf(accepted(answer).track)).toBe(before.last + 1);
+    expect(await codOrdersWhere(suite.app, '"quoteHash"', quoteHashOf(draft.quoteToken))).toBe(1);
+    expect(await businessLast(business.businessId)).toBe(before.last + 1);
+    expect(await placedEventsOf(suite.app, business.businessId)).toBe(before.events + 1);
+    expect(
+      await sql(
+        suite.app,
+        'SELECT "stockAllocated" AS n FROM stock_level WHERE "productVariantId" = $1 AND "stockAllocated" > 0',
+        [variantId],
+      ),
+    ).toEqual([{ n: 1 }]);
+    expect(conflictLinesOf(warn)).toEqual([
+      { event: 'order_db_conflict', flow: 'checkout', outcome: 'retried', code: '40P01' },
+    ]);
+    warn.mockRestore();
   });
 });

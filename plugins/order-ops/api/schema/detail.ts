@@ -131,6 +131,8 @@ export const detailAdminApiSchema = gql`
     standing: CodOrderDetailStanding
     assigneeId: String
     assignment: CodOrderDetailAssignment!
+    "The carrier account chosen for the order; it may no longer exist."
+    carrierAccountId: String
     source: CodOrderDetailSource!
     customFields: CodOrderDetailCustomFields!
     people: [CodOrderDetailPerson!]!

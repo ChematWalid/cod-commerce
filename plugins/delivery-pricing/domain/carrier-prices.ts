@@ -1,16 +1,7 @@
-import { isWilayaCode, MAX_DELIVERY_PRICE, type WilayaCode } from '@cod/shared';
+import { type CarrierRate, isWilayaCode, MAX_DELIVERY_PRICE } from '@cod/shared';
 import type { CommuneRateRow, WilayaRateRow } from './fee-group';
 
-/**
- * One price a carrier bills (D3107, D3125): a wilaya's (`codeOns` null) or one commune's of that wilaya, since
- * Yalidine bills per commune. Whole DZD.
- */
-export interface CarrierRate {
-  readonly provinceCode: WilayaCode;
-  readonly codeOns: number | null;
-  readonly home: number;
-  readonly desk: number;
-}
+export type { CarrierRate };
 
 /** What a carrier sync writes: every wilaya row (bases merged) and the commune rows whose base changed or is new. */
 export interface CarrierPriceMerge {

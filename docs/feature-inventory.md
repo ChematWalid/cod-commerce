@@ -56,7 +56,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [x] | Internal comments on orders | C | API in P4.S1; screen in P4.S3 (P4.S3 ticks) |
 | [ ] | Buyer record on order (orders / delivered / returned by phone), link to customer, edit contact, ban customer | C | `/orders/client-history?phone` |
 | [x] | Assignment panel: assignee, how assigned (auto/manual), assignment history | C | |
-| [ ] | Parcel opening allowed / not (per carrier setting) | S | |
+| [x] | Parcel opening allowed / not (per carrier setting) | S | |
 | [ ] | Order source attribution: channel (store, dashboard, integration), traffic source, campaign/ad/UTM | C | |
 | [ ] | More actions: set custom status, schedule (callback date), exchange order (linked second parcel), add discount, duplicate order, trust this device, cancel with reason | C | |
 | [x] | Cancel reasons (coloured, optional required note, suggested set) | C | settings (P4.S1) |
@@ -99,9 +99,9 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 
 | ✓ | Feature | Type | Where / notes |
 |---|---|---|---|
-| [ ] | Carrier accounts list (agent, system, status), edit, refund rates, delete | C | `/delivery` |
+| [x] | Carrier accounts list (agent, system, status), edit, refund rates, delete | C | `/delivery` |
 | [ ] | Connect carrier from catalogue: Yalidine platform (Yalidine, Economiqua, Goupex, WeCan…), Ecotrack platform (DHD, Anderson, TSL, Navex, 48HR…), Maystro, ZR Express, NOEST, Elogistia, Ecom Delivery, Zimou, Osen; Private Courier | I | adapter per "system" |
-| [ ] | Multiple accounts per carrier; choose carrier per order; default per store | C | |
+| [x] | Multiple accounts per carrier; choose carrier per order; default per store | C | |
 | [ ] | Delivery pricing options: name, carrier, overweight charge, per-wilaya home and stop-desk prices for 58 wilayas (69 since law 26-06), apply-to-all, per-wilaya delivery toggle, overrides, sync defaults from carrier | C | `/delivery?tab=pricing` |
 | [ ] | Dispatch to carrier API, tracking number back, carrier rejection reason | I | |
 | [ ] | Status sync from carriers (webhook/polling) | I | |
@@ -128,7 +128,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 
 | ✓ | Feature | Type | Where / notes |
 |---|---|---|---|
-| [ ] | Store profile: logo, name, description, language AR/FR/EN, default delivery fee group, default carrier, show address field | C | `S:/store_settings` |
+| [x] | Store profile: logo, name, description, language AR/FR/EN, default delivery fee group, default carrier, show address field | C | `S:/store_settings` |
 | [ ] | Free subdomain (availability check, change) | C | |
 | [ ] | Custom domains: connect, DNS instructions, verify, make primary, enable/disable | C | `?tab=domains` |
 | [ ] | Themes: current theme card (history, preview, edit), my themes (try on store, apply), marketplace of 10 free themes incl. Arabic variants, theme versions | C | `S:/themes` |
@@ -241,13 +241,13 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Spam engine: built-in reasons (TEST_ORDER, JUNK_PHONE…), device fingerprint and 24h velocity, held list by order/by device, "Not spam" releases into orders, "Discard and block device", 30-day expiry | C | Spam |
 | [ ] | Spam rule builder: If (≤10 conditions over order fields, buyer history, device/IP/ad-click/shared-link velocity, fill time, network abroad, in-app browser) Then To Spam / Flag as suspicious / Always accept; ≤25 rules | C | Spam |
 | [x] | Agent upsell panel on the order page (switch to quantity-offer tier with price delta) + audit diff in timeline | C | Orders |
-| [ ] | Order states and actions: confirm, dispatch (with failure taxonomy), schedule callback, custom status, cancel with numbered reasons + note, restore, duplicate (prefill + recalculated total), mark as spam | C | Orders |
+| [x] | Order states and actions: confirm, dispatch (with failure taxonomy), schedule callback, custom status, cancel with numbered reasons + note, restore, duplicate (prefill + recalculated total), mark as spam | C | Orders |
 | [x] | Order numbering per business (#00000001) | C | Orders |
 | [ ] | Parcel drawer: stepper, Overview/History/Notes, Print label, Undispatch, Update Status (To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned) | C | Tracking |
 | [ ] | Return processing dialog: back to stock / damaged / didn't arrive split, team notes | C | Returns |
 | [ ] | Exchanges limited to carriers that support them (Ecotrack, Yalidine family, ZR, Ecom Delivery) | I | Returns |
 | [ ] | Carrier connect forms: credentials per carrier (API ID/Token/Webhook secret/departure wilaya for Yalidine; Token/Base URL for Ecotrack; API key/ID for ZR; GUID/Token for NOEST…), auto-validate on dispatch, parcel-opening note, overweight fee (allowance + rate, volumetric for ZR), parcel opening allow/deny | I | Delivery |
-| [ ] | Private courier tied to a team member | C | Delivery |
+| [x] | Private courier tied to a team member | C | Delivery |
 | [ ] | Default "Tassyir prices" delivery-fee table; carrier price sync keeps your overrides | C | Delivery |
 | [x] | Customer detail page: KPIs, orders, addresses, internal note, WhatsApp/Call/Create order, block with reason (+ cancel unshipped) across all stores | C | Customers |
 | [ ] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings done in P4.S1; tracking use in P5.S2 (P5.S2 ticks) |

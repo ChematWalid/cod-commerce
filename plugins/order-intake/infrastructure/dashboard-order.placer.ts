@@ -117,6 +117,7 @@ export class DashboardOrderPlacer {
   }
 
   private async placed(op: OperationContext, scope: IntakeScope, priced: Priced): Promise<PlacementOutcome> {
+    const { carrierAccountId } = priced.order;
     try {
       return await this.placement.place(op, {
         scope,
@@ -127,6 +128,7 @@ export class DashboardOrderPlacer {
         signals: [],
         pricedWith: priced.pricedWith,
         receivedAt: new Date(),
+        ...(carrierAccountId === undefined ? {} : { carrierAccountId }),
       });
     } catch (error: unknown) {
       if (!(error instanceof OrderBuildRefusedError)) throw error;

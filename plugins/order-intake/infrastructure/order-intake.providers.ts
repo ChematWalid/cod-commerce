@@ -18,9 +18,11 @@ import { fromPorts } from './from-ports';
 import { AbandonedStoreBucket } from './abandoned-store-bucket';
 import { CodOrderAssignmentReader } from './cod-order-assignment.reader';
 import { CodOrderAssignmentWriter } from './cod-order-assignment.writer';
+import { CodOrderCarrierWriter } from './cod-order-carrier.writer';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CodOrderListRepository } from './cod-order-list.repository';
 import { CodOrderProjector } from './cod-order.projector';
+import { CodOrderDispatchReader } from './cod-order-dispatch.reader';
 import { CodOrderCopyReader } from './cod-order-copy.reader';
 import { CodOrderReader } from './cod-order.reader';
 import { DashboardOrderPlacer } from './dashboard-order.placer';
@@ -30,6 +32,7 @@ import { OffersIntakePricing } from './offers-pricing.adapter';
 import { OffersOrderUsage } from './offer-usage.adapter';
 import { TenancyOrderNumbers } from './order-number.adapter';
 import { TenancyBusinessDirectory } from './tenancy-business-directory.adapter';
+import { TenancyStoreCarrier } from './tenancy-store-carrier.adapter';
 import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
 import { OutboxOrderPlaced } from './order-placed.outbox';
 import { SPAM_GATE } from '../domain/spam-gate';
@@ -41,6 +44,7 @@ import { PgAbandonedCheckoutWriter } from './pg-abandoned-checkout.writer';
 import { PgOrderCounter } from './pg-order-counter';
 import { INTAKE_SUBMIT_METER } from '../domain/ports/intake-submit-meter.port';
 import { IntakeSubmitSignals } from './intake-submit.signals';
+import { OrderDbConflictSignals } from './order-db-conflict.signals';
 import { OtelQuoteMismatchMeter } from './quote-mismatch.metric';
 import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
@@ -69,6 +73,7 @@ const ADAPTERS: Provider[] = [
   OrderSamples,
   BuyerOrders,
   CodOrderListRepository,
+  TenancyStoreCarrier,
   TenancyStoreChannels,
   OffersBuyerHistoryAdapter,
   PgOrderCounter,
@@ -77,8 +82,11 @@ const ADAPTERS: Provider[] = [
   CodOrderReader,
   CodOrderAssignmentWriter,
   CodOrderAssignmentReader,
+  CodOrderCarrierWriter,
   CodOrderCopyReader,
+  CodOrderDispatchReader,
   DashboardOrderPlacer,
+  OrderDbConflictSignals,
   TenantIntakeTransaction,
   OffersIntakePricing,
   OffersOrderUsage,
@@ -115,6 +123,7 @@ const TRANSACTION_PORTS = {
   usage: OffersOrderUsage,
   events: OutboxOrderPlaced,
   abandoned: PgAbandonedCheckoutWriter,
+  carriers: TenancyStoreCarrier,
 } as const satisfies Record<keyof IntakeTransactionPorts, InjectionToken>;
 
 const SERVICE_PORTS = {

@@ -37,7 +37,11 @@ export class ValkeyCircuitBreaker extends CircuitBreaker {
     super();
   }
 
-  async withCircuitBreaker<T>(key: BreakerKey, work: () => Promise<T>): Promise<T> {
+  async withCircuitBreaker<T>(
+    key: BreakerKey,
+    work: () => Promise<T>,
+    isNeutral: (error: unknown) => boolean = () => false,
+  ): Promise<T> {
     const keys = this.keysOf(key);
     const token = randomUUID();
     const admitted = await this.valkey.run((redis) =>
@@ -51,7 +55,10 @@ export class ValkeyCircuitBreaker extends CircuitBreaker {
     try {
       result = await work();
     } catch (error: unknown) {
-      await this.recordFailure(keys, probeToken);
+      if (!isNeutral(error)) await this.recordFailure(keys, probeToken);
+      else if (probeToken !== NOT_A_PROBE) {
+        await this.valkey.runCleanup((redis) => redis.cbProbeReleased(keys.record, probeToken));
+      }
       throw error;
     }
     if (probeToken !== NOT_A_PROBE) {

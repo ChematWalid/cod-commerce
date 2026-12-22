@@ -1,3 +1,4 @@
+import { ORDER_DB_CONFLICT_DESCRIPTION } from '@cod/shared';
 import type { Counter, Histogram, Meter } from '@opentelemetry/api';
 import { DRIFT_BUCKETS_DZD, FLOW_DURATION_BUCKETS_S, ORDER_OPS_METRICS as M } from '../../domain/signals/constants';
 
@@ -21,6 +22,7 @@ export interface Instruments {
   readonly restoresRefused: Counter;
   readonly preConfirm: Counter;
   readonly actionDuration: Histogram;
+  readonly dbConflicts: Counter;
 }
 
 /** The instruments on `meter`; a histogram's unit is the one its name ends in, so Prometheus names it as declared. */
@@ -54,5 +56,6 @@ export function instrumentsOn(meter: Meter): Instruments {
     restoresRefused: counter(M.restoresRefused, 'Restores refused at an offer limit or out of stock, by reason'),
     preConfirm: counter(M.preConfirm, 'Pre-confirm check answers by check and result'),
     actionDuration: seconds(M.actionDuration, 'Time of one order action request, by action and outcome'),
+    dbConflicts: counter(M.dbConflicts, ORDER_DB_CONFLICT_DESCRIPTION),
   };
 }

@@ -1,14 +1,18 @@
-import { FEE_GROUP_LIST_MAX_TAKE } from '@cod/shared';
+import { getApiBaseUrl } from '@/vdb/utils/config-utils.js';
+import { CARRIER_ROUTES, FEE_GROUP_LIST_MAX_TAKE } from '@cod/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@vendure/dashboard';
 import {
   ACTIVE_BUSINESS_QUERY_KEY,
+  STORE_CARRIERS_QUERY_KEY,
   STORE_FEE_GROUPS_QUERY_KEY,
   STORE_RECORD_QUERY_KEY,
   SWITCHABLE_STORES_QUERY_KEY,
 } from './constants';
+import type { CarrierOption } from './model/default-carrier';
 import { type FeeGroupOption, type FeeGroupOptionPage, readAllFeeGroups } from './model/fee-group-field';
 import type { BusinessRecord, StoreRecord, SwitchableStoreView } from './model/types';
+import { readRequestToken } from './store-bound/store-query';
 
 const SWITCHABLE_STORES_QUERY = /* GraphQL */ `
   query ShellSwitchableStores {
@@ -68,6 +72,7 @@ const STORE_QUERY = /* GraphQL */ `
       showAddressField
       soldOutBehavior
       defaultDeliveryFeeGroupId
+      defaultCarrierId
     }
   }
 `;
@@ -130,6 +135,30 @@ export function useStoreFeeGroups(
   return useQuery({
     queryKey: [...STORE_FEE_GROUPS_QUERY_KEY, activeChannelId],
     queryFn: () => readAllFeeGroups(fetchFeeGroupPage, FEE_GROUP_LIST_MAX_TAKE),
+    enabled: enabled && activeChannelId !== undefined,
+    retry: false,
+  });
+}
+
+/** The carriers' REST list; the shell reads it itself, since a dashboard imports no other plugin (D83). */
+async function fetchCarriers(): Promise<readonly CarrierOption[]> {
+  const token = readRequestToken();
+  const response = await fetch(`${getApiBaseUrl()}${CARRIER_ROUTES.accounts}`, {
+    credentials: 'include',
+    headers: { accept: 'application/json', ...(token === null ? {} : { 'vendure-token': token }) },
+  });
+  if (!response.ok) throw new Error(`The carriers API answered ${String(response.status)}`);
+  return (await response.json()) as readonly CarrierOption[];
+}
+
+/** The business's carriers for the Default carrier select; only for whoever holds `delivery.carriers.view`. */
+export function useStoreCarriers(
+  activeChannelId: string | undefined,
+  enabled: boolean,
+): ReturnType<typeof useQuery<readonly CarrierOption[]>> {
+  return useQuery({
+    queryKey: [...STORE_CARRIERS_QUERY_KEY, activeChannelId],
+    queryFn: fetchCarriers,
     enabled: enabled && activeChannelId !== undefined,
     retry: false,
   });

@@ -17,6 +17,8 @@ export const ORDER_ACTIVITY_FIELDS = [
   'lines',
   // A manual or bulk assign (P4.S4, D4416); the timeline row names who to whom.
   'assigneeId',
+  // The carrier it will be dispatched with (P5.S1).
+  'carrierAccountId',
 ] as const;
 /** Cancel reason fields a `cancel-reason` activity row may name as changed. */
 export const CANCEL_REASON_ACTIVITY_FIELDS = ['name', 'color', 'askForNote', 'archived'] as const;

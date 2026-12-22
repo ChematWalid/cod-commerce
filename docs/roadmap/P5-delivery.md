@@ -42,6 +42,7 @@
 - Order states and actions: … dispatch (with failure taxonomy) — *dispatch part only*
 
 **Read first**
+- docs/roadmap/plans/P5.S1-plan.md (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P4.S1.md`, `P3.S1.md`, `P1.S4.md`, `P1.S6.md`; ADR 0009 §2 (dispatch = Fulfillment), ADR 0013 (dispatch queue, breaker); `docs/architecture/system-design.md` §2.6
 - `docs/research/second-pass.md`: "Carriers (connect forms)", "Storefront order → delivered" steps 6–8, "Other order actions"

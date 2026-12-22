@@ -13,6 +13,7 @@ const STORE_A: StorefrontStoreContext = {
   channelId: 3,
   soldOutBehavior: 'keep',
   language: 'fr',
+  defaultCarrierId: null,
 };
 
 /** Knows store A only: any other store is unknown or inactive. */

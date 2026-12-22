@@ -2,6 +2,7 @@ import { TOWN_DIRECTORY } from '@cod/plugin-geo';
 import { type SnowflakeIdGeneratorPort, SNOWFLAKE_ID_GENERATOR, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { AdjustPricesService } from '../application/adjust-prices.service';
+import { type CarrierPriceSyncRegistrar, CarrierPriceSyncRegistry } from '../application/carrier-price-sync.registry';
 import { CarrierSyncService } from '../application/carrier-sync.service';
 import { DefaultTableService } from '../application/default-table.service';
 import { DeleteFeeGroupService } from '../application/delete-fee-group.service';
@@ -18,6 +19,7 @@ import { ShippingQuoteService } from '../application/shipping-quote.service';
 import { TownAvailabilityService } from '../application/town-availability.service';
 import {
   CARRIER_PRICE_SYNC,
+  CARRIER_PRICE_SYNC_REGISTRAR,
   FEE_GROUP_PORTS,
   FEE_GROUP_REPOSITORY,
   FEE_GROUP_TRANSACTION,
@@ -38,7 +40,6 @@ import type { TransactionPort } from '../domain/ports/transaction.port';
 import { CatalogProductWeights } from './catalog-product-weights.adapter';
 import { CsvPricingFile } from './csv-pricing-file';
 import { DeliveryPricingLifecycleHook } from './delivery-pricing-lifecycle.hook';
-import { NoopCarrierPriceSync } from './noop-carrier-price-sync';
 import { DeliveryFeeGroupReferenceCheck } from './fee-group-reference.check';
 import { OffersShippingQuoteAdapter } from './offers-shipping-quote.adapter';
 import { TenancyServedStores } from './tenancy-served-stores.adapter';
@@ -58,7 +59,7 @@ const useCase = (type: new (ports: FeeGroupPorts) => object): Provider => ({
  * Wires the fee-group use cases to their adapters; geo's town directory checks the communes (D3125) and the catalog's
  * weight reader weighs a parcel (D3119). The reference check and the lifecycle hook register themselves on tenancy's
  * seams at bootstrap (D3111), the offers adapter on the offers' shipping quote seam (D2423) and the town availability
- * source on geo's narrowing seam (D3135). The carrier price sync answers nothing until the carrier integrations (D3136).
+ * source on geo's narrowing seam (D3135). The carrier price sync answers nothing until the carriers plugin registers its port (D3136, D5116).
  */
 export const DELIVERY_PRICING_PROVIDERS: Provider[] = [
   { provide: FEE_GROUP_TRANSACTION, useClass: TransactionAdapter },
@@ -106,7 +107,16 @@ export const DELIVERY_PRICING_PROVIDERS: Provider[] = [
     useFactory: (ports: FeeGroupPorts, weights: ProductWeightsPort) => new ShippingQuoteService(ports, weights),
     inject: [FEE_GROUP_PORTS, PRODUCT_WEIGHTS],
   },
-  { provide: CARRIER_PRICE_SYNC, useClass: NoopCarrierPriceSync },
+  { provide: CARRIER_PRICE_SYNC, useClass: CarrierPriceSyncRegistry },
+  {
+    provide: CARRIER_PRICE_SYNC_REGISTRAR,
+    useFactory: (registry: CarrierPriceSyncRegistry): CarrierPriceSyncRegistrar => ({
+      register: (port) => {
+        registry.register(port);
+      },
+    }),
+    inject: [CARRIER_PRICE_SYNC],
+  },
   {
     provide: CarrierSyncService,
     useFactory: (ports: FeeGroupPorts, carrier: CarrierPriceSyncPort) => new CarrierSyncService(ports, carrier),

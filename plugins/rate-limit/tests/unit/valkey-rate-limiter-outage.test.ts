@@ -46,6 +46,24 @@ describe('ValkeyRateLimiter outage breaker', () => {
   });
 });
 
+describe('ValkeyRateLimiter consumeRule during an outage', () => {
+  it.each([
+    ['open', [true, true]],
+    ['in-process', [true, false]],
+  ] as const)('does what the rule says: %s', async (outage, allowed) => {
+    // Arrange
+    const { limiter, redis } = harness();
+    redis.failing = true;
+    const rule = { capacity: 1, windowSeconds: 60, outage };
+
+    // Act
+    const decisions = [await limiter.consumeRule(rule, 'carrier:1'), await limiter.consumeRule(rule, 'carrier:1')];
+
+    // Assert
+    expect(decisions.map((decision) => decision.allowed)).toEqual(allowed);
+  });
+});
+
 describe('ValkeyRateLimiter hung socket', () => {
   const timeOutOnce = async (limiter: ValkeyRateLimiter, clock: ManualClock): Promise<void> => {
     await limiter.consume('login-pair', KEY);

@@ -76,6 +76,11 @@ export const ACTIVITY_ACTIONS = {
   ASSIGNMENT_RULE_UPDATED: 'orders.assignment-rule.updated',
   ASSIGNMENT_RULE_DELETED: 'orders.assignment-rule.deleted',
   ASSIGNMENT_RULE_REORDERED: 'orders.assignment-rule.reordered',
+  /** Carrier accounts (P5.S1); the diff names the system, the account and the changed fields, never a value. */
+  CARRIER_ACCOUNT_CONNECTED: 'delivery.carrier-account.connected',
+  CARRIER_ACCOUNT_UPDATED: 'delivery.carrier-account.updated',
+  CARRIER_REFUND_RATES_UPDATED: 'delivery.carrier-account.refund-rates-updated',
+  CARRIER_ACCOUNT_DELETED: 'delivery.carrier-account.deleted',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -101,6 +106,7 @@ export const ACTIVITY_ENTITY_TYPES = {
   CUSTOMER: 'customer',
   /** A customers export; one business's exports share its id, as `order-settings` does. */
   CUSTOMER_EXPORT: 'customer-export',
+  CARRIER_ACCOUNT: 'carrier-account',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */

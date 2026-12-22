@@ -1,0 +1,59 @@
+import { type BusinessId, toBusinessId } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import { TransactionalConnection } from '@vendure/core';
+import { IsNull, type Repository } from 'typeorm';
+import { WEBHOOK_KEY_PATTERN } from '../domain/constants';
+import { CarrierAccountEntity } from './carrier-account.entity';
+
+/** An account and its business: all a caller outside any tenant scope learns. */
+export interface CarrierAccountRef {
+  readonly accountId: string;
+  readonly businessId: BusinessId;
+}
+
+/** The next page of the active accounts of `systems`; tenancy's `business` says which businesses are suspended. */
+const ACTIVE_PAGE_SQL = `SELECT account."id", account."businessId"
+  FROM "carrier_account" account
+  JOIN "business" business ON business."id" = account."businessId" AND business."status" = 'active'
+  WHERE account."system" = ANY($1) AND account."status" = 'active' AND account."deletedAt" IS NULL
+    AND account."id" > $2
+  ORDER BY account."id"
+  LIMIT $3`;
+
+const refOf = ({ id, businessId }: Pick<CarrierAccountEntity, 'id' | 'businessId'>): CarrierAccountRef => ({
+  accountId: id,
+  businessId: toBusinessId(businessId),
+});
+
+/**
+ * The two reads of `carrier_account` across businesses (M8; a `RAW_DATA_ACCESS_FILES` entry): a webhook names its
+ * account by a 128-bit key alone, and the polling task walks every business. Both select the ids only; everything
+ * after runs in that business's scope.
+ */
+@Injectable()
+export class CarrierAccountDirectory {
+  private readonly accounts: Repository<CarrierAccountEntity>;
+
+  constructor(connection: TransactionalConnection) {
+    this.accounts = connection.rawConnection.getRepository(CarrierAccountEntity);
+  }
+
+  async byWebhookKey(system: string, webhookKey: string): Promise<CarrierAccountRef | null> {
+    // TypeORM drops an undefined condition, which would answer some business's account.
+    if (typeof webhookKey !== 'string' || !WEBHOOK_KEY_PATTERN.test(webhookKey)) return null;
+    const row = await this.accounts.findOne({
+      select: { id: true, businessId: true },
+      where: { webhookKey, system, deletedAt: IsNull() },
+    });
+    return row === null ? null : refOf(row);
+  }
+
+  async activeOf(systems: readonly string[], afterId: string, limit: number): Promise<CarrierAccountRef[]> {
+    const rows = await this.accounts.query<Pick<CarrierAccountEntity, 'id' | 'businessId'>[]>(ACTIVE_PAGE_SQL, [
+      systems,
+      afterId,
+      limit,
+    ]);
+    return rows.map(refOf);
+  }
+}

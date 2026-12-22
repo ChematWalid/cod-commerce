@@ -37,6 +37,12 @@ store's brands, tags and option names with their values, merged by the shared `n
 reads live in `infrastructure/vendure-product-facts.query.ts`, a reviewed raw-data entry; tag links go through
 `TagRepositoryPort.tagIdsOfProducts`.
 
+### Parcel facts reader (P5.S1)
+
+`ProductParcelFactsReader.of(scope, storeId, productIds)` answers `allowParcelOpening`, `nameInDelivery` and
+`weightGrams` per product for carriers. It finds the store's channel itself, so a job may call it from any context;
+another store's or business's product is left out.
+
 ### Collection membership and visible reads (P2.S3, D2309-D2311, D2324)
 
 - `COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR` (with `CollectionMembershipSource`, `CollectionMembershipSourceRegistrar`

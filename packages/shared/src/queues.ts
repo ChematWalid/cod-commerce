@@ -123,6 +123,8 @@ export const DURABLE_JOB_KINDS = {
   catalogExport: 'cex',
   // The order export of plugins/order-ops (P4.S2), on the same `imports-exports` queue.
   orderExport: 'oex',
+  // Parcel dispatch of plugins/carriers (P5.S1), on the `dispatch` queue.
+  dispatch: 'dsp',
   // The storefront revalidation and the projection rebuild of plugins/storefront-api (D3222).
   storefrontRevalidate: 'srv',
   storefrontProjectionRebuild: 'spr',

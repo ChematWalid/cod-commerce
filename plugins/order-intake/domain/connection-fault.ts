@@ -1,22 +1,11 @@
+import { type ErrorFields, findWrappedError } from '@cod/shared';
 import {
   CONNECTION_EXCEPTION_SQLSTATE_CLASS,
-  CONNECTION_FAULT_MAX_DEPTH,
   CONNECTION_FAULT_MESSAGE_PREFIXES,
   CONNECTION_FAULT_SOCKET_CODES,
   CONNECTION_FAULT_SQLSTATES,
   TRANSIENT_FAULT_SQLSTATES,
 } from './spool-constants';
-
-/** The fields an error from node-postgres, TypeORM or a Node socket may carry. */
-interface ErrorFields {
-  readonly code?: unknown;
-  readonly message?: unknown;
-  readonly cause?: unknown;
-  readonly driverError?: unknown;
-  readonly errors?: unknown;
-}
-
-const isObject = (value: unknown): value is ErrorFields => typeof value === 'object' && value !== null;
 
 /** A SQLSTATE is five characters; a Node error code such as `ECONNREFUSED` is longer. */
 const SQLSTATE_LENGTH = 5;
@@ -36,20 +25,6 @@ function hasFaultCode(code: unknown): boolean {
 const hasFaultMessage = (message: unknown): boolean =>
   typeof message === 'string' && CONNECTION_FAULT_MESSAGE_PREFIXES.some((prefix) => message.startsWith(prefix));
 
-/** The errors `error` wraps: TypeORM's `driverError`, a `cause`, and an aggregate's (Node's happy eyeballs) `errors`. */
-function wrapped(error: ErrorFields): unknown[] {
-  const inner: unknown[] = [error.driverError, error.cause];
-  if (Array.isArray(error.errors)) inner.push(...(error.errors as unknown[]));
-  return inner.filter((value) => value !== undefined);
-}
-
-/** Whether `error`, or an error it wraps, matches `matches`. */
-function anyAt(error: unknown, matches: (fields: ErrorFields) => boolean, depth: number): boolean {
-  if (!isObject(error) || depth > CONNECTION_FAULT_MAX_DEPTH) return false;
-  if (matches(error)) return true;
-  return wrapped(error).some((inner) => anyAt(inner, matches, depth + 1));
-}
-
 const isFault = ({ code, message }: ErrorFields): boolean => hasFaultCode(code) || hasFaultMessage(message);
 const isTransient = ({ code }: ErrorFields): boolean =>
   typeof code === 'string' && TRANSIENT_FAULT_SQLSTATES.includes(code);
@@ -61,7 +36,7 @@ const isTransient = ({ code }: ErrorFields): boolean =>
  * `AggregateError`. Anything else, a constraint violation or a refused statement among them, is not a connection fault.
  */
 export function isConnectionFault(error: unknown): boolean {
-  return anyAt(error, isFault, 0);
+  return findWrappedError(error, isFault) !== undefined;
 }
 
 /**
@@ -69,5 +44,5 @@ export function isConnectionFault(error: unknown): boolean {
  * timeout, a deadlock or a serialization failure, looked for through the same wrappers as {@link isConnectionFault}.
  */
 export function isTransientFault(error: unknown): boolean {
-  return anyAt(error, isTransient, 0);
+  return findWrappedError(error, isTransient) !== undefined;
 }

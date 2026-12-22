@@ -17,11 +17,12 @@ class RecordingLimiter extends RateLimiter {
     super();
   }
 
-  consume(policy: RateLimitPolicyName, key: string): Promise<RateLimitDecision> {
+  override consume(policy: RateLimitPolicyName, key: string): Promise<RateLimitDecision> {
     this.consumed.push([policy, key]);
     return Promise.resolve(this.decision);
   }
 
+  consumeRule = () => Promise.reject(new Error('unused'));
   refund = () => Promise.reject(new Error('unused'));
   lockout = () => Promise.reject(new Error('unused'));
   isLocked = () => Promise.reject(new Error('unused'));

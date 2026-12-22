@@ -17,6 +17,8 @@ export interface StoreDraft {
   readonly soldOutBehavior: SoldOutBehavior;
   /** The pricing option a shipping quote uses when nothing narrower applies (D3114); null when none is set. */
   readonly defaultDeliveryFeeGroupId: string | null;
+  /** The carrier a new order starts with; null when none is set. */
+  readonly defaultCarrierId: string | null;
 }
 
 /** The fields {@link businessPatchOf} may send, mirroring `UpdateBusinessInput`. */
@@ -35,6 +37,7 @@ export const draftOfStore = ({
   showAddressField,
   soldOutBehavior,
   defaultDeliveryFeeGroupId,
+  defaultCarrierId,
 }: StoreRecord): StoreDraft => ({
   name,
   description,
@@ -43,6 +46,7 @@ export const draftOfStore = ({
   showAddressField,
   soldOutBehavior,
   defaultDeliveryFeeGroupId,
+  defaultCarrierId,
 });
 
 /** The draft with the name trimmed, as it is saved. */

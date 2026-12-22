@@ -13,13 +13,18 @@ export function rememberStorefrontStore(ctx: RequestContext, store: StorefrontSt
   anchored[STOREFRONT_STORE] = store;
 }
 
+/** Like {@link storefrontStoreOf}, or `undefined` for a context the storefront guard did not build. */
+export function findStorefrontStore(ctx: RequestContext): StorefrontStoreContext | undefined {
+  return (ctx as StorefrontAnchoredContext)[STOREFRONT_STORE];
+}
+
 /**
- * The store of a context `@StorefrontCtx()` handed out: its id, business, channel, sold-out behaviour and language.
+ * The store of a context `@StorefrontCtx()` handed out: its id, business, channel, sold-out behaviour, language and default carrier.
  *
  * @throws {@link StorefrontStoreRefusedError} for any other context, so a misuse answers 404, never another store
  */
 export function storefrontStoreOf(ctx: RequestContext): StorefrontStoreContext {
-  const store = (ctx as StorefrontAnchoredContext)[STOREFRONT_STORE];
+  const store = findStorefrontStore(ctx);
   if (store === undefined) throw new StorefrontStoreRefusedError();
   return store;
 }

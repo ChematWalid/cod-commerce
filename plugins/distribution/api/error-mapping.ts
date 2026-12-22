@@ -1,4 +1,4 @@
-import { DomainError } from '@cod/shared';
+import { DomainError, MOVE_CONFLICT_CODE } from '@cod/shared';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, Logger, parseContext } from '@vendure/core';
 import { DISTRIBUTION_ERROR_CODES as C } from '../domain/constants';
@@ -18,6 +18,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.STORE_UNKNOWN, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ASSIGNEE_NOT_ELIGIBLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.SETTINGS_INVALID, HttpStatus.CONFLICT],
+  [MOVE_CONFLICT_CODE, HttpStatus.CONFLICT],
 ]);
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */

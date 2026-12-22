@@ -692,10 +692,6 @@ msgid "order-ops.detail-dispatch"
 msgstr "Dispatch"
 
 #. js-lingui-explicit-id
-msgid "order-ops.detail-dispatch-hint"
-msgstr "Available once delivery companies are connected."
-
-#. js-lingui-explicit-id
 msgid "order-ops.detail-edit"
 msgstr "Edit order"
 
@@ -1988,10 +1984,6 @@ msgid "order-ops.bulk-dispatch"
 msgstr "Dispatch"
 
 #. js-lingui-explicit-id
-msgid "order-ops.bulk-dispatch-reason"
-msgstr "Needs a connected carrier."
-
-#. js-lingui-explicit-id
 msgid "order-ops.bulk-clear"
 msgstr "Clear selection"
 
@@ -2298,3 +2290,7 @@ msgstr "Abusive on the phone"
 #. js-lingui-explicit-id
 msgid "order-ops.ban-reason-other"
 msgstr "Other"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-shipment-title"
+msgstr "Shipment"

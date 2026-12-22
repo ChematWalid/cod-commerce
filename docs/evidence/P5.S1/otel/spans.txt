@@ -1,0 +1,67 @@
+Span
+    Trace ID       : f09b29abf2d63554ae19f3580d2af6a3
+    Parent ID      : e5e2c5651214760a
+    ID             : def69852ad2e09a3
+    Name           : carriers.dispatch.batch
+    Kind           : Internal
+    Start time     : 2026-12-22 07:03:04.921 +0000 UTC
+    End time       : 2026-12-22 07:03:04.99908059 +0000 UTC
+    Status code    : Unset
+    Status message :
+
+Span
+    Trace ID       : 3bafd53e1334204a740fb2b99f6873f0
+    Parent ID      : dc6be27b91f8e8d8
+    ID             : afb9b5c48af28969
+    Name           : carriers.dispatch.batch
+    Kind           : Internal
+    Start time     : 2026-12-22 07:04:30.477 +0000 UTC
+    End time       : 2026-12-22 07:04:30.552359218 +0000 UTC
+    Status code    : Unset
+    Status message : 
+	{"resource": {"service.instance.id": "13ffd440-0f62-4212-a399-c9235fe2bb78", "service.name": "otelcol-contrib", "service.version": "0.135.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "traces"}
+
+Span
+    Trace ID       : e23a84288413ad78e1855b0f71217e29
+    Parent ID      : 80d3b7a5f7159a82
+    ID             : 47a661b21339f895
+    Name           : carriers.dispatch.parcel
+    Kind           : Internal
+    Start time     : 2026-12-22 07:03:05.002 +0000 UTC
+    End time       : 2026-12-22 07:03:05.478066418 +0000 UTC
+    Status code    : Unset
+    Status message :
+
+Span
+    Trace ID       : e23a84288413ad78e1855b0f71217e29
+    Parent ID      : 437605f8bfd9e8de
+    ID             : e95c940b69bcd33d
+    Name           : carriers.dispatch.parcel
+    Kind           : Internal
+    Start time     : 2026-12-22 07:04:30.916 +0000 UTC
+    End time       : 2026-12-22 07:04:31.015811806 +0000 UTC
+    Status code    : Unset
+    Status message :
+
+Span
+    Trace ID       : e23a84288413ad78e1855b0f71217e29
+    Parent ID      : 47a661b21339f895
+    ID             : 91ddca0936903f07
+    Name           : carriers.adapter.call
+    Kind           : Internal
+    Start time     : 2026-12-22 07:03:05.203 +0000 UTC
+    End time       : 2026-12-22 07:03:05.248237802 +0000 UTC
+    Status code    : Unset
+    Status message :
+
+Span
+    Trace ID       : e23a84288413ad78e1855b0f71217e29
+    Parent ID      : e643d0409c432461
+    ID             : bf7a0f1bb3d7a25c
+    Name           : carriers.adapter.call
+    Kind           : Internal
+    Start time     : 2026-12-22 07:04:28.081 +0000 UTC
+    End time       : 2026-12-22 07:04:28.112674107 +0000 UTC
+    Status code    : Unset
+    Status message :
+

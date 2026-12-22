@@ -6,6 +6,7 @@ import { StoreProfileCard } from '../components/store-profile-card';
 import {
   BUSINESS_EDIT_PERMISSION,
   BUSINESS_VIEW_PERMISSION,
+  CARRIERS_VIEW_PERMISSION,
   PRICING_VIEW_PERMISSION,
   SETTINGS_LOAD_ERROR_TEST_ID,
   STORE_EDIT_PERMISSION,
@@ -13,9 +14,10 @@ import {
 } from '../constants';
 import { useSettledActiveChannel } from '../hooks/use-settled-active-channel';
 import { useActiveStore } from '../hooks/use-store-session';
+import { carrierFieldView } from '../model/default-carrier';
 import { feeGroupFieldView } from '../model/fee-group-field';
 import { channelHolds } from '../model/permissions';
-import { useActiveBusiness, useStoreFeeGroups, useStoreRecord } from '../queries';
+import { useActiveBusiness, useStoreCarriers, useStoreFeeGroups, useStoreRecord } from '../queries';
 
 const PAGE_ID = 'shell-settings-general';
 const BUSINESS_BLOCK_ID = 'shell-settings-business';
@@ -24,7 +26,7 @@ const STATUS_BLOCK_ID = 'shell-settings-status';
 
 /** What the caller may do on the active store: a card is shown with its view key and saved with its edit key. */
 function useCardAccess(): Readonly<
-  Record<'viewBusiness' | 'editBusiness' | 'viewStore' | 'editStore' | 'viewPricing', boolean>
+  Record<'viewBusiness' | 'editBusiness' | 'viewStore' | 'editStore' | 'viewPricing' | 'viewCarriers', boolean>
 > {
   const { channels } = useAuth();
   const { activeChannelId } = useSettledActiveChannel();
@@ -34,10 +36,21 @@ function useCardAccess(): Readonly<
     viewStore: channelHolds(channels, activeChannelId, STORE_VIEW_PERMISSION),
     editStore: channelHolds(channels, activeChannelId, STORE_EDIT_PERMISSION),
     viewPricing: channelHolds(channels, activeChannelId, PRICING_VIEW_PERMISSION),
+    viewCarriers: channelHolds(channels, activeChannelId, CARRIERS_VIEW_PERMISSION),
   };
 }
 
-/** General settings: the business's and the active store's profile (CO-6), with its default delivery fee group. */
+/** The store card's two option fields, each read only with its own view key. */
+function useOptionFields(access: ReturnType<typeof useCardAccess>, activeChannelId: string | undefined) {
+  const feeGroups = useStoreFeeGroups(activeChannelId, access.viewStore && access.viewPricing);
+  const carriers = useStoreCarriers(activeChannelId, access.viewStore && access.viewCarriers);
+  return {
+    feeGroupField: feeGroupFieldView(access.viewPricing, feeGroups.data),
+    carrierField: carrierFieldView(access.viewCarriers, carriers),
+  };
+}
+
+/** General settings: the business's and the active store's profile (CO-6), with its default delivery fee group and carrier. */
 export function GeneralSettingsPage(): ReactNode {
   const { i18n } = useLingui();
   const access = useCardAccess();
@@ -45,7 +58,7 @@ export function GeneralSettingsPage(): ReactNode {
   const activeStore = useActiveStore();
   const business = useActiveBusiness(activeChannelId, access.viewBusiness);
   const store = useStoreRecord(activeChannelId, activeStore?.id, access.viewStore);
-  const feeGroups = useStoreFeeGroups(activeChannelId, access.viewStore && access.viewPricing);
+  const fields = useOptionFields(access, activeChannelId);
   const loadFailed = business.isError || store.isError;
   return (
     <Page pageId={PAGE_ID}>
@@ -62,7 +75,7 @@ export function GeneralSettingsPage(): ReactNode {
               store={store.data}
               canEdit={access.editStore}
               canUploadLogo={access.editBusiness}
-              feeGroupField={feeGroupFieldView(access.viewPricing, feeGroups.data)}
+              {...fields}
             />
           </PageBlock>
         )}
