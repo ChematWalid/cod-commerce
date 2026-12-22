@@ -29,3 +29,18 @@ export async function removeAccountsNamed(page: Page, marker: string): Promise<v
     await carriersApi(page, CARRIER_ROUTES.account.replace(':id', id), 'DELETE');
   }
 }
+
+/** The name `addActiveMember` gives the member it adds. */
+export const COURIER_NAME = 'Samir Haddad';
+
+/** Connects a Private Courier called `name` through the catalogue and the form of the open Carriers tab. */
+export async function connectCourier(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: 'Add delivery agent' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Private Courier' }).click();
+  await dialog.getByRole('combobox', { name: 'Assigned employee' }).click();
+  await page.getByRole('option', { name: COURIER_NAME }).first().click();
+  await dialog.getByRole('textbox', { name: 'Account name (optional)' }).fill(name);
+  await dialog.getByRole('button', { name: 'Connect' }).click();
+  await dialog.waitFor({ state: 'hidden' });
+}

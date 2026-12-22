@@ -1,25 +1,11 @@
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { removeAccountsNamed } from './carriers-fixtures';
+import { connectCourier, COURIER_NAME, removeAccountsNamed } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
 import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 const runId = Date.now().toString(36);
-/** The name `addActiveMember` gives the member it adds. */
-const COURIER_NAME = 'Samir Haddad';
-
-/** Connects a Private Courier called `name` through the catalogue and the form. */
-async function connectCourier(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { name: 'Add delivery agent' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Private Courier' }).click();
-  await dialog.getByRole('combobox', { name: 'Assigned employee' }).click();
-  await page.getByRole('option', { name: COURIER_NAME }).first().click();
-  await dialog.getByRole('textbox', { name: 'Account name (optional)' }).fill(name);
-  await dialog.getByRole('button', { name: 'Connect' }).click();
-  await dialog.waitFor({ state: 'hidden' });
-}
 
 describe('carriers tab', () => {
   let browser: Browser;
