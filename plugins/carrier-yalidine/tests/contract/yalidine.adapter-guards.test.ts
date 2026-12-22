@@ -30,7 +30,7 @@ describe('what stops a parcel before anything is sent', () => {
 
   it.each([
     [401, new CarrierAuthError()],
-    [429, new CarrierRateLimitedError(null)],
+    [429, new CarrierRateLimitedError(30)],
   ])('throws on a %s of a lookup, for the whole account', async (status, expected) => {
     // Arrange
     const { carrier, create } = failing('GET /v1/communes/', { status });

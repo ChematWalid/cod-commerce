@@ -13,6 +13,10 @@ export const LIST_PAGE_SIZE = 1_000;
 
 /** How long one request may wait for its turn, before the call is put off instead. */
 export const PACE_MAX_WAIT_MS = 5 * SECOND_MS;
+/** How long an account is left alone after a "too many requests" that names no usable delay. */
+export const HOLD_DEFAULT_SECONDS = 30;
+/** The longest delay believed: the carrier's longest limit is a day's. */
+export const HOLD_MAX_SECONDS = 86_400;
 /** How long one run of a price sync goes on asking; a carrier call is cut off at 30 s. */
 export const PRICE_RUN_MS = 15 * SECOND_MS;
 /** When a price sync that ran out of time goes on. */

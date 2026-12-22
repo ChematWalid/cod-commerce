@@ -11,11 +11,11 @@ import { yalidineSignals as signals } from './yalidine.signals';
 /** The adapter of `system` over its own client, whose memory no other system shares. */
 export function yalidineAdapterOf(
   system: string,
-  { baseUrl, requestRate, maxCollect }: YalidineSystem,
+  { baseUrl, requestRates, maxCollect }: YalidineSystem,
   { places, gate, pace }: { readonly places: Places; readonly gate: CreateGate; readonly pace: RequestPace },
 ): YalidineAdapter {
   const now = Date.now;
-  const api = new YalidineApi({ system, baseUrl, requestRate, signals, pace, now });
+  const api = new YalidineApi({ system, baseUrl, requestRates, signals, pace, now });
   const destinations = new Destinations({ system, api, places, signals });
   const prices = new PriceReader({ system, api, destinations, places, signals, now });
   return new YalidineAdapter({ system, api, destinations, prices, gate, maxCollect });

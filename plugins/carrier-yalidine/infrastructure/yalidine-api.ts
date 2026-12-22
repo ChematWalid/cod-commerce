@@ -10,7 +10,7 @@ import {
   CarrierUnavailableError,
 } from '@cod/shared';
 import type { z } from 'zod';
-import { CACHE_MAX_ENTRIES, PACE_MAX_WAIT_MS } from '../domain/constants';
+import { CACHE_MAX_ENTRIES, HOLD_DEFAULT_SECONDS, HOLD_MAX_SECONDS, PACE_MAX_WAIT_MS } from '../domain/constants';
 import type { RequestPace } from '../domain/ports/request-pace.port';
 import type { Operation, YalidineSignals } from '../domain/ports/signals.port';
 import type { YalidineSystem } from '../domain/systems';
@@ -23,7 +23,7 @@ const HTTP_TOO_MANY = 429;
 const HTTP_SERVER_ERROR = 500;
 
 /** What {@link YalidineApi} works with. */
-export interface YalidineApiOptions extends Pick<YalidineSystem, 'baseUrl' | 'requestRate'> {
+export interface YalidineApiOptions extends Pick<YalidineSystem, 'baseUrl' | 'requestRates'> {
   readonly system: string;
   readonly signals: YalidineSignals;
   readonly pace: RequestPace;
@@ -41,6 +41,8 @@ export interface YalidineRequest<T> {
   readonly operation: Operation;
 }
 
+type RequestRate = YalidineSystem['requestRates'][number];
+
 interface Kept {
   readonly value: unknown;
   readonly until: number;
@@ -50,8 +52,11 @@ const waitFor = async (ms: number, signal: AbortSignal): Promise<void> => {
   await sleep(ms, undefined, { signal });
 };
 
-/** The `Retry-After` in seconds, or null for a date, a fraction or none. */
-const retryAfterOf = (value = ''): number | null => (/^[1-9]\d*$/.test(value) ? Number(value) : null);
+/** The seconds a `Retry-After` asks for, given in seconds or as a date. */
+function retryAfterOf(value: string, now: number): number {
+  const seconds = /^\d+$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - now) / SECOND_MS);
+  return seconds > 0 ? Math.min(seconds, HOLD_MAX_SECONDS) : HOLD_DEFAULT_SECONDS;
+}
 
 function jsonOf(body: Uint8Array): unknown {
   try {
@@ -73,10 +78,13 @@ export class YalidineApi {
    * Sends one request, never repeated.
    *
    * @throws {CarrierAuthError} or {CarrierRateLimitedError} when the carrier did nothing; the latter also when it is
-   * not this account's turn for a while, and then nothing was sent.
+   * not this account's turn for a while, or the carrier asked for a pause before, and then nothing was sent.
    * @throws {CarrierUnavailableError} or {CarrierNoAnswerError} when it may have done what was asked.
    */
   async ask<T>(account: CarrierAccountView, request: YalidineRequest<T>, call: CarrierCall): Promise<T> {
+    const holdKey = `carrier-hold:${this.options.system}:${account.accountId}`;
+    const { locked, retryAfterSeconds } = await this.options.pace.isLocked(holdKey);
+    if (locked) throw new CarrierRateLimitedError(retryAfterSeconds);
     await this.takeTurn(account.accountId, call.signal);
     const { method, path, body, schema, operation } = request;
     const response = await call.http.request(`${this.options.baseUrl}/${path}`, {
@@ -89,6 +97,11 @@ export class YalidineApi {
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
+    if (response.status === HTTP_TOO_MANY) {
+      const seconds = retryAfterOf(response.headers['retry-after'] ?? '', this.options.now());
+      await this.options.pace.hold(holdKey, seconds);
+      throw new CarrierRateLimitedError(seconds);
+    }
     return this.read(response, schema, operation);
   }
 
@@ -123,11 +136,19 @@ export class YalidineApi {
     return new CarrierNoAnswerError();
   }
 
-  /** Waits for the account's turn, or puts the call off when that takes too long. */
+  /** Takes the account's turn under every limit, the shortest first: a wait for it must not use up the longer ones. */
   private async takeTurn(accountId: string, signal: AbortSignal): Promise<void> {
-    const { pace, requestRate, system, wait = waitFor } = this.options;
+    const { requestRates, system } = this.options;
+    for (const rate of requestRates) {
+      await this.takeToken(rate, `carrier-request:${system}:${accountId}:${String(rate.windowSeconds)}`, signal);
+    }
+  }
+
+  /** Waits for a token, or puts the call off when that takes too long. */
+  private async takeToken(rate: RequestRate, key: string, signal: AbortSignal): Promise<void> {
+    const { pace, wait = waitFor } = this.options;
     for (let waited = 0; ;) {
-      const turn = await pace.consumeRule({ ...requestRate, outage: 'open' }, `carrier-request:${system}:${accountId}`);
+      const turn = await pace.consumeRule({ ...rate, outage: 'open' }, key);
       if (turn.allowed) return;
       const ms = turn.retryAfterSeconds * SECOND_MS;
       waited += ms;
@@ -136,9 +157,8 @@ export class YalidineApi {
     }
   }
 
-  private read<T>({ status, headers, body }: CarrierHttpResponse, schema: z.ZodType<T>, operation: Operation): T {
+  private read<T>({ status, body }: CarrierHttpResponse, schema: z.ZodType<T>, operation: Operation): T {
     if (status === HTTP_UNAUTHORIZED) throw new CarrierAuthError();
-    if (status === HTTP_TOO_MANY) throw new CarrierRateLimitedError(retryAfterOf(headers['retry-after']));
     if (status >= HTTP_SERVER_ERROR) throw new CarrierUnavailableError();
     const answer = status === HTTP_OK || status === HTTP_CREATED ? schema.safeParse(jsonOf(body)) : undefined;
     if (answer?.success !== true) throw this.unreadable(operation, status);

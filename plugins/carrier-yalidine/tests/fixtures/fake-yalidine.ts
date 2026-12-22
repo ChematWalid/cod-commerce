@@ -1,4 +1,5 @@
 import type { CarrierAccountView, CarrierCall, CarrierHttpRequest, CarrierHttpResponse } from '@cod/shared';
+import type { RequestPace } from '../../domain/ports/request-pace.port';
 import type { AdapterProblem, YalidineSignals } from '../../domain/ports/signals.port';
 import { YalidineApi, type YalidineApiOptions } from '../../infrastructure/yalidine-api';
 
@@ -87,6 +88,21 @@ export function recordingSignals(): YalidineSignals & { readonly seen: string[] 
   };
 }
 
+/** A pace that always gives the turn and keeps the holds, which never end by themselves. */
+export function paceOf(over: Partial<RequestPace> = {}): RequestPace & { readonly holds: Map<string, number> } {
+  const holds = new Map<string, number>();
+  return {
+    holds,
+    consumeRule: () => Promise.resolve({ allowed: true, retryAfterSeconds: 0 }),
+    hold: (key, seconds) => {
+      holds.set(key, seconds);
+      return Promise.resolve();
+    },
+    isLocked: (key) => Promise.resolve({ locked: holds.has(key), retryAfterSeconds: holds.get(key) ?? 0 }),
+    ...over,
+  };
+}
+
 /** The real client on a clock the test moves, always given its turn unless `over` says otherwise. */
 export function apiWith(over: Partial<YalidineApiOptions> = {}) {
   const signals = recordingSignals();
@@ -94,9 +110,9 @@ export function apiWith(over: Partial<YalidineApiOptions> = {}) {
   const api = new YalidineApi({
     system: SYSTEM,
     baseUrl: 'https://api.example.dz/v1',
-    requestRate: { capacity: 5, windowSeconds: 8 },
+    requestRates: [{ capacity: 5, windowSeconds: 8 }],
     signals,
-    pace: { consumeRule: () => Promise.resolve({ allowed: true, retryAfterSeconds: 0 }) },
+    pace: paceOf(),
     now: () => clock.ms,
     ...over,
   });

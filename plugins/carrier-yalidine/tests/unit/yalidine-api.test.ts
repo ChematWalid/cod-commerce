@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { listOf } from '../../domain/answers';
 import { REFERENCE_TTL_MS } from '../../domain/constants';
-import { accountOf, apiWith, FakeYalidine, listed, type Reply, TOKEN } from '../fixtures/fake-yalidine';
+import { SYSTEMS } from '../../domain/systems';
+import { accountOf, apiWith, FakeYalidine, listed, paceOf, type Reply, TOKEN } from '../fixtures/fake-yalidine';
 
 const ROUTE = 'GET /v1/wilayas/';
 const REQUEST = { path: 'wilayas/', schema: listOf(z.object({ id: z.number() })), operation: 'places' } as const;
@@ -38,8 +39,6 @@ describe('YalidineApi.ask', () => {
     ['500', { status: 500 }, new CarrierUnavailableError()],
     ['503', { status: 503 }, new CarrierUnavailableError()],
     ['429 with a delay', { status: 429, headers: { 'retry-after': '12' } }, new CarrierRateLimitedError(12)],
-    ['429 with a date', { status: 429, headers: { 'retry-after': 'Tue' } }, new CarrierRateLimitedError(null)],
-    ['429 with nothing', { status: 429 }, new CarrierRateLimitedError(null)],
   ])('answers %s with its typed error and no problem', async (_name, reply, expected) => {
     // Arrange
     const { api, signals } = apiWith();
@@ -77,12 +76,12 @@ describe('the pace of the requests', () => {
     const keys: string[] = [];
     const waited: number[] = [];
     const { api } = apiWith({
-      pace: {
+      pace: paceOf({
         consumeRule: (_rule, key) => {
           keys.push(key);
           return Promise.resolve(turns.shift() ?? { allowed: true, retryAfterSeconds: 0 });
         },
-      },
+      }),
       wait: (ms) => {
         waited.push(ms);
         return Promise.resolve();
@@ -94,7 +93,7 @@ describe('the pace of the requests', () => {
     await api.ask(accountOf(), ASKED, carrier.call);
 
     // Assert
-    expect(keys).toEqual(['carrier-request:yalidine:7', 'carrier-request:yalidine:7']);
+    expect(keys).toEqual(['carrier-request:yalidine:7:8', 'carrier-request:yalidine:7:8']);
     expect(waited).toEqual([2_000]);
     expect(carrier.asked).toHaveLength(1);
   });
@@ -102,7 +101,7 @@ describe('the pace of the requests', () => {
   it('puts the call off, with nothing sent, when its turn is too far away', async () => {
     // Arrange
     const { api } = apiWith({
-      pace: { consumeRule: () => Promise.resolve({ allowed: false, retryAfterSeconds: 2 }) },
+      pace: paceOf({ consumeRule: () => Promise.resolve({ allowed: false, retryAfterSeconds: 2 }) }),
       wait: () => Promise.resolve(),
     });
     const carrier = new FakeYalidine().on(ROUTE, listed([]));
@@ -113,6 +112,104 @@ describe('the pace of the requests', () => {
     // Assert
     await expect(asking).rejects.toStrictEqual(new CarrierRateLimitedError(2));
     expect(carrier.asked).toEqual([]);
+  });
+});
+
+describe('the hourly and daily limits', () => {
+  it('spends a longer limit only once the shorter one gave the turn, and puts the call off when it is used up', async () => {
+    // Arrange
+    const keys: string[] = [];
+    const pace = paceOf({
+      consumeRule: ({ windowSeconds }, key) => {
+        keys.push(key);
+        return Promise.resolve({ allowed: windowSeconds !== 3_600, retryAfterSeconds: 8 });
+      },
+    });
+    const requestRates = [
+      { capacity: 5, windowSeconds: 8 },
+      { capacity: 500, windowSeconds: 3_600 },
+      { capacity: 5_000, windowSeconds: 86_400 },
+    ];
+    const carrier = new FakeYalidine().on(ROUTE, listed([]));
+
+    // Act
+    const asking = apiWith({ pace, requestRates }).api.ask(accountOf(), ASKED, carrier.call);
+
+    // Assert
+    await expect(asking).rejects.toStrictEqual(new CarrierRateLimitedError(8));
+    expect(keys).toEqual(['carrier-request:yalidine:7:8', 'carrier-request:yalidine:7:3600']);
+    expect(carrier.asked).toEqual([]);
+  });
+
+  it.each([
+    [60, 50],
+    [3_600, 1_000],
+    [86_400, 10_000],
+  ])('never lets through more in any %i s than the carrier allows (%i)', (seconds, allowed) => {
+    // Arrange: a token bucket gives its capacity at once, then its refill
+    const most = SYSTEMS['yalidine']?.requestRates.map(
+      ({ capacity, windowSeconds }) => capacity + (capacity / windowSeconds) * seconds,
+    );
+
+    // Assert
+    expect(Math.min(...(most ?? []))).toBeLessThanOrEqual(allowed);
+  });
+});
+
+describe('after "too many requests"', () => {
+  const limitedBy = (retryAfter?: string): Reply => ({
+    status: 429,
+    ...(retryAfter === undefined ? {} : { headers: { 'retry-after': retryAfter } }),
+  });
+
+  it('sends nothing more for the account, and still serves the others', async () => {
+    // Arrange
+    const { api } = apiWith();
+    const carrier = new FakeYalidine().on(ROUTE, limitedBy('120'));
+    await expect(api.ask(accountOf(), ASKED, carrier.call)).rejects.toStrictEqual(new CarrierRateLimitedError(120));
+    carrier.on(ROUTE, listed([]));
+
+    // Act
+    const held = api.ask(accountOf(), ASKED, carrier.call);
+
+    // Assert
+    await expect(held).rejects.toStrictEqual(new CarrierRateLimitedError(120));
+    expect(carrier.asked).toHaveLength(1);
+    await api.ask(accountOf({ accountId: '8' }), ASKED, carrier.call);
+    expect(carrier.asked).toHaveLength(2);
+  });
+
+  it.each([
+    ['a date', 'Thu, 01 Jan 1970 00:01:30 GMT', 90],
+    ['nothing usable', 'soon', 30],
+    ['no header', undefined, 30],
+    ['a date gone by', 'Wed, 31 Dec 1969 00:00:00 GMT', 30],
+    ['more than a day', '9000000', 86_400],
+  ])('waits the right time for %s', async (_name, header, seconds) => {
+    // Arrange
+    const pace = paceOf();
+    const carrier = new FakeYalidine().on(ROUTE, limitedBy(header));
+
+    // Act
+    const error: unknown = await apiWith({ pace })
+      .api.ask(accountOf(), ASKED, carrier.call)
+      .catch((thrown: unknown) => thrown);
+
+    // Assert
+    expect(error).toStrictEqual(new CarrierRateLimitedError(seconds));
+    expect([...pace.holds.values()]).toEqual([seconds]);
+  });
+
+  it('holds nothing when it is only our own pace that puts a call off', async () => {
+    // Arrange
+    const pace = paceOf({ consumeRule: () => Promise.resolve({ allowed: false, retryAfterSeconds: 60 }) });
+
+    // Act
+    const asking = apiWith({ pace }).api.ask(accountOf(), ASKED, new FakeYalidine().call);
+
+    // Assert
+    await expect(asking).rejects.toBeInstanceOf(CarrierRateLimitedError);
+    expect(pace.holds.size).toBe(0);
   });
 });
 

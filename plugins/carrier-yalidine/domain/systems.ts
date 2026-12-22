@@ -9,8 +9,11 @@ const systemsSchema = z.record(
   z.strictObject({
     /** The merchant's token is sent here. */
     baseUrl: z.string().refine(isPublicHttpsUrl),
-    /** Requests per account; the catalogue's own rate counts calls, and one call may make several requests. */
-    requestRate: z.strictObject({ capacity: positive, windowSeconds: positive }),
+    /**
+     * Requests per account, shortest window first; the catalogue's own rate counts calls, and one call may make several
+     * requests. A bucket lets through its capacity and its refill, so the hour's and the day's are half of what is allowed.
+     */
+    requestRates: z.array(z.strictObject({ capacity: positive, windowSeconds: positive })).min(1),
     /** The most the carrier collects for one parcel, whole DZD. */
     maxCollect: positive,
   }),
