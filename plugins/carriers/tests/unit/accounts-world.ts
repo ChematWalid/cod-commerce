@@ -3,6 +3,7 @@ import { CarrierAccountsService } from '../../application/accounts.service';
 import { CarrierAdapterRegistry } from '../../application/adapter-registry';
 import { CredentialCheck } from '../../application/credential-check';
 import { CARRIER_CATALOGUE } from '../../domain/catalogue';
+import { CarrierFieldsError } from '../../domain/errors';
 import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
 import type { CarrierActivity } from '../../domain/ports/carrier-activity.port';
 import { FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
@@ -28,8 +29,11 @@ export function accountsWorld() {
   const registry = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
   registry.register(adapter);
   const state = { inTransaction: false, inUse: false, lastId: 100, clock: 0 };
-  /** What another request commits just before the credentials are read. */
-  const race = { beforeReveal: () => Promise.resolve() };
+  /** What another request commits just before the credentials' keys, or their values, are read. */
+  const race = { beforeStates: () => Promise.resolve(), beforeReveal: () => Promise.resolve() };
+  /** The keys asked for by each read of values, and the ones that can no longer be decrypted. */
+  const revealed: string[][] = [];
+  const unreadable = new Set<string>();
   const now = (): Date => new Date(Date.UTC(2026, 0, 1) + (state.clock += 1000));
   const find = (_scope: TenantScope, id: string) => Promise.resolve(accounts.get(id) ?? null);
 
@@ -78,20 +82,26 @@ export function accountsWorld() {
         secrets.set(id, { ...secrets.get(id), ...values });
         return Promise.resolve();
       },
-      states: () =>
-        Promise.resolve(
-          new Map(
-            [...secrets].map(([id, values]) => [
-              id,
-              Object.fromEntries(Object.keys(values).map((key) => [key, { isSet: true, last4: null }])),
-            ]),
-          ),
-        ),
-      reveal: async (_scope, id) => {
+      states: async () => {
+        const { beforeStates } = race;
+        race.beforeStates = () => Promise.resolve();
+        await beforeStates();
+        return new Map(
+          [...secrets].map(([id, values]) => [
+            id,
+            Object.fromEntries(Object.keys(values).map((key) => [key, { isSet: true, last4: null }])),
+          ]),
+        );
+      },
+      reveal: async (_scope, id, keys) => {
         const { beforeReveal } = race;
         race.beforeReveal = () => Promise.resolve();
         await beforeReveal();
-        return secrets.get(id) ?? {};
+        const values = Object.entries(secrets.get(id) ?? {}).filter(([key]) => keys?.includes(key) ?? true);
+        revealed.push(values.map(([key]) => key));
+        const lost = values.filter(([key]) => unreadable.has(key));
+        if (lost.length > 0) throw new CarrierFieldsError(lost.map(([field]) => ({ field, problem: 'required' })));
+        return Object.fromEntries(values);
       },
       removeAll: (_scope, id) => {
         secrets.delete(id);
@@ -113,5 +123,5 @@ export function accountsWorld() {
       },
     },
   });
-  return { service, adapter, accounts, secrets, activity, cleared, state, race };
+  return { service, adapter, accounts, secrets, activity, cleared, state, race, revealed, unreadable };
 }

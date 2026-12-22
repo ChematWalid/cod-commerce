@@ -88,12 +88,10 @@ describe('CarrierAccounts.forCall racing a save', { timeout: TEST_TIMEOUT_MS }, 
   });
 
   it('gives up when the account changes under the second read too', async () => {
-    // Arrange: the first save reveals once itself, before its own check with the carrier
+    // Arrange: a save that types the only stored credential again reveals nothing itself
     const { id } = await badAccount();
-    const nothing = (): Promise<void> => Promise.resolve();
     beforeReveals(
       () => saveAt(id, GOOD, 'real'),
-      nothing,
       () => saveAt(id, BAD, 'junk'),
     );
 

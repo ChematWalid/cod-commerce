@@ -8,6 +8,7 @@ import {
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { Logger, NoopLogger, TransactionalConnection } from '@vendure/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { CarrierAccounts } from '../../index';
 import { RecordingLogger } from '../fixtures/recording-logger';
 import {
   BOOT_TIMEOUT_MS,
@@ -152,6 +153,32 @@ describe('carrier credentials (D5104)', { timeout: TEST_TIMEOUT_MS }, () => {
     // Assert
     expect(moved).toMatchObject({ status: 400, body: { fields: [{ field: 'token', problem: 'required' }] } });
     expect(fakeCarrier.checked).toHaveLength(checks);
+  });
+
+  it('lets a merchant repair an account whose stored credentials can no longer be decrypted', async () => {
+    // Arrange: one token does not open under the business's key any more
+    await kit.asOwner(fixtures.a);
+    const { id } = await kit.connect(connectBody());
+    const path = pathOf(R.account, id);
+    await kit.sql(`UPDATE tenant_secret SET tag = '\\x00112233445566778899aabbccddeeff' WHERE ref = $1`, [
+      `${id}.token`,
+    ]);
+
+    // Act
+    const renamed = await kit.rest('PATCH', path, { name: 'Still here', fields: { branch: 'west', token: '' } });
+    const partial = await kit.rest('PATCH', path, { fields: { webhookSecret: TOKEN_TWO } });
+    const calling = server.app.get(CarrierAccounts).forCall(await kit.scopeOf(fixtures.a), id);
+    await expect(calling).rejects.toMatchObject({ code: C.FIELDS_INVALID });
+    const repaired = await kit.rest('PATCH', path, { fields: { token: TOKEN_TWO } });
+
+    // Assert
+    expect(renamed).toMatchObject({ status: 200, body: { config: { branch: 'west' } } });
+    expect(partial).toMatchObject({
+      status: 400,
+      body: { code: C.FIELDS_INVALID, fields: [{ field: 'token', problem: 'required' }] },
+    });
+    expect(repaired.status).toBe(200);
+    expect(await reveal(id)).toBe(TOKEN_TWO);
   });
 
   it('is out of reach of the generic tenant secrets', async () => {

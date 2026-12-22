@@ -42,6 +42,7 @@ export class CarrierAccounts {
    * are read apart, so the account is read again after: a token saved in between must never go to the old address.
    *
    * @throws {CarrierAccountRefusalError} `account-changed` when it was saved during both tries; the caller retries later.
+   * @throws {CarrierFieldsError} naming the credentials that can no longer be decrypted, until they are typed again.
    */
   async forCall(scope: TenantScope, accountId: string): Promise<CarrierCallAccount | null> {
     for (let tries = 0; tries < FOR_CALL_TRIES; tries += 1) {

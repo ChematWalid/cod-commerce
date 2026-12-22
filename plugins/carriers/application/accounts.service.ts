@@ -149,8 +149,8 @@ export class CarrierAccountsService {
   }
 
   /**
-   * The plan of an edit, its new credentials checked with the carrier beside the stored ones. The account is read again
-   * after its credentials: a token saved in between must never go to the address read before it.
+   * The plan of an edit, its new credentials checked with the carrier beside the stored ones that were not typed again.
+   * Only those are revealed, so an account whose old ones can no longer be decrypted is repaired by typing them all.
    */
   private async checkedPlan(
     scope: TenantScope,
@@ -158,15 +158,28 @@ export class CarrierAccountsService {
     fields: Readonly<Record<string, string>>,
   ): Promise<FieldsPlan> {
     const adapter = this.adapterOf(target.system);
-    const stored = await this.ports.secrets.reveal(scope, target.id);
-    const reread = await this.found(this.ports.accounts.find(scope, target.id));
-    if (!isSameSave(reread, target)) throw new CarrierAccountRefusalError(C.CHANGED);
-    const plan = await this.planOf(scope, target, { adapter, fields, credentialKeys: Object.keys(stored) });
-    if (Object.keys(plan.credentials).length > 0) {
-      const credentials = { ...stored, ...plan.credentials };
-      await this.checkWithCarrier({ ...target, config: plan.config }, { adapter, credentials });
-    }
+    const credentialKeys = Object.keys((await this.ports.secrets.states(scope)).get(target.id) ?? {});
+    await this.assertUnchanged(scope, target);
+    const plan = await this.planOf(scope, target, { adapter, fields, credentialKeys });
+    if (Object.keys(plan.credentials).length === 0 || !adapter.capabilities.usesNetwork) return plan;
+    const kept = adapter.form
+      .map((field) => field.key)
+      .filter((key) => credentialKeys.includes(key) && !Object.hasOwn(plan.credentials, key));
+    const stored = kept.length === 0 ? {} : await this.ports.secrets.reveal(scope, target.id, kept);
+    await this.assertUnchanged(scope, target);
+    const credentials = { ...stored, ...plan.credentials };
+    await this.checkWithCarrier({ ...target, config: plan.config }, { adapter, credentials });
     return plan;
+  }
+
+  /**
+   * Reads the account again after its credentials: a token saved in between must never go to the address read before it.
+   *
+   * @throws {CarrierAccountRefusalError} `account-changed`, or `account-not-found` once it is deleted.
+   */
+  private async assertUnchanged(scope: TenantScope, account: CarrierAccountRecord): Promise<void> {
+    const now = await this.found(this.ports.accounts.find(scope, account.id));
+    if (!isSameSave(now, account)) throw new CarrierAccountRefusalError(C.CHANGED);
   }
 
   private async planOf(

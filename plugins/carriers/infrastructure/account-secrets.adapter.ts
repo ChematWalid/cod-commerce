@@ -1,8 +1,16 @@
-import { SecretNotFoundError, TenantSecretService, type TenantSecretView } from '@cod/plugin-platform-secrets';
+import {
+  SecretNotFoundError,
+  SecretUnreadableError,
+  TenantSecretService,
+  type TenantSecretView,
+} from '@cod/plugin-platform-secrets';
 import type { CarrierCredentialView, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
+import { CarrierFieldsError } from '../domain/errors';
 import type { AccountSecrets } from '../domain/ports/account-secrets.port';
 import { CARRIER_SECRET_PROVIDER, secretRefOf, secretRefParts } from '../domain/secret-ref';
+
+const UNREADABLE = Symbol('unreadable credential');
 
 /** {@link AccountSecrets} on the encrypted tenant secrets, one entry per field (D5104); one after the other on a connection. */
 @Injectable()
@@ -24,11 +32,18 @@ export class TenantAccountSecrets implements AccountSecrets {
     return states;
   }
 
-  async reveal(scope: TenantScope, accountId: string): Promise<Record<string, string>> {
+  async reveal(scope: TenantScope, accountId: string, keys?: readonly string[]): Promise<Record<string, string>> {
     const values: Record<string, string> = {};
+    const unreadable: string[] = [];
     for (const { ref } of await this.storedOf(scope, accountId)) {
+      const { fieldKey } = secretRefParts(ref);
+      if (keys?.includes(fieldKey) === false) continue;
       const value = await this.revealOne(scope, ref);
-      if (value !== null) values[secretRefParts(ref).fieldKey] = value;
+      if (value === UNREADABLE) unreadable.push(fieldKey);
+      else if (value !== null) values[fieldKey] = value;
+    }
+    if (unreadable.length > 0) {
+      throw new CarrierFieldsError(unreadable.map((field) => ({ field, problem: 'required' })));
     }
     return values;
   }
@@ -37,12 +52,14 @@ export class TenantAccountSecrets implements AccountSecrets {
     for (const { id } of await this.storedOf(scope, accountId)) await this.secrets.delete(scope, id);
   }
 
-  /** The value, or null for one removed since it was listed. */
-  private async revealOne(scope: TenantScope, ref: string): Promise<string | null> {
+  /** The value, null for one removed since it was listed, or {@link UNREADABLE} (a lost key, altered bytes). */
+  private async revealOne(scope: TenantScope, ref: string): Promise<string | null | typeof UNREADABLE> {
     try {
       return await this.secrets.reveal(scope, CARRIER_SECRET_PROVIDER, ref);
     } catch (error: unknown) {
       if (error instanceof SecretNotFoundError) return null;
+      // The secret service has logged which one.
+      if (error instanceof SecretUnreadableError) return UNREADABLE;
       throw error;
     }
   }

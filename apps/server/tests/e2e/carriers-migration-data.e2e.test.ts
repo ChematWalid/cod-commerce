@@ -1,6 +1,6 @@
 import { resetConfig, runMigrations } from '@vendure/core';
 import type { Client } from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type AppEnv, loadEnv } from '../../src/config/env';
 import { buildVendureConfig } from '../../src/config/vendure-config';
 import { revertThrough } from './support/revert-through';
@@ -13,6 +13,14 @@ const UNTOUCHED = { id: '7600000000000000002', businessId: '7600000000000000200'
 const NEW_ORDER_COLUMNS = ['dispatchedAt', 'trackingNumber'];
 
 type Row = Record<string, unknown>;
+
+/** A synthetic row of {@link DANGLING}'s business; its bytes are no real ciphertext. */
+const insertSecret = (on: Client, id: string, provider: string, ref: string): Promise<unknown> =>
+  on.query(
+    `INSERT INTO "tenant_secret" ("id", "businessId", "provider", "ref", "dataKeyId", "iv", "ciphertext", "tag")
+     VALUES ($1, $2, $3, $4, 1, '\\x00', '\\x00', '\\x00')`,
+    [id, DANGLING.businessId, provider, ref],
+  );
 
 /** The migrations alone: the migrate role would also converge the synthetic stores' channels, which do not exist. */
 async function migrateUp(env: AppEnv): Promise<void> {
@@ -74,16 +82,34 @@ describe('carriers migration with stores', () => {
     expect(await orderTable()).toEqual(orderFile);
 
     // Arrange: a carrier credential and one of another provider
-    for (const [index, provider] of ['carrier', 'demo'].entries()) {
-      await client.query(
-        `INSERT INTO "tenant_secret" ("id", "businessId", "provider", "ref", "dataKeyId", "iv", "ciphertext", "tag")
-         VALUES ($1, $2, $3, 'synthetic', 1, '\\x00', '\\x00', '\\x00')`,
-        [7600000000 + index, DANGLING.businessId, provider],
-      );
-    }
+    await insertSecret(client, '7600000000', 'carrier', 'stored');
+    await insertSecret(client, '7600000001', 'demo', 'stored');
+
+    // Arrange: a connect that writes its account and its credential, and commits only once `down` waits for its table
+    const connecting = await connectTo(env.DATABASE_URL_DIRECT);
+    await connecting.query('BEGIN');
+    await connecting.query(
+      `INSERT INTO "carrier_account" ("id", "businessId", "system", "name", "status", "autoValidate", "writeOpeningNote",
+         "openingAllowed", "config", "webhookKey", "createdAt", "updatedAt")
+       VALUES (1, $1, 'synthetic', 'Synthetic', 'active', false, false, false, '{}', 'synthetic', now(), now())`,
+      [DANGLING.businessId],
+    );
+    await insertSecret(connecting, '7600000009', 'carrier', 'late');
 
     // Act: down
-    await revertThrough(env, CARRIERS_MIGRATION);
+    const reverting = revertThrough(env, CARRIERS_MIGRATION);
+    await vi.waitFor(
+      async () => {
+        const waiting = await rows(
+          `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+        );
+        expect(waiting).toHaveLength(1);
+      },
+      { timeout: 30_000 },
+    );
+    await connecting.query('COMMIT');
+    await connecting.end();
+    await reverting;
 
     // Assert: the tables, columns and carrier credentials are gone; a cleared id stays cleared
     expect(

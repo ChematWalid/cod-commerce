@@ -170,17 +170,68 @@ describe('an edit that races another request between its reads', () => {
     expect(world.adapter.checked).toHaveLength(3);
   });
 
-  it('answers not found, and asks the carrier nothing, when the account is deleted meanwhile', async () => {
+  it.each(['beforeStates', 'beforeReveal'] as const)('answers not found for an account deleted %s', async (moment) => {
     // Arrange
     const world = accountsWorld();
     const id = await world.service.connect(SCOPE, CONNECT, 'en');
-    world.race.beforeReveal = () => world.service.delete(SCOPE, id);
+    world.race[moment] = () => world.service.delete(SCOPE, id);
 
     // Act
     const edit = world.service.update(SCOPE, id, hook);
 
     // Assert
     await expect(edit).rejects.toMatchObject({ code: C.NOT_FOUND });
+    expect(world.adapter.checked).toHaveLength(1);
+  });
+});
+
+describe('an edit of an account whose stored credentials can no longer be read', () => {
+  const both = { token: 'token-one', webhookSecret: 'hook-one', baseUrl: 'https://api.example.dz' };
+
+  async function brokenAccount() {
+    const world = accountsWorld();
+    const id = await world.service.connect(SCOPE, { ...CONNECT, fields: both }, 'en');
+    world.unreadable.add('token').add('webhookSecret');
+    return { world, id };
+  }
+
+  it('reveals nothing for an edit without credentials', async () => {
+    // Arrange
+    const { world, id } = await brokenAccount();
+
+    // Act
+    await world.service.update(SCOPE, id, { fields: { branch: 'north', token: '' } });
+
+    // Assert
+    expect(recordOf(world, id).config).toMatchObject({ branch: 'north' });
+    expect(world.revealed).toEqual([]);
+  });
+
+  it('takes every credential typed again, without reading the old ones', async () => {
+    // Arrange
+    const { world, id } = await brokenAccount();
+
+    // Act
+    await world.service.update(SCOPE, id, { fields: { token: 'token-two', webhookSecret: 'hook-two' } });
+
+    // Assert
+    expect(world.secrets.get(id)).toEqual({ token: 'token-two', webhookSecret: 'hook-two' });
+    expect(world.revealed.flat()).toEqual([]);
+  });
+
+  it('names the credentials still to be typed when only some were, and saves nothing', async () => {
+    // Arrange
+    const { world, id } = await brokenAccount();
+
+    // Act
+    const edit = world.service.update(SCOPE, id, { fields: { token: 'token-two' } });
+
+    // Assert
+    await expect(edit).rejects.toMatchObject({
+      code: C.FIELDS_INVALID,
+      problems: [{ field: 'webhookSecret', problem: 'required' }],
+    });
+    expect(world.secrets.get(id)).toMatchObject({ token: 'token-one' });
     expect(world.adapter.checked).toHaveLength(1);
   });
 });
