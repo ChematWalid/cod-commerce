@@ -132,24 +132,36 @@ describe('adjustCommunePrices', () => {
     ];
 
     // Act
-    const adjusted = adjustCommunePrices(rows, new Set<WilayaCode>(['16']), change({ value: 50 }));
+    const adjusted = adjustCommunePrices(rows, [wilaya('16')], new Set<WilayaCode>(['16']), change({ value: 50 }));
 
     // Assert
     expect(adjusted).toEqual([commune(1601, { overrideHome: 500 })]);
   });
 
-  it('moves a commune base into an override and clears an override that lands on the base', () => {
+  it('moves a commune base into an override and keeps one that lands on the base under a wilaya price', () => {
     // Arrange
     const rows = [commune(1601, { baseHome: 400 }), commune(1652, { baseHome: 400, overrideHome: 300 })];
 
     // Act
-    const adjusted = adjustCommunePrices(rows, new Set<WilayaCode>(['16']), change({ value: 100 }));
+    const adjusted = adjustCommunePrices(rows, [wilaya('16')], new Set<WilayaCode>(['16']), change({ value: 100 }));
 
     // Assert
     expect(adjusted).toEqual([
       commune(1601, { baseHome: 400, overrideHome: 500 }),
-      commune(1652, { baseHome: 400, overrideHome: null }),
+      commune(1652, { baseHome: 400, overrideHome: 400 }),
     ]);
+  });
+
+  it("leaves a carrier's commune price alone when the merchant's wilaya price already beats it (issue 359)", () => {
+    // Arrange
+    const rows = [commune(1601, { baseHome: 700 })];
+    const wilayas = [wilaya('16', { overrideHome: 450 })];
+
+    // Act
+    const adjusted = adjustCommunePrices(rows, wilayas, new Set<WilayaCode>(['16']), change({ value: 50 }));
+
+    // Assert
+    expect(adjusted).toEqual([]);
   });
 
   it('changes only the asked method of a commune', () => {
@@ -157,7 +169,12 @@ describe('adjustCommunePrices', () => {
     const rows = [commune(1601, { overrideHome: 450, overrideDesk: 250 })];
 
     // Act
-    const adjusted = adjustCommunePrices(rows, new Set<WilayaCode>(['16']), change({ home: false, desk: true }));
+    const adjusted = adjustCommunePrices(
+      rows,
+      [wilaya('16')],
+      new Set<WilayaCode>(['16']),
+      change({ home: false, desk: true }),
+    );
 
     // Assert
     expect(adjusted).toEqual([commune(1601, { overrideHome: 450, overrideDesk: 350 })]);

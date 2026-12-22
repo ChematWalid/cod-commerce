@@ -15,23 +15,28 @@ export const isBoundedInt = (value: number, max: number): boolean =>
  */
 export const isQuotablePrice = (value: number): boolean => isBoundedInt(value, MONEY_MAX_DZD);
 
-/** A commune row's price of the method, `override ?? base`; `null` when it sets none, which inherits (D3125). */
-function communePriceOf(row: CommuneRateRow | null, method: DeliveryMethod): number | null {
-  if (row === null) return null;
-  return method === 'home' ? (row.overrideHome ?? row.baseHome) : (row.overrideDesk ?? row.baseDesk);
-}
+type PriceRow = Pick<CommuneRateRow, 'baseHome' | 'baseDesk' | 'overrideHome' | 'overrideDesk'>;
 
-/** The wilaya row's price of the method, `override ?? base` (D3107). */
-const wilayaPriceOf = (row: WilayaRateRow, method: DeliveryMethod): number =>
-  method === 'home' ? (row.overrideHome ?? row.baseHome) : (row.overrideDesk ?? row.baseDesk);
+const overrideOf = (row: PriceRow | null, method: DeliveryMethod): number | null =>
+  (method === 'home' ? row?.overrideHome : row?.overrideDesk) ?? null;
 
-/** The method's stored price and its layer (D3125): the commune's when it sets one, else the wilaya's. */
+const baseOf = (row: PriceRow | null, method: DeliveryMethod): number | null =>
+  (method === 'home' ? row?.baseHome : row?.baseDesk) ?? null;
+
+/**
+ * The method's stored price and its layer. A price the merchant set, for the commune or else the wilaya, beats the
+ * carrier's bases (issue 359); with none, the commune base beats the wilaya base (D3125).
+ */
 export function methodPriceOf(
   wilaya: WilayaRateRow,
   communeRate: CommuneRateRow | null,
   method: DeliveryMethod,
 ): { readonly price: number; readonly source: QuotePriceSource } {
-  const communePrice = communePriceOf(communeRate, method);
-  if (communePrice !== null) return { price: communePrice, source: 'commune' };
-  return { price: wilayaPriceOf(wilaya, method), source: 'wilaya' };
+  const communeSet = overrideOf(communeRate, method);
+  if (communeSet !== null) return { price: communeSet, source: 'commune' };
+  const wilayaSet = overrideOf(wilaya, method);
+  if (wilayaSet !== null) return { price: wilayaSet, source: 'wilaya' };
+  const communeBase = baseOf(communeRate, method);
+  if (communeBase !== null) return { price: communeBase, source: 'commune' };
+  return { price: method === 'home' ? wilaya.baseHome : wilaya.baseDesk, source: 'wilaya' };
 }

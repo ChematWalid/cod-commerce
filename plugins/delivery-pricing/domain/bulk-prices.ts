@@ -59,31 +59,47 @@ export function adjustPrices(
     });
 }
 
-/** A commune's override after the change: one with no price of its own inherits the moved wilaya price, untouched. */
-function movedCommuneOverride(base: number | null, override: number | null, change: PriceChange): number | null {
-  const effective = override ?? base;
-  return effective === null ? override : communeOverrideOf(base, adjustedPrice(effective, change));
+/**
+ * A commune's override after the change. What moves is the price the buyer pays there: the merchant's own, else the
+ * carrier's base unless the merchant's wilaya price already beats it (issue 359). Under a moved wilaya price the
+ * result is stored even when it equals the base, or the wilaya's price would apply instead.
+ */
+function movedCommuneOverride(
+  base: number | null,
+  override: number | null,
+  wilaya: { readonly base: number; readonly override: number | null },
+  change: PriceChange,
+): number | null {
+  const effective = override ?? (wilaya.override === null ? base : null);
+  if (effective === null) return override;
+  const moved = adjustedPrice(effective, change);
+  const wilayaAfter = wilayaOverrideOf(wilaya.base, adjustedPrice(wilaya.override ?? wilaya.base, change));
+  return wilayaAfter === null ? communeOverrideOf(base, moved) : moved;
 }
 
 /**
- * With "include communes", the commune rows of the selected wilayas that hold a price of their own, moved like their
- * wilaya (D3125: a typed price equal to the commune base stores no override). Only changed rows are answered.
+ * With "include communes", the commune rows of the selected wilayas that a buyer pays by, moved like their wilaya.
+ * `wilayas` are the rows as they were before the change. Only changed rows are answered.
  */
 export function adjustCommunePrices(
   rows: readonly CommuneRateRow[],
+  wilayas: readonly WilayaRateRow[],
   selection: ReadonlySet<WilayaCode>,
   change: PriceChange,
 ): CommuneRateRow[] {
-  return rows
-    .filter((row) => selection.has(row.provinceCode))
-    .flatMap((row) => {
-      const moved: CommuneRateRow = {
-        ...row,
-        overrideHome: change.home ? movedCommuneOverride(row.baseHome, row.overrideHome, change) : row.overrideHome,
-        overrideDesk: change.desk ? movedCommuneOverride(row.baseDesk, row.overrideDesk, change) : row.overrideDesk,
-      };
-      return sameCommuneRow(moved, row) ? [] : [moved];
-    });
+  const byCode = new Map(wilayas.map((wilaya) => [wilaya.provinceCode, wilaya]));
+  return rows.flatMap((row) => {
+    const wilaya = byCode.get(row.provinceCode);
+    if (wilaya === undefined || !selection.has(row.provinceCode)) return [];
+    const home = { base: wilaya.baseHome, override: wilaya.overrideHome };
+    const desk = { base: wilaya.baseDesk, override: wilaya.overrideDesk };
+    const moved: CommuneRateRow = {
+      ...row,
+      overrideHome: change.home ? movedCommuneOverride(row.baseHome, row.overrideHome, home, change) : row.overrideHome,
+      overrideDesk: change.desk ? movedCommuneOverride(row.baseDesk, row.overrideDesk, desk, change) : row.overrideDesk,
+    };
+    return sameCommuneRow(moved, row) ? [] : [moved];
+  });
 }
 
 /** The override a commune price ends with: the stored one when no price is asked, else the asked one over `base`. */
