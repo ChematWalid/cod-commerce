@@ -19,7 +19,6 @@ import {
   named,
   probes,
   type CarrierCall,
-  type CarrierRows,
   type Label,
   LABELS,
   theOther,
@@ -28,7 +27,7 @@ import {
   UNKNOWN_ROWS,
 } from '../isolation/carriers-sweep';
 import { type Caller, type Exchange, IsolationHttp, type MatrixRequest } from '../isolation/http';
-import { asOwner, type SeededCarriers, seedCarriers } from '../isolation/carriers-world';
+import { asOwner, type SeededCarriers, seedCarriers, shapeOf } from '../isolation/carriers-world';
 import type { IntakeWorldPorts } from '../isolation/intake-world';
 import { ownChannel, victimChannel } from '../isolation/matrix';
 import { storeLimitedMember } from '../isolation/spam-world';
@@ -61,8 +60,6 @@ const EVERY_GRANT: readonly PermissionKey[] = [
 ];
 /** Text no answer may carry: SQL, entity names, stacks (D2136). */
 const INTERNALS = [/\bselect\b.+\bfrom\b/i, /QueryFailedError/, /EntityNotFound/, /\bat .+\.(?:js|ts):\d+/];
-/** Shorter ids are engine ids (a member's `5`), which appear in any answer by chance. */
-const MIN_ID_LENGTH = 8;
 
 /**
  * P5.S1's isolation matrix: every carriers route (`carriers-sweep.ts`), as business A against B and B against A. A
@@ -177,15 +174,6 @@ describe('P5 isolation: carriers accounts, batches and parcels stay inside their
     await removeBullKeys(e2eBullPrefix(SUITE));
   });
 
-  /** The answer with the ids the call named blanked, and without the id of the batch it made. */
-  const shapeOf = (answer: Exchange, names: CarrierRows) => {
-    let text = JSON.stringify(answer.body).replaceAll(/"dispatchBatchId":"\d+",?/g, '');
-    for (const id of Object.values(names)) {
-      if (String(id).length >= MIN_ID_LENGTH) text = text.replaceAll(String(id), '<id>');
-    }
-    return { status: answer.status, body: text };
-  };
-
   /** The victim's values in an answer that the request did not send. */
   const leaks = (answer: Exchange, victim: Label): string[] => {
     const theirs = rows[victim];
@@ -203,7 +191,8 @@ describe('P5 isolation: carriers accounts, batches and parcels stay inside their
       if (refusal.status !== 403) expect(body.code).toBe(refusal.code);
       return;
     }
-    expect(body.preflightFailures?.map(({ reason }) => reason)).toEqual(['notFound']);
+    if ('leftOut' in refusal) expect(body).toEqual([]);
+    else expect(body.preflightFailures?.map(({ reason }) => reason)).toEqual(['notFound']);
   };
 
   it('can read its own rows, so a refusal below is not an empty world', async () => {
@@ -217,6 +206,12 @@ describe('P5 isolation: carriers accounts, batches and parcels stay inside their
         body: { ids: [own.orderId], agentId: own.accountId },
       });
       expect(preflight['preflightFailures']).toEqual([]);
+      // The dialog's read is a POST: of one own and one foreign order it answers the own one alone.
+      const shown = await asOwner(http, world[label], 'POST', {
+        path: DISPATCH_ROUTES.orders,
+        body: { ids: [own.orderId, rows[theOther(label)].orderId] },
+      });
+      expect(shown).toEqual([expect.objectContaining({ id: own.orderId })]);
     }
   });
 

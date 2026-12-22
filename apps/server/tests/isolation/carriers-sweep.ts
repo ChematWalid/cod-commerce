@@ -37,9 +37,11 @@ export interface CarrierCall {
   readonly body?: Readonly<Record<string, unknown>>;
 }
 
-/** What a refused call answers: a status and code, or a 2xx that lists the named order as `notFound`. */
+/** What a refused call answers: a status and code, or a 2xx that lists the named order as `notFound` or leaves it out. */
 export type Refusal =
-  { readonly status: number; readonly code: string } | { readonly status: number; readonly listedNotFound: true };
+  | { readonly status: number; readonly code: string }
+  | { readonly status: number; readonly listedNotFound: true }
+  | { readonly status: number; readonly leftOut: true };
 
 /** One way to name the other business's rows. */
 export interface ForeignProbe {
@@ -67,6 +69,7 @@ const FORBIDDEN_STATUS = 403;
 const EVERY_STORE: Refusal = { status: FORBIDDEN_STATUS, code: 'FORBIDDEN' };
 const NO_ACCOUNT: Refusal = { status: 404, code: A.NOT_FOUND };
 const NO_ORDER: Refusal = { status: 404, code: O.ORDER_NOT_FOUND };
+const LEFT_OUT: Refusal = { status: 200, leftOut: true };
 
 export const connectBody = (memberId: string, name = 'Sweep courier'): Readonly<Record<string, unknown>> => ({
   system: 'private-courier',
@@ -170,6 +173,19 @@ export const CARRIER_SWEEP: readonly SweptCarrierRoute[] = [
   },
   dispatching(D.preflight, 200),
   dispatching(D.dispatch, 202),
+  {
+    method: 'POST',
+    route: D.orders,
+    call: (rows) => ({ path: D.orders, body: { ids: [rows.orderId] } }),
+    foreign: [
+      {
+        label: 'their order',
+        call: (_own, theirs) => ({ path: D.orders, body: { ids: [theirs.orderId] } }),
+        refusal: LEFT_OUT,
+      },
+    ],
+    secondStoreMember: LEFT_OUT,
+  },
   list(D.agents),
   {
     method: 'GET',

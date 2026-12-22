@@ -1,7 +1,7 @@
 import { CARRIER_ROUTES, DISPATCH_ROUTES } from '@cod/shared';
 import { RequestContextService } from '@vendure/core';
 import { type CarrierCall, type CarrierRows, connectBody } from './carriers-sweep';
-import type { IsolationHttp, MatrixRequest } from './http';
+import type { Exchange, IsolationHttp, MatrixRequest } from './http';
 import { aVariant, type IntakeWorldPorts, placeIn } from './intake-world';
 import { ownChannel } from './matrix';
 import type { BusinessWorld } from './world';
@@ -66,4 +66,16 @@ export async function seedCarriers(
   });
   const batchId = String(batch['dispatchBatchId']);
   return { accountId, accountName, memberId, orderId, dispatchedOrderId, batchId };
+}
+
+/** Shorter ids are engine ids (a member's `5`), which appear in any answer by chance. */
+const MIN_ID_LENGTH = 8;
+
+/** The answer with the ids the call named blanked, and without the id of the batch it made. */
+export function shapeOf(answer: Exchange, names: CarrierRows): { status: number; body: string } {
+  let text = JSON.stringify(answer.body).replaceAll(/"dispatchBatchId":"\d+",?/g, '');
+  for (const id of Object.values(names)) {
+    if (String(id).length >= MIN_ID_LENGTH) text = text.replaceAll(String(id), '<id>');
+  }
+  return { status: answer.status, body: text };
 }
