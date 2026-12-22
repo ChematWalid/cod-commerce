@@ -8,6 +8,7 @@ import {
   RequestContextService,
   TransactionalConnection,
   UserService,
+  OrderService,
 } from '@vendure/core';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import {
@@ -125,7 +126,18 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
     return units;
   };
 
+  /** A fulfilment moved as an admin moves it in Vendure's own screens, past our use cases. */
+  const byHand = async (
+    business: BusinessFixture,
+    fulfilmentId: string,
+    to: 'Delivered' | 'Cancelled',
+  ): Promise<void> => {
+    const ctx = await ownerContext(business);
+    await suite.app.get(OrderService).transitionFulfillmentToState(ctx, fulfilmentId, to);
+  };
+
   return {
+    byHand,
     ownerContext,
     buyerFactsOf,
     open,

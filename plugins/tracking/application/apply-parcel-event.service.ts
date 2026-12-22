@@ -69,6 +69,8 @@ export class ApplyParcelEventService {
       if (found === null) return 'not-found';
       await this.ports.orders.lock(tx, found);
       const parcel = await this.ports.parcels.lock(tx, input.parcelId);
+      // The dispatch worker has not committed yet: the key stays unclaimed, so the caller's retry applies it.
+      if (parcel?.state === 'dispatching') return 'busy';
       if (parcel?.state !== 'dispatched') return 'inactive';
       if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return 'duplicate';
       return this.judged({ tx, parcel, input });
@@ -77,10 +79,10 @@ export class ApplyParcelEventService {
 
   private async judged(held: Held): Promise<ParcelEventOutcome> {
     const { parcel, input } = held;
-    const { trackingStatus, lastEventAt, dispatchedAt } = parcel;
+    const { trackingStatus, lastEventAt } = parcel;
     if (trackingStatus === null) return 'inactive';
     if (input.onlyFrom !== undefined && input.onlyFrom !== trackingStatus) return 'unchanged';
-    const current = { status: trackingStatus, lastEventAt: lastEventAt ?? dispatchedAt ?? new Date(0) };
+    const current = { status: trackingStatus, lastEventAt: lastEventAt ?? new Date(0) };
     const verdict = judgeParcelEvent(current, input, this.ports.now());
     const noted = await this.noteOf(held, verdict);
     const outcome = await this.enact(held, verdict);
@@ -102,7 +104,10 @@ export class ApplyParcelEventService {
     const { tx, parcel, input } = held;
     const { outcome, at } = verdict;
     if (outcome === 'applied') await this.move(held, verdict);
-    if (outcome === 'unchanged') await this.ports.parcels.update(tx, parcel.id, { lastEventAt: at, ...rawOf(input) });
+    if (outcome === 'unchanged') {
+      await this.ports.parcels.update(tx, parcel.id, { lastEventAt: at, ...rawOf(input) });
+      if (input.rawStatus !== null) await this.ports.orders.copy(tx, parcel.codOrderId, rawCopyOf(input));
+    }
     // An unmapped word never moves `lastEventAt`: an earlier-stamped real stage must still apply.
     if (outcome === 'raw-only' && input.rawStatus !== null) {
       await this.ports.parcels.update(tx, parcel.id, rawOf(input));

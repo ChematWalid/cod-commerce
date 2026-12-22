@@ -96,6 +96,35 @@ describe('applying a parcel event (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => 
     expect(await countOf('parcel_event', '"parcelId"', parcelId)).toBe(1);
   });
 
+  it.each(['delivered', 'returned'] as const)(
+    'commits "%s" once on an order left Confirmed by a hand delivery, touching no stock or payment',
+    async (status) => {
+      // Arrange
+      const { order, parcelId } = await dispatched();
+      // As the race leaves it: the fulfilment delivered by hand, the order never Shipped.
+      await kit.api().sql(`UPDATE "order" SET state = 'Confirmed' WHERE id = $1`, [order.orderId]);
+      await kit.api().sql(`UPDATE cod_order SET status = 'Confirmed' WHERE id = $1`, [order.codOrderId]);
+      await kit
+        .api()
+        .sql(
+          `UPDATE fulfillment SET state = 'Delivered' WHERE id = (SELECT "fulfilmentId"::int FROM parcel WHERE id = $1)`,
+          [parcelId],
+        );
+      const before = { stock: await kit.stockIn(), moves: await kit.movementsOf(order) };
+
+      // Act
+      const first = await apply(parcelId, { status });
+      const again = await apply(parcelId, { status });
+
+      // Assert
+      expect([first, again]).toEqual(['applied', 'duplicate']);
+      expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed', trackingStatus: status });
+      expect({ stock: await kit.stockIn(), moves: await kit.movementsOf(order) }).toEqual(before);
+      const payments = await kit.api().sql('SELECT state FROM payment WHERE "orderId" = $1', [order.orderId]);
+      expect(payments).toEqual([{ state: 'Authorized' }]);
+    },
+  );
+
   it("finds none of business A's parcels from business B", async () => {
     // Arrange
     const { order, parcelId } = await dispatched();

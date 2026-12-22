@@ -109,21 +109,27 @@ export class VendureOrderDispatch implements OrderDispatchPort {
   }
 
   async deliver(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
-    return this.fromShipped(scope, move, async (target) => {
-      const fulfilment = await this.fulfilmentOf(target, move.fulfilmentId);
-      // One an admin already delivered is all but the order's own state.
-      await (fulfilment.state === 'Shipped'
-        ? this.moveFulfilment(target, move.fulfilmentId, 'Delivered')
-        : this.moveOrder(target, 'Delivered'));
-      await this.closePayments(target, 'settle');
-    });
+    const target = await this.targetOf(scope, move);
+    await this.lockOrder(target);
+    const held = await this.orderOf(target);
+    // Marked delivered by hand already: the cash is still to settle, whoever moved the order.
+    if (held.state === 'Delivered') await this.closePaymentsAs(target, move, 'settle');
+    // A Confirmed order (fulfilment delivered by hand before the dispatch committed) has no way to Delivered: left.
+    if (held.state !== 'Shipped') return 'left';
+    return withOrderOpsAction({ orderId: target.orderId, ...move.actor }, () => this.deliverHeld(target, held));
   }
 
   async takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
-    return this.fromShipped(scope, move, async (target) => {
+    const target = await this.targetOf(scope, move);
+    await this.lockOrder(target);
+    const { state } = await this.orderOf(target);
+    if (state === 'Returned') await this.closePaymentsAs(target, move, 'cancel');
+    if (state !== 'Shipped') return 'left';
+    await withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
       await this.moveOrder(target, 'Returned');
       await this.closePayments(target, 'cancel');
     });
+    return 'moved';
   }
 
   async undispatch(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
@@ -146,17 +152,37 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     return result;
   }
 
-  /** Runs `act` as the move's actor when the order is Shipped, under its row lock. */
-  private async fromShipped(
-    scope: TenantScope,
-    move: ParcelMove,
-    act: (target: DispatchTarget) => Promise<void>,
-  ): Promise<ParcelMoveResult> {
-    const target = await this.targetOf(scope, move);
-    await this.lockOrder(target);
-    if ((await this.orderOf(target)).state !== 'Shipped') return 'left';
-    await withOrderOpsAction({ orderId: target.orderId, ...move.actor }, () => act(target));
+  /**
+   * Delivers every shipped fulfilment, whichever one the parcel opened (an admin may have replaced it), then the order.
+   * `left` when the live fulfilments do not hold every unit: an event must commit even when the order cannot follow.
+   */
+  private async deliverHeld(target: DispatchTarget, held: Order): Promise<ParcelMoveResult> {
+    const live = (await this.fulfilmentsOf(target)).filter((fulfilment) => fulfilment.state !== 'Cancelled');
+    const all = live.every(({ state }) => state === 'Shipped' || state === 'Delivered');
+    if (!all || !(await this.covers(target, held, live))) return 'left';
+    for (const fulfilment of live.filter(({ state }) => state === 'Shipped')) {
+      await this.moveFulfilment(target, String(fulfilment.id), 'Delivered');
+    }
+    // Vendure moves a Shipped order itself with its last fulfilment.
+    if ((await this.orderOf(target)).state !== 'Delivered') await this.moveOrder(target, 'Delivered');
+    await this.closePayments(target, 'settle');
     return 'moved';
+  }
+
+  /** True when `live` holds, together, every unit of the order. */
+  private async covers({ onStore }: DispatchTarget, { lines }: Order, live: readonly Fulfillment[]): Promise<boolean> {
+    const unitsOf = new Map<string, number>();
+    for (const fulfilment of live) {
+      for (const line of await this.fulfilments.getFulfillmentLines(onStore, fulfilment.id)) {
+        const id = String(line.orderLineId);
+        unitsOf.set(id, (unitsOf.get(id) ?? 0) + line.quantity);
+      }
+    }
+    return live.length > 0 && lines.every(({ id, quantity }) => (unitsOf.get(String(id)) ?? 0) >= quantity);
+  }
+
+  private closePaymentsAs(target: DispatchTarget, { actor }: ParcelMove, how: 'settle' | 'cancel'): Promise<void> {
+    return withOrderOpsAction({ orderId: target.orderId, ...actor }, () => this.closePayments(target, how));
   }
 
   private async moveFulfilment(

@@ -1,3 +1,4 @@
+import { Allocation } from '@vendure/core';
 import { SaleableStockCheck } from '@cod/plugin-order-intake';
 import { ORDER_LOCK_ORDER, type OrderEditPreview, type OrderLock, toBusinessId } from '@cod/shared';
 import type { OrderState, RequestContext } from '@vendure/core';
@@ -13,6 +14,9 @@ import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
 const caller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
+
+/** Every line holds its units allocated: nothing released or sold. */
+const allocated = (entity: unknown): Promise<number> => Promise.resolve(entity === Allocation ? 100 : 0);
 
 /** The locks in the order a flow first took them: taking a lock the transaction already holds never waits. */
 const firstTaken = (locks: readonly OrderLock[]): OrderLock[] => [...new Set(locks)];
@@ -93,7 +97,12 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
   const run: MoveRun = { locks: [], stockIds: [] };
   const take = (lock: OrderLock) => () => (run.locks.push(lock), Promise.resolve(true));
   const query = { select: () => query, setLock: () => query, where: () => query, getOne: take('orderRows') };
-  const connection = { getRepository: () => ({ createQueryBuilder: () => query }) };
+  const connection = {
+    getRepository: (_ctx: unknown, entity: unknown) => ({
+      createQueryBuilder: () => query,
+      sum: () => allocated(entity),
+    }),
+  };
   const stockLevels = {
     lockStockLevelsForVariants: (_ctx: unknown, ids: readonly unknown[]) => {
       run.stockIds.push(ids.map(String));
@@ -141,7 +150,12 @@ async function dispatchRun(step: 'open' | 'release'): Promise<OrderLock[]> {
     } as never,
     { getFulfillmentLines: () => Promise.resolve([]) } as never,
     { lockStockOf: take('stock') } as never,
-    { getRepository: () => ({ createQueryBuilder: () => query }) } as never,
+    {
+      getRepository: (_ctx: unknown, entity: unknown) => ({
+        createQueryBuilder: () => query,
+        sum: () => allocated(entity),
+      }),
+    } as never,
     {} as never,
   );
   const order = { codOrderId: '1001', storeId: '1', fulfilmentId: '5' };

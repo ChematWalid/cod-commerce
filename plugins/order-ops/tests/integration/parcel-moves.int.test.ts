@@ -101,4 +101,33 @@ describe('ORDER_DISPATCH: the moves a parcel makes (P5.S2)', () => {
     await kit.move(store(), move.orderId, 'Cancelled');
     expect(await stock()).toEqual(unplaced);
   });
+
+  it('delivers and settles when an admin already marked the fulfilment delivered', async () => {
+    // Arrange
+    const order = await shippedOrder();
+    await dispatch.byHand(a(), order.fulfilmentId, 'Delivered');
+
+    // Act
+    const result = await dispatch.deliver(a(), order);
+
+    // Assert
+    expect(result).toBe('left');
+    expect(await paymentsAndTopicsOf(order)).toEqual({ payments: ['Settled'], outcome: ['order.delivered'] });
+  });
+
+  it('commits without moving an order whose fulfilment was cancelled, and frees its units on a return', async () => {
+    // Arrange
+    const before = await stock();
+    const delivered = await shippedOrder();
+    const returned = await shippedOrder();
+    await dispatch.byHand(a(), delivered.fulfilmentId, 'Cancelled');
+    await dispatch.byHand(a(), returned.fulfilmentId, 'Cancelled');
+
+    // Act
+    const results = [await dispatch.deliver(a(), delivered), await dispatch.takeBack(a(), returned)];
+
+    // Assert
+    expect(results).toEqual(['left', 'moved']);
+    expect((await stock()).allocated).toBe(before.allocated + 2);
+  });
 });

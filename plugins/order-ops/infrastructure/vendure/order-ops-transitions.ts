@@ -24,7 +24,7 @@ import {
 import { currentOrderOpsAction } from './order-ops-action.context';
 import { OrderMoveRecorder } from './order-move-recorder';
 import { OrderMoveUses } from './order-move-uses';
-import { lockOrderRow } from './vendure-order-rows';
+import { allocatedUnitsOf, lockOrderRow } from './vendure-order-rows';
 
 /** The lines that still hold units: a line Vendure's own `cancelOrder` set to 0 has nothing allocated. */
 const heldLinesOf = (order: Order) =>
@@ -87,7 +87,7 @@ export class OrderOpsTransitions {
       await inOrderLockOrder({
         orderRows: () => lockOrderRow(this.connection, ctx, order.id),
         counters: () => this.uses.move(ctx, order, effect),
-        stock: () => this.moveStock(ctx, order, effect),
+        stock: async () => this.moveStock(ctx, order, (await this.orphaned(to, ctx, order)) ? 'release' : effect),
       });
     } catch (error: unknown) {
       if (error instanceof OrderMoveRefusedError) this.signals.restoreRefused(error.code);
@@ -113,6 +113,27 @@ export class OrderOpsTransitions {
   }
 
   /**
+   * A return of an order whose fulfilment an admin cancelled: Vendure allocated its units again, and they are not sold.
+   * The offer uses stay, as for any return.
+   */
+  private async orphaned(to: OrderState, ctx: RequestContext, order: Order): Promise<boolean> {
+    if (to !== 'Returned') return false;
+    const fulfilments = await this.orders.getOrderFulfillments(ctx, order);
+    return fulfilments.every((fulfilment) => fulfilment.state === 'Cancelled');
+  }
+
+  /** The held lines, each no larger than what it holds allocated: an allocation may have been capped by stock. */
+  private async releasableOf(ctx: RequestContext, order: Order) {
+    const releasable: { orderLineId: Order['lines'][number]['id']; quantity: number }[] = [];
+    for (const line of order.lines) {
+      if (line.quantity <= 0) continue;
+      const quantity = Math.min(line.quantity, await allocatedUnitsOf(this.connection, ctx, line));
+      if (quantity > 0) releasable.push({ orderLineId: line.id, quantity });
+    }
+    return releasable;
+  }
+
+  /**
    * Releases or re-allocates only the lines that hold units, so a Vendure-cancelled line is never released twice. Both
    * first lock the stock rows in ascending variant id (D4967); a re-allocation also checks the units under them.
    */
@@ -121,7 +142,8 @@ export class OrderOpsTransitions {
     if (effect === 'none' || lines.length === 0) return;
     if (effect === 'release') {
       await this.saleable.lockStockOf(ctx, order);
-      await this.stock.createReleasesForOrderLines(ctx, lines);
+      const releasable = await this.releasableOf(ctx, order);
+      if (releasable.length > 0) await this.stock.createReleasesForOrderLines(ctx, releasable);
       return;
     }
     if (!(await this.saleable.isSaleable(ctx, order))) {
