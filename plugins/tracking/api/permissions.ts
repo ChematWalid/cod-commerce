@@ -8,4 +8,5 @@ export const TRACKING_PERMISSIONS = {
   deliver: 'orders.mark-delivered',
   dispatch: 'orders.dispatch',
   orders: 'orders.view',
+  print: 'orders.print-labels',
 } as const satisfies Record<string, PermissionKey>;

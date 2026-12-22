@@ -1,0 +1,19 @@
+{
+  "pageMm": { "width": 105, "height": 148 },
+  "headingSize": 6,
+  "headingHeightMm": 3.4,
+  "barcodeMm": { "x": 10, "y": 19, "width": 85, "height": 13 },
+  "trackingNumber": { "xMm": 5, "yMm": 32.5, "widthMm": 95, "heightMm": 6, "size": 11, "minSize": 7 },
+  "fields": {
+    "carrier": { "xMm": 5, "yMm": 5, "widthMm": 44, "heightMm": 11, "size": 12, "minSize": 7, "bold": true },
+    "orderNumber": { "xMm": 51, "yMm": 5, "widthMm": 26, "heightMm": 11, "size": 12, "minSize": 7, "bold": true },
+    "date": { "xMm": 79, "yMm": 5, "widthMm": 21, "heightMm": 11, "size": 10, "minSize": 7, "bold": false },
+    "recipient": { "xMm": 5, "yMm": 41, "widthMm": 56, "heightMm": 14, "size": 12, "minSize": 7, "bold": true },
+    "phone": { "xMm": 63, "yMm": 41, "widthMm": 37, "heightMm": 14, "size": 14, "minSize": 9, "bold": true },
+    "place": { "xMm": 5, "yMm": 57, "widthMm": 95, "heightMm": 9.5, "size": 12, "minSize": 7, "bold": true },
+    "address": { "xMm": 5, "yMm": 68, "widthMm": 95, "heightMm": 20, "size": 10, "minSize": 6, "bold": false },
+    "collect": { "xMm": 5, "yMm": 90, "widthMm": 50, "heightMm": 13, "size": 18, "minSize": 10, "bold": true },
+    "opening": { "xMm": 57, "yMm": 90, "widthMm": 43, "heightMm": 13, "size": 9, "minSize": 6, "bold": false },
+    "items": { "xMm": 5, "yMm": 105, "widthMm": 95, "heightMm": 38, "size": 9, "minSize": 6, "bold": false }
+  }
+}

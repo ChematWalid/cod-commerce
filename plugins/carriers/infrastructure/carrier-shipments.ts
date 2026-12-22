@@ -13,9 +13,18 @@ export interface CarrierShipment {
   readonly validation: boolean;
   readonly undispatch: boolean;
   readonly polling: boolean;
+  /** The carrier prints the parcel's label; otherwise we render ours. */
+  readonly ownLabel: boolean;
 }
 
-const NONE = { usesNetwork: false, manualStatus: false, validation: false, undispatch: false, polling: false };
+const NONE = {
+  usesNetwork: false,
+  manualStatus: false,
+  validation: false,
+  undispatch: false,
+  polling: false,
+  ownLabel: false,
+};
 
 /** The account side of a parcel, for tracking's screens and rules (P5.S2). */
 @Injectable()
@@ -35,7 +44,7 @@ export class CarrierShipments {
   /** A system without an adapter offers nothing. */
   private offeredBy(system: string): Omit<CarrierShipment, 'name' | 'system'> {
     const offered = this.adapters.find(system)?.capabilities;
-    const { usesNetwork, manualStatus, validation, undispatch, polling } = offered ?? NONE;
-    return { usesNetwork, manualStatus, validation, undispatch, polling };
+    const { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel } = offered ?? NONE;
+    return { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel };
   }
 }

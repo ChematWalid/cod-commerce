@@ -19,6 +19,7 @@ export const TRACKING_ROUTES = {
   validate: '/orders/validate',
   refresh: '/orders/tracking/refresh',
   labelStatus: '/orders/tracking/label-status',
+  labels: '/orders/labels',
   actions: '/orders/tracking/actions/:batchId',
 } as const;
 
@@ -66,6 +67,8 @@ export const TRACKING_ERROR_CODES = {
   LABEL_STATUS_NOT_FOUND: 'tracking.label-status-not-found',
   /** An order status, or an inactive label (422). */
   LABEL_STATUS_UNUSABLE: 'tracking.label-status-unusable',
+  /** The carrier prints this parcel's label itself, and we cannot fetch it yet (422, D5207). */
+  CARRIER_LABEL_UNAVAILABLE: 'tracking.carrier-label-unavailable',
 } as const;
 
 /** Why one order of a parcel request ended otherwise than `done`; {@link TRACKING_ERROR_CODES} apply too. */
@@ -84,7 +87,7 @@ const orderIds = z
   .max(CARRIER_LIMITS.dispatchOrders)
   .refine((ids) => new Set(ids).size === ids.length, { message: 'duplicate ids' });
 
-/** The body of the undispatch, validate and refresh requests: the orders' public ids. */
+/** The body of the undispatch, validate, refresh and labels requests: the orders' public ids. */
 export const parcelActionBodySchema = z.strictObject({ ids: orderIds });
 
 /** The body of `PUT .../label-status`; a null status clears the label. */
@@ -101,6 +104,12 @@ export interface ParcelActionResult {
 export interface ParcelActionBatch {
   readonly batchId: string | null;
   readonly results: readonly ParcelActionResult[];
+}
+
+/** The labels PDF: a private download link, good until `expiresAt` (ISO 8601). */
+export interface LabelFile {
+  readonly url: string;
+  readonly expiresAt: string;
 }
 
 /** One tab's count, capped like the order tabs. */

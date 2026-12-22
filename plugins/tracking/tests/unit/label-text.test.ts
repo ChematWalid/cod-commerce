@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { code128B } from '../../domain/labels/code128';
+import { fitText, type FittedLine } from '../../domain/labels/fit-text';
+import { labelTextsOf } from '../../domain/labels/label-model';
+import { directionOf, type FontCoverage, visualRuns } from '../../domain/labels/visual-runs';
+
+/** The two font files, roughly: no script is in both. */
+const covers: FontCoverage = (font, character) =>
+  font === 'arabic' ? /[\u0600-\u06ff]/.test(character) : /[ -~\u00a0-\u00ff…]/.test(character);
+const seen = (text: string) => visualRuns(text, directionOf(text), covers).map((run) => run.text);
+
+describe('code128B', () => {
+  it('writes start B, the characters, the weighted checksum and stop', () => {
+    // Act
+    const bars = code128B('00000001').join('');
+
+    // Assert: 104 + 16·(1+…+7) + 17·8 = 688, and 688 mod 103 = 70, drawn 112412.
+    expect(bars).toBe(['211214', '123122'.repeat(7), '123221', '112412', '2331112'].join(''));
+  });
+
+  it('refuses what set B cannot write, without quoting it', () => {
+    expect(() => code128B('é1')).toThrow(/^Code 128 B writes printable ASCII only$/);
+  });
+});
+
+describe('visualRuns', () => {
+  it.each([
+    ['محمد بن عمر', ['عمر', ' ', 'بن', ' ', 'محمد']],
+    ['شارع 12 Bd Khemisti', ['Bd Khemisti', ' ', '12', ' ', 'شارع']],
+    ['حي (ب) 12/أ', ['أ', '/', '12', ' (', 'ب', ') ', 'حي']],
+    ['١٢٣ شارع', ['شارع', ' ', '٣٢١']],
+    ['Cité محمد 5', ['Cité ', '5', ' ', 'محمد']],
+  ])('puts the runs of "%s" in the order they are seen', (text, runs) => {
+    expect(seen(text)).toEqual(runs);
+  });
+
+  it('writes ? for a character no font has, and drops direction marks', () => {
+    expect(seen('Ali 漢 🎁\u200e')).toEqual(['Ali ? ?']);
+  });
+});
+
+describe('fitText', () => {
+  const measure = (line: FittedLine, size: number) => line.text.length * size;
+
+  it('keeps the size of a text that fits, and wraps at spaces', () => {
+    expect(fitText('aa bb cc', { width: 50, height: 30, size: 10, minSize: 5 }, measure)).toEqual({
+      size: 10,
+      lines: [
+        { text: 'aa bb', direction: 'ltr' },
+        { text: 'cc', direction: 'ltr' },
+      ],
+    });
+  });
+
+  it('shrinks a longer text, and at the smallest size cuts it with a mark', () => {
+    // Act
+    const shrunk = fitText('aaaaaaaa', { width: 50, height: 14, size: 10, minSize: 5 }, measure);
+    const cut = fitText('a'.repeat(40), { width: 50, height: 14, size: 10, minSize: 5 }, measure);
+
+    // Assert
+    expect([shrunk.size, shrunk.lines.map(({ text }) => text)]).toEqual([6, ['aaaaaaaa']]);
+    expect(cut.lines.map(({ text }) => text)).toEqual(['aaaaaaaaaa', 'aaaaaaaaa…']);
+  });
+});
+
+describe('labelTextsOf', () => {
+  it('dates an order placed at 00:30 in Algiers that day, and names an item the store no longer has', () => {
+    // Act
+    const texts = labelTextsOf({
+      carrier: 'Private courier',
+      orderNumber: '1001',
+      orderedAt: new Date('2026-12-21T23:30:00Z'),
+      trackingNumber: 'T1',
+      recipient: 'Ali',
+      phone: '0555000111',
+      wilaya: '09 Blida',
+      commune: 'Boufarik',
+      address: null,
+      collect: 4500,
+      openingAllowed: false,
+      items: [
+        { label: 'Montre', quantity: 2 },
+        { label: null, quantity: 1 },
+      ],
+    });
+
+    // Assert
+    expect(texts).toMatchObject({ date: '2026-12-22', address: '-', items: '2 × Montre\n1 × Article' });
+    expect(texts.collect.replace(/\s/g, ' ')).toBe('4 500 DA');
+    expect(texts.opening).toContain('Non autorisée');
+  });
+});
