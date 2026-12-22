@@ -110,4 +110,6 @@ node "${OTEL_REPORT:-scripts/evidence/P5.S1-otel-report.mjs}" "$work/collector.l
 for secret in "${secret_values[@]}" "${session_tokens[@]}"; do
   if command grep -rqaF -- "$secret" "$otel"; then fail "a secret appears in $otel"; fi
 done
+# A further check against this run's data, while the stack is still up (P5 monitoring: the Grafana check).
+if [ -n "${OTEL_AFTER:-}" ]; then bash "$OTEL_AFTER"; fi
 echo "EVIDENCE-OK: $otel/README.md"
