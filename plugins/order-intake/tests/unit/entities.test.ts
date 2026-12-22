@@ -153,6 +153,22 @@ describe('order intake entities', () => {
     ]);
   });
 
+  it('adds the parcel copies nullable without a default, so no row is rewritten (D5119)', () => {
+    // Act
+    const columns = getMetadataArgsStorage()
+      .columns.filter(
+        ({ target, propertyName }) =>
+          target === CodOrderEntity && ['trackingNumber', 'dispatchedAt'].includes(propertyName),
+      )
+      .map(({ propertyName, options }) => [propertyName, options.type, options.nullable, options.default as unknown]);
+
+    // Assert
+    expect(columns).toEqual([
+      ['trackingNumber', 'text', true, undefined],
+      ['dispatchedAt', 'timestamptz', true, undefined],
+    ]);
+  });
+
   it('declares the open assignee index for TypeORM to leave alone: its migration builds it concurrently (D4403)', () => {
     // Act
     const index = getMetadataArgsStorage().indices.find(

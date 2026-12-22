@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { AuthPlugin, type AuthOAuthOptions, type AuthPluginOptions, type SmtpOptions } from '@cod/plugin-auth';
+import { CarriersPlugin } from '@cod/plugin-carriers';
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
@@ -212,11 +213,9 @@ const storefrontApiPlugin = (env: AppEnv): VendurePluginEntry => {
  * and registers its order-manager check in the catalog module, so Catalog configures after Auth and before Team
  * (D2137); the offers (D2402) and then the collections (P2.S3) import the catalog module and configure after it.
  * The catalog feature plugins (packs and import) come after Team and write through catalog's exported facade (D2200).
- * Geo comes first: global reference data, not tenant data (D3103), the wilayas and communes delivery pricing reads.
- * Delivery pricing follows geo and the offers whose seams it uses (P3.S1). Order intake comes next: it prices through
- * the offers and serves under the storefront's signed `/store` routes (P3.S4). Spam follows intake: it registers its
- * evaluator in intake's spam-gate registry and reviews intake's holds through its exported entry (D4501). Order ops
- * follows (P4.S1); distribution comes last (P4.S4).
+ * Geo comes first: the global wilayas and communes (D3103) delivery pricing reads. Delivery pricing follows the offers
+ * whose seams it uses (P3.S1), then order intake, priced through them under the signed `/store` routes (P3.S4). Spam
+ * joins intake's gate (D4501); order ops, distribution, customers (P4), then carriers, who ship the orders (P5.S1).
  */
 function memberPlugins(env: AppEnv): VendurePluginEntry[] {
   return [
@@ -242,6 +241,7 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     DistributionPlugin,
     // After order-ops: customers project the orders and bans of intake, order-ops and spam (P4.S7).
     CustomersPlugin,
+    CarriersPlugin,
   ];
 }
 

@@ -1,0 +1,66 @@
+import { TenantEntity } from '@cod/plugin-tenancy';
+import { getMetadataArgsStorage } from 'typeorm';
+import { describe, expect, it } from 'vitest';
+import { CarriersPlugin } from '../../carriers.plugin';
+import { CarrierAccountEntity } from '../../infrastructure/carrier-account.entity';
+import { CARRIERS_ENTITIES } from '../../infrastructure/carriers-entities';
+import { DispatchBatchEntity } from '../../infrastructure/dispatch-batch.entity';
+import { ParcelEntity } from '../../infrastructure/parcel.entity';
+
+type EntityClass = abstract new (...args: never[]) => object;
+
+const LIVE = `"state" IN ('dispatching', 'dispatched')`;
+
+const checksOf = (entity: EntityClass): unknown[] =>
+  getMetadataArgsStorage()
+    .checks.filter((check) => check.target === entity)
+    .map((check) => [check.name, check.expression])
+    .sort();
+
+const indexesOf = (entity: EntityClass): unknown[] =>
+  getMetadataArgsStorage()
+    .indices.filter((index) => index.target === entity)
+    .map(({ name, columns, unique, where }) => ({ name, columns, unique: unique ?? false, where }))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+
+describe('carriers entities', () => {
+  it('registers three tenant tables with the plugin', () => {
+    // Act
+    const registered = Reflect.getMetadata('entities', CarriersPlugin) as unknown;
+
+    // Assert
+    expect(registered).toEqual(CARRIERS_ENTITIES);
+    expect(CARRIERS_ENTITIES).toEqual([CarrierAccountEntity, DispatchBatchEntity, ParcelEntity]);
+    for (const entity of CARRIERS_ENTITIES) expect(entity.prototype).toBeInstanceOf(TenantEntity);
+  });
+
+  it('keeps accounts and batches business-wide and parcels store-owned, with closed state sets (D5105, D5108)', () => {
+    // Assert
+    expect(checksOf(CarrierAccountEntity)).toEqual([
+      ['CHK_carrier_account_business', '"storeId" IS NULL'],
+      ['CHK_carrier_account_status', `"status" IN ('active', 'auth_failed')`],
+    ]);
+    expect(checksOf(DispatchBatchEntity)).toEqual([['CHK_dispatch_batch_business', '"storeId" IS NULL']]);
+    expect(checksOf(ParcelEntity)).toEqual([
+      ['CHK_parcel_state', `"state" IN ('dispatching', 'dispatched', 'failed')`],
+      ['CHK_parcel_store', '"storeId" IS NOT NULL'],
+    ]);
+  });
+
+  it('names every index, and lets only live parcels hold an order or a tracking number (D5109, D5120)', () => {
+    // Assert
+    expect(indexesOf(CarrierAccountEntity)).toEqual([
+      { name: 'carrier_account_webhook_key', columns: ['webhookKey'], unique: true, where: undefined },
+    ]);
+    expect(indexesOf(ParcelEntity)).toEqual([
+      { name: 'parcel_dispatching', columns: ['state', 'stateAt'], unique: false, where: `"state" = 'dispatching'` },
+      { name: 'parcel_live_order', columns: ['businessId', 'codOrderId'], unique: true, where: LIVE },
+      {
+        name: 'parcel_live_tracking',
+        columns: ['businessId', 'carrierAccountId', 'trackingNumber'],
+        unique: true,
+        where: LIVE,
+      },
+    ]);
+  });
+});

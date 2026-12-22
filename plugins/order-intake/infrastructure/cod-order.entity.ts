@@ -230,4 +230,15 @@ export class CodOrderEntity extends TenantEntity {
   /** The administrator of that action; null for a superadmin's. */
   @Column({ type: 'integer', nullable: true })
   lastTouchedById!: number | null;
+
+  /*
+   * Carriers (P5.S1, D5119): copies for the tracking list, which sorts by and searches on them; `parcel` owns both.
+   * Nullable without a default: metadata-only adds.
+   */
+
+  @Column({ type: 'text', nullable: true })
+  trackingNumber!: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  dispatchedAt!: Date | null;
 }

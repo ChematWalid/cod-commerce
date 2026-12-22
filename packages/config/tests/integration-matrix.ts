@@ -74,6 +74,8 @@ const DISTRIBUTION = '@cod/plugin-distribution';
 const SPAM = '@cod/plugin-spam';
 /** Customers has a part of its own: its test-server suites sit beside spam's (P4.S7). */
 const CUSTOMERS = '@cod/plugin-customers';
+/** Carriers has a part of its own: its account and dispatch suites boot Vendure test servers (P5.S1). */
+const CARRIERS = '@cod/plugin-carriers';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -105,6 +107,7 @@ const othersExclusions = [
   DISTRIBUTION,
   SPAM,
   CUSTOMERS,
+  CARRIERS,
   TEAM,
 ]
   .map((name) => `--filter=!${name}`)
@@ -138,6 +141,7 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'distribution', command: unshardedCommand(DISTRIBUTION) },
   { part: 'spam', command: unshardedCommand(SPAM) },
   { part: 'customers', command: unshardedCommand(CUSTOMERS) },
+  { part: 'carriers', command: unshardedCommand(CARRIERS) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
 
