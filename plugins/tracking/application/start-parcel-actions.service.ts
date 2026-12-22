@@ -31,7 +31,7 @@ export interface StartParcelActionsPorts<Ctx> {
   readonly reach: ActionReach<Ctx>;
   readonly parcels: Pick<ActionParcels, 'lock' | 'ofOrders'>;
   readonly carriers: ParcelCarriers;
-  readonly orders: Pick<UndispatchedOrders, 'lock'>;
+  readonly orders: Pick<UndispatchedOrders, 'lock' | 'ended'>;
   readonly queued: Pick<QueuedActions, 'start'>;
   readonly rules: ActionRules;
   readonly signals: Pick<TrackingActionSignals, 'settledInline'>;
@@ -127,13 +127,24 @@ export class StartParcelActionsService<Ctx> {
       parcelRows: async () => {
         for (const { id, codOrderId, carrierAccountId } of byId) {
           const parcel = await this.ports.parcels.lock(scope, id);
-          const code = refusalOf(kind, parcel, sorted.carriers.get(carrierAccountId));
+          const code = await this.lockedRefusal(scope, kind, parcel, sorted.carriers.get(carrierAccountId));
           if (code !== null) refused.set(codOrderId, code);
           else if (parcel !== null) eligible.push(parcel);
         }
       },
     });
     return { eligible, refused, carriers: sorted.carriers };
+  }
+
+  private async lockedRefusal(
+    scope: TenantScope,
+    kind: ParcelActionKind,
+    parcel: ActionParcel | null,
+    carrier: ParcelCarrier | undefined,
+  ): Promise<string | null> {
+    const code = refusalOf(kind, parcel, carrier);
+    if (code !== null || kind !== 'undispatch' || parcel === null) return code;
+    return (await this.ports.orders.ended(scope, parcel)) ? C.PARCEL_FINISHED : null;
   }
 
   /** One order in a transaction of its own, so one that fails undoes no other and stock locks never pile up. */

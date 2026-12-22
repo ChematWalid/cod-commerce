@@ -116,7 +116,9 @@ export class RunParcelActionService {
   private async stillEligible(scope: TenantScope, held: HeldActions): Promise<readonly ParcelActionRecord[]> {
     const eligible: ParcelActionRecord[] = [];
     for (const action of held.actions) {
-      const end = await this.ports.handlers.of(action.kind).check(scope, action.parcelId);
+      // An earlier run may have had the cancel accepted and lost the answer: only asking again can tell (D5215).
+      const mayBeCancelled = action.kind === 'undispatch' && held.attempts > 1;
+      const end = mayBeCancelled ? null : await this.ports.handlers.of(action.kind).check(scope, action.parcelId);
       if (end === null) {
         eligible.push(action);
         continue;

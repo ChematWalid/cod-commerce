@@ -142,8 +142,10 @@ export class VendureOrderDispatch implements OrderDispatchPort {
         if (held.state !== 'Shipped' && held.state !== 'Confirmed') return;
         await this.saleable.lockStockOf(target.onStore, held);
         await withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
-          const { state } = await this.fulfilmentOf(target, move.fulfilmentId);
-          if (state !== 'Cancelled') await this.moveFulfilment(target, move.fulfilmentId, 'Cancelled');
+          // Every live one, not only the parcel's: an admin may have replaced it, and it would hold the units.
+          for (const { id, state } of await this.fulfilmentsOf(target)) {
+            if (state !== 'Cancelled') await this.moveFulfilment(target, String(id), 'Cancelled');
+          }
           if (held.state === 'Shipped') await this.moveOrder(target, 'Confirmed');
         });
         result = 'moved';

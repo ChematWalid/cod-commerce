@@ -24,8 +24,12 @@ export class UndispatchService implements ActionRule<boolean> {
     private readonly now: () => Date,
   ) {}
 
-  check(scope: TenantScope, parcelId: string): Promise<ActionEnd | null> {
-    return this.eligibility.check(scope, 'undispatch', parcelId);
+  async check(scope: TenantScope, parcelId: string): Promise<ActionEnd | null> {
+    const refused = await this.eligibility.check(scope, 'undispatch', parcelId);
+    if (refused !== null) return refused;
+    const parcel = await this.parcels.find(scope, parcelId);
+    const isEnded = parcel !== null && (await this.orders.ended(scope, parcel));
+    return isEnded ? { status: 'failed', code: C.PARCEL_FINISHED } : null;
   }
 
   /** Whatever stage the parcel reached meanwhile, an accepted cancel stands, unless it was delivered or returned (D5215). */

@@ -96,6 +96,25 @@ describe('applying a parcel event (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => 
     expect(await countOf('parcel_event', '"parcelId"', parcelId)).toBe(1);
   });
 
+  it('applies a validation asked before the carrier repeated the same stage', async () => {
+    // Arrange
+    const { parcelId } = await dispatched();
+    const askedAt = new Date();
+    await apply(parcelId, { status: 'in-desk', eventKey: 'first' });
+    await apply(parcelId, { status: 'in-desk', eventKey: 'repeated' });
+
+    // Act
+    const outcome = await apply(parcelId, {
+      status: 'in-transit',
+      onlyFrom: 'in-desk',
+      occurredAt: askedAt,
+      eventKey: 'validated',
+    });
+
+    // Assert
+    expect(outcome).toBe('applied');
+  });
+
   it.each(['delivered', 'returned'] as const)(
     'commits "%s" once on an order left Confirmed by a hand delivery, touching no stock or payment',
     async (status) => {

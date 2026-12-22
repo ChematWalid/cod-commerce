@@ -1,4 +1,4 @@
-import { CodOrderTrackingWriter } from '@cod/plugin-order-intake';
+import { CodOrderDispatchReader, CodOrderTrackingWriter } from '@cod/plugin-order-intake';
 import { ORDER_DISPATCH, type OrderDispatchPort } from '@cod/plugin-order-ops';
 import type { ParcelEventSource, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -12,7 +12,13 @@ export class TrackedOrdersAdapter implements TrackedOrders, UndispatchedOrders {
   constructor(
     @Inject(ORDER_DISPATCH) private readonly orders: OrderDispatchPort,
     private readonly rows: CodOrderTrackingWriter,
+    private readonly reader: CodOrderDispatchReader,
   ) {}
+
+  async ended(scope: TenantScope, { codOrderId, storeId }: TrackedParcel): Promise<boolean> {
+    const [order] = await this.reader.findForDispatch(scope, [storeId], [codOrderId]);
+    return order?.status === 'Delivered' || order?.status === 'Returned';
+  }
 
   lock(scope: TenantScope, parcel: TrackedParcel): Promise<void> {
     return this.orders.lock(scope, parcel);

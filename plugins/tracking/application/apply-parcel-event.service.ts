@@ -87,7 +87,10 @@ export class ApplyParcelEventService {
     if (trackingStatus === null) return 'inactive';
     if (input.onlyFrom !== undefined && input.onlyFrom !== trackingStatus) return 'unchanged';
     const current = { status: trackingStatus, lastEventAt: lastEventAt ?? new Date(0) };
-    const verdict = judgeParcelEvent(current, input, this.ports.now());
+    // `onlyFrom` already guards a newer stage, so the same stage heard again must not make the event stale.
+    const isRepeated = input.onlyFrom !== undefined && input.occurredAt < current.lastEventAt;
+    const event = isRepeated ? { ...input, occurredAt: current.lastEventAt } : input;
+    const verdict = judgeParcelEvent(current, event, this.ports.now());
     const noted = await this.noteOf(held, verdict);
     const outcome = await this.enact(held, verdict);
     const moved = outcome === 'applied';

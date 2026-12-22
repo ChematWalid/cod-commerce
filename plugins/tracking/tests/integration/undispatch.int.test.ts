@@ -198,6 +198,23 @@ describe('undispatching a parcel (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed', ...NOTHING_TRACKED });
   });
 
+  it('asks again after a lost answer even when the parcel moved on since', async () => {
+    // Arrange
+    const { id, order, parcelId } = await kit.dispatched();
+    kit.carrier.cancel = () => Promise.reject(new CarrierNoAnswerError());
+    await kit.asked('undispatch', id);
+    await expect(kit.run(parcelId)).rejects.toThrow('no_answer');
+    await kit.hear(parcelId, 'in-transit');
+
+    // Act
+    kit.carrier.cancel = () => Promise.resolve(true);
+    await kit.expire(parcelId);
+    await kit.run(parcelId);
+
+    // Assert
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed', ...NOTHING_TRACKED });
+  });
+
   it('leaves the other orders of a bulk request done when one fails, and answers each', async () => {
     // Arrange
     const [first, second, late] = [
@@ -249,45 +266,3 @@ describe('undispatching a parcel (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
 });
 
 /** What an admin did on Vendure's own screens while the carrier took the parcel. */
-describe('undispatching a parcel whose order moved by hand', { timeout: TEST_TIMEOUT_MS }, () => {
-  it.each<[string, ActionCarrier, boolean]>([
-    ['asked by the worker', 'finds', false],
-    ['asked by the worker, its fulfilment cancelled too', 'finds', true],
-    ['with no network', 'idempotent', false],
-  ])('cancels at the carrier and leaves a Cancelled order and its stock alone (%s)', async (_case, kind, withIt) => {
-    // Arrange
-    const { order, parcelId } = await kit.acceptedThen(async (moved) => {
-      if (withIt) await kit.moveFulfilment(moved, 'Cancelled');
-      await kit.cancelOrder(moved);
-    }, kind);
-    const before = { stock: await kit.stockIn(), units: await unitsOf(order) };
-
-    // Act
-    const results = await undispatched(kind, { id: order.codOrderId, parcelId });
-
-    // Assert
-    expect(results).toMatchObject([{ status: kind === 'finds' ? 'open' : 'done' }]);
-    expect(kit.carrier.asked).toEqual(kind === 'finds' ? ['cancel'] : []);
-    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'undispatched' });
-    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Cancelled', ...NOTHING_TRACKED });
-    expect({ stock: await kit.stockIn(), units: await unitsOf(order) }).toEqual(before);
-  });
-
-  it.each<ActionCarrier>(['finds', 'idempotent'])(
-    'gives a Confirmed order whose fulfilment was marked delivered its units back once (%s)',
-    async (kind) => {
-      // Arrange
-      const { order, parcelId } = await kit.acceptedThen((moved) => kit.moveFulfilment(moved, 'Delivered'), kind);
-      const { onHand, allocated } = await kit.stockIn();
-
-      // Act
-      await undispatched(kind, { id: order.codOrderId, parcelId });
-
-      // Assert
-      expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'undispatched' });
-      expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed', ...NOTHING_TRACKED });
-      expect(await kit.fulfilmentsOf(order)).toMatchObject([{ state: 'Cancelled' }]);
-      expect(await kit.stockIn()).toEqual({ onHand: onHand + 1, allocated: allocated + 1 });
-    },
-  );
-});

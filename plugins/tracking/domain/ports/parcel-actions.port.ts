@@ -37,6 +37,8 @@ export interface ParcelCarriers {
 export interface UndispatchedOrders {
   /** Takes the order's row lock. */
   lock(scope: TenantScope, parcel: TrackedParcel): Promise<void>;
+  /** True for a Delivered or Returned order: nothing is left to take back, and no move leads out of it. */
+  ended(scope: TenantScope, parcel: TrackedParcel): Promise<boolean>;
   /**
    * Gives a Shipped order back to Confirmed, holding its units again, and forgets the parcel on its read model. A
    * Cancelled order stays so, and its units, already in stock, are given back no second time.
