@@ -55,6 +55,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   ],
   controllers: CARRIERS_REST_CONTROLLERS,
   exports: [CARRIER_ADAPTER_REGISTRAR, CarrierAccounts],
+  dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })
 export class CarriersPlugin implements NestModule, OnModuleInit {

@@ -1,0 +1,320 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: ar\n"
+
+#. js-lingui-explicit-id
+msgid "carriers.list-title"
+msgstr "وكلاء التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.add"
+msgstr "إضافة وكيل توصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.loading"
+msgstr "جارٍ التحميل…"
+
+#. js-lingui-explicit-id
+msgid "carriers.retry"
+msgstr "إعادة المحاولة"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel"
+msgstr "إلغاء"
+
+#. js-lingui-explicit-id
+msgid "carriers.save"
+msgstr "حفظ التغييرات"
+
+#. js-lingui-explicit-id
+msgid "carriers.connect"
+msgstr "ربط"
+
+#. js-lingui-explicit-id
+msgid "carriers.back"
+msgstr "العودة إلى القائمة"
+
+#. js-lingui-explicit-id
+msgid "carriers.choose"
+msgstr "اختر…"
+
+#. js-lingui-explicit-id
+msgid "carriers.none"
+msgstr "—"
+
+#. js-lingui-explicit-id
+msgid "carriers.optional"
+msgstr "{label} (اختياري)"
+
+#. js-lingui-explicit-id
+msgid "carriers.empty"
+msgstr "لا يوجد وكيل توصيل بعد. أضف واحدًا لإرسال طلباتك."
+
+#. js-lingui-explicit-id
+msgid "carriers.empty-readonly"
+msgstr "لا يوجد وكيل توصيل بعد. اطلب من المالك أو المسؤول إضافة واحد."
+
+#. js-lingui-explicit-id
+msgid "carriers.column-agent"
+msgstr "وكيل التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.column-assignee"
+msgstr "الموظف المكلف"
+
+#. js-lingui-explicit-id
+msgid "carriers.column-status"
+msgstr "الحالة"
+
+#. js-lingui-explicit-id
+msgid "carriers.column-created"
+msgstr "تاريخ الإنشاء"
+
+#. js-lingui-explicit-id
+msgid "carriers.column-actions"
+msgstr "الإجراءات"
+
+#. js-lingui-explicit-id
+msgid "carriers.card-created"
+msgstr "أضيف في {date}"
+
+#. js-lingui-explicit-id
+msgid "carriers.row-actions"
+msgstr "إجراءات {name}"
+
+#. js-lingui-explicit-id
+msgid "carriers.fix-named"
+msgstr "تعديل {name} لإصلاح تسجيل الدخول"
+
+#. js-lingui-explicit-id
+msgid "carriers.assignee-gone"
+msgstr "لم يعد ضمن الفريق"
+
+#. js-lingui-explicit-id
+msgid "carriers.status-active"
+msgstr "نشط"
+
+#. js-lingui-explicit-id
+msgid "carriers.status-auth-failed"
+msgstr "رُفض تسجيل الدخول"
+
+#. js-lingui-explicit-id
+msgid "carriers.auth-failed-hint"
+msgstr "رفضت شركة التوصيل بيانات الدخول. عدّل الحساب وأدخلها من جديد."
+
+#. js-lingui-explicit-id
+msgid "carriers.auth-failed-ask"
+msgstr "رفضت شركة التوصيل بيانات الدخول. اطلب ممن يملك صلاحية تعديل شركات التوصيل إصلاحها."
+
+#. js-lingui-explicit-id
+msgid "carriers.action-edit"
+msgstr "تعديل"
+
+#. js-lingui-explicit-id
+msgid "carriers.action-rates"
+msgstr "رسوم الإرجاع"
+
+#. js-lingui-explicit-id
+msgid "carriers.action-delete"
+msgstr "حذف"
+
+#. js-lingui-explicit-id
+msgid "carriers.catalogue-title"
+msgstr "إضافة وكيل توصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.catalogue-hint"
+msgstr "اختر شركة التوصيل."
+
+#. js-lingui-explicit-id
+msgid "carriers.coming-soon"
+msgstr "قريبًا"
+
+#. js-lingui-explicit-id
+msgid "carriers.coming-soon-reason"
+msgstr "لا يمكن ربط هذه الشركة بعد."
+
+#. js-lingui-explicit-id
+msgid "carriers.connect-title"
+msgstr "ربط {name}"
+
+#. js-lingui-explicit-id
+msgid "carriers.edit-title"
+msgstr "تعديل {name}"
+
+#. js-lingui-explicit-id
+msgid "carriers.form-hint"
+msgstr "يمكن ترك الحقول الاختيارية فارغة."
+
+#. js-lingui-explicit-id
+msgid "carriers.account-name"
+msgstr "اسم الحساب"
+
+#. js-lingui-explicit-id
+msgid "carriers.account-name-hint"
+msgstr "يساعدك على التمييز بين حسابين لنفس الشركة."
+
+#. js-lingui-explicit-id
+msgid "carriers.secret-saved"
+msgstr "محفوظ. اتركه فارغًا للإبقاء عليه."
+
+#. js-lingui-explicit-id
+msgid "carriers.secret-saved-last4"
+msgstr "محفوظ ····{last4}. اتركه فارغًا للإبقاء عليه."
+
+#. js-lingui-explicit-id
+msgid "carriers.url-changed"
+msgstr "غيّرت العنوان، لذا أدخل بيانات الدخول من جديد."
+
+#. js-lingui-explicit-id
+msgid "carriers.auto-validate"
+msgstr "التأكيد تلقائيًا عند الإرسال"
+
+#. js-lingui-explicit-id
+msgid "carriers.auto-validate-hint"
+msgstr "تُشحن الطرود فور إرسالها، وإلا تنتظر التأكيد."
+
+#. js-lingui-explicit-id
+msgid "carriers.opening-note"
+msgstr "كتابة حالة فتح الطرد في الملاحظة"
+
+#. js-lingui-explicit-id
+msgid "carriers.opening-note-hint"
+msgstr "تذكر ملاحظة التوصيل إن كان يحق للمشتري فتح الطرد."
+
+#. js-lingui-explicit-id
+msgid "carriers.opening"
+msgstr "فتح الطرد"
+
+#. js-lingui-explicit-id
+msgid "carriers.opening-allow"
+msgstr "مسموح"
+
+#. js-lingui-explicit-id
+msgid "carriers.opening-refuse"
+msgstr "غير مسموح"
+
+#. js-lingui-explicit-id
+msgid "carriers.overweight-allowance"
+msgstr "الوزن المشمول (كغ)"
+
+#. js-lingui-explicit-id
+msgid "carriers.overweight-rate"
+msgstr "الرسم لكل كغ إضافي (د.ج)"
+
+#. js-lingui-explicit-id
+msgid "carriers.volumetric-allowance"
+msgstr "الوزن الحجمي المشمول (كغ)"
+
+#. js-lingui-explicit-id
+msgid "carriers.rates-title"
+msgstr "رسوم إرجاع {name}"
+
+#. js-lingui-explicit-id
+msgid "carriers.rates-hint"
+msgstr "ما تفوتره الشركة عن كل طرد مرتجع. اتركه فارغًا لاعتماد القيمة الافتراضية لنشاطك."
+
+#. js-lingui-explicit-id
+msgid "carriers.rate-home"
+msgstr "التوصيل إلى المنزل (د.ج)"
+
+#. js-lingui-explicit-id
+msgid "carriers.rate-desk"
+msgstr "التوصيل إلى المكتب (د.ج)"
+
+#. js-lingui-explicit-id
+msgid "carriers.delete-title"
+msgstr "حذف وكيل التوصيل؟"
+
+#. js-lingui-explicit-id
+msgid "carriers.delete-body"
+msgstr "سيُحذف {name} وبيانات دخوله المحفوظة، ولن يبقى للمتاجر التي تعتمده وكيل افتراضي. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-connected"
+msgstr "تم ربط {name}"
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-saved"
+msgstr "تم حفظ التغييرات"
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-rates"
+msgstr "تم حفظ رسوم الإرجاع"
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-deleted"
+msgstr "تم حذف وكيل التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.members-forbidden"
+msgstr "تحتاج إلى صلاحية عرض الفريق لاختيار موصّل."
+
+#. js-lingui-explicit-id
+msgid "carriers.members-failed"
+msgstr "تعذر تحميل الفريق. أغلق النافذة وأعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "carriers.field-required"
+msgstr "املأ هذا الحقل."
+
+#. js-lingui-explicit-id
+msgid "carriers.field-too-long"
+msgstr "النص طويل جدًا."
+
+#. js-lingui-explicit-id
+msgid "carriers.field-format"
+msgstr "تحقق من صيغة هذه القيمة."
+
+#. js-lingui-explicit-id
+msgid "carriers.field-url"
+msgstr "أدخل عنوانًا كاملًا يبدأ بـ https:// وباسم نطاق عام."
+
+#. js-lingui-explicit-id
+msgid "carriers.field-unknown"
+msgstr "هذه الشركة لا تقبل هذا الحقل. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "carriers.field-number"
+msgstr "أدخل عددًا صحيحًا، مثل 5."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-fields"
+msgstr "بعض الحقول تحتاج إلى مراجعة. راجع الرسائل أسفلها."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-invalid"
+msgstr "رُفضت بعض القيم. تحقق منها وأعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-unavailable"
+msgstr "لا يمكن ربط هذه الشركة حاليًا."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-assignee"
+msgstr "اختر عضوًا نشطًا في الفريق."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-auth"
+msgstr "رفضت شركة التوصيل بيانات الدخول. تحقق منها وأعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-not-found"
+msgstr "وكيل التوصيل هذا لم يعد موجودًا."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-busy"
+msgstr "يجري إرسال طلبات عبر وكيل التوصيل هذا. أعد المحاولة بعد انتهائها."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-changed"
+msgstr "غيّر شخص آخر هذا الحساب في الأثناء. أغلق النافذة وافتحه من جديد."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-forbidden"
+msgstr "ليست لديك الصلاحية لذلك. التغييرات تتطلب الصلاحية على كل المتاجر."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-generic"
+msgstr "حدث خطأ. أعد المحاولة."

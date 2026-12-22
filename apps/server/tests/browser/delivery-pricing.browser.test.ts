@@ -2,7 +2,7 @@ import {
   ADD_PRICING_TEST_ID,
   APPLY_ALL_TEST_ID,
   APPLY_HOME_TEST_ID,
-  CARRIERS_PLACEHOLDER_TEST_ID,
+  CARRIERS_TAB_TEST_ID,
   COMMUNE_PANEL_TEST_ID,
   COMMUNE_ROW_TEST_ID,
   COMMUNES_SAVE_FIRST_TEST_ID,
@@ -87,7 +87,7 @@ describe('delivery pricing tab', () => {
 
   it('opens on Carriers, and the Delivery pricing tab lists the platform default table under ?tab=pricing', async () => {
     await open(page, DELIVERY_PATH);
-    await byTestId(page, CARRIERS_PLACEHOLDER_TEST_ID).waitFor();
+    await byTestId(page, CARRIERS_TAB_TEST_ID).waitFor();
 
     await byTestId(page, DELIVERY_TABS_TEST_ID).getByRole('tab', { name: 'Delivery pricing' }).click();
 
@@ -101,7 +101,7 @@ describe('delivery pricing tab', () => {
 
     await open(page, `${DELIVERY_PATH}?tab=pricing`);
 
-    await byTestId(page, CARRIERS_PLACEHOLDER_TEST_ID).waitFor();
+    await byTestId(page, CARRIERS_TAB_TEST_ID).waitFor();
     await expect(byTestId(page, DELIVERY_TABS_TEST_ID).getByRole('tab').allInnerTexts()).resolves.toEqual(['Carriers']);
     await expect(byTestId(page, PRICING_LIST_TEST_ID).count()).resolves.toBe(0);
   });

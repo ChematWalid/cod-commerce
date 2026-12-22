@@ -8,6 +8,7 @@ export {
   type BuyerBlockDialogProps,
   registerBuyerBlockDialog,
 } from './registry/buyer-block-slot';
+export { CarriersTabSlot, type CarriersTabProps, registerCarriersTab } from './registry/carriers-tab-slot';
 export { ACTIVE_STORE_ALIAS, storePathFor } from './model/store-path';
 export type { ShellLeafId } from './model/tree';
 export type { ShellPageProps, SwitchableStoreView } from './model/types';

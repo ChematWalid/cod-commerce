@@ -1,0 +1,16 @@
+import type { PermissionKey } from '@cod/shared';
+
+/** What the tab reads of the caller's grant to show or hide controls; the server checks every call again. */
+export const CONNECT_KEY: PermissionKey = 'delivery.carriers.connect';
+export const EDIT_KEY: PermissionKey = 'delivery.carriers.edit';
+export const DELETE_KEY: PermissionKey = 'delivery.carriers.delete';
+
+/** Query key prefix of every carriers read; a write invalidates it whole. */
+export const CARRIERS_QUERY_KEY = ['carriers'] as const;
+
+/** Test ids for the browser tests and the evidence script. */
+export const ACCOUNTS_TEST_ID = 'carriers-accounts';
+export const ACCOUNT_TEST_ID = 'carriers-account';
+export const ADD_ACCOUNT_TEST_ID = 'carriers-add';
+export const CATALOGUE_TEST_ID = 'carriers-catalogue';
+export const ACCOUNT_FORM_TEST_ID = 'carriers-account-form';
