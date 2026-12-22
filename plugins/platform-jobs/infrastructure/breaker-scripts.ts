@@ -34,7 +34,7 @@ return {${String(ADMIT_PROBE)}, 0}
  * record TTL in ms. A failed probe reopens the breaker from now, unless its lease ran out and another probe took
  * over (its token no longer matches). A closed breaker counts failures in the window (now - window, now] and
  * opens at the threshold; a failure of a call admitted before another caller opened it changes nothing.
- * Returns 1 when the breaker is open afterwards.
+ * Returns 1 when this failure opened or reopened it, 0 otherwise.
  */
 export const BREAKER_FAILURE_SCRIPT = `
 local nowMs = tonumber(ARGV[1])
@@ -49,10 +49,10 @@ if ARGV[2] ~= '' then
   if redis.call('HGET', KEYS[1], 'probeToken') == ARGV[2] then
     return open()
   end
-  return redis.call('HEXISTS', KEYS[1], 'openedAt')
+  return 0
 end
 if redis.call('HEXISTS', KEYS[1], 'openedAt') == 1 then
-  return 1
+  return 0
 end
 local windowMs = tonumber(ARGV[4])
 redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', nowMs - windowMs)

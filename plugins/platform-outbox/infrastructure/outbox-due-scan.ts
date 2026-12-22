@@ -78,6 +78,17 @@ export class PostgresOutboxDueScan implements OutboxDueScanPort {
     );
   }
 
+  // shortcut: scans the retained partitions on each metric export; add a partial index on the two statuses when
+  // deliveries pass about a million a week.
+  async deadSummary(): Promise<{ parked: number; failed: number }> {
+    const rows = await this.connection.rawConnection.query<{ parked: number; failed: number }[]>(
+      `SELECT count(*) FILTER (WHERE "status" = 'parked')::int AS "parked",
+              count(*) FILTER (WHERE "status" = 'failed')::int AS "failed"
+         FROM "outbox_delivery" WHERE "status" IN ('parked', 'failed')`,
+    );
+    return rows[0] ?? { parked: 0, failed: 0 };
+  }
+
   async pendingSummary(): Promise<PendingSummary> {
     const rows = await this.connection.rawConnection.query<{ pending: number; oldest: Date | null }[]>(
       `SELECT count(*)::int AS "pending", min("createdAt") AS "oldest" FROM "outbox_event" WHERE "status" = 'pending'`,

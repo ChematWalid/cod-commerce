@@ -32,6 +32,9 @@ Not yet a metric: the storefront's own request rate (it exports traces only; its
 Cloudflare analytics and the uptime check), intake/quote counters (P3.S4), carrier and CAPI counters (P4),
 node CPU/memory/disk (node exporter, Ansible, P3.S5b). Per-statement DB time is `scripts/ops/slow-queries.sh`.
 
+`bash scripts/ops/grafana-check.sh` loads every dashboard into the pinned Grafana (file provisioning) and runs each
+panel query; it fails when one does not load or errors.
+
 ## Import into Grafana Cloud (P3.S5b, needs the account)
 
 1. **Collector**: deploy `otel/collector.yaml` + `otel/collector.grafana.yaml` on the node with

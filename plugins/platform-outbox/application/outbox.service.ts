@@ -2,7 +2,7 @@ import { isOutboxTopic, type OutboxPayload, type TenantScope, validateOutboxPayl
 import { OUTBOX_DEDUPE_KEY_MAX_LENGTH, OUTBOX_ID_FORMAT, OUTBOX_ID_MAX } from '../domain/constants';
 import { OutboxInputInvalidError } from '../domain/errors';
 import type { OutboxEventInput, OutboxEventRef } from '../domain/outbox-event';
-import type { OutboxAnnouncerPort, OutboxClock, OutboxIdSource, OutboxStorePort } from './ports';
+import type { OutboxAnnouncerPort, OutboxEnvironment, OutboxIdSource, OutboxStorePort } from './ports';
 
 function checkId(field: string, value: string | undefined): string | null {
   if (value === undefined) return null;
@@ -28,7 +28,7 @@ export class OutboxService {
     private readonly store: OutboxStorePort,
     private readonly announcer: OutboxAnnouncerPort,
     private readonly ids: OutboxIdSource,
-    private readonly clock: OutboxClock,
+    private readonly environment: Pick<OutboxEnvironment, 'clock' | 'meter'>,
   ) {}
 
   /**
@@ -42,7 +42,7 @@ export class OutboxService {
     const storeId = checkId('storeId', input.storeId);
     const aggregateId = checkId('aggregateId', input.aggregateId);
     const dedupeKey = checkDedupeKey(input.dedupeKey);
-    const createdAt = new Date(this.clock.now());
+    const createdAt = new Date(this.environment.clock.now());
     const id = this.ids.next();
     await this.store.insertEvent(scope, {
       id,
@@ -55,6 +55,7 @@ export class OutboxService {
     });
     const ref: OutboxEventRef = { id, createdAt: createdAt.toISOString() };
     await this.announcer.announce(scope, [ref]);
+    this.environment.meter?.written(input.topic);
     return ref;
   }
 }
