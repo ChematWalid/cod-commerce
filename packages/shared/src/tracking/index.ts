@@ -5,6 +5,8 @@ import views from './views.json';
 export * from './parcel-event';
 export * from './api';
 export * from './events';
+export * from './delivery-export';
+export * from './filter';
 
 /** The tabs of the tracking page. */
 export type TrackingView = keyof typeof views;

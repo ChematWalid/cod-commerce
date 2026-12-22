@@ -1,12 +1,11 @@
 import {
-  BUSINESS_TIME_ZONE,
-  dayRangeIn,
   ORDER_COUNT_CAP,
   type OrderListQuery,
   TERMINAL_TRACKING_STATUSES,
   TRACKING_ERROR_CODES,
   TRACKING_VIEW_STATUSES,
   type TrackingDetail,
+  trackingFilterOf,
   type TrackingListPage,
   type TrackingListQuery,
   type TrackingView,
@@ -17,22 +16,10 @@ import { stageAllows } from '../domain/parcel-action-rules';
 import { historyOf, notesOf } from '../domain/history';
 import type { TrackedOrder, TrackedSearch, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
 
-function searchOf(orders: OrderListQuery, query: TrackingListQuery): TrackedSearch {
-  const viewed = query.view === undefined ? null : TRACKING_VIEW_STATUSES[query.view];
-  const { from, before } = dayRangeIn(query.dispatchedFrom, query.dispatchedTo, BUSINESS_TIME_ZONE);
-  return {
-    orders,
-    tracking: {
-      statusSets: [viewed, query.status].filter((set) => set !== null && set !== undefined),
-      late: query.late,
-      payout: query.payout,
-      carrierAccountIds: query.carrier,
-      dispatchedFrom: from,
-      dispatchedBefore: before,
-      number: orders.q,
-    },
-  };
-}
+const searchOf = (orders: OrderListQuery, query: TrackingListQuery): TrackedSearch => ({
+  orders,
+  tracking: trackingFilterOf(query, orders.q),
+});
 
 /** What the drawer offers: the carrier must allow it, the parcel must be at a stage for it and the member permitted. */
 function offers({ row, capabilities }: TrackedOrder, grants: TrackingGrants) {

@@ -64,6 +64,7 @@ import { ORDER_OPS_METER, type OrderOpsMeter } from './domain/ports/order-ops-me
 import { ORDER_DISPATCH } from './application/dispatch/order-dispatch.port';
 import { ORDER_CANCELLER } from './application/order-canceller';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
+import { ExportCarrierNames } from './infrastructure/export-carrier-names';
 import { LabelStatuses } from './infrastructure/label-statuses';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
@@ -177,6 +178,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   ],
   exports: [
     LabelStatuses,
+    OrderExports,
+    ExportCarrierNames,
     PRE_CONFIRM_CHECKS,
     ORDER_TIMELINE_WRITER,
     BAN_CAPABILITY_REGISTRAR,

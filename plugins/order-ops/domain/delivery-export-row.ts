@@ -1,0 +1,40 @@
+import { BUSINESS_TIME_ZONE, dateTimeOf, type OrderExportRow } from '@cod/shared';
+import { type ExportColumnKey, type OrderExportCell, type OrderExportSource, orderExportRowOf } from './order-export';
+
+const DAY_MS = 86_400_000;
+
+const timeOf = (at: Date | null | undefined): string => (at ? dateTimeOf(at, BUSINESS_TIME_ZONE) : '');
+
+/** Whole days the parcel has been at its stage; none once it is over. */
+function daysInStageOf({ tracking }: OrderExportSource, now: Date): OrderExportCell {
+  const since = tracking?.trackingStatusSince ?? tracking?.dispatchedAt;
+  const isOver = tracking?.trackingStatus === 'delivered' || tracking?.trackingStatus === 'returned';
+  return since && !isOver ? Math.floor((now.getTime() - since.getTime()) / DAY_MS) : '';
+}
+
+/** A delivered order nobody paid out yet is awaiting its payment (D5209). */
+function payoutOf({ tracking }: OrderExportSource): string {
+  return tracking?.payoutState ?? (tracking?.trackingStatus === 'delivered' ? 'awaiting' : '');
+}
+
+/** Every column of one dispatched order; `carrier` is its account's name. */
+export function deliveryExportRowOf(
+  source: OrderExportSource,
+  carrier: string,
+  now: Date,
+): Readonly<Record<ExportColumnKey, OrderExportCell>> {
+  const facts = source.tracking;
+  const order: OrderExportRow = orderExportRowOf(source);
+  return {
+    ...order,
+    carrier,
+    trackingNumber: facts?.trackingNumber ?? '',
+    trackingStatus: facts?.trackingStatus ?? '',
+    carrierLabel: facts?.rawTrackingStatus ?? '',
+    dispatchedAt: timeOf(facts?.dispatchedAt),
+    deliveredAt: timeOf(facts?.deliveredAt),
+    daysInStage: daysInStageOf(source, now),
+    late: facts?.lateSince ? 'yes' : 'no',
+    payoutState: payoutOf(source),
+  };
+}

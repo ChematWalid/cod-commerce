@@ -5,6 +5,7 @@ import { ExportOrdersService } from '../application/export-orders.service';
 import { OrderExportStatusService } from '../application/order-export-status.service';
 import { RunOrderExportService } from '../application/run-order-export.service';
 import { ExportActorAccess } from './export-actor-access';
+import { ExportCarrierNames } from './export-carrier-names';
 import { OrderExportFilesAdapter } from './order-export-files.adapter';
 import { OrderExportJobScan } from './order-export-job.scan';
 import { OrderExportJobStore } from './order-export-job.store';
@@ -27,6 +28,7 @@ type Activity = SettingsActivityAdapter;
  */
 export const ORDER_EXPORT_PROVIDERS: Provider[] = [
   ExportActorAccess,
+  ExportCarrierNames,
   OrderExportReadsAdapter,
   OrderExportFilesAdapter,
   OrderExportJobStore,

@@ -11,6 +11,7 @@ import views from './views.json';
 export const TRACKING_ROUTES = {
   list: '/orders/tracking',
   counts: '/orders/tracking/counts',
+  export: '/orders/tracking/export',
   parcel: '/orders/tracking/:id',
   deliver: '/orders/deliver/:id',
   return: '/orders/return/:id',

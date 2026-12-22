@@ -65,7 +65,16 @@
       "discount": "Discount",
       "shipping": "Delivery fee",
       "total": "Total",
-      "offers": "Offers and codes"
+      "offers": "Offers and codes",
+      "carrier": "Carrier",
+      "tracking-number": "Tracking number",
+      "tracking-status": "Delivery status",
+      "carrier-label": "Carrier status",
+      "dispatched-at": "Dispatched",
+      "delivered-at": "Delivered",
+      "days-in-stage": "Days at this stage",
+      "late": "Late",
+      "payout-state": "Payment"
     }
   }
 }

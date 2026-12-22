@@ -39,3 +39,6 @@ export { BAN_CAPABILITY_REGISTRAR } from './infrastructure/detail/ban-capability
 export type { BanCapability, BanCapabilityRegistrar, BuyerStandingView } from './domain/ports/order-detail.port';
 // Tracking reads a business's Tracking labels (P5.S2).
 export { LabelStatuses } from './infrastructure/label-statuses';
+// Tracking's deliveries export runs on the orders export job (D5205) and registers the carrier names it writes.
+export { type DeliveryExportAsk, OrderExports } from './api/order-exports';
+export { ExportCarrierNames } from './infrastructure/export-carrier-names';

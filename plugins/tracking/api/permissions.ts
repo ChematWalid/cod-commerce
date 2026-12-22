@@ -3,6 +3,7 @@ import type { PermissionKey } from '@cod/shared';
 /** The keys of the tracking routes. */
 export const TRACKING_PERMISSIONS = {
   view: 'tracking.view',
+  viewAll: 'tracking.view-all',
   update: 'tracking.update',
   deliver: 'orders.mark-delivered',
   dispatch: 'orders.dispatch',

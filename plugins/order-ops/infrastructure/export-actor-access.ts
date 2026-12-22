@@ -3,9 +3,6 @@ import { Injectable } from '@nestjs/common';
 import { Administrator, type RequestContext, TransactionalConnection } from '@vendure/core';
 import { type FindOptionsWhere, IsNull } from 'typeorm';
 
-/** What an export needs on its store: every order of it in reach (D4203). */
-const WHOLE_STORE_KEYS = ['orders.view', 'orders.view-all'] as const satisfies readonly PermissionKey[];
-
 /**
  * Reads an export job's actor's roles on the store channel, for the worker, which has no session to ask. The
  * `administrator`, `role` and `channel` rows are Vendure's account-level tables, so this file is on the lint allow-list
@@ -15,11 +12,12 @@ const WHOLE_STORE_KEYS = ['orders.view', 'orders.view-all'] as const satisfies r
 export class ExportActorAccess {
   constructor(private readonly connection: TransactionalConnection) {}
 
-  /** Whether `administratorId`, a live administrator of `businessId`, holds both keys on `channelId`. */
+  /** Whether `administratorId`, a live administrator of `businessId`, holds every one of `keys` on `channelId`. */
   async holdsWholeStore(
     ctx: RequestContext,
     actor: { readonly administratorId: number; readonly businessId: string },
     channelId: string,
+    keys: readonly PermissionKey[],
   ): Promise<boolean> {
     // `customFields.businessId` is declared by tenancy, so the generated `where` type cannot know it.
     const where: FindOptionsWhere<Administrator> = {
@@ -35,6 +33,6 @@ export class ExportActorAccess {
         .filter((role) => role.channels.some((channel) => String(channel.id) === channelId))
         .flatMap((role) => role.permissions.map(String)),
     );
-    return WHOLE_STORE_KEYS.every((key) => held.has(vendurePermissionName(key)));
+    return keys.every((key) => held.has(vendurePermissionName(key)));
   }
 }

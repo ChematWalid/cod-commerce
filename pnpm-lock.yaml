@@ -2596,6 +2596,9 @@ importers:
       '@cod/plugin-platform-partitions':
         specifier: workspace:*
         version: link:../platform-partitions
+      '@cod/plugin-rate-limit':
+        specifier: workspace:*
+        version: link:../rate-limit
       '@cod/plugin-rbac':
         specifier: workspace:*
         version: link:../rbac

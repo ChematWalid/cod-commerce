@@ -16,6 +16,11 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.LABEL_STATUS_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.LABEL_STATUS_UNUSABLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [MOVE_CONFLICT_CODE, HttpStatus.CONFLICT],
+  // The deliveries export refuses with order-ops' codes, answered as `POST /orders/export` answers them.
+  ['order-ops.list-store-refused', HttpStatus.FORBIDDEN],
+  ['order-ops.list-cursor-invalid', HttpStatus.BAD_REQUEST],
+  ['order-ops.list-filter-invalid', HttpStatus.BAD_REQUEST],
+  ['order-ops.export-too-many-rows', HttpStatus.UNPROCESSABLE_ENTITY],
 ]);
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */
