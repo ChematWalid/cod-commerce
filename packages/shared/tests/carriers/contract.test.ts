@@ -105,6 +105,7 @@ describe('account request schemas', () => {
 
   it('takes an account and refuses unknown keys and negative fees', () => {
     expect(carrierAccountCreateSchema.safeParse(account).success).toBe(true);
+    expect(carrierAccountCreateSchema.safeParse({ ...account, name: undefined }).success).toBe(true);
     expect(carrierAccountCreateSchema.safeParse({ ...account, businessId: '1' }).success).toBe(false);
     expect(carrierAccountCreateSchema.safeParse({ ...account, overweightRate: -1 }).success).toBe(false);
   });

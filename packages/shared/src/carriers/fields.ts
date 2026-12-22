@@ -9,6 +9,9 @@ export const CARRIER_FIELD_KINDS = ['text', 'secret', 'url', 'wilaya', 'member']
 /** One input of a carrier's connect form (D5103). The adapter declares it; the server and the dashboard read it. */
 export interface CarrierField {
   readonly key: string;
+  /** Shown on the form; it comes with the adapter, so a new carrier needs no dashboard change. */
+  readonly label: Readonly<Record<'ar' | 'en', string>>;
+  /** A `secret` is always a `credential`; the registry refuses an adapter that says otherwise. */
   readonly group: (typeof CARRIER_FIELD_GROUPS)[number];
   readonly kind: (typeof CARRIER_FIELD_KINDS)[number];
   readonly required: boolean;

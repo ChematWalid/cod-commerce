@@ -64,8 +64,11 @@ const accountFields = z.strictObject({
     .refine((values) => Object.keys(values).length <= CARRIER_LIMITS.fields),
 });
 
-/** `POST /delivery/carriers`. */
-export const carrierAccountCreateSchema = accountFields.extend({ system: z.string().min(1) });
+/** `POST /delivery/carriers`; without a name the account takes the system's. */
+export const carrierAccountCreateSchema = accountFields.extend({
+  system: z.string().min(1),
+  name: accountFields.shape.name.optional(),
+});
 
 /** `PATCH /delivery/carriers/:id`: the system never changes; an omitted secret field keeps the stored one. */
 export const carrierAccountUpdateSchema = accountFields.partial();

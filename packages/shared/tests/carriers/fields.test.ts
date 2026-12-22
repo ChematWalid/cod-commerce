@@ -3,6 +3,7 @@ import { type CarrierField, isPublicHttpsUrl, validateCarrierFields } from '../.
 
 const field = (key: string, extra: Partial<CarrierField> = {}): CarrierField => ({
   key,
+  label: { ar: key, en: key },
   group: 'config',
   kind: 'text',
   required: false,
