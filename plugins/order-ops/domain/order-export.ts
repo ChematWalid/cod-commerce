@@ -1,7 +1,10 @@
 import {
   apiStatusOf,
+  BUSINESS_TIME_ZONE,
   BUYER_PHONE_FORMAT,
   type CodOrderState,
+  dateTimeOf,
+  dayOf,
   ORDER_EXPORT_COLUMNS,
   ORDER_EXPORT_TEMPLATES,
   type OrderExportColumnKey,
@@ -33,11 +36,10 @@ export type OrderExportJobRequest = z.output<typeof orderExportJobRequestSchema>
 
 /** The base of a download's name, followed by `-<storeId>-<date>.<extension>`: ascii only, no store text (D2208). */
 const DOWNLOAD_BASE = 'orders';
-const DATE_LENGTH = 'YYYY-MM-DD'.length;
 
 /** A download's name without its extension: `orders-<storeId>-<YYYY-MM-DD>`. */
 export const downloadNameOf = (storeId: string, at: Date): string =>
-  `${DOWNLOAD_BASE}-${storeId}-${at.toISOString().slice(0, DATE_LENGTH)}`;
+  `${DOWNLOAD_BASE}-${storeId}-${dayOf(at, BUSINESS_TIME_ZONE)}`;
 
 /** One order as an export reads it: a list row, its place names, its lines subtotal and the offers it applied. */
 export interface OrderExportSource {
@@ -76,7 +78,7 @@ export function nationalPhoneOf(phoneE164: string): string {
 export function orderExportRowOf(source: OrderExportSource): OrderExportRow {
   return {
     orderNumber: source.orderNumber ?? '',
-    createdAt: source.createdAt.toISOString(),
+    createdAt: dateTimeOf(source.createdAt, BUSINESS_TIME_ZONE),
     status: apiStatusOf(source.status),
     customerName: source.customerName,
     phoneNational: nationalPhoneOf(source.phoneE164),

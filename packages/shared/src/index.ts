@@ -56,6 +56,7 @@ export * from './dashboard/numbers';
 export * from './orders';
 export * from './order-edit';
 export * from './distribution';
+export * from './time';
 export * from './events/order-status';
 export * from './events/order-dispatched';
 export * from './carriers';

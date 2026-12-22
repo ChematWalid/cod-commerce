@@ -1,5 +1,6 @@
 const DAY_MS = 86_400_000;
 const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length;
+const DATE_TIME_LENGTH = 'YYYY-MM-DDTHH:mm'.length;
 
 /** How far `timeZone`'s wall clock is ahead of UTC at `at` (a whole second), in ms. @throws RangeError for a bad zone */
 function offsetAt(at: number, timeZone: string): number {
@@ -24,6 +25,15 @@ function dayStartIn(day: string, timeZone: string): Date {
   const guess = midnight - offsetAt(midnight, timeZone);
   return new Date(midnight - offsetAt(guess, timeZone));
 }
+
+/** The day (`YYYY-MM-DD`) `at` falls on in `timeZone`. */
+export const dayOf = (at: Date, timeZone: string): string => dateTimeOf(at, timeZone).slice(0, ISO_DAY_LENGTH);
+
+/** `at` as the wall clock of `timeZone` reads it: `YYYY-MM-DD HH:mm`. */
+export const dateTimeOf = (at: Date, timeZone: string): string => {
+  const second = Math.floor(at.getTime() / 1000) * 1000;
+  return new Date(second + offsetAt(second, timeZone)).toISOString().slice(0, DATE_TIME_LENGTH).replace('T', ' ');
+};
 
 const nextDay = (day: string): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toISOString().slice(0, ISO_DAY_LENGTH);

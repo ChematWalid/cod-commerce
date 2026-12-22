@@ -67,7 +67,7 @@ describe('an order export row', () => {
     // Assert
     expect(cells).toEqual([
       '#00000042',
-      '2026-12-01T09:30:00.000Z',
+      '2026-12-01 10:30',
       'confirmed',
       3,
       7_500,

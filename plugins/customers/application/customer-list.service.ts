@@ -8,6 +8,7 @@ import {
   type CustomerListQuery,
   CUSTOMERS_EXPORT_MAX,
   CUSTOMERS_TIME_ZONE,
+  dayRangeIn,
 } from '@cod/shared';
 import { CUSTOMERS_EXPORT_COLUMNS, customerExportRowOf } from '../domain/customer-export';
 import {
@@ -20,7 +21,6 @@ import {
 } from '../domain/customer-reach';
 import { type CustomerQuery, type CustomerSight, listItemOf, searchOf } from '../domain/customer-record';
 import { CustomerPhoneSearchForbiddenError, CustomerStandingForbiddenError } from '../domain/errors';
-import { dayRangeIn } from '../domain/local-day';
 import { visibleRecords } from './customer-access';
 import type { BuyerBanPort, BuyerOrdersPort } from './ports/customer-projection.port';
 import type {
