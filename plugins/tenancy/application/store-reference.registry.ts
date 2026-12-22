@@ -67,6 +67,19 @@ function changedReferences(
 }
 
 /**
+ * `patch` without the references that keep the value `store` was read with. No check holds the record of such an id, so
+ * writing it back could undo a delete that cleared it since the read.
+ */
+export function withoutUnchangedReferences(store: Store, patch: StorePatch): StorePatch {
+  const { defaultDeliveryFeeGroupId: group, defaultCarrierId: carrier, ...settings } = patch;
+  return {
+    ...settings,
+    ...(group === undefined || group === store.defaultDeliveryFeeGroupId ? {} : { defaultDeliveryFeeGroupId: group }),
+    ...(carrier === undefined || carrier === store.defaultCarrierId ? {} : { defaultCarrierId: carrier }),
+  };
+}
+
+/**
  * Refuses to clear the store's default fee group once it has one (D3108): the quote and the town list read it, and
  * a store without one would price every delivery as unresolved until the next converge. The carrier stays optional.
  */

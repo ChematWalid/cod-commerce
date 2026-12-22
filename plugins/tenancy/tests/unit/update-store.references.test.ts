@@ -210,6 +210,17 @@ describe('UpdateStoreService store references (#230, #153, D3111)', () => {
     expect(stores.writes).toHaveLength(1);
   });
 
+  it('never writes back an id that does not change, since nothing holds its record', async () => {
+    // Arrange
+    const { stores, service } = setUp([], { defaultDeliveryFeeGroupId: GROUP, defaultCarrierId: CARRIER });
+
+    // Act
+    await update(service, { defaultDeliveryFeeGroupId: GROUP, defaultCarrierId: CARRIER, name: 'Renamed' });
+
+    // Assert
+    expect(stores.writes).toEqual([{ name: 'Renamed', updatedAt: new Date('2026-11-22T11:00:00.000Z') }]);
+  });
+
   it("asks about the updated store's scope, never the session's active store", async () => {
     // Arrange
     const check = new RecordingCheck('deliveryFeeGroup', true);
