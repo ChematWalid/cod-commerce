@@ -54,6 +54,14 @@ export class FakeCarrier implements CarrierAdapter {
     return this.onCheck(account, signal);
   }
 
+  getStatuses(): Promise<never[]> {
+    return Promise.resolve([]);
+  }
+
+  parseWebhook(): never[] {
+    return [];
+  }
+
   createParcels(): Promise<never> {
     return Promise.reject(new Error('the fake carrier creates no parcel'));
   }

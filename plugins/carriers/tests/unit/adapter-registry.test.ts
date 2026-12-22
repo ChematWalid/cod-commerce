@@ -1,4 +1,4 @@
-import type { CarrierField } from '@cod/shared';
+import type { CarrierAdapter, CarrierCapabilities, CarrierField } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { CarrierAdapterRegistry } from '../../application/adapter-registry';
 import { CARRIER_CATALOGUE } from '../../domain/catalogue';
@@ -66,10 +66,59 @@ describe('CarrierAdapterRegistry (D5101)', () => {
     ['a key with a dot', [{ ...FIELD, key: 'api.token' }], 'field key "api.token"'],
     ['a key over 40 characters', [{ ...FIELD, key: 'a'.repeat(41) }], 'field key'],
     ['a member kept as a credential', [{ ...MEMBER, group: 'credential' }], 'member field "courier"'],
+    ['a value longer than a request may carry', [{ ...FIELD, maxLength: 501 }], 'field "token" allows more than 500'],
+    ['a pattern that does not compile', [{ ...FIELD, pattern: '[a-' }], 'the pattern of field "token"'],
+    [
+      'more fields than a request may carry',
+      Array.from({ length: 21 }, (_, index) => ({ ...FIELD, key: `field${String(index)}` })),
+      'the form has more than 20 fields',
+    ],
     ['two member fields', [MEMBER, { ...MEMBER, key: 'second' }], 'more than one member field'],
   ])('refuses a form with %s', (_name, form, message) => {
     expect(() => {
       registry().register(new FakeCarrier({ form }));
     }).toThrow(message);
+  });
+
+  it.each<[keyof CarrierCapabilities, keyof CarrierAdapter]>([
+    ['polling', 'getStatuses'],
+    ['webhook', 'parseWebhook'],
+    ['validation', 'validate'],
+    ['ownLabel', 'getLabels'],
+    ['prices', 'syncPrices'],
+    ['undispatch', 'cancel'],
+  ])('refuses the capability %s without its method %s', (capability, method) => {
+    // Arrange: no other capability, so only this one can be at fault
+    const none = { polling: false, webhook: false };
+    const adapter = Object.assign(new FakeCarrier({ capabilities: { ...none, [capability]: true } }), {
+      [method]: undefined,
+    });
+
+    // Act and assert
+    expect(() => {
+      registry().register(adapter);
+    }).toThrow(`"${FAKE_SYSTEM}" says ${capability} but has no ${method}`);
+  });
+
+  it('takes a carrier without an API that can undispatch with nothing to call', () => {
+    // Arrange
+    const offline = { usesNetwork: false, undispatch: true };
+    const adapters = registry();
+
+    // Act
+    adapters.register(new FakeCarrier({ capabilities: offline }));
+
+    // Assert
+    expect(adapters.find(FAKE_SYSTEM)?.capabilities).toMatchObject(offline);
+  });
+
+  it('refuses a carrier that calls an API but has no rate limit in the catalogue', () => {
+    // Arrange
+    const adapter = Object.assign(new FakeCarrier(), { system: 'private-courier' });
+
+    // Act and assert
+    expect(() => {
+      registry().register(adapter);
+    }).toThrow('"private-courier" calls an API but has no rate limit');
   });
 });

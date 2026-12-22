@@ -197,7 +197,7 @@ describe('carrier credentials (D5104)', { timeout: TEST_TIMEOUT_MS }, () => {
     ];
 
     // Assert: the controls first, so an empty recorder cannot pass
-    expect(answers.map((answer) => answer.status)).toEqual([200, 400, 400, 422, 422, 422, 400, 200, 200, 204]);
+    expect(answers.map((answer) => answer.status)).toEqual([200, 400, 400, 422, 400, 422, 400, 200, 200, 204]);
     expect(recorder.lines.some((line) => line.includes('carriers.account.credentials_checked'))).toBe(true);
     const log = JSON.stringify(
       await kit.sql('SELECT * FROM activity_log WHERE "businessId" = $1 AND "entityId" = $2', [a.businessId, id]),

@@ -110,6 +110,11 @@ describe('account request schemas', () => {
     expect(carrierAccountCreateSchema.safeParse({ ...account, overweightRate: -1 }).success).toBe(false);
   });
 
+  it.each(['Ka\u0000rim', 'Karim\ud800', 'Ka\nrim'])('refuses the account name %j, on connect and edit', (name) => {
+    expect(carrierAccountCreateSchema.safeParse({ ...account, name }).success).toBe(false);
+    expect(carrierAccountUpdateSchema.safeParse({ name }).success).toBe(false);
+  });
+
   it('never lets an edit change the system', () => {
     expect(carrierAccountUpdateSchema.safeParse({ name: 'New' }).success).toBe(true);
     expect(carrierAccountUpdateSchema.safeParse({ system: 'other' }).success).toBe(false);

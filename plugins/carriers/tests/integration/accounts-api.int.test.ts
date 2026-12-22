@@ -126,6 +126,32 @@ describe('the carrier account routes (D5102 to D5106)', { timeout: TEST_TIMEOUT_
     expect(system.body['message']).not.toBe(C.SYSTEM_UNAVAILABLE);
   });
 
+  it.each(['No\u0000rth', 'North\ud800'])(
+    'refuses %j in the name (422) and in a field (400), on connect and edit',
+    async (bad) => {
+      // Arrange
+      await kit.asOwner(fixtures.a);
+      const { id } = await kit.connect(connectBody());
+      const path = pathOf(R.account, id);
+
+      // Act
+      const answers = [
+        await kit.rest('POST', R.accounts, connectBody({ name: bad })),
+        await kit.rest('PATCH', path, { name: bad }),
+        await kit.rest('POST', R.accounts, connectBody({ fields: { token: bad, baseUrl: 'https://api.example.dz' } })),
+        await kit.rest('PATCH', path, { fields: { branch: bad } }),
+      ];
+
+      // Assert
+      expect(answers.map((answer) => [answer.status, answer.body['code']])).toEqual([
+        [422, C.INVALID_INPUT],
+        [422, C.INVALID_INPUT],
+        [400, C.FIELDS_INVALID],
+        [400, C.FIELDS_INVALID],
+      ]);
+    },
+  );
+
   it('shows the webhook key only to a caller who may edit carriers on every store', async () => {
     // Arrange
     const { b } = fixtures;

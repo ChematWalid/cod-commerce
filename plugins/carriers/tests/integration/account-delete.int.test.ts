@@ -144,6 +144,18 @@ describe('CarrierAccounts, for the other delivery plugins (M8)', { timeout: TEST
     expect([otherSystem, unknown, await accounts().byWebhookKey(FAKE_SYSTEM, key)]).toEqual([null, null, null]);
   });
 
+  it.each([undefined, null, '', 'nope', '0'.repeat(31), 'A'.repeat(32), ['0'.repeat(32)]])(
+    'finds no account for the malformed webhook key %j',
+    async (key) => {
+      // Arrange
+      await kit.asOwner(fixtures.b);
+      await kit.connect(connectBody());
+
+      // Act and assert
+      expect(await accounts().byWebhookKey(FAKE_SYSTEM, key as string)).toBeNull();
+    },
+  );
+
   it('reveals the credentials for a call within the scope only', async () => {
     // Arrange
     const { a, b } = fixtures;
@@ -167,7 +179,7 @@ describe('CarrierAccounts, for the other delivery plugins (M8)', { timeout: TEST
     expect(foreign).toBeNull();
   });
 
-  it('pages through the active accounts of polling systems, in id order', async () => {
+  it('pages through the active accounts of polling systems and active businesses, in id order', async () => {
     // Arrange: a refused account waits for new credentials, so nothing polls it
     const { a, b } = fixtures;
     await kit.asOwner(a);
@@ -176,6 +188,10 @@ describe('CarrierAccounts, for the other delivery plugins (M8)', { timeout: TEST
     await kit.sql(`UPDATE carrier_account SET status = 'auth_failed' WHERE id = $1`, [refused.id]);
     await kit.asOwner(b);
     const last = await kit.connect(connectBody());
+    const { a: suspended } = await createTwoBusinesses(adminClient);
+    await kit.asOwner(suspended);
+    await kit.connect(connectBody());
+    await kit.sql(`UPDATE business SET status = 'suspended' WHERE id = $1`, [suspended.businessId]);
 
     // Act
     const page = await accounts().pollable(String(BigInt(first.id) - 1n), 1);

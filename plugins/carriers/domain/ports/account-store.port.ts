@@ -42,6 +42,11 @@ export interface CarrierAccountStore {
   /** Like {@link find}, with the row locked `FOR UPDATE` until the scope's transaction ends (M13). */
   lock(scope: TenantScope, id: string): Promise<CarrierAccountRecord | null>;
   insert(scope: TenantScope, account: NewCarrierAccount): Promise<void>;
+  /** The one way to change an account: every call moves `updatedAt` forward, which {@link isSameSave} relies on. */
   update(scope: TenantScope, id: string, patch: CarrierAccountPatch): Promise<void>;
   markDeleted(scope: TenantScope, id: string): Promise<void>;
 }
+
+/** Whether nobody saved the account between two reads of it, even to put the same values back. */
+export const isSameSave = (now: CarrierAccountRecord, before: CarrierAccountRecord): boolean =>
+  now.credentialsVersion === before.credentialsVersion && now.updatedAt.getTime() === before.updatedAt.getTime();

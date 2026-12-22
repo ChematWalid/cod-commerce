@@ -15,7 +15,7 @@ import { WEBHOOK_KEY_BYTES } from '../domain/constants';
 import { CarrierAccountRefusalError } from '../domain/errors';
 import type { AccountUsage, CarrierMembers, StoreDefaults } from '../domain/ports/account-guards.port';
 import type { AccountSecrets } from '../domain/ports/account-secrets.port';
-import type { CarrierAccountRecord, CarrierAccountStore } from '../domain/ports/account-store.port';
+import { type CarrierAccountRecord, type CarrierAccountStore, isSameSave } from '../domain/ports/account-store.port';
 import type { CarrierActivity, CarrierActivityLog } from '../domain/ports/carrier-activity.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import type { CarrierAdapterRegistry } from './adapter-registry';
@@ -56,7 +56,7 @@ export class CarrierAccountsService {
     const id = this.ports.accounts.newId();
     const target = { id, system: input.system, autoValidate: input.autoValidate, ...NOT_STORED };
     const adapter = this.adapterOf(input.system);
-    const plan = await this.planOf(scope, target, { adapter, fields });
+    const plan = await this.planOf(scope, target, { adapter, fields, credentialKeys: [] });
     await this.checkWithCarrier({ ...target, config: plan.config }, { adapter, credentials: plan.credentials });
     const account = {
       ...settings,
@@ -148,16 +148,22 @@ export class CarrierAccountsService {
     });
   }
 
-  /** The plan of an edit, its new credentials checked with the carrier beside the stored ones. */
+  /**
+   * The plan of an edit, its new credentials checked with the carrier beside the stored ones. The account is read again
+   * after its credentials: a token saved in between must never go to the address read before it.
+   */
   private async checkedPlan(
     scope: TenantScope,
-    target: Target,
+    target: CarrierAccountRecord,
     fields: Readonly<Record<string, string>>,
   ): Promise<FieldsPlan> {
     const adapter = this.adapterOf(target.system);
-    const plan = await this.planOf(scope, target, { adapter, fields });
+    const stored = await this.ports.secrets.reveal(scope, target.id);
+    const reread = await this.found(this.ports.accounts.find(scope, target.id));
+    if (!isSameSave(reread, target)) throw new CarrierAccountRefusalError(C.CHANGED);
+    const plan = await this.planOf(scope, target, { adapter, fields, credentialKeys: Object.keys(stored) });
     if (Object.keys(plan.credentials).length > 0) {
-      const credentials = { ...(await this.ports.secrets.reveal(scope, target.id)), ...plan.credentials };
+      const credentials = { ...stored, ...plan.credentials };
       await this.checkWithCarrier({ ...target, config: plan.config }, { adapter, credentials });
     }
     return plan;
@@ -165,11 +171,14 @@ export class CarrierAccountsService {
 
   private async planOf(
     scope: TenantScope,
-    { id, config, assigneeId }: Target,
-    { adapter, fields }: { adapter: CarrierAdapter; fields: Readonly<Record<string, string>> },
+    { config, assigneeId }: Target,
+    {
+      adapter,
+      fields,
+      credentialKeys,
+    }: { adapter: CarrierAdapter; fields: Readonly<Record<string, string>>; credentialKeys: readonly string[] },
   ): Promise<FieldsPlan> {
-    const stored = (await this.ports.secrets.states(scope)).get(id) ?? {};
-    const plan = planFields(adapter.form, fields, { config, assigneeId, credentialKeys: Object.keys(stored) });
+    const plan = planFields(adapter.form, fields, { config, assigneeId, credentialKeys });
     if (plan.newAssigneeId !== null) await this.assertActiveMember(scope, plan.newAssigneeId);
     return plan;
   }
@@ -213,7 +222,3 @@ export class CarrierAccountsService {
     return this.ports.activity.record(tx, { ...entry, entityId: id, diff });
   }
 }
-
-/** Whether nobody saved the account between the two reads. */
-const isSameSave = (now: CarrierAccountRecord, before: CarrierAccountRecord): boolean =>
-  now.credentialsVersion === before.credentialsVersion && now.updatedAt.getTime() === before.updatedAt.getTime();

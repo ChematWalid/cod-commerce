@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MONEY_MAX_DZD } from '../catalog/money';
+import { isCleanLine } from '../delivery/schema-parts';
 import { idSchema } from '../ids/id-schema';
 import { DISPATCH_REASONS } from './dispatch';
 import { CARRIER_LIMITS } from './limits';
@@ -51,7 +52,7 @@ export const dispatchBatchResultSchema = z.strictObject({
 });
 
 const accountFields = z.strictObject({
-  name: z.string().trim().min(1).max(CARRIER_LIMITS.accountNameMax),
+  name: z.string().trim().min(1).max(CARRIER_LIMITS.accountNameMax).refine(isCleanLine),
   autoValidate: z.boolean(),
   writeOpeningNote: z.boolean(),
   openingAllowed: z.boolean(),

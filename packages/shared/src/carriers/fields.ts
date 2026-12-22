@@ -1,3 +1,4 @@
+import { isCleanLine } from '../delivery/schema-parts';
 import { idSchema } from '../ids/id-schema';
 import { isWilayaCode } from '../wilayas/wilayas';
 
@@ -13,6 +14,11 @@ export interface CarrierField {
   readonly label: Readonly<Record<'ar' | 'en', string>>;
   /** A `secret` is always a `credential`; the registry refuses an adapter that says otherwise. */
   readonly group: (typeof CARRIER_FIELD_GROUPS)[number];
+  /**
+   * Any value that chooses the host the credentials are sent to must be `url` (a base URL, a subdomain, a region): only a
+   * changed `url` makes the merchant type the credentials again. As `text`, a member who may edit an account but never
+   * read its token could send it to a server of their own.
+   */
   readonly kind: (typeof CARRIER_FIELD_KINDS)[number];
   readonly required: boolean;
   readonly maxLength: number;
@@ -55,6 +61,7 @@ const KIND_CHECKS: Partial<Record<CarrierField['kind'], (value: string) => boole
 function problemOf(field: CarrierField, value: string): CarrierFieldProblem | null {
   // Length first: it bounds what the pattern runs on.
   if (value.length > field.maxLength) return 'too_long';
+  if (!isCleanLine(value)) return 'format';
   if (KIND_CHECKS[field.kind]?.(value) === false) return 'format';
   if (field.pattern !== undefined && !new RegExp(`^(?:${field.pattern})$`, 'u').test(value)) return 'format';
   return null;

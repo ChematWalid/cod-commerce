@@ -70,6 +70,23 @@ describe('validateCarrierFields', () => {
     });
   });
 
+  it.each(['a\u0000b', 'a\ud800', 'a\nb'])(
+    'refuses %j, which the database or a header cannot hold, in any field',
+    (value) => {
+      expect(validateCarrierFields(FORM, { token: value, code: value })).toEqual({
+        ok: false,
+        problems: [
+          { field: 'token', problem: 'format' },
+          { field: 'code', problem: 'format' },
+        ],
+      });
+    },
+  );
+
+  it('forgives a line break pasted around a value', () => {
+    expect(validateCarrierFields(FORM, { token: 'abc\n' })).toMatchObject({ ok: true, credentials: { token: 'abc' } });
+  });
+
   it('names each bad field and never its value', () => {
     const result = validateCarrierFields(FORM, {
       baseUrl: 'http://leak.example.dz',

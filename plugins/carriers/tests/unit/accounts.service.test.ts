@@ -130,6 +130,61 @@ describe('CarrierAccountsService.update', () => {
   });
 });
 
+describe('an edit that races another request between its reads', () => {
+  const BAD = 'https://bad.example.com';
+  const GOOD = 'https://api.example.dz';
+  const hook = { fields: { webhookSecret: 'hook-one' } };
+
+  it('never sends a credential saved meanwhile to the address read before it', async () => {
+    // Arrange: the account points at a bad server; its owner is putting the address and a real token right
+    const world = accountsWorld();
+    const id = await world.service.connect(SCOPE, { ...CONNECT, fields: { token: 'junk', baseUrl: BAD } }, 'en');
+    world.race.beforeReveal = () => world.service.update(SCOPE, id, { fields: { token: 'real', baseUrl: GOOD } });
+
+    // Act
+    const edit = world.service.update(SCOPE, id, hook);
+
+    // Assert
+    await expect(edit).rejects.toMatchObject({ code: C.CHANGED });
+    const pairs = world.adapter.checked.map(({ config, credentials }) => [config['baseUrl'], credentials['token']]);
+    expect(pairs).toEqual([
+      [BAD, 'junk'],
+      [GOOD, 'real'],
+    ]);
+  });
+
+  it('notices an address changed there and back', async () => {
+    // Arrange
+    const world = accountsWorld();
+    const id = await world.service.connect(SCOPE, { ...CONNECT, fields: { token: 'one', baseUrl: BAD } }, 'en');
+    world.race.beforeReveal = async () => {
+      await world.service.update(SCOPE, id, { fields: { token: 'two', baseUrl: GOOD } });
+      await world.service.update(SCOPE, id, { fields: { token: 'three', baseUrl: BAD } });
+    };
+
+    // Act
+    const edit = world.service.update(SCOPE, id, hook);
+
+    // Assert
+    await expect(edit).rejects.toMatchObject({ code: C.CHANGED });
+    expect(world.adapter.checked).toHaveLength(3);
+  });
+
+  it('answers not found, and asks the carrier nothing, when the account is deleted meanwhile', async () => {
+    // Arrange
+    const world = accountsWorld();
+    const id = await world.service.connect(SCOPE, CONNECT, 'en');
+    world.race.beforeReveal = () => world.service.delete(SCOPE, id);
+
+    // Act
+    const edit = world.service.update(SCOPE, id, hook);
+
+    // Assert
+    await expect(edit).rejects.toMatchObject({ code: C.NOT_FOUND });
+    expect(world.adapter.checked).toHaveLength(1);
+  });
+});
+
 describe('what an edit records as changed', () => {
   it('leaves out what was sent unchanged and a secret left blank', async () => {
     // Arrange

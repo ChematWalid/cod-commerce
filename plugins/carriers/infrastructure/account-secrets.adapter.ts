@@ -1,4 +1,4 @@
-import { TenantSecretService, type TenantSecretView } from '@cod/plugin-platform-secrets';
+import { SecretNotFoundError, TenantSecretService, type TenantSecretView } from '@cod/plugin-platform-secrets';
 import type { CarrierCredentialView, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { AccountSecrets } from '../domain/ports/account-secrets.port';
@@ -27,13 +27,24 @@ export class TenantAccountSecrets implements AccountSecrets {
   async reveal(scope: TenantScope, accountId: string): Promise<Record<string, string>> {
     const values: Record<string, string> = {};
     for (const { ref } of await this.storedOf(scope, accountId)) {
-      values[secretRefParts(ref).fieldKey] = await this.secrets.reveal(scope, CARRIER_SECRET_PROVIDER, ref);
+      const value = await this.revealOne(scope, ref);
+      if (value !== null) values[secretRefParts(ref).fieldKey] = value;
     }
     return values;
   }
 
   async removeAll(scope: TenantScope, accountId: string): Promise<void> {
     for (const { id } of await this.storedOf(scope, accountId)) await this.secrets.delete(scope, id);
+  }
+
+  /** The value, or null for one removed since it was listed. */
+  private async revealOne(scope: TenantScope, ref: string): Promise<string | null> {
+    try {
+      return await this.secrets.reveal(scope, CARRIER_SECRET_PROVIDER, ref);
+    } catch (error: unknown) {
+      if (error instanceof SecretNotFoundError) return null;
+      throw error;
+    }
   }
 
   private async stored(scope: TenantScope): Promise<TenantSecretView[]> {

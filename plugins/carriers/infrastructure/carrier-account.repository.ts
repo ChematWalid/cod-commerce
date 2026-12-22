@@ -11,6 +11,12 @@ import { IsNull } from 'typeorm';
 import type { CarrierAccountPatch, CarrierAccountStore, NewCarrierAccount } from '../domain/ports/account-store.port';
 import { CarrierAccountEntity } from './carrier-account.entity';
 
+/**
+ * Now, or one millisecond past the last save when the clock has not moved (or went back): a `Date` keeps milliseconds
+ * only, and two saves must never look like one (`isSameSave`).
+ */
+const NEXT_SAVE_TIME = `GREATEST(date_trunc('milliseconds', clock_timestamp()), "updatedAt" + interval '1 millisecond')`;
+
 /** The business's `carrier_account` rows through `TenantRepository` (ADR 0002); a soft-deleted one is not found. */
 @Injectable()
 export class CarrierAccountRepository implements CarrierAccountStore {
@@ -51,7 +57,7 @@ export class CarrierAccountRepository implements CarrierAccountStore {
   }
 
   async update(scope: TenantScope, id: string, patch: CarrierAccountPatch): Promise<void> {
-    await this.accounts.update(scope, { id }, { ...patch, updatedAt: new Date() });
+    await this.accounts.update(scope, { id }, { ...patch, updatedAt: () => NEXT_SAVE_TIME });
   }
 
   async markDeleted(scope: TenantScope, id: string): Promise<void> {

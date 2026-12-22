@@ -28,6 +28,8 @@ export function accountsWorld() {
   const registry = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
   registry.register(adapter);
   const state = { inTransaction: false, inUse: false, lastId: 100, clock: 0 };
+  /** What another request commits just before the credentials are read. */
+  const race = { beforeReveal: () => Promise.resolve() };
   const now = (): Date => new Date(Date.UTC(2026, 0, 1) + (state.clock += 1000));
   const find = (_scope: TenantScope, id: string) => Promise.resolve(accounts.get(id) ?? null);
 
@@ -85,7 +87,12 @@ export function accountsWorld() {
             ]),
           ),
         ),
-      reveal: (_scope, id) => Promise.resolve(secrets.get(id) ?? {}),
+      reveal: async (_scope, id) => {
+        const { beforeReveal } = race;
+        race.beforeReveal = () => Promise.resolve();
+        await beforeReveal();
+        return secrets.get(id) ?? {};
+      },
       removeAll: (_scope, id) => {
         secrets.delete(id);
         return Promise.resolve();
@@ -106,5 +113,5 @@ export function accountsWorld() {
       },
     },
   });
-  return { service, adapter, accounts, secrets, activity, cleared, state };
+  return { service, adapter, accounts, secrets, activity, cleared, state, race };
 }
