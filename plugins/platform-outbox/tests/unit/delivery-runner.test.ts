@@ -37,7 +37,13 @@ function runnerWhoseHandlerThrows(error: Error | undefined): DeliveryRunner {
   const environment: OutboxEnvironment = {
     logger: { error: () => undefined, warn: () => undefined },
     clock: { now: () => 0 },
-    meter: { delivered: (consumer, result) => ends.push([consumer, result]), seed: () => undefined },
+    meter: {
+      delivered: (consumer, result) => ends.push([consumer, result]),
+      seed: () => undefined,
+      handled: () => undefined,
+      written: () => undefined,
+      requeued: () => undefined,
+    },
   };
   return new DeliveryRunner(ports, registry, environment);
 }
@@ -64,14 +70,17 @@ describe('DeliveryRunner counts (S7)', () => {
     expect(ends).toEqual([['c', 'ok']]);
   });
 
-  it('counts nothing for a retry, then failed on the last attempt', async () => {
+  it('counts a retry, then failed on the last attempt', async () => {
     const runner = runnerWhoseHandlerThrows(new HandlerError('x'));
 
     await runner.run(data, { attempts: 1, retries: 3 }).catch(() => undefined);
-    expect(ends).toEqual([]);
+    expect(ends).toEqual([['c', 'retry']]);
     await runner.run(data, { attempts: 4, retries: 3 });
 
-    expect(ends).toEqual([['c', 'failed']]);
+    expect(ends).toEqual([
+      ['c', 'retry'],
+      ['c', 'failed'],
+    ]);
   });
 
   it('counts a parked delivery at once', async () => {

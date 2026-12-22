@@ -21,6 +21,8 @@ import type {
 import type { OutboxConsumerRegistry } from './consumer-registry';
 import type { OutboxEnvironment, OutboxPorts } from './ports';
 
+const MS_PER_SECOND = 1000;
+
 function deliveryOf(data: OutboxDeliveryJobData, event: OutboxEventRecord, attempt: number): OutboxDelivery {
   return {
     outboxId: data.outboxId,
@@ -60,6 +62,7 @@ export class DeliveryRunner {
     const attempt = await this.beginAttempt(businessId, key);
     if (attempt === null) return;
     let handled: boolean;
+    const startedAt = this.environment.clock.now();
     try {
       handled = await this.ports.scopes.transactional(businessId, async (scope) => {
         const row = await this.ports.store.lockDelivery(scope, key);
@@ -78,7 +81,17 @@ export class DeliveryRunner {
       return;
     }
     // After the try: a meter fault must not turn a committed delivery into a failed one.
-    if (handled) this.environment.meter?.delivered(data.consumer, 'ok');
+    if (handled) this.counted(data, startedAt, attempt);
+  }
+
+  private counted(data: OutboxDeliveryJobData, startedAt: number, attempts: number): void {
+    const now = this.environment.clock.now();
+    this.environment.meter?.delivered(data.consumer, 'ok');
+    this.environment.meter?.handled(data.consumer, {
+      seconds: (now - startedAt) / MS_PER_SECOND,
+      lagSeconds: (now - Date.parse(data.createdAt)) / MS_PER_SECOND,
+      attempts,
+    });
   }
 
   /** Counts the attempt on its own commit; null when the delivery is already over. */
@@ -100,7 +113,10 @@ export class DeliveryRunner {
     const parked = error instanceof OutboxParkError;
     const last = isLastAttempt(job);
     // The queue stores and logs what is thrown, so a retry gets the same message-free text a delivery keeps (D105).
-    if (!parked && !last) throw new Error(describeFailure(error, OUTBOX_LAST_ERROR_MAX_LENGTH));
+    if (!parked && !last) {
+      this.environment.meter?.delivered(data.consumer, 'retry');
+      throw new Error(describeFailure(error, OUTBOX_LAST_ERROR_MAX_LENGTH));
+    }
     const lastError = describeFailure(error, OUTBOX_LAST_ERROR_MAX_LENGTH);
     await this.ports.scopes.plain(toBusinessId(data.businessId), (scope) =>
       this.ports.store.finishDelivery(
