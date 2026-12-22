@@ -1,10 +1,5 @@
-import {
-  type CarrierAccountView,
-  type CarrierAdapter,
-  CarrierAuthError,
-  CarrierNoAnswerError,
-  DomainError,
-} from '@cod/shared';
+import { type CarrierAccountView, type CarrierAdapter, CarrierAuthError, DomainError } from '@cod/shared';
+import { answerWithin } from './answer-within';
 
 /** How a credential check ended; `reason` is a stable code, never a message. */
 export interface CredentialCheckResult {
@@ -18,13 +13,6 @@ export interface CredentialCheckResult {
 export interface CredentialCheckSignals {
   credentialsChecked(result: CredentialCheckResult): void;
 }
-
-const abortOf = (signal: AbortSignal): Promise<never> =>
-  new Promise((_resolve, reject) => {
-    signal.addEventListener('abort', () => {
-      reject(new CarrierNoAnswerError());
-    });
-  });
 
 /**
  * Asks a carrier whether credentials work before they are saved. Call it outside any transaction: it may last the whole
@@ -44,9 +32,8 @@ export class CredentialCheck {
    */
   async run(adapter: CarrierAdapter, account: CarrierAccountView): Promise<void> {
     const { accountId, system } = account;
-    const signal = AbortSignal.timeout(this.timeoutMs);
     try {
-      await Promise.race([adapter.validateCredentials(account, signal), abortOf(signal)]);
+      await answerWithin(this.timeoutMs, (signal) => adapter.validateCredentials(account, signal));
       this.signals.credentialsChecked({ accountId, system, outcome: 'accepted' });
     } catch (error: unknown) {
       if (error instanceof CarrierAuthError) {

@@ -1,15 +1,21 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { AuthPlugin } from '@cod/plugin-auth';
+import { ORDER_EVENT_SCHEMA } from '@cod/plugin-order-ops';
 import { parseKekRing, PlatformSecretsPlugin } from '@cod/plugin-platform-secrets';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
+import { TeamPlugin } from '@cod/plugin-team';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import { type CarrierAccountDetails, CARRIER_ROUTES, type PermissionKey, toBusinessId } from '@cod/shared';
 import type { BusinessFixture, createPluginTestEnvironment, StoreFixture } from '@cod/testing';
 import { Inject, type INestApplication } from '@nestjs/common';
 import { PluginCommonModule, RequestContextService, TransactionalConnection, VendurePlugin } from '@vendure/core';
 import type { SimpleGraphQLClient } from '@vendure/testing';
-import { authTestOptions, createTeamTestEnvironment, TeamKit } from '../../../team/tests/integration/team-kit';
+import { expect, vi } from 'vitest';
+import { orderIntakeTestEnvironment } from '../../../order-intake/tests/integration/order-intake-test-plugins';
+import { ORDER_OPS_TEST_PLUGINS } from '../../../order-ops/tests/integration/order-ops-kit';
+import { signInFromFreshAddresses, TEST_CLIENT_IP_HEADER } from '../../../team/tests/integration/fresh-sign-in-address';
+import { authTestOptions, TEST_DASHBOARD_URL, TeamKit } from '../../../team/tests/integration/team-kit';
 import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar, CarriersPlugin } from '../../index';
 import { FakeCarrier } from '../fixtures/fake-carrier';
 
@@ -31,18 +37,25 @@ class FakeCarrierPlugin {
   }
 }
 
-/** A test server with carriers and what it imports: tenancy, rbac, team and the tenant secrets. */
+/** The server's whole chain for carriers: the tenant secrets, intake, order-ops, team and the plugin. */
 export function carriersTestEnvironment(snowflakeWorkerId: number): ReturnType<typeof createPluginTestEnvironment> {
-  return createTeamTestEnvironment(snowflakeWorkerId, {
+  const environment = orderIntakeTestEnvironment(snowflakeWorkerId, `test-carriers-${String(snowflakeWorkerId)}`, {
     plugins: [
       RbacPlugin,
       AuthPlugin.init(authTestOptions()),
       PlatformSecretsPlugin.init({ kekRing: parseKekRing(TEST_KEKS, 'k1') }),
+    ],
+    after: [
+      ...ORDER_OPS_TEST_PLUGINS,
+      TeamPlugin.init({ dashboardUrl: TEST_DASHBOARD_URL }),
       CarriersPlugin,
       FakeCarrierPlugin,
     ],
-    partitionedSchemas: [ACTIVITY_LOG_SCHEMA],
+    partitionedSchemas: [ACTIVITY_LOG_SCHEMA, ORDER_EVENT_SCHEMA],
+    clientIpHeader: TEST_CLIENT_IP_HEADER,
   });
+  signInFromFreshAddresses(environment.adminClient);
+  return environment;
 }
 
 /** A REST answer. */
@@ -102,8 +115,20 @@ export function carriersKit(app: INestApplication, client: SimpleGraphQLClient) 
   const sql = <T = Record<string, unknown>>(statement: string, parameters: readonly unknown[] = []): Promise<T[]> =>
     app.get(TransactionalConnection).rawConnection.query<T[]>(statement, [...parameters]);
 
-  return { asOwner, member, asMember, rest, connect, scopeOf, sql };
+  return { team, asOwner, member, asMember, rest, connect, scopeOf, sql };
 }
 
 /** The path of an account route. */
 export const pathOf = (route: string, id: string): string => route.replace(':id', id);
+
+/** Resolves once one session of the test database waits for a row lock. */
+export const untilOneWaits = ({ sql }: Pick<ReturnType<typeof carriersKit>, 'sql'>): Promise<void> =>
+  vi.waitFor(
+    async () => {
+      const waiting = await sql(
+        `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+      );
+      expect(waiting).toHaveLength(1);
+    },
+    { timeout: 10_000 },
+  );

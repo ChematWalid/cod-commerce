@@ -1,3 +1,6 @@
+import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
+import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { PlatformSecretsPlugin, TenantSecretProviderRegistry } from '@cod/plugin-platform-secrets';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TeamPlugin } from '@cod/plugin-team';
@@ -6,27 +9,50 @@ import { Inject, type MiddlewareConsumer, type NestModule, type OnModuleInit } f
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { CarrierAccountsController } from './api/accounts.controller';
 import { CarriersTranslations } from './api/carriers-translations';
+import { OrderCarrierController } from './api/order-carrier.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './application/adapter-registry';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
 import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
 import { CarrierAccounts } from './infrastructure/carrier-accounts';
+import { CARRIER_PRICE_SYNC_PROVIDER } from './infrastructure/carrier-price-sync.adapter';
 import { CARRIERS_ENTITIES } from './infrastructure/carriers-entities';
 import { DispatchBatchRepository } from './infrastructure/dispatch-batch.repository';
+import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
 import { PRIVATE_COURIER } from './infrastructure/private-courier/private-courier.adapter';
+import { StoreCarrierCheck } from './infrastructure/store-carrier.check';
 
 /** Every REST controller of carriers. */
-export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController];
+export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrierController];
 
 /**
- * Carriers (P5.S1): the delivery companies a business connected and the parcels it handed them (D5100). This module
- * only wires the layers. Carrier plugins import it and register their adapters in `onModuleInit` (D5101).
+ * Carriers (P5.S1): the delivery companies a business connected and the parcels it handed them (D5100). Tenancy asks it
+ * whether a store may default to an account, and delivery-pricing for a carrier's prices (D5116); it sets an order's
+ * carrier within order-ops' reach on intake's `cod_order` (D5119). Carrier plugins import it and register their adapters
+ * in `onModuleInit` (D5101). This module only wires the layers.
  */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, PlatformSecretsPlugin, TeamPlugin, RateLimitPlugin],
+  imports: [
+    PluginCommonModule,
+    TenancyPlugin,
+    PlatformSecretsPlugin,
+    TeamPlugin,
+    RateLimitPlugin,
+    DeliveryPricingPlugin,
+    OrderIntakePlugin,
+    OrderOpsPlugin,
+  ],
   entities: CARRIERS_ENTITIES,
-  providers: [...CARRIER_ACCOUNT_PROVIDERS, DispatchBatchRepository, ParcelRepository, CarriersTranslations],
+  providers: [
+    ...CARRIER_ACCOUNT_PROVIDERS,
+    ...ORDER_CARRIER_PROVIDERS,
+    CARRIER_PRICE_SYNC_PROVIDER,
+    StoreCarrierCheck,
+    DispatchBatchRepository,
+    ParcelRepository,
+    CarriersTranslations,
+  ],
   controllers: CARRIERS_REST_CONTROLLERS,
   exports: [CARRIER_ADAPTER_REGISTRAR, CarrierAccounts],
   compatibility: '^3.8.0',

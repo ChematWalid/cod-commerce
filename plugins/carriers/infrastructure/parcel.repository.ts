@@ -6,6 +6,9 @@ import {
 } from '@cod/plugin-tenancy';
 import { isSnowflake, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
+import { LIVE_PARCEL_STATES } from '../domain/constants';
+import type { LiveParcels } from '../domain/ports/order-carrier.port';
 import { ParcelEntity } from './parcel.entity';
 
 /** What a dispatch sets when it opens a parcel. */
@@ -16,7 +19,7 @@ export type NewParcel = Pick<
 
 /** The business's `parcel` rows through `TenantRepository` (ADR 0002). */
 @Injectable()
-export class ParcelRepository {
+export class ParcelRepository implements LiveParcels {
   private readonly parcels: TenantRepository<ParcelEntity>;
 
   constructor(
@@ -32,6 +35,10 @@ export class ParcelRepository {
     const now = new Date();
     await this.parcels.insert(scope, { ...parcel, id, state: 'dispatching', createdAt: now, stateAt: now });
     return id;
+  }
+
+  async hasLive(scope: TenantScope, codOrderId: string): Promise<boolean> {
+    return (await this.parcels.count(scope, { codOrderId, state: In([...LIVE_PARCEL_STATES]) })) > 0;
   }
 
   /** The business's parcel, or null when it has none by that id. */

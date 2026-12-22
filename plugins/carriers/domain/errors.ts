@@ -4,11 +4,19 @@ import {
   type CarrierFieldProblemsBody,
   DomainError,
 } from '@cod/shared';
+import type { OrderCarrierErrorCode } from './constants';
 
 /** A carrier account request that is refused; the code says why and maps to one HTTP status. */
 export class CarrierAccountRefusalError extends DomainError {
   constructor(readonly code: CarrierAccountErrorCode) {
     super(`Carriers refused the request: ${code}`);
+  }
+}
+
+/** A change of an order's carrier that is refused. */
+export class OrderCarrierRefusalError extends DomainError {
+  constructor(readonly code: OrderCarrierErrorCode) {
+    super(`Carriers refused to change the order's carrier: ${code}`);
   }
 }
 

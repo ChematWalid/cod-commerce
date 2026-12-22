@@ -7,6 +7,9 @@
     "carriers-auth-failed": "رفضت شركة التوصيل بيانات الدخول. تحقق منها وحاول مجددًا.",
     "carriers-account-not-found": "حساب شركة التوصيل غير موجود.",
     "carriers-account-busy": "توجد طلبات قيد الإرسال بهذا الحساب. انتظر انتهاءها ثم حاول مجددًا.",
-    "carriers-account-changed": "تغيّر هذا الحساب في الأثناء. أعد التحميل وحاول مجددًا."
+    "carriers-account-changed": "تغيّر هذا الحساب في الأثناء. أعد التحميل وحاول مجددًا.",
+    "carriers-order-not-found": "الطلب غير موجود.",
+    "carriers-order-not-confirmed": "أكّد الطلب قبل اختيار شركة التوصيل.",
+    "carriers-order-has-parcel": "هذا الطلب لدى شركة توصيل بالفعل، لذلك لا يمكن تغييرها."
   }
 }
