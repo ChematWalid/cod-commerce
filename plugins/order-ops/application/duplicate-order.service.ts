@@ -62,7 +62,7 @@ export class DuplicateOrderService {
     return {
       client: copy.client,
       items,
-      deliveryAgentId: copy.carrierAccountId,
+      deliveryAgentId: order.carrierAccountId,
       original: { total: copy.total },
       calculated,
       copiedFrom: copy.orderNumber,
@@ -92,7 +92,7 @@ export class DuplicateOrderService {
 
   private async place(caller: ActionCaller, source: ActionOrder, request: DuplicateOrderRequest): Promise<PlacedOrder> {
     const lines = request.orderItems.map(({ variantId, quantity }) => ({ variantId, quantity }));
-    const { carrierAccountId } = await this.copyOf(caller, source);
+    const { carrierAccountId } = source;
     const placed = await this.ports.placer.place(caller.scope, source.storeId, {
       client: request.orderClient,
       lines,

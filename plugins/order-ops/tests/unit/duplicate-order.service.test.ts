@@ -30,7 +30,6 @@ const CLIENT = {
   note: null,
 };
 const COPY: OrderCopy = {
-  carrierAccountId: '88',
   orderNumber: '#00000001',
   total: 5_500,
   client: CLIENT,
@@ -85,7 +84,7 @@ describe('DuplicateOrderService (D4110)', () => {
       signals: recordingSignals().signals,
       creator: { assignCreator: (_scope, order) => Promise.resolve(void creators.push(order)) },
     });
-    orders.add(A, aPendingOrder('1001'));
+    orders.add(A, aPendingOrder('1001', { carrierAccountId: '88' }));
   });
 
   it('prefills the buyer and the cart with gifts folded back and add-ons dropped, both totals and its carrier', async () => {
@@ -132,7 +131,8 @@ describe('DuplicateOrderService (D4110)', () => {
 
   it("prefills no carrier for a source without one, and leaves the copy to the store's default", async () => {
     // Arrange
-    merchant.copy = { ...COPY, carrierAccountId: null };
+    const source = await orders.find(A, ['1'], '1001');
+    Object.assign(source ?? {}, { carrierAccountId: null });
     const body = { orderClient: CLIENT, orderItems: [{ variantId: '7', quantity: 1 }] };
 
     // Act
