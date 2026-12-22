@@ -7,13 +7,14 @@ import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { CarrierAccountsController } from './api/accounts.controller';
 import { CarriersTranslations } from './api/carriers-translations';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
-import { CARRIER_ADAPTER_REGISTRAR } from './application/adapter-registry';
+import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './application/adapter-registry';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
 import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
 import { CarrierAccounts } from './infrastructure/carrier-accounts';
 import { CARRIERS_ENTITIES } from './infrastructure/carriers-entities';
 import { DispatchBatchRepository } from './infrastructure/dispatch-batch.repository';
 import { ParcelRepository } from './infrastructure/parcel.repository';
+import { PRIVATE_COURIER } from './infrastructure/private-courier/private-courier.adapter';
 
 /** Every REST controller of carriers. */
 export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController];
@@ -31,15 +32,22 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController];
   compatibility: '^3.8.0',
 })
 export class CarriersPlugin implements NestModule, OnModuleInit {
-  constructor(@Inject(TenantSecretProviderRegistry) private readonly secretProviders: TenantSecretProviderRegistry) {}
+  constructor(
+    @Inject(TenantSecretProviderRegistry) private readonly secretProviders: TenantSecretProviderRegistry,
+    @Inject(CARRIER_ADAPTER_REGISTRAR) private readonly adapters: CarrierAdapterRegistrar,
+  ) {}
 
-  /** Carrier credentials are `internal`: only the account routes reach them, behind their own permissions (M7). */
+  /**
+   * Carrier credentials are `internal`: only the account routes reach them, behind their own permissions (M7). The
+   * private courier is the one adapter that needs no plugin of its own.
+   */
   onModuleInit(): void {
     this.secretProviders.register({
       provider: CARRIER_SECRET_PROVIDER,
       refPattern: CARRIER_SECRET_REF_PATTERN,
       internal: true,
     });
+    this.adapters.register(PRIVATE_COURIER);
   }
 
   /** REST refusals are translated, like GraphQL ones. */
