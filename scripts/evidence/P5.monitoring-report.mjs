@@ -58,8 +58,8 @@ writeFileSync(
   join(outDir, 'README.md'),
   `# P5 monitoring evidence
 
-From \`scripts/evidence/P5.monitoring.sh\`, image-relevant commit \`${commit}\`. Synthetic data. The Grafana import is
-not tested: no Grafana image is on this machine. "empty" is a query with no series or samples; for an alert it means
+From \`scripts/evidence/P5.monitoring.sh\`, image-relevant commit \`${commit}\`. Synthetic data. The Grafana loading of every
+dashboard is checked by scripts/ops/grafana-check.sh (screens in ../screens/). "empty" is a query with no series or samples; for an alert it means
 not firing.
 
 ## New series

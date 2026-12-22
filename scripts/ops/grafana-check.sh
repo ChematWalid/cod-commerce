@@ -30,7 +30,7 @@ else
 fi
 
 mkdir -p "$work/provisioning/datasources" "$work/provisioning/dashboards" "$work/dashboards"
-printf 'apiVersion: 1\ndatasources:\n  - {name: Prometheus, type: prometheus, uid: %s, url: "http://prom:9090", isDefault: true}\n' \
+printf 'apiVersion: 1\ndatasources:\n  - {name: Prometheus, type: prometheus, uid: %s, url: "http://prom:9090", isDefault: true, jsonData: {timeInterval: 60s}}\n' \
   "$DS_UID" >"$work/provisioning/datasources/prom.yaml"
 printf 'apiVersion: 1\nproviders:\n  - {name: cod, type: file, options: {path: /var/lib/cod-dashboards}}\n' \
   >"$work/provisioning/dashboards/cod.yaml"
