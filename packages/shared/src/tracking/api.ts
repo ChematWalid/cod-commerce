@@ -6,6 +6,7 @@ import { idSchema } from '../ids/id-schema';
 import { TRACKING_STATUSES } from '../statuses/tracking-statuses';
 import type { TrackingStatus } from '../statuses/tracking-statuses';
 import views from './views.json';
+import type { ParcelEventSource } from './parcel-event';
 
 /** The routes of the tracking page, under the Vendure server. */
 export const TRACKING_ROUTES = {
@@ -172,7 +173,7 @@ export interface ParcelHistoryEntry {
   readonly status: TrackingStatus | null;
   readonly rawStatus: string | null;
   readonly occurredAt: string;
-  readonly source: string;
+  readonly source: ParcelEventSource;
   readonly seconds: number | null;
 }
 

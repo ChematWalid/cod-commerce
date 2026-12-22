@@ -1,0 +1,656 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "tracking.title"
+msgstr "Tracking"
+
+#. js-lingui-explicit-id
+msgid "tracking.place"
+msgstr "{commune}, {wilaya}"
+
+#. js-lingui-explicit-id
+msgid "tracking.view-active"
+msgstr "On their way"
+
+#. js-lingui-explicit-id
+msgid "tracking.view-awaiting-validation"
+msgstr "Awaiting validation"
+
+#. js-lingui-explicit-id
+msgid "tracking.view-on-the-way"
+msgstr "With the carrier"
+
+#. js-lingui-explicit-id
+msgid "tracking.view-delivered"
+msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "tracking.view-all"
+msgstr "All"
+
+#. js-lingui-explicit-id
+msgid "tracking.views"
+msgstr "Parcel views"
+
+#. js-lingui-explicit-id
+msgid "tracking.count-capped"
+msgstr "{count}"
+
+#. js-lingui-explicit-id
+msgid "tracking.search"
+msgstr "Search number, name, phone"
+
+#. js-lingui-explicit-id
+msgid "tracking.only-late"
+msgstr "Late only"
+
+#. js-lingui-explicit-id
+msgid "tracking.any"
+msgstr "All"
+
+#. js-lingui-explicit-id
+msgid "tracking.filter-carrier"
+msgstr "Delivery agent"
+
+#. js-lingui-explicit-id
+msgid "tracking.filter-payout"
+msgstr "Payment"
+
+#. js-lingui-explicit-id
+msgid "tracking.payout-awaiting"
+msgstr "Awaiting payment"
+
+#. js-lingui-explicit-id
+msgid "tracking.payout-paid"
+msgstr "Paid"
+
+#. js-lingui-explicit-id
+msgid "tracking.payout-withdrawn"
+msgstr "Withdrawn"
+
+#. js-lingui-explicit-id
+msgid "tracking.dispatched-from"
+msgstr "Dispatched from"
+
+#. js-lingui-explicit-id
+msgid "tracking.dispatched-to"
+msgstr "Dispatched to"
+
+#. js-lingui-explicit-id
+msgid "tracking.export"
+msgstr "Export"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-order"
+msgstr "Order"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-customer"
+msgstr "Customer"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-products"
+msgstr "Products"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-shipment"
+msgstr "Shipment"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-status"
+msgstr "Status"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-total"
+msgstr "Total"
+
+#. js-lingui-explicit-id
+msgid "tracking.select-page"
+msgstr "Select all parcels on this page"
+
+#. js-lingui-explicit-id
+msgid "tracking.select-order"
+msgstr "Select order {number}"
+
+#. js-lingui-explicit-id
+msgid "tracking.open-parcel"
+msgstr "Open parcel of order {number}"
+
+#. js-lingui-explicit-id
+msgid "tracking.item-unnamed"
+msgstr "Item"
+
+#. js-lingui-explicit-id
+msgid "tracking.copy"
+msgstr "Copy"
+
+#. js-lingui-explicit-id
+msgid "tracking.copy-number"
+msgstr "Copy tracking number {number}"
+
+#. js-lingui-explicit-id
+msgid "tracking.copied"
+msgstr "Tracking number copied"
+
+#. js-lingui-explicit-id
+msgid "tracking.copy-failed"
+msgstr "Could not copy. Select the number and copy it."
+
+#. js-lingui-explicit-id
+msgid "tracking.late"
+msgstr "Late"
+
+#. js-lingui-explicit-id
+msgid "tracking.has-notes"
+msgstr "Courier notes"
+
+#. js-lingui-explicit-id
+msgid "tracking.delivery-home"
+msgstr "Home delivery"
+
+#. js-lingui-explicit-id
+msgid "tracking.delivery-stopdesk"
+msgstr "Stop desk"
+
+#. js-lingui-explicit-id
+msgid "tracking.loading"
+msgstr "Loading parcels…"
+
+#. js-lingui-explicit-id
+msgid "tracking.retry"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
+msgid "tracking.empty-title"
+msgstr "No parcels here yet"
+
+#. js-lingui-explicit-id
+msgid "tracking.empty-body"
+msgstr "Dispatched orders show up here."
+
+#. js-lingui-explicit-id
+msgid "tracking.no-match-title"
+msgstr "No parcels match"
+
+#. js-lingui-explicit-id
+msgid "tracking.no-match-body"
+msgstr "Change the search or the filters."
+
+#. js-lingui-explicit-id
+msgid "tracking.clear-filters"
+msgstr "Clear filters"
+
+#. js-lingui-explicit-id
+msgid "tracking.pager"
+msgstr "Pages"
+
+#. js-lingui-explicit-id
+msgid "tracking.previous"
+msgstr "Previous"
+
+#. js-lingui-explicit-id
+msgid "tracking.next"
+msgstr "Next"
+
+#. js-lingui-explicit-id
+msgid "tracking.bulk-actions"
+msgstr "Actions for selected parcels"
+
+#. js-lingui-explicit-id
+msgid "tracking.selected"
+msgstr "{count, plural, one {# parcel selected} other {# parcels selected}}"
+
+#. js-lingui-explicit-id
+msgid "tracking.validate"
+msgstr "Validate"
+
+#. js-lingui-explicit-id
+msgid "tracking.undispatch"
+msgstr "Undispatch"
+
+#. js-lingui-explicit-id
+msgid "tracking.refresh"
+msgstr "Refresh status"
+
+#. js-lingui-explicit-id
+msgid "tracking.print-labels"
+msgstr "Print labels"
+
+#. js-lingui-explicit-id
+msgid "tracking.print-label"
+msgstr "Print label"
+
+#. js-lingui-explicit-id
+msgid "tracking.set-label"
+msgstr "Set label"
+
+#. js-lingui-explicit-id
+msgid "tracking.clear-selection"
+msgstr "Clear selection"
+
+#. js-lingui-explicit-id
+msgid "tracking.close"
+msgstr "Close"
+
+#. js-lingui-explicit-id
+msgid "tracking.cancel"
+msgstr "Cancel"
+
+#. js-lingui-explicit-id
+msgid "tracking.results-undispatch"
+msgstr "Undispatching"
+
+#. js-lingui-explicit-id
+msgid "tracking.results-validate"
+msgstr "Validating"
+
+#. js-lingui-explicit-id
+msgid "tracking.results-refresh"
+msgstr "Refreshing statuses"
+
+#. js-lingui-explicit-id
+msgid "tracking.results-waiting"
+msgstr "Waiting for the delivery company. You can close this."
+
+#. js-lingui-explicit-id
+msgid "tracking.results-over"
+msgstr "Every order has its answer."
+
+#. js-lingui-explicit-id
+msgid "tracking.result-open"
+msgstr "Waiting…"
+
+#. js-lingui-explicit-id
+msgid "tracking.result-done"
+msgstr "Done"
+
+#. js-lingui-explicit-id
+msgid "tracking.poll-failed"
+msgstr "Could not read the answers."
+
+#. js-lingui-explicit-id
+msgid "tracking.undispatch-title"
+msgstr "Undispatch?"
+
+#. js-lingui-explicit-id
+msgid "tracking.undispatch-body"
+msgstr "{count, plural, one {The delivery company is asked to cancel the parcel. The order goes back to Confirmed once it agrees.} other {The delivery company is asked to cancel # parcels. Each order goes back to Confirmed once it agrees.}}"
+
+#. js-lingui-explicit-id
+msgid "tracking.undispatch-confirm"
+msgstr "Undispatch"
+
+#. js-lingui-explicit-id
+msgid "tracking.labels-title"
+msgstr "Parcel labels"
+
+#. js-lingui-explicit-id
+msgid "tracking.labels-body"
+msgstr "{count, plural, one {One label in one PDF.} other {# labels in one PDF.}}"
+
+#. js-lingui-explicit-id
+msgid "tracking.labels-make"
+msgstr "Make PDF"
+
+#. js-lingui-explicit-id
+msgid "tracking.labels-open"
+msgstr "Open labels PDF"
+
+#. js-lingui-explicit-id
+msgid "tracking.label-status-title"
+msgstr "Set label"
+
+#. js-lingui-explicit-id
+msgid "tracking.label-status-body"
+msgstr "{count, plural, one {For one parcel.} other {For # parcels.}}"
+
+#. js-lingui-explicit-id
+msgid "tracking.label-status"
+msgstr "Label"
+
+#. js-lingui-explicit-id
+msgid "tracking.label-status-none"
+msgstr "No label"
+
+#. js-lingui-explicit-id
+msgid "tracking.label-status-save"
+msgstr "Save label"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-title"
+msgstr "Export parcels"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-body"
+msgstr "A spreadsheet of this store's parcels, with the filters you set."
+
+#. js-lingui-explicit-id
+msgid "tracking.export-scope"
+msgstr "Rows"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-all"
+msgstr "Everything filtered"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-page"
+msgstr "This page"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-template"
+msgstr "Layout"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-deliveries"
+msgstr "Deliveries"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-follow-up"
+msgstr "Follow-up"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-cash"
+msgstr "Cash reconciliation"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-format"
+msgstr "File type"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-xlsx"
+msgstr "Excel (.xlsx)"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-csv"
+msgstr "CSV"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-start"
+msgstr "Export"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-working"
+msgstr "Writing the file…"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-failed"
+msgstr "The export failed. Try again."
+
+#. js-lingui-explicit-id
+msgid "tracking.export-download"
+msgstr "Download file ({count} rows)"
+
+#. js-lingui-explicit-id
+msgid "tracking.parcel"
+msgstr "Parcel"
+
+#. js-lingui-explicit-id
+msgid "tracking.parcel-of"
+msgstr "Parcel of order {number}"
+
+#. js-lingui-explicit-id
+msgid "tracking.drawer-hint"
+msgstr "Where the parcel is and what you can do."
+
+#. js-lingui-explicit-id
+msgid "tracking.progress"
+msgstr "Delivery progress"
+
+#. js-lingui-explicit-id
+msgid "tracking.step-awaiting-validation"
+msgstr "Awaiting validation"
+
+#. js-lingui-explicit-id
+msgid "tracking.step-in-transit"
+msgstr "In transit"
+
+#. js-lingui-explicit-id
+msgid "tracking.step-out-for-delivery"
+msgstr "Out for delivery"
+
+#. js-lingui-explicit-id
+msgid "tracking.step-delivered"
+msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "tracking.open-order"
+msgstr "Open the order"
+
+#. js-lingui-explicit-id
+msgid "tracking.parcel-tabs"
+msgstr "Parcel details"
+
+#. js-lingui-explicit-id
+msgid "tracking.tab-overview"
+msgstr "Overview"
+
+#. js-lingui-explicit-id
+msgid "tracking.tab-history"
+msgstr "History"
+
+#. js-lingui-explicit-id
+msgid "tracking.tab-notes"
+msgstr "Notes"
+
+#. js-lingui-explicit-id
+msgid "tracking.address"
+msgstr "Delivery"
+
+#. js-lingui-explicit-id
+msgid "tracking.buyer-note"
+msgstr "Customer note"
+
+#. js-lingui-explicit-id
+msgid "tracking.no-history"
+msgstr "No updates yet."
+
+#. js-lingui-explicit-id
+msgid "tracking.no-notes"
+msgstr "No courier notes."
+
+#. js-lingui-explicit-id
+msgid "tracking.source-carrier"
+msgstr "Delivery company"
+
+#. js-lingui-explicit-id
+msgid "tracking.source-staff"
+msgstr "Team"
+
+#. js-lingui-explicit-id
+msgid "tracking.source-system"
+msgstr "System"
+
+#. js-lingui-explicit-id
+msgid "tracking.duration-days"
+msgstr "Lasted {days} d {hours} h"
+
+#. js-lingui-explicit-id
+msgid "tracking.duration-hours"
+msgstr "Lasted {hours} h {minutes} min"
+
+#. js-lingui-explicit-id
+msgid "tracking.duration-minutes"
+msgstr "Lasted {minutes} min"
+
+#. js-lingui-explicit-id
+msgid "tracking.update-status"
+msgstr "Update status"
+
+#. js-lingui-explicit-id
+msgid "tracking.update-title"
+msgstr "Update status"
+
+#. js-lingui-explicit-id
+msgid "tracking.update-save"
+msgstr "Save status"
+
+#. js-lingui-explicit-id
+msgid "tracking.mark-delivered"
+msgstr "Mark delivered"
+
+#. js-lingui-explicit-id
+msgid "tracking.mark-returned"
+msgstr "Mark returned"
+
+#. js-lingui-explicit-id
+msgid "tracking.deliver-title"
+msgstr "Mark as delivered?"
+
+#. js-lingui-explicit-id
+msgid "tracking.deliver-body"
+msgstr "Order {number}: the money counts as collected. This cannot be undone."
+
+#. js-lingui-explicit-id
+msgid "tracking.deliver-confirm"
+msgstr "Mark delivered"
+
+#. js-lingui-explicit-id
+msgid "tracking.return-title"
+msgstr "Mark as returned?"
+
+#. js-lingui-explicit-id
+msgid "tracking.return-body"
+msgstr "Order {number}: the order is returned and its items go back to stock. This cannot be undone."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-confirm"
+msgstr "Mark returned"
+
+#. js-lingui-explicit-id
+msgid "tracking.error-generic"
+msgstr "Something went wrong. Try again."
+
+#. js-lingui-explicit-id
+msgid "tracking.error-forbidden"
+msgstr "You do not have permission for this."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-invalid-input"
+msgstr "This request is not valid. Check your choices and try again."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-not-found"
+msgstr "This parcel was not found."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-not-manual"
+msgstr "The delivery company reports this parcel's status itself."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-finished"
+msgstr "This parcel is already delivered or returned."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-busy"
+msgstr "A request for this parcel is still waiting for the delivery company. Try again in a moment."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-batch-not-found"
+msgstr "This request is no longer available."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-label-status-not-found"
+msgstr "That label no longer exists."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-label-status-unusable"
+msgstr "That label cannot be used on parcels."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-carrier-label"
+msgstr "This delivery company prints its own label, and it cannot be fetched here yet."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-not-supported"
+msgstr "This delivery company cannot do that."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-stage"
+msgstr "The parcel is too far along for this."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-refused-cancel"
+msgstr "The delivery company refused to cancel this parcel."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-refused-validation"
+msgstr "The delivery company did not validate this parcel."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-settle-failed"
+msgstr "The delivery company agreed, but we could not record it. Check the parcel."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-no-answer"
+msgstr "The delivery company did not answer. Nothing changed; you can try again."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-unavailable"
+msgstr "The delivery company is down. Try again later."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-auth-failed"
+msgstr "The delivery company refuses your login. Save it again in Delivery & shipping."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-rate-limited"
+msgstr "Too many requests to the delivery company. Try again in a few minutes."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-account-not-found"
+msgstr "This delivery agent was removed."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-suspended"
+msgstr "Your business is suspended."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-move-conflict"
+msgstr "The order changed at the same moment. Try again."
+
+#. js-lingui-explicit-id
+msgid "tracking.status-awaiting-validation"
+msgstr "Awaiting validation"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-to-desk"
+msgstr "To be dropped at the desk"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-in-desk"
+msgstr "At the desk"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-in-transit"
+msgstr "In transit"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-arrived-at-province"
+msgstr "Arrived in the wilaya"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-out-for-delivery"
+msgstr "Out for delivery"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-suspended"
+msgstr "Suspended"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-delivery-failed"
+msgstr "Delivery failed"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-returning"
+msgstr "Returning"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-delivered"
+msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-returned"
+msgstr "Returned"

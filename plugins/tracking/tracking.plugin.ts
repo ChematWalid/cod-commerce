@@ -57,6 +57,7 @@ const CONTROLLERS = [TrackingController, ParcelActionsController, DeliveryExport
   exports: [ApplyParcelEventService],
   configuration: configureLateParcelScan,
   compatibility: '^3.8.0',
+  dashboard: './dashboard/index.tsx',
 })
 export class TrackingPlugin implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
