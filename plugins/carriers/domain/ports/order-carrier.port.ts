@@ -29,7 +29,9 @@ export interface CarrierOrder {
 
 /** The business's orders, owned by order intake. */
 export interface CarrierOrders {
-  /** The order `codOrderId` with its row locked until the scope's transaction ends, or undefined. */
+  /** The order `codOrderId`, or undefined. */
+  find(scope: TenantScope, codOrderId: string): Promise<CarrierOrder | undefined>;
+  /** Like {@link find}, with its row locked until the scope's transaction ends. */
   lock(scope: TenantScope, codOrderId: string): Promise<CarrierOrder | undefined>;
   setCarrier(
     scope: TenantScope,

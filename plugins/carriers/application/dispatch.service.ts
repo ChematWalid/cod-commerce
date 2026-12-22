@@ -74,15 +74,16 @@ export class DispatchService<Ctx> {
     });
     await parcels.insertAbsent(scope, rows);
     // Read back, since another request may have opened an order's parcel first: that one is listed instead.
-    const orderIds = [...plan.live, ...rows.map(({ codOrderId }) => codOrderId)];
-    const listed = (await parcels.ofOrders(scope, orderIds)).filter(isLiveParcel);
-    const opened = listed.filter((parcel) => parcel.batchId === batchId);
+    const orderIds = rows.map(({ codOrderId }) => codOrderId);
+    const live = (await parcels.ofOrders(scope, orderIds)).filter(isLiveParcel);
+    const opened = live.filter((parcel) => parcel.batchId === batchId);
     await batches.insert(scope, {
       id: batchId,
       carrierAccountId: request.agentId ?? null,
       requestedById,
       preflightFailures: plan.failures,
-      parcelIds: listed.map(({ id }) => id),
+      // The ones the plan saw stay listed though they ended since: the batch then says how.
+      parcelIds: [...plan.live, ...live.map(({ id }) => id)],
     });
     await activity.dispatchAsked(
       scope,

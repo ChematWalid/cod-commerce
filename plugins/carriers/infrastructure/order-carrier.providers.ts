@@ -25,6 +25,7 @@ export const ORDER_CARRIER_PROVIDERS: Provider[] = [
       new OrderCarrierService<RequestContext>({
         reach: { run: (ctx, work) => stores.run(ctx, DISPATCH, work) },
         orders: {
+          find: (scope, id) => reader.factsOf(scope, id, { lock: false }),
           lock: (scope, id) => reader.factsOf(scope, id, { lock: true }),
           setCarrier: (scope, storeIds, id, accountId) => writer.setCarrier(scope, storeIds, id, accountId),
         },

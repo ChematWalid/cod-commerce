@@ -22,7 +22,7 @@ import type { CarrierAdapterRegistry } from './adapter-registry';
 
 /** What {@link DispatchPlanner} reads; every port joins the caller's transaction. */
 export interface PlannerPorts {
-  readonly orders: Pick<DispatchOrders, 'findForDispatch'>;
+  readonly orders: Pick<DispatchOrders, 'placesOf' | 'findForDispatch'>;
   readonly parcels: Pick<OrderParcels, 'ofOrders'>;
   readonly accounts: Pick<DispatchAccounts, 'shareAll'>;
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
@@ -38,7 +38,7 @@ export type PlannedParcel = Pick<NewParcel, 'storeId' | 'codOrderId' | 'orderId'
 export interface DispatchPlan {
   readonly failures: readonly DispatchFailure[];
   readonly parcels: readonly PlannedParcel[];
-  /** The orders that are at a carrier already, or on their way: listed, never dispatched twice. */
+  /** The parcels of the orders that are at a carrier already, or on their way: listed, never dispatched twice. */
   readonly live: readonly string[];
 }
 
@@ -62,14 +62,16 @@ export class DispatchPlanner {
   constructor(private readonly ports: PlannerPorts) {}
 
   /**
-   * The plan of `request` within `caller`'s reach. With `lock` the orders stay as they were read until the transaction
-   * ends; their rows are locked before the accounts, as in every flow that takes both.
+   * The plan of `request` within `caller`'s reach. With `lock` the orders in reach, and no other, stay as they were
+   * read until the transaction ends; their rows are locked before the accounts, as in every flow that takes both.
    *
    * @throws {CarrierAccountRefusalError} `account-not-found` when the request names an account the business does not have.
    */
   async plan(caller: DispatchCaller, request: DispatchRequest, options: { lock: boolean }): Promise<DispatchPlan> {
     const { scope, storeIds } = caller;
-    const found = await this.ports.orders.findForDispatch(scope, storeIds, request.ids, options);
+    const places = await this.ports.orders.placesOf(scope, storeIds, request.ids);
+    const reached = places.filter((place) => reachesOrder(caller, place)).map(({ id }) => id);
+    const found = await this.ports.orders.findForDispatch(scope, storeIds, reached, options);
     const orders = new Map(found.filter((order) => reachesOrder(caller, order)).map((order) => [order.id, order]));
     const parcels = await this.ports.parcels.ofOrders(scope, [...orders.keys()]);
     const parcelsOf = new Map([...orders.keys()].map((id) => [id, parcels.filter((p) => p.codOrderId === id)]));
@@ -85,11 +87,7 @@ export class DispatchPlanner {
       if (typeof decided === 'string') failures.push(failureOf(order.id, decided));
       else planned.push(decided);
     }
-    return {
-      failures,
-      parcels: planned,
-      live: [...orders.keys()].filter((id) => parcelsOf.get(id)?.some(isLiveParcel)),
-    };
+    return { failures, parcels: planned, live: parcels.filter(isLiveParcel).map(({ id }) => id) };
   }
 
   private async accountsOf(
