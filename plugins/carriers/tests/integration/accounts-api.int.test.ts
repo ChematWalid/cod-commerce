@@ -1,6 +1,12 @@
-import { CARRIER_ACCOUNT_ERROR_CODES as C, type CarrierCatalogueView, CARRIER_ROUTES as R } from '@cod/shared';
+import { type RateLimitDecision, RateLimiter } from '@cod/plugin-rate-limit';
+import {
+  CARRIER_ACCOUNT_ERROR_CODES as C,
+  CARRIER_LIMITS,
+  type CarrierCatalogueView,
+  CARRIER_ROUTES as R,
+} from '@cod/shared';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FAKE_SYSTEM } from '../fixtures/fake-carrier';
 import { BOOT_TIMEOUT_MS, carriersKit, carriersTestEnvironment, pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
 import { connectBody, ROUTE_REGISTRY, routeKey, TOKEN_ONE } from './endpoint-registry';
@@ -253,5 +259,35 @@ describe('who may use the carrier account routes', { timeout: TEST_TIMEOUT_MS },
     // Assert
     expect(listed.status).toBe(200);
     expect(listed.text).not.toContain(ofA.id);
+  });
+
+  it("limits how often a business may try credentials, and never another business's", async () => {
+    // Arrange: the budget is spent on edits that type them
+    const { a, b } = fixtures;
+    await kit.asOwner(a);
+    const { id } = await kit.connect(connectBody());
+    const limiter = server.app.get(RateLimiter);
+    const consumeRule = limiter.consumeRule.bind(limiter);
+    const asked: unknown[] = [];
+    const spent = vi.spyOn(limiter, 'consumeRule').mockImplementation((rule, key): Promise<RateLimitDecision> => {
+      if (!key.startsWith('carrier-credentials:')) return consumeRule(rule, key);
+      asked.push([rule, key]);
+      return Promise.resolve({ allowed: false, retryAfterSeconds: 42, exhausted: true });
+    });
+
+    // Act
+    const connecting = await kit.rest('POST', R.accounts, connectBody());
+    const typing = await kit.rest('PATCH', pathOf(R.account, id), { fields: { token: TOKEN_ONE } });
+    const renaming = await kit.rest('PATCH', pathOf(R.account, id), { name: 'Renamed' });
+    await kit.asOwner(b);
+    await kit.rest('POST', R.accounts, connectBody());
+    spent.mockRestore();
+
+    // Assert
+    expect(connecting).toMatchObject({ status: 429, body: { retryAfterSeconds: 42 } });
+    expect(typing.status).toBe(429);
+    expect(renaming.status).toBe(200);
+    const rule = { ...CARRIER_LIMITS.credentialChecks, outage: 'in-process' };
+    expect(asked).toEqual([a, a, b].map(({ businessId }) => [rule, `carrier-credentials:${businessId}`]));
   });
 });

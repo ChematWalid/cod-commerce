@@ -1,3 +1,4 @@
+import { RateLimitedFilter } from '@cod/plugin-rate-limit';
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type CarrierAccountDetails,
@@ -26,6 +27,7 @@ import { AccountViewsService } from '../application/account-views.service';
 import { CarrierAccountsService } from '../application/accounts.service';
 import { CarrierCatalogueService } from '../application/catalogue.service';
 import { EVERY_STORE_GATE, type EveryStoreGate } from '../application/gates';
+import { CredentialThrottle } from './credential-throttle';
 import { CarriersRestErrorFilter } from './error-mapping';
 import { CARRIERS_PERMISSIONS as P } from './permissions';
 import { parseBody, scopeOf } from './request-body';
@@ -36,13 +38,15 @@ import { parseBody, scopeOf } from './request-body';
  */
 @Controller()
 @RequireJson()
-@UseFilters(CarriersRestErrorFilter)
+@UseFilters(CarriersRestErrorFilter, RateLimitedFilter)
 export class CarrierAccountsController {
+  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
   constructor(
     private readonly catalogue: CarrierCatalogueService,
     private readonly accounts: CarrierAccountsService,
     private readonly views: AccountViewsService,
     @Inject(EVERY_STORE_GATE) private readonly gate: EveryStoreGate<RequestContext>,
+    private readonly throttle: CredentialThrottle,
   ) {}
 
   /** Every carrier family and system; declared before `:id`, so `catalogue` is never an id. */
@@ -59,13 +63,14 @@ export class CarrierAccountsController {
     return this.views.list(scopeOf(ctx), await this.gate.holds(ctx, P.edit));
   }
 
-  /** Connects an account; 400 names the refused form fields, 422 says the carrier refused the credentials. */
+  /** Connects an account; 400 names the refused form fields, 422 says the carrier refused the credentials, 429 too many tries. */
   @Post(R.accounts)
   @HttpCode(HttpStatus.CREATED)
   @requirePermission(P.connect)
   async connect(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CarrierAccountDetails> {
     await this.gate.assertHolds(ctx, P.connect);
     const input = parseBody(carrierAccountCreateSchema, body);
+    await this.throttle.spend(scopeOf(ctx));
     const language = ctx.languageCode === LanguageCode.en ? 'en' : 'ar';
     return this.view(ctx, await this.accounts.connect(scopeOf(ctx), input, language));
   }
@@ -77,7 +82,7 @@ export class CarrierAccountsController {
     return this.view(ctx, id);
   }
 
-  /** Edits an account; an omitted field keeps its stored value, and 409 means someone else saved it meanwhile. */
+  /** Edits an account; an omitted field keeps its stored value. 409: someone else saved it meanwhile; 429: too many tries. */
   @Patch(R.account)
   @requirePermission(P.edit)
   async update(
@@ -86,7 +91,9 @@ export class CarrierAccountsController {
     @Body() body: unknown,
   ): Promise<CarrierAccountDetails> {
     await this.gate.assertHolds(ctx, P.edit);
-    await this.accounts.update(scopeOf(ctx), id, parseBody(carrierAccountUpdateSchema, body));
+    const input = parseBody(carrierAccountUpdateSchema, body);
+    if (input.fields !== undefined) await this.throttle.spend(scopeOf(ctx));
+    await this.accounts.update(scopeOf(ctx), id, input);
     return this.view(ctx, id);
   }
 

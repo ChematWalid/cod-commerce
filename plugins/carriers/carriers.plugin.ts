@@ -12,6 +12,7 @@ import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { Inject, type MiddlewareConsumer, type NestModule, type OnModuleInit } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { CarrierAccountsController } from './api/accounts.controller';
+import { CredentialThrottle } from './api/credential-throttle';
 import { CarriersTranslations } from './api/carriers-translations';
 import { DispatchController } from './api/dispatch.controller';
 import { OrderCarrierController } from './api/order-carrier.controller';
@@ -71,6 +72,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     DispatchBatchRepository,
     ParcelRepository,
     CarriersTranslations,
+    CredentialThrottle,
   ],
   controllers: CARRIERS_REST_CONTROLLERS,
   exports: [
