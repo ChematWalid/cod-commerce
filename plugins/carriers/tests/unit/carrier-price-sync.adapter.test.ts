@@ -1,5 +1,12 @@
 import { asOperationContext } from '@cod/plugin-delivery-pricing';
-import { type CarrierAdapter, type CarrierRate, toBusinessId, toSnowflake, toStoreId } from '@cod/shared';
+import {
+  type CarrierAdapter,
+  type CarrierRate,
+  type TenantScope,
+  toBusinessId,
+  toSnowflake,
+  toStoreId,
+} from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { CarrierCallFailure, CarrierCalls } from '../../application/carrier-calls';
 import type { CarrierCallAccount } from '../../domain/ports/carrier-call.port';
@@ -33,7 +40,7 @@ function pricesOf(syncPrices?: SyncPrices, failure?: CarrierCallFailure): Regist
       return { ok: false, failure: { kind: 'account_missing' } };
     return { ok: true, value: await work(adapter, ACCOUNT, CALL) };
   };
-  return new RegisteredCarrierPrices({ call }, { register: () => undefined });
+  return new RegisteredCarrierPrices({ call }, { register: () => undefined }, { share: () => Promise.resolve(false) });
 }
 
 describe('RegisteredCarrierPrices (D5116)', () => {
@@ -81,6 +88,31 @@ describe('RegisteredCarrierPrices (D5116)', () => {
 
     // Assert
     expect(answers).toEqual([null, null]);
+  });
+
+  it("holds a fee group's account in its business's scope and the caller's transaction", async () => {
+    // Arrange
+    const asked: { readonly scope: TenantScope; readonly id: string }[] = [];
+    const prices = new RegisteredCarrierPrices(
+      { call: () => Promise.reject(new Error('the carrier was asked')) },
+      { register: () => undefined },
+      {
+        share: (scope, id) => {
+          asked.push({ scope, id });
+          return Promise.resolve(id === ACCOUNT_ID);
+        },
+      },
+    );
+
+    // Act
+    const answers = [
+      await prices.holdsAccount(CTX, SCOPE, ACCOUNT_ID),
+      await prices.holdsAccount(CTX, SCOPE, toSnowflake('78')),
+    ];
+
+    // Assert
+    expect(answers).toEqual([true, false]);
+    expect(asked[0]).toMatchObject({ scope: { ctx: CTX, businessId: SCOPE.businessId }, id: ACCOUNT_ID });
   });
 
   it.each<[CarrierCallFailure, string]>([

@@ -80,6 +80,10 @@ msgid "delivery-pricing.carrier-unknown"
 msgstr "Unknown carrier"
 
 #. js-lingui-explicit-id
+msgid "delivery-pricing.carriers-failed"
+msgstr "Could not load the carriers."
+
+#. js-lingui-explicit-id
 msgid "delivery-pricing.page-previous"
 msgstr "Previous"
 

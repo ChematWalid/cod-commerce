@@ -28,6 +28,7 @@ import {
 } from '../constants';
 import type { WilayaCode } from '@cod/shared';
 import type { CommuneRateDto, FeeGroupDto } from '../dto';
+import { useCarriers } from '../hooks/use-carriers';
 import { usePricingSave } from '../hooks/use-pricing-writes';
 import { errorMessageIdOf } from '../model/list-view';
 import { sameForm, withSelected } from '../model/price-tools';
@@ -72,11 +73,12 @@ function useEditor({ store, scope, group, initial }: EditorProps) {
       else onWritten(written);
     },
   });
+  const carriers = useCarriers(held);
   const canSave = held.has(group === null ? CREATE_PRICING_KEY : EDIT_PRICING_KEY);
   const onChange = (change: Partial<PricingForm>): void => {
     setForm((current) => ({ ...current, ...change }));
   };
-  return { form, setForm, onChange, errors, save, canSave, unsaved: !sameForm(form, saved), onWritten };
+  return { form, setForm, onChange, errors, save, canSave, carriers, unsaved: !sameForm(form, saved), onWritten };
 }
 
 type Editor = ReturnType<typeof useEditor>;
@@ -180,7 +182,7 @@ function CsvBlock(props: EditorProps & { readonly editor: Editor; readonly colum
 function EditorPage(props: EditorProps): ReactNode {
   const { i18n } = useLingui();
   const editor = useEditor(props);
-  const { form, setForm, onChange, errors, save, canSave, unsaved, onWritten } = editor;
+  const { form, setForm, onChange, errors, save, canSave, carriers, unsaved, onWritten } = editor;
   return (
     <Page pageId={PRICING_EDITOR_PAGE_ID}>
       <PageTitle>{props.group?.name ?? i18n._('delivery-pricing.new-heading')}</PageTitle>
@@ -193,7 +195,7 @@ function EditorPage(props: EditorProps): ReactNode {
       />
       <PageLayout>
         <PageBlock column="main" blockId={BLOCK_IDS.settings} title={i18n._('delivery-pricing.settings-title')}>
-          <SettingsCard form={form} errors={errors} disabled={!canSave} onChange={onChange} />
+          <SettingsCard form={form} errors={errors} disabled={!canSave} carriers={carriers} onChange={onChange} />
         </PageBlock>
         <PageBlock column="main" blockId={BLOCK_IDS.bulk} title={i18n._('delivery-pricing.bulk-title')}>
           <BulkCard form={form} disabled={!canSave} onForm={setForm} />
