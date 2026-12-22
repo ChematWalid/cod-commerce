@@ -24,6 +24,19 @@ const baseOf = (row: PriceRow | null, method: DeliveryMethod): number | null =>
   (method === 'home' ? row?.baseHome : row?.baseDesk) ?? null;
 
 /**
+ * The commune's own price of the method: the merchant's, else the carrier's unless the merchant's wilaya price beats it
+ * (issue 359); `null` when the buyer there pays the wilaya's.
+ */
+export function communePriceOf(
+  communeRate: CommuneRateRow | null,
+  wilaya: WilayaRateRow | null,
+  method: DeliveryMethod,
+): number | null {
+  const base = overrideOf(wilaya, method) === null ? baseOf(communeRate, method) : null;
+  return overrideOf(communeRate, method) ?? base;
+}
+
+/**
  * The method's stored price and its layer. A price the merchant set, for the commune or else the wilaya, beats the
  * carrier's bases (issue 359); with none, the commune base beats the wilaya base (D3125).
  */
@@ -32,11 +45,8 @@ export function methodPriceOf(
   communeRate: CommuneRateRow | null,
   method: DeliveryMethod,
 ): { readonly price: number; readonly source: QuotePriceSource } {
-  const communeSet = overrideOf(communeRate, method);
-  if (communeSet !== null) return { price: communeSet, source: 'commune' };
-  const wilayaSet = overrideOf(wilaya, method);
-  if (wilayaSet !== null) return { price: wilayaSet, source: 'wilaya' };
-  const communeBase = baseOf(communeRate, method);
-  if (communeBase !== null) return { price: communeBase, source: 'commune' };
-  return { price: method === 'home' ? wilaya.baseHome : wilaya.baseDesk, source: 'wilaya' };
+  const communePrice = communePriceOf(communeRate, wilaya, method);
+  if (communePrice !== null) return { price: communePrice, source: 'commune' };
+  const wilayaBase = method === 'home' ? wilaya.baseHome : wilaya.baseDesk;
+  return { price: overrideOf(wilaya, method) ?? wilayaBase, source: 'wilaya' };
 }

@@ -1,7 +1,6 @@
 import type { DeliveryFeeGroupInput, Snowflake } from '@cod/shared';
-import { DEFAULT_PRICES } from '../domain/default-prices';
 import { DeliveryCarrierNotFoundError, DeliveryFeeGroupNotFoundError } from '../domain/errors';
-import type { FeeGroupRecord, FeeGroupSettings, WilayaRateRow } from '../domain/fee-group';
+import type { FeeGroupRecord, FeeGroupSettings } from '../domain/fee-group';
 import { groupIdOf } from '../domain/group-id';
 import { wilayaRowsOf } from '../domain/override-rules';
 import type { OperationContext } from '../domain/ports/operation-context';
@@ -23,10 +22,6 @@ function settingsOf(input: DeliveryFeeGroupInput): FeeGroupSettings {
   };
 }
 
-/** The base prices of a stored group, by wilaya. */
-const basesOf = (rates: readonly WilayaRateRow[]) =>
-  new Map(rates.map((row) => [row.provinceCode, { home: row.baseHome, desk: row.baseDesk }]));
-
 /**
  * Creates and edits the active store's fee groups (one rate per wilaya, checked by the input schema). A merchant price
  * is stored as an override of its wilaya base only where it differs (D3107): a new group's bases are the platform
@@ -38,7 +33,7 @@ export class SaveFeeGroupService {
   /** Creates a group in the store; it is never the platform default. */
   async create(ctx: OperationContext, scope: StoreScope, input: DeliveryFeeGroupInput): Promise<FeeGroupRecord> {
     const settings = settingsOf(input);
-    const rates = wilayaRowsOf(input.rates, (code) => DEFAULT_PRICES[code]);
+    const rates = wilayaRowsOf(input.rates, []);
     return this.ports.transaction.run(ctx, scope, async (tx) => {
       const id = await this.ports.groups.insert(tx, scope, { ...settings, isPlatformDefault: false, rates });
       return this.reread(tx, scope, id);
@@ -61,8 +56,7 @@ export class SaveFeeGroupService {
       if ((await this.ports.groups.lock(tx, scope, id)) === undefined) throw new DeliveryFeeGroupNotFoundError();
       const settings = settingsOf(input);
       const stored = await this.reread(tx, scope, id);
-      const bases = basesOf(stored.rates);
-      const rates = wilayaRowsOf(input.rates, (code) => bases.get(code) ?? DEFAULT_PRICES[code]);
+      const rates = wilayaRowsOf(input.rates, stored.rates);
       await this.ports.groups.update(tx, scope, id, { settings, rates });
       return this.reread(tx, scope, id);
     });

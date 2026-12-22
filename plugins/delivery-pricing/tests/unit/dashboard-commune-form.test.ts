@@ -13,6 +13,8 @@ import {
 } from '../../dashboard/model/commune-form';
 import { townNameOf, wilayaNameOf } from '../../dashboard/model/place-names';
 import { findPlatformDefaultId } from '../../dashboard/model/template';
+import { mergeCommuneRow } from '../../domain/override-rules';
+import { communeRateView } from '../../domain/rate-view';
 import { communeRateOf, townOf } from '../support/dashboard-fixtures';
 
 describe('commune rows of a wilaya (D3125)', () => {
@@ -47,6 +49,27 @@ describe('commune rows of a wilaya (D3125)', () => {
     // Assert
     expect(fallbacks).toEqual(['500', '700', '650']);
     expect(switches).toEqual([true, false, true]);
+  });
+
+  it('saves an unedited panel as stored, whether a price is an override at its base or only the carrier base', () => {
+    // Arrange
+    const none = { overrideHome: null, overrideDesk: null, deliveryEnabled: null, deskEnabled: null };
+    const wilaya = { provinceCode: '16' as const, baseHome: 500, baseDesk: 400, ...none, overrideHome: 500 };
+    const stored = [
+      { ...none, codeOns: 1601, provinceCode: '16' as const, baseHome: 450, baseDesk: 300, overrideHome: 450 },
+      { ...none, codeOns: 1602, provinceCode: '16' as const, baseHome: 700, baseDesk: 350 },
+    ];
+    const views = stored.map((row) => communeRateView(row, { ...wilaya, deliveryEnabled: true, deskEnabled: true }));
+
+    // Act
+    const rows = communeRowsOf([townOf(1601, '16'), townOf(1602, '16')], views);
+    const submit = communeInputOf('16', rows);
+
+    // Assert
+    const saved = submit.ok ? submit.input.rows.map((edit, index) => mergeCommuneRow(stored[index], '16', edit)) : [];
+    expect(rows.map((row) => row.homePrice)).toEqual(['450', '']);
+    expect(fallbackPriceOf(rows[1]?.baseHomePrice ?? null, '500', 500)).toBe('500');
+    expect(saved).toEqual(stored);
   });
 
   it('edits one commune and resets it to inherit everything', () => {

@@ -8,8 +8,7 @@ import type { CommuneRateDto } from '../dto';
 import { priceOf } from './pricing-form';
 
 /**
- * One commune of a wilaya in the editor (D3125): the override prices as typed (blank = inherit the commune base, then
- * the wilaya), its switches (`null` = the wilaya's), the commune base prices, and the reference stop-desk flag.
+ * One commune of a wilaya in the editor (D3125): the override prices as typed (blank = inherit, {@link fallbackPriceOf}), its switches (`null` = the wilaya's), the commune base prices, and the reference stop-desk flag.
  */
 export interface CommuneRow {
   readonly codeOns: number;
@@ -25,8 +24,8 @@ export interface CommuneRow {
 }
 
 /**
- * The override a stored row holds for one method: its effective price when that differs from the commune base (an
- * override equal to the base is never stored, D3125), else none.
+ * The override a stored row holds for one method: its price when that differs from the commune base (the API answers no
+ * base for an override equal to it), else none.
  */
 const overrideTextOf = (price: number | null, base: number | null): string =>
   price === null || price === base ? '' : String(price);

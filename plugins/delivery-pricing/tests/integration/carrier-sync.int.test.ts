@@ -84,8 +84,9 @@ describe('carrier price sync (D3107, D3136)', () => {
       deskEnabled: false,
       overridden: true,
     });
+    // The merchant's wilaya price (650) beats the carrier's commune price, which the buyer does not pay (issue 359).
     expect(communes.find((row) => row.codeOns === ALGER_OTHER)).toMatchObject({
-      homePrice: 350,
+      homePrice: null,
       baseHomePrice: 350,
       deskEnabled: null,
       overridden: false,

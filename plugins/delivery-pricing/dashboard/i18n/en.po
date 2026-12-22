@@ -225,7 +225,7 @@ msgstr "Communes"
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.communes-hint"
-msgstr "A blank price uses the commune base, then the wilaya price. A switch follows the wilaya until you change it."
+msgstr "A blank price uses the wilaya price you set. If you have not set one, it uses the carrier's commune price, then the default wilaya price. A switch follows the wilaya until you change it."
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.communes-save"
@@ -333,7 +333,7 @@ msgstr "Include communes"
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.adjust-communes-note"
-msgstr "Commune prices stay as they are unless \"Include communes\" is ticked. Prices are rounded to the nearest dinar and never go below 0."
+msgstr "Commune prices you set stay as they are unless \"Include communes\" is ticked. If it is not ticked, the new wilaya price replaces the carrier's commune prices. Prices are rounded to the nearest dinar and never go below 0."
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.adjust-invalid"

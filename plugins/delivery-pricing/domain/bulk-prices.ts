@@ -33,9 +33,18 @@ export function adjustedPrice(price: number, change: Pick<PriceChange, 'kind' | 
 }
 
 /**
- * The selected wilaya rows with their effective prices (override ?? base) moved, stored as overrides of the kept base
- * (D3107: a price equal to the base stores none). Bases and switches are never written; rows outside the selection,
- * and selected rows the change leaves as they are, are not answered, so the caller writes only what changed.
+ * A wilaya's override after the change: the merchant's own stays one wherever it lands, or a carrier's commune price
+ * would apply instead (issue 359); a base moved onto itself stores none (D3107).
+ */
+function movedWilayaOverride(base: number, override: number | null, change: PriceChange): number | null {
+  const moved = adjustedPrice(override ?? base, change);
+  return override === null ? wilayaOverrideOf(base, moved, null) : moved;
+}
+
+/**
+ * The selected wilaya rows with their effective prices (override ?? base) moved, stored as overrides of the kept base.
+ * Bases and switches are never written; rows outside the selection, and selected rows the change leaves as they are,
+ * are not answered, so the caller writes only what changed.
  */
 export function adjustPrices(
   rows: readonly WilayaRateRow[],
@@ -47,12 +56,8 @@ export function adjustPrices(
     .flatMap((row) => {
       const moved: WilayaRateRow = {
         ...row,
-        overrideHome: change.home
-          ? wilayaOverrideOf(row.baseHome, adjustedPrice(row.overrideHome ?? row.baseHome, change))
-          : row.overrideHome,
-        overrideDesk: change.desk
-          ? wilayaOverrideOf(row.baseDesk, adjustedPrice(row.overrideDesk ?? row.baseDesk, change))
-          : row.overrideDesk,
+        overrideHome: change.home ? movedWilayaOverride(row.baseHome, row.overrideHome, change) : row.overrideHome,
+        overrideDesk: change.desk ? movedWilayaOverride(row.baseDesk, row.overrideDesk, change) : row.overrideDesk,
       };
       const unchanged = moved.overrideHome === row.overrideHome && moved.overrideDesk === row.overrideDesk;
       return unchanged ? [] : [moved];
@@ -60,9 +65,9 @@ export function adjustPrices(
 }
 
 /**
- * A commune's override after the change. What moves is the price the buyer pays there: the merchant's own, else the
- * carrier's base unless the merchant's wilaya price already beats it (issue 359). Under a moved wilaya price the
- * result is stored even when it equals the base, or the wilaya's price would apply instead.
+ * A commune's override after the change. What moves is the price the buyer pays there: the merchant's own, which stays
+ * an override wherever it lands, else the carrier's base unless the merchant's wilaya price already beats it (issue
+ * 359). Under a moved wilaya price a moved base is stored even when it equals itself, or the wilaya's would apply.
  */
 function movedCommuneOverride(
   base: number | null,
@@ -70,11 +75,10 @@ function movedCommuneOverride(
   wilaya: { readonly base: number; readonly override: number | null },
   change: PriceChange,
 ): number | null {
-  const effective = override ?? (wilaya.override === null ? base : null);
-  if (effective === null) return override;
-  const moved = adjustedPrice(effective, change);
-  const wilayaAfter = wilayaOverrideOf(wilaya.base, adjustedPrice(wilaya.override ?? wilaya.base, change));
-  return wilayaAfter === null ? communeOverrideOf(base, moved) : moved;
+  if (override !== null) return adjustedPrice(override, change);
+  if (base === null || wilaya.override !== null) return null;
+  const moved = adjustedPrice(base, change);
+  return movedWilayaOverride(wilaya.base, null, change) === null ? communeOverrideOf(base, moved, null) : moved;
 }
 
 /**
@@ -104,7 +108,7 @@ export function adjustCommunePrices(
 
 /** The override a commune price ends with: the stored one when no price is asked, else the asked one over `base`. */
 const priceOverride = (base: number | null, stored: number | null, asked: number | null | undefined): number | null =>
-  asked === undefined ? stored : communeOverrideOf(base, asked);
+  asked === undefined ? stored : communeOverrideOf(base, asked, stored);
 
 /** One commune with the asked prices: bases and switches as stored, an absent price keeping its stored override. */
 function communeWithPrices(
