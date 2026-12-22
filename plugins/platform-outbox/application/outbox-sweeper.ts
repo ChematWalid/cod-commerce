@@ -43,6 +43,7 @@ export class OutboxSweeper {
       after = batch.at(-1) ?? after;
       if (batch.length < OUTBOX_SWEEP_BATCH_SIZE) break;
     }
+    this.environment.meter?.requeued(enqueued);
     return { enqueued };
   }
 

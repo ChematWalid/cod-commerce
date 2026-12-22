@@ -17,7 +17,7 @@ function serviceWithInserts(): { service: OutboxService; inserted: unknown[] } {
     store as unknown as OutboxStorePort,
     announcer,
     { next: () => '1000' },
-    { now: () => 0 },
+    { clock: { now: () => 0 } },
   );
   return { service, inserted };
 }

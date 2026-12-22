@@ -17,6 +17,7 @@ export {
   SEMAPHORE_RETRY_MIN_MS,
   VALKEY_COMMAND_TIMEOUT_MS,
 } from './domain/constants';
+export { quietly } from './domain/quietly';
 export { continuationJobId } from './domain/continuation-job-id';
 export {
   CircuitOpenError,

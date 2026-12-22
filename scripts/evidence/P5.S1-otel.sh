@@ -20,7 +20,7 @@ cd "$(dirname "$0")/../.."
 # shellcheck source=lib/p3-s4-catalog.sh
 . scripts/evidence/lib/p3-s4-catalog.sh
 
-export EV_SESSION=P5.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
+export EV_SESSION="${EV_SESSION:-P5.S1}" EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 # Longer than the server's metric export interval (60 s), so every series has two samples for rate().
 EXPORT_WAIT_SECONDS=75
 PROMETHEUS_PORT=29090
@@ -106,8 +106,10 @@ round two
 sleep "$EXPORT_WAIT_SECONDS"
 
 docker compose logs --no-color --no-log-prefix otel-collector >"$work/collector.log" 2>&1
-node scripts/evidence/P5.S1-otel-report.mjs "$work/collector.log" "http://127.0.0.1:$PROMETHEUS_PORT" "$otel" "$image_commit"
+node "${OTEL_REPORT:-scripts/evidence/P5.S1-otel-report.mjs}" "$work/collector.log" "http://127.0.0.1:$PROMETHEUS_PORT" "$otel" "$image_commit"
 for secret in "${secret_values[@]}" "${session_tokens[@]}"; do
   if command grep -rqaF -- "$secret" "$otel"; then fail "a secret appears in $otel"; fi
 done
+# A further check against this run's data, while the stack is still up (P5 monitoring: the Grafana check).
+if [ -n "${OTEL_AFTER:-}" ]; then bash "$OTEL_AFTER"; fi
 echo "EVIDENCE-OK: $otel/README.md"

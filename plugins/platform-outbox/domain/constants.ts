@@ -6,7 +6,18 @@ export const OUTBOX_METER_NAME = 'cod-platform';
 export const OUTBOX_DELIVERIES_METRIC = 'outbox_deliveries_total';
 
 /** The `result` label values of {@link OUTBOX_DELIVERIES_METRIC}. */
-export const DELIVERY_RESULTS = ['ok', 'failed', 'parked'] as const;
+export const DELIVERY_RESULTS = ['ok', 'retry', 'failed', 'parked'] as const;
+
+/** The outbox's other signals (issue 555). `consumer` and `topic` are registered names. */
+export const OUTBOX_METRICS = {
+  duration: 'outbox_delivery_duration_seconds',
+  lag: 'outbox_delivery_lag_seconds',
+  attempts: 'outbox_delivery_attempts',
+  written: 'outbox_events_written_total',
+  requeued: 'outbox_sweeper_requeued_total',
+} as const;
+export const DELIVERY_SECONDS_BUCKETS = [0.05, 0.1, 0.5, 1, 5, 15, 30, 60, 300, 900] as const;
+export const DELIVERY_ATTEMPTS_BUCKETS = [1, 2, 3, 5, 8, 13] as const;
 
 /** The tables of the outbox (D106). */
 export const OUTBOX_EVENT_TABLE = 'outbox_event';

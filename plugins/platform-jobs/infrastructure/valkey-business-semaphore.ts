@@ -3,6 +3,7 @@ import type { PlatformClock } from '../domain/clock.port';
 import { SEMAPHORE_LEASE_MS } from '../domain/constants';
 import { SemaphoreBusyError } from '../domain/errors';
 import { BusinessSemaphore, type SemaphoreKey, semaphoreRetryDelayMs } from '../domain/semaphore';
+import { semaphoreDenied } from './platform-jobs.signals';
 import { LEASE_TAKEN } from './semaphore-scripts';
 import type { PlatformValkey } from './valkey-client';
 
@@ -35,7 +36,10 @@ export class ValkeyBusinessSemaphore extends BusinessSemaphore {
     );
     // `undefined`: Valkey is unavailable and the semaphore fails open, with no lease to release.
     if (taken === undefined) return work();
-    if (taken !== LEASE_TAKEN) throw new SemaphoreBusyError(semaphoreRetryDelayMs(this.random));
+    if (taken !== LEASE_TAKEN) {
+      semaphoreDenied(key.queue, this.options.clock.now());
+      throw new SemaphoreBusyError(semaphoreRetryDelayMs(this.random));
+    }
     try {
       return await work();
     } finally {

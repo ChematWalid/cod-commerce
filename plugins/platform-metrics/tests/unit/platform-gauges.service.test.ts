@@ -14,7 +14,10 @@ describe('PlatformGaugesService', () => {
   it('reports the outbox backlog through the outbox due scan', async () => {
     // Arrange
     const sources = fakeSources({
-      outbox: { pendingSummary: () => Promise.resolve({ pending: 7, oldest: secondsAgo(125) }) },
+      outbox: {
+        pendingSummary: () => Promise.resolve({ pending: 7, oldest: secondsAgo(125) }),
+        deadSummary: () => Promise.resolve({ parked: 2, failed: 1 }),
+      },
     });
 
     // Act
@@ -89,7 +92,10 @@ describe('PlatformGaugesService', () => {
   it('keeps the other gauges and logs the source when one read fails', async () => {
     // Arrange
     const sources = fakeSources({
-      outbox: { pendingSummary: () => Promise.reject(new Error('database down')) },
+      outbox: {
+        pendingSummary: () => Promise.reject(new Error('database down')),
+        deadSummary: () => Promise.reject(new Error('database down')),
+      },
       tasks: {
         lastSuccess: () => Promise.resolve(new Map([['outbox-sweeper', secondsAgo(5)]])),
         scheduledTaskIds: () => ['outbox-sweeper'],
@@ -102,7 +108,10 @@ describe('PlatformGaugesService', () => {
     // Assert
     expect(valueOf(readings, 'outbox_pending')).toBeUndefined();
     expect(valueOf(readings, 'scheduler_task_last_success_age_seconds', { task: 'outbox-sweeper' })).toBe(5);
-    expect(sources.errors).toEqual([expect.stringContaining('outbox backlog gauges')]);
+    expect(sources.errors).toEqual([
+      expect.stringContaining('outbox backlog gauges'),
+      expect.stringContaining('outbox dead deliveries gauges'),
+    ]);
     expect(sources.errors[0]).toContain('database down');
   });
 

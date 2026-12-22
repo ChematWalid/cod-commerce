@@ -72,3 +72,20 @@ const THIRTY_MINUTES_MS = 1_800_000;
 
 /** How long a live job may sit without finishing before the reconciler replaces it, by pool (D105). */
 export const RECONCILE_SLA_MS = { critical: FIVE_MINUTES_MS, bulk: THIRTY_MINUTES_MS } as const;
+
+/** The run metrics of every platform queue (issue 556), labelled by queue name (and result). */
+export const JOB_METRICS = {
+  runs: 'jobs_runs_total',
+  duration: 'job_run_duration_seconds',
+  wait: 'job_wait_seconds',
+} as const;
+export const JOB_RESULTS = ['ok', 'retry', 'exhausted'] as const;
+export const JOB_DURATION_BUCKETS_SECONDS = [0.01, 0.05, 0.1, 0.5, 1, 5, 15, 60, 300, 900] as const;
+
+/** Scheduled task, breaker and semaphore signals (issue 556). `breaker` is a provider name, never an account. */
+export const TASK_METRICS = { runs: 'scheduler_task_runs_total', duration: 'scheduler_task_duration_seconds' } as const;
+export const TASK_RESULTS = ['ok', 'failed'] as const;
+export const BREAKER_CHANGES_METRIC = 'breaker_state_changes_total';
+export const SEMAPHORE_DENIALS_METRIC = 'business_semaphore_denials_total';
+/** The least time between two saturation log lines of one queue. */
+export const SEMAPHORE_LOG_INTERVAL_MS = 60_000;

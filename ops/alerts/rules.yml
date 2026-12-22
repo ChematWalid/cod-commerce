@@ -560,3 +560,64 @@ groups:
         annotations:
           summary: A parcel has been dispatching for more than 10 minutes
           description: The dispatch queue or a ship is not finishing. See docs/ops/runbook.md "Carriers and dispatch".
+
+  - name: cod-platform-jobs
+    rules:
+      - alert: JobFailureRatioHigh
+        expr: |
+          sum by (queue) (increase(jobs_runs_total{result=~"retry|exhausted"}[15m]))
+            / sum by (queue) (increase(jobs_runs_total[15m])) > 0.2
+          and sum by (queue) (increase(jobs_runs_total[15m])) >= 10
+        for: 10m
+        labels:
+          severity: notify
+        annotations:
+          summary: "More than 20 % of a queue's job runs have failed for 10 minutes"
+          description: 'A job, or what it calls, is broken. See the Queues dashboard and docs/ops/runbook.md "Platform alerts".'
+      - alert: BreakerOpenLong
+        expr: |
+          sum by (breaker) (increase(breaker_state_changes_total{to="open"}[15m])) > 5
+        for: 0m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'A circuit breaker keeps opening'
+          description: 'A provider stays down: every probe reopens its breaker. See docs/ops/runbook.md "Platform alerts".'
+      - alert: SemaphoreSaturated
+        expr: |
+          sum by (queue) (rate(business_semaphore_denials_total[15m])) > 0.1
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Jobs keep being turned away by a business semaphore'
+          description: 'Work of a queue waits on the per-business limit for a long time. See docs/ops/runbook.md "Platform alerts".'
+      - alert: SchedulerTaskFailingRepeatedly
+        expr: |
+          sum by (task) (increase(scheduler_task_runs_total{result="failed"}[30m])) >= 3
+        for: 0m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'A scheduled task failed three times in 30 minutes'
+          description: 'A frequent task is failing on every run. See docs/ops/runbook.md "Platform alerts".'
+      - alert: OutboxDeliveryLagHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le, consumer) (rate(outbox_delivery_lag_seconds_bucket[15m]))) > 300
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Side effects take more than 5 minutes at p95'
+          description: 'An outbox consumer is slow or behind (SLO, p95 < 5 min). See docs/ops/runbook.md "Platform alerts".'
+      - alert: OutboxConsumerFailingRatio
+        expr: |
+          sum by (consumer) (increase(outbox_deliveries_total{result!="ok"}[15m]))
+            / sum by (consumer) (increase(outbox_deliveries_total[15m])) > 0.2
+          and sum by (consumer) (increase(outbox_deliveries_total[15m])) >= 10
+        for: 10m
+        labels:
+          severity: notify
+        annotations:
+          summary: "More than 20 % of an outbox consumer's attempts have failed for 10 minutes"
+          description: 'A consumer is failing, before or after its attempts run out. See docs/ops/runbook.md "Platform alerts".'

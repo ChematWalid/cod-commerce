@@ -1051,3 +1051,125 @@ tests:
             exp_annotations:
               summary: A parcel has been dispatching for more than 10 minutes
               description: The dispatch queue or a ship is not finishing. See docs/ops/runbook.md "Carriers and dispatch".
+
+  - name: JobFailureRatioHigh notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'jobs_runs_total{queue="dispatch", result="ok"}'
+        values: '0+5x60'
+      - series: 'jobs_runs_total{queue="dispatch", result="retry"}'
+        values: '0+5x60'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: JobFailureRatioHigh
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: JobFailureRatioHigh
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              queue: dispatch
+            exp_annotations:
+              summary: "More than 20 % of a queue's job runs have failed for 10 minutes"
+              description: 'A job, or what it calls, is broken. See the Queues dashboard and docs/ops/runbook.md "Platform alerts".'
+
+  - name: BreakerOpenLong notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'breaker_state_changes_total{breaker="yalidine", to="open"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: BreakerOpenLong
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: BreakerOpenLong
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              breaker: yalidine
+            exp_annotations:
+              summary: 'A circuit breaker keeps opening'
+              description: 'A provider stays down: every probe reopens its breaker. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: SemaphoreSaturated notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'business_semaphore_denials_total{queue="catalog-import"}'
+        values: '0+30x60'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: SemaphoreSaturated
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: SemaphoreSaturated
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              queue: catalog-import
+            exp_annotations:
+              summary: 'Jobs keep being turned away by a business semaphore'
+              description: 'Work of a queue waits on the per-business limit for a long time. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: SchedulerTaskFailingRepeatedly notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_runs_total{task="outbox-sweeper", result="failed"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: SchedulerTaskFailingRepeatedly
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: SchedulerTaskFailingRepeatedly
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: outbox-sweeper
+            exp_annotations:
+              summary: 'A scheduled task failed three times in 30 minutes'
+              description: 'A frequent task is failing on every run. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: OutboxDeliveryLagHigh notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'outbox_delivery_lag_seconds_bucket{consumer="capi", le="300"}'
+        values: '0x60'
+      - series: 'outbox_delivery_lag_seconds_bucket{consumer="capi", le="900"}'
+        values: '0+10x60'
+      - series: 'outbox_delivery_lag_seconds_bucket{consumer="capi", le="+Inf"}'
+        values: '0+10x60'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: OutboxDeliveryLagHigh
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: OutboxDeliveryLagHigh
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              consumer: capi
+            exp_annotations:
+              summary: 'Side effects take more than 5 minutes at p95'
+              description: 'An outbox consumer is slow or behind (SLO, p95 < 5 min). See docs/ops/runbook.md "Platform alerts".'
+
+  - name: OutboxConsumerFailingRatio notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{consumer="capi", result="ok"}'
+        values: '0+5x60'
+      - series: 'outbox_deliveries_total{consumer="capi", result="retry"}'
+        values: '0+5x60'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: OutboxConsumerFailingRatio
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: OutboxConsumerFailingRatio
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              consumer: capi
+            exp_annotations:
+              summary: "More than 20 % of an outbox consumer's attempts have failed for 10 minutes"
+              description: 'A consumer is failing, before or after its attempts run out. See docs/ops/runbook.md "Platform alerts".'

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { RateLimiter } from '@cod/plugin-rate-limit';
+import { describe, expect, it, vi } from 'vitest';
 import { dispatchKit, dispatchSuite } from './dispatch-kit';
 
 const ORDERS = 100;
@@ -17,8 +18,12 @@ describe('a hundred orders to a private courier (acceptance criterion)', { timeo
     await kit
       .api()
       .sql('UPDATE stock_level SET "stockOnHand" = $2 WHERE "productVariantId" = $1', [kit.variantId(), ORDERS]);
+    // One buyer address may place 60 orders a minute; a fast machine passes that, and the rest would be held.
+    const buckets = vi.spyOn(suite.app.get(RateLimiter), 'consume');
+    buckets.mockResolvedValue({ allowed: true, retryAfterSeconds: 0, exhausted: false });
     const ids: string[] = [];
     for (let index = 0; index < ORDERS; index += 1) ids.push((await kit.confirmed()).codOrderId);
+    buckets.mockRestore();
     const { administratorId } = await kit.api().member(suite.fixtures.a, ['orders.view']);
     await kit.api().asOwner(suite.fixtures.a);
     const { id: agentId } = await kit.api().connect({

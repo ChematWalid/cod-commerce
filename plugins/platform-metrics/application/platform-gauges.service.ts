@@ -29,6 +29,7 @@ export class PlatformGaugesService {
   async read(): Promise<GaugeReading[]> {
     const parts = await Promise.all([
       this.guarded('outbox backlog', () => this.outboxReadings()),
+      this.guarded('outbox dead deliveries', () => this.deadReadings()),
       this.guarded('scheduler heartbeats', () => this.taskReadings()),
       ...this.sources.pools.map((pool) => this.guarded(`queue pool ${pool}`, () => this.poolReadings(pool))),
       this.guarded('intake spool', async () => [
@@ -58,6 +59,11 @@ export class PlatformGaugesService {
     if (summary.oldest === null) return [pending, reading(METRIC_NAMES.outboxOldestAge, 0)];
     const age = ageSeconds(this.sources.now(), summary.oldest.getTime());
     return [pending, reading(METRIC_NAMES.outboxOldestAge, age)];
+  }
+
+  private async deadReadings(): Promise<GaugeReading[]> {
+    const { parked, failed } = await this.sources.outbox.deadSummary();
+    return [reading(METRIC_NAMES.outboxParked, parked), reading(METRIC_NAMES.outboxFailed, failed)];
   }
 
   private async dispatchReadings(): Promise<GaugeReading[]> {

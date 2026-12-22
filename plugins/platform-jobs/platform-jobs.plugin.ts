@@ -1,4 +1,4 @@
-import { Logger, PluginCommonModule, type RuntimeVendureConfig, VendurePlugin } from '@vendure/core';
+import { ConfigService, Logger, PluginCommonModule, type RuntimeVendureConfig, VendurePlugin } from '@vendure/core';
 import type { BullMQPluginOptions } from '@vendure/job-queue-plugin/package/bullmq';
 import { JOB_PRESENCE, TASK_HEARTBEAT_WRITER } from './application/tokens';
 import { JobReconciler } from './application/job-reconciler';
@@ -13,6 +13,7 @@ import { BullMqJobPresence } from './infrastructure/bullmq-job-presence';
 import { cleanPoolIndexesTask } from './infrastructure/clean-pool-indexes.task';
 import { OtelReconcileMeter } from './infrastructure/job-reconciler.meter';
 import { jobReconcilerTask } from './infrastructure/job-reconciler.task';
+import { seedTaskRuns } from './infrastructure/platform-jobs.signals';
 import { PooledJobQueueStrategy } from './infrastructure/pooled-job-queue.strategy';
 import { TaskHeartbeatEntity } from './infrastructure/task-heartbeat.entity';
 import { TaskHeartbeatRepository } from './infrastructure/task-heartbeat.repository';
@@ -139,10 +140,15 @@ function createPlatformValkey(clock: PlatformClock): PlatformValkey {
   ],
   compatibility: '^3.8.0',
 })
-// A Vendure plugin is a decorated class; its body stays empty when its metadata is the whole plugin.
-// eslint-disable-next-line @typescript-eslint/no-extraneous-class
 export class PlatformJobsPlugin {
   static options: PlatformJobsPluginOptions | undefined;
+
+  constructor(private readonly config: ConfigService) {}
+
+  /** Every plugin's tasks are configured by now: each starts its run counts at 0. */
+  onApplicationBootstrap(): void {
+    seedTaskRuns(this.config.schedulerOptions.tasks.map((task) => task.id));
+  }
 
   /** Registers the plugin with its options. */
   static init(options: PlatformJobsPluginOptions): typeof PlatformJobsPlugin {
