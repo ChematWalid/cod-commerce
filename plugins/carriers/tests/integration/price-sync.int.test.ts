@@ -1,0 +1,170 @@
+import { CarrierSyncService } from '@cod/plugin-delivery-pricing';
+import {
+  CARRIER_ACCOUNT_ERROR_CODES as C,
+  type CarrierAccountDetails,
+  type CarrierAdapter,
+  CarrierNoAnswerError,
+  CARRIER_ROUTES as R,
+} from '@cod/shared';
+import { type BusinessFixture, createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { CarrierAccountsService } from '../../application/accounts.service';
+import type { PriceSyncService } from '../../application/price-sync.service';
+import {
+  CARRIER_ADAPTER_REGISTRAR,
+  type CarrierAdapterRegistrar,
+  CarrierCalls,
+  CarrierWorkerScopes,
+} from '../../index';
+import { CarrierAccountDirectory } from '../../infrastructure/carrier-account-directory';
+import { CarrierAccountRepository } from '../../infrastructure/carrier-account.repository';
+import { PRICE_SYNC_PROVIDER } from '../../infrastructure/price-sync.providers';
+import { FakeCarrier } from '../fixtures/fake-carrier';
+import { BOOT_TIMEOUT_MS, carriersKit, carriersTestEnvironment, pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
+import { connectBody } from './endpoint-registry';
+
+const SYSTEM = 'maystro';
+const HOME = 777;
+
+const { server, adminClient } = carriersTestEnvironment(946);
+const asked: string[] = [];
+const carrier = Object.assign(new FakeCarrier({ system: SYSTEM, capabilities: { prices: true } }), {
+  syncPrices: ((account) => {
+    asked.push(account.accountId);
+    return Promise.resolve([{ provinceCode: '16', codeOns: null, home: HOME, desk: 444 }]);
+  }) satisfies CarrierAdapter['syncPrices'],
+});
+let fixtures: TwoBusinesses;
+let kit: ReturnType<typeof carriersKit>;
+let service: PriceSyncService;
+
+beforeAll(async () => {
+  await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
+  server.app.get<CarrierAdapterRegistrar>(CARRIER_ADAPTER_REGISTRAR).register(carrier);
+  fixtures = await createTwoBusinesses(adminClient);
+  kit = carriersKit(server.app, adminClient);
+  const { app } = server;
+  service = await PRICE_SYNC_PROVIDER.useFactory(
+    app.get(CarrierAccountDirectory),
+    app.get(CarrierWorkerScopes),
+    app.get(CarrierAccountRepository),
+    app.get(CarrierCalls),
+    app.get(CarrierSyncService),
+  );
+}, BOOT_TIMEOUT_MS);
+
+afterAll(async () => {
+  await server.destroy();
+});
+
+beforeEach(async () => {
+  asked.length = 0;
+  carrier.onCheck = () => Promise.resolve();
+  await kit.sql('UPDATE carrier_account SET "pricesDueAt" = NULL');
+  await kit.sql('UPDATE delivery_fee_group SET "carrierId" = NULL');
+});
+
+/** A new account of `business`, whose owner stays signed in. */
+const connect = async (business: BusinessFixture): Promise<CarrierAccountDetails> => {
+  await kit.asOwner(business);
+  return kit.connect(connectBody({ system: SYSTEM }));
+};
+/** Makes every fee group of the business name the account. */
+const name = (business: BusinessFixture, accountId: string) =>
+  kit.sql('UPDATE delivery_fee_group SET "carrierId" = $1 WHERE "businessId" = $2', [accountId, business.businessId]);
+/** How many of the business's Alger rows hold the fake carrier's price. */
+const priced = async ({ businessId }: BusinessFixture): Promise<number> =>
+  (
+    await kit.sql(
+      `SELECT 1 FROM delivery_fee_rate WHERE "businessId" = $1 AND "provinceCode" = '16' AND "baseHome" = $2`,
+      [businessId, HOME],
+    )
+  ).length;
+const read = async (id: string): Promise<CarrierAccountDetails> =>
+  (await kit.rest('GET', pathOf(R.account, id))).body as unknown as CarrierAccountDetails;
+
+describe('the price sync of carrier accounts (P5.S4)', { timeout: TEST_TIMEOUT_MS }, () => {
+  it("writes the prices into the groups of the account's own business only", async () => {
+    // Arrange: a row of B names A's account, which no API allows
+    const { a, b } = fixtures;
+    const account = await connect(a);
+    await name(a, account.id);
+    await name(b, account.id);
+    expect(account.priceSync).toEqual({ syncedAt: null, problem: null, pending: true });
+
+    // Act
+    const counts = await service.run();
+
+    // Assert
+    expect(counts).toEqual({ synced: 1, unsynced: 0, failed: 0 });
+    expect(asked).toEqual([account.id]);
+    expect(await priced(a)).toBe(a.stores.length);
+    expect(await priced(b)).toBe(0);
+    const after = await read(account.id);
+    expect(after.priceSync).toEqual({ syncedAt: expect.any(String) as string, problem: null, pending: false });
+    // Not a save: an edit begun before the sync is not refused.
+    expect(after.updatedAt).toBe(account.updatedAt);
+  });
+
+  it('says that no fee group names the account, without asking for its prices', async () => {
+    // Arrange
+    const { id } = await connect(fixtures.a);
+
+    // Act
+    await service.run();
+
+    // Assert
+    expect(asked).toEqual([]);
+    expect((await read(id)).priceSync).toEqual({ syncedAt: null, problem: 'unused', pending: false });
+  });
+
+  it('drops the "not checked" mark once the carrier accepts the saved credentials', async () => {
+    // Arrange
+    carrier.onCheck = () => Promise.reject(new CarrierNoAnswerError());
+    const { id } = await connect(fixtures.a);
+    await service.run();
+    expect(await read(id)).toMatchObject({ credentialsUnchecked: true, priceSync: { problem: 'unavailable' } });
+
+    // Act
+    carrier.onCheck = () => Promise.resolve();
+    await server.app.get(CarrierAccountsService).requestPriceSync(await kit.scopeOf(fixtures.a), id);
+    await service.run();
+
+    // Assert
+    expect(await read(id)).toMatchObject({ credentialsUnchecked: false, priceSync: { problem: 'unused' } });
+  });
+
+  it("answers B not found for a sync of A's account, and leaves it as it was", async () => {
+    // Arrange
+    const { id } = await connect(fixtures.a);
+    await service.run();
+    const before = await read(id);
+    const accounts = server.app.get(CarrierAccountsService);
+
+    // Act
+    const asking = accounts.requestPriceSync(await kit.scopeOf(fixtures.b), id);
+
+    // Assert
+    await expect(asking).rejects.toMatchObject({ code: C.NOT_FOUND });
+    expect(await read(id)).toEqual(before);
+  });
+
+  it('passes over a deleted account and a suspended business', async () => {
+    // Arrange
+    const { a, b } = fixtures;
+    const deleted = await connect(a);
+    await name(a, deleted.id);
+    await kit.rest('DELETE', pathOf(R.account, deleted.id));
+    const suspended = await connect(b);
+    await name(b, suspended.id);
+    await kit.sql(`UPDATE business SET status = 'suspended' WHERE id = $1`, [b.businessId]);
+
+    // Act
+    const counts = await service.run();
+    await kit.sql(`UPDATE business SET status = 'active' WHERE id = $1`, [b.businessId]);
+
+    // Assert
+    expect(counts).toEqual({ synced: 0, unsynced: 0, failed: 0 });
+    expect(asked).toEqual([]);
+  });
+});

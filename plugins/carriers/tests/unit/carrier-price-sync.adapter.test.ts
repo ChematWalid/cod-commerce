@@ -9,6 +9,7 @@ import {
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { CarrierCallFailure, CarrierCalls } from '../../application/carrier-calls';
+import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
 import type { CarrierCallAccount } from '../../domain/ports/carrier-call.port';
 import { RegisteredCarrierPrices } from '../../infrastructure/carrier-price-sync.adapter';
 import { FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
@@ -29,6 +30,9 @@ const ACCOUNT: CarrierCallAccount = {
 const RATE: CarrierRate = { provinceCode: '16', codeOns: null, home: 700, desk: 450 };
 const CALL = { signal: new AbortController().signal, http: NO_HTTP(new AbortController().signal) };
 
+/** Accounts no test here asks to be held. */
+const NO_ACCOUNTS = { lock: () => Promise.resolve(null), note: () => Promise.resolve(false) };
+
 type SyncPrices = NonNullable<CarrierAdapter['syncPrices']>;
 
 /** The port over a guarded call that goes ahead for business 1's one account, or fails with `failure`. */
@@ -40,7 +44,7 @@ function pricesOf(syncPrices?: SyncPrices, failure?: CarrierCallFailure): Regist
       return { ok: false, failure: { kind: 'account_missing' } };
     return { ok: true, value: await work(adapter, ACCOUNT, CALL) };
   };
-  return new RegisteredCarrierPrices({ call }, { register: () => undefined }, { share: () => Promise.resolve(false) });
+  return new RegisteredCarrierPrices({ call }, { register: () => undefined }, NO_ACCOUNTS, { find: () => adapter });
 }
 
 describe('RegisteredCarrierPrices (D5116)', () => {
@@ -90,18 +94,27 @@ describe('RegisteredCarrierPrices (D5116)', () => {
     expect(answers).toEqual([null, null]);
   });
 
-  it("holds a fee group's account in its business's scope and the caller's transaction", async () => {
+  it.each([
+    ['makes its prices due', true, ['77']],
+    ['leaves an account without prices alone', false, []],
+  ])("holds a fee group's account in the caller's transaction, and %s", async (_label, givesPrices, due) => {
     // Arrange
     const asked: { readonly scope: TenantScope; readonly id: string }[] = [];
+    const noted: string[] = [];
     const prices = new RegisteredCarrierPrices(
       { call: () => Promise.reject(new Error('the carrier was asked')) },
       { register: () => undefined },
       {
-        share: (scope, id) => {
+        lock: (scope, id) => {
           asked.push({ scope, id });
-          return Promise.resolve(id === ACCOUNT_ID);
+          return Promise.resolve(id === ACCOUNT_ID ? ({ system: FAKE_SYSTEM } as CarrierAccountRecord) : null);
+        },
+        note: (_scope, id, { pricesDueAt }) => {
+          if (pricesDueAt instanceof Date) noted.push(id);
+          return Promise.resolve(true);
         },
       },
+      { find: () => new FakeCarrier({ capabilities: { prices: givesPrices } }) },
     );
 
     // Act
@@ -112,6 +125,7 @@ describe('RegisteredCarrierPrices (D5116)', () => {
 
     // Assert
     expect(answers).toEqual([true, false]);
+    expect(noted).toEqual(due);
     expect(asked[0]).toMatchObject({ scope: { ctx: CTX, businessId: SCOPE.businessId }, id: ACCOUNT_ID });
   });
 
