@@ -1,5 +1,5 @@
 import { readRequestToken, sendForStore, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { type DispatchRequest, type DispatchStartResult, DISPATCH_ROUTES } from '@cod/shared';
+import { type DispatchFailure, type DispatchRequest, type DispatchStartResult, DISPATCH_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
@@ -15,11 +15,24 @@ interface Send {
   readonly ids: readonly string[];
   readonly choices: Readonly<Record<string, string>>;
   readonly retryUnanswered?: boolean;
+  /** Orders of the dialog that are not sent, and count as not found. */
+  readonly missing?: readonly string[];
 }
 
+/** The orders left out of every POST, as a request that refused them all. */
+const notSent = (ids: readonly string[]): Posted => ({
+  ids,
+  batchId: null,
+  refused: ids.map((id) => ({ codOrderId: id as DispatchFailure['codOrderId'], reason: 'notFound', detail: null })),
+  errorId: null,
+});
+
 /** One POST per agent, one after the other; a POST that fails leaves the others standing. */
-async function postGroups(scope: StoreScope | null, { ids, choices, retryUnanswered }: Send): Promise<Posted[]> {
-  const posted: Posted[] = [];
+async function postGroups(
+  scope: StoreScope | null,
+  { ids, choices, retryUnanswered, missing = [] }: Send,
+): Promise<Posted[]> {
+  const posted: Posted[] = missing.length === 0 ? [] : [notSent(missing)];
   for (const group of groupByAgent(ids, choices)) {
     const body = { ids: group.ids, agentId: group.agentId, ...(retryUnanswered === true ? { retryUnanswered } : {}) };
     try {
@@ -43,9 +56,8 @@ function useDoneToast(sends: number, settled: boolean, dispatched: number, total
   useEffect(() => {
     if (!settled || told.current === sends) return;
     told.current = sends;
-    const text = i18n._('carriers.dispatch-toast', { done: dispatched, total });
-    if (dispatched > 0) toast.success(text);
-    else toast.error(text);
+    if (dispatched > 0) toast.success(i18n._('carriers.dispatch-toast', { done: dispatched, total }));
+    else toast.error(i18n._('carriers.dispatch-toast-none', { total }));
   }, [i18n, sends, settled, dispatched, total]);
 }
 

@@ -5,6 +5,8 @@ import type { StoreScope } from '../model/types';
 export interface DispatchDialogProps {
   readonly scope: StoreScope | null;
   readonly orderIds: readonly string[];
+  /** The number the host shows of each order, to name one the dialog cannot read. */
+  readonly numbers: Readonly<Record<string, string | null>>;
   /** Called once it closes, with the orders that are not dispatched. */
   readonly onClose: (notDispatched: readonly string[]) => void;
 }

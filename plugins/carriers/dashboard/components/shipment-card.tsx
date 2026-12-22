@@ -1,11 +1,11 @@
 import { LtrRun, type ShipmentCardProps } from '@cod/plugin-merchant-shell/shell-api';
-import { type DispatchAgentView, ORDER_CARRIER_ROUTE, type OrderParcelView } from '@cod/shared';
+import { type DispatchAgentView, ORDER_CARRIER_ROUTE, type OrderParcelView, type ParcelState } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Alert, AlertDescription, useLocalFormat } from '@vendure/dashboard';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { SHIPMENT_TEST_ID } from '../constants';
 import { useDispatchAgents, useOrderParcel } from '../dispatch-queries';
-import { needsRecall } from '../model/dispatch';
+import { needsRecall, parcelSettled } from '../model/dispatch';
 import { REASON_MESSAGE_IDS, STATE_MESSAGE_IDS, TRACKING_MESSAGE_IDS } from '../model/dispatch-messages';
 import { useCarrierWrite } from '../queries';
 import { CarrierName } from './carrier-name';
@@ -88,11 +88,23 @@ function ParcelFacts({ parcel }: { readonly parcel: Parcel }): ReactNode {
   );
 }
 
+/** Has the page read the order again once its parcel stops being on its way: the dialog may be closed by then. */
+function useSettledParcel(parcel: ReturnType<typeof useOrderParcel>['data'], onSettled: () => void): void {
+  const state = parcel === undefined ? undefined : (parcel.parcel?.state ?? null);
+  const before = useRef<ParcelState | null | undefined>(undefined);
+  useEffect(() => {
+    if (state === undefined) return;
+    if (parcelSettled(before.current, state)) onSettled();
+    before.current = state;
+  }, [state, onSettled]);
+}
+
 /** The order's carrier, while it can still change, and what became of its newest parcel. */
 export function ShipmentCard(props: ShipmentCardProps): ReactNode {
   const { i18n } = useLingui();
   const parcel = useOrderParcel(props.scope, props.orderId);
   const agents = useDispatchAgents(props.scope);
+  useSettledParcel(parcel.data, props.onChanged);
   if (parcel.isError) return <LoadError error={parcel.error} onRetry={() => void parcel.refetch()} />;
   if (agents.isError) return <LoadError error={agents.error} onRetry={() => void agents.refetch()} />;
   if (parcel.data === undefined || agents.data === undefined) return <LoadingRows />;

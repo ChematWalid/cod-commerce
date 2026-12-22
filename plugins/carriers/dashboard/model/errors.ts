@@ -1,7 +1,6 @@
 import {
   CARRIER_ACCOUNT_ERROR_CODES as C,
   type CarrierFieldProblemsBody,
-  MOVE_CONFLICT_CODE,
   ORDER_CARRIER_ERROR_CODES as O,
 } from '@cod/shared';
 
@@ -29,7 +28,6 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [O.ORDER_NOT_FOUND]: 'carriers.error-order-not-found',
   [O.ORDER_NOT_CONFIRMED]: 'carriers.error-order-not-confirmed',
   [O.PARCEL_LIVE]: 'carriers.error-order-parcel',
-  [MOVE_CONFLICT_CODE]: 'carriers.error-busy',
 };
 
 /** The message that says what went wrong and what to do; any other failure reads as generic. */

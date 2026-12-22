@@ -4,6 +4,7 @@ import {
   groupByAgent,
   needsRecall,
   outcomesOf,
+  parcelSettled,
   pollIntervalOf,
   type SentBatch,
   summaryOf,
@@ -103,6 +104,23 @@ describe('the dispatch dialog model', () => {
     expect(needsRecall(false, { state: 'dispatched' })).toBe(false);
     expect(needsRecall(true, { state: 'failed' })).toBe(false);
     expect(needsRecall(true, null)).toBe(false);
+  });
+
+  it('counts an order a received batch lists nowhere as not found', () => {
+    const outcomes = outcomesOf([sent(['1', '2'], { result: result({ pending: ids('2') }) })]);
+
+    expect(outcomes.get('1')).toEqual({ kind: 'refused', reason: 'notFound' });
+    expect(outcomes.get('2')).toEqual({ kind: 'pending' });
+  });
+
+  it('tells the order page once a parcel it has seen is no longer on its way', () => {
+    expect(parcelSettled(undefined, 'dispatched')).toBe(false);
+    expect(parcelSettled('dispatching', 'dispatching')).toBe(false);
+    expect(parcelSettled(null, 'dispatching')).toBe(false);
+    expect(parcelSettled('dispatching', 'dispatched')).toBe(true);
+    expect(parcelSettled('dispatching', 'failed')).toBe(true);
+    expect(parcelSettled(null, 'dispatched')).toBe(true);
+    expect(parcelSettled('dispatched', 'dispatched')).toBe(false);
   });
 
   it('has a text for every reason and every tracking status', () => {

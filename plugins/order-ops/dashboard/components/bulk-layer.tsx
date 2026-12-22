@@ -37,7 +37,14 @@ type BulkDialogProps = Pick<BulkLayerProps, 'scope' | 'statuses' | 'onKeepOnly'>
 function BulkDialog({ scope, statuses, dialog, onKeepOnly, onDispatched, onClose }: BulkDialogProps): ReactNode {
   const orderIds = dialog.rows.map((row) => row.id);
   if (dialog.kind === 'dispatch') {
-    return <DispatchDialogSlot scope={scope} orderIds={orderIds} onClose={onDispatched} />;
+    return (
+      <DispatchDialogSlot
+        scope={scope}
+        orderIds={orderIds}
+        numbers={Object.fromEntries(dialog.rows.map(({ id, number }) => [id, number]))}
+        onClose={onDispatched}
+      />
+    );
   }
   if (dialog.kind === 'assign') {
     return <AssignDialog scope={scope} orderIds={orderIds} onDone={onKeepOnly} onClose={onClose} />;

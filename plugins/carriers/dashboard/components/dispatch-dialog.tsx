@@ -1,4 +1,5 @@
 import type { DispatchDialogProps } from '@cod/plugin-merchant-shell/shell-api';
+import type { DispatchOrderView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -12,9 +13,9 @@ import {
 } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
 import { DISPATCH_DIALOG_TEST_ID, PARCEL_QUERY_KEY } from '../constants';
-import { type DispatchOrderView, useDispatchAgents, useDispatchOrders } from '../dispatch-queries';
+import { useDispatchAgents, useDispatchOrders } from '../dispatch-queries';
 import { useDispatch } from '../hooks/use-dispatch';
-import { DispatchChoices } from './dispatch-choices';
+import { DispatchChoices, MissingOrders } from './dispatch-choices';
 import { DispatchResults } from './dispatch-results';
 import { LoadError, LoadingRows } from './states';
 
@@ -23,16 +24,18 @@ function useChoices({ scope, orderIds }: Pick<DispatchDialogProps, 'scope' | 'or
   const agents = useDispatchAgents(scope);
   const reads = useDispatchOrders(scope, orderIds);
   const [picked, setPicked] = useState<Readonly<Record<string, string>>>({});
-  const orders = reads.flatMap((read) => (read.data === undefined ? [] : [read.data]));
+  const orders = reads.data ?? [];
+  const missing = reads.data === undefined ? [] : orderIds.filter((id) => orders.every((order) => order.id !== id));
   const choiceOf = (order: DispatchOrderView): string => {
     const own = agents.data?.find(({ id }) => id === order.carrierAccountId)?.id;
     return picked[order.id] ?? own ?? '';
   };
-  const failed = [agents, ...reads].filter((read) => read.isError);
+  const failed = [agents, reads].filter((read) => read.isError);
   return {
     agents: agents.data,
     orders,
-    ready: agents.data !== undefined && orders.length === orderIds.length,
+    missing,
+    ready: agents.data !== undefined && reads.data !== undefined,
     error: failed[0]?.error,
     retry: (): void => {
       for (const read of failed) void read.refetch();
@@ -48,7 +51,13 @@ function useChoices({ scope, orderIds }: Pick<DispatchDialogProps, 'scope' | 'or
 type Choices = ReturnType<typeof useChoices>;
 type Sending = ReturnType<typeof useDispatch>;
 
-function Body({ choices, dispatch }: { readonly choices: Choices; readonly dispatch: Sending }): ReactNode {
+interface BodyProps {
+  readonly choices: Choices;
+  readonly dispatch: Sending;
+  readonly numbers: DispatchDialogProps['numbers'];
+}
+
+function Body({ choices, dispatch, numbers }: BodyProps): ReactNode {
   const { i18n } = useLingui();
   if (choices.error !== undefined && !dispatch.sent) {
     return <LoadError error={choices.error} onRetry={choices.retry} />;
@@ -59,6 +68,8 @@ function Body({ choices, dispatch }: { readonly choices: Choices; readonly dispa
       <DispatchResults
         {...dispatch}
         orders={choices.orders}
+        missing={choices.missing}
+        numbers={numbers}
         onRetryPolls={dispatch.retryPolls}
         onResend={(ids, retryUnanswered) => {
           dispatch.send({ ids, choices: choices.choices, retryUnanswered });
@@ -66,41 +77,44 @@ function Body({ choices, dispatch }: { readonly choices: Choices; readonly dispa
       />
     );
   }
-  if (choices.agents.length === 0) return <p className="text-sm">{i18n._('carriers.dispatch-no-agents')}</p>;
+  if (choices.agents.length === 0 && choices.orders.length > 0)
+    return <p className="text-sm">{i18n._('carriers.dispatch-no-agents')}</p>;
   return (
-    <DispatchChoices
-      orders={choices.orders}
-      agents={choices.agents}
-      choiceOf={choices.choiceOf}
-      onChoose={choices.choose}
-    />
+    <>
+      <MissingOrders ids={choices.missing} numbers={numbers} />
+      <DispatchChoices
+        orders={choices.orders}
+        agents={choices.agents}
+        choiceOf={choices.choiceOf}
+        onChoose={choices.choose}
+      />
+    </>
   );
 }
 
 interface FooterProps {
   readonly choices: Choices;
   readonly dispatch: Sending;
-  readonly orderIds: readonly string[];
   readonly onClose: () => void;
 }
 
 /** Whether there is something to send yet, and whether every order has its agent. */
-function readinessOf({ ready, choices, agents }: Choices, sent: boolean, orderIds: readonly string[]) {
+function readinessOf({ ready, choices, agents, orders }: Choices, sent: boolean) {
   return {
-    complete: ready && orderIds.every((id) => (choices[id] ?? '') !== ''),
-    offered: !sent && (agents?.length ?? 0) > 0,
+    complete: ready && orders.every(({ id }) => (choices[id] ?? '') !== ''),
+    offered: !sent && orders.length > 0 && (agents?.length ?? 0) > 0,
   };
 }
 
-function Footer({ choices, dispatch, orderIds, onClose }: FooterProps): ReactNode {
+function Footer({ choices, dispatch, onClose }: FooterProps): ReactNode {
   const { i18n } = useLingui();
-  const { complete, offered } = readinessOf(choices, dispatch.sent, orderIds);
+  const { complete, offered } = readinessOf(choices, dispatch.sent);
   return (
     <DialogFooter>
       {offered && !complete && (
         <p className="text-muted-foreground text-xs">{i18n._('carriers.dispatch-choose-all')}</p>
       )}
-      <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>
+      <Button type="button" variant="outline" className="min-h-11" disabled={dispatch.sending} onClick={onClose}>
         {i18n._(dispatch.sent ? 'carriers.dispatch-close' : 'carriers.cancel')}
       </Button>
       {offered && (
@@ -110,7 +124,8 @@ function Footer({ choices, dispatch, orderIds, onClose }: FooterProps): ReactNod
           disabled={!complete || dispatch.sending}
           aria-busy={dispatch.sending}
           onClick={() => {
-            dispatch.send({ ids: orderIds, choices: choices.choices });
+            const { orders, missing, choices: chosen } = choices;
+            dispatch.send({ ids: orders.map(({ id }) => id), choices: chosen, missing });
           }}
         >
           {i18n._(dispatch.sending ? 'carriers.dispatch-sending' : 'carriers.dispatch-submit')}
@@ -120,15 +135,42 @@ function Footer({ choices, dispatch, orderIds, onClose }: FooterProps): ReactNod
   );
 }
 
+/**
+ * Every order went out, so the button that opened the dialog goes away with them: focus moves to the page rather than
+ * being dropped. After a frame, since the closing dialog first hands focus back to that button.
+ */
+function focusPage(): void {
+  requestAnimationFrame(() => {
+    const page = document.querySelector('main');
+    page?.setAttribute('tabindex', '-1');
+    page?.focus();
+  });
+}
+
+/** How far the dispatch is. Always mounted, so that screen readers are told when its words change. */
+function Progress({ sent, summary }: Pick<Sending, 'sent' | 'summary'>): ReactNode {
+  const { i18n } = useLingui();
+  const { dispatched: done, total, pending } = summary;
+  return (
+    <p role="status" className={sent ? 'text-sm font-medium' : 'sr-only'}>
+      {sent ? i18n._('carriers.dispatch-progress', { done, total, pending }) : ''}
+    </p>
+  );
+}
+
 /** "Select delivery agent": pick each order's agent, send one batch per agent and watch the answers come in. */
-export function DispatchDialog({ scope, orderIds, onClose }: DispatchDialogProps): ReactNode {
+export function DispatchDialog({ scope, orderIds, numbers, onClose }: DispatchDialogProps): ReactNode {
   const { i18n } = useLingui();
   const queryClient = useQueryClient();
   const choices = useChoices({ scope, orderIds });
   const dispatch = useDispatch(scope);
+  // Closing cannot stop a request already on its way, so while they go out the dialog stays (Escape and X too).
   const close = (): void => {
+    if (dispatch.sending) return;
     void queryClient.invalidateQueries({ queryKey: PARCEL_QUERY_KEY });
-    onClose(orderIds.filter((id) => dispatch.outcomes.get(id)?.kind !== 'dispatched'));
+    const left = orderIds.filter((id) => dispatch.outcomes.get(id)?.kind !== 'dispatched');
+    onClose(left);
+    if (left.length === 0) focusPage();
   };
   return (
     <Dialog
@@ -137,13 +179,18 @@ export function DispatchDialog({ scope, orderIds, onClose }: DispatchDialogProps
         if (!open) close();
       }}
     >
-      <DialogContent data-testid={DISPATCH_DIALOG_TEST_ID} className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+      <DialogContent
+        showCloseButton={!dispatch.sending}
+        data-testid={DISPATCH_DIALOG_TEST_ID}
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
+      >
         <DialogHeader>
           <DialogTitle>{i18n._('carriers.dispatch-title')}</DialogTitle>
           <DialogDescription>{i18n._('carriers.dispatch-description', { count: orderIds.length })}</DialogDescription>
         </DialogHeader>
-        <Body choices={choices} dispatch={dispatch} />
-        <Footer choices={choices} dispatch={dispatch} orderIds={orderIds} onClose={close} />
+        <Progress sent={dispatch.sent} summary={dispatch.summary} />
+        <Body choices={choices} dispatch={dispatch} numbers={numbers} />
+        <Footer choices={choices} dispatch={dispatch} onClose={close} />
       </DialogContent>
     </Dialog>
   );

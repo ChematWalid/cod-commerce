@@ -35,7 +35,10 @@ function outcomeOf(id: string, { refused, result, errorId }: SentBatch): Dispatc
   if (result?.dispatchedOrders.some((done) => done === id)) return { kind: 'dispatched' };
   // The poll leaves out what the member cannot reach, so what the POST refused still counts.
   const failure = [...(result?.failureReasons ?? []), ...refused].find(({ codOrderId }) => codOrderId === id);
-  return failure === undefined ? { kind: 'pending' } : { kind: 'refused', reason: failure.reason };
+  if (failure !== undefined) return { kind: 'refused', reason: failure.reason };
+  // An order a received batch lists nowhere went out of reach: nothing more will be said of it.
+  const settled = result !== undefined && !result.pending.some((waiting) => waiting === id);
+  return settled ? { kind: 'refused', reason: 'notFound' } : { kind: 'pending' };
 }
 
 /** Every order sent, by what the latest request that holds it says. */
@@ -52,6 +55,10 @@ export const unansweredIdsOf = (outcomes: ReadonlyMap<string, DispatchOutcome>):
 /** A cancelled order whose parcel the carrier already took: only the carrier can send it back. */
 export const needsRecall = (cancelled: boolean, parcel: { readonly state: ParcelState } | null): boolean =>
   cancelled && parcel?.state === 'dispatched';
+
+/** Whether a parcel the card has read (`before`) is no longer on its way, so the order around it has moved too. */
+export const parcelSettled = (before: ParcelState | null | undefined, now: ParcelState | null): boolean =>
+  before !== undefined && before !== now && now !== 'dispatching';
 
 /** The counts over every request together. */
 export function summaryOf(outcomes: ReadonlyMap<string, DispatchOutcome>) {

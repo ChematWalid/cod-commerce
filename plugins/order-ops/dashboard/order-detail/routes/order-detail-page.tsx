@@ -106,7 +106,7 @@ function LoadError({ onRetry }: { readonly onRetry: () => void }): ReactNode {
 }
 
 /** The dispatch dialog of this one order; what it changed is read again once it closes. */
-function useDispatchDialog(scope: StoreScope | null, orderId: string) {
+function useDispatchDialog(scope: StoreScope | null, { id, orderNumber }: OrderDetailDto) {
   const [open, setOpen] = useState(false);
   const held = useHeldPermissions(scope);
   const queryClient = useQueryClient();
@@ -125,7 +125,9 @@ function useDispatchDialog(scope: StoreScope | null, orderId: string) {
       },
       onCarrierChanged: refresh,
     },
-    slot: open ? <DispatchDialogSlot scope={scope} orderIds={[orderId]} onClose={close} /> : null,
+    slot: open ? (
+      <DispatchDialogSlot scope={scope} orderIds={[id]} numbers={{ [id]: orderNumber }} onClose={close} />
+    ) : null,
   };
 }
 
@@ -137,7 +139,7 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
   const commands = useOrderCommands(scope, order.id, setDialog);
   const ban = useBanDialog(order, state);
   const definitions = useCustomFieldDefinitions(scope);
-  const dispatch = useDispatchDialog(scope, order.id);
+  const dispatch = useDispatchDialog(scope, order);
   const blocks = orderBlocks(i18n, {
     order,
     scope,

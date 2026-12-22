@@ -3,7 +3,7 @@ import { DispatchDialogSlot, registerDispatch, ShipmentCardSlot } from '../dashb
 
 const Dialog = (): null => null;
 const ShipmentCard = (): null => null;
-const dialog = { scope: null, orderIds: ['1'], onClose: () => undefined };
+const dialog = { scope: null, orderIds: ['1'], numbers: {}, onClose: () => undefined };
 const card = {
   scope: null,
   orderId: '1',

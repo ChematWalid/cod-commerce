@@ -1,9 +1,9 @@
 import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
-import { type DispatchAgentView, isolateName } from '@cod/shared';
+import { type DispatchAgentView, type DispatchOrderView, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import type { DispatchOrderView } from '../dispatch-queries';
+import { REASON_MESSAGE_IDS } from '../model/dispatch-messages';
 import { CarrierName } from './carrier-name';
 
 interface AgentSelectProps {
@@ -52,10 +52,30 @@ export function OrderTitle({ order }: { readonly order: DispatchOrderView }): Re
     <p className="text-sm font-medium [overflow-wrap:anywhere]">
       <LtrRun>{order.orderNumber ?? order.id}</LtrRun>
       {' · '}
-      <bdi>{order.buyer.name}</bdi>
+      <bdi>{order.customerName}</bdi>
     </p>
   );
 }
+
+/** Orders the read left out: named by the number the list showed, and why they are not sent. */
+export function MissingOrders({ ids, numbers }: { readonly ids: readonly string[]; readonly numbers: Numbers }) {
+  const { i18n } = useLingui();
+  if (ids.length === 0) return null;
+  return (
+    <ul className="grid gap-2">
+      {ids.map((id) => (
+        <li key={id} className="grid gap-1 rounded-lg border p-3">
+          <p className="text-sm font-medium">
+            <LtrRun>{numbers[id] ?? id}</LtrRun>
+          </p>
+          <p className="text-destructive text-sm">{i18n._(REASON_MESSAGE_IDS.notFound)}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type Numbers = Readonly<Record<string, string | null>>;
 
 interface DispatchChoicesProps {
   readonly orders: readonly DispatchOrderView[];
@@ -76,7 +96,7 @@ export function DispatchChoices({ orders, agents, choiceOf, onChoose }: Dispatch
             {order.items.map((item, index) => (
               <li key={index}>
                 {i18n._('carriers.dispatch-item', {
-                  name: isolateName(item.name ?? item.sku ?? ''),
+                  name: isolateName(item.label ?? '—'),
                   quantity: item.quantity,
                 })}
               </li>

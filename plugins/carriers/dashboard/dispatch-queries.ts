@@ -1,7 +1,12 @@
 import { type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
-import { type DispatchAgentView, type DispatchBatchResult, DISPATCH_ROUTES, type OrderParcelView } from '@cod/shared';
+import {
+  type DispatchAgentView,
+  type DispatchBatchResult,
+  type DispatchOrderView,
+  DISPATCH_ROUTES,
+  type OrderParcelView,
+} from '@cod/shared';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { api } from '@vendure/dashboard';
 import { carriersRequest } from './api';
 import { CARRIERS_QUERY_KEY, PARCEL_QUERY_KEY } from './constants';
 import { pollIntervalOf } from './model/dispatch';
@@ -15,33 +20,16 @@ export function useDispatchAgents(scope: StoreScope | null) {
   );
 }
 
-/** What the dialog shows of one order. */
-export interface DispatchOrderView {
-  readonly id: string;
-  readonly orderNumber: string | null;
-  readonly carrierAccountId: string | null;
-  readonly buyer: { readonly name: string };
-  readonly items: readonly { readonly name: string | null; readonly sku: string | null; readonly quantity: number }[];
-}
-
-const ORDER_QUERY = `query CarriersDispatchOrder($id: String!) { codOrderDetail(id: $id) {
-  id orderNumber carrierAccountId buyer { name } items { name sku quantity } } }`;
-
-/**
- * The orders of the dialog, in the order given.
- * shortcut: one read per order (at most 100), a batch read when the dialog gets slow on a full page.
- */
+/** The orders of the dialog the member reaches, in one read; the others are not in the answer. */
 export function useDispatchOrders(scope: StoreScope | null, ids: readonly string[]) {
-  return useQueries({
-    queries: ids.map((id) =>
-      storeQuery(
-        [...CARRIERS_QUERY_KEY, 'order'],
-        scope,
-        async () => (await api.query<{ codOrderDetail: DispatchOrderView }>(ORDER_QUERY, { id })).codOrderDetail,
-        { id },
-      ),
+  return useQuery(
+    storeQuery(
+      [...CARRIERS_QUERY_KEY, 'orders'],
+      scope,
+      () => carriersRequest<readonly DispatchOrderView[]>(DISPATCH_ROUTES.orders, 'POST', { ids }),
+      { ids },
     ),
-  });
+  );
 }
 
 /** Every batch's results, each read again every second until nothing in it is pending. */

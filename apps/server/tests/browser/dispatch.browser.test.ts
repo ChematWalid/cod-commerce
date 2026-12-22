@@ -102,6 +102,8 @@ describe('dispatch', () => {
     await page.getByText('Successfully dispatched 1 out of 1 order(s)').first().waitFor();
     await dialog.getByRole('button', { name: 'Close' }).first().click();
 
+    // The Dispatch button goes with the dispatch: focus lands on the page, not nowhere.
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN');
     await expect.poll(() => card.innerText()).toContain('Tracking number');
     await expect.poll(() => card.innerText()).toContain(single.orderNumber);
     await setDisplayLanguage(page, 'ar');

@@ -321,7 +321,7 @@ msgstr "حدث خطأ. أعد المحاولة."
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-title"
-msgstr "اختيار عامل التوصيل"
+msgstr "اختيار وكيل التوصيل"
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-description"
@@ -337,19 +337,19 @@ msgstr "إغلاق"
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-agent"
-msgstr "عامل التوصيل"
+msgstr "وكيل التوصيل"
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-agent-for"
-msgstr "عامل التوصيل للطلب {order}"
+msgstr "وكيل التوصيل للطلب {order}"
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-choose-all"
-msgstr "اختاروا عامل توصيل لكل طلب."
+msgstr "اختاروا وكيل توصيل لكل طلب."
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-no-agents"
-msgstr "لا يوجد عامل توصيل بعد. أضيفوا واحدًا من التوصيل والشحن."
+msgstr "لا يوجد وكيل توصيل بعد. أضيفوا واحدًا من التوصيل والشحن."
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-sending"
@@ -397,15 +397,15 @@ msgstr "لم يُرسل بعد."
 
 #. js-lingui-explicit-id
 msgid "carriers.shipment-carrier"
-msgstr "عامل التوصيل لهذا الطلب"
+msgstr "وكيل التوصيل لهذا الطلب"
 
 #. js-lingui-explicit-id
 msgid "carriers.shipment-no-carrier"
-msgstr "بدون عامل توصيل"
+msgstr "بدون وكيل توصيل"
 
 #. js-lingui-explicit-id
 msgid "carriers.shipment-agent"
-msgstr "عامل التوصيل"
+msgstr "وكيل التوصيل"
 
 #. js-lingui-explicit-id
 msgid "carriers.shipment-state"
@@ -457,11 +457,11 @@ msgstr "غير مسموح"
 
 #. js-lingui-explicit-id
 msgid "carriers.toast-order-carrier"
-msgstr "تم حفظ عامل التوصيل"
+msgstr "تم حفظ وكيل التوصيل"
 
 #. js-lingui-explicit-id
 msgid "carriers.error-order-not-confirmed"
-msgstr "لا يمكن تعيين عامل توصيل إلا لطلب مؤكد."
+msgstr "لا يمكن تعيين وكيل توصيل إلا لطلب مؤكد."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-order-parcel"
@@ -521,7 +521,7 @@ msgstr "الطلب غير موجود، أو لا تملكون صلاحية ال�
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-no-carrier"
-msgstr "لم يُختر عامل توصيل للطلب."
+msgstr "لم يُختر وكيل توصيل للطلب."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-partly-fulfilled"
@@ -537,7 +537,7 @@ msgstr "في انتظار التأكيد لدى شركة التوصيل"
 
 #. js-lingui-explicit-id
 msgid "carriers.tracking-to-desk"
-msgstr "في الطريق إلى المكتب"
+msgstr "بانتظار التسليم إلى المكتب"
 
 #. js-lingui-explicit-id
 msgid "carriers.tracking-in-desk"
@@ -578,3 +578,7 @@ msgstr "مُرجع"
 #. js-lingui-explicit-id
 msgid "carriers.shipment-cancelled-recall"
 msgstr "أُلغي هذا الطلب، لكنّ طرده لدى شركة التوصيل. تواصلوا معها لاسترجاعه."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-toast-none"
+msgstr "لم يُرسل أي طلب من أصل {total}"

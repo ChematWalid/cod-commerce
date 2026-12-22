@@ -1,10 +1,10 @@
+import type { DispatchOrderView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import type { DispatchOrderView } from '../dispatch-queries';
 import { type DispatchOutcome, unansweredIdsOf } from '../model/dispatch';
 import { REASON_MESSAGE_IDS } from '../model/dispatch-messages';
-import { OrderTitle } from './dispatch-choices';
+import { MissingOrders, OrderTitle } from './dispatch-choices';
 
 function OutcomeText({ outcome }: { readonly outcome: DispatchOutcome }): ReactNode {
   const { i18n } = useLingui();
@@ -43,8 +43,10 @@ function Recovery({ message, action, pending, onAction }: RecoveryProps): ReactN
 
 interface DispatchResultsProps {
   readonly orders: readonly DispatchOrderView[];
+  /** The orders the read left out: never sent. */
+  readonly missing: readonly string[];
+  readonly numbers: Readonly<Record<string, string | null>>;
   readonly outcomes: ReadonlyMap<string, DispatchOutcome>;
-  readonly summary: { readonly dispatched: number; readonly total: number; readonly pending: number };
   readonly sending: boolean;
   readonly pollFailed: boolean;
   readonly onRetryPolls: () => void;
@@ -89,16 +91,12 @@ function Recoveries({ outcomes, sending, pollFailed, onRetryPolls, onResend }: D
   );
 }
 
-/** How far the dispatch is, what became of each order, and what can still be done about the refused ones. */
+/** What became of each order, and what can still be done about the refused ones. */
 export function DispatchResults(props: DispatchResultsProps): ReactNode {
-  const { i18n } = useLingui();
-  const { dispatched: done, total, pending } = props.summary;
   return (
     <>
-      <p role="status" className="text-sm font-medium">
-        {i18n._('carriers.dispatch-progress', { done, total, pending })}
-      </p>
       <Recoveries {...props} />
+      <MissingOrders ids={props.missing} numbers={props.numbers} />
       <ul className="grid gap-2">
         {props.orders.map((order) => (
           <li key={order.id} data-order={order.id} className="grid gap-1 rounded-lg border p-3">
