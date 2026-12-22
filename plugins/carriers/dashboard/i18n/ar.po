@@ -580,6 +580,10 @@ msgid "carriers.tracking-returned"
 msgstr "مُرجع"
 
 #. js-lingui-explicit-id
+msgid "carriers.shipment-order-disagrees"
+msgstr "حالة الطرد لدى شركة التوصيل لا تطابق حالة هذا الطلب. راجعوا الطلب وصحّحوه."
+
+#. js-lingui-explicit-id
 msgid "carriers.shipment-cancelled-recall"
 msgstr "أُلغي هذا الطلب، لكنّ طرده لدى شركة التوصيل. تواصلوا معها لاسترجاعه."
 
