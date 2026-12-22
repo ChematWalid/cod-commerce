@@ -41,6 +41,20 @@ describe('requestMetrics', () => {
     ]);
   });
 
+  it('counts a page once: not the proxy pass without a route, nor the probes', () => {
+    // Arrange
+    added.length = 0;
+    const span = { 'next.span_type': 'BaseServer.handleRequest' };
+
+    // Act
+    requestMetrics().onEnd(spanOf({ ...span, 'http.status_code': 200 }));
+    requestMetrics().onEnd(spanOf({ ...span, 'http.route': '/livez', 'http.status_code': 200 }));
+    requestMetrics().onEnd(spanOf({ ...span, 'http.status_code': 502 }));
+
+    // Assert
+    expect(added.map(({ labels }) => labels)).toEqual([{ route: 'other', status: '5xx' }]);
+  });
+
   it('ignores every other span', () => {
     // Arrange
     added.length = 0;
