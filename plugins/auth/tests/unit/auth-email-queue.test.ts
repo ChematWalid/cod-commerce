@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthEmailDelivery } from '../../application/auth-email-delivery';
 import type { PasswordResetService } from '../../application/password-reset.service';
 import { AUTH_EMAIL_ATTEMPTS } from '../../domain/constants';
+import { AuthEmailDeliveryError } from '../../domain/email';
 import {
   AuthEmailJobs,
   AuthEmailRequestedEvent,
   PasswordResetRequestedEvent,
 } from '../../infrastructure/auth-email-queue';
+import { RecordingAuthSignals } from '../fakes/recording-signals';
 
 const SEALED = 'v1.sealed-payload-without-any-address';
 const FAILURE = 'ECONNRESET';
@@ -52,7 +54,8 @@ function harness(options: { readonly queueFails?: boolean } = {}) {
       });
     },
   } as unknown as JobQueueService;
-  const delivery = { deliver: vi.fn(() => Promise.resolve()) };
+  const delivery = { deliver: vi.fn(() => Promise.resolve('verification')) };
+  const signals = new RecordingAuthSignals();
   const resets = { fulfil: vi.fn(() => Promise.resolve()) };
   const jobs = new AuthEmailJobs(
     jobQueues,
@@ -60,7 +63,16 @@ function harness(options: { readonly queueFails?: boolean } = {}) {
     delivery as unknown as AuthEmailDelivery,
     resets as unknown as PasswordResetService,
   );
-  return { jobs, events, added, resets, delivery, run: (data: Parameters<Process>[0]['data']) => process({ data }) };
+  Object.assign(jobs, { signals });
+  return {
+    jobs,
+    signals,
+    events,
+    added,
+    resets,
+    delivery,
+    run: (data: Parameters<Process>[0]['data']) => process({ data }),
+  };
 }
 
 const ctx = {} as never;
@@ -93,8 +105,7 @@ describe('AuthEmailJobs', () => {
 
     // Assert
     expect(errors).toHaveLength(1);
-    expect(errors[0]).toContain('could not be queued');
-    expect(errors[0]).toContain('kind=verification');
+    expect(JSON.parse(errors[0] ?? '')).toEqual({ event: 'auth.email.failed', kind: 'verification', reason: 'Error' });
     expect(errors[0]).not.toContain(SEALED);
   });
 
@@ -109,7 +120,7 @@ describe('AuthEmailJobs', () => {
 
     // Assert
     expect(errors).toHaveLength(1);
-    expect(errors[0]).toContain('kind=password-changed');
+    expect(errors[0]).toContain('"kind":"password-changed"');
   });
 
   it('queues a forgot-password request as exactly {sealed, resetRequest}, with the retry budget', async () => {
@@ -156,5 +167,43 @@ describe('AuthEmailJobs', () => {
     expect(errors).toEqual(['Password reset request failed: reason=LookupError']);
     expect(errors.join(' ')).not.toContain('example.test');
     expect(errors.join(' ')).not.toContain(SEALED);
+  });
+});
+
+describe('AuthEmailJobs signals (#549)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('counts a sent email by kind, inside its span', async () => {
+    // Arrange
+    const { jobs, signals, run } = harness();
+    await jobs.onModuleInit();
+
+    // Act
+    await run({ sealed: SEALED });
+
+    // Assert
+    expect(signals.seen).toEqual(['span:auth.email.send', 'email:verification:ok']);
+  });
+
+  it('counts and logs a failed attempt with no address, and rethrows', async () => {
+    // Arrange
+    const logged = vi.spyOn(Logger, 'error').mockImplementation(() => undefined);
+    const { jobs, signals, delivery, run } = harness();
+    await jobs.onModuleInit();
+    delivery.deliver.mockRejectedValueOnce(new AuthEmailDeliveryError('password-reset', 'abc123', FAILURE));
+
+    // Act
+    await expect(run({ sealed: SEALED })).rejects.toBeInstanceOf(AuthEmailDeliveryError);
+
+    // Assert
+    expect(signals.seen).toContain('email:password-reset:failed');
+    expect(JSON.parse(logged.mock.calls[0]?.[0] ?? '')).toEqual({
+      event: 'auth.email.failed',
+      kind: 'password-reset',
+      recipient: 'abc123',
+      reason: FAILURE,
+    });
   });
 });

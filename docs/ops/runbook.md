@@ -283,6 +283,18 @@ Signals without an alert yet: `rate_limit_decisions_total{policy,result}` (denie
 lockout also logs `auth.login.locked` with `keyKind` only, no e-mail or address), `inbound_webhooks_total{provider,result}`
 (`bad-signature` per provider after a carrier changes its secret) and `job_reconciler_requeued_total{queue}`.
 
+## Auth and access
+
+Rules of the `cod-access` group; dashboard "Auth and access" (`auth.json`). No label or log line carries an address, an e-mail or a token.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `AuthLockoutSpike` (notify) | More than 30 logins refused by a lockout or a limit in 15 min. | Compare `auth_logins_total` by result: many `bad_credentials` with it is stuffing. Check the edge firewall logs and block the source there; `auth.login.locked` lines count the lockouts. |
+| `AuthEmailFailing` (page, daytime) | More than 5 account email attempts failed in 15 min, and most attempts fail. | Read the `auth.email.failed` lines (`reason`). Check the SMTP provider and its settings; queued emails retry, a user can ask again after. |
+| `OAuthProviderFailing` (notify) | More than 5 code exchanges with a provider failed in 15 min. | Read the `auth.oauth.failed` lines (`reason`, `status`). Check the provider status, the client secret and the redirect address. Password login still works. |
+| `TurnstileUnavailable` (notify) | Turnstile did not answer more than 3 checks in 10 min (`surface`). | Check the provider status. Sign-ups are let through meanwhile; watch the spam holds. |
+| `RateLimiterFailingOpen` (notify) | Valkey is unreachable and policies that fail open allow every request. | Fix Valkey first ([Known failure behaviour](#known-failure-behaviour)). Login and token policies keep limiting from memory. |
+
 ## Carriers and dispatch
 
 Signals of `plugins/carriers` (P5.S1): dashboard "Are parcels moving?" (`ops/grafana/dashboards/delivery.json`),

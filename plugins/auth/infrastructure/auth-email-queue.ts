@@ -1,14 +1,17 @@
-import { Injectable, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { EventBus, JobQueueService, Logger, RequestContext, VendureEvent } from '@vendure/core';
 import { AuthEmailDelivery } from '../application/auth-email-delivery';
 import { PasswordResetService } from '../application/password-reset.service';
+import { AUTH_SIGNALS } from '../application/tokens';
 import { AUTH_EMAIL_ATTEMPTS, AUTH_EMAIL_QUEUE } from '../domain/constants';
 import { type AuthEmailKind, AuthEmailDeliveryError } from '../domain/email';
 import type { AuthEmailQueuePort, PasswordResetQueuePort } from '../domain/ports/auth-email-queue.port';
+import type { AuthSignalsPort, DeliveryKind } from '../domain/ports/auth-signals.port';
 import type { OperationContext } from '../domain/ports/operation-context';
 
 const LOG_CONTEXT = 'AuthEmailQueue';
 const RESET_REQUEST_LABEL = 'password-reset-request';
+const EMAIL_FAILED_EVENT = 'auth.email.failed';
 
 /** What the queue stores: the sealed request and, for a forgot-password request, a mark saying it is one. */
 interface AuthEmailJobData {
@@ -64,6 +67,9 @@ export class EventBusAuthEmailQueue implements AuthEmailQueuePort, PasswordReset
 export class AuthEmailJobs implements OnModuleInit {
   private queue: Awaited<ReturnType<JobQueueService['createQueue']>> | undefined;
 
+  /** A property, not a fifth constructor parameter. */
+  @Inject(AUTH_SIGNALS) private readonly signals!: AuthSignalsPort;
+
   constructor(
     private readonly jobQueues: JobQueueService,
     private readonly eventBus: EventBus,
@@ -90,6 +96,7 @@ export class AuthEmailJobs implements OnModuleInit {
     try {
       await this.resets.fulfil(RequestContext.empty() as unknown as OperationContext, sealed);
     } catch (error) {
+      this.signals.emailDelivery('password-reset', 'failed');
       Logger.error(`Password reset request failed: reason=${(error as Error).name}`, LOG_CONTEXT);
       throw error;
     }
@@ -97,19 +104,18 @@ export class AuthEmailJobs implements OnModuleInit {
 
   private async process(sealed: string): Promise<void> {
     try {
-      await this.delivery.deliver(sealed);
+      const kind = await this.signals.traced('auth.email.send', () => this.delivery.deliver(sealed));
+      this.signals.emailDelivery(kind, 'ok');
     } catch (error) {
       if (error instanceof AuthEmailDeliveryError) {
-        Logger.error(
-          `Auth email not sent: kind=${error.kind} recipient=${error.recipientHash ?? 'unknown'} reason=${error.reason}`,
-          LOG_CONTEXT,
-        );
+        const recipient = error.recipientHash ?? 'unknown';
+        this.failed(error.kind, { recipient, reason: error.reason });
       }
       throw error;
     }
   }
 
-  private async add(data: AuthEmailJobData, kind: string): Promise<void> {
+  private async add(data: AuthEmailJobData, kind: AuthEmailKind | typeof RESET_REQUEST_LABEL): Promise<void> {
     try {
       if (this.queue === undefined) {
         throw new Error('the auth-email queue is not created yet');
@@ -117,7 +123,13 @@ export class AuthEmailJobs implements OnModuleInit {
       await this.queue.add({ ...data }, { retries: AUTH_EMAIL_ATTEMPTS - 1 });
     } catch (error) {
       // The request is already committed and cannot be handed back to the caller: say so loudly.
-      Logger.error(`Auth email could not be queued: kind=${kind} reason=${(error as Error).name}`, LOG_CONTEXT);
+      this.failed(kind, { reason: (error as Error).name });
     }
+  }
+
+  /** `recipient` is a keyed hash, never the address. */
+  private failed(kind: DeliveryKind, fields: { readonly recipient?: string; readonly reason: string }): void {
+    this.signals.emailDelivery(kind, 'failed');
+    Logger.error(JSON.stringify({ event: EMAIL_FAILED_EVENT, kind, ...fields }), LOG_CONTEXT);
   }
 }

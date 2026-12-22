@@ -1,6 +1,13 @@
-import { type ChallengeExpectation, diagnoseSiteverify, SITEVERIFY_REASONS, type SiteverifyVerdict } from '@cod/shared';
+import {
+  type ChallengeExpectation,
+  diagnoseSiteverify,
+  quietly,
+  SITEVERIFY_REASONS,
+  type SiteverifyVerdict,
+} from '@cod/shared';
+import { type Counter, metrics } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
-import { CHALLENGE_TIMEOUT_MS } from '../domain/constants';
+import { AUTH_METER_NAME, CHALLENGE_TIMEOUT_MS, TURNSTILE_VERIFICATIONS_METRIC } from '../domain/constants';
 import type { BotChallengeOutcome, BotChallengePort } from '../domain/ports/bot-challenge.port';
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
@@ -35,12 +42,20 @@ function logVerdict(status: number, { outcome, reason }: SiteverifyVerdict): voi
 /** Server-side check of a Turnstile response. An outage lets sign-ups through and logs an error (D35). */
 export class TurnstileBotChallenge implements BotChallengePort {
   /** @param siteverifyUrl where tokens are checked; the provider's own endpoint unless a deployment overrides it */
+  private checks: Counter | undefined;
+
   constructor(
     private readonly secretKey: string,
     private readonly siteverifyUrl?: string,
   ) {}
 
   async verify(token: string | undefined, expected: ChallengeExpectation): Promise<BotChallengeOutcome> {
+    const outcome = await this.check(token, expected);
+    this.count(outcome);
+    return outcome;
+  }
+
+  private async check(token: string | undefined, expected: ChallengeExpectation): Promise<BotChallengeOutcome> {
     if (token === undefined || token === '') {
       return 'failed';
     }
@@ -50,6 +65,15 @@ export class TurnstileBotChallenge implements BotChallengePort {
       Logger.error(`Turnstile unreachable: ${(error as Error).name}`, LOG_CONTEXT);
       return 'unavailable';
     }
+  }
+
+  private count(result: string): void {
+    quietly(() => {
+      this.checks ??= metrics
+        .getMeter(AUTH_METER_NAME)
+        .createCounter(TURNSTILE_VERIFICATIONS_METRIC, { description: 'Turnstile checks by surface and result' });
+      this.checks.add(1, { surface: 'auth', result });
+    });
   }
 
   private async askProvider(token: string, expected: ChallengeExpectation): Promise<BotChallengeOutcome> {

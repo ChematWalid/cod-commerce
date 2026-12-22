@@ -25,6 +25,7 @@ export type MetricSource =
   | 'platform-jobs'
   | 'rate-limit'
   | 'rbac'
+  | 'auth'
   | 'tenancy'
   | 'carriers'
   | 'storefront-api'
@@ -155,6 +156,13 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'carriers', name: 'carrier_accounts_changed_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'carriers', name: 'carrier_call_duration_seconds', unit: 's', kind: 'histogram' },
+  // The account flows' signals on the platform meter (plugins/auth/domain/constants.ts, issue 549).
+  { source: 'auth', name: 'auth_logins_total', unit: '', kind: 'counter' },
+  { source: 'auth', name: 'auth_registrations_total', unit: '', kind: 'counter' },
+  { source: 'auth', name: 'auth_oauth_total', unit: '', kind: 'counter' },
+  { source: 'auth', name: 'auth_email_deliveries_total', unit: '', kind: 'counter' },
+  { source: 'auth', name: 'turnstile_verifications_total', unit: '', kind: 'counter' },
+  { source: 'rate-limit', name: 'rate_limit_failopen_total', unit: '', kind: 'counter' },
   // The CSRF guard's refusals on the platform meter (plugins/rbac/domain/constants.ts, D4981).
   { source: 'rbac', name: 'api_json_required_refused_total', unit: '', kind: 'counter' },
 ];

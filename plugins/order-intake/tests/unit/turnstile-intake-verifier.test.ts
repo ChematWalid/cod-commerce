@@ -1,3 +1,4 @@
+import { type MeterProvider, metrics } from '@opentelemetry/api';
 import { TURNSTILE_ACTIONS } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -119,5 +120,28 @@ describe('the intake Turnstile verifier (D3412, D3413)', () => {
 
     // Assert
     expect(outcome).toBe('unavailable');
+  });
+});
+
+describe('TurnstileIntakeVerifier counter (#549)', () => {
+  it('counts a check it could not complete as unavailable on the intake surface', async () => {
+    // Arrange
+    const added: unknown[] = [];
+    metrics.setGlobalMeterProvider({
+      getMeter: () => ({
+        createCounter: (name: string) => ({ add: (_n: number, labels: unknown) => added.push({ name, labels }) }),
+      }),
+    } as unknown as MeterProvider);
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('fetch failed')));
+    vi.spyOn(Logger, 'error').mockImplementation(() => undefined);
+
+    // Act
+    await new TurnstileIntakeVerifier(SETTINGS).verify('synthetic-token', STORE_ID);
+
+    // Assert
+    expect(added).toEqual([
+      { name: 'turnstile_verifications_total', labels: { surface: 'intake', result: 'unavailable' } },
+    ]);
+    vi.unstubAllGlobals();
   });
 });

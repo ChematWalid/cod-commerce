@@ -22,16 +22,21 @@ export function textField(body: ProviderJson, name: string): string | undefined 
   return typeof value === 'string' && value !== '' ? value : undefined;
 }
 
+/** The provider's answer is never logged: only its status or the error's class. */
+function warnFailed(fields: Record<string, unknown>): void {
+  Logger.warn(JSON.stringify({ event: 'auth.oauth.failed', ...fields }), LOG_CONTEXT);
+}
+
 async function requestJson(url: string, init: RequestInit): Promise<ProviderJson> {
   try {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(OAUTH_HTTP_TIMEOUT_MS) });
     if (!response.ok) {
-      Logger.warn(`Provider answered ${String(response.status)}`, LOG_CONTEXT);
+      warnFailed({ reason: 'status', status: response.status });
       throw new OAuthFailedError();
     }
     const body: unknown = await response.json();
     if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-      Logger.warn('Provider answered something other than a JSON object', LOG_CONTEXT);
+      warnFailed({ reason: 'not_json_object' });
       throw new OAuthFailedError();
     }
     return body as ProviderJson;
@@ -39,7 +44,7 @@ async function requestJson(url: string, init: RequestInit): Promise<ProviderJson
     if (error instanceof OAuthFailedError) {
       throw error;
     }
-    Logger.warn(`Provider could not be reached: ${error instanceof Error ? error.name : 'unknown'}`, LOG_CONTEXT);
+    warnFailed({ reason: 'unreachable', errorClass: error instanceof Error ? error.name : 'unknown' });
     throw new OAuthFailedError();
   }
 }

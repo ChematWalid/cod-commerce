@@ -1,3 +1,4 @@
+import { type MeterProvider, metrics } from '@opentelemetry/api';
 import { type ChallengeExpectation, TURNSTILE_ACTIONS } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -158,5 +159,23 @@ describe('TurnstileBotChallenge', () => {
 
     // Assert
     expect(outcome).toBe('unavailable');
+  });
+});
+
+describe('TurnstileBotChallenge counter (#549)', () => {
+  it('counts each check by surface and result', async () => {
+    // Arrange
+    const added: unknown[] = [];
+    metrics.setGlobalMeterProvider({
+      getMeter: () => ({
+        createCounter: (name: string) => ({ add: (_n: number, labels: unknown) => added.push({ name, labels }) }),
+      }),
+    } as unknown as MeterProvider);
+
+    // Act
+    await new TurnstileBotChallenge(SECRET).verify(undefined, EXPECTED);
+
+    // Assert
+    expect(added).toEqual([{ name: 'turnstile_verifications_total', labels: { surface: 'auth', result: 'failed' } }]);
   });
 });

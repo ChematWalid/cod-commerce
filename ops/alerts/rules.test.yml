@@ -1254,3 +1254,135 @@ tests:
             exp_annotations:
               summary: 'More than 2 % of storefront pages fail'
               description: 'Buyers see server errors. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: AuthLockoutSpike fires
+    interval: 1m
+    input_series:
+      - series: 'auth_logins_total{result="locked"}'
+        values: '0+5x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthLockoutSpike
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: 'Logins are refused by a lockout or a limit far more than usual'
+              description: 'Credential stuffing or password spraying, or a client retrying. See docs/ops/runbook.md "Auth and access".'
+
+  - name: AuthLockoutSpike stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'auth_logins_total{result="locked"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthLockoutSpike
+        exp_alerts: []
+
+  - name: AuthEmailFailing fires
+    interval: 1m
+    input_series:
+      - series: 'auth_email_deliveries_total{kind="verification", result="failed"}'
+        values: '0+1x30'
+      - series: 'auth_email_deliveries_total{kind="verification", result="ok"}'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthEmailFailing
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              page_hours: daytime
+            exp_annotations:
+              summary: 'Most account emails are failing'
+              description: 'Merchants cannot verify or reset. See docs/ops/runbook.md "Auth and access".'
+
+  - name: AuthEmailFailing stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'auth_email_deliveries_total{kind="verification", result="failed"}'
+        values: '0+1x30'
+      - series: 'auth_email_deliveries_total{kind="verification", result="ok"}'
+        values: '0+5x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthEmailFailing
+        exp_alerts: []
+
+  - name: OAuthProviderFailing fires
+    interval: 1m
+    input_series:
+      - series: 'auth_oauth_total{provider="google", result="provider_failed"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: OAuthProviderFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              provider: google
+            exp_annotations:
+              summary: 'A sign-in provider keeps failing the code exchange'
+              description: 'An outage, or our client secret or redirect address is refused. See docs/ops/runbook.md "Auth and access".'
+
+  - name: OAuthProviderFailing stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'auth_oauth_total{provider="google", result="provider_failed"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: OAuthProviderFailing
+        exp_alerts: []
+
+  - name: TurnstileUnavailable fires
+    interval: 1m
+    input_series:
+      - series: 'turnstile_verifications_total{surface="intake", result="unavailable"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: TurnstileUnavailable
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              surface: intake
+            exp_annotations:
+              summary: 'Turnstile cannot be reached or does not answer'
+              description: 'Sign-ups pass unchecked and orders follow the outage rule. See docs/ops/runbook.md "Auth and access".'
+
+  - name: TurnstileUnavailable stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'turnstile_verifications_total{surface="intake", result="unavailable"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: TurnstileUnavailable
+        exp_alerts: []
+
+  - name: RateLimiterFailingOpen fires
+    interval: 1m
+    input_series:
+      - series: 'rate_limit_failopen_total'
+        values: '0+2x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: RateLimiterFailingOpen
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: 'Requests are allowed unchecked because the rate limiter cannot reach Valkey'
+              description: 'Policies that fail open are not limiting. See docs/ops/runbook.md "Auth and access".'
+
+  - name: RateLimiterFailingOpen stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'rate_limit_failopen_total'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: RateLimiterFailingOpen
+        exp_alerts: []

@@ -250,3 +250,5 @@ export const INTAKE_HOLD_PURGE_TIMEOUT_MS = 300_000;
 
 /** How long one hold purge run deletes before it stops between batches, under the timeout. */
 export const INTAKE_HOLD_PURGE_BUDGET_MS = 240_000;
+/** Also counted by the sign-up check in `plugins/auth` (`surface` tells them apart). */
+export const TURNSTILE_VERIFICATIONS_METRIC = 'turnstile_verifications_total';

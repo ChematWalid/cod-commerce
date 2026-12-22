@@ -53,7 +53,7 @@ describe('account email delivery failures', () => {
       vars: { name: 'Sara', link: secretLink, code: '482913' },
     });
     const deadline = Date.now() + WAIT_MS;
-    while (failureLogs.filter((line) => line.startsWith('Auth email not sent')).length < AUTH_EMAIL_ATTEMPTS) {
+    while (failureLogs.filter((line) => line.includes('auth.email.failed')).length < AUTH_EMAIL_ATTEMPTS) {
       if (Date.now() > deadline) {
         throw new Error('the job did not reach its fifth attempt in time');
       }
@@ -62,7 +62,7 @@ describe('account email delivery failures', () => {
 
     // Assert
     expect(addedRetries).toEqual([AUTH_EMAIL_ATTEMPTS - 1]);
-    const lines = failureLogs.filter((line) => line.startsWith('Auth email not sent'));
+    const lines = failureLogs.filter((line) => line.includes('auth.email.failed'));
     expect(lines[0]).toMatch(/kind=verification recipient=[0-9a-f]{16} reason=(ECONNECTION|ESOCKET|ECONNREFUSED)/);
     expect(failureLogs.join('\n')).not.toContain(to);
     expect(failureLogs.join('\n')).not.toContain('secret-link-token');

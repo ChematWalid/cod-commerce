@@ -13,10 +13,12 @@ import { RegisterMerchantService } from '../application/register-merchant.servic
 import {
   ACCOUNT_IDENTITY,
   ACCOUNT_THROTTLE,
+  AUTH_SIGNALS,
   BOT_CHALLENGE,
   PAYLOAD_SEALER,
   SESSION_TERMINATOR,
 } from '../application/tokens';
+import type { AuthSignalsPort } from '../domain/ports/auth-signals.port';
 import type { BotChallengePort } from '../domain/ports/bot-challenge.port';
 import type { ClockPort } from '../domain/ports/clock.port';
 import type { PayloadSealerPort } from '../domain/ports/payload-sealer.port';
@@ -48,14 +50,18 @@ type RegisterDependencies = [
   AccountTokenService,
   AuthEmailService,
   OAuthSignInService,
+  AuthSignalsPort,
 ];
 
 function registerMerchant({ dashboardUrl, oauthEnabled, challengeHostname }: FlowSettings): Provider {
   return {
     provide: RegisterMerchantService,
-    useFactory: (...[challenge, identity, claims, provisioning, tokens, emails, oauth]: RegisterDependencies) =>
+    useFactory: (
+      ...[challenge, identity, claims, provisioning, tokens, emails, oauth, signals]: RegisterDependencies
+    ) =>
       new RegisterMerchantService({
         challenge,
+        signals,
         identity,
         claims,
         provisioner: {
@@ -77,6 +83,7 @@ function registerMerchant({ dashboardUrl, oauthEnabled, challengeHostname }: Flo
       AccountTokenService,
       AuthEmailService,
       OAuthSignInService,
+      AUTH_SIGNALS,
     ],
   };
 }

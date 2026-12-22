@@ -10,41 +10,14 @@ import type {
   OAuthTicketPayload,
   OAuthTicketPreview,
 } from '../domain/oauth';
-import type { AccountIdentityPort, AccountRecord, EmailClaimPort } from '../domain/ports/account-identity.port';
-import type { ClockPort } from '../domain/ports/clock.port';
-import type { ExternalIdentityPort } from '../domain/ports/external-identity.port';
+import type { AccountRecord } from '../domain/ports/account-identity.port';
 import type { OAuthProviderPort } from '../domain/ports/oauth-provider.port';
-import type { OAuthStateStorePort } from '../domain/ports/oauth-state-store.port';
 import type { OperationContext } from '../domain/ports/operation-context';
-import type { SecretHasherPort } from '../domain/ports/secret-hasher.port';
-import type { SessionTerminatorPort } from '../domain/ports/session-terminator.port';
-import type { AccountTokenService } from './account-token.service';
-import { ProviderLinker, type ProviderLinkPorts } from './provider-link';
+import { countedCallback } from './oauth-callback-count';
+import type { OAuthSignInPorts } from './oauth-sign-in.ports';
+import { ProviderLinker } from './provider-link';
 
-/** The PKCE pair of one flow. */
-export interface PkcePair {
-  readonly verifier: string;
-  readonly challenge: string;
-}
-
-/** What {@link OAuthSignInService} works with. */
-export interface OAuthSignInPorts extends ProviderLinkPorts {
-  readonly providers: Partial<Readonly<Record<OAuthProviderName, OAuthProviderPort>>>;
-  readonly state: OAuthStateStorePort;
-  readonly identity: Pick<
-    AccountIdentityPort,
-    'inTransaction' | 'findByEmail' | 'findByUserId' | 'markEmailVerified' | 'setProviderLinkUnproven'
-  >;
-  readonly external: ExternalIdentityPort;
-  readonly claims: EmailClaimPort;
-  readonly tokens: Pick<AccountTokenService, 'issue' | 'consumeBound' | 'peekBound' | 'voidOpen'>;
-  readonly terminator: Pick<SessionTerminatorPort, 'endOthers' | 'flushCache'>;
-  readonly hasher: SecretHasherPort;
-  readonly clock: ClockPort;
-  readonly newPkce: () => PkcePair;
-  /** The absolute address of the API; the provider sends the browser back under it. */
-  readonly apiBaseUrl: string;
-}
+export type { OAuthSignInPorts, PkcePair } from './oauth-sign-in.ports';
 
 /** A flow just started: where to send the browser, and the value for its binding cookie. */
 export interface OAuthStart {
@@ -114,20 +87,29 @@ export class OAuthSignInService {
    * @throws OAuthLinkRequiresVerificationError or OAuthEmailUnconfirmedError when the email belongs to an account it
    * may not be linked to.
    */
-  async complete(
+  complete(
     ctx: OperationContext,
     provider: OAuthProviderName,
     params: OAuthCallbackParams,
     binding: string | undefined,
   ): Promise<OAuthCompletion> {
-    const flow = this.verifiedFlow(provider, params.state, binding);
-    if (params.code === undefined) {
-      throw new OAuthFailedError();
-    }
-    const raw = await this.provider(provider).exchange(params.code, flow.codeVerifier, this.callback(provider));
+    return countedCallback(this.ports.signals, provider, async (atProvider) => {
+      const flow = this.verifiedFlow(provider, params.state, binding);
+      const { code } = params;
+      if (code === undefined) {
+        throw new OAuthFailedError();
+      }
+      const raw = await atProvider(() =>
+        this.provider(provider).exchange(code, flow.codeVerifier, this.callback(provider)),
+      );
+      return this.finish(ctx, raw, flow.bindingHash);
+    });
+  }
+
+  private async finish(ctx: OperationContext, raw: OAuthIdentity, bindingHash: string): Promise<OAuthCompletion> {
     const identity = { ...raw, email: raw.email === null ? null : normalizeEmail(raw.email) };
     const { completion, ended } = await this.ports.identity.inTransaction(ctx, (transactional) =>
-      this.settle(transactional, identity, flow.bindingHash),
+      this.settle(transactional, identity, bindingHash),
     );
     // After the commit: evicting earlier would let a concurrent request re-cache a session from its visible row.
     await this.ports.terminator.flushCache(ended);
