@@ -711,3 +711,19 @@ groups:
         annotations:
           summary: 'Requests are allowed unchecked because the rate limiter cannot reach Valkey'
           description: 'Policies that fail open are not limiting. See docs/ops/runbook.md "Auth and access".'
+      - alert: SnowflakeLeaseLost
+        expr: sum by (job) (increase(tenancy_snowflake_lease_events_total{event="lost"}[10m])) > 0
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: 'A process lost its snowflake worker id lease'
+          description: 'Another process may hold the id: ids can collide or stop. See docs/ops/runbook.md "Platform alerts".'
+      - alert: HostInvalidationFailing
+        expr: sum(increase(tenancy_host_invalidation_failures_total[15m])) > 0
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Cached store hosts cannot be invalidated'
+          description: 'A renamed or archived store can be served stale until its cache life ends. See docs/ops/runbook.md "Platform alerts".'

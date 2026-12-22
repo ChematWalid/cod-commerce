@@ -7,7 +7,9 @@ import {
   LEGACY_HOST_INVALIDATE_CHANNEL,
 } from '../domain/constants';
 import type { HostCachePort } from '../domain/ports/host-cache.port';
+import type { TenancySignalsPort } from '../domain/ports/tenancy-signals.port';
 import { faultLine } from './error-class';
+import { OtelTenancySignals } from './tenancy.signals';
 
 const LOG_CONTEXT = 'HostInvalidationSubscriber';
 
@@ -30,6 +32,9 @@ export type SharedHostDelete = Pick<HostCachePort, 'delete'>;
  * deletes only the legacy key, so for its messages the subscriber also deletes the namespaced key in `shared`.
  */
 export class HostInvalidationSubscriber implements OnApplicationBootstrap, OnApplicationShutdown {
+  /** Not a constructor argument: the four of those are the wiring. A test replaces it. */
+  signals: Pick<TenancySignalsPort, 'invalidationFailed'> = new OtelTenancySignals();
+
   constructor(
     private readonly redis: Redis,
     private readonly local: HostCachePort,
@@ -60,6 +65,7 @@ export class HostInvalidationSubscriber implements OnApplicationBootstrap, OnApp
     try {
       await this.shared?.delete(hosts);
     } catch (error) {
+      this.signals.invalidationFailed();
       Logger.error(faultLine('tenancy.host_invalidation.delete_failed', error, { hosts }), LOG_CONTEXT);
     }
   }
@@ -75,6 +81,7 @@ export class HostInvalidationSubscriber implements OnApplicationBootstrap, OnApp
       if (onLegacyChannel) await this.deleteShared(hosts);
       await this.local.delete(hosts);
     } catch (error) {
+      this.signals.invalidationFailed();
       Logger.error(faultLine('tenancy.host_invalidation.message_ignored', error), LOG_CONTEXT);
     }
   }

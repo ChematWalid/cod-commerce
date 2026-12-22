@@ -4,6 +4,7 @@ import { ResolveHostService } from '../../application/resolve-host.service';
 import type { HostStoreLookupPort } from '../../domain/ports/host-store-lookup.port';
 import { LruHostCache } from '../../infrastructure/lru';
 import { HOST_CACHE_REDIS_OPTIONS, ValkeyHostCache } from '../../infrastructure/valkey-host-cache';
+import { RecordingTenancySignals } from './recording-signals';
 
 /** Nothing listens on this port, so connections are refused as in a Valkey outage. */
 const CLOSED_PORT_URL = 'redis://127.0.0.1:1';
@@ -36,6 +37,7 @@ describe('host resolution during a Valkey outage', () => {
       local: new LruHostCache(),
       shared: new ValkeyHostCache(redis),
       lookup,
+      signals: new RecordingTenancySignals(),
       platformDomain: 'localhost',
     });
 

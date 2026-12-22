@@ -74,8 +74,14 @@ export const HOST_CACHE_LOG_INTERVAL_MS = 30_000;
 /** The meter the platform's metrics live on; tenancy adds its refusal counter to it (ADR 0015). */
 export const TENANCY_METER_NAME = 'cod-platform';
 
-/** Counts storefront calls answered 404 for want of a signed, active store (P4 phase-end S4); no labels. */
+/** Counts storefront calls answered 404 for want of a signed, active store (P4 phase-end S4), by `reason`. */
 export const STORE_REFUSALS_METRIC = 'tenancy_store_refusals_total';
+
+export const HOST_RESOLUTIONS_METRIC = 'tenancy_host_resolutions_total';
+export const RESOLVE_HOST_DURATION_METRIC = 'tenancy_resolve_host_duration_seconds';
+export const RESOLVE_HOST_BUCKETS_SECONDS = [0.002, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1] as const;
+export const SNOWFLAKE_LEASE_EVENTS_METRIC = 'tenancy_snowflake_lease_events_total';
+export const HOST_INVALIDATION_FAILURES_METRIC = 'tenancy_host_invalidation_failures_total';
 
 /** How long a request waits for Valkey before reading the database instead; well under the storefront's timeout. */
 export const HOST_CACHE_COMMAND_TIMEOUT_MS = 200;

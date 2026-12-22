@@ -19,21 +19,21 @@ beforeAll(() => {
 });
 
 describe('the store refusal counter (S4)', () => {
-  it('counts each refused call once, with no label, and still answers 404 empty', () => {
+  it('counts each refused call once by its reason, and still answers 404 empty', () => {
     // Arrange
     const status = vi.fn(() => ({ end: vi.fn() }));
     const host = { switchToHttp: () => ({ getResponse: () => ({ status }) }) } as unknown as ArgumentsHost;
     const filter = new StorefrontStoreRefusedFilter();
 
     // Act
-    filter.catch(new StorefrontStoreRefusedError(), host);
+    filter.catch(new StorefrontStoreRefusedError('unsigned'), host);
     filter.catch(new StorefrontStoreRefusedError(), host);
 
     // Assert
     expect(status).toHaveBeenCalledWith(404);
     expect(counted).toEqual([
-      { name: 'tenancy_store_refusals_total', value: 1, labels: undefined },
-      { name: 'tenancy_store_refusals_total', value: 1, labels: undefined },
+      { name: 'tenancy_store_refusals_total', value: 1, labels: { reason: 'unsigned' } },
+      { name: 'tenancy_store_refusals_total', value: 1, labels: { reason: 'unknown' } },
     ]);
   });
 });

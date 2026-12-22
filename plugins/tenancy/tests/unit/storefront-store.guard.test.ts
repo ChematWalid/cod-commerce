@@ -22,9 +22,15 @@ const STORE_A: StorefrontStoreContext = {
 class FakeContexts implements StorefrontContextsPort<RequestContext> {
   readonly asked: string[] = [];
 
-  forStore(rawStoreId: string): Promise<StorefrontContext<RequestContext> | undefined> {
+  forStore(
+    rawStoreId: string,
+    onRefused?: (reason: 'unknown' | 'inactive') => void,
+  ): Promise<StorefrontContext<RequestContext> | undefined> {
     this.asked.push(rawStoreId);
-    if (rawStoreId !== STORE_A.storeId) return Promise.resolve(undefined);
+    if (rawStoreId !== STORE_A.storeId) {
+      onRefused?.('inactive');
+      return Promise.resolve(undefined);
+    }
     const ctx = { channelId: STORE_A.channelId } as unknown as RequestContext;
     return Promise.resolve({ ctx, store: STORE_A });
   }
@@ -113,6 +119,19 @@ describe('StorefrontStoreGuard', () => {
       activeStoreId: STORE_A.storeId,
     });
     expect(storefrontStoreOf(ctx)).toEqual(STORE_A);
+  });
+});
+
+describe('StorefrontStoreGuard refusal reason (#550)', () => {
+  it.each([
+    [{ headers: {} }, 'unsigned'],
+    [{ internalAuth: { kid: 'k1', storeId: '7340032000000002' } }, 'inactive'],
+  ])('names why it refused %o', async (req, reason) => {
+    // Arrange
+    const { guard } = setUp();
+
+    // Act and Assert
+    await expect(guard.canActivate(httpExecution(req))).rejects.toMatchObject({ reason });
   });
 });
 

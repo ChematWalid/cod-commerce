@@ -39,11 +39,13 @@ export class StorefrontStoreGuard implements CanActivate {
   constructor(@Inject(STOREFRONT_CONTEXTS) private readonly storefronts: StorefrontContextsPort<RequestContext>) {}
 
   async canActivate(execution: ExecutionContext): Promise<boolean> {
-    if (execution.getType() !== 'http') throw new StorefrontStoreRefusedError();
+    if (execution.getType() !== 'http') throw new StorefrontStoreRefusedError('unsigned');
     const req = execution.switchToHttp().getRequest<object>();
     const storeId = signedStoreIdOf(req);
-    const found = storeId === undefined ? undefined : await this.storefronts.forStore(storeId);
-    if (found === undefined) throw new StorefrontStoreRefusedError();
+    if (storeId === undefined) throw new StorefrontStoreRefusedError('unsigned');
+    let reason: 'unknown' | 'inactive' = 'unknown';
+    const found = await this.storefronts.forStore(storeId, (why) => (reason = why));
+    if (found === undefined) throw new StorefrontStoreRefusedError(reason);
     contexts.set(req, anchoredStorefrontContext(found));
     return true;
   }

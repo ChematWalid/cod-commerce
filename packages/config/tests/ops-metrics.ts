@@ -150,6 +150,10 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'platform-jobs', name: 'job_reconciler_exhausted_total', unit: '', kind: 'counter' },
   { source: 'rate-limit', name: 'rate_limit_decisions_total', unit: '', kind: 'counter' },
   { source: 'tenancy', name: 'tenancy_store_refusals_total', unit: '', kind: 'counter' },
+  { source: 'tenancy', name: 'tenancy_host_resolutions_total', unit: '', kind: 'counter' },
+  { source: 'tenancy', name: 'tenancy_resolve_host_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'tenancy', name: 'tenancy_snowflake_lease_events_total', unit: '', kind: 'counter' },
+  { source: 'tenancy', name: 'tenancy_host_invalidation_failures_total', unit: '', kind: 'counter' },
   // The carriers signals on the platform meter (plugins/carriers/domain/constants.ts `CARRIERS_METRICS`, P5.S1).
   { source: 'carriers', name: 'dispatch_attempts_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_preflight_failures_total', unit: '', kind: 'counter' },

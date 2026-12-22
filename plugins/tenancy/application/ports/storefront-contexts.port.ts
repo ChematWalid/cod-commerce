@@ -11,5 +11,8 @@ export interface StorefrontContext<TContext> {
  * client input. Fails closed: `undefined` for a malformed or unknown id, an archived store or a suspended business.
  */
 export interface StorefrontContextsPort<TContext> {
-  forStore(rawStoreId: string): Promise<StorefrontContext<TContext> | undefined>;
+  forStore(
+    rawStoreId: string,
+    onRefused?: (reason: 'unknown' | 'inactive') => void,
+  ): Promise<StorefrontContext<TContext> | undefined>;
 }

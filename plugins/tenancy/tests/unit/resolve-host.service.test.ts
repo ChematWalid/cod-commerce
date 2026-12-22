@@ -1,6 +1,7 @@
 import type { Snowflake } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ResolveHostService } from '../../application/resolve-host.service';
+import { RecordingTenancySignals } from './recording-signals';
 import type { HostCachePort } from '../../domain/ports/host-cache.port';
 import type { HostStoreLookupPort, HostStoreRow } from '../../domain/ports/host-store-lookup.port';
 import type { StoreResolution } from '../../domain/store-resolution';
@@ -80,12 +81,19 @@ class FakeLookup implements HostStoreLookupPort {
   }
 }
 
-function setup(): { service: ResolveHostService; local: FakeCache; shared: FakeCache; lookup: FakeLookup } {
+function setup(): {
+  service: ResolveHostService;
+  local: FakeCache;
+  shared: FakeCache;
+  lookup: FakeLookup;
+  signals: RecordingTenancySignals;
+} {
   const local = new FakeCache();
   const shared = new FakeCache();
   const lookup = new FakeLookup();
-  const service = new ResolveHostService({ local, shared, lookup, platformDomain: 'localhost' });
-  return { service, local, shared, lookup };
+  const signals = new RecordingTenancySignals();
+  const service = new ResolveHostService({ local, shared, lookup, signals, platformDomain: 'localhost' });
+  return { service, local, shared, lookup, signals };
 }
 
 describe('ResolveHostService', () => {
@@ -260,5 +268,19 @@ describe('ResolveHostService', () => {
 
     // Act and Assert
     await expect(service.findById('100')).resolves.toEqual(resolution);
+  });
+});
+
+describe('ResolveHostService signals (#550)', () => {
+  it('counts an unresolved host as a miss, and times only the database lookup', async () => {
+    // Arrange
+    const { service, signals } = setup();
+
+    // Act
+    await service.resolve('nobody.localhost');
+    await service.resolve('not a host');
+
+    // Assert
+    expect(signals.seen).toEqual(['lookUp', 'resolved:miss', 'resolved:miss']);
   });
 });
