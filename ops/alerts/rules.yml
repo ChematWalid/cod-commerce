@@ -652,3 +652,15 @@ groups:
         annotations:
           summary: 'Product changes are slow to reach the storefront'
           description: 'More than 10 % of them take over a minute. See docs/ops/runbook.md "Platform alerts".'
+      - alert: StorefrontServerErrorRate
+        expr: |
+          sum(rate(storefront_request_duration_seconds_count{status="5xx"}[5m]))
+            / sum(rate(storefront_request_duration_seconds_count[5m])) > 0.02
+          and sum(rate(storefront_request_duration_seconds_count[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: page
+          page_hours: daytime
+        annotations:
+          summary: 'More than 2 % of storefront pages fail'
+          description: 'Buyers see server errors. See docs/ops/runbook.md "Platform alerts".'
