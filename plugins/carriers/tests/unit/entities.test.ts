@@ -61,6 +61,7 @@ describe('carriers entities', () => {
         unique: true,
         where: LIVE,
       },
+      { name: 'parcel_order', columns: ['businessId', 'codOrderId'], unique: false, where: undefined },
     ]);
   });
 });

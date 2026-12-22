@@ -17,6 +17,8 @@ const LIVE = oneOf('state', LIVE_PARCEL_STATES);
 @Index('parcel_live_order', ['businessId', 'codOrderId'], { unique: true, where: LIVE })
 // Live only: a private courier's number is the order number, so a failed parcel must not block the next (D5120).
 @Index('parcel_live_tracking', ['businessId', 'carrierAccountId', 'trackingNumber'], { unique: true, where: LIVE })
+// An order's parcels whatever their state: a dispatch reads the failed ones too, for an unanswered call (B1).
+@Index('parcel_order', ['businessId', 'codOrderId'])
 // The reconciler's scan for parcels whose job was lost.
 @Index('parcel_dispatching', ['state', 'stateAt'], { where: `"state" = 'dispatching'` })
 export class ParcelEntity extends TenantEntity {

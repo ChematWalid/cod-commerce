@@ -19,6 +19,7 @@ export class Carriers1797899876257 implements MigrationInterface {
         await queryRunner.query(`CREATE TABLE "parcel" ("businessId" bigint NOT NULL, "storeId" bigint, "id" bigint NOT NULL, "codOrderId" bigint NOT NULL, "orderId" bigint NOT NULL, "carrierAccountId" bigint NOT NULL, "batchId" bigint NOT NULL, "reference" text NOT NULL, "state" text NOT NULL, "reason" text, "reasonDetail" text, "trackingNumber" text, "carrierParcelId" text, "trackingStatus" text, "fulfilmentId" bigint, "openingAllowed" boolean NOT NULL, "inputHash" text, "attempts" integer NOT NULL DEFAULT '0', "callStartedAt" TIMESTAMP WITH TIME ZONE, "claimedUntil" TIMESTAMP WITH TIME ZONE, "nextAttemptAt" TIMESTAMP WITH TIME ZONE, "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL, "stateAt" TIMESTAMP WITH TIME ZONE NOT NULL, "dispatchedAt" TIMESTAMP WITH TIME ZONE, CONSTRAINT "CHK_parcel_state" CHECK ("state" IN ('dispatching', 'dispatched', 'failed')), CONSTRAINT "CHK_parcel_store" CHECK ("storeId" IS NOT NULL), CONSTRAINT "PK_c01e9fed31b7433a00942d506b1" PRIMARY KEY ("id"))`, undefined);
         await queryRunner.query(`CREATE INDEX "IDX_4bdb0d21036477ed2175ea0588" ON "parcel" ("businessId") `, undefined);
         await queryRunner.query(`CREATE INDEX "parcel_dispatching" ON "parcel" ("state", "stateAt") WHERE "state" = 'dispatching'`, undefined);
+        await queryRunner.query(`CREATE INDEX "parcel_order" ON "parcel" ("businessId", "codOrderId") `, undefined);
         await queryRunner.query(`CREATE UNIQUE INDEX "parcel_live_tracking" ON "parcel" ("businessId", "carrierAccountId", "trackingNumber") WHERE "state" IN ('dispatching', 'dispatched')`, undefined);
         await queryRunner.query(`CREATE UNIQUE INDEX "parcel_live_order" ON "parcel" ("businessId", "codOrderId") WHERE "state" IN ('dispatching', 'dispatched')`, undefined);
         await queryRunner.query(`UPDATE "store" SET "defaultCarrierId" = NULL WHERE "defaultCarrierId" IS NOT NULL`, undefined);
@@ -31,6 +32,7 @@ export class Carriers1797899876257 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE "cod_order" DROP COLUMN "trackingNumber"`, undefined);
         await queryRunner.query(`DROP INDEX "public"."parcel_live_order"`, undefined);
         await queryRunner.query(`DROP INDEX "public"."parcel_live_tracking"`, undefined);
+        await queryRunner.query(`DROP INDEX "public"."parcel_order"`, undefined);
         await queryRunner.query(`DROP INDEX "public"."parcel_dispatching"`, undefined);
         await queryRunner.query(`DROP INDEX "public"."IDX_4bdb0d21036477ed2175ea0588"`, undefined);
         await queryRunner.query(`DROP TABLE "parcel"`, undefined);
