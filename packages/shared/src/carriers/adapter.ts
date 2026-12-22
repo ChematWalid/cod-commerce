@@ -68,7 +68,10 @@ export type ParcelOutcome =
 /** One change of a parcel as a carrier reports it, by webhook or poll alike. */
 export interface ParcelStatusEvent {
   readonly trackingNumber: string;
-  /** Null for a carrier status we do not map; `rawStatus` still says what it was. */
+  /**
+   * Null for a carrier status we do not map; `rawStatus` still says what it was. A carrier's own "cancelled" is null
+   * too, never `returned`: no goods came back.
+   */
   readonly status: TrackingStatus | null;
   readonly rawStatus: string;
   /** ISO 8601 with offset. */
@@ -155,7 +158,10 @@ export interface CarrierAdapter {
   /** Cancels a parcel; false when the carrier refuses. Idempotent: a parcel already gone is a success. */
   cancel?(account: CarrierAccountView, parcel: ParcelRef, signal: AbortSignal): Promise<boolean>;
 
-  /** Validates waiting parcels and answers the tracking numbers the carrier validated. */
+  /**
+   * Validates waiting parcels and answers the tracking numbers that are validated now, those that already were
+   * included, so a retry never reads as a refusal.
+   */
   validate?(
     account: CarrierAccountView,
     parcels: readonly ParcelRef[],
