@@ -1173,3 +1173,63 @@ tests:
             exp_annotations:
               summary: "More than 20 % of an outbox consumer's attempts have failed for 10 minutes"
               description: 'A consumer is failing, before or after its attempts run out. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: CheckoutClientFailures fires and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'storefront_client_issues_total{event="order_failed"}'
+        values: '0+2x60'
+      - series: 'storefront_client_issues_total{event="send_failed"}'
+        values: '0+9x60'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: CheckoutClientFailures
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: CheckoutClientFailures
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              event: order_failed
+            exp_annotations:
+              summary: 'Buyers’ browsers report failed checkout steps'
+              description: 'More than 10 failures of one step in 15 minutes. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: StorefrontRevalidateFailing fires and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'jobs_runs_total{queue="storefront-revalidate", result="exhausted"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: StorefrontRevalidateFailing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: StorefrontRevalidateFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              queue: storefront-revalidate
+            exp_annotations:
+              summary: 'A storefront refresh job gave up'
+              description: 'Pages or prices can stay stale until their cache life ends. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: ProjectionLagHigh fires and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'outbox_delivery_lag_seconds_bucket{consumer="storefront-projection", le="60"}'
+        values: '0+4x40'
+      - series: 'outbox_delivery_lag_seconds_count{consumer="storefront-projection"}'
+        values: '0+5x40'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: ProjectionLagHigh
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: ProjectionLagHigh
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: 'Product changes are slow to reach the storefront'
+              description: 'More than 10 % of them take over a minute. See docs/ops/runbook.md "Platform alerts".'

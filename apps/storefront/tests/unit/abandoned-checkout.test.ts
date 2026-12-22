@@ -120,12 +120,14 @@ describe('the abandoned relay post', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const fetchImpl = vi
       .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 502 }))
       .mockResolvedValueOnce(new Response(null, { status: 429 }))
       .mockRejectedValueOnce(new TypeError('offline'));
     const post = relayAbandonedPost(fetchImpl);
     const body = abandonedSendOf(VALID, LINES, DEVICE_ID)?.body as AbandonedCheckoutBodyInput;
 
     // Act
+    await post(body);
     await post(body);
     await post(body);
 

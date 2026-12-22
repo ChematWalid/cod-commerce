@@ -60,6 +60,8 @@ describe('RATE_LIMIT_POLICIES', () => {
       'storefront-visitor-signer': [30_000, 60],
       'storefront-visitor-store-all': [30_000, 60],
       'storefront-visitor-platform': [30_000, 60],
+      'storefront-client-event-ip': [5, 900],
+      'storefront-client-event-signer': [600, 60],
     });
   });
 

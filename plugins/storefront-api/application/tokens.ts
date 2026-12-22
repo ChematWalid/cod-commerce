@@ -6,3 +6,5 @@ export const REVALIDATION_QUEUE_PORT: unique symbol = Symbol('RevalidationQueueP
 
 /** Injection token of the `ProjectionRebuilder` the rebuild job runs a store rebuild with. */
 export const PROJECTION_REBUILDER: unique symbol = Symbol('ProjectionRebuilder');
+
+export const STOREFRONT_SIGNALS = Symbol('STOREFRONT_SIGNALS');

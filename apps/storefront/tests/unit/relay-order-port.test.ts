@@ -81,7 +81,6 @@ describe('relay order port', () => {
     ['a 502', new Response(null, { status: 502 })],
     ['an accepted body off contract', Response.json({ id: 'x' }, { status: 201 })],
     ['a 409 without a quote', Response.json({ code: 'QUOTE_MISMATCH' }, { status: 409 })],
-    ['an order refusal', Response.json({ code: 'order.refused' }, { status: 403 })],
     ['a 202 off contract', Response.json({ status: 'queued' }, { status: 202 })],
   ])('reads %s as a failure and logs it', async (_name, response) => {
     // Arrange
@@ -90,6 +89,16 @@ describe('relay order port', () => {
     // Act + Assert
     expect(await port.post(DRAFT)).toEqual({ kind: 'failed' });
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('storefront.checkout.order_failed'));
+    warn.mockRestore();
+  });
+
+  it('reads the gate refusal as a failure under its own name, so it is not counted as a fault (#554)', async () => {
+    // Arrange
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { port } = portAnswering(Response.json({ code: 'order.refused' }, { status: 403 }));
+    // Act + Assert
+    expect(await port.post(DRAFT)).toEqual({ kind: 'failed' });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('storefront.checkout.order_gated'));
     warn.mockRestore();
   });
 });

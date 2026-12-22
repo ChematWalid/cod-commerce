@@ -621,3 +621,34 @@ groups:
         annotations:
           summary: "More than 20 % of an outbox consumer's attempts have failed for 10 minutes"
           description: 'A consumer is failing, before or after its attempts run out. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: cod-storefront
+    rules:
+      - alert: CheckoutClientFailures
+        expr: |
+          sum by (event) (increase(storefront_client_issues_total{event!="send_failed"}[15m])) > 10
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Buyers’ browsers report failed checkout steps'
+          description: 'More than 10 failures of one step in 15 minutes. See docs/ops/runbook.md "Platform alerts".'
+      - alert: StorefrontRevalidateFailing
+        expr: |
+          sum by (queue) (increase(jobs_runs_total{queue=~"storefront-revalidate|storefront-projection", result="exhausted"}[1h])) > 0
+        for: 0m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'A storefront refresh job gave up'
+          description: 'Pages or prices can stay stale until their cache life ends. See docs/ops/runbook.md "Platform alerts".'
+      - alert: ProjectionLagHigh
+        expr: |
+          1 - sum(rate(outbox_delivery_lag_seconds_bucket{consumer="storefront-projection", le=~"60(\\.0)?"}[10m]))
+            / sum(rate(outbox_delivery_lag_seconds_count{consumer="storefront-projection"}[10m])) > 0.1
+        for: 10m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Product changes are slow to reach the storefront'
+          description: 'More than 10 % of them take over a minute. See docs/ops/runbook.md "Platform alerts".'
