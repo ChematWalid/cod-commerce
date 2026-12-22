@@ -163,6 +163,12 @@ export const CARRIERS_TABLE_COUNTS = {
   parcel_action: BY_BUSINESS('parcel_action'),
 } as const;
 
+/** The tracking tables (P5.S2): a parcel's history and the event keys already heard. */
+export const TRACKING_TABLE_COUNTS = {
+  parcel_event: BY_BUSINESS('parcel_event'),
+  parcel_event_key: BY_BUSINESS('parcel_event_key'),
+} as const;
+
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
 const P2_TABLE_COUNTS = {
   ...TENANT_TABLE_COUNTS,
@@ -186,7 +192,13 @@ const P4_TABLE_COUNTS = {
 };
 
 /** Every counted table: the P2 world's, the P3 world's, the P4 tables and the carriers'. */
-const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS, ...P4_TABLE_COUNTS, ...CARRIERS_TABLE_COUNTS };
+const ALL_TABLE_COUNTS = {
+  ...P2_TABLE_COUNTS,
+  ...P3_TABLE_COUNTS,
+  ...P4_TABLE_COUNTS,
+  ...CARRIERS_TABLE_COUNTS,
+  ...TRACKING_TABLE_COUNTS,
+};
 
 export type TenantTable = keyof typeof ALL_TABLE_COUNTS;
 
@@ -259,3 +271,9 @@ export async function tenantRowCounts(
   );
   return Object.fromEntries(entries);
 }
+
+/** The tracking tables (P5.S2): none is in an earlier phase's. */
+export const TRACKING_TABLES = Object.keys(TRACKING_TABLE_COUNTS) as TenantTable[];
+
+/** The P5 tables: carriers' and tracking's. */
+export const P5_TENANT_TABLES: readonly TenantTable[] = [...CARRIERS_TABLES, ...TRACKING_TABLES];
