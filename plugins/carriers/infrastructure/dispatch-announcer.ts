@@ -1,4 +1,4 @@
-import { CodOrderCarrierWriter } from '@cod/plugin-order-intake';
+import { CodOrderAssignmentReader, CodOrderCarrierWriter } from '@cod/plugin-order-intake';
 import { OutboxService } from '@cod/plugin-platform-outbox';
 import { type OrderDispatchedPayload, orderDispatchedPayloadSchema, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -10,6 +10,7 @@ import { CarrierAccountRepository } from './carrier-account.repository';
 export class OutboxDispatchAnnouncer implements DispatchAnnouncer {
   constructor(
     private readonly orders: CodOrderCarrierWriter,
+    private readonly statuses: CodOrderAssignmentReader,
     private readonly accounts: CarrierAccountRepository,
     @Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>,
   ) {}
@@ -19,6 +20,9 @@ export class OutboxDispatchAnnouncer implements DispatchAnnouncer {
     const account = await this.accounts.named(scope, carrierAccountId);
     if (account === null) throw new Error(`Parcel ${parcelId} names an account the business does not have`);
     await this.orders.markDispatched(scope, parcel);
+    // Cancelled by hand while the carrier took it: the copies say where the parcel is, but nobody is told it is coming.
+    const order = await this.statuses.factsOf(scope, codOrderId, { lock: false });
+    if (order?.status === 'Cancelled') return;
     const payload: OrderDispatchedPayload = orderDispatchedPayloadSchema.parse({
       codOrderId,
       orderId,

@@ -88,7 +88,8 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     await this.lockOrder(target);
     const { id, state } = await this.fulfilmentOf(target, order.fulfilmentId);
     await setTrackingCode(this.connection, onStore, id, order.trackingNumber);
-    if (state === 'Shipped') return;
+    // Moved by hand already: the number is all that is left to add.
+    if (state !== 'Pending') return;
     const result = await withOrderOpsAction({ orderId, actorKind: 'system' }, () =>
       this.orders.transitionFulfillmentToState(onStore, id, 'Shipped'),
     );
@@ -133,8 +134,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
   private async releaseFor(target: DispatchTarget, fulfilmentId: string): Promise<void> {
     const { onStore, orderId } = target;
     const { id, state } = await this.fulfilmentOf(target, fulfilmentId);
-    if (state === 'Cancelled') return;
-    if (state !== 'Pending') throw new Error(`The fulfilment of order ${orderId} is ${state}, not open`);
+    if (state !== 'Pending') return;
     await this.saleable.lockStockOf(onStore, await this.orderOf(target));
     const result = await this.orders.transitionFulfillmentToState(onStore, id, 'Cancelled');
     if (isGraphQlErrorResult(result)) throw refusedBy('release', orderId, result);

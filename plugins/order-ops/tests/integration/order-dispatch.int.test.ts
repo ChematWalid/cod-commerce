@@ -109,7 +109,7 @@ describe('ORDER_DISPATCH: an order through its fulfilment (P5.S1, D5111)', () =>
     expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Confirmed' });
   });
 
-  it('refuses a release once shipped', async () => {
+  it('leaves a fulfilment alone that is released once shipped', async () => {
     // Arrange
     const order = await dispatch.confirmed(store());
     const fulfilmentId = await dispatch.opened(a(), order);
@@ -117,10 +117,10 @@ describe('ORDER_DISPATCH: an order through its fulfilment (P5.S1, D5111)', () =>
     const sold = await stock();
 
     // Act
-    const release = dispatch.release(a(), { ...order, fulfilmentId });
+    await dispatch.release(a(), { ...order, fulfilmentId });
 
     // Assert
-    await expect(release).rejects.toThrow('is Shipped, not open');
+    expect(await dispatch.fulfilmentsOf(order.orderId)).toMatchObject([{ state: 'Shipped' }]);
     expect(await stock()).toEqual(sold);
   });
 

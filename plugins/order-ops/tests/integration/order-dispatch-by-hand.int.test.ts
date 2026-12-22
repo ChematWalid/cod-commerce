@@ -85,4 +85,34 @@ describe('ORDER_DISPATCH beside a fulfilment made by hand', () => {
     expect(await dispatch.fulfilmentsOf(order.orderId)).toMatchObject([{ state: 'Shipped', trackingCode: 'TRK-1' }]);
     expect(await kit.eventsOf(order.codOrderId)).toEqual(events);
   });
+
+  /** An order whose open fulfilment an admin moved through `states`; a cancelled one's order is cancelled after it. */
+  const movedByHand = async (...states: ('Shipped' | 'Delivered' | 'Cancelled')[]) => {
+    const order = await dispatch.confirmed(store());
+    const fulfilmentId = await dispatch.opened(a(), order);
+    const ctx = await storeContext(suite.app, store(), 'admin');
+    const orders = suite.app.get(OrderService);
+    for (const state of states) await orders.transitionFulfillmentToState(ctx, fulfilmentId, state);
+    if (states.includes('Cancelled')) await orders.cancelOrder(ctx, { orderId: order.orderId });
+    const before = { events: await kit.eventsOf(order.codOrderId), stock: await kit.stockOf(kit.variantOf(store())) };
+    return { opened: { ...order, fulfilmentId }, before };
+  };
+
+  it.each([
+    ['Delivered', ['Shipped', 'Delivered']],
+    ['Cancelled', ['Cancelled']],
+  ] as const)('gives a %s fulfilment its tracking number, and neither ships nor releases it', async (state, states) => {
+    // Arrange
+    const { opened, before } = await movedByHand(...states);
+
+    // Act
+    await dispatch.ship(a(), opened);
+    await dispatch.release(a(), opened);
+
+    // Assert
+    expect(await dispatch.fulfilmentsOf(opened.orderId)).toMatchObject([{ state, trackingCode: 'TRK-1' }]);
+    expect(await kit.rowOf(opened.codOrderId)).toMatchObject({ status: state });
+    expect(await kit.eventsOf(opened.codOrderId)).toEqual(before.events);
+    expect(await kit.stockOf(kit.variantOf(store()))).toEqual(before.stock);
+  });
 });

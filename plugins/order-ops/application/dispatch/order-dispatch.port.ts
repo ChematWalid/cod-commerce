@@ -34,12 +34,12 @@ export interface OrderDispatchPort {
    * one made by hand for some of them refuses `partlyFulfilled`, since shipping it would send half the order.
    */
   open(scope: TenantScope, order: DispatchOrder): Promise<DispatchOpening>;
-  /** Ships the open fulfilment under `trackingNumber`, which moves the order to Shipped; one shipped by hand only gets the number. */
-  ship(scope: TenantScope, order: OpenedOrder & { readonly trackingNumber: string }): Promise<void>;
   /**
-   * Cancels a fulfilment not yet shipped, so the order holds its units again; one already cancelled is left alone.
-   * @throws Error for a shipped fulfilment: its order has left Confirmed.
+   * Ships the open fulfilment under `trackingNumber`, which moves the order to Shipped; one an admin shipped, delivered
+   * or cancelled by hand only gets the number.
    */
+  ship(scope: TenantScope, order: OpenedOrder & { readonly trackingNumber: string }): Promise<void>;
+  /** Cancels the open fulfilment, so the order holds its units again; one that is no longer open is left alone. */
   release(scope: TenantScope, order: OpenedOrder): Promise<void>;
 }
 

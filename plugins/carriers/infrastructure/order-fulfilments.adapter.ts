@@ -20,7 +20,7 @@ export class OrderOpsFulfilments implements OrderFulfilments {
     this.ship = (scope, order) => port.ship(scope, order);
   }
 
-  /** `ORDER_DISPATCH.release` throws on a fulfilment someone shipped by hand, whose order has left Confirmed. */
+  /** Not for an order cancelled on Vendure's own screens: that gave its units back, and this would do it twice. */
   async release(scope: TenantScope, order: OpenedOrder): Promise<void> {
     const facts = await this.orders.factsOf(scope, order.codOrderId, { lock: false });
     if (facts?.status === 'Confirmed') await this.port.release(scope, order);

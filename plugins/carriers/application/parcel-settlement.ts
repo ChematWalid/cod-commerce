@@ -58,9 +58,11 @@ export class ParcelSettlement {
       const now = this.ports.now();
       if (parcel.claimedUntil !== null && parcel.claimedUntil > now) return null;
       const opening = await this.ports.fulfilments.open(tx, parcel);
-      // One the carrier accepted is recorded whatever became of the order: `ship` says if it cannot be.
+      // One the carrier accepted is recorded whatever became of the order.
       if (opening.kind === 'refused' && parcel.trackingNumber === null) {
-        const reason = reasonOf({ reason: opening.reason, callStartedAt: parcel.callStartedAt });
+        const { codOrderId, storeId, fulfilmentId, callStartedAt } = parcel;
+        const reason = reasonOf({ reason: opening.reason, callStartedAt });
+        if (fulfilmentId !== null) await this.ports.fulfilments.release(tx, { codOrderId, storeId, fulfilmentId });
         await this.ports.parcels.update(tx, parcelId, { ...ended, state: 'failed', stateAt: now, reason });
         return { kind: 'refused', parcel, reason };
       }
@@ -72,14 +74,21 @@ export class ParcelSettlement {
     });
   }
 
-  /** Ships the order of a parcel the carrier accepted, and tells the platform once; null when that is done already. */
+  /**
+   * Ships the order of a parcel the carrier accepted, and tells the platform once; null when that is done already. It is
+   * at the carrier whatever an admin did to the order meanwhile, so it always ends `dispatched`; only a fulfilment
+   * cancelled alone is opened again, so the order still ships.
+   */
   async ship(scope: TenantScope, parcelId: string): Promise<ParcelRecord | null> {
     return this.withParcel(scope, parcelId, async (tx, parcel) => {
-      const { id, codOrderId, storeId, orderId, carrierAccountId, fulfilmentId, trackingNumber } = parcel;
-      if (trackingNumber === null || fulfilmentId === null) return null;
+      const { id, codOrderId, storeId, orderId, carrierAccountId, trackingNumber } = parcel;
+      if (trackingNumber === null) return null;
+      const opening = await this.ports.fulfilments.open(tx, parcel);
+      const fulfilmentId = opening.kind === 'opened' ? opening.fulfilmentId : parcel.fulfilmentId;
+      if (fulfilmentId === null) return null;
       const dispatchedAt = this.ports.now();
       const trackingStatus = parcel.trackingStatus ?? 'to-desk';
-      const sent = { state: 'dispatched', stateAt: dispatchedAt, dispatchedAt, trackingStatus } as const;
+      const sent = { state: 'dispatched', stateAt: dispatchedAt, dispatchedAt, trackingStatus, fulfilmentId } as const;
       await this.ports.parcels.update(tx, id, { ...ended, ...sent });
       const order = { codOrderId, storeId };
       await this.ports.fulfilments.ship(tx, { ...order, fulfilmentId, trackingNumber });
