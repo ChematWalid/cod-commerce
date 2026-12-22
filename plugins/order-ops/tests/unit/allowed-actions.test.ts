@@ -11,7 +11,13 @@ const ALL_PERMISSIONS: readonly PermissionKey[] = [
   'orders.create',
   'orders.discount',
 ];
-const FLAGS: ActionFlags = { hasDevice: true, isSpam: false, editReach: 'all', paymentEditable: true };
+const FLAGS: ActionFlags = {
+  hasDevice: true,
+  isSpam: false,
+  mergedAway: false,
+  editReach: 'all',
+  paymentEditable: true,
+};
 
 const allowed = (status: CodOrderState, permissions = ALL_PERMISSIONS, flags = FLAGS): OrderDetailAction[] =>
   allowedActionsOf(status, new Set(permissions), flags);
@@ -138,6 +144,15 @@ describe('allowedActionsOf, per fact', () => {
   it('lists mark-spam only for a pending order not yet flagged', () => {
     expect(allowed('Pending', ALL_PERMISSIONS, { ...FLAGS, isSpam: true })).not.toContain('mark_spam');
     expect(allowed('Scheduled')).not.toContain('mark_spam');
+  });
+
+  it('leaves restore out for an order merged into another, which the server never restores (#580)', () => {
+    // Act
+    const actions = allowed('Cancelled', ALL_PERMISSIONS, { ...FLAGS, mergedAway: true });
+
+    // Assert
+    expect(actions).not.toContain('restore');
+    expect(actions).toContain('duplicate');
   });
 
   it('lists edit for a dispatched order (contact only) but discount only while fully editable', () => {

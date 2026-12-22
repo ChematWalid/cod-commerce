@@ -28,7 +28,7 @@ import type {
   OrderSourceReader,
   VariantNames,
 } from '../../domain/ports/order-detail.port';
-import type { OrderEventStore } from '../../domain/ports/order-event-store.port';
+import type { MergedOrderLookup, OrderEventStore } from '../../domain/ports/order-event-store.port';
 import { type ActionCaller, callerOrderOf } from '../action-caller';
 import type { OrderEditor, OrderEditProjection } from '../edit/ports';
 
@@ -48,7 +48,7 @@ export interface OrderDetailPorts {
   readonly ban: BanCapability;
   readonly communes: CommuneNames;
   readonly assignments: OrderAssignmentStates;
-  readonly events: Pick<OrderEventStore, 'listOf'>;
+  readonly events: Pick<OrderEventStore, 'listOf'> & MergedOrderLookup;
 }
 
 /** The permissions the caller holds on one store (the handler decides them per store, D4117). */
@@ -78,7 +78,8 @@ export class OrderDetailService {
     const { values, missingFields } = await this.customFieldsOf(caller, order);
     const editReach = editReachOf(order.status, locked.hasLiveFulfilment);
     const { paymentEditable } = locked;
-    const flags = { hasDevice: order.deviceId !== null, isSpam: order.isSpam, editReach, paymentEditable };
+    const mergedAway = order.status === 'Cancelled' && (await this.ports.events.isMergedAway(scope, order.id));
+    const flags = { hasDevice: order.deviceId !== null, isSpam: order.isSpam, mergedAway, editReach, paymentEditable };
     const assignment = await this.assignmentOf(caller, order);
     return {
       id: order.id,
