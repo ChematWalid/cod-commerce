@@ -41,27 +41,27 @@ function logVerdict(status: number, { outcome, reason }: SiteverifyVerdict): voi
 
 /** Server-side check of a Turnstile response. An outage lets sign-ups through and logs an error (D35). */
 export class TurnstileBotChallenge implements BotChallengePort {
-  /** @param siteverifyUrl where tokens are checked; the provider's own endpoint unless a deployment overrides it */
   private checks: Counter | undefined;
 
+  /** @param siteverifyUrl where tokens are checked; the provider's own endpoint unless a deployment overrides it */
   constructor(
     private readonly secretKey: string,
     private readonly siteverifyUrl?: string,
   ) {}
 
   async verify(token: string | undefined, expected: ChallengeExpectation): Promise<BotChallengeOutcome> {
-    const outcome = await this.check(token, expected);
-    this.count(outcome);
-    return outcome;
+    return this.check(token, expected);
   }
 
   private async check(token: string | undefined, expected: ChallengeExpectation): Promise<BotChallengeOutcome> {
     if (token === undefined || token === '') {
+      this.count('failed');
       return 'failed';
     }
     try {
       return await this.askProvider(token, expected);
     } catch (error) {
+      this.count('unavailable');
       Logger.error(`Turnstile unreachable: ${(error as Error).name}`, LOG_CONTEXT);
       return 'unavailable';
     }
@@ -84,6 +84,8 @@ export class TurnstileBotChallenge implements BotChallengePort {
     });
     const verdict = diagnoseSiteverify(response.status, await readAnswer(response), expected);
     logVerdict(response.status, verdict);
+    // Our secret refused looks like bot traffic by outcome: counted apart so it can alert.
+    this.count(verdict.reason === SITEVERIFY_REASONS.secretRejected ? 'secret_rejected' : verdict.outcome);
     return verdict.outcome;
   }
 }

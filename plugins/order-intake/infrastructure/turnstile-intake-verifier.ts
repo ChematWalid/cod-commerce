@@ -65,9 +65,7 @@ export class TurnstileIntakeVerifier implements IntakeChallengePort {
   constructor(private readonly settings: IntakeChallengeSettings) {}
 
   async verify(token: string, storeId: string): Promise<ChallengeOutcome> {
-    const outcome = await this.check(token, storeId);
-    this.count(outcome);
-    return outcome;
+    return this.check(token, storeId);
   }
 
   private async check(token: string, storeId: string): Promise<ChallengeOutcome> {
@@ -79,6 +77,7 @@ export class TurnstileIntakeVerifier implements IntakeChallengePort {
     try {
       return await this.askProvider(token, storeId, deadline.signal);
     } catch (error: unknown) {
+      this.count('unavailable');
       Logger.error(`Turnstile unreachable: ${error instanceof Error ? error.name : typeof error}`, LOG_CONTEXT);
       return 'unavailable';
     } finally {
@@ -105,6 +104,8 @@ export class TurnstileIntakeVerifier implements IntakeChallengePort {
     const expected = { hostname, action: TURNSTILE_ACTIONS.codSubmit, cdata: storeId };
     const verdict = diagnoseSiteverify(response.status, await readAnswer(response), expected);
     logVerdict(response.status, verdict);
+    // Our secret refused looks like bot traffic by outcome: counted apart so it can alert.
+    this.count(verdict.reason === SITEVERIFY_REASONS.secretRejected ? 'secret_rejected' : verdict.outcome);
     return verdict.outcome;
   }
 }

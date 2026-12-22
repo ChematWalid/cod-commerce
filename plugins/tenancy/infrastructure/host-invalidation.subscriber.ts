@@ -57,6 +57,7 @@ export class HostInvalidationSubscriber implements OnApplicationBootstrap, OnApp
       // The legacy channel too, for processes of the previous release during the deploy (D309).
       await this.redis.subscribe(hostInvalidateChannel(this.namespace), LEGACY_HOST_INVALIDATE_CHANNEL);
     } catch (error) {
+      this.signals.invalidationFailed();
       Logger.error(faultLine('tenancy.host_invalidation.subscribe_failed', error), LOG_CONTEXT);
     }
   }

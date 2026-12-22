@@ -164,7 +164,9 @@ describe('AuthEmailJobs', () => {
 
     // Assert
     expect((outcome as Error).name).toBe('LookupError');
-    expect(errors).toEqual(['Password reset request failed: reason=LookupError']);
+    expect(errors).toEqual([
+      JSON.stringify({ event: 'auth.email.failed', kind: 'password-reset', reason: 'LookupError' }),
+    ]);
     expect(errors.join(' ')).not.toContain('example.test');
     expect(errors.join(' ')).not.toContain(SEALED);
   });

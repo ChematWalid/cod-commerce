@@ -677,7 +677,7 @@ groups:
           description: 'Credential stuffing or password spraying, or a client retrying. See docs/ops/runbook.md "Auth and access".'
       - alert: AuthEmailFailing
         expr: |
-          sum(increase(auth_email_deliveries_total{result="failed"}[15m])) > 5
+          sum(increase(auth_email_deliveries_total{result="failed"}[15m])) > 10
           and sum(increase(auth_email_deliveries_total{result="failed"}[15m]))
             / sum(increase(auth_email_deliveries_total[15m])) > 0.5
         for: 5m
@@ -696,12 +696,12 @@ groups:
           summary: 'A sign-in provider keeps failing the code exchange'
           description: 'An outage, or our client secret or redirect address is refused. See docs/ops/runbook.md "Auth and access".'
       - alert: TurnstileUnavailable
-        expr: sum by (surface) (increase(turnstile_verifications_total{result="unavailable"}[10m])) > 3
+        expr: sum by (surface) (increase(turnstile_verifications_total{result=~"unavailable|secret_rejected"}[10m])) > 3
         for: 5m
         labels:
           severity: notify
         annotations:
-          summary: 'Turnstile cannot be reached or does not answer'
+          summary: 'Turnstile cannot be reached or refuses our secret'
           description: 'Sign-ups pass unchecked and orders follow the outage rule. See docs/ops/runbook.md "Auth and access".'
       - alert: RateLimiterFailingOpen
         expr: sum(increase(rate_limit_failopen_total[5m])) > 0

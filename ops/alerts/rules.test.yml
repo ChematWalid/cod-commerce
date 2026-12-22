@@ -1349,7 +1349,7 @@ tests:
               severity: notify
               surface: intake
             exp_annotations:
-              summary: 'Turnstile cannot be reached or does not answer'
+              summary: 'Turnstile cannot be reached or refuses our secret'
               description: 'Sign-ups pass unchecked and orders follow the outage rule. See docs/ops/runbook.md "Auth and access".'
 
   - name: TurnstileUnavailable stays quiet below its threshold

@@ -96,8 +96,7 @@ export class AuthEmailJobs implements OnModuleInit {
     try {
       await this.resets.fulfil(RequestContext.empty() as unknown as OperationContext, sealed);
     } catch (error) {
-      this.signals.emailDelivery('password-reset', 'failed');
-      Logger.error(`Password reset request failed: reason=${(error as Error).name}`, LOG_CONTEXT);
+      this.failed('password-reset', { reason: (error as Error).name });
       throw error;
     }
   }

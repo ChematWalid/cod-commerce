@@ -1,6 +1,6 @@
 import { Logger } from '@vendure/core';
 import { OAUTH_HTTP_TIMEOUT_MS } from '../domain/constants';
-import { OAuthFailedError } from '../domain/errors';
+import { OAuthCodeRefusedError, OAuthFailedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'OAuthProvider';
 
@@ -27,12 +27,21 @@ function warnFailed(fields: Record<string, unknown>): void {
   Logger.warn(JSON.stringify({ event: 'auth.oauth.failed', ...fields }), LOG_CONTEXT);
 }
 
+async function errorCodeOf(response: Response): Promise<unknown> {
+  try {
+    return ((await response.json()) as { readonly error?: unknown } | null)?.error;
+  } catch {
+    // Dropped on purpose: an unreadable refusal counts as the provider's failure.
+    return undefined;
+  }
+}
+
 async function requestJson(url: string, init: RequestInit): Promise<ProviderJson> {
   try {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(OAUTH_HTTP_TIMEOUT_MS) });
     if (!response.ok) {
       warnFailed({ reason: 'status', status: response.status });
-      throw new OAuthFailedError();
+      throw (await errorCodeOf(response)) === 'invalid_grant' ? new OAuthCodeRefusedError() : new OAuthFailedError();
     }
     const body: unknown = await response.json();
     if (typeof body !== 'object' || body === null || Array.isArray(body)) {

@@ -1,4 +1,5 @@
 import { DomainError } from '@cod/shared';
+import { OAuthCodeRefusedError } from '../domain/errors';
 import type { OAuthProviderName } from '../domain/oauth';
 import type { AuthSignalsPort } from '../domain/ports/auth-signals.port';
 
@@ -19,7 +20,7 @@ export function countedCallback<R>(
     try {
       return await call();
     } catch (error: unknown) {
-      providerFailed = true;
+      providerFailed = !(error instanceof OAuthCodeRefusedError);
       throw error;
     }
   };
