@@ -1,16 +1,21 @@
-import { CARRIER_ROUTES as R, DELIVERY_PRICING_ERROR_CODES } from '@cod/shared';
+import { CARRIER_ROUTES as R, DELIVERY_PRICING_ERROR_CODES, WILAYA_CODES } from '@cod/shared';
 import { type BusinessFixture, createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import {
-  CREATE_GROUP,
-  GROUP,
-  groupInput,
-  type GroupResult,
-  UPDATE_GROUP,
-} from '../../../delivery-pricing/tests/integration/delivery-pricing-kit';
 import { TransactionalConnection } from '@vendure/core';
 import { BOOT_TIMEOUT_MS, carriersKit, carriersTestEnvironment, pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
 import { connectBody } from './endpoint-registry';
+
+const FIELDS = 'id name carrierId rates { provinceCode homePrice deskPrice }';
+const GROUP = `query ($id: String!) { deliveryFeeGroup(id: $id) { ${FIELDS} } }`;
+const CREATE_GROUP = `mutation ($input: DeliveryFeeGroupInput!) { createDeliveryFeeGroup(input: $input) { ${FIELDS} } }`;
+const UPDATE_GROUP = `mutation ($id: String!, $input: DeliveryFeeGroupInput!) {
+  updateDeliveryFeeGroup(id: $id, input: $input) { ${FIELDS} }
+}`;
+
+interface GroupResult {
+  readonly id: string;
+  readonly carrierId: string | null;
+}
 
 const UNKNOWN_ID = '9007199254740993';
 const { server, adminClient } = carriersTestEnvironment(945);
@@ -35,7 +40,20 @@ const groupOf = async (query: string, variables: object): Promise<GroupResult> =
   if (group === undefined || group === null) throw new Error(text);
   return group;
 };
-const inputWith = (carrierId: string | null, name = 'Standard') => ({ ...groupInput(name), carrierId });
+const inputWith = (carrierId: string | null, name = 'Standard') => ({
+  name,
+  carrierId,
+  chargeOverweight: false,
+  overweightAllowanceKg: 5,
+  overweightRate: 50,
+  rates: WILAYA_CODES.map((provinceCode) => ({
+    provinceCode,
+    homePrice: 600,
+    deskPrice: 400,
+    deliveryEnabled: true,
+    deskEnabled: true,
+  })),
+});
 /** An account of `business`, whose owner stays signed in. */
 const anAccount = async (business: BusinessFixture): Promise<string> => {
   await kit.asOwner(business);
