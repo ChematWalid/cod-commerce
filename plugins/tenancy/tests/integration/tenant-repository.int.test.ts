@@ -90,6 +90,35 @@ describe('Tenant data access', () => {
       await raw().getRepository(StoreEntity).delete({ id });
     });
 
+    it('adds the rows no unique index refuses, under the scope, and leaves the rest out', async () => {
+      const ids = ['7000000000000000011', '7000000000000000012'];
+      const rowOf = (id: string, subdomain: string) => ({
+        id,
+        businessId: bravo.business.id,
+        storeId: id,
+        channelId: UNUSED_CHANNEL_ID + Number(id.slice(-2)),
+        sellerId: alpha.business.sellerId,
+        name: 'added',
+        language: 'ar' as const,
+        subdomain,
+        status: 'archived' as const,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      await stores.insertAbsent(scopeOf(alpha), []);
+      await stores.insertAbsent(scopeOf(alpha), [
+        rowOf(ids[0] ?? '', bravo.store.subdomain),
+        rowOf(ids[1] ?? '', 'absent-until-now'),
+      ]);
+
+      const added = await raw()
+        .getRepository(StoreEntity)
+        .find({ where: { name: 'added' } });
+      expect(added.map((row) => [row.id, row.businessId])).toEqual([[ids[1], alpha.business.id]]);
+      await raw().getRepository(StoreEntity).delete({ name: 'added' });
+    });
+
     it('updates nothing of another business and cannot move a row to one', async () => {
       const crossTenant = await stores.update(scopeOf(alpha), { id: bravo.store.id }, { name: 'stolen' });
       const moved = await stores.update(

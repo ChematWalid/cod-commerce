@@ -34,6 +34,13 @@ export interface CodOrderForDispatch extends Pick<ParcelInput, 'recipient' | 'de
   readonly items: readonly CodOrderDispatchItem[];
 }
 
+/** The store an order is in and the member it is assigned to: what decides who reaches it. */
+export interface CodOrderPlace {
+  readonly id: string;
+  readonly storeId: string;
+  readonly assigneeId: string | null;
+}
+
 type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
 
 const deliveryTypeOf = (stored: string): DeliveryType => (stored === 'stopdesk' ? 'desk' : 'home');
@@ -89,16 +96,19 @@ export class CodOrderDispatchReader {
   /**
    * The business's orders among `ids` that belong to one of `storeIds` (the caller's reachable stores), by id, lines in
    * placement order; any other id is left out. The orders and their lines are one read each, the names one per store.
+   * With `lock` the orders stay locked, by ascending id, for the rest of the caller's transaction (which it needs).
    */
   async findForDispatch(
     scope: TenantScope,
     storeIds: readonly string[],
     ids: readonly string[],
+    { lock = false }: { readonly lock?: boolean } = {},
   ): Promise<readonly CodOrderForDispatch[]> {
     if (storeIds.length === 0 || ids.length === 0) return [];
     const rows = await this.orders.find(scope, {
       where: { id: In([...ids]), storeId: In([...storeIds]) },
       order: { id: 'ASC' },
+      ...(lock ? { lock: { mode: 'pessimistic_write' } } : {}),
     });
     if (rows.length === 0) return [];
     const lines = await this.items.find(scope, {
@@ -113,6 +123,21 @@ export class CodOrderDispatchReader {
         held.map((line) => itemOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`))),
       );
     });
+  }
+
+  /** Where the business's orders among `ids` in one of `storeIds` are; any other id is left out. No lock. */
+  async placesOf(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    ids: readonly string[],
+  ): Promise<readonly CodOrderPlace[]> {
+    if (storeIds.length === 0 || ids.length === 0) return [];
+    const rows = await this.orders.find(scope, {
+      select: { id: true, storeId: true, assigneeId: true },
+      where: { id: In([...ids]), storeId: In([...storeIds]) },
+      order: { id: 'ASC' },
+    });
+    return rows.map(({ id, storeId, assigneeId }) => ({ id, storeId: String(storeId), assigneeId }));
   }
 
   /** The variants of `lines` by store and variant id, each store's read on its own channel. */

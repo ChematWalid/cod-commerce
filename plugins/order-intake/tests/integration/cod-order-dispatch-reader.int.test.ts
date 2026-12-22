@@ -1,3 +1,4 @@
+import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -107,6 +108,47 @@ describe('cod order dispatch reader', () => {
     expect(found.map((order) => order.id)).toEqual(ids);
     expect(found.every((order) => order.items.length === 1 && order.deliveryType === 'home')).toBe(true);
     expect(reads).toEqual([1, 1]);
+  });
+
+  it('locks the orders for the rest of the transaction when asked, and only then', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const order = await kit.seedOrder(a, a.stores[0]);
+    const other = server.app.get(TransactionalConnection).rawConnection.createQueryRunner();
+    const locksIn = async (lock: boolean): Promise<boolean> => {
+      const { ctx, businessId } = await kit.scopeOf(a);
+      return server.app.get(TenantTransaction).run(ctx, { businessId }, async (tx) => {
+        await reader().findForDispatch(new RequestTenantScope(tx, businessId), storesOf(a), [order.id], { lock });
+        const sql = 'SELECT id FROM cod_order WHERE id = $1 FOR UPDATE SKIP LOCKED';
+        const free = (await other.query(sql, [order.id])) as unknown[];
+        return free.length === 0;
+      });
+    };
+
+    // Act
+    const held = [await locksIn(true), await locksIn(false)];
+    await other.release();
+
+    // Assert
+    expect(held).toEqual([true, false]);
+  });
+
+  it('says where orders are and whose, within the business and the stores given', async () => {
+    // Arrange
+    const { a, b } = fixtures;
+    const [own, hidden, foreign] = [
+      await kit.seedOrder(a, a.stores[0]),
+      await kit.seedOrder(a, a.stores[1]),
+      await kit.seedOrder(b, b.stores[0]),
+    ];
+    await kit.sql('UPDATE cod_order SET "assigneeId" = 42 WHERE id = $1', [own.id]);
+    const ids = [own.id, hidden.id, foreign.id];
+
+    // Act
+    const places = await reader().placesOf(await kit.scopeOf(a), [a.stores[0].id, b.stores[0].id], ids);
+
+    // Assert
+    expect(places).toEqual([{ id: own.id, storeId: a.stores[0].id, assigneeId: '42' }]);
   });
 
   it("reads nothing of another business's or an unreachable store's order", async () => {
