@@ -7,6 +7,7 @@ import { CarrierFieldsError } from '../../domain/errors';
 import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
 import type { CarrierActivity } from '../../domain/ports/carrier-activity.port';
 import { FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
+import { NO_HTTP } from '../fixtures/no-http';
 
 export const SCOPE: TenantScope = { businessId: toBusinessId('1000000000000000001') };
 
@@ -39,7 +40,7 @@ export function accountsWorld() {
 
   const service = new CarrierAccountsService({
     adapters: registry,
-    check: new CredentialCheck({ credentialsChecked: () => undefined }, 1000),
+    check: new CredentialCheck({ credentialsChecked: () => undefined }, { timeoutMs: 1000, httpOf: NO_HTTP }),
     transactions: {
       run: async (scope, work) => {
         state.inTransaction = true;

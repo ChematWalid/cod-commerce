@@ -10,9 +10,10 @@ import type { CarrierRate, Snowflake } from '@cod/shared';
 import type { OnApplicationBootstrap, Provider } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
-import { answerWithin } from '../application/answer-within';
+import { answerWithin, type CallSettings } from '../application/answer-within';
 import { PRICE_SYNC_TIMEOUT_MS } from '../domain/constants';
 import { CarrierAccounts } from './carrier-accounts';
+import { guardedCarrierHttp } from './guarded-carrier-http';
 
 /**
  * Delivery-pricing's one {@link CarrierPriceSyncPort} (D5116): it routes a fee group's carrier to that account's
@@ -23,7 +24,7 @@ export class RegisteredCarrierPrices implements CarrierPriceSyncPort, OnApplicat
     private readonly accounts: Pick<CarrierAccounts, 'forCall'>,
     private readonly adapters: CarrierAdapterRegistry,
     private readonly registrar: CarrierPriceSyncRegistrar,
-    private readonly timeoutMs: number,
+    private readonly settings: CallSettings,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -46,7 +47,7 @@ export class RegisteredCarrierPrices implements CarrierPriceSyncPort, OnApplicat
     const account = await this.accounts.forCall(scope, carrierId);
     if (account === null) return null;
     const adapter = this.adapters.find(account.system);
-    return answerWithin(this.timeoutMs, (signal) => adapter?.syncPrices?.(account, signal) ?? Promise.resolve(null));
+    return answerWithin(this.settings, (call) => adapter?.syncPrices?.(account, call) ?? Promise.resolve(null));
   }
 }
 
@@ -54,6 +55,9 @@ export class RegisteredCarrierPrices implements CarrierPriceSyncPort, OnApplicat
 export const CARRIER_PRICE_SYNC_PROVIDER: Provider = {
   provide: RegisteredCarrierPrices,
   useFactory: (accounts: CarrierAccounts, adapters: CarrierAdapterRegistry, registrar: CarrierPriceSyncRegistrar) =>
-    new RegisteredCarrierPrices(accounts, adapters, registrar, PRICE_SYNC_TIMEOUT_MS),
+    new RegisteredCarrierPrices(accounts, adapters, registrar, {
+      timeoutMs: PRICE_SYNC_TIMEOUT_MS,
+      httpOf: guardedCarrierHttp,
+    }),
   inject: [CarrierAccounts, CarrierAdapterRegistry, CARRIER_PRICE_SYNC_REGISTRAR],
 };

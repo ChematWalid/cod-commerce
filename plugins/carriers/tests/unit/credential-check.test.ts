@@ -1,13 +1,16 @@
 import {
   type CarrierAccountView,
   CarrierAuthError,
+  type CarrierCall,
   CarrierNoAnswerError,
   CarrierRateLimitedError,
   CarrierUnavailableError,
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import type { CarrierHttpOf } from '../../application/answer-within';
 import { type CredentialCheckResult, CredentialCheck } from '../../application/credential-check';
 import { FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
+import { NO_HTTP } from '../fixtures/no-http';
 
 const SECRET = 'synthetic-token-0001';
 const ACCOUNT: CarrierAccountView = {
@@ -18,9 +21,13 @@ const ACCOUNT: CarrierAccountView = {
   config: {},
 };
 
-function checking(timeoutMs = 1000): { check: CredentialCheck; results: CredentialCheckResult[] } {
+function checking(
+  timeoutMs = 1000,
+  httpOf: CarrierHttpOf = NO_HTTP,
+): { check: CredentialCheck; results: CredentialCheckResult[] } {
   const results: CredentialCheckResult[] = [];
-  return { check: new CredentialCheck({ credentialsChecked: (result) => results.push(result) }, timeoutMs), results };
+  const signals = { credentialsChecked: (result: CredentialCheckResult) => results.push(result) };
+  return { check: new CredentialCheck(signals, { timeoutMs, httpOf }), results };
 }
 
 describe('CredentialCheck', () => {
@@ -35,6 +42,29 @@ describe('CredentialCheck', () => {
     // Assert
     expect(adapter.checked).toEqual([ACCOUNT]);
     expect(results).toEqual([{ accountId: '9', system: FAKE_SYSTEM, outcome: 'accepted' }]);
+  });
+
+  it("gives the adapter the platform's client, bound to the call's own signal (D5122)", async () => {
+    // Arrange
+    const http = { request: () => Promise.reject(new Error('unused')) };
+    const bound: AbortSignal[] = [];
+    const { check } = checking(1000, (signal) => {
+      bound.push(signal);
+      return http;
+    });
+    const adapter = new FakeCarrier();
+    let given: CarrierCall | undefined;
+    adapter.onCheck = (_account, call) => {
+      given = call;
+      return Promise.resolve();
+    };
+
+    // Act
+    await check.run(adapter, ACCOUNT);
+
+    // Assert
+    expect(given?.http).toBe(http);
+    expect(bound).toEqual([given?.signal]);
   });
 
   it('refuses credentials the carrier refuses', async () => {
@@ -72,7 +102,7 @@ describe('CredentialCheck', () => {
     const { check, results } = checking(20);
     const adapter = new FakeCarrier();
     let aborted: AbortSignal | undefined;
-    adapter.onCheck = (_account, signal) => {
+    adapter.onCheck = (_account, { signal }) => {
       aborted = signal;
       return new Promise(() => undefined);
     };

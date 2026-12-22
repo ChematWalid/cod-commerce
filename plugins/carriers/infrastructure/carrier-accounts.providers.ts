@@ -20,6 +20,7 @@ import { CarrierAccounts } from './carrier-accounts';
 import { CarrierActivityAdapter } from './carrier-activity.adapter';
 import { credentialCheckSignals } from './credential-check.signals';
 import { TenancyEveryStoreGate } from './every-store.gate';
+import { guardedCarrierHttp } from './guarded-carrier-http';
 import { TeamCarrierMembers } from './team-carrier-members.adapter';
 import { TenantScopedTransactions } from './tenant-scoped-transactions';
 
@@ -58,7 +59,10 @@ const ACCOUNTS_SERVICE: Provider = {
   ) =>
     new CarrierAccountsService({
       adapters,
-      check: new CredentialCheck(credentialCheckSignals, CREDENTIAL_CHECK_TIMEOUT_MS),
+      check: new CredentialCheck(credentialCheckSignals, {
+        timeoutMs: CREDENTIAL_CHECK_TIMEOUT_MS,
+        httpOf: guardedCarrierHttp,
+      }),
       transactions,
       accounts,
       secrets,

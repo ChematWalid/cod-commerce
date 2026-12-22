@@ -1,5 +1,5 @@
 import { type CarrierAccountView, type CarrierAdapter, CarrierAuthError, DomainError } from '@cod/shared';
-import { answerWithin } from './answer-within';
+import { answerWithin, type CallSettings } from './answer-within';
 
 /** How a credential check ended; `reason` is a stable code, never a message. */
 export interface CredentialCheckResult {
@@ -21,7 +21,7 @@ export interface CredentialCheckSignals {
 export class CredentialCheck {
   constructor(
     private readonly signals: CredentialCheckSignals,
-    private readonly timeoutMs: number,
+    private readonly settings: CallSettings,
   ) {}
 
   /**
@@ -33,7 +33,7 @@ export class CredentialCheck {
   async run(adapter: CarrierAdapter, account: CarrierAccountView): Promise<void> {
     const { accountId, system } = account;
     try {
-      await answerWithin(this.timeoutMs, (signal) => adapter.validateCredentials(account, signal));
+      await answerWithin(this.settings, (call) => adapter.validateCredentials(account, call));
       this.signals.credentialsChecked({ accountId, system, outcome: 'accepted' });
     } catch (error: unknown) {
       if (error instanceof CarrierAuthError) {

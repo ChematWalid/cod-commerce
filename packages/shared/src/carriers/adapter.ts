@@ -3,6 +3,7 @@ import type { TrackingStatus } from '../statuses/tracking-statuses';
 import type { WilayaCode } from '../wilayas/wilayas';
 import type { CarrierRejection } from './dispatch';
 import type { CarrierField } from './fields';
+import type { CarrierCall } from './http';
 
 /** One connected account as an adapter sees it for a call. `credentials` are revealed: never log or return them. */
 export interface CarrierAccountView {
@@ -119,8 +120,9 @@ export interface CarrierCapabilities {
 }
 
 /**
- * One carrier system (D5101). Every call takes an `AbortSignal` the adapter must pass to its HTTP client. Errors are
- * the typed `Carrier*Error`s, and no error, detail or log may carry a credential or a request payload.
+ * One carrier system (D5101). It reaches the carrier only through `call.http` and never opens a connection of its own
+ * (D5122). Errors are the typed `Carrier*Error`s, and no error, detail or log may carry a credential or a request
+ * payload.
  *
  * Several sessions build adapters at once, so extend this contract by optional methods and fields only.
  */
@@ -132,7 +134,7 @@ export interface CarrierAdapter {
   readonly form: readonly CarrierField[];
 
   /** Asks the carrier whether the credentials work; throws `CarrierAuthError` when they do not. */
-  validateCredentials(account: CarrierAccountView, signal: AbortSignal): Promise<void>;
+  validateCredentials(account: CarrierAccountView, call: CarrierCall): Promise<void>;
 
   /**
    * Creates parcels and answers one outcome per parcel, matched by `reference`.
@@ -146,55 +148,47 @@ export interface CarrierAdapter {
   createParcels(
     account: CarrierAccountView,
     parcels: readonly ParcelInput[],
-    signal: AbortSignal,
+    call: CarrierCall,
   ): Promise<readonly ParcelOutcome[]>;
 
   /**
    * Looks a parcel up by the reference sent to `createParcels`, before any retry. Null means the carrier certainly
    * has none, and allows a new create: when it cannot tell, throw instead.
    */
-  findParcel?(account: CarrierAccountView, reference: string, signal: AbortSignal): Promise<ParcelOutcome | null>;
+  findParcel?(account: CarrierAccountView, reference: string, call: CarrierCall): Promise<ParcelOutcome | null>;
 
   /** Cancels a parcel; false when the carrier refuses. Idempotent: a parcel already gone is a success. */
-  cancel?(account: CarrierAccountView, parcel: ParcelRef, signal: AbortSignal): Promise<boolean>;
+  cancel?(account: CarrierAccountView, parcel: ParcelRef, call: CarrierCall): Promise<boolean>;
 
   /**
    * Validates waiting parcels and answers the tracking numbers that are validated now, those that already were
    * included, so a retry never reads as a refusal.
    */
-  validate?(
-    account: CarrierAccountView,
-    parcels: readonly ParcelRef[],
-    signal: AbortSignal,
-  ): Promise<readonly string[]>;
+  validate?(account: CarrierAccountView, parcels: readonly ParcelRef[], call: CarrierCall): Promise<readonly string[]>;
 
   /** Polls the current events of these parcels. */
   getStatuses?(
     account: CarrierAccountView,
     parcels: readonly ParcelRef[],
-    signal: AbortSignal,
+    call: CarrierCall,
   ): Promise<readonly ParcelStatusEvent[]>;
 
   /** Reads the events of a verified webhook; the gateway handler checks the signature before calling this. */
   parseWebhook?(account: CarrierAccountView, request: CarrierWebhookRequest): readonly ParcelStatusEvent[];
 
   /** One PDF of the carrier's labels for these parcels, or null when it has none. */
-  getLabels?(
-    account: CarrierAccountView,
-    parcels: readonly ParcelRef[],
-    signal: AbortSignal,
-  ): Promise<Uint8Array | null>;
+  getLabels?(account: CarrierAccountView, parcels: readonly ParcelRef[], call: CarrierCall): Promise<Uint8Array | null>;
 
   /**
    * The prices the carrier bills, wilaya and commune rows kept apart; the adapter never merges or writes them (D5116).
    * Null: this carrier gives none. Empty: it answered and serves nowhere.
    */
-  syncPrices?(account: CarrierAccountView, signal: AbortSignal): Promise<readonly CarrierRate[] | null>;
+  syncPrices?(account: CarrierAccountView, call: CarrierCall): Promise<readonly CarrierRate[] | null>;
 
   /** Refusals the carrier can tell before any create; `reference` only matches an answer to its input. */
   preflight?(
     account: CarrierAccountView,
     parcels: readonly ParcelInput[],
-    signal: AbortSignal,
+    call: CarrierCall,
   ): Promise<readonly ParcelRejection[]>;
 }

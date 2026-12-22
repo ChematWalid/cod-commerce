@@ -3,6 +3,7 @@ export * from './adapter';
 export * from './dispatch';
 export * from './errors';
 export * from './fields';
+export * from './http';
 export * from './limits';
 export * from './schemas';
 export * from './views';

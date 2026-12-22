@@ -1,4 +1,4 @@
-import type { CarrierAccountView, CarrierAdapter, CarrierCapabilities, CarrierField } from '@cod/shared';
+import type { CarrierAccountView, CarrierAdapter, CarrierCall, CarrierCapabilities, CarrierField } from '@cod/shared';
 
 /** The catalogue system the fake stands in for: one with no adapter of its own in this session. */
 export const FAKE_SYSTEM = 'ecotrack';
@@ -42,16 +42,16 @@ export class FakeCarrier implements CarrierAdapter {
   readonly form: readonly CarrierField[];
   readonly checked: CarrierAccountView[] = [];
   /** What a credential check does; it accepts by default. */
-  onCheck: (account: CarrierAccountView, signal: AbortSignal) => Promise<void> = () => Promise.resolve();
+  onCheck: (account: CarrierAccountView, call: CarrierCall) => Promise<void> = () => Promise.resolve();
 
   constructor(options: { form?: readonly CarrierField[]; capabilities?: Partial<CarrierCapabilities> } = {}) {
     this.form = options.form ?? FAKE_FORM;
     this.capabilities = { ...CAPABILITIES, ...options.capabilities };
   }
 
-  validateCredentials(account: CarrierAccountView, signal: AbortSignal): Promise<void> {
+  validateCredentials(account: CarrierAccountView, call: CarrierCall): Promise<void> {
     this.checked.push(account);
-    return this.onCheck(account, signal);
+    return this.onCheck(account, call);
   }
 
   getStatuses(): Promise<never[]> {

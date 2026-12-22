@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CarrierAdapterRegistry } from '../../application/adapter-registry';
 import { CARRIER_CATALOGUE } from '../../domain/catalogue';
 import { PRIVATE_COURIER } from '../../infrastructure/private-courier/private-courier.adapter';
+import { NO_HTTP } from '../fixtures/no-http';
 
 const ACCOUNT = { accountId: '9', system: 'private-courier', autoValidate: false, credentials: {}, config: {} };
 
@@ -40,10 +41,11 @@ describe('the private courier', () => {
     // Arrange
     const parcels = [parcel('ref-1', '#00000041'), parcel('ref-2', '#00000042')];
     const { signal } = new AbortController();
+    const call = { signal, http: NO_HTTP(signal) };
 
     // Act
-    const first = await PRIVATE_COURIER.createParcels(ACCOUNT, parcels, signal);
-    const second = await PRIVATE_COURIER.createParcels(ACCOUNT, parcels, signal);
+    const first = await PRIVATE_COURIER.createParcels(ACCOUNT, parcels, call);
+    const second = await PRIVATE_COURIER.createParcels(ACCOUNT, parcels, call);
 
     // Assert
     expect(first).toEqual(
