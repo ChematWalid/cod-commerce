@@ -43,14 +43,15 @@ describe('the carrier catalogue (D5102)', () => {
     for (const { names } of [...families, ...systems]) expect(names.ar).not.toBe('');
   });
 
-  it('limits every system to 5 calls a second, except the private courier, which has no API', () => {
+  it('limits every system to 5 calls a second, except Yalidine, which also has a limit a minute (P5.S4), and the private courier, which has no API', () => {
     // Act
     const limited = CARRIER_CATALOGUE.families
       .flatMap((family) => family.systems)
-      .filter((system) => system.key !== 'private-courier');
+      .filter((system) => !['private-courier', 'yalidine'].includes(system.key));
 
     // Assert
     expect(carrierSystemOf('private-courier')?.rateLimit).toBeNull();
+    expect(carrierSystemOf('yalidine')?.rateLimit).toEqual({ capacity: 5, windowSeconds: 8 });
     for (const { rateLimit } of limited) expect(rateLimit).toEqual({ capacity: 5, windowSeconds: 1 });
   });
 

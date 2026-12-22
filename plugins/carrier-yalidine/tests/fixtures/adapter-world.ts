@@ -1,5 +1,6 @@
 import type { ParcelInput } from '@cod/shared';
 import { Destinations } from '../../infrastructure/destinations';
+import { PriceReader } from '../../infrastructure/price-reader';
 import { YalidineAdapter } from '../../infrastructure/yalidine.adapter';
 import { accountOf, apiWith, FakeYalidine, listed, type Reply, SYSTEM } from './fake-yalidine';
 import { parcelOf } from './parcels';
@@ -37,8 +38,9 @@ export function world({ isOpen = true } = {}) {
   const carrier = withPlaces(new FakeYalidine()).on(FIND, listed([]));
   const { api, signals } = apiWith();
   const destinations = new Destinations({ system: SYSTEM, api, places: PLACES, signals });
+  const prices = new PriceReader({ system: SYSTEM, api, destinations, places: PLACES, signals, now: () => 0 });
   const gate = { isOpen: () => Promise.resolve(isOpen) };
-  const adapter = new YalidineAdapter({ system: SYSTEM, api, destinations, gate, maxCollect: 150_000 });
+  const adapter = new YalidineAdapter({ system: SYSTEM, api, destinations, prices, gate, maxCollect: 150_000 });
   const create = (...parcels: ParcelInput[]) =>
     adapter.createParcels(accountOf(), parcels.length === 0 ? [parcelOf()] : parcels, carrier.call);
   return { carrier, signals, adapter, create };

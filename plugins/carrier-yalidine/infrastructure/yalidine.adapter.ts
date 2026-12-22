@@ -4,6 +4,7 @@ import {
   CarrierAuthError,
   type CarrierCall,
   type CarrierCapabilities,
+  type CarrierRate,
   CarrierRateLimitedError,
   DomainError,
   type ParcelInput,
@@ -21,6 +22,7 @@ import type { CreateGate } from '../domain/ports/create-gate.port';
 import type { Operation } from '../domain/ports/signals.port';
 import { isCancelled } from '../domain/statuses';
 import type { Destinations } from './destinations';
+import type { PriceReader } from './price-reader';
 import type { YalidineApi } from './yalidine-api';
 
 /** What {@link YalidineAdapter} works with. */
@@ -28,6 +30,7 @@ export interface YalidineAdapterOptions {
   readonly system: string;
   readonly api: YalidineApi;
   readonly destinations: Destinations;
+  readonly prices: PriceReader;
   readonly gate: CreateGate;
   /** The most the carrier collects for one parcel, whole DZD. */
   readonly maxCollect: number;
@@ -71,7 +74,7 @@ export class YalidineAdapter implements CarrierAdapter {
     undispatch: true,
     webhook: false,
     polling: false,
-    prices: false,
+    prices: true,
     supportsExchange: false,
     lateCreateSeconds: LATE_CREATE_SECONDS,
   };
@@ -141,6 +144,10 @@ export class YalidineAdapter implements CarrierAdapter {
     if (answer.some(({ tracking, deleted }) => tracking === trackingNumber && deleted)) return true;
     // "Not deleted" is also what an earlier cancel gets, so the parcel itself has the last word.
     return isCancelled((await this.parcelAt(account, { path, trackingNumber }, call)).last_status);
+  }
+
+  syncPrices(account: CarrierAccountView, call: CarrierCall): Promise<readonly CarrierRate[] | null> {
+    return this.options.prices.read(account, call);
   }
 
   private async parcelAt(
