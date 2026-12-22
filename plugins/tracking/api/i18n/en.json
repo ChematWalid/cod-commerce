@@ -1,0 +1,6 @@
+{
+  "error": {
+    "tracking-invalid-input": "Some of the details are not valid.",
+    "tracking-parcel-not-found": "Shipment not found."
+  }
+}

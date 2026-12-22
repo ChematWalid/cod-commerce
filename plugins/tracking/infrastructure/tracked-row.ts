@@ -1,0 +1,52 @@
+import type { CarrierShipment } from '@cod/plugin-carriers';
+import type { CodOrderForDispatch, CodOrderListItem } from '@cod/plugin-order-intake';
+import type { TrackingRow, TrackingStatus } from '@cod/shared';
+
+const isoOf = (at: Date | null | undefined): string | null => at?.toISOString() ?? null;
+
+/** The parcel copies the tracking page shows; all absent on a row read without them. */
+function parcelFactsOf({ tracking }: CodOrderListItem) {
+  const facts = tracking ?? {
+    trackingNumber: null,
+    trackingStatus: null,
+    rawTrackingStatus: null,
+    trackingStatusSince: null,
+    dispatchedAt: null,
+    lateSince: null,
+    payoutState: null,
+    hasCourierNotes: false,
+  };
+  return {
+    trackingNumber: facts.trackingNumber ?? null,
+    trackingStatus: facts.trackingStatus as TrackingStatus | null,
+    rawTrackingStatus: facts.rawTrackingStatus ?? null,
+    trackingStatusSince: isoOf(facts.trackingStatusSince),
+    dispatchedAt: isoOf(facts.dispatchedAt),
+    late: Boolean(facts.lateSince),
+    payoutState: facts.payoutState ?? null,
+    hasCourierNotes: facts.hasCourierNotes === true,
+  };
+}
+
+/** One list item of intake's, its parcel copies and the two reads beside it, as the tracking page shows it. */
+export function trackedRowOf(
+  item: CodOrderListItem,
+  order: CodOrderForDispatch | undefined,
+  carrier: CarrierShipment | null,
+): TrackingRow {
+  return {
+    id: item.id,
+    storeId: item.storeId,
+    orderNumber: item.orderNumber,
+    status: item.status,
+    customerName: item.customerName,
+    phoneE164: item.phoneE164,
+    wilayaCode: item.wilayaCode,
+    communeOns: item.communeOns,
+    deliveryType: item.deliveryType,
+    total: item.total,
+    products: (order?.items ?? []).map(({ label, quantity }) => ({ label, quantity })),
+    carrier: carrier === null ? null : { name: carrier.name, system: carrier.system },
+    ...parcelFactsOf(item),
+  };
+}

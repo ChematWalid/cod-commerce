@@ -73,6 +73,14 @@ export interface CodOrderRow extends ReadModelScope {
   readonly signals: readonly IntakeSignalFlag[];
   readonly carrierAccountId: string | null;
   readonly trackingStatus: string | null;
+  /** The parcel's copies (P5.S1 D5119, P5.S2); absent on rows written before a dispatch reads them. */
+  readonly trackingNumber?: string | null;
+  readonly dispatchedAt?: Date | null;
+  readonly rawTrackingStatus?: string | null;
+  readonly trackingStatusSince?: Date | null;
+  readonly lateSince?: Date | null;
+  readonly payoutState?: string | null;
+  readonly hasCourierNotes?: boolean;
   readonly lastStatusAt: Date;
   readonly scheduledAt: Date | null;
   readonly createdAt: Date;

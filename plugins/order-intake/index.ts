@@ -43,6 +43,7 @@ export { codOrderScopeOf } from './domain/cod-order-reach';
 // The merchant orders list (D4200): order-ops serves `GET /orders` through it.
 export { type CodOrderListPageRequest, CodOrderQueryService } from './application/cod-order-query.service';
 export type { CodOrderListItem, CodOrderListPage, CodOrderPageInfo } from './domain/cod-order-list';
+export type { CodOrderTrackingFilter } from './domain/cod-order-list-filter';
 // The list's tab counts (D4213): order-ops serves `GET /orders/counts` through it.
 export { type CodOrderCountsRequest, CodOrderCountsReader } from './infrastructure/cod-order-counts.reader';
 export type { CodOrderTabCount, CodOrderTabCounts } from './domain/cod-order-counts';

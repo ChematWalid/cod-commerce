@@ -9,7 +9,7 @@ import {
   decodeCodOrderCursor,
   encodeCodOrderCursor,
 } from '../domain/cod-order-list';
-import { listFilterOf } from '../domain/cod-order-list-filter';
+import { type CodOrderListFilter, type CodOrderTrackingFilter, listFilterOf } from '../domain/cod-order-list-filter';
 import { type CodOrderCaller, codOrderScopeOf } from '../domain/cod-order-reach';
 import { COD_ORDER_PAGE_DEFAULT, COD_ORDER_PAGE_MAX } from '../domain/constants';
 import type { CodOrderListPort } from '../domain/ports/cod-order-list.port';
@@ -37,6 +37,8 @@ export interface CodOrderListPageRequest {
   readonly caller: CodOrderCaller;
   readonly query: OrderListQuery;
   readonly now: Date;
+  /** The tracking page's filters: it then lists only dispatched orders, newest dispatch first. */
+  readonly tracking?: CodOrderTrackingFilter;
 }
 
 /** The ports the order list reads through. */
@@ -53,6 +55,11 @@ const EMPTY_LIST_PAGE: CodOrderListPage = {
 
 const pageSize = (first: number | undefined, fallback: number, max: number): number =>
   Math.min(Math.max(Math.trunc(first ?? fallback), 1), max);
+
+function filterOf({ caller, query, now, tracking }: CodOrderListPageRequest): CodOrderListFilter {
+  const filter = listFilterOf(query, { now, administratorId: caller.administratorId });
+  return tracking === undefined ? filter : { ...filter, tracking };
+}
 
 const cursorOf = (text: string | undefined): CodOrderCursor | undefined =>
   text === undefined ? undefined : decodeCodOrderCursor(text);
@@ -109,7 +116,7 @@ export class CodOrderQueryService {
     const stores = await this.ports.stores.storeChannelsOf(ctx, caller.businessId);
     const scope = codOrderScopeOf(caller, stores, query.storeIds);
     if (scope === undefined) return EMPTY_LIST_PAGE;
-    const filter = listFilterOf(query, { now: request.now, administratorId: caller.administratorId });
+    const filter = filterOf(request);
     const base: CodOrderListQuery = { businessId: caller.businessId, scope, filter, limit: 1 };
     const limit = pageSize(query.limit, ORDER_LIST_PAGE_SIZE, ORDER_LIST_PAGE_MAX);
     const after = cursorOf(query.after);
@@ -146,7 +153,7 @@ export class CodOrderQueryService {
     const stores = await this.ports.stores.storeChannelsOf(ctx, caller.businessId);
     const scope = codOrderScopeOf(caller, stores, query.storeIds);
     if (scope === undefined) return 0;
-    const filter = listFilterOf(query, { now: request.now, administratorId: caller.administratorId });
+    const filter = filterOf(request);
     return this.ports.orders.countUpTo(ctx, { businessId: caller.businessId, scope, filter, limit: cap });
   }
 }

@@ -3,6 +3,7 @@ import thresholds from './late-thresholds.json';
 import views from './views.json';
 
 export * from './parcel-event';
+export * from './api';
 export * from './events';
 
 /** The tabs of the tracking page. */

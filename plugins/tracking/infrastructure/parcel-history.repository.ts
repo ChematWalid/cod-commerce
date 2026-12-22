@@ -31,6 +31,13 @@ export class ParcelHistoryRepository implements ParcelHistory {
     return true;
   }
 
+  /** Every row of the parcel, oldest first. */
+  async of(scope: TenantScope, parcelId: string): Promise<ParcelHistoryRow[]> {
+    const rows = await this.events.find(scope, { where: { parcelId }, order: { occurredAt: 'ASC', id: 'ASC' } });
+    // The entity's columns are the row's fields; `storeId` is set on every insert.
+    return rows as ParcelHistoryRow[];
+  }
+
   async append(scope: TenantScope, row: ParcelHistoryRow): Promise<void> {
     await this.events.insert(scope, { ...row, id: this.ids.next(), recordedAt: new Date() });
   }

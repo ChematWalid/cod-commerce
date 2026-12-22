@@ -1,6 +1,7 @@
 import { Brackets, type WhereExpressionBuilder } from 'typeorm';
 import type { CodOrderListFilter } from '../domain/cod-order-list-filter';
 import type { CodOrderSearch } from '../domain/cod-order-search';
+import { type Clause, trackingClauses } from './cod-order-tracking.filters';
 
 /** The alias of `cod_order` in the list's select. */
 export const LIST_ALIAS = 'o';
@@ -76,11 +77,10 @@ const lineWith = (column: 'productId' | 'variantId', parameter: string): string 
   SELECT line."codOrderId" FROM cod_order_item line
   WHERE line."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND line."${column}" = :${parameter})`;
 
-/**
- * A where clause and its own parameters; applied only when the filter names its field. Parameter names never reuse the
- * scope's (`assigneeId`, `allStoreIds`): one would silently replace the reach.
+/*
+ * A clause applies only when the filter names its field. Parameter names never reuse the scope's (`assigneeId`,
+ * `allStoreIds`): one would silently replace the reach.
  */
-type Clause = readonly [sql: string, parameters?: Record<string, unknown>];
 
 /** `column IN (:...parameter)`; an empty IN list is not SQL, and nothing named means no row. */
 const within = (column: string, parameter: string, values: readonly string[]): Clause =>
@@ -165,6 +165,18 @@ function searchClauses(search: CodOrderSearch | undefined): Clause[] {
   });
 }
 
+/** The order search, with an exact tracking number beside it on the tracking page. */
+function textClauses({ search, tracking }: CodOrderListFilter): Clause[] {
+  const clauses = searchClauses(search);
+  if (tracking?.number === undefined) return clauses;
+  const sql = clauses.map(([clause]) => clause).join(' AND ') || 'FALSE';
+  const parameters = Object.assign({ trackingNumber: tracking.number }, ...clauses.map(([, p]) => p)) as Record<
+    string,
+    unknown
+  >;
+  return [[`(${o}."trackingNumber" = :trackingNumber OR (${sql}))`, parameters]];
+}
+
 /**
  * Every clause of `filter`, its search included, ANDed (D4213). The caller keeps the business and store scope;
  * `businessId` is that scope's business, which the duplicates-only set names on its own.
@@ -177,7 +189,8 @@ export const listFilterWhere = (filter: CodOrderListFilter, businessId: string):
       ...dateClauses(filter),
       ...rowClauses(filter),
       ...offerClauses(filter, businessId),
-      ...searchClauses(filter.search),
+      ...(filter.tracking === undefined ? [] : trackingClauses(o, filter.tracking)),
+      ...textClauses(filter),
     ]) {
       where.andWhere(sql, parameters);
     }

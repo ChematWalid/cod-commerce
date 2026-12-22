@@ -2593,6 +2593,9 @@ importers:
       '@cod/plugin-platform-partitions':
         specifier: workspace:*
         version: link:../platform-partitions
+      '@cod/plugin-rbac':
+        specifier: workspace:*
+        version: link:../rbac
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy

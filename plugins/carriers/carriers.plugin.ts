@@ -23,6 +23,7 @@ import { STOCK_AVAILABILITY } from './domain/ports/stock-availability.port';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
 import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
 import { CarrierAccounts } from './infrastructure/carrier-accounts';
+import { CarrierShipments } from './infrastructure/carrier-shipments';
 import { CARRIER_CALLS_PROVIDER } from './infrastructure/carrier-calls.providers';
 import { CARRIER_PRICE_SYNC_PROVIDER } from './infrastructure/carrier-price-sync.adapter';
 import { CARRIERS_ENTITIES } from './infrastructure/carriers-entities';
@@ -76,9 +77,11 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   ],
   controllers: CARRIERS_REST_CONTROLLERS,
   exports: [
+    CarrierShipments,
     CARRIER_ADAPTER_REGISTRAR,
     STOCK_AVAILABILITY,
     CarrierAccounts,
+    CarrierShipments,
     CarrierCalls,
     CarrierWorkerScopes,
     ParcelRepository,
