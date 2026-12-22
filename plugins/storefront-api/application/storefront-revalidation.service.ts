@@ -1,4 +1,5 @@
 import type { CdnPurgePort } from '../domain/ports/cdn-purge.port';
+import type { StorefrontSignalsPort } from '../domain/ports/storefront-signals.port';
 import type { StoreHostsPort } from '../domain/ports/store-hosts.port';
 import type { StorefrontRevalidatorPort } from '../domain/ports/storefront-revalidator.port';
 import type { PurgeCoalescer } from './purge-coalescer';
@@ -15,6 +16,7 @@ export interface RevalidationPorts {
   readonly purge: CdnPurgePort;
   readonly coalescer: PurgeCoalescer;
   readonly log: RevalidationLog;
+  readonly signals: Pick<StorefrontSignalsPort, 'cdnPurge'>;
 }
 
 /**
@@ -39,7 +41,9 @@ export class StorefrontRevalidation {
       try {
         await this.ports.purge.purgeHosts(batch.hostnames);
         sent += 1;
+        this.ports.signals.cdnPurge('ok');
       } catch (error: unknown) {
+        this.ports.signals.cdnPurge('failed');
         const reason = error instanceof Error ? error.name : typeof error;
         this.ports.log.warn(`CDN purge of ${String(batch.hostnames.length)} hostname(s) failed: ${reason}`);
       }

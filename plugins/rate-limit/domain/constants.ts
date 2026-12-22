@@ -118,6 +118,9 @@ export const STOREFRONT_ABANDONED_PLATFORM_CAPACITY = 3000;
 export const STOREFRONT_TRACK_DEVICE_CAPACITY = 30;
 /** Live beacons per minute from one device in one store (D3410): the page sends one every 30 seconds while visible. */
 export const STOREFRONT_BEACON_DEVICE_CAPACITY = 6;
+/** Browser failure reports per minute from one buyer address, and per store when the signature names none (#554). */
+export const STOREFRONT_CLIENT_EVENT_IP_CAPACITY = 30;
+export const STOREFRONT_CLIENT_EVENT_SIGNER_CAPACITY = 600;
 /**
  * Page views and beacons per minute from one buyer address (D3410): high, since a carrier NAT pool shares one address
  * during an ad spike and every open page beacons twice a minute.

@@ -35,6 +35,8 @@ import {
   STOREFRONT_INTAKE_STORE_CAPACITY,
   STOREFRONT_READ_IP_CAPACITY,
   STOREFRONT_BEACON_DEVICE_CAPACITY,
+  STOREFRONT_CLIENT_EVENT_IP_CAPACITY,
+  STOREFRONT_CLIENT_EVENT_SIGNER_CAPACITY,
   STOREFRONT_TRACK_DEVICE_CAPACITY,
   STOREFRONT_VISITOR_IP_CAPACITY,
   STOREFRONT_VISITOR_PLATFORM_CAPACITY,
@@ -162,6 +164,9 @@ export const RATE_LIMIT_POLICIES = {
   // Every page view of every store (#355), keyed by one platform key: the rows the flush writes stay bounded however
   // many stores a flood spreads over. It fails open: during an outage the buffer drops the hit anyway.
   'storefront-visitor-platform': perMinute(STOREFRONT_VISITOR_PLATFORM_CAPACITY, 'open'),
+  // Browser failure reports (#554): they only move a counter that can raise an alert, so they keep limiting.
+  'storefront-client-event-ip': perMinute(STOREFRONT_CLIENT_EVENT_IP_CAPACITY, 'in-process'),
+  'storefront-client-event-signer': perMinute(STOREFRONT_CLIENT_EVENT_SIGNER_CAPACITY, 'in-process'),
 } as const satisfies Record<string, RateLimitPolicy>;
 
 /** One of the {@link RATE_LIMIT_POLICIES}. */

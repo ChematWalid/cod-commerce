@@ -106,6 +106,7 @@ const POST_ROUTES: Readonly<Record<string, PostRoute>> = {
   [relayKeyOf(STOREFRONT_RELAY_PATHS.abandoned)]: ABANDONED_ROUTE,
   [relayKeyOf(STOREFRONT_RELAY_PATHS.visitorsTrack)]: { upstream: INTAKE_API_ROUTES.visitorsTrack, ...VISITOR_ROUTE },
   [relayKeyOf(STOREFRONT_RELAY_PATHS.liveBeacon)]: { upstream: INTAKE_API_ROUTES.liveBeacon, ...VISITOR_ROUTE },
+  [relayKeyOf(STOREFRONT_RELAY_PATHS.clientEvents)]: { upstream: STOREFRONT_API_ROUTES.clientEvents, noContent: true },
 };
 
 /** The POST route behind the decoded segments of `/api/store/<segments>`, or `null` for anything outside the table. */
