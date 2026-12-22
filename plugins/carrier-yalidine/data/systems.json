@@ -1,0 +1,7 @@
+{
+  "yalidine": {
+    "baseUrl": "https://api.yalidine.app/v1",
+    "requestRate": { "capacity": 5, "windowSeconds": 8 },
+    "maxCollect": 150000
+  }
+}

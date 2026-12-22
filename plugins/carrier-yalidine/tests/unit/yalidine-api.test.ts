@@ -1,0 +1,161 @@
+import { CarrierAuthError, CarrierNoAnswerError, CarrierRateLimitedError, CarrierUnavailableError } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { listOf } from '../../domain/answers';
+import { REFERENCE_TTL_MS } from '../../domain/constants';
+import { accountOf, apiWith, FakeYalidine, listed, type Reply, TOKEN } from '../fixtures/fake-yalidine';
+
+const ROUTE = 'GET /v1/wilayas/';
+const REQUEST = { path: 'wilayas/', schema: listOf(z.object({ id: z.number() })), operation: 'places' } as const;
+const ASKED = { ...REQUEST, method: 'GET' } as const;
+const KEPT = { ...REQUEST, ttlMs: REFERENCE_TTL_MS };
+
+const UNUSABLE: [string, Reply][] = [
+  ['a redirect', { status: 302 }],
+  ['400', { status: 400, json: { error: 'x' } }],
+  ['403, which only one source calls a bad login', { status: 403 }],
+  ['404', { status: 404 }],
+  ['an HTML page', { text: '<html></html>' }],
+  ['another shape', { json: [] }],
+  ['a list that has more', { json: { has_more: true, total_data: 2, data: [{ id: 1 }] } }],
+];
+
+describe('YalidineApi.ask', () => {
+  it('sends both login headers and reads the answer', async () => {
+    // Arrange
+    const carrier = new FakeYalidine().on(ROUTE, listed([{ id: 16 }]));
+
+    // Act
+    const { data } = await apiWith().api.ask(accountOf(), ASKED, carrier.call);
+
+    // Assert
+    expect(data).toEqual([{ id: 16 }]);
+    expect(carrier.asked[0]?.headers).toMatchObject({ 'X-API-ID': 'synthetic-id', 'X-API-TOKEN': TOKEN });
+  });
+
+  it.each<[string, Reply, Error]>([
+    ['401', { status: 401 }, new CarrierAuthError()],
+    ['500', { status: 500 }, new CarrierUnavailableError()],
+    ['503', { status: 503 }, new CarrierUnavailableError()],
+    ['429 with a delay', { status: 429, headers: { 'retry-after': '12' } }, new CarrierRateLimitedError(12)],
+    ['429 with a date', { status: 429, headers: { 'retry-after': 'Tue' } }, new CarrierRateLimitedError(null)],
+    ['429 with nothing', { status: 429 }, new CarrierRateLimitedError(null)],
+  ])('answers %s with its typed error and no problem', async (_name, reply, expected) => {
+    // Arrange
+    const { api, signals } = apiWith();
+
+    // Act
+    const error: unknown = await api
+      .ask(accountOf(), ASKED, new FakeYalidine().on(ROUTE, reply).call)
+      .catch((thrown: unknown) => thrown);
+
+    // Assert
+    expect(error).toStrictEqual(expected);
+    expect(signals.seen).toEqual([]);
+  });
+
+  it.each(UNUSABLE)('takes %s for no answer and reports it', async (_name, reply) => {
+    // Arrange
+    const { api, signals } = apiWith();
+
+    // Act
+    const asking = api.ask(accountOf(), ASKED, new FakeYalidine().on(ROUTE, reply).call);
+
+    // Assert
+    await expect(asking).rejects.toBeInstanceOf(CarrierNoAnswerError);
+    expect(signals.seen).toEqual(['places answer_unreadable']);
+  });
+});
+
+describe('the pace of the requests', () => {
+  it('waits for its turn on the bucket of the account', async () => {
+    // Arrange
+    const turns = [
+      { allowed: false, retryAfterSeconds: 2 },
+      { allowed: true, retryAfterSeconds: 0 },
+    ];
+    const keys: string[] = [];
+    const waited: number[] = [];
+    const { api } = apiWith({
+      pace: {
+        consumeRule: (_rule, key) => {
+          keys.push(key);
+          return Promise.resolve(turns.shift() ?? { allowed: true, retryAfterSeconds: 0 });
+        },
+      },
+      wait: (ms) => {
+        waited.push(ms);
+        return Promise.resolve();
+      },
+    });
+    const carrier = new FakeYalidine().on(ROUTE, listed([]));
+
+    // Act
+    await api.ask(accountOf(), ASKED, carrier.call);
+
+    // Assert
+    expect(keys).toEqual(['carrier-request:yalidine:7', 'carrier-request:yalidine:7']);
+    expect(waited).toEqual([2_000]);
+    expect(carrier.asked).toHaveLength(1);
+  });
+
+  it('puts the call off, with nothing sent, when its turn is too far away', async () => {
+    // Arrange
+    const { api } = apiWith({
+      pace: { consumeRule: () => Promise.resolve({ allowed: false, retryAfterSeconds: 2 }) },
+      wait: () => Promise.resolve(),
+    });
+    const carrier = new FakeYalidine().on(ROUTE, listed([]));
+
+    // Act
+    const asking = api.ask(accountOf(), ASKED, carrier.call);
+
+    // Assert
+    await expect(asking).rejects.toStrictEqual(new CarrierRateLimitedError(2));
+    expect(carrier.asked).toEqual([]);
+  });
+});
+
+describe('YalidineApi.remember', () => {
+  it('serves an answer from memory until its time is up', async () => {
+    // Arrange
+    const { api, clock } = apiWith();
+    const carrier = new FakeYalidine().on(ROUTE, listed([{ id: 16 }]));
+    const read = () => api.remember(accountOf(), KEPT, carrier.call);
+
+    // Act and assert
+    expect(await read()).toEqual(await read());
+    expect(carrier.asked).toHaveLength(1);
+    clock.ms = REFERENCE_TTL_MS;
+    await read();
+    expect(carrier.asked).toHaveLength(2);
+  });
+
+  it("never serves one account's answer to another, nor to a new login of the same one", async () => {
+    // Arrange
+    const { api } = apiWith();
+    const carrier = new FakeYalidine().on(ROUTE, listed([]));
+
+    // Act
+    await api.remember(accountOf(), KEPT, carrier.call);
+    await api.remember(accountOf({ accountId: '8' }), KEPT, carrier.call);
+    await api.remember(accountOf({ credentials: { apiId: 'synthetic-id', apiToken: 'new' } }), KEPT, carrier.call);
+
+    // Assert
+    expect(carrier.asked).toHaveLength(3);
+  });
+
+  it('keeps no failure', async () => {
+    // Arrange
+    const { api } = apiWith();
+    const carrier = new FakeYalidine().on(ROUTE, { status: 500 });
+    await expect(api.remember(accountOf(), KEPT, carrier.call)).rejects.toThrow();
+
+    // Act
+    carrier.on(ROUTE, listed([]));
+    const { data } = await api.remember(accountOf(), KEPT, carrier.call);
+
+    // Assert
+    expect(data).toEqual([]);
+  });
+});
