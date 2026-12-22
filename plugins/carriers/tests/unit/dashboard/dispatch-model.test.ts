@@ -2,6 +2,7 @@ import { type DispatchBatchResult, DISPATCH_REASONS, TRACKING_STATUSES } from '@
 import { describe, expect, it } from 'vitest';
 import {
   groupByAgent,
+  needsRecall,
   outcomesOf,
   pollIntervalOf,
   type SentBatch,
@@ -95,6 +96,13 @@ describe('the dispatch dialog model', () => {
     const outcomes = outcomesOf([first, again]);
     expect(unansweredIdsOf(outcomes)).toEqual([]);
     expect(summaryOf(outcomes)).toEqual({ dispatched: 1, total: 2, pending: 0 });
+  });
+
+  it('asks to recall the parcel of a cancelled order only once the carrier has it', () => {
+    expect(needsRecall(true, { state: 'dispatched' })).toBe(true);
+    expect(needsRecall(false, { state: 'dispatched' })).toBe(false);
+    expect(needsRecall(true, { state: 'failed' })).toBe(false);
+    expect(needsRecall(true, null)).toBe(false);
   });
 
   it('has a text for every reason and every tracking status', () => {

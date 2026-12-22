@@ -574,3 +574,7 @@ msgstr "Delivered"
 #. js-lingui-explicit-id
 msgid "carriers.tracking-returned"
 msgstr "Returned"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-cancelled-recall"
+msgstr "This order is cancelled, but its parcel is with the carrier. Contact the carrier to get it back."

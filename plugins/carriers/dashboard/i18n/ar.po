@@ -574,3 +574,7 @@ msgstr "تم التوصيل"
 #. js-lingui-explicit-id
 msgid "carriers.tracking-returned"
 msgstr "مُرجع"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-cancelled-recall"
+msgstr "أُلغي هذا الطلب، لكنّ طرده لدى شركة التوصيل. تواصلوا معها لاسترجاعه."

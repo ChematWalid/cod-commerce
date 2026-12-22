@@ -1,10 +1,11 @@
 import { LtrRun, type ShipmentCardProps } from '@cod/plugin-merchant-shell/shell-api';
 import { type DispatchAgentView, ORDER_CARRIER_ROUTE, type OrderParcelView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { useLocalFormat } from '@vendure/dashboard';
+import { Alert, AlertDescription, useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { SHIPMENT_TEST_ID } from '../constants';
 import { useDispatchAgents, useOrderParcel } from '../dispatch-queries';
+import { needsRecall } from '../model/dispatch';
 import { REASON_MESSAGE_IDS, STATE_MESSAGE_IDS, TRACKING_MESSAGE_IDS } from '../model/dispatch-messages';
 import { useCarrierWrite } from '../queries';
 import { CarrierName } from './carrier-name';
@@ -21,7 +22,7 @@ function CarrierChoice({
   carrierAccountId,
   agents,
   onChanged,
-}: Omit<ShipmentCardProps, 'canChoose'> & { readonly agents: readonly DispatchAgentView[] }): ReactNode {
+}: Omit<ShipmentCardProps, 'canChoose' | 'cancelled'> & { readonly agents: readonly DispatchAgentView[] }): ReactNode {
   const { i18n } = useLingui();
   const write = useCarrierWrite(scope);
   const label = i18n._('carriers.shipment-carrier');
@@ -99,6 +100,11 @@ export function ShipmentCard(props: ShipmentCardProps): ReactNode {
   const live = current !== null && current.state !== 'failed';
   return (
     <div data-testid={SHIPMENT_TEST_ID} className="grid gap-4" aria-live="polite">
+      {needsRecall(props.cancelled, current) && (
+        <Alert variant="destructive">
+          <AlertDescription>{i18n._('carriers.shipment-cancelled-recall')}</AlertDescription>
+        </Alert>
+      )}
       {props.canChoose && !live && <CarrierChoice {...props} agents={agents.data} />}
       {current === null ? (
         <p className="text-muted-foreground text-sm">{i18n._('carriers.shipment-none')}</p>

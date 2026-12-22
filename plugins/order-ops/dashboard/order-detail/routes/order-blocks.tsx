@@ -120,6 +120,7 @@ function shipmentSpec({ order, scope, onCarrierChanged }: OrderBlocksInput): Blo
         orderId={order.id}
         carrierAccountId={order.carrierAccountId}
         canChoose={order.allowedActions.includes('dispatch')}
+        cancelled={order.status === 'canceled'}
         onChanged={onCarrierChanged}
       />
     ),

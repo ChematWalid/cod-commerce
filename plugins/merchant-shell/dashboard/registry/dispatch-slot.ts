@@ -17,6 +17,7 @@ export interface ShipmentCardProps {
   readonly carrierAccountId: string | null;
   /** Whether the server still lets the order be dispatched, and so be given another carrier. */
   readonly canChoose: boolean;
+  readonly cancelled: boolean;
   /** Called after the order's carrier changed. */
   readonly onChanged: () => void;
 }

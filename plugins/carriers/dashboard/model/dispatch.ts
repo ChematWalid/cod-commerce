@@ -1,4 +1,4 @@
-import type { DispatchBatchResult, DispatchFailure, DispatchReason } from '@cod/shared';
+import type { DispatchBatchResult, DispatchFailure, DispatchReason, ParcelState } from '@cod/shared';
 
 const POLL_MS = 1000;
 
@@ -48,6 +48,10 @@ export const unansweredIdsOf = (outcomes: ReadonlyMap<string, DispatchOutcome>):
   [...outcomes].flatMap(([id, outcome]) =>
     outcome.kind === 'refused' && outcome.reason === 'carrierNoAnswer' ? [id] : [],
   );
+
+/** A cancelled order whose parcel the carrier already took: only the carrier can send it back. */
+export const needsRecall = (cancelled: boolean, parcel: { readonly state: ParcelState } | null): boolean =>
+  cancelled && parcel?.state === 'dispatched';
 
 /** The counts over every request together. */
 export function summaryOf(outcomes: ReadonlyMap<string, DispatchOutcome>) {

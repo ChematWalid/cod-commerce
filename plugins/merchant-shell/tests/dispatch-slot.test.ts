@@ -4,7 +4,14 @@ import { DispatchDialogSlot, registerDispatch, ShipmentCardSlot } from '../dashb
 const Dialog = (): null => null;
 const ShipmentCard = (): null => null;
 const dialog = { scope: null, orderIds: ['1'], onClose: () => undefined };
-const card = { scope: null, orderId: '1', carrierAccountId: null, canChoose: true, onChanged: () => undefined };
+const card = {
+  scope: null,
+  orderId: '1',
+  carrierAccountId: null,
+  canChoose: true,
+  cancelled: false,
+  onChanged: () => undefined,
+};
 
 describe('the dispatch slots', () => {
   it('shows nothing until the carriers dashboard registers, then its screens with the props, once', () => {
