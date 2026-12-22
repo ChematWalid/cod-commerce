@@ -51,6 +51,7 @@ describe('cod order reader', () => {
       cancelReasonId: null,
       scheduledAt: null,
       confirmedAt: null,
+      carrierAccountId: null,
       items: [{ variantId: '7', quantity: 2 }],
     });
   });
