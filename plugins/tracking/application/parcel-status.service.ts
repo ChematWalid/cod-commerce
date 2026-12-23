@@ -24,7 +24,7 @@ export class ParcelStatusService<Ctx> {
   /** Out of reach and not permitted on the parcel's store read the same: not found (ADR 0002). */
   private async permitted(ctx: Ctx, codOrderId: string, needs: keyof TrackingGrants): Promise<TrackedOrder> {
     const found = await this.reads.one(ctx, codOrderId);
-    if (found === null || !(await this.reads.grants(ctx, found.row.storeId))[needs]) {
+    if (found === null || !(await this.reads.grants(ctx, found.row))[needs]) {
       throw new TrackingRefusalError(C.NOT_FOUND);
     }
     return found;

@@ -8,13 +8,12 @@ import { numberOf } from './parcel-cells';
 
 interface DrawerActionsProps {
   readonly detail: TrackingDetail;
-  readonly canPrint: boolean;
   readonly actions: ParcelActions;
   readonly onDialog: (dialog: PageDialog) => void;
 }
 
 /** The buttons the server's flags allow for this parcel now. */
-function buttonsOf({ detail, canPrint, actions, onDialog }: DrawerActionsProps) {
+function buttonsOf({ detail, actions, onDialog }: DrawerActionsProps) {
   const { id } = detail;
   const number = numberOf(detail);
   const numbers = new Map([[id, number]]);
@@ -31,8 +30,8 @@ function buttonsOf({ detail, canPrint, actions, onDialog }: DrawerActionsProps) 
     { shown: detail.canDeliver, labelId: 'tracking.mark-delivered', run: move('deliver') },
     { shown: detail.canUpdateStatus, labelId: 'tracking.mark-returned', run: move('return') },
     { shown: detail.canUndispatch, labelId: 'tracking.undispatch', run: open({ type: 'undispatch', numbers }) },
-    { shown: canPrint, labelId: 'tracking.print-label', run: open({ type: 'labels', ids: [id] }) },
-    { shown: true, labelId: 'tracking.refresh', run: ask('refresh') },
+    { shown: detail.canPrint, labelId: 'tracking.print-label', run: open({ type: 'labels', ids: [id] }) },
+    { shown: detail.canRefresh, labelId: 'tracking.refresh', run: ask('refresh') },
   ].filter((button) => button.shown);
 }
 

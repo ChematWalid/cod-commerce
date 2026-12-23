@@ -1,7 +1,7 @@
 import { type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
-import { DISPATCH_KEY, PAGE_TEST_ID, PRINT_KEY, UPDATE_KEY, VIEW_ALL_KEY } from '../constants';
+import { DISPATCH_KEY, ORDERS_VIEW_ALL_KEY, PAGE_TEST_ID, PRINT_KEY, UPDATE_KEY, VIEW_ALL_KEY } from '../constants';
 import { useParcelActions } from '../hooks/use-parcel-actions';
 import { usePlaceNames } from '../hooks/use-place-names';
 import { useSelection } from '../hooks/use-selection';
@@ -84,7 +84,8 @@ function ScreenToolbar({ scope, search, change, held, pageIds, setDialog }: Scre
       change={change}
       canFilterCarriers={held.has(DISPATCH_KEY)}
       trailing={
-        held.has(VIEW_ALL_KEY) && (
+        held.has(VIEW_ALL_KEY) &&
+        held.has(ORDERS_VIEW_ALL_KEY) && (
           <TapButton
             variant="outline"
             onClick={() => {
@@ -118,7 +119,7 @@ function ScreenBulkBar({ scope, held, ticked, selection, actions, setDialog }: S
 
 /** The open dialog, inside the parcel's drawer while one is open. */
 function ScreenDialogs(state: ScreenState & { readonly dialog: PageDialog | null }): ReactNode {
-  const { scope, search, change, held, actions, dialog, setDialog } = state;
+  const { scope, search, change, actions, dialog, setDialog } = state;
   const close = () => {
     setDialog(null);
   };
@@ -130,7 +131,6 @@ function ScreenDialogs(state: ScreenState & { readonly dialog: PageDialog | null
       {...dialogs}
       key={orderId}
       orderId={orderId}
-      canPrint={held.has(PRINT_KEY)}
       onDialog={setDialog}
       onCloseDrawer={() => {
         close();

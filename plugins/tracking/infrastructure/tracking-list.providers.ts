@@ -3,7 +3,7 @@ import { LabelStatuses } from '@cod/plugin-order-ops';
 import type { Provider } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { TrackingListService } from '../application/tracking-list.service';
-import { DeliveryExportService } from '../application/delivery-export.service';
+import { DELIVERY_EXPORTS } from '../domain/ports/delivery-exports.port';
 import { DeliveryExportsAdapter } from './delivery-exports.adapter';
 import { ParcelStatusService } from '../application/parcel-status.service';
 import { LabelStatusService } from '../application/label-status.service';
@@ -19,12 +19,7 @@ export const TRACKING_LIST_PROVIDERS: Provider[] = [
     useFactory: (reads: TrackingReadsAdapter) => new TrackingListService<RequestContext>(reads),
     inject: [TrackingReadsAdapter],
   },
-  DeliveryExportsAdapter,
-  {
-    provide: DeliveryExportService,
-    useFactory: (exports: DeliveryExportsAdapter) => new DeliveryExportService<RequestContext>(exports),
-    inject: [DeliveryExportsAdapter],
-  },
+  { provide: DELIVERY_EXPORTS, useClass: DeliveryExportsAdapter },
   StaffParcelsAdapter,
   {
     provide: ParcelStatusService,

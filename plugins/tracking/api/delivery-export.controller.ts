@@ -6,10 +6,10 @@ import {
   TRACKING_ROUTES as R,
   trackingExportBodySchema,
 } from '@cod/shared';
-import { Body, Controller, HttpCode, HttpStatus, Post, UseFilters } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Inject, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
-import { DeliveryExportService } from '../application/delivery-export.service';
 import { TrackingRefusalError } from '../domain/errors';
+import { DELIVERY_EXPORTS, type DeliveryExports } from '../domain/ports/delivery-exports.port';
 import { TrackingRestErrorFilter } from './error-mapping';
 import { TRACKING_PERMISSIONS as P } from './permissions';
 import { trackingQueryOf } from './tracking-query';
@@ -19,7 +19,7 @@ import { trackingQueryOf } from './tracking-query';
 @RequireJson()
 @UseFilters(TrackingRestErrorFilter, RateLimitedFilter)
 export class DeliveryExportController {
-  constructor(private readonly exports: DeliveryExportService<RequestContext>) {}
+  constructor(@Inject(DELIVERY_EXPORTS) private readonly exports: DeliveryExports<RequestContext>) {}
 
   @Post(R.export)
   @HttpCode(HttpStatus.OK)

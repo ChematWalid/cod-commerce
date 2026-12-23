@@ -30,11 +30,13 @@ export interface TrackedOrder {
   readonly capabilities: { readonly manualStatus: boolean; readonly validation: boolean; readonly undispatch: boolean };
 }
 
-/** What the caller may do to a parcel of a store. */
+/** What the caller may do to one parcel. The last three follow the order actions' reach (D5216), assignment included. */
 export interface TrackingGrants {
   readonly update: boolean;
   readonly deliver: boolean;
   readonly dispatch: boolean;
+  readonly print: boolean;
+  readonly refresh: boolean;
 }
 
 /** The dispatched orders as the caller's `tracking.view` and `tracking.view-all` reach them. */
@@ -45,7 +47,7 @@ export interface TrackingReads<Ctx> {
   one(ctx: Ctx, codOrderId: string): Promise<TrackedOrder | null>;
   /** The history of the order's live parcel. */
   history(ctx: Ctx, codOrderId: string): Promise<readonly ParcelHistoryRow[]>;
-  grants(ctx: Ctx, storeId: string): Promise<TrackingGrants>;
+  grants(ctx: Ctx, row: Pick<TrackingRow, 'id' | 'storeId'>): Promise<TrackingGrants>;
 }
 
 /** The staff's way into the event path. */

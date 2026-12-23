@@ -2,6 +2,8 @@ import type { PermissionKey } from '@cod/shared';
 
 /** What shows or hides a control; the server checks every call again. */
 export const VIEW_ALL_KEY: PermissionKey = 'tracking.view-all';
+/** The deliveries export needs it too: its rows are whole orders. */
+export const ORDERS_VIEW_ALL_KEY: PermissionKey = 'orders.view-all';
 export const UPDATE_KEY: PermissionKey = 'tracking.update';
 export const DISPATCH_KEY: PermissionKey = 'orders.dispatch';
 export const PRINT_KEY: PermissionKey = 'orders.print-labels';

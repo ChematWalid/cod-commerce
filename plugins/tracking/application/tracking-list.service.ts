@@ -31,6 +31,8 @@ function offers({ row, capabilities }: TrackedOrder, grants: TrackingGrants) {
     canDeliver: manual && grants.deliver,
     canUndispatch: grants.dispatch && capabilities.undispatch && stageAllows('undispatch', status),
     canValidate: grants.dispatch && capabilities.validation && stageAllows('validate', status),
+    canPrint: grants.print,
+    canRefresh: grants.refresh,
   };
 }
 
@@ -59,7 +61,7 @@ export class TrackingListService<Ctx> {
     if (found === null) throw new TrackingRefusalError(TRACKING_ERROR_CODES.NOT_FOUND);
     const [history, grants] = await Promise.all([
       this.reads.history(ctx, codOrderId),
-      this.reads.grants(ctx, found.row.storeId),
+      this.reads.grants(ctx, found.row),
     ]);
     return {
       ...found.row,

@@ -51,9 +51,14 @@ export const codeMessageIdOf = (code: string | undefined): string =>
   (code === undefined ? undefined : CODE_MESSAGE_IDS[code]) ?? GENERIC_ERROR_ID;
 
 const FORBIDDEN_STATUS = 403;
+const NOT_FOUND_STATUS = 404;
 
 export const isForbidden = (error: unknown): boolean =>
   error instanceof TrackingApiError && error.status === FORBIDDEN_STATUS;
+
+/** The parcel is not there any more, or not for this member. */
+export const isNotFound = (error: unknown): boolean =>
+  error instanceof TrackingApiError && error.status === NOT_FOUND_STATUS;
 
 /** The sentence for a failed request: its code's own, forbidden, or a generic one. */
 export function errorMessageIdOf(error: unknown): string {

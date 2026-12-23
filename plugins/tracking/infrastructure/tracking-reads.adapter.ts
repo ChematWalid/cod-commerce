@@ -24,12 +24,19 @@ import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { TrackingRefusalError } from '../domain/errors';
 import type { ParcelHistoryRow } from '../domain/ports/apply-parcel-event.port';
-import type { TrackedOrder, TrackedSearch, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
+import type { TrackedOrder, TrackedSearch, TrackingReads } from '../domain/ports/tracking-reads.port';
+import { ActionReachAdapter } from './action-reach.adapter';
 import { ParcelHistoryRepository } from './parcel-history.repository';
 import { trackedRowOf } from './tracked-row';
 
 const PERMISSIONS = { view: 'tracking.view', viewAll: 'tracking.view-all' } as const;
-const ACTIONS: readonly PermissionKey[] = ['tracking.update', 'orders.mark-delivered', 'orders.dispatch'];
+const ACTIONS: readonly PermissionKey[] = [
+  'tracking.update',
+  'orders.mark-delivered',
+  'orders.dispatch',
+  'orders.print-labels',
+  'tracking.view',
+];
 
 const scopeOf = (ctx: RequestContext): TenantScope => new RequestTenantScope(ctx, tenantOf(ctx).businessId);
 
@@ -71,6 +78,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     private readonly stores: ActionStores,
     private readonly administrators: AdministratorService,
     private readonly labels: LabelStatuses,
+    private readonly reach: ActionReachAdapter,
   ) {}
 
   async page(ctx: RequestContext, search: TrackedSearch): Promise<TrackingListPage> {
@@ -107,10 +115,18 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     return live === undefined ? [] : this.events.of(scope, live.id);
   }
 
-  async grants(ctx: RequestContext, storeId: string): Promise<TrackingGrants> {
+  async grants(ctx: RequestContext, { id, storeId }: Parameters<TrackingReads<never>['grants']>[1]) {
     const held = await this.stores.holdings(ctx, ACTIONS);
-    const [update, deliver, dispatch] = ACTIONS.map((permission) => held.get(permission)?.has(storeId) ?? false);
-    return { update: update === true, deliver: deliver === true, dispatch: dispatch === true };
+    const can = (permission: PermissionKey): boolean => held.get(permission)?.has(storeId) ?? false;
+    // The list may show parcels (`tracking.view-all`) of orders that are not the caller's to act on.
+    const reached = ACTIONS.some(can) && (await this.reach.run(ctx, 'read', (reached) => reached.of([id]))).has(id);
+    return {
+      update: can('tracking.update'),
+      deliver: can('orders.mark-delivered'),
+      dispatch: reached && can('orders.dispatch'),
+      print: reached && can('orders.print-labels'),
+      refresh: reached && can('tracking.view'),
+    };
   }
 
   private async requestOf(ctx: RequestContext, search: TrackedSearch): Promise<CodOrderListPageRequest> {

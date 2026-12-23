@@ -176,6 +176,8 @@ export interface TrackingDetail extends TrackingRow {
   readonly canDeliver: boolean;
   readonly canUndispatch: boolean;
   readonly canValidate: boolean;
+  readonly canPrint: boolean;
+  readonly canRefresh: boolean;
 }
 
 /** One history entry of a parcel. `seconds` is how long the stage lasted, null while it is the current one. */

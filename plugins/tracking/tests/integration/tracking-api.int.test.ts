@@ -1,7 +1,7 @@
 import { TRACKING_ROUTES, type TrackingDetail, type TrackingListPage, type TrackingViewCount } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
+import { dispatchKit, dispatchSuite, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { parcelsOf } from '../../../carriers/tests/integration/dispatch-parcels';
 import { answering } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
@@ -13,6 +13,8 @@ const { aParcel } = parcelsOf(kit);
 describe('the tracking page API (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
   // The word search's operator; the migrations install it, this world has no migrations.
   beforeAll(async () => {
+    // The carrier takes parcels back, so only the member's reach decides.
+    Object.assign(fakes.finds.capabilities, { undispatch: true });
     await kit.api().sql('CREATE EXTENSION IF NOT EXISTS pg_trgm');
   });
 
@@ -97,6 +99,29 @@ describe('the tracking page API (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(status).toBe(200);
     expect(body).toMatchObject({ id: order.codOrderId, canValidate: false });
     expect(body.address).not.toBeUndefined();
+  });
+
+  it('offers what the caller may do, and nothing on an order that is not theirs to act on', async () => {
+    // Arrange
+    const { order } = await dispatched();
+    const path = pathOf(TRACKING_ROUTES.parcel, order.codOrderId);
+    const flagsOf = async () => {
+      const { body } = (await get(path)) as { body: TrackingDetail };
+      return [body.id, body.canUndispatch, body.canPrint, body.canRefresh];
+    };
+    const acting = ['orders.view', 'orders.dispatch', 'orders.print-labels', 'tracking.view'] as const;
+
+    // Act
+    await kit.api().asMember(suite.fixtures.a, [...acting, 'orders.view-all', 'tracking.view-all']);
+    const everyOrder = await flagsOf();
+    await kit.api().asMember(suite.fixtures.a, [...acting, 'tracking.view-all']);
+    const notAssigned = await flagsOf();
+    const refused = await kit.api().rest('POST', TRACKING_ROUTES.labels, { ids: [order.codOrderId] });
+
+    // Assert
+    expect(everyOrder).toEqual([order.codOrderId, true, true, true]);
+    expect(notAssigned).toEqual([order.codOrderId, false, false, false]);
+    expect(refused.status).toBe(404);
   });
 
   it('shows an assignee without view-all only their own, and business B nothing of A', async () => {

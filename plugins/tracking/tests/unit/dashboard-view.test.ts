@@ -9,7 +9,7 @@ import {
   TRACKING_VIEW_STATUSES,
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { durationOf, mergeResults, stepOf, STEPS } from '../../dashboard/model/parcel-view';
+import { durationOf, isTakenBack, mergeResults, stepOf, STEPS } from '../../dashboard/model/parcel-view';
 import { codeMessageIdOf, GENERIC_ERROR_ID, SHOWN_CODES } from '../../dashboard/model/errors';
 import { STATUS_STYLES, VIEW_LABEL_IDS } from '../../dashboard/model/statuses';
 
@@ -40,6 +40,22 @@ describe('the parcel drawer', () => {
     ];
 
     expect(mergeResults(posted, [{ id: '1', status: 'done' }])).toEqual([{ id: '1', status: 'done' }, posted[1]]);
+  });
+});
+
+describe('a parcel taken back', () => {
+  it('is one whose undispatch is done, not refused, still open, or another request', () => {
+    const run = (kind: 'undispatch' | 'refresh', status: 'open' | 'done' | 'refused') => ({
+      kind,
+      results: [{ id: '1', status }],
+    });
+
+    expect(isTakenBack(run('undispatch', 'done'), '1')).toBe(true);
+    expect(isTakenBack(run('undispatch', 'done'), '2')).toBe(false);
+    expect(isTakenBack(run('undispatch', 'refused'), '1')).toBe(false);
+    expect(isTakenBack(run('undispatch', 'open'), '1')).toBe(false);
+    expect(isTakenBack(run('refresh', 'done'), '1')).toBe(false);
+    expect(isTakenBack(null, '1')).toBe(false);
   });
 });
 

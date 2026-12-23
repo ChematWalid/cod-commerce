@@ -57,8 +57,7 @@ export const exportPermissionsOf = (template: ExportTemplateId): readonly Permis
   ...(isDeliveryTemplate(template) ? (['tracking.view', 'tracking.view-all'] as const) : []),
 ];
 
-/** The base of a download's name, followed by `-<storeId>-<date>.<extension>`: ascii only, no store text (D2208). */
-/** A download's name without its extension: `orders-` or `deliveries-<storeId>-<YYYY-MM-DD>`. */
+/** A download's name without its extension: `orders-` or `deliveries-<storeId>-<YYYY-MM-DD>`, ascii only (D2208). */
 export const downloadNameOf = (storeId: string, at: Date, deliveries = false): string =>
   `${deliveries ? 'deliveries' : 'orders'}-${storeId}-${dayOf(at, BUSINESS_TIME_ZONE)}`;
 

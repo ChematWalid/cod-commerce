@@ -1,4 +1,4 @@
-import type { ParcelActionResult, TrackingStatus } from '@cod/shared';
+import type { ParcelActionKind, ParcelActionResult, TrackingStatus } from '@cod/shared';
 
 /** The drawer's stepper, in order; a parcel sits on one of them. */
 export const STEPS = [
@@ -42,6 +42,13 @@ export function durationOf(seconds: number): Duration {
   if (days > 0) return { unit: 'days', days, hours };
   return hours > 0 ? { unit: 'hours', hours, minutes } : { unit: 'minutes', minutes };
 }
+
+/** Whether the carrier gave the order's parcel back: it is on the tracking page no more. */
+export const isTakenBack = (
+  run: { readonly kind: ParcelActionKind; readonly results: readonly ParcelActionResult[] | undefined } | null,
+  orderId: string,
+): boolean =>
+  run?.kind === 'undispatch' && (run.results?.some(({ id, status }) => id === orderId && status === 'done') ?? false);
 
 /** The request's answer, each order replaced by what the poll says of it since. */
 export function mergeResults(

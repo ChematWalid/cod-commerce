@@ -1,9 +1,11 @@
 import { isolateLtr, type TrackingDetail } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@vendure/dashboard';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { DRAWER_TEST_ID } from '../constants';
 import { usePlaceNames } from '../hooks/use-place-names';
+import { isNotFound } from '../model/errors';
+import { isTakenBack } from '../model/parcel-view';
 import { useParcelDetail } from '../queries';
 import { TapButton } from './atoms';
 import { DrawerActions } from './drawer-actions';
@@ -14,7 +16,6 @@ import { numberOf } from './parcel-cells';
 
 interface ParcelDrawerProps extends PageDialogsProps {
   readonly orderId: string;
-  readonly canPrint: boolean;
   readonly onDialog: (dialog: PageDialog) => void;
   readonly onCloseDrawer: () => void;
 }
@@ -41,11 +42,21 @@ function DrawerHeader({ detail, onClose }: DrawerHeaderProps): ReactNode {
   );
 }
 
+/** An undispatched parcel has nothing left to show; its results stay, as the page shows them without a drawer. */
+function useCloseOnceTakenBack(takenBack: boolean, close: () => void): void {
+  useEffect(() => {
+    if (takenBack) close();
+    // `close` is new each render: only the parcel leaving may run this.
+  }, [takenBack]);
+}
+
 /** One parcel: where it is, what happened and what can be done. Its dialogs nest inside it, so it stays open. */
-export function ParcelDrawer({ orderId, canPrint, onDialog, onCloseDrawer, ...dialogs }: ParcelDrawerProps): ReactNode {
+export function ParcelDrawer({ orderId, onDialog, onCloseDrawer, ...dialogs }: ParcelDrawerProps): ReactNode {
   const { i18n } = useLingui();
   const detail = useParcelDetail(dialogs.scope, orderId);
-  const found = detail.data;
+  // The last answer stays while a refetch runs, but not once the parcel is gone.
+  const found = isNotFound(detail.error) ? undefined : detail.data;
+  useCloseOnceTakenBack(isTakenBack(dialogs.actions.run, orderId), onCloseDrawer);
   const place = usePlaceNames(found === undefined ? [] : [found.wilayaCode]);
   return (
     <Sheet
@@ -69,7 +80,7 @@ export function ParcelDrawer({ orderId, canPrint, onDialog, onCloseDrawer, ...di
         </div>
         {found !== undefined && (
           <SheetFooter className="flex-row flex-wrap">
-            <DrawerActions detail={found} canPrint={canPrint} actions={dialogs.actions} onDialog={onDialog} />
+            <DrawerActions detail={found} actions={dialogs.actions} onDialog={onDialog} />
           </SheetFooter>
         )}
         <PageDialogs {...dialogs} />
