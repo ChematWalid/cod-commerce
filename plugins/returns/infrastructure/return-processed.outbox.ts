@@ -9,13 +9,14 @@ export class ReturnProcessedOutbox implements ReturnEvents {
   constructor(@Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>) {}
 
   async processed(scope: TenantScope, { record, order, lines, at }: ProcessedReturn): Promise<void> {
-    const { id, storeId, parcelId, kind } = record;
+    const { id, storeId, parcelId, exchangeOrderId, kind } = record;
     const payload = returnProcessedPayloadOf({
       returnId: toSnowflake(id),
       codOrderId: toSnowflake(order.id),
       orderId: order.orderId,
       storeId: toSnowflake(storeId),
       parcelId: parcelId === null ? null : toSnowflake(parcelId),
+      exchangeOrderId: exchangeOrderId === null ? null : toSnowflake(exchangeOrderId),
       kind,
       processedAt: at.toISOString(),
       lines,

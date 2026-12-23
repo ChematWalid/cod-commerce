@@ -8,6 +8,13 @@ import type { ReturnRecord } from '../domain/ports/returns-store.port';
 
 const LOG_CONTEXT = 'Returns';
 
+/** The `event` of the log line of a request to process a return, by how it ended. */
+const PROCESS_EVENTS: Readonly<Record<ProcessOutcome['outcome'], string>> = {
+  ok: 'returns.processed',
+  refused: 'returns.process.refused',
+  failed: 'returns.process.failed',
+};
+
 /** Published in the transaction that found the conflict: the event bus delivers it after the commit, or never. */
 class ExchangeConflictEvent extends VendureEvent {
   constructor(
@@ -36,7 +43,7 @@ export class ReturnsSignals implements OpenReturnSignals, ProcessReturnSignals<R
 
   /** Runs once per return asked for, after its commit or rollback: the place to count it. */
   settled(ctx: RequestContext, returnId: string, mode: ProcessMode, { outcome, ...facts }: ProcessOutcome): void {
-    const event = outcome === 'ok' ? 'returns.processed' : 'returns.process.failed';
+    const event = PROCESS_EVENTS[outcome];
     const line = JSON.stringify({ event, businessId: tenantOf(ctx).businessId, returnId, mode, outcome, ...facts });
     if (outcome === 'failed') Logger.error(line, LOG_CONTEXT);
     else Logger.info(line, LOG_CONTEXT);

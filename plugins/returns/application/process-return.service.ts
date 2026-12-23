@@ -1,14 +1,23 @@
-import { type BulkProcessBody, type ProcessReturnBody, RETURN_ERROR_CODES as C, type ReturnLine } from '@cod/shared';
-import { refusalCodeOf, ReturnRefusalError } from '../domain/errors';
+import {
+  type BulkProcessBody,
+  type ProcessReturnBody,
+  RETURN_ERROR_CODES as C,
+  type ReturnLine,
+  type TenantScope,
+} from '@cod/shared';
+import { faultOf, refusalCodeOf, ReturnRefusalError } from '../domain/errors';
 import type {
+  CarrierParcels,
   ProcessedReturn,
   ProcessMode,
+  ProcessOutcome,
   ProcessReturnSignals,
   ReturnEvents,
   ReturnNotes,
 } from '../domain/ports/return-processing.port';
 import type { ReturnCaller, ReturnedOrders, ReturnJournal } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
+import { goodsPlaceOf } from '../domain/return-state';
 import { splitOf, totalsOf, wholeOf } from '../domain/split';
 import { reachedOrder } from './reached-order';
 import type { ReturnSettlement } from './return-settlement';
@@ -19,6 +28,7 @@ export interface ProcessReturnPorts<C> {
   readonly returns: ReturnsStore;
   readonly journal: ReturnJournal;
   readonly notes: ReturnNotes;
+  readonly parcels: CarrierParcels;
   readonly events: ReturnEvents;
   readonly signals: ProcessReturnSignals<C>;
   readonly now: () => Date;
@@ -68,9 +78,8 @@ export class ProcessReturnService<Ctx> {
       .run(ctx, 'orders.returns.process', (caller) => this.processAs(caller, returnId, request))
       .catch((error: unknown) => {
         const code = refusalCodeOf(error);
-        const errorClass = error instanceof Error ? error.constructor.name : typeof error;
-        const outcome =
-          code === undefined ? ({ outcome: 'failed', errorClass } as const) : ({ outcome: 'refused', code } as const);
+        const outcome: ProcessOutcome =
+          code === undefined ? { outcome: 'failed', ...faultOf(error) } : { outcome: 'refused', code };
         signals.settled(ctx, returnId, request.mode, outcome);
         throw error;
       });
@@ -93,18 +102,31 @@ export class ProcessReturnService<Ctx> {
     if (actorId === null) throw new Error('A return is processed by an administrator');
     const at = this.ports.now();
     // Read again under the lock: an exchange's lost event is settled here, and a parcel may have been named meanwhile.
-    const record = (await this.settlement.settlePlanned(scope, order)).find(({ id }) => id === returnId);
-    if (record === undefined || !(await returns.claim(scope, returnId, { at, actorId }))) {
-      throw new ReturnRefusalError(record?.state === 'processed' ? C.ALREADY_PROCESSED : C.NOT_RETURNED);
+    const heard = (await this.settlement.settlePlanned(scope, order)).find(({ id }) => id === returnId);
+    // A refusal below undoes that settlement too; nothing is lost, since every flow that writes settles it again.
+    if (heard === undefined) throw new ReturnRefusalError(C.NOT_FOUND);
+    const record = { ...heard, state: 'processed', parcelId: await this.parcelOf(scope, heard) } as const;
+    const isWithBuyer = heard.kind === 'undelivered' && goodsPlaceOf(order) === 'delivered';
+    if (isWithBuyer || !(await returns.claim(scope, returnId, { at, actorId, parcelId: record.parcelId }))) {
+      throw new ReturnRefusalError(heard.state === 'processed' ? C.ALREADY_PROCESSED : C.NOT_RETURNED);
     }
     const lines = split(record.items);
-    const processed: ProcessedReturn = { record: { ...record, state: 'processed' }, order, lines, at };
+    const processed: ProcessedReturn = { record, order, lines, at };
     await returns.addLines(scope, record, lines);
     if (notes !== undefined) await this.ports.notes.add(caller, order.id, notes, at);
-    await journal.moved(scope, processed.record, { actorId, units: totalsOf(lines) });
-    await journal.asked(scope, processed.record);
+    await journal.moved(scope, record, { actorId, units: totalsOf(lines) });
+    await journal.asked(scope, record);
     await events.processed(scope, processed);
     await this.settlement.openWaiting(scope, order);
     return processed;
+  }
+
+  /** The parcel that brought the goods: a published event is never corrected, so one not heard of yet is looked up (R20). */
+  private async parcelOf(
+    scope: TenantScope,
+    { kind, parcelId, codOrderId, exchangeOrderId }: ReturnRecord,
+  ): Promise<string | null> {
+    if (parcelId !== null || kind === 'after-delivery') return parcelId;
+    return this.ports.parcels.takenOf(scope, exchangeOrderId ?? codOrderId);
   }
 }

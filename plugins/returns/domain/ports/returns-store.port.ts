@@ -21,8 +21,9 @@ export interface ReturnRecord {
 /** A return to add. */
 export type NewReturn = Omit<ReturnRecord, 'id' | 'conflictAt'>;
 
-/** Who processed a return, and when. */
+/** Who processed a return, when, and the parcel that brought it. */
 export interface ProcessClaim {
+  readonly parcelId: string | null;
   readonly at: Date;
   readonly actorId: number;
 }

@@ -2,7 +2,7 @@
   "error": {
     "returns-invalid-input": "Some of the details are not valid.",
     "returns-not-found": "Order or return not found.",
-    "returns-not-returned": "This order's goods have not come back.",
+    "returns-not-returned": "These goods have not come back. If the buyer has them, cancel the open return.",
     "returns-already-processed": "This return is already processed.",
     "returns-quantity-invalid": "The quantities do not match what this return expects.",
     "returns-not-delivered": "This order was not delivered, so nothing can come back yet.",

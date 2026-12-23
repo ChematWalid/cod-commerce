@@ -172,6 +172,38 @@ describe('who may process a return (D5305)', { timeout: TEST_TIMEOUT_MS }, () =>
     expect(answer.status).toBe(200);
   });
 
+  it('processes the reachable returns of one bulk and finds none of the others', async () => {
+    // Arrange: business B's, another store's and another member's, between two of the member's own
+    const [own, last, others] = [await anOpenReturn(), await anOpenReturn(), await anOpenReturn()];
+    const elsewhere = await anOpenReturn(1, a().stores[1]);
+    await kit.api().asOwner(suite.fixtures.b);
+    const foreign = await anOpenReturn(1, suite.fixtures.b.stores[0]);
+    const unreachable = [foreign, elsewhere, others];
+    const before = [];
+    for (const { codOrderId } of unreachable) before.push(await kit.writtenFor(codOrderId));
+    await kit.api().asOwner(a());
+    const member = await kit.api().member(a(), ['orders.view', PROCESS], [a().stores[0]]);
+    for (const { codOrderId } of [own, last, elsewhere]) {
+      await kit.set(codOrderId, `"assigneeId" = ${String(member.administratorId)}`);
+    }
+    await kit.api().team.signIn(member, a().stores[0]);
+    const ids = [own, ...unreachable, last].map(({ returnId }) => returnId);
+
+    // Act
+    const answer = await kit.processAll(ids, 'restock');
+
+    // Assert
+    const notReached = unreachable.map(({ returnId: id }) => ({ id, status: 'failed', code: C.NOT_FOUND }));
+    expect(answer.body['results']).toEqual([
+      { id: own.returnId, status: 'done' },
+      ...notReached,
+      { id: last.returnId, status: 'done' },
+    ]);
+    const after = [];
+    for (const { codOrderId } of unreachable) after.push(await kit.writtenFor(codOrderId));
+    expect(after).toEqual(before);
+  });
+
   it('refuses a member without orders.returns.process', async () => {
     // Arrange
     const { returnId, body } = await anOpenReturn();

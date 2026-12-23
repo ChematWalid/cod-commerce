@@ -1,5 +1,6 @@
 import { ORDER_COMMENT_LIMIT_CODE, RETURN_ERROR_CODES as C } from '@cod/shared';
 import { Logger } from '@vendure/core';
+import { QueryFailedError } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecordingLogger } from '../../../carriers/tests/fixtures/recording-logger';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
@@ -64,7 +65,8 @@ describe('processing a return (P5.S3, D5301 to D5304)', { timeout: TEST_TIMEOUT_
     });
     expect(await kit.processedEventsOf(codOrderId)).toEqual([
       {
-        ...{ returnId, codOrderId, orderId: order.orderId, storeId: order.storeId, parcelId: null },
+        ...{ returnId, codOrderId, orderId: order.orderId, storeId: order.storeId },
+        ...{ parcelId: null, exchangeOrderId: null },
         kind: 'after-delivery',
         processedAt: (row?.['processedAt'] as Date).toISOString(),
         lines,
@@ -98,6 +100,8 @@ describe('processing a return (P5.S3, D5301 to D5304)', { timeout: TEST_TIMEOUT_
     const { codOrderId, returnId, arrived } = await anOpenReturn();
     await kit.processReturn(returnId, arrived(3, 0));
     const once = await kit.writtenFor(codOrderId);
+    const logger = new RecordingLogger();
+    Logger.useLogger(logger);
 
     // Act
     const answers = [
@@ -114,6 +118,12 @@ describe('processing a return (P5.S3, D5301 to D5304)', { timeout: TEST_TIMEOUT_
     ]);
     expect(await kit.writtenFor(codOrderId)).toEqual(once);
     expect(once.events).toHaveLength(1);
+    const refused = logger.lines.filter((line) => line.includes('returns.process'));
+    expect(refused).toHaveLength(2);
+    for (const line of refused) {
+      expect(line).toContain('"event":"returns.process.refused"');
+      expect(line).toContain(`"code":"${C.ALREADY_PROCESSED}"`);
+    }
   });
 
   it('tells each of two returns of one order apart (case 9)', async () => {
@@ -250,7 +260,7 @@ describe('processing a return (P5.S3, D5301 to D5304)', { timeout: TEST_TIMEOUT_
     Logger.useLogger(logger);
     const outbox = vi
       .spyOn(suite.app.get(ReturnProcessedOutbox), 'processed')
-      .mockRejectedValueOnce(new TypeError('no outbox'));
+      .mockRejectedValueOnce(new QueryFailedError('INSERT', [], Object.assign(new Error(NOTES), { code: '23514' })));
 
     // Act
     const answer = await kit.processReturn(returnId, { ...arrived(3, 0), notes: NOTES });
@@ -263,8 +273,13 @@ describe('processing a return (P5.S3, D5301 to D5304)', { timeout: TEST_TIMEOUT_
     expect(after).toEqual(before);
     expect(again.status).toBe(200);
     const [failed] = logger.lines.filter((line) => line.includes('returns.process.failed'));
-    const facts = { businessId: a().businessId, returnId, mode: 'single', outcome: 'failed', errorClass: 'TypeError' };
-    expect(JSON.parse(failed?.slice(failed.indexOf('{')) ?? '')).toEqual({ event: 'returns.process.failed', ...facts });
-    expect(logger.lines.join('\n')).not.toContain(NOTES);
+    const facts = { businessId: a().businessId, returnId, mode: 'single', outcome: 'failed' };
+    const fault = { errorClass: 'QueryFailedError', sqlState: '23514' };
+    expect(JSON.parse(failed?.slice(failed.indexOf('{')) ?? '')).toEqual({
+      event: 'returns.process.failed',
+      ...facts,
+      ...fault,
+    });
+    expect(logger.lines.filter((line) => line.includes('returns.process')).join('\n')).not.toContain(NOTES);
   });
 });

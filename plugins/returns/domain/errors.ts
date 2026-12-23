@@ -1,5 +1,6 @@
 import {
   DomainError,
+  findWrappedError,
   MOVE_CONFLICT_CODE,
   ORDER_COMMENT_LIMIT_CODE,
   ORDER_NOT_FOUND_CODE,
@@ -26,3 +27,20 @@ const REFUSAL_CODES: ReadonlySet<string> = new Set([
 /** The code `error` refuses the request with; undefined for a fault of the server. */
 export const refusalCodeOf = (error: unknown): string | undefined =>
   error instanceof DomainError && REFUSAL_CODES.has(error.code) ? error.code : undefined;
+
+/** A SQLSTATE has a digit, unlike a socket error's code (`EPIPE`). */
+const SQLSTATE = /^(?=.*\d)[0-9A-Z]{5}$/;
+
+/** What a log may say of a fault of the server: never its message, which may quote a buyer's data. */
+export interface Fault {
+  readonly errorClass: string;
+  /** Postgres' code, when the database refused. */
+  readonly sqlState?: string;
+}
+
+/** The class of `error` and the SQLSTATE it is or wraps. */
+export function faultOf(error: unknown): Fault {
+  const errorClass = error instanceof Error ? error.constructor.name : typeof error;
+  const code = findWrappedError(error, (fields) => typeof fields.code === 'string' && SQLSTATE.test(fields.code))?.code;
+  return typeof code === 'string' ? { errorClass, sqlState: code } : { errorClass };
+}

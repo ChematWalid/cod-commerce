@@ -1,4 +1,5 @@
 import type { ReturnKind, ReturnLine, TenantScope } from '@cod/shared';
+import type { Fault } from '../errors';
 import type { ReturnTotals } from '../split';
 import type { ReturnCaller, ReturnedOrder } from './returned-orders.port';
 import type { ReturnRecord } from './returns-store.port';
@@ -6,6 +7,12 @@ import type { ReturnRecord } from './returns-store.port';
 /** The team's notes on a return: a comment of its order, kept nowhere else (D5304). */
 export interface ReturnNotes {
   add(caller: ReturnCaller, codOrderId: string, body: string, at: Date): Promise<void>;
+}
+
+/** The parcels orders were handed to carriers in. */
+export interface CarrierParcels {
+  /** The parcel of order `codOrderId` that a carrier took, or null. */
+  takenOf(scope: TenantScope, codOrderId: string): Promise<string | null>;
 }
 
 /** What `return.processed` tells: the return, its order and where each variant's units went. */
@@ -28,8 +35,7 @@ export type ProcessMode = 'single' | 'bulk';
 export type ProcessOutcome =
   | { readonly outcome: 'ok'; readonly codOrderId: string; readonly kind: ReturnKind; readonly units: ReturnTotals }
   | { readonly outcome: 'refused'; readonly code: string }
-  /** `errorClass` only: a message may quote a buyer's data. */
-  | { readonly outcome: 'failed'; readonly errorClass: string };
+  | ({ readonly outcome: 'failed' } & Fault);
 
 export interface ProcessReturnSignals<C> {
   /** Told once per return asked for, after its transaction ended. */

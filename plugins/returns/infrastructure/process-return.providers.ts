@@ -1,10 +1,11 @@
+import { ParcelRepository } from '@cod/plugin-carriers';
 import { OrderCommentsService } from '@cod/plugin-order-ops';
 import type { Provider } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { BulkProcessService } from '../application/bulk-process.service';
 import { ProcessReturnService } from '../application/process-return.service';
 import { ReturnSettlement } from '../application/return-settlement';
-import type { ReturnNotes } from '../domain/ports/return-processing.port';
+import type { CarrierParcels, ReturnNotes } from '../domain/ports/return-processing.port';
 import { ReturnProcessedOutbox } from './return-processed.outbox';
 import { ReturnRepository } from './return.repository';
 import { ReturnedOrdersAdapter } from './returned-orders.adapter';
@@ -18,6 +19,7 @@ type ProcessDeps = [
   ReturnProcessedOutbox,
   ReturnsSignals,
   ReturnSettlement,
+  ParcelRepository,
 ];
 
 const notesOf = (comments: OrderCommentsService): ReturnNotes => ({
@@ -26,14 +28,21 @@ const notesOf = (comments: OrderCommentsService): ReturnNotes => ({
   },
 });
 
+const carrierParcelsOf = (parcels: ParcelRepository): CarrierParcels => ({
+  // An order has one parcel at a carrier at most (D5109); a failed or withdrawn one brought nothing.
+  takenOf: async (scope, codOrderId) =>
+    (await parcels.ofOrders(scope, [codOrderId])).find(({ state }) => state === 'dispatched')?.id ?? null,
+});
+
 /** Processing returns, one by one and in bulk, over the providers that open them. */
 export const PROCESS_RETURN_PROVIDERS: Provider[] = [
   ReturnProcessedOutbox,
   {
     provide: ProcessReturnService,
-    useFactory: (...[orders, returns, comments, events, signals, settlement]: ProcessDeps) => {
-      const ports = { orders, returns, journal: orders, notes: notesOf(comments), events, signals };
-      return new ProcessReturnService<RequestContext>({ ...ports, now: () => new Date() }, settlement);
+    useFactory: (...[orders, returns, comments, events, signals, settlement, parcels]: ProcessDeps) => {
+      const kept = { orders, returns, journal: orders, notes: notesOf(comments), parcels: carrierParcelsOf(parcels) };
+      const ports = { ...kept, events, signals, now: () => new Date() };
+      return new ProcessReturnService<RequestContext>(ports, settlement);
     },
     inject: [
       ReturnedOrdersAdapter,
@@ -42,6 +51,7 @@ export const PROCESS_RETURN_PROVIDERS: Provider[] = [
       ReturnProcessedOutbox,
       ReturnsSignals,
       ReturnSettlement,
+      ParcelRepository,
     ],
   },
   {

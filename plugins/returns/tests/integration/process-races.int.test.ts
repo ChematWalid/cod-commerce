@@ -1,7 +1,11 @@
-import { RETURN_ERROR_CODES as C } from '@cod/shared';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
+import { requestContextOf } from '@cod/plugin-tenancy';
+import { MOVE_CONFLICT_CODE, RETURN_ERROR_CODES as C } from '@cod/shared';
+import { TransactionalConnection } from '@vendure/core';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TEST_TIMEOUT_MS, untilOneWaits } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { ReturnRecordEntity } from '../../infrastructure/return-record.entity';
+import { ReturnRepository } from '../../infrastructure/return.repository';
 import { consumerKit } from './consumer-kit';
 import { codeOf, processKit } from './process-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
@@ -121,6 +125,48 @@ describe('one return processed twice at once (Review Focus 1)', { timeout: TEST_
       [422, C.UNITS_EXCEEDED],
     ]).toContainEqual(opened === undefined ? undefined : codeOf(opened));
     expect(await kit.leftOf(codOrderId)).toEqual({ status: 'ok', left: [1] });
+  });
+
+  it('answers that somebody else changed the order when Postgres breaks a deadlock, and works when asked again', async () => {
+    // Arrange: another session holds the return, then asks for the order the request holds. The request looks for the
+    // cycle after 5 s and the other session after 60 s, so Postgres always aborts the request.
+    const { codOrderId, returnId, process } = await anOpenReturn();
+    const before = await kit.writtenFor(codOrderId);
+    const connection = suite.app.get(TransactionalConnection);
+    const returns = suite.app.get(ReturnRepository);
+    const claim = returns.claim.bind(returns);
+    const spy = vi.spyOn(returns, 'claim').mockImplementationOnce(async (scope, ...rest) => {
+      const ctx = requestContextOf(scope);
+      await connection.getRepository(ctx, ReturnRecordEntity).query("SET LOCAL deadlock_timeout = '5s'");
+      return claim(scope, ...rest);
+    });
+    const other = connection.rawConnection.createQueryRunner();
+    await other.startTransaction();
+
+    // Act
+    const answer = await (async () => {
+      try {
+        await other.query("SET LOCAL deadlock_timeout = '60s'");
+        await other.query('SELECT 1 FROM return_record WHERE id = $1 FOR UPDATE', [returnId]);
+        const answering = process(0);
+        await untilOneWaits(kit.api());
+        await other.query('SELECT 1 FROM cod_order WHERE id = $1 FOR UPDATE', [codOrderId]);
+        await other.commitTransaction();
+        return await answering;
+      } finally {
+        if (other.isTransactionActive) await other.rollbackTransaction();
+        await other.release();
+        spy.mockRestore();
+      }
+    })();
+    const after = await kit.writtenFor(codOrderId);
+    const again = await process(0);
+
+    // Assert
+    expect(codeOf(answer)).toEqual([409, MOVE_CONFLICT_CODE]);
+    expect(answer.body['message']).toBe('The order was changed at the same time. Reload it and try again.');
+    expect(after).toEqual(before);
+    expect(again.status).toBe(200);
   });
 
   it('names the parcel that was heard while the member waited', async () => {

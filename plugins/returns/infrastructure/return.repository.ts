@@ -56,8 +56,8 @@ export class ReturnRepository implements ReturnsStore {
     return (await this.records.update(scope, { id, state: from }, patch)) > 0;
   }
 
-  async claim(scope: TenantScope, id: string, { at, actorId }: ProcessClaim): Promise<boolean> {
-    const processed = { state: 'processed', processedAt: at, processedById: actorId } as const;
+  async claim(scope: TenantScope, id: string, { at, actorId, parcelId }: ProcessClaim): Promise<boolean> {
+    const processed = { state: 'processed', processedAt: at, processedById: actorId, parcelId } as const;
     return (await this.records.update(scope, { id, state: 'open' }, processed)) > 0;
   }
 

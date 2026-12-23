@@ -56,9 +56,11 @@ export const returnProcessedPayloadSchema = z.strictObject({
   storeId: idSchema,
   /**
    * The parcel that brought the goods: for an `exchange` it is the exchange order's, while `codOrderId` and `orderId`
-   * are the original's. Null for goods brought back without a parcel.
+   * are the original's. Null when the buyer brought them (`after-delivery`) or the order has no parcel at a carrier.
    */
   parcelId: idSchema.nullable(),
+  /** The order the goods were swapped for; null unless `kind` is `exchange`. */
+  exchangeOrderId: idSchema.nullable(),
   kind: z.enum(RETURN_KINDS),
   processedAt: z.iso.datetime({ offset: true }),
   lines: z

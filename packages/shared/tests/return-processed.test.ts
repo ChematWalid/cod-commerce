@@ -36,6 +36,7 @@ const event = (lines: readonly ReturnLine[]): ReturnProcessedPayload =>
     orderId: '9000001',
     storeId: '7600000000000000003',
     parcelId: '7600000000000000004',
+    exchangeOrderId: '7600000000000000005',
     kind: 'exchange',
     processedAt: '2026-12-23T10:00:00.000Z',
     lines,
@@ -66,7 +67,8 @@ describe('return.processed (D5303)', () => {
   });
 
   it('carries goods brought back without a parcel', () => {
-    const byHand: ReturnProcessedPayload = { ...event([line()]), kind: 'after-delivery', parcelId: null };
+    const none = { parcelId: null, exchangeOrderId: null };
+    const byHand: ReturnProcessedPayload = { ...event([line()]), kind: 'after-delivery', ...none };
 
     const payload = validateOutboxPayload(returnProcessedPayloadOf(byHand));
 

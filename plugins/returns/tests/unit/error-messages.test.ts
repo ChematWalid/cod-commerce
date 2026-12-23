@@ -5,6 +5,7 @@ import ar from '../../api/i18n/ar.json';
 import en from '../../api/i18n/en.json';
 
 const CODES = Object.values(RETURN_ERROR_CODES);
+const ORDER_OPS_CODES = [MOVE_CONFLICT_CODE, ORDER_COMMENT_LIMIT_CODE, ORDER_NOT_FOUND_CODE];
 
 describe('returns error messages', () => {
   it('reads every returns code in Arabic and in English', () => {
@@ -17,7 +18,6 @@ describe('returns error messages', () => {
   });
 
   it('answers each code with a status of its own, order-ops’ refusals too', () => {
-    const orderOps = [MOVE_CONFLICT_CODE, ORDER_COMMENT_LIMIT_CODE, ORDER_NOT_FOUND_CODE];
-    expect([...STATUS_OF_CODE.keys()].sort()).toEqual([...CODES, ...orderOps].sort());
+    expect([...STATUS_OF_CODE.keys()].sort()).toEqual([...CODES, ...ORDER_OPS_CODES].sort());
   });
 });

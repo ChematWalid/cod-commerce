@@ -1,3 +1,4 @@
+import { CarriersPlugin } from '@cod/plugin-carriers';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
@@ -18,7 +19,7 @@ const CONTROLLERS = [OrderReturnsController, ReturnsController];
 
 /** Returns and exchanges (P5.S3). This module only wires the layers. */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, OrderIntakePlugin, OrderOpsPlugin, PlatformOutboxPlugin],
+  imports: [PluginCommonModule, TenancyPlugin, OrderIntakePlugin, OrderOpsPlugin, CarriersPlugin, PlatformOutboxPlugin],
   entities: [ReturnRecordEntity, ReturnRecordItemEntity, ReturnRecordLineEntity],
   providers: [ReturnsTranslations, ...OPEN_RETURN_PROVIDERS, ...PROCESS_RETURN_PROVIDERS],
   controllers: CONTROLLERS,

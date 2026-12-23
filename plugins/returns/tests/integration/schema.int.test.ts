@@ -1,16 +1,12 @@
-import { ORDER_EVENT_SCHEMA } from '@cod/plugin-order-ops';
 import { TenantRepositoryFactory } from '@cod/plugin-tenancy';
-import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { TwoBusinesses } from '@cod/testing';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { projectionKit } from '../../../order-intake/tests/integration/cod-order-projection-kit';
-import { orderIntakeTestEnvironment } from '../../../order-intake/tests/integration/order-intake-test-plugins';
-import { ORDER_OPS_TEST_PLUGINS } from '../../../order-ops/tests/integration/order-ops-kit';
-import { ReturnsPlugin } from '../../index';
 import { ReturnRecordItemEntity } from '../../infrastructure/return-record-item.entity';
 import { ReturnRecordLineEntity } from '../../infrastructure/return-record-line.entity';
 import { ReturnRecordEntity } from '../../infrastructure/return-record.entity';
+import { returnsSuite } from './returns-kit';
 
-const BOOT_TIMEOUT_MS = 300_000;
 const AT = new Date('2026-12-23T10:00:00.000Z');
 const UNIQUE = '23505';
 const CHECK = '23514';
@@ -28,27 +24,18 @@ const refusalOf = (work: Promise<unknown>): Promise<unknown> =>
 
 /** What the database itself refuses, whatever the services do (P5.S3, D5300, D5301). */
 describe('the return tables', () => {
-  const { server, adminClient } = orderIntakeTestEnvironment(983, 'test-returns-schema', {
-    plugins: [],
-    after: [...ORDER_OPS_TEST_PLUGINS, ReturnsPlugin],
-    partitionedSchemas: [ORDER_EVENT_SCHEMA],
-  });
+  const suite = returnsSuite(983);
   let fixtures: TwoBusinesses;
   let kit: ReturnType<typeof projectionKit>;
   let nextId = 100;
   const newId = (): string => String((nextId += 1));
-  beforeAll(async () => {
-    await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
-    fixtures = await createTwoBusinesses(adminClient);
-    kit = projectionKit(server.app, 983_000);
-  }, BOOT_TIMEOUT_MS);
-
-  afterAll(async () => {
-    await server.destroy();
+  beforeAll(() => {
+    fixtures = suite.fixtures;
+    kit = projectionKit(suite.app, 983_000);
   });
 
   const tables = () => {
-    const repositories = server.app.get(TenantRepositoryFactory);
+    const repositories = suite.app.get(TenantRepositoryFactory);
     return {
       records: repositories.for(ReturnRecordEntity),
       items: repositories.for(ReturnRecordItemEntity),
