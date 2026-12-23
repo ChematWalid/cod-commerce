@@ -3,9 +3,9 @@ import {
   ORDER_EXPORT_MAX_ROWS,
   ORDER_EXPORT_SYNC_MAX_ROWS,
   ORDER_LIST_PAGE_MAX,
-  type OrderExportTemplateId,
   type OrderExportView,
   type OrderListQuery,
+  type TrackingListQuery,
   type Snowflake,
 } from '@cod/shared';
 import { OrderExportTooManyRowsError } from '../domain/errors';
@@ -13,6 +13,8 @@ import type { OrderOpsMeter } from '../domain/ports/order-ops-meter.port';
 import { endedBy, settled } from './order-export-signals';
 import {
   downloadNameOf,
+  type ExportTemplateId,
+  isDeliveryTemplate,
   headerIdsOf,
   type OrderExportJobRequest,
   type PlaceNameScript,
@@ -34,9 +36,11 @@ export interface OrderExportRequest {
   readonly storeId: Snowflake;
   /** `all`: every order the query finds; `page`: the orders the page shows, named in `query.ids`. */
   readonly scope: 'all' | 'page';
-  readonly template: OrderExportTemplateId;
+  readonly template: ExportTemplateId;
   readonly format: ImportFormat;
   readonly query: OrderListQuery;
+  /** The tracking page's filters; a deliveries export only. */
+  readonly tracking?: TrackingListQuery;
   readonly script: PlaceNameScript;
   /** A column header's text from its i18n id, in the caller's language. */
   readonly label: (headerId: string) => string;
@@ -98,13 +102,13 @@ export class ExportOrdersService<C> {
    */
   async export(ctx: C, request: OrderExportRequest): Promise<OrderExportView> {
     const query = exportQueryOf(request);
-    const { template, script, format, storeId } = request;
+    const { template, script, format, storeId, tracking } = request;
     const header = headerIdsOf(templateColumnsOf(template)).map(request.label);
     const order: ExportOrder = {
       id: this.deps.ids.next(),
       storeId,
       format,
-      request: { template, query, header, script },
+      request: { template, query, tracking, header, script },
     };
     const queued = request.scope === 'all' && (await this.isLarge(ctx, order));
     return queued ? this.queue(ctx, order) : this.writeNow(ctx, order, request.scope === 'page');
@@ -113,7 +117,12 @@ export class ExportOrdersService<C> {
   /** Counted no further than one past the cap: above the cap refused, above the sync bound queued. */
   private async isLarge(ctx: C, order: ExportOrder): Promise<boolean> {
     const started = performance.now();
-    const count = await this.deps.reads.countUpTo(ctx, order.request.query, ORDER_EXPORT_MAX_ROWS + 1);
+    const count = await this.deps.reads.countUpTo(
+      ctx,
+      order.request.query,
+      ORDER_EXPORT_MAX_ROWS + 1,
+      order.request.tracking,
+    );
     if (count > ORDER_EXPORT_MAX_ROWS) {
       const error = new OrderExportTooManyRowsError();
       endedBy(this.deps.meter, { exportId: order.id, format: order.format, mode: 'sync' }, started, error);
@@ -129,8 +138,8 @@ export class ExportOrdersService<C> {
 
   private async write(ctx: C, order: ExportOrder, single: boolean): Promise<OrderExportView> {
     const { request } = order;
-    const walk = { query: request.query, script: request.script, single, max: ORDER_EXPORT_MAX_ROWS };
-    const rows = await readExportCells(this.deps.reads, ctx, walk, templateColumnsOf(request.template));
+    const walk = { ...request, single, max: ORDER_EXPORT_MAX_ROWS };
+    const rows = await readExportCells(this.deps.reads, ctx, walk);
     const ref = { storeId: order.storeId, exportId: order.id };
     await this.deps.files.store(ctx, ref, await this.deps.files.write(order.format, request.header, rows));
     await this.deps.units.run(ctx, async (tx) => {
@@ -142,7 +151,7 @@ export class ExportOrdersService<C> {
         rowCount: rows.length,
       });
     });
-    const name = downloadNameOf(order.storeId, this.now());
+    const name = downloadNameOf(order.storeId, this.now(), isDeliveryTemplate(request.template));
     const downloadUrl = await this.deps.files.downloadUrl(ctx, ref, { name, format: order.format });
     return { id: order.id, status: 'done', format: order.format, rowCount: rows.length, downloadUrl, errorCode: null };
   }

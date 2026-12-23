@@ -3,7 +3,6 @@ import { SPAM_DUPLICATE_WINDOW_HOURS, toBusinessId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
 import type {
-  CodOrderCursor,
   CodOrderListEntry,
   CodOrderListItem,
   CodOrderListQuery,
@@ -19,8 +18,13 @@ const ALIAS = LIST_ALIAS;
 const COUNTED_ALIAS = 'counted';
 /** The raw column carrying a row's `createdAt` to the microsecond, as the cursor needs it. */
 const CURSOR_AT_COLUMN = 'cursor_at';
-/** `createdAt` as UTC ISO text with six fraction digits: a JS `Date` would cut it to the millisecond. */
-const CURSOR_AT_SQL = `to_char(${ALIAS}."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+/** What the list is ordered by: the tracking page by dispatch, every other by creation. */
+type SortColumn = 'createdAt' | 'dispatchedAt';
+const sortOf = ({ filter }: CodOrderListQuery): SortColumn =>
+  filter?.tracking === undefined ? 'createdAt' : 'dispatchedAt';
+/** The sort time as UTC ISO text with six fraction digits: a JS `Date` would cut it to the millisecond. */
+const cursorAtSql = (column: SortColumn): string =>
+  `to_char(${ALIAS}."${column}" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
 /** The raw column carrying whether a row has a duplicate twin. */
 const DUPLICATE_COLUMN = 'is_duplicate';
@@ -35,6 +39,20 @@ function storeIdOf(row: CodOrderEntity): string {
   if (row.storeId === null) throw new Error(`cod_order ${row.id} has no store`);
   return row.storeId;
 }
+
+const trackingOf = (row: CodOrderEntity): CodOrderListItem['tracking'] => ({
+  carrierAccountId: row.carrierAccountId,
+  trackingNumber: row.trackingNumber,
+  trackingStatus: row.trackingStatus,
+  rawTrackingStatus: row.rawTrackingStatus,
+  trackingStatusSince: row.trackingStatusSince,
+  dispatchedAt: row.dispatchedAt,
+  lateSince: row.lateSince,
+  payoutState: row.payoutState,
+  hasCourierNotes: row.hasCourierNotes,
+  labelStatusId: row.labelStatusId,
+  deliveredAt: row.deliveredAt,
+});
 
 const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => ({
   id: row.id,
@@ -84,9 +102,9 @@ export const inScope = (scope: CodOrderListScope): Brackets =>
     });
   });
 
-/** Rows strictly older (`after`) or newer (`before`) than `cursor` in the `(createdAt, id)` order. */
-const beyond = (cursor: CodOrderCursor, side: 'after' | 'before'): string =>
-  `(${ALIAS}.createdAt, ${ALIAS}.id) ${side === 'after' ? '<' : '>'} (CAST(:${side}At AS timestamptz), CAST(:${side}Id AS bigint))`;
+/** Rows strictly older (`after`) or newer (`before`) than `cursor` in the `(column, id)` order. */
+const beyond = (column: SortColumn, side: 'after' | 'before'): string =>
+  `(${ALIAS}.${column}, ${ALIAS}.id) ${side === 'after' ? '<' : '>'} (CAST(:${side}At AS timestamptz), CAST(:${side}Id AS bigint))`;
 
 /** Narrows a business-scoped select to the query's scope, filter and keyset position. */
 function narrowed(
@@ -98,7 +116,7 @@ function narrowed(
   for (const side of ['after', 'before'] as const) {
     const cursor = query[side];
     if (cursor !== undefined) {
-      select.andWhere(beyond(cursor, side), { [`${side}At`]: cursor.at, [`${side}Id`]: cursor.id });
+      select.andWhere(beyond(sortOf(query), side), { [`${side}At`]: cursor.at, [`${side}Id`]: cursor.id });
     }
   }
   return select;
@@ -120,11 +138,11 @@ export class CodOrderListRepository implements CodOrderListPort {
     const scope = new RequestTenantScope(toRequestContext(ctx), toBusinessId(query.businessId));
     const direction = query.before === undefined ? 'DESC' : 'ASC';
     const select = narrowed(tenantQuery(scope, this.orders, ALIAS), query)
-      .addSelect(CURSOR_AT_SQL, CURSOR_AT_COLUMN)
+      .addSelect(cursorAtSql(sortOf(query)), CURSOR_AT_COLUMN)
       .addSelect(DUPLICATE_SQL, DUPLICATE_COLUMN)
       .setParameter(DUPLICATE_WINDOW_PARAMETER, SPAM_DUPLICATE_WINDOW_HOURS)
       // A `before` page reads up from its cursor, so the nearest rows come first; it is turned back below.
-      .orderBy(`${ALIAS}.createdAt`, direction)
+      .orderBy(`${ALIAS}.${sortOf(query)}`, direction)
       .addOrderBy(`${ALIAS}.id`, direction)
       .limit(query.limit);
     const { entities, raw } = await select.getRawAndEntities<ListRaw>();
@@ -132,7 +150,9 @@ export class CodOrderListRepository implements CodOrderListPort {
     const entries = entities.map((row, index) => {
       const at = raw[index]?.[CURSOR_AT_COLUMN];
       if (at === undefined) throw new Error('A cod_order list row came back without its cursor');
-      return { item: itemOf(row, raw[index]?.[DUPLICATE_COLUMN] === true), cursor: { at, id: row.id } };
+      const item = itemOf(row, raw[index]?.[DUPLICATE_COLUMN] === true);
+      const tracked = query.filter?.tracking === undefined ? item : { ...item, tracking: trackingOf(row) };
+      return { item: tracked, cursor: { at, id: row.id } };
     });
     return query.before === undefined ? entries : entries.reverse();
   }

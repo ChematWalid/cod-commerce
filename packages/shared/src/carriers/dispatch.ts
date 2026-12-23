@@ -1,5 +1,5 @@
 /** Our dispatch lifecycle of a parcel (D5108). Where the parcel is, is its `TrackingStatus`. */
-export const PARCEL_STATES = ['dispatching', 'dispatched', 'failed'] as const;
+export const PARCEL_STATES = ['dispatching', 'dispatched', 'failed', 'undispatched'] as const;
 /** One of the {@link PARCEL_STATES}. */
 export type ParcelState = (typeof PARCEL_STATES)[number];
 

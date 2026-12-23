@@ -12,11 +12,25 @@ export {
 } from './application/carrier-calls';
 export type { CarrierCallAccount } from './domain/ports/carrier-call.port';
 export { CarrierAccounts } from './infrastructure/carrier-accounts';
+export { type CarrierShipment, CarrierShipments } from './infrastructure/carrier-shipments';
 // Tracking (P5.S2) reads and writes parcels through `ParcelRepository`, in its own scope and transaction, and runs its
 // jobs in a scope from `CarrierWorkerScopes`.
 export { ParcelRepository } from './infrastructure/parcel.repository';
 export type { ParcelPatch, ParcelRecord } from './domain/parcel';
 export { CarrierWorkerScopes } from './infrastructure/worker-scopes';
+// Tracking asks the carrier through `ParcelActions` and says what each answer means in `ParcelActionHandlers` (D5214).
+export {
+  type ParcelActionRequest,
+  ParcelActions,
+  type ParcelActionView,
+  type StartedParcelActions,
+} from './application/parcel-actions.service';
+export {
+  type ParcelActionAnswer,
+  type ParcelActionHandler,
+  ParcelActionHandlers,
+} from './application/parcel-action-handlers';
+export type { ParcelActionEnd, ParcelActionOutcomes } from './domain/parcel-action';
 // The warehouse (P6.S1) answers whether the goods of a dispatch are there by binding `STOCK_AVAILABILITY`.
 export { STOCK_AVAILABILITY, type StockAvailability, type StockOrder } from './domain/ports/stock-availability.port';
 export { ownStep, OwnStepError } from './application/own-step';

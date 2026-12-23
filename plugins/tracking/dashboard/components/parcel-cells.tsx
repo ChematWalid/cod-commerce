@@ -1,0 +1,136 @@
+import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { PLATFORM_CURRENCY_CODE, type TrackingRow } from '@cod/shared';
+import { useLingui } from '@lingui/react';
+import { Badge, toast, useLocalFormat } from '@vendure/dashboard';
+import type { ReactNode } from 'react';
+import type { PlaceName } from '../hooks/use-place-names';
+import { PAYOUT_LABEL_IDS } from '../model/statuses';
+import { StatusBadge, TapButton, When } from './atoms';
+
+export interface CellProps {
+  readonly row: TrackingRow;
+}
+
+export const numberOf = (row: TrackingRow): string => row.orderNumber ?? row.id;
+
+/** The order's number, which opens its parcel. */
+export function OrderCell({ row, onOpen }: CellProps & { readonly onOpen: (id: string) => void }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <TapButton
+      variant="link"
+      className="h-auto justify-start p-0 font-medium"
+      aria-label={i18n._('tracking.open-parcel', { number: numberOf(row) })}
+      onClick={() => {
+        onOpen(row.id);
+      }}
+    >
+      <LtrRun>{numberOf(row)}</LtrRun>
+    </TapButton>
+  );
+}
+
+export function ProductsCell({ row }: CellProps): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <ul className="grid gap-1">
+      {row.products.map(({ label, quantity }, index) => (
+        <li key={index} className="[overflow-wrap:anywhere]">
+          <LtrRun>{`${String(quantity)} ×`}</LtrRun> <bdi>{label ?? i18n._('tracking.item-unnamed')}</bdi>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function CustomerCell({ row, place }: CellProps & { readonly place: PlaceName }): ReactNode {
+  return (
+    <div className="grid justify-items-start gap-1">
+      <span className="font-medium [overflow-wrap:anywhere]">
+        <bdi>{row.customerName}</bdi>
+      </span>
+      <a
+        href={`tel:${row.phoneE164}`}
+        className="inline-flex min-h-11 items-center text-sm underline-offset-2 hover:underline"
+      >
+        <LtrRun>{row.phoneE164}</LtrRun>
+      </a>
+      <span className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
+        {place(row.wilayaCode, row.communeOns)}
+      </span>
+    </div>
+  );
+}
+
+/** Who carries it, and its tracking number with a copy button. */
+export function ShipmentCell({ row }: CellProps): ReactNode {
+  const { i18n } = useLingui();
+  const number = row.trackingNumber;
+  const copy = (text: string): void => {
+    navigator.clipboard.writeText(text).then(
+      () => toast.success(i18n._('tracking.copied')),
+      () => toast.error(i18n._('tracking.copy-failed')),
+    );
+  };
+  return (
+    <div className="grid justify-items-start gap-1">
+      {row.carrier !== null && <bdi className="[overflow-wrap:anywhere]">{row.carrier.name}</bdi>}
+      {number !== null && (
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="[overflow-wrap:anywhere]">
+            <LtrRun>{number}</LtrRun>
+          </span>
+          <TapButton
+            variant="outline"
+            size="sm"
+            aria-label={i18n._('tracking.copy-number', { number })}
+            onClick={() => {
+              copy(number);
+            }}
+          >
+            {i18n._('tracking.copy')}
+          </TapButton>
+        </span>
+      )}
+      {row.dispatchedAt !== null && (
+        <span className="text-muted-foreground text-xs">
+          <When iso={row.dispatchedAt} />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The status, with only what is unusual under it: late, the carrier's own words, labels and courier notes. */
+export function StatusCell({ row }: CellProps): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <div className="grid justify-items-start gap-1">
+      {row.trackingStatus !== null && <StatusBadge status={row.trackingStatus} />}
+      {row.late && <Badge variant="destructive">{i18n._('tracking.late')}</Badge>}
+      {row.rawTrackingStatus !== null && (
+        <bdi className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{row.rawTrackingStatus}</bdi>
+      )}
+      {row.labelStatus !== null && (
+        <Badge variant="outline" className="whitespace-normal">
+          <bdi>{row.labelStatus.name}</bdi>
+        </Badge>
+      )}
+      {row.hasCourierNotes && <span className="text-xs">{i18n._('tracking.has-notes')}</span>}
+      {row.trackingStatus === 'delivered' && (
+        <span className="text-muted-foreground text-xs">
+          {i18n._(
+            PAYOUT_LABEL_IDS[
+              row.payoutState === 'paid' || row.payoutState === 'withdrawn' ? row.payoutState : 'awaiting'
+            ],
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function TotalCell({ row }: CellProps): ReactNode {
+  const { formatCurrency } = useLocalFormat();
+  return <LtrRun>{formatCurrency(row.total, PLATFORM_CURRENCY_CODE)}</LtrRun>;
+}

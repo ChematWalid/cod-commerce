@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { deliveryExportRowOf } from '../../domain/delivery-export-row';
+import { cellsOf, exportPermissionsOf, headerIdsOf, templateColumnsOf } from '../../domain/order-export';
+import { sourceOf } from '../fakes/in-memory-exports';
+
+const NOW = new Date('2026-12-25T10:00:00Z');
+const PARCEL = {
+  carrierAccountId: '7',
+  trackingNumber: 'TRK-1',
+  trackingStatus: 'in-transit',
+  rawTrackingStatus: 'En route',
+  trackingStatusSince: new Date('2026-12-22T09:00:00Z'),
+  // 00:30 in Algiers: already the next day there.
+  dispatchedAt: new Date('2026-12-20T23:30:00Z'),
+  lateSince: new Date('2026-12-25T09:00:00Z'),
+};
+const cellsFor = (template: 'deliveries' | 'follow-up' | 'cash-reconciliation', parcel: object = PARCEL) =>
+  cellsOf(
+    deliveryExportRowOf({ ...sourceOf(1), tracking: { ...PARCEL, ...parcel } }, 'Noest', NOW),
+    templateColumnsOf(template),
+  );
+
+describe('the deliveries export rows', () => {
+  it('writes the order columns plus the parcel, dates in the business time zone', () => {
+    const cells = cellsFor('deliveries');
+
+    expect(cells).toHaveLength(templateColumnsOf('deliveries').length);
+    expect(cells.slice(-6)).toEqual(['Noest', 'TRK-1', 'in-transit', 'En route', '2026-12-21 00:30', '']);
+  });
+
+  it('counts the days at the current stage and marks a late parcel, for follow-up', () => {
+    expect(cellsFor('follow-up').slice(-5)).toEqual(['Noest', 'TRK-1', 'in-transit', 3, 'yes']);
+  });
+
+  it('reads a delivered order as awaiting payment, with no buyer in cash reconciliation', () => {
+    const delivered = { trackingStatus: 'delivered', deliveredAt: new Date('2026-12-24T12:00:00Z'), lateSince: null };
+
+    expect(cellsFor('cash-reconciliation', delivered)).toEqual([
+      '#00000001',
+      'Noest',
+      'TRK-1',
+      '2026-12-24 13:00',
+      2400,
+      400,
+      'awaiting',
+    ]);
+    expect(templateColumnsOf('cash-reconciliation')).not.toContain('customerName');
+  });
+
+  it('asks for every parcel of the store on top of every order of it', () => {
+    expect(exportPermissionsOf('everything')).toEqual(['orders.view', 'orders.view-all']);
+    expect(exportPermissionsOf('follow-up')).toContain('tracking.view-all');
+    expect(headerIdsOf(templateColumnsOf('follow-up'))).not.toContain('carrier');
+  });
+});

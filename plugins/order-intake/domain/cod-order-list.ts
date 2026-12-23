@@ -46,7 +46,25 @@ export type CodOrderListItem = Pick<
   readonly cancelReasonId: string | null;
   /** Why a flag rule marked it suspicious (D4605); empty when none did. */
   readonly riskReasons: readonly string[];
+  /** Only on the tracking page: the parcel's copies on the order. */
+  readonly tracking?: CodOrderTrackingFacts;
 };
+
+/** What the tracking page shows of a dispatched order. */
+export type CodOrderTrackingFacts = Pick<
+  CodOrderRow,
+  | 'carrierAccountId'
+  | 'trackingNumber'
+  | 'trackingStatus'
+  | 'rawTrackingStatus'
+  | 'trackingStatusSince'
+  | 'dispatchedAt'
+  | 'lateSince'
+  | 'payoutState'
+  | 'hasCourierNotes'
+  | 'labelStatusId'
+  | 'deliveredAt'
+>;
 
 /** The keyset position of a row: its `createdAt` as UTC ISO text with microseconds, and its id. */
 export interface CodOrderCursor {

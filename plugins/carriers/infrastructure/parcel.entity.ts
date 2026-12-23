@@ -106,4 +106,15 @@ export class ParcelEntity extends TenantEntity {
 
   @Column({ type: 'timestamptz', nullable: true })
   dispatchedAt!: Date | null;
+
+  /* Tracking (P5.S2): written only through its `applyParcelEvent` and undispatch. */
+
+  @Column({ type: 'timestamptz', nullable: true })
+  lastEventAt!: Date | null;
+
+  @Column({ type: 'text', nullable: true })
+  rawStatus!: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  undispatchedAt!: Date | null;
 }

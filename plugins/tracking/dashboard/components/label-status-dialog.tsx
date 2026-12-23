@@ -1,0 +1,49 @@
+import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { TRACKING_ROUTES } from '@cod/shared';
+import { useLingui } from '@lingui/react';
+import { type ReactNode, useState } from 'react';
+import { useLabelStatuses, useTrackingWrite } from '../queries';
+import { SelectField } from './fields';
+import { Modal } from './modal';
+
+const NO_LABEL = 'none';
+
+interface LabelStatusDialogProps {
+  readonly scope: StoreScope | null;
+  readonly ids: readonly string[];
+  readonly onClose: () => void;
+}
+
+/** Puts one of the business's labels on the chosen parcels, or takes theirs off. */
+export function LabelStatusDialog({ scope, ids, onClose }: LabelStatusDialogProps): ReactNode {
+  const { i18n } = useLingui();
+  const statuses = useLabelStatuses(scope);
+  const write = useTrackingWrite(scope);
+  const [chosen, setChosen] = useState(NO_LABEL);
+  return (
+    <Modal
+      title={i18n._('tracking.label-status-title')}
+      description={i18n._('tracking.label-status-body', { count: ids.length })}
+      closeLabel={i18n._('tracking.cancel')}
+      submit={{
+        label: i18n._('tracking.label-status-save'),
+        pending: write.isPending,
+        onSubmit: () => {
+          const body = { ids: [...ids], statusId: chosen === NO_LABEL ? null : chosen };
+          write.mutate({ path: TRACKING_ROUTES.labelStatus, method: 'PUT', body }, { onSuccess: onClose });
+        },
+      }}
+      onClose={onClose}
+    >
+      <SelectField
+        label={i18n._('tracking.label-status')}
+        value={chosen}
+        choices={[
+          { value: NO_LABEL, label: i18n._('tracking.label-status-none') },
+          ...(statuses.data ?? []).map(({ id, name }) => ({ value: id, label: name })),
+        ]}
+        onChange={setChosen}
+      />
+    </Modal>
+  );
+}

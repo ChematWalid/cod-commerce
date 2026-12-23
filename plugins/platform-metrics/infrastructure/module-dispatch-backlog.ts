@@ -9,6 +9,14 @@ export class ModuleDispatchBacklog implements DispatchBacklogSource {
   constructor(private readonly modules: ModuleRef) {}
 
   oldestDispatchingAt(): Promise<Date | null> {
-    return this.modules.get<DispatchBacklogSource>(DISPATCH_BACKLOG_SOURCE, { strict: false }).oldestDispatchingAt();
+    return this.source().oldestDispatchingAt();
+  }
+
+  oldestOpenActionAt(): Promise<Date | null> {
+    return this.source().oldestOpenActionAt();
+  }
+
+  private source(): DispatchBacklogSource {
+    return this.modules.get<DispatchBacklogSource>(DISPATCH_BACKLOG_SOURCE, { strict: false });
   }
 }

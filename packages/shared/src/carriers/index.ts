@@ -7,5 +7,6 @@ export * from './fields';
 export * from './http';
 export * from './limits';
 export * from './order-carrier';
+export * from './parcel-actions';
 export * from './schemas';
 export * from './views';

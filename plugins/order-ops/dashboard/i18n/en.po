@@ -2294,3 +2294,39 @@ msgstr "Other"
 #. js-lingui-explicit-id
 msgid "order-ops.detail-shipment-title"
 msgstr "Shipment"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-awaiting-validation"
+msgstr "Awaiting validation"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-to-desk"
+msgstr "To be dropped at the desk"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-in-desk"
+msgstr "At the desk"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-in-transit"
+msgstr "In transit"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-arrived-at-province"
+msgstr "Arrived in the wilaya"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-out-for-delivery"
+msgstr "Out for delivery"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-suspended"
+msgstr "Suspended"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-delivery-failed"
+msgstr "Delivery failed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-returning"
+msgstr "Returning"

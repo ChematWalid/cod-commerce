@@ -47,6 +47,8 @@ export const CATALOG_IMPORT_BUSINESS_CAPACITY = 200;
 export const CATALOG_EXPORT_BUSINESS_CAPACITY = 120;
 /** Order exports one business may start per hour; each counts up to 20 001 orders and writes a file (D4209). */
 export const ORDER_EXPORT_BUSINESS_CAPACITY = 120;
+/** Label PDFs one business may ask for per hour, often one parcel each; each is a job on the shared worker (D5217). */
+export const PARCEL_LABELS_BUSINESS_CAPACITY = 600;
 /** Link imports and AI polish per hour; each fetches a remote page or calls a model (D2217). */
 export const CATALOG_SCRAPE_ACTOR_CAPACITY = 60;
 export const CATALOG_SCRAPE_BUSINESS_CAPACITY = 300;

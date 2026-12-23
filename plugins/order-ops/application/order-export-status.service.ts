@@ -22,12 +22,18 @@ export class OrderExportStatusService<C> {
   }
 
   /**
-   * The export `id`, if it belongs to one of `storeIds`.
+   * The export `id`, if it belongs to one of `storeIds`, or, a deliveries export, to one of `deliveryStoreIds`.
    * @throws {@link OrderExportNotFoundError} for another store's, another business's, a missing or a malformed id
    */
-  async status(ctx: C, storeIds: readonly string[], id: string): Promise<OrderExportView> {
+  async status(
+    ctx: C,
+    storeIds: readonly string[],
+    id: string,
+    deliveryStoreIds: readonly string[] = [],
+  ): Promise<OrderExportView> {
     const job = isSnowflake(id) ? await this.deps.jobs.byId(ctx, id) : undefined;
-    if (job === undefined || !storeIds.includes(job.storeId)) throw new OrderExportNotFoundError();
+    const allowed = job?.deliveries === true ? deliveryStoreIds : storeIds;
+    if (job === undefined || !allowed.includes(job.storeId)) throw new OrderExportNotFoundError();
     const { format } = job;
     const downloadUrl =
       job.status === 'done'
@@ -35,7 +41,7 @@ export class OrderExportStatusService<C> {
             ctx,
             { storeId: job.storeId, exportId: id },
             {
-              name: downloadNameOf(job.storeId, this.now()),
+              name: downloadNameOf(job.storeId, this.now(), job.deliveries),
               format,
             },
           )

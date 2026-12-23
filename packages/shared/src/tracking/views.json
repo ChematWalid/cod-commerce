@@ -1,0 +1,17 @@
+{
+  "active": [
+    "awaiting-validation",
+    "to-desk",
+    "in-desk",
+    "in-transit",
+    "arrived-at-province",
+    "out-for-delivery",
+    "suspended",
+    "delivery-failed",
+    "returning"
+  ],
+  "awaiting-validation": ["awaiting-validation"],
+  "on-the-way": ["to-desk", "in-desk", "in-transit", "arrived-at-province", "out-for-delivery"],
+  "delivered": ["delivered"],
+  "all": null
+}

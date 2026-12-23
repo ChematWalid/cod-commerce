@@ -25,6 +25,8 @@ export interface ActionOrder {
   readonly customStatusId: string | null;
   readonly cancelReasonId: string | null;
   readonly carrierAccountId: string | null;
+  /** The stage of the order's live parcel; null without one (issue 625). */
+  readonly trackingStatus: string | null;
   readonly scheduledAt: Date | null;
   readonly confirmedAt: Date | null;
   readonly items: readonly ActionOrderLine[];

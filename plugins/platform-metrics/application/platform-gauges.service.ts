@@ -67,9 +67,12 @@ export class PlatformGaugesService {
   }
 
   private async dispatchReadings(): Promise<GaugeReading[]> {
-    const oldest = await this.sources.dispatch.oldestDispatchingAt();
-    const age = oldest === null ? 0 : ageSeconds(this.sources.now(), oldest.getTime());
-    return [reading(METRIC_NAMES.dispatchOldestAge, age)];
+    const { dispatch } = this.sources;
+    const ageOf = (at: Date | null): number => (at === null ? 0 : ageSeconds(this.sources.now(), at.getTime()));
+    return [
+      reading(METRIC_NAMES.dispatchOldestAge, ageOf(await dispatch.oldestDispatchingAt())),
+      reading(METRIC_NAMES.parcelActionOldestAge, ageOf(await dispatch.oldestOpenActionAt())),
+    ];
   }
 
   /** A task that never succeeded is left without a value: an alert on a missing series catches it. */

@@ -38,6 +38,8 @@ export const DISPATCH_LEASE_MS = CARRIER_CALL_TIMEOUT_MS + 60_000;
 export const DISPATCH_RETRY_HOLD_MS = QUEUES.dispatch.backoff.delayMs * 2 ** (QUEUES.dispatch.attempts - 1);
 /** The longest a "too many requests" may put a parcel off, so a wrong `Retry-After` cannot hold an order for a day. */
 export const RETRY_AFTER_MAX_SECONDS = 300;
+/** How long to leave an account that someone is saving. */
+export const ACCOUNT_CHANGED_DELAY_SECONDS = 2;
 /** How long a parcel must be left alone, or past its next attempt, before the reconciler takes its job for lost. */
 export const DISPATCH_STALE_MS = 60_000;
 
@@ -54,6 +56,7 @@ export const CARRIERS_METRICS = {
   accountsChanged: 'carrier_accounts_changed_total',
   dispatchDuration: 'dispatch_duration_seconds',
   callDuration: 'carrier_call_duration_seconds',
+  parcelActions: 'parcel_actions_total',
 } as const;
 
 /** The spans on the paths that wait on a carrier. */

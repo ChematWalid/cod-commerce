@@ -41,27 +41,35 @@ export interface CarrierCall {
 export type Refusal =
   | { readonly status: number; readonly code: string }
   | { readonly status: number; readonly listedNotFound: true }
-  | { readonly status: number; readonly leftOut: true };
+  | { readonly status: number; readonly leftOut: true }
+  /** An answer whose only result failed with this code (tracking's bulk actions). */
+  | { readonly status: number; readonly failedCode: string }
+  /** A list or count with nothing in it. */
+  | { readonly status: number; readonly empty: true };
 
 /** One way to name the other business's rows. */
-export interface ForeignProbe {
+export interface ForeignProbe<Rows extends CarrierRows = CarrierRows> {
   readonly label: string;
-  readonly call: (own: CarrierRows, theirs: CarrierRows) => CarrierCall;
+  readonly call: (own: Rows, theirs: Rows) => CarrierCall;
   readonly refusal: Refusal;
 }
 
-export interface SweptCarrierRoute {
+export interface SweptCarrierRoute<Rows extends CarrierRows = CarrierRows> {
   readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly route: string;
   /** The route called with `rows`. */
-  readonly call: (rows: CarrierRows) => CarrierCall;
+  readonly call: (rows: Rows) => CarrierCall;
   /** Empty for a list: it names no id, and must hold none of the other business's values. */
-  readonly foreign: readonly ForeignProbe[];
+  readonly foreign: readonly ForeignProbe<Rows>[];
   /**
    * What a member holding every carriers and dispatch permission on the second store only gets, naming the business's
    * first-store rows; null where the answer is theirs to read (accounts are business-wide, D5105).
    */
   readonly secondStoreMember: Refusal | null;
+  /** What a first-store member who sees assigned orders only gets for rows not assigned to them. */
+  readonly assignedOnly?: Refusal;
+  /** What the business's plain member gets, where its own permissions pass the route's guard; 403 otherwise. */
+  readonly member?: Refusal;
 }
 
 const at = (route: string, id: string): string => route.replace(/:\w+/, id);
@@ -215,17 +223,20 @@ export const CARRIER_SWEEP: readonly SweptCarrierRoute[] = [
   },
 ];
 
-export const sweptKey = ({ method, route }: Pick<SweptCarrierRoute, 'method' | 'route'>): string =>
+export const sweptKey = ({ method, route }: { readonly method: string; readonly route: string }): string =>
   `${method} ${route}`;
 
 export const LABELS = ['a', 'b'] as const;
 export type Label = (typeof LABELS)[number];
 export const theOther = (label: Label): Label => (label === 'a' ? 'b' : 'a');
 
-/** Every route once per business, as A against B and B against A. */
-export const directions = CARRIER_SWEEP.flatMap((swept) => LABELS.map((label) => ({ swept, label })));
-export const named = (entries: typeof directions) =>
-  entries.map((entry) => ({ ...entry, name: `${entry.label}: ${sweptKey(entry.swept)}` }));
-export const probes = directions.flatMap(({ swept, label }) =>
-  swept.foreign.map((probe) => ({ name: `${label}: ${sweptKey(swept)}, ${probe.label}`, label, swept, probe })),
-);
+/** Every route once per business (as A against B and B against A), and every foreign probe of each. */
+export function directionsOf<Rows extends CarrierRows>(sweep: readonly SweptCarrierRoute<Rows>[]) {
+  const directions = sweep.flatMap((swept) => LABELS.map((label) => ({ swept, label })));
+  const named = (entries: typeof directions) =>
+    entries.map((entry) => ({ ...entry, name: `${entry.label}: ${sweptKey(entry.swept)}` }));
+  const probes = directions.flatMap(({ swept, label }) =>
+    swept.foreign.map((probe) => ({ name: `${label}: ${sweptKey(swept)}, ${probe.label}`, label, swept, probe })),
+  );
+  return { directions, named, probes };
+}

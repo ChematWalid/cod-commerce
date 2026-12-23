@@ -1,0 +1,49 @@
+import type { TrackingStatus } from '../statuses/tracking-statuses';
+
+/** The stages a parcel never leaves. */
+export const TERMINAL_TRACKING_STATUSES: readonly TrackingStatus[] = ['delivered', 'returned'];
+
+/** Who reported a parcel change. */
+export type ParcelEventSource = 'carrier' | 'staff' | 'system';
+
+/** What applying one parcel event did. */
+export type ParcelEventOutcome =
+  | 'applied'
+  | 'note-only'
+  | 'unchanged'
+  | 'raw-only'
+  | 'busy'
+  | 'duplicate'
+  | 'stale'
+  | 'after-terminal'
+  | 'inactive'
+  | 'not-found';
+
+/** The verdict on one event against where the parcel is now. */
+export interface ParcelEventJudgement {
+  readonly outcome: Extract<ParcelEventOutcome, 'applied' | 'unchanged' | 'raw-only' | 'stale' | 'after-terminal'>;
+  readonly status: TrackingStatus;
+  /** The event's time, never later than `now`; what the parcel's `lastEventAt` becomes when it moves. */
+  readonly at: Date;
+}
+
+/**
+ * Whether an event moves a parcel (ADR 0016). Time orders the unfinished stages, which may go back (a failed attempt
+ * returns to the desk); a final stage applies however old, so a late "delivered" is never lost.
+ */
+export function judgeParcelEvent(
+  current: { readonly status: TrackingStatus; readonly lastEventAt: Date },
+  event: { readonly status: TrackingStatus | null; readonly occurredAt: Date },
+  now: Date,
+): ParcelEventJudgement {
+  const at = event.occurredAt > now ? now : event.occurredAt;
+  const keep = (outcome: ParcelEventJudgement['outcome']) => ({ outcome, status: current.status, at });
+  if (TERMINAL_TRACKING_STATUSES.includes(current.status)) return keep('after-terminal');
+  if (event.status !== null && TERMINAL_TRACKING_STATUSES.includes(event.status)) {
+    return { outcome: 'applied', status: event.status, at: at < current.lastEventAt ? current.lastEventAt : at };
+  }
+  if (event.status === null) return keep('raw-only');
+  if (at < current.lastEventAt) return keep('stale');
+  if (event.status === current.status) return keep('unchanged');
+  return { outcome: 'applied', status: event.status, at };
+}

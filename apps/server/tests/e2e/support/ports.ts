@@ -59,4 +59,6 @@ export const E2E_PORTS = {
   malformedBody: 3091,
   /** P5.S1's carriers rows: two businesses' accounts, orders, batches and parcels swept over every carriers route. */
   p5CarriersIsolation: 3093,
+  /** P5.S2's tracking routes swept the same way. */
+  p5TrackingIsolation: 3094,
 } as const;

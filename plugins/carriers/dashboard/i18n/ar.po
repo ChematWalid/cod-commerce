@@ -424,6 +424,10 @@ msgid "carriers.shipment-state-failed"
 msgstr "فشل"
 
 #. js-lingui-explicit-id
+msgid "carriers.shipment-state-undispatched"
+msgstr "أُلغي الإرسال"
+
+#. js-lingui-explicit-id
 msgid "carriers.shipment-reason"
 msgstr "سبب الفشل"
 
@@ -574,6 +578,10 @@ msgstr "تم التوصيل"
 #. js-lingui-explicit-id
 msgid "carriers.tracking-returned"
 msgstr "مُرجع"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-order-disagrees"
+msgstr "حالة الطرد لدى شركة التوصيل لا تطابق حالة هذا الطلب. راجعوا الطلب وصحّحوه."
 
 #. js-lingui-explicit-id
 msgid "carriers.shipment-cancelled-recall"

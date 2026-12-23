@@ -52,6 +52,21 @@ export interface CodOrderListFilter {
   /** Only these orders (`cod_order.id`), as a page export names them; an empty list matches nothing. */
   readonly ids?: readonly string[];
   readonly search?: CodOrderSearch;
+  /** Set by the tracking page (P5.S2): only dispatched orders, newest dispatch first. */
+  readonly tracking?: CodOrderTrackingFilter;
+}
+
+/** What the tracking page keeps of the dispatched orders. */
+export interface CodOrderTrackingFilter {
+  /** Each list narrows on its own: a tab and picked statuses both hold. */
+  readonly statusSets: readonly (readonly string[])[];
+  readonly late?: boolean;
+  readonly payout?: 'awaiting' | 'paid' | 'withdrawn';
+  readonly carrierAccountIds?: readonly string[];
+  readonly dispatchedFrom?: Date;
+  readonly dispatchedBefore?: Date;
+  /** The search text as typed: a tracking number matches it exactly, whatever else it looks like. */
+  readonly number?: string;
 }
 
 /** Who reads the list and when, for the filters relative to them (`assignee=me`, date presets). */

@@ -1,6 +1,6 @@
 import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { errorReportKey, exportFileKey, importSourceKey, isExportKey } from '../../domain/object-keys';
+import { errorReportKey, exportFileKey, importSourceKey, isDownloadKey, labelFileKey } from '../../domain/object-keys';
 
 const scope = { businessId: toBusinessId('11'), storeId: toStoreId('22') };
 
@@ -11,7 +11,7 @@ describe('object keys (D2208)', () => {
 
     // Assert
     expect(key).toBe('uploads/b/11/s/22/imports/7301/source');
-    expect(isExportKey(key)).toBe(false);
+    expect(isDownloadKey(key)).toBe(false);
   });
 
   it('export key is under exports/', () => {
@@ -22,7 +22,17 @@ describe('object keys (D2208)', () => {
     // Assert
     expect(file).toBe('exports/b/11/s/22/exports/7302/file');
     expect(report).toBe('exports/b/11/s/22/imports/7301/errors');
-    expect([file, report].every(isExportKey)).toBe(true);
+    expect([file, report].every(isDownloadKey)).toBe(true);
+  });
+
+  it("a labels file is the business's own, under documents/", () => {
+    // Act
+    const key = labelFileKey(scope.businessId, '7303');
+
+    // Assert
+    expect(key).toBe('documents/b/11/labels/7303/file');
+    expect(isDownloadKey(key)).toBe(true);
+    expect(() => labelFileKey(scope.businessId, '../7303')).toThrow();
   });
 
   it.each(['abc', '0', '-1', '7301/../9', '', '99999999999999999999'])('refuses a non-snowflake job id "%s"', (id) => {

@@ -449,7 +449,7 @@ msgstr "التوصيل ملغى"
 
 #. js-lingui-explicit-id
 msgid "order-ops.delivery-delivered"
-msgstr "تم التسليم"
+msgstr "تم التوصيل"
 
 #. js-lingui-explicit-id
 msgid "order-ops.delivery-in-transit"
@@ -465,7 +465,7 @@ msgstr "تسليم جزئي"
 
 #. js-lingui-explicit-id
 msgid "order-ops.delivery-returned"
-msgstr "مُرجَع"
+msgstr "مُرجع"
 
 #. js-lingui-explicit-id
 msgid "order-ops.detail-assignee"
@@ -2294,3 +2294,39 @@ msgstr "سبب آخر"
 #. js-lingui-explicit-id
 msgid "order-ops.detail-shipment-title"
 msgstr "الشحنة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-awaiting-validation"
+msgstr "في انتظار التأكيد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-to-desk"
+msgstr "بانتظار التسليم إلى المكتب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-in-desk"
+msgstr "في المكتب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-in-transit"
+msgstr "قيد النقل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-arrived-at-province"
+msgstr "وصل إلى الولاية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-out-for-delivery"
+msgstr "خرج للتوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-suspended"
+msgstr "معلّق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-delivery-failed"
+msgstr "فشل التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.tracking-returning"
+msgstr "في طريق الإرجاع"

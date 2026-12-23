@@ -28,6 +28,7 @@ export type MetricSource =
   | 'auth'
   | 'tenancy'
   | 'carriers'
+  | 'tracking'
   | 'storefront-api'
   | 'storefront';
 
@@ -158,8 +159,15 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'carriers', name: 'dispatch_attempts_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_preflight_failures_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'carrier_accounts_changed_total', unit: '', kind: 'counter' },
+  { source: 'carriers', name: 'parcel_actions_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'carriers', name: 'carrier_call_duration_seconds', unit: 's', kind: 'histogram' },
+  // The tracking signals on the platform meter (plugins/tracking/domain/constants.ts `TRACKING_METRICS`, P5.S2).
+  { source: 'tracking', name: 'parcel_events_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcel_labels_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcels_flagged_late_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcel_apply_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'tracking', name: 'parcel_label_render_duration_seconds', unit: 's', kind: 'histogram' },
   // The account flows' signals on the platform meter (plugins/auth/domain/constants.ts, issue 549).
   { source: 'auth', name: 'auth_logins_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'auth_registrations_total', unit: '', kind: 'counter' },

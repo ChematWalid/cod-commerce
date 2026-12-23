@@ -41,7 +41,7 @@ const emptyResult = {
 
 describe('carrier vocabularies', () => {
   it('keeps parcel states and tracking statuses apart (D5108)', () => {
-    expect(PARCEL_STATES).toEqual(['dispatching', 'dispatched', 'failed']);
+    expect(PARCEL_STATES).toEqual(['dispatching', 'dispatched', 'failed', 'undispatched']);
     expect(TRACKING_STATUSES).toEqual([
       'awaiting-validation',
       'to-desk',
@@ -60,6 +60,7 @@ describe('carrier vocabularies', () => {
   it('registers the topic and the job kind', () => {
     expect(OUTBOX_TOPICS).toContain('order.dispatched');
     expect(durableJobId(DURABLE_JOB_KINDS.dispatch, '7301')).toBe('dsp-7301');
+    expect(durableJobId(DURABLE_JOB_KINDS.parcelAction, '7301')).toBe('pac-7301');
   });
 });
 
