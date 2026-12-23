@@ -24,6 +24,7 @@ export interface YalidineParcel {
   readonly is_stopdesk: boolean;
   readonly stopdesk_id?: number;
   readonly has_exchange: boolean;
+  readonly product_to_collect?: string;
 }
 
 /** The carrier's own names of where a parcel leaves from and goes to. */
@@ -49,7 +50,7 @@ function namesOf(name: string): Pick<YalidineParcel, 'firstname' | 'familyname'>
 
 /** The parcel to send. The buyer pays exactly `collect`: `freeshipping` leaves the delivery fee to the sender (D5409). */
 export function payloadOf(input: ParcelInput, { from, wilaya, commune, stopdeskId }: ParcelRoute): YalidineParcel {
-  const { recipient, collect, items, note, weightGrams } = input;
+  const { recipient, collect, items, note, weightGrams, exchangeOf, exchangeGoods, goodsValue } = input;
   const products = items.map(({ label, quantity }) => `${label} x${String(quantity)}`).join(', ');
   return {
     order_id: input.reference,
@@ -63,7 +64,7 @@ export function payloadOf(input: ParcelInput, { from, wilaya, commune, stopdeskI
     product_list: [products, note].filter((part) => part !== '').join('. '),
     price: collect,
     do_insurance: false,
-    declared_value: collect,
+    declared_value: goodsValue ?? collect,
     length: 0,
     width: 0,
     height: 0,
@@ -71,6 +72,8 @@ export function payloadOf(input: ParcelInput, { from, wilaya, commune, stopdeskI
     freeshipping: true,
     is_stopdesk: stopdeskId !== null,
     ...(stopdeskId === null ? {} : { stopdesk_id: stopdeskId }),
-    has_exchange: false,
+    has_exchange: exchangeOf !== null,
+    // Without a description, the old parcel's number tells the courier which goods to take.
+    ...(exchangeOf === null ? {} : { product_to_collect: exchangeGoods ?? exchangeOf.trackingNumber }),
   };
 }

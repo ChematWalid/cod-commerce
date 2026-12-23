@@ -44,6 +44,12 @@ Status strings (36, list M; S lists 30; D adds Vers Station, En station, Dispatc
 - The sources name `label` / `labels` URLs on `yalidine.app` or `guepex.app` and state no format. The adapter reads `label` from the row of `GET /parcels/{tracking}`, which no source states, and takes it only when it is a PDF.
 - The URL is used only when its host is one of `labelHosts` (`data/systems.json`), over https, and it gets **no** credential. A redirect is not followed. If the site wants a login, there is no label: the merchant is told to print it at the carrier.
 
+## Exchanges (to be confirmed on a real account)
+
+- `has_exchange: true` with `product_to_collect`: four sources name the fields; none says what `product_to_collect` may hold or whether the return gets a tracking number of its own. We send the old goods' description (`ParcelInput.exchangeGoods`), or the old parcel's tracking number without one.
+- `price: 0`: the sources give the range as 0–150000, so an exchange that collects nothing (D5307) is sent as 0. No source shows such a parcel accepted.
+- `declared_value`: the sources give no definition; its name and its place beside `do_insurance` say the goods' value. We send `ParcelInput.goodsValue`, else the amount to collect; only a caller that collects 0 and gives no value sends 0.
+
 ## Not used
 
 - Other companies of the platform: `api.guepex.app/v1/` is the only other host found (one source), and one SDK uses `goupex` as its id for the Guepex API. No host found for Economiqua or WeCan. A wrong host would send a merchant's token to another company, so only `yalidine` is registered (D5406).

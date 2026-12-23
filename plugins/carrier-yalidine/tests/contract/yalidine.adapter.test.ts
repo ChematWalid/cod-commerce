@@ -61,6 +61,23 @@ describe('createParcels', () => {
     ]);
   });
 
+  it('sends an exchange that collects nothing', async () => {
+    // Arrange
+    const { adapter, carrier, create } = world();
+    carrier.on(CREATE, answers({ '9001': made }));
+    const exchangeOf = { reference: '8000', trackingNumber: 'yal-0', carrierParcelId: null };
+
+    // Act
+    const outcomes = await create(parcelOf({ exchangeOf, exchangeGoods: 'Montre x1', collect: 0, goodsValue: 4500 }));
+
+    // Assert
+    expect(adapter.capabilities.supportsExchange).toBe(true);
+    expect(outcomes).toEqual([yes]);
+    expect(carrier.asked.at(-1)?.body).toMatchObject([
+      { has_exchange: true, product_to_collect: 'Montre x1', price: 0, declared_value: 4500 },
+    ]);
+  });
+
   it('keeps one outcome per parcel of a mixed batch, in one request', async () => {
     // Arrange
     const { carrier, create } = world();

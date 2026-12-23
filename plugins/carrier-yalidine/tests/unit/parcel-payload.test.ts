@@ -55,6 +55,25 @@ describe('payloadOf', () => {
     expect(payload).toMatchObject({ firstname: 'Buyer', familyname: 'Buyer', address: 'Bab Ezzouar', weight: 0 });
   });
 
+  it('sends an exchange with the goods to take back and what the new ones are worth, even when nothing is collected', () => {
+    // Arrange
+    const exchangeOf = { reference: '8000', trackingNumber: 'yal-0', carrierParcelId: null };
+
+    // Act
+    const described = payloadOf(
+      parcelOf({ exchangeOf, exchangeGoods: 'Montre x1', collect: 0, goodsValue: 4500 }),
+      ROUTE,
+    );
+    const bare = payloadOf(parcelOf({ exchangeOf }), ROUTE);
+
+    // Assert
+    expect(described).toMatchObject({
+      ...{ has_exchange: true, product_to_collect: 'Montre x1' },
+      ...{ price: 0, declared_value: 4500, freeshipping: true },
+    });
+    expect(bare).toMatchObject({ has_exchange: true, product_to_collect: 'yal-0', price: 4500, declared_value: 4500 });
+  });
+
   it('puts the note after the products', () => {
     // Arrange
     const item = { variantId: '2', label: 'Bracelet', quantity: 1 };

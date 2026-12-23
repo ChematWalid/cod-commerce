@@ -83,7 +83,7 @@ export class YalidineAdapter implements CarrierAdapter {
     webhook: true,
     polling: false,
     prices: true,
-    supportsExchange: false,
+    supportsExchange: true,
     lateCreateSeconds: LATE_CREATE_SECONDS,
   };
 

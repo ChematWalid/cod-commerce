@@ -37,6 +37,10 @@ export interface ParcelInput {
   readonly weightGrams: number | null;
   /** The delivered parcel this one is exchanged for, or null; set only for an adapter with `supportsExchange`. */
   readonly exchangeOf: ParcelRef | null;
+  /** The goods the courier takes back for `exchangeOf`, in words, as `items` are labelled. */
+  readonly exchangeGoods?: string;
+  /** What the goods are worth, whole DZD, when that is not `collect`: an exchange may collect nothing (D5307). */
+  readonly goodsValue?: number;
 }
 
 /** A parcel the carrier already has. */
