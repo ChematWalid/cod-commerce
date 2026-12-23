@@ -1,9 +1,16 @@
-import { type CodOrderEditSource, CodOrderProjector, CodOrderReader } from '@cod/plugin-order-intake';
+import {
+  type CodOrderEditSource,
+  CodOrderProjector,
+  CodOrderReader,
+  FixedOrderLinesError,
+} from '@cod/plugin-order-intake';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import type { DashboardOrderClient, QuoteRequestInput, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { EditableOrder, EditedOrderFields, OrderEditProjection } from '../../application/edit/ports';
 import type { EditItem } from '../../domain/edit/cart';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { OrderEditRefusedError } from '../../domain/edit/errors';
 import { OrderNotFoundError } from '../../domain/errors';
 import { actionContextOf, OrderStoreChannels } from '../order-store-channels';
 
@@ -35,6 +42,7 @@ const editableOf = (row: CodOrderEditSource): EditableOrder => ({
   shippingPriceSource: row.shippingPriceSource ?? 'quote',
   appliedOffers: row.appliedOffers,
   buyerOrdersBefore: row.buyerOrdersBefore,
+  hasFixedLines: row.hasFixedLines,
   items: row.items.map((item): EditItem => ({ ...item, kind: item.kind ?? null })),
 });
 
@@ -52,26 +60,30 @@ export class CodOrderEditProjection implements OrderEditProjection {
     return row === null ? null : editableOf(row);
   }
 
-  async save(scope: TenantScope, id: string, fields: EditedOrderFields, items: readonly EditItem[]): Promise<void> {
+  async save(
+    scope: TenantScope,
+    id: string,
+    fields: EditedOrderFields,
+    items: readonly EditItem[] | null,
+  ): Promise<void> {
     const { buyer, ...money } = fields;
     const tenant = new RequestTenantScope(actionContextOf(scope), scope.businessId);
-    const saved = await this.projector.applyEdit(
-      tenant,
-      id,
-      {
-        ...money,
-        offerIds: [...money.offerIds],
-        appliedOffers: [...money.appliedOffers],
-        wilayaCode: buyer.wilayaCode,
-        communeOns: Number(buyer.communeOns),
-        deliveryType: buyer.deliveryType,
-        phoneE164: buyer.phoneE164,
-        customerName: buyer.customerName,
-        address: buyer.address,
-        buyerNote: buyer.buyerNote,
-      },
-      items,
-    );
+    const edited = {
+      ...money,
+      offerIds: [...money.offerIds],
+      appliedOffers: [...money.appliedOffers],
+      wilayaCode: buyer.wilayaCode,
+      communeOns: Number(buyer.communeOns),
+      deliveryType: buyer.deliveryType,
+      phoneE164: buyer.phoneE164,
+      customerName: buyer.customerName,
+      address: buyer.address,
+      buyerNote: buyer.buyerNote,
+    };
+    const saved = await this.projector.applyEdit(tenant, id, edited, items).catch((error: unknown) => {
+      if (error instanceof FixedOrderLinesError) throw new OrderEditRefusedError(C.ORDER_NOT_EDITABLE);
+      throw error;
+    });
     if (!saved) throw new OrderNotFoundError();
   }
 

@@ -76,7 +76,7 @@ export class OrderDetailService {
     const locked = await this.ports.editor.lock(scope, order.storeId, order.orderId, false);
     const manual = await this.ports.manual.listOf(scope, order.id);
     const { values, missingFields } = await this.customFieldsOf(caller, order);
-    const editReach = editReachOf(order.status, locked.hasLiveFulfilment);
+    const editReach = editReachOf(held, locked.hasLiveFulfilment);
     const { paymentEditable } = locked;
     const mergedAway = order.status === 'Cancelled' && (await this.ports.events.isMergedAway(scope, order.id));
     const flags = { hasDevice: order.deviceId !== null, isSpam: order.isSpam, mergedAway, editReach, paymentEditable };

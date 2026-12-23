@@ -11,6 +11,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
+import { hasFixedLines } from '../domain/fixed-lines';
 import { type AppliedOfferRecord, type CodOrderEditItem, editItemOf } from '../domain/rows';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { DUPLICATE_WINDOW_PARAMETER, LIST_ALIAS, TWIN_OF_PARAMETER, TWIN_OF_SQL } from './cod-order-list.filters';
@@ -66,6 +67,8 @@ export interface CodOrderEditSource {
   readonly shippingPriceSource: ShippingPriceSource | null;
   readonly appliedOffers: readonly AppliedOfferRecord[];
   readonly buyerOrdersBefore: number;
+  /** Its goods reached the buyer or came back: only the note may still change (P5.S3). */
+  readonly hasFixedLines: boolean;
   readonly items: readonly CodOrderEditItem[];
 }
 
@@ -177,6 +180,7 @@ export class CodOrderReader {
       ...{ customerName, phoneE164, wilayaCode, communeOns, address, deliveryType, buyerNote, shippingPriceSource },
       appliedOffers: [...row.appliedOffers],
       buyerOrdersBefore,
+      hasFixedLines: hasFixedLines(row),
       items: items.map(editItemOf),
     };
   }

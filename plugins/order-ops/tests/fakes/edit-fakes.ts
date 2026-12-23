@@ -109,6 +109,7 @@ export const anEditableOrder = (over: Partial<EditableOrder> = {}): EditableOrde
   shippingPriceSource: 'quote',
   appliedOffers: [],
   buyerOrdersBefore: 0,
+  hasFixedLines: false,
   items: [anItem('7', 1, 2_500)],
   ...over,
 });
@@ -158,7 +159,7 @@ export class InMemoryEditPorts
   unavailable: string[] = [];
   readonly writes: string[] = [];
   readonly requests: RepriceRequest[] = [];
-  readonly saved: { fields: EditedOrderFields; items: readonly EditItem[] }[] = [];
+  readonly saved: { fields: EditedOrderFields; items: readonly EditItem[] | null }[] = [];
   readonly applied: OrderLinesEdit[] = [];
   readonly entries: OrderTimelineEntry[] = [];
   readonly published: OrderEdited[] = [];
@@ -170,7 +171,7 @@ export class InMemoryEditPorts
     return Promise.resolve(this.order?.id === id ? this.order : null);
   }
 
-  save(_scope: TenantScope, _id: string, fields: EditedOrderFields, items: readonly EditItem[]): Promise<void> {
+  save(_scope: TenantScope, _id: string, fields: EditedOrderFields, items: readonly EditItem[] | null): Promise<void> {
     this.writes.push('save');
     this.saved.push({ fields, items });
     return Promise.resolve();

@@ -216,6 +216,19 @@ describe('OrderMergeService (D4801–D4810)', () => {
     expect(world.log).toEqual([]);
   });
 
+  it.each(['9', '10'])('touches neither order when the goods of %s reached the buyer or came back', async (id) => {
+    // Arrange
+    const { orderId } = id === '9' ? { orderId: '99' } : { orderId: '910' };
+    world.editable.set(id, anEditableOrder({ id, orderId, hasFixedLines: true }));
+
+    // Act
+    const answer = world.service().merge(caller, '10');
+
+    // Assert
+    await expect(answer).rejects.toMatchObject({ code: C.ORDER_NOT_EDITABLE });
+    expect(world.log).toEqual(['lock:99:true', 'lock:910:true']);
+  });
+
   it('refuses when the twin stopped being one under the locks, before releasing or cancelling anything', async () => {
     // Arrange: a sibling request cancels the twin while this one waits for its row lock.
     world.onLock = (orderId) => {

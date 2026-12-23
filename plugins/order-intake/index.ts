@@ -13,15 +13,16 @@ export { ORDER_CUSTOM_FIELDS } from './infrastructure/vendure/order-custom-field
 export type { OrderIntakePluginOptions } from './infrastructure/plugin-options';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context.port';
 export { type OrderChannelConvergeFailure, OrderChannelConvergeFailedError } from './domain/errors';
+export { FixedOrderLinesError } from './domain/errors';
 export {
   type OrderChannelConvergeReport,
   OrderChannelConvergeService,
 } from './infrastructure/vendure/order-channel-converge.service';
 export { VISITOR_EVENT_SCHEMA } from './infrastructure/visitor-event-schema';
 export { VisitorFlushService } from './application/visitor-flush.service';
+export type { CodOrderEditFields } from './infrastructure/cod-order-edit.patch';
 export {
   type CodOrderCancel,
-  type CodOrderEditFields,
   type CodOrderProjection,
   type CodOrderProjectionOutcome,
   CodOrderProjector,
