@@ -35,7 +35,7 @@ function UndispatchDialog({
     <Modal
       title={i18n._('tracking.undispatch-title')}
       description={i18n._('tracking.undispatch-body', { count: numbers.size })}
-      closeLabel={i18n._('tracking.cancel')}
+      closeLabel={i18n._('tracking.go-back')}
       submit={{
         label: i18n._('tracking.undispatch-confirm'),
         destructive: true,

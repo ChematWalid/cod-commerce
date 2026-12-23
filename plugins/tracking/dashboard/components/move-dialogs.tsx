@@ -26,7 +26,7 @@ export function StatusDialog({ scope, id, number, onClose }: MoveDialogProps): R
     <Modal
       title={i18n._('tracking.update-title')}
       description={i18n._('tracking.parcel-of', { number: isolateLtr(number) })}
-      closeLabel={i18n._('tracking.cancel')}
+      closeLabel={i18n._('tracking.go-back')}
       submit={{
         label: i18n._('tracking.update-save'),
         pending: write.isPending,
@@ -87,7 +87,7 @@ export function FinalMoveDialog({
     <Modal
       title={i18n._(words.title)}
       description={i18n._(words.body, { number: isolateLtr(number) })}
-      closeLabel={i18n._('tracking.cancel')}
+      closeLabel={i18n._('tracking.go-back')}
       submit={{
         label: i18n._(words.button),
         destructive: words.destructive,

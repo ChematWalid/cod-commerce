@@ -124,10 +124,6 @@ msgid "tracking.item-unnamed"
 msgstr "Item"
 
 #. js-lingui-explicit-id
-msgid "tracking.copy"
-msgstr "Copy"
-
-#. js-lingui-explicit-id
 msgid "tracking.copy-number"
 msgstr "Copy tracking number {number}"
 
@@ -236,8 +232,8 @@ msgid "tracking.close"
 msgstr "Close"
 
 #. js-lingui-explicit-id
-msgid "tracking.cancel"
-msgstr "Cancel"
+msgid "tracking.go-back"
+msgstr "Go back"
 
 #. js-lingui-explicit-id
 msgid "tracking.results-undispatch"

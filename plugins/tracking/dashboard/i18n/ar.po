@@ -124,10 +124,6 @@ msgid "tracking.item-unnamed"
 msgstr "منتج"
 
 #. js-lingui-explicit-id
-msgid "tracking.copy"
-msgstr "نسخ"
-
-#. js-lingui-explicit-id
 msgid "tracking.copy-number"
 msgstr "نسخ رقم التتبع {number}"
 
@@ -236,8 +232,8 @@ msgid "tracking.close"
 msgstr "إغلاق"
 
 #. js-lingui-explicit-id
-msgid "tracking.cancel"
-msgstr "إلغاء"
+msgid "tracking.go-back"
+msgstr "رجوع"
 
 #. js-lingui-explicit-id
 msgid "tracking.results-undispatch"

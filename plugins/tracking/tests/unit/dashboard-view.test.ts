@@ -86,3 +86,14 @@ describe('the words of the tracking page', () => {
     }
   });
 });
+  it.each(['ar', 'en'])(
+    'gives the undispatch dialog two buttons that cannot be taken for each other (%s)',
+    (language) => {
+      const words = catalogue('tracking', language);
+      const [confirm, back] = [words.get('tracking.undispatch-confirm'), words.get('tracking.go-back')];
+
+      expect(back).toBeTruthy();
+      expect(confirm).not.toContain(back);
+    },
+  );
+
