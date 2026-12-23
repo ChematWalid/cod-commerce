@@ -1,4 +1,4 @@
-import { MOVE_CONFLICT_CODE, RETURN_ERROR_CODES } from '@cod/shared';
+import { MOVE_CONFLICT_CODE, ORDER_COMMENT_LIMIT_CODE, ORDER_NOT_FOUND_CODE, RETURN_ERROR_CODES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { messageKeyOf, STATUS_OF_CODE } from '../../api/error-mapping';
 import ar from '../../api/i18n/ar.json';
@@ -16,7 +16,8 @@ describe('returns error messages', () => {
     expect(Object.keys(ar.error).sort()).toEqual(keys);
   });
 
-  it('answers each code with a status of its own, order-ops’ lock conflict too', () => {
-    expect([...STATUS_OF_CODE.keys()].sort()).toEqual([...CODES, MOVE_CONFLICT_CODE].sort());
+  it('answers each code with a status of its own, order-ops’ refusals too', () => {
+    const orderOps = [MOVE_CONFLICT_CODE, ORDER_COMMENT_LIMIT_CODE, ORDER_NOT_FOUND_CODE];
+    expect([...STATUS_OF_CODE.keys()].sort()).toEqual([...CODES, ...orderOps].sort());
   });
 });

@@ -78,6 +78,13 @@ export const bulkProcessBodySchema = z.strictObject({
 });
 export type BulkProcessBody = z.output<typeof bulkProcessBodySchema>;
 
+/** One return's outcome in a bulk answer, in request order; `code` says why it failed. */
+export interface BulkProcessResult {
+  readonly id: string;
+  readonly status: 'done' | 'failed';
+  readonly code?: string;
+}
+
 /** The stable codes of the returns routes. */
 export const RETURN_ERROR_CODES = {
   /** 422. */
@@ -98,6 +105,8 @@ export const RETURN_ERROR_CODES = {
   UNITS_EXCEEDED: 'returns.units-exceeded',
   /** Only an open return that staff opened can be cancelled (409). */
   NOT_CANCELLABLE: 'returns.not-cancellable',
+  /** A fault of the server on one return of a bulk; nothing of that return was written (500). */
+  INTERNAL: 'returns.internal',
 } as const;
 
 /** Why an order cannot be exchanged (D5309). */

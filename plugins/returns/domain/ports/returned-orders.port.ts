@@ -1,10 +1,13 @@
-import type { ExchangeFacts, TenantScope } from '@cod/shared';
+import type { ExchangeFacts, PermissionKey, TenantScope } from '@cod/shared';
+import type { ReturnTotals } from '../split';
 import type { OrderedLine } from '../units';
 import type { ReturnRecord } from './returns-store.port';
 
 /** An order whose goods may come back. `id` is its public id. */
 export interface ReturnedOrder extends ExchangeFacts {
   readonly id: string;
+  /** Vendure's id. */
+  readonly orderId: string;
   readonly storeId: string;
   readonly assigneeId: string | null;
   readonly exchangeOfOrderId: string | null;
@@ -12,7 +15,7 @@ export interface ReturnedOrder extends ExchangeFacts {
   readonly items: readonly (OrderedLine & { readonly label: string | null })[];
 }
 
-/** Who acts: the stores where they may open returns; on the `assigned` ones, only their own orders (D4117). */
+/** Who acts: the stores where they hold the asked permission; on the `assigned` ones, only their own orders (D4117). */
 export interface ReturnCaller {
   readonly scope: TenantScope;
   readonly storeIds: readonly string[];
@@ -21,8 +24,13 @@ export interface ReturnCaller {
 
 /** The orders returns belong to. */
 export interface ReturnedOrders<C> {
-  /** Runs `work` in one transaction as the caller of `ctx`, within the orders they may open returns of. */
-  run<T>(ctx: C, work: (caller: ReturnCaller) => Promise<T>): Promise<T>;
+  /**
+   * Runs `work` in one transaction as the caller of `ctx`, within the stores where they hold `permission` and
+   * `orders.view`.
+   *
+   * @throws {ReturnRefusalError} `NOT_FOUND` when there is none.
+   */
+  run<T>(ctx: C, permission: PermissionKey, work: (caller: ReturnCaller) => Promise<T>): Promise<T>;
   /**
    * The business's order `id` in one of `storeIds`, or null. With `lock` it stays locked until the transaction ends,
    * and its returns are read and written only then.
@@ -37,10 +45,16 @@ export interface ReturnedOrders<C> {
   actorOf(scope: TenantScope): Promise<number | null>;
 }
 
+/** The member who moved a return, and the units of one they processed. */
+export interface StaffMove {
+  readonly actorId: number | null;
+  readonly units?: ReturnTotals;
+}
+
 /** Where a return's history is kept: ids, codes and counts only. */
 export interface ReturnJournal {
   /** One row of the order's timeline: the return reached `record.state`, by a member or, without `staff`, by its parcel. */
-  moved(scope: TenantScope, record: ReturnRecord, staff?: { readonly actorId: number | null }): Promise<void>;
+  moved(scope: TenantScope, record: ReturnRecord, staff?: StaffMove): Promise<void>;
   /** One row of the business's activity log, for what a member asked. */
   asked(scope: TenantScope, record: ReturnRecord): Promise<void>;
   /** One row on each of both orders: the exchange was delivered and its `record` could not reopen (R19). */

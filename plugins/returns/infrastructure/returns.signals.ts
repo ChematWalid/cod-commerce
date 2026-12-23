@@ -1,7 +1,8 @@
-import { requestContextOf } from '@cod/plugin-tenancy';
+import { requestContextOf, tenantOf } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
+import type { ProcessMode, ProcessOutcome, ProcessReturnSignals } from '../domain/ports/return-processing.port';
 import type { OpenReturnSignals, OpenSkipReason } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
 
@@ -17,9 +18,9 @@ class ExchangeConflictEvent extends VendureEvent {
   }
 }
 
-/** {@link OpenReturnSignals} as structured logs: ids and codes only. */
+/** {@link OpenReturnSignals} and {@link ProcessReturnSignals} as structured logs: ids, codes and counts only. */
 @Injectable()
-export class ReturnsSignals implements OpenReturnSignals, OnApplicationBootstrap {
+export class ReturnsSignals implements OpenReturnSignals, ProcessReturnSignals<RequestContext>, OnApplicationBootstrap {
   constructor(private readonly events: EventBus) {}
 
   onApplicationBootstrap(): void {
@@ -31,6 +32,14 @@ export class ReturnsSignals implements OpenReturnSignals, OnApplicationBootstrap
 
   skipped({ businessId }: TenantScope, codOrderId: string, code: OpenSkipReason): void {
     Logger.info(JSON.stringify({ event: 'returns.open.skipped', businessId, codOrderId, code }), LOG_CONTEXT);
+  }
+
+  /** Runs once per return asked for, after its commit or rollback: the place to count it. */
+  settled(ctx: RequestContext, returnId: string, mode: ProcessMode, { outcome, ...facts }: ProcessOutcome): void {
+    const event = outcome === 'ok' ? 'returns.processed' : 'returns.process.failed';
+    const line = JSON.stringify({ event, businessId: tenantOf(ctx).businessId, returnId, mode, outcome, ...facts });
+    if (outcome === 'failed') Logger.error(line, LOG_CONTEXT);
+    else Logger.info(line, LOG_CONTEXT);
   }
 
   async conflicted(scope: TenantScope, { id, codOrderId, exchangeOrderId }: ReturnRecord): Promise<void> {

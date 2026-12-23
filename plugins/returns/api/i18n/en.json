@@ -8,6 +8,7 @@
     "returns-not-delivered": "This order was not delivered, so nothing can come back yet.",
     "returns-in-progress": "This order already has a return in progress. Finish it first.",
     "returns-units-exceeded": "Choose units that can still come back.",
-    "returns-not-cancellable": "This return can no longer be cancelled."
+    "returns-not-cancellable": "This return can no longer be cancelled.",
+    "returns-internal": "This return could not be processed. Try again."
   }
 }

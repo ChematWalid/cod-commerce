@@ -7,15 +7,33 @@ import {
   SettingsActivityAdapter,
 } from '@cod/plugin-order-ops';
 import { requestContextOf } from '@cod/plugin-tenancy';
-import { ACTIVITY_ACTIONS, type PermissionKey, type TenantScope, toSnowflake } from '@cod/shared';
+import {
+  ACTIVITY_ACTIONS,
+  type PermissionKey,
+  RETURN_ERROR_CODES,
+  type ReturnState,
+  type TenantScope,
+  toSnowflake,
+} from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { AdministratorService, type RequestContext } from '@vendure/core';
+import { AdministratorService, ForbiddenError, type RequestContext } from '@vendure/core';
 import { EXCHANGE_CONFLICT_CODE } from '../domain/constants';
-import type { ReturnCaller, ReturnedOrder, ReturnedOrders, ReturnJournal } from '../domain/ports/returned-orders.port';
+import { ReturnRefusalError } from '../domain/errors';
+import type {
+  ReturnCaller,
+  ReturnedOrder,
+  ReturnedOrders,
+  ReturnJournal,
+  StaffMove,
+} from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
 
-/** What a member needs on the order's store, beside `orders.view` (D5323). */
-const OPEN_RETURNS: PermissionKey = 'orders.returns.create';
+/** What the activity log says of a member's request, by the state it left the return in. */
+const ACTIVITY_SUMMARIES: Readonly<Record<Exclude<ReturnState, 'planned'>, string>> = {
+  open: 'Return opened',
+  processed: 'Return processed',
+  void: 'Return cancelled',
+};
 
 /** {@link ReturnedOrders} and {@link ReturnJournal} over order-intake's rows and order-ops' reach and history. */
 @Injectable()
@@ -29,8 +47,14 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     private readonly activity: SettingsActivityAdapter,
   ) {}
 
-  run<T>(ctx: RequestContext, work: (caller: ReturnCaller) => Promise<T>): Promise<T> {
-    return this.stores.run(ctx, OPEN_RETURNS, work);
+  async run<T>(ctx: RequestContext, permission: PermissionKey, work: (caller: ReturnCaller) => Promise<T>): Promise<T> {
+    try {
+      return await this.stores.run(ctx, permission, work);
+    } catch (error: unknown) {
+      // No store in reach: the same answer as for an order out of reach (D5305).
+      if (error instanceof ForbiddenError) throw new ReturnRefusalError(RETURN_ERROR_CODES.NOT_FOUND);
+      throw error;
+    }
   }
 
   find(
@@ -48,15 +72,15 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     return administratorIdOf(this.administrators, ctx);
   }
 
-  moved(scope: TenantScope, record: ReturnRecord, staff?: { readonly actorId: number | null }): Promise<void> {
+  moved(scope: TenantScope, record: ReturnRecord, staff?: StaffMove): Promise<void> {
     const { id, codOrderId, storeId, kind, state, items } = record;
     const units = items.reduce((sum, { quantity }) => sum + quantity, 0);
     return this.timeline.append(scope, {
       codOrderId,
       storeId,
       kind: 'return',
-      ...(staff === undefined ? { actorKind: 'system' } : { actorKind: 'staff', ...staff }),
-      payload: { returnId: id, returnKind: kind, returnState: state, units },
+      ...(staff === undefined ? { actorKind: 'system' } : { actorKind: 'staff', actorId: staff.actorId }),
+      payload: { returnId: id, returnKind: kind, returnState: state, units, ...staff?.units },
     });
   }
 
@@ -72,10 +96,11 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     });
   }
 
-  asked(scope: TenantScope, { codOrderId, storeId, state }: ReturnRecord): Promise<void> {
+  asked(scope: TenantScope, { id, codOrderId, storeId, state }: ReturnRecord): Promise<void> {
+    if (state === 'planned') throw new Error(`Nobody asked for return ${id} yet`);
     return this.activity.recordOrder(scope, {
       action: ACTIVITY_ACTIONS.ORDER_UPDATED,
-      summary: state === 'void' ? 'Return cancelled' : 'Return opened',
+      summary: ACTIVITY_SUMMARIES[state],
       storeId,
       diff: { codOrderId: toSnowflake(codOrderId), from: null, to: null, changedFields: ['return'] },
     });

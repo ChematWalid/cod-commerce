@@ -1,4 +1,4 @@
-import type { ReturnKind, ReturnState, TenantScope } from '@cod/shared';
+import type { ReturnKind, ReturnLine, ReturnState, TenantScope } from '@cod/shared';
 import type { ExpectedUnits } from '../units';
 
 /** One return and the units it expects. */
@@ -21,6 +21,12 @@ export interface ReturnRecord {
 /** A return to add. */
 export type NewReturn = Omit<ReturnRecord, 'id' | 'conflictAt'>;
 
+/** Who processed a return, and when. */
+export interface ProcessClaim {
+  readonly at: Date;
+  readonly actorId: number;
+}
+
 /** The business's returns, in the caller's transaction. Whoever writes holds the lock of the return's order (D5301). */
 export interface ReturnsStore {
   /** Return `id`, or null when the business has none. */
@@ -35,4 +41,8 @@ export interface ReturnsStore {
     from: ReturnState,
     patch: Partial<Pick<ReturnRecord, 'state' | 'parcelId' | 'openedAt' | 'conflictAt'>>,
   ): Promise<boolean>;
+  /** Turns return `id` from open to processed; false, writing nothing, when it is not open. */
+  claim(scope: TenantScope, id: string, claim: ProcessClaim): Promise<boolean>;
+  /** Writes where the units of each variant of `record` went, in the transaction that claimed it. */
+  addLines(scope: TenantScope, record: ReturnRecord, lines: readonly ReturnLine[]): Promise<void>;
 }

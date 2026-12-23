@@ -1,6 +1,7 @@
 import {
   exchangeOutcomeOf,
   type OpenReturnBody,
+  type PermissionKey,
   RETURN_ERROR_CODES as C,
   type ReturnableOrderView,
   type TenantScope,
@@ -15,11 +16,15 @@ import {
   takenOf,
   undeliveredOf,
 } from '../domain/opening';
-import type { ReturnCaller, ReturnedOrder } from '../domain/ports/returned-orders.port';
+import type { ReturnedOrder } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
 import { goodsPlaceOf, lastFailedExchangeOf } from '../domain/return-state';
 import { type ChosenUnits, unitsLeftOf } from '../domain/units';
+import { reachedOrder } from './reached-order';
 import type { OpenReturnPorts, ReturnSettlement } from './return-settlement';
+
+/** What a member needs on the order's store, beside `orders.view` (D5323). */
+const OPEN_RETURNS: PermissionKey = 'orders.returns.create';
 
 /** An order whose parcel reached its end, as an event told it. `parcelId` is null for an order moved by hand. */
 export interface EndedParcel {
@@ -51,8 +56,8 @@ export class OpenReturnService<Ctx> {
    * @throws {ReturnRefusalError} `NOT_FOUND` for an order out of the caller's reach.
    */
   returnable(ctx: Ctx, orderId: string): Promise<ReturnableOrderView> {
-    return this.ports.orders.run(ctx, async (caller) => {
-      const order = await this.reached(caller, orderId, false);
+    return this.ports.orders.run(ctx, OPEN_RETURNS, async (caller) => {
+      const order = await reachedOrder(this.ports.orders, caller, orderId, { lock: false });
       const { returns } = await this.settlement.standingOf(caller.scope, order);
       const left = unitsLeftOf(order.items, returns);
       const suggested = await this.suggestedOf(caller.scope, order, returns);
@@ -79,8 +84,8 @@ export class OpenReturnService<Ctx> {
    */
   async open(ctx: Ctx, orderId: string, chosen: OpenReturnBody['items']): Promise<{ id: string }> {
     // A refusal is thrown after the commit: what a lost event left planned has settled on the way, and must stay so.
-    const opened = await this.ports.orders.run(ctx, async (caller) => {
-      const order = await this.reached(caller, orderId, true);
+    const opened = await this.ports.orders.run(ctx, OPEN_RETURNS, async (caller) => {
+      const order = await reachedOrder(this.ports.orders, caller, orderId, { lock: true });
       const returns = await this.settlement.settlePlanned(caller.scope, order);
       try {
         return await this.openAsStaff(caller.scope, order, askedOf(order, returns, chosen));
@@ -100,11 +105,11 @@ export class OpenReturnService<Ctx> {
    * @throws {ReturnRefusalError} `NOT_FOUND`, or `NOT_CANCELLABLE` for any other kind or state.
    */
   cancel(ctx: Ctx, returnId: string): Promise<{ id: string }> {
-    return this.ports.orders.run(ctx, async (caller) => {
+    return this.ports.orders.run(ctx, OPEN_RETURNS, async (caller) => {
       const { scope } = caller;
       const found = await this.ports.returns.find(scope, returnId);
       if (found === null) throw new ReturnRefusalError(C.NOT_FOUND);
-      const order = await this.reached(caller, found.codOrderId, true);
+      const order = await reachedOrder(this.ports.orders, caller, found.codOrderId, { lock: true });
       const isMistake =
         found.kind === 'after-delivery' || (found.kind === 'undelivered' && goodsPlaceOf(order) === 'delivered');
       if (!isMistake || !(await this.ports.returns.change(scope, returnId, 'open', { state: 'void' }))) {
@@ -185,15 +190,5 @@ export class OpenReturnService<Ctx> {
   private async journalStaff(scope: TenantScope, record: ReturnRecord, actorId: number | null): Promise<void> {
     await this.ports.journal.moved(scope, record, { actorId });
     await this.ports.journal.asked(scope, record);
-  }
-
-  private async reached({ scope, storeIds, assigned }: ReturnCaller, id: string, lock: boolean) {
-    const order = await this.ports.orders.find(scope, storeIds, id, { lock });
-    const isOthers =
-      order !== null &&
-      assigned?.storeIds.includes(order.storeId) === true &&
-      order.assigneeId !== assigned.administratorId;
-    if (order === null || isOthers) throw new ReturnRefusalError(C.NOT_FOUND);
-    return order;
   }
 }

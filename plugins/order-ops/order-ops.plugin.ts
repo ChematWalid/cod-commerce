@@ -59,6 +59,7 @@ import { SettingsResolver } from './api/settings.resolver';
 import { UpsellController } from './api/upsell/upsell.controller';
 import { UpsellOptions } from './api/upsell/upsell-options';
 import { UpsellResolver } from './api/upsell/upsell.resolver';
+import { OrderCommentsService } from './application/order-comments.service';
 import { OrderListService } from './application/order-list.service';
 import { ORDER_OPS_METER, type OrderOpsMeter } from './domain/ports/order-ops-meter.port';
 import { ORDER_DISPATCH } from './application/dispatch/order-dispatch.port';
@@ -187,6 +188,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ORDER_DISPATCH,
     SettingsGate,
     ActionStores,
+    OrderCommentsService,
     SettingsActivityAdapter,
   ],
   controllers: ORDER_OPS_REST_CONTROLLERS,

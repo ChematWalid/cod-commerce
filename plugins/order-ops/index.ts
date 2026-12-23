@@ -16,6 +16,9 @@ export { SettingsGate } from './api/settings-gate';
 // Distribution's manual assign acts within the order actions' reach (orders.edit, D4401), records the actor and writes
 // the order's activity row like an order action (P4.S4, D4416).
 export { ActionStores } from './api/action-stores';
+// Returns writes the team's notes on a return as a comment of its order (P5.S3, D5304).
+export type { ActionCaller } from './application/action-caller';
+export { OrderCommentsService } from './application/order-comments.service';
 export { administratorIdOf, SettingsActivityAdapter } from './infrastructure/settings-activity.adapter';
 export { ORDER_CANCELLER, type OrderCanceller } from './application/order-canceller';
 // Carriers moves an order through its fulfilment only here (P5.S1, D5111).

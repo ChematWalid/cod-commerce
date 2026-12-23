@@ -1,0 +1,110 @@
+import { type BulkProcessBody, type ProcessReturnBody, RETURN_ERROR_CODES as C, type ReturnLine } from '@cod/shared';
+import { refusalCodeOf, ReturnRefusalError } from '../domain/errors';
+import type {
+  ProcessedReturn,
+  ProcessMode,
+  ProcessReturnSignals,
+  ReturnEvents,
+  ReturnNotes,
+} from '../domain/ports/return-processing.port';
+import type { ReturnCaller, ReturnedOrders, ReturnJournal } from '../domain/ports/returned-orders.port';
+import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
+import { splitOf, totalsOf, wholeOf } from '../domain/split';
+import { reachedOrder } from './reached-order';
+import type { ReturnSettlement } from './return-settlement';
+
+/** What processing returns works with. */
+export interface ProcessReturnPorts<C> {
+  readonly orders: ReturnedOrders<C>;
+  readonly returns: ReturnsStore;
+  readonly journal: ReturnJournal;
+  readonly notes: ReturnNotes;
+  readonly events: ReturnEvents;
+  readonly signals: ProcessReturnSignals<C>;
+  readonly now: () => Date;
+}
+
+/** What the API answers for a processed return. */
+export interface ProcessedReturnView {
+  readonly id: string;
+  readonly lines: readonly ReturnLine[];
+}
+
+/** One request: how the expected units split, and the team's notes. */
+interface ProcessRequest {
+  readonly mode: ProcessMode;
+  readonly split: (expected: ReturnRecord['items']) => readonly ReturnLine[];
+  readonly notes?: string | undefined;
+}
+
+/**
+ * Processes returns, each one once (D5301): one transaction locks the order, claims the return, and writes where every
+ * unit went, the notes, the history and one `return.processed` event, or nothing at all. Vendure's stock is untouched.
+ */
+export class ProcessReturnService<Ctx> {
+  constructor(
+    private readonly ports: ProcessReturnPorts<Ctx>,
+    private readonly settlement: ReturnSettlement,
+  ) {}
+
+  /**
+   * Processes return `returnId` as `body` says what arrived.
+   *
+   * @throws {ReturnRefusalError} `NOT_FOUND`, `ALREADY_PROCESSED`, `NOT_RETURNED` or `QUANTITY_INVALID`.
+   * @throws {DomainError} order-ops' comment limit or lock conflict. Nothing is written whatever is thrown.
+   */
+  process(ctx: Ctx, returnId: string, { products, notes }: ProcessReturnBody): Promise<ProcessedReturnView> {
+    return this.settle(ctx, returnId, { mode: 'single', split: (expected) => splitOf(expected, products), notes });
+  }
+
+  /** Processes return `returnId` with every expected unit arrived and going one way (D5306); throws as `process` does. */
+  processWhole(ctx: Ctx, returnId: string, outcome: BulkProcessBody['outcome']): Promise<ProcessedReturnView> {
+    return this.settle(ctx, returnId, { mode: 'bulk', split: (expected) => wholeOf(expected, outcome) });
+  }
+
+  private async settle(ctx: Ctx, returnId: string, request: ProcessRequest): Promise<ProcessedReturnView> {
+    const { orders, signals } = this.ports;
+    const { record, lines } = await orders
+      .run(ctx, 'orders.returns.process', (caller) => this.processAs(caller, returnId, request))
+      .catch((error: unknown) => {
+        const code = refusalCodeOf(error);
+        const errorClass = error instanceof Error ? error.constructor.name : typeof error;
+        const outcome =
+          code === undefined ? ({ outcome: 'failed', errorClass } as const) : ({ outcome: 'refused', code } as const);
+        signals.settled(ctx, returnId, request.mode, outcome);
+        throw error;
+      });
+    const { codOrderId, kind } = record;
+    signals.settled(ctx, returnId, request.mode, { outcome: 'ok', codOrderId, kind, units: totalsOf(lines) });
+    return { id: returnId, lines };
+  }
+
+  private async processAs(
+    caller: ReturnCaller,
+    returnId: string,
+    { split, notes }: ProcessRequest,
+  ): Promise<ProcessedReturn> {
+    const { scope } = caller;
+    const { orders, returns, journal, events } = this.ports;
+    const found = await returns.find(scope, returnId);
+    if (found === null) throw new ReturnRefusalError(C.NOT_FOUND);
+    const order = await reachedOrder(orders, caller, found.codOrderId, { lock: true });
+    const actorId = await orders.actorOf(scope);
+    if (actorId === null) throw new Error('A return is processed by an administrator');
+    const at = this.ports.now();
+    // Read again under the lock: an exchange's lost event is settled here, and a parcel may have been named meanwhile.
+    const record = (await this.settlement.settlePlanned(scope, order)).find(({ id }) => id === returnId);
+    if (record === undefined || !(await returns.claim(scope, returnId, { at, actorId }))) {
+      throw new ReturnRefusalError(record?.state === 'processed' ? C.ALREADY_PROCESSED : C.NOT_RETURNED);
+    }
+    const lines = split(record.items);
+    const processed: ProcessedReturn = { record: { ...record, state: 'processed' }, order, lines, at };
+    await returns.addLines(scope, record, lines);
+    if (notes !== undefined) await this.ports.notes.add(caller, order.id, notes, at);
+    await journal.moved(scope, processed.record, { actorId, units: totalsOf(lines) });
+    await journal.asked(scope, processed.record);
+    await events.processed(scope, processed);
+    await this.settlement.openWaiting(scope, order);
+    return processed;
+  }
+}

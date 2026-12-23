@@ -1,6 +1,5 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
-  idSchema,
   openReturnBodySchema,
   RETURN_ERROR_CODES as C,
   RETURN_ROUTES as R,
@@ -12,12 +11,7 @@ import { OpenReturnService } from '../application/open-return.service';
 import { ReturnRefusalError } from '../domain/errors';
 import { ReturnsRestErrorFilter } from './error-mapping';
 import { RETURNS_PERMISSIONS as P } from './permissions';
-
-/** An id that names nothing reads as not found, like another business's. */
-const idOf = (id: string): string => {
-  if (!idSchema.safeParse(id).success) throw new ReturnRefusalError(C.NOT_FOUND);
-  return id;
-};
+import { idOf } from './return-id';
 
 /**
  * "Goods are coming back" (D5323). The guard asks `orders.returns.create` on the active store; the order needs it and

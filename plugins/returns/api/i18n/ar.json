@@ -8,6 +8,7 @@
     "returns-not-delivered": "لم يُسلَّم هذا الطلب، فلا شيء يمكن إرجاعه بعد.",
     "returns-in-progress": "لهذا الطلب مرتجع قيد المعالجة. أنهوه أولًا.",
     "returns-units-exceeded": "اختاروا وحدات ما زال يمكن إرجاعها.",
-    "returns-not-cancellable": "لم يعد ممكنًا إلغاء هذا المرتجع."
+    "returns-not-cancellable": "لم يعد ممكنًا إلغاء هذا المرتجع.",
+    "returns-internal": "تعذّرت معالجة هذا المرتجع. حاولوا مرة أخرى."
   }
 }

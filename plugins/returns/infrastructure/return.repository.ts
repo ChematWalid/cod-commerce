@@ -4,11 +4,12 @@ import {
   type TenantRepository,
   TenantRepositoryFactory,
 } from '@cod/plugin-tenancy';
-import type { ReturnState, TenantScope } from '@cod/shared';
+import type { ReturnLine, ReturnState, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
-import type { NewReturn, ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
+import type { NewReturn, ProcessClaim, ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
 import { ReturnRecordItemEntity } from './return-record-item.entity';
+import { ReturnRecordLineEntity } from './return-record-line.entity';
 import { ReturnRecordEntity } from './return-record.entity';
 
 /** The business's returns through `TenantRepository` (ADR 0002). */
@@ -16,6 +17,7 @@ import { ReturnRecordEntity } from './return-record.entity';
 export class ReturnRepository implements ReturnsStore {
   private readonly records: TenantRepository<ReturnRecordEntity>;
   private readonly items: TenantRepository<ReturnRecordItemEntity>;
+  private readonly lines: TenantRepository<ReturnRecordLineEntity>;
 
   constructor(
     repositories: TenantRepositoryFactory,
@@ -23,6 +25,7 @@ export class ReturnRepository implements ReturnsStore {
   ) {
     this.records = repositories.for(ReturnRecordEntity);
     this.items = repositories.for(ReturnRecordItemEntity);
+    this.lines = repositories.for(ReturnRecordLineEntity);
   }
 
   async find(scope: TenantScope, id: string): Promise<ReturnRecord | null> {
@@ -51,6 +54,19 @@ export class ReturnRepository implements ReturnsStore {
     patch: Partial<Pick<ReturnRecord, 'state' | 'parcelId' | 'openedAt' | 'conflictAt'>>,
   ): Promise<boolean> {
     return (await this.records.update(scope, { id, state: from }, patch)) > 0;
+  }
+
+  async claim(scope: TenantScope, id: string, { at, actorId }: ProcessClaim): Promise<boolean> {
+    const processed = { state: 'processed', processedAt: at, processedById: actorId } as const;
+    return (await this.records.update(scope, { id, state: 'open' }, processed)) > 0;
+  }
+
+  async addLines(
+    scope: TenantScope,
+    { id: returnId, storeId }: ReturnRecord,
+    lines: readonly ReturnLine[],
+  ): Promise<void> {
+    for (const line of lines) await this.lines.insert(scope, { ...line, id: this.ids.next(), storeId, returnId });
   }
 
   private async withItems(scope: TenantScope, rows: readonly ReturnRecordEntity[]): Promise<ReturnRecord[]> {

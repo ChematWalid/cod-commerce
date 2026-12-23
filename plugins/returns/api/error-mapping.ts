@@ -1,4 +1,10 @@
-import { DomainError, MOVE_CONFLICT_CODE, RETURN_ERROR_CODES as C } from '@cod/shared';
+import {
+  DomainError,
+  MOVE_CONFLICT_CODE,
+  ORDER_COMMENT_LIMIT_CODE,
+  ORDER_NOT_FOUND_CODE,
+  RETURN_ERROR_CODES as C,
+} from '@cod/shared';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, Logger, parseContext } from '@vendure/core';
 
@@ -17,7 +23,10 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.IN_PROGRESS, HttpStatus.CONFLICT],
   [C.UNITS_EXCEEDED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.NOT_CANCELLABLE, HttpStatus.CONFLICT],
+  [C.INTERNAL, HttpStatus.INTERNAL_SERVER_ERROR],
   [MOVE_CONFLICT_CODE, HttpStatus.CONFLICT],
+  [ORDER_COMMENT_LIMIT_CODE, HttpStatus.UNPROCESSABLE_ENTITY],
+  [ORDER_NOT_FOUND_CODE, HttpStatus.NOT_FOUND],
 ]);
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */
