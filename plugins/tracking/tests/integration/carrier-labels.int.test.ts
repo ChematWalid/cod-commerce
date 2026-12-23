@@ -102,7 +102,7 @@ describe("carriers' own labels (P5.S4)", { timeout: TEST_TIMEOUT_MS }, () => {
     await runJob(id, suite.fixtures.b);
 
     // Assert
-    expect(codeOf(byB)).toEqual([404, C.NOT_FOUND]);
+    expect([byB.status, byB.body['code']]).toEqual([404, C.NOT_FOUND]);
     expect([asked, write.mock.calls.length]).toEqual([[], 0]);
     const jobs = await kit.api().sql('SELECT status, "errorCode" FROM parcel_label_job');
     expect(jobs).toEqual([{ status: 'failed', errorCode: C.NOT_FOUND }]);
