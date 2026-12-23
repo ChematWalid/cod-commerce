@@ -78,6 +78,8 @@ const CUSTOMERS = '@cod/plugin-customers';
 const CARRIERS = '@cod/plugin-carriers';
 /** Tracking has a part of its own: its parcel suites boot Vendure test servers (P5.S2). */
 const TRACKING = '@cod/plugin-tracking';
+/** Returns has a part of its own: its suites boot Vendure test servers (P5.S3). */
+const RETURNS = '@cod/plugin-returns';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -111,6 +113,7 @@ const othersExclusions = [
   CUSTOMERS,
   CARRIERS,
   TRACKING,
+  RETURNS,
   TEAM,
 ]
   .map((name) => `--filter=!${name}`)
@@ -146,6 +149,7 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'customers', command: unshardedCommand(CUSTOMERS) },
   { part: 'carriers', command: unshardedCommand(CARRIERS) },
   { part: 'tracking', command: unshardedCommand(TRACKING) },
+  { part: 'returns', command: unshardedCommand(RETURNS) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
 

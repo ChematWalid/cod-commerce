@@ -1,0 +1,112 @@
+import { z } from 'zod';
+import { coreIdSchema, idSchema } from '../ids/id-schema';
+import { orderCommentRequestSchema } from '../orders/order-actions';
+import { ORDER_BULK_MAX } from '../orders/order-list';
+import { MAX_LINE_OFFERS_APPLIED, MAX_QUOTE_ADDONS, MAX_QUOTE_LINES } from '../pricing/constants';
+
+/**
+ * Where a return stands (D5300): `planned` while its exchange is not delivered, `open` while it waits to be processed,
+ * `void` when its exchange did not happen.
+ */
+export const RETURN_STATES = ['planned', 'open', 'processed', 'void'] as const;
+export type ReturnState = (typeof RETURN_STATES)[number];
+
+/** The routes of returns and exchanges, under the Vendure server: `:id` is a return's under `/orders/returns`, else an order's. */
+export const RETURN_ROUTES = {
+  list: '/orders/returns',
+  counts: '/orders/returns/counts',
+  scan: '/orders/returns/scan',
+  one: '/orders/returns/:id',
+  process: '/orders/returns/process/:id',
+  bulk: '/orders/returns/process',
+  cancel: '/orders/returns/:id/cancel',
+  returnable: '/orders/:id/returnable',
+  open: '/orders/:id/returns',
+  exchangePrefill: '/orders/:id/exchange-prefill',
+  exchangeQuote: '/orders/:id/exchange-quote',
+  exchange: '/orders/:id/exchange',
+  exchangeReturn: '/orders/:id/exchange/process-return',
+} as const;
+
+/**
+ * The most lines an order has: each cart line may be split into its paid part and one gift line per offer it takes, and
+ * the add-ons follow.
+ */
+export const RETURN_ITEMS_MAX = MAX_QUOTE_LINES * (1 + MAX_LINE_OFFERS_APPLIED) + MAX_QUOTE_ADDONS;
+/** The most variants one return names, its lines of one variant added up. */
+export const RETURN_PRODUCTS_MAX = 120;
+
+const quantity = z.int().min(0);
+const allDifferent = (values: readonly string[]): boolean => new Set(values).size === values.length;
+
+/** The body that opens a return of a delivered order: which of its lines come back, and how many units (D5323). */
+export const openReturnBodySchema = z.strictObject({
+  items: z
+    .array(z.strictObject({ itemId: idSchema, quantity: z.int().min(1) }))
+    .min(1)
+    .max(RETURN_ITEMS_MAX)
+    .refine((items) => allDifferent(items.map(({ itemId }) => itemId)), { message: 'duplicate lines' }),
+});
+export type OpenReturnBody = z.output<typeof openReturnBodySchema>;
+
+/** The body of a return's processing: what arrived of every expected variant, and how much of that is damaged (D5302). */
+export const processReturnBodySchema = z.strictObject({
+  products: z
+    .array(
+      z.strictObject({
+        productId: coreIdSchema.nullish(),
+        variantId: coreIdSchema,
+        totalQuantity: quantity,
+        damageQuantity: quantity,
+      }),
+    )
+    .min(1)
+    .max(RETURN_PRODUCTS_MAX)
+    .refine((products) => allDifferent(products.map(({ variantId }) => variantId)), { message: 'duplicate variants' }),
+  /** Written as a comment of the order (D5304). */
+  notes: orderCommentRequestSchema.shape.body.optional(),
+});
+export type ProcessReturnBody = z.output<typeof processReturnBodySchema>;
+
+/** Where every expected unit of a bulk goes (D5306). */
+export const BULK_RETURN_OUTCOMES = ['restock', 'damaged'] as const;
+
+/** The body of bulk processing: the returns' ids and one outcome for all their units. */
+export const bulkProcessBodySchema = z.strictObject({
+  ids: z.array(idSchema).min(1).max(ORDER_BULK_MAX).refine(allDifferent, { message: 'duplicate ids' }),
+  outcome: z.enum(BULK_RETURN_OUTCOMES),
+});
+export type BulkProcessBody = z.output<typeof bulkProcessBodySchema>;
+
+/** The stable codes of the returns routes. */
+export const RETURN_ERROR_CODES = {
+  /** 422. */
+  INVALID_INPUT: 'returns.invalid-input',
+  /** Unknown, another business's or out of the caller's reach alike (404). */
+  NOT_FOUND: 'returns.not-found',
+  /** The order's goods are not back (409). */
+  NOT_RETURNED: 'returns.not-returned',
+  /** Somebody processed it first (409). */
+  ALREADY_PROCESSED: 'returns.already-processed',
+  /** More than was expected, more damaged than arrived, or not exactly the expected variants (422). */
+  QUANTITY_INVALID: 'returns.quantity-invalid',
+  /** Only a delivered order's goods can be sent back (409). */
+  NOT_DELIVERED: 'returns.not-delivered',
+  /** The order has a return planned or open; finish that one first (409). */
+  IN_PROGRESS: 'returns.in-progress',
+  /** More units of a line than are left, or another order's line (422). */
+  UNITS_EXCEEDED: 'returns.units-exceeded',
+  /** Only an open return that staff opened can be cancelled (409). */
+  NOT_CANCELLABLE: 'returns.not-cancellable',
+} as const;
+
+/** Why an order cannot be exchanged (D5309). */
+export const EXCHANGE_REASONS = [
+  'not-delivered',
+  'no-parcel',
+  'carrier-unsupported',
+  'already-exchanged',
+  'in-progress',
+  'nothing-left',
+] as const;
+export type ExchangeReason = (typeof EXCHANGE_REASONS)[number];

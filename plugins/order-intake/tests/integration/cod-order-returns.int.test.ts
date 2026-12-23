@@ -1,0 +1,187 @@
+import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
+import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
+import { TransactionalConnection } from '@vendure/core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CodOrderReturnsReader, CodOrderReturnsWriter, type ExchangeLink } from '../../index';
+import { projectionKit, storesOf } from './cod-order-projection-kit';
+import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
+import { aVariant } from './order-mechanics-kit';
+
+const BOOT_TIMEOUT_MS = 300_000;
+const DISPATCHED_AT = new Date('2026-12-19T10:00:00.000Z');
+const DELIVERED_AT = new Date('2026-12-20T10:00:00.000Z');
+
+/** What returns and exchanges read and write of an order (P5.S3). */
+describe('cod order returns reader and writer', () => {
+  const { server, adminClient } = orderIntakeTestEnvironment(984, 'test-cod-order-returns');
+  let fixtures: TwoBusinesses;
+  let kit: ReturnType<typeof projectionKit>;
+  const reader = (): CodOrderReturnsReader => server.app.get(CodOrderReturnsReader);
+  const writer = (): CodOrderReturnsWriter => server.app.get(CodOrderReturnsWriter);
+
+  beforeAll(async () => {
+    await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
+    fixtures = await createTwoBusinesses(adminClient);
+    kit = projectionKit(server.app, 984_000);
+  }, BOOT_TIMEOUT_MS);
+
+  afterAll(async () => {
+    await server.destroy();
+  });
+
+  it('reads the order with its lines, each by its own id, named as the store names it today', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const { id, orderId } = await kit.seedOrder(a, a.stores[1], { status: 'Delivered', total: 9_600 });
+    const variantId = await aVariant(server.app, a.stores[1], 'Blue scarf', 4_550);
+    await kit.sql('UPDATE cod_order_item SET "variantId" = $2 WHERE "codOrderId" = $1', [id, variantId]);
+    await kit.sql(
+      `UPDATE cod_order SET "orderNumber" = '#00000008', "assigneeId" = 42, "discountTotal" = 300,
+         "dispatchedAt" = $2, "deliveredAt" = $3 WHERE id = $1`,
+      [id, DISPATCHED_AT, DELIVERED_AT],
+    );
+    const [line] = await kit.sql<{ id: string }>('SELECT id FROM cod_order_item WHERE "codOrderId" = $1', [id]);
+
+    // Act
+    const found = await reader().find(await kit.scopeOf(a), storesOf(a), id);
+
+    // Assert
+    expect(found).toEqual({
+      id,
+      orderId,
+      storeId: a.stores[1].id,
+      assigneeId: '42',
+      orderNumber: '#00000008',
+      status: 'Delivered',
+      total: 9_600,
+      discountTotal: 300,
+      dispatchedAt: DISPATCHED_AT,
+      deliveredAt: DELIVERED_AT,
+      returnedAt: null,
+      exchangeOfOrderId: null,
+      exchangeSiblingOrderId: null,
+      exchangeCredit: null,
+      items: [
+        {
+          id: line?.id,
+          productId: '3',
+          variantId,
+          label: 'Blue scarf',
+          quantity: 2,
+          unitPrice: 4_550,
+          totalPrice: 9_100,
+          kind: 'cart',
+        },
+      ],
+    });
+  });
+
+  it("reads nothing of another business's order, an unreachable store's, or with no store", async () => {
+    // Arrange
+    const { a, b } = fixtures;
+    const foreign = await kit.seedOrder(b, b.stores[0]);
+    const hidden = await kit.seedOrder(a, a.stores[1]);
+    const scope = await kit.scopeOf(a);
+
+    // Act
+    const answers = [
+      await reader().find(scope, storesOf(a, b), foreign.id),
+      await reader().find(scope, [a.stores[0].id], hidden.id),
+      await reader().find(scope, [], hidden.id),
+    ];
+
+    // Assert
+    expect(answers).toEqual([null, null, null]);
+  });
+
+  it('locks the order for the rest of the transaction when asked, and only then', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const { id } = await kit.seedOrder(a, a.stores[0]);
+    const other = server.app.get(TransactionalConnection).rawConnection.createQueryRunner();
+    const locksIn = async (lock: boolean): Promise<boolean> => {
+      const { ctx, businessId } = await kit.scopeOf(a);
+      return server.app.get(TenantTransaction).run(ctx, { businessId }, async (tx) => {
+        await reader().find(new RequestTenantScope(tx, businessId), storesOf(a), id, { lock });
+        const free = (await other.query('SELECT id FROM cod_order WHERE id = $1 FOR UPDATE SKIP LOCKED', [
+          id,
+        ])) as unknown[];
+        return free.length === 0;
+      });
+    };
+
+    // Act
+    const held = [await locksIn(true), await locksIn(false)];
+    await other.release();
+
+    // Assert
+    expect(held).toEqual([true, false]);
+  });
+
+  it('links an exchange of an exchange without losing the first link', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const ids: string[] = [];
+    for (let count = 0; count < 3; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const [first = '', second = '', third = ''] = ids;
+    const scope = await kit.scopeOf(a);
+
+    // Act
+    await writer().link(scope, { originalId: first, exchangeId: second, credit: 3_000 });
+    await writer().link(scope, { originalId: second, exchangeId: third, credit: 0 });
+
+    // Assert
+    expect(await Promise.all(ids.map((id) => reader().find(scope, storesOf(a), id)))).toMatchObject([
+      { exchangeOfOrderId: null, exchangeSiblingOrderId: second, exchangeCredit: null },
+      { exchangeOfOrderId: first, exchangeSiblingOrderId: third, exchangeCredit: 3_000 },
+      { exchangeOfOrderId: second, exchangeSiblingOrderId: null, exchangeCredit: 0 },
+    ]);
+  });
+
+  /** Links inside the caller's transaction, as the exchange does; it rolls back when the writer throws. */
+  const linkInTransaction = async (link: ExchangeLink): Promise<void> => {
+    const { ctx, businessId } = await kit.scopeOf(fixtures.a);
+    await server.app
+      .get(TenantTransaction)
+      .run(ctx, { businessId }, (tx) => writer().link(new RequestTenantScope(tx, businessId), link));
+  };
+
+  it('refuses to link an order of another business, on either side, and changes neither order', async () => {
+    // Arrange
+    const { a, b } = fixtures;
+    const { id } = await kit.seedOrder(a, a.stores[0]);
+    const { id: foreign } = await kit.seedOrder(b, b.stores[0]);
+    const before = [await kit.rowOf(id), await kit.rowOf(foreign)];
+
+    // Act
+    const links = [
+      { originalId: foreign, exchangeId: id, credit: 1 },
+      { originalId: id, exchangeId: foreign, credit: 1 },
+    ];
+
+    // Assert
+    for (const link of links) await expect(linkInTransaction(link)).rejects.toThrow(foreign);
+    expect([await kit.rowOf(id), await kit.rowOf(foreign)]).toEqual(before);
+  });
+
+  it('never changes the credit of a linked exchange, nor links an order to itself (D5315)', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const ids: string[] = [];
+    for (let count = 0; count < 3; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const [original = '', exchange = '', other = ''] = ids;
+    await linkInTransaction({ originalId: original, exchangeId: exchange, credit: 3_000 });
+    const before = await Promise.all(ids.map((id) => kit.rowOf(id)));
+
+    // Act
+    const refused = [
+      { originalId: original, exchangeId: exchange, credit: 500 },
+      { originalId: other, exchangeId: exchange, credit: 500 },
+      { originalId: other, exchangeId: other, credit: 500 },
+    ];
+
+    // Assert
+    for (const link of refused) await expect(linkInTransaction(link)).rejects.toThrow(link.exchangeId);
+    expect(await Promise.all(ids.map((id) => kit.rowOf(id)))).toEqual(before);
+  });
+});

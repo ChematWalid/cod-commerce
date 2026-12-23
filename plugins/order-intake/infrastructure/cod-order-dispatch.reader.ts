@@ -42,11 +42,13 @@ export interface CodOrderPlace {
   readonly assigneeId: string | null;
 }
 
-type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
+/** What a line does not keep of its variant. */
+export type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
 
 const deliveryTypeOf = (stored: string): DeliveryType => (stored === 'stopdesk' ? 'desk' : 'home');
 
-const itemOf = (item: CodOrderItemEntity, variant: VariantFacts | undefined): CodOrderDispatchItem => ({
+/** What a line says of its variant: its product, and the name it has today. */
+export const namedLineOf = (item: CodOrderItemEntity, variant: VariantFacts | undefined): CodOrderDispatchItem => ({
   variantId: item.variantId,
   productId: item.productId ?? (variant === undefined ? null : String(variant.productId)),
   label: variant?.name ?? null,
@@ -122,7 +124,7 @@ export class CodOrderDispatchReader {
       const held = lines.filter((line) => line.codOrderId === row.id);
       return orderOf(
         row,
-        held.map((line) => itemOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`))),
+        held.map((line) => namedLineOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`))),
       );
     });
   }
@@ -142,8 +144,8 @@ export class CodOrderDispatchReader {
     return rows.map(({ id, storeId, assigneeId }) => ({ id, storeId: String(storeId), assigneeId }));
   }
 
-  /** The variants of `lines` by store and variant id, each store's read on its own channel. */
-  private async variantsOf(
+  /** The variants of `lines` by `<store id>:<variant id>`, each store's read on its own channel, deleted ones too. */
+  async variantsOf(
     scope: TenantScope,
     lines: readonly CodOrderItemEntity[],
   ): Promise<ReadonlyMap<string, VariantFacts>> {
