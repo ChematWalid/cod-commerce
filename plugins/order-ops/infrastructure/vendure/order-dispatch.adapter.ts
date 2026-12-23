@@ -241,7 +241,6 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     const whole = await this.wholeOf(target, held, live);
     if (whole?.state === 'Pending') return { kind: 'opened', fulfilmentId: String(whole.id) };
     if (live.length > 0) return { kind: 'refused', reason: 'partlyFulfilled' };
-    // A carrier that has the parcel is never refused, but the units still free are held for it first.
     if (!(await this.stock.holdAll(onStore, held)) && !atCarrier) return { kind: 'refused', reason: 'stockShort' };
     const result = await this.orders.createFulfillment(onStore, fulfilmentInputOf(held));
     if (result instanceof InsufficientStockOnHandError) return { kind: 'refused', reason: 'stockShort' };

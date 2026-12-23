@@ -111,7 +111,10 @@ describe('dispatching an order that holds fewer units than it sells (#635)', () 
 
   it('refuses when the shelf covers each line of a variant but not their sum', async () => {
     // Arrange: a bought and a gifted unit of one variant, both held, then a recount that finds one unit.
-    const variantId = await aTrackedVariant(suite.app, store(), 'Twice on the order', { listPrice: 900, stockOnHand: 5 });
+    const variantId = await aTrackedVariant(suite.app, store(), 'Twice on the order', {
+      listPrice: 900,
+      stockOnHand: 5,
+    });
     const order = await twoLinesOf(variantId);
     await recount(variantId, 1);
     const before = await kit.stockOf(variantId);
