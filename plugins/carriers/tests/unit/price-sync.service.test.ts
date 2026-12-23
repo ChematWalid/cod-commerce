@@ -176,11 +176,12 @@ describe('PriceSyncService', () => {
     expect(row('7').credentialsUnchecked).toBe(false);
   });
 
-  it.each<[CarrierCallFailure, CarrierPriceProblem]>([
-    [{ kind: 'no_answer' }, 'unavailable'],
-    [{ kind: 'auth' }, 'auth'],
-    [{ kind: 'rate_limited', retryAfterSeconds: 60 }, 'rate_limited'],
-  ])('keeps the mark and asks for no price after a check that ends in %o', async (failure, problem) => {
+  it.each<[CarrierCallFailure, CarrierPriceProblem, Date | null, boolean]>([
+    // A sign-in that may be wrong is not tried every few minutes: the carrier could lock the account.
+    [{ kind: 'no_answer' }, 'unavailable', later(PRICE_REFRESH_MS), false],
+    [{ kind: 'auth' }, 'auth', null, false],
+    [{ kind: 'rate_limited', retryAfterSeconds: 60 }, 'rate_limited', later(60_000), true],
+  ])('keeps the mark and asks for no price after a check that ends in %o', async (failure, problem, dueAt, pending) => {
     // Arrange
     let isAsked = false;
     const sync: AccountPrices['syncAccount'] = () => {
@@ -193,7 +194,8 @@ describe('PriceSyncService', () => {
     await service.run();
 
     // Assert
-    expect(row('7')).toMatchObject({ credentialsUnchecked: true, pricesProblem: problem });
+    expect(row('7')).toMatchObject({ credentialsUnchecked: true, pricesProblem: problem, pricesDueAt: dueAt });
+    expect(priceSyncViewOf(row('7')).pending).toBe(pending);
     expect(isAsked).toBe(false);
   });
 

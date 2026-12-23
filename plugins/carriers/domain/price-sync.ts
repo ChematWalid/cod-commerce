@@ -29,7 +29,9 @@ export const PRICE_RUN_ACCOUNTS = settings.runAccounts;
 
 /** What one sync of an account came to; `retryAfterSeconds` is the carrier's own delay. */
 export type PriceSyncOutcome =
-  | { readonly result: 'synced' | Exclude<CarrierPriceProblem, 'rate_limited'> }
+  | { readonly result: 'synced' | Exclude<CarrierPriceProblem, 'rate_limited' | 'unavailable'> }
+  /** `isUnchecked`: it is the sign-in that could not be checked, and no price was asked for. */
+  | { readonly result: 'unavailable'; readonly isUnchecked?: boolean }
   | { readonly result: 'rate_limited'; readonly retryAfterSeconds: number };
 
 /**
@@ -44,7 +46,8 @@ export function nextPriceSyncAt(outcome: PriceSyncOutcome, now: Date): Date | nu
     case 'rate_limited':
       return after(outcome.retryAfterSeconds * MS_PER_SECOND);
     case 'unavailable':
-      return after(PRICE_RETRY_MS);
+      // A sign-in that may be wrong, tried every few minutes, could get the account locked.
+      return after(outcome.isUnchecked === true ? PRICE_REFRESH_MS : PRICE_RETRY_MS);
     default:
       return after(PRICE_REFRESH_MS);
   }
@@ -55,8 +58,13 @@ export function priceSyncViewOf({
   pricesDueAt: due,
   pricesSyncedAt: synced,
   pricesProblem: problem,
-}: Pick<CarrierAccountRecord, 'pricesDueAt' | 'pricesSyncedAt' | 'pricesProblem'>): CarrierPriceSyncView {
-  const isRetried = problem === null || problem === 'rate_limited' || problem === 'unavailable';
+  credentialsUnchecked,
+}: Pick<
+  CarrierAccountRecord,
+  'pricesDueAt' | 'pricesSyncedAt' | 'pricesProblem' | 'credentialsUnchecked'
+>): CarrierPriceSyncView {
+  const isRetried =
+    problem === null || problem === 'rate_limited' || (problem === 'unavailable' && !credentialsUnchecked);
   const isDaily = synced !== null && due !== null && due.getTime() >= synced.getTime() + PRICE_REFRESH_MS;
   return { syncedAt: synced?.toISOString() ?? null, problem, pending: due !== null && isRetried && !isDaily };
 }

@@ -35,7 +35,7 @@ function outcomeOfFailure(failure: CarrierCallFailure): PriceSyncOutcome {
     return { result: 'rate_limited', retryAfterSeconds: failure.retryAfterSeconds };
   }
   const isRefused = failure.kind === 'auth' || failure.kind === 'credentials_unreadable';
-  return { result: isRefused ? 'auth' : 'unavailable' };
+  return isRefused ? { result: 'auth' } : { result: 'unavailable', isUnchecked: true };
 }
 
 /** A failed sync; a fault that is no domain error is ours, and thrown on. */
