@@ -569,6 +569,16 @@ groups:
         annotations:
           summary: A carrier's answers cannot be used
           description: The carrier's API is not what the adapter expects. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
+      # An outage is tried again every 15 minutes, so 10 in 6 hours is more than two hours without prices.
+      - alert: CarrierPriceSyncFailing
+        expr: |
+          sum by (carrier_system) (increase(carrier_price_syncs_total{result=~"unavailable|unusable|no_prices"}[6h])) >= 10
+        for: 0m
+        labels:
+          severity: notify
+        annotations:
+          summary: A carrier's prices are not being read
+          description: Fee groups keep their old prices meanwhile. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
       # Issue 557. Only a sender that knows an account's 128-bit address gets as far as its signature.
       - alert: WebhookSignatureFailures
         expr: |

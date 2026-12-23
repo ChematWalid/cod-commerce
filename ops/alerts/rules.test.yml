@@ -1076,6 +1076,31 @@ tests:
               summary: A carrier's answers cannot be used
               description: The carrier's API is not what the adapter expects. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
 
+  - name: Ten price syncs without prices within six hours notify; nine, or a carrier asking us to slow down, stay quiet
+    interval: 10m
+    input_series:
+      - series: 'carrier_price_syncs_total{carrier_system="down", result="unavailable"}'
+        values: '0x5 6x40'
+      - series: 'carrier_price_syncs_total{carrier_system="down", result="no_prices"}'
+        values: '0x5 4x40'
+      - series: 'carrier_price_syncs_total{carrier_system="quiet", result="unusable"}'
+        values: '0x5 9x40'
+      - series: 'carrier_price_syncs_total{carrier_system="quiet", result="rate_limited"}'
+        values: '0+10x45'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: CarrierPriceSyncFailing
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: CarrierPriceSyncFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: down
+            exp_annotations:
+              summary: A carrier's prices are not being read
+              description: Fee groups keep their old prices meanwhile. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
+
   - name: Three refused webhook signatures within an hour notify, two stay quiet
     interval: 1m
     input_series:
