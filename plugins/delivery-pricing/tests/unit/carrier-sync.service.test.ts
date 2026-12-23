@@ -1,10 +1,9 @@
-import { DELIVERY_PRICING_ERROR_CODES, toSnowflake, type WilayaCode } from '@cod/shared';
+import { toSnowflake, type WilayaCode } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { CarrierRate } from '../../domain/carrier-prices';
 import { InvalidCarrierRatesError } from '../../domain/errors';
 import { ctx, groupInput, STORE_A1, STORE_A2, STORE_B1, syncWorld } from '../support/world';
 
-const C = DELIVERY_PRICING_ERROR_CODES;
 const ACCOUNT = toSnowflake('77');
 
 const rate = (provinceCode: WilayaCode, codeOns: number | null, home: number, desk: number): CarrierRate => ({
@@ -22,9 +21,10 @@ const commune = (codeOns: number, homePrice: number | null) => ({
   deskEnabled: false,
 });
 
-/** A group in A1 at 650 home in every wilaya (an override of Alger's 500 base), with Alger's 1601 at 450 home. */
+/** A group in A1 that names the account, at 650 home everywhere (over Alger's 500 base), Alger's 1601 at 450 home. */
 async function arrangeGroup(world: ReturnType<typeof syncWorld>) {
-  const created = await world.saving.create(ctx, STORE_A1, groupInput({}, 650));
+  world.carrier.accounts.add(`${STORE_A1.businessId}:${ACCOUNT}`);
+  const created = await world.saving.create(ctx, STORE_A1, groupInput({ carrierId: ACCOUNT }, 650));
   await world.communes.set(ctx, STORE_A1, created.id, { provinceCode: '16', rows: [commune(1601, 450)] });
   const group = await world.groups.find(ctx, STORE_A1, created.id);
   if (group === undefined) throw new Error('the group was not stored');
@@ -32,29 +32,21 @@ async function arrangeGroup(world: ReturnType<typeof syncWorld>) {
 }
 
 describe('CarrierSyncService', () => {
-  it('changes nothing with the default no-op carrier port', async () => {
+  it.each([
+    ['gives none', null],
+    ['answers without a usable price', []],
+  ])('changes nothing and says so when the carrier %s', async (_label, rates) => {
     // Arrange
-    const world = syncWorld(null);
+    const world = syncWorld(rates);
     const before = await arrangeGroup(world);
 
     // Act
-    const result = await world.sync.syncDefaults(ctx, STORE_A1, before.id);
+    const result = await world.sync.syncAccount(ctx, STORE_A1, ACCOUNT);
 
     // Assert
     expect(result).toBe('skipped');
+    expect(world.carrier.asked).toEqual([ACCOUNT]);
     expect(await world.groups.find(ctx, STORE_A1, before.id)).toEqual(before);
-  });
-
-  it("asks the carrier port for the group's carrier", async () => {
-    // Arrange
-    const world = syncWorld(null);
-    const group = await arrangeGroup(world);
-
-    // Act
-    await world.sync.syncDefaults(ctx, STORE_A1, group.id);
-
-    // Assert
-    expect(world.carrier.asked).toEqual([group.carrierId]);
   });
 
   it('writes the carrier bases and keeps every override and switch (D3107, D3125)', async () => {
@@ -63,7 +55,7 @@ describe('CarrierSyncService', () => {
     const before = await arrangeGroup(world);
 
     // Act
-    const result = await world.sync.syncDefaults(ctx, STORE_A1, before.id);
+    const result = await world.sync.syncAccount(ctx, STORE_A1, ACCOUNT);
 
     // Assert
     const after = await world.groups.find(ctx, STORE_A1, before.id);
@@ -81,19 +73,6 @@ describe('CarrierSyncService', () => {
         expect.objectContaining({ codeOns: 1652, baseHome: 350, baseDesk: 250, overrideHome: null, deskEnabled: null }),
       ]),
     );
-  });
-
-  it.each([
-    ['another business', STORE_B1],
-    ['another store of the same business', STORE_A2],
-  ])('answers not found for a group of %s without asking the carrier', async (_label, caller) => {
-    // Arrange
-    const world = syncWorld([rate('16', null, 700, 450)]);
-    const group = await arrangeGroup(world);
-
-    // Act and Assert
-    await expect(world.sync.syncDefaults(ctx, caller, group.id)).rejects.toMatchObject({ code: C.NOT_FOUND });
-    expect(world.carrier.asked).toEqual([]);
   });
 
   it("writes an account's prices into every group of the business that names it, asking once", async () => {
@@ -125,7 +104,9 @@ describe('CarrierSyncService', () => {
     await arrangeGroup(world);
 
     // Act and Assert
-    expect(await world.sync.syncAccount(ctx, STORE_A1, ACCOUNT)).toBe('unused');
+    expect(await world.sync.syncAccount(ctx, STORE_A1, toSnowflake('78'))).toBe('unused');
+    // The same number in another business is another account.
+    expect(await world.sync.syncAccount(ctx, STORE_B1, ACCOUNT)).toBe('unused');
     expect(world.carrier.asked).toEqual([]);
   });
 
@@ -138,7 +119,7 @@ describe('CarrierSyncService', () => {
     const before = await arrangeGroup(world);
 
     // Act and Assert
-    await expect(world.sync.syncDefaults(ctx, STORE_A1, before.id)).rejects.toBeInstanceOf(InvalidCarrierRatesError);
+    await expect(world.sync.syncAccount(ctx, STORE_A1, ACCOUNT)).rejects.toBeInstanceOf(InvalidCarrierRatesError);
     expect(await world.groups.find(ctx, STORE_A1, before.id)).toEqual(before);
   });
 });

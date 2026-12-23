@@ -1,6 +1,6 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { DELIVERY_PRICING_ERROR_CODES, toBusinessId, toSnowflake, toStoreId } from '@cod/shared';
-import type { BusinessFixture, StoreFixture } from '@cod/testing';
+import { toBusinessId, toSnowflake } from '@cod/shared';
+import type { BusinessFixture } from '@cod/testing';
 import { RequestContextService } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { CarrierSyncService } from '../../application/carrier-sync.service';
@@ -8,11 +8,11 @@ import type { FeeGroupPorts } from '../../application/fee-group-ports';
 import { FEE_GROUP_PORTS } from '../../application/tokens';
 import type { CarrierRate } from '../../domain/carrier-prices';
 import { asOperationContext } from '../../domain/ports/operation-context';
-import type { StoreScope } from '../../domain/store-scope';
 import { FixedCarrierRates } from '../fakes/in-memory-fee-groups';
 import { communeRow, deliveryPricingSuite, type GroupResult, SET_COMMUNES } from './delivery-pricing-kit';
 
 const suite = deliveryPricingSuite({ plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
+const ACCOUNT = toSnowflake('77');
 const ALGER_CENTRE = 1601;
 const ALGER_OTHER = 1652;
 
@@ -23,24 +23,22 @@ const CARRIER_RATES: readonly CarrierRate[] = [
   { provinceCode: '16', codeOns: ALGER_OTHER, home: 350, desk: 250 },
 ];
 
-const scopeOf = (business: BusinessFixture, store: StoreFixture): StoreScope => ({
-  businessId: toBusinessId(business.businessId),
-  storeId: toStoreId(toSnowflake(store.id)),
-});
-
-/** Syncs `groupId` in `store` through `service`, as a carrier integration (P5.S4–S7) will. */
-async function syncIn(service: CarrierSyncService, business: BusinessFixture, store: StoreFixture, groupId: string) {
+/** Syncs the account of `business` through `service`, as the carriers plugin's worker does. */
+async function syncOf(service: CarrierSyncService, business: BusinessFixture) {
   const ctx = await suite.kit.app
     .get(RequestContextService)
-    .create({ apiType: 'admin', channelOrToken: store.channelToken });
-  return service.syncDefaults(asOperationContext(ctx), scopeOf(business, store), toSnowflake(groupId));
+    .create({ apiType: 'admin', channelOrToken: business.stores[0].channelToken });
+  return service.syncAccount(asOperationContext(ctx), { businessId: toBusinessId(business.businessId) }, ACCOUNT);
 }
 
 /** The real use case over the server's ports, with a mock carrier port in place of the no-op one. */
 const mockSync = (rates: readonly CarrierRate[]) =>
   new CarrierSyncService(suite.kit.app.get<FeeGroupPorts>(FEE_GROUP_PORTS), new FixedCarrierRates(rates));
 
-/** A group of A1 at 650 home everywhere (Alger's base is 500, so 650 is an override) and Alger centre at 450 home. */
+/**
+ * A group of A1 at 650 home everywhere (Alger's base is 500, so 650 is an override) and Alger centre at 450 home. It
+ * names the account by SQL: without the carriers plugin no save accepts one.
+ */
 async function overriddenGroup(): Promise<GroupResult> {
   await suite.kit.asOwner(suite.fixtures.a);
   const group = await suite.kit.createGroup('Synced', 650);
@@ -49,6 +47,8 @@ async function overriddenGroup(): Promise<GroupResult> {
     provinceCode: '16',
     rows: [{ ...communeRow(ALGER_CENTRE, 450), deskEnabled: false }],
   });
+  await suite.kit.query('UPDATE delivery_fee_group SET "carrierId" = NULL WHERE "carrierId" = $1', [ACCOUNT]);
+  await suite.kit.query('UPDATE delivery_fee_group SET "carrierId" = $1 WHERE id = $2', [ACCOUNT, group.id]);
   return group;
 }
 
@@ -59,7 +59,7 @@ describe('carrier price sync (D3107, D3136)', () => {
     const group = await overriddenGroup();
 
     // Act
-    const result = await syncIn(mockSync(CARRIER_RATES), a, a.stores[0], group.id);
+    const result = await syncOf(mockSync(CARRIER_RATES), a);
 
     // Assert
     const after = await suite.kit.group(group.id);
@@ -103,27 +103,23 @@ describe('carrier price sync (D3107, D3136)', () => {
     const before = await suite.kit.group(group.id);
 
     // Act
-    const result = await syncIn(suite.kit.app.get(CarrierSyncService), a, a.stores[0], group.id);
+    const result = await syncOf(suite.kit.app.get(CarrierSyncService), a);
 
     // Assert
     expect(result).toBe('skipped');
     expect(await suite.kit.group(group.id)).toEqual(before);
   });
 
-  it.each([
-    ['another business', () => ({ business: suite.fixtures.b, store: suite.fixtures.b.stores[0] })],
-    ['another store of the same business', () => ({ business: suite.fixtures.a, store: suite.fixtures.a.stores[1] })],
-  ])("never syncs A1's group from %s", async (_label, callerOf) => {
+  it("never syncs A's group for the same account number of another business", async () => {
     // Arrange
     const group = await overriddenGroup();
     const before = await suite.kit.group(group.id);
-    const { business, store } = callerOf();
 
-    // Act and Assert
-    await expect(syncIn(mockSync(CARRIER_RATES), business, store, group.id)).rejects.toMatchObject({
-      code: DELIVERY_PRICING_ERROR_CODES.NOT_FOUND,
-    });
-    await suite.kit.asOwner(suite.fixtures.a);
+    // Act
+    const result = await syncOf(mockSync(CARRIER_RATES), suite.fixtures.b);
+
+    // Assert
+    expect(result).toBe('unused');
     expect(await suite.kit.group(group.id)).toEqual(before);
   });
 });
