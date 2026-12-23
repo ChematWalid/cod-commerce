@@ -263,7 +263,7 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 |---|---|---|
 | `OutboxDeliveriesParked` (notify) | A consumer ended an outbox delivery `parked` in the last 15 min (`outbox_deliveries_total{result="parked"}`; `consumer` is on the dashboard). The event will not retry by itself. | Find `Outbox delivery <id>:<consumer> of business <id> parked (<code>)` in the worker logs: the code says why. A parked delivery is final: fix the cause, repair the affected data by hand and note it in the incident log. A consumer parking every event is a poisoned consumer: fix it before the backlog grows. |
 | `PartitionMaintenanceStalled` (notify) | `partition-maintenance` (daily 02:00 UTC) has not succeeded for 26 h. Partitions are not premade; inserts into the outbox and webhook tables fail when the last premade day ends (7 days). | Worker logs for `Scheduled task partition-maintenance failed` and the per-table lines; fix the cause (a migration lock, a role without `CREATE`); the task runs again at its next schedule. You have days, not hours, but do not wait. |
-| `RetentionPurgeStalled` (notify) | A purge that keeps buyer data to its retention missed two daily runs (`abandoned-checkout-purge`, `inbound-webhook-key-purge`; `account-token-purge` has no heartbeat yet, see its issue) or three 10 min runs (`visitor-session-purge`); `task` names it. Data stays past its policy. | Worker logs for the task id; the purges are safe to repeat and resume. If a table grew past its cap check the `PostgresDiskGrowthFast` signals too. |
+| `RetentionPurgeStalled` (notify) | A purge that keeps buyer data to its retention missed two daily runs (`abandoned-checkout-purge`, `inbound-webhook-key-purge`, `label-file-expiry`; `account-token-purge` has no heartbeat yet, see its issue) or three 10 min runs (`visitor-session-purge`); `task` names it. Data stays past its policy. | Worker logs for the task id; the purges are safe to repeat and resume. If a table grew past its cap check the `PostgresDiskGrowthFast` signals too. |
 | `KekRotationStalled` (notify) | `tenant-secret-kek-rotation` (daily 03:30 UTC) has not succeeded for 26 h. Data keys are not re-wrapped under the current key; nothing breaks while the old key stays in the ring. | Worker logs for `Data key cannot be re-wrapped` and the task failure; do not retire the old key until a run succeeds ([Secret rotation](#secret-rotation)). |
 | `CollectionsReconcileStalled` (notify) | The nightly `collections-reconcile` (01:30 UTC) has not succeeded for 26 h; automatic collections may drift from the catalog. | Worker logs for `Store reconcile job dropped` and the task failure; the next successful run repairs the memberships. |
 | `VisitorFlushStalled` (notify) | `visitor-flush` (every 30 s) has not succeeded for 4 intervals: page views pile up in Valkey and `VisitorWritesShed` follows. | Worker up? Then Postgres and the flush task logs; the buffer is written on the next run. |
@@ -323,7 +323,9 @@ codes only: `parcel.event.{failed,after_terminal}`, `parcel.undispatch.{failed,c
 `tracking.parcel_action.settled` (settled in the request) and `carriers.parcel_action.ended` (settled by the worker).
 Spans `tracking.apply_event`, `tracking.undispatch`, `tracking.labels`.
 Label PDFs are jobs on `documents` (`parcel_label_job`): `parcel.labels.failed` names the error class of a run (3 tries),
-`parcel.labels.not_queued` a job the reconciler queues again within minutes.
+`parcel.labels.not_queued` a job the reconciler queues again within minutes. The daily `label-file-expiry` deletes our own
+PDFs and their jobs after 7 days (`plugins/tracking/domain/labels/label-files.json`); `parcel.labels.expiry_failed` names a
+file the store would not delete, tried again the next day. Carrier labels under `documents/` are never touched.
 
 | Alert | What it means | Do |
 |---|---|---|

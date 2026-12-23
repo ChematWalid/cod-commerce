@@ -1,9 +1,11 @@
 import type { Provider } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
+import { LabelExpiryService } from '../../application/label-expiry.service';
 import { PrintLabelsService } from '../../application/print-labels.service';
 import { RunLabelJobService } from '../../application/run-label-job.service';
 import { ActionReachAdapter } from '../action-reach.adapter';
 import { trackingSignals } from '../tracking.signals';
+import { FinishedLabelJobsAdapter } from './finished-label-jobs.adapter';
 import { LabelFilesAdapter } from './label-files.adapter';
 import { DocumentsLabelJobQueue } from './label-job.queue';
 import { LabelJobReconcileSource } from './label-job.reconcile-source';
@@ -21,7 +23,7 @@ const portsOf = ([reach, labels, requesters, jobs, files]: Shared) => ({
   signals: trackingSignals,
 });
 
-/** Printing our own parcel labels: the request side, the poll and the worker's job. */
+/** Printing our own parcel labels: the request side, the poll, the worker's job and the files' expiry. */
 export const LABEL_PROVIDERS: Provider[] = [
   LabelReadsAdapter,
   LabelFilesAdapter,
@@ -47,4 +49,10 @@ export const LABEL_PROVIDERS: Provider[] = [
     inject: [PdfLabelRenderer, ...SHARED],
   },
   LabelJobRegistration,
+  FinishedLabelJobsAdapter,
+  {
+    provide: LabelExpiryService,
+    useFactory: (jobs: FinishedLabelJobsAdapter) => new LabelExpiryService(jobs, trackingSignals),
+    inject: [FinishedLabelJobsAdapter],
+  },
 ];

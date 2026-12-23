@@ -88,6 +88,22 @@ describe('tracking signals', () => {
     expect(lines.map(({ event }) => event)).toEqual(['parcel.labels.failed']);
   });
 
+  it('counts the label files deleted by age and those that could not be, naming the job in the log', () => {
+    const { signals, of } = recording();
+
+    signals.labelsExpired(3);
+    signals.labelsExpired(0);
+    signals.labelExpiryFailed({ businessId: '9', jobId: '7' }, new TypeError('s3'));
+
+    expect(of(M.labels)).toEqual([
+      [{ outcome: 'expired' }, 3],
+      [{ outcome: 'expiry-failed' }, 1],
+    ]);
+    expect(lines).toEqual([
+      { event: 'parcel.labels.expiry_failed', businessId: '9', jobId: '7', errorClass: 'TypeError' },
+    ]);
+  });
+
   it('counts parcels marked late by stage, and nothing for none', () => {
     const { signals, of } = recording();
 
@@ -101,6 +117,7 @@ describe('tracking signals', () => {
     const { signals, of } = recording();
 
     signals.settledInline({ kind: 'undispatch', codOrderId: '1', status: 'done' });
+    signals.settledInline({ kind: 'close-order', codOrderId: '1', status: 'refused', code: C.ORDER_NOT_CLOSABLE });
 
     expect(of(M.parcelActions)).toEqual([
       [{ kind: 'undispatch', outcome: 'done', reason: 'none' }, 1],
@@ -108,4 +125,3 @@ describe('tracking signals', () => {
     ]);
   });
 });
-    signals.settledInline({ kind: 'close-order', codOrderId: '1', status: 'refused', code: C.ORDER_NOT_CLOSABLE });
