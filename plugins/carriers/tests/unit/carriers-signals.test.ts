@@ -52,6 +52,19 @@ afterEach(() => {
 });
 
 describe('carriers signals', () => {
+  it('counts an ended parcel request by kind, outcome and reason', () => {
+    const { signals, recorded } = recordingSignals();
+    const action = { id: '1', parcelId: '5', carrierAccountId: '7', businessId: '9', kind: 'undispatch' } as const;
+
+    signals.actionEnded({ ...action, status: 'done' });
+    signals.actionEnded({ ...action, status: 'failed', code: 'tracking.parcel-finished' });
+
+    expect(of(recorded, M.parcelActions)).toEqual([
+      [{ kind: 'undispatch', outcome: 'done', reason: 'none' }, 1],
+      [{ kind: 'undispatch', outcome: 'failed', reason: 'tracking.parcel-finished' }, 1],
+    ]);
+  });
+
   it('counts a dispatched and a failed parcel by system, result and reason, and times both from the POST', () => {
     const { signals, recorded } = recordingSignals();
 

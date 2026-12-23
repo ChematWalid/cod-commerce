@@ -100,6 +100,9 @@ round() {
   assert_js "the paused order failed" 'b.nonDispatchedOrders.length===1&&b.failureReasons[0].reason==="notConfirmed"' "$work/b"
 }
 
+# shellcheck source=/dev/null
+[[ -z "${OTEL_CALLS:-}" ]] || . "$OTEL_CALLS"
+
 round one
 sleep "$EXPORT_WAIT_SECONDS"
 round two

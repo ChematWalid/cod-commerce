@@ -569,6 +569,39 @@ groups:
         annotations:
           summary: A carrier's answers cannot be used
           description: The carrier's API is not what the adapter expects. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
+      - alert: ParcelActionStuck
+        expr: max(parcel_action_oldest_open_seconds) > 600
+        for: 1m
+        labels:
+          severity: notify
+        annotations:
+          summary: An undispatch, validation or refresh has been open for more than 10 minutes
+          description: The dispatch queue or a settle is not finishing. See docs/ops/runbook.md "Tracking".
+      - alert: UndispatchFailing
+        expr: sum(increase(parcel_actions_total{kind="undispatch", outcome="failed", reason!="tracking.parcel-finished"}[30m])) > 3
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: Undispatches keep failing
+          description: Parcels merchants wanted back are still with the carrier. See docs/ops/runbook.md "Tracking".
+      - alert: ParcelEventFailures
+        expr: sum(increase(parcel_events_total{outcome="failed"}[15m])) > 5
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: Parcel status updates keep failing
+          description: Parcels and orders show an old stage. See docs/ops/runbook.md "Tracking".
+      # Hourly task: 3 intervals, on the scheduler's heartbeat (D120).
+      - alert: LateParcelScanStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="late-parcel-scan"}) > 10800
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The late-parcel scan has not succeeded for 3 intervals
+          description: Parcels stuck at a stage are not marked late. See docs/ops/runbook.md "Tracking".
 
   - name: cod-platform-jobs
     rules:
@@ -630,3 +663,109 @@ groups:
         annotations:
           summary: "More than 20 % of an outbox consumer's attempts have failed for 10 minutes"
           description: 'A consumer is failing, before or after its attempts run out. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: cod-storefront
+    rules:
+      - alert: CheckoutClientFailures
+        expr: |
+          sum by (event) (increase(storefront_client_issues_total{event!="send_failed"}[15m])) > 10
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Buyers’ browsers report failed checkout steps'
+          description: 'More than 10 failures of one step in 15 minutes. See docs/ops/runbook.md "Platform alerts".'
+      - alert: StorefrontRevalidateFailing
+        expr: |
+          sum by (queue) (increase(jobs_runs_total{queue=~"storefront-revalidate|storefront-projection", result="exhausted"}[1h])) > 0
+        for: 0m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'A storefront refresh job gave up'
+          description: 'Pages or prices can stay stale until their cache life ends. See docs/ops/runbook.md "Platform alerts".'
+      - alert: ProjectionLagHigh
+        expr: |
+          1 - sum(rate(outbox_delivery_lag_seconds_bucket{consumer="storefront-projection", le=~"60(\\.0)?"}[10m]))
+            / sum(rate(outbox_delivery_lag_seconds_count{consumer="storefront-projection"}[10m])) > 0.1
+        for: 10m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Product changes are slow to reach the storefront'
+          description: 'More than 10 % of them take over a minute. See docs/ops/runbook.md "Platform alerts".'
+      - alert: StorefrontServerErrorRate
+        expr: |
+          sum(rate(storefront_request_duration_seconds_count{status="5xx"}[5m]))
+            / sum(rate(storefront_request_duration_seconds_count[5m])) > 0.02
+          and sum(rate(storefront_request_duration_seconds_count[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: page
+          page_hours: daytime
+        annotations:
+          summary: 'More than 2 % of storefront pages fail'
+          description: 'Buyers see server errors. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: cod-access
+    rules:
+      - alert: AuthLockoutSpike
+        expr: sum(increase(auth_logins_total{result=~"locked|rate_limited"}[15m])) > 30
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Logins are refused by a lockout or a limit far more than usual'
+          description: 'Credential stuffing or password spraying, or a client retrying. See docs/ops/runbook.md "Auth and access".'
+      - alert: AuthEmailFailing
+        expr: |
+          sum(increase(auth_email_deliveries_total{result="failed"}[15m])) > 10
+          and sum(increase(auth_email_deliveries_total{result="failed"}[15m]))
+            / sum(increase(auth_email_deliveries_total[15m])) > 0.5
+        for: 5m
+        labels:
+          severity: page
+          page_hours: daytime
+        annotations:
+          summary: 'Most account emails are failing'
+          description: 'Merchants cannot verify or reset. See docs/ops/runbook.md "Auth and access".'
+      - alert: OAuthProviderFailing
+        expr: sum by (provider) (increase(auth_oauth_total{result="provider_failed"}[15m])) > 5
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'A sign-in provider keeps failing the code exchange'
+          description: 'An outage, or our client secret or redirect address is refused. See docs/ops/runbook.md "Auth and access".'
+      - alert: TurnstileUnavailable
+        expr: sum by (surface) (increase(turnstile_verifications_total{result=~"unavailable|secret_rejected"}[10m])) > 3
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Turnstile cannot be reached or refuses our secret'
+          description: 'Sign-ups pass unchecked and orders follow the outage rule. See docs/ops/runbook.md "Auth and access".'
+      - alert: RateLimiterFailingOpen
+        expr: sum(increase(rate_limit_failopen_total[5m])) > 0
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Requests are allowed unchecked because the rate limiter cannot reach Valkey'
+          description: 'Policies that fail open are not limiting. See docs/ops/runbook.md "Auth and access".'
+      - alert: SnowflakeLeaseLost
+        expr: sum by (job) (increase(tenancy_snowflake_lease_events_total{event="lost"}[10m])) > 0
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: 'A process lost its snowflake worker id lease'
+          description: 'Another process may hold the id: ids can collide or stop. See docs/ops/runbook.md "Platform alerts".'
+      - alert: HostInvalidationFailing
+        expr: sum(increase(tenancy_host_invalidation_failures_total[15m])) > 0
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Cached store hosts cannot be invalidated'
+          description: 'A renamed or archived store can be served stale until its cache life ends. See docs/ops/runbook.md "Platform alerts".'

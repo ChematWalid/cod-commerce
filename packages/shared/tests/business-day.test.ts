@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayRangeIn } from '../../domain/local-day';
+import { BUSINESS_TIME_ZONE, dateTimeOf, dayOf, dayRangeIn } from '../src/time';
 
 describe('local day bounds', () => {
   it("bounds Algiers days at the business's midnight, not UTC's", () => {
@@ -23,5 +23,14 @@ describe('local day bounds', () => {
   it('leaves an open side open', () => {
     // Arrange / Act / Assert
     expect(dayRangeIn(undefined, undefined, 'Africa/Algiers')).toEqual({ from: undefined, before: undefined });
+  });
+
+  it('names the day and time the business reads, past UTC midnight', () => {
+    // Arrange
+    const at = new Date('2026-12-21T23:30:00.000Z');
+
+    // Act / Assert
+    expect(dayOf(at, BUSINESS_TIME_ZONE)).toBe('2026-12-22');
+    expect(dateTimeOf(at, BUSINESS_TIME_ZONE)).toBe('2026-12-22 00:30');
   });
 });

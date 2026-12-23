@@ -3,6 +3,7 @@ import {
   type CodOrderState,
   type OrderActorKind,
   orderConfirmedPayloadSchema,
+  orderOutcomePayloadSchema,
   orderStatusChangedPayloadSchema,
   type OutboxPayload,
   type OutboxTopic,
@@ -27,6 +28,8 @@ function payloadOf(topic: OutboxTopic, move: RecordedMove): OutboxPayload {
   const { orderId, codOrderId, storeId, from, to, at, actorKind } = move;
   if (topic === 'order.confirmed')
     return orderConfirmedPayloadSchema.parse({ orderId, codOrderId, storeId, confirmedAt: at.toISOString() });
+  if (topic === 'order.delivered' || topic === 'order.returned')
+    return orderOutcomePayloadSchema.parse({ orderId, codOrderId, storeId, at: at.toISOString() });
   return orderStatusChangedPayloadSchema.parse({
     orderId,
     codOrderId,

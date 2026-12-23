@@ -81,3 +81,4 @@ export const DEMO_SECRET_REF = 'signing';
 export const DEMO_CONSUMER = 'demo-log';
 export const DEMO_TOPIC = 'platform.demo' as const;
 export const DEMO_QUEUE = 'order-effects' as const;
+export const STORE_REFUSALS_METRIC = 'tenancy_store_refusals_total';

@@ -65,7 +65,16 @@
       "discount": "الخصم",
       "shipping": "سعر التوصيل",
       "total": "المجموع",
-      "offers": "العروض والرموز"
+      "offers": "العروض والرموز",
+      "carrier": "شركة التوصيل",
+      "tracking-number": "رقم التتبع",
+      "tracking-status": "حالة التوصيل",
+      "carrier-label": "حالة شركة التوصيل",
+      "dispatched-at": "تاريخ الإرسال",
+      "delivered-at": "تاريخ التسليم",
+      "days-in-stage": "أيام في هذه المرحلة",
+      "late": "متأخر",
+      "payout-state": "الدفع"
     }
   }
 }

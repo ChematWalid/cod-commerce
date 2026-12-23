@@ -33,7 +33,7 @@ Rules that hold for every procedure:
 | A `Customers*` alert | [Customers](#customers) |
 | `ApiServerErrorRate`, `ReadyzDown`, `IntakeSpoolNonEmpty`, `OutboxLag`, `WebhookBacklog`, `Queue*`, `FailedJobsGrowth`, `SchedulerStalled`, `WorkerAbsent`, `Valkey*`, `VisitorWritesShed`, `Postgres*` | [Platform alerts of P3](#platform-alerts-of-p3) |
 | `IntakeDeadLetterNonEmpty`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
-| `OutboxDeliveriesParked`, `JobFailureRatioHigh`, `BreakerOpenLong`, `SemaphoreSaturated`, `SchedulerTaskFailingRepeatedly`, `OutboxDeliveryLagHigh`, `OutboxConsumerFailingRatio`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
+| `OutboxDeliveriesParked`, `JobFailureRatioHigh`, `BreakerOpenLong`, `SemaphoreSaturated`, `SchedulerTaskFailingRepeatedly`, `OutboxDeliveryLagHigh`, `OutboxConsumerFailingRatio`, `CheckoutClientFailures`, `StorefrontRevalidateFailing`, `ProjectionLagHigh`, `StorefrontServerErrorRate`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -268,16 +268,34 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 | `CollectionsReconcileStalled` (notify) | The nightly `collections-reconcile` (01:30 UTC) has not succeeded for 26 h; automatic collections may drift from the catalog. | Worker logs for `Store reconcile job dropped` and the task failure; the next successful run repairs the memberships. |
 | `VisitorFlushStalled` (notify) | `visitor-flush` (every 30 s) has not succeeded for 4 intervals: page views pile up in Valkey and `VisitorWritesShed` follows. | Worker up? Then Postgres and the flush task logs; the buffer is written on the next run. |
 | `StorefrontStoreRefusalsHigh` (notify) | More than one storefront call per second answered the empty 404 of a refused store for 10 min (`tenancy_store_refusals_total`). | After a deploy: the storefront and api disagree on the internal signature key (`kid`) or the store resolution broke, so every store reads 404. Compare the storefront's and api's signing keys, check an archived or renamed store, and the `tenancy.host_cache.*` and `tenancy.host_invalidation.*` log events. A scan from one source is harmless: check the edge firewall logs. |
+| `SnowflakeLeaseLost` (page) | A process found another owner on its worker id lease (`tenancy_snowflake_lease_events_total{event="lost"}`). It takes a new id at once. | Read the `tenancy.snowflake.lease_lost` line and check Valkey (restart, eviction, failover). Restart the process if `lease_failed` lines follow. |
+| `HostInvalidationFailing` (notify) | Deleting or publishing a store's cached host failed (`tenancy_host_invalidation_failures_total`). | Check Valkey; `tenancy.host_invalidator.*` lines name the step. It retries for about 30 s, then the entry lives until its TTL (1 day). |
 | `JobFailureRatioHigh` (notify) | The queue's runs fail (`jobs_runs_total`); `queue` names it. | Worker logs for that job; the failed set in the dashboard's Scheduled tasks and jobs view. `exhausted` runs do not retry by themselves unless a reconciler owns the row. |
 | `BreakerOpenLong` (notify) | A provider failed, and failed again at each probe, more than 5 times in 15 min; `breaker` names it. | Check the provider's status and the `jobs.breaker.opened` lines. Nothing to restart: the breaker closes at the first successful probe. |
 | `SemaphoreSaturated` (notify) | Jobs of `queue` were re-queued because their business was at its limit, more than once every 10 s for 15 min. | Find the `jobs.semaphore.saturated` lines and the queue's oldest waiting age. Usually one large import or rebuild: it ends by itself. A leaked lease expires on its own. |
 | `SchedulerTaskFailingRepeatedly` (notify) | A frequent scheduled task threw on at least 3 runs in 30 min; `task` names it. Daily tasks are covered by their `*Stalled` alerts. | Worker logs for `Scheduled task <task> failed`; the line carries the error code. The next run catches up once the cause is fixed. |
 | `OutboxDeliveryLagHigh` (notify) | The p95 time from an event's creation to its handling by `consumer` was above 300 s for 15 min. | Check the consumer's queue depth and oldest age, the worker, and `jobs_runs_total` failures of that queue. |
 | `OutboxConsumerFailingRatio` (notify) | `consumer` retries, fails or parks more than a fifth of its attempts. | Worker logs for `Outbox delivery` lines of that consumer. Fix the cause before the retries run out: a delivery that ends `failed` needs the reconciler or a repair by hand. |
+| `CheckoutClientFailures` (notify) | Buyers' browsers reported more than 10 failures of one step in 15 min (`storefront_client_issues_total`); `event` names it. The endpoint is public, so a burst with no matching api errors may be abuse. | Compare with api 5xx and latency, order intake results and the storefront's `storefront.store_api.upstream_failed` lines. Place a test order on a store. |
+| `StorefrontRevalidateFailing` (notify) | A `storefront-revalidate` or `storefront-projection` job used all its attempts. | Worker logs for the job; check the storefront is reachable at its internal URL with the same signing key. Saving the store or product again queues a new refresh. |
+| `ProjectionLagHigh` (notify) | More than 10 % of product changes took over 1 min to reach the storefront's projection, for 10 min. | Depth and age of the `catalog-effects` queue; a bulk import or rebuild usually ends by itself. |
+| `StorefrontServerErrorRate` (page, daytime) | More than 2 % of the storefront's requests answered 5xx for 5 min (`storefront_request_duration_seconds`). | The dashboard's latency panel names the route. Check the api and Valkey, then Sentry for the render error. Roll back if it follows a deploy. |
 
 Signals without an alert yet: `rate_limit_decisions_total{policy,result}` (denied by policy, on the dashboard; a login
 lockout also logs `auth.login.locked` with `keyKind` only, no e-mail or address), `inbound_webhooks_total{provider,result}`
 (`bad-signature` per provider after a carrier changes its secret) and `job_reconciler_requeued_total{queue}`.
+
+## Auth and access
+
+Rules of the `cod-access` group; dashboard "Auth and access" (`auth.json`). No label or log line carries an address, an e-mail or a token.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `AuthLockoutSpike` (notify) | More than 30 logins refused by a lockout or a limit in 15 min. | Compare `auth_logins_total` by result: many `bad_credentials` with it is stuffing. Check the edge firewall logs and block the source there; `auth.login.locked` lines count the lockouts. |
+| `AuthEmailFailing` (page, daytime) | More than 10 account email attempts failed in 15 min, and most attempts fail. | Read the `auth.email.failed` lines (`reason`). Check the SMTP provider and its settings; queued emails retry, a user can ask again after. |
+| `OAuthProviderFailing` (notify) | More than 5 code exchanges with a provider failed in 15 min. | Read the `auth.oauth.failed` lines (`reason`, `status`). Check the provider status, the client secret and the redirect address. Password login still works. |
+| `TurnstileUnavailable` (notify) | Turnstile did not answer, or refused our secret, more than 3 times in 10 min (`surface`). | `result="unavailable"`: check the provider status; sign-ups are let through meanwhile, watch the spam holds. `result="secret_rejected"`: every check is refused, fix `TURNSTILE_SECRET_KEY`. |
+| `RateLimiterFailingOpen` (notify) | Valkey is unreachable and policies that fail open allow every request. | Fix Valkey first ([Known failure behaviour](#known-failure-behaviour)). Login and token policies keep limiting from memory. |
 
 ## Carriers and dispatch
 
@@ -298,6 +316,22 @@ credential. `answer_unsaved` (error): the carrier said yes to a parcel whose row
 lost a lock race (`flow` is `checkout` or `action`; the `order_db_conflict` line adds the SQLSTATE). `retried` is normal
 under load; a steady `gave_up` (the caller got the error) means two flows take locks in different orders: compare the
 flow with `ORDER_LOCK_ORDER` (`@cod/shared`), and check `pg_stat_activity` for a transaction holding rows for long.
+
+## Tracking
+
+Signals of `plugins/tracking` (P5.S2): the same dashboard (`delivery.json`), alerts in `cod-delivery`. Logs carry ids and
+codes only: `parcel.event.{failed,after_terminal}`, `parcel.undispatch.{failed,conflict}`, `parcel.late_scan.failed`,
+`tracking.parcel_action.settled` (settled in the request) and `carriers.parcel_action.ended` (settled by the worker).
+Spans `tracking.apply_event`, `tracking.undispatch`, `tracking.labels`.
+Label PDFs are jobs on `documents` (`parcel_label_job`): `parcel.labels.failed` names the error class of a run (3 tries),
+`parcel.labels.not_queued` a job the reconciler queues again within minutes.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `ParcelActionStuck` (notify) | An undispatch, validation or refresh has been open over 10 min. | `SELECT "id", "businessId", "kind", attempts, "nextAttemptAt", "createdAt" FROM parcel_action WHERE status = 'open' ORDER BY "createdAt" LIMIT 20;`. Worker up (`WorkerAbsent`)? Check the `dispatch` queue, `job-reconciler` and the `carriers.parcel_action.put_off` lines (`why`). |
+| `UndispatchFailing` (notify) | More than 3 undispatches failed in 30 min. | The `reason` label names why: `carriers.no-answer` (carrier down, safe to ask again), `tracking.settle-failed` (the carrier cancelled but our own save fails: fix that error; see `parcel.undispatch.failed`). `parcel.undispatch.conflict` (delivered or returned first) is expected and not counted. |
+| `ParcelEventFailures` (notify) | More than 5 status updates failed in 15 min. | `parcel.event.failed` names the parcel and the error class. A carrier's next poll or webhook retry applies it again once fixed. |
+| `LateParcelScanStalled` (notify) | The hourly `late-parcel-scan` has not succeeded for 3 h. | Worker up? Search the worker logs for the task id and `parcel.late_scan.failed`. The next run catches up. |
 
 ## Order operations
 

@@ -9,6 +9,9 @@ export const INTAKE_TEST_KITS_RULE: IForbiddenRuleType = {
   comment:
     "Order intake's integration kits are test code: only order intake and order-ops', distribution's and carriers' tests import them (D4116, P4.S4, P5.S1).",
   severity: 'error',
-  from: { path: '^plugins/', pathNot: '^plugins/(order-intake|order-ops/tests|distribution/tests|carriers/tests)/' },
+  from: {
+    path: '^plugins/',
+    pathNot: '^plugins/(order-intake|order-ops/tests|distribution/tests|carriers/tests|tracking/tests)/',
+  },
   to: { path: '^plugins/order-intake/tests/integration/' },
 };

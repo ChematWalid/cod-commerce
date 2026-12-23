@@ -1,6 +1,8 @@
-import type {
-  CodOrderState,
-  DeliveryPill,
+import {
+  TRACKING_STATUSES,
+  type CodOrderState,
+  type DeliveryPill,
+  type OrderDetail,
   OrderDetailBuyer,
   OrderDetailDiscount,
   OrderDetailItem,
@@ -28,8 +30,14 @@ const PILLS: Readonly<Record<CodOrderState, { delivery: DeliveryPill; payment: P
   Cancelled: { delivery: 'canceled', payment: 'not_due' },
 };
 
-/** The pills of an order in `status`. */
-export const pillsOf = (status: CodOrderState): { delivery: DeliveryPill; payment: PaymentPill } => PILLS[status];
+/**
+ * The pills of an order. With a live parcel the delivery badge says what the parcel's tracking status says, so it never
+ * contradicts the shipment card (issue 625).
+ */
+export function pillsOf(status: CodOrderState, trackingStatus: string | null = null): OrderDetail['pills'] {
+  const parcel = z.enum(TRACKING_STATUSES).safeParse(trackingStatus);
+  return parcel.success ? { ...PILLS[status], delivery: parcel.data } : PILLS[status];
+}
 
 /** What the totals need of an order. */
 interface PricedOrder {

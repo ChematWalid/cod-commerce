@@ -32,8 +32,10 @@ const STALE_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId"
 
 const OLDEST_SQL = `SELECT min("stateAt") AS "oldest" FROM "parcel" WHERE "state" = 'dispatching'`;
 
+const OLDEST_ACTION_SQL = `SELECT min("createdAt") AS "oldest" FROM "parcel_action" WHERE "status" = 'open'`;
+
 /**
- * The reconciler's and the gauge's reads of `parcel` across businesses (a `RAW_DATA_ACCESS_FILES` entry): ids, `businessId`, the
+ * The reconciler's and the gauges' reads of `parcel` and `parcel_action` across businesses (a `RAW_DATA_ACCESS_FILES` entry): ids, `businessId`, the
  * call count and times only. Every write after it runs in that business's scope.
  */
 @Injectable()
@@ -43,6 +45,12 @@ export class DispatchScan implements DispatchBacklogSource {
   /** For the platform gauge: a time only, on the partial index `parcel_dispatching`. */
   async oldestDispatchingAt(): Promise<Date | null> {
     const [row] = await this.connection.rawConnection.query<{ oldest: Date | null }[]>(OLDEST_SQL);
+    return row?.oldest ?? null;
+  }
+
+  /** For the platform gauge: a time only, on the partial index `parcel_action_open`. */
+  async oldestOpenActionAt(): Promise<Date | null> {
+    const [row] = await this.connection.rawConnection.query<{ oldest: Date | null }[]>(OLDEST_ACTION_SQL);
     return row?.oldest ?? null;
   }
 

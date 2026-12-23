@@ -25,9 +25,13 @@ export type MetricSource =
   | 'platform-jobs'
   | 'rate-limit'
   | 'rbac'
+  | 'auth'
   | 'tenancy'
   | 'carriers'
-  | 'carrier-yalidine';
+  | 'carrier-yalidine'
+  | 'tracking'
+  | 'storefront-api'
+  | 'storefront';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -135,6 +139,10 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'platform-jobs', name: 'scheduler_task_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'platform-jobs', name: 'breaker_state_changes_total', unit: '', kind: 'counter' },
   { source: 'platform-jobs', name: 'business_semaphore_denials_total', unit: '', kind: 'counter' },
+  { source: 'storefront-api', name: 'storefront_client_issues_total', unit: '', kind: 'counter' },
+  { source: 'storefront-api', name: 'storefront_cdn_purges_total', unit: '', kind: 'counter' },
+  { source: 'storefront', name: 'storefront_request_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'storefront', name: 'storefront_cache_lookups_total', unit: '', kind: 'counter' },
   { source: 'platform-outbox', name: 'outbox_delivery_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'platform-outbox', name: 'outbox_delivery_lag_seconds', unit: 's', kind: 'histogram' },
   { source: 'platform-outbox', name: 'outbox_delivery_attempts', unit: '{attempt}', kind: 'histogram' },
@@ -144,14 +152,32 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'platform-jobs', name: 'job_reconciler_exhausted_total', unit: '', kind: 'counter' },
   { source: 'rate-limit', name: 'rate_limit_decisions_total', unit: '', kind: 'counter' },
   { source: 'tenancy', name: 'tenancy_store_refusals_total', unit: '', kind: 'counter' },
+  { source: 'tenancy', name: 'tenancy_host_resolutions_total', unit: '', kind: 'counter' },
+  { source: 'tenancy', name: 'tenancy_resolve_host_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'tenancy', name: 'tenancy_snowflake_lease_events_total', unit: '', kind: 'counter' },
+  { source: 'tenancy', name: 'tenancy_host_invalidation_failures_total', unit: '', kind: 'counter' },
   // The carriers signals on the platform meter (plugins/carriers/domain/constants.ts `CARRIERS_METRICS`, P5.S1).
   { source: 'carriers', name: 'dispatch_attempts_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_preflight_failures_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'carrier_accounts_changed_total', unit: '', kind: 'counter' },
+  { source: 'carriers', name: 'parcel_actions_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'carriers', name: 'carrier_call_duration_seconds', unit: 's', kind: 'histogram' },
   // The adapter's own signal (plugins/carrier-yalidine/domain/constants.ts, P5.S4).
   { source: 'carrier-yalidine', name: 'carrier_adapter_problems_total', unit: '', kind: 'counter' },
+  // The tracking signals on the platform meter (plugins/tracking/domain/constants.ts `TRACKING_METRICS`, P5.S2).
+  { source: 'tracking', name: 'parcel_events_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcel_labels_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcels_flagged_late_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcel_apply_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'tracking', name: 'parcel_label_render_duration_seconds', unit: 's', kind: 'histogram' },
+  // The account flows' signals on the platform meter (plugins/auth/domain/constants.ts, issue 549).
+  { source: 'auth', name: 'auth_logins_total', unit: '', kind: 'counter' },
+  { source: 'auth', name: 'auth_registrations_total', unit: '', kind: 'counter' },
+  { source: 'auth', name: 'auth_oauth_total', unit: '', kind: 'counter' },
+  { source: 'auth', name: 'auth_email_deliveries_total', unit: '', kind: 'counter' },
+  { source: 'auth', name: 'turnstile_verifications_total', unit: '', kind: 'counter' },
+  { source: 'rate-limit', name: 'rate_limit_failopen_total', unit: '', kind: 'counter' },
   // The CSRF guard's refusals on the platform meter (plugins/rbac/domain/constants.ts, D4981).
   { source: 'rbac', name: 'api_json_required_refused_total', unit: '', kind: 'counter' },
 ];

@@ -10,6 +10,7 @@ import {
 import { ALLOWED, type LockoutStatus, NOT_LOCKED, type RateLimitDecision } from '../domain/decision';
 import { RATE_LIMIT_POLICIES, type RateLimitPolicy, type RateLimitPolicyName } from '../domain/policies';
 import { RateLimiter } from '../domain/rate-limiter';
+import { countFailOpen } from './fail-open-counter';
 import { InProcessBucket } from './in-process-bucket';
 import type { LimiterRedis } from './limiter-redis';
 
@@ -88,6 +89,7 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
   }
 
   async onApplicationBootstrap(): Promise<void> {
+    countFailOpen(0);
     if (this.redis.status === 'ready') {
       return;
     }
@@ -117,7 +119,9 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
     if (fromValkey !== undefined) {
       return fromValkey;
     }
-    return rule.outage === 'in-process' ? this.fallback.consumeRule(rule, key) : ALLOWED;
+    if (rule.outage === 'in-process') return this.fallback.consumeRule(rule, key);
+    countFailOpen(1);
+    return ALLOWED;
   }
 
   /**

@@ -44,7 +44,9 @@ describe('the merged COD order process (ADR 0009 §1, D4111)', () => {
   it('offers every COD state exactly the moves of the shared transition table', () => {
     // Assert
     for (const state of COD_ORDER_STATES) {
-      expect(sorted(nextOf(state)), state).toEqual(sorted(ORDER_TRANSITIONS[state]));
+      // An undispatch alone takes a Shipped order back (P5.S2): the shared table drives the actions, which never do.
+      const undispatch = state === 'Shipped' ? ['Confirmed'] : [];
+      expect(sorted(nextOf(state)), state).toEqual(sorted([...ORDER_TRANSITIONS[state], ...undispatch]));
     }
   });
 

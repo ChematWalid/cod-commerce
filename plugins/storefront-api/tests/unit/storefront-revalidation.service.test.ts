@@ -42,17 +42,33 @@ function setUp() {
   const revalidator = new RecordingRevalidator();
   const purge = new RecordingPurge();
   const warnings: string[] = [];
+  const counted: string[] = [];
   const service = new StorefrontRevalidation({
+    signals: { cdnPurge: (result) => counted.push(result) },
     revalidator,
     hosts,
     purge,
     coalescer: new PurgeCoalescer(() => now),
     log: { warn: (message) => warnings.push(message) },
   });
-  return { revalidator, purge, warnings, service, advance: (ms: number) => (now += ms) };
+  return { revalidator, purge, warnings, counted, service, advance: (ms: number) => (now += ms) };
 }
 
 describe('StorefrontRevalidation.revalidate', () => {
+  it('counts each purge request as ok or failed', async () => {
+    // Arrange
+    const { purge, counted, service, advance } = setUp();
+    await service.revalidate(STORE_A, [`store:${STORE_A}`]);
+    purge.failWith = new Error('cdn down');
+    advance(3_600_000);
+
+    // Act
+    await service.revalidate(STORE_B, [`store:${STORE_B}`]);
+
+    // Assert
+    expect(counted).toEqual(['ok', 'failed']);
+  });
+
   it('expires the tags on the storefront, then purges the store hostnames', async () => {
     // Arrange
     const { revalidator, purge, service } = setUp();

@@ -1,3 +1,4 @@
+import { quietly } from '@cod/shared';
 import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { type Counter, metrics } from '@opentelemetry/api';
@@ -32,10 +33,12 @@ export class RateLimitGuard implements CanActivate {
     const limit = this.clientIps.limitKeyOf(req, policy);
     const decision = await this.limiter.consume(limit.policy, limit.key);
     // `policy` is the closed policy enum, never the key (an address); a 429 rate per policy is the abuse signal (S5).
-    this.decisions ??= metrics
-      .getMeter(RATE_LIMIT_METER_NAME)
-      .createCounter(RATE_LIMIT_DECISIONS_METRIC, { description: 'Rate limiter decisions by policy and result' });
-    this.decisions.add(1, { policy: limit.policy, result: decision.allowed ? 'allowed' : 'denied' });
+    quietly(() => {
+      this.decisions ??= metrics
+        .getMeter(RATE_LIMIT_METER_NAME)
+        .createCounter(RATE_LIMIT_DECISIONS_METRIC, { description: 'Rate limiter decisions by policy and result' });
+      this.decisions.add(1, { policy: limit.policy, result: decision.allowed ? 'allowed' : 'denied' });
+    });
     if (!decision.allowed) {
       throw new RateLimitedError(decision.retryAfterSeconds);
     }

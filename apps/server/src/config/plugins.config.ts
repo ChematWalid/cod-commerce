@@ -2,6 +2,7 @@ import path from 'node:path';
 import { AuthPlugin, type AuthOAuthOptions, type AuthPluginOptions, type SmtpOptions } from '@cod/plugin-auth';
 import { CarrierYalidinePlugin } from '@cod/plugin-carrier-yalidine';
 import { CarriersPlugin } from '@cod/plugin-carriers';
+import { TrackingPlugin } from '@cod/plugin-tracking';
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
@@ -229,6 +230,8 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     CarriersPlugin,
     // After carriers, whose registry it adds its adapters to (P5.S4).
     CarrierYalidinePlugin,
+    // After carriers, whose parcels it tracks (P5.S2).
+    TrackingPlugin,
   ];
 }
 

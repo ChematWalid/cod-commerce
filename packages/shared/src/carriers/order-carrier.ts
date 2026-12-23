@@ -74,5 +74,7 @@ export interface OrderParcelView {
     /** ISO 8601. */
     readonly createdAt: string;
     readonly dispatchedAt: string | null;
+    /** The parcel ended (delivered or returned) but the order's own status says otherwise (P5.S2). */
+    readonly orderDisagrees: boolean;
   } | null;
 }

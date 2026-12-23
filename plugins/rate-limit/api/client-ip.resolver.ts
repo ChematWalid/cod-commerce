@@ -39,6 +39,7 @@ const SIGNER_BUCKETS: ReadonlyMap<RateLimitPolicyName, RateLimitPolicyName> = ne
   ['storefront-quote', 'storefront-quote-store'],
   ['storefront-abandoned', 'storefront-abandoned-store'],
   ['storefront-visitor-ip', 'storefront-visitor-signer'],
+  ['storefront-client-event-ip', 'storefront-client-event-signer'],
 ]);
 
 /** The bucket of a signer: per key id and, when the signature named one, per store. */

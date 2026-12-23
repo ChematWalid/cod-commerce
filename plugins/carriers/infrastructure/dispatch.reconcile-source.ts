@@ -19,7 +19,7 @@ const dueJobOf = ({ id, businessId, attempts, accepted, stateAt, nextAttemptAt }
 const parcelIdOf = ({ data }: DueJob): string => String(data['parcelId']);
 
 /** Runs `work` on every job, one failing or not, then throws the first failure: one bad parcel must not stop the rest. */
-async function eachOf(jobs: readonly DueJob[], work: (job: DueJob) => Promise<void>): Promise<void> {
+export async function eachOf(jobs: readonly DueJob[], work: (job: DueJob) => Promise<void>): Promise<void> {
   const failures: unknown[] = [];
   for (const job of jobs) await work(job).catch((error: unknown) => failures.push(error));
   if (failures.length > 0) throw failures[0];

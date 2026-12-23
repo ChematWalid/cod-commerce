@@ -53,6 +53,7 @@
     "@cod/plugin-team": "workspace:*",
     "@cod/plugin-template": "workspace:*",
     "@cod/plugin-tenancy": "workspace:*",
+    "@cod/plugin-tracking": "workspace:*",
     "@cod/shared": "workspace:*",
     "@nestjs/common": "12.4.0",
     "@nestjs/core": "12.4.0",

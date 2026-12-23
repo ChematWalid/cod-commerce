@@ -39,6 +39,8 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 
 ## Shell & Command Reliability
 
+0. **[2026-12-23] Auth integration tests need Mailpit on 1026/8026 too, and a `| grep | head` wrapper can report success on a red run**
+   Do instead: start `axllent/mailpit:v1.33.0` with the Postgres and Valkey throwaways; read the `Tests N passed` line of every suite, never a wrapper's status.
 1. **[2026-12-20] Plugin integration tests need a free Postgres and Valkey; the shared `cod-postgres-1`/`cod-valkey-1` are often stopped for weeks or busy**
    Do instead: start throwaway `postgres`/`valkey` containers on free ports with unique names, point the DB/Redis env at them, run one integration file at a time, remove them at the end; never touch `cod-evidence` or other lanes' stacks. The evidence image build can exceed the old 1500 s limit (now 3000 s in `p3-s4-stack.sh`).
    On a loaded host (load 15+) the intake suite's `BOOT_TIMEOUT_MS = 120_000` (`order-intake-http-kit.ts`) times out in `beforeAll` (all tests skipped; `--hookTimeout` does not override it): raise it locally for the run and never commit that (2026-12-20). An integration order meant to hold two product offers needs `combinesWith: { product: true }` on both, or only the better one applies (D2411).

@@ -43,6 +43,7 @@ export { codOrderScopeOf } from './domain/cod-order-reach';
 // The merchant orders list (D4200): order-ops serves `GET /orders` through it.
 export { type CodOrderListPageRequest, CodOrderQueryService } from './application/cod-order-query.service';
 export type { CodOrderListItem, CodOrderListPage, CodOrderPageInfo } from './domain/cod-order-list';
+export type { CodOrderTrackingFilter } from './domain/cod-order-list-filter';
 // The list's tab counts (D4213): order-ops serves `GET /orders/counts` through it.
 export { type CodOrderCountsRequest, CodOrderCountsReader } from './infrastructure/cod-order-counts.reader';
 export type { CodOrderTabCount, CodOrderTabCounts } from './domain/cod-order-counts';
@@ -63,6 +64,7 @@ export {
 } from './infrastructure/cod-order-dispatch.reader';
 // Carriers' writes of an order's carrier and its dispatch copies (P5.S1, D5119).
 export { CodOrderCarrierWriter, type CodOrderDispatch } from './infrastructure/cod-order-carrier.writer';
+export { CodOrderTrackingWriter, type CodOrderTrackingCopy } from './infrastructure/cod-order-tracking.writer';
 export { type CodOrderCopy, type CodOrderCopyLine, CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
 export type { DashboardOrder, DashboardOrderLine } from './domain/dashboard-order';
 export { type DashboardOrderRefusal, DashboardOrderRefusedError } from './domain/errors';

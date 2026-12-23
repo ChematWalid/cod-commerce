@@ -43,6 +43,9 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Index('cod_order_list_search', { synchronize: false })
 // Each assignee's open orders (P4.S4, D4403): partial, built concurrently by migration 1796200000001.
 @Index('cod_order_open_assignee', { synchronize: false })
+// The tracking list and its search by tracking number (P5.S2), built concurrently.
+@Index('cod_order_tracking_list', { synchronize: false })
+@Index('cod_order_tracking_number', { synchronize: false })
 export class CodOrderEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -241,4 +244,33 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'timestamptz', nullable: true })
   dispatchedAt!: Date | null;
+
+  /* Tracking (P5.S2): copies the tracking list shows and filters on. Metadata-only adds. */
+
+  @Column({ type: 'text', nullable: true })
+  rawTrackingStatus!: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  trackingStatusSince!: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  deliveredAt!: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  returnedAt!: Date | null;
+
+  /** When the late scan flagged the current stage; a new stage clears it. */
+  @Column({ type: 'timestamptz', nullable: true })
+  lateSince!: Date | null;
+
+  /** A custom status of kind `label`. */
+  @Column({ type: 'bigint', nullable: true })
+  labelStatusId!: string | null;
+
+  /** Written by payouts (P6.S3); null on a delivered order reads as awaiting payment. */
+  @Column({ type: 'text', nullable: true })
+  payoutState!: string | null;
+
+  @Column({ type: 'boolean', default: false })
+  hasCourierNotes!: boolean;
 }

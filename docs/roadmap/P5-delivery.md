@@ -130,6 +130,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- `docs/roadmap/plans/P5.S2-plan.md` (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff `P5.S1.md`
 - `docs/research/second-pass.md`: "Storefront order → delivered" steps 7–8 and the order-record field list; "Other order actions" (Delivered / Intermediate tracking / Returned rows); "Status settings" (label statuses)
 - `docs/research/dashboard-captures.md`: "Tracking"; `docs/research/api-surface.md`: "Orders" tracking/export/labels/validate/undispatch entries

@@ -46,6 +46,8 @@ const DASHBOARD_FILES = [
   'order-ops.json',
   'platform.json',
   'delivery.json',
+  'storefront.json',
+  'auth.json',
 ] as const;
 const rules = (parse(read('ops/alerts/rules.yml')) as RuleFile).groups.flatMap((group) => group.rules);
 const dashboards = DASHBOARD_FILES.map((file) => JSON.parse(read(`${DASHBOARD_DIR}/${file}`)) as Dashboard);
@@ -53,10 +55,11 @@ const collector = parse(read('otel/collector.yaml')) as CollectorConfig;
 const metricsDump = read('docs/evidence/P3.S5a/otel/metrics-dump.md');
 
 const PLATFORM_METRICS = 'plugins/platform-metrics';
-
 /** Gauges created after the P3.S5a dump was recorded; the dump is evidence and is not rewritten. */
 const ADDED_AFTER_DUMP = new Set(
-  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds outbox_parked outbox_failed'.split(' '),
+  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds outbox_parked outbox_failed'.split(
+    ' ',
+  ),
 );
 
 /**
@@ -95,7 +98,7 @@ describe('the platform gauges read from plugins/platform-metrics', () => {
     const gauges = platformGauges();
 
     // Assert
-    expect(gauges.length).toBe(11);
+    expect(gauges.length).toBe(12);
     for (const gauge of gauges.filter(({ name }) => !ADDED_AFTER_DUMP.has(name))) {
       expect(metricsDump, gauge.name).toContain(`-> Name: ${gauge.name}\n-> Unit: ${gauge.unit}\n`);
     }
@@ -142,21 +145,11 @@ describe('metricNamesIn', () => {
 });
 
 describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
-  it.each([
-    'ApiServerErrorRate',
-    'ReadyzDown',
-    'OutboxLag',
-    'WebhookBacklog',
-    'ValkeyMemoryHigh',
-    'ValkeyMemoryCritical',
-    'QueueOldestWaitingCritical',
-    'QueueOldestWaitingBulk',
-    'WorkerAbsent',
-    'OrderExportFailures',
-    'OrderListSlow',
-    'DispatchFailureRatioHigh',
-    'DispatchStuck',
-  ])('has the %s alert', (name) => {
+  it.each(
+    'ApiServerErrorRate ReadyzDown OutboxLag WebhookBacklog ValkeyMemoryHigh ValkeyMemoryCritical QueueOldestWaitingCritical QueueOldestWaitingBulk WorkerAbsent OrderExportFailures OrderListSlow DispatchFailureRatioHigh DispatchStuck ParcelActionStuck ParcelEventFailures UndispatchFailing LateParcelScanStalled'.split(
+      ' ',
+    ),
+  )('has the %s alert', (name) => {
     // Assert
     expect(rules.map((rule) => rule.alert)).toContain(name);
   });
@@ -268,8 +261,10 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     ['rate-limit', 'plugins/rate-limit/domain/constants.ts'],
     ['tenancy', 'plugins/tenancy/domain/constants.ts'],
     ['rbac', 'plugins/rbac/domain/constants.ts'],
+    ['auth', 'plugins/auth/domain/constants.ts'],
     ['carriers', 'plugins/carriers/domain/constants.ts'],
     ['carrier-yalidine', 'plugins/carrier-yalidine/domain/constants.ts'],
+    ['tracking', 'plugins/tracking/domain/constants.ts'],
   ] as const)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
     const constants = read(file);

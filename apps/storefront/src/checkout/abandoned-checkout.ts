@@ -65,7 +65,8 @@ export function relayAbandonedPost(fetchImpl: typeof fetch): (body: AbandonedChe
         credentials: 'same-origin',
         body: JSON.stringify(body),
       });
-      if (!response.ok) logClientIssue('storefront.checkout.abandoned_failed');
+      // A 429 is the limit doing its work, not a fault.
+      if (!response.ok && response.status !== 429) logClientIssue('storefront.checkout.abandoned_failed');
     } catch (error) {
       logClientIssue('storefront.checkout.abandoned_failed', error);
     }

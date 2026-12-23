@@ -56,3 +56,8 @@ export const QUOTE_CACHE_CONTROL = 'private, no-store';
  * blocked delivery holds a pooled worker connection, so it must not wait out a whole store rebuild.
  */
 export const PROJECTION_DELIVERY_LOCK_TIMEOUT_MS = 3_000;
+
+/** The OTel meter the platform's own instruments live on. */
+export const PLATFORM_METER_NAME = 'cod-platform';
+export const CLIENT_ISSUES_METRIC = 'storefront_client_issues_total';
+export const CDN_PURGES_METRIC = 'storefront_cdn_purges_total';

@@ -1,12 +1,19 @@
 import {
   type ChallengeOutcome,
   diagnoseSiteverify,
+  quietly,
   SITEVERIFY_REASONS,
   type SiteverifyVerdict,
   TURNSTILE_ACTIONS,
 } from '@cod/shared';
+import { type Counter, metrics } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
-import { INTAKE_CHALLENGE_TIMEOUT_MS, TURNSTILE_SITEVERIFY_URL } from '../domain/constants';
+import {
+  INTAKE_CHALLENGE_TIMEOUT_MS,
+  PLATFORM_METER_NAME,
+  TURNSTILE_SITEVERIFY_URL,
+  TURNSTILE_VERIFICATIONS_METRIC,
+} from '../domain/constants';
 import type { IntakeChallengePort } from '../domain/ports/intake-guards.port';
 
 const LOG_CONTEXT = 'OrderIntakeTurnstile';
@@ -53,10 +60,15 @@ function logVerdict(status: number, { outcome, reason }: SiteverifyVerdict): voi
  */
 export class TurnstileIntakeVerifier implements IntakeChallengePort {
   readonly enabled = true;
+  private checks: Counter | undefined;
 
   constructor(private readonly settings: IntakeChallengeSettings) {}
 
   async verify(token: string, storeId: string): Promise<ChallengeOutcome> {
+    return this.check(token, storeId);
+  }
+
+  private async check(token: string, storeId: string): Promise<ChallengeOutcome> {
     // A timer of our own (not AbortSignal.timeout) so the deadline follows the process clock the tests control.
     const deadline = new AbortController();
     const timer = setTimeout(() => {
@@ -65,11 +77,21 @@ export class TurnstileIntakeVerifier implements IntakeChallengePort {
     try {
       return await this.askProvider(token, storeId, deadline.signal);
     } catch (error: unknown) {
+      this.count('unavailable');
       Logger.error(`Turnstile unreachable: ${error instanceof Error ? error.name : typeof error}`, LOG_CONTEXT);
       return 'unavailable';
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  private count(result: string): void {
+    quietly(() => {
+      this.checks ??= metrics
+        .getMeter(PLATFORM_METER_NAME)
+        .createCounter(TURNSTILE_VERIFICATIONS_METRIC, { description: 'Turnstile checks by surface and result' });
+      this.checks.add(1, { surface: 'intake', result });
+    });
   }
 
   private async askProvider(token: string, storeId: string, signal: AbortSignal): Promise<ChallengeOutcome> {
@@ -82,6 +104,8 @@ export class TurnstileIntakeVerifier implements IntakeChallengePort {
     const expected = { hostname, action: TURNSTILE_ACTIONS.codSubmit, cdata: storeId };
     const verdict = diagnoseSiteverify(response.status, await readAnswer(response), expected);
     logVerdict(response.status, verdict);
+    // Our secret refused looks like bot traffic by outcome: counted apart so it can alert.
+    this.count(verdict.reason === SITEVERIFY_REASONS.secretRejected ? 'secret_rejected' : verdict.outcome);
     return verdict.outcome;
   }
 }

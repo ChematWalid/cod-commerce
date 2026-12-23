@@ -1,13 +1,19 @@
 import { TOWN_DIRECTORY, type TownDirectory } from '@cod/plugin-geo';
 import { type CodOrderExportFacts, type CodOrderListItem, CodOrderReader } from '@cod/plugin-order-intake';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
-import { isWilayaCode, type OrderListQuery, WILAYAS } from '@cod/shared';
+import { isWilayaCode, type OrderListQuery, type TrackingListQuery, WILAYAS } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import type { ExportContext } from '../application/export-context';
-import type { OrderExportSource, PlaceNameScript } from '../domain/order-export';
+import {
+  type ExportTemplateId,
+  exportPermissionsOf,
+  type OrderExportSource,
+  type PlaceNameScript,
+} from '../domain/order-export';
 import type { OrderExportPage, OrderExportReadsPort } from '../domain/ports/order-export.port';
 import { ExportActorAccess } from './export-actor-access';
+import { ExportCarrierNames } from './export-carrier-names';
 import { type ListCaller, OrderListAdapter } from './order-list.adapter';
 
 type Ctx = ExportContext<RequestContext>;
@@ -43,27 +49,39 @@ function jobCallerOf(ctx: Ctx): ListCaller | undefined {
  */
 @Injectable()
 export class OrderExportReadsAdapter implements OrderExportReadsPort<Ctx> {
+  // eslint-disable-next-line max-params -- wiring: one argument per source of an export row
   constructor(
     private readonly list: OrderListAdapter,
     private readonly reader: CodOrderReader,
     @Inject(TOWN_DIRECTORY) private readonly towns: TownDirectory,
     private readonly access: ExportActorAccess,
+    private readonly carriers: ExportCarrierNames,
   ) {}
 
   /** The job's actor on its store's channel, which the worker's context is; a job with no actor holds nothing. */
-  holdsWholeStore(ctx: Ctx): Promise<boolean> {
+  holdsWholeStore(ctx: Ctx, template: ExportTemplateId): Promise<boolean> {
     const administratorId = ctx.job?.administratorId ?? null;
     if (administratorId === null) return Promise.resolve(false);
     const actor = { administratorId, businessId: ctx.businessId };
-    return this.access.holdsWholeStore(ctx.request, actor, String(ctx.request.channelId));
+    const channelId = String(ctx.request.channelId);
+    return this.access.holdsWholeStore(ctx.request, actor, channelId, exportPermissionsOf(template));
   }
 
-  countUpTo(ctx: Ctx, query: OrderListQuery, cap: number): Promise<number> {
-    return this.list.countUpTo(ctx.request, query, cap);
+  countUpTo(ctx: Ctx, query: OrderListQuery, cap: number, tracking?: TrackingListQuery): Promise<number> {
+    return this.list.countUpTo(ctx.request, query, cap, tracking);
   }
 
-  async page(ctx: Ctx, query: OrderListQuery, script: PlaceNameScript): Promise<OrderExportPage> {
-    const { items, pageInfo } = await this.list.page(ctx.request, query, jobCallerOf(ctx));
+  carrierNames(ctx: Ctx, accountIds: readonly string[]): Promise<ReadonlyMap<string, string>> {
+    return this.carriers.of(new RequestTenantScope(ctx.request, ctx.businessId), accountIds);
+  }
+
+  async page(
+    ctx: Ctx,
+    query: OrderListQuery,
+    script: PlaceNameScript,
+    tracking?: TrackingListQuery,
+  ): Promise<OrderExportPage> {
+    const { items, pageInfo } = await this.list.page(ctx.request, query, jobCallerOf(ctx), tracking);
     const scope = new RequestTenantScope(ctx.request, ctx.businessId);
     const facts = await this.reader.exportFactsOf(
       scope,

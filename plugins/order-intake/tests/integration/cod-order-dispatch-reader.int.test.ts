@@ -73,6 +73,7 @@ describe('cod order dispatch reader', () => {
         storeId: a.stores[1].id,
         orderNumber: '#00000007',
         status: 'Confirmed',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
         carrierAccountId: '88',
         assigneeId: '42',
         buyerNote: 'Call first',

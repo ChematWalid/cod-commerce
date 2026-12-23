@@ -424,6 +424,10 @@ msgid "carriers.shipment-state-failed"
 msgstr "Failed"
 
 #. js-lingui-explicit-id
+msgid "carriers.shipment-state-undispatched"
+msgstr "Sending undone"
+
+#. js-lingui-explicit-id
 msgid "carriers.shipment-reason"
 msgstr "Why it failed"
 
@@ -574,6 +578,10 @@ msgstr "Delivered"
 #. js-lingui-explicit-id
 msgid "carriers.tracking-returned"
 msgstr "Returned"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-order-disagrees"
+msgstr "The delivery company's status does not match this order's status. Check the order and correct it."
 
 #. js-lingui-explicit-id
 msgid "carriers.shipment-cancelled-recall"

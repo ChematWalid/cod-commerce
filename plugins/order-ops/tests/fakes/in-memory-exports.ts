@@ -46,6 +46,10 @@ export class FakeExportReads implements OrderExportReadsPort<string> {
     return Promise.resolve(Math.min(this.count, cap));
   }
 
+  carrierNames(): Promise<ReadonlyMap<string, string>> {
+    return Promise.resolve(new Map());
+  }
+
   holdsWholeStore(): Promise<boolean> {
     return Promise.resolve(this.wholeStore);
   }

@@ -1,7 +1,7 @@
 import { CATALOG_IMPORT_JOB_ERROR_CODES, type ExportJobStatus, ORDER_EXPORT_MAX_ROWS } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
 import { OrderExportTooManyRowsError } from '../domain/errors';
-import { type OrderExportJobRequest, templateColumnsOf } from '../domain/order-export';
+import type { OrderExportJobRequest } from '../domain/order-export';
 import type {
   OrderExportActivityPort,
   OrderExportFilesPort,
@@ -51,7 +51,7 @@ export class RunOrderExportService<C> {
     const { request } = job;
     if (request === null) return this.fail(ctx, id, CATALOG_IMPORT_JOB_ERROR_CODES.FAILED);
     // A role lost since the request queued the row: refused as the request would be now (D4203).
-    if (!(await this.deps.reads.holdsWholeStore(ctx)))
+    if (!(await this.deps.reads.holdsWholeStore(ctx, request.template)))
       return this.fail(ctx, id, ORDER_OPS_ERROR_CODES.LIST_STORE_REFUSED);
     await this.deps.jobs.markRunning(ctx, id, this.now());
     const ref = { exportId: id, format: job.format, mode: 'job' } as const;
@@ -66,8 +66,8 @@ export class RunOrderExportService<C> {
 
   /** Reads, writes and finishes one job; returns its row count. */
   private async write(ctx: C, job: OrderExportJob, request: OrderExportJobRequest): Promise<{ rowCount: number }> {
-    const walk = { query: request.query, script: request.script, single: false, max: ORDER_EXPORT_MAX_ROWS };
-    const rows = await readExportCells(this.deps.reads, ctx, walk, templateColumnsOf(request.template));
+    const walk = { ...request, single: false, max: ORDER_EXPORT_MAX_ROWS };
+    const rows = await readExportCells(this.deps.reads, ctx, walk);
     if (rows.length > ORDER_EXPORT_MAX_ROWS) throw new OrderExportTooManyRowsError();
     const ref = { storeId: job.storeId, exportId: job.id };
     await this.deps.files.store(ctx, ref, await this.deps.files.write(job.format, request.header, rows));

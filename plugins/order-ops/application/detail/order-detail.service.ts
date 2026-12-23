@@ -92,7 +92,7 @@ export class OrderDetailService {
       scheduledAt: order.scheduledAt,
       confirmedAt: order.confirmedAt,
       cancelReasonId: order.cancelReasonId,
-      pills: pillsOf(order.status),
+      pills: pillsOf(order.status, order.trackingStatus),
       items: await this.itemsOf(caller, order.storeId, held.items),
       totals: totalsOf(held),
       discounts: discountLinesOf(locked.quoteDiscounts, manual),

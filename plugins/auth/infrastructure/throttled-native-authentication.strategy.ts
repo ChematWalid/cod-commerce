@@ -17,9 +17,10 @@ import {
   type User,
   Logger,
 } from '@vendure/core';
-import { SECRET_HASHER } from '../application/tokens';
+import { AUTH_SIGNALS, SECRET_HASHER } from '../application/tokens';
 import { LOGIN_RATE_LIMITED_MESSAGE } from '../domain/constants';
 import { loginEmailKey, loginPairKey } from '../domain/login-throttle-keys';
+import type { AuthSignalsPort, LoginResult } from '../domain/ports/auth-signals.port';
 import type { SecretHasherPort } from '../domain/ports/secret-hasher.port';
 
 const NO_CLIENT: ClientRequest = { ip: undefined, headers: {} };
@@ -44,6 +45,7 @@ export class ThrottledNativeAuthenticationStrategy extends NativeAuthenticationS
   private limiter!: RateLimiter;
   private clientIp!: ClientIpResolver;
   private hasher!: SecretHasherPort;
+  private signals!: AuthSignalsPort;
 
   override async init(injector: Injector): Promise<void> {
     await super.init(injector);
@@ -51,6 +53,7 @@ export class ThrottledNativeAuthenticationStrategy extends NativeAuthenticationS
     this.limiter = injector.get(RateLimiter as unknown as Type<RateLimiter>);
     this.clientIp = injector.get(ClientIpResolver);
     this.hasher = injector.get<SecretHasherPort>(SECRET_HASHER);
+    this.signals = injector.get<AuthSignalsPort>(AUTH_SIGNALS);
   }
 
   override async authenticate(ctx: RequestContext, data: NativeAuthenticationData): Promise<User | false> {
@@ -64,6 +67,7 @@ export class ThrottledNativeAuthenticationStrategy extends NativeAuthenticationS
     }
     await this.limiter.refund('login-pair', attempt.pairKey);
     await this.limiter.clearLockout(attempt.pairKey);
+    this.signals.login('ok');
     return user;
   }
 
@@ -80,15 +84,15 @@ export class ThrottledNativeAuthenticationStrategy extends NativeAuthenticationS
   private async takePairToken(attempt: LoginAttempt): Promise<RateLimitDecision> {
     const lock = await this.limiter.isLocked(attempt.pairKey);
     if (lock.locked) {
-      this.refuse(attempt.ctx, lock.retryAfterSeconds);
+      this.refuse(attempt.ctx, lock.retryAfterSeconds, 'locked');
     }
     const perAddress = await this.limiter.consume('login-ip', attempt.ip);
     if (!perAddress.allowed) {
-      this.refuse(attempt.ctx, perAddress.retryAfterSeconds);
+      this.refuse(attempt.ctx, perAddress.retryAfterSeconds, 'rate_limited');
     }
     const pair = await this.limiter.consume('login-pair', attempt.pairKey);
     if (!pair.allowed) {
-      this.refuse(attempt.ctx, pair.retryAfterSeconds);
+      this.refuse(attempt.ctx, pair.retryAfterSeconds, 'rate_limited');
     }
     return pair;
   }
@@ -106,12 +110,14 @@ export class ThrottledNativeAuthenticationStrategy extends NativeAuthenticationS
     }
     const account = await this.limiter.consume('login-account', attempt.emailKey);
     if (!account.allowed) {
-      this.refuse(attempt.ctx, account.retryAfterSeconds);
+      this.refuse(attempt.ctx, account.retryAfterSeconds, 'rate_limited');
     }
+    this.signals.login('bad_credentials');
   }
 
   /** Sets the header here because `login` is a stock resolver, which no plugin filter can be attached to (D30). */
-  private refuse(ctx: RequestContext, retryAfterSeconds: number): never {
+  private refuse(ctx: RequestContext, retryAfterSeconds: number, result: LoginResult): never {
+    this.signals.login(result);
     ctx.req?.res?.setHeader(RETRY_AFTER_HEADER, String(retryAfterSeconds));
     throw new RateLimitedError(retryAfterSeconds, LOGIN_RATE_LIMITED_MESSAGE);
   }

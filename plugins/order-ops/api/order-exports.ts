@@ -1,11 +1,18 @@
 import { RateLimitedError, RateLimiter } from '@cod/plugin-rate-limit';
 import { tenantOf } from '@cod/plugin-tenancy';
-import { orderExportBodySchema, type OrderExportView } from '@cod/shared';
+import {
+  orderExportBodySchema,
+  type OrderExportView,
+  type OrderListQuery,
+  type PermissionKey,
+  type TrackingListQuery,
+  trackingExportBodySchema,
+} from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { ACTION_REACH, type ActionReachPort } from '../application/action-caller';
 import type { ExportContext } from '../application/export-context';
-import { ExportOrdersService } from '../application/export-orders.service';
+import { type OrderExportRequest, ExportOrdersService } from '../application/export-orders.service';
 import { OrderExportStatusService } from '../application/order-export-status.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../domain/constants';
 import { OrderListRefusedError } from '../domain/errors';
@@ -17,6 +24,14 @@ import { parseInput } from './request-body';
 const ARABIC = 'ar';
 /** The business's hourly budget of exports: each counts up to 20 001 orders and writes a file or queues a job. */
 const EXPORT_POLICY = 'order-export-business';
+/** What a deliveries export needs on the whole store, beside the orders' own reach (D5205). */
+const DELIVERIES: PermissionKey = 'tracking.view-all';
+
+/** A deliveries export as tracking asks it: its body, the list query already read into orders and tracking filters. */
+export interface DeliveryExportAsk extends Omit<ReturnType<typeof trackingExportBodySchema.parse>, 'query'> {
+  readonly query: OrderListQuery;
+  readonly tracking: TrackingListQuery;
+}
 
 const contextOf = (ctx: RequestContext): ExportContext<RequestContext> => ({
   request: ctx,
@@ -48,28 +63,52 @@ export class OrderExports {
    */
   async start(ctx: RequestContext, body: unknown): Promise<OrderExportView> {
     const { query, ...order } = parseInput(orderExportBodySchema, body ?? {});
-    if (!(await this.wholeStoresOf(ctx)).includes(order.storeId)) throw new OrderListRefusedError(C.LIST_STORE_REFUSED);
+    return this.startIn(ctx, { ...order, query: query ?? {} }, P.viewAll);
+  }
+
+  /**
+   * The deliveries export (D5205) on the same job; the caller parsed the body.
+   * @throws as {@link start}, the store needing `tracking.view-all` as well
+   */
+  startDeliveries(ctx: RequestContext, order: DeliveryExportAsk): Promise<OrderExportView> {
+    return this.startIn(ctx, order, DELIVERIES);
+  }
+
+  private async startIn(
+    ctx: RequestContext,
+    order: Omit<OrderExportRequest, 'script' | 'label'>,
+    permission: PermissionKey,
+  ): Promise<OrderExportView> {
+    const stores = await this.wholeStoresOf(ctx, permission);
+    if (!stores.includes(order.storeId)) throw new OrderListRefusedError(C.LIST_STORE_REFUSED);
     const spent = await this.limiter.consume(EXPORT_POLICY, tenantOf(ctx).businessId);
     if (!spent.allowed) throw new RateLimitedError(spent.retryAfterSeconds);
     return this.exports.export(contextOf(ctx), {
       ...order,
-      query: query ?? {},
       script: scriptOf(ctx),
       label: (headerId) => ctx.translate(headerId),
     });
   }
 
   /**
-   * The export `id`, if it is one of a store where the caller sees every order, with a fresh download link once done.
+   * The export `id`, if it is one of a store where the caller sees every order (and, for a deliveries export, every
+   * parcel), with a fresh download link once done.
    * @throws {@link OrderExportNotFoundError} for any other id, another business's included (ADR 0002)
    */
   async status(ctx: RequestContext, id: unknown): Promise<OrderExportView> {
-    return this.statuses.status(contextOf(ctx), await this.wholeStoresOf(ctx), typeof id === 'string' ? id : '');
+    const [orders, deliveries] = [await this.wholeStoresOf(ctx, P.viewAll), await this.wholeStoresOf(ctx, DELIVERIES)];
+    const exportId = typeof id === 'string' ? id : '';
+    return this.statuses.status(
+      contextOf(ctx),
+      orders,
+      exportId,
+      deliveries.filter((store) => orders.includes(store)),
+    );
   }
 
-  /** The stores where the caller holds `orders.view-all` (and `orders.view`), so every order is in reach. */
-  private async wholeStoresOf(ctx: RequestContext): Promise<readonly string[]> {
-    const reach = await this.reach.reachOf(ctx, P.viewAll);
+  /** The stores where the caller holds `permission` and sees every order (`orders.view` and `orders.view-all`). */
+  private async wholeStoresOf(ctx: RequestContext, permission: PermissionKey): Promise<readonly string[]> {
+    const reach = await this.reach.reachOf(ctx, permission);
     return reach?.storeIds.filter((id) => !reach.assigned?.storeIds.includes(id)) ?? [];
   }
 }

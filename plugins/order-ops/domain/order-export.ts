@@ -1,7 +1,17 @@
 import {
   apiStatusOf,
+  BUSINESS_TIME_ZONE,
+  DELIVERY_EXPORT_COLUMNS,
+  DELIVERY_EXPORT_TEMPLATE_IDS,
+  DELIVERY_EXPORT_TEMPLATES,
+  type DeliveryExportColumnKey,
+  type DeliveryExportTemplateId,
+  type PermissionKey,
+  trackingListQuerySchema,
   BUYER_PHONE_FORMAT,
   type CodOrderState,
+  dateTimeOf,
+  dayOf,
   ORDER_EXPORT_COLUMNS,
   ORDER_EXPORT_TEMPLATES,
   type OrderExportColumnKey,
@@ -22,8 +32,10 @@ export type PlaceNameScript = (typeof PLACE_NAME_SCRIPTS)[number];
  * search text may name a buyer, so the row is read by its business only), the header already translated, the script.
  */
 export const orderExportJobRequestSchema = z.object({
-  template: z.enum(ORDER_EXPORT_TEMPLATE_IDS),
+  template: z.enum([...ORDER_EXPORT_TEMPLATE_IDS, ...DELIVERY_EXPORT_TEMPLATE_IDS]),
   query: orderListQuerySchema,
+  /** The tracking page's filters; a deliveries export only. */
+  tracking: trackingListQuerySchema.optional(),
   header: z.array(z.string()),
   script: z.enum(PLACE_NAME_SCRIPTS),
 });
@@ -31,13 +43,23 @@ export const orderExportJobRequestSchema = z.object({
 /** A valid {@link orderExportJobRequestSchema} request. */
 export type OrderExportJobRequest = z.output<typeof orderExportJobRequestSchema>;
 
-/** The base of a download's name, followed by `-<storeId>-<date>.<extension>`: ascii only, no store text (D2208). */
-const DOWNLOAD_BASE = 'orders';
-const DATE_LENGTH = 'YYYY-MM-DD'.length;
+/** A template of either export: orders, or deliveries (P5.S2). */
+export type ExportTemplateId = OrderExportTemplateId | DeliveryExportTemplateId;
+export type ExportColumnKey = OrderExportColumnKey | DeliveryExportColumnKey;
 
-/** A download's name without its extension: `orders-<storeId>-<YYYY-MM-DD>`. */
-export const downloadNameOf = (storeId: string, at: Date): string =>
-  `${DOWNLOAD_BASE}-${storeId}-${at.toISOString().slice(0, DATE_LENGTH)}`;
+export const isDeliveryTemplate = (template: unknown): template is DeliveryExportTemplateId =>
+  (DELIVERY_EXPORT_TEMPLATE_IDS as readonly unknown[]).includes(template);
+
+/** What a member must hold on the whole store to export with `template` (D4203, D5205). */
+export const exportPermissionsOf = (template: ExportTemplateId): readonly PermissionKey[] => [
+  'orders.view',
+  'orders.view-all',
+  ...(isDeliveryTemplate(template) ? (['tracking.view', 'tracking.view-all'] as const) : []),
+];
+
+/** A download's name without its extension: `orders-` or `deliveries-<storeId>-<YYYY-MM-DD>`, ascii only (D2208). */
+export const downloadNameOf = (storeId: string, at: Date, deliveries = false): string =>
+  `${deliveries ? 'deliveries' : 'orders'}-${storeId}-${dayOf(at, BUSINESS_TIME_ZONE)}`;
 
 /** One order as an export reads it: a list row, its place names, its lines subtotal and the offers it applied. */
 export interface OrderExportSource {
@@ -58,6 +80,20 @@ export interface OrderExportSource {
   readonly total: number;
   /** Each applied offer's promo code, or its id when it had none. */
   readonly offers: readonly string[];
+  /** The parcel's copies on the order; read for a deliveries export only. */
+  readonly tracking?: DeliveryFacts;
+}
+
+export interface DeliveryFacts {
+  readonly carrierAccountId: string | null;
+  readonly trackingNumber?: string | null;
+  readonly trackingStatus: string | null;
+  readonly rawTrackingStatus?: string | null;
+  readonly trackingStatusSince?: Date | null;
+  readonly dispatchedAt?: Date | null;
+  readonly deliveredAt?: Date | null;
+  readonly lateSince?: Date | null;
+  readonly payoutState?: string | null;
 }
 
 /** One spreadsheet cell, as the format writers take it; the writers guard text against formulas themselves. */
@@ -76,7 +112,7 @@ export function nationalPhoneOf(phoneE164: string): string {
 export function orderExportRowOf(source: OrderExportSource): OrderExportRow {
   return {
     orderNumber: source.orderNumber ?? '',
-    createdAt: source.createdAt.toISOString(),
+    createdAt: dateTimeOf(source.createdAt, BUSINESS_TIME_ZONE),
     status: apiStatusOf(source.status),
     customerName: source.customerName,
     phoneNational: nationalPhoneOf(source.phoneE164),
@@ -93,16 +129,27 @@ export function orderExportRowOf(source: OrderExportSource): OrderExportRow {
   };
 }
 
-/** The columns of a template, in file order; the shared schema only lets known template ids through. */
-export function templateColumnsOf(template: OrderExportTemplateId): readonly OrderExportColumnKey[] {
-  return ORDER_EXPORT_TEMPLATES.find((known) => known.id === template)?.columns ?? [];
+const TEMPLATES: readonly { readonly id: ExportTemplateId; readonly columns: readonly ExportColumnKey[] }[] = [
+  ...ORDER_EXPORT_TEMPLATES,
+  ...DELIVERY_EXPORT_TEMPLATES,
+];
+const COLUMNS: readonly { readonly key: ExportColumnKey; readonly headerId: string }[] = [
+  ...ORDER_EXPORT_COLUMNS,
+  ...DELIVERY_EXPORT_COLUMNS,
+];
+
+/** The columns of a template, in file order; the shared schemas only let known template ids through. */
+export function templateColumnsOf(template: ExportTemplateId): readonly ExportColumnKey[] {
+  return TEMPLATES.find((known) => known.id === template)?.columns ?? [];
 }
 
 /** The i18n ids of the columns' headers, in the same order. */
-export function headerIdsOf(columns: readonly OrderExportColumnKey[]): readonly string[] {
-  return columns.map((key) => ORDER_EXPORT_COLUMNS.find((column) => column.key === key)?.headerId ?? key);
+export function headerIdsOf(columns: readonly ExportColumnKey[]): readonly string[] {
+  return columns.map((key) => COLUMNS.find((column) => column.key === key)?.headerId ?? key);
 }
 
 /** The row's cells for `columns`, in their order. */
-export const cellsOf = (row: OrderExportRow, columns: readonly OrderExportColumnKey[]): OrderExportCell[] =>
-  columns.map((column) => row[column]);
+export const cellsOf = (
+  row: Readonly<Partial<Record<ExportColumnKey, OrderExportCell>>>,
+  columns: readonly ExportColumnKey[],
+): OrderExportCell[] => columns.map((column) => row[column] ?? '');

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkArchitecture } from '../architecture/check';
@@ -159,6 +159,19 @@ describe('architecture rules', () => {
 
   it('fails loudly when a root does not exist', async () => {
     await expect(checkArchitecture({ baseDir: fixturesArch, roots: ['missing'] })).rejects.toThrow();
+  });
+});
+
+// `CarrierAccounts` is exported for its lookups; dependency rules see modules, not members, so this reads the sources.
+describe('carrier credentials (D5214)', () => {
+  it('are never revealed by tracking: the worker in carriers makes every call', () => {
+    // Act
+    const files = globSync('plugins/tracking/{api,application,domain,infrastructure}/**/*.ts', { cwd: repoRoot });
+    const revealing = files.filter((file) => /\bforCall\b/.test(readFileSync(join(repoRoot, file), 'utf8')));
+
+    // Assert
+    expect(files.length).toBeGreaterThan(0);
+    expect(revealing).toEqual([]);
   });
 });
 

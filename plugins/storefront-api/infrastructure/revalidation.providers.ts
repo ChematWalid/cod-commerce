@@ -4,8 +4,14 @@ import type { Provider } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import { PurgeCoalescer } from '../application/purge-coalescer';
 import { StorefrontRevalidation } from '../application/storefront-revalidation.service';
-import { PROJECTION_REBUILD_QUEUE_PORT, PROJECTION_REBUILDER, REVALIDATION_QUEUE_PORT } from '../application/tokens';
+import {
+  PROJECTION_REBUILD_QUEUE_PORT,
+  PROJECTION_REBUILDER,
+  REVALIDATION_QUEUE_PORT,
+  STOREFRONT_SIGNALS,
+} from '../application/tokens';
 import type { CdnPurgePort } from '../domain/ports/cdn-purge.port';
+import type { StorefrontSignalsPort } from '../domain/ports/storefront-signals.port';
 import type { StorefrontRevalidatorPort } from '../domain/ports/storefront-revalidator.port';
 import { CloudflareCdnPurge } from './cloudflare-cdn-purge.adapter';
 import { HttpStorefrontRevalidator } from './http-storefront-revalidator';
@@ -43,19 +49,21 @@ export function revalidationProviders(options: () => StorefrontApiPluginOptions)
     { provide: PROJECTION_REBUILDER, useExisting: ProjectionBackfill },
     {
       provide: StorefrontRevalidation,
-      useFactory: (stores: PlatformStoreLookup, clock: PlatformClock) =>
+      useFactory: (stores: PlatformStoreLookup, clock: PlatformClock, signals: StorefrontSignalsPort) =>
         new StorefrontRevalidation({
           revalidator: revalidatorOf(options()),
           hosts: new TenancyStoreHosts(stores, options().platformDomain ?? DEFAULT_PURGE_PLATFORM_DOMAIN),
           purge: cdnPurgeOf(options()),
           coalescer: new PurgeCoalescer(() => clock.now()),
+          // Without a CDN adapter nothing is sent, so nothing is counted.
+          signals: options().cloudflare === undefined ? { cdnPurge: () => undefined } : signals,
           log: {
             warn: (message) => {
               Logger.warn(message, LOG_CONTEXT);
             },
           },
         }),
-      inject: [PlatformStoreLookup, PLATFORM_CLOCK],
+      inject: [PlatformStoreLookup, PLATFORM_CLOCK, STOREFRONT_SIGNALS],
     },
     StorefrontRevalidateConsumer,
     StorefrontRevalidateWorker,

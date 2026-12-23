@@ -3,6 +3,7 @@ import type { OrderActorKind } from '../events/order-status';
 import type { Attribution, OrderChannel } from '../intake';
 import type { OrderStatus } from '../statuses/order-statuses';
 import type { StatusColor } from '../orders/status-colors';
+import type { TrackingStatus } from '../statuses/tracking-statuses';
 import type { SpamBlockReason } from '../spam/contracts';
 import type { CustomFieldValues } from './custom-fields';
 import type { ShippingPriceSource } from './edit';
@@ -160,7 +161,8 @@ export interface OrderDetail {
   scheduledAt: Date | null;
   confirmedAt: Date | null;
   cancelReasonId: string | null;
-  pills: { delivery: DeliveryPill; payment: PaymentPill };
+  /** `delivery` is the live parcel's tracking status when there is one (issue 625). */
+  pills: { delivery: DeliveryPill | TrackingStatus; payment: PaymentPill };
   items: OrderDetailItem[];
   totals: OrderDetailTotals;
   discounts: OrderDetailDiscount[];

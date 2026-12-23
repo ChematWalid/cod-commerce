@@ -47,7 +47,7 @@ export interface ObjectStorage {
   presignPut(key: ObjectKey, rule: PresignPutRule): Promise<PresignedRequest>;
   /**
    * A presigned GET that downloads as an attachment.
-   * @throws InvalidImportInputError for a key outside `exports/` or a name that is not plain ascii
+   * @throws InvalidImportInputError for a key outside `exports/` and `documents/`, or a name that is not plain ascii
    */
   presignGet(key: ObjectKey, rule: PresignGetRule): Promise<string>;
   /** The object's size, ETag and type, or null when there is none. */

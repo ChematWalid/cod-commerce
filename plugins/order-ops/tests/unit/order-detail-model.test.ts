@@ -1,4 +1,7 @@
-import { COD_ORDER_STATES, DELIVERY_PILLS, PAYMENT_PILLS } from '@cod/shared';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { COD_ORDER_STATES, DELIVERY_PILLS, PAYMENT_PILLS, TRACKING_STATUSES } from '@cod/shared';
+import { DELIVERY_PILLS as DELIVERY_PILLS_BY_NAME, pillOf } from '../../dashboard/order-detail/model/pills';
 import { describe, expect, it } from 'vitest';
 import type { EditItem } from '../../domain/edit/cart';
 import { buyerViewOf, discountLinesOf, itemViewsOf, pillsOf, totalsOf } from '../../domain/detail/read-model';
@@ -150,5 +153,31 @@ describe('pillsOf', () => {
     expect(pillsOf('Delivered')).toEqual({ delivery: 'delivered', payment: 'collected' });
     expect(pillsOf('Returned')).toEqual({ delivery: 'returned', payment: 'not_due' });
     expect(pillsOf('Cancelled')).toEqual({ delivery: 'canceled', payment: 'not_due' });
+  });
+});
+
+describe('the delivery badge of an order with a live parcel (issue 625)', () => {
+  it("says the parcel's tracking status, whatever the order's status, and leaves the payment alone", () => {
+    expect(pillsOf('Shipped', 'to-desk')).toEqual({ delivery: 'to-desk', payment: 'pending' });
+    expect(pillsOf('Cancelled', 'in-transit')).toEqual({ delivery: 'in-transit', payment: 'not_due' });
+  });
+
+  it('stays as before without a parcel', () => {
+    expect(pillsOf('Shipped', null)).toEqual({ delivery: 'in_transit', payment: 'pending' });
+  });
+
+  it.each(['ar', 'en'])("is worded in %s exactly as the shipment card's status, for every status", (language) => {
+    const messagesOf = (plugin: string) => {
+      const po = readFileSync(join(__dirname, `../../../${plugin}/dashboard/i18n/${language}.po`), 'utf8');
+      return new Map([...po.matchAll(/msgid "(.+)"\nmsgstr "(.*)"/g)].map((found) => [found[1], found[2]]));
+    };
+    const badge = messagesOf('order-ops');
+    const card = messagesOf('carriers');
+
+    for (const status of TRACKING_STATUSES) {
+      const pill = pillOf(DELIVERY_PILLS_BY_NAME, status);
+      expect(badge.get(pill.labelId), status).toBeTruthy();
+      expect(badge.get(pill.labelId), status).toBe(card.get(`carriers.tracking-${status}`));
+    }
   });
 });
