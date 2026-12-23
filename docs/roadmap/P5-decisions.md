@@ -1,6 +1,6 @@
 # P5 decisions
 
-Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299; later sessions take the next hundreds.
+Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499; later sessions take the next hundreds.
 
 ## P5.S1
 
@@ -34,6 +34,23 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5123 | **Proof before a second create.** "No such parcel" is believed only from the same login (`parcel.loginStamp`: a hash of `credentialsVersion` and the config) and only `createGraceSeconds` = 120 s after the last create began. Without proof the parcel ends `failed` / `carrierNoAnswer` and only a member's `retryUnanswered` sends it again. | A second real parcel costs the merchant money. We hang up after 30 s; a server was assumed to go on for up to about 60 s more, and 120 s leaves room. No carrier documents a figure. | One number in `limits.json`; an adapter raises it with the optional `lateCreateSeconds`. |
 | D5124 | **A parcel the carrier took for an order an admin moved by hand** ends `dispatched` with its number, the order keeps its state, and no `order.dispatched` is sent. The order page warns, a log line and the reason `orderNotShipped` record it. | The parcel is real whatever we think of the order; an event would tell the buyer it is coming. | — |
 | D5125 | **Credential checks** are limited to 60 an hour per business (connect, and edits that send fields). | Each check is a sign-in at the carrier from our address: unlimited, it lets one member guess credentials or get us banned. | Data in the policy. |
+
+## P5.S4
+
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D5400 | **Third-party sources (user, 2026-12-22).** The Yalidine adapter is built in full from public third-party code, read for facts only (no copy, dependency, install or run; source, licence and date in `plugins/carrier-yalidine/API-SOURCE.md`). It is marked `experimental` until checked against official docs or a real account. A fact with one source, or a disputed one, takes the safer reading. | No official API documentation is publicly readable. | A wrong fact shows only on a real account: the flag (D5403) keeps merchants out until then. |
+| D5401 | A price the merchant types equal to the carrier's base stores no override; one already stored is kept by a save, an import and a raise or lower. | The rate view has no separate "set" mark (D3125). | Under a wilaya override such a town price is not charged (D5402). |
+| D5402 | That remaining case is deferred to issue 631. | It changes the commune rate view and form. The buyer still pays a price the merchant set. | A town typed at exactly the carrier's price is charged the wilaya's. |
+| D5403 | **Experimental carriers** connect only behind a fifth platform flag, `experimental-carriers.enabled`, seeded off; a flag that cannot be read counts as off. While experimental, an unanswered create is waited out for `lateCreateSeconds: 900`. | `platform-flags` already stores, caches and overrides per business, so testers get an override. No source says how late a create may land. | An unanswered dispatch waits 15 minutes before it is tried again. |
+| D5404 | **Flag off** reads `coming_soon` in the catalogue; connecting, new credentials and new creates are refused (422 `carriers.system-unavailable`; the adapter rejects and sends nothing). Lookup, cancel and tracking go on. | Closing the flag must stop new parcels without stranding those in transit. | Merchants with an override lose dispatching the moment it is removed. |
+| D5405 | ~~The flag gates connecting only.~~ **Superseded by D5404** (plan review, P6). | — | — |
+| D5406 | Only `yalidine` is registered. `goupex`, `economiqua` and `wecan` stay "Coming soon". | Their hosts rest on one source, and a wrong host would send a merchant's token to another company. | One row in `data/systems.json` each, once confirmed. |
+| D5407 | A desk parcel goes to the centre in the buyer's commune, the lowest `center_id` when there are several; none there is `townUnavailable`. `shortcut:` | A parcel carries no choice of desk; another town's desk would surprise the buyer. User to confirm. | A buyer collects at another desk of the same commune. |
+| D5408 | The opening line and the buyer's note go at the end of `product_list`. | No source knows a remark field. User to confirm. | The driver may not see the note. |
+| D5409 | `freeshipping: true` always, so the buyer pays exactly `collect`. | Two sources say the sender then pays the delivery. | Buyers would be charged the delivery twice. |
+| D5410 | A wilaya's price is the highest of its communes'; each matched commune also gets its own row. | Never undercharges where a commune has no row. | A few communes are quoted too high until matched. |
+| D5411 | **A request that was never sent uses no try.** `CarrierRateLimitedError.notSent` (our pace, or a hold after an earlier 429) is answered as `bucket_empty`: the parcel waits at most 300 s and its counted call is given back. A real 429 still counts, five at most. | Five put-offs ended a parcel as `carrierRateLimited` although the carrier refused nothing. | A parcel held for long is put off again and again, without a request, until the hold ends. |
 
 ## P5 monitoring
 
