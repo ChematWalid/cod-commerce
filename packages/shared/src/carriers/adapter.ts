@@ -152,10 +152,11 @@ export interface CarrierAdapter {
    * Creates parcels and answers one outcome per parcel, matched by `reference`.
    *
    * A second real parcel costs the merchant money, so: answer `rejected`, or throw `CarrierAuthError` or
-   * `CarrierRateLimitedError`, only when the carrier's answer proves nothing was created. Everything else (timeout,
-   * abort, server error, unreadable body) throws `CarrierUnavailableError` or `CarrierNoAnswerError`, and the parcel
-   * counts as possibly created; so does a reference missing from the answer. Send `reference` to the carrier, never
-   * retry a create inside the adapter, and set `idempotentReference` only when the carrier itself dedupes on it.
+   * `CarrierRateLimitedError`, only when the carrier's answer proves nothing was created, or no create was sent
+   * (`notSent`). Everything else (timeout, abort, server error, unreadable body) throws `CarrierUnavailableError` or
+   * `CarrierNoAnswerError`, and the parcel counts as possibly created; so does a reference missing from the answer.
+   * Send `reference` to the carrier, never retry a create inside the adapter, and set `idempotentReference` only when
+   * the carrier itself dedupes on it.
    */
   createParcels(
     account: CarrierAccountView,

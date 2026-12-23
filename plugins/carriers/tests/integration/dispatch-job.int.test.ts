@@ -152,6 +152,22 @@ describe('the dispatch job (P5.S1)', { timeout: TEST_TIMEOUT_MS }, () => {
     await expectReleased(order);
   });
 
+  it('counts no call that was put off before anything was sent, and dispatches once its turn comes', async () => {
+    // Arrange
+    const putOff = failing(new CarrierRateLimitedError(12, { notSent: true }));
+    const { parcelId, atCarrier } = await aParcel('neither', putOff, putOff, putOff, putOff, putOff);
+
+    // Act
+    for (let call = 0; call < 5; call += 1) await kit.run(parcelId);
+    const waiting = await kit.rowOf(parcelId);
+    await kit.run(parcelId);
+
+    // Assert
+    expect(waiting).toMatchObject({ state: 'dispatching', attempts: 0, callStartedAt: null, claimedUntil: null });
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', attempts: 1 });
+    expect(atCarrier().parcels).toBe(1);
+  });
+
   it('calls nobody for an order cancelled since, and sends an edited one as it is now', async () => {
     // Arrange
     const cancelled = await aParcel('finds');
