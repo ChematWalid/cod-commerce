@@ -10,7 +10,13 @@ import {
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { durationOf, isTakenBack, mergeResults, stepOf, STEPS } from '../../dashboard/model/parcel-view';
-import { codeMessageIdOf, GENERIC_ERROR_ID, SHOWN_CODES } from '../../dashboard/model/errors';
+import {
+  codeMessageIdOf,
+  errorMessageIdOf,
+  GENERIC_ERROR_ID,
+  SHOWN_CODES,
+  TrackingApiError,
+} from '../../dashboard/model/errors';
 import { STATUS_STYLES, VIEW_LABEL_IDS } from '../../dashboard/model/statuses';
 
 const catalogue = (plugin: string, language: string): Map<string, string> => {
@@ -73,19 +79,21 @@ describe('the words of the tracking page', () => {
     expect(codeMessageIdOf('something.else')).toBe(GENERIC_ERROR_ID);
   });
 
+  it('says that the hourly label budget is spent, in both languages, unlike too many files in the making', () => {
+    const spent = errorMessageIdOf(new TrackingApiError(429, undefined));
+
+    expect(spent).toBe('tracking.error-label-budget');
+    for (const language of ['ar', 'en']) expect(catalogue('tracking', language).get(spent), language).toBeTruthy();
+    expect(errorMessageIdOf(new TrackingApiError(429, TRACKING_ERROR_CODES.LABELS_BUSY))).toBe(
+      'tracking.code-labels-busy',
+    );
+    expect(errorMessageIdOf(new TrackingApiError(500, undefined))).toBe(GENERIC_ERROR_ID);
+  });
+
   it('names every view', () => {
     expect(Object.keys(VIEW_LABEL_IDS)).toEqual(Object.keys(TRACKING_VIEW_STATUSES));
   });
 
-  it.each(['ar', 'en'])('words every status in %s as the shipment card does (issue 625)', (language) => {
-    const ours = catalogue('tracking', language);
-    const card = catalogue('carriers', language);
-
-    for (const status of TRACKING_STATUSES) {
-      expect(ours.get(STATUS_STYLES[status].labelId), status).toBe(card.get(`carriers.tracking-${status}`));
-    }
-  });
-});
   it.each(['ar', 'en'])(
     'gives the undispatch dialog two buttons that cannot be taken for each other (%s)',
     (language) => {
@@ -97,3 +105,12 @@ describe('the words of the tracking page', () => {
     },
   );
 
+  it.each(['ar', 'en'])('words every status in %s as the shipment card does (issue 625)', (language) => {
+    const ours = catalogue('tracking', language);
+    const card = catalogue('carriers', language);
+
+    for (const status of TRACKING_STATUSES) {
+      expect(ours.get(STATUS_STYLES[status].labelId), status).toBe(card.get(`carriers.tracking-${status}`));
+    }
+  });
+});

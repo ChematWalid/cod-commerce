@@ -504,6 +504,10 @@ msgid "tracking.deliver-body"
 msgstr "الطلب {number}: يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
 
 #. js-lingui-explicit-id
+msgid "tracking.deliver-confirm"
+msgstr "تم التوصيل"
+
+#. js-lingui-explicit-id
 msgid "tracking.close-order"
 msgstr "تسجيل الطلب كموصّل"
 
@@ -518,10 +522,6 @@ msgstr "ما زال الطلب {number} «مؤكد» رغم توصيل طرده.
 #. js-lingui-explicit-id
 msgid "tracking.code-not-closable"
 msgstr "لم تُسجَّل كل منتجات هذا الطلب كموصّلة. صحّح تجهيز الطلب ثم حاول مجددًا."
-
-#. js-lingui-explicit-id
-msgid "tracking.deliver-confirm"
-msgstr "تم التوصيل"
 
 #. js-lingui-explicit-id
 msgid "tracking.return-title"
@@ -578,6 +578,10 @@ msgstr "لا يمكن استعمال هذا الوسم للطرود."
 #. js-lingui-explicit-id
 msgid "tracking.code-carrier-label"
 msgstr "هذه الشركة تطبع ملصقها الخاص، ولا يمكن جلبه من هنا بعد."
+
+#. js-lingui-explicit-id
+msgid "tracking.error-label-budget"
+msgstr "طُبعت ملصقات كثيرة خلال الساعة الأخيرة. حاول لاحقًا."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-labels-busy"

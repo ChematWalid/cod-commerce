@@ -53,6 +53,7 @@ export const codeMessageIdOf = (code: string | undefined): string =>
 
 const FORBIDDEN_STATUS = 403;
 const NOT_FOUND_STATUS = 404;
+const TOO_MANY_STATUS = 429;
 
 export const isForbidden = (error: unknown): boolean =>
   error instanceof TrackingApiError && error.status === FORBIDDEN_STATUS;
@@ -61,8 +62,13 @@ export const isForbidden = (error: unknown): boolean =>
 export const isNotFound = (error: unknown): boolean =>
   error instanceof TrackingApiError && error.status === NOT_FOUND_STATUS;
 
-/** The sentence for a failed request: its code's own, forbidden, or a generic one. */
+/** Past the hourly budget of label files, the one budget of these routes; its answer names no code. */
+const isOverBudget = (error: unknown): boolean =>
+  error instanceof TrackingApiError && error.status === TOO_MANY_STATUS && error.code === undefined;
+
+/** The sentence for a failed request: forbidden, over the hourly budget, its code's own, or a generic one. */
 export function errorMessageIdOf(error: unknown): string {
   if (isForbidden(error)) return 'tracking.error-forbidden';
+  if (isOverBudget(error)) return 'tracking.error-label-budget';
   return codeMessageIdOf(error instanceof TrackingApiError ? error.code : undefined);
 }
