@@ -39,7 +39,11 @@ Status strings (36, list M; S lists 30; D adds Vers Station, En station, Dispatc
 - No source says which time zone `occurred_at` is in when it names none: it is read as Algerian time (`utcOffset` in `data/systems.json`).
 - The carrier retries 7 times. Before it sends anything it calls `GET ?subscribe=1&crc_token=…` and wants the token back. **The platform's webhook gateway answers POST only, so this check fails and a subscription cannot be completed yet.**
 
+## Labels (unconfirmed)
+
+- The sources name `label` / `labels` URLs on `yalidine.app` or `guepex.app` and state no format. The adapter reads `label` from the row of `GET /parcels/{tracking}`, which no source states, and takes it only when it is a PDF.
+- The URL is used only when its host is one of `labelHosts` (`data/systems.json`), over https, and it gets **no** credential. A redirect is not followed. If the site wants a login, there is no label: the merchant is told to print it at the carrier.
+
 ## Not used
 
 - Other companies of the platform: `api.guepex.app/v1/` is the only other host found (one source), and one SDK uses `goupex` as its id for the Guepex API. No host found for Economiqua or WeCan. A wrong host would send a merchant's token to another company, so only `yalidine` is registered (D5406).
-- Labels: `label` / `labels` URLs on `yalidine.app` or `guepex.app`; format not stated.

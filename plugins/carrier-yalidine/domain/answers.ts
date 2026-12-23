@@ -41,6 +41,9 @@ export const parcelList = listOf(
 /** One parcel as the carrier lists it. */
 export type CarrierParcelRow = z.output<typeof parcelList>['data'][number];
 
+/** The same rows, read for their label; its address is checked before use. */
+export const labelList = listOf(z.object({ tracking: carrierIdSchema, label: z.unknown().optional() }));
+
 /** `DELETE /parcels/{tracking}`. */
 export const deleteAnswer = z.array(z.object({ tracking: z.string(), deleted: z.boolean() }));
 

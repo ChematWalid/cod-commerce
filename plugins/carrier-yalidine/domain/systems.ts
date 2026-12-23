@@ -18,6 +18,8 @@ const systemsSchema = z.record(
     maxCollect: positive,
     /** The offset of a time the carrier writes without one. */
     utcOffset: z.string().regex(/^[+-]\d{2}:\d{2}$/),
+    /** The sites a label may be fetched from, without any credential. */
+    labelHosts: z.array(z.string().refine((host) => isPublicHttpsUrl(`https://${host}`))).min(1),
   }),
 );
 

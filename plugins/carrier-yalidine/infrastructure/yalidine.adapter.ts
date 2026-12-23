@@ -15,10 +15,11 @@ import {
   type ParcelStatusEvent,
 } from '@cod/shared';
 import { z } from 'zod';
-import { type CarrierParcelRow, deleteAnswer, parcelList } from '../domain/answers';
+import { type CarrierParcelRow, deleteAnswer, labelList, parcelList } from '../domain/answers';
 import { LATE_CREATE_SECONDS, REJECTION_DETAILS as D } from '../domain/constants';
 import { createAnswer, verdictOf } from '../domain/create-answer';
 import { YALIDINE_FORM } from '../domain/form';
+import { labelUrlOf } from '../domain/label-url';
 import { payloadOf, type YalidineParcel } from '../domain/parcel-payload';
 import type { CreateGate } from '../domain/ports/create-gate.port';
 import type { Operation } from '../domain/ports/signals.port';
@@ -39,6 +40,8 @@ export interface YalidineAdapterOptions {
   readonly maxCollect: number;
   /** The offset of a time the carrier writes without one. */
   readonly utcOffset: string;
+  /** The sites a label may be fetched from. */
+  readonly labelHosts: readonly string[];
 }
 
 type Rejected = Extract<ParcelOutcome, { kind: 'rejected' }>;
@@ -74,7 +77,7 @@ export class YalidineAdapter implements CarrierAdapter {
     usesNetwork: true,
     idempotentReference: false,
     validation: false,
-    ownLabel: false,
+    ownLabel: true,
     manualStatus: false,
     undispatch: true,
     webhook: true,
@@ -153,6 +156,23 @@ export class YalidineAdapter implements CarrierAdapter {
 
   syncPrices(account: CarrierAccountView, call: CarrierCall): Promise<readonly CarrierRate[] | null> {
     return this.options.prices.read(account, call);
+  }
+
+  /** One parcel a call: we cannot join two PDFs. Null, reported, for a label that is not a PDF on a known site. */
+  async getLabels(
+    account: CarrierAccountView,
+    [parcel, ...others]: readonly ParcelRef[],
+    call: CarrierCall,
+  ): Promise<Uint8Array | null> {
+    if (parcel === undefined || others.length > 0) return null;
+    const { api, labelHosts } = this.options;
+    const path = `parcels/${encodeURIComponent(parcel.trackingNumber)}`;
+    const asked = { method: 'GET', path, schema: labelList, operation: 'labels' } as const;
+    const { data } = await api.ask(account, asked, call);
+    const url = labelUrlOf(data.find(({ tracking }) => tracking === parcel.trackingNumber)?.label, labelHosts);
+    if (url !== null) return api.fetchPdf(url, call);
+    api.unreadable('labels');
+    return null;
   }
 
   /** The body says it all, so the account is not read. */

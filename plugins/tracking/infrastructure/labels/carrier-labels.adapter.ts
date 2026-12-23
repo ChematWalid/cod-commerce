@@ -1,0 +1,71 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import { type CarrierCallFailure, CarrierCalls, CarrierWorkerScopes } from '@cod/plugin-carriers';
+import { type TenantScope, TRACKING_ERROR_CODES } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import { CARRIER_LABELS_WAIT_MS } from '../../domain/constants';
+import { TrackingRefusalError } from '../../domain/errors';
+import type { CarrierLabelRef, CarrierLabels } from '../../domain/ports/labels.port';
+
+const MS_PER_SECOND = 1000;
+/** The failures only a person can end; after any other the queue's next run may succeed. */
+const HOPELESS: ReadonlySet<CarrierCallFailure['kind']> = new Set([
+  'auth',
+  'account_missing',
+  'credentials_unreadable',
+  'business_suspended',
+]);
+
+/** A carrier did not give a label this time. */
+export class CarrierLabelFault extends Error {
+  override readonly name = 'CarrierLabelFault';
+
+  constructor(kind: CarrierCallFailure['kind']) {
+    super(`A carrier label was not fetched: ${kind}`);
+  }
+}
+
+/** {@link CarrierLabels} through `CarrierCalls`, a parcel a call so that each PDF is known to be that parcel's. */
+@Injectable()
+export class CarrierLabelsAdapter implements CarrierLabels {
+  constructor(
+    private readonly calls: CarrierCalls,
+    private readonly scopes: CarrierWorkerScopes,
+  ) {}
+
+  async fetch({ businessId }: TenantScope, refs: readonly CarrierLabelRef[]): Promise<ReadonlyMap<string, Uint8Array>> {
+    const scope = await this.scopes.of(businessId);
+    const files = new Map<string, Uint8Array>();
+    // shortcut: waits for the account's rate inside the one `documents` slot, a job per account if labels queue up
+    let mayWaitMs = CARRIER_LABELS_WAIT_MS;
+    for (const ref of refs) {
+      while (!files.has(ref.parcel.reference)) {
+        const answer = await this.ask(scope, ref);
+        if (typeof answer !== 'number') {
+          files.set(ref.parcel.reference, answer);
+          continue;
+        }
+        mayWaitMs -= answer;
+        if (mayWaitMs < 0) throw new CarrierLabelFault('bucket_empty');
+        await sleep(answer);
+      }
+    }
+    return files;
+  }
+
+  /** The label, or how many ms to wait when it is not the account's turn. */
+  private async ask(scope: TenantScope, { accountId, parcel }: CarrierLabelRef): Promise<Uint8Array | number> {
+    const result = await this.calls.call(
+      scope,
+      accountId,
+      async (adapter, account, call) => (await adapter.getLabels?.(account, [parcel], call)) ?? null,
+    );
+    if (result.ok) {
+      if (result.value === null) throw new TrackingRefusalError(TRACKING_ERROR_CODES.CARRIER_LABEL_UNAVAILABLE);
+      return result.value;
+    }
+    const { failure } = result;
+    if (failure.kind === 'bucket_empty') return failure.retryAfterSeconds * MS_PER_SECOND;
+    if (HOPELESS.has(failure.kind)) throw new TrackingRefusalError(TRACKING_ERROR_CODES.CARRIER_LABEL_UNAVAILABLE);
+    throw new CarrierLabelFault(failure.kind);
+  }
+}

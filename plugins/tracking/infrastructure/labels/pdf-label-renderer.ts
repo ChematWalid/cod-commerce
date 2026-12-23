@@ -86,14 +86,19 @@ function drawBarcode(page: PDFPage, value: string): void {
   });
 }
 
-/** {@link LabelRenderer} with pdf-lib (D5210), one page a label; where everything goes is `label-layout.json` (D5211). */
+/** {@link LabelRenderer} with pdf-lib (D5210), one page a label of ours, a carrier's as they are; where everything goes is `label-layout.json` (D5211). */
 @Injectable()
 export class PdfLabelRenderer implements LabelRenderer {
-  async render(labels: readonly ParcelLabel[]): Promise<Uint8Array> {
+  async render(labels: readonly (ParcelLabel | Uint8Array)[]): Promise<Uint8Array> {
     const pdf = await PDFDocument.create();
     const fonts = await labelFontsOf(pdf);
     const { width, height } = layout.pageMm;
     for (const label of labels) {
+      if (label instanceof Uint8Array) {
+        const source = await PDFDocument.load(label);
+        for (const page of await pdf.copyPages(source, source.getPageIndices())) pdf.addPage(page);
+        continue;
+      }
       const page = pdf.addPage([points(width), points(height)]);
       drawBarcode(page, label.trackingNumber);
       write(page, fonts.bold, label.trackingNumber, { box: placed(layout.trackingNumber), align: 'center' });

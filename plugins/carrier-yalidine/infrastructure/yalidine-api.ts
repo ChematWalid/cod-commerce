@@ -17,6 +17,7 @@ import type { Operation, YalidineSignals } from '../domain/ports/signals.port';
 import type { YalidineSystem } from '../domain/systems';
 
 const SECOND_MS = 1_000;
+const PDF_MARK = '%PDF-';
 const HTTP_OK = 200;
 const HTTP_CREATED = 201;
 const HTTP_UNAUTHORIZED = 401;
@@ -122,6 +123,21 @@ export class YalidineApi {
     const [oldest] = this.kept.keys();
     if (this.kept.size > CACHE_MAX_ENTRIES && oldest !== undefined) this.kept.delete(oldest);
     return value;
+  }
+
+  /** A PDF on one of the carrier's sites, asked for without any credential; null, reported, when it is something else. */
+  async fetchPdf(url: string, call: CarrierCall): Promise<Uint8Array | null> {
+    const { status, headers, body } = await call.http.request(url, {
+      method: 'GET',
+      headers: { accept: 'application/pdf' },
+    });
+    if (status === HTTP_TOO_MANY) {
+      throw new CarrierRateLimitedError(retryAfterOf(headers['retry-after'] ?? '', this.options.now()));
+    }
+    if (status >= HTTP_SERVER_ERROR) throw new CarrierUnavailableError();
+    if (status === HTTP_OK && new TextDecoder().decode(body.subarray(0, PDF_MARK.length)) === PDF_MARK) return body;
+    this.unreadable('labels', status);
+    return null;
   }
 
   /** Reports an answer that cannot be used and gives the error to throw for it. */

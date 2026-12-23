@@ -35,6 +35,20 @@ describe('PdfLabelRenderer', () => {
     expect([Math.round(width), Math.round(height)]).toEqual([298, 420]);
   });
 
+  it("puts a carrier's pages between ours, as they are", async () => {
+    // Arrange
+    const theirs = await PDFDocument.create();
+    theirs.addPage([200, 100]);
+    theirs.addPage([200, 100]);
+
+    // Act
+    const joined = await new PdfLabelRenderer().render([label, await theirs.save(), label]);
+
+    // Assert
+    const widths = (await PDFDocument.load(joined)).getPages().map((page) => Math.round(page.getWidth()));
+    expect(widths).toEqual([298, 200, 200, 298]);
+  });
+
   it('has a glyph for every text of ours', async () => {
     // Arrange
     const { regular, bold } = await labelFontsOf(await PDFDocument.create());
