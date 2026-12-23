@@ -11,43 +11,12 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"64f-gm5RL35NwrMKeoeYjhd5jUVhZpc"
+etag: W/"64f-pGM98sTfS8Q9PFLdLJ+LK+aI/fQ"
 
 {
   "items": [
     {
-      "id": "261366993234432000",
-      "storeId": "<STORE_DEMO>",
-      "orderNumber": "#00000009",
-      "status": "Shipped",
-      "customerName": "Rachid Ouali",
-      "phoneE164": "+213555010008",
-      "wilayaCode": "16",
-      "communeOns": 1601,
-      "deliveryType": "home",
-      "total": 3700,
-      "products": [
-        {
-          "label": "قميص كتان للدفع عند الاستلام - صغير",
-          "quantity": 1
-        }
-      ],
-      "carrier": {
-        "name": "Centre courier",
-        "system": "private-courier"
-      },
-      "trackingNumber": "#00000009",
-      "trackingStatus": "suspended",
-      "rawTrackingStatus": "Client injoignable",
-      "trackingStatusSince": "2026-12-19T05:39:33.368Z",
-      "dispatchedAt": "2026-12-23T05:39:21.853Z",
-      "late": true,
-      "payoutState": null,
-      "hasCourierNotes": false,
-      "labelStatus": null
-    },
-    {
-      "id": "261366982127915008",
+      "id": "261385610390933504",
       "storeId": "<STORE_DEMO>",
       "orderNumber": "#00000006",
       "status": "Shipped",
@@ -70,8 +39,8 @@ etag: W/"64f-gm5RL35NwrMKeoeYjhd5jUVhZpc"
       "trackingNumber": "#00000006",
       "trackingStatus": "in-transit",
       "rawTrackingStatus": null,
-      "trackingStatusSince": "2026-12-19T05:39:32.522Z",
-      "dispatchedAt": "2026-12-23T05:39:21.725Z",
+      "trackingStatusSince": "2026-12-19T06:53:33.061Z",
+      "dispatchedAt": "2026-12-23T06:53:16.556Z",
       "late": true,
       "payoutState": null,
       "hasCourierNotes": false,
@@ -80,11 +49,42 @@ etag: W/"64f-gm5RL35NwrMKeoeYjhd5jUVhZpc"
         "name": "زبون مهم",
         "color": "purple"
       }
+    },
+    {
+      "id": "261385623829483520",
+      "storeId": "<STORE_DEMO>",
+      "orderNumber": "#00000009",
+      "status": "Shipped",
+      "customerName": "Rachid Ouali",
+      "phoneE164": "+213555010008",
+      "wilayaCode": "16",
+      "communeOns": 1601,
+      "deliveryType": "home",
+      "total": 3700,
+      "products": [
+        {
+          "label": "قميص كتان للدفع عند الاستلام - صغير",
+          "quantity": 1
+        }
+      ],
+      "carrier": {
+        "name": "Centre courier",
+        "system": "private-courier"
+      },
+      "trackingNumber": "#00000009",
+      "trackingStatus": "suspended",
+      "rawTrackingStatus": "Client injoignable",
+      "trackingStatusSince": "2026-12-19T06:53:33.737Z",
+      "dispatchedAt": "2026-12-23T06:53:16.550Z",
+      "late": true,
+      "payoutState": null,
+      "hasCourierNotes": false,
+      "labelStatus": null
     }
   ],
   "pageInfo": {
-    "startCursor": "WyIyMDI2LTEyLTIzVDA1OjM5OjIxLjg1MzAwMFoiLCIyNjEzNjY5OTMyMzQ0MzIwMDAiXQ",
-    "endCursor": "WyIyMDI2LTEyLTIzVDA1OjM5OjIxLjcyNTAwMFoiLCIyNjEzNjY5ODIxMjc5MTUwMDgiXQ",
+    "startCursor": "WyIyMDI2LTEyLTIzVDA2OjUzOjE2LjU1NjAwMFoiLCIyNjEzODU2MTAzOTA5MzM1MDQiXQ",
+    "endCursor": "WyIyMDI2LTEyLTIzVDA2OjUzOjE2LjU1MDAwMFoiLCIyNjEzODU2MjM4Mjk0ODM1MjAiXQ",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -100,43 +100,12 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"5ff-BaOxQcG5ETMQ6SZfo49eklAeWt8"
+etag: W/"5ff-LB/TY07S6GHDDVkl7d/cJyaQQxQ"
 
 {
   "items": [
     {
-      "id": "261366966789345280",
-      "storeId": "<STORE_DEMO>",
-      "orderNumber": "#00000003",
-      "status": "Delivered",
-      "customerName": "Samia Kaci",
-      "phoneE164": "+213555010002",
-      "wilayaCode": "16",
-      "communeOns": 1601,
-      "deliveryType": "home",
-      "total": 3700,
-      "products": [
-        {
-          "label": "قميص كتان للدفع عند الاستلام - صغير",
-          "quantity": 1
-        }
-      ],
-      "carrier": {
-        "name": "Centre courier",
-        "system": "private-courier"
-      },
-      "trackingNumber": "#00000003",
-      "trackingStatus": "delivered",
-      "rawTrackingStatus": null,
-      "trackingStatusSince": "2026-12-23T05:39:30.515Z",
-      "dispatchedAt": "2026-12-23T05:39:22.031Z",
-      "late": false,
-      "payoutState": null,
-      "hasCourierNotes": false,
-      "labelStatus": null
-    },
-    {
-      "id": "261366957842894848",
+      "id": "261385586424680448",
       "storeId": "<STORE_DEMO>",
       "orderNumber": "#00000001",
       "status": "Delivered",
@@ -159,8 +128,39 @@ etag: W/"5ff-BaOxQcG5ETMQ6SZfo49eklAeWt8"
       "trackingNumber": "#00000001",
       "trackingStatus": "delivered",
       "rawTrackingStatus": null,
-      "trackingStatusSince": "2026-12-23T05:39:29.212Z",
-      "dispatchedAt": "2026-12-23T05:39:21.880Z",
+      "trackingStatusSince": "2026-12-23T06:53:22.391Z",
+      "dispatchedAt": "2026-12-23T06:53:16.761Z",
+      "late": false,
+      "payoutState": null,
+      "hasCourierNotes": false,
+      "labelStatus": null
+    },
+    {
+      "id": "261385596943994880",
+      "storeId": "<STORE_DEMO>",
+      "orderNumber": "#00000003",
+      "status": "Delivered",
+      "customerName": "Samia Kaci",
+      "phoneE164": "+213555010002",
+      "wilayaCode": "16",
+      "communeOns": 1601,
+      "deliveryType": "home",
+      "total": 3700,
+      "products": [
+        {
+          "label": "قميص كتان للدفع عند الاستلام - صغير",
+          "quantity": 1
+        }
+      ],
+      "carrier": {
+        "name": "Centre courier",
+        "system": "private-courier"
+      },
+      "trackingNumber": "#00000003",
+      "trackingStatus": "delivered",
+      "rawTrackingStatus": null,
+      "trackingStatusSince": "2026-12-23T06:53:24.205Z",
+      "dispatchedAt": "2026-12-23T06:53:16.759Z",
       "late": false,
       "payoutState": null,
       "hasCourierNotes": false,
@@ -168,8 +168,8 @@ etag: W/"5ff-BaOxQcG5ETMQ6SZfo49eklAeWt8"
     }
   ],
   "pageInfo": {
-    "startCursor": "WyIyMDI2LTEyLTIzVDA1OjM5OjIyLjAzMTAwMFoiLCIyNjEzNjY5NjY3ODkzNDUyODAiXQ",
-    "endCursor": "WyIyMDI2LTEyLTIzVDA1OjM5OjIxLjg4MDAwMFoiLCIyNjEzNjY5NTc4NDI4OTQ4NDgiXQ",
+    "startCursor": "WyIyMDI2LTEyLTIzVDA2OjUzOjE2Ljc2MTAwMFoiLCIyNjEzODU1ODY0MjQ2ODA0NDgiXQ",
+    "endCursor": "WyIyMDI2LTEyLTIzVDA2OjUzOjE2Ljc1OTAwMFoiLCIyNjEzODU1OTY5NDM5OTQ4ODAiXQ",
     "hasNextPage": false,
     "hasPreviousPage": false
   }

@@ -7,7 +7,7 @@ validate and refresh answer `tracking.action-not-supported`. Facts no endpoint c
 marks, older dispatch and stage times, one carrier word, one courier note, one order set back to Confirmed (the order
 page notice) and one finished refresh batch (the batch poll).
 
-- Image tagged `cod-platform:evidence-71ed7723`, last image-relevant commit `71ed772314a68114d770949b0ec704e43a3c0426`.
+- Image tagged `cod-platform:evidence-78555da1`, last image-relevant commit `78555da1c15ac22f75c3e2fd0be260b339524131`.
 - Page check of `/tracking` (`dashboard-rtl.browser.test.ts -t tracking`): passed
 
 ## API transcripts

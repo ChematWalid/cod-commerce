@@ -5,17 +5,17 @@ The parcel came back: the order is Returned and restocked.
 ### Return
 
 ```http
-POST http://127.0.0.1:23100/orders/return/261366962976722944
+POST http://127.0.0.1:23100/orders/return/261385590925168640
 Content-Type: application/json
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"3be-cnDQUCZ/h/yZyIiWopd1EIDRugg"
+etag: W/"3be-tSFdDTLLoHoYT3MnH8/3hJSzDRA"
 
 {
-  "id": "261366962976722944",
+  "id": "261385590925168640",
   "storeId": "<STORE_DEMO>",
   "orderNumber": "#00000002",
   "status": "Returned",
@@ -38,8 +38,8 @@ etag: W/"3be-cnDQUCZ/h/yZyIiWopd1EIDRugg"
   "trackingNumber": "#00000002",
   "trackingStatus": "returned",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-23T05:39:30.037Z",
-  "dispatchedAt": "2026-12-23T05:39:21.865Z",
+  "trackingStatusSince": "2026-12-23T06:53:23.903Z",
+  "dispatchedAt": "2026-12-23T06:53:16.548Z",
   "late": false,
   "payoutState": null,
   "hasCourierNotes": false,
@@ -50,7 +50,7 @@ etag: W/"3be-cnDQUCZ/h/yZyIiWopd1EIDRugg"
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2026-12-23T05:39:30.037Z",
+      "occurredAt": "2026-12-23T06:53:23.903Z",
       "source": "staff",
       "seconds": null
     }
@@ -68,7 +68,7 @@ etag: W/"3be-cnDQUCZ/h/yZyIiWopd1EIDRugg"
 ### Another business's parcel: 404
 
 ```http
-POST http://127.0.0.1:23100/orders/return/261366982127915008
+POST http://127.0.0.1:23100/orders/return/261385610390933504
 Content-Type: application/json
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]

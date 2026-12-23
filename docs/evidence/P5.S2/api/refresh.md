@@ -12,25 +12,25 @@ vendure-token: [REDACTED]
 
 {
   "ids": [
-    "261366982127915008",
-    "261366957842894848"
+    "261385610390933504",
+    "261385586424680448"
   ]
 }
 
 HTTP/1.1 202 Accepted
 content-type: application/json; charset=utf-8
-etag: W/"c1-GStq2y+b82A1cDSml4lOUJSX/ho"
+etag: W/"c1-wMJU/O9b0k8Gn6JzcPbeQhaUEQk"
 
 {
   "batchId": null,
   "results": [
     {
-      "id": "261366982127915008",
+      "id": "261385610390933504",
       "status": "failed",
       "code": "tracking.action-not-supported"
     },
     {
-      "id": "261366957842894848",
+      "id": "261385586424680448",
       "status": "failed",
       "code": "tracking.parcel-finished"
     }
