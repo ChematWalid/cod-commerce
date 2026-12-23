@@ -44,7 +44,6 @@ function poCatalogue(lang) {
   return (id) => entries.get(id) ?? fail(`no ${lang} message ${id}`);
 }
 /** The literal text before the first placeholder of a message, trimmed. */
-const stemOf = (text) => text.split('{')[0].trim();
 
 const byTestId = (page, id) => page.locator(`[data-testid="${id}"]`);
 const visible = (locator) => locator.filter({ visible: true }).first();
