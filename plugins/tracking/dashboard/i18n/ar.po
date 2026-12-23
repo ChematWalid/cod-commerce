@@ -508,6 +508,22 @@ msgid "tracking.deliver-body"
 msgstr "الطلب {number}: يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
 
 #. js-lingui-explicit-id
+msgid "tracking.close-order"
+msgstr "تسجيل الطلب كموصّل"
+
+#. js-lingui-explicit-id
+msgid "tracking.close-title"
+msgstr "تسجيل الطلب كموصّل؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.close-body"
+msgstr "ما زال الطلب {number} «مؤكد» رغم توصيل طرده. تصبح حالته «تم التوصيل» ويُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-not-closable"
+msgstr "لم تُسجَّل كل منتجات هذا الطلب كموصّلة. صحّح تجهيز الطلب ثم حاول مجددًا."
+
+#. js-lingui-explicit-id
 msgid "tracking.deliver-confirm"
 msgstr "تم التوصيل"
 

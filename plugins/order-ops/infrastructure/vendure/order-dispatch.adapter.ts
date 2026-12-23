@@ -25,7 +25,7 @@ import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
 import { withOrderOpsAction } from './order-ops-action.context';
 import { OrderStockHold } from './order-stock-hold';
-import { lockOrderRow, setTrackingCode } from './vendure-order-rows';
+import { lockOrderRow, reopenAsShipped, setTrackingCode } from './vendure-order-rows';
 
 /** The method Vendure records on a fulfilment; the carrier itself is on the parcel. */
 const FULFILMENT_METHOD = 'carrier';
@@ -115,9 +115,22 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     const held = await this.orderOf(target);
     // Marked delivered by hand already: the cash is still to settle, whoever moved the order.
     if (held.state === 'Delivered') await this.closePaymentsAs(target, move, 'settle');
-    // A Confirmed order (fulfilment delivered by hand before the dispatch committed) has no way to Delivered: left.
+    // A Confirmed order (fulfilment delivered by hand before the dispatch committed) waits for `closeDelivered`: left.
     if (held.state !== 'Shipped') return 'left';
     return withOrderOpsAction({ orderId: target.orderId, ...move.actor }, () => this.deliverHeld(target, held));
+  }
+
+  async closeDelivered(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
+    const target = await this.targetOf(scope, move);
+    await this.lockOrder(target);
+    const held = await this.orderOf(target);
+    const live = held.state === 'Confirmed' ? await this.wholeLiveOf(target, held) : null;
+    if (live === null) return 'left';
+    return withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
+      for (const { id } of live) await reopenAsShipped(this.connection, target.onStore, id);
+      await this.moveOrder(target, 'Shipped');
+      return this.deliverHeld(target, held);
+    });
   }
 
   async takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
@@ -160,9 +173,8 @@ export class VendureOrderDispatch implements OrderDispatchPort {
    * `left` when the live fulfilments do not hold every unit: an event must commit even when the order cannot follow.
    */
   private async deliverHeld(target: DispatchTarget, held: Order): Promise<ParcelMoveResult> {
-    const live = (await this.fulfilmentsOf(target)).filter((fulfilment) => fulfilment.state !== 'Cancelled');
-    const all = live.every(({ state }) => state === 'Shipped' || state === 'Delivered');
-    if (!all || !(await this.covers(target, held, live))) return 'left';
+    const live = await this.wholeLiveOf(target, held);
+    if (live === null) return 'left';
     for (const fulfilment of live.filter(({ state }) => state === 'Shipped')) {
       await this.moveFulfilment(target, String(fulfilment.id), 'Delivered');
     }
@@ -170,6 +182,13 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     if ((await this.orderOf(target)).state !== 'Delivered') await this.moveOrder(target, 'Delivered');
     await this.closePayments(target, 'settle');
     return 'moved';
+  }
+
+  /** The live fulfilments when all left and hold, together, every unit of the order; else null. */
+  private async wholeLiveOf(target: DispatchTarget, held: Order): Promise<readonly Fulfillment[] | null> {
+    const live = (await this.fulfilmentsOf(target)).filter((fulfilment) => fulfilment.state !== 'Cancelled');
+    const all = live.every(({ state }) => state === 'Shipped' || state === 'Delivered');
+    return all && (await this.covers(target, held, live)) ? live : null;
   }
 
   /** True when `live` holds, together, every unit of the order. */
@@ -199,7 +218,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
 
   private async moveOrder(
     { onStore, orderId }: DispatchTarget,
-    to: 'Delivered' | 'Returned' | 'Confirmed',
+    to: 'Shipped' | 'Delivered' | 'Returned' | 'Confirmed',
   ): Promise<void> {
     const result = await this.orders.transitionToState(onStore, orderId, to);
     if (isGraphQlErrorResult(result)) throw new Error(`Vendure refused to move order ${orderId} to ${to}`);

@@ -3,7 +3,7 @@
 //   node P5.S2-screens.mjs <dashboard-url> <out-dir> <facts.json> <language-viewport>
 //
 // The demo owner on the tracking page: the list, filters, bulk actions and their dialogs, the export, the label PDF while
-// the worker is paused (busy) and after, the parcel drawer's tabs, a final move's confirmation and the order page
+// the worker is paused (busy) and after, the parcel drawer's tabs, two final moves' confirmations and the order page
 // whose status disagrees with its parcel. Each PNG goes to stdout as `shot <name>`.
 // shortcut: the shot helpers repeat P5.S1-screens.mjs, which runs when imported; move them to lib/ on the next copy.
 /* global process, console, document, window, NodeFilter, requestAnimationFrame, localStorage */
@@ -247,6 +247,17 @@ async function drawerShots(page) {
   await escape(page, confirm);
 }
 
+/** The drawer of a delivered parcel whose order stayed Confirmed: asked, never confirmed, so each run finds it so. */
+async function closeShot(page) {
+  await open(page, `/tracking?view=all&orderId=${order('disagree').id}`);
+  const drawer = byTestId(page, 'tracking-drawer');
+  await button(drawer, 'tracking.close-order').click();
+  const confirm = dialogOf(page, 'tracking.close-title');
+  await confirm.waitFor();
+  await snap(page, 'tracking-confirm-close', { whole: false });
+  await escape(page, confirm);
+}
+
 async function noticeShot(page) {
   await open(page, `/cod-orders/${order('disagree').id}`);
   const notice = page.getByText(T('carriers.shipment-order-disagrees'), { exact: true });
@@ -259,7 +270,7 @@ const browser = await chromium.launch();
 try {
   const { page } = await signedIn(browser, OWNER, lang, vp);
   // Every step runs, so one run tells all that is broken; the driver's screenshot count then fails it.
-  for (const step of [listShots, bulkShots, fileShots, drawerShots, noticeShot]) {
+  for (const step of [listShots, bulkShots, fileShots, drawerShots, closeShot, noticeShot]) {
     await step(page).catch((error) => {
       finding(`${tag} ${step.name}: ${error.message.split('\n').slice(0, 3).join(' ')}`);
       process.exitCode = 1;

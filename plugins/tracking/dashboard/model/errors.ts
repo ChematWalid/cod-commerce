@@ -23,6 +23,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [E.NOT_FOUND]: 'tracking.code-not-found',
   [E.NOT_MANUAL_CARRIER]: 'tracking.code-not-manual',
   [E.PARCEL_FINISHED]: 'tracking.code-finished',
+  [E.ORDER_NOT_CLOSABLE]: 'tracking.code-not-closable',
   [E.PARCEL_BUSY]: 'tracking.code-busy',
   [E.BATCH_NOT_FOUND]: 'tracking.code-batch-not-found',
   [E.LABEL_STATUS_NOT_FOUND]: 'tracking.code-label-status-not-found',

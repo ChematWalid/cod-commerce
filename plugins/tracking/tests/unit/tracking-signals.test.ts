@@ -102,6 +102,10 @@ describe('tracking signals', () => {
 
     signals.settledInline({ kind: 'undispatch', codOrderId: '1', status: 'done' });
 
-    expect(of(M.parcelActions)).toEqual([[{ kind: 'undispatch', outcome: 'done', reason: 'none' }, 1]]);
+    expect(of(M.parcelActions)).toEqual([
+      [{ kind: 'undispatch', outcome: 'done', reason: 'none' }, 1],
+      [{ kind: 'close-order', outcome: 'refused', reason: C.ORDER_NOT_CLOSABLE }, 1],
+    ]);
   });
 });
+    signals.settledInline({ kind: 'close-order', codOrderId: '1', status: 'refused', code: C.ORDER_NOT_CLOSABLE });

@@ -165,7 +165,8 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/order-ops/infrastructure/dashboard-order-request.repository.ts',
   // Vendure's own `order`, `stock_movement` and `payment` rows of one order an action already reached, on that order's
   // store channel in the caller's transaction: the order-row lock every move and edit takes first, a line's allocated
-  // units, the COD payment's amount after an edit (P4.S3, D4302), and a fulfilment's tracking code (P5.S1).
+  // units, the COD payment's amount after an edit (P4.S3, D4302), a fulfilment's tracking code (P5.S1), and
+  // its state set back to Shipped so that an order marked delivered by hand can follow its parcel (#636).
   '**/plugins/order-ops/infrastructure/vendure/vendure-order-rows.ts',
   // Reads `order_export_job` rows across businesses (ids, scope, status, actor, times; never the stored request) for
   // the imports-exports worker and the job reconciler; every write goes through TenantRepository (P4.S2 Task 8b, M3).

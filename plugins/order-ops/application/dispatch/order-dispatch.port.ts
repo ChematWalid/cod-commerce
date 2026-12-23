@@ -58,6 +58,11 @@ export interface OrderDispatchPort {
   release(scope: TenantScope, order: OpenedOrder): Promise<void>;
   /** A Shipped order's parcel reached the buyer (P5.S2): the order is Delivered and its cash payment settled. */
   deliver(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
+  /**
+   * A Confirmed order whose fulfilments were all marked delivered by hand, and whose parcel was delivered too: the order
+   * goes through Shipped to Delivered and its cash payment is settled (#636). `left` when they do not hold every unit.
+   */
+  closeDelivered(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
   /** A Shipped order's parcel came back: the order is Returned and its cash payment cancelled. */
   takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
   /**

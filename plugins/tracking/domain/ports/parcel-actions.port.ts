@@ -110,8 +110,10 @@ export interface QueuedActions {
 
 /** Where actions report; ids, codes and class names only, and no call may throw. */
 export interface TrackingActionSignals {
-  /** An action settled in the request, for a carrier that is not asked over the network. */
-  settledInline(action: ActionEnd & { kind: ParcelActionKind; codOrderId: string; error?: string }): void;
+  /** An action settled in the request, asking no carrier over the network. */
+  settledInline(
+    action: ActionEnd & { kind: ParcelActionKind | 'close-order'; codOrderId: string; error?: string },
+  ): void;
   /** Events whose time cannot be read: left out, never dated "now". */
   eventsRejected(rejected: { parcelId: string; count: number }): void;
 }

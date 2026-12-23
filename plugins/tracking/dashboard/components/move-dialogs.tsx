@@ -62,6 +62,14 @@ const FINAL = {
     button: 'tracking.return-confirm',
     destructive: true,
   },
+  // The parcel is delivered and its order is not: the same route brings the order there.
+  close: {
+    route: TRACKING_ROUTES.deliver,
+    title: 'tracking.close-title',
+    body: 'tracking.close-body',
+    button: 'tracking.close-order',
+    destructive: false,
+  },
 } as const;
 
 /** Confirms a move that cannot be taken back. */
