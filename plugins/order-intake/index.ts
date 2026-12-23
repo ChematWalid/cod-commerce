@@ -101,3 +101,8 @@ export {
   type BuyerOrderView,
   type BuyerStats,
 } from './infrastructure/buyer-orders.reader';
+// The pieces of the orders list the returns list is built of (P5.S3): its reach, search, filters and cursor.
+export { decodeCodOrderCursor, encodeCodOrderCursor, type CodOrderListScope } from './domain/cod-order-list';
+export { listFilterOf } from './domain/cod-order-list-filter';
+export { LIST_ALIAS, listFilterWhere, searchClauses } from './infrastructure/cod-order-list.filters';
+export { inScope } from './infrastructure/cod-order-list.repository';

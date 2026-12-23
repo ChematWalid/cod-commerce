@@ -154,7 +154,7 @@ function offerClauses(filter: CodOrderListFilter, businessId: string): Clause[] 
  * The search clause (D4205): a number or a phone on its B-tree column alone; words each by word similarity (`<%`, the
  * operator the trigram index serves) against `searchText`, all of them. No rank sort: the list stays keyset-ordered.
  */
-function searchClauses(search: CodOrderSearch | undefined): Clause[] {
+export function searchClauses(search: CodOrderSearch | undefined): Clause[] {
   if (search === undefined) return [];
   if (search.kind === 'orderNumber')
     return [[`${o}.orderNumber = :searchNumber`, { searchNumber: search.orderNumber }]];

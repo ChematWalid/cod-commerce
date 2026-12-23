@@ -7,6 +7,7 @@ import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { OrderReturnsController } from './api/order-returns.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
+import { ReturnsListController } from './api/returns-list.controller';
 import { ReturnsController } from './api/returns.controller';
 import { ReturnsTranslations } from './api/returns-translations';
 import { OPEN_RETURN_PROVIDERS } from './infrastructure/open-return.providers';
@@ -14,14 +15,15 @@ import { PROCESS_RETURN_PROVIDERS } from './infrastructure/process-return.provid
 import { ReturnRecordItemEntity } from './infrastructure/return-record-item.entity';
 import { ReturnRecordLineEntity } from './infrastructure/return-record-line.entity';
 import { ReturnRecordEntity } from './infrastructure/return-record.entity';
+import { RETURNS_LIST_PROVIDERS } from './infrastructure/returns-list.providers';
 
-const CONTROLLERS = [OrderReturnsController, ReturnsController];
+const CONTROLLERS = [ReturnsListController, OrderReturnsController, ReturnsController];
 
 /** Returns and exchanges (P5.S3). This module only wires the layers. */
 @VendurePlugin({
   imports: [PluginCommonModule, TenancyPlugin, OrderIntakePlugin, OrderOpsPlugin, CarriersPlugin, PlatformOutboxPlugin],
   entities: [ReturnRecordEntity, ReturnRecordItemEntity, ReturnRecordLineEntity],
-  providers: [ReturnsTranslations, ...OPEN_RETURN_PROVIDERS, ...PROCESS_RETURN_PROVIDERS],
+  providers: [ReturnsTranslations, ...OPEN_RETURN_PROVIDERS, ...PROCESS_RETURN_PROVIDERS, ...RETURNS_LIST_PROVIDERS],
   controllers: CONTROLLERS,
   compatibility: '^3.8.0',
 })

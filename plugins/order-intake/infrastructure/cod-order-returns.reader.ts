@@ -1,9 +1,12 @@
-import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
+import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
+import type { CodOrderListScope } from '../domain/cod-order-list';
 import { type CodOrderDispatchItem, CodOrderDispatchReader, namedLineOf } from './cod-order-dispatch.reader';
 import { CodOrderItemEntity } from './cod-order-item.entity';
+import { LIST_ALIAS } from './cod-order-list.filters';
+import { inScope } from './cod-order-list.repository';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** One line of an order whose goods may come back. `id` is the line's own: a variant may be on several. */
@@ -91,5 +94,16 @@ export class CodOrderReturnsReader {
       kind: line.kind,
     }));
     return orderOf(row, items);
+  }
+
+  /** Whether an order of `reach` has one of `numbers` as its tracking or order number. */
+  async hasNumber(scope: TenantScope, reach: CodOrderListScope, numbers: readonly string[]): Promise<boolean> {
+    const o = LIST_ALIAS;
+    return tenantQuery(scope, this.orders, o)
+      .andWhere(inScope(reach))
+      .andWhere(`(${o}.trackingNumber IN (:...numbers) OR ${o}.orderNumber IN (:...numbers))`, {
+        numbers: [...numbers],
+      })
+      .getExists();
   }
 }
