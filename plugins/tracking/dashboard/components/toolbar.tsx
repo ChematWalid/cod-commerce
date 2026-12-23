@@ -35,17 +35,20 @@ function ViewTabs({ scope, search, change }: ToolbarProps): ReactNode {
         change({ view: parseTrackingSearch({ view: next }).view });
       }}
     >
-      <TabsList aria-label={i18n._('tracking.views')} className="h-auto flex-wrap justify-start">
-        {Object.entries(VIEW_LABEL_IDS).map(([view, labelId]) => {
-          const found = counts.data?.find((entry) => entry.view === view);
-          return (
-            <TabsTrigger key={view} value={view} className="min-h-11 gap-2">
-              {i18n._(labelId)}
-              {found !== undefined && <LtrRun>{countText(found)}</LtrRun>}
-            </TabsTrigger>
-          );
-        })}
-      </TabsList>
+      {/* One row that scrolls on a phone: wrapped tabs spill over the search box. */}
+      <div className="max-w-full overflow-x-auto">
+        <TabsList aria-label={i18n._('tracking.views')} className="h-auto! w-max">
+          {Object.entries(VIEW_LABEL_IDS).map(([view, labelId]) => {
+            const found = counts.data?.find((entry) => entry.view === view);
+            return (
+              <TabsTrigger key={view} value={view} className="min-h-11 gap-2">
+                {i18n._(labelId)}
+                {found !== undefined && <LtrRun>{countText(found)}</LtrRun>}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </div>
     </Tabs>
   );
 }
