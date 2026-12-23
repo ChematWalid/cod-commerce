@@ -36,6 +36,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 10. **[2026-12-04] Typecheck and tests pass but the Docker image build fails: they resolve sibling plugins through `@cod/source` (source), the build through `dist/*.d.ts`**
     The storefront compiles `packages/shared` with `erasableSyntaxOnly`: a constructor parameter property there breaks its build, so run `pnpm --filter @cod/storefront typecheck` after touching shared (2026-12-22).
     Do instead: a `declare module` augmentation (e.g. Vendure `CustomOrderStates`) must sit in a file the entry `index.ts` re-exports, or packages built against `dist` never see it; before a PR run `pnpm --filter "@cod/server..." run build` once when a plugin consumes another plugin's types. The same gap hides a Nest boot fault: a function-typed or defaulted constructor parameter has no provider in the built server, but vitest emits no parameter metadata and passes (P4.S4); register such a class with `useValue`/a factory and boot the built `dist` once.
+    A plugin that imports another plugin's entry needs its row in `packages/config/architecture/{rules,order-lane-entries}.ts`, and its tests one in `packages/config/eslint/index.mjs`; a suite that adds `PlatformWebhooksPlugin` to the dispatch kit must drop its internal-only guard, or `/store` answers 404 (`carrier-yalidine/tests/integration/webhook.int.test.ts`, 2026-12-23).
 
 ## Shell & Command Reliability
 
