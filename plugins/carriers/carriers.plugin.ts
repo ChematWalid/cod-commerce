@@ -33,6 +33,7 @@ import { DispatchBatchRepository } from './infrastructure/dispatch-batch.reposit
 import { DISPATCH_REQUEST_PROVIDERS } from './infrastructure/dispatch-request.providers';
 import { DISPATCH_WORKER_PROVIDERS } from './infrastructure/dispatch-worker.providers';
 import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
+import { configureParcelActionPurge } from './infrastructure/parcel-action-purge.task';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
 import { PRIVATE_COURIER } from './infrastructure/private-courier/private-courier.adapter';
@@ -91,6 +92,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ParcelActions,
     ParcelActionHandlers,
   ],
+  configuration: configureParcelActionPurge,
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

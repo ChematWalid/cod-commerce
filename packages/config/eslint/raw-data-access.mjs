@@ -177,8 +177,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // Reads `parcel` across businesses for the job reconciler (ids, `businessId`, the call count and times; no buyer value,
   // number or reference); every write after it goes through TenantRepository in that business's scope (P5.S1, B2).
   '**/plugins/carriers/infrastructure/dispatch.scan.ts',
-  // Reads open `parcel_action` rows across businesses for the job reconciler, one row per job (its id, `businessId`, the
-  // kind, the run count and times); every write after it goes through TenantRepository in that business's scope (P5.S2).
+  // Reads `parcel_action` rows across businesses for the job reconciler, one row per open job (its id, `businessId`, the
+  // kind, the run count and times), and for the purge of finished ones (id, `businessId`); every write after it goes
+  // through TenantRepository in that business's scope (P5.S2).
   '**/plugins/carriers/infrastructure/parcel-action.scan.ts',
   // Reads `parcel_label_job` rows across businesses for the job reconciler and the files' expiry (id, `businessId`,
   // status, time; never the orders); every write after it goes through TenantRepository in that business's scope
