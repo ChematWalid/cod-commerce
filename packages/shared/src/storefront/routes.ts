@@ -47,6 +47,7 @@ export const STOREFRONT_API_ROUTES = {
   collection: '/store/collection',
   shippingQuote: '/store/shipping-quote',
   cartQuote: '/store/cart-quote',
+  clientEvents: '/store/client-events',
   /** P3.S1's signed wilaya list and detail; both need `?storeId=` equal to the signed store (D3305). */
   provinces: '/store/provinces',
   provinceByCode: '/store/provinces/code',
@@ -64,7 +65,18 @@ export const STOREFRONT_RELAY_PATHS = {
   abandoned: '/api/store/abandoned-checkouts',
   visitorsTrack: '/api/store/visitors/track',
   liveBeacon: '/api/store/live/beacon',
+  clientEvents: '/api/store/client-events',
 } as const;
+
+/** The browser failures the storefront may report (#554): the only thing a `client-events` body carries. */
+export const STOREFRONT_CLIENT_EVENTS = [
+  'order_failed',
+  'submit_failed',
+  'quote_failed',
+  'abandoned_failed',
+  'send_failed',
+] as const;
+export type StorefrontClientEvent = (typeof STOREFRONT_CLIENT_EVENTS)[number];
 
 /**
  * Product slugs the catalog never stores: `/store/product/search` is declared before `/store/product/:slug`, so a

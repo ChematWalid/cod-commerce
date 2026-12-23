@@ -1,5 +1,10 @@
 import { RECIPIENT_HASH_DOMAIN, RECIPIENT_HASH_LENGTH } from '../domain/constants';
-import { AuthEmailDeliveryError, type AuthEmailRequest, parseAuthEmailRequest } from '../domain/email';
+import {
+  AuthEmailDeliveryError,
+  type AuthEmailKind,
+  type AuthEmailRequest,
+  parseAuthEmailRequest,
+} from '../domain/email';
 import type { AuthEmailTemplatesPort } from '../domain/ports/auth-email-templates.port';
 import type { EmailSenderPort } from '../domain/ports/email-sender.port';
 import type { PayloadSealerPort } from '../domain/ports/payload-sealer.port';
@@ -20,11 +25,12 @@ export class AuthEmailDelivery {
    * @throws AuthEmailDeliveryError carrying the kind, a recipient hash and a short reason; never the address,
    * the variables or the body. The queue retries it.
    */
-  async deliver(sealed: string): Promise<void> {
+  async deliver(sealed: string): Promise<AuthEmailKind> {
     const request = this.open(sealed);
     try {
       const { subject, html, text } = this.templates.render(request.kind, request.locale, request.vars);
       await this.sender.send({ to: request.to, subject, html, text });
+      return request.kind;
     } catch (error) {
       throw new AuthEmailDeliveryError(request.kind, this.recipientHash(request.to), reasonOf(error));
     }

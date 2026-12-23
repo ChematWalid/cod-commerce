@@ -30,6 +30,7 @@ describe('the storefront API endpoint registry', () => {
       `GET ${STOREFRONT_API_ROUTES.collection}/:slug`,
       `POST ${STOREFRONT_API_ROUTES.shippingQuote}`,
       `POST ${STOREFRONT_API_ROUTES.cartQuote}`,
+      `POST ${STOREFRONT_API_ROUTES.clientEvents}`,
     ];
 
     // Act

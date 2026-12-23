@@ -1245,3 +1245,267 @@ tests:
             exp_annotations:
               summary: "More than 20 % of an outbox consumer's attempts have failed for 10 minutes"
               description: 'A consumer is failing, before or after its attempts run out. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: CheckoutClientFailures fires and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'storefront_client_issues_total{event="order_failed"}'
+        values: '0+2x60'
+      - series: 'storefront_client_issues_total{event="send_failed"}'
+        values: '0+9x60'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: CheckoutClientFailures
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: CheckoutClientFailures
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              event: order_failed
+            exp_annotations:
+              summary: 'Buyers’ browsers report failed checkout steps'
+              description: 'More than 10 failures of one step in 15 minutes. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: StorefrontRevalidateFailing fires and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'jobs_runs_total{queue="storefront-revalidate", result="exhausted"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: StorefrontRevalidateFailing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: StorefrontRevalidateFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              queue: storefront-revalidate
+            exp_annotations:
+              summary: 'A storefront refresh job gave up'
+              description: 'Pages or prices can stay stale until their cache life ends. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: ProjectionLagHigh fires and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'outbox_delivery_lag_seconds_bucket{consumer="storefront-projection", le="60"}'
+        values: '0+4x40'
+      - series: 'outbox_delivery_lag_seconds_count{consumer="storefront-projection"}'
+        values: '0+5x40'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: ProjectionLagHigh
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: ProjectionLagHigh
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: 'Product changes are slow to reach the storefront'
+              description: 'More than 10 % of them take over a minute. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: StorefrontServerErrorRate pages and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'storefront_request_duration_seconds_count{status="2xx"}'
+        values: '0+60x30'
+      - series: 'storefront_request_duration_seconds_count{status="5xx"}'
+        values: '0+6x30'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: StorefrontServerErrorRate
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: StorefrontServerErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              page_hours: daytime
+            exp_annotations:
+              summary: 'More than 2 % of storefront pages fail'
+              description: 'Buyers see server errors. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: AuthLockoutSpike fires
+    interval: 1m
+    input_series:
+      - series: 'auth_logins_total{result="locked"}'
+        values: '0+5x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthLockoutSpike
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: 'Logins are refused by a lockout or a limit far more than usual'
+              description: 'Credential stuffing or password spraying, or a client retrying. See docs/ops/runbook.md "Auth and access".'
+
+  - name: AuthLockoutSpike stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'auth_logins_total{result="locked"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthLockoutSpike
+        exp_alerts: []
+
+  - name: AuthEmailFailing fires
+    interval: 1m
+    input_series:
+      - series: 'auth_email_deliveries_total{kind="verification", result="failed"}'
+        values: '0+1x30'
+      - series: 'auth_email_deliveries_total{kind="verification", result="ok"}'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthEmailFailing
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              page_hours: daytime
+            exp_annotations:
+              summary: 'Most account emails are failing'
+              description: 'Merchants cannot verify or reset. See docs/ops/runbook.md "Auth and access".'
+
+  - name: AuthEmailFailing stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'auth_email_deliveries_total{kind="verification", result="failed"}'
+        values: '0+1x30'
+      - series: 'auth_email_deliveries_total{kind="verification", result="ok"}'
+        values: '0+5x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthEmailFailing
+        exp_alerts: []
+
+  - name: OAuthProviderFailing fires
+    interval: 1m
+    input_series:
+      - series: 'auth_oauth_total{provider="google", result="provider_failed"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: OAuthProviderFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              provider: google
+            exp_annotations:
+              summary: 'A sign-in provider keeps failing the code exchange'
+              description: 'An outage, or our client secret or redirect address is refused. See docs/ops/runbook.md "Auth and access".'
+
+  - name: OAuthProviderFailing stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'auth_oauth_total{provider="google", result="provider_failed"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: OAuthProviderFailing
+        exp_alerts: []
+
+  - name: TurnstileUnavailable fires
+    interval: 1m
+    input_series:
+      - series: 'turnstile_verifications_total{surface="intake", result="unavailable"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: TurnstileUnavailable
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              surface: intake
+            exp_annotations:
+              summary: 'Turnstile cannot be reached or refuses our secret'
+              description: 'Sign-ups pass unchecked and orders follow the outage rule. See docs/ops/runbook.md "Auth and access".'
+
+  - name: TurnstileUnavailable stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'turnstile_verifications_total{surface="intake", result="unavailable"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: TurnstileUnavailable
+        exp_alerts: []
+
+  - name: RateLimiterFailingOpen fires
+    interval: 1m
+    input_series:
+      - series: 'rate_limit_failopen_total'
+        values: '0+2x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: RateLimiterFailingOpen
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: 'Requests are allowed unchecked because the rate limiter cannot reach Valkey'
+              description: 'Policies that fail open are not limiting. See docs/ops/runbook.md "Auth and access".'
+
+  - name: RateLimiterFailingOpen stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'rate_limit_failopen_total'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: RateLimiterFailingOpen
+        exp_alerts: []
+
+  - name: SnowflakeLeaseLost fires
+    interval: 1m
+    input_series:
+      - series: 'tenancy_snowflake_lease_events_total{job="cod/cod-api", event="lost"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: SnowflakeLeaseLost
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              job: cod/cod-api
+            exp_annotations:
+              summary: 'A process lost its snowflake worker id lease'
+              description: 'Another process may hold the id: ids can collide or stop. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: SnowflakeLeaseLost stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'tenancy_snowflake_lease_events_total{job="cod/cod-api", event="lost"}'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: SnowflakeLeaseLost
+        exp_alerts: []
+
+  - name: HostInvalidationFailing fires
+    interval: 1m
+    input_series:
+      - series: 'tenancy_host_invalidation_failures_total'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HostInvalidationFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: 'Cached store hosts cannot be invalidated'
+              description: 'A renamed or archived store can be served stale until its cache life ends. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: HostInvalidationFailing stays quiet below its threshold
+    interval: 1m
+    input_series:
+      - series: 'tenancy_host_invalidation_failures_total'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HostInvalidationFailing
+        exp_alerts: []

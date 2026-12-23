@@ -7,6 +7,7 @@ import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { StorefrontClientEventsController } from './api/storefront-client-events.controller';
 import { StorefrontCatalogController } from './api/storefront-catalog.controller';
 import { StorefrontQuoteController } from './api/storefront-quote.controller';
 import { PROJECTION_BACKFILL_TASK_ID } from './domain/constants';
@@ -18,7 +19,11 @@ import { StorefrontProductEntity } from './infrastructure/storefront-product.ent
 import { StorefrontSearchSynonymEntity } from './infrastructure/storefront-search-synonym.entity';
 
 /** Every REST controller of the plugin. */
-export const STOREFRONT_API_CONTROLLERS = [StorefrontCatalogController, StorefrontQuoteController];
+export const STOREFRONT_API_CONTROLLERS = [
+  StorefrontCatalogController,
+  StorefrontQuoteController,
+  StorefrontClientEventsController,
+];
 
 /**
  * The storefront's public catalog API (P3.S2): HMAC-signed REST under `/store` (D111) as the signed store (D3201),

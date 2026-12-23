@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { AuthEmailService } from '../../application/auth-email.service';
 import { OAuthSignInService, type OAuthSignInPorts } from '../../application/oauth-sign-in.service';
 import type { AuthEmailRequest } from '../../domain/email';
+import { OAuthFailedError } from '../../domain/errors';
 import type { OAuthIdentity } from '../../domain/oauth';
 import type { AccountRecord } from '../../domain/ports/account-identity.port';
 import type { OperationContext } from '../../domain/ports/operation-context';
 import { FakeSecretHasher } from '../fakes/fake-secret-hasher';
 import { ManualClock } from '../fakes/manual-clock';
 import { RecordingQueue } from '../fakes/recording-email';
+import { RecordingAuthSignals } from '../fakes/recording-signals';
 
 const CTX = {} as OperationContext;
 const BINDING = 'synthetic-binding';
@@ -49,6 +51,8 @@ interface Harness {
   readonly calls: string[];
   readonly voided: string[];
   readonly queue: RecordingQueue;
+  readonly signals: RecordingAuthSignals;
+  readonly ports: OAuthSignInPorts;
 }
 
 function harness({ alreadyLinked, holder = HOLDER }: Situation): Harness {
@@ -67,7 +71,9 @@ function harness({ alreadyLinked, holder = HOLDER }: Situation): Harness {
     bindingHash: hasher.hash(BINDING),
     expiresAtMs: clock.now().getTime() + FLOW_TTL_MS,
   };
+  const signals = new RecordingAuthSignals();
   const ports = {
+    signals,
     providers: { google: { authorizeUrl: () => '', exchange: () => Promise.resolve(IDENTITY) } },
     state: { write: () => 'state', read: () => flow },
     identity: {
@@ -114,7 +120,7 @@ function harness({ alreadyLinked, holder = HOLDER }: Situation): Harness {
     newPkce: () => ({ verifier: 'synthetic-verifier', challenge: 'synthetic-challenge' }),
     apiBaseUrl: 'https://api.example.test',
   } as unknown as OAuthSignInPorts;
-  return { service: new OAuthSignInService(ports), calls, voided, queue };
+  return { service: new OAuthSignInService(ports), calls, voided, queue, signals, ports };
 }
 
 const signIn = (service: OAuthSignInService) =>
@@ -200,5 +206,43 @@ describe('a provider link to an account whose only links were made on an unprove
     expect(calls).toContain('setProviderLinkUnproven(false)');
     expect(calls).toContain('voidPassword');
     expect(queue.queued).toHaveLength(1);
+  });
+});
+
+describe('OAuth callback results (#549)', () => {
+  it('counts a completed callback as ok, inside its span', async () => {
+    // Arrange
+    const { service, signals } = harness({ alreadyLinked: false });
+
+    // Act
+    await signIn(service);
+
+    // Assert
+    expect(signals.seen).toEqual(['span:auth.oauth.callback', 'oauth:google:ok']);
+  });
+
+  it('counts a forged callback as refused', async () => {
+    // Arrange
+    const { service, signals } = harness({ alreadyLinked: false });
+
+    // Act
+    const outcome = service.complete(CTX, 'google', { state: undefined, code: 'synthetic-code' }, BINDING);
+
+    // Assert
+    await expect(outcome).rejects.toThrow();
+    expect(signals.seen).toContain('oauth:google:refused');
+  });
+
+  it('counts a failed code exchange as provider_failed', async () => {
+    // Arrange
+    const { service, signals, ports } = harness({ alreadyLinked: false });
+    const google = ports.providers.google as unknown as { exchange: () => Promise<never> };
+    google.exchange = () => Promise.reject(new OAuthFailedError());
+
+    // Act
+    await expect(signIn(service)).rejects.toBeInstanceOf(OAuthFailedError);
+
+    // Assert
+    expect(signals.seen).toContain('oauth:google:provider_failed');
   });
 });

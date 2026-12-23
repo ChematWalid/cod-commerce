@@ -1,3 +1,4 @@
+import { logClientIssue } from '../log/client-issue';
 import {
   normalizeBuyerPhone,
   publicQuoteSchema,
@@ -75,8 +76,15 @@ export async function fetchCartQuote(
     body: JSON.stringify(body),
     signal,
   });
-  if (!response.ok) return { ok: false };
+  if (!response.ok) {
+    // A 4xx refuses this cart; a 5xx is checkout broken for everyone, so it is reported (#554).
+    if (response.status >= 500) logClientIssue('storefront.checkout.quote_failed');
+    return { ok: false };
+  }
   const parsed = publicQuoteSchema.safeParse(await response.json());
-  if (!parsed.success) return { ok: false };
+  if (!parsed.success) {
+    logClientIssue('storefront.checkout.quote_failed');
+    return { ok: false };
+  }
   return { ok: true, quote: parsed.data, serverDate: response.headers.get('Date') };
 }

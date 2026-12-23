@@ -45,6 +45,16 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5803 | `partition_maintenance_total` is `scheduler_task_runs_total{task="partition-maintenance"}` | Same count, one name | Add the counter |
 | D5804 | `outbox_parked` and `outbox_failed` scan the retained delivery partitions on each export, without a new index | Seven days of rows are small today; a migration is not worth it yet | A partial index in its own migration |
 | D5805 | `BreakerOpenLong` counts openings (more than 5 in 15 min) instead of a state gauge | State is per account, which a label may not hold | A gauge per provider |
+| D5806 | Browser failures reach the api by a relayed, signed `POST /store/client-events` `{event}` from a fixed list; no browser SDK | The SDK needs a consent decision (#554) | Replace the report function with the SDK |
+| D5807 | No `storefront_revalidations_total`, `storefront_projection_events_total` or lag gauge: `jobs_runs_total` and the outbox delivery metrics (PR 1) already count them per queue and consumer | One count, one name | Add the counters |
+| D5808 | The storefront exports metrics with `@opentelemetry/exporter-metrics-otlp-http` (the api's version): request duration from Next's own request spans by route pattern and status class, cache lookups by layer. It replaces the earlier D5808, which held that this needed a new library | Reuse of a package already in the lockfile (coordinator) | Drop the reader in `instrumentation.ts` |
+| D5809 | `quietly` moved to `@cod/shared`; platform-jobs re-exports it | auth, rate-limit, tenancy and platform-webhooks need it without depending on platform-jobs | Move it back |
+| D5810 | `rate_limit_failopen_total` counts only policies that allow everything during an outage, not the in-memory ones | The name and alert say "failing open"; in-memory policies still limit | Count every Valkey-less decision with a `mode` label |
+| D5811 | `rate_limit_decisions_total` stays on the guard; password logins are counted by `auth_logins_total` | No change to the decision paths | Count in the limiter |
+| D5812 | `auth_oauth_total{result="provider_failed"}` is only a failed code exchange; `OAuthProviderFailing` reads it | The callback is public: junk calls must not raise the alert | Add results |
+| D5813 | A refused signature in the internal-only middleware counts as `tenancy_store_refusals_total{reason="unsigned"}` | A key mismatch never reaches the store guard, so the existing alert could not see it | Give it its own metric |
+| D5814 | The host cache keeps `tenancy.host_cache.read_failed|write_failed` (already throttled) instead of one `unavailable` event | The signal exists and the runbook names it | Rename two strings |
+| D5815 | No `session.terminate` counter; the event line only | The issue asks for the event | Add a counter |
 
 ## P5.S2
 

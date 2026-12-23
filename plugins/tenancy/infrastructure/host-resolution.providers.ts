@@ -8,6 +8,7 @@ import { HostInvalidationSubscriber } from './host-invalidation.subscriber';
 import { HostInvalidator } from './host-invalidator';
 import { LruHostCache } from './lru';
 import { PlatformStoreLookup } from './platform-store-lookup';
+import { OtelTenancySignals } from './tenancy.signals';
 import { HOST_CACHE_REDIS_OPTIONS, ValkeyHostCache } from './valkey-host-cache';
 import { faultLine } from './error-class';
 
@@ -36,6 +37,7 @@ function connect(redisUrl: string, options: RedisOptions): Redis {
  */
 export function hostResolutionProviders(options: () => HostResolutionOptions): Provider[] {
   return [
+    OtelTenancySignals,
     { provide: HOST_LOCAL_CACHE, useFactory: () => new LruHostCache() },
     {
       provide: HOST_SHARED_CACHE,
@@ -55,9 +57,13 @@ export function hostResolutionProviders(options: () => HostResolutionOptions): P
     },
     {
       provide: ResolveHostService,
-      useFactory: (local: HostCachePort, shared: HostCachePort, lookup: PlatformStoreLookup) =>
-        new ResolveHostService({ local, shared, lookup, platformDomain: options().platformDomain }),
-      inject: [HOST_LOCAL_CACHE, HOST_SHARED_CACHE, PlatformStoreLookup],
+      useFactory: (
+        local: HostCachePort,
+        shared: HostCachePort,
+        lookup: PlatformStoreLookup,
+        signals: OtelTenancySignals,
+      ) => new ResolveHostService({ local, shared, lookup, signals, platformDomain: options().platformDomain }),
+      inject: [HOST_LOCAL_CACHE, HOST_SHARED_CACHE, PlatformStoreLookup, OtelTenancySignals],
     },
     {
       provide: HostInvalidator,

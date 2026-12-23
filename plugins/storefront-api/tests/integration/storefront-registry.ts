@@ -44,6 +44,12 @@ export const STOREFRONT_ROUTES: readonly StorefrontRoute[] = [
     // The fill holds no variant id: a product id is a core id of another sequence, priced (or refused) like any id.
     body: ({ productId }) => ({ lines: [{ variantId: productId, quantity: 1 }] }),
   },
+  {
+    method: 'POST',
+    path: '/store/client-events',
+    sample: () => '/store/client-events',
+    body: () => ({ event: 'order_failed' }),
+  },
 ];
 
 /** What every route's `@Allow` must say. */

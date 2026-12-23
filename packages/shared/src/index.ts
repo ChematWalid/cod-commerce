@@ -11,6 +11,7 @@ export * from './platform/health';
 export * from './platform/partitioned-table-schema';
 export * from './platform/platform-staff';
 export * from './platform/platform-defaults';
+export * from './platform/quietly';
 export * from './storefront';
 export * from './intake';
 export * from './bot-challenge';

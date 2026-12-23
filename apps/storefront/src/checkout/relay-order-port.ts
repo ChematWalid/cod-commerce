@@ -18,6 +18,7 @@ const ORDER_STATUS = {
   conflict: 409,
   unprocessable: 422,
   tooManyRequests: 429,
+  forbidden: 403,
 } as const;
 const REFUSALS: readonly number[] = [ORDER_STATUS.badRequest, ORDER_STATUS.unprocessable];
 
@@ -77,7 +78,11 @@ export function relayOrderPort(fetchImpl: typeof fetch): OrderSubmitPort {
           body: JSON.stringify(draft),
         });
         const answer = await answerOf(response);
-        if (answer.kind === 'failed') logClientIssue('storefront.checkout.order_failed');
+        if (answer.kind === 'failed') {
+          // The gate's 403 is a decision, not a fault: logged under its own name, so it is not counted as a failure.
+          const gated = response.status === ORDER_STATUS.forbidden;
+          logClientIssue(gated ? 'storefront.checkout.order_gated' : 'storefront.checkout.order_failed');
+        }
         return answer;
       } catch (error) {
         logClientIssue('storefront.checkout.order_failed', error);

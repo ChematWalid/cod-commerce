@@ -34,6 +34,7 @@ import {
   ACCOUNT_TOKEN_REPOSITORY,
   AUTH_EMAIL_TEMPLATES,
   AUTH_PUBLIC_CONFIG,
+  AUTH_SIGNALS,
   BOT_CHALLENGE,
   EMAIL_SENDER,
   PAYLOAD_SEALER,
@@ -54,6 +55,7 @@ import { AccountPasswordValidationStrategy } from './infrastructure/account-pass
 import { accountFlowProviders } from './infrastructure/account-flow.providers';
 import { accountTokenPurgeTask } from './infrastructure/account-token-purge.task';
 import { AccountTokenEntity } from './infrastructure/account-token.entity';
+import { OtelAuthSignals } from './infrastructure/auth.signals';
 import { AuthEmailJobs, EventBusAuthEmailQueue } from './infrastructure/auth-email-queue';
 import { EmailClaimLock } from './infrastructure/email-claim-lock';
 import { HmacSecretHasher } from './infrastructure/hmac-secret-hasher';
@@ -201,6 +203,7 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
       inject: [PAYLOAD_SEALER, AUTH_EMAIL_TEMPLATES, EMAIL_SENDER, SECRET_HASHER],
     },
     AuthEmailJobs,
+    { provide: AUTH_SIGNALS, useClass: OtelAuthSignals },
     AuthTranslations,
     { provide: SESSION_TERMINATOR, useClass: SessionTerminator },
     {
