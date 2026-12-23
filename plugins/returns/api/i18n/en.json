@@ -1,0 +1,13 @@
+{
+  "error": {
+    "returns-invalid-input": "Some of the details are not valid.",
+    "returns-not-found": "Order or return not found.",
+    "returns-not-returned": "This order's goods have not come back.",
+    "returns-already-processed": "This return is already processed.",
+    "returns-quantity-invalid": "The quantities do not match what this return expects.",
+    "returns-not-delivered": "This order was not delivered, so nothing can come back yet.",
+    "returns-in-progress": "This order already has a return in progress. Finish it first.",
+    "returns-units-exceeded": "Choose units that can still come back.",
+    "returns-not-cancellable": "This return can no longer be cancelled."
+  }
+}

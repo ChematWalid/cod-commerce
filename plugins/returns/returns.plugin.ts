@@ -1,15 +1,29 @@
+import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
+import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { OrderReturnsController } from './api/order-returns.controller';
+import { RestI18nMiddleware } from './api/rest-i18n.middleware';
+import { ReturnsTranslations } from './api/returns-translations';
+import { OPEN_RETURN_PROVIDERS } from './infrastructure/open-return.providers';
 import { ReturnRecordItemEntity } from './infrastructure/return-record-item.entity';
 import { ReturnRecordLineEntity } from './infrastructure/return-record-line.entity';
 import { ReturnRecordEntity } from './infrastructure/return-record.entity';
 
+const CONTROLLERS = [OrderReturnsController];
+
 /** Returns and exchanges (P5.S3). This module only wires the layers. */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin],
+  imports: [PluginCommonModule, TenancyPlugin, OrderIntakePlugin, OrderOpsPlugin],
   entities: [ReturnRecordEntity, ReturnRecordItemEntity, ReturnRecordLineEntity],
+  providers: [ReturnsTranslations, ...OPEN_RETURN_PROVIDERS],
+  controllers: CONTROLLERS,
   compatibility: '^3.8.0',
 })
-// A Vendure plugin is a decorated class with no members of its own yet.
-// eslint-disable-next-line @typescript-eslint/no-extraneous-class
-export class ReturnsPlugin {}
+export class ReturnsPlugin implements NestModule {
+  /** REST refusals are translated, like GraphQL ones. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RestI18nMiddleware).forRoutes(...CONTROLLERS);
+  }
+}

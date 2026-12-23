@@ -1,0 +1,53 @@
+import type { ExchangeFacts, TenantScope } from '@cod/shared';
+import type { OrderedLine } from '../units';
+import type { ReturnRecord } from './returns-store.port';
+
+/** An order whose goods may come back. `id` is its public id. */
+export interface ReturnedOrder extends ExchangeFacts {
+  readonly id: string;
+  readonly storeId: string;
+  readonly assigneeId: string | null;
+  readonly exchangeOfOrderId: string | null;
+  /** `label` is null for a variant deleted since. */
+  readonly items: readonly (OrderedLine & { readonly label: string | null })[];
+}
+
+/** Who acts: the stores where they may open returns; on the `assigned` ones, only their own orders (D4117). */
+export interface ReturnCaller {
+  readonly scope: TenantScope;
+  readonly storeIds: readonly string[];
+  readonly assigned?: { readonly storeIds: readonly string[]; readonly administratorId: string };
+}
+
+/** The orders returns belong to. */
+export interface ReturnedOrders<C> {
+  /** Runs `work` in one transaction as the caller of `ctx`, within the orders they may open returns of. */
+  run<T>(ctx: C, work: (caller: ReturnCaller) => Promise<T>): Promise<T>;
+  /**
+   * The business's order `id` in one of `storeIds`, or null. With `lock` it stays locked until the transaction ends,
+   * and its returns are read and written only then.
+   */
+  find(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    id: string,
+    options?: { readonly lock?: boolean },
+  ): Promise<ReturnedOrder | null>;
+  /** The administrator behind the request; null for a platform administrator with no profile. */
+  actorOf(scope: TenantScope): Promise<number | null>;
+}
+
+/** Where a return's history is kept: ids, codes and counts only. */
+export interface ReturnJournal {
+  /** One row of the order's timeline: the return reached `record.state`, by a member or, without `staff`, by its parcel. */
+  moved(scope: TenantScope, record: ReturnRecord, staff?: { readonly actorId: number | null }): Promise<void>;
+  /** One row of the business's activity log, for what a member asked. */
+  asked(scope: TenantScope, record: ReturnRecord): Promise<void>;
+}
+
+/** Why an ended parcel opened no return: a fact that no retry changes. */
+export type OpenSkipReason = 'not-found' | 'already-opened' | 'in-progress' | 'nothing-left';
+
+export interface OpenReturnSignals {
+  skipped(scope: TenantScope, codOrderId: string, reason: OpenSkipReason): void;
+}

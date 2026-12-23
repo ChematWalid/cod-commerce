@@ -110,3 +110,25 @@ export const EXCHANGE_REASONS = [
   'nothing-left',
 ] as const;
 export type ExchangeReason = (typeof EXCHANGE_REASONS)[number];
+
+/** Why nothing can come back of an order now, or `ok`. */
+export type ReturnableStatus = 'ok' | Extract<ExchangeReason, 'not-delivered' | 'in-progress' | 'nothing-left'>;
+
+/** One line of an order and how many of its units can still come back. */
+export interface ReturnableItem {
+  readonly itemId: string;
+  readonly productId: string | null;
+  readonly variantId: string;
+  /** Null for a variant deleted since. */
+  readonly label: string | null;
+  readonly ordered: number;
+  readonly left: number;
+  /** The units a refused exchange was to bring back, 0 without one: the form starts with them. */
+  readonly suggested: number;
+}
+
+/** What `GET /orders/:id/returnable` answers. */
+export interface ReturnableOrderView {
+  readonly status: ReturnableStatus;
+  readonly items: readonly ReturnableItem[];
+}

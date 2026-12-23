@@ -1,0 +1,47 @@
+import type { CodOrderState, ExchangeOutcome, ReturnKind, ReturnState } from '@cod/shared';
+import { RETURNS_IN_PROGRESS } from './constants';
+import type { ChosenUnits } from './units';
+
+/** Where an order's goods are: with the merchant's side, with the buyer, or on their way. */
+export type GoodsPlace = 'back' | 'delivered' | 'away';
+
+/** The facts that place an order's goods. */
+export interface GoodsFacts {
+  readonly status: CodOrderState;
+  readonly deliveredAt: Date | null;
+  readonly returnedAt: Date | null;
+}
+
+/** Where the order's goods are. The parcel's times count beside the status, which may not have followed the parcel. */
+export function goodsPlaceOf({ status, deliveredAt, returnedAt }: GoodsFacts): GoodsPlace {
+  if (status === 'Returned' || returnedAt !== null) return 'back';
+  return status === 'Delivered' || deliveredAt !== null ? 'delivered' : 'away';
+}
+
+/** What a planned return becomes once its exchange ended (D5322). */
+export const PLANNED_BECOMES: Readonly<Record<ExchangeOutcome, ReturnState>> = {
+  pending: 'planned',
+  delivered: 'open',
+  void: 'void',
+};
+
+/** Whether the return holds its order: no other may be opened beside it (D5301). */
+export const isInProgress = ({ state }: { readonly state: ReturnState }): boolean =>
+  RETURNS_IN_PROGRESS.includes(state);
+
+/** A return as the suggestion reads it. */
+interface PastReturn {
+  readonly kind: ReturnKind;
+  readonly state: ReturnState;
+  readonly exchangeOrderId: string | null;
+  readonly items: readonly ChosenUnits[];
+}
+
+/**
+ * The order's last return, when it was planned for an exchange that did not happen: if that exchange was refused, its
+ * goods may have come back anyway (D5323). A return opened by mistake and cancelled does not count as later.
+ */
+export function lastFailedExchangeOf<T extends PastReturn>(returns: readonly T[]): T | undefined {
+  const last = returns.findLast(({ kind, state }) => kind === 'exchange' || state !== 'void');
+  return last?.kind === 'exchange' && last.state === 'void' ? last : undefined;
+}

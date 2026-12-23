@@ -91,10 +91,9 @@ export interface ConfirmedOrder {
 
 /**
  * Orders, accounts, planted parcels and jobs run by hand. No dispatch job runs by itself: they are held in `jobs`, so
- * each test decides when an attempt starts, and how often.
+ * each test decides when an attempt starts, and how often. A test that edits its orders too passes the kit it uses.
  */
-export function dispatchKit(suite: IntakeSuite) {
-  const orders = orderEditKit(suite);
+export function dispatchKit(suite: IntakeSuite, orders: ReturnType<typeof orderEditKit> = orderEditKit(suite)) {
   const fulfilments = orderDispatchKit(suite, orders);
   const jobs: HeldJob[] = [];
   /** Set `live` to let dispatch jobs through to the real queue and its registered processor. */

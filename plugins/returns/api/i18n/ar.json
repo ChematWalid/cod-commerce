@@ -1,0 +1,13 @@
+{
+  "error": {
+    "returns-invalid-input": "بعض المعلومات غير صحيحة.",
+    "returns-not-found": "الطلب أو المرتجع غير موجود.",
+    "returns-not-returned": "لم ترجع سلع هذا الطلب.",
+    "returns-already-processed": "تمت معالجة هذا المرتجع من قبل.",
+    "returns-quantity-invalid": "الكميات لا تطابق ما ينتظره هذا المرتجع.",
+    "returns-not-delivered": "لم يُسلَّم هذا الطلب، فلا شيء يمكن إرجاعه بعد.",
+    "returns-in-progress": "لهذا الطلب مرتجع قيد المعالجة. أنهوه أولًا.",
+    "returns-units-exceeded": "اختاروا وحدات ما زال يمكن إرجاعها.",
+    "returns-not-cancellable": "لم يعد ممكنًا إلغاء هذا المرتجع."
+  }
+}

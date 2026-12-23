@@ -1,8 +1,10 @@
+import { ORDER_EVENT_SCHEMA } from '@cod/plugin-order-ops';
 import { TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { projectionKit } from '../../../order-intake/tests/integration/cod-order-projection-kit';
 import { orderIntakeTestEnvironment } from '../../../order-intake/tests/integration/order-intake-test-plugins';
+import { ORDER_OPS_TEST_PLUGINS } from '../../../order-ops/tests/integration/order-ops-kit';
 import { ReturnsPlugin } from '../../index';
 import { ReturnRecordItemEntity } from '../../infrastructure/return-record-item.entity';
 import { ReturnRecordLineEntity } from '../../infrastructure/return-record-line.entity';
@@ -28,14 +30,13 @@ const refusalOf = (work: Promise<unknown>): Promise<unknown> =>
 describe('the return tables', () => {
   const { server, adminClient } = orderIntakeTestEnvironment(983, 'test-returns-schema', {
     plugins: [],
-    after: [ReturnsPlugin],
-    partitionedSchemas: [],
+    after: [...ORDER_OPS_TEST_PLUGINS, ReturnsPlugin],
+    partitionedSchemas: [ORDER_EVENT_SCHEMA],
   });
   let fixtures: TwoBusinesses;
   let kit: ReturnType<typeof projectionKit>;
   let nextId = 100;
   const newId = (): string => String((nextId += 1));
-
   beforeAll(async () => {
     await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
     fixtures = await createTwoBusinesses(adminClient);

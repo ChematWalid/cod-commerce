@@ -2289,12 +2289,24 @@ importers:
       '@cod/plugin-order-intake':
         specifier: workspace:*
         version: link:../order-intake
+      '@cod/plugin-order-ops':
+        specifier: workspace:*
+        version: link:../order-ops
+      '@cod/plugin-platform-outbox':
+        specifier: workspace:*
+        version: link:../platform-outbox
+      '@cod/plugin-rbac':
+        specifier: workspace:*
+        version: link:../rbac
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy
       '@cod/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@nestjs/common':
+        specifier: 12.4.0
+        version: 12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@vendure/core':
         specifier: 3.8.1
         version: 3.8.1(ioredis@5.11.1)(pg@8.23.1)(sql.js@1.14.2)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.19.2)(typescript@5.9.3))(typescript@5.9.3)
@@ -2305,6 +2317,9 @@ importers:
       '@cod/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@cod/plugin-tracking':
+        specifier: workspace:*
+        version: link:../tracking
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing

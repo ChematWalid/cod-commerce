@@ -1,0 +1,73 @@
+import { RETURN_ERROR_CODES as C, type ReturnableStatus } from '@cod/shared';
+import { ReturnRefusalError } from './errors';
+import type { OpenSkipReason, ReturnedOrder } from './ports/returned-orders.port';
+import type { NewReturn, ReturnRecord } from './ports/returns-store.port';
+import { goodsPlaceOf, isInProgress } from './return-state';
+import { allLeftOf, chosenOf, type ChosenUnits, type ExpectedUnits, unitsLeftOf } from './units';
+
+/** What a member's request opens. */
+export interface AskedReturn {
+  readonly kind: 'undelivered' | 'after-delivery';
+  readonly items: readonly ExpectedUnits[];
+}
+
+/** An open return of `order` that no parcel and nobody opened yet. */
+export const newReturnOf = ({ id, storeId }: ReturnedOrder, items: readonly ExpectedUnits[]) =>
+  ({
+    storeId,
+    codOrderId: id,
+    kind: 'after-delivery',
+    state: 'open',
+    parcelId: null,
+    exchangeOrderId: null,
+    openedAt: null,
+    openedById: null,
+    items,
+  }) satisfies NewReturn;
+
+/** Whether something of the order can come back now, or why not. */
+export function statusOf(
+  order: ReturnedOrder,
+  returns: readonly ReturnRecord[],
+  left: ReadonlyMap<string, number>,
+): ReturnableStatus {
+  if (goodsPlaceOf(order) === 'away') return 'not-delivered';
+  if (returns.some(isInProgress)) return 'in-progress';
+  return [...left.values()].some((units) => units > 0) ? 'ok' : 'nothing-left';
+}
+
+/** The `chosen` units, when nothing of the order is in progress. @throws {ReturnRefusalError} */
+export function takenOf(
+  order: ReturnedOrder,
+  returns: readonly ReturnRecord[],
+  chosen: readonly ChosenUnits[],
+): ExpectedUnits[] {
+  if (returns.some(isInProgress)) throw new ReturnRefusalError(C.IN_PROGRESS);
+  return chosenOf(order.items, unitsLeftOf(order.items, returns), chosen);
+}
+
+/** The return a member's request opens. @throws {ReturnRefusalError} */
+export function askedOf(
+  order: ReturnedOrder,
+  returns: readonly ReturnRecord[],
+  chosen: readonly ChosenUnits[],
+): AskedReturn {
+  const place = goodsPlaceOf(order);
+  if (place === 'away') throw new ReturnRefusalError(C.NOT_DELIVERED);
+  const cameBackUnheard = place === 'back' && !returns.some(({ kind }) => kind === 'undelivered');
+  if (!cameBackUnheard) return { kind: 'after-delivery', items: takenOf(order, returns, chosen) };
+  const everything = allLeftOf(order.items, unitsLeftOf(order.items, returns));
+  return { kind: 'undelivered', items: takenOf(order, returns, everything) };
+}
+
+/** Why an order that came back gets no return of its `items`, the units left; undefined when it does. */
+export function skipReasonOf(
+  order: ReturnedOrder | null,
+  returns: readonly ReturnRecord[],
+  items: readonly ExpectedUnits[],
+): OpenSkipReason | undefined {
+  if (order === null) return 'not-found';
+  if (returns.some(({ kind }) => kind === 'undelivered')) return 'already-opened';
+  if (returns.some(isInProgress)) return 'in-progress';
+  return items.length === 0 ? 'nothing-left' : undefined;
+}
