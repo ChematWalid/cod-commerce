@@ -7,6 +7,7 @@ import {
   orderDispatchedPayloadSchema,
 } from '@cod/shared';
 import { OutboxService } from '@cod/plugin-platform-outbox';
+import { RateLimiter } from '@cod/plugin-rate-limit';
 import { OrderService } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
@@ -156,13 +157,27 @@ describe('the dispatch job (P5.S1)', { timeout: TEST_TIMEOUT_MS }, () => {
     // Arrange
     const putOff = failing(new CarrierRateLimitedError(12, { notSent: true }));
     const { parcelId, atCarrier } = await aParcel('neither', putOff, putOff, putOff, putOff, putOff);
+    kit.jobs.length = 0;
+    // The account's own bucket holds five calls a second, so a fast machine would find it empty at the sixth.
+    const consume = vi.spyOn(suite.app.get(RateLimiter), 'consumeRule');
+    const turn = { allowed: true, retryAfterSeconds: 0, exhausted: false };
+    for (let call = 0; call < 5; call += 1) consume.mockResolvedValueOnce(turn);
+    consume
+      .mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 1, exhausted: true })
+      .mockResolvedValueOnce(turn);
 
     // Act
-    for (let call = 0; call < 5; call += 1) await kit.run(parcelId);
+    for (let call = 0; call < 6; call += 1) await kit.run(parcelId);
     const waiting = await kit.rowOf(parcelId);
+    const delays = kit.jobs.map(({ delayMs = 0 }) => delayMs);
     await kit.run(parcelId);
+    consume.mockRestore();
 
-    // Assert
+    // Assert: five times the adapter's 12 s, then our bucket's 1 s, each with up to as much again
+    expect(delays.map((ms) => (ms >= 12_000 && ms <= 24_000 ? 'adapter' : ms <= 2_000 ? 'bucket' : ms))).toEqual([
+      ...Array<string>(5).fill('adapter'),
+      'bucket',
+    ]);
     expect(waiting).toMatchObject({ state: 'dispatching', attempts: 0, callStartedAt: null, claimedUntil: null });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', attempts: 1 });
     expect(atCarrier().parcels).toBe(1);
