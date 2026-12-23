@@ -16,13 +16,16 @@ describe('the connect form', () => {
     });
   });
 
-  it('asks for all three, and refuses a wilaya that does not exist', () => {
+  it('asks for all but the webhook secret, and refuses a wilaya that does not exist', () => {
     // Act
     const empty = validateCarrierFields(YALIDINE_FORM, {});
     const unknown = validateCarrierFields(YALIDINE_FORM, { apiId: 'id', apiToken: 'token', departureWilaya: '99' });
 
     // Assert
-    expect(empty).toMatchObject({ ok: false, problems: [{}, {}, {}] });
+    expect(empty).toMatchObject({
+      ok: false,
+      problems: [{ field: 'apiId' }, { field: 'apiToken' }, { field: 'departureWilaya' }],
+    });
     expect(unknown).toEqual({ ok: false, problems: [{ field: 'departureWilaya', problem: 'format' }] });
   });
 });

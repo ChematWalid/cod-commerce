@@ -598,12 +598,18 @@ importers:
       '@cod/plugin-platform-jobs':
         specifier: workspace:*
         version: link:../platform-jobs
+      '@cod/plugin-platform-webhooks':
+        specifier: workspace:*
+        version: link:../platform-webhooks
       '@cod/plugin-rate-limit':
         specifier: workspace:*
         version: link:../rate-limit
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy
+      '@cod/plugin-tracking':
+        specifier: workspace:*
+        version: link:../tracking
       '@cod/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -623,6 +629,9 @@ importers:
       '@cod/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@cod/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
       '@types/node':
         specifier: 24.19.2
         version: 24.19.2

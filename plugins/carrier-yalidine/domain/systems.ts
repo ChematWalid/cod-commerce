@@ -16,6 +16,8 @@ const systemsSchema = z.record(
     requestRates: z.array(z.strictObject({ capacity: positive, windowSeconds: positive })).min(1),
     /** The most the carrier collects for one parcel, whole DZD. */
     maxCollect: positive,
+    /** The offset of a time the carrier writes without one. */
+    utcOffset: z.string().regex(/^[+-]\d{2}:\d{2}$/),
   }),
 );
 

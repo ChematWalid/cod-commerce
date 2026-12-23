@@ -1,5 +1,5 @@
 /** What the adapter may ask the carrier for. */
-export const OPERATIONS = ['check', 'create', 'find', 'cancel', 'places', 'prices'] as const;
+export const OPERATIONS = ['check', 'create', 'find', 'cancel', 'places', 'prices', 'webhook'] as const;
 /** One of the {@link OPERATIONS}. */
 export type Operation = (typeof OPERATIONS)[number];
 

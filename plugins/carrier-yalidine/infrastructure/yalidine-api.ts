@@ -10,6 +10,7 @@ import {
   CarrierUnavailableError,
 } from '@cod/shared';
 import type { z } from 'zod';
+import { jsonOf } from '../domain/answers';
 import { CACHE_MAX_ENTRIES, HOLD_DEFAULT_SECONDS, HOLD_MAX_SECONDS, PACE_MAX_WAIT_MS } from '../domain/constants';
 import type { RequestPace } from '../domain/ports/request-pace.port';
 import type { Operation, YalidineSignals } from '../domain/ports/signals.port';
@@ -61,15 +62,6 @@ const waitFor = async (ms: number, signal: AbortSignal): Promise<void> => {
 function retryAfterOf(value: string, now: number): number {
   const seconds = /^\d+$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - now) / SECOND_MS);
   return seconds > 0 ? Math.min(seconds, HOLD_MAX_SECONDS) : HOLD_DEFAULT_SECONDS;
-}
-
-function jsonOf(body: Uint8Array): unknown {
-  try {
-    return JSON.parse(new TextDecoder().decode(body));
-  } catch {
-    // Not JSON: no schema accepts undefined, so the caller reports it as unreadable.
-    return undefined;
-  }
 }
 
 /** Requests to the Yalidine platform for any account of one system, paced, with every answer read the same way. */

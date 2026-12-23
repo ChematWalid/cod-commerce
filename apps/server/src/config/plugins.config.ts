@@ -228,10 +228,10 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     // After order-ops: customers project the orders and bans of intake, order-ops and spam (P4.S7).
     CustomersPlugin,
     CarriersPlugin,
-    // After carriers, whose registry it adds its adapters to (P5.S4).
-    CarrierYalidinePlugin,
     // After carriers, whose parcels it tracks (P5.S2).
     TrackingPlugin,
+    // After carriers and tracking, which get its adapters and its webhooks' events (P5.S4).
+    CarrierYalidinePlugin,
   ];
 }
 

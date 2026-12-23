@@ -6,11 +6,13 @@ import {
   type CarrierCapabilities,
   type CarrierRate,
   CarrierRateLimitedError,
+  type CarrierWebhookRequest,
   DomainError,
   type ParcelInput,
   type ParcelOutcome,
   type ParcelRef,
   type ParcelRejection,
+  type ParcelStatusEvent,
 } from '@cod/shared';
 import { z } from 'zod';
 import { type CarrierParcelRow, deleteAnswer, parcelList } from '../domain/answers';
@@ -21,6 +23,7 @@ import { payloadOf, type YalidineParcel } from '../domain/parcel-payload';
 import type { CreateGate } from '../domain/ports/create-gate.port';
 import type { Operation } from '../domain/ports/signals.port';
 import { isCancelled } from '../domain/statuses';
+import { eventsOf } from '../domain/webhook';
 import type { Destinations } from './destinations';
 import type { PriceReader } from './price-reader';
 import type { YalidineApi } from './yalidine-api';
@@ -34,6 +37,8 @@ export interface YalidineAdapterOptions {
   readonly gate: CreateGate;
   /** The most the carrier collects for one parcel, whole DZD. */
   readonly maxCollect: number;
+  /** The offset of a time the carrier writes without one. */
+  readonly utcOffset: string;
 }
 
 type Rejected = Extract<ParcelOutcome, { kind: 'rejected' }>;
@@ -72,7 +77,7 @@ export class YalidineAdapter implements CarrierAdapter {
     ownLabel: false,
     manualStatus: false,
     undispatch: true,
-    webhook: false,
+    webhook: true,
     polling: false,
     prices: true,
     supportsExchange: false,
@@ -148,6 +153,13 @@ export class YalidineAdapter implements CarrierAdapter {
 
   syncPrices(account: CarrierAccountView, call: CarrierCall): Promise<readonly CarrierRate[] | null> {
     return this.options.prices.read(account, call);
+  }
+
+  /** The body says it all, so the account is not read. */
+  parseWebhook(_account: unknown, { rawBody }: Pick<CarrierWebhookRequest, 'rawBody'>): readonly ParcelStatusEvent[] {
+    const { events, isWhole } = eventsOf(rawBody, this.options.utcOffset);
+    if (!isWhole) this.options.api.unreadable('webhook');
+    return events;
   }
 
   private async parcelAt(

@@ -40,7 +40,8 @@ export function world({ isOpen = true, pace = paceOf() } = {}) {
   const destinations = new Destinations({ system: SYSTEM, api, places: PLACES, signals });
   const prices = new PriceReader({ system: SYSTEM, api, destinations, places: PLACES, signals, now: () => 0 });
   const gate = { isOpen: () => Promise.resolve(isOpen) };
-  const adapter = new YalidineAdapter({ system: SYSTEM, api, destinations, prices, gate, maxCollect: 150_000 });
+  const limits = { maxCollect: 150_000, utcOffset: '+01:00' };
+  const adapter = new YalidineAdapter({ system: SYSTEM, api, destinations, prices, gate, ...limits });
   const create = (...parcels: ParcelInput[]) =>
     adapter.createParcels(accountOf(), parcels.length === 0 ? [parcelOf()] : parcels, carrier.call);
   return { carrier, signals, adapter, create };

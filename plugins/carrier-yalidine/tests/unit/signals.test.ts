@@ -54,7 +54,7 @@ describe('the adapter signals', () => {
     seedProblems('yalidine');
 
     // Assert
-    expect(added).toHaveLength(18);
+    expect(added).toHaveLength(21);
     expect(added.every(([, value]) => value === 0)).toBe(true);
   });
 });

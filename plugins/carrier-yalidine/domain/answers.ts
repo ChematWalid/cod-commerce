@@ -1,6 +1,16 @@
 import { carrierIdSchema } from '@cod/shared';
 import { z } from 'zod';
 
+/** The JSON of a body, or undefined, which no schema accepts, when it is not JSON. */
+export function jsonOf(body: Uint8Array): unknown {
+  try {
+    return JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    // Not JSON: the caller reports it as unreadable.
+    return undefined;
+  }
+}
+
 /** A whole list: one that has more would hide rows from us, so it is not accepted (API-SOURCE.md). */
 export const listOf = <T extends z.ZodType>(row: T) =>
   z.object({ has_more: z.literal(false), total_data: z.number(), data: z.array(row) });

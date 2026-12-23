@@ -32,8 +32,14 @@ Read 2026-12-22. **No official documentation is publicly readable** (`https://ya
 
 Status strings (36, list M; S lists 30; D adds Vers Station, En station, Dispatché, Supprimé): `data/statuses.json`.
 
-## Not used yet (stage 2)
+## Webhooks (source M only, unconfirmed)
 
-- Labels: `label` / `labels` URLs on `yalidine.app` or `guepex.app`; format not stated.
-- Webhooks (source M only): `X-YALIDINE-SIGNATURE` = HMAC-SHA256 of the raw body (lowercase hex in M's sample); body `{type, events:[{event_id, occurred_at, data:{tracking, status, reason}}]}`; `GET ?subscribe=1&crc_token=` must echo the token; 7 retries.
+- `X-YALIDINE-SIGNATURE` is the lower-case hex HMAC-SHA-256 of the raw body under the merchant's webhook secret. Anything else, or an account without a secret, is refused with 401.
+- Body `{type, events: [{event_id, occurred_at, data: {tracking, status, reason}}]}`; only `type: parcel_status_updated` is read, the others are ignored. An event without an `event_id` is keyed by its time and status.
+- No source says which time zone `occurred_at` is in when it names none: it is read as Algerian time (`utcOffset` in `data/systems.json`).
+- The carrier retries 7 times. Before it sends anything it calls `GET ?subscribe=1&crc_token=…` and wants the token back. **The platform's webhook gateway answers POST only, so this check fails and a subscription cannot be completed yet.**
+
+## Not used
+
 - Other companies of the platform: `api.guepex.app/v1/` is the only other host found (one source), and one SDK uses `goupex` as its id for the Guepex API. No host found for Economiqua or WeCan. A wrong host would send a merchant's token to another company, so only `yalidine` is registered (D5406).
+- Labels: `label` / `labels` URLs on `yalidine.app` or `guepex.app`; format not stated.
