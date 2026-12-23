@@ -1,4 +1,4 @@
-import { CodOrderReader, SaleableStockCheck } from '@cod/plugin-order-intake';
+import { CodOrderReader } from '@cod/plugin-order-intake';
 import { inOrderLockOrder, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
@@ -24,6 +24,7 @@ import type {
 import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
 import { withOrderOpsAction } from './order-ops-action.context';
+import { OrderStockHold } from './order-stock-hold';
 import { lockOrderRow, setTrackingCode } from './vendure-order-rows';
 
 /** The method Vendure records on a fulfilment; the carrier itself is on the parcel. */
@@ -64,7 +65,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     private readonly stores: OrderStoreChannels,
     private readonly orders: OrderService,
     private readonly fulfilments: FulfillmentService,
-    private readonly saleable: SaleableStockCheck,
+    private readonly stock: OrderStockHold,
     private readonly connection: TransactionalConnection,
     private readonly payments: PaymentService,
   ) {}
@@ -140,7 +141,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
       stock: async () => {
         const held = await this.orderOf(target);
         if (held.state !== 'Shipped' && held.state !== 'Confirmed') return;
-        await this.saleable.lockStockOf(target.onStore, held);
+        await this.stock.lock(target.onStore, held);
         await withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
           // Every live one, not only the parcel's: an admin may have replaced it, and it would hold the units.
           for (const { id, state } of await this.fulfilmentsOf(target)) {
@@ -221,7 +222,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     const whole = await this.wholeOf(target, held, live);
     if (whole?.state === 'Pending') return { kind: 'opened', fulfilmentId: String(whole.id) };
     if (live.length > 0) return { kind: 'refused', reason: 'partlyFulfilled' };
-    await this.saleable.lockStockOf(onStore, held);
+    if (!(await this.stock.holdAll(onStore, held))) return { kind: 'refused', reason: 'stockShort' };
     const result = await this.orders.createFulfillment(onStore, fulfilmentInputOf(held));
     if (result instanceof InsufficientStockOnHandError) return { kind: 'refused', reason: 'stockShort' };
     if (isGraphQlErrorResult(result)) throw refusedBy('open', orderId, result);
@@ -246,7 +247,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     const { onStore, orderId } = target;
     const { id, state } = await this.fulfilmentOf(target, fulfilmentId);
     if (state !== 'Pending') return;
-    await this.saleable.lockStockOf(onStore, await this.orderOf(target));
+    await this.stock.lock(onStore, await this.orderOf(target));
     const result = await this.orders.transitionFulfillmentToState(onStore, id, 'Cancelled');
     if (isGraphQlErrorResult(result)) throw refusedBy('release', orderId, result);
   }
