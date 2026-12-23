@@ -141,7 +141,11 @@ async function signedIn(browser, email, lang, vp) {
 const T = poCatalogue(lang);
 const order = (key) => facts.orders[key];
 const button = (scope, id) => visible(scope.getByRole('button', { name: T(id), exact: true }));
-const dialogOf = (page, title) => page.getByRole('dialog').filter({ hasText: T(title).split('{')[0].trim() }).last();
+const dialogOf = (page, title) =>
+  page
+    .getByRole('dialog')
+    .filter({ hasText: T(title).split('{')[0].trim() })
+    .last();
 const worker = (verb) => execFileSync('docker', ['compose', verb, 'worker'], { stdio: 'ignore' });
 const snap = (page, name, options) => shoot(page, `${name}-${tag}`, lang, options);
 
@@ -221,7 +225,10 @@ async function fileShots(page) {
 async function drawerShots(page) {
   await openList(page);
   const row = visible(byTestId(page, 'tracking-row').filter({ hasText: order('delivery').number }));
-  await row.locator('button').filter({ hasText: order('delivery').number }).click();
+  await row
+    .locator('button')
+    .filter({ hasText: order('delivery').number })
+    .click();
   const drawer = byTestId(page, 'tracking-drawer');
   await button(drawer, 'tracking.mark-delivered').waitFor();
   // The address the click wrote must open the same parcel again, as a shared link does.
