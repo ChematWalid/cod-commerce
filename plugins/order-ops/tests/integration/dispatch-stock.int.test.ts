@@ -26,6 +26,26 @@ describe('dispatching an order that holds fewer units than it sells (#635)', () 
     return order;
   };
 
+  /** One bought and one gifted unit of `variantId`: two order lines of the same variant. */
+  const twoLinesOf = async (variantId: string) => {
+    // Placement only records the id, so no offer is needed to get a second line of the variant.
+    const giftOfferId = '635';
+    const line = { variantId, quantity: 1, unitPrice: 900, originalPrice: 900, offerIds: [] };
+    const token = {
+      total: 1_400,
+      shipping: 500,
+      lines: [line, { ...line, unitPrice: 0, offerIds: [giftOfferId], giftOfferId }],
+      addons: [],
+      discounts: [],
+      applied: [],
+      historyPriced: true,
+      delivery: 'resolved' as const,
+    };
+    const order = { ...(await kit.placeToken(store(), token, '0550000635')), storeId: store().id };
+    await kit.move(store(), order.orderId, 'Confirmed');
+    return order;
+  };
+
   const recount = (variantId: string, onHand: number) =>
     kit.http().sql('UPDATE stock_level SET "stockOnHand" = $2 WHERE "productVariantId" = $1', [variantId, onHand]);
 
@@ -87,6 +107,33 @@ describe('dispatching an order that holds fewer units than it sells (#635)', () 
     expect(openings).toMatchObject([{ kind: 'opened' }, { kind: 'opened' }]);
     expect(await dispatch.allocatedUnits(capped.orderId)).toBe(0);
     expect(await kit.stockOf(variantId)).toEqual({ onHand: 0, allocated: 0 });
+  });
+
+  it('refuses when the shelf covers each line of a variant but not their sum', async () => {
+    // Arrange: a bought and a gifted unit of one variant, both held, then a recount that finds one unit.
+    const variantId = await aTrackedVariant(suite.app, store(), 'Twice on the order', { listPrice: 900, stockOnHand: 5 });
+    const order = await twoLinesOf(variantId);
+    await recount(variantId, 1);
+    const before = await kit.stockOf(variantId);
+
+    // Act
+    const opening = await dispatch.open(a(), order);
+
+    // Assert
+    expect(before).toEqual({ onHand: 1, allocated: 2 });
+    expect(opening).toEqual(SHORT);
+    expect(await kit.stockOf(variantId)).toEqual(before);
+  });
+
+  it('lets a parcel the carrier already has go when the shelf has its units', async () => {
+    // Arrange
+    const { capped } = await cappedBesideRival('Accepted shawl');
+
+    // Act
+    const opening = await dispatch.open(a(), { ...capped, trackingNumber: 'YAL-635' });
+
+    // Assert
+    expect(opening).toMatchObject({ kind: 'opened' });
   });
 
   it('never refuses a variant whose stock is not counted', async () => {

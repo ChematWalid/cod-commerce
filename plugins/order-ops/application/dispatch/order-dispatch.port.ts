@@ -4,6 +4,8 @@ import type { OrderActorKind, TenantScope } from '@cod/shared';
 export interface DispatchOrder {
   readonly codOrderId: string;
   readonly storeId: string;
+  /** Set once a carrier has the parcel: the goods have left, so a short hold refuses nothing. */
+  readonly trackingNumber?: string | null;
 }
 
 /** An order whose fulfilment is open. */

@@ -147,7 +147,7 @@ async function dispatchRun(step: 'open' | 'release'): Promise<OrderLock[]> {
     }),
   };
   const stock = new OrderStockHold(
-    { lockStockOf: take('stock'), isSaleable: take('stock', true) } as never,
+    { lockStockOf: take('stock'), isOnShelf: take('stock', true), isSaleable: take('stock', true) } as never,
     { createAllocationsForOrderLines: take('stock') } as never,
     connection as never,
   );
@@ -196,8 +196,8 @@ describe('the one lock order of every order flow (D4905, D4967)', () => {
       // Act
       const locks = await dispatchRun(step);
 
-      // Assert
-      expect(locks).toEqual(['orderRows', 'stock', 'stock']);
+      // Assert: an open also reads the shelf under the stock lock.
+      expect(locks).toEqual(['orderRows', 'stock', 'stock', ...(step === 'open' ? ['stock'] : [])]);
     },
   );
 

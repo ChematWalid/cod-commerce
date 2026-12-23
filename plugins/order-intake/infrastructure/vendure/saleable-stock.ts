@@ -65,6 +65,19 @@ export class SaleableStockCheck {
   }
 
   /**
+   * True when the shelf has every unit the order sells, summed per variant: Vendure's own fulfilment check reads one
+   * line at a time, so two lines of a variant could sell more than there is (#635).
+   */
+  async isOnShelf(ctx: RequestContext, order: StockDemand): Promise<boolean> {
+    const demand = demandOf(order);
+    await this.lockDemand(ctx, demand);
+    for (const { variant, quantity } of demand) {
+      if (quantity > (await this.variants.getFulfillableStockLevel(ctx, variant))) return false;
+    }
+    return true;
+  }
+
+  /**
    * Locks the stock rows of the variants the order's held lines use, in ascending variant id (D4967), until commit: a
    * release takes them so before Vendure moves the units.
    */

@@ -81,7 +81,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
       orderRows: () => this.lockOrder(target),
       stock: async () => {
         const held = await this.orderOf(target);
-        if (held.state === 'Confirmed') opening = await this.openFor(target, held);
+        if (held.state === 'Confirmed') opening = await this.openFor(target, held, Boolean(order.trackingNumber));
       },
     });
     return opening;
@@ -235,13 +235,14 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     }
   }
 
-  private async openFor(target: DispatchTarget, held: Order): Promise<DispatchOpening> {
+  private async openFor(target: DispatchTarget, held: Order, atCarrier: boolean): Promise<DispatchOpening> {
     const { onStore, orderId } = target;
     const live = (await this.fulfilmentsOf(target)).filter((fulfilment) => fulfilment.state !== 'Cancelled');
     const whole = await this.wholeOf(target, held, live);
     if (whole?.state === 'Pending') return { kind: 'opened', fulfilmentId: String(whole.id) };
     if (live.length > 0) return { kind: 'refused', reason: 'partlyFulfilled' };
-    if (!(await this.stock.holdAll(onStore, held))) return { kind: 'refused', reason: 'stockShort' };
+    // A carrier that has the parcel is never refused, but the units still free are held for it first.
+    if (!(await this.stock.holdAll(onStore, held)) && !atCarrier) return { kind: 'refused', reason: 'stockShort' };
     const result = await this.orders.createFulfillment(onStore, fulfilmentInputOf(held));
     if (result instanceof InsufficientStockOnHandError) return { kind: 'refused', reason: 'stockShort' };
     if (isGraphQlErrorResult(result)) throw refusedBy('open', orderId, result);

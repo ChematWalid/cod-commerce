@@ -21,9 +21,13 @@ export class OrderStockHold {
     return this.saleable.lockStockOf(ctx, order);
   }
 
-  /** Locks the stock, then allocates the units the lines ask for and do not hold; false when they are not free. */
+  /**
+   * Locks the stock, then allocates the units the lines ask for and do not hold; false, with nothing written, when they
+   * are not free or the shelf cannot cover the whole sale.
+   */
   async holdAll(ctx: RequestContext, order: Order): Promise<boolean> {
     await this.lock(ctx, order);
+    if (!(await this.saleable.isOnShelf(ctx, order))) return false;
     const missing: StockDemandLine[] = [];
     for (const line of order.lines) {
       const quantity = line.quantity - (await allocatedUnitsOf(this.connection, ctx, line));
