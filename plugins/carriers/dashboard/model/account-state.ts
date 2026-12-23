@@ -21,3 +21,11 @@ export function priceSyncStateOf({ priceSync }: Pick<CarrierAccountDetails, 'pri
   if (priceSync.pending) return 'pending';
   return priceSync.syncedAt === null ? 'never' : 'synced';
 }
+
+/** What a save is told with: its message, or that message's `-unchecked` twin when the sign-in could not be checked. */
+export const savedMessageOf =
+  (id: string, values?: Readonly<Record<string, string>>) =>
+  (answer: unknown): { readonly id: string; readonly values?: Readonly<Record<string, string>> } => {
+    const isUnchecked = (answer as Partial<CarrierAccountDetails> | undefined)?.credentialsUnchecked === true;
+    return { id: isUnchecked ? `${id}-unchecked` : id, ...(values === undefined ? {} : { values }) };
+  };

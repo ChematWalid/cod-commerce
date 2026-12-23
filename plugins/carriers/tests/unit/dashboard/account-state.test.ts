@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { accountStateOf, priceSyncStateOf } from '../../../dashboard/model/account-state';
+import { accountStateOf, priceSyncStateOf, savedMessageOf } from '../../../dashboard/model/account-state';
+import { webhookAddressOf } from '../../../dashboard/model/webhook-address';
 
 const AT = '2026-12-22T10:00:00.000Z';
 
@@ -17,5 +18,23 @@ describe('the state shown on an account', () => {
     expect(priceSyncStateOf({ priceSync: { syncedAt: null, problem: null, pending: false } })).toBe('never');
     expect(priceSyncStateOf({ priceSync: { syncedAt: AT, problem: null, pending: false } })).toBe('synced');
     expect(priceSyncStateOf({ priceSync: { syncedAt: AT, problem: 'unused', pending: false } })).toBe('unused');
+  });
+
+  it('tells a save apart from one whose sign-in could not be checked', () => {
+    // Arrange
+    const message = savedMessageOf('carriers.toast-connected', { name: 'Yalidine' });
+
+    // Act and assert
+    const values = { name: 'Yalidine' };
+    expect(message({ credentialsUnchecked: false })).toEqual({ id: 'carriers.toast-connected', values });
+    expect(message({ credentialsUnchecked: true })).toEqual({ id: 'carriers.toast-connected-unchecked', values });
+    expect(savedMessageOf('carriers.toast-saved')(undefined)).toEqual({ id: 'carriers.toast-saved' });
+  });
+
+  it('gives the webhook address of an account that has one', () => {
+    const api = 'https://api.example.dz';
+
+    expect(webhookAddressOf(api, { system: 'yalidine', webhookKey: 'k1' })).toBe(`${api}/webhooks/yalidine/k1`);
+    expect(webhookAddressOf(api, { system: 'yalidine', webhookKey: null })).toBeNull();
   });
 });
