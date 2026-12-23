@@ -919,6 +919,60 @@
         }
       ],
       "description": "answer_unreadable: not the shape or status we expect. place_unmatched: a commune name not found once in the lists. price_unreadable: a price that is no whole amount above 0."
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Refused webhook signatures per hour by provider",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 64
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (provider) (increase(inbound_webhooks_total{result=\"bad-signature\"}[1h]))",
+          "legendFormat": "{{provider}}",
+          "range": true
+        }
+      ],
+      "description": "WebhookSignatureFailures notifies at 3: a changed or mistyped secret, and its statuses stop."
     }
   ]
 }

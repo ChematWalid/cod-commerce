@@ -1076,6 +1076,29 @@ tests:
               summary: A carrier's answers cannot be used
               description: The carrier's API is not what the adapter expects. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
 
+  - name: Three refused webhook signatures within an hour notify, two stay quiet
+    interval: 1m
+    input_series:
+      - series: 'inbound_webhooks_total{provider="yalidine", result="bad-signature"}'
+        values: '0x59 3x60'
+      - series: 'inbound_webhooks_total{provider="quiet", result="bad-signature"}'
+        values: '0x59 2x60'
+      - series: 'inbound_webhooks_total{provider="quiet", result="accepted"}'
+        values: '0+10x120'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: WebhookSignatureFailures
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: WebhookSignatureFailures
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              provider: yalidine
+            exp_annotations:
+              summary: A provider's webhooks are refused for their signature
+              description: Statuses of the accounts concerned have stopped. See docs/ops/runbook.md "Carriers and dispatch".
+
   - name: ParcelActionStuck notifies and stays quiet at the start
     interval: 1m
     input_series:

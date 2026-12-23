@@ -1,5 +1,5 @@
 import { type MeterProvider, metrics } from '@opentelemetry/api';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { providerLabelOf } from '../../domain/gateway-outcome';
 import { OtelInboundReceiveMeter } from '../../infrastructure/inbound-receive.meter';
 
@@ -24,6 +24,18 @@ describe('inbound_webhooks_total (S6)', () => {
     expect(counted).toEqual([
       { name: 'inbound_webhooks_total', value: 1, labels: { provider: 'demo', result: 'bad-signature' } },
     ]);
+  });
+
+  it('never lets a failing meter reach the sender', () => {
+    // Arrange
+    vi.spyOn(metrics, 'getMeter').mockImplementationOnce(() => {
+      throw new TypeError('meter broke');
+    });
+
+    // Act and assert
+    expect(() => {
+      new OtelInboundReceiveMeter().received('demo', 'accepted');
+    }).not.toThrow();
   });
 
   it.each(['unknown-provider', 'disabled', 'error'] as const)(
