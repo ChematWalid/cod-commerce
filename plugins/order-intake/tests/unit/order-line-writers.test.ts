@@ -13,8 +13,10 @@ function lineWritesOf(source: string): string[] {
   const names = [...new Set(bound)].join('|');
   const calls = names === '' ? [] : [...source.matchAll(new RegExp(`\\b(?:${names})\\s*\\.(${WRITES})\\(`, 'g'))];
   const chained = [...source.matchAll(new RegExp(`\\(CodOrderItemEntity\\)\\s*\\.(${WRITES})\\(`, 'g'))];
+  const managed = [...source.matchAll(new RegExp(`\\b(${WRITES}|into)\\(\\s*CodOrderItemEntity\\b`, 'g'))];
+  const removed = [...source.matchAll(/\bdelete\(\)\s*\.(from)\(\s*CodOrderItemEntity\b/g)];
   const sql = [...source.matchAll(/(INSERT INTO|UPDATE|DELETE FROM)\s+"?cod_order_item\b/gi)];
-  return [...calls, ...chained, ...sql].map(([, write = '']) => write.toLowerCase());
+  return [...calls, ...chained, ...managed, ...removed, ...sql].map(([, write = '']) => write.toLowerCase());
 }
 
 /*
@@ -49,6 +51,15 @@ describe('who writes the lines of an order', () => {
       ['delete'],
     ],
     ['query(`UPDATE "cod_order_item" SET quantity = 0`)', ['update']],
+    ['manager.insert(CodOrderItemEntity, row);', ['insert']],
+    ['manager.update(CodOrderItemEntity, where, patch);', ['update']],
+    ['manager.delete(\n  CodOrderItemEntity, where);', ['delete']],
+    ['manager.upsert(CodOrderItemEntity, rows, keys);', ['upsert']],
+    ['manager.save(CodOrderItemEntity, rows);', ['save']],
+    ['manager.remove(CodOrderItemEntity, rows);', ['remove']],
+    ['builder.insert().into(CodOrderItemEntity).values(rows);', ['into']],
+    ['builder.delete().from(CodOrderItemEntity).where(where);', ['from']],
+    ["builder.select().from(CodOrderItemEntity, 'item');", []],
     ['this.items = repositories.for(CodOrderItemEntity);\nawait this.items.find(scope);', []],
   ])('sees a write, and no read, in %j', (source, writes) => {
     expect(lineWritesOf(source)).toEqual(writes);
