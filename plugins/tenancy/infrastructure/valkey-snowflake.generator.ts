@@ -6,7 +6,9 @@ import type { Redis } from 'ioredis';
 import { WORKER_LEASE_RENEW_MS, WORKER_LEASE_TTL_MS, workerLeaseKey } from '../domain/constants';
 import { IdGeneratorNotReadyError, NoWorkerIdAvailableError } from '../domain/errors';
 import type { IdGeneratorPort } from '../domain/ports/id-generator.port';
+import type { TenancySignalsPort } from '../domain/ports/tenancy-signals.port';
 import { faultLine } from './error-class';
+import { OtelTenancySignals } from './tenancy.signals';
 
 const LOG_CONTEXT = 'ValkeySnowflakeGenerator';
 
@@ -54,6 +56,7 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
   constructor(
     private readonly redis: Redis,
     private readonly options: WorkerIdOptions = {},
+    private readonly signals: Pick<TenancySignalsPort, 'leaseEvent'> = new OtelTenancySignals(),
   ) {
     this.firstWorkerId = options.firstWorkerId ?? 0;
     this.lastWorkerId = options.lastWorkerId ?? LEASED_WORKER_ID_MAX;
@@ -124,15 +127,18 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
       );
       if (renewed === 1) {
         lease.expiresAt = sentAt + WORKER_LEASE_TTL_MS;
+        this.signals.leaseEvent('renewed');
         return;
       }
-      Logger.warn(`Lost the lease on worker id ${String(lease.workerId)}`, LOG_CONTEXT);
       // A clock step may have replaced the lease while this renewal was in flight; that new lease is not lost.
       if (this.lease !== lease) return;
+      Logger.warn(JSON.stringify({ event: 'tenancy.snowflake.lease_lost', workerId: lease.workerId }), LOG_CONTEXT);
+      this.signals.leaseEvent('lost');
       this.lease = undefined;
       await this.acquireLogged();
     } catch (error) {
       // The lease stays usable until it expires: next() checks expiresAt, and Valkey may be back by then.
+      this.signals.leaseEvent('failed');
       Logger.error(faultLine('tenancy.snowflake.renew_failed', error), LOG_CONTEXT);
     }
   }
@@ -172,8 +178,10 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
   private async acquireLogged(): Promise<void> {
     try {
       this.lease = await this.acquire();
+      this.signals.leaseEvent('leased');
       Logger.info(`Leased snowflake worker id ${String(this.lease.workerId)}`, LOG_CONTEXT);
     } catch (error) {
+      this.signals.leaseEvent('failed');
       Logger.error(faultLine('tenancy.snowflake.lease_failed', error), LOG_CONTEXT);
     }
   }

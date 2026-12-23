@@ -268,6 +268,8 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 | `CollectionsReconcileStalled` (notify) | The nightly `collections-reconcile` (01:30 UTC) has not succeeded for 26 h; automatic collections may drift from the catalog. | Worker logs for `Store reconcile job dropped` and the task failure; the next successful run repairs the memberships. |
 | `VisitorFlushStalled` (notify) | `visitor-flush` (every 30 s) has not succeeded for 4 intervals: page views pile up in Valkey and `VisitorWritesShed` follows. | Worker up? Then Postgres and the flush task logs; the buffer is written on the next run. |
 | `StorefrontStoreRefusalsHigh` (notify) | More than one storefront call per second answered the empty 404 of a refused store for 10 min (`tenancy_store_refusals_total`). | After a deploy: the storefront and api disagree on the internal signature key (`kid`) or the store resolution broke, so every store reads 404. Compare the storefront's and api's signing keys, check an archived or renamed store, and the `tenancy.host_cache.*` and `tenancy.host_invalidation.*` log events. A scan from one source is harmless: check the edge firewall logs. |
+| `SnowflakeLeaseLost` (page) | A process found another owner on its worker id lease (`tenancy_snowflake_lease_events_total{event="lost"}`). It takes a new id at once. | Read the `tenancy.snowflake.lease_lost` line and check Valkey (restart, eviction, failover). Restart the process if `lease_failed` lines follow. |
+| `HostInvalidationFailing` (notify) | Deleting or publishing a store's cached host failed (`tenancy_host_invalidation_failures_total`). | Check Valkey; `tenancy.host_invalidator.*` lines name the step. It retries for about 30 s, then the entry lives until its TTL (1 day). |
 | `JobFailureRatioHigh` (notify) | The queue's runs fail (`jobs_runs_total`); `queue` names it. | Worker logs for that job; the failed set in the dashboard's Scheduled tasks and jobs view. `exhausted` runs do not retry by themselves unless a reconciler owns the row. |
 | `BreakerOpenLong` (notify) | A provider failed, and failed again at each probe, more than 5 times in 15 min; `breaker` names it. | Check the provider's status and the `jobs.breaker.opened` lines. Nothing to restart: the breaker closes at the first successful probe. |
 | `SemaphoreSaturated` (notify) | Jobs of `queue` were re-queued because their business was at its limit, more than once every 10 s for 15 min. | Find the `jobs.semaphore.saturated` lines and the queue's oldest waiting age. Usually one large import or rebuild: it ends by itself. A leaked lease expires on its own. |
@@ -282,6 +284,18 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 Signals without an alert yet: `rate_limit_decisions_total{policy,result}` (denied by policy, on the dashboard; a login
 lockout also logs `auth.login.locked` with `keyKind` only, no e-mail or address), `inbound_webhooks_total{provider,result}`
 (`bad-signature` per provider after a carrier changes its secret) and `job_reconciler_requeued_total{queue}`.
+
+## Auth and access
+
+Rules of the `cod-access` group; dashboard "Auth and access" (`auth.json`). No label or log line carries an address, an e-mail or a token.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `AuthLockoutSpike` (notify) | More than 30 logins refused by a lockout or a limit in 15 min. | Compare `auth_logins_total` by result: many `bad_credentials` with it is stuffing. Check the edge firewall logs and block the source there; `auth.login.locked` lines count the lockouts. |
+| `AuthEmailFailing` (page, daytime) | More than 10 account email attempts failed in 15 min, and most attempts fail. | Read the `auth.email.failed` lines (`reason`). Check the SMTP provider and its settings; queued emails retry, a user can ask again after. |
+| `OAuthProviderFailing` (notify) | More than 5 code exchanges with a provider failed in 15 min. | Read the `auth.oauth.failed` lines (`reason`, `status`). Check the provider status, the client secret and the redirect address. Password login still works. |
+| `TurnstileUnavailable` (notify) | Turnstile did not answer, or refused our secret, more than 3 times in 10 min (`surface`). | `result="unavailable"`: check the provider status; sign-ups are let through meanwhile, watch the spam holds. `result="secret_rejected"`: every check is refused, fix `TURNSTILE_SECRET_KEY`. |
+| `RateLimiterFailingOpen` (notify) | Valkey is unreachable and policies that fail open allow every request. | Fix Valkey first ([Known failure behaviour](#known-failure-behaviour)). Login and token policies keep limiting from memory. |
 
 ## Carriers and dispatch
 

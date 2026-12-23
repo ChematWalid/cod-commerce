@@ -3,9 +3,10 @@ import type { Provider } from '@nestjs/common';
 import { AccountTokenService } from '../application/account-token.service';
 import { OAuthSignInService, type PkcePair } from '../application/oauth-sign-in.service';
 import { AuthEmailService } from '../application/auth-email.service';
-import { OAUTH_BROWSER_BINDING, SECRET_HASHER, SESSION_TERMINATOR } from '../application/tokens';
+import { AUTH_SIGNALS, OAUTH_BROWSER_BINDING, SECRET_HASHER, SESSION_TERMINATOR } from '../application/tokens';
 import { OAUTH_PKCE_VERIFIER_BYTES, OAUTH_STATE_SEAL_CONTEXT } from '../domain/constants';
 import type { OAuthProviderName } from '../domain/oauth';
+import type { AuthSignalsPort } from '../domain/ports/auth-signals.port';
 import type { ClockPort } from '../domain/ports/clock.port';
 import type { OAuthProviderPort } from '../domain/ports/oauth-provider.port';
 import type { SecretHasherPort } from '../domain/ports/secret-hasher.port';
@@ -60,6 +61,19 @@ type SignInDependencies = [
   SecretHasherPort,
   SessionTerminatorPort,
   AuthEmailService,
+  AuthSignalsPort,
+];
+
+/** In the order of {@link SignInDependencies}. */
+const SIGN_IN_INJECT = [
+  VendureAccountIdentity,
+  VendureExternalIdentity,
+  EmailClaimLock,
+  AccountTokenService,
+  SECRET_HASHER,
+  SESSION_TERMINATOR,
+  AuthEmailService,
+  AUTH_SIGNALS,
 ];
 
 /** The Nest wiring of the OAuth sign-in; `application/` stays free of Nest. */
@@ -72,7 +86,7 @@ export function oauthProviders({ oauth, apiBaseUrl, clock, tokenSecret }: OAuthS
     },
     {
       provide: OAuthSignInService,
-      useFactory: (...[identity, external, claims, tokens, hasher, terminator, emails]: SignInDependencies) =>
+      useFactory: (...[identity, external, claims, tokens, hasher, terminator, emails, signals]: SignInDependencies) =>
         new OAuthSignInService({
           providers: adaptersOf(oauth()),
           state: new SealedOAuthStateStore(
@@ -82,6 +96,7 @@ export function oauthProviders({ oauth, apiBaseUrl, clock, tokenSecret }: OAuthS
           passwords: identity,
           terminator,
           emails,
+          signals,
           external,
           claims,
           tokens,
@@ -90,15 +105,7 @@ export function oauthProviders({ oauth, apiBaseUrl, clock, tokenSecret }: OAuthS
           newPkce,
           apiBaseUrl: apiBaseUrl(),
         }),
-      inject: [
-        VendureAccountIdentity,
-        VendureExternalIdentity,
-        EmailClaimLock,
-        AccountTokenService,
-        SECRET_HASHER,
-        SESSION_TERMINATOR,
-        AuthEmailService,
-      ],
+      inject: SIGN_IN_INJECT,
     },
   ];
 }

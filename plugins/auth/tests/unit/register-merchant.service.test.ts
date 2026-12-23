@@ -11,6 +11,7 @@ import {
 } from '../../domain/errors';
 import type { BotChallengeOutcome } from '../../domain/ports/bot-challenge.port';
 import type { OperationContext } from '../../domain/ports/operation-context';
+import { RecordingAuthSignals } from '../fakes/recording-signals';
 
 const CTX = {} as OperationContext;
 const CHALLENGE_HOST = 'challenge.example.test';
@@ -64,7 +65,9 @@ function harness(options: { challenge?: BotChallengeOutcome; taken?: boolean } =
       return Promise.resolve();
     }),
   };
+  const signals = new RecordingAuthSignals();
   const ports: RegisterMerchantPorts = {
+    signals,
     challenge: { verify: mocks.verify },
     identity: {
       inTransaction: <T>(ctx: OperationContext, work: (t: OperationContext) => Promise<T>) =>
@@ -80,7 +83,7 @@ function harness(options: { challenge?: BotChallengeOutcome; taken?: boolean } =
     dashboardUrl: 'https://dash.example.test/dashboard/',
     challengeHostname: CHALLENGE_HOST,
   };
-  return { service: new RegisterMerchantService(ports), mocks, calls, emails };
+  return { service: new RegisterMerchantService(ports), mocks, calls, emails, signals };
 }
 
 describe('RegisterMerchantService', () => {
@@ -262,5 +265,32 @@ describe('RegisterMerchantService', () => {
 
     // Assert
     await expect(registering).rejects.toBeInstanceOf(RegistrationInvalidError);
+  });
+});
+
+describe('RegisterMerchantService results (#549)', () => {
+  it('counts a finished sign-up as ok', async () => {
+    // Arrange
+    const { service, signals } = harness();
+
+    // Act
+    await service.register(CTX, VALID);
+
+    // Assert
+    expect(signals.seen).toEqual(['registration:ok']);
+  });
+
+  it.each([
+    [{ challenge: 'failed' as const }, 'challenge_failed'],
+    [{ taken: true }, 'email_taken'],
+  ])('counts a refusal by its reason: %o', async (options, result) => {
+    // Arrange
+    const { service, signals } = harness(options);
+
+    // Act
+    await expect(service.register(CTX, VALID)).rejects.toThrow();
+
+    // Assert
+    expect(signals.seen).toEqual([`registration:${result}`]);
   });
 });

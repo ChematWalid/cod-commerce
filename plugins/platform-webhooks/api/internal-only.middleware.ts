@@ -1,11 +1,14 @@
+import { quietly } from '@cod/shared';
 import {
   INTERNAL_AUTH_HEADERS,
   INTERNAL_AUTH_MAX_SKEW_SECONDS,
   verifyInternalRequest,
   type InternalSigningKey,
 } from '@cod/shared/internal-auth';
+import { type Counter, metrics } from '@opentelemetry/api';
 import type { RequestHandler, Request, Response } from 'express';
 import { header, readBody } from '../application/bounded-body';
+import { STORE_REFUSALS_METRIC, WEBHOOKS_METER_NAME } from '../domain/constants';
 
 /** Who signed an accepted request, and the store, client address and country the signature covered. */
 export interface InternalAuthContext {
@@ -117,6 +120,19 @@ async function judge(req: Request, options: InternalOnlyOptions, nowSeconds: num
     : { ok: true, auth: { kid: result.kid, ...covered }, body: parsed };
 }
 
+/** A signature refusal never reaches the store guard, so it is counted here (a key mismatch shows as a rise). */
+function refusalCounter(): () => void {
+  let refusals: Counter | undefined;
+  return () => {
+    quietly(() => {
+      refusals ??= metrics.getMeter(WEBHOOKS_METER_NAME).createCounter(STORE_REFUSALS_METRIC, {
+        description: 'Storefront calls refused for want of a signed, active store',
+      });
+      refusals.add(1, { reason: 'unsigned' });
+    });
+  };
+}
+
 /** Every refusal is an empty body, and 404 unless the body was too large, so a caller learns nothing about the route (D112). */
 function respond(res: Response, status: number): void {
   res.statusCode = status;
@@ -135,6 +151,7 @@ function respond(res: Response, status: number): void {
 export function internalOnlyMiddleware(options: InternalOnlyOptions): RequestHandler {
   const now = options.nowSeconds ?? defaultNow;
   const log = options.log ?? ((): void => undefined);
+  const countRefusal = refusalCounter();
   const logRefusal = (req: Request, reason: string): void => {
     log(`rejected ${req.method} ${(req.originalUrl || req.url).split('?')[0] ?? ''}: ${reason}`);
   };
@@ -144,6 +161,7 @@ export function internalOnlyMiddleware(options: InternalOnlyOptions): RequestHan
       .then((verdict) => {
         if (!verdict.ok) {
           logRefusal(req, verdict.reason);
+          if (verdict.status === 404) countRefusal();
           respond(res, verdict.status);
           return;
         }

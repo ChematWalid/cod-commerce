@@ -9,6 +9,7 @@ import {
 } from '@cod/shared';
 import type { HostCachePort } from '../domain/ports/host-cache.port';
 import type { HostStoreLookupPort, HostStoreRow } from '../domain/ports/host-store-lookup.port';
+import type { TenancySignalsPort } from '../domain/ports/tenancy-signals.port';
 import { type StoreResolution, toLookupHost } from '../domain/store-resolution';
 
 /** What {@link ResolveHostService} runs on. */
@@ -17,6 +18,7 @@ export interface ResolveHostDependencies {
   readonly shared: HostCachePort;
   readonly lookup: HostStoreLookupPort;
   readonly platformDomain: string;
+  readonly signals: Pick<TenancySignalsPort, 'resolved' | 'lookUp'>;
 }
 
 function parseStoreId(raw: string): Snowflake | null {
@@ -39,11 +41,16 @@ export class ResolveHostService {
    */
   async resolve(rawHost: unknown): Promise<StoreResolution | null> {
     const host = toLookupHost(rawHost);
-    if (host === null) return null;
+    const { signals } = this.dependencies;
+    if (host === null) {
+      signals.resolved('miss');
+      return null;
+    }
     const cached = await this.fromCaches(host);
     if (cached !== null) return cached;
-    const row = await this.lookUp(host);
+    const row = await signals.lookUp(() => this.lookUp(host));
     const resolution = row === null ? null : this.toResolution(row);
+    signals.resolved(resolution === null ? 'miss' : 'db');
     if (resolution === null) return null;
     // Not awaited: the adapter logs its own failures, and a buyer's request must not wait on the cache write.
     void this.dependencies.shared.set(host, resolution);
@@ -60,11 +67,17 @@ export class ResolveHostService {
   }
 
   private async fromCaches(host: string): Promise<StoreResolution | null> {
-    const { local, shared } = this.dependencies;
+    const { local, shared, signals } = this.dependencies;
     const inMemory = await local.get(host);
-    if (inMemory !== null) return inMemory;
+    if (inMemory !== null) {
+      signals.resolved('local');
+      return inMemory;
+    }
     const inValkey = await shared.get(host);
-    if (inValkey !== null) await local.set(host, inValkey);
+    if (inValkey !== null) {
+      signals.resolved('valkey');
+      await local.set(host, inValkey);
+    }
     return inValkey;
   }
 

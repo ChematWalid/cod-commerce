@@ -180,3 +180,5 @@ export const UNKNOWN_CLIENT = 'unknown';
 /** The meter the platform's metrics live on, and the counter of limiter decisions per policy (ADR 0015, S5). */
 export const RATE_LIMIT_METER_NAME = 'cod-platform';
 export const RATE_LIMIT_DECISIONS_METRIC = 'rate_limit_decisions_total';
+/** Decisions of a policy that allows everything while Valkey is unreachable. */
+export const RATE_LIMIT_FAILOPEN_METRIC = 'rate_limit_failopen_total';

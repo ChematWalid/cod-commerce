@@ -1,6 +1,6 @@
 import { Logger } from '@vendure/core';
 import { OAUTH_HTTP_TIMEOUT_MS } from '../domain/constants';
-import { OAuthFailedError } from '../domain/errors';
+import { OAuthCodeRefusedError, OAuthFailedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'OAuthProvider';
 
@@ -22,16 +22,30 @@ export function textField(body: ProviderJson, name: string): string | undefined 
   return typeof value === 'string' && value !== '' ? value : undefined;
 }
 
+/** The provider's answer is never logged: only its status or the error's class. */
+function warnFailed(fields: Record<string, unknown>): void {
+  Logger.warn(JSON.stringify({ event: 'auth.oauth.failed', ...fields }), LOG_CONTEXT);
+}
+
+async function errorCodeOf(response: Response): Promise<unknown> {
+  try {
+    return ((await response.json()) as { readonly error?: unknown } | null)?.error;
+  } catch {
+    // Dropped on purpose: an unreadable refusal counts as the provider's failure.
+    return undefined;
+  }
+}
+
 async function requestJson(url: string, init: RequestInit): Promise<ProviderJson> {
   try {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(OAUTH_HTTP_TIMEOUT_MS) });
     if (!response.ok) {
-      Logger.warn(`Provider answered ${String(response.status)}`, LOG_CONTEXT);
-      throw new OAuthFailedError();
+      warnFailed({ reason: 'status', status: response.status });
+      throw (await errorCodeOf(response)) === 'invalid_grant' ? new OAuthCodeRefusedError() : new OAuthFailedError();
     }
     const body: unknown = await response.json();
     if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-      Logger.warn('Provider answered something other than a JSON object', LOG_CONTEXT);
+      warnFailed({ reason: 'not_json_object' });
       throw new OAuthFailedError();
     }
     return body as ProviderJson;
@@ -39,7 +53,7 @@ async function requestJson(url: string, init: RequestInit): Promise<ProviderJson
     if (error instanceof OAuthFailedError) {
       throw error;
     }
-    Logger.warn(`Provider could not be reached: ${error instanceof Error ? error.name : 'unknown'}`, LOG_CONTEXT);
+    warnFailed({ reason: 'unreachable', errorClass: error instanceof Error ? error.name : 'unknown' });
     throw new OAuthFailedError();
   }
 }

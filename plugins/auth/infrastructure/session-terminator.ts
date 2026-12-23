@@ -73,8 +73,10 @@ export class SessionTerminator implements SessionTerminatorPort {
     try {
       await Promise.race([Promise.resolve(sessionCacheStrategy.delete(token)), timeout]);
     } catch (error: unknown) {
-      const reason = error instanceof Error ? error.message : 'unknown error';
-      Logger.error(`Session cache delete failed, the session lives until the cache TTL: ${reason}`, LOG_CONTEXT);
+      // The class only: a cache error's message may quote the key, which is the session token. The session lives
+      // until the cache TTL.
+      const errorClass = error instanceof Error ? error.name : typeof error;
+      Logger.error(JSON.stringify({ event: 'auth.session.terminate_failed', errorClass }), LOG_CONTEXT);
     } finally {
       clearTimeout(timer);
     }

@@ -3,6 +3,7 @@ import { TransactionalConnection } from '@vendure/core';
 import { Redis } from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ProvisionedBusiness } from '../../application/provision-business.service';
+import { OtelTenancySignals } from '../../infrastructure/tenancy.signals';
 import { ResolveHostService } from '../../application/resolve-host.service';
 import { HOST_CACHE_DEFAULT_NAMESPACE, HOST_CACHE_TTL_SECONDS, hostCacheKey } from '../../domain/constants';
 import { HostInvalidationSubscriber } from '../../infrastructure/host-invalidation.subscriber';
@@ -51,7 +52,13 @@ describe('host to store resolution', () => {
     const subscriber = new HostInvalidationSubscriber(new Redis(TEST_REDIS_URL), local);
     await subscriber.start();
     const stack: Stack = {
-      resolver: new ResolveHostService({ local, shared, lookup, platformDomain: 'localhost' }),
+      resolver: new ResolveHostService({
+        local,
+        shared,
+        lookup,
+        signals: new OtelTenancySignals(),
+        platformDomain: 'localhost',
+      }),
       shared,
       invalidator: new HostInvalidator(shared, local, lookup, 'localhost'),
       stop: async () => {
