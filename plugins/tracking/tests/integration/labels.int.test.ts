@@ -1,11 +1,5 @@
 import { CATALOG_IMPORT_OBJECT_STORAGE, type CatalogImportObjectStorage } from '@cod/plugin-catalog-import';
-import {
-  type CarrierAccountView,
-  type LabelJobView,
-  type ParcelRef,
-  TRACKING_ERROR_CODES as C,
-  TRACKING_ROUTES as R,
-} from '@cod/shared';
+import { type LabelJobView, TRACKING_ERROR_CODES as C, TRACKING_ROUTES as R } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
