@@ -48,6 +48,11 @@ interface Kept {
   readonly until: number;
 }
 
+const hashOf = (text: string): string => createHash('sha256').update(text).digest('hex');
+
+/** It was not the request's turn, so it never left. */
+const putOff = (seconds: number): CarrierRateLimitedError => new CarrierRateLimitedError(seconds, { notSent: true });
+
 const waitFor = async (ms: number, signal: AbortSignal): Promise<void> => {
   await sleep(ms, undefined, { signal });
 };
@@ -77,14 +82,16 @@ export class YalidineApi {
   /**
    * Sends one request, never repeated.
    *
-   * @throws {CarrierAuthError} or {CarrierRateLimitedError} when the carrier did nothing; the latter also when it is
-   * not this account's turn for a while, or the carrier asked for a pause before, and then nothing was sent.
+   * @throws {CarrierAuthError} or {CarrierRateLimitedError} when the carrier did nothing; the latter also, as `notSent`,
+   * when it is not this account's turn for a while, or the carrier asked for a pause before.
    * @throws {CarrierUnavailableError} or {CarrierNoAnswerError} when it may have done what was asked.
    */
   async ask<T>(account: CarrierAccountView, request: YalidineRequest<T>, call: CarrierCall): Promise<T> {
-    const holdKey = `carrier-hold:${this.options.system}:${account.accountId}`;
+    // Of the login too: new credentials are not the ones the carrier asked to wait.
+    const login = hashOf(account.credentials['apiId'] ?? '');
+    const holdKey = `carrier-hold:${this.options.system}:${account.accountId}:${login}`;
     const { locked, retryAfterSeconds } = await this.options.pace.isLocked(holdKey);
-    if (locked) throw new CarrierRateLimitedError(retryAfterSeconds);
+    if (locked) throw putOff(retryAfterSeconds);
     await this.takeTurn(account.accountId, call.signal);
     const { method, path, body, schema, operation } = request;
     const response = await call.http.request(`${this.options.baseUrl}/${path}`, {
@@ -112,7 +119,7 @@ export class YalidineApi {
     call: CarrierCall,
   ): Promise<T> {
     const { ttlMs, ...asked } = request;
-    const login = createHash('sha256').update(JSON.stringify(account.credentials)).digest('hex');
+    const login = hashOf(JSON.stringify(account.credentials));
     const key = `${account.accountId}:${login}:${asked.path}`;
     const kept = this.kept.get(key);
     // The key holds the path, which is always read with the same schema.
@@ -152,8 +159,13 @@ export class YalidineApi {
       if (turn.allowed) return;
       const ms = turn.retryAfterSeconds * SECOND_MS;
       waited += ms;
-      if (waited > PACE_MAX_WAIT_MS) throw new CarrierRateLimitedError(turn.retryAfterSeconds);
-      await wait(ms, signal);
+      if (waited > PACE_MAX_WAIT_MS) throw putOff(turn.retryAfterSeconds);
+      try {
+        await wait(ms, signal);
+      } catch (error: unknown) {
+        if (signal.aborted) throw putOff(turn.retryAfterSeconds);
+        throw error;
+      }
     }
   }
 

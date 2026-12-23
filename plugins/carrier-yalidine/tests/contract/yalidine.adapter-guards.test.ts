@@ -1,7 +1,7 @@
 import { CarrierAuthError, CarrierNoAnswerError, CarrierRateLimitedError } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { answers, AT, CREATE, FIND, made, no, PARCEL, refusal, row, world, yes } from '../fixtures/adapter-world';
-import { accountOf, listed, TOKEN, type Asked, type Reply } from '../fixtures/fake-yalidine';
+import { accountOf, listed, paceOf, TOKEN, type Asked, type Reply } from '../fixtures/fake-yalidine';
 import { parcelOf } from '../fixtures/parcels';
 
 describe('what stops a parcel before anything is sent', () => {
@@ -38,6 +38,38 @@ describe('what stops a parcel before anything is sent', () => {
     // Act and assert
     await expect(create()).rejects.toStrictEqual(expected);
     expect(carrier.sent('POST')).toEqual([]);
+  });
+
+  it('says nothing was sent when our own pace stops the create itself, after its lookups', async () => {
+    // Arrange: two turns for the lookups of a home parcel, none for the create
+    let turns = 2;
+    const pace = paceOf({
+      consumeRule: () => Promise.resolve({ allowed: (turns -= 1) >= 0, retryAfterSeconds: 60 }),
+    });
+    const { carrier, create, signals } = world({ pace });
+
+    // Act and assert
+    await expect(create()).rejects.toMatchObject({ retryAfterSeconds: 60, notSent: true });
+    expect(carrier.sent('GET')).toHaveLength(2);
+    expect(carrier.sent('POST')).toEqual([]);
+    expect(signals.seen).toEqual([]);
+  });
+
+  it('leaves a create that went out open when only its lookup is put off', async () => {
+    // Arrange
+    let isPostOut = false;
+    const pace = paceOf({
+      consumeRule: () => Promise.resolve({ allowed: !isPostOut, retryAfterSeconds: 60 }),
+    });
+    const { carrier, create } = world({ pace });
+    carrier.on(CREATE, () => {
+      isPostOut = true;
+      return answers({ '9001': refusal });
+    });
+
+    // Act and assert: no outcome and no error, so the parcel counts as possibly made
+    expect(await create()).toEqual([]);
+    expect(carrier.sent('POST')).toHaveLength(1);
   });
 
   it('refuses an amount over what the carrier collects, and takes the maximum itself', async () => {

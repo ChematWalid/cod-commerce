@@ -2,7 +2,7 @@ import type { ParcelInput } from '@cod/shared';
 import { Destinations } from '../../infrastructure/destinations';
 import { PriceReader } from '../../infrastructure/price-reader';
 import { YalidineAdapter } from '../../infrastructure/yalidine.adapter';
-import { accountOf, apiWith, FakeYalidine, listed, type Reply, SYSTEM } from './fake-yalidine';
+import { accountOf, apiWith, FakeYalidine, listed, paceOf, type Reply, SYSTEM } from './fake-yalidine';
 import { parcelOf } from './parcels';
 import { PLACES, withPlaces } from './places';
 
@@ -34,9 +34,9 @@ export const no = (detail: string | null, reason = 'carrierRejected') => ({
   detail,
 });
 
-export function world({ isOpen = true } = {}) {
+export function world({ isOpen = true, pace = paceOf() } = {}) {
   const carrier = withPlaces(new FakeYalidine()).on(FIND, listed([]));
-  const { api, signals } = apiWith();
+  const { api, signals } = apiWith({ pace });
   const destinations = new Destinations({ system: SYSTEM, api, places: PLACES, signals });
   const prices = new PriceReader({ system: SYSTEM, api, destinations, places: PLACES, signals, now: () => 0 });
   const gate = { isOpen: () => Promise.resolve(isOpen) };

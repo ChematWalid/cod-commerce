@@ -110,7 +110,22 @@ describe('the pace of the requests', () => {
     const asking = api.ask(accountOf(), ASKED, carrier.call);
 
     // Assert
-    await expect(asking).rejects.toStrictEqual(new CarrierRateLimitedError(2));
+    await expect(asking).rejects.toMatchObject({ retryAfterSeconds: 2, notSent: true });
+    expect(carrier.asked).toEqual([]);
+  });
+
+  it('says nothing was sent when the call ends while it waits for its turn', async () => {
+    // Arrange: the real wait, which the signal cuts short
+    const { api } = apiWith({
+      pace: paceOf({ consumeRule: () => Promise.resolve({ allowed: false, retryAfterSeconds: 2 }) }),
+    });
+    const carrier = new FakeYalidine().on(ROUTE, listed([]));
+
+    // Act
+    const asking = api.ask(accountOf(), ASKED, { ...carrier.call, signal: AbortSignal.abort() });
+
+    // Assert
+    await expect(asking).rejects.toMatchObject({ code: 'carriers.rate-limited', retryAfterSeconds: 2, notSent: true });
     expect(carrier.asked).toEqual([]);
   });
 });
@@ -136,7 +151,7 @@ describe('the hourly and daily limits', () => {
     const asking = apiWith({ pace, requestRates }).api.ask(accountOf(), ASKED, carrier.call);
 
     // Assert
-    await expect(asking).rejects.toStrictEqual(new CarrierRateLimitedError(8));
+    await expect(asking).rejects.toMatchObject({ retryAfterSeconds: 8, notSent: true });
     expect(keys).toEqual(['carrier-request:yalidine:7:8', 'carrier-request:yalidine:7:3600']);
     expect(carrier.asked).toEqual([]);
   });
@@ -166,17 +181,37 @@ describe('after "too many requests"', () => {
     // Arrange
     const { api } = apiWith();
     const carrier = new FakeYalidine().on(ROUTE, limitedBy('120'));
-    await expect(api.ask(accountOf(), ASKED, carrier.call)).rejects.toStrictEqual(new CarrierRateLimitedError(120));
+    await expect(api.ask(accountOf(), ASKED, carrier.call)).rejects.toMatchObject({
+      retryAfterSeconds: 120,
+      notSent: false,
+    });
     carrier.on(ROUTE, listed([]));
 
     // Act
     const held = api.ask(accountOf(), ASKED, carrier.call);
 
     // Assert
-    await expect(held).rejects.toStrictEqual(new CarrierRateLimitedError(120));
+    await expect(held).rejects.toMatchObject({ retryAfterSeconds: 120, notSent: true });
     expect(carrier.asked).toHaveLength(1);
     await api.ask(accountOf({ accountId: '8' }), ASKED, carrier.call);
     expect(carrier.asked).toHaveLength(2);
+  });
+
+  it('holds the login the carrier limited, not another one saved in the same account', async () => {
+    // Arrange
+    const pace = paceOf();
+    const { api } = apiWith({ pace });
+    const carrier = new FakeYalidine().on(ROUTE, limitedBy('86400'));
+    await expect(api.ask(accountOf(), ASKED, carrier.call)).rejects.toBeInstanceOf(CarrierRateLimitedError);
+    carrier.on(ROUTE, listed([]));
+    const withLogin = (credentials: Record<string, string>) => api.ask(accountOf({ credentials }), ASKED, carrier.call);
+
+    // Act and assert
+    await expect(withLogin({ apiId: 'synthetic-id', apiToken: 'another-token' })).rejects.toBeInstanceOf(
+      CarrierRateLimitedError,
+    );
+    await expect(withLogin({ apiId: 'another-id', apiToken: TOKEN })).resolves.toBeDefined();
+    expect([...pace.holds.keys()].join()).not.toContain('synthetic-id');
   });
 
   it.each([
