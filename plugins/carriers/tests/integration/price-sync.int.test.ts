@@ -1,4 +1,3 @@
-import { CarrierSyncService } from '@cod/plugin-delivery-pricing';
 import {
   CARRIER_ACCOUNT_ERROR_CODES as C,
   type CarrierAccountDetails,
@@ -7,18 +6,11 @@ import {
   CARRIER_ROUTES as R,
 } from '@cod/shared';
 import { type BusinessFixture, createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
+import { ConfigService } from '@vendure/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { CarrierAccountsService } from '../../application/accounts.service';
-import type { PriceSyncService } from '../../application/price-sync.service';
-import {
-  CARRIER_ADAPTER_REGISTRAR,
-  type CarrierAdapterRegistrar,
-  CarrierCalls,
-  CarrierWorkerScopes,
-} from '../../index';
-import { CarrierAccountDirectory } from '../../infrastructure/carrier-account-directory';
-import { CarrierAccountRepository } from '../../infrastructure/carrier-account.repository';
-import { PRICE_SYNC_PROVIDER } from '../../infrastructure/price-sync.providers';
+import { PriceSyncService } from '../../application/price-sync.service';
+import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from '../../index';
+import { PRICE_SYNC_TASK_ID } from '../../infrastructure/price-sync.task';
 import { FakeCarrier } from '../fixtures/fake-carrier';
 import { BOOT_TIMEOUT_MS, carriersKit, carriersTestEnvironment, pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
 import { connectBody } from './endpoint-registry';
@@ -43,14 +35,7 @@ beforeAll(async () => {
   server.app.get<CarrierAdapterRegistrar>(CARRIER_ADAPTER_REGISTRAR).register(carrier);
   fixtures = await createTwoBusinesses(adminClient);
   kit = carriersKit(server.app, adminClient);
-  const { app } = server;
-  service = await PRICE_SYNC_PROVIDER.useFactory(
-    app.get(CarrierAccountDirectory),
-    app.get(CarrierWorkerScopes),
-    app.get(CarrierAccountRepository),
-    app.get(CarrierCalls),
-    app.get(CarrierSyncService),
-  );
+  service = server.app.get(PriceSyncService);
 }, BOOT_TIMEOUT_MS);
 
 afterAll(async () => {
@@ -127,10 +112,11 @@ describe('the price sync of carrier accounts (P5.S4)', { timeout: TEST_TIMEOUT_M
 
     // Act
     carrier.onCheck = () => Promise.resolve();
-    await server.app.get(CarrierAccountsService).requestPriceSync(await kit.scopeOf(fixtures.a), id);
+    const answer = await kit.rest('POST', pathOf(R.priceSync, id));
     await service.run();
 
     // Assert
+    expect(answer).toMatchObject({ status: 202, body: { id, priceSync: { problem: null, pending: true } } });
     expect(await read(id)).toMatchObject({ credentialsUnchecked: false, priceSync: { problem: 'unused' } });
   });
 
@@ -139,22 +125,41 @@ describe('the price sync of carrier accounts (P5.S4)', { timeout: TEST_TIMEOUT_M
     const { id } = await connect(fixtures.a);
     await service.run();
     const before = await read(id);
-    const accounts = server.app.get(CarrierAccountsService);
 
     // Act
-    const asking = accounts.requestPriceSync(await kit.scopeOf(fixtures.b), id);
+    await kit.asOwner(fixtures.b);
+    const refused = await kit.rest('POST', pathOf(R.priceSync, id));
 
     // Assert
-    await expect(asking).rejects.toMatchObject({ code: C.NOT_FOUND });
+    expect(refused).toMatchObject({ status: 404, body: { code: C.NOT_FOUND } });
+    await kit.asOwner(fixtures.a);
     expect(await read(id)).toEqual(before);
+  });
+
+  it('refuses to sync the prices of a carrier that gives none', async () => {
+    // Arrange
+    await kit.asOwner(fixtures.a);
+    const { id } = await kit.connect(connectBody());
+
+    // Act
+    const refused = await kit.rest('POST', pathOf(R.priceSync, id));
+
+    // Assert
+    expect(refused).toMatchObject({ status: 422, body: { code: C.SYSTEM_UNAVAILABLE } });
+  });
+
+  it('runs every minute as one scheduled task', () => {
+    const { tasks } = server.app.get(ConfigService).schedulerOptions;
+
+    expect(tasks.filter((task) => task.id === PRICE_SYNC_TASK_ID)).toHaveLength(1);
   });
 
   it('passes over a deleted account and a suspended business', async () => {
     // Arrange
     const { a, b } = fixtures;
     const deleted = await connect(a);
-    await name(a, deleted.id);
     await kit.rest('DELETE', pathOf(R.account, deleted.id));
+    await name(a, deleted.id);
     const suspended = await connect(b);
     await name(b, suspended.id);
     await kit.sql(`UPDATE business SET status = 'suspended' WHERE id = $1`, [b.businessId]);

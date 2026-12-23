@@ -36,6 +36,8 @@ import { DISPATCH_WORKER_PROVIDERS } from './infrastructure/dispatch-worker.prov
 import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
+import { PRICE_SYNC_PROVIDER } from './infrastructure/price-sync.providers';
+import { configurePriceSync } from './infrastructure/price-sync.task';
 import { PRIVATE_COURIER } from './infrastructure/private-courier/private-courier.adapter';
 import { StoreCarrierCheck } from './infrastructure/store-carrier.check';
 import { CarrierWorkerScopes } from './infrastructure/worker-scopes';
@@ -75,6 +77,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ...PARCEL_ACTION_PROVIDERS,
     CARRIER_CALLS_PROVIDER,
     CARRIER_PRICE_SYNC_PROVIDER,
+    PRICE_SYNC_PROVIDER,
     StoreCarrierCheck,
     DispatchBatchRepository,
     ParcelRepository,
@@ -93,6 +96,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ParcelActions,
     ParcelActionHandlers,
   ],
+  configuration: configurePriceSync,
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })
