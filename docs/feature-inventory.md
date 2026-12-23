@@ -84,12 +84,12 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 
 | ✓ | Feature | Type | Where / notes |
 |---|---|---|---|
-| [ ] | Tracking list: Active / Awaiting validation / On the way / Delivered / All | C | `/tracking` |
-| [ ] | Filters: store, status (Awaiting validation, To desk, In desk, In transit, Arrived at province, Suspended, Out for delivery…), movement (not moving), payment (awaiting carrier payment, paid, withdrawn), wilaya, dispatched date, assignee, delivery type, item count; refresh | C | |
-| [ ] | Normalised status + raw carrier label; copy tracking number | C | |
-| [ ] | Late-parcel detection (stuck longer than usual for its stage) | C | `?late=1` |
-| [ ] | Export deliveries: Everything / Follow-up list / Cash reconciliation; Excel / CSV | C | |
-| [ ] | Undispatch, validate parcels, label status, print labels | C | `/orders/undispatch`, `/orders/validate`, `/orders/labels` |
+| [x] | Tracking list: Active / Awaiting validation / On the way / Delivered / All | C | `/tracking` |
+| [x] | Filters: store, status (Awaiting validation, To desk, In desk, In transit, Arrived at province, Suspended, Out for delivery…), movement (not moving), payment (awaiting carrier payment, paid, withdrawn), wilaya, dispatched date, assignee, delivery type, item count; refresh | C | |
+| [x] | Normalised status + raw carrier label; copy tracking number | C | |
+| [x] | Late-parcel detection (stuck longer than usual for its stage) | C | `?late=1` |
+| [x] | Export deliveries: Everything / Follow-up list / Cash reconciliation; Excel / CSV | C | |
+| [x] | Undispatch, validate parcels, label status, print labels | C | `/orders/undispatch`, `/orders/validate`, `/orders/labels` |
 | [ ] | Returns: To process / Processed / All; filters; process to Restock or Damaged | C | `/tracking/returns` |
 | [ ] | Scan returns with barcode (sound feedback, bulk restock/damaged) | S | |
 | [ ] | Exchanges as linked parcel (exchange + process-return) | C | |
@@ -243,14 +243,14 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Agent upsell panel on the order page (switch to quantity-offer tier with price delta) + audit diff in timeline | C | Orders |
 | [x] | Order states and actions: confirm, dispatch (with failure taxonomy), schedule callback, custom status, cancel with numbered reasons + note, restore, duplicate (prefill + recalculated total), mark as spam | C | Orders |
 | [x] | Order numbering per business (#00000001) | C | Orders |
-| [ ] | Parcel drawer: stepper, Overview/History/Notes, Print label, Undispatch, Update Status (To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned) | C | Tracking |
+| [x] | Parcel drawer: stepper, Overview/History/Notes, Print label, Undispatch, Update Status (To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned) | C | Tracking |
 | [ ] | Return processing dialog: back to stock / damaged / didn't arrive split, team notes | C | Returns |
 | [ ] | Exchanges limited to carriers that support them (Ecotrack, Yalidine family, ZR, Ecom Delivery) | I | Returns |
 | [ ] | Carrier connect forms: credentials per carrier (API ID/Token/Webhook secret/departure wilaya for Yalidine; Token/Base URL for Ecotrack; API key/ID for ZR; GUID/Token for NOEST…), auto-validate on dispatch, parcel-opening note, overweight fee (allowance + rate, volumetric for ZR), parcel opening allow/deny | I | Delivery |
 | [x] | Private courier tied to a team member | C | Delivery |
 | [ ] | Default "Tassyir prices" delivery-fee table; carrier price sync keeps your overrides | C | Delivery |
 | [x] | Customer detail page: KPIs, orders, addresses, internal note, WhatsApp/Call/Create order, block with reason (+ cancel unshipped) across all stores | C | Customers |
-| [ ] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings done in P4.S1; tracking use in P5.S2 (P5.S2 ticks) |
+| [x] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings done in P4.S1; tracking use in P5.S2 (P5.S2 ticks) |
 | [ ] | Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations | C | Inventory |
 | [ ] | Automatic wallet ledger: stock purchases, return fees, carrier payouts; overdrawn warning; "What's coming" cash forecast | S | Finance |
 | [ ] | Carrier collection with expected vs received and difference category | C | Finance |
