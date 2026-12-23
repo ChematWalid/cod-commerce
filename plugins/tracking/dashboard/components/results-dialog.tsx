@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { RESULTS_TEST_ID } from '../constants';
 import type { ParcelActions } from '../hooks/use-parcel-actions';
 import { codeMessageIdOf } from '../model/errors';
-import { TapButton } from './atoms';
+import { PollFailed } from './list-states';
 import { Modal } from './modal';
 
 const TITLE_IDS: Readonly<Record<ParcelActionKind, string>> = {
@@ -50,14 +50,7 @@ export function ResultsDialog({
           </li>
         ))}
       </ul>
-      {run.pollFailed && (
-        <div role="alert" className="grid justify-items-start gap-2 text-sm">
-          <p>{i18n._('tracking.poll-failed')}</p>
-          <TapButton variant="outline" onClick={run.retry}>
-            {i18n._('tracking.retry')}
-          </TapButton>
-        </div>
-      )}
+      {run.pollFailed && <PollFailed onRetry={run.retry} />}
     </Modal>
   );
 }

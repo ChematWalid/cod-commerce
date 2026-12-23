@@ -13,6 +13,7 @@ import { type ExportChoice, useDeliveryExport } from '../hooks/use-delivery-expo
 import { errorMessageIdOf } from '../model/errors';
 import type { TrackingSearch } from '../model/tracking-search';
 import { SelectField } from './fields';
+import { PollFailed } from './list-states';
 import { Modal } from './modal';
 
 const TEMPLATE_LABEL_IDS: Readonly<Record<DeliveryExportTemplateId, string>> = {
@@ -93,7 +94,7 @@ function ExportFields({
 export function ExportDialog({ scope, search, pageIds, onClose }: ExportDialogProps): ReactNode {
   const { i18n } = useLingui();
   const [choice, setChoice] = useState<ExportChoice>({ scope: 'all', template: 'deliveries', format: 'xlsx' });
-  const { current, writing, error, run } = useDeliveryExport(scope);
+  const { current, working, startError, pollFailed, retry, run } = useDeliveryExport(scope);
   return (
     <Modal
       title={i18n._('tracking.export-title')}
@@ -101,7 +102,7 @@ export function ExportDialog({ scope, search, pageIds, onClose }: ExportDialogPr
       closeLabel={i18n._('tracking.close')}
       submit={{
         label: i18n._('tracking.export-start'),
-        pending: writing,
+        pending: working,
         onSubmit: () => {
           run(search, choice, pageIds);
         },
@@ -109,12 +110,13 @@ export function ExportDialog({ scope, search, pageIds, onClose }: ExportDialogPr
       onClose={onClose}
     >
       <ExportFields choice={choice} onChange={setChoice} />
-      {error !== null && (
+      {startError !== null && (
         <p role="alert" className="text-destructive text-sm">
-          {i18n._(errorMessageIdOf(error))}
+          {i18n._(errorMessageIdOf(startError))}
         </p>
       )}
-      {current !== undefined && <ExportStatus view={current} />}
+      {pollFailed && <PollFailed onRetry={retry} />}
+      {current !== undefined && !pollFailed && <ExportStatus view={current} />}
     </Modal>
   );
 }

@@ -35,6 +35,19 @@ export function LoadError({ error, onRetry }: { readonly error: unknown; readonl
   );
 }
 
+/** A poll that kept failing, and a way to ask again. */
+export function PollFailed({ onRetry }: { readonly onRetry: () => void }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <div role="alert" className="grid justify-items-start gap-2 text-sm">
+      <p>{i18n._('tracking.poll-failed')}</p>
+      <TapButton variant="outline" onClick={onRetry}>
+        {i18n._('tracking.retry')}
+      </TapButton>
+    </div>
+  );
+}
+
 export function EmptyList({
   narrowed,
   onClear,

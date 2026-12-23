@@ -5,8 +5,10 @@ import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
+import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
+import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { DeliveryExportController } from './api/delivery-export.controller';
@@ -33,6 +35,8 @@ const CONTROLLERS = [TrackingController, ParcelActionsController, DeliveryExport
   imports: [
     PluginCommonModule,
     TenancyPlugin,
+    RateLimitPlugin,
+    PlatformJobsPlugin,
     CatalogPlugin,
     CatalogImportPlugin,
     GeoPlugin,

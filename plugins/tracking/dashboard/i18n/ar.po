@@ -296,6 +296,10 @@ msgid "tracking.labels-make"
 msgstr "إنشاء ملف PDF"
 
 #. js-lingui-explicit-id
+msgid "tracking.labels-working"
+msgstr "جارٍ إنشاء ملف PDF…"
+
+#. js-lingui-explicit-id
 msgid "tracking.labels-open"
 msgstr "فتح ملف الملصقات"
 
@@ -562,6 +566,14 @@ msgstr "لا يمكن استعمال هذا الوسم للطرود."
 #. js-lingui-explicit-id
 msgid "tracking.code-carrier-label"
 msgstr "هذه الشركة تطبع ملصقها الخاص، ولا يمكن جلبه من هنا بعد."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-labels-busy"
+msgstr "ما زالت عدة ملفات ملصقات قيد الإنشاء. حاول بعد لحظات."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-labels-failed"
+msgstr "تعذّر إنشاء الملصقات. حاول مرة أخرى."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-not-supported"

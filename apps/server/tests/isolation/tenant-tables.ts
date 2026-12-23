@@ -163,10 +163,11 @@ export const CARRIERS_TABLE_COUNTS = {
   parcel_action: BY_BUSINESS('parcel_action'),
 } as const;
 
-/** The tracking tables (P5.S2): a parcel's history and the event keys already heard. */
+/** The tracking tables (P5.S2): a parcel's history, the event keys already heard and the label PDFs asked for. */
 export const TRACKING_TABLE_COUNTS = {
   parcel_event: BY_BUSINESS('parcel_event'),
   parcel_event_key: BY_BUSINESS('parcel_event_key'),
+  parcel_label_job: BY_BUSINESS('parcel_label_job'),
 } as const;
 
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */

@@ -57,13 +57,14 @@ interface Slot {
 function write(page: PDFPage, fonts: FontPair, text: string, { box, align, more }: Slot): void {
   const { size, lines } = fitText(text, box, (line, at) => fonts.widthOf(line, at), more);
   lines.forEach((line, index) => {
-    const free = box.width - fonts.widthOf(line, size);
+    const runs = fonts.runsOf(line, size);
+    const free = box.width - runs.reduce((sum, { width }) => sum + width, 0);
     const side = align === 'start' ? (line.direction === 'rtl' ? 'right' : 'left') : align;
     let x = box.x + (side === 'left' ? 0 : side === 'right' ? free : free / 2);
     const y = page.getHeight() - box.y - (index * LINE_HEIGHT + ASCENT) * size;
-    for (const run of fonts.runsOf(line)) {
+    for (const run of runs) {
       page.drawText(run.text, { x, y, size, font: run.font, color: BLACK });
-      x += run.font.widthOfTextAtSize(run.text, size);
+      x += run.width;
     }
   });
 }
@@ -97,9 +98,11 @@ export class PdfLabelRenderer implements LabelRenderer {
       drawBarcode(page, label.trackingNumber);
       write(page, fonts.bold, label.trackingNumber, { box: placed(layout.trackingNumber), align: 'center' });
       const texts = labelTextsOf(label);
-      for (const field of FIELDS) this.drawField(page, fonts, field, texts[field]);
-      // Drawing is CPU work in the API process: let other requests in between pages.
-      await setImmediate();
+      for (const field of FIELDS) {
+        this.drawField(page, fonts, field, texts[field]);
+        // Drawing is CPU work: let the worker's other jobs and lock renewals in between.
+        await setImmediate();
+      }
     }
     return pdf.save();
   }

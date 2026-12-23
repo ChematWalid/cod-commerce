@@ -3,7 +3,6 @@ import {
   type CatalogImportObjectStorage,
   labelFileKey,
 } from '@cod/plugin-catalog-import';
-import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { LabelFiles } from '../../domain/ports/labels.port';
@@ -15,17 +14,15 @@ const MS_PER_SECOND = 1000;
 /** {@link LabelFiles} in the private bucket, under the business's own prefix (ADR 0011, 0012). */
 @Injectable()
 export class LabelFilesAdapter implements LabelFiles {
-  constructor(
-    @Inject(CATALOG_IMPORT_OBJECT_STORAGE) private readonly storage: CatalogImportObjectStorage,
-    @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
-  ) {}
+  constructor(@Inject(CATALOG_IMPORT_OBJECT_STORAGE) private readonly storage: CatalogImportObjectStorage) {}
 
-  async store({ businessId }: TenantScope, pdf: Uint8Array): Promise<{ url: string; expiresAt: Date }> {
-    const id = this.ids.next();
-    const key = labelFileKey(businessId, id);
-    await this.storage.write(key, pdf, PDF);
+  store({ businessId }: TenantScope, jobId: string, pdf: Uint8Array): Promise<void> {
+    return this.storage.write(labelFileKey(businessId, jobId), pdf, PDF);
+  }
+
+  async link({ businessId }: TenantScope, jobId: string): Promise<{ url: string; expiresAt: Date }> {
     const expiresAt = new Date(Date.now() + LINK_TTL_SECONDS * MS_PER_SECOND);
-    const download = { ttlSeconds: LINK_TTL_SECONDS, downloadName: `labels-${id}.pdf`, contentType: PDF };
-    return { url: await this.storage.presignGet(key, download), expiresAt };
+    const download = { ttlSeconds: LINK_TTL_SECONDS, downloadName: `labels-${jobId}.pdf`, contentType: PDF };
+    return { url: await this.storage.presignGet(labelFileKey(businessId, jobId), download), expiresAt };
   }
 }

@@ -28,6 +28,8 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [E.LABEL_STATUS_NOT_FOUND]: 'tracking.code-label-status-not-found',
   [E.LABEL_STATUS_UNUSABLE]: 'tracking.code-label-status-unusable',
   [E.CARRIER_LABEL_UNAVAILABLE]: 'tracking.code-carrier-label',
+  [E.LABELS_BUSY]: 'tracking.code-labels-busy',
+  [E.LABELS_FAILED]: 'tracking.code-labels-failed',
   [A.NOT_SUPPORTED]: 'tracking.code-not-supported',
   [A.STAGE_NOT_ELIGIBLE]: 'tracking.code-stage',
   [A.CARRIER_REFUSED_CANCEL]: 'tracking.code-refused-cancel',

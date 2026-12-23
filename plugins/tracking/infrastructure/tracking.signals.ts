@@ -36,7 +36,7 @@ function instrumentsOn(meter: Meter): Instruments {
     meter.createHistogram(name, { description, unit: 's', advice: { explicitBucketBoundaries: buckets } });
   return {
     events: counter(M.events, 'Parcel events applied, by source and outcome'),
-    labels: counter(M.labels, 'Label requests, by outcome'),
+    labels: counter(M.labels, 'Label requests and the runs of their jobs, by outcome'),
     flaggedLate: counter(M.flaggedLate, 'Parcels marked late, by stage'),
     // The same description as carriers' own: both feed one series.
     parcelActions: counter(M.parcelActions, 'Parcel requests ended, by kind, outcome and reason'),
@@ -62,13 +62,7 @@ const traced = <T>(name: string, work: () => Promise<T>): Promise<T> =>
  * Tracking's signals (ADR 0015): JSON log lines holding ids, codes and class names only, and OTel counters,
  * histograms and spans. A failing meter never reaches the caller.
  */
-export class OtelTrackingSignals
-  implements
-    ParcelEventSignals,
-    UndispatchSignals,
-    LabelSignals,
-    Pick<TrackingActionSignals, keyof TrackingActionSignals>
-{
+export class OtelTrackingSignals implements ParcelEventSignals, UndispatchSignals, LabelSignals, TrackingActionSignals {
   private instruments: Instruments | undefined;
 
   constructor(
@@ -118,19 +112,21 @@ export class OtelTrackingSignals
     });
   }
 
-  labelling<T>(work: () => Promise<T>): Promise<T> {
+  labelling<T>(end: 'queued' | 'printed', work: () => Promise<T>): Promise<T> {
     return traced(TRACKING_SPANS.labels, async () => {
       try {
-        const printed = await work();
+        const done = await work();
         this.record((on) => {
-          on.labels.add(1, { outcome: 'printed' });
+          on.labels.add(1, { outcome: end });
         });
-        return printed;
+        return done;
       } catch (error: unknown) {
         const outcome = error instanceof TrackingRefusalError ? 'refused' : 'failed';
         this.record((on) => {
           on.labels.add(1, { outcome });
         });
+        if (outcome === 'failed')
+          Logger.error(line('parcel.labels.failed', { errorClass: classOf(error) }), LOG_CONTEXT);
         throw error;
       }
     });

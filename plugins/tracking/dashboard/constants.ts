@@ -9,6 +9,9 @@ export const PRINT_KEY: PermissionKey = 'orders.print-labels';
 /** Query key prefix of every tracking read; a change invalidates it whole. */
 export const TRACKING_QUERY_KEY = ['tracking'] as const;
 
+/** The first asks about a file being made: one label is ready in well under a second. */
+export const QUICK_POLL_MS = 300;
+export const QUICK_POLLS = 6;
 /** How often an open request to a carrier is asked about, and how long typing is held before searching. */
 export const POLL_MS = 1500;
 export const SEARCH_DEBOUNCE_MS = 300;

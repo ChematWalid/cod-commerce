@@ -9,6 +9,8 @@
     "tracking-label-status-not-found": "Label not found.",
     "tracking-label-status-unusable": "This status cannot be used as a label.",
     "tracking-carrier-label-unavailable": "This carrier prints its own label. Get it from the carrier for now.",
+    "tracking-labels-busy": "Several label files are still being made. Try again in a moment.",
+    "tracking-labels-failed": "The labels could not be made. Try again.",
     "tracking-action-not-supported": "This carrier does not offer this.",
     "tracking-stage-not-eligible": "The shipment has moved too far for this.",
     "tracking-carrier-refused-cancel": "The carrier refused to cancel the shipment.",

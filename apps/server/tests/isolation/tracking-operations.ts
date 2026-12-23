@@ -13,6 +13,8 @@ export interface TrackingRows extends CarrierRows {
   readonly labelStatusId: string;
   /** A finished parcel request the owner asked for. */
   readonly actionBatchId: string;
+  /** A finished label PDF the owner asked for. */
+  readonly labelJobId: string;
 }
 
 export const UNKNOWN_TRACKING_ROWS: TrackingRows = {
@@ -20,6 +22,7 @@ export const UNKNOWN_TRACKING_ROWS: TrackingRows = {
   storeId: '9007199254740889',
   labelStatusId: '9007199254740891',
   actionBatchId: '9007199254740893',
+  labelJobId: '9007199254740895',
 };
 
 type Route = SweptCarrierRoute<TrackingRows>;
@@ -27,6 +30,7 @@ type Route = SweptCarrierRoute<TrackingRows>;
 const at = (route: string, id: string): string => route.replace(/:\w+/, id);
 const NOT_FOUND = 404;
 const NO_PARCEL: Refusal = { status: NOT_FOUND, code: C.NOT_FOUND };
+const NO_BATCH: Refusal = { status: NOT_FOUND, code: C.BATCH_NOT_FOUND };
 const FORBIDDEN: Refusal = { status: 403, code: 'FORBIDDEN' };
 const EMPTY: Refusal = { status: 200, empty: true };
 const NOT_ASKED: Refusal = { status: 202, failedCode: C.NOT_FOUND };
@@ -92,17 +96,17 @@ export const TRACKING_SWEEP: readonly Route[] = [
     method: 'GET',
     route: R.actions,
     // The poll asks `orders.view`, which the plain member holds: the batch is its requester's only.
-    member: { status: NOT_FOUND, code: C.BATCH_NOT_FOUND },
+    member: NO_BATCH,
     call: (rows) => ({ path: at(R.actions, rows.actionBatchId) }),
     foreign: [
       {
         label: 'their batch',
         call: (_own, theirs) => ({ path: at(R.actions, theirs.actionBatchId) }),
-        refusal: { status: NOT_FOUND, code: C.BATCH_NOT_FOUND },
+        refusal: NO_BATCH,
       },
     ],
-    secondStoreMember: { status: NOT_FOUND, code: C.BATCH_NOT_FOUND },
-    assignedOnly: { status: NOT_FOUND, code: C.BATCH_NOT_FOUND },
+    secondStoreMember: NO_BATCH,
+    assignedOnly: NO_BATCH,
   },
   {
     method: 'PUT',
@@ -136,6 +140,16 @@ export const TRACKING_SWEEP: readonly Route[] = [
     ],
     secondStoreMember: NO_PARCEL,
     assignedOnly: NO_PARCEL,
+  },
+  {
+    method: 'GET',
+    route: R.labelJob,
+    call: (rows) => ({ path: at(R.labelJob, rows.labelJobId) }),
+    foreign: [
+      { label: 'their PDF', call: (_own, theirs) => ({ path: at(R.labelJob, theirs.labelJobId) }), refusal: NO_BATCH },
+    ],
+    secondStoreMember: NO_BATCH,
+    assignedOnly: NO_BATCH,
   },
   {
     method: 'POST',

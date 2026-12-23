@@ -19,8 +19,10 @@ export interface LabelRenderer {
   render(labels: readonly ParcelLabel[]): Promise<Uint8Array>;
 }
 
-/** The private bucket's label files. */
+/** The private bucket's label files, one per job. */
 export interface LabelFiles {
-  /** Keeps the PDF and answers a link to it that expires. */
-  store(scope: TenantScope, pdf: Uint8Array): Promise<{ readonly url: string; readonly expiresAt: Date }>;
+  /** Keeps the job's PDF, in place of an earlier one. */
+  store(scope: TenantScope, jobId: string, pdf: Uint8Array): Promise<void>;
+  /** A link to it that expires. */
+  link(scope: TenantScope, jobId: string): Promise<{ readonly url: string; readonly expiresAt: Date }>;
 }

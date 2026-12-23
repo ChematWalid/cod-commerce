@@ -17,5 +17,6 @@ export interface UndispatchSignals {
 }
 
 export interface LabelSignals {
-  labelling<T>(work: () => Promise<T>): Promise<T>;
+  /** One request (`queued`) or one run of its job (`printed`); `end` is how it counts when it goes well. */
+  labelling<T>(end: 'queued' | 'printed', work: () => Promise<T>): Promise<T>;
 }

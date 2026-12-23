@@ -68,19 +68,24 @@ describe('tracking signals', () => {
     expect(lines.map(({ event }) => event)).toEqual(['parcel.undispatch.conflict', 'parcel.undispatch.failed']);
   });
 
-  it('counts label requests as printed, refused or failed, and times the drawing', async () => {
+  it('counts label requests and jobs as queued, printed, refused or failed, and times the drawing', async () => {
     const { signals, of } = recording();
 
-    await signals.labelling(() => signals.rendering(() => Promise.resolve('pdf')));
-    await expect(signals.labelling(() => Promise.reject(new TrackingRefusalError(C.NOT_FOUND)))).rejects.toThrow();
-    await expect(signals.labelling(() => Promise.reject(new Error('s3')))).rejects.toThrow();
+    await signals.labelling('queued', () => Promise.resolve());
+    await signals.labelling('printed', () => signals.rendering(() => Promise.resolve('pdf')));
+    await expect(
+      signals.labelling('queued', () => Promise.reject(new TrackingRefusalError(C.NOT_FOUND))),
+    ).rejects.toThrow();
+    await expect(signals.labelling('printed', () => Promise.reject(new Error('s3')))).rejects.toThrow();
 
     expect(of(M.labels).map(([on]) => on)).toEqual([
+      { outcome: 'queued' },
       { outcome: 'printed' },
       { outcome: 'refused' },
       { outcome: 'failed' },
     ]);
     expect(of(M.labelRenderDuration)).toEqual([[{}, 2]]);
+    expect(lines.map(({ event }) => event)).toEqual(['parcel.labels.failed']);
   });
 
   it('counts parcels marked late by stage, and nothing for none', () => {

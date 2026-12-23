@@ -62,6 +62,24 @@ describe('fitText', () => {
     expect(cut.lines.map(({ text }) => text)).toEqual(['aaaaaaaaaa', 'aaaaaaa[…]']);
   });
 
+  it('asks for few widths, however long the text', () => {
+    // Arrange
+    let asked = 0;
+    const counting = (line: FittedLine, size: number) => {
+      asked += line.text.length;
+      return measure(line, size);
+    };
+    const box = { width: 1000, height: 60, size: 10, minSize: 5 };
+
+    // Act
+    const words = fitText('كلمة '.repeat(20_000), box, counting);
+    const oneWord = fitText('ك'.repeat(100_000), box, counting);
+
+    // Assert: measuring a line costs its length; the text's own length must not matter.
+    expect([words, oneWord].map(({ lines }) => lines.at(-1)?.text.endsWith('[…]'))).toEqual([true, true]);
+    expect(asked).toBeLessThan(600_000);
+  });
+
   it('replaces the items it cannot show with a line saying how many are missing', () => {
     // Arrange
     const box = { width: 200, height: 41, size: 10, minSize: 10 };

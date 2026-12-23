@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CARRIER_LIMITS } from '../carriers/limits';
 import type { StatusColor } from '../orders/status-colors';
 import type { ParcelActionStatus } from '../carriers/parcel-actions';
+import type { ExportJobStatus } from '../catalog-import/constants';
 import { idSchema } from '../ids/id-schema';
 import { TRACKING_STATUSES } from '../statuses/tracking-statuses';
 import type { TrackingStatus } from '../statuses/tracking-statuses';
@@ -21,6 +22,7 @@ export const TRACKING_ROUTES = {
   refresh: '/orders/tracking/refresh',
   labelStatus: '/orders/tracking/label-status',
   labels: '/orders/labels',
+  labelJob: '/orders/labels/:id',
   actions: '/orders/tracking/actions/:batchId',
 } as const;
 
@@ -62,7 +64,7 @@ export const TRACKING_ERROR_CODES = {
   PARCEL_FINISHED: 'tracking.parcel-finished',
   /** The dispatch, or another request to the carrier, has not finished yet (409); ask again. */
   PARCEL_BUSY: 'tracking.parcel-busy',
-  /** Another member's batch, another business's and an unknown one alike (404). */
+  /** Another member's batch or labels, another business's and unknown ones alike (404). */
   BATCH_NOT_FOUND: 'tracking.batch-not-found',
   /** No custom status of the business has that id (404). */
   LABEL_STATUS_NOT_FOUND: 'tracking.label-status-not-found',
@@ -70,6 +72,10 @@ export const TRACKING_ERROR_CODES = {
   LABEL_STATUS_UNUSABLE: 'tracking.label-status-unusable',
   /** The carrier prints this parcel's label itself, and we cannot fetch it yet (422, D5207). */
   CARRIER_LABEL_UNAVAILABLE: 'tracking.carrier-label-unavailable',
+  /** The business has as many label PDFs being made as it may (429); ask again when one is done. */
+  LABELS_BUSY: 'tracking.labels-busy',
+  /** The PDF could not be made; only a job's `errorCode` says it. */
+  LABELS_FAILED: 'tracking.labels-failed',
 } as const;
 
 /** Why one order of a parcel request ended otherwise than `done`; {@link TRACKING_ERROR_CODES} apply too. */
@@ -107,10 +113,14 @@ export interface ParcelActionBatch {
   readonly results: readonly ParcelActionResult[];
 }
 
-/** The labels PDF: a private download link, good until `expiresAt` (ISO 8601). */
-export interface LabelFile {
-  readonly url: string;
-  readonly expiresAt: string;
+/** The labels PDF a worker makes, polled until `done` or `failed`. */
+export interface LabelJobView {
+  readonly id: string;
+  readonly status: ExportJobStatus;
+  /** Once done: a private download link, good until `expiresAt` (ISO 8601); every poll makes a fresh one. */
+  readonly file: { readonly url: string; readonly expiresAt: string } | null;
+  /** Why it `failed`, one of {@link TRACKING_ERROR_CODES}. */
+  readonly errorCode: string | null;
 }
 
 /** One tab's count, capped like the order tabs. */

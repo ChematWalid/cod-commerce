@@ -304,6 +304,8 @@ Signals of `plugins/tracking` (P5.S2): the same dashboard (`delivery.json`), ale
 codes only: `parcel.event.{failed,after_terminal}`, `parcel.undispatch.{failed,conflict}`, `parcel.late_scan.failed`,
 `tracking.parcel_action.settled` (settled in the request) and `carriers.parcel_action.ended` (settled by the worker).
 Spans `tracking.apply_event`, `tracking.undispatch`, `tracking.labels`.
+Label PDFs are jobs on `documents` (`parcel_label_job`): `parcel.labels.failed` names the error class of a run (3 tries),
+`parcel.labels.not_queued` a job the reconciler queues again within minutes.
 
 | Alert | What it means | Do |
 |---|---|---|

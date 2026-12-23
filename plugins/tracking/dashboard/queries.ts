@@ -22,7 +22,8 @@ import { POLL_MS, TRACKING_QUERY_KEY } from './constants';
 import { errorMessageIdOf } from './model/errors';
 import { apiParamsOf, type TrackingSearch, without } from './model/tracking-search';
 
-const routeOf = (route: string, id: string): string => route.replace(/:\w+$/, id);
+/** `route` with its one parameter filled in. */
+export const routeOf = (route: string, id: string): string => route.replace(/:\w+$/, id);
 
 /** A keyset page of the store; the one shown stays while the next loads. */
 export function useTrackingList(scope: StoreScope | null, search: TrackingSearch) {
@@ -117,7 +118,7 @@ export function useRefreshTracking(): () => void {
   return () => void client.invalidateQueries({ queryKey: TRACKING_QUERY_KEY });
 }
 
-interface Write {
+export interface Write {
   readonly path: string;
   readonly method: 'POST' | 'PATCH' | 'PUT';
   readonly body?: object;

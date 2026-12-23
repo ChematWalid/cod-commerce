@@ -9,6 +9,8 @@
     "tracking-label-status-not-found": "التسمية غير موجودة.",
     "tracking-label-status-unusable": "لا يمكن استعمال هذه الحالة كتسمية.",
     "tracking-carrier-label-unavailable": "شركة التوصيل هذه تطبع بطاقتها بنفسها. احصلوا عليها من الشركة حاليًا.",
+    "tracking-labels-busy": "ما زالت عدة ملفات بطاقات قيد الإعداد. أعيدوا المحاولة بعد قليل.",
+    "tracking-labels-failed": "تعذّر إعداد ملف البطاقات. أعيدوا المحاولة.",
     "tracking-action-not-supported": "شركة التوصيل هذه لا توفّر هذه الخدمة.",
     "tracking-stage-not-eligible": "تجاوزت الشحنة المرحلة التي تسمح بذلك.",
     "tracking-carrier-refused-cancel": "رفضت شركة التوصيل إلغاء الشحنة.",

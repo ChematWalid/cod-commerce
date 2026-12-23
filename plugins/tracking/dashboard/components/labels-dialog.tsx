@@ -1,10 +1,12 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { type LabelFile, TRACKING_ROUTES } from '@cod/shared';
+import { type LabelJobView, TRACKING_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { errorMessageIdOf } from '../model/errors';
-import { useTrackingWrite } from '../queries';
+import { usePolledJob } from '../hooks/use-polled-job';
+import { codeMessageIdOf, errorMessageIdOf } from '../model/errors';
+import { routeOf } from '../queries';
+import { PollFailed } from './list-states';
 import { Modal } from './modal';
 
 interface LabelsDialogProps {
@@ -13,39 +15,59 @@ interface LabelsDialogProps {
   readonly onClose: () => void;
 }
 
-/** Makes one PDF of the labels and offers it as a link (a popup opened after the answer would be blocked). */
+type LabelsJob = ReturnType<typeof usePolledJob<LabelJobView>>;
+
+/** The sentence for labels refused or failed, null while there is none. */
+function refusalIdOf({ startError, current }: LabelsJob): string | null {
+  if (startError !== null) return errorMessageIdOf(startError);
+  return current?.status === 'failed' ? codeMessageIdOf(current.errorCode ?? undefined) : null;
+}
+
+/** Where the PDF stands, and its link (a popup opened after the answer would be blocked). */
+function LabelsState({ job }: { readonly job: LabelsJob }): ReactNode {
+  const { i18n } = useLingui();
+  const url = job.current?.file?.url;
+  if (url !== undefined) {
+    return (
+      <Button className="min-h-11" nativeButton={false} render={<a href={url} target="_blank" rel="noreferrer" />}>
+        {i18n._('tracking.labels-open')}
+      </Button>
+    );
+  }
+  if (job.pollFailed) return <PollFailed onRetry={job.retry} />;
+  if (job.working) {
+    return (
+      <p role="status" className="text-sm">
+        {i18n._('tracking.labels-working')}
+      </p>
+    );
+  }
+  const refusalId = refusalIdOf(job);
+  if (refusalId === null) return null;
+  return (
+    <p role="alert" className="text-destructive text-sm">
+      {i18n._(refusalId)}
+    </p>
+  );
+}
+
+/** Has one PDF of the labels made. */
 export function LabelsDialog({ scope, ids, onClose }: LabelsDialogProps): ReactNode {
   const { i18n } = useLingui();
-  const write = useTrackingWrite<LabelFile>(scope);
+  const job = usePolledJob<LabelJobView>(scope, 'labels', (id) => routeOf(TRACKING_ROUTES.labelJob, id));
   const make = () => {
-    write.mutate({ path: TRACKING_ROUTES.labels, method: 'POST', body: { ids: [...ids] } });
+    job.start({ path: TRACKING_ROUTES.labels, method: 'POST', body: { ids: [...ids] } });
   };
+  const isOffered = job.current?.status !== 'done' && !job.pollFailed;
   return (
     <Modal
       title={i18n._('tracking.labels-title')}
       description={i18n._('tracking.labels-body', { count: ids.length })}
       closeLabel={i18n._('tracking.close')}
-      submit={
-        write.data === undefined
-          ? { label: i18n._('tracking.labels-make'), pending: write.isPending, onSubmit: make }
-          : undefined
-      }
+      submit={isOffered ? { label: i18n._('tracking.labels-make'), pending: job.working, onSubmit: make } : undefined}
       onClose={onClose}
     >
-      {write.isError && (
-        <p role="alert" className="text-destructive text-sm">
-          {i18n._(errorMessageIdOf(write.error))}
-        </p>
-      )}
-      {write.data !== undefined && (
-        <Button
-          className="min-h-11"
-          nativeButton={false}
-          render={<a href={write.data.url} target="_blank" rel="noreferrer" />}
-        >
-          {i18n._('tracking.labels-open')}
-        </Button>
-      )}
+      <LabelsState job={job} />
     </Modal>
   );
 }

@@ -16,6 +16,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.LABEL_STATUS_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.LABEL_STATUS_UNUSABLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.CARRIER_LABEL_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.LABELS_BUSY, HttpStatus.TOO_MANY_REQUESTS],
   [MOVE_CONFLICT_CODE, HttpStatus.CONFLICT],
   // The deliveries export refuses with order-ops' codes, answered as `POST /orders/export` answers them.
   ['order-ops.list-store-refused', HttpStatus.FORBIDDEN],

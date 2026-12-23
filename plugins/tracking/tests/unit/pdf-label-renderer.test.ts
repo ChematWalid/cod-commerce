@@ -52,7 +52,7 @@ describe('PdfLabelRenderer', () => {
       moreItemsOf(1),
       moreItemsOf(5),
     ].flatMap((text) =>
-      [regular, bold].flatMap((font) => font.runsOf({ text, direction: directionOf(text) }).map((run) => run.text)),
+      [regular, bold].flatMap((font) => font.runsOf({ text, direction: directionOf(text) }, 1).map((run) => run.text)),
     );
 
     // Assert

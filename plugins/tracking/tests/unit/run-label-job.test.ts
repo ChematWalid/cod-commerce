@@ -1,0 +1,81 @@
+import { TRACKING_ERROR_CODES as C, toBusinessId } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { RunLabelJobService } from '../../application/run-label-job.service';
+import type { LabelJob } from '../../domain/ports/label-jobs.port';
+
+const scope = { businessId: toBusinessId('9') };
+const requester = { userId: '3', channelId: '4' };
+
+/** The job over in-memory ports: its moves and files are kept. */
+function jobOver(parts: { status?: LabelJob['status']; gone?: boolean; reached?: boolean; fault?: Error }) {
+  const moves: string[] = [];
+  const files: string[] = [];
+  const job: LabelJob = { id: '1', status: parts.status ?? 'queued', orderIds: ['5'], requester, errorCode: null };
+  const parcel = { dispatching: false, carrierPrints: false, label: {} as never };
+  const service = new RunLabelJobService<string>({
+    reach: {
+      run: (_ctx, _need, work) =>
+        work({ scope, of: (ids) => Promise.resolve(new Set(parts.reached === false ? [] : ids)) }),
+      requesterOf: () => Promise.resolve(null),
+    },
+    labels: { of: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, parcel]))) },
+    requesters: {
+      of: () => requester,
+      scopeOf: () => scope,
+      contextOf: () => Promise.resolve(parts.gone === true ? undefined : 'ctx'),
+    },
+    jobs: {
+      countOpen: () => Promise.resolve(0),
+      create: () => Promise.resolve(job),
+      find: () => Promise.resolve(job),
+      move: (_scope, _id, { status, errorCode }) => {
+        moves.push(errorCode === undefined ? status : `${status} ${errorCode}`);
+        return Promise.resolve();
+      },
+    },
+    renderer: {
+      render: () => (parts.fault === undefined ? Promise.resolve(new Uint8Array()) : Promise.reject(parts.fault)),
+    },
+    files: {
+      store: (_scope, id) => {
+        files.push(id);
+        return Promise.resolve();
+      },
+    },
+    signals: { labelling: (_end, work) => work() },
+  });
+  return { service, moves, files };
+}
+
+describe('the label job', () => {
+  it('makes the PDF under the job id and ends done; one that is over does nothing', async () => {
+    const open = jobOver({});
+    const over = jobOver({ status: 'done' });
+
+    await open.service.run(scope, '1', false);
+    await over.service.run(scope, '1', false);
+
+    expect([open.moves, open.files]).toEqual([['running', 'done'], ['1']]);
+    expect([over.moves, over.files]).toEqual([[], []]);
+  });
+
+  it.each([
+    ['the requester may print no more', { gone: true }],
+    ['an order left their reach', { reached: false }],
+  ])('ends refused, without a retry or a file, when %s', async (_case, parts) => {
+    const { service, moves, files } = jobOver(parts);
+
+    await service.run(scope, '1', false);
+
+    expect([moves, files]).toEqual([['running', `failed ${C.NOT_FOUND}`], []]);
+  });
+
+  it('leaves a fault to the queue, and ends failed on the last run', async () => {
+    const { service, moves } = jobOver({ fault: new Error('bucket') });
+
+    await expect(service.run(scope, '1', false)).rejects.toThrow('bucket');
+    await expect(service.run(scope, '1', true)).rejects.toThrow('bucket');
+
+    expect(moves).toEqual(['running', 'running', `failed ${C.LABELS_FAILED}`]);
+  });
+});

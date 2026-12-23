@@ -296,6 +296,10 @@ msgid "tracking.labels-make"
 msgstr "Make PDF"
 
 #. js-lingui-explicit-id
+msgid "tracking.labels-working"
+msgstr "Making the PDF…"
+
+#. js-lingui-explicit-id
 msgid "tracking.labels-open"
 msgstr "Open labels PDF"
 
@@ -562,6 +566,14 @@ msgstr "That label cannot be used on parcels."
 #. js-lingui-explicit-id
 msgid "tracking.code-carrier-label"
 msgstr "This delivery company prints its own label, and it cannot be fetched here yet."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-labels-busy"
+msgstr "Several label files are still being made. Try again in a moment."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-labels-failed"
+msgstr "The labels could not be made. Try again."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-not-supported"

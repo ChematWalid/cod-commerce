@@ -26,6 +26,12 @@ const INSERT_ACTION = `INSERT INTO parcel_action
   SELECT $1, "businessId", "storeId", $1, $1, "id", "carrierAccountId", 'refresh', 'done', $2, now()
   FROM parcel WHERE "businessId" = $3 AND "state" = 'dispatched'`;
 
+/** A finished PDF of the dispatched order's label, asked for by the owner on the first store. */
+const INSERT_LABEL_JOB = `INSERT INTO parcel_label_job
+    ("id", "businessId", "status", "orderIds", "requestedByUserId", "requestedChannelId", "createdAt", "updatedAt")
+  SELECT $1, $2, 'done', $3, administrator."userId", store."channelId", now(), now()
+  FROM administrator, store WHERE administrator."id" = $4 AND store."id" = $5`;
+
 async function labelStatusOf({ http }: TrackingSeed, business: BusinessWorld): Promise<string> {
   const answer = await http.send({
     method: 'POST',
@@ -39,7 +45,7 @@ async function labelStatusOf({ http }: TrackingSeed, business: BusinessWorld): P
   return data.createCustomStatus.id;
 }
 
-/** The carriers rows, then a history row, a label status and a parcel request. */
+/** The carriers rows, then a history row, a label status, a parcel request and a label PDF. */
 export async function seedTracking(seed: TrackingSeed, business: BusinessWorld): Promise<TrackingRows> {
   const carriers: CarrierRows = await seedCarriers(seed.app, seed.ports, seed.http, business);
   // The dispatch worker settles the parcel in its own time; a staff update before that answers busy.
@@ -59,10 +65,15 @@ export async function seedTracking(seed: TrackingSeed, business: BusinessWorld):
   const actionBatchId = `${String(Date.now())}${business.label === 'A' ? '1' : '2'}`;
   const requester = business.owner.administratorId.replace(/^T_/, '');
   await seed.sql(INSERT_ACTION, [actionBatchId, requester, business.businessId]);
+  const labelJobId = `${actionBatchId}1`;
+  const storeId = business.stores[0].id;
+  const orderIds = JSON.stringify([carriers.dispatchedOrderId]);
+  await seed.sql(INSERT_LABEL_JOB, [labelJobId, business.businessId, orderIds, requester, storeId]);
   return {
     ...carriers,
-    storeId: business.stores[0].id,
+    storeId,
     labelStatusId: await labelStatusOf(seed, business),
     actionBatchId,
+    labelJobId,
   };
 }
