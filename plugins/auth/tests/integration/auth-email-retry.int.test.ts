@@ -63,7 +63,9 @@ describe('account email delivery failures', () => {
     // Assert
     expect(addedRetries).toEqual([AUTH_EMAIL_ATTEMPTS - 1]);
     const lines = failureLogs.filter((line) => line.includes('auth.email.failed'));
-    expect(lines[0]).toMatch(/kind=verification recipient=[0-9a-f]{16} reason=(ECONNECTION|ESOCKET|ECONNREFUSED)/);
+    expect(lines[0]).toMatch(
+      /"kind":"verification","recipient":"[0-9a-f]{16}","reason":"(ECONNECTION|ESOCKET|ECONNREFUSED)"/,
+    );
     expect(failureLogs.join('\n')).not.toContain(to);
     expect(failureLogs.join('\n')).not.toContain('secret-link-token');
     expect(failureLogs.join('\n')).not.toContain('482913');
