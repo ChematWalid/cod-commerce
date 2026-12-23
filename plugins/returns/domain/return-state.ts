@@ -12,10 +12,12 @@ export interface GoodsFacts {
   readonly returnedAt: Date | null;
 }
 
-/** Where the order's goods are. The parcel's times count beside the status, which may not have followed the parcel. */
+/** Where the order's goods are. What the parcel did wins over the status, which staff may have moved by hand (R18). */
 export function goodsPlaceOf({ status, deliveredAt, returnedAt }: GoodsFacts): GoodsPlace {
-  if (status === 'Returned' || returnedAt !== null) return 'back';
-  return status === 'Delivered' || deliveredAt !== null ? 'delivered' : 'away';
+  if (returnedAt !== null) return 'back';
+  if (deliveredAt !== null) return 'delivered';
+  if (status === 'Returned') return 'back';
+  return status === 'Delivered' ? 'delivered' : 'away';
 }
 
 /** What a planned return becomes once its exchange ended (D5322). */

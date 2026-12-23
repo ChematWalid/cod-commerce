@@ -11,6 +11,10 @@ export interface AskedReturn {
   readonly items: readonly ExpectedUnits[];
 }
 
+/** The return of the order's own undelivered parcel; one staff cancelled does not count (R18). */
+export const undeliveredOf = (returns: readonly ReturnRecord[]): ReturnRecord | undefined =>
+  returns.find(({ kind, state }) => kind === 'undelivered' && state !== 'void');
+
 /** An open return of `order` that no parcel and nobody opened yet. */
 export const newReturnOf = ({ id, storeId }: ReturnedOrder, items: readonly ExpectedUnits[]) =>
   ({
@@ -54,20 +58,20 @@ export function askedOf(
 ): AskedReturn {
   const place = goodsPlaceOf(order);
   if (place === 'away') throw new ReturnRefusalError(C.NOT_DELIVERED);
-  const cameBackUnheard = place === 'back' && !returns.some(({ kind }) => kind === 'undelivered');
+  const cameBackUnheard = place === 'back' && undeliveredOf(returns) === undefined;
   if (!cameBackUnheard) return { kind: 'after-delivery', items: takenOf(order, returns, chosen) };
   const everything = allLeftOf(order.items, unitsLeftOf(order.items, returns));
   return { kind: 'undelivered', items: takenOf(order, returns, everything) };
 }
 
-/** Why an order that came back gets no return of its `items`, the units left; undefined when it does. */
+/** Why the order gets no return of an undelivered parcel now; undefined when it does. */
 export function skipReasonOf(
   order: ReturnedOrder | null,
   returns: readonly ReturnRecord[],
-  items: readonly ExpectedUnits[],
 ): OpenSkipReason | undefined {
   if (order === null) return 'not-found';
-  if (returns.some(({ kind }) => kind === 'undelivered')) return 'already-opened';
+  if (goodsPlaceOf(order) !== 'back') return 'not-returned';
+  if (undeliveredOf(returns) !== undefined) return 'already-opened';
   if (returns.some(isInProgress)) return 'in-progress';
-  return items.length === 0 ? 'nothing-left' : undefined;
+  return allLeftOf(order.items, unitsLeftOf(order.items, returns)).length === 0 ? 'nothing-left' : undefined;
 }

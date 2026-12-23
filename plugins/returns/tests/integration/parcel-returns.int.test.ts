@@ -52,8 +52,8 @@ describe('returns opened by parcels (P5.S3, D5311)', { timeout: TEST_TIMEOUT_MS 
   });
 
   it('opens it for an order still Confirmed when its parcel came back', async () => {
-    // Arrange
-    const { order, parcelId } = await kit.acceptedThen((moved) => kit.moveFulfilment(moved, 'Cancelled'));
+    // Arrange: a fulfilment delivered by hand before the dispatch committed leaves the order Confirmed for good
+    const { order, parcelId } = await kit.acceptedThen((moved) => kit.moveFulfilment(moved, 'Delivered'));
     await kit.hear(parcelId, 'returned');
 
     // Act
@@ -109,6 +109,7 @@ describe('returns opened by parcels (P5.S3, D5311)', { timeout: TEST_TIMEOUT_MS 
     await kit.process(await kit.opened(part.codOrderId, { itemId: partLine, quantity: 1 }));
     await kit.process(await kit.opened(whole.codOrderId, { itemId: wholeLine, quantity: 1 }));
     await kit.opened(busy.codOrderId, { itemId: busyLine, quantity: 1 });
+    for (const { codOrderId } of [part, whole, busy]) await kit.set(codOrderId, '"returnedAt" = now()');
     const logger = new RecordingLogger();
     Logger.useLogger(logger);
 
@@ -157,6 +158,29 @@ describe('returns opened by parcels (P5.S3, D5311)', { timeout: TEST_TIMEOUT_MS 
 
     // Assert
     expect(await kit.returnsOf(codOrderId)).toMatchObject([{ kind: 'undelivered', state: 'open', parcelId }]);
+  });
+
+  it('opens one return when staff open it while the parcel tells it', async () => {
+    // Arrange
+    const { codOrderId } = await kit.delivered(2);
+    await kit.set(codOrderId, `status = 'Returned', "returnedAt" = now()`);
+    const itemId = await kit.lineOf(codOrderId);
+
+    // Act
+    const [answer] = await kit.whileHeld<unknown>(
+      codOrderId,
+      () => [
+        kit.open(codOrderId, [{ itemId, quantity: 1 }]),
+        kit.tell('parcel.status_changed', codOrderId, { parcelId: '78' }),
+      ],
+      () => Promise.resolve(),
+    );
+
+    // Assert
+    expect([201, 409]).toContain((answer as { status: number }).status);
+    expect(await kit.returnsOf(codOrderId)).toMatchObject([
+      { kind: 'undelivered', state: 'open', parcelId: '78', units: { [itemId]: 2 } },
+    ]);
   });
 
   it('runs from the outbox itself', async () => {

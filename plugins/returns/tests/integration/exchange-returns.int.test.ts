@@ -66,6 +66,23 @@ describe('the return an exchange plans', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await kit.returnsOf(exchange.codOrderId)).toEqual([]);
   });
 
+  it('leaves the goods of the delivered exchange to a return of their own (case 8b)', async () => {
+    // Arrange
+    const { original, exchange } = await anExchange();
+    await kit.hear(await kit.dispatched(exchange), 'delivered');
+    await kit.consume(exchange.codOrderId);
+    const line = await kit.lineOf(exchange.codOrderId);
+
+    // Act
+    await kit.opened(exchange.codOrderId, { itemId: line, quantity: 1 });
+
+    // Assert
+    expect(await kit.returnsOf(exchange.codOrderId)).toMatchObject([
+      { kind: 'after-delivery', state: 'open', exchangeOrderId: null, units: { [line]: 1 } },
+    ]);
+    expect(await stateOf(original)).toEqual([['exchange', 'open']]);
+  });
+
   it('is void when the exchange is refused at the door, whose own goods come back instead', async () => {
     // Arrange
     const { original, itemId, exchange } = await anExchange();
@@ -139,7 +156,7 @@ describe('the return an exchange plans', { timeout: TEST_TIMEOUT_MS }, () => {
     // Arrange
     const { original, exchange } = await anExchange();
     await kit.dispatched(exchange);
-    await kit.moveOrder(exchange, 'Delivered');
+    await kit.moveFulfilment(exchange, 'Delivered');
 
     // Act
     const topics = await kit.consume(exchange.codOrderId);

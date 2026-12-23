@@ -43,11 +43,15 @@ export interface ReturnJournal {
   moved(scope: TenantScope, record: ReturnRecord, staff?: { readonly actorId: number | null }): Promise<void>;
   /** One row of the business's activity log, for what a member asked. */
   asked(scope: TenantScope, record: ReturnRecord): Promise<void>;
+  /** One row on each of both orders: the exchange was delivered and its `record` could not reopen (R19). */
+  conflicted(scope: TenantScope, record: ReturnRecord): Promise<void>;
 }
 
 /** Why an ended parcel opened no return: a fact that no retry changes. */
-export type OpenSkipReason = 'not-found' | 'already-opened' | 'in-progress' | 'nothing-left';
+export type OpenSkipReason = 'not-found' | 'not-returned' | 'already-opened' | 'in-progress' | 'nothing-left';
 
 export interface OpenReturnSignals {
   skipped(scope: TenantScope, codOrderId: string, reason: OpenSkipReason): void;
+  /** Tells once, after the commit, that the exchange of `record` was delivered and its return could not reopen. */
+  conflicted(scope: TenantScope, record: ReturnRecord): Promise<void>;
 }

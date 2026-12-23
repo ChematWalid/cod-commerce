@@ -34,44 +34,41 @@ describe('the lines a return counts by (P5.S3, R15)', { timeout: TEST_TIMEOUT_MS
   beforeEach(() => kit.api().asOwner(suite.fixtures.a));
 
   /** A buyer's order of two units with a manual discount, given to them. */
-  const deliveredOrder = async (phone = aPhone()) => {
-    const order = { ...(await discounted(await placeFor(phone, 2))), storeId: store().id };
+  const deliveredOrder = async () => {
+    const order = { ...(await discounted(await placeFor(aPhone(), 2))), storeId: store().id };
     await kit.set(order.codOrderId, DELIVERED);
     return order;
   };
 
+  // A merge of a delivered order is refused as not pending first: the last test here proves its own guard.
   it.each(Object.entries(STATES))('never change while a return is %s, over REST or GraphQL', async (state, bring) => {
     // Arrange
-    const phone = aPhone();
-    const order = await deliveredOrder(phone);
+    const order = await deliveredOrder();
     const { codOrderId } = order;
     await bring(order, await kit.lineOf(codOrderId));
-    const twin = await placeFor(phone);
     const before = { goods: await goodsOf(codOrderId), left: await kit.leftOf(codOrderId) };
     const returns = await kit.returnsOf(codOrderId);
 
     // Act
     const attempts = Object.entries(await attemptsOf(order));
     const mutations = Object.values(await gqlAttemptsOf(order));
-    const merges = [await merge(codOrderId), await merge(twin.codOrderId)];
     const noted = await editNote(codOrderId, 'Called about the return');
 
     // Assert
     expect(returns).toMatchObject([{ state }]);
     expect(attempts).toEqual(attempts.map(([name]) => [name, REFUSED]));
     expect(mutations).toEqual(mutations.map(() => ORDER_NOT_EDITABLE));
-    expect(merges.map(([status]) => status)).toEqual([409, 409]);
     expect(noted).toEqual([200, undefined]);
     expect(await orders.rowOf(codOrderId)).toMatchObject({ buyerNote: 'Called about the return' });
     expect({ goods: await goodsOf(codOrderId), left: await kit.leftOf(codOrderId) }).toEqual(before);
-    expect(await orders.rowOf(twin.codOrderId)).toMatchObject({ status: 'Pending' });
   });
 
   it('stay for an order still open whose parcel came back, its fulfilment cancelled by hand', async () => {
     // Arrange: the order never followed its parcel, so its status alone would let every edit through.
-    const { order, parcelId } = await kit.acceptedThen((moved) => kit.moveFulfilment(moved, 'Cancelled'));
+    const { order, parcelId } = await kit.acceptedThen((moved) => kit.moveFulfilment(moved, 'Delivered'));
     const { codOrderId } = order;
     const heard = await kit.hear(parcelId, 'returned');
+    await kit.moveFulfilment(order, 'Cancelled');
     await kit.api().asOwner(suite.fixtures.a);
     await kit.opened(codOrderId, { itemId: await kit.lineOf(codOrderId), quantity: 1 });
     const before = { goods: await goodsOf(codOrderId), left: await kit.leftOf(codOrderId) };

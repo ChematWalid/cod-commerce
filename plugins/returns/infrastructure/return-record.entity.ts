@@ -20,14 +20,17 @@ import { oneOf, STORE_REQUIRED_CHECK } from './checks';
 @Check('CHK_return_record_exchange', `("exchangeOrderId" IS NOT NULL) = ("kind" = 'exchange')`)
 @Check('CHK_return_record_exchange_other', '"exchangeOrderId" <> "codOrderId"')
 @Check('CHK_return_record_planned', `"state" <> 'planned' OR ("kind" = 'exchange' AND "openedAt" IS NULL)`)
-@Check('CHK_return_record_void', `"state" <> 'void' OR "kind" <> 'undelivered'`)
+@Check('CHK_return_record_conflict', `"conflictAt" IS NULL OR ("state" = 'void' AND "kind" = 'exchange')`)
 // Backs the order lock: never two returns of one order in progress (D5301).
 @Index('return_record_in_progress', ['businessId', 'codOrderId'], {
   unique: true,
   where: oneOf('state', RETURNS_IN_PROGRESS),
 })
-// An order's parcel comes back undelivered once, however often its event is heard (D5311).
-@Index('return_record_undelivered', ['businessId', 'codOrderId'], { unique: true, where: `"kind" = 'undelivered'` })
+// An order's parcel comes back undelivered once, however often its event is heard (D5311); a void one never did (R18).
+@Index('return_record_undelivered', ['businessId', 'codOrderId'], {
+  unique: true,
+  where: `"kind" = 'undelivered' AND "state" <> 'void'`,
+})
 @Index('return_record_exchange', ['businessId', 'exchangeOrderId'], {
   unique: true,
   where: '"exchangeOrderId" IS NOT NULL',
@@ -70,6 +73,10 @@ export class ReturnRecordEntity extends TenantEntity {
 
   @Column({ type: 'integer', nullable: true })
   processedById!: number | null;
+
+  /** When the exchange turned out delivered while this void return's units were taken: staff must check (R19). */
+  @Column({ type: 'timestamptz', nullable: true })
+  conflictAt!: Date | null;
 
   @Column({ type: 'timestamptz' })
   createdAt!: Date;

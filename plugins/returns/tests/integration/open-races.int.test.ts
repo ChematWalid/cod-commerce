@@ -56,6 +56,30 @@ describe('returns of one order at once (D5301)', { timeout: TEST_TIMEOUT_MS }, (
     expect(await kit.leftOf(codOrderId)).toMatchObject({ left: [left] });
   });
 
+  it('holds the units once when an exchange is planned while staff open a return of them', async () => {
+    // Arrange
+    const original = await kit.delivered(2);
+    const { codOrderId } = original;
+    const exchange = await kit.confirmed();
+    const both = [{ itemId: await kit.lineOf(codOrderId), quantity: 2 }];
+    const plan = () =>
+      kit.planned(original, exchange, both).then(
+        () => 'planned',
+        (error: unknown) => (error as { code: unknown }).code,
+      );
+    const open = async () => outcomeOf(await kit.open(codOrderId, both));
+
+    // Act
+    const [planned, opened] = await kit.whileHeld<unknown>(codOrderId, () => [plan(), open()], nothing);
+
+    // Assert
+    const kinds = (await kit.returnsOf(codOrderId)).map(({ kind }) => kind);
+    expect([
+      { planned: 'planned', opened: [409, C.IN_PROGRESS], kinds: ['exchange'] },
+      { planned: C.IN_PROGRESS, opened: [201, undefined], kinds: ['after-delivery'] },
+    ]).toContainEqual({ planned, opened, kinds });
+  });
+
   it('never cancels a return that was processed meanwhile', async () => {
     // Arrange
     const { codOrderId } = await kit.delivered(1);

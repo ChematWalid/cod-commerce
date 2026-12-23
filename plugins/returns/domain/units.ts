@@ -38,6 +38,10 @@ export function unitsLeftOf(
   );
 }
 
+/** Whether every one of `items` is still left. */
+export const areLeft = (items: readonly ChosenUnits[], left: ReadonlyMap<string, number>): boolean =>
+  items.every(({ itemId, quantity }) => quantity <= (left.get(itemId) ?? 0));
+
 const expectedOf = ({ id, productId, variantId }: OrderedLine, quantity: number): ExpectedUnits => ({
   itemId: id,
   productId,

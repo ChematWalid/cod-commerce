@@ -39,6 +39,7 @@ export interface StoredReturn {
   readonly exchangeOrderId: string | null;
   readonly openedById: number | null;
   readonly openedAt: Date | null;
+  readonly conflictAt: Date | null;
   readonly units: Record<string, number>;
 }
 
@@ -96,11 +97,13 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
 
   const service = () => suite.app.get<OpenReturnService<RequestContext>>(OpenReturnService);
 
-  /** Links a new order to `original` as its exchange and plans the return of `items`, as placing one will. */
-  const exchanged = async (original: ConfirmedOrder, items: readonly ChosenUnits[]): Promise<ConfirmedOrder> => {
-    const exchange = await dispatching.confirmed();
-    const { codOrderId: exchangeId } = exchange;
-    await inTransaction(async (scope) => {
+  /** Links the order `exchangeId` to `original` as its exchange and plans the return of `items`, as placing one will. */
+  const planned = (
+    original: ConfirmedOrder,
+    { codOrderId: exchangeId }: ConfirmedOrder,
+    items: readonly ChosenUnits[],
+  ): Promise<void> =>
+    inTransaction(async (scope) => {
       const reader = suite.app.get(CodOrderReturnsReader);
       const order = await reader.find(scope, [original.storeId], original.codOrderId, { lock: true });
       if (order === null) throw new Error('no original');
@@ -108,13 +111,18 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
       await suite.app.get(CodOrderReturnsWriter).link(scope, link);
       await service().plan(scope, order, { exchangeOrderId: exchangeId, items });
     });
+
+  /** A new order that is {@link planned} as the exchange of `original`. */
+  const exchanged = async (original: ConfirmedOrder, items: readonly ChosenUnits[]): Promise<ConfirmedOrder> => {
+    const exchange = await dispatching.confirmed();
+    await planned(original, exchange, items);
     return exchange;
   };
 
   /** The order's returns, oldest first. */
   const returnsOf = (codOrderId: string): Promise<StoredReturn[]> =>
     api().sql<StoredReturn>(
-      `SELECT r.id, r.kind, r.state, r."parcelId", r."exchangeOrderId", r."openedById", r."openedAt",
+      `SELECT r.id, r.kind, r.state, r."parcelId", r."exchangeOrderId", r."openedById", r."openedAt", r."conflictAt",
          (SELECT json_object_agg(i."itemId", i.quantity) FROM return_record_item i WHERE i."returnId" = r.id) AS units
        FROM return_record r WHERE r."codOrderId" = $1 ORDER BY r.id`,
       [codOrderId],
@@ -186,7 +194,8 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
     hear: tracking.hear,
     acceptedThen: tracking.acceptedThen,
     moveFulfilment: tracking.moveFulfilment,
-    ...{ set, delivered, dispatched, addGift, linesOf, lineOf, inTransaction, service, exchanged },
+    cancelOrder: tracking.cancelOrder,
+    ...{ set, delivered, dispatched, addGift, linesOf, lineOf, inTransaction, planned, exchanged },
     ...{ returnsOf, process, processedSql, returnable, viewOf, leftOf, open, opened, cancel, historyOf, whileHeld },
   };
 }

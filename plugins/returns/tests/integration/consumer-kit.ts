@@ -84,7 +84,7 @@ export function consumerKit(suite: IntakeSuite, dispatching: ReturnType<typeof d
   };
 
   /** Moves the order on Vendure's own screens; the state it answers. */
-  const moveOrder = async ({ orderId }: ConfirmedOrder, state: 'Returned' | 'Delivered'): Promise<string> => {
+  const moveOrder = async ({ orderId }: ConfirmedOrder, state: 'Returned'): Promise<string> => {
     const ctx = await storeContext(suite.app, suite.fixtures.a.stores[0], 'admin');
     const answer = await suite.app.get(OrderService).transitionToState(ctx, orderId, state);
     return isGraphQlErrorResult(answer) ? answer.message : answer.state;

@@ -41,14 +41,14 @@ export class ReturnRepository implements ReturnsStore {
     for (const item of items) {
       await this.items.insert(scope, { ...item, id: this.ids.next(), storeId: record.storeId, returnId: id });
     }
-    return { ...draft, id };
+    return { ...draft, id, conflictAt: null };
   }
 
   async change(
     scope: TenantScope,
     id: string,
     from: ReturnState,
-    patch: Partial<Pick<ReturnRecord, 'state' | 'parcelId' | 'openedAt'>>,
+    patch: Partial<Pick<ReturnRecord, 'state' | 'parcelId' | 'openedAt' | 'conflictAt'>>,
   ): Promise<boolean> {
     return (await this.records.update(scope, { id, state: from }, patch)) > 0;
   }
@@ -57,10 +57,19 @@ export class ReturnRepository implements ReturnsStore {
     if (rows.length === 0) return [];
     const where = { returnId: In(rows.map(({ id }) => id)) };
     const items = await this.items.find(scope, { where, order: { id: 'ASC' } });
-    return rows.map(({ id, storeId, codOrderId, kind, state, parcelId, exchangeOrderId, openedAt, openedById }) => ({
-      ...{ id, storeId: String(storeId), codOrderId, kind, state, parcelId, exchangeOrderId, openedAt, openedById },
+    return rows.map((row) => ({
+      id: row.id,
+      storeId: String(row.storeId),
+      codOrderId: row.codOrderId,
+      kind: row.kind,
+      state: row.state,
+      parcelId: row.parcelId,
+      exchangeOrderId: row.exchangeOrderId,
+      openedAt: row.openedAt,
+      openedById: row.openedById,
+      conflictAt: row.conflictAt,
       items: items
-        .filter(({ returnId }) => returnId === id)
+        .filter(({ returnId }) => returnId === row.id)
         .map(({ itemId, productId, variantId, quantity }) => ({ itemId, productId, variantId, quantity })),
     }));
   }

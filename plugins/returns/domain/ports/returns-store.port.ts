@@ -13,11 +13,13 @@ export interface ReturnRecord {
   readonly exchangeOrderId: string | null;
   readonly openedAt: Date | null;
   readonly openedById: number | null;
+  /** Set on a void return whose exchange was delivered while its units were taken (R19). */
+  readonly conflictAt: Date | null;
   readonly items: readonly ExpectedUnits[];
 }
 
 /** A return to add. */
-export type NewReturn = Omit<ReturnRecord, 'id'>;
+export type NewReturn = Omit<ReturnRecord, 'id' | 'conflictAt'>;
 
 /** The business's returns, in the caller's transaction. Whoever writes holds the lock of the return's order (D5301). */
 export interface ReturnsStore {
@@ -31,6 +33,6 @@ export interface ReturnsStore {
     scope: TenantScope,
     id: string,
     from: ReturnState,
-    patch: Partial<Pick<ReturnRecord, 'state' | 'parcelId' | 'openedAt'>>,
+    patch: Partial<Pick<ReturnRecord, 'state' | 'parcelId' | 'openedAt' | 'conflictAt'>>,
   ): Promise<boolean>;
 }

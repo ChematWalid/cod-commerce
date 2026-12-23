@@ -10,6 +10,7 @@ import { requestContextOf } from '@cod/plugin-tenancy';
 import { ACTIVITY_ACTIONS, type PermissionKey, type TenantScope, toSnowflake } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
+import { EXCHANGE_CONFLICT_CODE } from '../domain/constants';
 import type { ReturnCaller, ReturnedOrder, ReturnedOrders, ReturnJournal } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
 
@@ -56,6 +57,18 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
       kind: 'return',
       ...(staff === undefined ? { actorKind: 'system' } : { actorKind: 'staff', ...staff }),
       payload: { returnId: id, returnKind: kind, returnState: state, units },
+    });
+  }
+
+  async conflicted(scope: TenantScope, { id, codOrderId, exchangeOrderId, storeId }: ReturnRecord): Promise<void> {
+    if (exchangeOrderId === null) throw new Error(`Return ${id} belongs to no exchange`);
+    const row = { storeId, kind: 'exchange', actorKind: 'system' } as const;
+    const payload = { returnId: id, code: EXCHANGE_CONFLICT_CODE };
+    await this.timeline.append(scope, { ...row, codOrderId, payload: { ...payload, linkedOrderId: exchangeOrderId } });
+    await this.timeline.append(scope, {
+      ...row,
+      codOrderId: exchangeOrderId,
+      payload: { ...payload, linkedOrderId: codOrderId },
     });
   }
 

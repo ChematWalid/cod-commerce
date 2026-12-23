@@ -52,7 +52,7 @@ describe('returns entities', () => {
         name: 'return_record_undelivered',
         columns: ['businessId', 'codOrderId'],
         unique: true,
-        where: `"kind" = 'undelivered'`,
+        where: `"kind" = 'undelivered' AND "state" <> 'void'`,
       },
     ]);
   });

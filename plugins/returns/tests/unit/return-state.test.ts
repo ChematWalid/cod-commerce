@@ -13,6 +13,12 @@ describe('where the goods of an order are', () => {
     ['a Returned order', { status: 'Returned' }, 'back'],
     ['a Confirmed order whose parcel came back', { returnedAt: AT }, 'back'],
     ['an order delivered by hand whose parcel came back', { status: 'Delivered', returnedAt: AT }, 'back'],
+    [
+      'an order returned by hand whose parcel was delivered (R18)',
+      { status: 'Returned', deliveredAt: AT },
+      'delivered',
+    ],
+    ['a parcel delivered, then brought back', { deliveredAt: AT, returnedAt: AT }, 'back'],
   ])('reads %s', (_case, facts, place) => {
     expect(goodsPlaceOf({ status: 'Confirmed', deliveredAt: null, returnedAt: null, ...facts })).toBe(place);
   });

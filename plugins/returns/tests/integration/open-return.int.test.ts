@@ -1,7 +1,10 @@
-import { RETURN_ERROR_CODES as C, type PermissionKey } from '@cod/shared';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { RETURN_ERROR_CODES as C, type PermissionKey, RETURN_ROUTES } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
+import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import ar from '../../api/i18n/ar.json';
 import { returnsKit, returnsSuite } from './returns-kit';
 
 const suite = returnsSuite(999);
@@ -93,6 +96,9 @@ describe('"goods are coming back" (P5.S3, D5323)', { timeout: TEST_TIMEOUT_MS },
       await kit.open(waiting.codOrderId, [{ itemId: waitingLine, quantity: 1 }]),
       await kit.open(codOrderId, []),
       await kit.open(codOrderId, [{ itemId, quantity: 0 }]),
+      await kit.open(codOrderId, [{ itemId, quantity: -1 }]),
+      await kit.open(codOrderId, [{ itemId, quantity: 1e20 }]),
+      await kit.open(codOrderId, [{ itemId, quantity: Number.MAX_SAFE_INTEGER }]),
       await kit.open(codOrderId, [one, one]),
       await kit.open(codOrderId, [{ itemId, quantity: 3 }]),
       await kit.open(codOrderId, [one, { itemId: waitingLine, quantity: 1 }]),
@@ -105,6 +111,9 @@ describe('"goods are coming back" (P5.S3, D5323)', { timeout: TEST_TIMEOUT_MS },
       [422, C.INVALID_INPUT],
       [422, C.INVALID_INPUT],
       [422, C.INVALID_INPUT],
+      [422, C.INVALID_INPUT],
+      [422, C.UNITS_EXCEEDED],
+      [422, C.INVALID_INPUT],
       [422, C.UNITS_EXCEEDED],
       [422, C.UNITS_EXCEEDED],
       [404, C.NOT_FOUND],
@@ -115,6 +124,22 @@ describe('"goods are coming back" (P5.S3, D5323)', { timeout: TEST_TIMEOUT_MS },
       expect(await kit.historyOf(id)).toEqual([]);
     }
     expect(await kit.leftOf(waiting.codOrderId)).toEqual({ status: 'not-delivered', left: [1] });
+  });
+
+  it('answers a refusal in Arabic to an Arabic client', async () => {
+    // Arrange
+    const { codOrderId } = await kit.confirmed();
+    const { port } = (suite.app.getHttpServer() as Server).address() as AddressInfo;
+
+    // Act
+    const answer = await suite.environment.adminClient.fetch(
+      `http://localhost:${String(port)}${pathOf(RETURN_ROUTES.cancel, codOrderId)}`,
+      { method: 'POST', headers: { 'accept-language': 'ar' } },
+    );
+
+    // Assert
+    const message = ar.error['returns-not-found'];
+    expect(await answer.json()).toEqual({ statusCode: 404, code: C.NOT_FOUND, message });
   });
 
   it('refuses a second return while one is open', async () => {
@@ -186,7 +211,7 @@ describe('"goods are coming back" (P5.S3, D5323)', { timeout: TEST_TIMEOUT_MS },
       });
       await kit.process(processedId);
       const back = await kit.delivered();
-      await kit.set(back.codOrderId, `status = 'Returned'`);
+      await kit.set(back.codOrderId, `status = 'Returned', "deliveredAt" = NULL`);
       const backId = await kit.opened(back.codOrderId, { itemId: await kit.lineOf(back.codOrderId), quantity: 1 });
       const original = await kit.delivered();
       await kit.exchanged(original, [{ itemId: await kit.lineOf(original.codOrderId), quantity: 1 }]);

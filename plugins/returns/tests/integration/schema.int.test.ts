@@ -102,20 +102,20 @@ describe('the return tables', () => {
     expect(outcomes).toEqual([...Array<undefined>(4).fill(undefined), UNIQUE, UNIQUE]);
   });
 
-  it('opens one undelivered return per order, ever', async () => {
+  it('opens one undelivered return per order, beside those staff cancelled', async () => {
     // Arrange
     const order = await anOrder();
     const undelivered = { ...processed, kind: 'undelivered' } as const;
 
     // Act
     const outcomes = [
+      await refusalOf(insertRecord(order, { kind: 'undelivered', state: 'void' })),
       await refusalOf(insertRecord(order, undelivered)),
       await refusalOf(insertRecord(order, undelivered)),
-      await refusalOf(insertRecord(await anOrder(), undelivered)),
+      await refusalOf(insertRecord(order, { kind: 'undelivered', state: 'void' })),
     ];
-
     // Assert
-    expect(outcomes).toEqual([undefined, UNIQUE, undefined]);
+    expect(outcomes).toEqual([undefined, undefined, UNIQUE, undefined]);
   });
 
   it('plans one return per exchange, whatever became of it', async () => {
@@ -132,7 +132,7 @@ describe('the return tables', () => {
     expect(outcomes).toEqual([undefined, UNIQUE]);
   });
 
-  it('names another order exactly on an exchange, planned until it is opened', async () => {
+  it('names another order exactly on an exchange, and a conflict only once that is void (R19)', async () => {
     // Arrange
     const [order, exchange] = [await anOrder(), await anOrder()];
 
@@ -142,11 +142,12 @@ describe('the return tables', () => {
       await refusalOf(insertRecord(order, { exchangeOrderId: exchange })),
       await refusalOf(insertRecord(order, planned(order))),
       await refusalOf(insertRecord(order, { ...planned(exchange), openedAt: AT })),
-      await refusalOf(insertRecord(order, planned(exchange))),
+      await refusalOf(insertRecord(order, { ...planned(exchange), conflictAt: AT })),
+      await refusalOf(insertRecord(order, { ...planned(exchange), state: 'void', conflictAt: AT })),
     ];
 
     // Assert
-    expect(outcomes).toEqual([CHECK, CHECK, CHECK, CHECK, undefined]);
+    expect(outcomes).toEqual([...Array<string>(5).fill(CHECK), undefined]);
   });
 
   it("refuses an exchange order of another store, another business or nobody's", async () => {
@@ -172,7 +173,6 @@ describe('the return tables', () => {
 
     // Act
     const changed = await tables().records.update(scope, { id }, { state: 'void' });
-
     // Assert
     expect(changed).toBe(1);
     expect(await tables().records.findOne(scope, { id })).toMatchObject({
@@ -193,7 +193,7 @@ describe('the return tables', () => {
     ['an open return already processed', { processedAt: AT }],
     ['a void return that was processed', { state: 'void', processedAt: AT }],
     ['a planned return that is no exchange', { state: 'planned', openedAt: null }],
-    ['a void undelivered return', { kind: 'undelivered', state: 'void' }],
+    ['a conflict on a void return that is no exchange', { state: 'void', conflictAt: AT }],
   ])('refuses %s', async (_label, change) => {
     expect(await refusalOf(insertRecord(await anOrder(), change))).toBe(CHECK);
   });
