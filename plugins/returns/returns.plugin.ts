@@ -1,5 +1,6 @@
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
+import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
@@ -15,7 +16,7 @@ const CONTROLLERS = [OrderReturnsController];
 
 /** Returns and exchanges (P5.S3). This module only wires the layers. */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, OrderIntakePlugin, OrderOpsPlugin],
+  imports: [PluginCommonModule, TenancyPlugin, OrderIntakePlugin, OrderOpsPlugin, PlatformOutboxPlugin],
   entities: [ReturnRecordEntity, ReturnRecordItemEntity, ReturnRecordLineEntity],
   providers: [ReturnsTranslations, ...OPEN_RETURN_PROVIDERS],
   controllers: CONTROLLERS,

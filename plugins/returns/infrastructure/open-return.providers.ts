@@ -2,6 +2,7 @@ import type { Provider } from '@nestjs/common';
 import { Logger, type RequestContext } from '@vendure/core';
 import { OpenReturnService } from '../application/open-return.service';
 import type { OpenReturnSignals } from '../domain/ports/returned-orders.port';
+import { ParcelStatusConsumer } from './parcel-status.consumer';
 import { ReturnRepository } from './return.repository';
 import { ReturnedOrdersAdapter } from './returned-orders.adapter';
 
@@ -13,7 +14,7 @@ const signals: OpenReturnSignals = {
   },
 };
 
-/** Opening, planning and cancelling returns. */
+/** Opening, planning and cancelling returns, by staff and by parcels. */
 export const OPEN_RETURN_PROVIDERS: Provider[] = [
   ReturnRepository,
   ReturnedOrdersAdapter,
@@ -23,4 +24,5 @@ export const OPEN_RETURN_PROVIDERS: Provider[] = [
       new OpenReturnService<RequestContext>({ orders, returns, journal: orders, signals, now: () => new Date() }),
     inject: [ReturnedOrdersAdapter, ReturnRepository],
   },
+  ParcelStatusConsumer,
 ];
