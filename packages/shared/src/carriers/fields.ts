@@ -24,6 +24,11 @@ export interface CarrierField {
   readonly maxLength: number;
   /** A regular expression source the whole value must match. */
   readonly pattern?: string;
+  /**
+   * A credential no request is sent with: it only signs the carrier's webhooks. Saving one is no new login, so it is
+   * not checked with the carrier and an unanswered create stays with the login that made it.
+   */
+  readonly signsWebhooksOnly?: true;
 }
 
 /** Why a field's value is refused. */

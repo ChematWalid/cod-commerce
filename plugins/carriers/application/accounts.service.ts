@@ -99,8 +99,8 @@ export class CarrierAccountsService {
   }
 
   /**
-   * Edits an account; what the request leaves out stays. New credentials are checked with the carrier, raise
-   * `credentialsVersion` and make a refused account active again.
+   * Edits an account; what the request leaves out stays. A new login is checked with the carrier, raises
+   * `credentialsVersion` and makes a refused account active again; a webhook secret is only stored.
    *
    * @throws {CarrierAccountRefusalError} `account-changed` when it was saved by someone else meanwhile, or as
    * {@link connect}.
@@ -109,7 +109,6 @@ export class CarrierAccountsService {
     const before = await this.found(this.ports.accounts.find(scope, id));
     const { plan, checked } = fields === undefined ? NO_PLAN : await this.checkedPlan(scope, before, fields);
     const credentials = plan?.credentials ?? {};
-    const renewed = Object.keys(credentials).length > 0;
     await this.ports.transactions.run(scope, async (tx) => {
       const locked = await this.found(this.ports.accounts.lock(tx, id));
       if (!isSameSave(locked, before)) throw new CarrierAccountRefusalError(C.CHANGED);
@@ -118,7 +117,7 @@ export class CarrierAccountsService {
       await this.ports.accounts.update(tx, id, {
         ...patch,
         config,
-        ...(renewed
+        ...(plan?.isNewLogin === true
           ? { credentialsVersion: locked.credentialsVersion + 1, status: 'active', credentialsUnchecked: !checked }
           : {}),
         // Any field may change what the carrier bills, such as the departure wilaya.
@@ -126,7 +125,7 @@ export class CarrierAccountsService {
           ? { pricesDueAt: new Date(), pricesProblem: null }
           : {}),
       });
-      if (renewed) await this.ports.secrets.put(tx, id, credentials);
+      if (Object.keys(credentials).length > 0) await this.ports.secrets.put(tx, id, credentials);
       await this.record(
         tx,
         { ...locked, name: settings.name ?? locked.name },
@@ -201,7 +200,7 @@ export class CarrierAccountsService {
     const credentialKeys = Object.keys((await this.ports.secrets.states(scope)).get(target.id) ?? {});
     await this.assertUnchanged(scope, target);
     const plan = await this.planOf(scope, target, { adapter, fields, credentialKeys });
-    if (Object.keys(plan.credentials).length === 0 || !adapter.capabilities.usesNetwork) {
+    if (!plan.isNewLogin || !adapter.capabilities.usesNetwork) {
       return { plan, checked: true };
     }
     await this.assertOpen(scope, adapter);

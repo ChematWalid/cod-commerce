@@ -1,5 +1,9 @@
-import { CARRIER_ACCOUNT_ERROR_CODES as C } from '@cod/shared';
+import { CARRIER_ACCOUNT_ERROR_CODES as C, type CarrierAdapter } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { loginStampOf } from '../../domain/login-stamp';
+import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
+import { canReuse } from '../../domain/unanswered';
+import { FAKE_FORM } from '../fixtures/fake-carrier';
 import { accountsWorld, CONNECT, SCOPE } from './accounts-world';
 
 describe('an experimental carrier (D5403, D5404)', () => {
@@ -44,6 +48,29 @@ describe('an experimental carrier (D5403, D5404)', () => {
     expect(world.accounts.get(id)?.name).toBe('North');
     await world.service.delete(SCOPE, id);
     expect(world.accounts.size).toBe(0);
+  });
+
+  it('stores a secret that only signs webhooks with the flag off, as the same login', async () => {
+    // Arrange
+    const form = FAKE_FORM.map((field) =>
+      field.key === 'webhookSecret' ? { ...field, signsWebhooksOnly: true as const } : field,
+    );
+    const world = accountsWorld({ experimental: true, form });
+    const id = await world.service.connect(SCOPE, CONNECT, 'en');
+    const before = world.accounts.get(id) as CarrierAccountRecord;
+    const unanswered = { carrierAccountId: id, loginStamp: loginStampOf(before), reasonDetail: null };
+    world.state.isOpen = false;
+
+    // Act
+    await world.service.update(SCOPE, id, { fields: { webhookSecret: 'hook-one' } });
+
+    // Assert
+    const after = world.accounts.get(id) as CarrierAccountRecord;
+    expect(world.secrets.get(id)).toEqual({ token: 'token-one', webhookSecret: 'hook-one' });
+    expect([after.credentialsVersion, world.adapter.checked.length]).toEqual([before.credentialsVersion, 1]);
+    // A create the carrier never answered is still asked for under its own reference, not made again (B1).
+    const asksAgain = { ...world.adapter, findParcel: () => Promise.resolve(null) } as unknown as CarrierAdapter;
+    expect(canReuse(unanswered, after, asksAgain)).toBe(true);
   });
 
   it('never asks the gate for a confirmed carrier', async () => {

@@ -29,6 +29,7 @@ export const YALIDINE_FORM = [
     kind: 'secret',
     required: false,
     maxLength: 200,
+    signsWebhooksOnly: true,
   },
   {
     key: 'departureWilaya',

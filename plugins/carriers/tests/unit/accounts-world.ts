@@ -6,7 +6,7 @@ import { CARRIER_CATALOGUE } from '../../domain/catalogue';
 import { CarrierFieldsError } from '../../domain/errors';
 import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
 import type { CarrierActivity } from '../../domain/ports/carrier-activity.port';
-import { FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
+import { FAKE_FORM, FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
 import { NO_HTTP } from '../fixtures/no-http';
 
 export const SCOPE: TenantScope = { businessId: toBusinessId('1000000000000000001') };
@@ -21,7 +21,7 @@ export const CONNECT: CarrierAccountCreate = {
 };
 
 /** The accounts use case over in-memory ports; `inTransaction` says whether one is open right now. */
-export function accountsWorld({ experimental = false, prices = false } = {}) {
+export function accountsWorld({ experimental = false, prices = false, form = FAKE_FORM } = {}) {
   const accounts = new Map<string, CarrierAccountRecord>();
   const secrets = new Map<string, Record<string, string>>();
   const activity: CarrierActivity[] = [];
@@ -29,7 +29,7 @@ export function accountsWorld({ experimental = false, prices = false } = {}) {
   /** The businesses the experimental gate was asked about. */
   const gated: string[] = [];
   const counted: string[] = [];
-  const adapter = Object.assign(new FakeCarrier({ experimental, capabilities: { prices } }), {
+  const adapter = Object.assign(new FakeCarrier({ experimental, form, capabilities: { prices } }), {
     syncPrices: () => Promise.resolve(null),
   });
   const registry = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
