@@ -24,6 +24,10 @@ const eventSchema = z.object({
   }),
 });
 
+/** The token of the carrier's subscription check, `GET ?subscribe=1&crc_token=…` (API-SOURCE.md), else null. */
+export const subscriptionTokenOf = ({ subscribe, crc_token }: Readonly<Record<string, unknown>>): string | null =>
+  subscribe === '1' && typeof crc_token === 'string' ? crc_token : null;
+
 /** Whether `signature` is `rawBody`'s under `secret`, compared in constant time. */
 export function isSigned(secret: string, rawBody: Uint8Array, signature: string | undefined): boolean {
   const wanted = Buffer.from(createHmac('sha256', secret).update(rawBody).digest('hex'));

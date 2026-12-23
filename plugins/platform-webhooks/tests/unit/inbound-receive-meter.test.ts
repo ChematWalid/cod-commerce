@@ -38,14 +38,14 @@ describe('inbound_webhooks_total (S6)', () => {
     }).not.toThrow();
   });
 
-  it.each(['unknown-provider', 'disabled', 'error'] as const)(
+  it.each(['unknown-provider', 'disabled', 'subscription-refused', 'error'] as const)(
     'never uses the caller-supplied path segment as a label on %s',
     (outcome) => {
       expect(providerLabelOf('attacker-chosen-value', outcome)).toBe('unknown');
     },
   );
 
-  it.each(['accepted', 'duplicate', 'unknown-account', 'bad-signature'] as const)(
+  it.each(['accepted', 'duplicate', 'unknown-account', 'bad-signature', 'subscription-echoed'] as const)(
     'keeps the provider the registry vouched for on %s',
     (outcome) => {
       expect(providerLabelOf('demo', outcome)).toBe('demo');

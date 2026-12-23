@@ -8,7 +8,7 @@ import type {
 import type { CarrierEventsService } from '@cod/plugin-tracking';
 import type { TenantScope } from '@cod/shared';
 import { WEBHOOK_SECRET_FIELD } from '../domain/form';
-import { isSigned, SIGNATURE_HEADER, singleEventIdOf } from '../domain/webhook';
+import { isSigned, SIGNATURE_HEADER, singleEventIdOf, subscriptionTokenOf } from '../domain/webhook';
 import type { YalidineAdapter } from './yalidine.adapter';
 
 /** What {@link YalidineWebhookHandler} works with. */
@@ -26,6 +26,7 @@ export interface YalidineWebhookPorts {
 export class YalidineWebhookHandler implements InboundWebhookHandler {
   readonly provider: string;
   readonly persistedHeaders: readonly string[] = [];
+  readonly subscriptionToken = subscriptionTokenOf;
 
   constructor(private readonly ports: YalidineWebhookPorts) {
     this.provider = ports.adapter.system;

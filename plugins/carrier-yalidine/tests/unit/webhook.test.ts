@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { eventsOf, isSigned, singleEventIdOf } from '../../domain/webhook';
+import { eventsOf, isSigned, singleEventIdOf, subscriptionTokenOf } from '../../domain/webhook';
 
 const SECRET = 'synthetic-secret';
 const bytes = (value: unknown): Buffer => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value));
@@ -27,6 +27,16 @@ describe('isSigned', () => {
     expect(isSigned('another', body, good)).toBe(false);
     for (const wrong of [undefined, '', good.slice(1), `${good}00`, `${good.slice(0, -1)}é`, 'é'.repeat(32)])
       expect(isSigned(SECRET, body, wrong)).toBe(false);
+  });
+});
+
+describe('subscriptionTokenOf', () => {
+  it('reads the token of a subscription check only', () => {
+    expect(subscriptionTokenOf({ subscribe: '1', crc_token: 'tok' })).toBe('tok');
+    for (const query of [{}, { crc_token: 'tok' }, { subscribe: '1' }, { subscribe: '0', crc_token: 'tok' }])
+      expect(subscriptionTokenOf(query)).toBeNull();
+    for (const crc_token of [['tok'], { a: 'tok' }])
+      expect(subscriptionTokenOf({ subscribe: '1', crc_token })).toBeNull();
   });
 });
 

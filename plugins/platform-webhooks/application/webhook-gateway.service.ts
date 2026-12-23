@@ -1,5 +1,5 @@
 import { DURABLE_JOB_KINDS, durableJobId } from '@cod/shared';
-import { INBOUND_WEBHOOKS_FLAG, CONTENT_TYPE_MAX_LENGTH } from '../domain/constants';
+import { INBOUND_WEBHOOKS_FLAG, CONTENT_TYPE_MAX_LENGTH, SUBSCRIPTION_TOKEN_PATTERN } from '../domain/constants';
 import { defaultEventKey, normalizeEventKey } from '../domain/event-key';
 import type { GatewayOutcome } from '../domain/gateway-outcome';
 import type { InboundWebhookHandler, WebhookAccount, WebhookRequest } from '../domain/inbound-webhook-handler';
@@ -43,6 +43,22 @@ export class WebhookGatewayService {
     if (account === null) return this.refuse('unknown-account', provider);
     if (!(await handler.verify(account, request))) return this.refuse('bad-signature', provider, account.accountId);
     return this.store(handler, account, request, now);
+  }
+
+  /**
+   * The token to echo to a provider's subscription check (D5413), or null for every other request. Null never says
+   * why, here or in a log: the answer must not tell an unknown account from a wrong query.
+   */
+  async subscriptionEcho(
+    provider: string,
+    accountKey: string,
+    query: Readonly<Record<string, unknown>>,
+  ): Promise<string | null> {
+    const handler = this.deps.registry.find(provider);
+    const token = handler?.subscriptionToken?.(query) ?? null;
+    if (handler === undefined || token === null || !SUBSCRIPTION_TOKEN_PATTERN.test(token)) return null;
+    if (!(await this.enabled())) return null;
+    return (await handler.resolveAccount(accountKey)) === null ? null : token;
   }
 
   private async enabled(): Promise<boolean> {

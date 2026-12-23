@@ -46,6 +46,11 @@ export interface InboundWebhookHandler {
    * update commits in, so database effects happen exactly once. Throw to retry.
    */
   process(record: InboundWebhookRecord, scope: TenantScope): Promise<'processed' | 'ignored'>;
+  /**
+   * The token of a provider's `GET` subscription check, which the gateway echoes for a known account (D5413), or null
+   * when `query` is no such check. Leave it out when the provider has none: its `GET` is then a 404.
+   */
+  subscriptionToken?(query: Readonly<Record<string, unknown>>): string | null;
 }
 
 /** Where a stored webhook stands. */

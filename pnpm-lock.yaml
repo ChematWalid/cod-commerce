@@ -2173,6 +2173,9 @@ importers:
       '@cod/plugin-platform-secrets':
         specifier: workspace:*
         version: link:../platform-secrets
+      '@cod/plugin-rate-limit':
+        specifier: workspace:*
+        version: link:../rate-limit
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy
@@ -2195,9 +2198,6 @@ importers:
       '@cod/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@cod/plugin-rate-limit':
-        specifier: workspace:*
-        version: link:../rate-limit
       '@cod/plugin-rbac':
         specifier: workspace:*
         version: link:../rbac

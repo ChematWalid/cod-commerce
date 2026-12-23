@@ -37,7 +37,7 @@ Status strings (36, list M; S lists 30; D adds Vers Station, En station, Dispatc
 - `X-YALIDINE-SIGNATURE` is the lower-case hex HMAC-SHA-256 of the raw body under the merchant's webhook secret. Anything else, or an account without a secret, is refused with 401.
 - Body `{type, events: [{event_id, occurred_at, data: {tracking, status, reason}}]}`; only `type: parcel_status_updated` is read, the others are ignored. An event without an `event_id` is keyed by its time and status.
 - No source says which time zone `occurred_at` is in when it names none: it is read as Algerian time (`utcOffset` in `data/systems.json`).
-- The carrier retries 7 times. Before it sends anything it calls `GET ?subscribe=1&crc_token=…` and wants the token back. **The platform's webhook gateway answers POST only, so this check fails and a subscription cannot be completed yet.**
+- The carrier retries 7 times. Before it sends anything it calls `GET ?subscribe=1&crc_token=…` and wants the token back. The gateway echoes it as plain text for a known account's address (D5413), when it is 1 to 128 of `A-Z a-z 0-9 _ -`; everything else is a 404. **To be confirmed on a real account:** the query's names, the token's alphabet and length, and that the bare token is the wanted answer.
 
 ## Labels (unconfirmed)
 

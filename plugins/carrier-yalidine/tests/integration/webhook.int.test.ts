@@ -99,9 +99,12 @@ describe('Yalidine webhooks (P5.S4)', { timeout: TEST_TIMEOUT_MS }, () => {
     return { order, parcelId, accountId, webhookKey: String(webhookKey) };
   };
 
-  const post = async (key: string, body: string, signature: string | undefined) => {
+  const urlOf = (key: string): string => {
     const { port } = (suite.app.getHttpServer() as Server).address() as AddressInfo;
-    const answer = await fetch(`http://localhost:${String(port)}/webhooks/yalidine/${key}`, {
+    return `http://localhost:${String(port)}/webhooks/yalidine/${key}`;
+  };
+  const post = async (key: string, body: string, signature: string | undefined) => {
+    const answer = await fetch(urlOf(key), {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -225,6 +228,33 @@ describe('Yalidine webhooks (P5.S4)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await kit.rowOf(ofA.parcelId)).toMatchObject({ trackingStatus: 'delivered' });
     expect(await kit.rowOf(ofB.parcelId)).toMatchObject({ trackingStatus: 'to-desk' });
     expect(await stored(ofB.accountId)).toEqual([]);
+  });
+
+  it("answers the carrier's subscription check on each business's address only", async () => {
+    // Arrange
+    const keys = [(await shipped('a', 'yal-sub-a')).webhookKey, (await shipped('b', 'yal-sub-b')).webhookKey];
+    const check = async (key: string | undefined, query: string) => {
+      const answer = await fetch(`${urlOf(String(key))}?${query}`);
+      return [answer.status, await answer.text()];
+    };
+
+    // Act
+    const known = [
+      await check(keys[0], 'subscribe=1&crc_token=tok-a'),
+      await check(keys[1], 'subscribe=1&crc_token=tok-b'),
+    ];
+    const refused = [
+      await check('0'.repeat(32), 'subscribe=1&crc_token=tok'),
+      await check(keys[0], 'crc_token=tok'),
+      await check(keys[0], 'subscribe=1&crc_token=%3Cb%3E'),
+    ];
+
+    // Assert
+    expect(known).toEqual([
+      [200, 'tok-a'],
+      [200, 'tok-b'],
+    ]);
+    expect(refused).toEqual(Array(3).fill([404, '']));
   });
 
   it("still applies a suspended business's webhooks", async () => {
