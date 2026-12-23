@@ -210,6 +210,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P5.S3-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff `P5.S2.md`
 - `docs/research/second-pass.md`: "Other order actions" (Process return and Exchange rows)
 - `docs/research/dashboard-captures.md`: "Returns"; `docs/research/data-model.md`: "Order" (isExchange, isExchangeReturn, exchangeOfOrderId, exchangeSiblingOrderId); `docs/research/api-surface.md`: `/orders/returns`, `/exchange`, `/exchange-prefill`, `/exchange/process-return`
