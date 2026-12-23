@@ -49,6 +49,11 @@ export class CarrierSyncService {
     return 'synced';
   }
 
+  /** Whether a fee group of the business names the account, in any store (issue 622). */
+  async isNamed(ctx: OperationContext, { businessId }: TenantScope, carrierId: Snowflake): Promise<boolean> {
+    return (await this.ports.groups.namingCarrier(ctx, { businessId }, carrierId)).length > 0;
+  }
+
   /** Writes `rates` into the group, unless it names another carrier or is gone by now. */
   private merge(
     ctx: OperationContext,

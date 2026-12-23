@@ -1,4 +1,9 @@
-import { CARRIER_ROUTES as R, DELIVERY_PRICING_ERROR_CODES, WILAYA_CODES } from '@cod/shared';
+import {
+  CARRIER_ACCOUNT_ERROR_CODES as C,
+  CARRIER_ROUTES as R,
+  DELIVERY_PRICING_ERROR_CODES,
+  WILAYA_CODES,
+} from '@cod/shared';
 import { type BusinessFixture, createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TransactionalConnection } from '@vendure/core';
@@ -100,11 +105,40 @@ describe("a fee group's carrier (issue 622)", { timeout: TEST_TIMEOUT_MS }, () =
     expect(await kit.sql(`SELECT 1 FROM delivery_fee_group WHERE name = 'Smuggled'`)).toEqual([]);
   });
 
-  it('still saves a group whose own account was deleted since', async () => {
+  it('refuses to delete an account a group names, until no group does', async () => {
     // Arrange
     const id = await anAccount(fixtures.a);
     const group = await groupOf(CREATE_GROUP, { input: inputWith(id) });
-    await remove(id);
+
+    // Act
+    const refused = await remove(id);
+    const kept = await kit.rest('GET', pathOf(R.account, id));
+    await groupOf(UPDATE_GROUP, { id: group.id, input: inputWith(null) });
+    const deleted = await remove(id);
+
+    // Assert
+    expect(refused).toMatchObject({ status: 409, body: { code: C.BUSY } });
+    expect(kept.body).toMatchObject({ id, credentials: { token: { isSet: true } } });
+    expect(deleted.status).toBe(204);
+  });
+
+  it("deletes B's account although a row of A names it", async () => {
+    // Arrange: no API lets A name it
+    const ofB = await anAccount(fixtures.b);
+    await kit.sql('UPDATE delivery_fee_group SET "carrierId" = $1 WHERE "businessId" = $2', [
+      ofB,
+      fixtures.a.businessId,
+    ]);
+
+    // Act and assert
+    expect((await remove(ofB)).status).toBe(204);
+  });
+
+  it('still saves a group whose own account was deleted before groups were guarded', async () => {
+    // Arrange
+    const id = await anAccount(fixtures.a);
+    const group = await groupOf(CREATE_GROUP, { input: inputWith(id) });
+    await kit.sql('UPDATE carrier_account SET "deletedAt" = now() WHERE id = $1', [id]);
 
     // Act
     const saved = await groupOf(UPDATE_GROUP, { id: group.id, input: inputWith(id, 'Renamed') });
@@ -113,7 +147,7 @@ describe("a fee group's carrier (issue 622)", { timeout: TEST_TIMEOUT_MS }, () =
     expect(saved).toMatchObject({ name: 'Renamed', carrierId: id });
   });
 
-  it('makes a delete started during a save wait for that save', async () => {
+  it('makes a delete started during a save wait for that save, then refuses it', async () => {
     // Arrange: another session holds the group's rates, so the save stops after it has checked the account
     const id = await anAccount(fixtures.a);
     const group = await groupOf(CREATE_GROUP, { input: inputWith(null) });
@@ -141,6 +175,6 @@ describe("a fee group's carrier (issue 622)", { timeout: TEST_TIMEOUT_MS }, () =
 
     // Assert
     expect((await saving).carrierId).toBe(id);
-    expect(await deleting).toMatchObject({ status: 204 });
+    expect(await deleting).toMatchObject({ status: 409, body: { code: C.BUSY } });
   });
 });
