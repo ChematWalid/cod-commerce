@@ -13,12 +13,11 @@ const PENDING_ROWS = 3;
 const DAY_MS = 86_400_000;
 
 /**
- * The partitions start at the day the server started, so the oldest back-dated row must stay inside today UTC: just
- * after midnight the test clock runs a little later than the real one instead. Read it once the server is up: a start
- * that crosses midnight leaves no partition for the day before (issue 660).
+ * The partitions cover today only, so the oldest back-dated row must stay inside today UTC: just after midnight the
+ * test clock starts a little later than the real one instead.
  */
 const startOfTodayUtc = (): number => Math.floor(Date.now() / DAY_MS) * DAY_MS;
-const insideToday = (): number => Math.max(Date.now(), startOfTodayUtc() + (OLDEST_AGE_SECONDS + 1) * 1000);
+const clockStart = (): number => Math.max(Date.now(), startOfTodayUtc() + (OLDEST_AGE_SECONDS + 1) * 1000);
 
 const JOBS_HEALTH = gql`
   query {
@@ -42,7 +41,7 @@ interface Health {
 }
 
 describe('platform jobs health', () => {
-  const clock = new ManualClock();
+  const clock = new ManualClock(clockStart());
   const { server, adminClient } = createOutboxTestEnvironment(SNOWFLAKE_WORKER_ID, clock);
   const kit = outboxKit(server);
   let businesses: TwoBusinesses;
@@ -50,7 +49,6 @@ describe('platform jobs health', () => {
   beforeAll(async () => {
     await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
     businesses = await createTwoBusinesses(adminClient);
-    clock.set(insideToday());
     const now = clock.now();
     await kit.sql(`DELETE FROM "outbox_event"`);
     for (let index = 0; index < PENDING_ROWS; index += 1) {
