@@ -15,8 +15,13 @@ export const deliveryPrice = z.object({ delivery_price: z.number() });
 /** The examples write the order number as text, but no page states its type, and a query names it an integer. */
 const orderNumber = z.union([z.string(), z.number().int().transform(String)]).pipe(carrierIdSchema);
 
-/** `POST stores/orders/`; its `product_price` is without the delivery, so it is never compared with ours. */
-export const createdOrder = z.object({ id: carrierIdSchema, display_id: orderNumber });
+/**
+ * `POST stores/orders/`. Only the id is required: the order is made, and nothing could find it again. Without a number
+ * to show, the id is it. Its `product_price` is without the delivery, so it is never compared with ours.
+ */
+export const createdOrder = z
+  .object({ id: carrierIdSchema, display_id: orderNumber.nullish().catch(null) })
+  .transform(({ id, display_id: number }) => ({ id, trackingNumber: number ?? id }));
 
 /** `POST stores/product/`. */
 export const createdProduct = z.object({ id: carrierIdSchema });

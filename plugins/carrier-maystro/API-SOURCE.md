@@ -18,7 +18,7 @@ Read 2026-12-24. **Official sources only: the public documentation**, `https://m
 12. Whether an order is refused when its product was deleted at Maystro. The stored product ids are forgotten when the account is deleted or saved with a new token or store id, and not otherwise.
 13. **Stock on Premium/Gold stores.** The documentation gives stock counts for these stores only, and a product we make starts with none we know of. Whether an order for it is refused or waits as `OUT_OF_STOCK` is not said.
 14. Two parcels that are the first with a variant, dispatched at once, can each make a product. The first id saved is used by both; the other product stays at Maystro unused.
-15. The type of `display_id`: text in every example, never stated. A number is taken too.
+15. The type of `display_id`: text in every example, never stated. A number is taken too, and without one the order's id is shown as the tracking number.
 16. An order's history shows 31 once a driver has it, at once. Our cancel relies on it: without it, an order on the road could count as taken back and be sent twice.
 
 ## What the adapter relies on

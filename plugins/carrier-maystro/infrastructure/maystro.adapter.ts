@@ -195,7 +195,7 @@ export class MaystroAdapter implements CarrierAdapter {
     if (status === HTTP_BAD_REQUEST) return rejected(reference, D.refused);
     const made = status === HTTP_CREATED ? createdOrder.safeParse(carrierJsonOf(body)) : undefined;
     if (made?.success !== true) throw orders.unreadable('create', status);
-    const { id: carrierParcelId, display_id: trackingNumber } = made.data;
+    const { id: carrierParcelId, trackingNumber } = made.data;
     return { kind: 'accepted', reference, trackingNumber, carrierParcelId, awaitingValidation: false };
   }
 

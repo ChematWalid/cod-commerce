@@ -10,7 +10,7 @@ export const rejected = (
 /** The outcome of a parcel the carrier has. */
 export const accepted = (
   reference: string,
-  { id, trackingNumber }: { readonly id: string; readonly trackingNumber: string },
+  { id, trackingNumber }: { readonly id: string | null; readonly trackingNumber: string },
   awaitingValidation: boolean,
 ): Extract<ParcelOutcome, { kind: 'accepted' }> => ({
   kind: 'accepted',

@@ -6,10 +6,18 @@ import { DUPLICATE, failed, ID, made } from '../fixtures/adapter-world';
 const read = (successes: unknown[], failures: unknown[] = []) => verdictOf({ successes, failures }, '9001');
 
 describe('verdictOf', () => {
-  it('takes a yes only with an id and a number to follow the parcel by', () => {
+  it('takes a yes only with a number to follow the parcel by', () => {
     expect(read([made()])).toEqual({ kind: 'accepted', id: ID, trackingNumber: 'zr-1' });
-    for (const partial of [made({ trackingNumber: null }), made({ parcelId: 'x' }), { externalId: '9001' }])
+    for (const partial of [made({ trackingNumber: null }), { externalId: '9001' }])
       expect(read([partial])).toEqual({ kind: 'unclear' });
+  });
+
+  it.each([{}, { parcelId: 'x' }])('takes a yes that holds the number and no usable id', (rest) => {
+    expect(read([{ externalId: '9001', trackingNumber: 'zr-1', ...rest }])).toEqual({
+      kind: 'accepted',
+      id: null,
+      trackingNumber: 'zr-1',
+    });
   });
 
   it.each([

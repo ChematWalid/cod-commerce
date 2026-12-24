@@ -34,14 +34,15 @@ const DUPLICATE_CODE = 'ParcelErrors.DuplicateExternalId';
 
 /** What the answer says of one parcel. What is unclear may be a yes, so the parcel counts as possibly created. */
 export type CreateVerdict =
-  | { readonly kind: 'accepted'; readonly id: string; readonly trackingNumber: string }
+  | { readonly kind: 'accepted'; readonly id: string | null; readonly trackingNumber: string }
   | { readonly kind: 'refused'; readonly detail: string }
   /** The carrier already has a parcel under this reference. */
   | { readonly kind: 'duplicate' }
   | { readonly kind: 'unclear' };
 
 const named = z.object({ externalId: z.string() });
-const made = z.object({ parcelId: z.guid(), trackingNumber: carrierIdSchema });
+/** The number is all we need to follow the parcel; its id can be read from it. */
+const made = z.object({ parcelId: z.guid().nullish().catch(null), trackingNumber: carrierIdSchema });
 const failure = z.object({ errorCode: z.string() });
 
 const entriesOf = (entries: readonly unknown[], reference: string): unknown[] =>
@@ -60,7 +61,8 @@ export function verdictOf({ successes, failures }: BulkAnswer, reference: string
   const no = entriesOf(failures, reference);
   if (yes.length + no.length !== 1) return { kind: 'unclear' };
   const { data: parcel } = made.safeParse(yes[0]);
-  if (parcel !== undefined) return { kind: 'accepted', id: parcel.parcelId, trackingNumber: parcel.trackingNumber };
+  if (parcel !== undefined)
+    return { kind: 'accepted', id: parcel.parcelId ?? null, trackingNumber: parcel.trackingNumber };
   return verdictOfCode(failure.safeParse(no[0]).data?.errorCode ?? null);
 }
 

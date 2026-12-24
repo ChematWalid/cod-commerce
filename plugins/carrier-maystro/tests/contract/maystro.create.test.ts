@@ -47,6 +47,15 @@ describe('createParcels', () => {
     expect(await create()).toEqual([{ ...yes, trackingNumber: '217543' }]);
   });
 
+  it.each([{}, { display_id: null }, { display_id: '' }])('takes a yes that holds only the id: %o', async (rest) => {
+    // Arrange
+    const { site, create } = world();
+    site.on(CREATE, { status: 201, json: { id: ORDER, ...rest } });
+
+    // Act and assert
+    expect(await create()).toEqual([{ ...yes, trackingNumber: ORDER }]);
+  });
+
   it("refuses on a 400 with our own code, never the carrier's words", async () => {
     // Arrange
     const { site, create } = world();
@@ -64,7 +73,7 @@ describe('createParcels', () => {
     ['409', { status: 409 }],
     ['500', { status: 500 }],
     ['an HTML page', { status: 201, text: '<html></html>' }],
-    ['a yes without a number', { status: 201, json: { id: 'x' } }],
+    ['a yes without an id', { status: 201, json: { display_id: '217543' } }],
     ['a 200 that is not the documented 201', { ...MADE, status: 200 }],
     ['a timeout', { error: new CarrierNoAnswerError() }],
   ])('throws on %s, so the parcel counts as possibly created', async (_name, reply) => {
