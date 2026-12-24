@@ -15,6 +15,9 @@ const BUCKET_WINDOW_MS = 1_100;
 const OUTAGES = 5;
 const BREAKER_OPEN_MS = 60_000;
 
+/** A system of the catalogue that no fake of this suite takes. */
+const FORM_ONLY = 'wecan';
+
 const suite = dispatchSuite(980);
 const kit = dispatchKit(suite);
 const a = () => suite.fixtures.a;
@@ -66,18 +69,17 @@ describe('a carrier that is down (D5112)', { timeout: TEST_TIMEOUT_MS }, () => {
 
   it('sends nothing with a carrier that only has a connect form yet, and says so', async () => {
     // Arrange
-    suite.app.get(CarrierAdapterRegistry).register(connectOnlyAdapter('noest', []));
+    suite.app.get(CarrierAdapterRegistry).register(connectOnlyAdapter(FORM_ONLY, []));
     const order = await kit.confirmed();
     const agentId = await kit.account('finds');
-    await kit.api().sql('UPDATE carrier_account SET system = $2 WHERE id = $1', [agentId, 'noest']);
+    await kit.api().sql('UPDATE carrier_account SET system = $2 WHERE id = $1', [agentId, FORM_ONLY]);
 
     // Act
-    const { batchId } = await kit.dispatch({ ids: [order.codOrderId], agentId });
+    const { failures } = await kit.dispatch({ ids: [order.codOrderId], agentId });
 
     // Assert
-    expect((await kit.batch(batchId)).failureReasons).toEqual([
-      { codOrderId: order.codOrderId, reason: 'carrierNotReady', detail: null },
-    ]);
+    expect(failures).toMatchObject([{ codOrderId: order.codOrderId, reason: 'carrierNotReady' }]);
+    expect(kit.jobs).toEqual([]);
     expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed' });
   });
 
