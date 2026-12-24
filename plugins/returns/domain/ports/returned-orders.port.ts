@@ -1,4 +1,5 @@
-import type { ExchangeFacts, PermissionKey, TenantScope } from '@cod/shared';
+import type { ExchangeFacts, PermissionKey, ReturnKind, TenantScope } from '@cod/shared';
+import type { Failure } from '../errors';
 import type { ReturnTotals } from '../split';
 import type { OrderedLine } from '../units';
 import type { ReturnRecord } from './returns-store.port';
@@ -77,7 +78,16 @@ export interface ReturnJournal {
 /** Why an ended parcel opened no return: a fact that no retry changes. */
 export type OpenSkipReason = 'not-found' | 'not-returned' | 'already-opened' | 'in-progress' | 'nothing-left';
 
+/** A return that could not be opened: what would have opened, and why not. */
+export type OpenFailure = Failure & {
+  /** Absent when the request failed before the caller's business was known. */
+  readonly businessId?: string | undefined;
+  readonly codOrderId: string;
+  readonly kind: ReturnKind;
+};
+
 export interface OpenReturnSignals {
+  openFailed(failure: OpenFailure): void;
   skipped(scope: TenantScope, codOrderId: string, reason: OpenSkipReason): void;
   /** Tells once, after the commit, that the exchange of `record` was delivered and its return could not reopen. */
   conflicted(scope: TenantScope, record: ReturnRecord): Promise<void>;

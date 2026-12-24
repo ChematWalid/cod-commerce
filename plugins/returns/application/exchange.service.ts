@@ -12,7 +12,7 @@ import {
 } from '@cod/shared';
 import { exchangeCreditOf } from '../domain/credit';
 import { type EarlierExchange, exchangeRefusalOf } from '../domain/eligibility';
-import { faultOf, refusalCodeOf, ReturnRefusalError } from '../domain/errors';
+import { failureOf, ReturnRefusalError } from '../domain/errors';
 import type {
   DeliveredParcel,
   ExchangeLinks,
@@ -102,7 +102,12 @@ export class ExchangeService<Ctx> {
    * @throws {ReturnRefusalError} as {@link quote}, or `TOTAL_CHANGED` when the total or the credit is not the quoted one.
    * @throws {DomainError} order-ops' refusal of the new order or of the key.
    */
-  async place(ctx: Ctx, orderId: string, body: ExchangeOrderBody, key: string): Promise<PlacedExchange> {
+  place(ctx: Ctx, orderId: string, body: ExchangeOrderBody, key: string): Promise<PlacedExchange> {
+    return this.ports.signals.exchanging(() => this.placeAndTell(ctx, orderId, body, key));
+  }
+
+  // eslint-disable-next-line max-params -- the request as `place` takes it
+  private async placeAndTell(ctx: Ctx, orderId: string, body: ExchangeOrderBody, key: string): Promise<PlacedExchange> {
     let placedId: string | undefined;
     const answer = await this.asCaller(ctx, async (caller) => {
       let original: ReturnedOrder | undefined;
@@ -122,12 +127,7 @@ export class ExchangeService<Ctx> {
         },
       });
     }).catch((error: unknown) => {
-      const code = refusalCodeOf(error);
-      const end =
-        code === undefined
-          ? ({ outcome: 'failed', ...faultOf(error) } as const)
-          : ({ outcome: 'refused', code } as const);
-      this.ports.signals.exchangeEnded(ctx, orderId, end);
+      this.ports.signals.exchangeEnded(ctx, orderId, failureOf(error));
       throw error;
     });
     if (placedId !== undefined) {

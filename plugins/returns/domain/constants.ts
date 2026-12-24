@@ -12,3 +12,17 @@ export const RETURN_VIEW_STATES: Readonly<Record<ReturnView, readonly ReturnStat
   processed: ['processed'],
   all: ['open', 'processed'],
 };
+
+/** The platform meter (ADR 0015). */
+export const RETURNS_METER_NAME = 'cod-platform';
+/** Labels stay closed sets: a mode, a kind, an outcome or a result, never an id. */
+export const RETURNS_METRICS = {
+  processed: 'returns_processed_total',
+  units: 'return_units_total',
+  exchanges: 'exchanges_total',
+  opened: 'returns_opened_total',
+  conflicts: 'returns_exchange_conflicts_total',
+  processDuration: 'return_process_duration_seconds',
+} as const;
+export const RETURNS_SPANS = { process: 'returns.process', exchange: 'returns.exchange' } as const;
+export const RETURN_PROCESS_DURATION_BUCKETS_S = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5];

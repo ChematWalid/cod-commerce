@@ -1,5 +1,5 @@
 import type { DashboardOrderClient, ExchangeOrderBody, ExchangeQuoteBody, OrderStatus, TenantScope } from '@cod/shared';
-import type { Fault } from '../errors';
+import type { Failure } from '../errors';
 import type { ReturnCaller } from './returned-orders.port';
 
 /** The parcel that brought an order's goods to the buyer. */
@@ -79,12 +79,11 @@ export interface ExchangeLinks {
 }
 
 /** How a request to place an exchange ended. */
-export type ExchangeEnd =
-  | { readonly outcome: 'placed'; readonly exchangeOrderId: string }
-  | { readonly outcome: 'refused'; readonly code: string }
-  | ({ readonly outcome: 'failed' } & Fault);
+export type ExchangeEnd = { readonly outcome: 'placed'; readonly exchangeOrderId: string } | Failure;
 
 export interface ExchangeSignals<C> {
+  /** Runs one request to place an exchange, traced. */
+  exchanging<T>(work: () => Promise<T>): Promise<T>;
   /** Runs once per request, after its commit or rollback; a replay of a key places nothing and tells nothing. */
   exchangeEnded(ctx: C, originalId: string, end: ExchangeEnd): void;
 }

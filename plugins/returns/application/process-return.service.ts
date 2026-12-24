@@ -2,15 +2,15 @@ import {
   type BulkProcessBody,
   type ProcessReturnBody,
   RETURN_ERROR_CODES as C,
+  type ReturnKind,
   type ReturnLine,
   type TenantScope,
 } from '@cod/shared';
-import { faultOf, refusalCodeOf, ReturnRefusalError } from '../domain/errors';
+import { failureOf, ReturnRefusalError } from '../domain/errors';
 import type {
   CarrierParcels,
   ProcessedReturn,
   ProcessMode,
-  ProcessOutcome,
   ProcessReturnSignals,
   ReturnEvents,
   ReturnNotes,
@@ -72,31 +72,36 @@ export class ProcessReturnService<Ctx> {
     return this.settle(ctx, returnId, { mode: 'bulk', split: (expected) => wholeOf(expected, outcome) });
   }
 
-  private async settle(ctx: Ctx, returnId: string, request: ProcessRequest): Promise<ProcessedReturnView> {
+  private settle(ctx: Ctx, returnId: string, request: ProcessRequest): Promise<ProcessedReturnView> {
     const { orders, signals } = this.ports;
-    const { record, lines } = await orders
-      .run(ctx, 'orders.returns.process', (caller) => this.processAs(caller, returnId, request))
-      .catch((error: unknown) => {
-        const code = refusalCodeOf(error);
-        const outcome: ProcessOutcome =
-          code === undefined ? { outcome: 'failed', ...faultOf(error) } : { outcome: 'refused', code };
-        signals.settled(ctx, returnId, request.mode, outcome);
-        throw error;
-      });
-    const { codOrderId, kind } = record;
-    signals.settled(ctx, returnId, request.mode, { outcome: 'ok', codOrderId, kind, units: totalsOf(lines) });
-    return { id: returnId, lines };
+    return signals.processing(async () => {
+      let kind: ReturnKind | undefined;
+      const read = (found: ReturnRecord): void => {
+        kind = found.kind;
+      };
+      const { record, lines } = await orders
+        .run(ctx, 'orders.returns.process', (caller) => this.processAs(caller, returnId, request, read))
+        .catch((error: unknown) => {
+          signals.settled(ctx, returnId, request.mode, { ...failureOf(error), kind });
+          throw error;
+        });
+      const done = { codOrderId: record.codOrderId, kind: record.kind, units: totalsOf(lines) };
+      signals.settled(ctx, returnId, request.mode, { outcome: 'ok', ...done });
+      return { id: returnId, lines };
+    });
   }
 
   private async processAs(
     caller: ReturnCaller,
     returnId: string,
     { split, notes }: ProcessRequest,
+    read: (found: ReturnRecord) => void,
   ): Promise<ProcessedReturn> {
     const { scope } = caller;
     const { orders, returns, journal, events } = this.ports;
     const found = await returns.find(scope, returnId);
     if (found === null) throw new ReturnRefusalError(C.NOT_FOUND);
+    read(found);
     const order = await reachedOrder(orders, caller, found.codOrderId, { lock: true });
     const actorId = await orders.actorOf(scope);
     if (actorId === null) throw new Error('A return is processed by an administrator');

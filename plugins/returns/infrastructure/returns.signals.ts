@@ -1,11 +1,15 @@
 import { requestContextOf, tenantOf } from '@cod/plugin-tenancy';
-import type { TenantScope } from '@cod/shared';
+import type { ReturnKind, TenantScope } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
+import { SpanStatusCode, trace } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
+import { RETURNS_METER_NAME, RETURNS_SPANS } from '../domain/constants';
+import { failureOf } from '../domain/errors';
 import type { ExchangeEnd, ExchangeSignals } from '../domain/ports/exchanges.port';
 import type { ProcessMode, ProcessOutcome, ProcessReturnSignals } from '../domain/ports/return-processing.port';
-import type { OpenReturnSignals, OpenSkipReason } from '../domain/ports/returned-orders.port';
+import type { OpenFailure, OpenReturnSignals, OpenSkipReason } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
+import { ReturnsMeter } from './returns.meter';
 
 const LOG_CONTEXT = 'Returns';
 
@@ -33,7 +37,37 @@ class ExchangeConflictEvent extends VendureEvent {
   }
 }
 
-/** What the use cases tell, as structured logs: ids, codes and counts only. */
+/** Published in the transaction that opened a return, delivered after its commit like the conflict. */
+class ReturnOpenedEvent extends VendureEvent {
+  constructor(
+    readonly ctx: RequestContext,
+    readonly facts: { readonly kind: ReturnKind } & Readonly<Record<string, string>>,
+  ) {
+    super();
+  }
+}
+
+/** Runs `work` in an active span named `name`, marked failed when it throws. */
+const traced = <T>(name: string, work: () => Promise<T>): Promise<T> =>
+  trace.getTracer(RETURNS_METER_NAME).startActiveSpan(name, async (span) => {
+    try {
+      return await work();
+    } catch (error: unknown) {
+      span.setStatus({ code: SpanStatusCode.ERROR });
+      throw error;
+    } finally {
+      span.end();
+    }
+  });
+
+/** The request context a change to a return is made in: what ties its signal to the commit. */
+function transactionOf(scope: TenantScope): RequestContext {
+  const ctx = requestContextOf(scope);
+  if (ctx === undefined) throw new Error('A return changes in a transaction');
+  return ctx;
+}
+
+/** What the use cases tell (ADR 0015): JSON logs of ids, codes and counts, OTel counters and spans. */
 @Injectable()
 export class ReturnsSignals
   implements
@@ -42,21 +76,63 @@ export class ReturnsSignals
     ExchangeSignals<RequestContext>,
     OnApplicationBootstrap
 {
+  private readonly meter = new ReturnsMeter();
+
   constructor(private readonly events: EventBus) {}
 
   onApplicationBootstrap(): void {
-    // Runs once per conflict, after its commit: the place to count it (R19).
+    this.meter.start();
+    // Each runs once, after the commit of what it tells: the place to count it (R19).
     this.events.ofType(ExchangeConflictEvent).subscribe(({ facts }) => {
+      this.meter.conflicted();
       Logger.warn(JSON.stringify({ event: 'returns.exchange.conflict', ...facts }), LOG_CONTEXT);
     });
+    this.events.ofType(ReturnOpenedEvent).subscribe(({ facts }) => {
+      this.meter.opened(facts.kind, 'ok');
+      Logger.info(JSON.stringify({ event: 'returns.opened', ...facts }), LOG_CONTEXT);
+    });
+  }
+
+  processing<T>(work: () => Promise<T>): Promise<T> {
+    return traced(RETURNS_SPANS.process, async () => {
+      const started = Date.now();
+      let outcome: ProcessOutcome['outcome'] = 'ok';
+      try {
+        return await work();
+      } catch (error: unknown) {
+        outcome = failureOf(error).outcome;
+        throw error;
+      } finally {
+        this.meter.timed((Date.now() - started) / 1000, outcome);
+      }
+    });
+  }
+
+  exchanging<T>(work: () => Promise<T>): Promise<T> {
+    return traced(RETURNS_SPANS.exchange, work);
   }
 
   skipped({ businessId }: TenantScope, codOrderId: string, code: OpenSkipReason): void {
     Logger.info(JSON.stringify({ event: 'returns.open.skipped', businessId, codOrderId, code }), LOG_CONTEXT);
   }
 
+  openFailed(failure: OpenFailure): void {
+    this.meter.opened(failure.kind, failure.outcome);
+    const event = failure.outcome === 'failed' ? 'returns.open.failed' : 'returns.open.refused';
+    const line = JSON.stringify({ event, ...failure });
+    if (failure.outcome === 'failed') Logger.error(line, LOG_CONTEXT);
+    else Logger.info(line, LOG_CONTEXT);
+  }
+
+  async opened(scope: TenantScope, { id, codOrderId, kind }: ReturnRecord): Promise<void> {
+    const facts = { businessId: scope.businessId, returnId: id, codOrderId, kind };
+    await this.events.publish(new ReturnOpenedEvent(transactionOf(scope), facts));
+  }
+
   /** Runs once per return asked for, after its commit or rollback: the place to count it. */
-  settled(ctx: RequestContext, returnId: string, mode: ProcessMode, { outcome, ...facts }: ProcessOutcome): void {
+  settled(ctx: RequestContext, returnId: string, mode: ProcessMode, end: ProcessOutcome): void {
+    this.meter.processed(mode, end);
+    const { outcome, ...facts } = end;
     const event = PROCESS_EVENTS[outcome];
     const line = JSON.stringify({ event, businessId: tenantOf(ctx).businessId, returnId, mode, outcome, ...facts });
     if (outcome === 'failed') Logger.error(line, LOG_CONTEXT);
@@ -65,6 +141,7 @@ export class ReturnsSignals
 
   /** Runs once per exchange asked for, after its commit or rollback: the place to count it. */
   exchangeEnded(ctx: RequestContext, originalId: string, { outcome, ...facts }: ExchangeEnd): void {
+    this.meter.exchanged(outcome === 'placed' ? 'ok' : outcome);
     const event = EXCHANGE_EVENTS[outcome];
     const line = JSON.stringify({ event, businessId: tenantOf(ctx).businessId, codOrderId: originalId, ...facts });
     if (outcome === 'failed') Logger.error(line, LOG_CONTEXT);
@@ -72,11 +149,8 @@ export class ReturnsSignals
   }
 
   async conflicted(scope: TenantScope, { id, codOrderId, exchangeOrderId }: ReturnRecord): Promise<void> {
-    const ctx = requestContextOf(scope);
-    if (ctx === undefined) throw new Error('A conflict is found in a transaction');
     const { businessId } = scope;
-    await this.events.publish(
-      new ExchangeConflictEvent(ctx, { businessId, returnId: id, codOrderId, exchangeOrderId }),
-    );
+    const facts = { businessId, returnId: id, codOrderId, exchangeOrderId };
+    await this.events.publish(new ExchangeConflictEvent(transactionOf(scope), facts));
   }
 }

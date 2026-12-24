@@ -27,6 +27,7 @@ import type {
   StaffMove,
 } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
+import { ReturnsSignals } from './returns.signals';
 
 /** What the activity log says of a member's request, by the state it left the return in. */
 const ACTIVITY_SUMMARIES: Readonly<Record<Exclude<ReturnState, 'planned'>, string>> = {
@@ -45,6 +46,7 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     private readonly administrators: AdministratorService,
     @Inject(ORDER_TIMELINE_WRITER) private readonly timeline: OrderTimelineWriter,
     private readonly activity: SettingsActivityAdapter,
+    private readonly signals: ReturnsSignals,
   ) {}
 
   async run<T>(
@@ -80,16 +82,18 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     return administratorIdOf(this.administrators, ctx);
   }
 
-  moved(scope: TenantScope, record: ReturnRecord, staff?: StaffMove): Promise<void> {
+  async moved(scope: TenantScope, record: ReturnRecord, staff?: StaffMove): Promise<void> {
     const { id, codOrderId, storeId, kind, state, items } = record;
     const units = items.reduce((sum, { quantity }) => sum + quantity, 0);
-    return this.timeline.append(scope, {
+    await this.timeline.append(scope, {
       codOrderId,
       storeId,
       kind: 'return',
       ...(staff === undefined ? { actorKind: 'system' } : { actorKind: 'staff', actorId: staff.actorId }),
       payload: { returnId: id, returnKind: kind, returnState: state, units, ...staff?.units },
     });
+    // Every way a return becomes open writes this row: the one place to count it.
+    if (state === 'open') await this.signals.opened(scope, record);
   }
 
   async conflicted(scope: TenantScope, { id, codOrderId, exchangeOrderId, storeId }: ReturnRecord): Promise<void> {

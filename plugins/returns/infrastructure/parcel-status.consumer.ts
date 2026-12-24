@@ -9,11 +9,14 @@ import {
   type OutboxTopic,
   parcelStatusChangedPayloadSchema,
   type QueueName,
+  type ReturnKind,
   type TenantScope,
 } from '@cod/shared';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { type EndedParcel, OpenReturnService } from '../application/open-return.service';
+import { failureOf } from '../domain/errors';
+import { ReturnsSignals } from './returns.signals';
 
 /** The consumer's name: part of every delivery's job id. */
 export const RETURNS_CONSUMER_NAME = 'returns-open';
@@ -57,6 +60,7 @@ export class ParcelStatusConsumer implements OnModuleInit {
   constructor(
     private readonly registry: OutboxConsumerRegistry,
     private readonly returns: OpenReturnService<RequestContext>,
+    private readonly signals: ReturnsSignals,
   ) {}
 
   onModuleInit(): void {
@@ -76,7 +80,24 @@ export class ParcelStatusConsumer implements OnModuleInit {
     const { end, parcel } = heard;
     if (end === null) return;
     // First: an exchange's original is locked before the exchange itself.
-    await this.returns.openExchange(scope, parcel);
-    if (end === 'returned') await this.returns.openUndelivered(scope, parcel);
+    await this.counted('exchange', scope, parcel, () => this.returns.openExchange(scope, parcel));
+    if (end !== 'returned') return;
+    await this.counted('undelivered', scope, parcel, () => this.returns.openUndelivered(scope, parcel));
+  }
+
+  /** Counts a delivery that could not open its return; the outbox retries it. */
+  // eslint-disable-next-line max-params -- what failed, for whom, and the work itself
+  private async counted(
+    kind: ReturnKind,
+    { businessId }: TenantScope,
+    { codOrderId }: EndedParcel,
+    work: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      await work();
+    } catch (error: unknown) {
+      this.signals.openFailed({ businessId, codOrderId, kind, ...failureOf(error) });
+      throw error;
+    }
   }
 }

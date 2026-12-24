@@ -54,3 +54,11 @@ export function faultOf(error: unknown): Fault {
   const code = findWrappedError(error, (fields) => typeof fields.code === 'string' && SQLSTATE.test(fields.code))?.code;
   return typeof code === 'string' ? { errorClass, sqlState: code } : { errorClass };
 }
+
+/** A request or an event that did not go through: refused with a code, or a fault of the server. */
+export type Failure = { readonly outcome: 'refused'; readonly code: string } | ({ readonly outcome: 'failed' } & Fault);
+
+export function failureOf(error: unknown): Failure {
+  const code = refusalCodeOf(error);
+  return code === undefined ? { outcome: 'failed', ...faultOf(error) } : { outcome: 'refused', code };
+}

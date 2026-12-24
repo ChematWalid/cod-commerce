@@ -274,7 +274,7 @@ describe('processing a return (P5.S3, D5301 to D5304)', { timeout: TEST_TIMEOUT_
     expect(again.status).toBe(200);
     const [failed] = logger.lines.filter((line) => line.includes('returns.process.failed'));
     const facts = { businessId: a().businessId, returnId, mode: 'single', outcome: 'failed' };
-    const fault = { errorClass: 'QueryFailedError', sqlState: '23514' };
+    const fault = { kind: 'after-delivery', errorClass: 'QueryFailedError', sqlState: '23514' };
     expect(JSON.parse(failed?.slice(failed.indexOf('{')) ?? '')).toEqual({
       event: 'returns.process.failed',
       ...facts,

@@ -6,7 +6,7 @@ import {
   type ReturnableOrderView,
   type TenantScope,
 } from '@cod/shared';
-import { ReturnRefusalError } from '../domain/errors';
+import { failureOf, ReturnRefusalError } from '../domain/errors';
 import {
   askedOf,
   type AskedReturn,
@@ -83,8 +83,14 @@ export class OpenReturnService<Ctx> {
    * @throws {ReturnRefusalError} `NOT_FOUND`, `NOT_DELIVERED`, `IN_PROGRESS` or `UNITS_EXCEEDED`; nothing is opened.
    */
   async open(ctx: Ctx, orderId: string, chosen: OpenReturnBody['items']): Promise<{ id: string }> {
+    let businessId: string | undefined;
+    const failed = (error: unknown): void => {
+      const about = { businessId, codOrderId: orderId, kind: 'after-delivery' } as const;
+      this.ports.signals.openFailed({ ...about, ...failureOf(error) });
+    };
     // A refusal is thrown after the commit: what a lost event left planned has settled on the way, and must stay so.
-    const opened = await this.ports.orders.run(ctx, OPEN_RETURNS, async (caller) => {
+    const opened = this.ports.orders.run(ctx, OPEN_RETURNS, async (caller) => {
+      businessId = caller.scope.businessId;
       const order = await reachedOrder(this.ports.orders, caller, orderId, { lock: true });
       const returns = await this.settlement.settlePlanned(caller.scope, order);
       try {
@@ -94,8 +100,13 @@ export class OpenReturnService<Ctx> {
         throw error;
       }
     });
-    if (opened instanceof ReturnRefusalError) throw opened;
-    return opened;
+    const answer = await opened.catch((error: unknown) => {
+      failed(error);
+      throw error;
+    });
+    if (!(answer instanceof ReturnRefusalError)) return answer;
+    failed(answer);
+    throw answer;
   }
 
   /**

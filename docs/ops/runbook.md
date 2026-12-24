@@ -332,6 +332,22 @@ Label PDFs are jobs on `documents` (`parcel_label_job`): `parcel.labels.failed` 
 | `ParcelEventFailures` (notify) | More than 5 status updates failed in 15 min. | `parcel.event.failed` names the parcel and the error class. A carrier's next poll or webhook retry applies it again once fixed. |
 | `LateParcelScanStalled` (notify) | The hourly `late-parcel-scan` has not succeeded for 3 h. | Worker up? Search the worker logs for the task id and `parcel.late_scan.failed`. The next run catches up. |
 
+## Returns and exchanges
+
+Signals of `plugins/returns` (P5.S3): panels on `delivery.json`, alerts in `cod-delivery`. Logs carry ids, codes and
+counts only: `returns.opened`, `returns.open.{refused,failed,skipped}`, `returns.processed`,
+`returns.process.{refused,failed}`, `returns.exchange.{placed,refused,failed,conflict}`. Spans `returns.process`,
+`returns.exchange`. A refusal is counted as `outcome="refused"` and is not a fault.
+
+Returns are opened by the `returns-open` outbox consumer. It is covered by the outbox alerts of "Platform alerts":
+`OutboxConsumerFailingRatio` (`consumer="returns-open"`, from 10 attempts in 15 min), `OutboxDeliveriesParked` (a
+malformed event) and `OutboxDeliveryLagHigh`. Fewer failures raise no alert: see the "Returns opened" panel.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `ReturnProcessingFailing` (notify) | More than 3 requests to process a return failed on the server in 30 min. | `returns.process.failed` names the return, the error class and the SQLSTATE. Nothing was written: once the fault is fixed, staff process the same returns again. Check the database and the last deploy. |
+| `ExchangeReturnConflict` (notify) | An exchange was delivered, but the return of the first order's goods could not be reopened: those goods may already be counted in another return or exchange. | Take `codOrderId` and `exchangeOrderId` from `returns.exchange.conflict`; both order pages show the warning. Ask the business to check on both orders: which goods the courier took back (compare with the returns and exchanges already on the first order, so no unit is restocked or credited twice) and what cash was collected on delivery of the exchange against what was due. Nothing is corrected by itself. If the units come free (the other return is cancelled), the return reopens. |
+
 ## Order operations
 
 Signals of `plugins/order-ops` (issue 507, P4.S1 and P4.S3): dashboard `Order ops` (`ops/grafana/dashboards/order-ops.json`),

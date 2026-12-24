@@ -1,5 +1,5 @@
 import type { ReturnKind, ReturnLine, TenantScope } from '@cod/shared';
-import type { Fault } from '../errors';
+import type { Failure } from '../errors';
 import type { ReturnTotals } from '../split';
 import type { ReturnCaller, ReturnedOrder } from './returned-orders.port';
 import type { ReturnRecord } from './returns-store.port';
@@ -34,10 +34,12 @@ export type ProcessMode = 'single' | 'bulk';
 /** How one request to process one return ended. */
 export type ProcessOutcome =
   | { readonly outcome: 'ok'; readonly codOrderId: string; readonly kind: ReturnKind; readonly units: ReturnTotals }
-  | { readonly outcome: 'refused'; readonly code: string }
-  | ({ readonly outcome: 'failed' } & Fault);
+  /** `kind` is absent when the request failed before its return was read. */
+  | (Failure & { readonly kind?: ReturnKind | undefined });
 
 export interface ProcessReturnSignals<C> {
+  /** Runs one request to process one return, traced and timed. */
+  processing<T>(work: () => Promise<T>): Promise<T>;
   /** Told once per return asked for, after its transaction ended. */
   settled(ctx: C, returnId: string, mode: ProcessMode, outcome: ProcessOutcome): void;
 }
