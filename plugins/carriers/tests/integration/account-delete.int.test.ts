@@ -127,6 +127,22 @@ describe('DELETE /delivery/carriers/:id (D5105, M13)', { timeout: TEST_TIMEOUT_M
     expect(deleted.status).toBe(204);
   });
 
+  it('deletes a private courier with a parcel on the road, since staff move its parcels by hand', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const member = String((await kit.member(a, ['orders.view'])).administratorId);
+    await kit.asOwner(a);
+    const { id } = await kit.connect(connectBody({ system: 'private-courier', fields: { member } }));
+    const parcel = await insertParcel(server.app, await kit.scopeOf(a), parcelOf(a, id));
+    await kit.sql(`UPDATE parcel SET state = 'dispatched', "trackingStatus" = 'in-transit' WHERE id = $1`, [parcel]);
+
+    // Act
+    const deleted = await kit.rest('DELETE', pathOf(R.account, id));
+
+    // Assert
+    expect(deleted.status).toBe(204);
+  });
+
   it('waits for a dispatch that shares the account row, then sees its parcel', async () => {
     // Arrange: a dispatch holds FOR SHARE and has written a parcel it has not committed
     const { a } = fixtures;
