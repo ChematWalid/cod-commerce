@@ -1945,7 +1945,7 @@ msgstr "هل تريد دمج هذا الطلب المكرر؟"
 
 #. js-lingui-explicit-id
 msgid "order-ops.merge-body"
-msgstr "يُلغى الطلب المكرر الأحدث وتُضاف منتجاته إلى أقدم طلب. يُعاد حساب الإجمالي والتوصيل. لا يُنقل رمز الخصم المستخدم في الطلب الملغى."
+msgstr "يُلغى الطلب المكرر الأحدث وتُضاف منتجاته إلى أقدم طلب، وقد تُحتسب هداياه بالسعر العادي. يُعاد حساب الإجمالي والتوصيل. لا تُنقل من الطلب الملغى الإضافات ولا رمز الخصم ولا التخفيضات التي منحها فريقك."
 
 #. js-lingui-explicit-id
 msgid "order-ops.merge-keep"
@@ -2058,6 +2058,10 @@ msgstr "إكسل (.xlsx)"
 #. js-lingui-explicit-id
 msgid "order-ops.export-format-csv"
 msgstr "CSV (.csv)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-csv-phones"
+msgstr "يحذف إكسل الصفر الأول من أرقام الهاتف عند فتح ملف CSV. اختر إكسل للاحتفاظ به."
 
 #. js-lingui-explicit-id
 msgid "order-ops.export-start"

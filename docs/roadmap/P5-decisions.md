@@ -104,6 +104,7 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5708 | Ecom Delivery's `supportsExchange` stays false | No source shows the v2 exchange field, and an unknown field is refused for the whole call | The exchange criterion stays unmet until the official v2 document is available |
 | D5709 | Only a 400 that says `Missing parameter` is a refusal; every other unclear answer leaves the parcel possibly created | The documents describe no error, and there is no lookup: a wrong "refused" could make a second real parcel | The merchant settles more parcels by hand |
 | D5710 | An undispatch of a parcel Elogistia no longer lists ends as "no answer", not as done | An empty answer for an unknown number is undocumented, and a wrong "cancelled" frees the order for a second real parcel | A merchant who deleted a parcel in the portal cannot undispatch it here until a real account shows what that answer looks like |
+| D5713 | Elogistia: a cancel reads the parcel's history first and is refused once it left the seller; any status we do not know to be from before the pickup counts as left. `Annulée` ends a parcel only when it never left | Our own status may be two hours old, and `status=2` may only relabel a collected parcel: a wrong "cancelled" would send the order twice, or hide goods on their way back | A parcel with a new, harmless status cannot be cancelled here until the word is added to `statuses.json` |
 
 ## P5 monitoring
 

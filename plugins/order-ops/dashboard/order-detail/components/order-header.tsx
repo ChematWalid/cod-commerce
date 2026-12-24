@@ -23,6 +23,8 @@ interface OrderHeaderProps {
   readonly onConfirm: () => void;
   readonly onSelect: (action: string) => void;
   readonly onDispatch: () => void;
+  /** What the member must check on the order's parcel, shown under the pills. */
+  readonly notice: ReactNode;
 }
 
 /** The order's status, parcel and payment pills, and its own custom status when it has one. */
@@ -115,6 +117,7 @@ export function OrderHeader(props: OrderHeaderProps): ReactNode {
         <Pills order={props.order} />
         <span className="text-muted-foreground text-sm">{formatDateTime(props.order.createdAt, i18n.locale)}</span>
       </div>
+      {props.notice}
       <HeaderActions {...props} />
     </div>
   );

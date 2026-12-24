@@ -9,7 +9,7 @@ Read 2026-12-24 from ["Documentation Elogistia API"](https://documenter.getpostm
 | `https://api.elogistia.com`, the key in the query as `apiKey` or `key`, by endpoint | every request; the key must never reach a log |
 | 100 requests a minute; per key, account or IP is not said | our own pace, per account |
 | `POST /insertCommande/`, one parcel a request, all in the query; the number is the value of `success` | create |
-| `GET /updateOrdersStatus/` with `status=2` cancels; `GET /getOrders/?tracking=` gives `Status` | cancel |
+| `GET /updateOrdersStatus/` with `status=2` cancels, asked only after `getManyTracking` shows no pickup; `GET /getOrders/?tracking=` gives `Status` | cancel |
 | `GET /getManyTracking/`, numbers joined by commas; no maximum is given, we send 10 | statuses |
 | `getMunicipalities`, `getAgences` (no desk id), `getShippingCost` (per wilaya) | places and prices |
 | `GET /printBordereau_10x15/`; the format of the answer is not said | labels |
