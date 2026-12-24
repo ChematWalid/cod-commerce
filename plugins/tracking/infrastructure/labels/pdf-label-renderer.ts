@@ -1,6 +1,8 @@
 import { setImmediate } from 'node:timers/promises';
+import { TRACKING_ERROR_CODES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { grayscale, PDFDocument, type PDFPage } from 'pdf-lib';
+import { TrackingRefusalError } from '../../domain/errors';
 import { code128B, isCode128B } from '../../domain/labels/code128';
 import { fitText, LINE_HEIGHT, type TextBox } from '../../domain/labels/fit-text';
 import layout from '../../domain/labels/label-layout.json';
@@ -86,6 +88,16 @@ function drawBarcode(page: PDFPage, value: string): void {
   });
 }
 
+/** The pages of a carrier's PDF, copied for `into`; one that is damaged or encrypted is no label, today or on a retry. */
+async function pagesOf(label: Uint8Array, into: PDFDocument): Promise<PDFPage[]> {
+  try {
+    const source = await PDFDocument.load(label);
+    return await into.copyPages(source, source.getPageIndices());
+  } catch {
+    throw new TrackingRefusalError(TRACKING_ERROR_CODES.CARRIER_LABEL_UNAVAILABLE);
+  }
+}
+
 /** {@link LabelRenderer} with pdf-lib (D5210), one page a label of ours, a carrier's as they are; where everything goes is `label-layout.json` (D5211). */
 @Injectable()
 export class PdfLabelRenderer implements LabelRenderer {
@@ -95,8 +107,7 @@ export class PdfLabelRenderer implements LabelRenderer {
     const { width, height } = layout.pageMm;
     for (const label of labels) {
       if (label instanceof Uint8Array) {
-        const source = await PDFDocument.load(label);
-        for (const page of await pdf.copyPages(source, source.getPageIndices())) pdf.addPage(page);
+        for (const page of await pagesOf(label, pdf)) pdf.addPage(page);
         continue;
       }
       const page = pdf.addPage([points(width), points(height)]);

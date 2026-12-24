@@ -1,4 +1,4 @@
-import { formatDzd } from '@cod/shared';
+import { formatDzd, TRACKING_ERROR_CODES } from '@cod/shared';
 import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { directionOf } from '../../domain/labels/visual-runs';
@@ -47,6 +47,19 @@ describe('PdfLabelRenderer', () => {
     // Assert
     const widths = (await PDFDocument.load(joined)).getPages().map((page) => Math.round(page.getWidth()));
     expect(widths).toEqual([298, 200, 200, 298]);
+  });
+
+  it.each([
+    ['damaged', '%PDF-1.4 cut short'],
+    [
+      'encrypted',
+      '%PDF-1.4\n1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n2 0 obj\n<</Type/Pages/Kids[]/Count 0>>\nendobj\n' +
+        '3 0 obj\n<</Filter/Standard/V 1/R 2>>\nendobj\ntrailer\n<</Root 1 0 R/Encrypt 3 0 R/Size 4>>\n%%EOF',
+    ],
+  ])("says a carrier's %s PDF is no label", async (_case, text) => {
+    await expect(new PdfLabelRenderer().render([label, Buffer.from(text)])).rejects.toMatchObject({
+      code: TRACKING_ERROR_CODES.CARRIER_LABEL_UNAVAILABLE,
+    });
   });
 
   it('has a glyph for every text of ours', async () => {
