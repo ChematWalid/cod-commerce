@@ -1,5 +1,5 @@
 import { RequestTenantScope, TenantTransaction, tenantOf } from '@cod/plugin-tenancy';
-import { lockConflictCodeOf, type PermissionKey } from '@cod/shared';
+import { lockConflictCodeOf, type PermissionKey, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { ForbiddenError, type RequestContext } from '@vendure/core';
 import { ACTION_REACH, type ActionCaller, type ActionReachPort } from '../application/action-caller';
@@ -38,6 +38,12 @@ export class ActionStores {
       this.signals.dbConflicted(code);
       throw new OrderMoveRefusedError(ORDER_OPS_ERROR_CODES.MOVE_CONFLICT);
     }
+  }
+
+  /** Runs `work` on the business's own settings and reasons: no order is read, so no order reach applies. */
+  inBusiness<T>(ctx: RequestContext, work: (scope: TenantScope) => Promise<T>): Promise<T> {
+    const { businessId } = tenantOf(ctx);
+    return this.transactions.run(ctx, { businessId }, (txCtx) => work(new RequestTenantScope(txCtx, businessId)));
   }
 
   /**

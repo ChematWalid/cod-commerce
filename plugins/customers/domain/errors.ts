@@ -44,3 +44,10 @@ export class CustomerStandingForbiddenError extends DomainError {
     super('The caller may not learn ban standings');
   }
 }
+
+/** The block's cancels would be refused (issue 619), so nothing is banned; `code` is the order refusal's. */
+export class BlockCancelRefusedError extends DomainError {
+  constructor(readonly code: string) {
+    super(`The block's cancel was refused: ${code}`);
+  }
+}

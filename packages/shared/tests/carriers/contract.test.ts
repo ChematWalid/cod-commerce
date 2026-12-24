@@ -77,7 +77,13 @@ describe('dispatch schemas', () => {
     const bad = { ...emptyResult, failureReasons: [{ codOrderId: '1', reason: 'nope', detail: null }] };
     expect(dispatchBatchResultSchema.safeParse(bad).success).toBe(false);
     expect(DISPATCH_REASONS).toEqual(
-      expect.arrayContaining(['carrierRateLimited', 'noCarrier', 'partlyFulfilled', 'businessSuspended']),
+      expect.arrayContaining([
+        'carrierRateLimited',
+        'noCarrier',
+        'partlyFulfilled',
+        'carrierNotReady',
+        'businessSuspended',
+      ]),
     );
   });
 

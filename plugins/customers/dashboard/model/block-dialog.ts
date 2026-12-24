@@ -1,12 +1,17 @@
-import type { CustomerBlockView, SpamBlockReason } from '@cod/shared';
+import type { BlockCancelPolicy, CustomerBlockView, CustomerDetailView, SpamBlockReason } from '@cod/shared';
 import { SPAM_BLOCK_REASONS } from '@cod/shared';
 
 /** What the block dialog is asked: the customer's counts as the API gave them, and the merchant's choices. */
-export interface BlockDialogModel {
+export interface BlockDialogModel extends BlockCancelPolicy {
   /** The N of "the N orders already placed stay as they are". */
   readonly ordersPlaced: number;
   /** How many of the unshipped orders the caller may cancel; the checkbox is offered only above zero. */
   readonly cancellable: number;
+}
+
+/** The dialog's model from the detail's `block` counts; nothing to cancel before they are known. */
+export function blockModelOf(block: CustomerDetailView['block'] | undefined): BlockDialogModel {
+  return block ?? { ordersPlaced: 0, cancellable: 0, reasonRequired: false, cancelReasons: [] };
 }
 
 /** The dialog's wording: catalogue ids and their values, so a test can pin the exact text per language. */

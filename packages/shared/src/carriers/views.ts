@@ -69,6 +69,8 @@ export interface CarrierAccountDetails {
   readonly status: CarrierAccountStatus;
   /** The carrier could not say whether the saved credentials work; false again once a check succeeds. */
   readonly credentialsUnchecked?: boolean;
+  /** Present when parcels cannot be sent with this carrier yet. */
+  readonly connectOnly?: true;
   /** Only for a carrier that gives prices. */
   readonly priceSync?: CarrierPriceSyncView;
   readonly autoValidate: boolean;

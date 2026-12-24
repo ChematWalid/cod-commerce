@@ -1,4 +1,6 @@
 import {
+  type BlockCancelPolicy,
+  type CancelOrderRequest,
   cancelOrderRequestSchema,
   type PermissionKey,
   scheduleOrderRequestSchema,
@@ -10,7 +12,6 @@ import { ACTION_REACH, type ActionCaller, type ActionReachPort } from '../applic
 import type { OrderCanceller } from '../application/order-canceller';
 import { type OrderActionResult, OrderActionsService } from '../application/order-actions.service';
 import { BLOCK_CANCEL } from '../domain/cancel-policy';
-import { BLOCK_CANCEL_NOTE } from '../domain/constants';
 import { OrderNotFoundError } from '../domain/errors';
 import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../domain/ports/order-signals.port';
 import { secondsSince } from '../application/signals/observe';
@@ -54,10 +55,17 @@ export class OrderActions implements OrderCanceller<RequestContext> {
     return this.run(ctx, P.cancel, id, (caller, orderId) => this.service.cancel(caller, orderId, input));
   }
 
-  /** A customer block's cancel (D4705): no reason asked, noted "customer blocked", in the `orders.cancel` reach. */
-  async cancelForBlock(ctx: RequestContext, id: string): Promise<void> {
-    const note = { note: BLOCK_CANCEL_NOTE };
-    await this.run(ctx, P.cancel, id, (caller, orderId) => this.service.cancel(caller, orderId, note, BLOCK_CANCEL));
+  /** A customer block's cancel (D4705): the staff reason policy, noted "customer blocked", in the cancel reach. */
+  async cancelForBlock(ctx: RequestContext, id: string, request: CancelOrderRequest): Promise<void> {
+    await this.run(ctx, P.cancel, id, (caller, orderId) => this.service.cancel(caller, orderId, request, BLOCK_CANCEL));
+  }
+
+  blockCancelPolicy(ctx: RequestContext): Promise<BlockCancelPolicy> {
+    return this.stores.inBusiness(ctx, (scope) => this.service.blockCancelPolicy(scope));
+  }
+
+  checkBlockCancel(ctx: RequestContext, request: CancelOrderRequest): Promise<void> {
+    return this.stores.inBusiness(ctx, (scope) => this.service.checkBlockCancel(scope, request));
   }
 
   /** The stores where the caller cancels every order; an assigned-only store (no `orders.view-all`) is left out. */

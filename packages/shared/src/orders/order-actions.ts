@@ -12,6 +12,13 @@ const CANCELED = 'canceled' satisfies (typeof ORDER_STATUSES)[number];
 export const STATUS_NAME_MAX_LENGTH = 60;
 /** Longest custom status description. */
 export const STATUS_DESCRIPTION_MAX_LENGTH = 300;
+/** The cancel policy's refusals; customers' block dialog explains them too (issue 619). */
+export const CANCEL_REFUSAL_CODES = {
+  CANCEL_REASON_REQUIRED: 'order-ops.cancel-reason-required',
+  CANCEL_NOTE_REQUIRED: 'order-ops.cancel-note-required',
+  CANCEL_REASON_ARCHIVED: 'order-ops.cancel-reason-archived',
+  CANCEL_REASON_UNKNOWN: 'order-ops.cancel-reason-unknown',
+} as const;
 /** Longest note a cancel carries. */
 export const CANCEL_NOTE_MAX_LENGTH = 500;
 /** Longest order comment. */

@@ -37,6 +37,15 @@ function credentialsOf(adapter: CarrierAdapter | undefined, stored: Credentials)
   return Object.fromEntries(keys.map((key) => [key, stored[key] ?? { isSet: false, last4: null }]));
 }
 
+/** What only the accounts of some carriers show. */
+const byCapability = (
+  account: CarrierAccountRecord,
+  { capabilities }: CarrierAdapter,
+): Pick<CarrierAccountDetails, 'connectOnly' | 'priceSync'> => ({
+  ...(capabilities.connectOnly === true ? { connectOnly: true } : {}),
+  ...(capabilities.prices ? { priceSync: priceSyncViewOf(account) } : {}),
+});
+
 function detailsOf(
   account: CarrierAccountRecord,
   adapter: CarrierAdapter | undefined,
@@ -49,7 +58,7 @@ function detailsOf(
     name: account.name,
     status: account.status,
     credentialsUnchecked: account.credentialsUnchecked,
-    ...(adapter?.capabilities.prices === true ? { priceSync: priceSyncViewOf(account) } : {}),
+    ...(adapter === undefined ? {} : byCapability(account, adapter)),
     autoValidate: account.autoValidate,
     writeOpeningNote: account.writeOpeningNote,
     openingAllowed: account.openingAllowed,

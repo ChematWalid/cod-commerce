@@ -1,4 +1,11 @@
-import type { ActivityAction, ActivityEntityType, ImportFormat, TenantScope } from '@cod/shared';
+import type {
+  ActivityAction,
+  ActivityEntityType,
+  BlockCancelPolicy,
+  CancelOrderRequest,
+  ImportFormat,
+  TenantScope,
+} from '@cod/shared';
 import type { CustomerExportCell } from '../../domain/customer-export';
 import type { CustomerQuery, CustomerRecord } from '../../domain/customer-record';
 
@@ -33,8 +40,12 @@ export interface OrderReachPort {
 export interface OrderCancellerPort {
   /** The stores where the caller may cancel every order. */
   cancelStoresOf(scope: TenantScope): Promise<readonly string[]>;
-  /** Cancels the order in its own transaction, the cancel reason waived. @throws order-ops' refusals */
-  cancelForBlock(scope: TenantScope, codOrderId: string): Promise<void>;
+  /** The live cancel reasons and whether one is required. */
+  cancelPolicyOf(scope: TenantScope): Promise<BlockCancelPolicy>;
+  /** Refuses a reason or note the cancels would refuse. @throws BlockCancelRefusedError */
+  check(scope: TenantScope, request: CancelOrderRequest): Promise<void>;
+  /** Cancels the order in its own transaction. @throws order-ops' refusals */
+  cancelForBlock(scope: TenantScope, codOrderId: string, request: CancelOrderRequest): Promise<void>;
 }
 
 /** An activity row a customers write or export records; the diff names counts and fields, never a buyer's data. */

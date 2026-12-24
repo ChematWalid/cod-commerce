@@ -11,6 +11,8 @@ export interface FormSystem {
   readonly volumetric: boolean;
   /** Whether the carrier sends status updates to an address of ours. */
   readonly webhook: boolean;
+  /** Whether an account can be saved though no parcel can be sent with it yet. */
+  readonly connectOnly: boolean;
 }
 
 /** A name of the catalogue or of a form label in the dashboard's language. */
@@ -38,5 +40,6 @@ export function availableSystemOf(catalogue: CarrierCatalogueView | undefined, k
     validation: capabilities.validation,
     volumetric: capabilities.volumetric === true,
     webhook: capabilities.webhook,
+    connectOnly: capabilities.connectOnly === true,
   };
 }
