@@ -203,15 +203,19 @@ describe('returns opened by parcels (P5.S3, D5311)', { timeout: TEST_TIMEOUT_MS 
   });
 
   it.each([
-    ['staff set a delivered order to Returned by hand', `status = 'Returned'`, false, 'after-delivery', 1],
-    [
-      'the parcel came back while the order reads Confirmed',
-      `status = 'Confirmed', "deliveredAt" = NULL, "returnedAt" = now()`,
-      true,
-      'undelivered',
-      3,
-    ],
-  ])('tells the page what it will take when %s', async (_case, columns, takesAll, kind, units) => {
+    {
+      name: 'staff set a delivered order to Returned by hand',
+      columns: `status = 'Returned'`,
+      takesAll: false,
+      opened: { kind: 'after-delivery', units: 1 },
+    },
+    {
+      name: 'the parcel came back while the order reads Confirmed',
+      columns: `status = 'Confirmed', "deliveredAt" = NULL, "returnedAt" = now()`,
+      takesAll: true,
+      opened: { kind: 'undelivered', units: 3 },
+    },
+  ])('tells the page what it will take when $name', async ({ columns, takesAll, opened }) => {
     // Arrange
     const { codOrderId } = await kit.delivered(3);
     const itemId = await kit.lineOf(codOrderId);
@@ -223,6 +227,6 @@ describe('returns opened by parcels (P5.S3, D5311)', { timeout: TEST_TIMEOUT_MS 
 
     // Assert
     expect(view).toMatchObject({ status: 'ok', takesAll, items: [{ itemId, left: 3, suggested: takesAll ? 3 : 0 }] });
-    expect(await kit.returnsOf(codOrderId)).toMatchObject([{ kind, units: { [itemId]: units } }]);
+    expect(await kit.returnsOf(codOrderId)).toMatchObject([{ kind: opened.kind, units: { [itemId]: opened.units } }]);
   });
 });

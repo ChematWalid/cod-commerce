@@ -4,8 +4,8 @@ Transcripts and screenshots from a live server on GitHub, not from a local stack
 [51522427343](https://github.com/ChematWalid/cod-commerce/actions/runs/51522427343) on commit `aaaf2d8b`, copied here by
 `scripts/evidence/P5.S3.sh 51522427343`. Data is the synthetic demo seed. Only this file is hand-written.
 
-**The carrier in the exchange screens is not real.** No carrier of the server exchanges parcels yet, so the `exchange`
-part of `browser.yml` preloads a test-only one, "Test Carrier" (`apps/server/tests/browser/exchange-carrier.cjs`). It has
+**The carrier in the exchange screens is not real.** The only real adapter that exchanges parcels, Yalidine's, is
+experimental and off, so the `exchange` part of `browser.yml` preloads a test-only one, "Test Carrier" (`apps/server/tests/browser/exchange-carrier.cjs`). It has
 no network, and no production code knows it. All other screens use the Private Courier.
 
 ## API transcripts

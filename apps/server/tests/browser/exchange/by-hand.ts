@@ -15,7 +15,12 @@ export async function superadminOnStoreOf(browser: Browser, owner: Page): Promis
   const token = await owner.evaluate((key) => localStorage.getItem(key) ?? '', CHANNEL_KEY);
   const page = await (await browser.newContext()).newPage();
   await loginAsSuperadmin(page, DASHBOARD_URL);
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [CHANNEL_KEY, token] as const);
+  await page.evaluate(
+    ([key, value]) => {
+      localStorage.setItem(key, value);
+    },
+    [CHANNEL_KEY, token] as const,
+  );
   return page;
 }
 
