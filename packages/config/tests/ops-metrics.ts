@@ -27,6 +27,7 @@ export type MetricSource =
   | 'rbac'
   | 'auth'
   | 'tenancy'
+  | 'delivery-pricing'
   | 'carriers'
   | 'carrier-yalidine'
   | 'tracking'
@@ -164,6 +165,8 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'carriers', name: 'carrier_price_syncs_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'carriers', name: 'carrier_call_duration_seconds', unit: 's', kind: 'histogram' },
+  // The pricing editor's refused saves (plugins/delivery-pricing/domain/constants.ts, issue 360).
+  { source: 'delivery-pricing', name: 'delivery_pricing_stale_saves_total', unit: '', kind: 'counter' },
   // The adapter's own signal (plugins/carrier-yalidine/domain/constants.ts, P5.S4).
   { source: 'carrier-yalidine', name: 'carrier_adapter_problems_total', unit: '', kind: 'counter' },
   // The tracking signals on the platform meter (plugins/tracking/domain/constants.ts `TRACKING_METRICS`, P5.S2).

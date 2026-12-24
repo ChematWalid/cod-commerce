@@ -19,7 +19,8 @@ import {
   parseContext,
 } from '@vendure/core';
 import { DELIVERY_PRICING_LOG_CONTEXT as LOG_CONTEXT } from '../domain/constants';
-import { DeliveryFeeGroupNotFoundError } from '../domain/errors';
+import { DeliveryFeeGroupNotFoundError, StaleFeeGroupError } from '../domain/errors';
+import { recordStaleSave } from './stale-save.signals';
 
 const D = DELIVERY_PRICING_ERROR_CODES;
 /** What a client reads for a fault of the server: never SQL, an entity name or a stack (D2136). */
@@ -32,6 +33,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [D.CARRIER_NOT_FOUND, HttpStatus.NOT_FOUND],
   [D.INVALID_INPUT, HttpStatus.BAD_REQUEST],
   [D.GROUP_IN_USE, HttpStatus.CONFLICT],
+  [D.STALE, HttpStatus.CONFLICT],
   [D.CSV_INVALID_FILE, HttpStatus.BAD_REQUEST],
   [D.CSV_TOO_LARGE, HttpStatus.PAYLOAD_TOO_LARGE],
   [D.CSV_TOO_MANY_ROWS, HttpStatus.BAD_REQUEST],
@@ -73,6 +75,7 @@ function logFault(error: unknown): void {
  * a fault of the server, logged here and returned as `undefined` (the caller answers generically).
  */
 export function deliveryPricingErrorOf(error: unknown): DomainError | ForbiddenError | undefined {
+  if (error instanceof StaleFeeGroupError) recordStaleSave(error);
   if (error instanceof DomainError) return error;
   if (error instanceof EntityNotFoundError) return new DeliveryFeeGroupNotFoundError();
   if (error instanceof ForbiddenError) return error;

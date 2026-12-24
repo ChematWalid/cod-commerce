@@ -3,7 +3,13 @@ import { CATALOG_ID_MAX_LENGTH } from '../catalog/constants';
 import { WILAYA_CODES, WILAYA_COUNT } from '../wilayas/wilayas';
 import { deliveryFeeCommuneRateSchema } from './commune-rate';
 import { FEE_GROUP_NAME_MAX, MAX_OVERWEIGHT_ALLOWANCE_KG, MAX_OVERWEIGHT_RATE } from './constants';
-import { boundedIntSchema, deliveryIssue as issue, deliveryPriceSchema, isCleanLine } from './schema-parts';
+import {
+  boundedIntSchema,
+  deliveryIssue as issue,
+  deliveryPriceSchema,
+  expectedUpdatedAtSchema,
+  isCleanLine,
+} from './schema-parts';
 
 /** The prices and switches of one wilaya in a fee group (D3120: desk is offered only when delivery is on too). */
 export const deliveryFeeRateInputSchema = z.object(
@@ -55,6 +61,8 @@ export const deliveryFeeGroupInputSchema = z.object(
   {
     ...feeGroupFields,
     rates: z.array(deliveryFeeRateInputSchema, issue).length(WILAYA_COUNT, issue).refine(hasDistinctProvinces, issue),
+    /** Read by an update only; a create has no version to compare. */
+    expectedUpdatedAt: expectedUpdatedAtSchema,
   },
   issue,
 );

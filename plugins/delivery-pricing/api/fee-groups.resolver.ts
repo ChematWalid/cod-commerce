@@ -59,8 +59,10 @@ export class FeeGroupsResolver {
     @Args('groupId') groupId: unknown,
     @Args('provinceCode') provinceCode: unknown,
     @Args('rows') rows: unknown,
+    @Args('expectedUpdatedAt') expectedUpdatedAt: unknown,
   ): Promise<DeliveryFeeGroup> {
-    return withDeliveryPricingErrors(() => this.actions.setCommuneRates(ctx, groupId, provinceCode, rows));
+    const input = { provinceCode, rows, expectedUpdatedAt };
+    return withDeliveryPricingErrors(() => this.actions.setCommuneRates(ctx, groupId, input));
   }
 
   /** Raises or lowers the selected wilayas' prices by DZD or % as overrides (delivery.pricing.edit, D3140). */
