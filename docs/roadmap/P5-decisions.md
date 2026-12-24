@@ -1,6 +1,6 @@
 # P5 decisions
 
-Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499, P5.S5 D5500–D5599; later sessions take the next hundreds.
+Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499, P5.S5 D5500–D5599, P5.S7 D5700–D5799; later sessions take the next hundreds.
 
 ## P5.S1
 
@@ -69,6 +69,21 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5502 | `parcel.nextCheckAt` null means due now. Intervals by stage, backoff and a run's share are data (`plugins/tracking/data/poll-schedule.json`): at most 500 parcels and 30 calls an account and tick (an adapter may take fewer than 100 a call, `pollBatchSize`). | A dispatch writes nothing for polling, and polls leave the account's rate to dispatches. | An account with more than 500 due parcels catches up over several ticks. |
 | D5503 | Only a question asked in vain (no answer, server error) or a parcel left out of the answer counts and backs off, 10 min to 6 h. A closed breaker, refused credentials or our own pace do not. | After new credentials the parcels must be checked at once, not hours later. | — |
 | D5504 | **"Unknown number" proves nothing after a login change.** `ParcelRef.isSameLogin` tells the adapter whether the parcel was made with the present login; without it no parcel is taken for gone and no cancel for done. | The merchant may have typed another account's token: believing "unknown" would free the order and send a second real parcel. | After a token rotation a parcel deleted on the carrier's site is not recognised as gone; it is checked every 6 h. |
+
+## P5.S7
+
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D5700 | Elogistia: `price` = the amount to collect, `fraisDeLivraison` = 0, always sent | The docs do not say whether the courier collects `price` or `price` + fee; with 0 both give our total | The carrier's label or statement may show no delivery fee. First thing to confirm on a real account |
+| D5701 | Elogistia has no `findParcel` | No lookup by our reference is documented; an unanswered create is settled by the merchant | One manual check after a timeout; issue 662 is not served |
+| D5702 | Cancel is `updateOrdersStatus` with `status=2`, not `deleteOrder` | The docs call 2 "cancel" and it keeps the history | A cancelled parcel stays in their list |
+| D5703 | A price row whose `stopdesk` is `"0"` takes the home price | The meaning of 0 is undocumented, and a free desk would be sold at a loss | Desk too dear there until the merchant edits it |
+| D5704 | `poids` is not sent | The unit is undocumented and the carrier adds a weight fee from it | A heavy parcel is billed at pickup |
+| D5705 | Ecom Delivery and Zimou stay forms only (user, 2026-12-24) | No official docs | Their dispatch, Zimou's webhook and Ecom's exchange criteria stay unmet; one issue each |
+| D5706 | Ecom Delivery, Zimou and Osen register S6's `connectOnlyAdapter` (coordinator, 2026-12-24) | One rule for every carrier without documents: "Coming soon" with the flag off; with it on, the form with a notice, an account shown as not checked, and every dispatch refused | None |
+| D5707 | Osen stays form, catalogue row and capabilities (coordinator, 2026-12-24) | Nobody publishes how to call it, and we invent no path | Blocked on Osen's Partner API docs; its parcel-opening criterion stays unmet and goes in the handoff |
+| D5708 | Ecom Delivery's `supportsExchange` stays false | No source shows the v2 exchange field, and an unknown field is refused for the whole call | The exchange criterion stays unmet until the official v2 document is available |
+| D5709 | Only a 400 that says `Missing parameter` is a refusal; every other unclear answer leaves the parcel possibly created | The documents describe no error, and there is no lookup: a wrong "refused" could make a second real parcel | The merchant settles more parcels by hand |
 
 ## P5 monitoring
 
