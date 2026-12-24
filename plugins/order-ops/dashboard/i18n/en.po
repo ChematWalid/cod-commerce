@@ -2173,7 +2173,7 @@ msgstr "Failed"
 
 #. js-lingui-explicit-id
 msgid "order-ops.assign-refused-hint"
-msgstr "Refused: the order needs a manager, or the member cannot see this store."
+msgstr "Refused: the order is finished or needs a manager, or the member cannot see this store."
 
 #. js-lingui-explicit-id
 msgid "order-ops.assign-failed-hint"

@@ -129,6 +129,28 @@ describe('POST /orders/assignee', () => {
   );
 
   it(
+    'refuses a delivered order in a bulk and still assigns the open one, writing nothing on the refused one',
+    async () => {
+      // Arrange
+      const { a } = fixtures;
+      const owner = await kit.ownerId(a);
+      const finished = await orderIn(a);
+      const open = await orderIn(a);
+      await kit.sql(`UPDATE cod_order SET "status" = 'Delivered' WHERE id = $1`, [finished]);
+      await kit.asOwner(a);
+
+      // Act
+      const bulk = await assign([finished, open], owner);
+
+      // Assert
+      expect(outcomesOf(bulk)).toEqual(['refused', 'assigned']);
+      expect(await columnsOf(finished)).toMatchObject({ assigneeId: null, assignedAt: null });
+      expect((await kit.assignmentOf(finished)).events).toHaveLength(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
     "answers a bulk per order: B's order is not-found and stays unchanged; the same assignee again is unchanged",
     async () => {
       // Arrange

@@ -2173,7 +2173,7 @@ msgstr "تعذّر"
 
 #. js-lingui-explicit-id
 msgid "order-ops.assign-refused-hint"
-msgstr "المرفوض: الطلب يحتاج إلى مدير، أو أن العضو لا يرى هذا المتجر."
+msgstr "المرفوض: الطلب منتهٍ أو يحتاج إلى مدير، أو أن العضو لا يرى هذا المتجر."
 
 #. js-lingui-explicit-id
 msgid "order-ops.assign-failed-hint"
