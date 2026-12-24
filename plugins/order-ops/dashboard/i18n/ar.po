@@ -2376,6 +2376,10 @@ msgid "order-ops.exchange-collect"
 msgstr "للتحصيل"
 
 #. js-lingui-explicit-id
+msgid "order-ops.exchange-collected"
+msgstr "المُحصَّل عند التسليم"
+
+#. js-lingui-explicit-id
 msgid "order-ops.exchange-conflict"
 msgstr "تم تسليم هذا الاستبدال، لكن تعذّرت إعادة فتح مرتجعه. قد تكون سلع الطلب الأول محسوبة من قبل في مرتجع أو استبدال آخر. تحققوا من السلع التي رجعت ومن المبلغ المُحصَّل."
 
@@ -2449,7 +2453,7 @@ msgstr "استُبدلت سلع من هذا الطلب."
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-all"
-msgstr "رجع هذا الطلب، لذلك يشمل المرتجع كل الوحدات المتبقية مهما كان اختياركم."
+msgstr "رجع هذا الطلب، لذلك يشمل المرتجع كل الوحدات المتبقية."
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-close"
@@ -2481,11 +2485,11 @@ msgstr "حتى {max}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.returns-invalid-input"
-msgstr "بعض المعلومات غير صحيحة."
+msgstr "بعض المعلومات غير صحيحة. أعيدوا تحميل الصفحة ثم حاولوا مرة أخرى."
 
 #. js-lingui-explicit-id
 msgid "order-ops.returns-not-found"
-msgstr "الطلب أو المرتجع غير موجود."
+msgstr "الطلب أو المرتجع غير موجود. ارجعوا إلى قائمة الطلبات وافتحوه من جديد."
 
 #. js-lingui-explicit-id
 msgid "order-ops.returns-not-delivered"

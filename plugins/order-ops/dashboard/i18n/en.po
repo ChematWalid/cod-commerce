@@ -2376,6 +2376,10 @@ msgid "order-ops.exchange-collect"
 msgstr "To collect"
 
 #. js-lingui-explicit-id
+msgid "order-ops.exchange-collected"
+msgstr "Collected on delivery"
+
+#. js-lingui-explicit-id
 msgid "order-ops.exchange-conflict"
 msgstr "This exchange was delivered, but its return could not be reopened. The first order's goods may already be counted in another return or exchange. Check which goods came back and what was collected."
 
@@ -2449,7 +2453,7 @@ msgstr "Goods of this order were exchanged."
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-all"
-msgstr "This order came back, so the return takes every unit left, whatever you choose."
+msgstr "This order came back, so the return takes every unit left."
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-close"
@@ -2481,11 +2485,11 @@ msgstr "Up to {max}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.returns-invalid-input"
-msgstr "Some of the details are not valid."
+msgstr "Some of the details are not valid. Reload the page and try again."
 
 #. js-lingui-explicit-id
 msgid "order-ops.returns-not-found"
-msgstr "Order or return not found."
+msgstr "Order or return not found. Go back to the orders list and open it again."
 
 #. js-lingui-explicit-id
 msgid "order-ops.returns-not-delivered"

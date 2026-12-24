@@ -38,7 +38,10 @@ function MoneyRow({
 }
 
 /** The server's money for the form: delivery, discounts, the change of an edit, and the total. */
-function Totals({ pricing }: { readonly pricing: PricingView }): ReactNode {
+function Totals({
+  pricing,
+  totalLabelId = 'order-ops.form-total',
+}: Pick<SummaryCardProps, 'pricing' | 'totalLabelId'>): ReactNode {
   const { i18n } = useLingui();
   const busy = pricing.status === 'pending';
   return (
@@ -47,7 +50,7 @@ function Totals({ pricing }: { readonly pricing: PricingView }): ReactNode {
       {pricing.discounts !== null && pricing.discounts > 0 && (
         <MoneyRow labelId="order-ops.form-discounts" amount={-pricing.discounts} />
       )}
-      <MoneyRow labelId="order-ops.form-total" amount={pricing.total} strong testId={ORDER_FORM_TOTAL_TEST_ID} />
+      <MoneyRow labelId={totalLabelId} amount={pricing.total} strong testId={ORDER_FORM_TOTAL_TEST_ID} />
       {pricing.delta !== null && pricing.delta !== 0 && (
         <div className="text-muted-foreground flex items-center justify-between gap-3 text-xs">
           <dt>{i18n._('order-ops.form-change')}</dt>
@@ -113,6 +116,8 @@ interface SummaryCardProps {
   readonly blockId: string | null;
   readonly mayTypeShipping: boolean;
   readonly submitLabelId: string;
+  /** The bold line's label, where "Total" would read as the cash to collect (an exchange). */
+  readonly totalLabelId?: string;
   readonly extra?: ReactNode;
 }
 
@@ -148,7 +153,7 @@ export function SummaryCard(props: SummaryCardProps): ReactNode {
   const { pricing, submit, blockId } = props;
   return (
     <div className="grid gap-4">
-      <Totals pricing={pricing} />
+      <Totals pricing={pricing} totalLabelId={props.totalLabelId} />
       {props.extra}
       {props.mayTypeShipping && <ShippingField binding={props.binding} />}
       <Notices pricing={pricing} submit={submit} />

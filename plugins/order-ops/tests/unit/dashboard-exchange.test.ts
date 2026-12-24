@@ -6,10 +6,11 @@ import { errorMessageIdOf } from '../../dashboard/model/api-error';
 import { EXCHANGE_REASON_MESSAGE_IDS } from '../../dashboard/model/return-messages';
 import type { OrderForm } from '../../dashboard/order-create/model/form';
 import { pricingOfExchangeQuote } from '../../dashboard/order-create/model/pricing';
+import { typedQuantityOf } from '../../dashboard/order-create/model/quantity';
 import { attemptOf } from '../../dashboard/order-create/model/refusal';
 import { exchangeBodyOf } from '../../dashboard/order-create/model/requests';
 import { exchangeMoneyLinesOf } from '../../dashboard/order-detail/model/exchange-money';
-import { goodsBackLinesOf, suggestedPicksOf } from '../../dashboard/order-detail/model/goods-back';
+import { everyUnitOf, goodsBackLinesOf, suggestedPicksOf } from '../../dashboard/order-detail/model/goods-back';
 import { chosenUnitsOf } from '../../dashboard/order-detail/model/line-picks';
 import { dialogOfAction, menuItemsOf, orderMenuOf } from '../../dashboard/order-detail/model/menu';
 import { timelineRowsOf } from '../../dashboard/order-detail/model/timeline';
@@ -74,6 +75,16 @@ describe('exchange reason texts', () => {
   );
 });
 
+describe('return refusal texts', () => {
+  it.each([
+    ['order-ops.returns-invalid-input', 'Reload the page', 'أعيدوا تحميل الصفحة'],
+    ['order-ops.returns-not-found', 'open it again', 'افتحوه من جديد'],
+  ])('says what to do next for %s', (id, english, arabic) => {
+    expect(textOf(catalogue('en'), id)).toContain(english);
+    expect(textOf(catalogue('ar'), id)).toContain(arabic);
+  });
+});
+
 describe('exchange money wording', () => {
   const money = { credit: 3000, collect: 0, owed: 500 };
   const labelsOf = (state: 'pending' | 'due' | 'void') =>
@@ -82,6 +93,13 @@ describe('exchange money wording', () => {
   it('words what is owed by whether the exchange was delivered', () => {
     expect(labelsOf('pending')).toContain('order-ops.exchange-owed-pending');
     expect(labelsOf('due')).toContain('order-ops.exchange-owed-due');
+  });
+
+  it('says "to collect" until delivery and "collected on delivery" after it', () => {
+    expect(labelsOf('pending')).toContain('order-ops.exchange-collect');
+    expect(labelsOf('due')).toContain('order-ops.exchange-collected');
+    expect(textOf(catalogue('en'), 'order-ops.exchange-collected')).toBe('Collected on delivery');
+    expect(textOf(catalogue('ar'), 'order-ops.exchange-collected')).toMatch(/\p{Script=Arabic}/u);
   });
 
   it('asks for nothing when the exchange did not happen', () => {
@@ -95,7 +113,7 @@ describe('exchange money wording', () => {
 
     expect(rows).toEqual([
       { labelId: 'order-ops.exchange-credit', amount: 3000 },
-      { labelId: 'order-ops.exchange-collect', amount: 1400 },
+      { labelId: 'order-ops.exchange-collected', amount: 1400 },
     ]);
   });
 });
@@ -110,6 +128,21 @@ describe('exchange form state', () => {
 
   it('fills in the goods a refused exchange was to bring back', () => {
     expect(suggestedPicksOf([RETURNABLE])).toEqual({ '1': 1 });
+  });
+
+  it('takes every unit left of an order that came back', () => {
+    expect(chosenUnitsOf(lines, everyUnitOf(lines))).toEqual([{ itemId: '1', quantity: 2 }]);
+  });
+
+  it.each([
+    ['3', 3],
+    ['\u0663', 3],
+    ['\u06f1\u06f2', 12],
+    ['1.5', null],
+    ['', null],
+    ['1000', null],
+  ])('reads the typed quantity %j as %s', (typed, quantity) => {
+    expect(typedQuantityOf(typed)).toBe(quantity);
   });
 
   it("posts the server's quoted total and credit, and keeps them with the quote", () => {

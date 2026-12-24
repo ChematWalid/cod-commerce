@@ -71,6 +71,7 @@ function ExchangeForm(props: ExchangeFormProps): ReactNode {
       mayTypeShipping={false}
       submitLabelId="order-ops.exchange-submit"
       linesTitleId="order-ops.exchange-new-title"
+      totalLabelId="order-ops.exchange-total"
       top={<ReturnedSection lines={lines} picks={picks} disabled={submit.pending} onChange={setPicks} />}
       summaryExtra={
         <ExchangeSummary originalId={source.id} originalNumber={source.orderNumber ?? source.id} pricing={pricing} />

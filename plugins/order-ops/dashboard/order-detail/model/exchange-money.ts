@@ -11,6 +11,11 @@ export interface ExchangeMoneyLines {
   readonly noteId: string | null;
 }
 
+const COLLECT_LABEL_IDS = {
+  pending: 'order-ops.exchange-collect',
+  due: 'order-ops.exchange-collected',
+} as const;
+
 const OWED_LABEL_IDS = {
   pending: 'order-ops.exchange-owed-pending',
   due: 'order-ops.exchange-owed-due',
@@ -21,7 +26,7 @@ export function exchangeMoneyLinesOf({ state, credit, collect, owed }: ExchangeM
   if (state === 'void') return { rows: [], noteId: 'order-ops.exchange-void' };
   const rows = [
     { labelId: 'order-ops.exchange-credit', amount: credit },
-    { labelId: 'order-ops.exchange-collect', amount: collect },
+    { labelId: COLLECT_LABEL_IDS[state], amount: collect },
   ];
   if (owed > 0) rows.push({ labelId: OWED_LABEL_IDS[state], amount: owed });
   return { rows, noteId: null };

@@ -11,6 +11,10 @@ export const goodsBackLinesOf = (items: readonly ReturnableItem[]): PickLine[] =
 export const suggestedPicksOf = (items: readonly ReturnableItem[]): Picks =>
   Object.fromEntries(items.filter(({ suggested }) => suggested > 0).map((item) => [item.itemId, item.suggested]));
 
+/** Every unit left: what the server takes for an order that came back itself. */
+export const everyUnitOf = (lines: readonly PickLine[]): Picks =>
+  Object.fromEntries(lines.map(({ itemId, max }) => [itemId, max]));
+
 const STATUS_IDS: Readonly<Record<ReturnableStatus, string | null>> = {
   ok: null,
   'not-delivered': 'order-ops.returns-not-delivered',

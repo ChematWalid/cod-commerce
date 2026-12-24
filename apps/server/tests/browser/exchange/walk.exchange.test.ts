@@ -19,6 +19,7 @@ const WORKER_WAIT = { timeout: 60_000, interval: 2_000 };
 
 const CREDIT = 'Credit for returned goods';
 const COLLECT = 'To collect';
+const COLLECTED = 'Collected on delivery';
 const OWED_PENDING = 'To give back once it is delivered';
 const OWED_DUE = 'To give back to the buyer';
 
@@ -154,6 +155,7 @@ describe('a whole exchange', () => {
       });
       await empty();
       await fill(page, shop.tee, 2);
+      await page.locator('dt', { hasText: 'Order value' }).waitFor();
       await expect.poll(() => moneyOf(page)).toEqual({ [CREDIT]: credit(), [COLLECT]: 0, [OWED_PENDING]: owed() });
 
       const placed = await placeTwice(page);
@@ -193,7 +195,7 @@ describe('a whole exchange', () => {
           .filter({ has: page.getByText(orderNumber, { exact: true }) })
           .filter({ visible: true });
       const collectIn = async (order: PlacedOrder): Promise<number> => {
-        const line = /To collect\s*([^\n]*)/.exec(await rowOf(order).innerText())?.[1];
+        const line = /To collect\s*([^\n\t]*)/.exec(await rowOf(order).innerText())?.[1];
         return line === undefined ? Number.NaN : Number(line.replace(/\D/g, ''));
       };
       await page.goto(list, { waitUntil: 'domcontentloaded' });
@@ -236,7 +238,7 @@ describe('a whole exchange', () => {
         await page.goto(orderUrl(exchange), { waitUntil: 'domcontentloaded' });
         await process.waitFor({ timeout: 5_000 });
       }, WORKER_WAIT);
-      await expect.poll(() => moneyOf(page)).toEqual({ [CREDIT]: credit(), [COLLECT]: 0, [OWED_DUE]: owed() });
+      await expect.poll(() => moneyOf(page)).toEqual({ [CREDIT]: credit(), [COLLECTED]: 0, [OWED_DUE]: owed() });
       await shoot(page, 'due', at(page, orderUrl(exchange), 'order-exchange-money'));
 
       const returnId = await returnIdOf(page, exchange);

@@ -7,7 +7,7 @@ import { EXCHANGE_PREFILL_QUERY_KEY, GOODS_BACK_DIALOG_TEST_ID } from '../../con
 import { openReturn, useReturnable } from '../../exchange-queries';
 import { useOrderWrite } from '../../hooks/use-order-write';
 import { chosenUnitsOf, type PickLine, type Picks } from '../../model/line-picks';
-import { goodsBackLinesOf, goodsBackStatusId, suggestedPicksOf } from '../../model/goods-back';
+import { everyUnitOf, goodsBackLinesOf, goodsBackStatusId, suggestedPicksOf } from '../../model/goods-back';
 import { LinePicker } from '../line-picker';
 import { CardError, CardSkeleton } from '../states';
 import { OpenedReturn } from './opened-return';
@@ -21,7 +21,7 @@ interface GoodsBackDialogProps {
 }
 
 /** The picks and the write that opens the return; a double press is one press, and a refusal reads the lines again. */
-function useGoodsBack({ scope, orderId }: GoodsBackDialogProps) {
+function useGoodsBack({ scope, orderId, cameBack }: GoodsBackDialogProps) {
   const queryClient = useQueryClient();
   const returnable = useReturnable(scope, orderId, true);
   const lines: readonly PickLine[] = goodsBackLinesOf(returnable.data?.items ?? []);
@@ -29,7 +29,7 @@ function useGoodsBack({ scope, orderId }: GoodsBackDialogProps) {
   const picks = touched ?? suggestedPicksOf(returnable.data?.items ?? []);
   const [refusalId, setRefusalId] = useState<string | null>(null);
   const [openedId, setOpenedId] = useState<string | null>(null);
-  const items = chosenUnitsOf(lines, picks);
+  const items = chosenUnitsOf(lines, cameBack ? everyUnitOf(lines) : picks);
   const write = useOrderWrite({
     write: async () => {
       setRefusalId(null);
@@ -57,9 +57,9 @@ function Body({ state, cameBack }: { readonly state: GoodsBack; readonly cameBac
   if (statusId !== null && !write.isPending) {
     return <p className="text-sm text-pretty">{i18n._(statusId)}</p>;
   }
+  if (cameBack) return <p className="text-sm text-pretty">{i18n._('order-ops.goods-back-all')}</p>;
   return (
     <div className="grid gap-2">
-      {cameBack && <p className="text-sm text-pretty">{i18n._('order-ops.goods-back-all')}</p>}
       <div className="max-h-[45dvh] overflow-y-auto">
         <LinePicker
           labelId="order-ops.exchange-returned-title"

@@ -38,6 +38,8 @@ export interface OrderFormViewProps {
   readonly top: ReactNode;
   /** The cart's heading, where "Products" would not say which ones. */
   readonly linesTitleId?: string;
+  /** The total's label, where "Total" would not say which money it is. */
+  readonly totalLabelId?: string;
   /** More of the server's money, under the total (an exchange's amounts). */
   readonly summaryExtra?: ReactNode;
 }
@@ -102,6 +104,7 @@ export function OrderFormView(props: OrderFormViewProps): ReactNode {
             blockId={props.blockId}
             mayTypeShipping={props.mayTypeShipping}
             submitLabelId={props.submitLabelId}
+            totalLabelId={props.totalLabelId}
             extra={props.summaryExtra}
           />
         </Section>

@@ -2,6 +2,7 @@ import { MAX_LINE_QUANTITY } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button, Input } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
+import { typedQuantityOf } from '../model/quantity';
 
 interface QuantityInputProps {
   readonly name: string;
@@ -12,9 +13,6 @@ interface QuantityInputProps {
   readonly min?: number;
   readonly max?: number;
 }
-
-/** One to three digits: what a quantity may be typed as. */
-const WHOLE_QUANTITY = /^\d{1,3}$/;
 
 interface StepButtonProps {
   readonly labelId: string;
@@ -65,8 +63,8 @@ function CountField({ min, max, value, disabled, onValue }: CountFieldProps): Re
       disabled={disabled}
       onChange={(event) => {
         setTyped(event.target.value);
-        const typedValue = Number(event.target.value);
-        if (WHOLE_QUANTITY.test(event.target.value) && typedValue >= min) onValue(Math.min(max, typedValue));
+        const typedValue = typedQuantityOf(event.target.value);
+        if (typedValue !== null && typedValue >= min) onValue(Math.min(max, typedValue));
       }}
       onBlur={() => {
         setTyped(null);
