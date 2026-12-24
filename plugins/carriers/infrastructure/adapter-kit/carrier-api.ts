@@ -124,7 +124,7 @@ export class CarrierApi {
    * @throws {CarrierUnavailableError} or {CarrierNoAnswerError} when it may have done what was asked.
    */
   async send(account: CarrierAccountView, request: CarrierSend, call: CarrierCall): Promise<CarrierHttpResponse> {
-    const { system, baseUrl, headersOf, loginOf, authStatuses = [HTTP_UNAUTHORIZED], pace, now } = this.options;
+    const { system, baseUrl, headersOf, loginOf, pace } = this.options;
     const signIn = headersOf(account);
     // Of the login too: new credentials are not the ones the carrier asked to wait.
     const login = hashOf(loginOf?.(account) ?? JSON.stringify(signIn));
@@ -139,13 +139,7 @@ export class CarrierApi {
       headers: { accept, ...signIn, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    if (response.status === HTTP_TOO_MANY) {
-      const seconds = retryAfterOf(response.headers['retry-after'] ?? '', now());
-      await pace.hold(holdKey, seconds);
-      throw new CarrierRateLimitedError(seconds);
-    }
-    if (authStatuses.includes(response.status)) throw new CarrierAuthError();
-    if (response.status >= HTTP_SERVER_ERROR) throw new CarrierUnavailableError();
+    await this.refuseTrouble(response, holdKey);
     return response;
   }
 
@@ -217,6 +211,18 @@ export class CarrierApi {
       ...(status === undefined ? {} : { status }),
     });
     return new CarrierNoAnswerError();
+  }
+
+  /** Throws for an answer about the pace, the login or a carrier in trouble; a pause it asks for is kept. */
+  private async refuseTrouble({ status, headers }: CarrierHttpResponse, holdKey: string): Promise<void> {
+    const { authStatuses = [HTTP_UNAUTHORIZED], pace, now } = this.options;
+    if (status === HTTP_TOO_MANY) {
+      const seconds = retryAfterOf(headers['retry-after'] ?? '', now());
+      await pace.hold(holdKey, seconds);
+      throw new CarrierRateLimitedError(seconds);
+    }
+    if (authStatuses.includes(status)) throw new CarrierAuthError();
+    if (status >= HTTP_SERVER_ERROR) throw new CarrierUnavailableError();
   }
 
   /** Takes the account's turn under every limit, the shortest first: a wait for it must not use up the longer ones. */
