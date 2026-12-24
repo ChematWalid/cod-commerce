@@ -5,6 +5,7 @@ import {
   RETURN_VIEWS,
   type ReturnRow,
   type ReturnsPage,
+  type ReturnView,
   type ReturnViewCount,
 } from '@cod/shared';
 import { RETURN_VIEW_STATES } from '../domain/constants';
@@ -46,15 +47,21 @@ export class ReturnsListService<C> {
     return { ...ends, hasNextPage: more, hasPreviousPage };
   }
 
-  /** Every tab's count within the other filters. */
-  counts(ctx: C, search: ReturnsSearch): Promise<ReturnViewCount[]> {
-    return Promise.all(
-      RETURN_VIEWS.map(async (view) => {
-        const states = RETURN_VIEW_STATES[view];
-        const found = await this.reads.count(ctx, { ...search, states }, ORDER_COUNT_CAP + 1);
-        return { view, count: Math.min(found, ORDER_COUNT_CAP), capped: found > ORDER_COUNT_CAP };
-      }),
-    );
+  /** Every tab's count within the other filters. "All" holds what the other two tabs hold, so it is their sum. */
+  async counts(ctx: C, search: ReturnsSearch): Promise<ReturnViewCount[]> {
+    const countOf = (view: 'to-process' | 'processed'): Promise<number> =>
+      this.reads.count(ctx, { ...search, states: RETURN_VIEW_STATES[view] }, ORDER_COUNT_CAP + 1);
+    const [toProcess, processed] = await Promise.all([countOf('to-process'), countOf('processed')]);
+    const found: Readonly<Record<ReturnView, number>> = {
+      'to-process': toProcess,
+      processed,
+      all: toProcess + processed,
+    };
+    return RETURN_VIEWS.map((view) => ({
+      view,
+      count: Math.min(found[view], ORDER_COUNT_CAP),
+      capped: found[view] > ORDER_COUNT_CAP,
+    }));
   }
 
   /** @throws {ReturnRefusalError} `NOT_FOUND` for a planned or void return, or one out of reach. */

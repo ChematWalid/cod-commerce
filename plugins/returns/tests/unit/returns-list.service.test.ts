@@ -17,7 +17,8 @@ const keyOf = (id: number): ReturnKey => ({
 });
 
 /** Reads over a fixed list, ids in list order; `found` says which states have a return at all. */
-function reads(ids: readonly number[], found: readonly ReturnState[] = [], inReach = false) {
+function reads(ids: readonly number[], found: readonly ReturnState[] = [], inReach = false, totals = [1500, 3]) {
+  const [open = 0, processed = 0] = totals;
   const asked: ReturnsSearch[] = [];
   const port: ReturnsReads<null> = {
     find: (_ctx, search, { limit, after, before }: ReturnsWindow) => {
@@ -30,7 +31,10 @@ function reads(ids: readonly number[], found: readonly ReturnState[] = [], inRea
       if (before !== undefined) return Promise.resolve(keys.slice(0, at(before)).slice(-limit));
       return Promise.resolve(keys.slice(after === undefined ? 0 : at(after) + 1).slice(0, limit));
     },
-    count: (_ctx, search, cap) => Promise.resolve(Math.min(search.states.includes('open') ? 1500 : 3, cap)),
+    count: (_ctx, search, cap) => {
+      asked.push(search);
+      return Promise.resolve(Math.min(search.states.includes('open') ? open : processed, cap));
+    },
     rows: (_ctx, keys) => Promise.resolve(keys.map(({ id }) => ({ id }) as ReturnRow)),
     hasOrder: () => Promise.resolve(inReach),
   };
@@ -79,7 +83,7 @@ describe('a page of returns', () => {
   });
 
   it('counts every tab, no further than the cap', async () => {
-    const { service } = reads([]);
+    const { service, asked } = reads([]);
 
     const counts = await service.counts(null, search);
 
@@ -88,6 +92,18 @@ describe('a page of returns', () => {
       { view: 'processed', count: 3, capped: false },
       { view: 'all', count: 1000, capped: true },
     ]);
+    expect(asked.map(({ states }) => states)).toEqual([['open'], ['processed']]);
+  });
+
+  it.each([
+    ['at the cap', [600, 400], 1000, false],
+    ['past it, neither tab alone', [600, 401], 1000, true],
+  ])('adds the two tabs for "all", %s', async (_case, totals, count, capped) => {
+    const { service } = reads([], [], false, totals);
+
+    const counts = await service.counts(null, search);
+
+    expect(counts.at(-1)).toEqual({ view: 'all', count, capped });
   });
 });
 
