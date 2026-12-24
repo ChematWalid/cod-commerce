@@ -2,6 +2,7 @@ import { type Attributes, type Meter, metrics } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADAPTER_PROBLEMS_METRIC } from '../../../domain/adapter-kit';
+import { ADAPTER_OPERATIONS, ADAPTER_PROBLEMS } from '../../../domain/ports/adapter-signals.port';
 import { adapterSignals, seedProblems } from '../../../infrastructure/adapter-kit/adapter.signals';
 
 const PROBLEM = { system: 'yalidine', operation: 'create', problem: 'answer_unreadable', status: 400 } as const;
@@ -54,7 +55,7 @@ describe('the adapter signals', () => {
     seedProblems('yalidine');
 
     // Assert
-    expect(added).toHaveLength(27);
+    expect(added).toHaveLength(ADAPTER_OPERATIONS.length * ADAPTER_PROBLEMS.length);
     expect(added.every(([, value]) => value === 0)).toBe(true);
   });
 });
