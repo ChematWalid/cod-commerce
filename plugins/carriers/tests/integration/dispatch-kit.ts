@@ -20,7 +20,7 @@ import {
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import { Inject } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
-import { beforeAll, vi } from 'vitest';
+import { afterEach, beforeAll, vi } from 'vitest';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import { orderDispatchKit } from '../../../order-ops/tests/integration/order-dispatch-kit';
 import { orderActionsSuite } from '../../../order-ops/tests/integration/order-actions-kit';
@@ -110,6 +110,11 @@ export function dispatchKit(suite: IntakeSuite) {
       jobs.push(data as unknown as HeldJob);
       return Promise.resolve();
     });
+  });
+
+  // A test that fails while the queue is live must not send the next tests' jobs to it.
+  afterEach(() => {
+    queue.live = false;
   });
 
   /** A new account of the fake, whose owner stays signed in; its own rate bucket and breaker. */

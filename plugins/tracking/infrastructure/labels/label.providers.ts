@@ -5,6 +5,7 @@ import { PrintLabelsService } from '../../application/print-labels.service';
 import { RunLabelJobService } from '../../application/run-label-job.service';
 import { ActionReachAdapter } from '../action-reach.adapter';
 import { trackingSignals } from '../tracking.signals';
+import { CarrierLabelsAdapter } from './carrier-labels.adapter';
 import { FinishedLabelJobsAdapter } from './finished-label-jobs.adapter';
 import { LabelFilesAdapter } from './label-files.adapter';
 import { DocumentsLabelJobQueue } from './label-job.queue';
@@ -23,7 +24,7 @@ const portsOf = ([reach, labels, requesters, jobs, files]: Shared) => ({
   signals: trackingSignals,
 });
 
-/** Printing our own parcel labels: the request side, the poll, the worker's job and the files' expiry. */
+/** Printing parcel labels, ours and the carriers': the request side, the poll, the worker's job and our files' expiry. */
 export const LABEL_PROVIDERS: Provider[] = [
   LabelReadsAdapter,
   LabelFilesAdapter,
@@ -33,6 +34,7 @@ export const LABEL_PROVIDERS: Provider[] = [
   DocumentsLabelJobQueue,
   LabelJobReconcileSource,
   PdfLabelRenderer,
+  CarrierLabelsAdapter,
   {
     provide: PrintLabelsService,
     useFactory: (queue: DocumentsLabelJobQueue, ...shared: Shared) =>
@@ -41,12 +43,13 @@ export const LABEL_PROVIDERS: Provider[] = [
   },
   {
     provide: RunLabelJobService,
-    useFactory: (renderer: PdfLabelRenderer, ...shared: Shared) =>
+    useFactory: (renderer: PdfLabelRenderer, carrierLabels: CarrierLabelsAdapter, ...shared: Shared) =>
       new RunLabelJobService<RequestContext>({
         ...portsOf(shared),
+        carrierLabels,
         renderer: { render: (pages) => trackingSignals.rendering(() => renderer.render(pages)) },
       }),
-    inject: [PdfLabelRenderer, ...SHARED],
+    inject: [PdfLabelRenderer, CarrierLabelsAdapter, ...SHARED],
   },
   LabelJobRegistration,
   FinishedLabelJobsAdapter,

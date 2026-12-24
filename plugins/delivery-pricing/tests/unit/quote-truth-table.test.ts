@@ -18,10 +18,8 @@ interface TruthRow {
   readonly rate: WilayaRateRow;
   readonly town: QuoteTown | null;
   readonly method: DeliveryMethod;
-  /** The commune's price of the method, written out from D3125 (`null`: it inherits). */
-  readonly communePrice: number | null;
-  /** The wilaya's price of the method, written out from D3125. */
-  readonly wilayaPrice: number;
+  /** The fee and its layer, written out from D3125 and issue 359. */
+  readonly price: { readonly baseFee: number; readonly source: 'commune' | 'wilaya' };
 }
 
 /** A method's price, written out from D3125. */
@@ -66,6 +64,17 @@ function communeRowOf(
   return commune({ ...(prices ?? {}), deliveryEnabled, deskEnabled });
 }
 
+/** The merchant's own price (commune, else wilaya) beats the carrier's bases (issue 359). */
+function priceOf(
+  [communeLabel, commune]: readonly [string, PriceCase<unknown, MethodPrices | null>],
+  [wilayaLabel, wilaya]: readonly [string, PriceCase<unknown, MethodPrices>],
+  method: DeliveryMethod,
+): TruthRow['price'] {
+  const merchantWilaya = wilayaLabel === 'override' && communeLabel !== 'override';
+  if (commune.expected === null || merchantWilaya) return { baseFee: wilaya.expected[method], source: 'wilaya' };
+  return { baseFee: commune.expected[method], source: 'commune' };
+}
+
 /** Every combination: commune prices × commune switches × wilaya prices × wilaya switches × town × method. */
 function allRows(): TruthRow[] {
   return Object.entries(COMMUNE_PRICES).flatMap(([priceLabel, communePrices]) =>
@@ -86,8 +95,7 @@ function allRows(): TruthRow[] {
                   rate: { ...WILAYA, ...wilayaPrices.fields, deliveryEnabled: wilayaDelivery, deskEnabled: wilayaDesk },
                   town,
                   method,
-                  communePrice: communePrices.expected?.[method] ?? null,
-                  wilayaPrice: wilayaPrices.expected[method],
+                  price: priceOf([priceLabel, communePrices], [wilayaLabel, wilayaPrices], method),
                 })),
               ),
             ),
@@ -121,10 +129,7 @@ const townAllows = (town: QuoteTown | null, flag: keyof QuoteTown): boolean => t
 describe('quoteDelivery: the whole D3125 truth table', () => {
   it.each(allRows())('$label', (row) => {
     // Arrange
-    const { communePrice, wilayaPrice } = row;
-    const expected = isOffered(row)
-      ? { resolved: true, baseFee: communePrice ?? wilayaPrice, source: communePrice === null ? 'wilaya' : 'commune' }
-      : UNRESOLVED;
+    const expected = isOffered(row) ? { resolved: true, ...row.price } : UNRESOLVED;
 
     // Act
     const quote = quoteDelivery(

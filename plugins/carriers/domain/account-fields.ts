@@ -15,6 +15,8 @@ export interface StoredFields {
 export interface FieldsPlan {
   /** Only the credentials that were typed; an omitted one keeps its stored value (D5104). */
   readonly credentials: Values;
+  /** Whether a credential the carrier is asked with was typed. */
+  readonly isNewLogin: boolean;
   /** The whole new config, without the `member` field. */
   readonly config: Values;
   readonly assigneeId: string | null;
@@ -62,6 +64,7 @@ export function planFields(form: readonly CarrierField[], values: Values, stored
   const member = (from: Values): string | null => (memberKey === undefined ? null : (from[memberKey] ?? null));
   return {
     credentials: checked.credentials,
+    isNewLogin: form.some((field) => field.signsWebhooksOnly !== true && Object.hasOwn(checked.credentials, field.key)),
     config: Object.fromEntries(Object.entries(merged).filter(([key]) => key !== memberKey)),
     assigneeId: member(merged),
     newAssigneeId: member(checked.config),

@@ -171,8 +171,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // Reads `order_export_job` rows across businesses (ids, scope, status, actor, times; never the stored request) for
   // the imports-exports worker and the job reconciler; every write goes through TenantRepository (P4.S2 Task 8b, M3).
   '**/plugins/order-ops/infrastructure/order-export-job.scan.ts',
-  // Two reads of `carrier_account` across businesses, selecting the id and `businessId` only: the account a webhook
-  // names by its 128-bit key, and the pages of the polling task. Everything after runs in that business's scope (P5.S1, M8).
+  // Three reads of `carrier_account` across businesses, selecting the id and `businessId` only: the account a webhook
+  // names by its 128-bit key, the pages of the polling task, and the accounts whose prices are due (P5.S4). Everything
+  // after runs in that business's scope (P5.S1, M8).
   '**/plugins/carriers/infrastructure/carrier-account-directory.ts',
   // Reads `parcel` across businesses for the job reconciler (ids, `businessId`, the call count and times; no buyer value,
   // number or reference); every write after it goes through TenantRepository in that business's scope (P5.S1, B2).

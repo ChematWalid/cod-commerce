@@ -21,6 +21,7 @@
     "@cod/plugin-platform-outbox": "workspace:*",
     "@cod/plugin-platform-partitions": "workspace:*",
     "@cod/plugin-platform-secrets": "workspace:*",
+    "@cod/plugin-rate-limit": "workspace:*",
     "@cod/plugin-tenancy": "workspace:*",
     "@cod/shared": "workspace:*",
     "@nestjs/common": "12.4.0",
@@ -30,7 +31,6 @@
   },
   "devDependencies": {
     "@cod/config": "workspace:*",
-    "@cod/plugin-rate-limit": "workspace:*",
     "@cod/plugin-rbac": "workspace:*",
     "@cod/testing": "workspace:*",
     "@types/express": "5.0.6",

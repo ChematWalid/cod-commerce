@@ -305,7 +305,7 @@ msgstr "This delivery agent no longer exists."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-busy"
-msgstr "Orders are being sent with this delivery agent. Try again once they are done."
+msgstr "Orders are being sent with this delivery agent, or a pricing option uses it. Wait for the orders, or choose another delivery agent in the pricing option."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-changed"
@@ -590,3 +590,95 @@ msgstr "This order is cancelled, but its parcel is with the carrier. Contact the
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-toast-none"
 msgstr "None of the {total} order(s) was dispatched"
+
+#. js-lingui-explicit-id
+msgid "carriers.status-unchecked"
+msgstr "Not checked"
+
+#. js-lingui-explicit-id
+msgid "carriers.unchecked-hint"
+msgstr "Saved, but the sign-in could not be checked with the carrier. Make sure it is right, or enter it again."
+
+#. js-lingui-explicit-id
+msgid "carriers.unchecked-ask"
+msgstr "The sign-in could not be checked with the carrier. Ask someone who can edit delivery companies to look at it."
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-connected-unchecked"
+msgstr "{name} saved, but its sign-in could not be checked"
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-saved-unchecked"
+msgstr "Saved, but the sign-in could not be checked"
+
+#. js-lingui-explicit-id
+msgid "carriers.action-sync-prices"
+msgstr "Update prices"
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-sync-asked"
+msgstr "Prices will be updated within a few minutes"
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-pending"
+msgstr "Updating prices"
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-synced"
+msgstr "Prices updated {date}"
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-never"
+msgstr "Prices not updated yet"
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-unused"
+msgstr "No pricing option uses this account. Choose it in one to get its prices."
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-auth"
+msgstr "Prices not updated: sign-in refused"
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-rate-limited"
+msgstr "Still reading the prices. This goes on by itself."
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-unavailable"
+msgstr "No usable answer from the carrier. We will try again automatically."
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-no-prices"
+msgstr "The carrier gave no prices for this account. Check the departure wilaya."
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-unusable"
+msgstr "The carrier’s prices could not be used"
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-title"
+msgstr "Parcel status updates"
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-later"
+msgstr "After connecting, edit the account to copy the address the carrier sends its updates to. You can leave the webhook secret empty for now."
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-steps"
+msgstr "Add this address in the carrier’s webhook settings and choose parcel status updates. Then enter the secret it gives you in the webhook secret field: without it, updates are refused."
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-address"
+msgstr "Webhook address"
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-copy"
+msgstr "Copy address"
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-copied"
+msgstr "Address copied"
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-copy-failed"
+msgstr "Could not copy. Select the address and copy it."

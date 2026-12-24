@@ -39,3 +39,36 @@ describe('RunDispatchService, an attempt that fails', () => {
     expect(lost).toEqual([]);
   });
 });
+
+describe('RunDispatchService, a parcel put off', () => {
+  it.each([
+    ['gives the call back when nothing was sent', 'bucket_empty', { attempts: 3 }],
+    ['leaves a call the carrier refused counted', 'rate_limited', {}],
+  ])('%s, and keeps the mark of an earlier create', async (_name, why, attempts) => {
+    // Arrange: the handover counted the call before the adapter was asked
+    const callStartedAt = new Date('2026-12-22T09:50:00Z');
+    const saved: unknown[] = [];
+    const parcel = { ...PARCEL, attempts: 3, callStartedAt };
+    const service = new RunDispatchService({
+      settlement: { claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel, lease: NOW } }) } as never,
+      handover: { run: () => Promise.resolve({ kind: 'later', why, delaySeconds: 60, callStartedAt }) } as never,
+      accounts: { find: () => Promise.resolve(null) },
+      parcels: { updateHeld: (_scope, _id, _lease, patch) => Promise.resolve(saved.push(patch) > 0) },
+      queue: { later: () => Promise.resolve() },
+      signals: {
+        parcel: (work: () => Promise<void>) => work(),
+        started: () => undefined,
+        putOff: () => undefined,
+      } as unknown as DispatchSignals,
+      now: () => NOW,
+      random: () => 0,
+    });
+
+    // Act
+    await service.run(SCOPE, JOB);
+
+    // Assert
+    const nextAttemptAt = new Date(NOW.getTime() + 60_000);
+    expect(saved).toEqual([{ claimedUntil: null, nextAttemptAt, callStartedAt, ...attempts }]);
+  });
+});

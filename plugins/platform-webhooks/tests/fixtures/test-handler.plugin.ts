@@ -54,6 +54,7 @@ const testHandler = (outbox: OutboxService): InboundWebhookHandler => ({
   },
   eventKey: (_account: WebhookAccount, request: WebhookRequest): string | null =>
     request.headers[TEST_EVENT_HEADER] ?? null,
+  subscriptionToken: ({ challenge }) => (typeof challenge === 'string' ? challenge : null),
   async process(record: InboundWebhookRecord, scope): Promise<'processed' | 'ignored'> {
     processing.calls.set(record.id, (processing.calls.get(record.id) ?? 0) + 1);
     if (processing.failuresLeft > 0) {

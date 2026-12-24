@@ -9,7 +9,7 @@ export interface CarrierPriceSyncRegistrar {
   register(port: CarrierPriceSyncPort): void;
 }
 
-/** The carrier prices of whichever port is registered; none until one is, so a sync changes nothing (D3136). */
+/** Whichever port is registered; until one is, no prices (a sync changes nothing, D3136) and no account. */
 export class CarrierPriceSyncRegistry implements CarrierPriceSyncRegistrar, CarrierPriceSyncPort {
   private port: CarrierPriceSyncPort | undefined;
 
@@ -24,5 +24,9 @@ export class CarrierPriceSyncRegistry implements CarrierPriceSyncRegistrar, Carr
     carrierId: Snowflake | null,
   ): Promise<readonly CarrierRate[] | null> {
     return this.port?.ratesFor(ctx, scope, carrierId) ?? Promise.resolve(null);
+  }
+
+  holdsAccount(ctx: OperationContext, scope: StoreScope, carrierId: Snowflake): Promise<boolean> {
+    return this.port?.holdsAccount(ctx, scope, carrierId) ?? Promise.resolve(false);
   }
 }

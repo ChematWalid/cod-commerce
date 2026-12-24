@@ -6,7 +6,7 @@
     "carriers-assignee-not-eligible": "Choose an active member of your team.",
     "carriers-auth-failed": "The delivery company refused these credentials. Check them and try again.",
     "carriers-account-not-found": "Delivery company account not found.",
-    "carriers-account-busy": "Orders are being dispatched with this account. Wait for them to finish, then try again.",
+    "carriers-account-busy": "Orders are being dispatched with this account, or a pricing option uses it. Wait for the orders, or change the pricing option, then try again.",
     "carriers-account-changed": "This account changed meanwhile. Reload and try again.",
     "carriers-order-not-found": "Order not found.",
     "carriers-order-not-confirmed": "Confirm the order before choosing its delivery company.",

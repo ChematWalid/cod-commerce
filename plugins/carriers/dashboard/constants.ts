@@ -11,6 +11,9 @@ export const CARRIERS_QUERY_KEY = ['carriers'] as const;
 /** The order page's parcel read, which a dispatch makes stale. */
 export const PARCEL_QUERY_KEY = ['carriers', 'parcel'] as const;
 
+/** How often the list is read again while prices are being updated. */
+export const PRICES_POLL_MS = 15_000;
+
 /** Test ids for the browser tests and the evidence script. */
 export const ACCOUNTS_TEST_ID = 'carriers-accounts';
 export const ACCOUNT_TEST_ID = 'carriers-account';

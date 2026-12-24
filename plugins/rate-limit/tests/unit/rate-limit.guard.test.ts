@@ -25,6 +25,7 @@ class RecordingLimiter extends RateLimiter {
   consumeRule = () => Promise.reject(new Error('unused'));
   refund = () => Promise.reject(new Error('unused'));
   lockout = () => Promise.reject(new Error('unused'));
+  hold = () => Promise.reject(new Error('unused'));
   isLocked = () => Promise.reject(new Error('unused'));
   clearLockout = () => Promise.reject(new Error('unused'));
 }

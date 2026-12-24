@@ -108,7 +108,7 @@
           "range": true
         }
       ],
-      "description": "bad-signature on a registered provider after a carrier rotated its secret means statuses silently stop. provider is unknown for a path no handler took."
+      "description": "bad-signature on a registered provider after a carrier rotated its secret means statuses silently stop; no-secret is an account whose secret was never saved. provider is unknown for a path no handler took."
     },
     {
       "id": 2,

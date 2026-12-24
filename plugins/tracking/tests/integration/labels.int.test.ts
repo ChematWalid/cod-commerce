@@ -3,9 +3,10 @@ import { type LabelJobView, TRACKING_ERROR_CODES as C, TRACKING_ROUTES as R } fr
 import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { dispatchKit, dispatchSuite, fakes } from '../../../carriers/tests/integration/dispatch-kit';
+import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
 import { RunLabelJobService } from '../../application/run-label-job.service';
 import { OPEN_LABEL_JOBS_MAX } from '../../domain/constants';
+import type { ParcelLabel } from '../../domain/labels/label-model';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
 import { DocumentsLabelJobQueue } from '../../infrastructure/labels/label-job.queue';
 import { PdfLabelRenderer } from '../../infrastructure/labels/pdf-label-renderer';
@@ -57,7 +58,6 @@ describe('parcel labels (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
   const held = () => vi.spyOn(suite.app.get(DocumentsLabelJobQueue), 'enqueue').mockResolvedValue();
   afterEach(async () => {
     vi.restoreAllMocks();
-    Object.assign(fakes.finds.capabilities, { ownLabel: false });
     await kit.api().sql('DELETE FROM parcel_label_job');
   });
 
@@ -80,7 +80,7 @@ describe('parcel labels (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     // Assert
     expect(job).toMatchObject({ id, status: 'done', errorCode: null });
     const parcels = [await kit.rowOf(second.parcelId), await kit.rowOf(first.parcelId)];
-    const labels = render.mock.calls[0]?.[0] ?? [];
+    const labels = (render.mock.calls[0]?.[0] ?? []) as readonly ParcelLabel[];
     expect(labels.map(({ trackingNumber }) => trackingNumber)).toEqual(
       parcels.map(({ trackingNumber }) => trackingNumber),
     );
@@ -107,7 +107,7 @@ describe('parcel labels (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     const renderer = suite.app.get(PdfLabelRenderer);
     const draw = renderer.render.bind(renderer);
     const render = vi.spyOn(renderer, 'render').mockImplementation(([label]) => {
-      if (label === undefined) throw new Error('no label');
+      if (label === undefined || label instanceof Uint8Array) throw new Error('no label');
       const long = (page: number, words: number) => `${String(page)} شارع الاستقلال حي النصر `.repeat(words);
       return draw(
         Array.from({ length: 100 }, (_, page) => ({
@@ -148,7 +148,7 @@ describe('parcel labels (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(waits.at(-1)).toBeLessThan(SLOWEST_MS);
   });
 
-  it('refuses the whole request for an unknown, undispatched or carrier-printed parcel, keeping no job', async () => {
+  it('refuses the whole request for an unknown or undispatched parcel, keeping no job', async () => {
     // Arrange
     const { id } = await kit.dispatched();
     const taken = await kit.dispatched('idempotent');
@@ -157,15 +157,12 @@ describe('parcel labels (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     // Act
     const unknown = await print([id, '999999']);
     const undispatched = await print([id, taken.id]);
-    Object.assign(fakes.finds.capabilities, { ownLabel: true });
-    const theirs = await print([id]);
     const many = await print(Array.from({ length: 101 }, (_, index) => String(index + 1)));
 
     // Assert
-    expect([unknown, undispatched, theirs, many].map(codeOf)).toEqual([
+    expect([unknown, undispatched, many].map(codeOf)).toEqual([
       [404, C.NOT_FOUND],
       [404, C.NOT_FOUND],
-      [422, C.CARRIER_LABEL_UNAVAILABLE],
       [422, C.INVALID_INPUT],
     ]);
     expect(await kit.api().sql('SELECT id FROM parcel_label_job')).toEqual([]);

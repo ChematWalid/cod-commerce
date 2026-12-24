@@ -18,6 +18,7 @@ import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { TrackingTranslations } from './api/tracking-translations';
 import { TrackingController } from './api/tracking.controller';
 import { ApplyParcelEventService } from './application/apply-parcel-event.service';
+import { CarrierEventsService } from './application/carrier-events.service';
 import { APPLY_PARCEL_EVENT_PROVIDERS } from './infrastructure/apply-parcel-event.providers';
 import { ExportCarrierNamesRegistration } from './infrastructure/export-carrier-names.registration';
 import { lateParcelTask } from './infrastructure/late-parcel.task';
@@ -67,7 +68,7 @@ export function configureTrackingTasks(config: RuntimeVendureConfig): RuntimeVen
     ExportCarrierNamesRegistration,
   ],
   controllers: CONTROLLERS,
-  exports: [ApplyParcelEventService],
+  exports: [ApplyParcelEventService, CarrierEventsService],
   configuration: configureTrackingTasks,
   compatibility: '^3.8.0',
   dashboard: './dashboard/index.tsx',

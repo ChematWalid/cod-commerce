@@ -2,7 +2,9 @@ import { TenantSecretService } from '@cod/plugin-platform-secrets';
 import {
   CARRIER_ACCOUNT_ERROR_CODES as C,
   CARRIER_ROUTES as R,
+  type CarrierAccountDetails,
   CarrierAuthError,
+  CarrierNoAnswerError,
   CarrierUnavailableError,
 } from '@cod/shared';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
@@ -114,6 +116,27 @@ describe('carrier credentials (D5104)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(afterRefusal).toBe(TOKEN_ONE);
     expect(saved.status).toBe(200);
     expect(await reveal(id)).toBe(TOKEN_TWO);
+  });
+
+  it('answers that a new account was saved but not checked, and lists it so until a check succeeds', async () => {
+    // Arrange: a 403 the adapter cannot read reaches the check as "no usable answer"
+    await kit.asOwner(fixtures.a);
+    fakeCarrier.onCheck = () => Promise.reject(new CarrierNoAnswerError());
+
+    // Act
+    const { id, ...connected } = await kit.connect(connectBody());
+
+    // Assert
+    expect(connected).toMatchObject({ status: 'active', credentialsUnchecked: true });
+    const listed = (await kit.rest('GET', R.accounts)).body as unknown as CarrierAccountDetails[];
+    expect(listed.find((account) => account.id === id)?.credentialsUnchecked).toBe(true);
+
+    // Act
+    fakeCarrier.onCheck = () => Promise.resolve();
+    const saved = await kit.rest('PATCH', pathOf(R.account, id), { fields: { token: TOKEN_TWO } });
+
+    // Assert
+    expect(saved.body).toMatchObject({ status: 'active', credentialsUnchecked: false });
   });
 
   it('holds no database transaction while the carrier is asked', async () => {
