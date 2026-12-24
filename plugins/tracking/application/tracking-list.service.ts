@@ -14,7 +14,7 @@ import {
 } from '@cod/shared';
 import { TrackingRefusalError } from '../domain/errors';
 import { orderLeftOpen, stageAllows } from '../domain/parcel-action-rules';
-import { movesByHand } from '../domain/hand-moves';
+import { movesByHand, unheardOf } from '../domain/hand-moves';
 import { historyOf, notesOf } from '../domain/history';
 import type { TrackedOrder, TrackedSearch, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
 
@@ -24,15 +24,15 @@ const searchOf = (orders: OrderListQuery, query: TrackingListQuery): TrackedSear
 });
 
 /** What the drawer offers: the carrier must allow it, the parcel must be at a stage for it and the member permitted. */
-function offers({ row, capabilities }: TrackedOrder, grants: TrackingGrants) {
+function offers({ row, capabilities, carrierDeletedAt }: TrackedOrder, grants: TrackingGrants) {
   const status = row.trackingStatus;
   const open = status !== null && !TERMINAL_TRACKING_STATUSES.includes(status);
-  const mayMove = (to: TrackingStatus): boolean => open && movesByHand(capabilities, to);
+  const mayMove = (to: TrackingStatus): boolean => open && movesByHand(capabilities, carrierDeletedAt, to);
   return {
     canUpdateStatus: mayMove('in-transit') && grants.update,
     canDeliver: mayMove('delivered') && grants.deliver,
     canReturn: mayMove('returned') && grants.update,
-    loginRefused: capabilities.loginRefused,
+    unheard: unheardOf(capabilities, carrierDeletedAt),
     canCloseOrder: orderLeftOpen(row) && grants.deliver,
     canUndispatch: grants.dispatch && capabilities.undispatch && stageAllows('undispatch', status),
     canValidate: grants.dispatch && capabilities.validation && stageAllows('validate', status),

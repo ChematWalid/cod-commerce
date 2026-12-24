@@ -9,6 +9,7 @@ import type {
   ParcelStore,
   ShippedOrder,
 } from '../domain/ports/dispatch-job.port';
+import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import { mayBeTakenOver } from '../domain/unanswered';
 
@@ -57,6 +58,7 @@ export interface SettlementPorts {
         trackingNumbers: readonly string[],
       ): Promise<readonly ParcelRecord[]>;
     };
+  readonly accounts: SharedAccounts;
   readonly fulfilments: OrderFulfilments;
   readonly announcer: DispatchAnnouncer;
   readonly now: () => Date;
@@ -116,8 +118,8 @@ export class ParcelSettlement {
 
   /**
    * Makes a parcel found at the carrier its order's parcel: the number is saved, the mark cleared and it is shipped as
-   * one just accepted (issue 662). Null when it may no longer be, or another live parcel has the number. Its version is
-   * judged under the order's lock, so an edit cannot commit between the judgement and the shipment.
+   * one just accepted (issue 662). Null when it may no longer be, its account was
+   * deleted, or another live parcel has the number. Its version is judged under the order's lock, so an edit cannot commit between the judgement and the shipment.
    */
   async takeOver(
     scope: TenantScope,
@@ -128,6 +130,8 @@ export class ParcelSettlement {
     const takeOne = async (tx: TenantScope, parcel: ParcelRecord): Promise<TakenOver | 'leftOutdated' | null> => {
       const { parcels } = this.ports;
       if (!mayBeTakenOver(parcel, await parcels.ofOrders(tx, [parcel.codOrderId]))) return null;
+      // After the order and the parcel, as every flow takes it: a delete of the account waits, or was first.
+      if (!(await this.ports.accounts.share(tx, parcel.carrierAccountId))) return null;
       const { trackingNumber } = found;
       if ((await parcels.ofTracking(tx, parcel.carrierAccountId, [trackingNumber])).length > 0) return null;
       const outdated = await version.isOutdated(tx, parcel);

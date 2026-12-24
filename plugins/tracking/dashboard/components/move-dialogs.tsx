@@ -65,9 +65,13 @@ const RETURN = {
 const FINAL = {
   deliver: DELIVER,
   return: RETURN,
-  // The carrier refuses the account's login, so the member must ask it first.
-  'deliver-unheard': { ...DELIVER, body: 'tracking.deliver-unheard-body' },
-  'return-unheard': { ...RETURN, body: 'tracking.return-unheard-body' },
+  // The carrier will not tell, so the member must ask it first.
+  'deliver-login-refused': { ...DELIVER, body: 'tracking.deliver-unheard-body' },
+  'return-login-refused': { ...RETURN, body: 'tracking.return-unheard-body' },
+  'deliver-account-deleted': { ...DELIVER, body: 'tracking.deliver-account-deleted-body' },
+  'return-account-deleted': { ...RETURN, body: 'tracking.return-account-deleted-body' },
+  'deliver-parcel-gone': { ...DELIVER, body: 'tracking.deliver-gone-body' },
+  'return-parcel-gone': { ...RETURN, body: 'tracking.return-gone-body' },
   // The parcel is delivered and its order is not: the same route brings the order there.
   close: {
     route: TRACKING_ROUTES.deliver,

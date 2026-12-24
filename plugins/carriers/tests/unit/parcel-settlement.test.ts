@@ -24,6 +24,7 @@ function settlementOf(
   opening: Opening | Error,
   row: Partial<ParcelRecord> = {},
   announced: { readonly heldIn: 'Confirmed' | null } = { heldIn: null },
+  hasAccount = true,
 ) {
   const parcel = { ...PARCEL, ...row };
   const steps: string[] = [];
@@ -40,6 +41,7 @@ function settlementOf(
       ofOrders: () => Promise.resolve([parcel]),
       ofTracking: () => Promise.resolve([]),
     },
+    accounts: { share: () => Promise.resolve(hasAccount) },
     fulfilments: {
       lock: () => step('lock'),
       open: () => (opening instanceof Error ? Promise.reject(opening) : Promise.resolve(opening)),
@@ -174,6 +176,13 @@ describe('ParcelSettlement', () => {
 
     expect(await settlement.takeOver(SCOPE, '5', FOUND, CURRENT)).toBeNull();
     expect(patches).toEqual([]);
+  });
+
+  it('takes nothing over once the account is deleted', async () => {
+    const { settlement, steps, patches } = settlementOf(PARTLY, LOST, { heldIn: null }, false);
+
+    expect(await settlement.takeOver(SCOPE, '5', FOUND, CURRENT)).toBeNull();
+    expect({ steps, patches }).toEqual({ steps: ['lock'], patches: [] });
   });
 
   it('judges the version with the order locked, and leaves an older one when told to', async () => {

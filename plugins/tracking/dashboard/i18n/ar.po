@@ -512,6 +512,14 @@ msgid "tracking.deliver-unheard-body"
 msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
 
 #. js-lingui-explicit-id
+msgid "tracking.deliver-account-deleted-body"
+msgstr "حُذف وكيل التوصيل هذا، فلم يعد أحد يخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.deliver-gone-body"
+msgstr "تقول شركة التوصيل إن هذا الطرد لم يعد لديها، فتوقفنا عن السؤال عنه. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
 msgid "tracking.deliver-confirm"
 msgstr "تم التوصيل"
 
@@ -542,6 +550,14 @@ msgstr "الطلب {number}: يُسجَّل الطلب مُرجعًا وتعود
 #. js-lingui-explicit-id
 msgid "tracking.return-unheard-body"
 msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} عاد: عندها يُسجَّل الطلب مُرجعًا وتعود منتجاته إلى المخزون. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-account-deleted-body"
+msgstr "حُذف وكيل التوصيل هذا، فلم يعد أحد يخبرنا أين الطرد. تأكد أولًا أن منتجات الطلب {number} عادت إليك: عندها يُسجَّل الطلب مُرجعًا وتعود منتجاته إلى المخزون. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-gone-body"
+msgstr "تقول شركة التوصيل إن هذا الطرد لم يعد لديها، فتوقفنا عن السؤال عنه. تأكد أولًا أن منتجات الطلب {number} عادت إليك: عندها يُسجَّل الطلب مُرجعًا وتعود منتجاته إلى المخزون. لا يمكن التراجع."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-confirm"

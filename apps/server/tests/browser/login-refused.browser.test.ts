@@ -14,10 +14,10 @@ const ACCOUNT = `Courier ${runId}`;
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
 const shoot = (page: Page, name: string) =>
-  page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/login-refused-${name}.png` });
+  page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/unheard-${name}.png` });
 
 /** The server's rules have their own tests; no carrier of this stack refuses a login, so its answers are changed here. */
-describe('a delivery agent whose login is refused', () => {
+describe('a delivery agent that reports its parcels no more', () => {
   let browser: Browser;
   let page: Page;
   let order: PlacedOrder;
@@ -51,23 +51,20 @@ describe('a delivery agent whose login is refused', () => {
   });
 
   it.each([
-    {
-      language: 'en',
-      size: 'desktop',
-      viewport: DESKTOP,
-      button: 'Mark delivered',
-      words: "refuses this account's login",
-    },
-    { language: 'ar', size: 'phone', viewport: PHONE, button: 'تم التوصيل', words: 'ترفض بيانات دخول هذا الحساب' },
-  ] as const)('is told to ask the company before ending a parcel ($language, $size)', async (shown) => {
-    const { language, size, viewport, button, words } = shown;
+    ['login-refused', 'en', 'deliver', 'Mark delivered', "refuses this account's login"],
+    ['login-refused', 'ar', 'deliver', 'تم التوصيل', 'ترفض بيانات دخول هذا الحساب'],
+    ['account-deleted', 'en', 'deliver', 'Mark delivered', 'This delivery agent was deleted'],
+    ['account-deleted', 'ar', 'return', 'تم الإرجاع', 'حُذف وكيل التوصيل هذا'],
+    ['parcel-gone', 'en', 'return', 'Mark returned', 'says it no longer has this parcel'],
+    ['parcel-gone', 'ar', 'deliver', 'تم التوصيل', 'لم يعد لديها'],
+  ] as const)('%s (%s): says why and what to check before %s', async (unheard, language, move, button, words) => {
     // Arrange
     await setDisplayLanguage(page, language);
-    await page.setViewportSize(viewport);
+    await page.setViewportSize(language === 'ar' ? PHONE : DESKTOP);
     await page.route(`**/orders/tracking/${order.id}`, async (route) => {
       const response = await route.fetch();
-      const refused = { loginRefused: true, canUpdateStatus: false };
-      await route.fulfill({ response, json: { ...((await response.json()) as object), ...refused } });
+      const silenced = { unheard, canUpdateStatus: false };
+      await route.fulfill({ response, json: { ...((await response.json()) as object), ...silenced } });
     });
     await page.goto(`${DASHBOARD_URL}/tracking?orderId=${order.id}`, { waitUntil: 'domcontentloaded' });
     const drawer = page.getByTestId('tracking-drawer');
@@ -79,7 +76,7 @@ describe('a delivery agent whose login is refused', () => {
     const confirmation = page.getByRole('dialog').filter({ hasText: words });
     await confirmation.waitFor();
     await expect(confirmation.innerText()).resolves.toContain(order.orderNumber);
-    await shoot(page, `deliver-${language}-${size}`);
+    await shoot(page, `${unheard}-${move}-${language}`);
   });
 
   it('is not deleted while its parcels are on the road, and says how many', async () => {
