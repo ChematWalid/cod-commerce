@@ -68,6 +68,8 @@ export interface CustomerDetailView {
   readonly bannedAt?: string | null;
   /** Whether the caller may block or unblock this customer, as the block endpoint decides (D4704). */
   readonly mayBlock: boolean;
+  /** Whether the caller may write the internal note, as `PATCH /customers/:id` decides. */
+  readonly mayEditNote: boolean;
   readonly inProgress: CustomerOrderPage;
   readonly orders: CustomerOrderPage & { readonly page: number; readonly limit: number };
   readonly addresses: readonly CustomerAddressView[];
