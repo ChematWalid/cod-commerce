@@ -13,7 +13,7 @@ import { insertParcel } from '../../../carriers/tests/integration/parcel-seed';
 import { CarrierElogistiaPlugin } from '../../carrier-elogistia.plugin';
 import { commune, COMMUNES, CREATE, FEES, KEY, listed, TRACK } from '../fixtures/adapter-world';
 
-const carrier = vi.hoisted(() => ({ site: undefined as unknown }));
+const carrier = vi.hoisted((): { site: unknown } => ({ site: undefined }));
 
 // Every request goes to the fake: no test may reach the real carrier.
 vi.mock('../../../carriers/infrastructure/guarded-carrier-http', () => ({
