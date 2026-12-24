@@ -2,9 +2,9 @@ import type { FeatureFlags } from '@cod/plugin-platform-flags';
 import type { PlatformStoreLookup } from '@cod/plugin-tenancy';
 import { FLAG_KEYS, toSnowflake } from '@cod/shared';
 import { Logger } from '@vendure/core';
-import type { CreateGate } from '../domain/ports/create-gate.port';
+import type { CreateGate } from '../../domain/ports/create-gate.port';
 
-const LOG_CONTEXT = 'CarrierYalidine';
+const LOG_CONTEXT = 'CarrierAdapter';
 
 /**
  * {@link CreateGate} over `experimental-carriers.enabled` for the store's business. A store that no longer serves
@@ -23,7 +23,7 @@ export class FlagCreateGate implements CreateGate {
       return await this.flags.isEnabledFor({ businessId: store.businessId }, FLAG_KEYS.experimentalCarriers);
     } catch (error: unknown) {
       const errorClass = error instanceof Error ? error.name : typeof error;
-      Logger.warn(JSON.stringify({ event: 'carrier_yalidine.flag_unreadable', errorClass }), LOG_CONTEXT);
+      Logger.warn(JSON.stringify({ event: 'carriers.adapter.flag_unreadable', errorClass }), LOG_CONTEXT);
       return false;
     }
   }

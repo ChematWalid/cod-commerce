@@ -2,7 +2,7 @@ import { CarrierAuthError, CarrierNoAnswerError, CarrierRateLimitedError } from 
 import { describe, expect, it } from 'vitest';
 import { answers, AT, CREATE, FIND, made, no, PARCEL, refusal, row, world, yes } from '../fixtures/adapter-world';
 import { accountOf, listed, paceOf, TOKEN, type Asked, type Reply } from '../fixtures/fake-yalidine';
-import { parcelOf } from '../fixtures/parcels';
+import { parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
 
 describe('what stops a parcel before anything is sent', () => {
   const failing = (route: string, reply: Reply) => {

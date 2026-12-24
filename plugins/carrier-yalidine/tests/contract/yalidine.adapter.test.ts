@@ -2,7 +2,7 @@ import { CarrierAuthError, CarrierNoAnswerError, CarrierRateLimitedError, Carrie
 import { describe, expect, it } from 'vitest';
 import { answers, CREATE, FIND, made, no, refusal, row, world, yes } from '../fixtures/adapter-world';
 import { accountOf, listed, type Reply } from '../fixtures/fake-yalidine';
-import { parcelOf } from '../fixtures/parcels';
+import { parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
 import { wilaya } from '../fixtures/places';
 
 describe('the adapter', () => {
