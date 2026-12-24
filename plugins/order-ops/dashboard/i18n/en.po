@@ -2348,6 +2348,18 @@ msgid "order-ops.event-return"
 msgstr "Return"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-return-open"
+msgstr "Return opened"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-processed"
+msgstr "Return processed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-void"
+msgstr "Return cancelled"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-exchange"
 msgstr "Exchange"
 

@@ -31,9 +31,12 @@ export const EVENT_KIND_IDS: Readonly<Record<string, string>> = {
   exchange: 'order-ops.event-exchange',
 };
 
-/** The warnings an exchange's row may carry (`exchangeCode`), each with its own sentence. */
-const EXCHANGE_CODE_IDS: Readonly<Record<string, string>> = {
+/** The rows that say more than their kind: an exchange's warning (`exchangeCode`) or a return's `returnState`. */
+const DETAIL_IDS: Readonly<Record<string, string>> = {
   'return-not-reopened': 'order-ops.event-exchange-conflict',
+  open: 'order-ops.event-return-open',
+  processed: 'order-ops.event-return-processed',
+  void: 'order-ops.event-return-void',
 };
 
 const FALLBACK_KIND_ID = 'order-ops.event-other';
@@ -56,9 +59,9 @@ export interface TimelineRow {
 }
 
 /** The link row of a merge is an edit row with no fields: it reads as the merge, not as an empty edit. */
-const kindIdOf = ({ kind, mergedWith, exchangeCode }: TimelineEventDto): string => {
-  if (exchangeCode != null && Object.hasOwn(EXCHANGE_CODE_IDS, exchangeCode))
-    return EXCHANGE_CODE_IDS[exchangeCode] ?? FALLBACK_KIND_ID;
+const kindIdOf = ({ kind, mergedWith, exchangeCode, returnState }: TimelineEventDto): string => {
+  const detail = exchangeCode ?? returnState;
+  if (detail != null && Object.hasOwn(DETAIL_IDS, detail)) return DETAIL_IDS[detail] ?? FALLBACK_KIND_ID;
   const known = mergedWith === null ? kind : 'merge';
   return Object.hasOwn(EVENT_KIND_IDS, known) ? (EVENT_KIND_IDS[known] ?? FALLBACK_KIND_ID) : FALLBACK_KIND_ID;
 };

@@ -37,6 +37,8 @@ export interface OrderTimelineEvent {
   readonly exchangeWith: string | null;
   /** What an exchange's row warns of, such as a return that could not reopen (R19); null on a plain link. */
   readonly exchangeCode: string | null;
+  /** What a return's row says happened to it (`open`, `processed`, `void`); null on every other row. */
+  readonly returnState: string | null;
 }
 
 /** What an order edit recorded, whole DZD: never a buyer value (D4309). */
@@ -102,6 +104,7 @@ const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
     changedFields: Array.isArray(changedFields) ? changedFields : [],
     diff: editDiffOf(row),
     mergedWith: mergedWithOf(row),
+    returnState: kind === 'return' ? textOf(payload?.['returnState']) : null,
     ...exchangeLinkOf(row),
   };
 };

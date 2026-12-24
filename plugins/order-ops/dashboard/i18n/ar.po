@@ -2348,6 +2348,18 @@ msgid "order-ops.event-return"
 msgstr "مرتجع"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-return-open"
+msgstr "فُتح مرتجع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-processed"
+msgstr "تمت معالجة المرتجع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-void"
+msgstr "أُلغي المرتجع"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-exchange"
 msgstr "استبدال"
 

@@ -207,4 +207,18 @@ describe('exchange timeline rows', () => {
       ['order-ops.event-exchange', '12'],
     ]);
   });
+
+  it.each([
+    ['open', 'order-ops.event-return-open'],
+    ['processed', 'order-ops.event-return-processed'],
+    ['void', 'order-ops.event-return-void'],
+    ['lost', 'order-ops.event-return'],
+    [null, 'order-ops.event-return'],
+  ])('words a return row in the state %s', (returnState, kindId) => {
+    const rows = timelineRowsOf({ statusHistory: [], events: [{ ...event, kind: 'return', returnState }] });
+
+    expect(rows.map((row) => row.kindId)).toEqual([kindId]);
+    expect(textOf(catalogue('en'), kindId)).toBeDefined();
+    expect(textOf(catalogue('ar'), kindId)).toMatch(/\p{Script=Arabic}/u);
+  });
 });

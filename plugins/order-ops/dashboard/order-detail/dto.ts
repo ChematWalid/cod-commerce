@@ -129,6 +129,8 @@ export interface TimelineEventDto {
   /** The other order of an exchange, and what its row warns of; null on every other row. */
   readonly exchangeWith?: string | null;
   readonly exchangeCode?: string | null;
+  /** What happened to a return; null on every other row. */
+  readonly returnState?: string | null;
 }
 
 export interface OrderTimelineDto {
