@@ -13,7 +13,7 @@ const ZLIB_HEADER = Uint8Array.of(0x78, 0x9c);
 
 interface Unpacking {
   readonly buffer: Uint8Array;
-  ensureBuffer(requested: number): Uint8Array;
+  ensureBuffer: (this: Unpacking, requested: number) => Uint8Array;
 }
 
 /** The class every stream pdf-lib unpacks is made of; it does not export it. */
