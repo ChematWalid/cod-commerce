@@ -589,6 +589,35 @@ groups:
         annotations:
           summary: A provider's webhooks are refused for their signature
           description: Statuses of the accounts concerned have stopped. See docs/ops/runbook.md "Carriers and dispatch".
+      # Issue 557. Only a webhook whose signature verified is stored, answered 200 and processed, so a stranger's requests
+      # to the public address reach neither of the next two alerts.
+      - alert: InboundWebhookFailures
+        expr: |
+          sum by (provider) (increase(inbound_webhook_processing_total{result="failed"}[1h])) > 0
+        for: 0m
+        labels:
+          severity: notify
+        annotations:
+          summary: A stored webhook of a provider failed for good
+          description: Every attempt failed and its parcel statuses are not applied. See docs/ops/runbook.md "Carriers and dispatch".
+      - alert: WebhookAckSlow
+        expr: |
+          histogram_quantile(0.99, sum by (le) (rate(inbound_webhook_ack_seconds_bucket[15m]))) > 1
+          and sum(increase(inbound_webhook_ack_seconds_count[15m])) >= 20
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: Webhooks wait more than 1 second for their answer at p99
+          description: Providers time out, send again and may switch the webhook off. See docs/ops/runbook.md "Carriers and dispatch".
+      - alert: WebhookKillSwitchOn
+        expr: max(webhooks_kill_switch_state) > 0
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The webhook gateway has been switched off for 5 minutes
+          description: Every webhook is answered 503 and no status arrives. See docs/ops/runbook.md "Carriers and dispatch".
       - alert: ParcelActionStuck
         expr: max(parcel_action_oldest_open_seconds) > 600
         for: 1m
