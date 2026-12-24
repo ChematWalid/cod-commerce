@@ -3,6 +3,7 @@ import {
   TERMINAL_TRACKING_STATUSES,
   TRACKING_ACTION_CODES as A,
   TRACKING_ERROR_CODES as C,
+  type TrackingRow,
   type TrackingStatus,
 } from '@cod/shared';
 import type { ActionParcel, ParcelCarrier } from './ports/parcel-actions.port';
@@ -19,6 +20,10 @@ const NEEDS = { undispatch: 'undispatch', validate: 'validation', refresh: 'poll
 /** Whether a parcel at `status` is early enough for `kind`. */
 export const stageAllows = (kind: ParcelActionKind, status: TrackingStatus | null): boolean =>
   status !== null && (STAGES[kind]?.includes(status) ?? !TERMINAL_TRACKING_STATUSES.includes(status));
+
+/** Whether the order stayed Confirmed though its parcel was delivered, after a fulfilment marked by hand (#636). */
+export const orderLeftOpen = (row: Pick<TrackingRow, 'status' | 'trackingStatus'>): boolean =>
+  row.trackingStatus === 'delivered' && row.status === 'Confirmed';
 
 /** Why `kind` cannot be asked for the parcel, or null. The order's own status never decides: only the parcel's does. */
 export function refusalOf(

@@ -2,6 +2,7 @@ import { compareLockIds } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
   type Order,
+  type OrderLine,
   type ProductVariant,
   ProductVariantService,
   type RequestContext,
@@ -9,6 +10,14 @@ import {
 } from '@vendure/core';
 import { STOCK_REFUSAL_STEP } from '../../domain/constants';
 import { OrderBuildRefusedError } from '../../domain/errors';
+
+/** Units asked of one variant: an order's line, or a part of it. */
+export type StockDemandLine = Pick<OrderLine, 'id' | 'productVariantId' | 'productVariant' | 'quantity'>;
+
+/** What is asked of the stock: an order, or some of its units. */
+interface StockDemand {
+  readonly lines: readonly StockDemandLine[];
+}
 
 interface VariantDemand {
   readonly variant: ProductVariant;
@@ -19,7 +28,7 @@ interface VariantDemand {
  * What the order asks of each variant, summed over its lines that still hold units (Vendure zeroes cancelled ones), in
  * ascending variant id: the stock rows' one lock order (D4967), whatever the order of the lines.
  */
-function demandOf(order: Order): VariantDemand[] {
+function demandOf(order: StockDemand): VariantDemand[] {
   const byVariant = new Map<string, VariantDemand>();
   for (const line of order.lines.filter(({ quantity }) => quantity > 0)) {
     const key = String(line.productVariantId);
@@ -50,9 +59,22 @@ export class SaleableStockCheck {
     if (short !== null) throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, short);
   }
 
-  /** True when every variant still has the units the order's lines ask for; order-ops' restore check (D4112). */
-  async isSaleable(ctx: RequestContext, order: Order): Promise<boolean> {
+  /** True when every variant still has the units the lines ask for; order-ops' restore and dispatch checks (D4112). */
+  async isSaleable(ctx: RequestContext, order: StockDemand): Promise<boolean> {
     return (await this.firstShortfall(ctx, order)) === null;
+  }
+
+  /**
+   * True when the shelf has every unit the order sells, summed per variant: Vendure's own fulfilment check reads one
+   * line at a time, so two lines of a variant could sell more than there is (#635).
+   */
+  async isOnShelf(ctx: RequestContext, order: StockDemand): Promise<boolean> {
+    const demand = demandOf(order);
+    await this.lockDemand(ctx, demand);
+    for (const { variant, quantity } of demand) {
+      if (quantity > (await this.variants.getFulfillableStockLevel(ctx, variant))) return false;
+    }
+    return true;
   }
 
   /**
@@ -71,7 +93,7 @@ export class SaleableStockCheck {
   }
 
   /** The first variant short of the order's demand, described, or null when none is. */
-  private async firstShortfall(ctx: RequestContext, order: Order): Promise<string | null> {
+  private async firstShortfall(ctx: RequestContext, order: StockDemand): Promise<string | null> {
     const demand = demandOf(order);
     await this.lockDemand(ctx, demand);
     for (const { variant, quantity } of demand) {
