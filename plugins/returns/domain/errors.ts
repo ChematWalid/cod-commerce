@@ -1,13 +1,20 @@
 import {
   DomainError,
+  EXCHANGE_REASONS,
+  exchangeErrorCodeOf,
   findWrappedError,
   MOVE_CONFLICT_CODE,
   ORDER_COMMENT_LIMIT_CODE,
   ORDER_NOT_FOUND_CODE,
+  ORDER_PLACEMENT_CODES,
   RETURN_ERROR_CODES,
 } from '@cod/shared';
 
-type Code = (typeof RETURN_ERROR_CODES)[keyof typeof RETURN_ERROR_CODES];
+type Code =
+  | (typeof RETURN_ERROR_CODES)[keyof typeof RETURN_ERROR_CODES]
+  | ReturnType<typeof exchangeErrorCodeOf>
+  | typeof ORDER_PLACEMENT_CODES.TOTAL_CHANGED
+  | typeof ORDER_PLACEMENT_CODES.KEY_REQUIRED;
 
 /** A returns request refused; another business's or store's order or return is `not-found` (ADR 0002). */
 export class ReturnRefusalError extends DomainError {
@@ -22,6 +29,8 @@ const REFUSAL_CODES: ReadonlySet<string> = new Set([
   MOVE_CONFLICT_CODE,
   ORDER_COMMENT_LIMIT_CODE,
   ORDER_NOT_FOUND_CODE,
+  ...EXCHANGE_REASONS.map(exchangeErrorCodeOf),
+  ...Object.values(ORDER_PLACEMENT_CODES),
 ]);
 
 /** The code `error` refuses the request with; undefined for a fault of the server. */

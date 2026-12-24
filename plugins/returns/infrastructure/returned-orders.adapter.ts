@@ -47,9 +47,17 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     private readonly activity: SettingsActivityAdapter,
   ) {}
 
-  async run<T>(ctx: RequestContext, permission: PermissionKey, work: (caller: ReturnCaller) => Promise<T>): Promise<T> {
+  async run<T>(
+    ctx: RequestContext,
+    permission: PermissionKey,
+    work: (caller: ReturnCaller) => Promise<T>,
+    also?: PermissionKey,
+  ): Promise<T> {
+    const alsoOn = also === undefined ? undefined : (await this.stores.holdings(ctx, [also])).get(also);
+    const onBoth = (caller: ReturnCaller): ReturnCaller =>
+      alsoOn === undefined ? caller : { ...caller, storeIds: caller.storeIds.filter((id) => alsoOn.has(id)) };
     try {
-      return await this.stores.run(ctx, permission, work);
+      return await this.stores.run(ctx, permission, (caller) => work(onBoth(caller)));
     } catch (error: unknown) {
       // No store in reach: the same answer as for an order out of reach (D5305).
       if (error instanceof ForbiddenError) throw new ReturnRefusalError(RETURN_ERROR_CODES.NOT_FOUND);
@@ -93,6 +101,18 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
       ...row,
       codOrderId: exchangeOrderId,
       payload: { ...payload, linkedOrderId: codOrderId },
+    });
+  }
+
+  async exchanged(scope: TenantScope, { id, storeId }: ReturnedOrder, exchangeOrderId: string): Promise<void> {
+    const row = { storeId, kind: 'exchange', actorKind: 'staff', actorId: await this.actorOf(scope) } as const;
+    await this.timeline.append(scope, { ...row, codOrderId: id, payload: { linkedOrderId: exchangeOrderId } });
+    await this.timeline.append(scope, { ...row, codOrderId: exchangeOrderId, payload: { linkedOrderId: id } });
+    await this.activity.recordOrder(scope, {
+      action: ACTIVITY_ACTIONS.ORDER_UPDATED,
+      summary: 'Order exchanged',
+      storeId,
+      diff: { codOrderId: toSnowflake(id), from: null, to: null, changedFields: ['exchange'] },
     });
   }
 

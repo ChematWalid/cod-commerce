@@ -2,6 +2,7 @@ import { requestContextOf, tenantOf } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
+import type { ExchangeEnd, ExchangeSignals } from '../domain/ports/exchanges.port';
 import type { ProcessMode, ProcessOutcome, ProcessReturnSignals } from '../domain/ports/return-processing.port';
 import type { OpenReturnSignals, OpenSkipReason } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
@@ -15,6 +16,13 @@ const PROCESS_EVENTS: Readonly<Record<ProcessOutcome['outcome'], string>> = {
   failed: 'returns.process.failed',
 };
 
+/** The `event` of the log line of a request to place an exchange, by how it ended. */
+const EXCHANGE_EVENTS: Readonly<Record<ExchangeEnd['outcome'], string>> = {
+  placed: 'returns.exchange.placed',
+  refused: 'returns.exchange.refused',
+  failed: 'returns.exchange.failed',
+};
+
 /** Published in the transaction that found the conflict: the event bus delivers it after the commit, or never. */
 class ExchangeConflictEvent extends VendureEvent {
   constructor(
@@ -25,9 +33,15 @@ class ExchangeConflictEvent extends VendureEvent {
   }
 }
 
-/** {@link OpenReturnSignals} and {@link ProcessReturnSignals} as structured logs: ids, codes and counts only. */
+/** What the use cases tell, as structured logs: ids, codes and counts only. */
 @Injectable()
-export class ReturnsSignals implements OpenReturnSignals, ProcessReturnSignals<RequestContext>, OnApplicationBootstrap {
+export class ReturnsSignals
+  implements
+    OpenReturnSignals,
+    ProcessReturnSignals<RequestContext>,
+    ExchangeSignals<RequestContext>,
+    OnApplicationBootstrap
+{
   constructor(private readonly events: EventBus) {}
 
   onApplicationBootstrap(): void {
@@ -45,6 +59,14 @@ export class ReturnsSignals implements OpenReturnSignals, ProcessReturnSignals<R
   settled(ctx: RequestContext, returnId: string, mode: ProcessMode, { outcome, ...facts }: ProcessOutcome): void {
     const event = PROCESS_EVENTS[outcome];
     const line = JSON.stringify({ event, businessId: tenantOf(ctx).businessId, returnId, mode, outcome, ...facts });
+    if (outcome === 'failed') Logger.error(line, LOG_CONTEXT);
+    else Logger.info(line, LOG_CONTEXT);
+  }
+
+  /** Runs once per exchange asked for, after its commit or rollback: the place to count it. */
+  exchangeEnded(ctx: RequestContext, originalId: string, { outcome, ...facts }: ExchangeEnd): void {
+    const event = EXCHANGE_EVENTS[outcome];
+    const line = JSON.stringify({ event, businessId: tenantOf(ctx).businessId, codOrderId: originalId, ...facts });
     if (outcome === 'failed') Logger.error(line, LOG_CONTEXT);
     else Logger.info(line, LOG_CONTEXT);
   }

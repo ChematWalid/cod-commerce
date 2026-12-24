@@ -1,0 +1,40 @@
+import { type ProcessReturnBody, RETURN_ERROR_CODES as C } from '@cod/shared';
+import { ReturnRefusalError } from '../domain/errors';
+import type { ReturnedOrders } from '../domain/ports/returned-orders.port';
+import type { ReturnsStore } from '../domain/ports/returns-store.port';
+import type { OpenReturnService } from './open-return.service';
+import type { ProcessedReturnView, ProcessReturnService } from './process-return.service';
+import { reachedOrder } from './reached-order';
+
+/** What processing by the exchange works with. */
+export interface ExchangeReturnPorts<C> {
+  readonly orders: ReturnedOrders<C>;
+  readonly returns: Pick<ReturnsStore, 'ofOrder'>;
+  readonly now: () => Date;
+}
+
+/** Processes the return of an exchange by the exchange order's id (D5312). */
+export class ExchangeReturnService<Ctx> {
+  constructor(
+    private readonly ports: ExchangeReturnPorts<Ctx>,
+    private readonly opening: Pick<OpenReturnService<Ctx>, 'openExchange'>,
+    private readonly processing: Pick<ProcessReturnService<Ctx>, 'process'>,
+  ) {}
+
+  /** @throws {ReturnRefusalError} `NOT_FOUND` for an order out of reach or that is no exchange, or as `process` does. */
+  async process(ctx: Ctx, exchangeOrderId: string, body: ProcessReturnBody): Promise<ProcessedReturnView> {
+    const { orders, returns, now } = this.ports;
+    const returnId = await orders.run(ctx, 'orders.returns.process', async (caller) => {
+      const { id, storeId, exchangeOfOrderId } = await reachedOrder(orders, caller, exchangeOrderId, { lock: false });
+      if (exchangeOfOrderId === null) throw new ReturnRefusalError(C.NOT_FOUND);
+      // Its delivery may not have been heard of yet; what that settles is true whatever becomes of this request.
+      await this.opening.openExchange(caller.scope, { codOrderId: id, storeId, parcelId: null, at: now() });
+      const own = (await returns.ofOrder(caller.scope, exchangeOfOrderId)).find(
+        (record) => record.exchangeOrderId === id,
+      );
+      if (own === undefined) throw new ReturnRefusalError(C.NOT_FOUND);
+      return own.id;
+    });
+    return this.processing.process(ctx, returnId, body);
+  }
+}

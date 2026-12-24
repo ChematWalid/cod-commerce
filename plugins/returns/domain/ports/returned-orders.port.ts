@@ -11,8 +11,14 @@ export interface ReturnedOrder extends ExchangeFacts {
   readonly storeId: string;
   readonly assigneeId: string | null;
   readonly exchangeOfOrderId: string | null;
+  /** What its order-wide discounts and codes took off, whole DZD. */
+  readonly discountTotal: number;
   /** `label` is null for a variant deleted since. */
-  readonly items: readonly (OrderedLine & { readonly label: string | null })[];
+  readonly items: readonly (OrderedLine & {
+    readonly label: string | null;
+    /** After line offers, whole DZD. */
+    readonly unitPrice: number;
+  })[];
 }
 
 /** Who acts: the stores where they hold the asked permission; on the `assigned` ones, only their own orders (D4117). */
@@ -26,11 +32,16 @@ export interface ReturnCaller {
 export interface ReturnedOrders<C> {
   /**
    * Runs `work` in one transaction as the caller of `ctx`, within the stores where they hold `permission` and
-   * `orders.view`.
+   * `orders.view`; with `also`, where they hold that key too.
    *
    * @throws {ReturnRefusalError} `NOT_FOUND` when there is none.
    */
-  run<T>(ctx: C, permission: PermissionKey, work: (caller: ReturnCaller) => Promise<T>): Promise<T>;
+  run<T>(
+    ctx: C,
+    permission: PermissionKey,
+    work: (caller: ReturnCaller) => Promise<T>,
+    also?: PermissionKey,
+  ): Promise<T>;
   /**
    * The business's order `id` in one of `storeIds`, or null. With `lock` it stays locked until the transaction ends,
    * and its returns are read and written only then.
@@ -59,6 +70,8 @@ export interface ReturnJournal {
   asked(scope: TenantScope, record: ReturnRecord): Promise<void>;
   /** One row on each of both orders: the exchange was delivered and its `record` could not reopen (R19). */
   conflicted(scope: TenantScope, record: ReturnRecord): Promise<void>;
+  /** One row on each order of an exchange just placed, naming the other, and one of the activity log. */
+  exchanged(scope: TenantScope, original: ReturnedOrder, exchangeOrderId: string): Promise<void>;
 }
 
 /** Why an ended parcel opened no return: a fact that no retry changes. */

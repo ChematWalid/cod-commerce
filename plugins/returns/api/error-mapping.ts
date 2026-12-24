@@ -1,8 +1,11 @@
 import {
   DomainError,
+  EXCHANGE_REASONS,
+  exchangeErrorCodeOf,
   MOVE_CONFLICT_CODE,
   ORDER_COMMENT_LIMIT_CODE,
   ORDER_NOT_FOUND_CODE,
+  ORDER_PLACEMENT_CODES as PLACEMENT,
   RETURN_ERROR_CODES as C,
 } from '@cod/shared';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
@@ -13,7 +16,7 @@ const LOG_CONTEXT = 'ReturnsApi';
 const INTERNAL_MESSAGE = 'The request could not be completed';
 
 /** The status of every code the returns routes answer, order-ops' own as `plugins/order-ops/api/error-mapping.ts` has them. */
-export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
+export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, HttpStatus>([
   [C.INVALID_INPUT, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.NOT_RETURNED, HttpStatus.CONFLICT],
@@ -28,6 +31,15 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [MOVE_CONFLICT_CODE, HttpStatus.CONFLICT],
   [ORDER_COMMENT_LIMIT_CODE, HttpStatus.UNPROCESSABLE_ENTITY],
   [ORDER_NOT_FOUND_CODE, HttpStatus.NOT_FOUND],
+  ...EXCHANGE_REASONS.map((reason) => [exchangeErrorCodeOf(reason), HttpStatus.CONFLICT] as const),
+  [PLACEMENT.OUT_OF_STOCK, HttpStatus.UNPROCESSABLE_ENTITY],
+  [PLACEMENT.DELIVERY_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
+  [PLACEMENT.ORDER_CHANGED, HttpStatus.CONFLICT],
+  [PLACEMENT.STORE_UNAVAILABLE, HttpStatus.CONFLICT],
+  [PLACEMENT.TOTAL_CHANGED, HttpStatus.CONFLICT],
+  [PLACEMENT.KEY_REQUIRED, HttpStatus.BAD_REQUEST],
+  [PLACEMENT.KEY_REUSED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [PLACEMENT.CLAIM_UNFINISHED, HttpStatus.CONFLICT],
 ]);
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */

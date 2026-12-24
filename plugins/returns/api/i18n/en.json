@@ -10,6 +10,12 @@
     "returns-in-progress": "This order already has a return in progress. Finish it first.",
     "returns-units-exceeded": "Choose units that can still come back.",
     "returns-not-cancellable": "This return can no longer be cancelled.",
-    "returns-internal": "This return could not be processed. Try again."
+    "returns-internal": "This return could not be processed. Try again.",
+    "returns-exchange-not-delivered": "This order was not delivered yet. You can exchange it once it is delivered.",
+    "returns-exchange-no-parcel": "No carrier parcel of this order was delivered, so no courier can take its goods back. Open a return on this order and make a new order instead.",
+    "returns-exchange-carrier-unsupported": "The delivery account that delivered this order does not do exchanges. Open a return on this order and make a new order instead.",
+    "returns-exchange-already-exchanged": "This order already has an exchange. Go on with that exchange.",
+    "returns-exchange-in-progress": "This order has a return or an earlier exchange still in progress. Finish or cancel the return, or wait until the earlier exchange's parcel has ended, then try again.",
+    "returns-exchange-nothing-left": "No unit of this order is left to exchange. Make a new order instead."
   }
 }
