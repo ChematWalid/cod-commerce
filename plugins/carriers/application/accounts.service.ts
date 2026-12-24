@@ -12,7 +12,7 @@ import {
 import { changedKeys, type FieldsPlan, planFields, type StoredFields } from '../domain/account-fields';
 import { carrierSystemOf } from '../domain/catalogue';
 import { WEBHOOK_KEY_BYTES } from '../domain/constants';
-import { CarrierAccountRefusalError } from '../domain/errors';
+import { CarrierAccountParcelsError, CarrierAccountRefusalError } from '../domain/errors';
 import type { AccountProducts, AccountUsage, CarrierMembers, StoreDefaults } from '../domain/ports/account-guards.port';
 import type { AccountSecrets } from '../domain/ports/account-secrets.port';
 import { type CarrierAccountRecord, type CarrierAccountStore, isSameSave } from '../domain/ports/account-store.port';
@@ -175,11 +175,16 @@ export class CarrierAccountsService {
    * its parcels keep pointing at it. Its lock stops a dispatch from starting meanwhile (M13).
    *
    * @throws {CarrierAccountRefusalError} `account-busy` while the account is in use.
+   * @throws {CarrierAccountParcelsError} while parcels are on the road, unless staff move them by hand.
    */
   async delete(scope: TenantScope, id: string): Promise<void> {
     const system = await this.ports.transactions.run(scope, async (tx) => {
       const account = await this.found(this.ports.accounts.lock(tx, id));
       if (await this.ports.usage.isInUse(tx, id)) throw new CarrierAccountRefusalError(C.BUSY);
+      if (this.ports.adapters.find(account.system)?.capabilities.manualStatus !== true) {
+        const parcels = await this.ports.usage.parcelsOnTheWay(tx, id);
+        if (parcels > 0) throw new CarrierAccountParcelsError(parcels);
+      }
       await this.ports.secrets.removeAll(tx, id);
       await this.ports.products.removeAll(tx, id);
       await this.ports.storeDefaults.clear(tx, id);

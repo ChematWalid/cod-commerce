@@ -81,12 +81,65 @@ describe('DELETE /delivery/carriers/:id (D5105, M13)', { timeout: TEST_TIMEOUT_M
     // Act
     const busy = await kit.rest('DELETE', pathOf(R.account, id));
     const still = await kit.rest('GET', pathOf(R.account, id));
-    await kit.sql(`UPDATE parcel SET state = 'dispatched' WHERE id = $1`, [parcel]);
+    await kit.sql(`UPDATE parcel SET state = 'failed' WHERE id = $1`, [parcel]);
     const deleted = await kit.rest('DELETE', pathOf(R.account, id));
 
     // Assert
     expect(busy).toMatchObject({ status: 409, body: { code: C.BUSY } });
     expect(still.body).toMatchObject({ credentials: { token: { isSet: true } } });
+    expect(deleted.status).toBe(204);
+  });
+
+  it('answers 409 with the number of parcels on the road, in both languages, until each one ended', async () => {
+    // Arrange: two on the road, one of each kind that no longer is, and one of another account and of another business
+    const { a, b } = fixtures;
+    const plant = async (business: BusinessFixture, account: string, trackingStatus: string): Promise<string> => {
+      const id = await insertParcel(server.app, await kit.scopeOf(business), parcelOf(business, account));
+      await kit.sql(`UPDATE parcel SET state = 'dispatched', "trackingStatus" = $2 WHERE id = $1`, [
+        id,
+        trackingStatus,
+      ]);
+      return id;
+    };
+    await kit.asOwner(a);
+    const { id } = await kit.connect(connectBody());
+    const other = await kit.connect(connectBody());
+    const moving = [await plant(a, id, 'to-desk'), await plant(a, id, 'returning')];
+    for (const ended of ['delivered', 'returned']) await plant(a, id, ended);
+    const gone = await plant(a, id, 'to-desk');
+    await kit.sql('UPDATE parcel SET "carrierDeletedAt" = now() WHERE id = $1', [gone]);
+    await plant(a, other.id, 'to-desk');
+    await plant(b, id, 'to-desk');
+
+    // Act
+    const english = await kit.rest('DELETE', pathOf(R.account, id));
+    const arabic = await kit.rest('DELETE', `${pathOf(R.account, id)}?languageCode=ar`);
+    const still = await kit.rest('GET', pathOf(R.account, id));
+    await kit.sql(`UPDATE parcel SET "trackingStatus" = 'delivered' WHERE id = ANY($1)`, [moving]);
+    const deleted = await kit.rest('DELETE', pathOf(R.account, id));
+
+    // Assert
+    expect(english).toMatchObject({ status: 409, body: { code: C.HAS_PARCELS, parcels: 2 } });
+    expect(english.body['message']).toContain('2 parcels sent with this account are');
+    expect(arabic.body['parcels']).toBe(2);
+    expect(arabic.body['message']).toContain('طردان');
+    expect(still.body).toMatchObject({ credentials: { token: { isSet: true } } });
+    expect(deleted.status).toBe(204);
+  });
+
+  it('deletes a private courier with a parcel on the road, since staff move its parcels by hand', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const member = String((await kit.member(a, ['orders.view'])).administratorId);
+    await kit.asOwner(a);
+    const { id } = await kit.connect(connectBody({ system: 'private-courier', fields: { member } }));
+    const parcel = await insertParcel(server.app, await kit.scopeOf(a), parcelOf(a, id));
+    await kit.sql(`UPDATE parcel SET state = 'dispatched', "trackingStatus" = 'in-transit' WHERE id = $1`, [parcel]);
+
+    // Act
+    const deleted = await kit.rest('DELETE', pathOf(R.account, id));
+
+    // Assert
     expect(deleted.status).toBe(204);
   });
 

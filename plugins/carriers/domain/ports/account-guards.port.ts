@@ -3,6 +3,8 @@ import type { TenantScope } from '@cod/shared';
 /** Whether an account still has work at its carrier, which a delete must not cut off (M13). */
 export interface AccountUsage {
   isInUse(scope: TenantScope, accountId: string): Promise<boolean>;
+  /** How many of its parcels are at the carrier, neither delivered, returned nor deleted there. */
+  parcelsOnTheWay(scope: TenantScope, accountId: string): Promise<number>;
 }
 
 /** Drops an account from the stores of the business that dispatch with it by default. */

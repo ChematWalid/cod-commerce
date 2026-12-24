@@ -6,7 +6,7 @@ import {
 } from '@cod/shared';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, Logger, parseContext } from '@vendure/core';
-import { CarrierFieldsError } from '../domain/errors';
+import { CarrierAccountParcelsError, CarrierFieldsError } from '../domain/errors';
 
 const LOG_CONTEXT = 'CarriersApi';
 /** What a client reads for a fault of the server: never SQL, an entity name or a stack. */
@@ -24,6 +24,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.AUTH_FAILED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.BUSY, HttpStatus.CONFLICT],
+  [C.HAS_PARCELS, HttpStatus.CONFLICT],
   [C.CHANGED, HttpStatus.CONFLICT],
   [O.ORDER_NOT_FOUND, HttpStatus.NOT_FOUND],
   [O.ORDER_NOT_CONFIRMED, HttpStatus.CONFLICT],
@@ -45,7 +46,13 @@ export const restStatusOf = (error: DomainError): HttpStatus =>
 /** The path without its query string. */
 const pathOf = (url: string): string => url.split('?')[0] ?? url;
 
-/** Carriers' one REST error mapping (§3a.8): the status, the stable code, the translated message and any refused fields. */
+/** What a refusal's body and message say beyond its code. */
+function detailOf(error: DomainError): { readonly fields?: unknown; readonly parcels?: number } {
+  if (error instanceof CarrierFieldsError) return { fields: error.problems };
+  return error instanceof CarrierAccountParcelsError ? { parcels: error.parcels } : {};
+}
+
+/** Carriers' one REST error mapping (§3a.8): the status, the stable code, the translated message and its detail. */
 @Catch(DomainError)
 export class CarriersRestErrorFilter implements ExceptionFilter<DomainError> {
   catch(error: DomainError, host: ArgumentsHost): void {
@@ -53,13 +60,14 @@ export class CarriersRestErrorFilter implements ExceptionFilter<DomainError> {
     const code = codeOf(error);
     const status = restStatusOf(error);
     const internal = status === HttpStatus.INTERNAL_SERVER_ERROR;
+    const detail = detailOf(error);
     if (internal) Logger.error(`Domain error with no REST status: ${code}`, LOG_CONTEXT);
     res.status(status).json({
       statusCode: status,
       code,
-      message: internal ? INTERNAL_MESSAGE : ((req as Partial<I18nRequest>).t?.(messageKeyOf(code)) ?? code),
+      message: internal ? INTERNAL_MESSAGE : ((req as Partial<I18nRequest>).t?.(messageKeyOf(code), detail) ?? code),
       path: pathOf(req.url),
-      ...(error instanceof CarrierFieldsError ? { fields: error.problems } : {}),
+      ...detail,
     });
   }
 }

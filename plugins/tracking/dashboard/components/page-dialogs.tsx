@@ -13,7 +13,13 @@ import { ResultsDialog } from './results-dialog';
 /** The one dialog the list or the drawer has open. */
 export type PageDialog =
   | { readonly type: 'undispatch'; readonly numbers: OrderNumbers }
-  | { readonly type: 'status' | 'deliver' | 'return' | 'close'; readonly id: string; readonly number: string }
+  | { readonly type: 'status' | 'close'; readonly id: string; readonly number: string }
+  | {
+      readonly type: 'deliver' | 'return';
+      readonly id: string;
+      readonly number: string;
+      readonly loginRefused: boolean;
+    }
   | { readonly type: 'labels' | 'label-status'; readonly ids: readonly string[] }
   | { readonly type: 'export'; readonly pageIds: readonly string[] };
 
@@ -62,11 +68,12 @@ function ChosenDialog({
     case 'status':
       return <StatusDialog scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />;
     case 'deliver':
-    case 'return':
+    case 'return': {
+      const move = dialog.loginRefused ? (`${dialog.type}-unheard` as const) : dialog.type;
+      return <FinalMoveDialog move={move} scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />;
+    }
     case 'close':
-      return (
-        <FinalMoveDialog move={dialog.type} scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />
-      );
+      return <FinalMoveDialog move="close" scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />;
     case 'labels':
       return <LabelsDialog scope={scope} ids={dialog.ids} onClose={onClose} />;
     case 'label-status':

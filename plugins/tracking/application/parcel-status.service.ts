@@ -4,8 +4,8 @@ import { orderLeftOpen } from '../domain/parcel-action-rules';
 import type { StaffParcels, TrackedOrder, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
 
 /**
- * A member moving a parcel their carrier never reports (a private courier): the same event path as a carrier's, under
- * the permission of the route.
+ * A member moving a parcel nobody else reports, a private courier's or one whose carrier refuses the login: the same
+ * event path as a carrier's, under the permission of the route.
  */
 export class ParcelStatusService<Ctx> {
   constructor(
@@ -31,8 +31,9 @@ export class ParcelStatusService<Ctx> {
     const found = await this.permitted(ctx, codOrderId, needs);
     const stage = found.row.trackingStatus;
     if (stage !== null && TERMINAL_TRACKING_STATUSES.includes(stage)) throw new TrackingRefusalError(C.PARCEL_FINISHED);
-    if (!found.capabilities.manualStatus) throw new TrackingRefusalError(C.NOT_MANUAL_CARRIER);
-    if ((await this.parcels.set(ctx, codOrderId, status)) === 'busy') throw new TrackingRefusalError(C.PARCEL_BUSY);
+    const outcome = await this.parcels.set(ctx, codOrderId, status);
+    if (outcome === 'not-manual') throw new TrackingRefusalError(C.NOT_MANUAL_CARRIER);
+    if (outcome === 'busy') throw new TrackingRefusalError(C.PARCEL_BUSY);
   }
 
   /** Out of reach and not permitted on the parcel's store read the same: not found (ADR 0002). */
