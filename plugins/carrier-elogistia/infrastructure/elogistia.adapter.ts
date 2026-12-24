@@ -1,19 +1,24 @@
-import { type AdapterSignals, type CarrierApi, type CarrierPlaces, type CreateGate, isPdf } from '@cod/plugin-carriers';
+import {
+  type AdapterSignals,
+  beforeCreate,
+  type CarrierApi,
+  type CarrierPlaces,
+  type CreateGate,
+  isPdf,
+  rejectedParcel as rejected,
+} from '@cod/plugin-carriers';
 import {
   type CarrierAccountView,
   type CarrierAdapter,
-  CarrierAuthError,
   type CarrierCall,
   type CarrierCapabilities,
   type CarrierHttpResponse,
   carrierJsonOf,
   type CarrierRate,
-  CarrierRateLimitedError,
   DomainError,
   type ParcelInput,
   type ParcelOutcome,
   type ParcelRef,
-  type ParcelRejection,
   type ParcelStatusEvent,
 } from '@cod/shared';
 import {
@@ -24,13 +29,14 @@ import {
   historyList,
   missingParameter,
   orderDetails,
+  parcelHistory,
   statusChange,
 } from '../domain/answers';
 import { CANCEL_STATUS, CHECK_WILAYA, LATE_CREATE_SECONDS, REJECTION_DETAILS as D, SYSTEM } from '../domain/constants';
 import { ELOGISTIA_FORM } from '../domain/form';
 import { paramsOf } from '../domain/parcel-params';
 import { ratesOf } from '../domain/rates';
-import { eventsOf, isCancelled } from '../domain/statuses';
+import { eventsOf, hasLeftSeller, isCancelled } from '../domain/statuses';
 import { ELOGISTIA_SYSTEM } from '../domain/systems';
 import { communesPath, type Destinations } from './destinations';
 import { signedPathOf } from './signed-path';
@@ -56,17 +62,7 @@ export interface ElogistiaAdapterOptions {
 type Params = Readonly<Record<string, string>>;
 type Prepared = { readonly ok: true; readonly params: Params } | { readonly ok: false; readonly no: ParcelOutcome };
 
-const rejected = (
-  reference: string,
-  detail: string | null,
-  reason: ParcelRejection['reason'] = 'carrierRejected',
-): ParcelOutcome => ({ kind: 'rejected', reference, reason, detail });
-
 const isUsable = ({ status }: CarrierHttpResponse): boolean => status === HTTP_OK || status === HTTP_CREATED;
-
-/** The errors that say the carrier did nothing and stop the whole call: they are for the account, not one parcel. */
-const isAboutAccount = (error: unknown): boolean =>
-  error instanceof CarrierAuthError || error instanceof CarrierRateLimitedError;
 
 /**
  * The Elogistia adapter (P5.S7), built from documents that are very probably the carrier's own (API-SOURCE.md). They
@@ -125,9 +121,14 @@ export class ElogistiaAdapter implements CarrierAdapter {
     return outcomes;
   }
 
-  /** The carrier's yes counts only when it names this parcel as cancelled; if not, the parcel itself has the last word. */
+  /**
+   * True only for a parcel the carrier never had: after the pickup `cancelled` may be a mere label, and sending the
+   * order again would make a second real parcel. Our own status may be hours old, so the history is read first. The
+   * carrier's yes counts only when it names this parcel as cancelled; if not, the parcel itself has the last word.
+   */
   async cancel(account: CarrierAccountView, { trackingNumber }: ParcelRef, call: CarrierCall): Promise<boolean> {
     const { api } = this.options;
+    if (await this.hasLeft(account, trackingNumber, call)) return false;
     const path = signedPathOf(account, 'updateOrdersStatus', { tracking: trackingNumber, status: CANCEL_STATUS });
     const response = await api.send(account, { method: 'GET', path }, call);
     const change = statusChange.safeParse(carrierJsonOf(response.body)).data;
@@ -180,21 +181,17 @@ export class ElogistiaAdapter implements CarrierAdapter {
     return rates;
   }
 
-  /** What to send for one parcel, or why nothing is sent. Nothing is out yet, so even a failed lookup is a sure no. */
+  /** What to send for one parcel, or why nothing is sent. {@link createParcels} lets no error of it out after a create. */
   private async prepare(account: CarrierAccountView, parcel: ParcelInput, call: CarrierCall): Promise<Prepared> {
     const { gate, destinations, api } = this.options;
     const { reference, storeId } = parcel;
     if (!(await gate.isOpen(storeId))) return { ok: false, no: rejected(reference, D.notOpen) };
-    try {
+    const prepared = await beforeCreate(api, async (): Promise<Prepared> => {
       const destination = await destinations.resolve(account, parcel, call);
       if (!destination.ok) return { ok: false, no: rejected(reference, null, destination.reason) };
       return { ok: true, params: paramsOf(parcel, destination.to) };
-    } catch (error: unknown) {
-      if (isAboutAccount(error)) throw error;
-      // The typed errors were reported where they were made; anything else, such as our own database, is told here.
-      if (!(error instanceof DomainError)) api.unreadable('places');
-      return { ok: false, no: rejected(reference, D.placesUnreadable) };
-    }
+    });
+    return prepared ?? { ok: false, no: rejected(reference, D.placesUnreadable) };
   }
 
   /** The outcome of one parcel that was sent, or null when nobody can tell. */
@@ -220,17 +217,44 @@ export class ElogistiaAdapter implements CarrierAdapter {
     return null;
   }
 
+  /**
+   * Whether the carrier has, or had, the parcel.
+   *
+   * @throws {CarrierNoAnswerError}, reported, when its whole history cannot be read.
+   */
+  private async hasLeft(account: CarrierAccountView, trackingNumber: string, call: CarrierCall): Promise<boolean> {
+    const { api, utcOffset } = this.options;
+    const parcels = await this.listOf(account, [trackingNumber], call);
+    if (parcels === null) return false;
+    const own = parcels.filter((parcel) => parcelHistory.safeParse(parcel).data?.tracking === trackingNumber);
+    const { events, isWhole } = eventsOf(own, utcOffset);
+    if (own.length === 0 || !isWhole) throw api.unreadable('cancel');
+    return hasLeftSeller(events);
+  }
+
+  /** The histories the carrier lists for these numbers; null when it has none yet for one of them. */
+  private async listOf(
+    account: CarrierAccountView,
+    trackingNumbers: readonly string[],
+    call: CarrierCall,
+  ): Promise<readonly unknown[] | null> {
+    const { api } = this.options;
+    const path = signedPathOf(account, 'getManyTracking', { tracking: trackingNumbers.join(',') });
+    const response = await api.send(account, { method: 'GET', path }, call);
+    if (response.status === HTTP_NOT_FOUND) return null;
+    const parcels = isUsable(response) ? historyList.safeParse(carrierJsonOf(response.body)).data : undefined;
+    if (parcels === undefined) throw api.unreadable('statuses', response.status);
+    return parcels;
+  }
+
   private async historyOf(
     account: CarrierAccountView,
     trackingNumbers: readonly string[],
     call: CarrierCall,
   ): Promise<readonly ParcelStatusEvent[]> {
     const { api, utcOffset } = this.options;
-    const path = signedPathOf(account, 'getManyTracking', { tracking: trackingNumbers.join(',') });
-    const response = await api.send(account, { method: 'GET', path }, call);
-    if (response.status === HTTP_NOT_FOUND) return this.historiesOneByOne(account, trackingNumbers, call);
-    const parcels = isUsable(response) ? historyList.safeParse(carrierJsonOf(response.body)).data : undefined;
-    if (parcels === undefined) throw api.unreadable('statuses', response.status);
+    const parcels = await this.listOf(account, trackingNumbers, call);
+    if (parcels === null) return this.historiesOneByOne(account, trackingNumbers, call);
     const { events, isWhole } = eventsOf(parcels, utcOffset);
     if (!isWhole) api.unreadable('statuses');
     return events.filter(({ trackingNumber }) => trackingNumbers.includes(trackingNumber));

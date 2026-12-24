@@ -23,7 +23,7 @@ export interface RunDispatchPorts {
   readonly queue: Pick<DispatchQueuePort, 'later'>;
   readonly signals: DispatchSignals;
   readonly now: () => Date;
-  /** From 0 to 1; spreads the jobs a rate limit put off, so they do not come back together. */
+  /** From 0 to 1; spreads the jobs a rate limit or an outage put off, so they do not come back together. */
   readonly random: () => number;
 }
 
@@ -37,6 +37,14 @@ export class DispatchAgainError extends Error {
 }
 
 const SECOND_MS = 1_000;
+/**
+ * How many tries a put-off that never reached the carrier uses up; the handover counted the others itself. An empty
+ * bucket gives its call back; an open breaker let no call start, yet a parcel does not wait for it for ever (D5712).
+ */
+const UNCOUNTED_TRIES: ReadonlyMap<string, number> = new Map([
+  ['bucket_empty', 0],
+  ['breaker_open', 1],
+]);
 /** A parcel whose account's system cannot be read any more. */
 const UNKNOWN_SYSTEM = 'unknown';
 
@@ -124,8 +132,8 @@ export class RunDispatchService {
     const delayMs = Math.ceil(delaySeconds * SECOND_MS * (1 + this.ports.random()));
     // Saved before the job is added, or the reconciler would take the waiting parcel for a lost one (B2).
     const nextAttemptAt = new Date(this.ports.now().getTime() + delayMs);
-    // Nothing was sent, so the call the handover counted before asking is given back.
-    const attempts = why === 'bucket_empty' ? { attempts: parcel.attempts } : {};
+    const uncounted = UNCOUNTED_TRIES.get(why);
+    const attempts = uncounted === undefined ? {} : { attempts: parcel.attempts + uncounted };
     const waiting = { claimedUntil: null, nextAttemptAt, callStartedAt, ...attempts };
     if (!(await this.ports.parcels.updateHeld(scope, parcel.id, lease, waiting))) return;
     await this.ports.queue.later(job, delayMs);

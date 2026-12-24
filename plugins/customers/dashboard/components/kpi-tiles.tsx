@@ -50,7 +50,7 @@ export function KpiTiles({ kpis }: { readonly kpis: CustomerKpis }): ReactNode {
       />
       <Tile
         label={i18n._('customers.kpi-spent')}
-        value={<LtrRun>{formatDzdAmount(kpis.spent, locale)}</LtrRun>}
+        value={<bdi>{formatDzdAmount(kpis.spent, locale)}</bdi>}
         note={i18n._('customers.kpi-spent-note')}
       />
     </dl>

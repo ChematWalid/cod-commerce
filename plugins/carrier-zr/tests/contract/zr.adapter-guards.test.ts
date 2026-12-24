@@ -14,10 +14,20 @@ const failing = (route: string, reply: Reply) => {
 describe('what stops a parcel before anything is sent', () => {
   it.each<[string, Reply]>([
     [SEARCH_TERRITORIES, { status: 500 }],
+    [SEARCH_WORKFLOWS, { error: new CarrierNoAnswerError() }],
+  ])('sends nothing and says so when %s fails, so the parcel is tried again (issue 716)', async (route, reply) => {
+    // Arrange
+    const { create, creates } = failing(route, reply);
+
+    // Act and assert
+    await expect(create(parcelOf())).rejects.toMatchObject({ code: 'carriers.unavailable', notSent: true });
+    expect(creates()).toEqual([]);
+  });
+
+  it.each<[string, Reply]>([
     [SEARCH_HUBS, { status: 403 }],
     [SEARCH_HUBS, { error: new TypeError('synthetic') }],
-    [SEARCH_WORKFLOWS, { error: new CarrierNoAnswerError() }],
-  ])('refuses the parcel when %s fails', async (route, reply) => {
+  ])('refuses the parcel when %s gives something no later try would mend', async (route, reply) => {
     // Arrange
     const { create, creates } = failing(route, reply);
 

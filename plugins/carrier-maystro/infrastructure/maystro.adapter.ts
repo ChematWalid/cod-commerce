@@ -1,17 +1,22 @@
-import { type CarrierApi, type CreateGate, isPdf } from '@cod/plugin-carriers';
+import {
+  beforeCreate,
+  type CarrierApi,
+  type CreateGate,
+  isAboutAccount,
+  isPdf,
+  rejectedParcel as rejected,
+  type RejectedParcel,
+} from '@cod/plugin-carriers';
 import {
   type CarrierAccountView,
   type CarrierAdapter,
-  CarrierAuthError,
   type CarrierCall,
   type CarrierCapabilities,
   carrierJsonOf,
   CarrierRateLimitedError,
-  DomainError,
   type ParcelInput,
   type ParcelOutcome,
   type ParcelRef,
-  type ParcelRejection,
   type ParcelStatusEvent,
 } from '@cod/shared';
 import { createdOrder, statusChange, wilayaList } from '../domain/answers';
@@ -51,18 +56,8 @@ export interface MaystroAdapterOptions {
   readonly now: () => number;
 }
 
-type Rejected = Extract<ParcelOutcome, { kind: 'rejected' }>;
-type Prepared = { readonly ok: true; readonly payload: MaystroOrder } | { readonly ok: false; readonly no: Rejected };
-
-const rejected = (
-  reference: string,
-  detail: string | null,
-  reason: ParcelRejection['reason'] = 'carrierRejected',
-): Rejected => ({ kind: 'rejected', reference, reason, detail });
-
-/** The errors that say the carrier did nothing and stop the whole call: they are for the account, not one parcel. */
-const isAboutAccount = (error: unknown): boolean =>
-  error instanceof CarrierAuthError || error instanceof CarrierRateLimitedError;
+type Prepared =
+  { readonly ok: true; readonly payload: MaystroOrder } | { readonly ok: false; readonly no: RejectedParcel };
 
 /**
  * The adapter of Maystro Delivery (P5.S6), built from its public documentation alone (API-SOURCE.md). The carrier
@@ -111,7 +106,7 @@ export class MaystroAdapter implements CarrierAdapter {
       } catch (error: unknown) {
         // An error speaks for the whole call, and would lose the number of a parcel that was made.
         if (!outcomes.some(({ kind }) => kind === 'accepted')) throw error;
-        this.reportFault(error);
+        this.options.api.report(error, 'create');
         break;
       }
     }
@@ -165,16 +160,16 @@ export class MaystroAdapter implements CarrierAdapter {
 
   /** What to send for one parcel, or why nothing is sent. No order is out yet, so even a failed step is a sure no. */
   private async prepare(account: CarrierAccountView, parcel: ParcelInput, call: CarrierCall): Promise<Prepared> {
-    const { gate, destinations, products, maxWeightGrams, now } = this.options;
+    const { api, gate, destinations, products, maxWeightGrams, now } = this.options;
     const { reference, storeId, weightGrams } = parcel;
     const startedAt = now();
     if (!(await gate.isOpen(storeId))) return { ok: false, no: rejected(reference, D.notOpen) };
     if ((weightGrams ?? 0) > maxWeightGrams) return { ok: false, no: rejected(reference, D.overWeight) };
-    let failed: string = D.placesUnreadable;
+    const to = await beforeCreate(api, () => destinations.resolve(account, parcel, call));
+    if (to === null) return { ok: false, no: rejected(reference, D.placesUnreadable) };
+    if (!to.ok) return { ok: false, no: rejected(reference, null, to.reason) };
+    // Not a read: a product whose answer was lost would be made again, so an outage here is no reason to go on by itself.
     try {
-      const to = await destinations.resolve(account, parcel, call);
-      if (!to.ok) return { ok: false, no: rejected(reference, null, to.reason) };
-      failed = D.productNotMade;
       const synced = await products.linesOf(account, parcel, call, startedAt);
       if (!synced.ok) return { ok: false, no: rejected(reference, synced.detail) };
       // An order sent this late could lose its answer, and then nobody knows whether it was made.
@@ -182,8 +177,8 @@ export class MaystroAdapter implements CarrierAdapter {
       return { ok: true, payload: payloadOf(parcel, to, synced.lines) };
     } catch (error: unknown) {
       if (isAboutAccount(error)) throw error;
-      this.reportFault(error);
-      return { ok: false, no: rejected(reference, failed) };
+      this.options.api.report(error, 'create');
+      return { ok: false, no: rejected(reference, D.productNotMade) };
     }
   }
 
@@ -197,10 +192,5 @@ export class MaystroAdapter implements CarrierAdapter {
     if (made?.success !== true) throw orders.unreadable('create', status);
     const { id: carrierParcelId, trackingNumber } = made.data;
     return { kind: 'accepted', reference, trackingNumber, carrierParcelId, awaitingValidation: false };
-  }
-
-  /** The typed errors were reported where they were made; anything else, such as our own database, is told here. */
-  private reportFault(error: unknown): void {
-    if (!(error instanceof DomainError)) this.options.api.unreadable('create');
   }
 }

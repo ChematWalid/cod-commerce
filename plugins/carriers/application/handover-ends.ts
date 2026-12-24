@@ -1,9 +1,10 @@
 import { CARRIER_LIMITS, type CarrierAdapter, type ParcelOutcome, type ParcelRejection } from '@cod/shared';
-import { MAX_CARRIER_CALLS, MS_PER_SECOND, OUTDATED_DETAIL } from '../domain/constants';
+import { MAX_CARRIER_CALLS, MS_PER_SECOND, NOT_REACHED_DELAY_SECONDS, OUTDATED_DETAIL } from '../domain/constants';
 import { loginStampOf } from '../domain/login-stamp';
 import type { ParcelRecord } from '../domain/parcel';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
 import { canAskAgain } from '../domain/unanswered';
+import type { CarrierCallFailure } from './carrier-calls';
 import type { ParcelFailure } from './parcel-settlement';
 
 /** What handing one parcel to its carrier came to. */
@@ -88,6 +89,22 @@ export const tooEarly = ({ attempts, callStartedAt }: ParcelRecord, delaySeconds
   attempts + 1 >= MAX_CARRIER_CALLS
     ? noAnswer(callStartedAt)
     : { kind: 'later', why: 'create_grace', delaySeconds, callStartedAt };
+
+/**
+ * What becomes of a parcel this call certainly did not send, because the carrier is down (issue 716), or null for any
+ * other failure. The call takes back its own mark, never an earlier one's. An open breaker lets a parcel wait only
+ * when none was ever asked for: one the carrier may have is settled at once, by a person (D5712).
+ */
+export function notReached(failure: CarrierCallFailure, { attempts, callStartedAt }: ParcelRecord): Handover | null {
+  const isDown = failure.kind === 'unavailable' && failure.notSent === true;
+  const isKeptBack = failure.kind === 'breaker_open' && callStartedAt === null;
+  if (!isDown && !isKeptBack) return null;
+  if (attempts + 1 >= MAX_CARRIER_CALLS) {
+    return { kind: 'failed', reason: 'carrierUnavailable', detail: null, callStartedAt };
+  }
+  const why = isDown ? 'not_reached' : 'breaker_open';
+  return { kind: 'later', why, delaySeconds: NOT_REACHED_DELAY_SECONDS, callStartedAt };
+}
 
 /**
  * The end of a parcel an earlier call may have made, when asking again could make a second, ship an old
