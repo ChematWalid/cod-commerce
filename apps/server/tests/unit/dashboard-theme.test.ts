@@ -17,9 +17,11 @@ const SCHEMES = {
 
 /** The dots both plugins paint a status with; a dashboard's model is not importable from here, so its text is read. */
 const DOT_TOKENS = ['plugins/order-ops/dashboard/model/colors.ts', 'plugins/tracking/dashboard/model/statuses.ts'].map(
-  (file) =>
+  (file): Tokens =>
     Object.fromEntries(
-      [...readFileSync(join(root, file), 'utf8').matchAll(/^ {2}(\w+): 'bg-([\w-]+)',$/gm)].map((m) => [m[1], m[2]]),
+      [...readFileSync(join(root, file), 'utf8').matchAll(/^ {2}(\w+): 'bg-([\w-]+)',$/gm)].map(
+        ([, name = '', token = '']) => [name, token],
+      ),
     ),
 );
 
