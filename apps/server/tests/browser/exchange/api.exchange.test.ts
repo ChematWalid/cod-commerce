@@ -15,14 +15,13 @@ import { DASHBOARD_URL } from '../dashboard-pages';
 import { loginAsDemoOwner, loginAsOwner } from '../dashboard-session';
 import { type PlacedOrder, placeOrder, storeAndVariant } from '../dispatch-fixtures';
 import { parcelEnds } from '../returns-fixtures';
+import { SECOND_BUSINESS_OWNER_EMAIL } from '../store-switcher-fixtures';
 import { apiRecorder } from './api-recorder';
 import { type Delivered, deliveredOrders } from './exchange-fixtures';
 
 const runId = `api${Date.now().toString(36)}`;
 const ACCOUNT = `Recorder ${runId}`;
 const ORIGIN = new URL(DASHBOARD_URL).origin;
-/** The owner of the second business of the demo seed. */
-const OTHER_OWNER = 'owner@second.example.test';
 const TIMEOUT = 180_000;
 const WORKER_WAIT = { timeout: 60_000, interval: 2_000 };
 
@@ -101,7 +100,7 @@ describe('the returns API, recorded', () => {
     'answers another business with nothing found',
     async () => {
       const other = await newPage();
-      await loginAsOwner(other, DASHBOARD_URL, OTHER_OWNER);
+      await loginAsOwner(other, DASHBOARD_URL, SECOND_BUSINESS_OWNER_EMAIL);
       const asked = { route: 'one', title: 'Another business: 404', id: processed, status: 404 } as const;
       await api.call(other, { ...asked, code: C.NOT_FOUND });
     },

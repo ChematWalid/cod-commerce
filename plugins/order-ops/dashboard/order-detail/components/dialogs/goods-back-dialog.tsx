@@ -57,16 +57,14 @@ function Body({ state }: { readonly state: GoodsBack }): ReactNode {
   }
   if (returnable.data.takesAll) return <p className="text-sm text-pretty">{i18n._('order-ops.goods-back-all')}</p>;
   return (
-    <div className="grid gap-2">
-      <div className="max-h-[45dvh] overflow-y-auto">
-        <LinePicker
-          labelId="order-ops.exchange-returned-title"
-          lines={state.lines}
-          picks={state.picks}
-          disabled={write.isPending}
-          onChange={state.setPicks}
-        />
-      </div>
+    <div className="max-h-[45dvh] overflow-y-auto">
+      <LinePicker
+        labelId="order-ops.exchange-returned-title"
+        lines={state.lines}
+        picks={state.picks}
+        disabled={write.isPending}
+        onChange={state.setPicks}
+      />
     </div>
   );
 }
