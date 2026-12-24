@@ -1,7 +1,12 @@
 import { type ParcelStatusEvent, toBusinessId, type TrackingStatus } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { PollAccountService } from '../../application/poll-account.service';
-import { POLL_BATCH_PARCELS, POLL_CALLS_PER_RUN, POLL_PARCELS_PER_RUN } from '../../domain/poll-schedule';
+import {
+  POLL_BATCH_PARCELS,
+  POLL_CALLS_PER_RUN,
+  POLL_FAILURES_PER_RUN,
+  POLL_PARCELS_PER_RUN,
+} from '../../domain/poll-schedule';
 import type { PollAnswer, PollMark } from '../../domain/ports/poll.port';
 
 const NOW = new Date('2026-12-24T10:00:00.000Z');
@@ -34,7 +39,11 @@ const secondsTo = (mark: PollMark | undefined): number | undefined =>
   mark?.nextCheckAt ? (mark.nextCheckAt.getTime() - NOW.getTime()) / 1000 : undefined;
 
 /** The service over `parcels`; applying an event moves its parcel, and `poison` is a number whose events fail. */
-function world(parcels: Parcel[], answer: PollAnswer, { poison, batch }: { poison?: string; batch?: number } = {}) {
+function world(
+  parcels: Parcel[],
+  answer: PollAnswer | ((asked: readonly Parcel[]) => PollAnswer),
+  { poison, batch }: { poison?: string; batch?: number } = {},
+) {
   const due = [...parcels];
   const marks = new Map<string, PollMark>();
   const seen: string[] = [];
@@ -45,12 +54,16 @@ function world(parcels: Parcel[], answer: PollAnswer, { poison, batch }: { poiso
       claimDue: (_scope, _account, { limit }) => Promise.resolve(due.splice(0, limit).map((parcel) => ({ ...parcel }))),
       byIds: (_scope, ids) => Promise.resolve(parcels.filter(({ id }) => ids.includes(id))),
       update: (_scope, id, mark) => Promise.resolve(void marks.set(id, mark)),
+      updateAll: (_scope, ids, mark) => {
+        for (const id of ids) marks.set(id, mark);
+        return Promise.resolve();
+      },
     },
     carrier: {
       batchOf: () => batch,
-      ask: () => {
+      ask: (_scope, _account, named) => {
         asked += 1;
-        return Promise.resolve(answer);
+        return Promise.resolve(typeof answer === 'function' ? answer(named) : answer);
       },
     },
     events: {
@@ -94,9 +107,9 @@ describe('the poll of one account', () => {
     // Act
     await run();
 
-    // Assert
-    expect(seen).toEqual(['asked answered none', 'moved', 'same']);
-    expect(marks.get('1')).toEqual({ nextCheckAt: expect.any(Date), lastCheckedAt: NOW, failedChecks: 0 });
+    // Assert: the second parcel, asked about in vain before, has a question of its own.
+    expect(seen).toEqual(['asked answered none', 'moved', 'asked answered none', 'same']);
+    expect(marks.get('1')).toEqual({ nextCheckAt: expect.any(Date) as Date, lastCheckedAt: NOW, failedChecks: 0 });
     expect(secondsTo(marks.get('1'))).toBe(1800);
     expect(marks.get('2')?.failedChecks).toBe(0);
   });
@@ -120,7 +133,7 @@ describe('the poll of one account', () => {
     await run();
 
     expect(seen.at(-1)).toBe('missing');
-    expect(marks.get('1')).toEqual({ nextCheckAt: expect.any(Date), failedChecks: 2 });
+    expect(marks.get('1')).toEqual({ nextCheckAt: expect.any(Date) as Date, failedChecks: 2 });
     expect(secondsTo(marks.get('1'))).toBe(1200);
   });
 
@@ -135,10 +148,9 @@ describe('the poll of one account', () => {
   });
 
   it.each([
-    ['waits as long as the carrier wants, without counting it', { kind: 'paused', seconds: 90 }, 90, undefined],
-    ['leaves the parcels due when the account could not be asked', { kind: 'skipped' }, 0, undefined],
-    ['backs off after a question in vain', { kind: 'failed' }, 600, 1],
-  ] as const)('%s', async (_name, answer, seconds, failedChecks) => {
+    ['waits as long as the carrier wants, without counting it', { kind: 'paused', seconds: 90 }, 90],
+    ['leaves the parcels due when the account could not be asked', { kind: 'skipped' }, 0],
+  ] as const)('%s', async (_name, answer, seconds) => {
     const full = Array.from({ length: POLL_BATCH_PARCELS + 1 }, (_, index) => parcelOf(index + 1));
     const { run, marks, asked } = world(full, { ...answer, why: 'test' });
 
@@ -147,7 +159,36 @@ describe('the poll of one account', () => {
     expect(asked()).toBe(1);
     expect(marks.size).toBe(POLL_BATCH_PARCELS);
     expect(secondsTo(marks.get('1'))).toBe(seconds);
-    expect(marks.get('1')?.failedChecks).toBe(failedChecks);
+    expect(marks.get('1')?.failedChecks).toBeUndefined();
+  });
+
+  it('stops after a few questions in vain, and backs off', async () => {
+    const many = Array.from({ length: POLL_PARCELS_PER_RUN }, (_, index) => parcelOf(index + 1));
+    const { run, marks, asked } = world(many, { kind: 'failed', why: 'test' });
+
+    await run();
+
+    expect(asked()).toBe(POLL_FAILURES_PER_RUN);
+    expect(secondsTo(marks.get('1'))).toBe(600);
+    expect(marks.get('1')?.failedChecks).toBe(1);
+  });
+
+  it('leaves behind only the parcel that spoils every question it is in', async () => {
+    // Arrange: forty parcels were asked about together, once in vain.
+    const parcels = Array.from({ length: 40 }, (_, index) => parcelOf(index + 1, 1));
+    const { run, marks, asked } = world(parcels, (named) =>
+      named.some(({ id }) => id === '7')
+        ? { kind: 'failed', why: 'unavailable' }
+        : answered(...named.map(({ id }) => says(Number(id)))),
+    );
+
+    // Act
+    await run();
+
+    // Assert
+    expect(asked()).toBe(4);
+    expect([...marks.values()].filter(({ failedChecks }) => failedChecks === 0)).toHaveLength(30);
+    expect(marks.get('7')?.failedChecks).toBe(2);
   });
 
   it.each([

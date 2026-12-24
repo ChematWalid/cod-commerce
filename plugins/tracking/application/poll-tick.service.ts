@@ -3,7 +3,8 @@ import type { PollableAccounts, PollQueue } from '../domain/ports/poll.port';
 /** Accounts read at once. */
 const PAGE = 200;
 
-/** Starts a poll of every account whose carrier is polled: one job each, so a slow carrier holds up no other. */
+/** Starts a poll of every account whose carrier is polled: one job each, so one account's fault stays
+ * its own. */
 export class PollTickService {
   constructor(private readonly ports: { readonly accounts: PollableAccounts; readonly queue: PollQueue }) {}
 

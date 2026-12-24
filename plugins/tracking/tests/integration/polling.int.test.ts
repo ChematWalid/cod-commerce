@@ -183,7 +183,7 @@ describe('polling a carrier (P5.S5)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await kit.rowOf(parcelId)).toMatchObject({
       trackingStatus: 'to-desk',
       rawStatus: null,
-      carrierDeletedAt: expect.any(Date),
+      carrierDeletedAt: expect.any(Date) as Date,
     });
   });
 

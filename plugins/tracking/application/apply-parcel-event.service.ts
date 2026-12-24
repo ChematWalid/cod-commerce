@@ -60,6 +60,9 @@ const rowOf = (
 const isKnown = (parcel: TrackedParcel, { rawStatus, status }: ParcelEventInput): boolean =>
   rawStatus === parcel.rawStatus && (status === null || status === parcel.trackingStatus);
 
+/** Why a parcel takes no event. While the dispatch worker has not committed, the caller's retry applies it. */
+const closedAs = (state: string | undefined): ParcelEventOutcome => (state === 'dispatching' ? 'busy' : 'inactive');
+
 const rawOf = ({ rawStatus }: ParcelEventInput) => (rawStatus === null ? {} : { rawStatus });
 const rawCopyOf = ({ rawStatus }: ParcelEventInput) => (rawStatus === null ? {} : { rawTrackingStatus: rawStatus });
 
@@ -82,9 +85,7 @@ export class ApplyParcelEventService {
       if (found === null) return 'not-found';
       await this.ports.orders.lock(tx, found);
       const parcel = await this.ports.parcels.lock(tx, input.parcelId);
-      // The dispatch worker has not committed yet: the key stays unclaimed, so the caller's retry applies it.
-      if (parcel?.state === 'dispatching') return 'busy';
-      if (parcel?.state !== 'dispatched') return 'inactive';
+      if (parcel?.state !== 'dispatched') return closedAs(parcel?.state);
       // A member waits for the carrier's answer to what was asked before; what the carrier reports always counts (D5215).
       if (input.source === 'staff' && (await this.ports.actions.hasOpenChange(tx, parcel.id))) return 'busy';
       // Under the lock, so two polls that heard the same change apply it once.
@@ -139,7 +140,9 @@ export class ApplyParcelEventService {
 
   private async move(held: Held, { status, at }: ParcelEventJudgement): Promise<void> {
     const { tx, parcel, input } = held;
-    await this.ports.parcels.update(tx, parcel.id, { trackingStatus: status, lastEventAt: at, ...rawOf(input) });
+    // A parcel that moves is at the carrier, whatever was heard before, so it is polled again.
+    const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null };
+    await this.ports.parcels.update(tx, parcel.id, { ...moved, ...rawOf(input) });
     await this.ports.history.append(tx, rowOf(held, { status, at }, null));
     const copy: TrackedOrderCopy = { trackingStatus: status, trackingStatusSince: at, lateSince: null };
     if (status === 'delivered') copy.deliveredAt = at;

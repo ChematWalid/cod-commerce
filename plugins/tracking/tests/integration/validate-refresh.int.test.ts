@@ -1,5 +1,5 @@
 import type { ParcelStatusEvent } from '@cod/shared';
-import { TRACKING_ACTION_CODES as A, TRACKING_ERROR_CODES as C } from '@cod/shared';
+import { PARCEL_ACTION_ERROR_CODES, TRACKING_ACTION_CODES as A, TRACKING_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
@@ -110,6 +110,18 @@ describe('refreshing parcels (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await kit.historyOf(parcelId)).toEqual(['in-desk', 'in-transit']);
     expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Shipped', trackingStatus: 'in-transit' });
     expect(await kit.actionsOf(parcelId)).toMatchObject([{ status: 'done' }, { status: 'done' }]);
+  });
+
+  it('does not call a parcel refreshed when the carrier left it out of its answer', async () => {
+    const { id, parcelId } = await kit.dispatched();
+    tells();
+
+    await kit.asked('refresh', id);
+    await kit.run(parcelId);
+
+    expect(await kit.actionsOf(parcelId)).toMatchObject([
+      { status: 'failed', code: PARCEL_ACTION_ERROR_CODES.NO_ANSWER },
+    ]);
   });
 
   it('neither waits for an open cancel nor holds one up, nor a member', async () => {

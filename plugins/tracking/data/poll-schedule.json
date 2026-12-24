@@ -14,5 +14,6 @@
   "claimSeconds": 600,
   "batchParcels": 100,
   "parcelsPerRun": 500,
-  "callsPerRun": 30
+  "callsPerRun": 30,
+  "failuresPerRun": 3
 }
