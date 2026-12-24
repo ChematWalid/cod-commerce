@@ -40,8 +40,9 @@ const UPDATE_MUTATION = `mutation DeliveryFeeGroupUpdate($id: String!, $input: D
   updateDeliveryFeeGroup(id: $id, input: $input) { ${GROUP_FIELDS} } }`;
 const DELETE_MUTATION = 'mutation DeliveryFeeGroupDelete($id: String!) { deleteDeliveryFeeGroup(id: $id) }';
 const COMMUNES_MUTATION = `mutation DeliveryFeeCommunesSet($groupId: String!, $provinceCode: String!,
-  $rows: [DeliveryFeeCommuneRateInput!]!) {
-  setDeliveryFeeCommuneRates(groupId: $groupId, provinceCode: $provinceCode, rows: $rows) { ${GROUP_FIELDS} } }`;
+  $rows: [DeliveryFeeCommuneRateInput!]!, $expectedUpdatedAt: String) {
+  setDeliveryFeeCommuneRates(groupId: $groupId, provinceCode: $provinceCode, rows: $rows,
+    expectedUpdatedAt: $expectedUpdatedAt) { ${GROUP_FIELDS} } }`;
 
 const ADJUST_MUTATION = `mutation DeliveryFeeGroupAdjust($groupId: String!, $input: DeliveryFeePriceAdjustmentInput!) {
   adjustDeliveryFeeGroupPrices(groupId: $groupId, input: $input) { ${GROUP_FIELDS} } }`;

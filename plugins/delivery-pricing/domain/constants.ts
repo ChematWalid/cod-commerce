@@ -1,6 +1,10 @@
 /** The log context of the delivery-pricing API's fault reports. */
 export const DELIVERY_PRICING_LOG_CONTEXT = 'DeliveryPricingApi';
 
+/** The meter this plugin records on, and its counter of saves refused because the prices were stale (issue 360). */
+export const DELIVERY_PRICING_METER_NAME = 'cod-platform';
+export const STALE_SAVES_METRIC = 'delivery_pricing_stale_saves_total';
+
 /** The log context of the delivery quote's adapters (a weights read refused off the store's channel, #293). */
 export const DELIVERY_QUOTE_LOG_CONTEXT = 'DeliveryPricingQuote';
 
