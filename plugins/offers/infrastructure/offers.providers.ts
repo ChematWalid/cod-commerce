@@ -5,7 +5,7 @@ import {
   TenantTransaction,
 } from '@cod/plugin-tenancy';
 import type { QuoteKeyRing } from '@cod/shared/quote-keys';
-import type { Provider } from '@nestjs/common';
+import type { Provider, Type } from '@nestjs/common';
 import {
   newBuyerHistoryRegistry,
   newCollectionMembershipRegistry,
@@ -22,7 +22,7 @@ import { type OfferPreviewPorts, OfferPreviewService } from '../application/offe
 import { type OfferStatsPorts, OfferStatsService } from '../application/offer-stats.service';
 import { type OfferUsagePorts, OfferUsageService } from '../application/offer-usage.service';
 import { OrderAddonService } from '../application/order-addon.service';
-import { PricingService } from '../application/pricing.service';
+import { PricingService, type PricingServiceDeps } from '../application/pricing.service';
 import { PricingSnapshotLoader, type PricingSnapshotPorts } from '../application/pricing-snapshot.loader';
 import { QuoteSigner, randomQuoteNonce } from '../application/quote-signer';
 import {
@@ -66,7 +66,6 @@ import type { OrderAddonTarget } from '../domain/ports/order-addon-target.port';
 import type { Clock } from '../domain/ports/clock.port';
 import type { IdGeneratorPort } from '../domain/ports/id-generator.port';
 import type { PricingLogger } from '../domain/ports/pricing-logger.port';
-import type { PricingSnapshotSource } from '../domain/ports/pricing-snapshot-source.port';
 import type { VariantGate } from '../domain/ports/variant-gate.port';
 import type { SourceHolder } from '../application/single-source.registry';
 import { CryptoCodeSource } from './crypto-code-source';
@@ -179,7 +178,7 @@ const PORT_PROVIDERS: Provider[] = [
  */
 function fromPorts<Ports extends object>(
   type: new (ports: Ports) => object,
-  tokens: Readonly<Record<keyof Ports, symbol>>,
+  tokens: Readonly<Record<keyof Ports, symbol | Type>>,
 ): Provider {
   const keys = Object.keys(tokens) as (keyof Ports)[];
   return {
@@ -189,6 +188,14 @@ function fromPorts<Ports extends object>(
     inject: keys.map((key) => tokens[key]),
   };
 }
+
+const PRICING_PORT_TOKENS = {
+  stores: ACTIVE_STORE,
+  snapshots: PRICING_SNAPSHOT_SOURCE,
+  signer: QuoteSigner,
+  kinds: OFFER_KIND_REGISTRY,
+  signals: OtelPricingSignals,
+} as const satisfies Record<keyof PricingServiceDeps, symbol | Type>;
 
 const SNAPSHOT_PORT_TOKENS = {
   offers: OFFER_REPOSITORY,
@@ -256,17 +263,7 @@ const USE_CASE_PROVIDERS: Provider[] = [
     useFactory: (ring: QuoteKeyRing, clock: Clock) => new QuoteSigner({ ring, clock, nonce: randomQuoteNonce }),
     inject: [QUOTE_KEY_RING, CLOCK],
   },
-  {
-    provide: PricingService,
-    useFactory: (
-      stores: ActiveStorePort,
-      snapshots: PricingSnapshotSource,
-      signer: QuoteSigner,
-      kinds: OfferKindRegistry,
-      signals: OtelPricingSignals,
-    ) => new PricingService({ stores, snapshots, signer, kinds, signals }),
-    inject: [ACTIVE_STORE, PRICING_SNAPSHOT_SOURCE, QuoteSigner, OFFER_KIND_REGISTRY, OtelPricingSignals],
-  },
+  fromPorts(PricingService, PRICING_PORT_TOKENS),
   OtelPricingSignals,
   fromPorts(OfferAdminService, OFFER_ADMIN_PORT_TOKENS),
   fromPorts(OfferLifecycleService, OFFER_LIFECYCLE_PORT_TOKENS),

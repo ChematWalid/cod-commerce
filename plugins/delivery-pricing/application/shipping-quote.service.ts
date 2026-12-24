@@ -47,15 +47,19 @@ export class ShippingQuoteService {
     if (rows === undefined) return this.missed('no_group');
     const weightGrams = await this.weightOf(ctx, scope, rows.group, request.items);
     if (weightGrams === 'unreadable') return this.missed('unreadable_weight');
-    const quote = quoteDelivery({
+    const input = {
       group: rows.group,
       rate: rows.rate,
       communeRate: rows.communeRate,
       town,
       weightGrams,
-      method: request.stopdesk ? 'desk' : 'home',
+      method: request.stopdesk ? ('desk' as const) : ('home' as const),
       waive: request.waive ?? false,
-    });
+    };
+    return this.reported(quoteDelivery(input));
+  }
+
+  private reported(quote: ShippingQuote): ShippingQuote {
     if (!quote.resolved) this.signals?.unresolved('not_offered');
     return quote;
   }

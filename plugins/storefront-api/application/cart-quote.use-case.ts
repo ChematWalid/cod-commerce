@@ -1,9 +1,12 @@
-import { DomainError, type PublicQuote, storefrontCartQuoteBodySchema, toPublicQuote } from '@cod/shared';
+import { type PublicQuote, storefrontCartQuoteBodySchema, toPublicQuote } from '@cod/shared';
 import type { CartPricingPort } from '../domain/ports/cart-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StorefrontSignalsPort } from '../domain/ports/storefront-signals.port';
 import type { StorefrontStorePort } from '../domain/ports/storefront-store.port';
+import { QuoteRequestInvalidError, QuoteStoreUnavailableError, QuoteTotalTooLargeError } from '../domain/quote-errors';
 import { parsedQuoteBody } from './quote-body';
+
+const REFUSALS = [QuoteRequestInvalidError, QuoteStoreUnavailableError, QuoteTotalTooLargeError];
 
 /** What the cart quote reads through. */
 export interface CartQuotePorts {
@@ -29,7 +32,7 @@ export class CartQuoteUseCase {
       this.ports.signals.cartQuote(quote.available ? 'quoted' : 'unavailable');
       return toPublicQuote(quote);
     } catch (error: unknown) {
-      this.ports.signals.cartQuote(error instanceof DomainError ? 'refused' : 'error');
+      this.ports.signals.cartQuote(REFUSALS.some((refusal) => error instanceof refusal) ? 'refused' : 'error');
       throw error;
     }
   }
