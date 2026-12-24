@@ -63,6 +63,16 @@ const LATE_SELECTS: readonly LateSelect[] = [
     },
     select: combobox('Field'),
   },
+  {
+    screen: 'the employee of a private courier',
+    path: '/delivery',
+    brings: operation('teamMembers'),
+    reveal: async (page) => {
+      await page.getByRole('button', { name: 'Add delivery agent' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Private Courier' }).click();
+    },
+    select: (page) => page.getByRole('dialog').getByRole('combobox', { name: 'Assigned employee' }),
+  },
 ];
 
 /**

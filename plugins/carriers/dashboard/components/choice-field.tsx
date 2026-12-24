@@ -13,15 +13,19 @@ interface ChoiceFieldProps {
   readonly choices: readonly Choice[];
   readonly errorId: string | undefined;
   readonly note?: string | undefined;
+  /** True while `choices` load: a select whose options change while it is open closes itself (issue 687). */
+  readonly disabled?: boolean;
   readonly onChange: (value: string) => void;
 }
 
-function ChoiceSelect({ id, value, choices, errorId, note, onChange }: ChoiceFieldProps & { id: string }): ReactNode {
+function ChoiceSelect(props: ChoiceFieldProps & { id: string }): ReactNode {
+  const { id, value, choices, errorId, note, disabled = false, onChange } = props;
   const { i18n } = useLingui();
   const described = [note === undefined ? null : `${id}-note`, errorId === undefined ? null : `${id}-error`];
   return (
     <Select
       value={value}
+      disabled={disabled}
       onValueChange={(next) => {
         if (next !== null) onChange(next);
       }}

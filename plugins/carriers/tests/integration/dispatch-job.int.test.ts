@@ -139,7 +139,12 @@ describe('the dispatch job (P5.S1)', { timeout: TEST_TIMEOUT_MS }, () => {
     for (let call = 0; call < 5; call += 1) await kit.run(parcelId);
 
     // Assert
-    expect(waiting).toMatchObject({ state: 'dispatching', callStartedAt: null, claimedUntil: null, attempts: 1 });
+    expect(waiting).toMatchObject({
+      state: 'dispatching',
+      callStartedAt: null,
+      claimedUntil: expect.any(Date) as Date,
+      attempts: 1,
+    });
     expect((waiting['nextAttemptAt'] as Date).getTime()).toBeGreaterThan(Date.now());
     // BullMQ drops a job whose id it still knows, so four waits need four ids.
     expect(new Set(kit.jobs.map(({ jobId }) => jobId)).size).toBe(4);
@@ -178,7 +183,12 @@ describe('the dispatch job (P5.S1)', { timeout: TEST_TIMEOUT_MS }, () => {
       ...Array<string>(5).fill('adapter'),
       'bucket',
     ]);
-    expect(waiting).toMatchObject({ state: 'dispatching', attempts: 0, callStartedAt: null, claimedUntil: null });
+    expect(waiting).toMatchObject({
+      state: 'dispatching',
+      attempts: 0,
+      callStartedAt: null,
+      claimedUntil: expect.any(Date) as Date,
+    });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', attempts: 1 });
     expect(atCarrier().parcels).toBe(1);
   });
