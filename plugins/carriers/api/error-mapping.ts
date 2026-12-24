@@ -1,16 +1,15 @@
+import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
 import {
   CARRIER_ACCOUNT_ERROR_CODES as C,
   DomainError,
   MOVE_CONFLICT_CODE,
   ORDER_CARRIER_ERROR_CODES as O,
 } from '@cod/shared';
-import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
-import { type I18nRequest, Logger, parseContext } from '@vendure/core';
+import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
+import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
 import { CarrierAccountParcelsError, CarrierFieldsError } from '../domain/errors';
 
 const LOG_CONTEXT = 'CarriersApi';
-/** What a client reads for a fault of the server: never SQL, an entity name or a stack. */
-const INTERNAL_MESSAGE = 'The request could not be completed';
 
 /** Text the secret store cannot keep, such as half a character: the caller's input, like any other bad body. */
 const SECRET_INVALID = 'tenant-secret.invalid-value';
@@ -53,9 +52,10 @@ function detailOf(error: DomainError): { readonly fields?: unknown; readonly par
 }
 
 /** Carriers' one REST error mapping (§3a.8): the status, the stable code, the translated message and its detail. */
-@Catch(DomainError)
-export class CarriersRestErrorFilter implements ExceptionFilter<DomainError> {
-  catch(error: DomainError, host: ArgumentsHost): void {
+@Catch()
+export class CarriersRestErrorFilter extends ServerFaultFilter {
+  override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
+    if (!(error instanceof DomainError)) return super.catch(error, host);
     const { req, res } = parseContext(host);
     const code = codeOf(error);
     const status = restStatusOf(error);
@@ -69,5 +69,6 @@ export class CarriersRestErrorFilter implements ExceptionFilter<DomainError> {
       path: pathOf(req.url),
       ...detail,
     });
+    return undefined;
   }
 }
