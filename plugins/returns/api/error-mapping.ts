@@ -1,4 +1,4 @@
-import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-order-ops';
+import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
 import {
   DomainError,
   EXCHANGE_REASONS,

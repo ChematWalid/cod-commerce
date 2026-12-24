@@ -13,8 +13,6 @@ export {
 export { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 // Returns' routes answer order-ops' refusals too, with the same statuses (P5.S3).
 export { restStatusOf } from './api/error-mapping';
-// The REST error mappings of the plugins built on order-ops keep a fault's text out of the logs the same way (#593).
-export { INTERNAL_MESSAGE, ServerFaultFilter } from './api/server-fault';
 // Distribution's settings and rules writes go through the same business-wide gate as the order settings (P4.S4, D4401).
 export { SettingsGate } from './api/settings-gate';
 // Distribution's manual assign acts within the order actions' reach (orders.edit, D4401), records the actor and writes

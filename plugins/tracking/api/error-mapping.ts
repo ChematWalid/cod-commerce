@@ -1,4 +1,4 @@
-import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-order-ops';
+import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
 import { DomainError, MOVE_CONFLICT_CODE, TRACKING_ERROR_CODES as C } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';

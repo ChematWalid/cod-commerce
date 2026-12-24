@@ -1,10 +1,10 @@
+import { INTERNAL_MESSAGE, ServerFaultFilter, withoutFaultText } from '@cod/plugin-tenancy';
 import { DomainError } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, I18nError, Logger, LogLevel, parseContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
 import { EditVariantUnavailableError, OrderTotalChangedError } from '../domain/edit/errors';
 import { OrderConfirmBlockedError } from '../domain/errors';
-import { INTERNAL_MESSAGE, ServerFaultFilter, withoutFaultText } from './server-fault';
 
 const LOG_CONTEXT = 'OrderOpsApi';
 const C = ORDER_OPS_ERROR_CODES;
