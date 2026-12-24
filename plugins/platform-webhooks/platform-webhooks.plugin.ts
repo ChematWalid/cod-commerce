@@ -4,6 +4,7 @@ import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { PlatformSecretsPlugin } from '@cod/plugin-platform-secrets';
 import { SNOWFLAKE_ID_GENERATOR, TenancyPlugin } from '@cod/plugin-tenancy';
+import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import type { InternalSigningKey } from '@cod/shared/internal-auth';
 import { Inject } from '@nestjs/common';
 import { Logger, PluginCommonModule, VendurePlugin } from '@vendure/core';
@@ -93,6 +94,7 @@ const inboundLogger: InboundLogger = {
     PlatformOutboxPlugin,
     PlatformSecretsPlugin,
     PlatformFlagsPlugin,
+    RateLimitPlugin,
   ],
   entities: [InboundWebhookEntity, InboundWebhookKeyEntity],
   controllers: [WebhookController],

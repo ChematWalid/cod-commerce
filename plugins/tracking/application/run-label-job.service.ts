@@ -1,7 +1,13 @@
 import { TRACKING_ERROR_CODES as C, type TenantScope } from '@cod/shared';
 import { TrackingRefusalError } from '../domain/errors';
 import type { LabelJob, LabelJobs, LabelRequesters } from '../domain/ports/label-jobs.port';
-import type { LabelFiles, LabelReads, LabelRenderer } from '../domain/ports/labels.port';
+import type {
+  CarrierLabelRef,
+  CarrierLabels,
+  LabelFiles,
+  LabelReads,
+  LabelRenderer,
+} from '../domain/ports/labels.port';
 import type { ActionReach } from '../domain/ports/parcel-actions.port';
 import type { LabelSignals } from '../domain/ports/signals.port';
 import { printableLabels } from './printable-labels';
@@ -12,9 +18,16 @@ export interface RunLabelJobPorts<Ctx> {
   readonly labels: LabelReads;
   readonly requesters: LabelRequesters<Ctx>;
   readonly jobs: LabelJobs;
+  readonly carrierLabels: CarrierLabels;
   readonly renderer: LabelRenderer;
   readonly files: Pick<LabelFiles, 'store'>;
   readonly signals: LabelSignals;
+}
+
+function sheetOf(fetched: ReadonlyMap<string, Uint8Array>, { parcel }: CarrierLabelRef): Uint8Array {
+  const sheet = fetched.get(parcel.reference);
+  if (sheet === undefined) throw new Error(`No label was fetched for parcel ${parcel.reference}`);
+  return sheet;
 }
 
 /** The worker side of printing labels (D5217). Safe to run twice: the job's file has one key. */
@@ -40,11 +53,14 @@ export class RunLabelJobService<Ctx> {
 
   /** The orders are read again, as the requester reaches them now: a role or an order may have changed since. */
   private async print(scope: TenantScope, { id, orderIds, requester }: LabelJob): Promise<void> {
-    const { reach, labels, requesters, renderer, files } = this.ports;
+    const { reach, labels, requesters, carrierLabels, renderer, files } = this.ports;
     const ctx = await requesters.contextOf(scope, requester);
     if (ctx === undefined) throw new TrackingRefusalError(C.NOT_FOUND);
     const pages = await reach.run(ctx, 'print', (reached) => printableLabels(labels, reached, orderIds));
-    // Outside the transaction: drawing and storing take their time and need no row.
-    await files.store(scope, id, await renderer.render(pages));
+    // Outside the transaction: fetching, drawing and storing take their time and need no row.
+    const theirs = pages.filter((page) => 'accountId' in page);
+    const fetched = theirs.length === 0 ? new Map<string, Uint8Array>() : await carrierLabels.fetch(scope, theirs);
+    const sheets = pages.map((page) => ('accountId' in page ? sheetOf(fetched, page) : page));
+    await files.store(scope, id, await renderer.render(sheets));
   }
 }

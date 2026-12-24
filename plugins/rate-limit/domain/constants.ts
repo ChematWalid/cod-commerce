@@ -11,6 +11,8 @@ export const IP_CAPACITY = 60;
  * wilaya or two, behind shared mobile addresses; the storefront server reads the signed route, which is not limited.
  */
 export const PROVINCES_IP_CAPACITY = 120;
+/** Webhook subscription checks per minute from one IP (D5413): a carrier sends one per webhook a merchant adds. */
+export const WEBHOOK_SUBSCRIPTION_IP_CAPACITY = 60;
 /** Sign-ups per hour from one IP (D29). */
 export const REGISTER_IP_CAPACITY = 20;
 

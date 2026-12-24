@@ -1,4 +1,4 @@
-import { FLAG_KEYS } from '@cod/shared';
+import { FLAG_KEYS, FLAG_SEEDS } from '@cod/shared';
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DASHBOARD_URL } from './dashboard-pages';
@@ -27,7 +27,6 @@ const DESKTOP = { width: 1280, height: 800 };
 const ARABIC_TITLE = 'مفاتيح الميزات';
 const ARABIC_LETTER = /[؀-ۿ]/;
 const AI = FLAG_KEYS.ai;
-const SEED_KEYS = Object.values(FLAG_KEYS);
 
 describe('platform flags screen', () => {
   let browser: Browser;
@@ -69,16 +68,16 @@ describe('platform flags screen', () => {
       await expect(page.getByRole('heading', { name: 'Feature flags' }).first().isVisible()).resolves.toBe(true);
     });
 
-    it('lists the four seeded flags with their key, default, rollout and overrides', async () => {
+    it('lists the seeded flags with their key, default, rollout and overrides', async () => {
       await openFlags(page);
 
-      for (const key of SEED_KEYS) {
+      for (const { key, defaultEnabled } of FLAG_SEEDS) {
         await expect(flagRow(page, key).count()).resolves.toBe(1);
         await expect(flagRow(page, key).locator('bdi').first().innerText()).resolves.toBe(key);
-        await expect(defaultSwitch(page, key).getAttribute('aria-checked')).resolves.toBe('true');
+        await expect(defaultSwitch(page, key).getAttribute('aria-checked')).resolves.toBe(String(defaultEnabled));
         await expect(rolloutInput(page, key).inputValue()).resolves.toBe('100');
       }
-      await expect(page.locator('[data-testid^="flag-row-"]').count()).resolves.toBe(SEED_KEYS.length);
+      await expect(page.locator('[data-testid^="flag-row-"]').count()).resolves.toBe(FLAG_SEEDS.length);
     });
 
     it('shows no other product name on the screen', async () => {
@@ -109,9 +108,9 @@ describe('platform flags screen', () => {
         await flagRow(page, AI).waitFor();
 
         await expect(defaultSwitch(page, AI).getAttribute('aria-checked')).resolves.toBe('false');
-        const other = SEED_KEYS.filter((key) => key !== AI);
-        for (const key of other) {
-          await expect(defaultSwitch(page, key).getAttribute('aria-checked')).resolves.toBe('true');
+        const other = FLAG_SEEDS.filter(({ key }) => key !== AI);
+        for (const { key, defaultEnabled } of other) {
+          await expect(defaultSwitch(page, key).getAttribute('aria-checked')).resolves.toBe(String(defaultEnabled));
         }
       } finally {
         await adminApi(page, `mutation { updateFeatureFlag(input: { key: "${AI}", defaultEnabled: true }) { key } }`);

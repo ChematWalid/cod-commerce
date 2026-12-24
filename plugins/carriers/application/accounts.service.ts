@@ -17,6 +17,7 @@ import type { AccountUsage, CarrierMembers, StoreDefaults } from '../domain/port
 import type { AccountSecrets } from '../domain/ports/account-secrets.port';
 import { type CarrierAccountRecord, type CarrierAccountStore, isSameSave } from '../domain/ports/account-store.port';
 import type { CarrierAccountSignals, CarrierActivity, CarrierActivityLog } from '../domain/ports/carrier-activity.port';
+import type { ExperimentalGate } from '../domain/ports/experimental-gate.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import type { CredentialCheck } from './credential-check';
@@ -33,10 +34,19 @@ export interface CarrierAccountsPorts {
   readonly storeDefaults: StoreDefaults;
   readonly activity: CarrierActivityLog;
   readonly signals: CarrierAccountSignals;
+  readonly experimental: ExperimentalGate;
 }
 
 /** The account a form is planned and checked for. */
 type Target = Pick<CarrierAccountRecord, 'id' | 'system' | 'autoValidate' | 'config' | 'assigneeId'>;
+
+/** A plan, and whether the carrier accepted its new credentials. */
+interface CheckedPlan {
+  readonly plan: FieldsPlan | undefined;
+  readonly checked: boolean;
+}
+
+const NO_PLAN: CheckedPlan = { plan: undefined, checked: true };
 
 const NOT_STORED: Pick<StoredFields, 'config' | 'assigneeId'> = { config: {}, assigneeId: null };
 
@@ -57,8 +67,12 @@ export class CarrierAccountsService {
     const id = this.ports.accounts.newId();
     const target = { id, system: input.system, autoValidate: input.autoValidate, ...NOT_STORED };
     const adapter = this.adapterOf(input.system);
+    await this.assertOpen(scope, adapter);
     const plan = await this.planOf(scope, target, { adapter, fields, credentialKeys: [] });
-    await this.checkWithCarrier({ ...target, config: plan.config }, { adapter, credentials: plan.credentials });
+    const checked = await this.checkWithCarrier(
+      { ...target, config: plan.config },
+      { adapter, credentials: plan.credentials },
+    );
     const account = {
       ...settings,
       id,
@@ -68,6 +82,8 @@ export class CarrierAccountsService {
       volumetricAllowance: input.volumetricAllowance ?? null,
       config: plan.config,
       assigneeId: plan.assigneeId,
+      credentialsUnchecked: !checked,
+      pricesDueAt: adapter.capabilities.prices ? new Date() : null,
       webhookKey: randomBytes(WEBHOOK_KEY_BYTES).toString('hex'),
     };
     await this.ports.transactions.run(scope, async (tx) => {
@@ -83,17 +99,16 @@ export class CarrierAccountsService {
   }
 
   /**
-   * Edits an account; what the request leaves out stays. New credentials are checked with the carrier, raise
-   * `credentialsVersion` and make a refused account active again.
+   * Edits an account; what the request leaves out stays. A new login is checked with the carrier, raises
+   * `credentialsVersion` and makes a refused account active again; a webhook secret is only stored.
    *
    * @throws {CarrierAccountRefusalError} `account-changed` when it was saved by someone else meanwhile, or as
    * {@link connect}.
    */
   async update(scope: TenantScope, id: string, { fields, ...settings }: CarrierAccountUpdate): Promise<void> {
     const before = await this.found(this.ports.accounts.find(scope, id));
-    const plan = fields === undefined ? undefined : await this.checkedPlan(scope, before, fields);
+    const { plan, checked } = fields === undefined ? NO_PLAN : await this.checkedPlan(scope, before, fields);
     const credentials = plan?.credentials ?? {};
-    const renewed = Object.keys(credentials).length > 0;
     await this.ports.transactions.run(scope, async (tx) => {
       const locked = await this.found(this.ports.accounts.lock(tx, id));
       if (!isSameSave(locked, before)) throw new CarrierAccountRefusalError(C.CHANGED);
@@ -102,9 +117,15 @@ export class CarrierAccountsService {
       await this.ports.accounts.update(tx, id, {
         ...patch,
         config,
-        ...(renewed ? { credentialsVersion: locked.credentialsVersion + 1, status: 'active' } : {}),
+        ...(plan?.isNewLogin === true
+          ? { credentialsVersion: locked.credentialsVersion + 1, status: 'active', credentialsUnchecked: !checked }
+          : {}),
+        // Any field may change what the carrier bills, such as the departure wilaya.
+        ...(plan !== undefined && this.givesPrices(before.system)
+          ? { pricesDueAt: new Date(), pricesProblem: null }
+          : {}),
       });
-      if (renewed) await this.ports.secrets.put(tx, id, credentials);
+      await this.ports.secrets.put(tx, id, credentials);
       await this.record(
         tx,
         { ...locked, name: settings.name ?? locked.name },
@@ -120,6 +141,17 @@ export class CarrierAccountsService {
       );
     });
     this.ports.signals.accountChanged({ action: 'updated', system: before.system });
+  }
+
+  /**
+   * Asks for the account's prices to be read again; the worker does it within a minute.
+   *
+   * @throws {CarrierAccountRefusalError} `system-unavailable` for a carrier that gives no prices.
+   */
+  async requestPriceSync(scope: TenantScope, id: string): Promise<void> {
+    const { system } = await this.found(this.ports.accounts.find(scope, id));
+    if (!this.givesPrices(system)) throw new CarrierAccountRefusalError(C.SYSTEM_UNAVAILABLE);
+    await this.ports.accounts.note(scope, id, { pricesDueAt: new Date(), pricesProblem: null });
   }
 
   /** Sets what the carrier bills for a returned parcel (D5106). */
@@ -163,20 +195,23 @@ export class CarrierAccountsService {
     scope: TenantScope,
     target: CarrierAccountRecord,
     fields: Readonly<Record<string, string>>,
-  ): Promise<FieldsPlan> {
+  ): Promise<CheckedPlan> {
     const adapter = this.adapterOf(target.system);
     const credentialKeys = Object.keys((await this.ports.secrets.states(scope)).get(target.id) ?? {});
     await this.assertUnchanged(scope, target);
     const plan = await this.planOf(scope, target, { adapter, fields, credentialKeys });
-    if (Object.keys(plan.credentials).length === 0 || !adapter.capabilities.usesNetwork) return plan;
+    if (!plan.isNewLogin || !adapter.capabilities.usesNetwork) {
+      return { plan, checked: true };
+    }
+    await this.assertOpen(scope, adapter);
     const kept = adapter.form
       .map((field) => field.key)
       .filter((key) => credentialKeys.includes(key) && !Object.hasOwn(plan.credentials, key));
     const stored = kept.length === 0 ? {} : await this.ports.secrets.reveal(scope, target.id, kept);
     await this.assertUnchanged(scope, target);
     const credentials = { ...stored, ...plan.credentials };
-    await this.checkWithCarrier({ ...target, config: plan.config }, { adapter, credentials });
-    return plan;
+    const checked = await this.checkWithCarrier({ ...target, config: plan.config }, { adapter, credentials });
+    return { plan, checked };
   }
 
   /**
@@ -210,12 +245,23 @@ export class CarrierAccountsService {
     }
   }
 
+  /** False when the carrier could not say whether the credentials work. */
   private async checkWithCarrier(
     { id, system, autoValidate, config }: Target,
     { adapter, credentials }: { adapter: CarrierAdapter; credentials: Readonly<Record<string, string>> },
-  ): Promise<void> {
-    if (!adapter.capabilities.usesNetwork) return;
-    await this.ports.check.run(adapter, { accountId: id, system, autoValidate, credentials, config });
+  ): Promise<boolean> {
+    if (!adapter.capabilities.usesNetwork) return true;
+    return this.ports.check.run(adapter, { accountId: id, system, autoValidate, credentials, config });
+  }
+
+  /** An experimental carrier takes new credentials only behind its flag; an account connected before keeps working (D5404). */
+  private async assertOpen(scope: TenantScope, { experimental }: CarrierAdapter): Promise<void> {
+    if (experimental !== true || (await this.ports.experimental.isOpen(scope))) return;
+    throw new CarrierAccountRefusalError(C.SYSTEM_UNAVAILABLE);
+  }
+
+  private givesPrices(system: string): boolean {
+    return this.ports.adapters.find(system)?.capabilities.prices === true;
   }
 
   private adapterOf(system: string): CarrierAdapter {

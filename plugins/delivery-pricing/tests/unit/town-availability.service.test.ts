@@ -8,6 +8,7 @@ import type { ServedStoresPort } from '../../domain/ports/served-stores.port';
 import type { StoreScope } from '../../domain/store-scope';
 import { NOTHING_OFFERED } from '../../domain/store-modes';
 import {
+  FixedCarrierRates,
   FixedStoreDefaults,
   FixedTowns,
   InMemoryFeeGroups,
@@ -35,7 +36,7 @@ function availabilityWorld() {
     storeDefaults,
     towns: new FixedTowns({ '16': [1601, 1652], '01': [101] }),
   };
-  const saving = new SaveFeeGroupService(ports);
+  const saving = new SaveFeeGroupService(ports, new FixedCarrierRates(null));
   const groupOf = async (scope: StoreScope, deskInAlger = true) => {
     const input = groupInput();
     const rates = input.rates.map((rate) =>

@@ -36,7 +36,7 @@
     "@vendure/dashboard": "3.8.1",
     "graphql-tag": "2.12.7",
     "react": "19.3.0",
-    "sanitize-html": "2.18.1",
+    "sanitize-html": "2.18.2",
     "typeorm": "0.3.31",
     "zod": "4.6.7"
   },

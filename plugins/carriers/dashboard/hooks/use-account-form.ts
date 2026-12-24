@@ -12,6 +12,7 @@ import {
   newAccountForm,
   updateBodyOf,
 } from '../model/account-form';
+import { savedMessageOf } from '../model/account-state';
 import { type FormSystem, nameIn } from '../model/catalogue';
 import { type CarrierWrite, useCarrierWrite } from '../queries';
 
@@ -49,10 +50,10 @@ export function useAccountForm({ scope, system, account, onClose }: AccountFormI
   const requestOf = (): CarrierWrite => {
     if (account !== null) {
       const path = CARRIER_ROUTES.account.replace(':id', account.id);
-      return { path, method: 'PATCH', body: updateBodyOf(form, before), done: { id: 'carriers.toast-saved' } };
+      return { path, method: 'PATCH', body: updateBodyOf(form, before), done: savedMessageOf('carriers.toast-saved') };
     }
     const name = isolateName(nameIn(system.names, i18n.locale));
-    const done = { id: 'carriers.toast-connected', values: { name } };
+    const done = savedMessageOf('carriers.toast-connected', { name });
     return { path: CARRIER_ROUTES.accounts, method: 'POST', body: createBodyOf(form, system), done };
   };
   const submit = (): void => {

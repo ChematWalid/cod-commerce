@@ -1,6 +1,9 @@
 import { setImmediate } from 'node:timers/promises';
+import { TRACKING_ERROR_CODES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
+import { Logger } from '@vendure/core';
 import { grayscale, PDFDocument, type PDFPage } from 'pdf-lib';
+import { TrackingRefusalError } from '../../domain/errors';
 import { code128B, isCode128B } from '../../domain/labels/code128';
 import { fitText, LINE_HEIGHT, type TextBox } from '../../domain/labels/fit-text';
 import layout from '../../domain/labels/label-layout.json';
@@ -86,14 +89,32 @@ function drawBarcode(page: PDFPage, value: string): void {
   });
 }
 
-/** {@link LabelRenderer} with pdf-lib (D5210), one page a label; where everything goes is `label-layout.json` (D5211). */
+/** The pages of a carrier's PDF, copied for `into`; one that is damaged or encrypted is no label, today or on a retry. */
+async function pagesOf(label: Uint8Array, into: PDFDocument): Promise<PDFPage[]> {
+  try {
+    const source = await PDFDocument.load(label);
+    return await into.copyPages(source, source.getPageIndices());
+  } catch (error: unknown) {
+    const { name: errorClass, message: said } = error instanceof Error ? error : { name: typeof error, message: '' };
+    // pdf-lib quotes the values it could not read, and the file is a buyer's label.
+    const message = said.replace(/".*"/gs, '"…"');
+    Logger.warn(JSON.stringify({ event: 'parcel.labels.pdf_unusable', errorClass, message }), 'Tracking');
+    throw new TrackingRefusalError(TRACKING_ERROR_CODES.CARRIER_LABEL_UNAVAILABLE);
+  }
+}
+
+/** {@link LabelRenderer} with pdf-lib (D5210), one page a label of ours, a carrier's as they are; where everything goes is `label-layout.json` (D5211). */
 @Injectable()
 export class PdfLabelRenderer implements LabelRenderer {
-  async render(labels: readonly ParcelLabel[]): Promise<Uint8Array> {
+  async render(labels: readonly (ParcelLabel | Uint8Array)[]): Promise<Uint8Array> {
     const pdf = await PDFDocument.create();
     const fonts = await labelFontsOf(pdf);
     const { width, height } = layout.pageMm;
     for (const label of labels) {
+      if (label instanceof Uint8Array) {
+        for (const page of await pagesOf(label, pdf)) pdf.addPage(page);
+        continue;
+      }
       const page = pdf.addPage([points(width), points(height)]);
       drawBarcode(page, label.trackingNumber);
       write(page, fonts.bold, label.trackingNumber, { box: placed(layout.trackingNumber), align: 'center' });

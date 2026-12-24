@@ -7,6 +7,31 @@ export const CARRIER_ACCOUNT_STATUSES = ['active', 'auth_failed'] as const;
 /** One of the {@link CARRIER_ACCOUNT_STATUSES}. */
 export type CarrierAccountStatus = (typeof CARRIER_ACCOUNT_STATUSES)[number];
 
+/**
+ * Why an account's prices were not read last time. `unused`: no fee group names the account. `auth`: the sign-in was
+ * refused. `no_prices`: the carrier gave none for this account. `unusable`: its answer could not be written.
+ */
+export const CARRIER_PRICE_PROBLEMS = [
+  'unused',
+  'auth',
+  'rate_limited',
+  'unavailable',
+  'no_prices',
+  'unusable',
+] as const;
+/** One of the {@link CARRIER_PRICE_PROBLEMS}. */
+export type CarrierPriceProblem = (typeof CARRIER_PRICE_PROBLEMS)[number];
+
+/** How far the sync of an account's prices into its fee groups is. */
+export interface CarrierPriceSyncView {
+  /** When prices were last written, ISO 8601; null before the first time. */
+  readonly syncedAt: string | null;
+  /** Null after a sync that worked. */
+  readonly problem: CarrierPriceProblem | null;
+  /** A sync is asked for or running, beyond the daily one. */
+  readonly pending: boolean;
+}
+
 /** A name in the dashboard's languages. */
 export type CarrierNames = Readonly<Record<'ar' | 'en', string>>;
 
@@ -42,6 +67,10 @@ export interface CarrierAccountDetails {
   readonly system: string;
   readonly name: string;
   readonly status: CarrierAccountStatus;
+  /** The carrier could not say whether the saved credentials work; false again once a check succeeds. */
+  readonly credentialsUnchecked?: boolean;
+  /** Only for a carrier that gives prices. */
+  readonly priceSync?: CarrierPriceSyncView;
   readonly autoValidate: boolean;
   readonly writeOpeningNote: boolean;
   readonly openingAllowed: boolean;

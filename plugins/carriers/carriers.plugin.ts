@@ -3,6 +3,7 @@ import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
+import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformSecretsPlugin, TenantSecretProviderRegistry } from '@cod/plugin-platform-secrets';
@@ -35,6 +36,8 @@ import { DISPATCH_WORKER_PROVIDERS } from './infrastructure/dispatch-worker.prov
 import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
+import { PRICE_SYNC_PROVIDER } from './infrastructure/price-sync.providers';
+import { configurePriceSync } from './infrastructure/price-sync.task';
 import { PRIVATE_COURIER } from './infrastructure/private-courier/private-courier.adapter';
 import { StoreCarrierCheck } from './infrastructure/store-carrier.check';
 import { CarrierWorkerScopes } from './infrastructure/worker-scopes';
@@ -53,6 +56,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   imports: [
     PluginCommonModule,
     TenancyPlugin,
+    PlatformFlagsPlugin,
     PlatformJobsPlugin,
     PlatformOutboxPlugin,
     PlatformSecretsPlugin,
@@ -73,6 +77,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ...PARCEL_ACTION_PROVIDERS,
     CARRIER_CALLS_PROVIDER,
     CARRIER_PRICE_SYNC_PROVIDER,
+    PRICE_SYNC_PROVIDER,
     StoreCarrierCheck,
     DispatchBatchRepository,
     ParcelRepository,
@@ -91,6 +96,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ParcelActions,
     ParcelActionHandlers,
   ],
+  configuration: configurePriceSync,
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

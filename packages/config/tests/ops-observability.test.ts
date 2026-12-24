@@ -264,6 +264,7 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     ['rbac', 'plugins/rbac/domain/constants.ts'],
     ['auth', 'plugins/auth/domain/constants.ts'],
     ['carriers', 'plugins/carriers/domain/constants.ts'],
+    ['carrier-yalidine', 'plugins/carrier-yalidine/domain/constants.ts'],
     ['tracking', 'plugins/tracking/domain/constants.ts'],
     ['quote-token', 'packages/shared/src/pricing/reasons.ts'],
     ['offers', 'plugins/offers/domain/constants.ts'],

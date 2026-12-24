@@ -36,9 +36,13 @@ describe('a carrier that does not answer', { timeout: TEST_TIMEOUT_MS }, () => {
 
     // Act: the job and its retry run on the queue; nothing here starts them
     await actions.start('undispatch', [parcel.id]);
-    await vi.waitFor(async () => {
-      expect(await actions.actionOf(parcel.id)).toMatchObject({ status: 'open', attempts: 1, claimedUntil: null });
-    });
+    // The first run is over when its claim is given back; how long the queue and the call take is the machine's.
+    await vi.waitFor(
+      async () => {
+        expect(await actions.actionOf(parcel.id)).toMatchObject({ status: 'open', attempts: 1, claimedUntil: null });
+      },
+      { timeout: 20_000, interval: 100 },
+    );
     answer({ body: { cancelled: true } });
     await vi.waitFor(
       async () => {
@@ -46,7 +50,6 @@ describe('a carrier that does not answer', { timeout: TEST_TIMEOUT_MS }, () => {
       },
       { timeout: 20_000, interval: 100 },
     );
-    kit.queue.live = false;
 
     // Assert
     expect(actions.asked('/cancel')).toBe(calls + 2);

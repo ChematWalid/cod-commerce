@@ -18,7 +18,8 @@ export { ShippingQuoteService } from './application/shipping-quote.service';
 export type { ShippingQuoteItem, ShippingQuoteRequest } from './domain/quote-request';
 export type { StoreScope as DeliveryStoreScope } from './domain/store-scope';
 
-// The carriers plugin registers the one port a carrier's prices come through (D5116).
+// The carriers plugin registers the one port a carrier's prices come through (D5116), and runs the sync (P5.S4).
+export { CarrierSyncService } from './application/carrier-sync.service';
 export { CARRIER_PRICE_SYNC_REGISTRAR } from './application/tokens';
 export type { CarrierPriceSyncRegistrar } from './application/carrier-price-sync.registry';
 export type { CarrierPriceSyncPort } from './domain/ports/carrier-price-sync.port';

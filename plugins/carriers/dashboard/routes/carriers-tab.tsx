@@ -12,7 +12,10 @@ import type { AccountAction } from '../model/list-view';
 import { useCarrierAccounts, useCarrierCatalogue, useCarrierWrite } from '../queries';
 
 /** What is open above the list. */
-type Open = { readonly kind: 'add' } | { readonly kind: AccountAction; readonly account: CarrierAccountDetails } | null;
+type Open =
+  | { readonly kind: 'add' }
+  | { readonly kind: Exclude<AccountAction, 'sync'>; readonly account: CarrierAccountDetails }
+  | null;
 
 const DELETE_MESSAGE_IDS = {
   title: 'carriers.delete-title',
@@ -67,6 +70,7 @@ function ListBody({ scope, held, onOpen }: CarriersTabProps & { readonly onOpen:
   const { i18n } = useLingui();
   const accounts = useCarrierAccounts(scope);
   const catalogue = useCarrierCatalogue(scope);
+  const sync = useCarrierWrite(scope);
   if (accounts.isError) return <LoadError error={accounts.error} onRetry={() => void accounts.refetch()} />;
   if (catalogue.isError) return <LoadError error={catalogue.error} onRetry={() => void catalogue.refetch()} />;
   if (accounts.data === undefined || catalogue.data === undefined) return <LoadingRows />;
@@ -83,7 +87,12 @@ function ListBody({ scope, held, onOpen }: CarriersTabProps & { readonly onOpen:
       catalogue={catalogue.data}
       held={held}
       onAction={(kind, account) => {
-        onOpen({ kind, account });
+        if (kind !== 'sync') {
+          onOpen({ kind, account });
+          return;
+        }
+        const path = CARRIER_ROUTES.priceSync.replace(':id', account.id);
+        sync.mutate({ path, method: 'POST', done: { id: 'carriers.toast-sync-asked' } });
       }}
     />
   );

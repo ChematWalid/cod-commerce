@@ -2,7 +2,8 @@ import { Logger, PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { ClientIpResolver } from './api/client-ip.resolver';
 import { RateLimitGuard } from './api/rate-limit.guard';
 import { RateLimiter } from './domain/rate-limiter';
-import { createLimiterRedis, ValkeyRateLimiter } from './infrastructure/valkey-rate-limiter';
+import { createLimiterRedis } from './infrastructure/limiter-redis';
+import { ValkeyRateLimiter } from './infrastructure/valkey-rate-limiter';
 
 /** How {@link RateLimitPlugin} is configured. */
 export interface RateLimitPluginOptions {

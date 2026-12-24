@@ -31,15 +31,21 @@ export class CarrierAuthError extends DomainError {
   }
 }
 
-/** The carrier answered "too many requests" (HTTP 429), so it did nothing. */
+/** The carrier answered "too many requests" (HTTP 429), or we did not ask because it would; it did nothing. */
 export class CarrierRateLimitedError extends DomainError {
   readonly code = 'carriers.rate-limited';
   /** The carrier's `Retry-After`, or null when it sent none. */
   readonly retryAfterSeconds: number | null;
+  /**
+   * True when our own pace, or a pause the carrier asked for before, stopped the request before it left, so no try is
+   * used up. Never true once a request that may have made or changed something went out in the same call.
+   */
+  readonly notSent: boolean;
 
   // The storefront compiles this package with `erasableSyntaxOnly`, which refuses a parameter property.
-  constructor(retryAfterSeconds: number | null) {
+  constructor(retryAfterSeconds: number | null, { notSent = false }: { readonly notSent?: boolean } = {}) {
     super('The carrier is rate limiting requests');
     this.retryAfterSeconds = retryAfterSeconds;
+    this.notSent = notSent;
   }
 }

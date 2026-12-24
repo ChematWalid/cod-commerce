@@ -116,7 +116,7 @@ describe('fee-group CRUD over GraphQL', () => {
     expect(await codesOf(CREATE_GROUP_ID, { input: input() })).toEqual([D.INVALID_INPUT]);
   });
 
-  it('refuses any carrier id as carrier not found (D3109)', async () => {
+  it('refuses any carrier id as carrier not found while no carriers plugin is there (D3109)', async () => {
     // Arrange
     await suite.kit.asOwner(suite.fixtures.a);
 
