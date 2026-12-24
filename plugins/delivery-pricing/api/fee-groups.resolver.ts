@@ -56,12 +56,9 @@ export class FeeGroupsResolver {
   @requirePermission(P.edit)
   setDeliveryFeeCommuneRates(
     @Ctx() ctx: RequestContext,
-    @Args('groupId') groupId: unknown,
-    @Args('provinceCode') provinceCode: unknown,
-    @Args('rows') rows: unknown,
-    @Args('expectedUpdatedAt') expectedUpdatedAt: unknown,
+    @Args() args: Readonly<Record<'groupId' | 'provinceCode' | 'rows' | 'expectedUpdatedAt', unknown>>,
   ): Promise<DeliveryFeeGroup> {
-    const input = { provinceCode, rows, expectedUpdatedAt };
+    const { groupId, ...input } = args;
     return withDeliveryPricingErrors(() => this.actions.setCommuneRates(ctx, groupId, input));
   }
 
