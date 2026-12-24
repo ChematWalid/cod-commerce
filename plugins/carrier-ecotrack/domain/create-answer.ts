@@ -12,7 +12,11 @@ export type CreateVerdict =
   | { readonly kind: 'refused'; readonly reason: CarrierRejection; readonly isSure: boolean }
   | { readonly kind: 'unclear' };
 
-const yes = z.object({ success: z.literal(true), tracking: carrierIdSchema });
+// The number alone proves the parcel, unless the entry also says something we do not read as a yes.
+const yes = z.union([
+  z.object({ success: z.literal(true), tracking: carrierIdSchema }),
+  z.strictObject({ tracking: carrierIdSchema }),
+]);
 const no = z.object({ success: z.literal(false), error: z.unknown().optional(), tracking: z.unknown().optional() });
 
 /** The fields with a reason of their own, the first refused one wins. */

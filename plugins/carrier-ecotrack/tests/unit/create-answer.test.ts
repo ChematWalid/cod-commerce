@@ -5,8 +5,12 @@ const REFERENCE = '9001';
 const verdictFor = (entry: unknown) => verdictOf({ results: { [REFERENCE]: entry } }, REFERENCE);
 
 describe('verdictOf', () => {
-  it('takes a yes only with a number to follow the parcel by', () => {
-    expect(verdictFor({ success: true, tracking: 'ECO1' })).toEqual({ kind: 'accepted', trackingNumber: 'ECO1' });
+  it.each([
+    { success: true, tracking: 'ECO1' },
+    { success: true, tracking: 'ECO1', frais: null },
+    { tracking: 'ECO1' },
+  ])('needs only the number to follow the parcel by in %j', (entry) => {
+    expect(verdictFor(entry)).toEqual({ kind: 'accepted', trackingNumber: 'ECO1' });
   });
 
   it.each([
@@ -37,7 +41,8 @@ describe('verdictOf', () => {
     { success: true, tracking: 'x'.repeat(101) },
     { success: 'false' },
     { telephone: 'x' },
-    { tracking: 'ECO1' },
+    { tracking: 'ECO1', message: 'x' },
+    { success: null, tracking: 'ECO1' },
     { success: false, error: 10_002, tracking: 'ECO1' },
     {},
     [],
