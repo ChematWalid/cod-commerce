@@ -12,10 +12,13 @@ runs at most the sum of its distinct concurrency values at once, not the sum ove
 
 | Pool | Jobs at once | Distinct concurrencies (queues) |
 |---|---|---|
-| critical | 18 | 10 (inbound-webhooks, outbox-relay, order-effects, notifications), 5 (dispatch, storefront-revalidate, auth-email), 3 (domains, the three stock Vendure queues) |
-| bulk | 21 | 10 (capi, outbound-webhooks), 5 (integrations, carrier-polling), 3 (ai, catalog-effects), 2 (analytics, imports-exports), 1 (asset-derivatives, documents, platform-maintenance, catalog-reconcile, storefront-projection) |
+| critical | 24 | 10 (inbound-webhooks, outbox-relay, order-effects, notifications), 6 (dispatch), 5 (storefront-revalidate, auth-email), 3 (domains, the three stock Vendure queues) |
+| bulk | 25 | 10 (capi, outbound-webhooks), 5 (integrations, carrier-polling), 4 (documents), 3 (ai, catalog-effects), 2 (analytics, imports-exports), 1 (asset-derivatives, platform-maintenance, catalog-reconcile, storefront-projection) |
 
-At Launch one worker runs both pools (`WORKER_POOL=all`): **39 jobs at once**.
+At Launch one worker runs both pools (`WORKER_POOL=all`): **49 jobs at once**.
+
+Queues whose jobs wait for someone else for long have a number of their own: `dispatch` (a carrier call may take 30 s)
+and `documents` (100 carrier labels take minutes of the carrier's rate). A new queue must not reuse 6 or 4.
 
 ## Pool sizes
 
@@ -28,13 +31,13 @@ The catalog export reads 25 products at once outside a transaction (`EXPORT_READ
 | Role | `DB_POOL_MAX` | Why |
 |---|---|---|
 | api | 10 (`API_DB_POOL_MAX`) | requests are short; Vendure's default per process |
-| worker | 66 (`WORKER_DB_POOL_MAX`) | 39 jobs + 25 for one export burst + 2 (scheduler task, readiness probe) |
+| worker | 76 (`WORKER_DB_POOL_MAX`) | 49 jobs + 25 for one export burst + 2 (scheduler task, readiness probe) |
 | migrate | 2 | one migration run, one advisory lock |
 | storefront | — | no database: it reads through the api |
 
 Without `DB_POOL_MAX` the worker derives the same size from the queue registry and its `WORKER_POOL`
-(`concurrentJobsOf` + `WORKER_EXTRA_DB_CONNECTIONS` in `packages/shared/src/queues.ts`): 66 for `all`, 45 for
-`critical`, 48 for `bulk`. A smaller pool makes jobs wait for a connection until pg-pool's 5 s connect timeout, which
+(`concurrentJobsOf` + `WORKER_EXTRA_DB_CONNECTIONS` in `packages/shared/src/queues.ts`): 76 for `all`, 51 for
+`critical`, 52 for `bulk`. A smaller pool makes jobs wait for a connection until pg-pool's 5 s connect timeout, which
 failed catalog imports while a sibling store's projection work ran (#482).
 
 Two exports at once (the `imports-exports` worker runs 2) would ask for 50 burst connections; the second burst waits
@@ -48,7 +51,7 @@ Every pooled connection is a PgBouncer **client**; PgBouncer multiplexes them (t
 
 | Setting | Value | Check |
 |---|---|---|
-| `MAX_CLIENT_CONN` | 500 | api 10 + worker 66 + migrate 2 = 78 clients per node; a second node or a split worker pool stays far below |
+| `MAX_CLIENT_CONN` | 500 | api 10 + worker 76 + migrate 2 = 88 clients per node; a second node or a split worker pool stays far below |
 | `DEFAULT_POOL_SIZE` (`PGBOUNCER_DEFAULT_POOL_SIZE`) | 20 | server connections per database and user; transactions above 20 wait in PgBouncer, not in Postgres |
 | Postgres `max_connections` | 100 (image default) | 20 from PgBouncer + direct connections (`DATABASE_URL_DIRECT`: migrations, LISTEN), the collector's 1, backups |
 
@@ -66,7 +69,7 @@ is killed by its own heap limit, with a stack trace, before the kernel's OOM kil
 |---|---|---|---|
 | api | 1000m | `--max-old-space-size=768` | P3.S5a image check (`scripts/ops/image-check.sh`), then staging |
 | worker | 1000m (`cpus: 1.0`) | `--max-old-space-size=768` | idem |
-| ↳ label reader | in the worker's | `--max-old-space-size=128` | a process per label job while it joins carriers' PDFs, seconds as a rule and at most 6 minutes: ≤ ~350 MB with its files; the kernel ends it before the worker |
+| ↳ label reader | in the worker's | `--max-old-space-size=128` | one process at a time, while a label job joins carriers' PDFs, seconds as a rule and at most 6 minutes: ≤ ~350 MB with its files; the kernel ends it before the worker |
 | storefront | 700m | `--max-old-space-size=512` | idem |
 | otel-collector | 150m | `memory_limiter` 120 MiB, spike 25 MiB | idem |
 

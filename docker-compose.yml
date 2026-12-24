@@ -266,7 +266,7 @@ services:
       # critical | bulk | all: the queue pools this worker runs (D100). One worker runs every pool at Launch.
       WORKER_POOL: ${WORKER_POOL:-all}
       # One connection per job the pool workers can run at once, plus an export's read burst (docs/ops/capacity.md).
-      DB_POOL_MAX: ${WORKER_DB_POOL_MAX:-66}
+      DB_POOL_MAX: ${WORKER_DB_POOL_MAX:-76}
       NODE_OPTIONS: --max-old-space-size=768
     mem_limit: 1000m
     cpus: 1.0

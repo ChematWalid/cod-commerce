@@ -119,7 +119,7 @@ servers:
         WORKER_POOL: all
         NODE_OPTIONS: --max-old-space-size=768
         # docs/ops/capacity.md: one connection per job the pools can run at once, plus an export's read burst.
-        DB_POOL_MAX: 66
+        DB_POOL_MAX: 76
       secret: *server-secrets
     # No proxy: Kamal waits for the image HEALTHCHECK (healthcheck.js on port 3020) to report healthy.
 

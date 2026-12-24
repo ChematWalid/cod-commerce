@@ -96,13 +96,22 @@ async function unlessEnded(asked: Promise<JoinAnswer>): Promise<JoinAnswer | Lab
   }
 }
 
+/** The join before this one: one at a time, so several jobs never hold several of these processes in memory. */
+let before: Promise<unknown> = Promise.resolve();
+
 /**
  * One PDF of `theirs`, the carriers' files, apart from this process: a file that is too much for it costs itself only.
  * `own` has a page for each place, used where there is no file or it was refused.
  *
  * @throws {TrackingRefusalError} `carrier-label-unavailable` when the files are too much even without the worst ones.
  */
-export async function joinLabels(own: Uint8Array, theirs: JoinRequest['theirs']): Promise<JoinedLabels> {
+export function joinLabels(own: Uint8Array, theirs: JoinRequest['theirs']): Promise<JoinedLabels> {
+  const joined = before.then(() => joinNow(own, theirs));
+  before = joined.catch(() => undefined);
+  return joined;
+}
+
+async function joinNow(own: Uint8Array, theirs: JoinRequest['theirs']): Promise<JoinedLabels> {
   const answer = await unlessEnded(ask(own, theirs, LABEL_JOIN_MS));
   return typeof answer === 'string' ? joinWithoutTheWorst(own, theirs) : answer;
 }

@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { type CarrierCallFailure, CarrierCalls, CarrierWorkerScopes } from '@cod/plugin-carriers';
 import { type TenantScope, TRACKING_ERROR_CODES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { CARRIER_LABEL_BYTES_MAX, CARRIER_LABELS_BYTES_MAX, CARRIER_LABELS_WAIT_MS } from '../../domain/constants';
+import { CARRIER_LABEL_BYTES_MAX, CARRIER_LABELS_BYTES_MAX, carrierLabelsWaitMs } from '../../domain/constants';
 import { TrackingRefusalError } from '../../domain/errors';
 import type { CarrierLabelRef, CarrierLabels } from '../../domain/ports/labels.port';
 import { labelRefused } from './label-refused.log';
@@ -40,8 +40,8 @@ export class CarrierLabelsAdapter implements CarrierLabels {
     const scope = await this.scopes.of(businessId);
     const files = new Map<string, Uint8Array | null>();
     let bytesLeft = CARRIER_LABELS_BYTES_MAX;
-    // shortcut: waits for the account's rate inside the one `documents` slot, a job per account if labels queue up
-    let mayWaitMs = CARRIER_LABELS_WAIT_MS;
+    // shortcut: waits for the account's rate inside one of the few `documents` slots, a job per account if labels queue up
+    let mayWaitMs = carrierLabelsWaitMs(refs.length);
     for (const ref of refs) {
       while (!files.has(ref.parcel.reference)) {
         const answer = await this.ask(scope, ref);

@@ -33,6 +33,16 @@ const HOUR_MS = 3_600_000;
 const allNames = Object.keys(QUEUES) as QueueName[];
 
 describe('queue registry', () => {
+  it.each(['dispatch', 'documents'] as const)('gives %s slots of its own: its jobs wait for a carrier', (name) => {
+    const { pool, concurrency } = QUEUES[name];
+
+    const sharing = allNames.filter(
+      (other) => QUEUES[other].pool === pool && QUEUES[other].concurrency === concurrency,
+    );
+
+    expect(sharing).toEqual([name]);
+  });
+
   it('holds every ADR 0013 queue and the three stock queues', () => {
     for (const name of [...ADR_0013_QUEUES, ...STOCK_VENDURE_QUEUES]) {
       expect(isQueueName(name)).toBe(true);

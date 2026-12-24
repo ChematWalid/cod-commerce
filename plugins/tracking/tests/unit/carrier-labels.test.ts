@@ -2,7 +2,7 @@ import type { CarrierCallFailure, CarrierCallResult } from '@cod/plugin-carriers
 import { TRACKING_ERROR_CODES as C, toBusinessId } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CARRIER_LABEL_BYTES_MAX, CARRIER_LABELS_BYTES_MAX } from '../../domain/constants';
+import { CARRIER_LABEL_BYTES_MAX, CARRIER_LABELS_BYTES_MAX, carrierLabelsWaitMs } from '../../domain/constants';
 import { CarrierLabelsAdapter } from '../../infrastructure/labels/carrier-labels.adapter';
 
 const scope = { businessId: toBusinessId('9') };
@@ -107,8 +107,12 @@ describe("the carriers' labels", () => {
     expect(asked).toHaveLength(4);
   });
 
+  it("waits longer for more labels: a hundred of the slowest carrier's need 304 s of its rate", () => {
+    expect(carrierLabelsWaitMs(100)).toBeGreaterThan(304_000);
+  });
+
   it('ends the job when its turn is too far away: a new run would ask for every label again', async () => {
-    const far = failed({ kind: 'bucket_empty', retryAfterSeconds: 301 });
+    const far = failed({ kind: 'bucket_empty', retryAfterSeconds: 67 });
 
     await expect(labelsOver(far).labels.fetch(scope, [refOf('1')])).rejects.toMatchObject({
       code: C.CARRIER_LABEL_UNAVAILABLE,

@@ -40,7 +40,8 @@ export const QUEUES = {
   'inbound-webhooks': exponential('critical', 10, 10, 2_000),
   'outbox-relay': exponential('critical', 10, 8, 1_000),
   'order-effects': exponential('critical', 10, 8, 1_000),
-  dispatch: exponential('critical', 5, 5, 5_000),
+  // Its own number, so a carrier that hangs never holds up the queues that would share its workers (capacity.md).
+  dispatch: exponential('critical', 6, 5, 5_000),
   notifications: exponential('critical', 10, 6, 10_000),
   'storefront-revalidate': exponential('critical', 5, 5, 1_000),
   domains: exponential('critical', 3, 5, 60_000),
@@ -56,7 +57,8 @@ export const QUEUES = {
   ai: exponential('bulk', 3, 3, 10_000),
   'imports-exports': exponential('bulk', 2, 2, 30_000),
   'asset-derivatives': exponential('bulk', 1, 3, 10_000),
-  documents: exponential('bulk', 1, 3, 10_000),
+  // Its own number too: a job of carrier labels waits for minutes, mostly for the carrier's rate.
+  documents: exponential('bulk', 4, 3, 10_000),
   'platform-maintenance': exponential('bulk', 1, 3, 10_000),
   // Collection membership recompute and store reconcile (D2312): an import of thousands of products stays off critical.
   'catalog-effects': exponential('bulk', 3, 8, 1_000),

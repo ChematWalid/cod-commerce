@@ -14,8 +14,11 @@ export const LABEL_JOB_REQUEUE_MS = 2 * 60_000;
 /** A `running` one untouched this long is failed. */
 export const LABEL_JOB_STALLED_MS = 30 * 60_000;
 
-/** How long one run of a label job may wait, in all, for its turn at the carriers whose labels it fetches. */
-export const CARRIER_LABELS_WAIT_MS = 5 * 60_000;
+/**
+ * How long one run of a label job may wait, in all, for its turn at the carriers whose labels it fetches: twice what the
+ * slowest carrier's rate asks for that many (Ecotrack, about 3 s a label), and a minute for others who use the rate.
+ */
+export const carrierLabelsWaitMs = (labels: number): number => 60_000 + labels * 6_000;
 
 const KIB = 1_024;
 const MIB = KIB * KIB;
