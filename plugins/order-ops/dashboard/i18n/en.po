@@ -1569,7 +1569,7 @@ msgstr "{count}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.search-orders"
-msgstr "Number, name, phone, product"
+msgstr "Order #23, name, phone, item"
 
 #. js-lingui-explicit-id
 msgid "order-ops.col-order"

@@ -157,7 +157,12 @@ describe('an answer that does not say whether there is a parcel (B1)', { timeout
     await kit.run(parcelId);
 
     // Assert
-    expect(waiting).toMatchObject({ state: 'dispatching', attempts: 2, callStartedAt, claimedUntil: null });
+    expect(waiting).toMatchObject({
+      state: 'dispatching',
+      attempts: 2,
+      callStartedAt,
+      claimedUntil: expect.any(Date) as Date,
+    });
     expect(next?.delayMs).toBeGreaterThan(60_000);
     expect(atCarrier()).toEqual({ creates: 1, parcels: 1 });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', attempts: 3 });
