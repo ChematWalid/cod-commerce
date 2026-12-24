@@ -97,7 +97,7 @@ async function unlessEnded(asked: Promise<JoinAnswer>): Promise<JoinAnswer | Lab
 }
 
 /** The join before this one: one at a time, so several jobs never hold several of these processes in memory. */
-let before: Promise<unknown> = Promise.resolve();
+let before: Promise<void> = Promise.resolve();
 
 /**
  * One PDF of `theirs`, the carriers' files, apart from this process: a file that is too much for it costs itself only.
@@ -107,7 +107,9 @@ let before: Promise<unknown> = Promise.resolve();
  */
 export function joinLabels(own: Uint8Array, theirs: JoinRequest['theirs']): Promise<JoinedLabels> {
   const joined = before.then(() => joinNow(own, theirs));
-  before = joined.catch(() => undefined);
+  // Its PDF must not stay in memory until the next join.
+  const over = (): void => undefined;
+  before = joined.then(over, over);
   return joined;
 }
 

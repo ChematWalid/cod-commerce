@@ -36,18 +36,19 @@ export class LabelJobRegistration implements OnModuleInit {
   }
 
   /** While another job of the business runs, this one is asked again later instead of holding a slot (D103). */
-  private async process(data: LabelJobData, attempt: JobAttempt): Promise<void> {
+  private async process(data: LabelJobData, { attempts, retries }: JobAttempt): Promise<void> {
+    const runs = (data.usedRuns ?? 0) + attempts;
     const scope = { businessId: toBusinessId(data.businessId) };
     const key = { queue: DOCUMENTS_QUEUE, ...scope } as const;
     try {
       await this.semaphore.withBusinessSemaphore(key, RUNNING_LABEL_JOBS_MAX, () =>
-        this.runner.run(scope, data.labelJobId, isLastAttempt(attempt)),
+        this.runner.run(scope, data.labelJobId, isLastAttempt({ attempts: runs, retries })),
       );
     } catch (error) {
       if (!(error instanceof SemaphoreBusyError)) throw error;
       // Its row stays fresh, so the reconciler does not take the waiting job for a lost one.
       await this.jobs.touch(scope, data.labelJobId, new Date());
-      await this.queues.requeueWithDelay(DOCUMENTS_QUEUE, data, error.retryAfterMs);
+      await this.queues.requeueWithDelay(DOCUMENTS_QUEUE, { ...data, usedRuns: runs - 1 }, error.retryAfterMs);
     }
   }
 }
