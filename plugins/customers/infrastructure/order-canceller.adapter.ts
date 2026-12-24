@@ -1,9 +1,10 @@
 import { ORDER_CANCELLER, type OrderCanceller } from '@cod/plugin-order-ops';
 import { requestContextOf } from '@cod/plugin-tenancy';
-import type { TenantScope } from '@cod/shared';
+import { type BlockCancelPolicy, type CancelOrderRequest, DomainError, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import type { OrderCancellerPort } from '../application/ports/customers-api.port';
+import { BlockCancelRefusedError } from '../domain/errors';
 
 const contextOf = (scope: TenantScope): RequestContext => {
   const ctx = requestContextOf(scope);
@@ -20,7 +21,21 @@ export class OrderOpsCanceller implements OrderCancellerPort {
     return this.canceller.cancelStoresOf(contextOf(scope));
   }
 
-  cancelForBlock(scope: TenantScope, codOrderId: string): Promise<void> {
-    return this.canceller.cancelForBlock(contextOf(scope), codOrderId);
+  cancelPolicyOf(scope: TenantScope): Promise<BlockCancelPolicy> {
+    return this.canceller.blockCancelPolicy(contextOf(scope));
+  }
+
+  async check(scope: TenantScope, request: CancelOrderRequest): Promise<void> {
+    try {
+      await this.canceller.checkBlockCancel(contextOf(scope), request);
+    } catch (error: unknown) {
+      // order-ops' refusal keeps its code; anything else is a fault.
+      if (error instanceof DomainError) throw new BlockCancelRefusedError(error.code);
+      throw error;
+    }
+  }
+
+  cancelForBlock(scope: TenantScope, codOrderId: string, request: CancelOrderRequest): Promise<void> {
+    return this.canceller.cancelForBlock(contextOf(scope), codOrderId, request);
   }
 }

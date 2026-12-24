@@ -1,6 +1,7 @@
 import {
   ACTIVITY_ACTIONS,
   apiStatusOf,
+  type BlockCancelPolicy,
   type CancelOrderRequest,
   type CodOrderState,
   ORDER_ACTIVITY_FIELDS,
@@ -10,7 +11,7 @@ import {
   type TenantScope,
   toSnowflake,
 } from '@cod/shared';
-import { type CancelMode, STAFF_CANCEL } from '../domain/cancel-policy';
+import { BLOCK_CANCEL, type CancelMode, STAFF_CANCEL } from '../domain/cancel-policy';
 import { OrderMergeRestoreRefusedError } from '../domain/merge/errors';
 import { editEntryOf } from '../domain/changed-fields';
 import {
@@ -40,7 +41,7 @@ import type { OrderSettingsStore } from '../domain/ports/order-settings-store.po
 import type { PreConfirmWarning } from '../domain/pre-confirm';
 import { transitionStep } from '../domain/transitions';
 import { type ActionCaller, callerOrderOf } from './action-caller';
-import { cancelDetailsOf } from './cancel-details';
+import { blockCancelPolicyOf, cancelDetailsOf } from './cancel-details';
 
 type ChangedField = (typeof ORDER_ACTIVITY_FIELDS)[number];
 
@@ -139,6 +140,16 @@ export class OrderActionsService {
     if (cancel.note !== null) changed.push('cancelNote');
     await this.move(caller.scope, order, 'Cancelled', { details: { cancel }, changed });
     return this.resultOf(caller, id);
+  }
+
+  /** What a block's cancels must carry (issue 619). */
+  blockCancelPolicy(scope: TenantScope): Promise<BlockCancelPolicy> {
+    return blockCancelPolicyOf(this.ports, scope);
+  }
+
+  /** Refuses, before the ban, what every one of a block's cancels would refuse. @throws the cancel policy's errors */
+  async checkBlockCancel(scope: TenantScope, request: CancelOrderRequest): Promise<void> {
+    await cancelDetailsOf(this.ports, scope, request, BLOCK_CANCEL);
   }
 
   /** Brings a cancelled order back to pending (the restore). @throws {IllegalTransitionError} from any other state. */

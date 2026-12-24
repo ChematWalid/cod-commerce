@@ -1,4 +1,4 @@
-import type { CustomerBlockView, SpamBlockReason } from '@cod/shared';
+import type { CustomerBlockBody, CustomerBlockView } from '@cod/shared';
 import { useState } from 'react';
 import { useCustomersWrite } from '../queries';
 
@@ -7,7 +7,7 @@ export function useBlocking(customerId: string) {
   const write = useCustomersWrite();
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<CustomerBlockView | null>(null);
-  const [reason, setReason] = useState<SpamBlockReason>('other');
+  const [sent, setSent] = useState<CustomerBlockBody | null>(null);
   const close = (): void => {
     setOpen(false);
     setResult(null);
@@ -16,10 +16,10 @@ export function useBlocking(customerId: string) {
     setResult(null);
     setOpen(true);
   };
-  const block = (picked: SpamBlockReason, alsoCancelUnshipped: boolean): void => {
-    setReason(picked);
+  const block = (body: CustomerBlockBody): void => {
+    setSent(body);
     write.mutate(
-      { kind: 'block', id: customerId, body: { reason: picked, alsoCancelUnshipped } },
+      { kind: 'block', id: customerId, body },
       {
         onSuccess: (answer) => {
           setResult(answer as CustomerBlockView);
@@ -34,9 +34,10 @@ export function useBlocking(customerId: string) {
     start,
     close,
     block,
-    // The ban stands already (`created: false`): a new block only cancels what the inline cap left (D4720).
+    // The ban stands already (`created: false`): a new block only cancels what the inline cap left (D4720), with the
+    // same cancel reason and note.
     cancelRest: () => {
-      block(reason, true);
+      if (sent !== null) block({ ...sent, alsoCancelUnshipped: true });
     },
   };
 }

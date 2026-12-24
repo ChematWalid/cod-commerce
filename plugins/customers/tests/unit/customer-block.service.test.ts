@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CustomerBlockService } from '../../application/customer-block.service';
 import type { BanAuthority } from '../../domain/customer-reach';
 import { CUSTOMERS_METRICS, CUSTOMERS_SPANS } from '../../domain/constants';
-import { CustomerNotFoundError, CustomersForbiddenError } from '../../domain/errors';
+import { BlockCancelRefusedError, CustomerNotFoundError, CustomersForbiddenError } from '../../domain/errors';
 import { aBuyerOrder, buyerOrdersFake, type FakeBuyerOrder } from '../fakes/buyer-orders';
 import { A, aCaller, aRecord, listWorld, S1, S2 } from '../fakes/customer-records';
 import { countsOf, recordingSignals } from '../fakes/recording-signals';
@@ -23,6 +23,7 @@ function blockWorld(
   failing: readonly string[] = [],
   ban: { created: boolean } | Error = { created: true },
   cancelCap = 200,
+  checkError?: Error,
 ) {
   const world = listWorld([aRecord()]);
   const { signals, recorded: metrics, spans } = recordingSignals();
@@ -45,6 +46,12 @@ function blockWorld(
     },
     cancels: {
       cancelStoresOf: () => Promise.resolve([S1]),
+      cancelPolicyOf: () => Promise.resolve({ reasonRequired: false, cancelReasons: [] }),
+      check: (_scope, request) => {
+        if (checkError !== undefined) return Promise.reject(checkError);
+        calls.push(`check:${request.cancelReasonId ?? ''}`);
+        return Promise.resolve();
+      },
       cancelForBlock: (_scope, id) => {
         calls.push(`cancel:${id}`);
         if (failing.includes(id)) return Promise.reject(new Error('illegal move'));
@@ -101,13 +108,33 @@ describe('customer block (D4704, D4705)', () => {
 
     // Assert
     expect(answer).toEqual({ created: true, cancelled: 1, skipped: 1, failed: 1, remaining: 0 });
-    expect(calls[0]).toBe(`ban:${PHONE}:fake_orders`);
+    expect(calls.slice(0, 2)).toEqual(['check:', `ban:${PHONE}:fake_orders`]);
     expect(calls.filter((call) => call.startsWith('cancel:')).sort()).toEqual(
       [`cancel:${pending.id}`, `cancel:${confirmed.id}`].sort(),
     );
     expect(calls).not.toContain(`cancel:${shipped.id}`);
     expect(failures).toEqual([confirmed.id]);
     expect(calls.at(-1)).toBe(`standing:${PHONE}`);
+  });
+
+  it('bans nothing when the cancel reason is refused', async () => {
+    // Arrange
+    const orders = [aBuyerOrder(A.businessId, S1, PHONE)];
+    const { service, calls, metrics } = blockWorld(
+      orders,
+      [],
+      { created: true },
+      200,
+      new BlockCancelRefusedError('x'),
+    );
+
+    // Act
+    const refused = service.block(BLOCKER, '7001', { reason: 'other', alsoCancelUnshipped: true });
+
+    // Assert
+    await expect(refused).rejects.toBeInstanceOf(BlockCancelRefusedError);
+    expect(calls).toEqual([]);
+    expect(countsOf(metrics, CUSTOMERS_METRICS.blocks)).toEqual([[{ outcome: 'refused' }, 1]]);
   });
 
   it('cancels at most the inline cap, answers how many remain, and a second block cancels the rest', async () => {

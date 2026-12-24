@@ -84,7 +84,7 @@ describe('customer detail (D4703, D4710)', () => {
     const detail = await service.detail(aCaller({ view: [S1], ...BLOCKER }), '7001', query());
 
     // Assert
-    expect(detail.block).toEqual({ ordersPlaced: 2, cancellable: 1 });
+    expect(detail.block).toEqual({ ordersPlaced: 2, cancellable: 1, reasonRequired: false, cancelReasons: [] });
     expect(detail.mayBlock).toBe(true);
   });
 

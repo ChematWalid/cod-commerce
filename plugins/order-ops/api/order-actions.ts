@@ -1,8 +1,12 @@
+import { RequestTenantScope, TenantTransaction, tenantOf } from '@cod/plugin-tenancy';
 import {
+  type BlockCancelPolicy,
+  type CancelOrderRequest,
   cancelOrderRequestSchema,
   type PermissionKey,
   scheduleOrderRequestSchema,
   setOrderStatusRequestSchema,
+  type TenantScope,
 } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
@@ -10,7 +14,6 @@ import { ACTION_REACH, type ActionCaller, type ActionReachPort } from '../applic
 import type { OrderCanceller } from '../application/order-canceller';
 import { type OrderActionResult, OrderActionsService } from '../application/order-actions.service';
 import { BLOCK_CANCEL } from '../domain/cancel-policy';
-import { BLOCK_CANCEL_NOTE } from '../domain/constants';
 import { OrderNotFoundError } from '../domain/errors';
 import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../domain/ports/order-signals.port';
 import { secondsSince } from '../application/signals/observe';
@@ -43,6 +46,7 @@ export class OrderActions implements OrderCanceller<RequestContext> {
     private readonly stores: ActionStores,
     @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'actionEnded'>,
     @Inject(ACTION_REACH) private readonly reach: ActionReachPort<RequestContext>,
+    private readonly transactions: TenantTransaction,
   ) {}
 
   confirm(ctx: RequestContext, id: unknown): Promise<OrderActionResult> {
@@ -54,10 +58,23 @@ export class OrderActions implements OrderCanceller<RequestContext> {
     return this.run(ctx, P.cancel, id, (caller, orderId) => this.service.cancel(caller, orderId, input));
   }
 
-  /** A customer block's cancel (D4705): no reason asked, noted "customer blocked", in the `orders.cancel` reach. */
-  async cancelForBlock(ctx: RequestContext, id: string): Promise<void> {
-    const note = { note: BLOCK_CANCEL_NOTE };
-    await this.run(ctx, P.cancel, id, (caller, orderId) => this.service.cancel(caller, orderId, note, BLOCK_CANCEL));
+  /** A customer block's cancel (D4705): the staff reason policy, noted "customer blocked", in the cancel reach. */
+  async cancelForBlock(ctx: RequestContext, id: string, request: CancelOrderRequest): Promise<void> {
+    await this.run(ctx, P.cancel, id, (caller, orderId) => this.service.cancel(caller, orderId, request, BLOCK_CANCEL));
+  }
+
+  blockCancelPolicy(ctx: RequestContext): Promise<BlockCancelPolicy> {
+    return this.inBusiness(ctx, (scope) => this.service.blockCancelPolicy(scope));
+  }
+
+  checkBlockCancel(ctx: RequestContext, request: CancelOrderRequest): Promise<void> {
+    return this.inBusiness(ctx, (scope) => this.service.checkBlockCancel(scope, request));
+  }
+
+  /** The business's own settings and reasons: no order is read, so no order reach applies. */
+  private inBusiness<T>(ctx: RequestContext, work: (scope: TenantScope) => Promise<T>): Promise<T> {
+    const { businessId } = tenantOf(ctx);
+    return this.transactions.run(ctx, { businessId }, (txCtx) => work(new RequestTenantScope(txCtx, businessId)));
   }
 
   /** The stores where the caller cancels every order; an assigned-only store (no `orders.view-all`) is left out. */

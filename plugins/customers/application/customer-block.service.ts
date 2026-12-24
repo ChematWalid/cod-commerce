@@ -1,6 +1,7 @@
 import {
   ACTIVITY_ACTIONS,
   ACTIVITY_ENTITY_TYPES,
+  type CancelOrderRequest,
   type CustomerBlockBody,
   type CustomerBlockView,
   type CustomerUnblockView,
@@ -64,8 +65,10 @@ export class CustomerBlockService {
   private async blockNow(caller: CustomerCaller, id: string, body: CustomerBlockBody): Promise<CustomerBlockView> {
     const { scope } = caller;
     const phone = (await this.writable(caller, id)).phoneE164;
+    const request = { cancelReasonId: body.cancelReasonId, note: body.note };
+    if (body.alsoCancelUnshipped) await this.checkCancels(caller, phone, request);
     const { created } = await this.ports.bans.ban(scope, banAuthorityOf(caller.reach), phone, body.reason);
-    const cancels = body.alsoCancelUnshipped ? await this.cancelUnshipped(caller, phone) : NO_CANCELS;
+    const cancels = body.alsoCancelUnshipped ? await this.cancelUnshipped(caller, phone, request) : NO_CANCELS;
     const outcome = { created, ...cancels };
     await this.ports.transactions.run(scope, async (tx) => {
       await this.ports.standings.banChanged(tx, phone);
@@ -109,8 +112,23 @@ export class CustomerBlockService {
     return record;
   }
 
+  /** Before the ban, so there is never a ban with refused cancels (issue 619); a sent reason is checked either way. */
+  private async checkCancels(caller: CustomerCaller, phoneE164: string, request: CancelOrderRequest): Promise<void> {
+    const sent = request.cancelReasonId !== undefined || request.note !== undefined;
+    if (!sent) {
+      const stores = await this.ports.cancels.cancelStoresOf(caller.scope);
+      const page = { offset: 0, limit: 1, states: UNSHIPPED_STATES };
+      if ((await this.ports.orders.ordersOf(caller.scope, stores, phoneE164, page)).total === 0) return;
+    }
+    await this.ports.cancels.check(caller.scope, request);
+  }
+
   /** Cancels the first `cancelCap` unshipped orders in the caller's cancel reach; counts the others. */
-  private async cancelUnshipped(caller: CustomerCaller, phoneE164: string): Promise<BlockCancels> {
+  private async cancelUnshipped(
+    caller: CustomerCaller,
+    phoneE164: string,
+    request: CancelOrderRequest,
+  ): Promise<BlockCancels> {
     const { scope, reach } = caller;
     const cancelStores = await this.ports.cancels.cancelStoresOf(scope);
     const states = UNSHIPPED_STATES;
@@ -121,7 +139,7 @@ export class CustomerBlockService {
     const cancels = { cancelled: 0, skipped: all.total - inReach.total, failed: 0 };
     for (const order of inReach.items) {
       try {
-        await this.ports.cancels.cancelForBlock(scope, order.id);
+        await this.ports.cancels.cancelForBlock(scope, order.id, request);
         cancels.cancelled += 1;
       } catch (error: unknown) {
         cancels.failed += 1;
