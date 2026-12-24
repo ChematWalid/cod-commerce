@@ -1,6 +1,6 @@
 import type { ReturnKind, ReturnState } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { type GoodsFacts, goodsPlaceOf, lastFailedExchangeOf } from '../../domain/return-state';
+import { type GoodsFacts, goodsPlaceOf, isCancellable, lastFailedExchangeOf } from '../../domain/return-state';
 
 const AT = new Date('2026-12-23T10:00:00Z');
 
@@ -50,5 +50,29 @@ describe('the failed exchange whose goods may have come back anyway (D5323)', ()
     ['none for a delivered exchange', [past('1', 'exchange', 'open')], undefined],
   ])('is %s', (_case, returns, id) => {
     expect(lastFailedExchangeOf(returns)?.id).toBe(id);
+  });
+});
+
+describe('whether a return can be cancelled (R2, R18)', () => {
+  const kinds = ['after-delivery', 'undelivered', 'exchange'] as const;
+  const states = ['planned', 'open', 'processed', 'void'] as const;
+  const places = ['back', 'delivered', 'away'] as const;
+
+  it('is true only for an open return staff opened, or an undelivered one whose goods the buyer has', () => {
+    // Arrange
+    const cases = kinds.flatMap((kind) => states.flatMap((state) => places.map((place) => ({ kind, state, place }))));
+
+    // Act
+    const allowed = cases
+      .filter(({ kind, state, place }) => isCancellable({ kind, state }, place))
+      .map(({ kind, state, place }) => `${kind} ${state} ${place}`);
+
+    // Assert
+    expect(allowed).toEqual([
+      'after-delivery open back',
+      'after-delivery open delivered',
+      'after-delivery open away',
+      'undelivered open delivered',
+    ]);
   });
 });

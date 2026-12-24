@@ -71,8 +71,9 @@ describe('the returns list (P5.S3)', { timeout: TEST_TIMEOUT_MS }, () => {
       processedAt: expect.any(String) as string,
       items: [{ ...goods, label: expect.any(String) as string, quantity: 2 }],
       result: [{ ...goods, restockQty: 1, damagedQty: 1, missingQty: 0 }],
+      cancellable: false,
     });
-    expect(all.items[0]).toMatchObject({ processedAt: null, result: null });
+    expect(all.items[0]).toMatchObject({ processedAt: null, result: null, cancellable: true });
   });
 
   it('adds up the lines of one variant', async () => {

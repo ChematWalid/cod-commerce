@@ -9,6 +9,7 @@ const keyOf = (id: number): ReturnKey => ({
   storeId: '2',
   kind: 'after-delivery',
   openedAt: '2026-12-01T00:00:00.000Z',
+  cancellable: false,
   processedAt: null,
   carrierAccountId: null,
   trackingNumber: null,

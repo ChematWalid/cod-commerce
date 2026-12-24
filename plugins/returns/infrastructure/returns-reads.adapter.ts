@@ -25,6 +25,7 @@ import { AdministratorService, type RequestContext } from '@vendure/core';
 import { In } from 'typeorm';
 import { ReturnRefusalError } from '../domain/errors';
 import type { ReturnKey, ReturnsReads, ReturnsSearch, ReturnsWindow } from '../domain/ports/returns-reads.port';
+import { goodsPlaceOf, isCancellable } from '../domain/return-state';
 import { codesOf } from '../domain/scanned-code';
 import { ReturnRecordItemEntity } from './return-record-item.entity';
 import { ReturnRecordLineEntity } from './return-record-line.entity';
@@ -52,6 +53,7 @@ const keyOf = (raw: ReturnKeyRaw): ReturnKey => ({
   processedAt: raw.processedAt?.toISOString() ?? null,
   trackingNumber: raw.trackingNumber,
   carrierAccountId: raw.carrierAccountId,
+  cancellable: isCancellable(raw, goodsPlaceOf(raw)),
   cursor: encodeCodOrderCursor({ at: raw.cursorAt, id: raw.id }),
 });
 
@@ -75,7 +77,7 @@ interface Details {
 }
 
 function rowOf(key: ReturnKey, { items, lines, orders, carriers }: Details): ReturnRow {
-  const { id, codOrderId, storeId, kind, openedAt, processedAt, trackingNumber } = key;
+  const { id, codOrderId, storeId, kind, openedAt, processedAt, trackingNumber, cancellable } = key;
   const order = orders.find(({ id }) => id === key.codOrderId);
   if (order === undefined) throw new Error(`Return ${key.id} has no order`);
   const { name, phoneE164, wilayaCode } = order.recipient;
@@ -89,7 +91,7 @@ function rowOf(key: ReturnKey, { items, lines, orders, carriers }: Details): Ret
       missingQty,
     }));
   return {
-    ...{ id, codOrderId, storeId, kind, openedAt, processedAt, trackingNumber },
+    ...{ id, codOrderId, storeId, kind, openedAt, processedAt, trackingNumber, cancellable },
     carrier: carriers.get(key.carrierAccountId ?? '') ?? null,
     orderNumber: order.orderNumber,
     customerName: name,

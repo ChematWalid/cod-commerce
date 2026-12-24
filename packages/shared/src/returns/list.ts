@@ -62,6 +62,8 @@ export interface ReturnRow {
   readonly items: readonly ReturnRowItem[];
   /** Where the units went; null until processed. */
   readonly result: readonly ReturnLine[] | null;
+  /** Whether cancelling it would be accepted now, from a member who holds `orders.returns.create`. */
+  readonly cancellable: boolean;
 }
 
 /** A keyset page of returns. */

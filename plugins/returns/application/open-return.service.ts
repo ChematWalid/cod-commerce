@@ -18,7 +18,7 @@ import {
 } from '../domain/opening';
 import type { ReturnedOrder } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
-import { goodsPlaceOf, lastFailedExchangeOf } from '../domain/return-state';
+import { goodsPlaceOf, isCancellable, lastFailedExchangeOf } from '../domain/return-state';
 import { type ChosenUnits, unitsLeftOf } from '../domain/units';
 import { reachedOrder } from './reached-order';
 import type { OpenReturnPorts, ReturnSettlement } from './return-settlement';
@@ -110,8 +110,7 @@ export class OpenReturnService<Ctx> {
       const found = await this.ports.returns.find(scope, returnId);
       if (found === null) throw new ReturnRefusalError(C.NOT_FOUND);
       const order = await reachedOrder(this.ports.orders, caller, found.codOrderId, { lock: true });
-      const isMistake =
-        found.kind === 'after-delivery' || (found.kind === 'undelivered' && goodsPlaceOf(order) === 'delivered');
+      const isMistake = isCancellable(found, goodsPlaceOf(order));
       if (!isMistake || !(await this.ports.returns.change(scope, returnId, 'open', { state: 'void' }))) {
         throw new ReturnRefusalError(C.NOT_CANCELLABLE);
       }

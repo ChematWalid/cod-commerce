@@ -1,4 +1,4 @@
-import { type PermissionKey, RETURN_ERROR_CODES as C } from '@cod/shared';
+import { type PermissionKey, RETURN_ERROR_CODES as C, type ReturnRow } from '@cod/shared';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
@@ -186,5 +186,26 @@ describe('scanning and reading returns (P5.S3, D5314)', { timeout: TEST_TIMEOUT_
 
     // Assert
     expect([...answers, counts].map(({ status }) => status)).toEqual([403, 403, 403, 403]);
+  });
+
+  it('says an undelivered return can be cancelled only while the buyer has the goods (R18)', async () => {
+    // Arrange
+    const { codOrderId, returnId } = await kit.anOpenReturn();
+    await kit.api().sql(`UPDATE return_record SET kind = 'undelivered' WHERE id = $1`, [returnId]);
+    await kit.api().asOwner(a());
+    const cancellableWhen = async (assignment: string) => {
+      await kit.set(codOrderId, assignment);
+      return ((await kit.one(returnId)).body as unknown as ReturnRow).cancellable;
+    };
+
+    // Act
+    const answers = [
+      await cancellableWhen(`status = 'Delivered', "deliveredAt" = now(), "returnedAt" = NULL`),
+      await cancellableWhen(`"returnedAt" = now()`),
+      await cancellableWhen(`status = 'Returned', "deliveredAt" = NULL, "returnedAt" = NULL`),
+    ];
+
+    // Assert
+    expect(answers).toEqual([true, false, false]);
   });
 });

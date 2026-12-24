@@ -17,9 +17,8 @@ import { ReadOnlyReturn } from './read-only';
 export interface DialogActions {
   readonly scope: StoreScope | null;
   readonly canProcess: boolean;
-  /** Whether the caller may cancel returns; {@link DialogActions.isCancellable} says which. */
+  /** Whether the caller may cancel returns; the row says whether this one can be. */
   readonly canCancel: boolean;
-  readonly isCancellable: (row: ReturnRow) => boolean;
   readonly onSettled: (row: ReturnRow, result: Settled) => void;
   readonly onCancelled: (row: ReturnRow) => void;
   readonly onClose: () => void;
@@ -55,7 +54,7 @@ function DialogBody({ row, actions, draft, onDraft, error }: DialogBodyProps): R
           {i18n._(errorMessageIdOf(error))}
         </p>
       )}
-      {isOpen && actions.canCancel && actions.isCancellable(row) && (
+      {isOpen && actions.canCancel && row.cancellable && (
         <CancelReturn
           scope={actions.scope}
           row={row}

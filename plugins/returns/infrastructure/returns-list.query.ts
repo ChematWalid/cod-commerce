@@ -11,6 +11,7 @@ import { type TenantRepository, tenantQuery } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
 import type { ReturnsSearch, ReturnsWindow } from '../domain/ports/returns-reads.port';
+import type { GoodsFacts } from '../domain/return-state';
 import { codesOf } from '../domain/scanned-code';
 import type { ReturnRecordEntity } from './return-record.entity';
 
@@ -38,6 +39,11 @@ export interface ReturnKeyRaw {
   readonly codOrderId: string;
   readonly storeId: string;
   readonly kind: ReturnRecordEntity['kind'];
+  readonly state: ReturnRecordEntity['state'];
+  /** Where the goods of the return's own order are, as `goodsPlaceOf` reads it. */
+  readonly status: GoodsFacts['status'];
+  readonly deliveredAt: Date | null;
+  readonly returnedAt: Date | null;
   readonly openedAt: Date;
   readonly processedAt: Date | null;
   readonly cursorAt: string;
@@ -114,6 +120,10 @@ export function keysSelect(
     .addSelect(`${R}.codOrderId`, 'codOrderId')
     .addSelect(`${R}.storeId`, 'storeId')
     .addSelect(`${R}.kind`, 'kind')
+    .addSelect(`${R}.state`, 'state')
+    .addSelect(`${O}.status`, 'status')
+    .addSelect(`${O}."deliveredAt"`, 'deliveredAt')
+    .addSelect(`${O}."returnedAt"`, 'returnedAt')
     .addSelect(`${R}.openedAt`, 'openedAt')
     .addSelect(`${R}.processedAt`, 'processedAt')
     // To the microsecond, as the cursor needs it: a JS `Date` would cut it to the millisecond.

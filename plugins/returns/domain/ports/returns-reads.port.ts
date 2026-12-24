@@ -19,7 +19,7 @@ export interface ReturnsSearch {
 /** One return's place in the list, and the facts its row takes from the parcel. */
 export interface ReturnKey extends Pick<
   ReturnRow,
-  'id' | 'codOrderId' | 'storeId' | 'kind' | 'openedAt' | 'processedAt' | 'trackingNumber'
+  'id' | 'codOrderId' | 'storeId' | 'kind' | 'openedAt' | 'processedAt' | 'trackingNumber' | 'cancellable'
 > {
   readonly carrierAccountId: string | null;
   /** Opaque: where a page starts or ends. */

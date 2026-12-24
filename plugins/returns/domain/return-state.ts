@@ -20,6 +20,15 @@ export function goodsPlaceOf({ status, deliveredAt, returnedAt }: GoodsFacts): G
   return status === 'Delivered' ? 'delivered' : 'away';
 }
 
+/**
+ * Whether staff may cancel a return (R2, R18): while open, one they opened themselves, or an undelivered parcel's whose
+ * goods the buyer has. `place` is where the goods of the return's own order are.
+ */
+export const isCancellable = (
+  { kind, state }: { readonly kind: ReturnKind; readonly state: ReturnState },
+  place: GoodsPlace,
+): boolean => state === 'open' && (kind === 'after-delivery' || (kind === 'undelivered' && place === 'delivered'));
+
 /** What a planned return becomes once its exchange ended (D5322). */
 export const PLANNED_BECOMES: Readonly<Record<ExchangeOutcome, ReturnState>> = {
   pending: 'planned',
