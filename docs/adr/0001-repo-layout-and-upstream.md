@@ -91,3 +91,12 @@ We adopt **Option C**.
 
 ## Roadmap impact (see `docs/architecture/roadmap-impact.md`)
 - README "Base" paragraph, CONTRIBUTING "Repository" bullets, P0.S1 (already applied), P0.S2b acceptance (`git diff <upstream tag> -- packages/` no longer applies), M.S1 (procedure and acceptance) follow Decision 7.
+
+## Addendum: patch of `@vendure/dashboard@3.8.1`. Accepted (2026-12-24, by the user, relayed by the phase coordinator)
+
+`PageLayout` renders one tree under 768px and another above it, so turning a phone remounts every block: typed forms empty and open dialogs close (#664, #624). No plugin or override reaches it. `patches/@vendure__dashboard@3.8.1.patch` renders one tree at every width; CSS keeps the order and columns of both layouts. Proof: `apps/server/tests/browser/dashboard-resize.browser.test.ts`, red without the patch (run 51509245853).
+
+The upstream issue link is due before the phase PR (the text is the user's to approve). Drop the patch when upstream renders one tree.
+
+Known limit: below 768px CSS `order` changes only what is seen; keyboard and screen readers follow the DOM (full-width, main, side). The order page declares its blocks in that order, so it reads the same. A page that declares a side block before a main one (Vendure's product page), or a full-width block after them, is read in a different order from the one shown. The offer editor's footer was the one case of ours; it now sits below `PageLayout`. On desktop, the offer editor's Discard / Save as draft / Publish moves from above the columns to below them, so it is no longer visible without scrolling.
+

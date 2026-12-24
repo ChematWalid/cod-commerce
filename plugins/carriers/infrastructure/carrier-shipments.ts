@@ -41,6 +41,15 @@ export class CarrierShipments {
     return { name: account.name, system: account.system, ...this.offeredBy(account.system) };
   }
 
+  /**
+   * Whether a parcel of the scope's account can be taken back in exchange for another (D5309): its courier does that,
+   * and the account was not deleted since.
+   */
+  async takesExchanges(scope: TenantScope, accountId: string): Promise<boolean> {
+    const account = await this.accounts.find(scope, accountId);
+    return account !== null && this.adapters.find(account.system)?.capabilities.supportsExchange === true;
+  }
+
   /** A system without an adapter offers nothing. */
   private offeredBy(system: string): Omit<CarrierShipment, 'name' | 'system'> {
     const offered = this.adapters.find(system)?.capabilities;

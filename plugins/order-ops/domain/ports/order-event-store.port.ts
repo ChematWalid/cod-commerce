@@ -47,11 +47,11 @@ export interface OrderEventQuery {
   readonly kind?: OrderEventKind;
 }
 
-/** A timeline row written outside a status move: an edit of the order, or an assignment (P4.S4). */
+/** A timeline row written outside a status move: an edit of the order, an assignment (P4.S4), a return or an exchange (P5.S3). */
 export interface OrderTimelineEntry {
   readonly codOrderId: string;
   readonly storeId: string;
-  readonly kind: Extract<OrderEventKind, 'assignment' | 'edit'>;
+  readonly kind: Exclude<OrderEventKind, 'status' | 'comment'>;
   /** Order states only (the timeline shows them as API statuses); omit for a row that moves nothing. */
   readonly from?: CodOrderState | null;
   readonly to?: CodOrderState | null;

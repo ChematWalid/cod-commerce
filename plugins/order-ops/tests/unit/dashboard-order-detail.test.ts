@@ -72,12 +72,11 @@ describe('order page more-actions menu', () => {
     expect(items.map((item) => item.action)).toEqual(['schedule', 'cancel']);
   });
 
-  it('never lists confirm or edit (header buttons) nor an exchange row', () => {
-    const everything = menuItemsOf([...ORDER_DETAIL_ACTIONS, 'exchange']);
+  it('never lists confirm or edit, which are header buttons', () => {
+    const everything = menuItemsOf(ORDER_DETAIL_ACTIONS);
 
     expect(everything.map((item) => item.action)).not.toContain('confirm');
     expect(everything.map((item) => item.action)).not.toContain('edit');
-    expect(MENU_ITEMS.map((item) => item.action)).not.toContain('exchange');
   });
 
   it('lists nothing when the server allows nothing', () => {

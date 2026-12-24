@@ -25,6 +25,10 @@ export interface EditableOrder {
   readonly shippingPriceSource: ShippingPriceSource;
   readonly appliedOffers: readonly HeldOffer[];
   readonly buyerOrdersBefore: number;
+  /** Its goods reached the buyer or came back: its lines and price never change again (P5.S3). */
+  readonly hasFixedLines: boolean;
+  /** It gives goods of another order back, so it is never merged (P5.S3). */
+  readonly isExchange: boolean;
   readonly items: readonly EditItem[];
 }
 
@@ -44,8 +48,12 @@ export interface EditedOrderFields {
 export interface OrderEditProjection {
   /** The business's order `id`, locked; null for none. */
   find(scope: TenantScope, id: string): Promise<EditableOrder | null>;
-  /** Rewrites the row's totals, offers and buyer, and replaces its lines. */
-  save(scope: TenantScope, id: string, fields: EditedOrderFields, items: readonly EditItem[]): Promise<void>;
+  /**
+   * Rewrites the row's totals, offers and buyer, and replaces its lines; null keeps them.
+   *
+   * @throws {OrderEditRefusedError} `ORDER_NOT_EDITABLE` when its lines were fixed since the order was read.
+   */
+  save(scope: TenantScope, id: string, fields: EditedOrderFields, items: readonly EditItem[] | null): Promise<void>;
   /** Moves the order to the guest customer of `phoneE164` (one per business and phone, ADR 0009 §7). */
   relinkGuest(scope: TenantScope, storeId: string, id: string, phoneE164: string): Promise<void>;
 }

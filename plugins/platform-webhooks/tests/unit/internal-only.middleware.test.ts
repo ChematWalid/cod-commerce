@@ -258,8 +258,11 @@ describe('the refusal counter (#550)', () => {
       }),
     } as unknown as MeterProvider);
 
-    await expectRejected(harness(SIGNED, { key: OTHER, keys: [KEY] }), '');
+    await expectRejected(harness(SIGNED, { key: { ...OTHER, kid: KEY.kid }, keys: [KEY] }), '');
 
-    expect(added).toEqual([{ name: 'tenancy_store_refusals_total', labels: { reason: 'unsigned' } }]);
+    expect(added).toEqual([
+      { name: 'internal_only_rejections_total', labels: { reason: 'bad-signature' } },
+      { name: 'tenancy_store_refusals_total', labels: { reason: 'unsigned' } },
+    ]);
   });
 });

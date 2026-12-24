@@ -172,6 +172,13 @@ export const TRACKING_TABLE_COUNTS = {
   parcel_label_job: BY_BUSINESS('parcel_label_job'),
 } as const;
 
+/** The returns tables (P5.S3): returns, the units they expect and what became of them. */
+export const RETURNS_TABLE_COUNTS = {
+  return_record: BY_BUSINESS('return_record'),
+  return_record_item: BY_BUSINESS('return_record_item'),
+  return_record_line: BY_BUSINESS('return_record_line'),
+} as const;
+
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
 const P2_TABLE_COUNTS = {
   ...TENANT_TABLE_COUNTS,
@@ -201,6 +208,7 @@ const ALL_TABLE_COUNTS = {
   ...P4_TABLE_COUNTS,
   ...CARRIERS_TABLE_COUNTS,
   ...TRACKING_TABLE_COUNTS,
+  ...RETURNS_TABLE_COUNTS,
 };
 
 export type TenantTable = keyof typeof ALL_TABLE_COUNTS;
@@ -278,5 +286,8 @@ export async function tenantRowCounts(
 /** The tracking tables (P5.S2): none is in an earlier phase's. */
 export const TRACKING_TABLES = Object.keys(TRACKING_TABLE_COUNTS) as TenantTable[];
 
-/** The P5 tables: carriers' and tracking's. */
-export const P5_TENANT_TABLES: readonly TenantTable[] = [...CARRIERS_TABLES, ...TRACKING_TABLES];
+/** The returns tables (P5.S3): none is in an earlier phase's. */
+export const RETURNS_TABLES = Object.keys(RETURNS_TABLE_COUNTS) as TenantTable[];
+
+/** The P5 tables: carriers', tracking's and returns'. */
+export const P5_TENANT_TABLES: readonly TenantTable[] = [...CARRIERS_TABLES, ...TRACKING_TABLES, ...RETURNS_TABLES];

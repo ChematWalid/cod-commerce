@@ -1424,6 +1424,10 @@ msgid "order-ops.order-merge-not-pending"
 msgstr "One of these orders is no longer pending, so they cannot be merged."
 
 #. js-lingui-explicit-id
+msgid "order-ops.exchange-restore-refused"
+msgstr "A cancelled exchange cannot be restored. Make a new exchange from the first order."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-merge-restore-refused"
 msgstr "This order was merged into another one, so it cannot be restored."
 
@@ -2330,3 +2334,215 @@ msgstr "Delivery failed"
 #. js-lingui-explicit-id
 msgid "order-ops.tracking-returning"
 msgstr "Returning"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-exchange"
+msgstr "Exchange order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-open-return"
+msgstr "Goods are coming back"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return"
+msgstr "Return"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-open"
+msgstr "Return opened"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-processed"
+msgstr "Return processed"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-void"
+msgstr "Return cancelled"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-exchange"
+msgstr "Exchange"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-exchange-conflict"
+msgstr "Exchange delivered, but its return could not be reopened. Check the goods and the cash."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-amounts-changed"
+msgstr "The amounts changed while you were working. Nothing was placed. Check them and confirm again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-blocked-title"
+msgstr "This order cannot be exchanged"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-block-returned"
+msgstr "Choose what comes back."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-card-title"
+msgstr "Exchange"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-collect"
+msgstr "To collect"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-collected"
+msgstr "Collected on delivery"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-conflict"
+msgstr "This exchange was delivered, but its return could not be reopened. The first order's goods may already be counted in another return or exchange. Check which goods came back and what was collected."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-credit"
+msgstr "Credit for returned goods"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-is-exchange"
+msgstr "This order is an exchange for goods of another order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-new-title"
+msgstr "What goes out?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-of-order"
+msgstr "Exchange of order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-owed-due"
+msgstr "To give back to the buyer"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-owed-pending"
+msgstr "To give back once it is delivered"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-page-title"
+msgstr "Exchange order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-process-return"
+msgstr "Process the return"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-returned-hint"
+msgstr "Choose the units the buyer gives back. The server works out their credit."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-returned-title"
+msgstr "What comes back?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-submit"
+msgstr "Place the exchange"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-total"
+msgstr "Order value"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-view-exchange"
+msgstr "Open the exchange"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-view-original"
+msgstr "Open the first order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-view-other"
+msgstr "Open the other order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-void"
+msgstr "This exchange did not happen. Nothing to collect or give back; the buyer keeps the first order's goods."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-void-cash"
+msgstr "Nothing to collect"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-was-exchanged"
+msgstr "Goods of this order were exchanged."
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-all"
+msgstr "This order came back, so the return takes every unit left."
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-close"
+msgstr "Close"
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-note"
+msgstr "This records the goods only. Money given back is not tracked yet."
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-nothing-left"
+msgstr "No unit of this order is left to return."
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-opened"
+msgstr "Return opened."
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-submit"
+msgstr "Open the return"
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-view"
+msgstr "View the return"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-max"
+msgstr "Up to {max}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-invalid-input"
+msgstr "Some of the details are not valid. Reload the page and try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-not-found"
+msgstr "Order or return not found. Go back to the orders list and open it again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-not-delivered"
+msgstr "This order was not delivered, so nothing can come back yet."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-in-progress"
+msgstr "This order already has a return in progress. Finish it first."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-units-exceeded"
+msgstr "Choose units that can still come back."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-not-delivered"
+msgstr "Only a delivered order can be exchanged. Wait until this one is delivered. If it was cancelled or came back, make a new order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-no-parcel"
+msgstr "No carrier parcel of this order was delivered, so no courier can take its goods back. Open a return on this order and make a new order instead."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-carrier-unsupported"
+msgstr "The delivery account that delivered this order does not do exchanges. Open a return on this order and make a new order instead."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-already-exchanged"
+msgstr "This order already has an exchange. Go on with that exchange. If it was delivered, open a return for the units that are left."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-in-progress"
+msgstr "This order has a return or an earlier exchange still in progress. Finish or cancel the return, or wait until the earlier exchange's parcel has ended, then try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-parcel-unconfirmed"
+msgstr "The carrier never confirmed the parcel of an earlier exchange of this order, so it may still deliver it. Ask the carrier. If the goods must be swapped now, open a return on this order and make a new order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-nothing-left"
+msgstr "No unit of this order is left to exchange. Make a new order instead."

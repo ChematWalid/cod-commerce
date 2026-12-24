@@ -273,4 +273,18 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'boolean', default: false })
   hasCourierNotes!: boolean;
+
+  /* Exchanges (P5.S3): written only by `CodOrderReturnsWriter`. Metadata-only adds. */
+
+  /** On an exchange: the public id of the order it exchanges. */
+  @Column({ type: 'bigint', nullable: true })
+  exchangeOfOrderId!: string | null;
+
+  /** On an exchanged order: the public id of its latest exchange. */
+  @Column({ type: 'bigint', nullable: true })
+  exchangeSiblingOrderId!: string | null;
+
+  /** On an exchange: what the buyer paid for the goods they give back, whole DZD, frozen at placement (D5315). */
+  @Column({ type: 'integer', nullable: true })
+  exchangeCredit!: number | null;
 }

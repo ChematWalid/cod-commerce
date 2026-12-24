@@ -5,6 +5,7 @@ import { CarrierNoestPlugin } from '@cod/plugin-carrier-noest';
 import { CarrierYalidinePlugin } from '@cod/plugin-carrier-yalidine';
 import { CarrierZrPlugin } from '@cod/plugin-carrier-zr';
 import { CarriersPlugin } from '@cod/plugin-carriers';
+import { ReturnsPlugin } from '@cod/plugin-returns';
 import { TrackingPlugin } from '@cod/plugin-tracking';
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
@@ -233,6 +234,7 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     CarriersPlugin,
     // After carriers, whose parcels it tracks (P5.S2).
     TrackingPlugin,
+    ReturnsPlugin,
     // After carriers and tracking, which get its adapters and its webhooks' events (P5.S4, P5.S6).
     CarrierYalidinePlugin,
     CarrierZrPlugin,

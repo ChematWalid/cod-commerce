@@ -30,6 +30,7 @@ export type MetricSource =
   | 'carriers'
   | 'carriers-adapter-kit'
   | 'tracking'
+  | 'returns'
   | 'storefront-api'
   | 'storefront';
 
@@ -131,6 +132,10 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'distribution', name: 'distribution_settings_invalid_total', unit: '', kind: 'counter' },
   // The P1-P3 platform counters of the phase-end gap fixes (P4 phase-end S3-S7), all on the platform meter.
   { source: 'platform-webhooks', name: 'inbound_webhooks_total', unit: '', kind: 'counter' },
+  { source: 'platform-webhooks', name: 'inbound_webhook_ack_seconds', unit: 's', kind: 'histogram' },
+  { source: 'platform-webhooks', name: 'inbound_webhook_processing_total', unit: '', kind: 'counter' },
+  { source: 'platform-webhooks', name: 'inbound_webhook_processing_seconds', unit: 's', kind: 'histogram' },
+  { source: 'platform-webhooks', name: 'internal_only_rejections_total', unit: '', kind: 'counter' },
   { source: 'platform-outbox', name: 'outbox_deliveries_total', unit: '', kind: 'counter' },
   { source: 'platform-jobs', name: 'jobs_runs_total', unit: '', kind: 'counter' },
   { source: 'platform-jobs', name: 'job_run_duration_seconds', unit: 's', kind: 'histogram' },
@@ -172,6 +177,13 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'tracking', name: 'parcels_flagged_late_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcel_apply_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'tracking', name: 'parcel_label_render_duration_seconds', unit: 's', kind: 'histogram' },
+  // The returns signals on the platform meter (plugins/returns/domain/constants.ts `RETURNS_METRICS`, P5.S3).
+  { source: 'returns', name: 'returns_processed_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'return_units_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'exchanges_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'returns_opened_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'returns_exchange_conflicts_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'return_process_duration_seconds', unit: 's', kind: 'histogram' },
   // The account flows' signals on the platform meter (plugins/auth/domain/constants.ts, issue 549).
   { source: 'auth', name: 'auth_logins_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'auth_registrations_total', unit: '', kind: 'counter' },

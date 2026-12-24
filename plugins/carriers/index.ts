@@ -3,6 +3,9 @@
 // through `CarrierCalls`.
 export { CarriersPlugin } from './carriers.plugin';
 export { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './application/adapter-registry';
+// Returns says what each exchange takes back through `RETURNED_GOODS_REGISTRAR` (P5.S3).
+export { RETURNED_GOODS_REGISTRAR, type ReturnedGoodsRegistrar } from './application/returned-goods-registry';
+export type { ReturnedGood, ReturnedGoods } from './domain/ports/returned-goods.port';
 export type { CarrierAccountRef } from './infrastructure/carrier-account-directory';
 export {
   type CarrierCallFailure,
@@ -16,7 +19,8 @@ export { type CarrierShipment, CarrierShipments } from './infrastructure/carrier
 // Tracking (P5.S2) reads and writes parcels through `ParcelRepository`, in its own scope and transaction, and runs its
 // jobs in a scope from `CarrierWorkerScopes`.
 export { ParcelRepository } from './infrastructure/parcel.repository';
-export type { ParcelPatch, ParcelRecord } from './domain/parcel';
+export { isDeliveredParcel, isLiveParcel, type ParcelPatch, type ParcelRecord } from './domain/parcel';
+export { unansweredOf } from './domain/unanswered';
 export { CarrierWorkerScopes } from './infrastructure/worker-scopes';
 // Tracking asks the carrier through `ParcelActions` and says what each answer means in `ParcelActionHandlers` (D5214).
 export {

@@ -16,6 +16,7 @@ const FLAGS: ActionFlags = {
   hasDevice: true,
   isSpam: false,
   mergedAway: false,
+  isExchange: false,
   editReach: 'all',
   paymentEditable: true,
 };
@@ -159,6 +160,20 @@ describe('allowedActionsOf, per fact', () => {
     // Assert
     expect(actions).not.toContain('restore');
     expect(actions).toContain('duplicate');
+  });
+
+  it('leaves restore out for a cancelled exchange, which is never restored (D5317)', () => {
+    expect(allowed('Cancelled', ALL_PERMISSIONS, { ...FLAGS, isExchange: true })).not.toContain('restore');
+  });
+
+  it('lists exchange for a delivered order only, to a member with both of its keys (D5308)', () => {
+    const both: PermissionKey[] = ['orders.create', 'orders.returns.create'];
+
+    expect(allowed('Delivered', both)).toContain('exchange');
+    for (const key of both) expect(allowed('Delivered', [key])).not.toContain('exchange');
+    for (const status of COD_ORDER_STATES.filter((state) => state !== 'Delivered')) {
+      expect(allowed(status, both)).not.toContain('exchange');
+    }
   });
 
   it('lists edit for a dispatched order (contact only) but discount only while fully editable', () => {

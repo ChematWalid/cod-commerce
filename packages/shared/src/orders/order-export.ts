@@ -13,7 +13,8 @@ export const ORDER_EXPORT_DOWNLOAD_TTL_SECONDS = 3600;
 /**
  * Every column an order export may write, in the `Everything` order. `headerId` is the i18n id the writer translates
  * into the header, so a column is renamed in the `.po` files only. `phoneNational` is the buyer phone as typed at home
- * (trunk prefix, no country code), the form couriers dial.
+ * (trunk prefix, no country code), the form couriers dial. `collect` is what the courier collects; a file whose orders
+ * all collect their total leaves it out.
  */
 export const ORDER_EXPORT_COLUMNS = [
   { key: 'orderNumber', headerId: 'order-ops.export.order-number' },
@@ -30,6 +31,7 @@ export const ORDER_EXPORT_COLUMNS = [
   { key: 'discount', headerId: 'order-ops.export.discount' },
   { key: 'shipping', headerId: 'order-ops.export.shipping' },
   { key: 'total', headerId: 'order-ops.export.total' },
+  { key: 'collect', headerId: 'order-ops.export.collect' },
   { key: 'offers', headerId: 'order-ops.export.offers' },
 ] as const;
 
@@ -55,11 +57,32 @@ export const ORDER_EXPORT_TEMPLATES: readonly OrderExportTemplate[] = [
   { id: 'everything', columns: ORDER_EXPORT_COLUMNS.map((column) => column.key) },
   {
     id: 'delivery-sheet',
-    columns: ['orderNumber', 'customerName', 'phoneNational', 'wilaya', 'commune', 'address', 'deliveryType', 'total'],
+    columns: [
+      'orderNumber',
+      'customerName',
+      'phoneNational',
+      'wilaya',
+      'commune',
+      'address',
+      'deliveryType',
+      'total',
+      'collect',
+    ],
   },
   {
     id: 'accounting',
-    columns: ['orderNumber', 'createdAt', 'status', 'itemCount', 'subtotal', 'discount', 'shipping', 'total', 'offers'],
+    columns: [
+      'orderNumber',
+      'createdAt',
+      'status',
+      'itemCount',
+      'subtotal',
+      'discount',
+      'shipping',
+      'total',
+      'collect',
+      'offers',
+    ],
   },
 ];
 

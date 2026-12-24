@@ -5,14 +5,15 @@ import { useRef, useState } from 'react';
 import { useOrderWrite } from '../../order-detail/hooks/use-order-write';
 import type { OrderForm } from '../model/form';
 import type { PricingView } from '../model/pricing';
-import { refusalOutcomeOf } from '../model/refusal';
-import { duplicateBodyOf, editBodyOf, placementOf } from '../model/requests';
-import { createOrder, duplicateOrder, editOrder } from '../queries';
+import { type Attempt, attemptOf, EXCHANGE_AMOUNTS_CHANGED_MESSAGE_ID, refusalOutcomeOf } from '../model/refusal';
+import { type ChosenUnits, duplicateBodyOf, editBodyOf, exchangeBodyOf, placementOf } from '../model/requests';
+import { createOrder, duplicateOrder, editOrder, placeExchange } from '../queries';
 
-/** What the submit does: a new order, a copy of an order, or a change to an order. */
+/** What the submit does: a new order, a copy of an order, an exchange of one, or a change to an order. */
 export type SubmitTarget =
   | { readonly kind: 'create'; readonly storeId: string }
   | { readonly kind: 'duplicate'; readonly sourceId: string }
+  | { readonly kind: 'exchange'; readonly sourceId: string; readonly returned: readonly ChosenUnits[] }
   | { readonly kind: 'edit'; readonly orderId: string; readonly mayTypeShipping: boolean };
 
 interface SubmitArgs {
@@ -32,8 +33,13 @@ export interface OrderSubmit {
   readonly changedFrom: number | null;
 }
 
+/** The exchange's body at the quoted amounts; the button waits for the quote, so both are there. */
+const exchangeRequestOf = ({ form, pricing }: SubmitArgs, { returned }: Extract<SubmitTarget, { kind: 'exchange' }>) =>
+  exchangeBodyOf(form, returned, { total: pricing.total ?? 0, credit: pricing.amounts?.credit ?? 0 });
+
 /** Runs the write of the form's target and returns the id of the order the page then opens. */
-async function runWrite({ scope, target, form, pricing }: SubmitArgs, key: string): Promise<string> {
+async function runWrite(args: SubmitArgs, key: string): Promise<string> {
+  const { scope, target, form, pricing } = args;
   const expectedTotal = pricing.total ?? 0;
   if (target.kind === 'create') {
     const input = { ...placementOf(target.storeId, form), expectedTotal };
@@ -42,47 +48,68 @@ async function runWrite({ scope, target, form, pricing }: SubmitArgs, key: strin
   if (target.kind === 'duplicate') {
     return (await duplicateOrder(scope, target.sourceId, duplicateBodyOf(form), key)).id;
   }
+  if (target.kind === 'exchange') {
+    return (await placeExchange(scope, target.sourceId, exchangeRequestOf(args, target), key)).id;
+  }
   await editOrder(scope, target.orderId, editBodyOf(form, expectedTotal, target.mayTypeShipping));
   return target.orderId;
 }
 
+/** What the server said last, and the key of the attempt: a coded refusal placed nothing, so the next one is new. */
+function useRefusal({ target, pricing, refreshPricing }: SubmitArgs) {
+  const attempt = useRef<Attempt | null>(null);
+  const [refusalId, setRefusalId] = useState<string | null>(null);
+  const [changedFrom, setChangedFrom] = useState<number | null>(null);
+  const exchange = target.kind === 'exchange';
+  return {
+    attempt,
+    refusalId,
+    changedFrom,
+    clear: (): void => {
+      setRefusalId(null);
+      setChangedFrom(null);
+    },
+    refused: (messageId: string): void => {
+      const outcome = refusalOutcomeOf(messageId);
+      if (outcome.freshKey) attempt.current = null;
+      // An exchange may be refused because the order moved on: its amounts and its lines are read again.
+      if (outcome.asksAgain || (exchange && outcome.freshKey)) refreshPricing();
+      const moved = exchange && outcome.asksAgain;
+      setRefusalId(moved ? EXCHANGE_AMOUNTS_CHANGED_MESSAGE_ID : messageId);
+      if (outcome.asksAgain && !exchange) setChangedFrom(pricing.total);
+    },
+  };
+}
+
 /**
- * Submits the form with the total the agent saw. One idempotency key per form open (a retry or a double click places
- * one order); a refusal that names a code means nothing was placed, so the next attempt gets a fresh key. When the
- * total changed the page re-prices and asks again, it never places at a total the agent did not see.
+ * Submits the form with the amounts the agent saw. A retry or a double click keeps the idempotency key, so it places
+ * one order; an exchange takes a new key when its body changes. When an amount changed the page re-prices and asks
+ * again, it never places at an amount the agent did not see.
  */
 export function useOrderSubmit(args: SubmitArgs): OrderSubmit {
   const navigate = useNavigate();
-  const key = useRef(crypto.randomUUID());
   const opened = useRef<string | null>(null);
-  const [refusalId, setRefusalId] = useState<string | null>(null);
-  const [changedFrom, setChangedFrom] = useState<number | null>(null);
-  const edit = args.target.kind === 'edit';
+  const refusal = useRefusal(args);
   const write = useOrderWrite({
     write: async () => {
-      setRefusalId(null);
-      setChangedFrom(null);
-      opened.current = await runWrite(args, key.current);
+      refusal.clear();
+      const { target } = args;
+      const body = target.kind === 'exchange' ? JSON.stringify(exchangeRequestOf(args, target)) : '';
+      refusal.attempt.current = attemptOf(refusal.attempt.current, body, () => crypto.randomUUID());
+      opened.current = await runWrite(args, refusal.attempt.current.key);
     },
-    doneId: edit ? 'order-ops.form-edit-saved' : 'order-ops.form-created',
+    doneId: args.target.kind === 'edit' ? 'order-ops.form-edit-saved' : 'order-ops.form-created',
     onDone: () => {
       if (opened.current !== null) void navigate({ to: COD_ORDER_ROUTES.detail, params: { orderId: opened.current } });
     },
-    onRefused: (messageId) => {
-      setRefusalId(messageId);
-      const outcome = refusalOutcomeOf(messageId);
-      if (outcome.freshKey) key.current = crypto.randomUUID();
-      if (!outcome.asksAgain) return;
-      setChangedFrom(args.pricing.total);
-      args.refreshPricing();
-    },
+    onRefused: refusal.refused,
   });
   return {
     submit: () => {
       write.mutate();
     },
     pending: write.isPending,
-    refusalId,
-    changedFrom,
+    refusalId: refusal.refusalId,
+    changedFrom: refusal.changedFrom,
   };
 }

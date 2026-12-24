@@ -1,0 +1,39 @@
+import type { Provider } from '@nestjs/common';
+import type { RequestContext } from '@vendure/core';
+import { OpenReturnService } from '../application/open-return.service';
+import { type OpenReturnPorts, ReturnSettlement } from '../application/return-settlement';
+import { ParcelStatusConsumer } from './parcel-status.consumer';
+import { ReturnRepository } from './return.repository';
+import { ReturnedOrdersAdapter } from './returned-orders.adapter';
+import { ReturnsSignals } from './returns.signals';
+
+/** What opening is built over, in `inject` order. */
+type OpenDeps = [ReturnedOrdersAdapter, ReturnRepository, ReturnsSignals];
+const OPEN_DEPS = [ReturnedOrdersAdapter, ReturnRepository, ReturnsSignals];
+
+const portsOf = (...[orders, returns, signals]: OpenDeps): OpenReturnPorts<RequestContext> => ({
+  orders,
+  returns,
+  signals,
+  journal: orders,
+  now: () => new Date(),
+});
+
+/** Opening, planning and cancelling returns, by staff and by parcels. */
+export const OPEN_RETURN_PROVIDERS: Provider[] = [
+  ReturnRepository,
+  ReturnedOrdersAdapter,
+  ReturnsSignals,
+  {
+    provide: ReturnSettlement,
+    useFactory: (...deps: OpenDeps) => new ReturnSettlement(portsOf(...deps)),
+    inject: OPEN_DEPS,
+  },
+  {
+    provide: OpenReturnService,
+    useFactory: (settlement: ReturnSettlement, ...deps: OpenDeps) =>
+      new OpenReturnService<RequestContext>(portsOf(...deps), settlement),
+    inject: [ReturnSettlement, ...OPEN_DEPS],
+  },
+  ParcelStatusConsumer,
+];

@@ -1138,6 +1138,109 @@ tests:
               summary: A provider's webhooks are refused for their signature
               description: Statuses of the accounts concerned have stopped. See docs/ops/runbook.md "Carriers and dispatch".
 
+  - name: One webhook that failed for good notifies; retries and refused strangers stay quiet
+    interval: 1m
+    input_series:
+      - series: 'inbound_webhook_processing_total{provider="yalidine", result="failed"}'
+        values: '0x59 1x60'
+      - series: 'inbound_webhook_processing_total{provider="quiet", result="failed"}'
+        values: '0x120'
+      - series: 'inbound_webhook_processing_total{provider="quiet", result="retry"}'
+        values: '0+5x120'
+      - series: 'inbound_webhooks_total{provider="unknown", result="unknown-provider"}'
+        values: '0+100x120'
+      - series: 'inbound_webhooks_total{provider="unknown", result="error"}'
+        values: '0+100x120'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: InboundWebhookFailures
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: InboundWebhookFailures
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              provider: yalidine
+            exp_annotations:
+              summary: A stored webhook of a provider failed for good
+              description: Every attempt failed and its parcel statuses are not applied. See docs/ops/runbook.md "Carriers and dispatch".
+
+  - name: Webhook answers over 1 second at p99 notify after 15 minutes
+    interval: 1m
+    input_series:
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="0.5"}'
+        values: '0+8x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="1"}'
+        values: '0+9x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="2.5"}'
+        values: '0+10x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="+Inf"}'
+        values: '0+10x60'
+      - series: 'inbound_webhook_ack_seconds_count{provider="yalidine"}'
+        values: '0+10x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: WebhookAckSlow
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: WebhookAckSlow
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Webhooks wait more than 1 second for their answer at p99
+              description: Providers time out, send again and may switch the webhook off. See docs/ops/runbook.md "Carriers and dispatch".
+
+  - name: Fast webhook answers stay quiet
+    interval: 1m
+    input_series:
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="0.5"}'
+        values: '0+10x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="1"}'
+        values: '0+10x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="+Inf"}'
+        values: '0+10x60'
+      - series: 'inbound_webhook_ack_seconds_count{provider="yalidine"}'
+        values: '0+10x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: WebhookAckSlow
+        exp_alerts: []
+
+  - name: A few slow webhook answers in a quiet hour stay quiet
+    interval: 1m
+    input_series:
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="1"}'
+        values: '0x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="2.5"}'
+        values: '0+1x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="+Inf"}'
+        values: '0+1x60'
+      - series: 'inbound_webhook_ack_seconds_count{provider="yalidine"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: WebhookAckSlow
+        exp_alerts: []
+
+  - name: The webhook kill switch notifies after 5 minutes on and stays quiet while off
+    interval: 1m
+    input_series:
+      - series: 'webhooks_kill_switch_state{job="cod/cod-worker"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: WebhookKillSwitchOn
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: WebhookKillSwitchOn
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The webhook gateway has been switched off for 5 minutes
+              description: Every webhook is answered 503 and no status arrives. See docs/ops/runbook.md "Carriers and dispatch".
+
   - name: ParcelActionStuck notifies and stays quiet at the start
     interval: 1m
     input_series:
@@ -1191,6 +1294,65 @@ tests:
             exp_annotations:
               summary: Parcel status updates keep failing
               description: 'Parcels and orders show an old stage. See docs/ops/runbook.md "Tracking".'
+
+  - name: ReturnProcessingFailing notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'returns_processed_total{mode="single", kind="undelivered", outcome="failed"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ReturnProcessingFailing
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: ReturnProcessingFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Processing returns keeps failing
+              description: 'Returned goods are not recorded. See docs/ops/runbook.md "Returns and exchanges".'
+
+  - name: ReturnProcessingFailing stays quiet at three failures
+    interval: 1m
+    input_series:
+      - series: 'returns_processed_total{mode="single", kind="undelivered", outcome="failed"}'
+        values: '0x10 3x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ReturnProcessingFailing
+        exp_alerts: []
+
+  - name: ExchangeReturnConflict notifies on one conflict and clears after an hour
+    interval: 1m
+    input_series:
+      - series: 'returns_exchange_conflicts_total'
+        values: '0x10 1x90'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ExchangeReturnConflict
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ExchangeReturnConflict
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: An exchange was delivered but its return could not be reopened
+              description: 'Goods or cash may be counted twice or missed. See docs/ops/runbook.md "Returns and exchanges".'
+      - eval_time: 90m
+        alertname: ExchangeReturnConflict
+        exp_alerts: []
+
+  - name: ExchangeReturnConflict stays quiet without a conflict
+    interval: 1m
+    input_series:
+      - series: 'returns_exchange_conflicts_total'
+        values: '0x90'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: ExchangeReturnConflict
+        exp_alerts: []
 
   - name: LateParcelScanStalled notifies and stays quiet at the start
     interval: 1m
