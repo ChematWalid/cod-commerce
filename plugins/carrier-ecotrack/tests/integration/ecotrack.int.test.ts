@@ -201,7 +201,7 @@ describe('an Ecotrack parcel (P5.S5)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Delivered', trackingStatus: 'delivered' });
   });
 
-  // Through the guarded call and not a dispatch: no order says yet that it is an exchange (`parcelInputOf`).
+  // Through the guarded call: P5.S3's suites cover how an order becomes an exchange.
   it('is sent as an exchange with the goods to take back', async () => {
     // Arrange
     const { a } = suite.fixtures;
