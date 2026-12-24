@@ -1355,11 +1355,65 @@
     {
       "id": 19,
       "type": "timeseries",
-      "title": "Status polls per hour by carrier and result",
+      "title": "Pricing saves refused as stale per hour",
       "gridPos": {
         "h": 8,
         "w": 12,
         "x": 0,
+        "y": 72
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(delivery_pricing_stale_saves_total[1h]))",
+          "legendFormat": "refused",
+          "range": true
+        }
+      ],
+      "description": "A pricing option was saved from a page opened before a carrier sync, a bulk change or an import: nothing was written and the merchant was asked to reload. No alert."
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "Status polls per hour by carrier and result",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
         "y": 72
       },
       "datasource": {
@@ -1407,14 +1461,14 @@
       "description": "CarrierPollFailing notifies when failed is over half of answered and failed, and at least 10 in an hour."
     },
     {
-      "id": 20,
+      "id": 26,
       "type": "timeseries",
       "title": "Parcels checked per hour by result",
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 12,
-        "y": 72
+        "x": 0,
+        "y": 80
       },
       "datasource": {
         "type": "prometheus",

@@ -78,6 +78,8 @@ export const deliveryPricingAdminApiSchema = gql`
     overweightAllowanceKg: Int!
     overweightRate: Int!
     rates: [DeliveryFeeRateInput!]!
+    "Update only: the updatedAt the group was read at; a group written since refuses the save (delivery-pricing.stale)."
+    expectedUpdatedAt: String
   }
 
   input DeliveryFeeCommuneRateInput {
@@ -171,6 +173,8 @@ export const deliveryPricingAdminApiSchema = gql`
       groupId: String!
       provinceCode: String!
       rows: [DeliveryFeeCommuneRateInput!]!
+      "The updatedAt the group was read at, as in DeliveryFeeGroupInput."
+      expectedUpdatedAt: String
     ): DeliveryFeeGroup!
     adjustDeliveryFeeGroupPrices(groupId: String!, input: DeliveryFeePriceAdjustmentInput!): DeliveryFeeGroup!
     setDeliveryFeeProvinceCommunePrices(

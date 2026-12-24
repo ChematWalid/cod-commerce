@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { WILAYA_CODES } from '../wilayas/wilayas';
 import { MAX_COMMUNE_RATES_PER_WILAYA, ONS_CODE_MAX } from './constants';
-import { deliveryIssue as issue, deliveryPriceSchema } from './schema-parts';
+import { deliveryIssue as issue, deliveryPriceSchema, expectedUpdatedAtSchema } from './schema-parts';
 
 /** A commune's ONS code (`codeOns`), the key geo's `TownDirectory` checks against the wilaya (D3125). */
 const onsCodeSchema = z.number(issue).int(issue).min(1, issue).max(ONS_CODE_MAX, issue);
@@ -48,6 +48,7 @@ export const deliveryFeeCommuneRatesInputSchema = z.object(
       .array(deliveryFeeCommuneRateInputSchema, issue)
       .max(MAX_COMMUNE_RATES_PER_WILAYA, issue)
       .refine(hasDistinctCommunes, issue),
+    expectedUpdatedAt: expectedUpdatedAtSchema,
   },
   issue,
 );
