@@ -581,6 +581,16 @@ groups:
         annotations:
           summary: A carrier's answers cannot be used
           description: The carrier's API is not what the adapter expects. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
+      # One is enough: a buyer may be asked for more than the order's total (D5700).
+      - alert: CarrierFeeAdded
+        expr: |
+          sum by (carrier_system) (increase(carrier_adapter_problems_total{problem="fee_added"}[1h])) >= 1
+        for: 0m
+        labels:
+          severity: notify
+        annotations:
+          summary: A carrier put its own fee on a parcel sent with none
+          description: The buyer may be asked for more than the order's total. See docs/ops/runbook.md "Carriers and dispatch".
       # An outage is tried again every 15 minutes, so 10 in 6 hours is more than two hours without prices.
       - alert: CarrierPriceSyncFailing
         expr: |

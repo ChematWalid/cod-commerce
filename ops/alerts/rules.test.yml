@@ -1106,6 +1106,27 @@ tests:
               summary: A carrier's answers cannot be used
               description: The carrier's API is not what the adapter expects. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
 
+  - name: One fee a carrier added notifies, other problems do not
+    interval: 1m
+    input_series:
+      - series: 'carrier_adapter_problems_total{carrier_system="dear", operation="create", problem="fee_added"}'
+        values: '0x59 1x60'
+      - series: 'carrier_adapter_problems_total{carrier_system="quiet", operation="create", problem="answer_unreadable"}'
+        values: '0x59 4x60'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: CarrierFeeAdded
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: CarrierFeeAdded
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: dear
+            exp_annotations:
+              summary: A carrier put its own fee on a parcel sent with none
+              description: The buyer may be asked for more than the order's total. See docs/ops/runbook.md "Carriers and dispatch".
+
   - name: Ten price syncs without prices within six hours notify; nine, or a carrier asking us to slow down, stay quiet
     interval: 10m
     input_series:
