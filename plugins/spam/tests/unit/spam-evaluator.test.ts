@@ -18,7 +18,9 @@ describe('the spam evaluator (D4504, D4505, D4514)', () => {
       reasons: [{ code: 'TEST_ORDER' }, { code: 'JUNK_PHONE', params: { distinctDigits: 1 } }],
       device: heldDeviceOf(draft, ONE_SUBMIT),
     });
-    expect(recorded).toEqual([{ deviceKey: DEVICE, phoneE164: '+213555555555', provinceCode: '16', at: RECEIVED_AT }]);
+    expect(recorded).toEqual([
+      { submitId: 'token', deviceKey: DEVICE, phoneE164: '+213555555555', provinceCode: '16', at: RECEIVED_AT },
+    ]);
   });
 
   it('accepts a clean buyer at the default level when the store saved no settings', async () => {

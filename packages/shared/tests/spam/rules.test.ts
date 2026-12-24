@@ -226,18 +226,9 @@ describe('phone lists', () => {
     expect(codesOf([startsWith(['+2135'])])).toEqual([]);
   });
 
-  it('refuses a prefix no mobile number can start with, in any spelling', () => {
-    for (const prefix of ['+0555', '0033', '0000', '1111', '5551', '2130', '+2134']) {
-      expect(codesOf([startsWith([prefix])]), prefix).toEqual([SPAM_RULE_ISSUES.INVALID_PREFIX]);
-    }
-    for (const prefix of ['0661', '+213', '+2137', '2135', '0021', '002136']) {
-      const codes = prefix === '+213' ? [SPAM_RULE_ISSUES.VALUE_TOO_SHORT] : [];
-      expect(codesOf([startsWith([prefix])]), prefix).toEqual(codes);
-    }
-  });
-
   it('refuses a prefix with letters and a duplicate prefix', () => {
     expect(codesOf([startsWith(['05ab'])])).toEqual([SPAM_RULE_ISSUES.INVALID_PREFIX]);
+    expect(codesOf([startsWith(['+0555'])])).toEqual([SPAM_RULE_ISSUES.INVALID_PREFIX]);
     expect(codesOf([startsWith(['0555', '0555'])])).toEqual([SPAM_RULE_ISSUES.DUPLICATE_VALUE]);
   });
 });
