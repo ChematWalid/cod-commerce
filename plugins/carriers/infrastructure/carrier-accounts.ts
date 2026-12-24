@@ -45,6 +45,11 @@ export class CarrierAccounts implements CallAccounts {
     }
   }
 
+  /** Whether the credential `fieldKey` is saved, readable or not; for telling an account never set up from a lost key. */
+  async hasCredential(scope: TenantScope, accountId: string, fieldKey: string): Promise<boolean> {
+    return (await this.secrets.states(scope)).get(accountId)?.[fieldKey]?.isSet === true;
+  }
+
   /**
    * The scope's account with its credentials revealed, or null. Workers only: no request handler may call it. The two
    * are read apart, so the account is read again after: a token saved in between must never go to the old address.

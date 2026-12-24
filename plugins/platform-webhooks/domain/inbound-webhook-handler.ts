@@ -39,6 +39,11 @@ export interface InboundWebhookHandler {
   resolveAccount(accountKey: string): Promise<WebhookAccount | null>;
   /** True when the request's signature is valid for the account. Never throws for a bad signature. */
   verify(account: WebhookAccount, request: WebhookRequest): Promise<boolean>;
+  /**
+   * Whether the account has a secret to verify with; asked only after a failed `verify`, to count a webhook nobody has
+   * set up yet as `no-secret`. It is refused all the same. Leave it out when every account has one.
+   */
+  hasSecret?(account: WebhookAccount): Promise<boolean>;
   /** The provider's own event id, or null to key the event on the raw body. */
   eventKey(account: WebhookAccount, request: WebhookRequest): string | null;
   /**

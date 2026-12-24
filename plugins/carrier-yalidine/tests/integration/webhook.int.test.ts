@@ -208,7 +208,8 @@ describe('Yalidine webhooks (P5.S4)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(answers).toEqual([401, 401, 401, 401, 404]);
     expect([await stored(accountId), await stored(unset.accountId), await historyOf(parcelId)]).toEqual([[], [], []]);
     const lines = JSON.stringify(logged.flatMap((spy) => spy.mock.calls));
-    expect(lines).toContain('bad-signature');
+    expect(lines).toContain(`account=${accountId} outcome=bad-signature`);
+    expect(lines).toContain(`account=${unset.accountId} outcome=no-secret`);
     expect(lines).not.toMatch(/synthetic-webhook-secret|yal-refused/);
   });
 

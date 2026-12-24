@@ -16,6 +16,8 @@ const STATUS: Readonly<Record<GatewayOutcome, number>> = {
   'unknown-provider': 404,
   'unknown-account': 404,
   'bad-signature': 401,
+  // The same answer, so that a caller does not learn which.
+  'no-secret': 401,
 };
 
 function headersOf(req: Request): Record<string, string> {

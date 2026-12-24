@@ -14,7 +14,7 @@ import type { YalidineAdapter } from './yalidine.adapter';
 /** What {@link YalidineWebhookHandler} works with. */
 export interface YalidineWebhookPorts {
   readonly adapter: Pick<YalidineAdapter, 'system' | 'parseWebhook'>;
-  readonly accounts: Pick<CarrierAccounts, 'byWebhookKey' | 'webhookSecret'>;
+  readonly accounts: Pick<CarrierAccounts, 'byWebhookKey' | 'webhookSecret' | 'hasCredential'>;
   readonly scopes: Pick<CarrierWorkerScopes, 'of'>;
   readonly events: Pick<CarrierEventsService, 'apply'>;
 }
@@ -41,6 +41,10 @@ export class YalidineWebhookHandler implements InboundWebhookHandler {
     const scope = await this.ports.scopes.of(businessId);
     const secret = await this.ports.accounts.webhookSecret(scope, accountId, WEBHOOK_SECRET_FIELD);
     return secret !== null && isSigned(secret, rawBody, headers[SIGNATURE_HEADER]);
+  }
+
+  async hasSecret({ accountId, businessId }: WebhookAccount): Promise<boolean> {
+    return this.ports.accounts.hasCredential(await this.ports.scopes.of(businessId), accountId, WEBHOOK_SECRET_FIELD);
   }
 
   eventKey(_account: WebhookAccount, { rawBody }: WebhookRequest): string | null {

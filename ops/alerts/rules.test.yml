@@ -1110,6 +1110,8 @@ tests:
         values: '0x59 2x60'
       - series: 'inbound_webhooks_total{provider="quiet", result="accepted"}'
         values: '0+10x120'
+      - series: 'inbound_webhooks_total{provider="quiet", result="no-secret"}'
+        values: '0+10x120'
     alert_rule_test:
       - eval_time: 59m
         alertname: WebhookSignatureFailures

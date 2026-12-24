@@ -2,7 +2,7 @@ import { UNKNOWN_PROVIDER_LABEL } from './constants';
 
 /** What the gateway decided about one request; the controller maps it to a status (D109). */
 export type GatewayOutcome =
-  'accepted' | 'duplicate' | 'disabled' | 'unknown-provider' | 'unknown-account' | 'bad-signature';
+  'accepted' | 'duplicate' | 'disabled' | 'unknown-provider' | 'unknown-account' | 'bad-signature' | 'no-secret';
 
 /** How a `GET` subscription check ended (D5413): the token was echoed, or the answer was the one 404. */
 export type SubscriptionResult = 'subscription-echoed' | 'subscription-refused';

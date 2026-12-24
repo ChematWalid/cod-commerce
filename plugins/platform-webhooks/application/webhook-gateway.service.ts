@@ -41,7 +41,10 @@ export class WebhookGatewayService {
     if (handler === undefined) return this.refuse('unknown-provider', provider);
     const account = await handler.resolveAccount(accountKey);
     if (account === null) return this.refuse('unknown-account', provider);
-    if (!(await handler.verify(account, request))) return this.refuse('bad-signature', provider, account.accountId);
+    if (!(await handler.verify(account, request))) {
+      const outcome = (await handler.hasSecret?.(account)) === false ? 'no-secret' : 'bad-signature';
+      return this.refuse(outcome, provider, account.accountId);
+    }
     return this.store(handler, account, request, now);
   }
 
