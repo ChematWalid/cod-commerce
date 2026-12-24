@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import type { TenantScope } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import type { DeviceVelocityPort, VelocitySubmit } from '../application/ports/device-velocity.port';
@@ -25,12 +25,14 @@ const windowsOf = ([, ...rule]: readonly number[]): WindowCounts =>
  * and wilayas scored by time, trimmed to the longest rule window (7 days) and to the newest `VELOCITY_MAX_KEPT` (D4613),
  * and kept that long after the last submit.
  * Each window is a `ZCOUNT` in the same transaction, so the built-in counts stay exactly 24 h. A Valkey fault is
- * logged, counted and answered `null` (fail open): velocity never stops an order.
+ * logged, counted and answered `null` (fail open): velocity never stops an order. Submit and phone members are keyed
+ * HMACs: no phone is stored in Valkey, and a replayed submit lands on its own member.
  */
 export class ValkeyDeviceVelocity implements DeviceVelocityPort {
   constructor(
     private readonly valkey: VelocityValkey,
     private readonly appEnv: string,
+    private readonly memberKey: string,
     private readonly signals: Pick<OtelSpamSignals, 'velocityUnavailable'>,
   ) {}
 
@@ -41,8 +43,9 @@ export class ValkeyDeviceVelocity implements DeviceVelocityPort {
     try {
       const [submits = [], phones = [], wilayas = []] = await this.valkey.slide(
         [
-          { key: `${key}:submits`, member: `${String(at)}:${randomUUID()}` },
-          { key: `${key}:phones`, member: submit.phoneE164 },
+          { key: `${key}:submits`, member: this.memberOf(scope, submit.submitId) },
+          // Not `:phones`, which held raw numbers until issue 575: those sets expire on their own within 7 days.
+          { key: `${key}:phone-macs`, member: this.memberOf(scope, submit.phoneE164) },
           { key: `${key}:wilayas`, member: submit.provinceCode },
         ],
         {
@@ -63,5 +66,10 @@ export class ValkeyDeviceVelocity implements DeviceVelocityPort {
       this.signals.velocityUnavailable();
       return null;
     }
+  }
+
+  private memberOf({ businessId }: TenantScope, value: string): string {
+    const signed = `spam-velocity\n${businessId}\n${value}`;
+    return createHmac('sha256', this.memberKey).update(signed).digest('base64url');
   }
 }

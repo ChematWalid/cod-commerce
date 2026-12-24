@@ -12,7 +12,6 @@ import {
   type HeldOrderListQuery,
   type HeldStoreCount,
   type HoldReviewScope,
-  BUYER_PHONE_FORMAT,
   isSnowflake,
   toBusinessId,
   toStoreId,
@@ -21,7 +20,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { In, MoreThan, type SelectQueryBuilder } from 'typeorm';
 import { QuoteClaimConflictError } from '../domain/errors';
 import type { IntakeScope } from '../domain/intake';
-import type { NewIntakeHold } from '../domain/intake-hold-record';
+import { type NewIntakeHold, searchedPhoneDigits } from '../domain/intake-hold-record';
 import type { HeldDeviceRow, IntakeHoldReader, IntakeHoldStore } from '../domain/ports/intake-hold-store.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { IntakeHoldRow } from '../domain/rows';
@@ -30,8 +29,6 @@ import { IntakeHoldEntity } from './intake-hold.entity';
 import { toRequestContext } from './request-context';
 
 const ALIAS = 'hold';
-/** The phone digits a search names once the country or trunk prefix is dropped (`0555…`, `+213 555…`, `555…`). */
-const PHONE_PREFIX = new RegExp(`^(?:${BUYER_PHONE_FORMAT.countryCode}|${BUYER_PHONE_FORMAT.trunkPrefix})`, 'u');
 const MIN_PHONE_DIGITS = 3;
 /** The characters Postgres `ILIKE` reads as wildcards or as its default escape (`\`). */
 const LIKE_SPECIAL = /[\\%_]/gu;
@@ -55,7 +52,7 @@ function filtered(
     select.andWhere(`:holdReason = ANY(${ALIAS}.reasons)`, { holdReason: filter.reason });
   const search = filter.search?.trim() ?? '';
   if (search === '') return select;
-  const digits = search.replace(/\D/gu, '').replace(PHONE_PREFIX, '');
+  const digits = searchedPhoneDigits(search);
   const byPhone = filter.searchPhones === true && digits.length >= MIN_PHONE_DIGITS;
   const name = `${ALIAS}.draft -> 'orderClient' ->> 'name' ILIKE :holdName`;
   const phone = `${ALIAS}.draft -> 'orderClient' ->> 'phone' LIKE :holdPhone`;

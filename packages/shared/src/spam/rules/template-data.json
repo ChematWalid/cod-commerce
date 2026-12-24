@@ -47,7 +47,7 @@
       "name": "Phone prefixes to watch",
       "enabled": true,
       "action": "flag",
-      "conditions": [{ "field": "phone", "op": "starts_with", "value": ["0000", "1111"] }]
+      "conditions": [{ "field": "phone", "op": "starts_with", "value": ["0500", "0600"] }]
     }
   },
   {

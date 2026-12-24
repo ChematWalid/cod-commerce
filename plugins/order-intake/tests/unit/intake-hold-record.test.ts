@@ -1,6 +1,6 @@
 import { type HeldDevice, toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { heldDraftOf, newIntakeHoldOf } from '../../domain/intake-hold-record';
+import { heldDraftOf, newIntakeHoldOf, searchedPhoneDigits } from '../../domain/intake-hold-record';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
@@ -70,4 +70,13 @@ describe('a new hold (D3411, D4504)', () => {
     expect(hold.reasonParams).toBeNull();
     expect(hold.device).toBeNull();
   });
+});
+
+describe('the phone digits a held-order search names', () => {
+  it.each(['00213555123456', '213555123456', '+213 555 12 34 56', '0555 12 34 56', '555123456'])(
+    'reads %s as the digits after the prefix',
+    (typed) => {
+      expect(searchedPhoneDigits(typed)).toBe('555123456');
+    },
+  );
 });
