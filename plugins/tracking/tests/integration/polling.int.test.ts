@@ -200,20 +200,17 @@ describe('polling a carrier (P5.S5)', { timeout: TEST_TIMEOUT_MS }, () => {
     const detail = () => kit.api().rest('GET', pathOf(TRACKING_ROUTES.parcel, id));
     const unknown = { isUnknown: true as const };
 
-    // Act + Assert: an answer with the parcel in it starts the count again.
-    await hear(unknown);
-    expect(await kit.rowOf(parcelId)).toMatchObject({ unknownChecks: 1 });
-    await hear({ status: 'in-transit', rawStatus: 'vers_wilaya' });
-    expect(await kit.rowOf(parcelId)).toMatchObject({ unknownChecks: 0 });
-    // Not asked for as often as it takes: the account's rate allows only a few calls in a row.
+    // The account's rate allows five calls in a row: the dispatch, two polls and two refreshes. So most are counted here.
     await kit
       .api()
       .sql('UPDATE parcel SET "unknownChecks" = $2 WHERE id = $1', [parcelId, String(POLL_UNKNOWN_ANSWERS - 2)]);
+
+    // Act + Assert
     await hear(unknown);
     expect((await detail()).body).toMatchObject({ carrierDeletedAt: null });
     await hear(unknown);
     expect((await detail()).body).toMatchObject({
-      trackingStatus: 'in-transit',
+      trackingStatus: 'to-desk',
       carrierDeletedAt: expect.any(String) as string,
     });
     const asked = actions.carrier.asked.length;
@@ -223,12 +220,14 @@ describe('polling a carrier (P5.S5)', { timeout: TEST_TIMEOUT_MS }, () => {
     // A refresh that hears the same keeps the mark.
     await actions.asked('refresh', id);
     await actions.run(parcelId);
+    expect(actions.carrier.asked).toHaveLength(asked + 1);
     expect((await detail()).body).toMatchObject({ carrierDeletedAt: expect.any(String) as string });
 
     // The carrier has it after all: a refresh takes the mark away, though the stage is the same.
-    actions.carrier.statuses = nowAt('in-transit', 'vers_wilaya');
+    actions.carrier.statuses = nowAt('to-desk', 'vers_hub');
     await actions.asked('refresh', id);
     await actions.run(parcelId);
+    expect(actions.carrier.asked).toHaveLength(asked + 2);
     expect(await kit.rowOf(parcelId)).toMatchObject({ carrierDeletedAt: null, unknownChecks: 0 });
 
     await kit.api().asOwner(suite.fixtures.b);
