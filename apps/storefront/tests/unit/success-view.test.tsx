@@ -84,6 +84,23 @@ describe('success view', () => {
     expect(html).toContain(formatMessage('en', 'checkout.codTotal', { total: formatMoney('en', 5600, 'DZD') }));
   });
 
+  it.each(['ar', 'fr', 'en'] as const)(
+    'says in %s that a held order has no number yet and what comes next',
+    (locale) => {
+      const held = { status: 'placed', number: null, total: 5600, currency: 'DZD' } as const;
+      const html = renderToStaticMarkup(<SuccessView locale={locale} lastOrder={held} />).replaceAll('&#x27;', "'");
+      expect(html).toContain(formatMessage(locale, 'success.held'));
+      expect(html).not.toContain(formatMessage(locale, 'success.body'));
+    },
+  );
+
+  it('puts the message, but not the way back, in the success band', () => {
+    const html = renderToStaticMarkup(<SuccessView locale="en" lastOrder={LAST_ORDER} />);
+    const band = /<div class="success-notice">(.*?)<\/div>/.exec(html)?.[1];
+    expect(band).toContain(formatMessage('en', 'success.body'));
+    expect(band).not.toContain('<a');
+  });
+
   it('says the confirmation follows for a received submit', () => {
     const html = renderToStaticMarkup(<SuccessView locale="fr" lastOrder={{ status: 'received' }} />);
     expect(html).toContain(formatMessage('fr', 'success.received'));

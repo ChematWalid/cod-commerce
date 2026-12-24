@@ -52,7 +52,7 @@ function Row({ item, locale }: { readonly item: CustomerListItemView; readonly l
         <DeliveryRecord item={item} />
       </TableCell>
       <TableCell>
-        <LtrRun>{formatDzdAmount(item.spent, locale)}</LtrRun>
+        <bdi>{formatDzdAmount(item.spent, locale)}</bdi>
       </TableCell>
       <TableCell>{item.lastOrderAt === null ? i18n._('customers.none') : dayOf(item.lastOrderAt, locale)}</TableCell>
     </TableRow>
@@ -110,7 +110,7 @@ function CustomerCards({
           </PhoneDetails>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>{i18n._('customers.card-orders', { count: item.ordersCount })}</span>
-            <LtrRun>{formatDzdAmount(item.spent, locale)}</LtrRun>
+            <bdi>{formatDzdAmount(item.spent, locale)}</bdi>
           </div>
           <DeliveryRecord item={item} />
           {item.lastOrderAt !== null && (
