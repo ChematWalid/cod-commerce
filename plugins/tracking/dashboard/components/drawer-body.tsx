@@ -1,4 +1,4 @@
-import { AddressText, LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { AddressText, LtrRun, ParcelCheckNoticeSlot } from '@cod/plugin-merchant-shell/shell-api';
 import { COD_ORDER_ROUTES, type TrackingDetail } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
@@ -146,6 +146,7 @@ export function DrawerBody({
   const { i18n } = useLingui();
   return (
     <div className="grid gap-4">
+      <ParcelCheckNoticeSlot check={detail.check} />
       <Stepper detail={detail} />
       <Link
         to={COD_ORDER_ROUTES.detail.replace('$id', detail.id)}

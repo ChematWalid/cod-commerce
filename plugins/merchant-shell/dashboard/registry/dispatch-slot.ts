@@ -1,3 +1,4 @@
+import type { ParcelCheck } from '@cod/shared';
 import { type ComponentType, createElement, type ReactNode } from 'react';
 import type { StoreScope } from '../model/types';
 
@@ -24,10 +25,23 @@ export interface ShipmentCardProps {
   readonly onChanged: () => void;
 }
 
+/** What the order page's parcel notice is given. */
+export interface OrderParcelNoticeProps {
+  readonly scope: StoreScope | null;
+  readonly orderId: string;
+}
+
+/** What a member must check on a parcel, or null for nothing to say. */
+export interface ParcelCheckNoticeProps {
+  readonly check: ParcelCheck | null;
+}
+
 /** The dispatch screens of the plugin that owns carriers. */
 export interface DispatchScreens {
   readonly Dialog: ComponentType<DispatchDialogProps>;
   readonly ShipmentCard: ComponentType<ShipmentCardProps>;
+  readonly OrderParcelNotice: ComponentType<OrderParcelNoticeProps>;
+  readonly ParcelCheckNotice: ComponentType<ParcelCheckNoticeProps>;
 }
 
 let screens: DispatchScreens | undefined;
@@ -51,4 +65,14 @@ export function DispatchDialogSlot(props: DispatchDialogProps): ReactNode {
 /** The registered shipment card; nothing before one registers. */
 export function ShipmentCardSlot(props: ShipmentCardProps): ReactNode {
   return screens === undefined ? null : createElement(screens.ShipmentCard, props);
+}
+
+/** The registered notice of an order's parcel; nothing before one registers. */
+export function OrderParcelNoticeSlot(props: OrderParcelNoticeProps): ReactNode {
+  return screens === undefined ? null : createElement(screens.OrderParcelNotice, props);
+}
+
+/** The registered notice of a parcel already read; nothing before one registers. */
+export function ParcelCheckNoticeSlot(props: ParcelCheckNoticeProps): ReactNode {
+  return screens === undefined ? null : createElement(screens.ParcelCheckNotice, props);
 }

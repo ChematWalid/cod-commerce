@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { DispatchDialogSlot, registerDispatch, ShipmentCardSlot } from '../dashboard/registry/dispatch-slot';
+import {
+  DispatchDialogSlot,
+  OrderParcelNoticeSlot,
+  ParcelCheckNoticeSlot,
+  registerDispatch,
+  ShipmentCardSlot,
+} from '../dashboard/registry/dispatch-slot';
 
 const Dialog = (): null => null;
 const ShipmentCard = (): null => null;
+const OrderParcelNotice = (): null => null;
+const ParcelCheckNotice = (): null => null;
+const screens = { Dialog, ShipmentCard, OrderParcelNotice, ParcelCheckNotice };
+const notice = { scope: null, orderId: '1' };
+const check = { check: 'amountUnsure' } as const;
 const dialog = { scope: null, orderIds: ['1'], numbers: {}, onClose: () => undefined };
 const card = {
   scope: null,
@@ -16,18 +27,26 @@ const card = {
 describe('the dispatch slots', () => {
   it('shows nothing until the carriers dashboard registers, then its screens with the props, once', () => {
     // Act
-    const before = [DispatchDialogSlot(dialog), ShipmentCardSlot(card)];
-    registerDispatch({ Dialog, ShipmentCard });
-    const after = [DispatchDialogSlot(dialog), ShipmentCardSlot(card)] as { type: unknown; props: unknown }[];
+    const slots = () => [
+      DispatchDialogSlot(dialog),
+      ShipmentCardSlot(card),
+      OrderParcelNoticeSlot(notice),
+      ParcelCheckNoticeSlot(check),
+    ];
+    const before = slots();
+    registerDispatch(screens);
+    const after = slots() as { type: unknown; props: unknown }[];
 
     // Assert
-    expect(before).toEqual([null, null]);
+    expect(before).toEqual([null, null, null, null]);
     expect(after.map(({ type, props }) => [type, props])).toEqual([
       [Dialog, dialog],
       [ShipmentCard, card],
+      [OrderParcelNotice, notice],
+      [ParcelCheckNotice, check],
     ]);
     expect(() => {
-      registerDispatch({ Dialog, ShipmentCard });
+      registerDispatch(screens);
     }).toThrow();
   });
 });
