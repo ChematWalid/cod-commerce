@@ -52,7 +52,7 @@ export class ReturnsMeter {
     this.record((on) => {
       on.processed.add(1, { mode, kind: end.kind ?? 'unknown', outcome: end.outcome });
       if (end.outcome !== 'ok') return;
-      for (const [result, count] of Object.entries(end.units)) {
+      for (const [result, count] of Object.entries({ ...end.units })) {
         if (count > 0) on.units.add(count, { result });
       }
     });

@@ -54,15 +54,17 @@ async function shoot(page: Page, name: string, open: () => Promise<Locator>): Pr
     await page.goto(`${DASHBOARD_URL}/cod-orders`, { waitUntil: 'domcontentloaded' });
     await page.getByTestId(ACCOUNT_MENU_TEST_ID).waitFor();
     await setDisplayLanguage(page, language);
-    const focus = await open();
     for (const size of [DESKTOP, PHONE]) {
       await page.setViewportSize(size);
+      // Opened at its size: a page redrawn for another width loses what was typed.
+      const focus = await open();
       await focus.filter({ visible: true }).first().scrollIntoViewIfNeeded();
       const wider = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(wider, `${name} ${language} ${String(size.width)} overflows`).toBeLessThanOrEqual(0);
       const png = await page.screenshot({
+        animations: 'disabled',
         path: `${SCREENSHOT_DIR}/exchange-walk-${name}-${language}-${String(size.width)}.png`,
       });
       expect(png.byteLength).toBeLessThanOrEqual(PNG_MAX_BYTES);

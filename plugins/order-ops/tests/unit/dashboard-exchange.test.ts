@@ -41,7 +41,7 @@ describe('order page menu for exchanges and returns', () => {
     expect(menuItemsOf(waiting.actions).map((item) => item.action)).toEqual(['exchange']);
     expect(menu.blocked).toEqual({});
     expect(dialogOfAction('open_return')).toBe('goods-back');
-    expect(dialogOfAction('exchange')).toBeNull();
+    expect(dialogOfAction('exchange')).toBeUndefined();
   });
 
   it('keeps an ineligible exchange listed, with its reason', () => {

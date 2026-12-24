@@ -16,7 +16,8 @@ const PHONE = { width: 375, height: 812 };
 const rows = (page: Page) => page.getByTestId('returns-row').filter({ visible: true });
 const rowOf = (page: Page, { orderNumber }: PlacedOrder) => rows(page).filter({ hasText: orderNumber });
 const dialog = (page: Page) => page.getByRole('dialog').first();
-const shoot = (page: Page, name: string) => page.screenshot({ path: `${SCREENSHOT_DIR}/returns-${name}.png` });
+const shoot = (page: Page, name: string) =>
+  page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/returns-${name}.png` });
 const overflowsSideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 

@@ -6,6 +6,7 @@ import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
 import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
 import type { PlacedOrder } from './dispatch-fixtures';
 import { dispatchedOrders, parcelEnds } from './returns-fixtures';
+import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 /**
  * The demo courier does not exchange, so this proves the refused side and "Goods are coming back". The form, the
@@ -15,7 +16,8 @@ const runId = Date.now().toString(36);
 const PHONE = { width: 375, height: 812 };
 const UNSUPPORTED_AR = 'حساب التوصيل الذي سلّم هذا الطلب لا يقوم بالاستبدال';
 
-const shoot = (page: Page, name: string) => page.screenshot({ path: `${SCREENSHOT_DIR}/exchange-${name}.png` });
+const shoot = (page: Page, name: string) =>
+  page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/exchange-${name}.png` });
 const overflowsSideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 const openMenu = async (page: Page, { id }: PlacedOrder): Promise<void> => {
@@ -34,6 +36,7 @@ describe('exchange from the order page', () => {
     const setup = await (await browser.newContext()).newPage();
     await loginAsDemoOwner(setup, DASHBOARD_URL);
     await setDisplayLanguage(setup, 'en');
+    await addActiveMember(browser, setup, uniqueEmail('exchange'));
     const [placed] = await dispatchedOrders(setup, `Exchange courier ${runId}`, [`Salma ${runId}`]);
     delivered = placed as PlacedOrder;
     await parcelEnds(setup, delivered, 'deliver');
