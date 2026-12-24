@@ -91,16 +91,14 @@ function exchange(
 ): Promise<CarrierHttpResponse> {
   return new Promise((resolve, reject) => {
     let maybeSent = false;
-    const end = (settle: () => void): void => {
+    const end = (): void => {
       clearTimeout(connecting);
       signal.removeEventListener('abort', fail);
-      settle();
       request.destroy();
     };
     const fail = (): void => {
-      end(() => {
-        reject(maybeSent ? new CarrierNoAnswerError() : new CarrierUnavailableError());
-      });
+      reject(maybeSent ? new CarrierNoAnswerError() : new CarrierUnavailableError());
+      end();
     };
     const connecting = setTimeout(fail, CARRIER_CONNECT_TIMEOUT_MS);
     signal.addEventListener('abort', fail);
@@ -114,14 +112,12 @@ function exchange(
     request.on('close', fail);
     request.on('response', (response) => {
       const done = (answer: CarrierHttpResponse): void => {
-        end(() => {
-          resolve(answer);
-        });
+        resolve(answer);
+        end();
       };
       const tooLarge = (): void => {
-        end(() => {
-          reject(new CarrierAnswerTooLargeError());
-        });
+        reject(new CarrierAnswerTooLargeError());
+        end();
       };
       readAnswer(response, { done, fail, tooLarge });
     });

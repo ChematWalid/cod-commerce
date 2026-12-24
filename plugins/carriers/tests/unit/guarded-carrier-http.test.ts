@@ -4,6 +4,7 @@ import type { LookupFunction } from 'node:net';
 import {
   CarrierAnswerTooLargeError,
   type CarrierHttpRequest,
+  CarrierInconclusiveError,
   CarrierNoAnswerError,
   CarrierUnavailableError,
 } from '@cod/shared';
@@ -216,8 +217,8 @@ describe('guardedCarrierHttp (D5122)', () => {
 
     // Assert
     expect(failure).toBeInstanceOf(CarrierAnswerTooLargeError);
-    // What asked for a parcel must take it as unanswered: the parcel may have been made.
-    expect(failure).toBeInstanceOf(CarrierNoAnswerError);
+    // No breaker counts an inconclusive answer, and a create that got one stays unanswered: the parcel may be made.
+    expect(failure).toBeInstanceOf(CarrierInconclusiveError);
     expect(answer.body.byteLength).toBe(CARRIER_RESPONSE_MAX_BYTES);
   });
 });
