@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { beforeCreate, type CarrierApi, type CreateGate } from '@cod/plugin-carriers';
+import {
+  beforeCreate,
+  type CarrierApi,
+  type CreateGate,
+  rejectedParcel as rejected,
+  type RejectedParcel,
+} from '@cod/plugin-carriers';
 import {
   type CarrierAccountView,
   type CarrierCall,
@@ -9,7 +15,7 @@ import {
 } from '@cod/shared';
 import { REJECTION_DETAILS as D, STATE_NAMES } from '../domain/constants';
 import { bulkAnswerOf, type CreateVerdict, exchangeAnswer, verdictOf, verdictOfCode } from '../domain/create-answer';
-import { accepted, rejected } from '../domain/outcomes';
+import { accepted } from '../domain/outcomes';
 import { payloadOf, type ZrParcel } from '../domain/parcel-payload';
 import { isSuccess, problemTitleOf } from '../domain/problems';
 import type { Destinations } from './destinations';
@@ -147,7 +153,7 @@ export class ParcelCreator {
     account: CarrierAccountView,
     parcel: ParcelInput,
     call: CarrierCall,
-  ): Promise<Ready | ReturnType<typeof rejected>> {
+  ): Promise<Ready | RejectedParcel> {
     const { api, gate, destinations, reader } = this.options;
     const { reference, storeId, exchangeOf } = parcel;
     if (!(await gate.isOpen(storeId))) return rejected(reference, D.notOpen);

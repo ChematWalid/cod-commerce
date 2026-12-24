@@ -238,11 +238,4 @@ export interface CarrierAdapter {
    * Null: this carrier gives none. Empty: it answered and serves nowhere.
    */
   syncPrices?(account: CarrierAccountView, call: CarrierCall): Promise<readonly CarrierRate[] | null>;
-
-  /** Refusals the carrier can tell before any create; `reference` only matches an answer to its input. */
-  preflight?(
-    account: CarrierAccountView,
-    parcels: readonly ParcelInput[],
-    call: CarrierCall,
-  ): Promise<readonly ParcelRejection[]>;
 }
