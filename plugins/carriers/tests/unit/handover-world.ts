@@ -15,6 +15,7 @@ const LEASE = new Date(NOW.getTime() + DISPATCH_LEASE_MS);
 const ORDER = {
   id: '1001',
   storeId: '11',
+  status: 'Confirmed',
   orderNumber: '#7',
   buyerNote: null,
   recipient: { name: 'Amina', phoneE164: '+213555000001', wilayaCode: '16', communeOns: 1601, address: null },
@@ -55,6 +56,8 @@ interface Given {
   readonly revealed?: typeof LOGIN;
   readonly updateHeld?: () => Promise<boolean>;
   readonly saved?: 'saved' | 'over';
+  /** What became of the order since its dispatch was asked. */
+  readonly status?: DispatchOrderFacts['status'];
   /** The order's link to the order it exchanges, and the parcels of that order. */
   readonly exchange?: DispatchOrderFacts['exchange'];
   readonly originalParcels?: readonly Partial<ParcelRecord>[];
@@ -78,10 +81,11 @@ export function handoverOf(given: Given = {}) {
       return { ok: false, failure: { kind: 'no_answer' } };
     }
   };
+  const order = { ...ORDER, status: given.status ?? ORDER.status, exchange: given.exchange ?? null };
   const handover = new CarrierHandover({
     calls: { call },
     adapters: { find: () => adapter },
-    orders: { findForDispatch: () => Promise.resolve([{ ...ORDER, exchange: given.exchange ?? null }]) },
+    orders: { findForDispatch: () => Promise.resolve([order]) },
     products: { of: () => Promise.resolve(new Map()) },
     parcels: {
       find: () => Promise.resolve(row),

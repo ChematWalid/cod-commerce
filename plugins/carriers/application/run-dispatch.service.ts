@@ -9,7 +9,8 @@ import type {
   DispatchSignals,
   ParcelStore,
 } from '../domain/ports/dispatch-job.port';
-import type { CarrierHandover, Handover } from './carrier-handover';
+import type { CarrierHandover } from './carrier-handover';
+import type { Handover } from './handover-ends';
 import type { FailedParcel, ParcelClaim, ParcelSettlement } from './parcel-settlement';
 
 /** What {@link RunDispatchService} works with. */
