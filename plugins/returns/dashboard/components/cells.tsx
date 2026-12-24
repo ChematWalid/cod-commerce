@@ -45,7 +45,7 @@ export function CustomerCell({ row, wilayas }: CellProps & { readonly wilayas: r
       </span>
       <a
         href={`tel:${row.phoneE164}`}
-        className="inline-flex min-h-11 items-center text-sm underline-offset-2 hover:underline"
+        className="-my-2.5 inline-flex min-h-11 items-center text-sm underline-offset-2 hover:underline"
       >
         <LtrRun>{row.phoneE164}</LtrRun>
       </a>

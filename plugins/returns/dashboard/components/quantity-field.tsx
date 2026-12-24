@@ -10,16 +10,19 @@ interface QuantityFieldProps {
   readonly value: number;
   readonly max: number;
   readonly hint?: string | undefined;
+  /** Said instead of a field that can hold nothing. */
+  readonly fullHint?: string;
   readonly onChange: (value: number) => void;
 }
 
 /** A count that stays between nothing and `max`, and says when it had to be held. */
-export function QuantityField({ label, product, value, max, hint, onChange }: QuantityFieldProps): ReactNode {
+export function QuantityField(props: QuantityFieldProps): ReactNode {
+  const { label, product, value, max, hint, fullHint, onChange } = props;
   const { i18n } = useLingui();
   const id = useId();
   const [held, setHeld] = useState(false);
   return (
-    <div className="grid content-start gap-1">
+    <div className="grid content-start gap-2">
       <Label htmlFor={id}>
         {label}
         <span className="sr-only"> {product}</span>
@@ -43,7 +46,7 @@ export function QuantityField({ label, product, value, max, hint, onChange }: Qu
       />
       <div id={`${id}-hint`} className="text-muted-foreground text-xs">
         {hint !== undefined && <p>{hint}</p>}
-        <p role="status">{held ? i18n._('returns.at-most', { max }) : ''}</p>
+        <p role="status">{max === 0 ? fullHint : held && i18n._('returns.at-most', { max })}</p>
       </div>
     </div>
   );

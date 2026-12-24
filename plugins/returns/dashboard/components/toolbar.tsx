@@ -1,4 +1,4 @@
-import { ListSearch, ListToolbar, LtrRun, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { ListToolbar, LtrRun, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import {
   isolateLtr,
   ORDER_LIST_TEXT_MAX_LENGTH,
@@ -14,7 +14,7 @@ import { SEARCH_DEBOUNCE_MS } from '../constants';
 import type { ChangeSearch } from '../hooks/use-returns-search';
 import { DEFAULT_SORT, DEFAULT_VIEW, parseReturnsSearch, type ReturnsSearchState } from '../model/returns-search';
 import { useProvinces, useReturnsCounts } from '../queries';
-import { ANY_VALUE, DateField, SelectField } from './fields';
+import { ANY_VALUE, DateField, SearchField, SelectField } from './fields';
 import { ProductFilter } from './product-filter';
 
 interface ToolbarProps {
@@ -79,7 +79,7 @@ function DebouncedSearch({ search, change }: ToolbarProps): ReactNode {
     };
   }, [draft, applied, change]);
   return (
-    <ListSearch
+    <SearchField
       label={i18n._('returns.search')}
       maxLength={ORDER_LIST_TEXT_MAX_LENGTH}
       value={draft}

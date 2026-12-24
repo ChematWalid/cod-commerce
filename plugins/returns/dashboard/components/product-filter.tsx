@@ -45,6 +45,32 @@ function useHeld(value: string): string {
   return held;
 }
 
+interface ProductMatchesProps extends Pick<ProductFilterProps, 'onChange'> {
+  readonly products: readonly { readonly id: string; readonly title: string }[];
+}
+
+/** The matches, over the page so that the row of filters keeps its shape. */
+function ProductMatches({ products, onChange }: ProductMatchesProps): ReactNode {
+  if (products.length === 0) return null;
+  return (
+    <ul className="bg-popover absolute top-full z-10 mt-1 grid w-full gap-1 rounded-lg border p-1 shadow-md">
+      {products.map((product) => (
+        <li key={product.id}>
+          <TapButton
+            variant="ghost"
+            className="h-auto w-full justify-start whitespace-normal text-start"
+            onClick={() => {
+              onChange(product.id);
+            }}
+          >
+            <bdi>{product.title}</bdi>
+          </TapButton>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** A search over the store's products and the matches to pick from. */
 function ProductSearch({ scope, onChange }: Omit<ProductFilterProps, 'productId'>): ReactNode {
   const { i18n } = useLingui();
@@ -53,12 +79,13 @@ function ProductSearch({ scope, onChange }: Omit<ProductFilterProps, 'productId'
   const text = useHeld(draft.trim());
   const matches = useProductMatches(scope, text);
   return (
-    <div className="grid w-full gap-1 sm:w-64">
+    <div className="relative grid w-full gap-1 sm:w-64">
       <Label htmlFor={id}>{i18n._('returns.filter-product')}</Label>
       <Input
         id={id}
         type="search"
         className="min-h-11"
+        placeholder={i18n._('returns.filter-product-hint')}
         value={draft}
         onChange={(event) => {
           setDraft(event.target.value);
@@ -68,21 +95,7 @@ function ProductSearch({ scope, onChange }: Omit<ProductFilterProps, 'productId'
         {text !== '' && matches.data?.length === 0 ? i18n._('returns.filter-product-none') : ''}
         {matches.isError ? i18n._('returns.filter-product-failed') : ''}
       </p>
-      <ul className="grid gap-1">
-        {(text === '' ? [] : (matches.data ?? [])).map((product) => (
-          <li key={product.id}>
-            <TapButton
-              variant="outline"
-              className="h-auto w-full justify-start whitespace-normal text-start"
-              onClick={() => {
-                onChange(product.id);
-              }}
-            >
-              <bdi>{product.title}</bdi>
-            </TapButton>
-          </li>
-        ))}
-      </ul>
+      <ProductMatches products={text === '' ? [] : (matches.data ?? [])} onChange={onChange} />
     </div>
   );
 }

@@ -28,7 +28,7 @@ function ProductFields({ product, draft, onChange }: Omit<FieldsProps, 'products
   const { damaged, missing } = arrivalOf(arrivals, product.variantId);
   const name = product.label ?? i18n._('returns.item-unnamed');
   return (
-    <fieldset className="grid gap-2 rounded-lg border p-3">
+    <fieldset className="grid gap-3 rounded-lg border p-3">
       <legend className="px-1 text-sm font-medium">
         <ProductName label={product.label} />
       </legend>
@@ -39,6 +39,7 @@ function ProductFields({ product, draft, onChange }: Omit<FieldsProps, 'products
           product={name}
           value={damaged}
           max={product.quantity - missing}
+          fullHint={i18n._('returns.all-missing')}
           onChange={(value) => {
             onChange({ ...draft, arrivals: setDamaged(arrivals, product, value) });
           }}

@@ -53,7 +53,7 @@ msgstr "Returned from"
 
 #. js-lingui-explicit-id
 msgid "returns.opened-to"
-msgstr "Returned to"
+msgstr "Returned until"
 
 #. js-lingui-explicit-id
 msgid "returns.filter-product"
@@ -434,3 +434,11 @@ msgstr "{count, plural, one {All units of # return are recorded as damaged and d
 #. js-lingui-explicit-id
 msgid "returns.scan-bulk-result"
 msgstr "Processed: {done}. Not processed: {failed}."
+
+#. js-lingui-explicit-id
+msgid "returns.filter-product-hint"
+msgstr "Search by product name"
+
+#. js-lingui-explicit-id
+msgid "returns.all-missing"
+msgstr "All units are already counted as not arrived."

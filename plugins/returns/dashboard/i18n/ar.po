@@ -53,7 +53,7 @@ msgstr "تاريخ الإرجاع من"
 
 #. js-lingui-explicit-id
 msgid "returns.opened-to"
-msgstr "تاريخ الإرجاع إلى"
+msgstr "تاريخ الإرجاع حتى"
 
 #. js-lingui-explicit-id
 msgid "returns.filter-product"
@@ -434,3 +434,11 @@ msgstr "{count, plural, zero {لا توجد وحدات تُسجَّل تالفة
 #. js-lingui-explicit-id
 msgid "returns.scan-bulk-result"
 msgstr "تمت معالجة: {done}. لم تتم معالجة: {failed}."
+
+#. js-lingui-explicit-id
+msgid "returns.filter-product-hint"
+msgstr "ابحث باسم المنتج"
+
+#. js-lingui-explicit-id
+msgid "returns.all-missing"
+msgstr "كل الوحدات محسوبة أصلًا ضمن ما لم يصل."

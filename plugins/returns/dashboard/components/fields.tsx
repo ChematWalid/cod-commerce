@@ -1,5 +1,5 @@
 import { Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@vendure/dashboard';
-import { type ReactNode, useId } from 'react';
+import { type ComponentProps, type ReactNode, useId } from 'react';
 
 export interface Choice {
   readonly value: string;
@@ -39,6 +39,21 @@ export function SelectField({ label, value, choices, onChange }: SelectFieldProp
           ))}
         </SelectContent>
       </Select>
+    </div>
+  );
+}
+
+type SearchFieldProps = Pick<ComponentProps<typeof Input>, 'value' | 'maxLength' | 'onChange'> & {
+  readonly label: string;
+};
+
+/** A labelled search box, as high as the filters beside it. */
+export function SearchField({ label, ...props }: SearchFieldProps): ReactNode {
+  const id = useId();
+  return (
+    <div className="grid w-full gap-1 sm:w-64">
+      <Label htmlFor={id}>{label}</Label>
+      <Input id={id} type="search" className="min-h-11" {...props} />
     </div>
   );
 }
