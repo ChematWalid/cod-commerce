@@ -4,6 +4,7 @@ import {
   COD_ORDER_ROUTES,
   CUSTOM_FIELD_KINDS,
   IDEMPOTENCY_KEY_HEADER,
+  INT_COLUMN_MAX,
   MAX_QUOTE_LINES,
   OUTBOX_TOPICS,
   SHIPPING_PRICE_SOURCES,
@@ -109,6 +110,11 @@ describe('customFieldDefinitionSchema', () => {
     const parsed = customFieldDefinitionSchema.safeParse({ ...base, options: null, sortOrder: null });
     expect(parsed.success && [parsed.data.options, parsed.data.sortOrder]).toEqual([undefined, undefined]);
     expect(customFieldDefinitionSchema.safeParse({ ...base, kind: 'choice', options: null }).success).toBe(false);
+  });
+
+  it('takes a sort order up to what its column holds', () => {
+    expect(customFieldDefinitionSchema.safeParse({ ...base, sortOrder: INT_COLUMN_MAX }).success).toBe(true);
+    expect(customFieldDefinitionSchema.safeParse({ ...base, sortOrder: INT_COLUMN_MAX + 1 }).success).toBe(false);
   });
 
   it('refuses a key that is not a lowercase slug', () => {

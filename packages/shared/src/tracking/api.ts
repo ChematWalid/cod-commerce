@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CARRIER_LIMITS } from '../carriers/limits';
+import type { ParcelCheck } from '../carriers/order-carrier';
 import type { StatusColor } from '../orders/status-colors';
 import type { ParcelActionStatus } from '../carriers/parcel-actions';
 import type { ExportJobStatus } from '../catalog-import/constants';
@@ -173,6 +174,8 @@ export interface TrackingListPage {
 export interface TrackingDetail extends TrackingRow {
   readonly address: string | null;
   readonly buyerNote: string | null;
+  /** What the member must check on a parcel taken over (issue 662). */
+  readonly check: ParcelCheck | null;
   readonly history: readonly ParcelHistoryEntry[];
   readonly notes: readonly ParcelNote[];
   readonly canUpdateStatus: boolean;

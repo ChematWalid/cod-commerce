@@ -227,7 +227,7 @@ export class ParcelTakeoverService {
     const [order] = await this.ports.orders.findForDispatch(scope, [storeId], [codOrderId]);
     if (order === undefined) return false;
     const adapter = this.ports.adapters.find(account.system);
-    const input = await inputOf(this.ports, scope, { reference, order, account, adapter });
+    const input = await inputOf(this.ports, scope, { reference, order, account, adapter, asSent: true });
     return input !== null && hashOf(input) === inputHash;
   }
 }
