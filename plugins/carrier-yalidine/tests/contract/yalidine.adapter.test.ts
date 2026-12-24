@@ -147,7 +147,7 @@ describe('createParcels', () => {
 
 describe('a create the carrier refused', () => {
   it.each<[string, Reply, unknown[]]>([
-    ['the parcel is there: accepted', listed([row()]), [yes]],
+    ['the parcel is there: accepted, as one it had', listed([row()]), [{ ...yes, alreadyExisted: true }]],
     ['it is there, cancelled: refused', listed([row({ last_status: 'Annulé' })]), [no('parcel-cancelled')]],
     ['there is certainly none: refused', listed([]), [no('carrier-refused')]],
     ['the lookup has no answer: left out', { status: 500 }, []],

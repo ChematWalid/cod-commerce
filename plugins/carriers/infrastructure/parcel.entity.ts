@@ -70,7 +70,10 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'boolean' })
   openingAllowed!: boolean;
 
-  /** The hash of the `ParcelInput` sent, so a parcel found later is known to be this order as it was (B1). */
+  /**
+   * The hash of the `ParcelInput` of the oldest create that may have made a parcel, then of the one accepted, so a
+   * parcel found later is known to be this order as it was (B1, issue 691).
+   */
   @Column({ type: 'text', nullable: true })
   inputHash!: string | null;
 

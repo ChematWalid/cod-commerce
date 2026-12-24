@@ -228,6 +228,8 @@ export class YalidineAdapter implements CarrierAdapter {
     try {
       // A refusal may mean "this order_id exists": then the parcel is there, and refusing it would make a second.
       const found = await this.findParcel(account, reference, call);
+      // Found, not made by this create: the handover checks it is not of an older order (issue 691).
+      if (found?.kind === 'accepted') return { ...found, alreadyExisted: true };
       return found ?? (verdict.namesParcel ? null : rejected(reference, D.refused));
     } catch (error: unknown) {
       // The create is out, so no error of the lookup may say that nothing was made.

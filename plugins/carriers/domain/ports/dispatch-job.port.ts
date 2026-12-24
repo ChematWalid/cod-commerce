@@ -21,6 +21,8 @@ export interface AcceptedParcel {
   readonly trackingNumber: string;
   readonly carrierParcelId: string | null;
   readonly trackingStatus: TrackingStatus;
+  /** Of the order as the carrier has it. */
+  readonly inputHash?: string;
 }
 
 /** The parcels of orders, for the dispatch request. */
