@@ -57,9 +57,14 @@ const CONFLICT_STATUS = 409;
 export const isForbidden = (error: unknown): boolean =>
   error instanceof ReturnsApiError && error.status === FORBIDDEN_STATUS;
 
-/** The return shown is not as it was: somebody else got there, or it is gone. */
+/**
+ * The return shown is not as it was: somebody else got there, or it is gone. A stock move that lost a race is a conflict
+ * too, but it saved nothing and can be tried again, so what was typed must stay.
+ */
 export const isStale = (error: unknown): boolean =>
-  error instanceof ReturnsApiError && (error.status === CONFLICT_STATUS || error.status === NOT_FOUND_STATUS);
+  error instanceof ReturnsApiError &&
+  error.code !== MOVE_CONFLICT_CODE &&
+  (error.status === CONFLICT_STATUS || error.status === NOT_FOUND_STATUS);
 
 /** The sentence for a failed request. `fetch` itself throws a `TypeError` when the server cannot be reached. */
 export function errorMessageIdOf(error: unknown): string {

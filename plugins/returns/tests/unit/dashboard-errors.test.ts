@@ -58,3 +58,9 @@ describe('a write that got no answer', () => {
     expect([errorMessageIdOf(expired), isStale(expired)]).toEqual(['returns.error-unknown-outcome', false]);
   });
 });
+
+describe('a move that lost a race', () => {
+  it('keeps the dialog and what was typed, since nothing was saved', () => {
+    expect(isStale(new ReturnsApiError(409, 'order-ops.move-conflict'))).toBe(false);
+  });
+});
