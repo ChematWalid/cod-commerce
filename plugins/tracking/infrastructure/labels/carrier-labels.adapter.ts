@@ -48,12 +48,6 @@ function printableOf(label: Uint8Array, bytesLeft: number): Uint8Array | null {
   return null;
 }
 
-/** Refuses the job when its time is over in `waitMs`: another run would ask for every label again, at the account's rate. */
-function endAfter(deadline: number, waitMs = 0): void {
-  if (Date.now() + waitMs <= deadline) return;
-  throw new TrackingRefusalError(CARRIER_LABEL_UNAVAILABLE);
-}
-
 /** The adapter's answer; null for one too large to read, as for one that is no PDF. */
 async function labelOf(adapter: CarrierAdapter, ...asked: LabelAsk): Promise<Uint8Array | null> {
   try {
@@ -81,21 +75,31 @@ export class CarrierLabelsAdapter implements CarrierLabels {
     // shortcut: waits for the account's rate inside one of the few `documents` slots, a job per account if labels queue up
     const deadline = Date.now() + carrierLabelsFetchMs(refs.length);
     for (const ref of refs) {
-      while (!files.has(ref.parcel.reference)) {
-        endAfter(deadline);
-        const answer = await this.ask(scope, ref, isLast);
-        if (typeof answer === 'number') {
-          endAfter(deadline, answer);
-          await sleep(answer);
-          continue;
-        }
-        if ('why' in answer) reasons.add(answer.why);
-        const label = 'why' in answer ? null : printableOf(answer, bytesLeft);
-        bytesLeft -= label?.byteLength ?? 0;
-        files.set(ref.parcel.reference, label);
-      }
+      const answer = await this.inTime(scope, ref, { deadline, isLast });
+      if ('why' in answer) reasons.add(answer.why);
+      const label = 'why' in answer ? null : printableOf(answer, bytesLeft);
+      bytesLeft -= label?.byteLength ?? 0;
+      files.set(ref.parcel.reference, label);
     }
     return { files, missing: [AUTH_FAILED, LABELS_FAILED].find((why) => reasons.has(why)) ?? null };
+  }
+
+  /**
+   * The label once it is the account's turn. When the job's time is over the parcel goes without: another run would ask
+   * for every label again, at the account's rate.
+   */
+  private async inTime(
+    scope: TenantScope,
+    ref: CarrierLabelRef,
+    { deadline, isLast }: { readonly deadline: number; readonly isLast: boolean },
+  ): Promise<Uint8Array | NoLabel> {
+    while (Date.now() <= deadline) {
+      const answer = await this.ask(scope, ref, isLast);
+      if (typeof answer !== 'number') return answer;
+      if (Date.now() + answer > deadline) break;
+      await sleep(answer);
+    }
+    return { why: LABELS_FAILED };
   }
 
   /** The label, why there is none, or how many ms to wait when it is not the account's turn. */

@@ -24,17 +24,17 @@ export interface LabelReads {
 export interface FetchedLabels {
   /** The PDF of each parcel, by its reference; null for one that cannot be had or is larger than we print. */
   readonly files: ReadonlyMap<string, Uint8Array | null>;
-  /** Why some are missing, when the merchant can do something about it: a refused login first, then an outage. */
+  /** Why some are missing, when the merchant can do something about it: a refused login first, then an outage or no time left. */
   readonly missing: typeof PARCEL_ACTION_ERROR_CODES.AUTH_FAILED | typeof TRACKING_ERROR_CODES.LABELS_FAILED | null;
 }
 
 /** The carriers' own labels. Worker only: each one is a request to a carrier. */
 export interface CarrierLabels {
   /**
-   * A label that cannot be had costs only itself. An outage is thrown for the queue to run the job again, except on its
+   * A label that cannot be had, or not in the job's time, costs only itself. An outage is thrown for the queue to run the job again, except on its
    * last run.
    *
-   * @throws {TrackingRefusalError} `carrier-label-unavailable` when the job's time is over or the business is suspended.
+   * @throws {TrackingRefusalError} `carrier-label-unavailable` when the business is suspended.
    */
   fetch(scope: TenantScope, refs: readonly CarrierLabelRef[], isLast: boolean): Promise<FetchedLabels>;
 }

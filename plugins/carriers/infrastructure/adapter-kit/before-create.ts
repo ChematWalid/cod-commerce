@@ -1,4 +1,10 @@
-import { CarrierNoAnswerError, CarrierUnavailableError, type ParcelOutcome, type ParcelRejection } from '@cod/shared';
+import {
+  CarrierAnswerTooLargeError,
+  CarrierNoAnswerError,
+  CarrierUnavailableError,
+  type ParcelOutcome,
+  type ParcelRejection,
+} from '@cod/shared';
 import { LOOKUP_MAX_WAIT_MS } from '../../domain/adapter-kit';
 import { type CarrierApi, isAboutAccount } from './carrier-api';
 
@@ -12,9 +18,10 @@ export const rejectedParcel = (
   reason: ParcelRejection['reason'] = 'carrierRejected',
 ): RejectedParcel => ({ kind: 'rejected', reference, reason, detail });
 
-/** The carrier could not be reached or stayed silent. */
+/** The carrier could not be reached or stayed silent. One that says more than we read is up, and would say it again. */
 const isOutage = (error: unknown): boolean =>
-  error instanceof CarrierUnavailableError || error instanceof CarrierNoAnswerError;
+  error instanceof CarrierUnavailableError ||
+  (error instanceof CarrierNoAnswerError && !(error instanceof CarrierAnswerTooLargeError));
 
 /**
  * What `read` finds at the carrier before a parcel is asked for. Null, reported, when asking again would not help: an

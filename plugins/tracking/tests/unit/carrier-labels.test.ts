@@ -161,25 +161,28 @@ describe("the carriers' labels", () => {
     expect(carrierLabelsFetchMs(100)).toBeLessThan(SEMAPHORE_LEASE_MS);
   });
 
-  it('ends the job when the carrier answers too slowly, not only when its turn is far away', async () => {
+  it('goes on without the labels there is no time for, and keeps those it has', async () => {
     // Arrange
     const now = vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValueOnce(0);
-    now.mockReturnValue(carrierLabelsFetchMs(2) + 1);
-    const { asked, labels } = labelsOver(pdf('one'), pdf('two'));
+    now.mockReturnValue(carrierLabelsFetchMs(3) + 1);
+    const { asked, labels } = labelsOver(pdf('one'));
 
-    // Act + Assert
-    await expect(labels.fetch(scope, [refOf('1'), refOf('2')], false)).rejects.toMatchObject({
-      code: C.CARRIER_LABEL_UNAVAILABLE,
-    });
+    // Act
+    const { files, missing } = await labels.fetch(scope, [refOf('1'), refOf('2'), refOf('3')], false);
+
+    // Assert
+    expect([...files.values()].map((file) => file !== null)).toEqual([true, false, false]);
+    expect(missing).toBe(C.LABELS_FAILED);
     expect(asked).toHaveLength(1);
     now.mockRestore();
   });
 
-  it('ends the job when its turn is too far away: a new run would ask for every label again', async () => {
-    const far = failed({ kind: 'bucket_empty', retryAfterSeconds: 67 });
+  it('goes on without a label whose turn is too far away, and still asks for the next one', async () => {
+    const far = failed({ kind: 'bucket_empty', retryAfterSeconds: 300 });
 
-    await expect(labelsOver(far).labels.fetch(scope, [refOf('1')], false)).rejects.toMatchObject({
-      code: C.CARRIER_LABEL_UNAVAILABLE,
-    });
+    const { files, missing } = await labelsOver(far, pdf('two')).labels.fetch(scope, [refOf('1'), refOf('2')], false);
+
+    expect([...files.values()].map((file) => file !== null)).toEqual([false, true]);
+    expect(missing).toBe(C.LABELS_FAILED);
   });
 });
