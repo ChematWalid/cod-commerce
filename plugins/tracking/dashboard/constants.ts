@@ -25,3 +25,5 @@ export const ROW_TEST_ID = 'tracking-row';
 export const BULK_BAR_TEST_ID = 'tracking-bulk-bar';
 export const DRAWER_TEST_ID = 'tracking-drawer';
 export const RESULTS_TEST_ID = 'tracking-results';
+export const MORE_FILTERS_TEST_ID = 'tracking-more-filters';
+export const FILTER_PANEL_TEST_ID = 'tracking-filter-panel';

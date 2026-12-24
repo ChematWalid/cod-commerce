@@ -152,6 +152,32 @@ describe('the tracking page API (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect((await get(path)).status).toBe(404);
   });
 
+  it('narrows by stage, wilaya, delivery type, assignee and item count, all at once', async () => {
+    // Arrange
+    const { order } = await dispatched();
+    const { body } = (await get(pathOf(TRACKING_ROUTES.parcel, order.codOrderId))) as { body: TrackingDetail };
+    const matching = [
+      'status=to-desk',
+      `wilayaCodes=${body.wilayaCode}`,
+      `deliveryType=${body.deliveryType}`,
+      'assignee=none',
+      'itemCountMin=1&itemCountMax=1',
+    ];
+    const other = [
+      'status=suspended',
+      `wilayaCodes=${body.wilayaCode === '16' ? '31' : '16'}`,
+      `deliveryType=${body.deliveryType === 'home' ? 'stopdesk' : 'home'}`,
+      'assignee=me',
+      'itemCountMin=2',
+    ];
+
+    // Act and assert
+    expect(await idsOf(matching.join('&'))).toContain(order.codOrderId);
+    for (const filter of other) expect(await idsOf(filter), filter).not.toContain(order.codOrderId);
+    await kit.api().asOwner(suite.fixtures.b);
+    expect(await idsOf(matching.join('&'))).not.toContain(order.codOrderId);
+  });
+
   it('refuses a filter it does not know the value of', async () => {
     await dispatched();
     expect((await get(`${TRACKING_ROUTES.list}?status=flying`)).status).toBe(422);

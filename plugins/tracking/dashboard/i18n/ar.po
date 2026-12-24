@@ -55,6 +55,39 @@ msgstr "الكل"
 msgid "tracking.filter-carrier"
 msgstr "شركة التوصيل"
 
+msgid "tracking.filter-status"
+msgstr "الحالة"
+
+msgid "tracking.filter-wilaya"
+msgstr "الولاية"
+
+msgid "tracking.filter-delivery"
+msgstr "التوصيل"
+
+msgid "tracking.filter-assignee"
+msgstr "المكلَّف"
+
+msgid "tracking.assignee-me"
+msgstr "أنا"
+
+msgid "tracking.assignee-none"
+msgstr "غير مكلَّف"
+
+msgid "tracking.filter-items-min"
+msgstr "عدد العناصر، على الأقل"
+
+msgid "tracking.filter-items-max"
+msgstr "عدد العناصر، على الأكثر"
+
+msgid "tracking.more-filters"
+msgstr "المزيد من عوامل التصفية"
+
+msgid "tracking.more-filters-hint"
+msgstr "ضيّق القائمة. يُطبَّق كل عامل تصفية فور ضبطه."
+
+msgid "tracking.filters-done"
+msgstr "تم"
+
 #. js-lingui-explicit-id
 msgid "tracking.filter-payout"
 msgstr "الدفع"
