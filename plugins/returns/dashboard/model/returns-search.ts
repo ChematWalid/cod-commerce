@@ -92,5 +92,16 @@ export function withChange(state: ReturnsSearchState, change: Partial<ReturnsSea
 /** The tab and the order of the rows alone: search, filters and position cleared. */
 export const withoutFilters = ({ view, sort }: ReturnsSearchState): ReturnsSearchState => defined({ view, sort });
 
+/** What of the URL means something only in the store it was made in: the page, the product and the open return. */
+export const NO_STORE_POSITION: Partial<ReturnsSearchState> = {
+  after: undefined,
+  before: undefined,
+  productId: undefined,
+  returnId: undefined,
+};
+
+/** The search box's text once the URL says `applied`: kept while it already means that, so a typed space stays. */
+export const draftAfter = (draft: string, applied: string): string => (draft.trim() === applied ? draft : applied);
+
 /** Whether search or a filter narrows the tab, so an empty result says "no match". */
 export const isNarrowed = (state: ReturnsSearchState): boolean => FILTER_KEYS.some((key) => state[key] !== undefined);

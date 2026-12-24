@@ -6,6 +6,8 @@ import {
   searchOf,
   withChange,
   withoutFilters,
+  draftAfter,
+  NO_STORE_POSITION,
 } from '../../dashboard/model/returns-search';
 
 describe('the returns page URL state', () => {
@@ -56,5 +58,23 @@ describe('the returns page URL state', () => {
     expect(isNarrowed({ view: 'all', sort: 'oldest', after: 'c', returnId: '1' })).toBe(false);
     expect(isNarrowed({ productId: '1' })).toBe(true);
     expect(withoutFilters({ view: 'all', q: 'a', after: 'c' })).toEqual({ view: 'all' });
+  });
+});
+
+describe('the address after another store is chosen', () => {
+  it('keeps the filters and drops the page, the product and the open return', () => {
+    const before = { q: 'amina', wilaya: '16', productId: '3', after: 'x', returnId: '9' };
+
+    expect(withChange(before, NO_STORE_POSITION)).toEqual({ q: 'amina', wilaya: '16' });
+  });
+});
+
+describe('the search box after its own change reaches the URL', () => {
+  it('keeps the space just typed, and takes a change made elsewhere', () => {
+    expect([draftAfter('Amina ', 'Amina'), draftAfter('Amina', ''), draftAfter('', 'Karim')]).toEqual([
+      'Amina ',
+      '',
+      'Karim',
+    ]);
   });
 });

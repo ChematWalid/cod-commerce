@@ -12,7 +12,13 @@ import { Tabs, TabsList, TabsTrigger, useLocalFormat } from '@vendure/dashboard'
 import { type ReactNode, useEffect, useState } from 'react';
 import { SEARCH_DEBOUNCE_MS } from '../constants';
 import type { ChangeSearch } from '../hooks/use-returns-search';
-import { DEFAULT_SORT, DEFAULT_VIEW, parseReturnsSearch, type ReturnsSearchState } from '../model/returns-search';
+import {
+  DEFAULT_SORT,
+  DEFAULT_VIEW,
+  draftAfter,
+  parseReturnsSearch,
+  type ReturnsSearchState,
+} from '../model/returns-search';
 import { useProvinces, useReturnsCounts } from '../queries';
 import { ANY_VALUE, DateField, SearchField, SelectField } from './fields';
 import { ProductFilter } from './product-filter';
@@ -67,7 +73,7 @@ function DebouncedSearch({ search, change }: ToolbarProps): ReactNode {
   const applied = search.q ?? '';
   const [draft, setDraft] = useState(applied);
   useEffect(() => {
-    setDraft(applied);
+    setDraft((current) => draftAfter(current, applied));
   }, [applied]);
   useEffect(() => {
     const text = draft.trim();

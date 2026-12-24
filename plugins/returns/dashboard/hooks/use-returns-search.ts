@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
+  NO_STORE_POSITION,
   parseReturnsSearch,
   type ReturnsSearchState,
   searchOf,
@@ -25,4 +26,15 @@ export function useReturnsSearch(): { search: ReturnsSearchState; change: Change
     void navigate({ to: '.', search: searchOf(withoutFilters(search)) });
   }, [navigate, search]);
   return { search, change, clear };
+}
+
+/** A switch of store keeps the address, so what in it belongs to the old store is dropped. */
+export function useForgetPositionOnSwitch(storeId: string | undefined): void {
+  const { change } = useReturnsSearch();
+  const last = useRef(storeId);
+  useEffect(() => {
+    if (storeId === undefined) return;
+    if (last.current !== undefined && last.current !== storeId) change(NO_STORE_POSITION, { replace: true });
+    last.current = storeId;
+  }, [storeId, change]);
 }
