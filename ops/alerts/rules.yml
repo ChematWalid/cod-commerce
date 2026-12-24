@@ -60,6 +60,16 @@ groups:
         annotations:
           summary: An accepted order was moved to the intake spool's dead-letter stream
           description: A buyer was told the order was received and it was never written. Read the entry's reason, then docs/ops/runbook.md "Intake alerts".
+      # The replay runs every 30 s, spool empty or not, so this warns before an outage needs it. A run that finds
+      # /readyz not green succeeds without reading, so an outage alone does not fire it (IntakeSpoolNonEmpty does).
+      - alert: IntakeSpoolReplayStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="intake-spool-replay"}) > 120
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The intake spool replay has not succeeded for 4 intervals
+          description: Orders accepted while Postgres was down would stay in the spool. Check docs/ops/runbook.md "Intake alerts".
       # ADR 0015: a quote mismatch rate above 1 % of intakes per hour. It counts the 409 answers (a fresh quote was
       # returned), not the honoured drift of pricing_quote_mismatch_total. The floor keeps a quiet night from firing.
       - alert: IntakeQuoteMismatchRatio
@@ -760,3 +770,67 @@ groups:
         annotations:
           summary: 'Cached store hosts cannot be invalidated'
           description: 'A renamed or archived store can be served stale until its cache life ends. See docs/ops/runbook.md "Platform alerts".'
+  - name: cod-catalog
+    rules:
+      - alert: CatalogImportFailing
+        expr: sum by (kind) (increase(catalog_import_jobs_total{outcome="failed"}[30m])) > 2
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'More than 2 product {{ $labels.kind }} jobs failed in 30 minutes'
+          description: 'Merchants cannot get their products in or out. Check the logs for catalog_import.job.failed (jobId, errorCode), then docs/ops/runbook.md "Catalog".'
+      # The check runs once at boot, so the alert holds until that process restarts (no increase() to miss).
+      - alert: CollectionsVersionCheckFailing
+        expr: max(collections_version_checks_total{outcome="failed"}) > 0
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'The boot check of collection rule versions failed'
+          description: 'Automatic collections built with an old rule format are not rebuilt until the nightly sweep. See docs/ops/runbook.md "Catalog".'
+  - name: cod-quoting
+    rules:
+      - alert: QuoteTokenBadSignatureSpike
+        expr: |
+          sum(increase(quote_token_verifications_total{result="bad_signature"}[15m])) > 10
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'More than 10 quote tokens failed their signature in 15 minutes'
+          description: 'Forged tokens, or a signing key left the ring too early. See docs/ops/runbook.md "Quoting alerts".'
+      - alert: QuoteTokenBadSignatureAfterRotation
+        expr: |
+          sum(increase(quote_token_verifications_total{result="bad_signature"}[15m])) > 5
+          and on () (quote_signing_key_info unless on (kid) quote_signing_key_info offset 24h)
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: 'Quote tokens fail their signature within a day of a new signing key'
+          description: 'Buyers cannot order. Put the previous key back in the quote ring. See docs/ops/runbook.md "Quoting alerts".'
+      - alert: QuoteTokenExpiredHigh
+        expr: |
+          (
+            sum(increase(quote_token_verifications_total{result="expired"}[1h]))
+              /
+            sum(increase(quote_token_verifications_total[1h]))
+          ) > 0.1
+          and
+          sum(increase(quote_token_verifications_total[1h])) > 20
+        for: 10m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'More than 10 % of checked quote tokens are expired'
+          description: 'Buyers wait longer than a quote lives, or a clock is off. See docs/ops/runbook.md "Quoting alerts".'
+      - alert: UnresolvedDeliveryHigh
+        expr: |
+          sum(increase(delivery_quote_unresolved_total{reason!="invalid_request"}[30m])) > 50
+        for: 10m
+        labels:
+          severity: notify
+        annotations:
+          summary: 'More than 50 delivery quotes could not be priced in 30 minutes'
+          description: 'Buyers see no delivery fee and cannot order. See docs/ops/runbook.md "Quoting alerts".'

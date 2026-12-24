@@ -48,6 +48,7 @@ const DASHBOARD_FILES = [
   'delivery.json',
   'storefront.json',
   'auth.json',
+  'catalog.json',
 ] as const;
 const rules = (parse(read('ops/alerts/rules.yml')) as RuleFile).groups.flatMap((group) => group.rules);
 const dashboards = DASHBOARD_FILES.map((file) => JSON.parse(read(`${DASHBOARD_DIR}/${file}`)) as Dashboard);
@@ -264,6 +265,12 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     ['auth', 'plugins/auth/domain/constants.ts'],
     ['carriers', 'plugins/carriers/domain/constants.ts'],
     ['tracking', 'plugins/tracking/domain/constants.ts'],
+    ['quote-token', 'packages/shared/src/pricing/reasons.ts'],
+    ['offers', 'plugins/offers/domain/constants.ts'],
+    ['delivery-pricing', 'plugins/delivery-pricing/domain/constants.ts'],
+    ['catalog-import', 'plugins/catalog-import/domain/constants.ts'],
+    ['catalog-packs', 'plugins/catalog-packs/domain/constants.ts'],
+    ['collections-rules', 'plugins/collections-rules/domain/constants.ts'],
   ] as const)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
     const constants = read(file);
