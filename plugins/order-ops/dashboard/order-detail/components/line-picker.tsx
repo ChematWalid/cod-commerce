@@ -56,7 +56,7 @@ export function LinePicker({ lines, picks, disabled, labelId, onChange }: LinePi
         <PickRow
           key={line.itemId}
           line={line}
-          quantity={picks[line.itemId] ?? 0}
+          quantity={Math.min(picks[line.itemId] ?? 0, line.max)}
           disabled={disabled}
           onQuantity={(quantity) => {
             onChange({ ...picks, [line.itemId]: quantity });
