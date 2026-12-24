@@ -32,7 +32,13 @@ export function MergeOrderDialog({ row, onMerge, onClose }: MergeOrderDialogProp
       title={i18n._('order-ops.merge-title')}
       description={<OrderLabel row={row} />}
       closeLabel={i18n._('order-ops.merge-keep')}
-      submit={{ label: i18n._('order-ops.merge-confirm'), disabled: false, pending, onSubmit: submit }}
+      submit={{
+        label: i18n._('order-ops.merge-confirm'),
+        destructive: true,
+        disabled: false,
+        pending,
+        onSubmit: submit,
+      }}
       onClose={onClose}
     >
       <p className="text-sm text-pretty">{i18n._('order-ops.merge-body')}</p>

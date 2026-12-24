@@ -11,6 +11,8 @@ export { StorefrontStoreContexts } from './api/storefront-store-contexts';
 export { StorefrontCtx, StorefrontScoped } from './api/storefront-ctx.decorator';
 export { findStorefrontStore, storefrontStoreOf } from './api/storefront-store-of';
 export { StorefrontStoreRefusedError } from './api/storefront-store-refused.filter';
+// Every plugin's REST and GraphQL error mapping keeps the text of a server fault out of the logs this way (#593).
+export { INTERNAL_MESSAGE, ServerFaultFilter, withoutFaultText } from './api/server-fault';
 export type { StorefrontStoreContext } from './domain/storefront-store';
 export {
   ID_GENERATOR as SNOWFLAKE_ID_GENERATOR,

@@ -1,5 +1,6 @@
-import { CarrierAuthError, CarrierNoAnswerError } from '@cod/shared';
+import { CarrierAuthError, CarrierNoAnswerError, DomainError } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import type { Reply } from '../../../carriers/tests/fixtures/adapter-kit/fake-carrier-site';
 import {
   account,
   CANCEL,
@@ -15,6 +16,7 @@ import {
 } from '../fixtures/adapter-world';
 
 const PARCEL = refOf('L-1');
+const NO_HISTORY: Reply = { status: 404, json: 'Commande not found or no log yet.' };
 const step = (Statut: string) => ({ logtext: 'x', Statut, Date: '2026-12-01 10:00:00', Tentative: '0' });
 const history = (tracking: string, ...statuses: string[]) => ({ tracking, historique: statuses.map(step) });
 
@@ -45,14 +47,61 @@ describe('cancelling', () => {
     json: { success: true, tracking: 'L-1', new_statue: { label: 'Annulée' }, ...over },
   });
 
-  it("believes the carrier's yes for this parcel", async () => {
+  /** A carrier that says yes to every cancel, and tells `track` of the parcel's history. */
+  const willing = (track: Reply) => {
+    const at = world();
+    at.site
+      .on(CANCEL, changed())
+      .on(ORDER, listed([{ Tracking: 'L-1', Status: 'Annulée' }]))
+      .on(TRACK, track);
+    return { ...at, asked: () => at.site.asked.filter(({ url }) => url.pathname === '/updateOrdersStatus/') };
+  };
+
+  it.each([
+    ['Ramassée'],
+    ['En transit'],
+    ['Retour en transit'],
+    ['Perdue'],
+    ['Nouveau mot'],
+    // Collected, and only relabelled after.
+    ['Ramassée', 'Annulée'],
+  ])('never asks for a parcel that was collected: %s %s', async (...statuses) => {
     // Arrange
-    const { site, adapter } = world();
-    site.on(CANCEL, changed());
+    const { site, adapter, asked } = willing({ json: [history('L-1', ...statuses)] });
+
+    // Act and assert
+    expect(await adapter.cancel(account, PARCEL, site.call)).toBe(false);
+    expect(asked()).toEqual([]);
+  });
+
+  it.each<[string, Reply]>([
+    ['has no history yet', NO_HISTORY],
+    ['waits for its pickup', { json: [history('L-1', 'Brouillon', 'À ramasser', 'En cours de ramassage')] }],
+    ['was cancelled there before', { json: [history('L-1', 'À ramasser', 'Annulée')] }],
+  ])("believes the carrier's yes for a parcel that %s", async (_name, track) => {
+    // Arrange
+    const { site, adapter } = willing(track);
 
     // Act and assert
     expect(await adapter.cancel(account, PARCEL, site.call)).toBe(true);
-    expect(site.sent('GET')).toEqual([`/updateOrdersStatus/?tracking=L-1&status=2&apiKey=${KEY}`]);
+    expect(site.sent('GET')).toEqual([
+      `/getManyTracking/?tracking=L-1&apiKey=${KEY}`,
+      `/updateOrdersStatus/?tracking=L-1&status=2&apiKey=${KEY}`,
+    ]);
+  });
+
+  it.each<[string, Reply]>([
+    ['a step it cannot read', { json: [{ tracking: 'L-1', historique: [step('À ramasser'), { Statut: 5 }] }] }],
+    ['the history of another parcel', { json: [history('L-2', 'À ramasser')] }],
+    ['a page', { text: '<html>' }],
+    ['a 500', { status: 500 }],
+  ])('throws before it asks for anything when it gets %s', async (_name, track) => {
+    // Arrange
+    const { site, adapter, asked } = willing(track);
+
+    // Act and assert
+    await expect(adapter.cancel(account, PARCEL, site.call)).rejects.toBeInstanceOf(DomainError);
+    expect(asked()).toEqual([]);
   });
 
   it.each([
@@ -62,7 +111,7 @@ describe('cancelling', () => {
   ])('asks the parcel itself after %s', async (_name, reply) => {
     // Arrange
     const { site, adapter } = world();
-    site.on(CANCEL, reply);
+    site.on(CANCEL, reply).on(TRACK, NO_HISTORY);
     const cancelledNow = async (Status: string) => {
       site.on(ORDER, listed([{ Tracking: 'L-1', Status }]));
       return adapter.cancel(account, PARCEL, site.call);
@@ -76,7 +125,7 @@ describe('cancelling', () => {
   it('throws when nothing says how the parcel is', async () => {
     // Arrange
     const { site, adapter } = world();
-    site.on(CANCEL, { status: 400 }).on(ORDER, listed([]));
+    site.on(CANCEL, { status: 400 }).on(ORDER, listed([])).on(TRACK, NO_HISTORY);
 
     // Act and assert
     await expect(adapter.cancel(account, PARCEL, site.call)).rejects.toThrow(CarrierNoAnswerError);
@@ -110,9 +159,7 @@ describe('reading statuses', () => {
     // Arrange
     const { site, signals, adapter } = world();
     site.on(TRACK, ({ url }) =>
-      url.searchParams.get('tracking') === 'L-2'
-        ? { json: [history('L-2', 'Livrée')] }
-        : { status: 404, json: 'Commande not found or no log yet.' },
+      url.searchParams.get('tracking') === 'L-2' ? { json: [history('L-2', 'Livrée')] } : NO_HISTORY,
     );
 
     // Act

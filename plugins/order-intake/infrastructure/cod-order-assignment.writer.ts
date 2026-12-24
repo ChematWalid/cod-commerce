@@ -27,9 +27,13 @@ export interface CodOrderReclaimMark {
 
 type AssignmentRow = Pick<CodOrderEntity, 'id' | 'assigneeId' | 'assignedAt' | 'assignmentHops' | 'assignmentFlagged'>;
 
-/** True when `change` would leave `row` as it is: same assignee, already stamped, and nothing to reset. */
+/**
+ * True when `change` would leave `row` as it is: same assignee, already stamped, and nothing to reset. Unassigning an
+ * order never assigned changes nothing either (#586): a stamp would take it out of the automatic path for good.
+ */
 function isUnchanged(row: AssignmentRow, change: CodOrderAssigneeChange): boolean {
-  if (row.assignedAt === null || row.assigneeId !== change.assigneeId) return false;
+  if (row.assigneeId !== change.assigneeId) return false;
+  if (row.assignedAt === null) return change.assigneeId === null;
   return !change.resetHops || (row.assignmentHops === 0 && !row.assignmentFlagged);
 }
 
@@ -46,8 +50,8 @@ export class CodOrderAssignmentWriter {
   }
 
   /**
-   * Sets the assignee of the business's order `codOrderId` under its row lock and stamps `assignedAt`, a null
-   * assignee included. `unchanged` when the row already is as asked (or, with `onlyIfNeverAssigned`, was ever
+   * Sets the assignee of the business's order `codOrderId` under its row lock and stamps `assignedAt`, the
+   * unassign of an assigned order included. `unchanged` when the row already is as asked (or, with `onlyIfNeverAssigned`, was ever
    * assigned); `not-found` for another business's or an unknown order.
    */
   async assign(scope: TenantScope, codOrderId: string, change: CodOrderAssigneeChange): Promise<CodOrderAssignOutcome> {

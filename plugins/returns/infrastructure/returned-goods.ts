@@ -16,9 +16,9 @@ export class ExchangeReturnedGoods implements ReturnedGoods, OnModuleInit {
     this.registrar.register(this);
   }
 
-  async of(...[scope, storeId, { originalId, exchangeId }]: Parameters<ReturnedGoods['of']>) {
+  async of(...[scope, storeId, { originalId, exchangeId, asSent }]: Parameters<ReturnedGoods['of']>) {
     const record = (await this.returns.ofOrder(scope, originalId)).find(
-      ({ exchangeOrderId, state }) => exchangeOrderId === exchangeId && state !== 'void',
+      ({ exchangeOrderId, state }) => exchangeOrderId === exchangeId && (asSent === true || state !== 'void'),
     );
     if (record === undefined) return [];
     const order = await this.orders.find(scope, [storeId], originalId, { names: true });

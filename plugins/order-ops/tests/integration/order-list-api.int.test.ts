@@ -1,5 +1,5 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { orderActionsKit, orderActionsSuite } from './order-actions-kit';
 import { fieldsOf, type RestAnswer } from './settings-api-kit';
 
@@ -29,6 +29,10 @@ const tabOf = (counts: unknown, tab: string): TabCount | undefined =>
 describe('the orders list and counts API (P4.S2 Task 6)', () => {
   const a = () => suite.fixtures.a;
   const store = () => a().stores[0];
+  // The word search's operator: a migration creates it, `synchronize` does not.
+  beforeAll(async () => {
+    await kit.http().sql('CREATE EXTENSION IF NOT EXISTS pg_trgm');
+  });
 
   it('answers the same page over REST and GraphQL, with the tab count as the total of an unfiltered tab', async () => {
     // Arrange
@@ -69,6 +73,23 @@ describe('the orders list and counts API (P4.S2 Task 6)', () => {
     expect(answer.status).toBe(200);
     expect(fieldsOf(answer)['totalCount']).toBeNull();
     expect(idsOf(answer).length).toBeGreaterThan(0);
+  });
+
+  it("finds an order by words of its search text, in the caller's business only (#516)", async () => {
+    // Arrange
+    const named = await kit.place(store());
+    await kit.place(store());
+    await kit.http().sql(`UPDATE cod_order SET "searchText" = 'zineb hamdi' WHERE id = $1`, [named.codOrderId]);
+
+    // Act
+    await kit.http().asOwner(a());
+    const own = await get('/orders?q=Zineb%20Hamdi');
+    await kit.http().asOwner(suite.fixtures.b);
+    const foreign = await get('/orders?q=Zineb%20Hamdi');
+
+    // Assert
+    expect([own.status, idsOf(own)]).toEqual([200, [named.codOrderId]]);
+    expect([foreign.status, idsOf(foreign)]).toEqual([200, []]);
   });
 
   it('refuses a caller without orders.view on both surfaces', async () => {
