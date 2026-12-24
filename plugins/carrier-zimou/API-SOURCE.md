@@ -1,6 +1,6 @@
 # Zimou Express API: sources
 
-Read 2026-12-24. **No official documentation is public**, so this plugin holds the connect form and the capabilities only (user, 2026-12-24). It is not registered: merchants see "Coming soon" and no parcel can be sent.
+Read 2026-12-24. **No official documentation is public**, so this plugin holds the connect form only (user, 2026-12-24). Behind the flag `experimental-carriers.enabled` an account can be saved; no parcel is ever sent. With the flag off merchants see "Coming soon".
 
 - **Missing:** any official document (`zimou.express/api/docs` answered 404), a webhook's payload and proof of origin, and which of two contradicting status lists is right.
 - **Next step:** [issue 671](https://github.com/ChematWalid/cod-commerce/issues/671). Build the adapter only from the carrier's official document.

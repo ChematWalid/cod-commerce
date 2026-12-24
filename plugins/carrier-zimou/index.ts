@@ -1,3 +1,2 @@
-// Zimou Express is not registered: merchants see "Coming soon" until its adapter exists (issue 671).
-export { ZIMOU_CAPABILITIES } from './domain/capabilities';
-export { ZIMOU_FORM } from './domain/form';
+// The public entry of Zimou Express (P5.S7): the server registers the plugin.
+export { CarrierZimouPlugin } from './carrier-zimou.plugin';

@@ -15,7 +15,10 @@
     "test": "vitest run --configLoader runner"
   },
   "dependencies": {
-    "@cod/shared": "workspace:*"
+    "@cod/plugin-carriers": "workspace:*",
+    "@cod/shared": "workspace:*",
+    "@nestjs/common": "12.4.0",
+    "@vendure/core": "3.8.1"
   },
   "devDependencies": {
     "@cod/config": "workspace:*",

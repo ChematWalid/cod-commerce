@@ -1,6 +1,6 @@
 # Ecom Delivery API: sources
 
-Read 2026-12-24. **No official documentation is public**, so this plugin holds the connect form and the capabilities only (user, 2026-12-24). It is not registered: merchants see "Coming soon" and no parcel can be sent.
+Read 2026-12-24. **No official documentation is public**, so this plugin holds the connect form only (user, 2026-12-24). Behind the flag `experimental-carriers.enabled` an account can be saved; no parcel is ever sent. With the flag off merchants see "Coming soon".
 
 - **Missing:** the official v2 document, and above all its exchange field: no public source shows one, so `supportsExchange` stays false.
 - **Next step:** [issue 670](https://github.com/ChematWalid/cod-commerce/issues/670). Build the adapter only from the carrier's official document.

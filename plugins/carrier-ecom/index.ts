@@ -1,3 +1,2 @@
-// Ecom Delivery is not registered: merchants see "Coming soon" until its adapter exists (issue 670).
-export { ECOM_CAPABILITIES } from './domain/capabilities';
-export { ECOM_FORM } from './domain/form';
+// The public entry of Ecom Delivery (P5.S7): the server registers the plugin.
+export { CarrierEcomPlugin } from './carrier-ecom.plugin';

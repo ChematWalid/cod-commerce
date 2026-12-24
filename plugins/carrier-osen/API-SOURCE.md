@@ -1,6 +1,6 @@
 # Osen Express API: sources
 
-Read 2026-12-24. **No official documentation is public**, so this plugin holds the connect form and the capabilities only (user, 2026-12-24). It is not registered: merchants see "Coming soon" and no parcel can be sent.
+Read 2026-12-24. **No official documentation is public**, so this plugin holds the connect form only (user, 2026-12-24). Behind the flag `experimental-carriers.enabled` an account can be saved; no parcel is ever sent. With the flag off merchants see "Coming soon".
 
 - **Missing:** everything needed to call it: host, paths, request and answer shapes, the login header, statuses and the parcel-opening field.
 - **Next step:** [issue 672](https://github.com/ChematWalid/cod-commerce/issues/672). Build the adapter only from the carrier's official document.

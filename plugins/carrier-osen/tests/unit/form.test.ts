@@ -1,6 +1,6 @@
-import { validateCarrierFields } from '@cod/shared';
+import { type CarrierAdapter, validateCarrierFields } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { OSEN_CAPABILITIES } from '../../domain/capabilities';
+import { CarrierOsenPlugin } from '../../carrier-osen.plugin';
 import { OSEN_FORM } from '../../domain/form';
 
 describe('the connect form of Osen Express', () => {
@@ -20,12 +20,17 @@ describe('the connect form of Osen Express', () => {
     expect(checked).toEqual({ ok: false, problems: [{ field: 'apiToken', problem: 'required' }] });
   });
 
-  it('promises nothing that has no adapter behind it', () => {
+  it('registers a carrier that connects and sends nothing', () => {
+    // Arrange
+    const registered: CarrierAdapter[] = [];
+    const registrar = { register: (adapter: CarrierAdapter) => void registered.push(adapter) };
+
     // Act
-    const { usesNetwork, ...promises } = OSEN_CAPABILITIES;
+    new CarrierOsenPlugin(registrar).onModuleInit();
 
     // Assert
-    expect(usesNetwork).toBe(true);
-    expect(Object.values(promises)).not.toContain(true);
+    expect(registered).toMatchObject([
+      { system: 'osen', experimental: true, capabilities: { connectOnly: true, supportsExchange: false } },
+    ]);
   });
 });

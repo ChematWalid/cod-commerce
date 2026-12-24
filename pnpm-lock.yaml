@@ -92,12 +92,21 @@ importers:
       '@cod/plugin-auth':
         specifier: workspace:*
         version: link:../../plugins/auth
+      '@cod/plugin-carrier-ecom':
+        specifier: workspace:*
+        version: link:../../plugins/carrier-ecom
       '@cod/plugin-carrier-elogistia':
         specifier: workspace:*
         version: link:../../plugins/carrier-elogistia
+      '@cod/plugin-carrier-osen':
+        specifier: workspace:*
+        version: link:../../plugins/carrier-osen
       '@cod/plugin-carrier-yalidine':
         specifier: workspace:*
         version: link:../../plugins/carrier-yalidine
+      '@cod/plugin-carrier-zimou':
+        specifier: workspace:*
+        version: link:../../plugins/carrier-zimou
       '@cod/plugin-carriers':
         specifier: workspace:*
         version: link:../../plugins/carriers
@@ -593,9 +602,18 @@ importers:
 
   plugins/carrier-ecom:
     dependencies:
+      '@cod/plugin-carriers':
+        specifier: workspace:*
+        version: link:../carriers
       '@cod/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@nestjs/common':
+        specifier: 12.4.0
+        version: 12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@vendure/core':
+        specifier: 3.8.1
+        version: 3.8.1(ioredis@5.11.1)(pg@8.23.1)(sql.js@1.14.2)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.19.2)(typescript@5.9.3))(typescript@5.9.3)
     devDependencies:
       '@cod/config':
         specifier: workspace:*
@@ -664,9 +682,18 @@ importers:
 
   plugins/carrier-osen:
     dependencies:
+      '@cod/plugin-carriers':
+        specifier: workspace:*
+        version: link:../carriers
       '@cod/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@nestjs/common':
+        specifier: 12.4.0
+        version: 12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@vendure/core':
+        specifier: 3.8.1
+        version: 3.8.1(ioredis@5.11.1)(pg@8.23.1)(sql.js@1.14.2)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.19.2)(typescript@5.9.3))(typescript@5.9.3)
     devDependencies:
       '@cod/config':
         specifier: workspace:*
@@ -726,9 +753,18 @@ importers:
 
   plugins/carrier-zimou:
     dependencies:
+      '@cod/plugin-carriers':
+        specifier: workspace:*
+        version: link:../carriers
       '@cod/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@nestjs/common':
+        specifier: 12.4.0
+        version: 12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@vendure/core':
+        specifier: 3.8.1
+        version: 3.8.1(ioredis@5.11.1)(pg@8.23.1)(sql.js@1.14.2)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.19.2)(typescript@5.9.3))(typescript@5.9.3)
     devDependencies:
       '@cod/config':
         specifier: workspace:*

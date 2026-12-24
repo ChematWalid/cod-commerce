@@ -1,3 +1,2 @@
-// Osen Express is not registered: merchants see "Coming soon" until its adapter exists (issue 672).
-export { OSEN_CAPABILITIES } from './domain/capabilities';
-export { OSEN_FORM } from './domain/form';
+// The public entry of Osen Express (P5.S7): the server registers the plugin.
+export { CarrierOsenPlugin } from './carrier-osen.plugin';
