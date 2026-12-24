@@ -29,14 +29,15 @@ describe('the late-parcel scan', () => {
     });
 
     // Act
-    const totals = await scan.run(now);
+    const run = scan.run(now);
 
     // Assert
-    expect(totals).toEqual({ businesses: 1, flagged: 700, failed: 1 });
+    await expect(run).rejects.toThrow(LateScanFailedError);
+    expect(toFlag).toBe(0);
     expect(failed).toEqual(['1']);
   });
 
-  it('fails the run when every business failed, and not when there is none', async () => {
+  it('fails the run when businesses failed, and not when there is none', async () => {
     // Arrange
     const scanOver = (scopes: readonly TenantScope[]) =>
       new LateScanService({

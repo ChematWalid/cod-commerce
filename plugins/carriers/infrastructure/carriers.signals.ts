@@ -109,6 +109,13 @@ export class OtelCarrierSignals
     Logger.error(line('dispatch.not_queued', lost), LOG_CONTEXT);
   }
 
+  /** Starts the alerted series at 0: `increase()` misses the first event of a series born with it. */
+  start(): void {
+    this.record((on) => {
+      on.takeovers.add(0, { carrier_system: 'unknown', result: 'faulted' });
+    });
+  }
+
   takenOver(parcel: Parameters<TakeoverSignals['takenOver']>[0]): void {
     this.record((on) => {
       on.takeovers.add(1, { carrier_system: parcel.system, result: parcel.outdated ? 'taken_outdated' : 'taken' });
@@ -126,6 +133,9 @@ export class OtelCarrierSignals
   }
 
   takeoverFaulted(fault: Parameters<TakeoverSignals['takeoverFaulted']>[0]): void {
+    this.record((on) => {
+      on.takeovers.add(1, { carrier_system: 'unknown', result: 'faulted' });
+    });
     Logger.error(line('takeover.faulted', fault), LOG_CONTEXT);
   }
 

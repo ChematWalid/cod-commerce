@@ -17,10 +17,10 @@ export interface LateScanTotals {
   failed: number;
 }
 
-/** No business could be scanned; each failure is already reported. */
+/** Some businesses could not be scanned; each failure is already reported. */
 export class LateScanFailedError extends Error {
   constructor(failed: number) {
-    super(`The late-parcel scan failed for all ${String(failed)} businesses`);
+    super(`The late-parcel scan failed for ${String(failed)} businesses`);
     this.name = 'LateScanFailedError';
   }
 }
@@ -35,7 +35,7 @@ export class LateScanService {
   /**
    * Every active business, page by page; one that fails is reported and the run goes on.
    *
-   * @throws {LateScanFailedError} when every one failed, so the run does not count as a success.
+   * @throws {LateScanFailedError} after the whole walk when any failed, so the run does not count as a success.
    */
   async run(now: Date): Promise<LateScanTotals> {
     const totals: LateScanTotals = { businesses: 0, flagged: 0, failed: 0 };
@@ -45,7 +45,7 @@ export class LateScanService {
       for (const scope of page.scopes) await this.counted(scope, now, totals);
       after = page.nextAfter;
     } while (after !== undefined);
-    if (totals.failed > 0 && totals.businesses === 0) throw new LateScanFailedError(totals.failed);
+    if (totals.failed > 0) throw new LateScanFailedError(totals.failed);
     return totals;
   }
 
