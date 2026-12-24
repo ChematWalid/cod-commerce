@@ -44,8 +44,33 @@ export const event = (event_id: string, tracking: string, status: string, occurr
 export const bodyOf = (...events: readonly CarrierEvent[]) => JSON.stringify({ type: 'parcel_status_updated', events });
 export const signed = (secret: string, body: string) => createHmac('sha256', secret).update(body).digest('hex');
 
+type Kit = ReturnType<typeof dispatchKit>;
+type ConfirmedOrder = Awaited<ReturnType<Kit['confirmed']>>;
+
+/** A parcel the carrier accepted, and the account it left from. */
+export interface ShippedParcel {
+  readonly order: ConfirmedOrder;
+  readonly parcelId: string;
+  readonly accountId: string;
+  readonly webhookKey: string;
+}
+
+/** Named, since the declarations of the kits it is made of cannot be inferred from this package. */
+export interface WebhookWorld {
+  readonly suite: ReturnType<typeof dispatchSuite>;
+  readonly kit: Kit;
+  readonly enable: () => Promise<void>;
+  readonly shipped: (label: 'a' | 'b', tracking: string, webhookSecret?: string) => Promise<ShippedParcel>;
+  readonly urlOf: (key: string) => string;
+  readonly post: (key: string, body: string, signature: string | undefined) => Promise<number>;
+  readonly stored: (accountId: string) => Promise<readonly { status: string }[]>;
+  readonly settled: (accountId: string) => Promise<string[]>;
+  readonly historyOf: (parcelId: string) => Promise<(string | null)[][]>;
+  readonly announced: (order: { orderId: string }) => Promise<number | undefined>;
+}
+
 /** The world of the files that post Yalidine webhooks; each of them mocks the carrier's network itself. */
-export function webhookWorld(workerId: number) {
+export function webhookWorld(workerId: number): WebhookWorld {
   const suite = dispatchSuite(workerId, {
     after: [
       TrackingPlugin,
