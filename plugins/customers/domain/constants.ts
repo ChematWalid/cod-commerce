@@ -28,6 +28,9 @@ export const CUSTOMER_REBUILD_BUSINESS_PAGE = 200;
 /** Longest user agent an activity row keeps (rbac's column, as order-ops cuts it). */
 export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
 
+/** Tries at writing a block's activity row after the ban committed, before it is reported as lost. */
+export const BLOCK_AUDIT_ATTEMPTS = 3;
+
 /** The `event` names of the plugin's structured logs; none carries a phone, a name or an address. */
 export const CUSTOMERS_LOG_EVENTS = {
   projectionParked: 'customers.projection.parked',
@@ -37,6 +40,7 @@ export const CUSTOMERS_LOG_EVENTS = {
   rebuildFailed: 'customers.rebuild.failed',
   blockDone: 'customers.block.done',
   blockCancelFailed: 'customers.block.cancel_failed',
+  blockAuditFailed: 'customers.block.audit_failed',
   signalsFailed: 'customers.signals.failed',
 } as const;
 

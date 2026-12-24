@@ -5,6 +5,7 @@ import { Injectable } from '@nestjs/common';
 import type { AccountUsage } from '../domain/ports/account-guards.port';
 import { ParcelActionEntity } from './parcel-action.entity';
 import { ParcelEntity } from './parcel.entity';
+import { ParcelRepository } from './parcel.repository';
 import { contextOf } from './scope-context';
 
 /**
@@ -20,6 +21,7 @@ export class CarrierAccountUsage implements AccountUsage {
   constructor(
     repositories: TenantRepositoryFactory,
     private readonly prices: CarrierSyncService,
+    private readonly sent: ParcelRepository,
   ) {
     this.parcels = repositories.for(ParcelEntity);
     this.actions = repositories.for(ParcelActionEntity);
@@ -30,5 +32,9 @@ export class CarrierAccountUsage implements AccountUsage {
     if ((await this.parcels.count(scope, { carrierAccountId, state: 'dispatching' })) > 0) return true;
     if ((await this.actions.count(scope, { carrierAccountId, status: 'open' })) > 0) return true;
     return this.prices.isNamed(asOperationContext(contextOf(scope)), scope, toSnowflake(accountId));
+  }
+
+  parcelsOnTheWay(scope: TenantScope, accountId: string): Promise<number> {
+    return this.sent.parcelsOnTheWay(scope, accountId);
   }
 }

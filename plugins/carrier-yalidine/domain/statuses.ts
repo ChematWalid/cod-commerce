@@ -1,4 +1,4 @@
-import { TRACKING_STATUSES, type TrackingStatus } from '@cod/shared';
+import { CARRIER_LIMITS, type ParcelStatusEvent, TRACKING_STATUSES, type TrackingStatus } from '@cod/shared';
 import { z } from 'zod';
 import statusesData from '../data/statuses.json';
 
@@ -29,3 +29,17 @@ export const trackingStatusOf = (raw: string): TrackingStatus | null => STATUS_O
 
 /** Whether the carrier will not carry the parcel: it was cancelled or deleted there. */
 export const isCancelled = (raw: string): boolean => CANCELLED.has(plain(raw));
+
+/** Where the carrier's list says a parcel is. It does not say since when, so that is `askedAt`. */
+export const presentEventOf = (
+  { tracking, last_status: lastStatus }: { readonly tracking: string; readonly last_status: string },
+  askedAt: string,
+): ParcelStatusEvent => ({
+  trackingNumber: tracking,
+  status: trackingStatusOf(lastStatus),
+  rawStatus: lastStatus.trim().slice(0, CARRIER_LIMITS.detailMax),
+  occurredAt: askedAt,
+  eventKey: `current|${askedAt}`,
+  isCurrent: true,
+  ...(isCancelled(lastStatus) ? { isGone: true as const } : {}),
+});

@@ -115,8 +115,8 @@ export const RATE_LIMIT_POLICIES = {
   'collections-rule-options-actor': perMinute(COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY, 'in-process'),
   // Spam rule backtests by client address (D4614): each reads up to 500 orders, so they keep limiting from memory too.
   'spam-backtest-ip': perMinute(SPAM_BACKTEST_IP_CAPACITY, 'in-process'),
-  // Order upsell options and re-price previews by client address (D4304): each runs the pricing engine uncached, so
-  // they keep limiting from memory too.
+  // Order upsell options, re-price and edit previews and the create quote by client address (D4304): each runs the
+  // pricing engine uncached, so they keep limiting from memory too.
   'order-reprice-ip': perMinute(ORDER_REPRICE_IP_CAPACITY, 'in-process'),
   // Customers exports and blocks by client address (D4721): an export builds a file of up to 10,000 rows in memory, a
   // block cancels orders one by one, so they keep limiting from memory too.

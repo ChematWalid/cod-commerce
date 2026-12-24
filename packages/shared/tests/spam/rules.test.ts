@@ -228,6 +228,7 @@ describe('phone lists', () => {
 
   it('refuses a prefix with letters and a duplicate prefix', () => {
     expect(codesOf([startsWith(['05ab'])])).toEqual([SPAM_RULE_ISSUES.INVALID_PREFIX]);
+    expect(codesOf([startsWith(['+0555'])])).toEqual([SPAM_RULE_ISSUES.INVALID_PREFIX]);
     expect(codesOf([startsWith(['0555', '0555'])])).toEqual([SPAM_RULE_ISSUES.DUPLICATE_VALUE]);
   });
 });

@@ -112,7 +112,7 @@ export class DispatchViewsService<Ctx> {
       openingAllowed,
       createdAt: parcel.createdAt.toISOString(),
       dispatchedAt: parcel.dispatchedAt?.toISOString() ?? null,
-      orderDisagrees: state === 'dispatched' && orderDisagrees(trackingStatus, orderStatus),
+      orderDisagrees: state === 'dispatched' && orderDisagrees(parcel, orderStatus),
       check: parcelCheckOf(parcel),
     };
   }

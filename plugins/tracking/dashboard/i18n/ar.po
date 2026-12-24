@@ -516,6 +516,10 @@ msgid "tracking.deliver-body"
 msgstr "الطلب {number}: يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
 
 #. js-lingui-explicit-id
+msgid "tracking.deliver-unheard-body"
+msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
 msgid "tracking.deliver-confirm"
 msgstr "تم التوصيل"
 
@@ -542,6 +546,10 @@ msgstr "تأكيد الإرجاع؟"
 #. js-lingui-explicit-id
 msgid "tracking.return-body"
 msgstr "الطلب {number}: يُسجَّل الطلب مُرجعًا وتعود منتجاته إلى المخزون. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-unheard-body"
+msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} عاد: عندها يُسجَّل الطلب مُرجعًا وتعود منتجاته إلى المخزون. لا يمكن التراجع."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-confirm"

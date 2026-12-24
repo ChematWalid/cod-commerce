@@ -39,11 +39,19 @@ export function configureCustomerRebuild(config: RuntimeVendureConfig): RuntimeV
   return config;
 }
 
-/** Logs a business whose rebuild failed with its id, never the error's message (it may carry values). */
-export function logRebuildFailure(scope: TenantScope, error: unknown): void {
+/**
+ * Logs a business whose rebuild failed with its id and how many phones it skipped (0 when the whole walk failed),
+ * never the error's message (it may carry values).
+ */
+export function logRebuildFailure(scope: TenantScope, error: unknown, failedPhones: number): void {
   const errorClass = error instanceof Error ? error.name : typeof error;
   Logger.error(
-    JSON.stringify({ event: CUSTOMERS_LOG_EVENTS.rebuildFailed, businessId: scope.businessId, errorClass }),
+    JSON.stringify({
+      event: CUSTOMERS_LOG_EVENTS.rebuildFailed,
+      businessId: scope.businessId,
+      errorClass,
+      failedPhones,
+    }),
     LOG_CONTEXT,
   );
 }

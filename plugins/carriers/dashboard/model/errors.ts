@@ -10,6 +10,8 @@ export class CarriersApiError extends Error {
     readonly status: number,
     readonly code: string | undefined,
     readonly fields: CarrierFieldProblemsBody['fields'] = [],
+    /** The parcels that keep an account from being deleted. */
+    readonly parcels = 0,
   ) {
     super(`The carriers API answered ${String(status)}`);
     this.name = 'CarriersApiError';
@@ -24,6 +26,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.AUTH_FAILED]: 'carriers.error-auth',
   [C.NOT_FOUND]: 'carriers.error-not-found',
   [C.BUSY]: 'carriers.error-busy',
+  [C.HAS_PARCELS]: 'carriers.error-has-parcels',
   [C.CHANGED]: 'carriers.error-changed',
   [O.ORDER_NOT_FOUND]: 'carriers.error-order-not-found',
   [O.ORDER_NOT_CONFIRMED]: 'carriers.error-order-not-confirmed',
@@ -37,6 +40,11 @@ export function errorMessageIdOf(error: unknown): string {
   if (byCode !== undefined) return byCode;
   return error.status === 403 ? 'carriers.error-forbidden' : 'carriers.error-generic';
 }
+
+/** The numbers {@link errorMessageIdOf}'s message names. */
+export const errorValuesOf = (error: unknown): { readonly parcels: number } => ({
+  parcels: error instanceof CarriersApiError ? error.parcels : 0,
+});
 
 /** Whether the answer was a 403: the caller lacks a permission, which a retry would not change. */
 export const isForbidden = (error: unknown): boolean => error instanceof CarriersApiError && error.status === 403;

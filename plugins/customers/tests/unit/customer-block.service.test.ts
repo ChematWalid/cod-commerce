@@ -22,8 +22,10 @@ function blockWorld(
   orders: FakeBuyerOrder[] = [],
   failing: readonly string[] = [],
   ban: { created: boolean } | Error = { created: true },
-  { cancelCap = 200, checkError }: { cancelCap?: number; checkError?: Error } = {},
+  { cancelCap = 200, checkError, txFailures = 0 }: { cancelCap?: number; checkError?: Error; txFailures?: number } = {},
 ) {
+  let failuresLeft = txFailures;
+  const auditFailures: string[] = [];
   const world = listWorld([aRecord()]);
   const { signals, recorded: metrics, spans } = recordingSignals();
   const calls: string[] = [];
@@ -66,14 +68,20 @@ function blockWorld(
         return Promise.resolve();
       },
     },
-    transactions: { run: (scope: TenantScope, work) => work(scope) },
+    transactions: {
+      run: (scope: TenantScope, work) => {
+        if (failuresLeft-- > 0) return Promise.reject(new Error('connection lost'));
+        return work(scope);
+      },
+    },
     activity: world.activity,
     signals,
     cancelCap,
     onCancelFailure: (_scope, id) => failures.push(id),
     onBlocked: (_scope, _id, outcome) => blocked.push(outcome),
+    onAuditFailure: (_scope, id, entry) => auditFailures.push(`${id}:${entry.action}`),
   });
-  return { service, calls, failures, blocked, recorded: world.recorded, metrics, spans };
+  return { service, calls, failures, auditFailures, blocked, recorded: world.recorded, metrics, spans };
 }
 
 describe('customer block (D4704, D4705)', () => {
@@ -171,6 +179,35 @@ describe('customer block (D4704, D4705)', () => {
     await expect(masked).rejects.toBeInstanceOf(CustomersForbiddenError);
     await expect(outside).rejects.toBeInstanceOf(CustomerNotFoundError);
     expect(calls).toEqual([]);
+  });
+
+  it('retries the activity row when its transaction fails, so the block is on record', async () => {
+    // Arrange
+    const { service, recorded, auditFailures } = blockWorld([], [], { created: true }, { txFailures: 2 });
+
+    // Act
+    await service.block(BLOCKER, '7001', { reason: 'other', alsoCancelUnshipped: false });
+
+    // Assert
+    expect(recorded).toEqual([expect.objectContaining({ action: ACTIVITY_ACTIONS.CUSTOMER_BLOCKED })]);
+    expect(auditFailures).toEqual([]);
+  });
+
+  it('reports a block or an unblock whose activity row could not be written at all, and fails', async () => {
+    // Arrange
+    const banned = blockWorld([], [], { created: true }, { txFailures: 3 });
+    const lifted = blockWorld([], [], { created: true }, { txFailures: 3 });
+
+    // Act
+    const block = banned.service.block(BLOCKER, '7001', { reason: 'other', alsoCancelUnshipped: false });
+    const unblock = lifted.service.unblock(BLOCKER, '7001');
+
+    // Assert
+    await expect(block).rejects.toThrow('connection lost');
+    await expect(unblock).rejects.toThrow('connection lost');
+    expect(banned.auditFailures).toEqual([`7001:${ACTIVITY_ACTIONS.CUSTOMER_BLOCKED}`]);
+    expect(lifted.auditFailures).toEqual([`7001:${ACTIVITY_ACTIONS.CUSTOMER_UNBLOCKED}`]);
+    expect(countsOf(banned.metrics, CUSTOMERS_METRICS.blocks)).toEqual([[{ outcome: 'audit_failed' }, 1]]);
   });
 
   it('unblocks through the same authority and refreshes the standing', async () => {

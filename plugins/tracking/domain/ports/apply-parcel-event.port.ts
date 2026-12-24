@@ -6,6 +6,7 @@ import type {
   TrackingStatus,
 } from '@cod/shared';
 import type { ParcelEventKind } from '../constants';
+import type { HandMoves } from '../hand-moves';
 
 /** One thing heard about a parcel, from a carrier, a member or the platform. */
 export interface ParcelEventInput {
@@ -32,6 +33,7 @@ export interface TrackedParcel {
   readonly storeId: string;
   readonly codOrderId: string;
   readonly orderId: string;
+  readonly carrierAccountId: string;
   readonly state: ParcelState;
   readonly trackingStatus: TrackingStatus | null;
   readonly fulfilmentId: string | null;
@@ -39,6 +41,8 @@ export interface TrackedParcel {
   readonly lastEventAt: Date | null;
   /** The carrier's last word for the stage. */
   readonly rawStatus: string | null;
+  /** When the carrier last said it ended otherwise than a member said. */
+  readonly disputedAt: Date | null;
 }
 
 export interface TrackedParcels {
@@ -54,8 +58,14 @@ export interface TrackedParcels {
       rawStatus?: string;
       carrierDeletedAt?: null;
       unknownChecks?: 0;
+      disputedAt?: Date | null;
     },
   ): Promise<void>;
+}
+
+/** The carrier account a parcel went with; null once unknown. */
+export interface ParcelAccounts {
+  of(scope: TenantScope, accountId: string): Promise<HandMoves | null>;
 }
 
 /** What members have asked of the parcel's carrier. */
@@ -83,6 +93,8 @@ export interface ParcelHistory {
   /** Records the key; false when the parcel had it already. The caller holds the parcel's row lock. */
   claim(scope: TenantScope, parcel: TrackedParcel, eventKey: string): Promise<boolean>;
   append(scope: TenantScope, row: ParcelHistoryRow): Promise<void>;
+  /** Every row of the parcel, oldest first. */
+  of(scope: TenantScope, parcelId: string): Promise<readonly ParcelHistoryRow[]>;
 }
 
 /** The copies on the order's read model. */

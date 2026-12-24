@@ -4,6 +4,7 @@ import type { SpamCaller } from '../../application/held-orders.service';
 import type { SpamListEntry, SpamListStore } from '../../application/ports/spam-lists.port';
 import { SpamListsService } from '../../application/spam-lists.service';
 import { SpamBusinessRefusedError, TrustedDevicesFullError } from '../../domain/errors';
+import type { SpamBlockRow } from '../../domain/spam-block';
 
 const SCOPE: TenantScope = { businessId: toBusinessId('9101') };
 const S1 = toStoreId('9201');
@@ -32,11 +33,23 @@ const callerOf = (reach: Partial<SpamCaller['reach']>): SpamCaller => ({
   reach: { businessStores: [S1, S2], view: [S1, S2], manage: [S1, S2], viewPhone: [S1, S2], ...reach },
 });
 
+const block = (id: string, kind: 'phone' | 'device'): SpamBlockRow => ({
+  id,
+  kind,
+  value: kind === 'phone' ? '+213555555555' : 'device',
+  reason: 'fake_orders',
+  createdAt: new Date('2026-12-01T10:00:00Z'),
+});
+const BLOCKS = [block('1', 'phone'), block('2', 'device')];
+
 const serviceOf = (allowed = memoryList(), trusted = memoryList()) =>
   new SpamListsService({
     allowed,
     trusted,
-    blocks: { list: () => Promise.resolve([]) },
+    blocks: {
+      list: () => Promise.resolve([]),
+      findById: (_scope, id) => Promise.resolve(BLOCKS.find((row) => row.id === id) ?? null),
+    },
     bans: {
       ban: () => Promise.reject(new Error('not used')),
       unban: () => Promise.resolve(null),
@@ -80,6 +93,35 @@ describe('spam lists service (D4506)', () => {
     // Assert
     for (const write of byPhone) await expect(write).rejects.toBeInstanceOf(SpamBusinessRefusedError);
     expect(byDevice).toEqual({ unbanned: false });
+  });
+
+  it('lets only a caller who sees phones on every store lift a phone block by its id', async () => {
+    // Arrange
+    const service = serviceOf();
+    const masked = callerOf({ viewPhone: [S1] });
+
+    // Act
+    const phoneBlock = service.unblock(masked, '1');
+    const deviceBlock = service.unblock(masked, '2');
+    const unknown = service.unblock(masked, '3');
+
+    // Assert
+    await expect(phoneBlock).rejects.toBeInstanceOf(SpamBusinessRefusedError);
+    await expect(deviceBlock).resolves.toBe(false);
+    await expect(unknown).resolves.toBe(false);
+  });
+
+  it('refuses a never-hold number from a manager who does not see phones on every store', async () => {
+    // Arrange
+    const allowed = memoryList();
+    const service = serviceOf(allowed);
+
+    // Act
+    const add = service.allowPhone(callerOf({ viewPhone: [S1] }), '+213555555555');
+
+    // Assert
+    await expect(add).rejects.toBeInstanceOf(SpamBusinessRefusedError);
+    expect(allowed.entries).toHaveLength(0);
   });
 
   it('masks never-hold numbers unless the caller sees phones on every store', async () => {

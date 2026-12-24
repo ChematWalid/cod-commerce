@@ -215,7 +215,7 @@ describe('the intake service (D3404)', () => {
     expect(steps.filter((step) => PLACING_STEPS.includes(step))).toEqual([]);
   });
 
-  it('asks the gate with the signed client address and the arrival, and holds with its reasons and device', async () => {
+  it('asks the gate with the arrival, and holds with its reasons and device', async () => {
     // Arrange
     const asked: SpamGateInput[] = [];
     const inserted: NewIntakeHold[] = [];
@@ -254,7 +254,7 @@ describe('the intake service (D3404)', () => {
     // Assert
     expect(result).toMatchObject({ kind: 'held', answer: { id: A_HOLD_ID, track: null } });
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatchObject({ clientIp: '198.51.100.7', receivedAt: SIGNALS.receivedAt, holdReasons: [] });
+    expect(asked[0]).toMatchObject({ receivedAt: SIGNALS.receivedAt, holdReasons: [] });
     expect(inserted.map(({ reasons, reasonParams }) => ({ reasons, reasonParams }))).toEqual([
       { reasons: ['TEST_ORDER', 'JUNK_PHONE'], reasonParams: { JUNK_PHONE: { distinctDigits: 1 } } },
     ]);

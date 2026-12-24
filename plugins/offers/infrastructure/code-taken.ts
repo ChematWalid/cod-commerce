@@ -1,13 +1,6 @@
+import { isUniqueViolation } from '@cod/plugin-tenancy';
 import type { DomainError } from '@cod/shared';
-import { QueryFailedError } from 'typeorm';
 import { CodeTakenError } from '../domain/errors';
-
-/** Postgres' code for a unique violation. */
-const UNIQUE_VIOLATION = '23505';
-
-/** Whether `error` is Postgres refusing a row that breaks a unique index. */
-const isUniqueViolation = (error: unknown): boolean =>
-  error instanceof QueryFailedError && (error.driverError as { code?: unknown }).code === UNIQUE_VIOLATION;
 
 /**
  * Awaits `write`, turning a unique-index refusal into the domain error `toError` makes, so the raw driver error (which

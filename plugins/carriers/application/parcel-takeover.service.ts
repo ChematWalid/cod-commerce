@@ -121,7 +121,8 @@ export class ParcelTakeoverService {
   /** Takes `parcel` over if it has one of the `wanted` numbers. */
   private async askFor(scope: TenantScope, parcel: ParcelRecord, wanted: Set<string>): Promise<void> {
     const looked = await this.look(scope, parcel);
-    await this.note(scope, parcel, looked);
+    // Nothing when no call was made: the report is heard again and may ask at once.
+    if (looked.kind !== 'unanswered' || looked.called) await this.note(scope, parcel, looked);
     if (looked.kind === 'found' && wanted.delete(looked.accepted.trackingNumber)) {
       await this.adopt(scope, parcel, { accepted: looked.accepted, reported: true });
     }
@@ -152,7 +153,12 @@ export class ParcelTakeoverService {
   private async check(scope: TenantScope, parcelId: string): Promise<void> {
     const parcel = await this.ports.parcels.find(scope, parcelId);
     if (parcel === null) return;
-    const looked = await this.look(scope, parcel);
+    // Noted whatever came of it, a call or none: else the same parcels stay at the front of every run and one carrier's
+    // outage keeps every other parcel unchecked.
+    const looked = await this.look(scope, parcel).catch(async (error: unknown) => {
+      await this.ports.parcels.asked(scope, parcelId, this.ports.now());
+      throw error;
+    });
     // Noted after the answer, so a report that arrives meanwhile still asks for itself.
     await this.note(scope, parcel, looked);
     if (looked.kind === 'found') {
@@ -167,10 +173,9 @@ export class ParcelTakeoverService {
 
   /**
    * Notes the asking, so a carrier that does not answer about one parcel is not called again at once, and the answer:
-   * a report of another number then does not ask for this parcel again. Nothing when no call was made.
+   * a report of another number then does not ask for this parcel again.
    */
   private async note(scope: TenantScope, { id }: ParcelRecord, looked: Looked): Promise<void> {
-    if (looked.kind === 'unanswered' && !looked.called) return;
     const number = looked.kind === 'found' ? looked.accepted.trackingNumber : null;
     await this.ports.parcels.asked(scope, id, this.ports.now(), isAnswered(looked) ? number : undefined);
   }

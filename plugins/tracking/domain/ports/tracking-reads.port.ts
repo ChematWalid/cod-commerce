@@ -6,6 +6,7 @@ import type {
   TrackingRow,
   TrackingStatus,
 } from '@cod/shared';
+import type { HandMoves } from '../hand-moves';
 import type { ParcelHistoryRow } from './apply-parcel-event.port';
 
 /** The tracking filters in the order list's terms; each status set narrows on its own. */
@@ -36,7 +37,7 @@ export interface TrackedOrder {
   readonly text: TrackedOrderText;
   /** What the member must check on the live parcel. */
   readonly check: ParcelCheck | null;
-  readonly capabilities: { readonly manualStatus: boolean; readonly validation: boolean; readonly undispatch: boolean };
+  readonly capabilities: HandMoves & { readonly validation: boolean; readonly undispatch: boolean };
 }
 
 /** What the caller may do to one parcel. The last three follow the order actions' reach (D5216), assignment included. */
