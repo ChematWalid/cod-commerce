@@ -52,7 +52,7 @@ function countsOf(orders: readonly FakeOrder[]): BuyerCounts | null {
  * The projection over in-memory orders, bans and customer rows. Row locks are real promises released when the
  * delivery's transaction ends, so a writer that read before the lock would show in `calls()`.
  */
-export function projectionWorld(options: { failingBusiness?: string } = {}) {
+export function projectionWorld(options: { failingBusiness?: string; failingPhone?: string } = {}) {
   let cursor: string | undefined;
   const rebuilt: string[] = [];
   const runs: string[] = [];
@@ -78,6 +78,7 @@ export function projectionWorld(options: { failingBusiness?: string } = {}) {
   const buyerOrders: Pick<BuyerOrdersPort, 'statsOf' | 'phoneOf' | 'phonesAfter'> = {
     statsOf: (scope, phone) => {
       calls.push('stats');
+      if (phone === options.failingPhone) return Promise.reject(new Error('bad row'));
       return Promise.resolve(countsOf(ownOrders(scope, phone)));
     },
     phoneOf: (scope, id) =>
