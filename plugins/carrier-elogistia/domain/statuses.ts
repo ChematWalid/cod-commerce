@@ -1,4 +1,4 @@
-import { type ParcelStatusEvent, TRACKING_STATUSES, type TrackingStatus } from '@cod/shared';
+import { nameKey, type ParcelStatusEvent, TRACKING_STATUSES, type TrackingStatus } from '@cod/shared';
 import { z } from 'zod';
 import statusesData from '../data/statuses.json';
 import { historyStep, type ParcelHistory } from './answers';
@@ -10,26 +10,19 @@ export const STATUS_TABLE = z
   .strictObject({ mapped: z.partialRecord(z.enum(TRACKING_STATUSES), raws), cancelled: raws, unmapped: raws })
   .parse(statusesData);
 
-/** The text without accents, case or outer spaces: the documents do not agree on those. */
-const plain = (raw: string): string =>
-  raw
-    .normalize('NFD')
-    .replaceAll(/\p{Mn}/gu, '')
-    .trim()
-    .toLowerCase();
-
+// By `nameKey`: the documents do not agree on accents, case and spaces.
 const STATUS_OF: ReadonlyMap<string, TrackingStatus> = new Map(
   TRACKING_STATUSES.flatMap((status) =>
-    (STATUS_TABLE.mapped[status] ?? []).map((raw): [string, TrackingStatus] => [plain(raw), status]),
+    (STATUS_TABLE.mapped[status] ?? []).map((raw): [string, TrackingStatus] => [nameKey(raw), status]),
   ),
 );
-const CANCELLED: ReadonlySet<string> = new Set(STATUS_TABLE.cancelled.map(plain));
+const CANCELLED: ReadonlySet<string> = new Set(STATUS_TABLE.cancelled.map(nameKey));
 
 /** Where a parcel with this carrier status is; null for one we do not map or do not know. */
-export const trackingStatusOf = (raw: string): TrackingStatus | null => STATUS_OF.get(plain(raw)) ?? null;
+export const trackingStatusOf = (raw: string): TrackingStatus | null => STATUS_OF.get(nameKey(raw)) ?? null;
 
 /** Whether the carrier will not carry the parcel. */
-export const isCancelled = (raw: string): boolean => CANCELLED.has(plain(raw));
+export const isCancelled = (raw: string): boolean => CANCELLED.has(nameKey(raw));
 
 /** The events read from parcels' histories, and whether every step could be read. */
 export interface ReadEvents {

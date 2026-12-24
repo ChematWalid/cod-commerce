@@ -37,9 +37,13 @@ function labelPdf(tracking) {
 
 function create(query) {
   const tracking = `ELO-SYN${String(parcels.size + 1).padStart(4, '0')}`;
-  const made = new Date(Date.now() + 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
+  // Local time, one second apart.
+  const at = (second) => new Date(Date.now() + 3_600_000 + second * 1_000).toISOString().slice(0, 19).replace('T', ' ');
   const statuses = query.get('firstname') === 'Nour' ? ['Ramassée', 'En transit', 'Livrée'] : [];
-  parcels.set(tracking, { status: 'À ramasser', steps: statuses.map((Statut) => ({ Statut, Date: made })) });
+  parcels.set(tracking, {
+    status: 'À ramasser',
+    steps: statuses.map((Statut, index) => ({ Statut, Date: at(index) })),
+  });
   return { json: { success: tracking, 'Frais de livraison': 0 } };
 }
 
