@@ -1,4 +1,5 @@
 import { CarrierEcomPlugin } from '@cod/plugin-carrier-ecom';
+import { CarrierEcotrackPlugin } from '@cod/plugin-carrier-ecotrack';
 import { CarrierElogistiaPlugin } from '@cod/plugin-carrier-elogistia';
 import { CarrierMaystroPlugin } from '@cod/plugin-carrier-maystro';
 import { CarrierNoestPlugin } from '@cod/plugin-carrier-noest';
@@ -107,6 +108,7 @@ describe('buildPlugins order of the P4 and P5 plugins', () => {
     expect(plugins.indexOf(CarriersPlugin)).toBeGreaterThan(-1);
     const adapters = [
       CarrierYalidinePlugin,
+      CarrierEcotrackPlugin,
       CarrierElogistiaPlugin,
       CarrierEcomPlugin,
       CarrierZimouPlugin,

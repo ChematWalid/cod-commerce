@@ -162,6 +162,8 @@ export interface CarrierCapabilities {
   readonly lateCreateSeconds?: number;
   /** The most parcels one `getStatuses` call of the poll names; absent means a hundred. */
   readonly pollBatchSize?: number;
+  /** The most parcels one `validate` call names; absent means any number. */
+  readonly validateBatchSize?: number;
 }
 
 /**

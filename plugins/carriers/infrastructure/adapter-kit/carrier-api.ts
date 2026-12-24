@@ -49,7 +49,7 @@ export interface CarrierApiOptions {
   readonly loginOf?: (account: CarrierAccountView) => string;
   /** The statuses that say the login is wrong; 401 when left out. */
   readonly authStatuses?: readonly number[];
-  /** Whether a usable status carries a refused login in its JSON, for a carrier that answers 200 to one. */
+  /** Whether the JSON says that the login is refused, for a carrier that does not (only) say it by the status. */
   readonly isLoginRefused?: (json: unknown) => boolean;
   readonly signals: AdapterSignals;
   readonly pace: RequestPace;
@@ -153,9 +153,9 @@ export class CarrierApi {
    */
   async ask<T>(account: CarrierAccountView, request: CarrierRequest<T>, call: CarrierCall): Promise<T> {
     const { status, body } = await this.send(account, request, call);
-    if (status !== HTTP_OK && status !== HTTP_CREATED) throw this.unreadable(request.operation, status);
     const json = carrierJsonOf(body);
     if (this.options.isLoginRefused?.(json) === true) throw new CarrierAuthError();
+    if (status !== HTTP_OK && status !== HTTP_CREATED) throw this.unreadable(request.operation, status);
     const answer = request.schema.safeParse(json);
     if (!answer.success) throw this.unreadable(request.operation, status);
     return answer.data;

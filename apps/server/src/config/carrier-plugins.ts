@@ -1,4 +1,5 @@
 import { CarrierEcomPlugin } from '@cod/plugin-carrier-ecom';
+import { CarrierEcotrackPlugin } from '@cod/plugin-carrier-ecotrack';
 import { CarrierElogistiaPlugin } from '@cod/plugin-carrier-elogistia';
 import { CarrierMaystroPlugin } from '@cod/plugin-carrier-maystro';
 import { CarrierNoestPlugin } from '@cod/plugin-carrier-noest';
@@ -10,6 +11,7 @@ import { CarrierZrPlugin } from '@cod/plugin-carrier-zr';
 /** One plugin per carrier; each registers its adapter with `CarriersPlugin`. */
 export const CARRIER_ADAPTER_PLUGINS = [
   CarrierYalidinePlugin,
+  CarrierEcotrackPlugin,
   CarrierElogistiaPlugin,
   CarrierZrPlugin,
   CarrierMaystroPlugin,

@@ -379,6 +379,14 @@ Webhook signals without an alert (issue 557, panels on "Platform signals"): `inb
 refused). Strangers can raise the last one at will, so it never alerts; `StorefrontStoreRefusalsHigh` covers a key
 mismatch of our own. `webhook.process` is a child of `job.run`, whose link leads to the `webhook.receive` that queued it.
 
+The Ecotrack systems (`ecotrack`, `dhd`, `anderson`, `tsl`, `navex`, `48hr`, `packers`, P5.S5) share one adapter and log
+the lines above under their own `system`; they send no webhook, so `tracking.poll.*` tells of their statuses. For
+`ecotrack` the merchant types the address of the platform, and the account is saved even when that is wrong:
+`carriers.account.credentials_checked` then says `unchecked`. Reason `carriers.unavailable`: no public server is there.
+Reason `carriers.no-answer` with `carriers.adapter.problem` (`operation: check`): a server answers that is no Ecotrack
+platform. One account: the merchant corrects the address and types the token again. Every account of a brand: its host
+in `plugins/carrier-ecotrack/data/systems.json` is wrong (none is confirmed yet), fix it there.
+
 `order_db_conflict_total{flow,outcome}` (panel "Order lock conflicts" on "Platform signals", no alert): an order write
 lost a lock race (`flow` is `checkout` or `action`; the `order_db_conflict` line adds the SQLSTATE). `retried` is normal
 under load; a steady `gave_up` (the caller got the error) means two flows take locks in different orders: compare the

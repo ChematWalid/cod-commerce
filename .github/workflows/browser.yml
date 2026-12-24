@@ -13,7 +13,7 @@ on:
       # A session's evidence script (CLAUDE.md §3a.14) on a clean runner, instead of the browser parts.
       evidence:
         type: choice
-        options: [none, P5.S2, P5.S4, P5.S6, P5.S7, P5.guards]
+        options: [none, P5.S2, P5.S4, P5.S5, P5.S6, P5.S7, P5.guards]
         default: none
 
 permissions:

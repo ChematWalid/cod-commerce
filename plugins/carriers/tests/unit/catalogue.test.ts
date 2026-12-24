@@ -43,15 +43,18 @@ describe('the carrier catalogue (D5102)', () => {
     for (const { names } of [...families, ...systems]) expect(names.ar).not.toBe('');
   });
 
-  it('limits every system to 5 calls a second, except Yalidine, which also has a limit a minute (P5.S4), and the private courier, which has no API', () => {
+  it('limits every system to 5 calls a second, except the ones that also have a limit a minute, and the private courier, which has no API', () => {
+    // Arrange: a dispatch at an Ecotrack system may take two requests, the create and its validation (P5.S5)
+    const ecotrack = ['ecotrack', 'dhd', 'anderson', 'tsl', 'navex', '48hr', 'packers'];
+
     // Act
-    const limited = CARRIER_CATALOGUE.families
-      .flatMap((family) => family.systems)
-      .filter((system) => !['private-courier', 'yalidine'].includes(system.key));
+    const systems = CARRIER_CATALOGUE.families.flatMap((family) => family.systems);
+    const limited = systems.filter(({ key }) => ![...ecotrack, 'yalidine', 'private-courier'].includes(key));
 
     // Assert
     expect(carrierSystemOf('private-courier')?.rateLimit).toBeNull();
     expect(carrierSystemOf('yalidine')?.rateLimit).toEqual({ capacity: 5, windowSeconds: 8 });
+    for (const key of ecotrack) expect(carrierSystemOf(key)?.rateLimit).toEqual({ capacity: 5, windowSeconds: 16 });
     for (const { rateLimit } of limited) expect(rateLimit).toEqual({ capacity: 5, windowSeconds: 1 });
   });
 
