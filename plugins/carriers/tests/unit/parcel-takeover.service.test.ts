@@ -20,6 +20,7 @@ const ORDER = {
   deliveryType: 'home',
   collect: 900,
   items: [],
+  exchange: null,
 } as unknown as DispatchOrderFacts;
 const ACCOUNT = {
   id: '9',
@@ -27,7 +28,9 @@ const ACCOUNT = {
   openingAllowed: true,
   writeOpeningNote: false,
 } as unknown as CarrierAccountRecord;
-const CURRENT = hashOf(parcelInputOf({ reference: 'r1', order: ORDER, account: ACCOUNT, products: new Map() }));
+const CURRENT = hashOf(
+  parcelInputOf({ reference: 'r1', order: ORDER, account: ACCOUNT, products: new Map(), exchange: null }),
+);
 const REPORTED = { trackingNumbers: ['T-1'], reportedAt: NOW };
 const OTHER = { trackingNumbers: ['T-9'], reportedAt: NOW };
 const PARCEL = {
@@ -51,9 +54,10 @@ interface Given {
   readonly known?: readonly ParcelRecord[];
   /** What is still to be asked about after the loop. */
   readonly left?: readonly ParcelRecord[];
+  readonly exchange?: DispatchOrderFacts['exchange'];
 }
 
-function takeoverOf({ row, number = 'T-1', failure, known = [], left = [] }: Given = {}) {
+function takeoverOf({ row, number = 'T-1', failure, known = [], left = [], exchange = null }: Given = {}) {
   const parcel = { ...PARCEL, ...row };
   const adapter = new DispatchingCarrier('finds');
   if (number !== null) adapter.parcels.push({ input: { reference: 'r1' } as never, trackingNumber: number });
@@ -78,8 +82,10 @@ function takeoverOf({ row, number = 'T-1', failure, known = [], left = [] }: Giv
     scopes: { of: () => Promise.resolve(SCOPE) },
     accounts: { find: () => Promise.resolve(ACCOUNT) },
     calls: { call },
-    orders: { findForDispatch: () => Promise.resolve([ORDER]) },
+    orders: { findForDispatch: () => Promise.resolve([{ ...ORDER, exchange }]) },
     products: { of: () => Promise.resolve(new Map()) },
+    returnedGoods: { of: () => Promise.resolve([]) },
+    adapters: { find: () => adapter },
     settlement: {
       takeOver: async (scope, _id, accepted, version) => {
         const outdated = await version.isOutdated(scope, parcel);
@@ -181,6 +187,15 @@ describe('ParcelTakeoverService, the timed check (issue 662)', () => {
       expect({ taken, told }).toEqual({ taken: [], told: ['left_outdated'] });
     },
   );
+
+  it('leaves an exchange that may not leave any more for a person', async () => {
+    const exchange = { originalId: '900', isCurrent: false, goodsValue: 900 };
+    const { service, taken, told } = takeoverOf({ exchange });
+
+    await service.runDue();
+
+    expect({ taken, told }).toEqual({ taken: [], told: ['left_outdated'] });
+  });
 
   it('leaves a parcel the carrier does not have as it was', async () => {
     const { service, taken } = takeoverOf({ number: null });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hashOf, parcelInputOf, type ParcelSources } from '../../domain/parcel-input';
+import { PARCEL_TEXTS } from '../../domain/parcel-texts';
 
 const item = (productId: string | null, label: string | null = 'Red / M') => ({
   variantId: '71',
@@ -13,6 +14,7 @@ const sources = (more: Partial<ParcelSources> = {}): ParcelSources => ({
   reference: 'r1',
   account: { openingAllowed: true, writeOpeningNote: true },
   products: new Map([['3', facts()]]),
+  exchange: null,
   ...more,
   order: {
     id: '1001',
@@ -23,6 +25,7 @@ const sources = (more: Partial<ParcelSources> = {}): ParcelSources => ({
     carrierAccountId: '7',
     assigneeId: null,
     buyerNote: 'Call first',
+    exchange: null,
     recipient: { name: 'Amina', phoneE164: '+213555000001', wilayaCode: '16', communeOns: 1601, address: null },
     deliveryType: 'home',
     collect: 9_600,
@@ -47,6 +50,40 @@ describe('parcelInputOf (D5107, #509)', () => {
       weightGrams: 600,
       exchangeOf: null,
     });
+  });
+
+  const parcel = { reference: 'r0', trackingNumber: 'T-1', carrierParcelId: 'c-1' };
+  const exchange = { parcel, returned: [{ productId: '3', label: 'Blue / S', quantity: 1 }], goodsValue: 4_500 };
+
+  it('names the parcel an exchange gives back, its goods and the new value, which makes it another parcel', () => {
+    const input = parcelInputOf(sources({ exchange }));
+
+    const members = { exchangeOf: parcel, exchangeGoods: 'Blue / S x1', goodsValue: 4_500 };
+    expect(input).toEqual({ ...parcelInputOf(sources()), ...members });
+    expect(hashOf(input)).not.toBe(hashOf(parcelInputOf(sources())));
+  });
+
+  it('gives an ordinary parcel neither member of an exchange, so its hash does not change', () => {
+    const input = parcelInputOf(sources());
+
+    expect(Object.keys(input)).not.toContain('exchangeGoods');
+    expect(Object.keys(input)).not.toContain('goodsValue');
+    expect(Object.keys(input).at(-1)).toBe('exchangeOf');
+  });
+
+  it('collects what the order says, whatever the goods are worth', () => {
+    const order = orderWith({ collect: 0 });
+
+    expect(parcelInputOf(sources({ exchange, order })).collect).toBe(0);
+  });
+
+  it('labels what comes back as items are labelled', () => {
+    const products = new Map([['3', facts({ nameInDelivery: 'Scarf' })]]);
+    const returned = [...exchange.returned, { productId: null, label: null, quantity: 2 }];
+
+    const input = parcelInputOf(sources({ products, exchange: { ...exchange, returned } }));
+
+    expect(input.exchangeGoods).toBe(`Scarf x1, ${PARCEL_TEXTS.unnamedItem} x2`);
   });
 
   it.each<[string, Partial<ParcelSources>]>([

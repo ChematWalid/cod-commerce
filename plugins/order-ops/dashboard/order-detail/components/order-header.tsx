@@ -1,3 +1,4 @@
+import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { COD_ORDER_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
@@ -7,12 +8,14 @@ import { statusColorOf } from '../../model/colors';
 import { ORDER_CONFIRM_TEST_ID, ORDER_DISPATCH_TEST_ID } from '../constants';
 import type { OrderDetailDto } from '../dto';
 import { formatDateTime } from '../model/format';
+import { useOrderMenu } from '../hooks/use-order-menu';
 import { DELIVERY_PILLS, PAYMENT_PILLS, pillOf, SPAM_PILL, STATUS_PILLS } from '../model/pills';
 import { ActionMenu } from './action-menu';
 import { ModelPill, Pill } from './atoms';
 
 interface OrderHeaderProps {
   readonly order: OrderDetailDto;
+  readonly scope: StoreScope | null;
   /** False until requests go to the order's store: nothing is sent before then. */
   readonly ready: boolean;
   readonly busy: boolean;
@@ -70,7 +73,8 @@ function DispatchButton({ disabled, onClick }: { readonly disabled: boolean; rea
 
 /** Confirm and Edit when the server lists them, Dispatch and the More actions menu. */
 function HeaderActions(props: OrderHeaderProps): ReactNode {
-  const { order, ready, busy, confirmPending, onConfirm, onSelect, onDispatch } = props;
+  const { order, scope, ready, busy, confirmPending, onConfirm, onSelect, onDispatch } = props;
+  const menu = useOrderMenu(scope, order);
   const { i18n } = useLingui();
   const allowed = new Set(order.allowedActions);
   return (
@@ -97,7 +101,7 @@ function HeaderActions(props: OrderHeaderProps): ReactNode {
         </Link>
       )}
       {allowed.has('dispatch') && <DispatchButton disabled={!ready || busy} onClick={onDispatch} />}
-      <ActionMenu allowedActions={order.allowedActions} disabled={!ready || busy} onSelect={onSelect} />
+      <ActionMenu allowedActions={menu.actions} blocked={menu.blocked} disabled={!ready || busy} onSelect={onSelect} />
     </div>
   );
 }

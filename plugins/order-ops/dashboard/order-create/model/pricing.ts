@@ -1,6 +1,7 @@
+import type { ExchangeAmounts } from '@cod/shared';
 import { codeOf } from '../../model/api-error';
 import type { OrderDetailDto } from '../../order-detail/dto';
-import type { EditPreviewDto, QuoteDto } from '../dto';
+import type { EditPreviewDto, ExchangeQuoteDto, QuoteDto } from '../dto';
 import type { FormField } from './form';
 
 /** Where the server's total for the form's current content stands. */
@@ -21,6 +22,8 @@ export interface PricingView {
   readonly lineTotals: ReadonlyMap<string, number>;
   /** The refusal's message id, when status is `error`. */
   readonly errorId: string | null;
+  /** The server's credit, collect and owed; an exchange only. */
+  readonly amounts?: ExchangeAmounts;
 }
 
 export const IDLE_PRICING: PricingView = {
@@ -44,6 +47,12 @@ export const pricingOfQuote = (quote: QuoteDto): PricingView => ({
   discounts: quote.discounts,
   unavailableVariantIds: quote.unavailableVariantIds,
   deliveryPriced: quote.deliveryPriced,
+});
+
+/** A quote of an exchange: the new order's money and the exchange's own amounts. */
+export const pricingOfExchangeQuote = (quote: ExchangeQuoteDto): PricingView => ({
+  ...pricingOfQuote(quote),
+  amounts: { credit: quote.credit, collect: quote.collect, owed: quote.owed },
 });
 
 /** An edit preview: the "after" money, the change from the stored total and the priced lines. */

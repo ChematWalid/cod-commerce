@@ -1,5 +1,5 @@
 import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { SPAM_DUPLICATE_WINDOW_HOURS, toBusinessId } from '@cod/shared';
+import { cashToCollectOf, orderExchangeOf, SPAM_DUPLICATE_WINDOW_HOURS, toBusinessId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
 import type {
@@ -73,6 +73,8 @@ const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => 
   customerName: row.customerName,
   itemCount: row.itemCount,
   total: row.total,
+  collect: cashToCollectOf(row),
+  exchangeState: orderExchangeOf(row)?.money?.state ?? null,
   discountTotal: row.discountTotal,
   hasDiscount: row.hasDiscount,
   source: row.source,

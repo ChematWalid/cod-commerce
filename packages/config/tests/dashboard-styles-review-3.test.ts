@@ -82,6 +82,7 @@ describe('findDashboardStyleViolations closes the round-3 bypasses (P2.S1 task 3
     'let left = 0; [...[{ left }]] = arr;',
     'let left = 0; for ({ left } of rects) use(left);',
     'const props = { leftIcon: icon, rightSlot: slot, onLeftClick: go };',
+    "const REASONS = { 'nothing-left': 'order-ops.nothing-left' };",
   ])('accepts the nested destructuring target or non-CSS key in %s', (source) => {
     expect(violationsOf(source)).toEqual([]);
   });

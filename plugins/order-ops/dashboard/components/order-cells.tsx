@@ -49,8 +49,19 @@ export function AssigneeText({ row }: { readonly row: OrderRowView }): ReactNode
   );
 }
 
-/** The order's total in dinars. */
+/** The order's total in dinars, with the cash to collect under it when the two differ. */
 export function TotalText({ row }: { readonly row: OrderRowView }): ReactNode {
+  const { i18n } = useLingui();
   const { formatCurrency } = useLocalFormat();
-  return <LtrRun>{formatCurrency(row.total, PLATFORM_CURRENCY_CODE)}</LtrRun>;
+  const total = <LtrRun>{formatCurrency(row.total, PLATFORM_CURRENCY_CODE)}</LtrRun>;
+  if (row.collectLabelId === null) return total;
+  return (
+    <span className="grid gap-1">
+      <span>{total}</span>
+      <span className="text-muted-foreground text-xs">
+        {i18n._(row.collectLabelId)}{' '}
+        {row.collect !== null && <LtrRun>{formatCurrency(row.collect, PLATFORM_CURRENCY_CODE)}</LtrRun>}
+      </span>
+    </span>
+  );
 }

@@ -15,6 +15,7 @@ import type { CarrierAccountStore } from '../domain/ports/account-store.port';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-orders.port';
 import type { WorkerScopes } from '../domain/ports/price-sync.port';
+import type { ReturnedGoods } from '../domain/ports/returned-goods.port';
 import type {
   DueUnconfirmed,
   TakeoverSignals,
@@ -22,6 +23,7 @@ import type {
   UnconfirmedQuery,
 } from '../domain/ports/takeover.port';
 import { mayBeTakenOver } from '../domain/unanswered';
+import type { CarrierAdapterRegistry } from './adapter-registry';
 import type { CarrierCallFailure, CarrierCalls } from './carrier-calls';
 import { acceptedOf, inputOf } from './parcel-answer';
 import type { ParcelSettlement } from './parcel-settlement';
@@ -43,6 +45,8 @@ export interface TakeoverPorts {
   readonly calls: Pick<CarrierCalls, 'call'>;
   readonly orders: Pick<DispatchOrders, 'findForDispatch'>;
   readonly products: ParcelProducts;
+  readonly returnedGoods: ReturnedGoods;
+  readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
   readonly settlement: Pick<ParcelSettlement, 'takeOver'>;
   readonly signals: TakeoverSignals;
   readonly now: () => Date;
@@ -218,6 +222,8 @@ export class ParcelTakeoverService {
     if (reasonDetail === OUTDATED_DETAIL) return false;
     const [order] = await this.ports.orders.findForDispatch(scope, [storeId], [codOrderId]);
     if (order === undefined) return false;
-    return hashOf(await inputOf(this.ports.products, scope, { reference, order, account })) === inputHash;
+    const adapter = this.ports.adapters.find(account.system);
+    const input = await inputOf(this.ports, scope, { reference, order, account, adapter });
+    return input !== null && hashOf(input) === inputHash;
   }
 }

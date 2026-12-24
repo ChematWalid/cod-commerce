@@ -7,6 +7,8 @@ import {
   type TenantScope,
   toSnowflake,
 } from '@cod/shared';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { OrderEditRefusedError } from '../../domain/edit/errors';
 import { OrderNotFoundError } from '../../domain/errors';
 import { OrderMergeNoTwinError, OrderMergeNotPendingError } from '../../domain/merge/errors';
 import { lockOrderOf, type MergePlan, type MergeSide, mergePlanOf, orderNumberOf } from '../../domain/merge/merge-plan';
@@ -77,6 +79,7 @@ export class OrderMergeService {
    * @throws {OrderNotFoundError} for an order outside the caller's reach.
    * @throws {OrderMergeNotPendingError} when either order is no longer pending.
    * @throws {OrderMergeNoTwinError} when no reachable twin is left.
+   * @throws {OrderEditRefusedError} `ORDER_NOT_EDITABLE` when goods of either order reached the buyer or came back.
    * @throws {OrderTotalChangedError} and the edit's refusals (stock, payment, unavailable variants).
    */
   async merge(caller: ActionCaller, id: string): Promise<MergeDuplicatesResult> {
@@ -90,6 +93,10 @@ export class OrderMergeService {
     const plan = mergePlanOf(own.side, other.side);
     const stillTwins = await this.ports.orders.twinsOf(caller.scope, caller.storeIds, clicked.id);
     if (!stillTwins.includes(twin.id)) throw new OrderMergeNoTwinError();
+    // A pending order whose parcel once ended: a return may count its lines, so neither side may give or take units.
+    // An exchange carries the credit of one order's goods and is bound to that order's parcel (D5310).
+    if ([own, other].some(({ editable }) => editable.hasFixedLines || editable.isExchange))
+      throw new OrderEditRefusedError(C.ORDER_NOT_EDITABLE);
     const [kept, merged] = plan.kept.id === own.side.id ? [own, other] : [other, own];
     // The shared lock order (D4967): every count the cancel and the kept order's re-price may move (D4905), then the
     // cancel's stock; the merged order is cancelled first, so its units and uses are free for the kept one (D4809).

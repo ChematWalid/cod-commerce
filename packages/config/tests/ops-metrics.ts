@@ -30,6 +30,7 @@ export type MetricSource =
   | 'carriers'
   | 'carriers-adapter-kit'
   | 'tracking'
+  | 'returns'
   | 'storefront-api'
   | 'storefront';
 
@@ -173,6 +174,13 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'tracking', name: 'parcels_flagged_late_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcel_apply_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'tracking', name: 'parcel_label_render_duration_seconds', unit: 's', kind: 'histogram' },
+  // The returns signals on the platform meter (plugins/returns/domain/constants.ts `RETURNS_METRICS`, P5.S3).
+  { source: 'returns', name: 'returns_processed_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'return_units_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'exchanges_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'returns_opened_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'returns_exchange_conflicts_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'return_process_duration_seconds', unit: 's', kind: 'histogram' },
   // The account flows' signals on the platform meter (plugins/auth/domain/constants.ts, issue 549).
   { source: 'auth', name: 'auth_logins_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'auth_registrations_total', unit: '', kind: 'counter' },

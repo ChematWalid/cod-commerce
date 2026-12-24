@@ -26,6 +26,11 @@ export const DISPATCH_REASONS = [
   'notFound',
   /** The order names no carrier account that still exists: one must be chosen. */
   'noCarrier',
+  /**
+   * The order exchanges another, and this account cannot take the first one's parcel back; or it is not that order's
+   * latest exchange any more (D5310).
+   */
+  'exchangeUnavailable',
   /** Someone already put some of the order's units on a fulfilment by hand. */
   'partlyFulfilled',
   /** The business was suspended before the carrier was called. */

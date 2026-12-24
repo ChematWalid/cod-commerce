@@ -40,12 +40,18 @@ interface ActionFooterProps {
 function ActionFooter({ closeLabel, submit, onClose }: ActionFooterProps): ReactNode {
   return (
     <DialogFooter>
-      <Button type="button" variant={submit === undefined ? 'default' : 'outline'} onClick={onClose}>
+      <Button
+        type="button"
+        variant={submit === undefined ? 'default' : 'outline'}
+        className="min-h-11"
+        onClick={onClose}
+      >
         {closeLabel}
       </Button>
       {submit !== undefined && (
         <Button
           type="submit"
+          className="min-h-11"
           variant={submit.destructive === true ? 'destructive' : 'default'}
           disabled={submit.disabled || submit.pending}
           aria-busy={submit.pending}

@@ -5,10 +5,12 @@ import {
   type ParcelOutcome,
   type TenantScope,
 } from '@cod/shared';
-import { parcelInputOf } from '../domain/parcel-input';
+import { type ExchangeCarrier, exchangedParcelOf } from '../domain/exchanged-parcel';
+import { type ExchangeSources, parcelInputOf } from '../domain/parcel-input';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
 import type { DispatchOrderFacts, ParcelProducts } from '../domain/ports/dispatch-orders.port';
-import type { AcceptedParcel } from '../domain/ports/dispatch-job.port';
+import type { AcceptedParcel, OrderParcels } from '../domain/ports/dispatch-job.port';
+import type { ReturnedGoods } from '../domain/ports/returned-goods.port';
 
 type Accepted = Extract<ParcelOutcome, { kind: 'accepted' }>;
 
@@ -23,19 +25,50 @@ export function acceptedOf({ trackingNumber, carrierParcelId, awaitingValidation
   };
 }
 
-/** The order as its parcel is asked of the carrier, with the products read now. */
+/** What the parcel of an order is read from. */
+export interface InputPorts {
+  readonly products: ParcelProducts;
+  readonly returnedGoods: ReturnedGoods;
+  readonly parcels: Pick<OrderParcels, 'ofOrders'>;
+}
+
+/**
+ * The order as its parcel is asked of the carrier, all of it read now. Null for an exchange that must not leave: no
+ * parcel or no goods to take back.
+ */
 export async function inputOf(
-  products: ParcelProducts,
+  ports: InputPorts,
   scope: TenantScope,
   parcel: {
     readonly reference: string;
     readonly order: DispatchOrderFacts;
     readonly account: CarrierAccountRecord;
+    readonly adapter: CarrierAdapter | undefined;
   },
-): Promise<ParcelInput> {
-  const { storeId, items } = parcel.order;
-  const ids = items.flatMap(({ productId }) => (productId === null ? [] : [productId]));
-  return parcelInputOf({ ...parcel, products: await products.of(scope, storeId, ids) });
+): Promise<ParcelInput | null> {
+  const { reference, order, account, adapter } = parcel;
+  const exchange = await exchangeOf(ports, scope, order, { accountId: account.id, adapter });
+  if (exchange === null && order.exchange !== null) return null;
+  const ids = [...order.items, ...(exchange?.returned ?? [])].flatMap(({ productId }) =>
+    productId === null ? [] : [productId],
+  );
+  const products = await ports.products.of(scope, order.storeId, ids);
+  return parcelInputOf({ reference, order, account, products, exchange });
+}
+
+/** Null for an ordinary order, and for an exchange that must not leave. */
+async function exchangeOf(
+  { parcels, returnedGoods }: InputPorts,
+  scope: TenantScope,
+  { id, storeId, exchange }: DispatchOrderFacts,
+  carrier: ExchangeCarrier,
+): Promise<ExchangeSources | null> {
+  if (exchange === null) return null;
+  const { originalId, goodsValue } = exchange;
+  const parcel = exchangedParcelOf(exchange, await parcels.ofOrders(scope, [originalId]), carrier);
+  if (parcel === null) return null;
+  const returned = await returnedGoods.of(scope, storeId, { originalId, exchangeId: id });
+  return returned.length === 0 ? null : { parcel, returned, goodsValue };
 }
 
 /**

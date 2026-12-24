@@ -44,6 +44,10 @@ export interface ParcelRecord {
 export const isLiveParcel = ({ state }: Pick<ParcelRecord, 'state'>): boolean =>
   (LIVE_PARCEL_STATES as readonly ParcelState[]).includes(state);
 
+/** Whether the parcel reached the buyer; its stage never changes again. */
+export const isDeliveredParcel = ({ state, trackingStatus }: Pick<ParcelRecord, 'state' | 'trackingStatus'>): boolean =>
+  state === 'dispatched' && trackingStatus === 'delivered';
+
 /** The parcel an order shows: the live one, which an older one taken over may be, else the newest. */
 export const shownParcelOf = <P extends Pick<ParcelRecord, 'state'>>(newestFirst: readonly P[]): P | undefined =>
   newestFirst.find(isLiveParcel) ?? newestFirst[0];

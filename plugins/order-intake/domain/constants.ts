@@ -182,6 +182,7 @@ export const ORDER_INTAKE_ERROR_CODES = {
   ORDER_TOTAL_MISMATCH: 'order-intake.order-total-mismatch',
   QUOTE_DISCOUNTS_INVALID: 'order-intake.quote-discounts-invalid',
   CHANNEL_CONVERGE_FAILED: 'order-intake.channel-converge-failed',
+  ORDER_LINES_FIXED: 'order-intake.order-lines-fixed',
   DRAFT_INVALID: INTAKE_DRAFT_INVALID_CODE,
   STORE_UNAVAILABLE: 'order-intake.store-unavailable',
   RACE_LOST: 'order-intake.race-lost',

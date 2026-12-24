@@ -10,7 +10,8 @@ import type {
   ParcelStore,
 } from '../domain/ports/dispatch-job.port';
 import { isTransientError } from '../domain/transient-error';
-import type { CarrierHandover, Handover } from './carrier-handover';
+import type { CarrierHandover } from './carrier-handover';
+import type { Handover } from './handover-ends';
 import type { FailedParcel, ParcelClaim, ParcelSettlement } from './parcel-settlement';
 
 /** What {@link RunDispatchService} works with. */

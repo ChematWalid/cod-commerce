@@ -5,7 +5,13 @@ import type { ReactNode } from 'react';
 import { FormFrame, FormLoading, FormNotice } from '../components/form-frame';
 import { FormSelect } from '../components/form-select';
 import { OrderFormView } from '../components/order-form-view';
-import { DUPLICATE_SEARCH_KEY, EDIT_BLOCKED_TEST_ID, ORDER_CREATE_PAGE_ID, PHONE_SEARCH_KEY } from '../constants';
+import {
+  DUPLICATE_SEARCH_KEY,
+  EDIT_BLOCKED_TEST_ID,
+  EXCHANGE_SEARCH_KEY,
+  ORDER_CREATE_PAGE_ID,
+  PHONE_SEARCH_KEY,
+} from '../constants';
 import { useOrderForm } from '../hooks/use-order-form';
 import { useOrderPricing } from '../hooks/use-order-pricing';
 import { useOrderSubmit } from '../hooks/use-order-submit';
@@ -14,6 +20,7 @@ import { EMPTY_FORM, fieldErrorsOf } from '../model/form';
 import { submitBlockOf } from '../model/pricing';
 import { useOrderStore } from '../../order-detail/hooks/use-order-store';
 import { DuplicateOrderPage } from './duplicate-order-page';
+import { ExchangeOrderPage } from './exchange-order-page';
 
 const NO_LOCKS = { contact: false, destination: false } as const;
 
@@ -91,19 +98,24 @@ function NewOrderPage({ phone }: { readonly phone: string }): ReactNode {
 }
 
 /**
- * `/cod-orders/create`: a new order by hand in the chosen store, or a copy of an order (`?duplicate=<id>`). The cart
- * and buyer are the agent's; every price, offer and total is the server's (ADR 0017, ADR 0004).
+ * `/cod-orders/create`: a new order by hand in the chosen store, a copy of an order (`?duplicate=<id>`) or an
+ * exchange of one (`?exchange=<id>`). The cart and buyer are the agent's; every price, offer and total is the server's
+ * (ADR 0017, ADR 0004).
  */
 export function OrderCreatePage(): ReactNode {
   const search: Record<string, unknown> = useSearch({ strict: false });
-  const duplicate = search[DUPLICATE_SEARCH_KEY];
+  const exchange = search[EXCHANGE_SEARCH_KEY];
+  const duplicate = exchange ?? search[DUPLICATE_SEARCH_KEY];
   // The customers page opens the form with the buyer's phone (`?phone=`); the server still validates it on submit.
   const phone = search[PHONE_SEARCH_KEY];
   if (duplicate === undefined)
     return <NewOrderPage phone={typeof phone === 'string' || typeof phone === 'number' ? String(phone) : ''} />;
   // The router reads a number-like value as a number.
   const parsed = idSchema.safeParse(typeof duplicate === 'number' ? String(duplicate) : duplicate);
-  if (parsed.success) return <DuplicateOrderPage sourceId={parsed.data} />;
+  if (parsed.success) {
+    const Page = exchange === undefined ? DuplicateOrderPage : ExchangeOrderPage;
+    return <Page sourceId={parsed.data} />;
+  }
   return (
     <FormFrame pageId={ORDER_CREATE_PAGE_ID} testId={ORDER_CREATE_TEST_ID} titleId="order-ops.form-create-title">
       <FormNotice

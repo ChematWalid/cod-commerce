@@ -61,14 +61,15 @@ export class OrderOpsTransitions {
   /**
    * The refusal code of a move that cannot happen, or undefined to let it run: a cancel or un-confirm while a
    * fulfilment holds the units, or a restore (`Cancelled → Pending`) whose lines Vendure's `cancelOrder` cancelled, or
-   * of an order merged into another (D4810). It takes no lock: the restore's stock check runs in {@link afterMove},
-   * after the counters (D4968). The legal moves themselves are the merged transitions; the confirm checks run in the
-   * confirm use case, not here.
+   * of an order merged into another (D4810) or of an exchange (D5317). It takes no lock: the restore's stock check runs
+   * in {@link afterMove}, after the counters (D4968). The legal moves themselves are the merged transitions; the confirm
+   * checks run in the confirm use case, not here.
    */
   async refusalOf(from: OrderState, to: OrderState, { ctx, order }: OrderTransitionData): Promise<string | undefined> {
     if (await this.fulfilmentHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST;
     if (from !== 'Cancelled' || to !== 'Pending') return undefined;
     if (await this.recorder.isMergedAway(ctx, order)) return ORDER_OPS_ERROR_CODES.ORDER_MERGE_RESTORE_REFUSED;
+    if (await this.recorder.isExchange(ctx, order)) return ORDER_OPS_ERROR_CODES.EXCHANGE_RESTORE_REFUSED;
     return heldLinesOf(order).length === 0 ? ORDER_OPS_ERROR_CODES.RESTORE_LINES_CANCELLED : undefined;
   }
 

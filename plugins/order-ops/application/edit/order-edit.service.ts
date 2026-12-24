@@ -176,7 +176,7 @@ export class OrderEditService {
     };
     const requested = changedFieldsOf(before, wanted);
     const base = { order, input, locked, before, requested, adjustment: adjustments.next };
-    const reach = editReachOf(order.status, locked.hasLiveFulfilment);
+    const reach = editReachOf(order, locked.hasLiveFulfilment);
     if (reach !== 'all' || !needsPricing(requested)) return unpricedDraft({ ...base, reach, after: wanted });
     return this.pricedDraft(caller.scope, { ...base, reach, wanted, stored: adjustments.stored });
   }
