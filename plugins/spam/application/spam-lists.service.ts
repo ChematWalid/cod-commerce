@@ -24,7 +24,7 @@ import type { SpamListEntry, SpamListStore } from './ports/spam-lists.port';
 export interface SpamListsPorts {
   readonly allowed: SpamListStore;
   readonly trusted: SpamListStore;
-  readonly blocks: Pick<SpamBlockStore, 'list'>;
+  readonly blocks: Pick<SpamBlockStore, 'list' | 'findById'>;
   readonly bans: Pick<BuyerBans, 'ban' | 'unban' | 'unbanById'>;
 }
 
@@ -41,7 +41,8 @@ const listPage = ({ limit, after }: SpamPageQuery): ListPage => ({
 /**
  * The business-wide block list, never-hold numbers and trusted devices (D4506). Any spam viewer reads them; a write
  * needs `orders.spam.manage` on every store of the business, so a one-store role cannot change what every store
- * does. A phone shows in full only to a caller holding `orders.spam.view-phone` on every store (D4510).
+ * does. A phone shows in full only to a caller holding `orders.spam.view-phone` on every store (D4510), and only that
+ * caller may ban it, lift its ban (by either route) or add it to the never-hold numbers.
  */
 export class SpamListsService {
   constructor(private readonly ports: SpamListsPorts) {}
@@ -70,6 +71,9 @@ export class SpamListsService {
   /** Lifts block `id` (and writes `customer.unbanned`); false when the business holds no such block. */
   async unblock(caller: SpamCaller, id: string): Promise<boolean> {
     requireBusiness(caller.reach, caller.reach.manage);
+    const block = await this.ports.blocks.findById(caller.scope, id);
+    if (block === null) return false;
+    if (block.kind === 'phone') this.requirePhoneWriter(caller);
     return (await this.ports.bans.unbanById(caller.scope, id)) !== null;
   }
 
@@ -84,7 +88,7 @@ export class SpamListsService {
 
   /** Adds a never-hold number (E.164); a number already listed answers its entry. */
   async allowPhone(caller: SpamCaller, phoneE164: string): Promise<AllowedPhoneView> {
-    requireBusiness(caller.reach, caller.reach.manage);
+    this.requirePhoneWriter(caller);
     return this.phoneView(caller, await this.ports.allowed.add(caller.scope, phoneE164));
   }
 
@@ -124,15 +128,21 @@ export class SpamListsService {
     return this.ports.trusted.delete(caller.scope, id);
   }
 
-  /**
-   * The ban target, for a caller managing every store; a phone also needs `.view-phone` on every store, else its
-   * answer (`created`, `unbanned`) would tell a masked caller whether a number is blocked. @throws SpamBusinessRefusedError
-   */
+  /** The ban target, for a caller who may write it. @throws SpamBusinessRefusedError */
   private writableTarget(caller: SpamCaller, body: OrderBanBody | OrderUnbanBody): BlockTarget {
     requireBusiness(caller.reach, caller.reach.manage);
     const target = blockTargetOf(body);
-    if (target.kind === 'phone') requireBusiness(caller.reach, caller.reach.viewPhone);
+    if (target.kind === 'phone') this.requirePhoneWriter(caller);
     return target;
+  }
+
+  /**
+   * A write naming a phone needs `.manage` and `.view-phone` on every store, else its answer (`created`, `unbanned`)
+   * would tell a masked caller whether a number is listed. @throws SpamBusinessRefusedError
+   */
+  private requirePhoneWriter(caller: SpamCaller): void {
+    requireBusiness(caller.reach, caller.reach.manage);
+    requireBusiness(caller.reach, caller.reach.viewPhone);
   }
 
   private seesPhones(caller: SpamCaller): boolean {
