@@ -6,6 +6,7 @@ import { LIVE_PARCEL_STATES } from '../domain/constants';
 import type { NewParcel, ParcelPatch, ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { LiveParcels } from '../domain/ports/order-carrier.port';
+import type { UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
 import { ParcelEntity } from './parcel.entity';
 
 /** Postgres' unique-violation code. */
@@ -22,7 +23,7 @@ const recordOf = (row: ParcelEntity): ParcelRecord => row as ParcelEntity & { st
  * a parcel through, in the caller's own scope and transaction; `lock` comes after the order's row (`ORDER_LOCK_ORDER`).
  */
 @Injectable()
-export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels {
+export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels, UnconfirmedParcels {
   private readonly parcels: TenantRepository<ParcelEntity>;
 
   constructor(repositories: TenantRepositoryFactory) {
@@ -59,6 +60,41 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels 
     const state = In([...LIVE_PARCEL_STATES]);
     const where = { carrierAccountId, trackingNumber: In([...trackingNumbers]), state };
     return (await this.parcels.find(scope, { where })).map(recordOf);
+  }
+
+  async unconfirmed(
+    scope: TenantScope,
+    carrierAccountId: string,
+    query: UnconfirmedQuery & { readonly numbers: readonly string[]; readonly answeredBefore?: Date },
+  ): Promise<readonly ParcelRecord[]> {
+    const { askedBefore, answeredBefore, since, limit, numbers } = query;
+    // shortcut: no index of its own, add a partial one when a business's failed parcels make this slow
+    const asked = tenantQuery(scope, this.parcels, 'parcel')
+      .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
+      .andWhere(`parcel.state = 'failed' AND parcel.callStartedAt IS NOT NULL AND parcel.trackingNumber IS NULL`)
+      .andWhere('parcel.stateAt > :since', { since })
+      .andWhere('(parcel.foundNumber IS NULL OR parcel.foundNumber IN (:...numbers))', { numbers: [...numbers] })
+      .andWhere(
+        `(parcel.lookupAt IS NULL OR parcel.lookupAt < :askedBefore
+          OR (parcel.foundNumber IS NOT NULL AND parcel.nextAttemptAt >= parcel.lookupAt))`,
+        { askedBefore },
+      );
+    // For what is left of a report: an asking the carrier did not answer does not count.
+    if (answeredBefore !== undefined) {
+      asked.andWhere('(parcel.nextAttemptAt IS NULL OR parcel.nextAttemptAt < :answeredBefore)', { answeredBefore });
+    }
+    const rows = await asked
+      .orderBy('parcel.foundNumber', 'ASC', 'NULLS LAST')
+      .addOrderBy('parcel.lookupAt', 'ASC', 'NULLS FIRST')
+      .limit(limit)
+      .getMany();
+    return rows.map(recordOf);
+  }
+
+  async asked(scope: TenantScope, id: string, at: Date, found?: string | null): Promise<void> {
+    const answered = found === undefined ? {} : { nextAttemptAt: at, foundNumber: found };
+    const patch = { lookupAt: at, ...answered };
+    await this.parcels.update(scope, { id, state: 'failed' }, patch);
   }
 
   async byIds(scope: TenantScope, ids: readonly string[]): Promise<readonly ParcelRecord[]> {

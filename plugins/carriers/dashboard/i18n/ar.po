@@ -536,6 +536,10 @@ msgid "carriers.reason-partly-fulfilled"
 msgstr "جُهّزت بعض المنتجات يدويًا من قبل."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-dispatch-failed"
+msgstr "تعذّر علينا تحضير الشحنة، لذلك لم يُرسل أي شيء إلى شركة التوصيل. تحقّق من الطلب ثم أعد إرساله."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-business-suspended"
 msgstr "النشاط التجاري موقوف."
 
@@ -582,6 +586,14 @@ msgstr "تم التوصيل"
 #. js-lingui-explicit-id
 msgid "carriers.tracking-returned"
 msgstr "مُرجع"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-check-amount"
+msgstr "كان هذا الطرد موجودًا لدى شركة التوصيل، وقد يكون بمبلغ قديم. تأكدوا معها من المبلغ الذي سيُحصَّل."
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-check-not-shipped"
+msgstr "الطرد لدى شركة التوصيل، لكن تعذّر تسجيل الطلب كمشحون. راجعوا الطلب ومخزونه."
 
 #. js-lingui-explicit-id
 msgid "carriers.shipment-order-disagrees"

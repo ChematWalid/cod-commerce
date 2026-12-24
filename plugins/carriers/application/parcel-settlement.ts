@@ -1,8 +1,16 @@
-import { type DispatchReason, inOrderLockOrder, type TenantScope } from '@cod/shared';
-import { DISPATCH_LEASE_MS } from '../domain/constants';
+import { type DispatchReason, inOrderLockOrder, type ParcelState, type TenantScope } from '@cod/shared';
+import { DISPATCH_GIVE_UP_MS, DISPATCH_LEASE_MS, NOT_SHIPPED_DETAIL, OUTDATED_DETAIL } from '../domain/constants';
 import type { ParcelRecord } from '../domain/parcel';
-import type { DispatchAnnouncer, OrderFulfilments, ParcelStore, ShippedOrder } from '../domain/ports/dispatch-job.port';
+import type {
+  AcceptedParcel,
+  DispatchAnnouncer,
+  OrderFulfilments,
+  OrderParcels,
+  ParcelStore,
+  ShippedOrder,
+} from '../domain/ports/dispatch-job.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
+import { mayBeTakenOver } from '../domain/unanswered';
 
 /** A parcel this job holds until `lease`, with its fulfilment open. */
 export interface ParcelClaim {
@@ -13,6 +21,17 @@ export interface ParcelClaim {
 /** What taking a parcel came to; null: another job holds it, or it is over. */
 export type Claiming =
   { readonly kind: 'claimed'; readonly claim: ParcelClaim } | ({ readonly kind: 'refused' } & FailedParcel) | null;
+
+/** How {@link ParcelSettlement.takeOver} treats the version of the order the carrier's parcel is of. */
+export interface VersionRule {
+  /** Whether it may be an older one; asked inside the transaction, with the order's row locked. */
+  readonly isOutdated: (tx: TenantScope, parcel: ParcelRecord) => Promise<boolean>;
+  /** A parcel of an older version is recorded all the same, as one the carrier reports on is moving. */
+  readonly takesOutdated: boolean;
+}
+
+/** A parcel taken over, and whether it may be of an older version of the order. */
+export type TakenOver = ShippedOrder & { readonly outdated: boolean };
 
 /** A parcel that ended without a carrier. */
 export interface FailedParcel {
@@ -30,7 +49,14 @@ export interface ParcelFailure {
 /** What {@link ParcelSettlement} works with; every port joins the transaction. */
 export interface SettlementPorts {
   readonly transactions: ScopedTransactions;
-  readonly parcels: ParcelStore;
+  readonly parcels: ParcelStore &
+    Pick<OrderParcels, 'ofOrders'> & {
+      ofTracking(
+        scope: TenantScope,
+        carrierAccountId: string,
+        trackingNumbers: readonly string[],
+      ): Promise<readonly ParcelRecord[]>;
+    };
   readonly fulfilments: OrderFulfilments;
   readonly announcer: DispatchAnnouncer;
   readonly now: () => Date;
@@ -81,20 +107,60 @@ export class ParcelSettlement {
    */
   async ship(scope: TenantScope, parcelId: string): Promise<ShippedOrder | null> {
     return this.withParcel(scope, parcelId, async (tx, parcel) => {
-      const { id, codOrderId, storeId, orderId, carrierAccountId, trackingNumber } = parcel;
-      if (trackingNumber === null) return null;
-      const opening = await this.ports.fulfilments.open(tx, parcel);
-      const fulfilmentId = opening.kind === 'opened' ? opening.fulfilmentId : parcel.fulfilmentId;
+      if (parcel.trackingNumber === null) return null;
+      const fulfilmentId = await this.fulfilmentOf(tx, parcel);
       if (fulfilmentId === null) return null;
-      const dispatchedAt = this.ports.now();
-      const trackingStatus = parcel.trackingStatus ?? 'to-desk';
-      const sent = { state: 'dispatched', stateAt: dispatchedAt, dispatchedAt, trackingStatus, fulfilmentId } as const;
-      await this.ports.parcels.update(tx, id, { ...ended, ...sent });
-      const order = { codOrderId, storeId };
-      await this.ports.fulfilments.ship(tx, { ...order, fulfilmentId, trackingNumber });
-      const announced = { parcelId: id, orderId, carrierAccountId, trackingNumber, trackingStatus, dispatchedAt };
-      return this.ports.announcer.dispatched(tx, { ...order, ...announced });
+      return this.sendOff(tx, { ...parcel, trackingNumber: parcel.trackingNumber, fulfilmentId });
     });
+  }
+
+  /**
+   * Makes a parcel found at the carrier its order's parcel: the number is saved, the mark cleared and it is shipped as
+   * one just accepted (issue 662). Null when it may no longer be, or another live parcel has the number. Its version is
+   * judged under the order's lock, so an edit cannot commit between the judgement and the shipment.
+   */
+  async takeOver(
+    scope: TenantScope,
+    parcelId: string,
+    found: AcceptedParcel,
+    version: VersionRule,
+  ): Promise<TakenOver | 'leftOutdated' | null> {
+    const takeOne = async (tx: TenantScope, parcel: ParcelRecord): Promise<TakenOver | 'leftOutdated' | null> => {
+      const { parcels } = this.ports;
+      if (!mayBeTakenOver(parcel, await parcels.ofOrders(tx, [parcel.codOrderId]))) return null;
+      const { trackingNumber } = found;
+      if ((await parcels.ofTracking(tx, parcel.carrierAccountId, [trackingNumber])).length > 0) return null;
+      const outdated = await version.isOutdated(tx, parcel);
+      if (outdated && !version.takesOutdated) return 'leftOutdated';
+      const patch = { ...found, reason: null, reasonDetail: outdated ? OUTDATED_DETAIL : null, callStartedAt: null };
+      await parcels.update(tx, parcel.id, patch);
+      const fulfilmentId = await this.fulfilmentOf(tx, parcel);
+      const shipped = await this.sendOff(tx, { ...parcel, ...patch, fulfilmentId });
+      // The order did not follow its parcel: the member is told on the order, unless already told of its amount.
+      if (shipped.heldIn !== null && !outdated) {
+        await parcels.update(tx, parcel.id, { reasonDetail: NOT_SHIPPED_DETAIL });
+      }
+      return { ...shipped, outdated };
+    };
+    return this.withParcel(scope, parcelId, takeOne, 'failed');
+  }
+
+  /** The order's open fulfilment, or the one the parcel had when nothing can be opened. */
+  private async fulfilmentOf(tx: TenantScope, parcel: ParcelRecord): Promise<string | null> {
+    const opening = await this.ports.fulfilments.open(tx, parcel);
+    return opening.kind === 'opened' ? opening.fulfilmentId : parcel.fulfilmentId;
+  }
+
+  private async sendOff(tx: TenantScope, parcel: ParcelRecord & { trackingNumber: string }): Promise<ShippedOrder> {
+    const { id, codOrderId, storeId, orderId, carrierAccountId, trackingNumber, fulfilmentId } = parcel;
+    const dispatchedAt = this.ports.now();
+    const trackingStatus = parcel.trackingStatus ?? 'to-desk';
+    const sent = { state: 'dispatched', stateAt: dispatchedAt, dispatchedAt, trackingStatus, fulfilmentId } as const;
+    await this.ports.parcels.update(tx, id, { ...ended, ...sent });
+    const order = { codOrderId, storeId };
+    if (fulfilmentId !== null) await this.ports.fulfilments.ship(tx, { ...order, fulfilmentId, trackingNumber });
+    const announced = { parcelId: id, orderId, carrierAccountId, trackingNumber, trackingStatus, dispatchedAt };
+    return this.ports.announcer.dispatched(tx, { ...order, ...announced });
   }
 
   /**
@@ -105,13 +171,14 @@ export class ParcelSettlement {
     scope: TenantScope,
     parcelId: string,
     lease: Date | null,
-    failureOf: (parcel: ParcelRecord) => ParcelFailure,
+    failureOf: (parcel: ParcelRecord) => ParcelFailure | null,
   ): Promise<FailedParcel | null> {
     return this.withParcel(scope, parcelId, async (tx, parcel) => {
       if (parcel.trackingNumber !== null || !this.mayEnd(parcel, lease)) return null;
+      const failure = failureOf(parcel);
+      if (failure === null) return null;
       const { codOrderId, storeId, fulfilmentId } = parcel;
       if (fulfilmentId !== null) await this.ports.fulfilments.release(tx, { codOrderId, storeId, fulfilmentId });
-      const failure = failureOf(parcel);
       const reason = reasonOf(failure);
       const { detail: reasonDetail, callStartedAt } = failure;
       const stateAt = this.ports.now();
@@ -121,20 +188,33 @@ export class ParcelSettlement {
     });
   }
 
+  /**
+   * Ends a parcel whose attempts keep failing on our side, once it is {@link DISPATCH_GIVE_UP_MS} old (issue 627).
+   * Only one the carrier certainly has nothing of; null when it stays.
+   */
+  abandon(scope: TenantScope, parcelId: string): Promise<FailedParcel | null> {
+    return this.fail(scope, parcelId, null, ({ callStartedAt, stateAt }) =>
+      callStartedAt === null && this.ports.now().getTime() - stateAt.getTime() >= DISPATCH_GIVE_UP_MS
+        ? { reason: 'dispatchFailed', detail: null, callStartedAt }
+        : null,
+    );
+  }
+
   private mayEnd({ claimedUntil }: ParcelRecord, lease: Date | null): boolean {
     if (lease !== null) return claimedUntil?.getTime() === lease.getTime();
     return claimedUntil === null || claimedUntil <= this.ports.now();
   }
 
-  /** Runs `work` on the locked parcel while it is still `dispatching`; null when it is not, or is another business's. */
+  /** Runs `work` on the locked parcel while it is still in `state`; null when it is not, or is another business's. */
   private withParcel<T>(
     scope: TenantScope,
     parcelId: string,
     work: (tx: TenantScope, parcel: ParcelRecord) => Promise<T | null>,
+    state: ParcelState = 'dispatching',
   ): Promise<T | null> {
     return this.ports.transactions.run(scope, async (tx) => {
       const seen = await this.ports.parcels.find(tx, parcelId);
-      if (seen?.state !== 'dispatching') return null;
+      if (seen?.state !== state) return null;
       const held: { parcel: ParcelRecord | null; result: T | null } = { parcel: null, result: null };
       await inOrderLockOrder({
         orderRows: () => this.ports.fulfilments.lock(tx, seen),
@@ -142,7 +222,7 @@ export class ParcelSettlement {
           held.parcel = await this.ports.parcels.lock(tx, parcelId);
         },
         stock: async () => {
-          if (held.parcel?.state === 'dispatching') held.result = await work(tx, held.parcel);
+          if (held.parcel?.state === state) held.result = await work(tx, held.parcel);
         },
       });
       return held.result;

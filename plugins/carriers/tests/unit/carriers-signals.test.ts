@@ -169,3 +169,21 @@ describe('carriers signals', () => {
     expect(lines).toContainEqual({ event: 'carriers.signals.failed', errorClass: 'TypeError' });
   });
 });
+
+describe('carriers signals of a takeover (issue 662)', () => {
+  it('counts a parcel found at a carrier, by system and result', () => {
+    const { signals, recorded } = recordingSignals();
+    const ref = { parcelId: '5', businessId: '9', system: 'yalidine' };
+    const taken = { ...ref, carrierAccountId: '7', heldIn: null };
+
+    signals.takenOver({ ...taken, outdated: false });
+    signals.takenOver({ ...taken, outdated: true });
+    signals.leftOutdated(ref);
+
+    expect(of(recorded, M.takeovers).map(([attributes]) => attributes['result'])).toEqual([
+      'taken',
+      'taken_outdated',
+      'left_outdated',
+    ]);
+  });
+});

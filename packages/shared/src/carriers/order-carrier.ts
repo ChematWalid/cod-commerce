@@ -59,6 +59,9 @@ export interface DispatchOrderView {
   readonly carrierAccountId: string | null;
 }
 
+/** Why a member must look at a dispatched parcel. */
+export type ParcelCheck = 'amountUnsure' | 'orderNotShipped';
+
 /** What `GET /orders/:id/parcel` answers: the order's newest parcel, or null before its first dispatch. */
 export interface OrderParcelView {
   readonly parcel: {
@@ -76,5 +79,7 @@ export interface OrderParcelView {
     readonly dispatchedAt: string | null;
     /** The parcel ended (delivered or returned) but the order's own status says otherwise (P5.S2). */
     readonly orderDisagrees: boolean;
+    /** What the member must check on a parcel taken over: what it collects, or an order that did not follow it. */
+    readonly check: ParcelCheck | null;
   } | null;
 }

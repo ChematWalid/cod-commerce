@@ -9,6 +9,7 @@ import type {
   DispatchSignals,
   ParcelStore,
 } from '../domain/ports/dispatch-job.port';
+import { isTransientError } from '../domain/transient-error';
 import type { CarrierHandover } from './carrier-handover';
 import type { Handover } from './handover-ends';
 import type { FailedParcel, ParcelClaim, ParcelSettlement } from './parcel-settlement';
@@ -51,7 +52,24 @@ export class RunDispatchService {
    * over, and throws to be run again by the queue.
    */
   run(scope: TenantScope, job: DispatchJob): Promise<void> {
-    return this.ports.signals.parcel(() => this.runParcel(scope, job));
+    return this.ports.signals.parcel(() =>
+      this.runParcel(scope, job).catch(async (error: unknown) => {
+        // A save that failed on our side, or a database that was away, says nothing of the parcel.
+        if (!(error instanceof DispatchAgainError) && !isTransientError(error)) await this.giveUp(scope, job.parcelId);
+        throw error;
+      }),
+    );
+  }
+
+  /** A failed attempt may be one too many; a failure to give up is told, and the attempt's own error is thrown. */
+  private async giveUp(scope: TenantScope, parcelId: string): Promise<void> {
+    try {
+      const failed = await this.ports.settlement.abandon(scope, parcelId);
+      if (failed !== null) await this.reportFailed(scope, failed);
+    } catch (error: unknown) {
+      const why = error instanceof Error ? error.name : 'unknown';
+      this.ports.signals.giveUpFailed({ businessId: scope.businessId, parcelId, error: why });
+    }
   }
 
   private async runParcel(scope: TenantScope, job: DispatchJob): Promise<void> {

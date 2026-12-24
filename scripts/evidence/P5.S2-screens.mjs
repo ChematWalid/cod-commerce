@@ -276,11 +276,22 @@ async function noticeShot(page) {
   proved('the order page says its status disagrees with the parcel');
 }
 
+async function checkShots(page) {
+  for (const [key, id, name] of [
+    ['desk', 'carriers.shipment-check-amount', 'order-parcel-check-amount'],
+    ['province', 'carriers.shipment-check-not-shipped', 'order-parcel-check-not-shipped'],
+  ]) {
+    await open(page, `/cod-orders/${order(key).id}`);
+    await page.getByText(T(id), { exact: true }).waitFor();
+    await snap(page, name);
+  }
+}
+
 const browser = await chromium.launch();
 try {
   const { page } = await signedIn(browser, OWNER, lang, vp);
   // Every step runs, so one run tells all that is broken; the driver's screenshot count then fails it.
-  for (const step of [listShots, bulkShots, fileShots, drawerShots, closeShot, noticeShot]) {
+  for (const step of [listShots, bulkShots, fileShots, drawerShots, closeShot, noticeShot, checkShots]) {
     await step(page).catch((error) => {
       finding(`${tag} ${step.name}: ${error.message.split('\n').slice(0, 3).join(' ')}`);
       process.exitCode = 1;

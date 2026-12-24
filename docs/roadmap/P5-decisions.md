@@ -132,6 +132,8 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5841 | Token verifications are counted in intake's pricing adapter, so replays and hold releases count as `intake` | The one place intake verifies | Add a surface per caller |
 | D5842 | Abandoned checkout sends count only after the store rate bucket | Refused floods stay in the rate limit counters | Count before the bucket |
 | D5843 | Spool replay outcomes add `stopped`; kept entries count on every run | A stalled replay must show | Count an entry once |
+| D5844 | CI pulls Postgres from `mirror.gcr.io` by the same digest; compose stays on Docker Hub | Docker Hub refused the pull twice (678, 697) | Drop the prefix |
+| D5845 | `test:arch` and `i18n:check` run in a `checks` job | Lint runs near the 10-minute ceiling (617) | Move the steps back |
 
 ## P5.S2
 

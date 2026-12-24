@@ -59,6 +59,14 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'text', nullable: true })
   trackingNumber!: string | null;
 
+  /** When a lookup last asked the carrier about a `failed` parcel, answered or not; spaces the next one. */
+  @Column({ type: 'timestamptz', nullable: true })
+  lookupAt!: Date | null;
+
+  /** The number a lookup found for a `failed` parcel the carrier may have, so reports of others pass it by. */
+  @Column({ type: 'text', nullable: true })
+  foundNumber!: string | null;
+
   /** The carrier's own id, when it has one beside the tracking number. */
   @Column({ type: 'text', nullable: true })
   carrierParcelId!: string | null;
@@ -74,7 +82,10 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'boolean' })
   openingAllowed!: boolean;
 
-  /** The hash of the `ParcelInput` sent, so a parcel found later is known to be this order as it was (B1). */
+  /**
+   * The hash of the `ParcelInput` of the oldest create that may have made a parcel, then of the one accepted, so a
+   * parcel found later is known to be this order as it was (B1, issue 691).
+   */
   @Column({ type: 'text', nullable: true })
   inputHash!: string | null;
 
@@ -97,7 +108,10 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   claimedUntil!: Date | null;
 
-  /** When a requeued job runs next, so the reconciler does not take it for lost (B2). */
+  /**
+   * When a requeued job runs next, so the reconciler does not take it for lost (B2). On a `failed` parcel the carrier
+   * may have: when the carrier last answered whether it has it (issue 662).
+   */
   @Column({ type: 'timestamptz', nullable: true })
   nextAttemptAt!: Date | null;
 

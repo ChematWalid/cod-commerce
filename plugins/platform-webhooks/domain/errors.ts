@@ -35,3 +35,12 @@ export class InboundPayloadGoneError extends DomainError {
     super(`Inbound webhook ${inboundId} has no payload left to process`);
   }
 }
+
+/** What came before `process` is not done: what could be applied was, and the webhook runs again for the rest. */
+export class InboundPrepareIncompleteError extends DomainError {
+  readonly code = 'webhooks.prepare-incomplete';
+
+  constructor(inboundId: string) {
+    super(`Inbound webhook ${inboundId} is not complete yet`);
+  }
+}

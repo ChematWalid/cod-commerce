@@ -13,6 +13,7 @@ import type { CarrierAccountSignals } from '../domain/ports/carrier-activity.por
 import type { CarrierCallOutcome, CarrierCallSignals } from '../domain/ports/carrier-call.port';
 import type { DispatchSignal, DispatchSignals } from '../domain/ports/dispatch-job.port';
 import type { ParcelActionSignals } from '../domain/ports/parcel-action.port';
+import type { TakeoverSignals } from '../domain/ports/takeover.port';
 
 const LOG_CONTEXT = 'Carriers';
 
@@ -23,6 +24,7 @@ interface Instruments {
   readonly preflightFailures: Counter;
   readonly accountsChanged: Counter;
   readonly parcelActions: Counter;
+  readonly takeovers: Counter;
   readonly dispatchDuration: Histogram;
   readonly callDuration: Histogram;
 }
@@ -36,6 +38,7 @@ function instrumentsOn(meter: Meter): Instruments {
     preflightFailures: counter(M.preflightFailures, 'Orders refused before any parcel, by reason'),
     accountsChanged: counter(M.accountsChanged, 'Carrier accounts changed, by action and system'),
     parcelActions: counter(M.parcelActions, 'Parcel requests ended, by kind, outcome and reason'),
+    takeovers: counter(M.takeovers, 'Unconfirmed parcels found at a carrier, by carrier system and result'),
     dispatchDuration: seconds(M.dispatchDuration, 'Dispatch asked to parcel settled', DISPATCH_DURATION_BUCKETS_S),
     callDuration: seconds(M.callDuration, 'One carrier call, by system and result', CALL_DURATION_BUCKETS_S),
   };
@@ -59,7 +62,7 @@ const traced = <T>(name: string, work: () => Promise<T>): Promise<T> =>
  * and spans whose labels are catalogue keys and closed codes. A failing meter never reaches the caller.
  */
 export class OtelCarrierSignals
-  implements DispatchSignals, CarrierCallSignals, CarrierAccountSignals, ParcelActionSignals
+  implements DispatchSignals, CarrierCallSignals, CarrierAccountSignals, ParcelActionSignals, TakeoverSignals
 {
   private instruments: Instruments | undefined;
 
@@ -98,8 +101,32 @@ export class OtelCarrierSignals
     Logger.error(line('dispatch.answer_unsaved', parcel), LOG_CONTEXT);
   }
 
+  giveUpFailed(parcel: Parameters<DispatchSignals['giveUpFailed']>[0]): void {
+    Logger.error(line('dispatch.give_up_failed', parcel), LOG_CONTEXT);
+  }
+
   notQueued(lost: Parameters<DispatchSignals['notQueued']>[0]): void {
     Logger.error(line('dispatch.not_queued', lost), LOG_CONTEXT);
+  }
+
+  takenOver(parcel: Parameters<TakeoverSignals['takenOver']>[0]): void {
+    this.record((on) => {
+      on.takeovers.add(1, { carrier_system: parcel.system, result: parcel.outdated ? 'taken_outdated' : 'taken' });
+    });
+    const taken = line('takeover.taken', parcel);
+    if (parcel.outdated || parcel.heldIn !== null) Logger.warn(taken, LOG_CONTEXT);
+    else Logger.info(taken, LOG_CONTEXT);
+  }
+
+  leftOutdated(parcel: Parameters<TakeoverSignals['leftOutdated']>[0]): void {
+    this.record((on) => {
+      on.takeovers.add(1, { carrier_system: parcel.system, result: 'left_outdated' });
+    });
+    Logger.warn(line('takeover.left_outdated', parcel), LOG_CONTEXT);
+  }
+
+  takeoverFaulted(fault: Parameters<TakeoverSignals['takeoverFaulted']>[0]): void {
+    Logger.error(line('takeover.faulted', fault), LOG_CONTEXT);
   }
 
   actionEnded(action: Parameters<ParcelActionSignals['actionEnded']>[0]): void {
