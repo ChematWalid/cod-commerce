@@ -8,7 +8,6 @@ import {
   ORIGIN,
   OTHER_ORIGIN,
   parcelOf,
-  rejected,
   resultOf,
   ROUTES,
   settled,
@@ -88,7 +87,7 @@ describe('an address the token must not go to', () => {
 
     // Act and assert
     await expect(adapter.validateCredentials(account, site.call)).rejects.toStrictEqual(new CarrierUnavailableError());
-    expect(await create(parcelOf(), account)).toEqual([rejected('places-unreadable')]);
+    await expect(create(parcelOf(), account)).rejects.toMatchObject({ notSent: true });
   });
 });
 

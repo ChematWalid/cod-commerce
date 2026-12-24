@@ -2,8 +2,7 @@ import { STATUS_COLORS, type StatusColor } from '@cod/shared';
 
 /**
  * The dashboard theme token each colour name paints its swatch with (DESIGN.md §2: components read tokens, never a
- * value). The theme has no orange or pink token: orange takes the warm chart slot and pink the soft danger fill, so
- * the colour's name is always shown next to it.
+ * value). The theme has no orange, pink or purple token: they take chart slots, whose colours `DASHBOARD_THEME` sets.
  */
 export const COLOR_SWATCH_CLASSES: Readonly<Record<StatusColor, string>> = {
   gray: 'bg-muted-foreground',
@@ -14,7 +13,7 @@ export const COLOR_SWATCH_CLASSES: Readonly<Record<StatusColor, string>> = {
   teal: 'bg-brand',
   blue: 'bg-info',
   purple: 'bg-chart-3',
-  pink: 'bg-destructive-subtle',
+  pink: 'bg-chart-4',
 };
 
 /** The catalogue id of each colour's name, shown beside its swatch so colour is never the only signal. */

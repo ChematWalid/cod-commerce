@@ -1,11 +1,13 @@
-import { CarrierNoAnswerError } from '@cod/shared';
+import { CarrierNoAnswerError, CarrierUnavailableError } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { type DispatchFake, losing, refusing } from '../fixtures/dispatching-carrier';
+import { type DispatchFake, failing, losing, refusing } from '../fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
 import { dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
+import { parcelsOf } from './dispatch-parcels';
 
 const suite = dispatchSuite(978);
 const kit = dispatchKit(suite);
+const { aParcel, expectReleased } = parcelsOf(kit);
 
 /** Dispatches the order and runs its job until it is settled; answers the parcel and what the POST refused. */
 async function dispatched(codOrderId: string, agentId: string, more: object = {}) {
@@ -148,5 +150,27 @@ describe('dispatching an order the carrier may already have (B1)', { timeout: TE
     expect(reason).toBeUndefined();
     expect(parcel).toMatchObject({ state: 'dispatched' });
     expect(parcel?.['reference']).not.toBe(first['reference']);
+  });
+});
+
+describe('a carrier that is down before a parcel is asked of it', { timeout: TEST_TIMEOUT_MS }, () => {
+  it('tries again after an outage before anything was sent, and never once the parcel may be out (issue 716)', async () => {
+    // Arrange: a carrier that can tell nothing, down while its towns are read, then lost as it makes the parcel
+    const down = failing(new CarrierUnavailableError({ notSent: true }));
+    const { order, parcelId, atCarrier } = await aParcel('neither', down, losing(new CarrierUnavailableError()));
+    kit.jobs.length = 0;
+
+    // Act
+    await kit.run(parcelId);
+    const waiting = await kit.rowOf(parcelId);
+    const queued = kit.jobs.length;
+    for (let run = 0; run < 3; run += 1) await kit.run(parcelId).catch(() => undefined);
+
+    // Assert
+    expect(waiting).toMatchObject({ state: 'dispatching', attempts: 1, callStartedAt: null, claimedUntil: null });
+    expect(queued).toBe(1);
+    expect(atCarrier()).toEqual({ creates: 2, parcels: 1 });
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', attempts: 2 });
+    await expectReleased(order);
   });
 });

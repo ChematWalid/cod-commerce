@@ -10,6 +10,7 @@ import {
   CarrierRateLimitedError,
   CarrierUnavailableError,
   carrierJsonOf,
+  DomainError,
 } from '@cod/shared';
 import type { z } from 'zod';
 import {
@@ -106,6 +107,10 @@ function retryAfterOf(value: string, now: number): number {
   return seconds > 0 ? Math.min(seconds, HOLD_MAX_SECONDS) : HOLD_DEFAULT_SECONDS;
 }
 
+/** The errors that say the carrier did nothing and stop the whole call: they are for the account, not one parcel. */
+export const isAboutAccount = (error: unknown): boolean =>
+  error instanceof CarrierAuthError || error instanceof CarrierRateLimitedError;
+
 /** Whether `body` is a PDF, whatever its content type says. */
 export const isPdf = (body: Uint8Array): boolean =>
   new TextDecoder().decode(body.subarray(0, PDF_MARK.length)) === PDF_MARK;
@@ -114,6 +119,7 @@ export const isPdf = (body: Uint8Array): boolean =>
 export class CarrierApi {
   // shortcut: per process, move to Valkey if several workers together hit the carrier's limit
   private readonly kept = new Map<string, Kept>();
+  private readonly reported = new WeakSet<Error>();
 
   constructor(private readonly options: CarrierApiOptions) {}
 
@@ -220,7 +226,22 @@ export class CarrierApi {
       problem: 'answer_unreadable',
       ...(status === undefined ? {} : { status }),
     });
-    return new CarrierNoAnswerError();
+    const error = new CarrierNoAnswerError();
+    this.reported.add(error);
+    return error;
+  }
+
+  /**
+   * Tells of an error of `operation` that goes no further. A typed one was told of where it was made, or counted by the
+   * breaker; anything else, such as our own database, is told here.
+   */
+  report(error: unknown, operation: AdapterOperation): void {
+    if (!(error instanceof DomainError)) this.unreadable(operation);
+  }
+
+  /** Whether `error` is an answer that could not be used, from a carrier that is up. */
+  isReported(error: unknown): boolean {
+    return error instanceof Error && this.reported.has(error);
   }
 
   /** Throws for an answer about the pace, the login or a carrier in trouble; a pause it asks for is kept. */

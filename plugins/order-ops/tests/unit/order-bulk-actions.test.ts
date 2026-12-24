@@ -1,4 +1,4 @@
-import { Logger, type RequestContext } from '@vendure/core';
+import { ForbiddenError, Logger, type RequestContext } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OrderBulkActions } from '../../api/order-bulk-actions';
 import type { OrderActions } from '../../api/order-actions';
@@ -78,6 +78,22 @@ describe('the bulk status change', () => {
       { id: '2', ok: false, code: 'order-ops.illegal-transition' },
       { id: '3', ok: true },
     ]);
+  });
+
+  it('answers an order the caller may not change as not found, without logging a fault', async () => {
+    // Arrange
+    const error = vi.spyOn(Logger, 'error').mockImplementation(() => undefined);
+    const { bulk } = fakeActions({ '1': new ForbiddenError() });
+
+    // Act
+    const results = await bulk.setStatus(CTX, { ids: ['1', '2'], status: 'pending' });
+
+    // Assert
+    expect(results).toEqual([
+      { id: '1', ok: false, code: 'order-ops.order-not-found' },
+      { id: '2', ok: true },
+    ]);
+    expect(error).not.toHaveBeenCalled();
   });
 
   it('answers a fault that is no refusal as bulk-internal and goes on with the rest', async () => {

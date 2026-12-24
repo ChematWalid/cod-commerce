@@ -3,6 +3,7 @@ import { toPostgresFields } from '@cod/shared';
 import type { PostgresConnectionOptions } from 'typeorm/driver/postgres/PostgresConnectionOptions';
 import { MIGRATE_LOCK_TIMEOUT_MS, MIGRATE_STATEMENT_TIMEOUT_MS } from '../roles/migrate.constants';
 import type { AppEnv, ServerRole } from './env';
+import { QueryLogger } from './query-logger';
 
 /** How long a role waits for a pooled connection before the query fails. */
 export const DB_CONNECTION_TIMEOUT_MS = 5000;
@@ -46,6 +47,7 @@ export function buildDbConfig(
     migrations: [MIGRATIONS_GLOB],
     applicationName: `cod-${role}`,
     ...(role === 'migrate' ? { logging: MIGRATE_DB_LOGGING } : {}),
+    logger: new QueryLogger(role === 'migrate' ? MIGRATE_DB_LOGGING : undefined),
     extra: {
       max: env.DB_POOL_MAX,
       connectionTimeoutMillis: DB_CONNECTION_TIMEOUT_MS,
