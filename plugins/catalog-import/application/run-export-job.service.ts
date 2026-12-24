@@ -57,7 +57,8 @@ export class RunExportJobService {
     if (file === undefined) {
       const errorCode = CATALOG_IMPORT_ERROR_CODES.TOO_MANY_ROWS;
       await this.deps.jobs.fail(ctx, scope, job.id, { errorCode, at: this.now() });
-      return { outcome: 'failed', errorCode };
+      // The merchant's filter is too wide: theirs to fix, so it must not raise `CatalogImportFailing`.
+      return { outcome: 'refused', errorCode };
     }
     await this.deps.storage.write(exportFileKey(scope, job.id), file.bytes, file.contentType);
     await this.finish(ctx, scope, { job, file });

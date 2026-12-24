@@ -55,5 +55,4 @@ export type AddonRejectReason = (typeof ADDON_REJECT_REASONS)[number];
  * value). Shared, so every surface that checks a token counts on the same series and the alerts read one name.
  */
 export const QUOTE_TOKEN_VERIFICATIONS_METRIC = 'quote_token_verifications_total';
-export const QUOTE_VERIFY_SURFACES = ['intake', 'requote'] as const;
-export type QuoteVerifySurface = (typeof QUOTE_VERIFY_SURFACES)[number];
+export type QuoteVerifySurface = 'intake';

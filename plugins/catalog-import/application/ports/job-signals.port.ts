@@ -1,6 +1,6 @@
 import type { JobTable } from '../../domain/job-kinds';
 
-export const JOB_OUTCOMES = ['done', 'failed', 'dropped'] as const;
+export const JOB_OUTCOMES = ['done', 'failed', 'refused', 'dropped'] as const;
 /** What a run can count rows as, per kind. */
 export const ROW_RESULTS = {
   import: ['created', 'updated', 'failed'],

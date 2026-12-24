@@ -21,7 +21,7 @@ export type ImportsExportsHandler = (
   data: ImportsExportsJobData,
   ctx: OperationContext,
   scope: StoreScope,
-) => Promise<JobReport> | Promise<void>;
+) => Promise<JobReport | undefined> | Promise<void>;
 
 /** The part of `BusinessSemaphore` the registry uses: a job's work returns nothing. */
 export interface JobSemaphore {

@@ -832,6 +832,8 @@ groups:
       - alert: QuoteTokenBadSignatureAfterRotation
         expr: |
           sum(increase(quote_token_verifications_total{result="bad_signature"}[15m])) > 5
+          and sum(increase(quote_token_verifications_total{result="bad_signature"}[15m]))
+            / sum(increase(quote_token_verifications_total[15m])) > 0.2
           and on () (quote_signing_key_info unless on (kid) quote_signing_key_info offset 24h)
         for: 5m
         labels:
@@ -856,7 +858,7 @@ groups:
           description: 'Buyers wait longer than a quote lives, or a clock is off. See docs/ops/runbook.md "Quoting alerts".'
       - alert: UnresolvedDeliveryHigh
         expr: |
-          sum(increase(delivery_quote_unresolved_total{reason!="invalid_request"}[30m])) > 50
+          sum(increase(delivery_quote_unresolved_total{reason!~"invalid_request|not_offered"}[30m])) > 50
         for: 10m
         labels:
           severity: notify
