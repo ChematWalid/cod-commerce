@@ -11,6 +11,7 @@ import {
 } from '../../application/discounts/manual-discount.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderTotalChangedError } from '../../domain/edit/errors';
+import type { OrderKey } from '../../domain/ports/order-detail.port';
 import { anEditableOrder, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { countsOf, recordingSignals } from '../fakes/recording-order-signals';
@@ -33,8 +34,8 @@ class InMemoryDiscountRows implements ManualDiscountRows {
 
   constructor(private readonly writes: string[]) {}
 
-  totalOf(_scope: TenantScope, codOrderId: string): Promise<number> {
-    const mine = this.rows.filter((row) => row.codOrderId === codOrderId);
+  totalOf(_scope: TenantScope, order: OrderKey): Promise<number> {
+    const mine = this.rows.filter((row) => row.storeId === order.storeId && row.codOrderId === order.id);
     return Promise.resolve(mine.reduce((sum, row) => sum + row.amount, 0));
   }
 
@@ -46,8 +47,8 @@ class InMemoryDiscountRows implements ManualDiscountRows {
     return Promise.resolve({ id, amount, note, actorId: String(actorId), createdAt: new Date(0) });
   }
 
-  remove(_scope: TenantScope, codOrderId: string, id: string): Promise<number | null> {
-    const index = this.rows.findIndex((row) => row.id === id && row.codOrderId === codOrderId);
+  remove(_scope: TenantScope, order: OrderKey, id: string): Promise<number | null> {
+    const index = this.rows.findIndex((row) => row.id === id && row.codOrderId === order.id);
     if (index < 0) return Promise.resolve(null);
     this.writes.push('row');
     const [removed] = this.rows.splice(index, 1);
