@@ -537,8 +537,8 @@ msgstr "ملاحظة"
 
 #. js-lingui-explicit-id
 msgid "customers.error-cancel-reason"
-msgstr "لم يُحظر أحد. اختر سبب إلغاء ثم أعد المحاولة، وأعد تحميل الصفحة إذا تغيّرت القائمة."
+msgstr "لم يتغيّر شيء. اختر سبب إلغاء ثم أعد المحاولة، وأعد تحميل الصفحة إذا تغيّرت القائمة."
 
 #. js-lingui-explicit-id
 msgid "customers.error-cancel-note"
-msgstr "لم يُحظر أحد. سبب الإلغاء هذا يتطلب ملاحظة."
+msgstr "لم يتغيّر شيء. سبب الإلغاء هذا يتطلب ملاحظة."

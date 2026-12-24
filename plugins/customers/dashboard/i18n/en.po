@@ -537,8 +537,8 @@ msgstr "Note"
 
 #. js-lingui-explicit-id
 msgid "customers.error-cancel-reason"
-msgstr "Nobody was blocked. Choose a cancel reason and try again; reload the page if the list changed."
+msgstr "Nothing was changed. Choose a cancel reason and try again; reload the page if the list changed."
 
 #. js-lingui-explicit-id
 msgid "customers.error-cancel-note"
-msgstr "Nobody was blocked. This cancel reason needs a note."
+msgstr "Nothing was changed. This cancel reason needs a note."
