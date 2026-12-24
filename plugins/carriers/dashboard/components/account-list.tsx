@@ -91,6 +91,11 @@ const SIGN_IN_TEXTS: Readonly<
     hint: 'carriers.auth-failed-hint',
     ask: 'carriers.auth-failed-ask',
   },
+  'connect-only': {
+    badge: 'carriers.status-unchecked',
+    hint: 'carriers.connect-only-notice',
+    ask: 'carriers.connect-only-notice',
+  },
   unchecked: { badge: 'carriers.status-unchecked', hint: 'carriers.unchecked-hint', ask: 'carriers.unchecked-ask' },
 };
 
@@ -105,9 +110,9 @@ function SignIn({ account, held, onAction }: RowProps): ReactNode {
   const texts = SIGN_IN_TEXTS[state];
   return (
     <span className="grid justify-items-start gap-1">
-      <Badge variant={state === 'unchecked' ? 'outline' : 'destructive'}>{i18n._(texts.badge)}</Badge>
+      <Badge variant={state === 'auth-failed' ? 'destructive' : 'outline'}>{i18n._(texts.badge)}</Badge>
       <span className="text-xs whitespace-normal">{i18n._(canEdit ? texts.hint : texts.ask)}</span>
-      {canEdit && (
+      {canEdit && state !== 'connect-only' && (
         <Button
           variant="outline"
           size="sm"

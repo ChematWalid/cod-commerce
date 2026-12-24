@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { IMPORTS_EXPORTS_QUEUE, JOB_ERROR_CODES } from '../../domain/constants';
 import { ImportJobsReconcileSource } from '../../infrastructure/import-jobs.reconcile-source';
 import { FakeJobs, type FakeJobRow, RecordingLogger } from '../fakes/fake-jobs';
+import { RecordingSignals } from '../fakes/recording-signals';
 
 const NOW = new Date('2026-11-15T12:00:00.000Z');
 const minutesAgo = (minutes: number): Date => new Date(NOW.getTime() - minutes * 60_000);
@@ -30,7 +31,9 @@ function reconcilerOver(rows: FakeJobRow[]) {
     clock: { now: () => NOW.getTime() },
     logger: new RecordingLogger(),
   });
-  reconciler.registerSource(new ImportJobsReconcileSource({ scan: jobs, jobs, logger: new RecordingLogger() }));
+  reconciler.registerSource(
+    new ImportJobsReconcileSource({ scan: jobs, jobs, logger: new RecordingLogger(), signals: new RecordingSignals() }),
+  );
   return { reconciler, jobs, add };
 }
 
@@ -91,7 +94,12 @@ describe('ImportJobsReconcileSource (D2212)', () => {
     // Arrange
     const jobs = new FakeJobs([]);
     const scan = vi.spyOn(jobs, 'dueJobs');
-    const source = new ImportJobsReconcileSource({ scan: jobs, jobs, logger: new RecordingLogger() });
+    const source = new ImportJobsReconcileSource({
+      scan: jobs,
+      jobs,
+      logger: new RecordingLogger(),
+      signals: new RecordingSignals(),
+    });
     const after = {
       queue: IMPORTS_EXPORTS_QUEUE,
       data: { jobId: 'cim-7301', kind: 'product-import', recordId: '7301', businessId: '11', storeId: '22' },

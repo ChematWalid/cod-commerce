@@ -1,0 +1,14 @@
+{
+  "mapped": {
+    "to-desk": ["À ramasser", "Ramassage à relancer", "En cours de ramassage"],
+    "in-desk": ["Ramassée", "Réceptionnée", "À expédiée"],
+    "in-transit": ["En transit", "En hub"],
+    "out-for-delivery": ["En cours livraison", "En cours de livraison", "En livraison"],
+    "suspended": ["Suspendue"],
+    "returning": ["Retour en transit", "Retour", "Retour reçu"],
+    "delivered": ["Livré", "Livrée", "Livrée & réglée"],
+    "returned": ["Retour remis"]
+  },
+  "cancelled": ["Annulée"],
+  "unmapped": ["Brouillon", "À remettre", "Perdue", "Cassée", "Partiel", "Partiel remis"]
+}

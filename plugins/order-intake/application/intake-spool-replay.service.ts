@@ -11,6 +11,7 @@ import { newIntakeHoldOf } from '../domain/intake-hold-record';
 import { holdableToken } from '../domain/intake-pricing';
 import { intakeQuoteRequestOf } from '../domain/intake-request';
 import type { ReplayGuardPort } from '../domain/ports/intake-effects.port';
+import type { IntakeFlowMeter, SpoolReplayOutcome } from '../domain/ports/intake-flow-meter.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
 import type { IntakeSpoolPort, SpoolReplayLogger, SpoolStoreContextPort } from '../domain/ports/intake-spool.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
@@ -33,6 +34,7 @@ export interface IntakeSpoolReplayPorts {
   readonly spool: IntakeSpoolPort;
   readonly stores: SpoolStoreContextPort;
   readonly logger: SpoolReplayLogger;
+  readonly flow: Pick<IntakeFlowMeter, 'spoolReplayed'>;
 }
 
 /** One replay run: when it must stop, and the clock it reads between entries. */
@@ -44,14 +46,8 @@ export interface SpoolReplayRun {
 /** How a settled entry ended: placed or found claimed, held, or refused by the spam gate (nothing written). */
 type Settled = 'replayed' | 'held' | 'refused';
 
-/**
- * How one entry ended: settled, kept for a later run, kept without its attempt count or dead-letter move because
- * Valkey refused the write (#356), moved to the dead-letter stream, or Postgres still down (the run stops).
- */
-type EntryOutcome = Settled | 'kept' | 'unrecorded' | 'dead' | 'stopped';
-
 /** What one run did, per outcome; `stopped` is 1 when Postgres failed again and the run gave up. */
-export type SpoolReplayReport = Record<EntryOutcome, number>;
+export type SpoolReplayReport = Record<SpoolReplayOutcome, number>;
 
 /** The hold a refused replay writes (D3488): a 409 is a reprice mismatch, anything else a refusal. */
 const REVIEW_REASON = { mismatch: 'SPOOL_REPRICE_MISMATCH', refused: 'SPOOL_REFUSED' } as const satisfies Record<
@@ -100,6 +96,7 @@ export class IntakeSpoolReplayService {
         if (run.clock() >= run.deadline) return report;
         const outcome = await this.replayOne(ctx, spooled);
         report[outcome] += 1;
+        this.ports.flow.spoolReplayed(outcome);
         if (outcome === 'stopped') return report;
         after = spooled.streamId;
       }
@@ -108,7 +105,7 @@ export class IntakeSpoolReplayService {
     return report;
   }
 
-  private async replayOne(ctx: OperationContext, spooled: SpooledEntry): Promise<EntryOutcome> {
+  private async replayOne(ctx: OperationContext, spooled: SpooledEntry): Promise<SpoolReplayOutcome> {
     const { entry } = spooled;
     if (entry === null) return this.bury(spooled, 'it cannot be read back');
     let settled: Settled;

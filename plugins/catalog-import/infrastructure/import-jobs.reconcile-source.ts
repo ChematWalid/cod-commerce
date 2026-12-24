@@ -7,6 +7,7 @@ import type {
   JobRepositoryPort,
   JobScanPort,
 } from '../application/ports/job-repository.port';
+import type { ImportSignalsPort } from '../application/ports/job-signals.port';
 import type { ImportLogger } from '../application/ports/logger.port';
 import { IMPORTS_EXPORTS_QUEUE, JOB_ERROR_CODES, REQUEUE_STALE_MS, RUNNING_STALE_MS } from '../domain/constants';
 import { jobDataOf, REQUEUE_JOB_STATUSES, RUNNING_JOB_STATUS, tableOfKind } from '../domain/job-kinds';
@@ -17,6 +18,7 @@ export interface ImportJobsReconcileDeps {
   readonly scan: Pick<JobScanPort, 'dueJobs'>;
   readonly jobs: Pick<JobRepositoryPort, 'markFailed' | 'touch'>;
   readonly logger: ImportLogger;
+  readonly signals: ImportSignalsPort;
 }
 
 /** The queue's attempts: a `running` row past its stale time counts as having used them all, so it ends failed. */
@@ -79,10 +81,13 @@ export class ImportJobsReconcileSource implements ReconcileSource {
   }
 
   async markExhausted(jobs: readonly DueJob[], now: Date): Promise<void> {
-    for (const row of jobs.map(rowOf)) {
+    for (const job of jobs) {
+      const row = rowOf(job);
       if (row === undefined) continue;
       await this.deps.jobs.markFailed(row.scope, row.ref, { errorCode: JOB_ERROR_CODES.STALLED, at: now });
       this.deps.logger.warn(`Failed stalled ${row.ref.table} job ${row.ref.id}`);
+      const signalled = { jobId: job.data['jobId'], kind: String(job.data['kind']) };
+      this.deps.signals.ended(signalled, { outcome: 'failed', errorCode: JOB_ERROR_CODES.STALLED });
     }
   }
 }

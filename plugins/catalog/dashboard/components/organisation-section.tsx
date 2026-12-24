@@ -49,17 +49,18 @@ function StatusField({ form, disabled, onChange }: ScopedSectionProps): ReactNod
   );
 }
 
+/** Disabled until the brands are there: a select whose options change while it is open closes itself (issue 687). */
 function BrandField({ form, disabled, onChange, scope }: ScopedSectionProps): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
-  const brands = useCatalogBrands(scope).data ?? [];
+  const { data: brands = [], isPending } = useCatalogBrands(scope);
   const chosen = brands.find((brand) => brand.id === form.brandId);
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{i18n._('catalog.editor-brand')}</Label>
       <Select
         value={form.brandId ?? NO_BRAND}
-        disabled={disabled}
+        disabled={disabled || isPending}
         onValueChange={(value) => {
           onChange({ brandId: value === null || value === NO_BRAND ? null : value });
         }}

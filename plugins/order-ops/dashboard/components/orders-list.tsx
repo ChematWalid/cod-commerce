@@ -23,7 +23,7 @@ export function OrdersList({ scope }: { readonly scope: StoreScope | null }): Re
   const orderActions = useOrderActions(scope);
   const selection = useOrdersListSelection(scope, query, data);
   return (
-    <div data-testid={ORDERS_LIST_TEST_ID} className="@container grid gap-4">
+    <div data-testid={ORDERS_LIST_TEST_ID} className="@container grid grid-cols-1 gap-4">
       <OrdersToolbar
         scope={scope}
         customStatuses={data.customStatuses}

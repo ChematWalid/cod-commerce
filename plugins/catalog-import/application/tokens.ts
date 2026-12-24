@@ -19,3 +19,5 @@ export const LINK_JOBS = Symbol('catalog-import.LinkJobs');
 export const AI_SWITCH = Symbol('catalog-import.AiSwitch');
 export const PRODUCT_POLISHER = Symbol('catalog-import.ProductPolisher');
 export const PRODUCT_TEXTS = Symbol('catalog-import.ProductTexts');
+/** The job run's {@link ImportSignalsPort}. */
+export const IMPORT_SIGNALS = Symbol('catalog-import.ImportSignals');

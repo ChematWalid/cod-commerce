@@ -8,10 +8,12 @@ import {
   HttpException,
   InternalServerErrorException,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import type { z } from 'zod';
 import {
+  BlockCancelRefusedError,
   CustomerNotFoundError,
   CustomerPhoneSearchForbiddenError,
   CustomerPhoneSearchInQueryError,
@@ -22,7 +24,8 @@ import {
 /**
  * The one error mapping of the customers REST API (§3a.8, copy of spam's): input that fails its schema is 400 with
  * the field paths (never the values), a phone search in a URL is 400 too, a store or business the caller holds no grant on and a masked viewer's phone
- * search are 403, an unknown customer or one outside the caller's stores 404. Anything else is a fault: logged here by
+ * search are 403, an unknown customer or one outside the caller's stores 404, a block whose cancel reason or note the
+ * order policy refuses 422 with that code. Anything else is a fault: logged here by
  * type and stack frames, answered as a bare 500 that never quotes a database message.
  */
 export function parsed<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
@@ -58,6 +61,7 @@ function refusalOf(error: unknown): HttpException | null {
   }
   if (error instanceof CustomerNotFoundError) return new NotFoundException({ code: error.code });
   if (error instanceof CustomerPhoneSearchInQueryError) return new BadRequestException({ code: error.code });
+  if (error instanceof BlockCancelRefusedError) return new UnprocessableEntityException({ code: error.code });
   return error instanceof HttpException ? error : null;
 }
 

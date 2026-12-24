@@ -6,6 +6,7 @@ import type { Server } from 'node:http';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BUYER_BANS, BUYER_ORDERS } from '../../application/ports/customer-projection.port';
 import { ORDER_CANCELS } from '../../application/ports/customers-api.port';
+import { BlockCancelRefusedError } from '../../domain/errors';
 import { buyerBansFake, cancellerFake } from '../fakes/buyer-bans';
 import { aBuyerOrder, buyerOrdersFake, type FakeBuyerOrder } from '../fakes/buyer-orders';
 import { customersSuite } from './customers-api-kit';
@@ -14,7 +15,10 @@ import { customersSuite } from './customers-api-kit';
 const orders: FakeBuyerOrder[] = [];
 const cancelStores: string[] = [];
 const bans = buyerBansFake();
+const refusal: { code?: string } = {};
 const canceller = cancellerFake(() => cancelStores);
+canceller.check = () =>
+  refusal.code === undefined ? Promise.resolve() : Promise.reject(new BlockCancelRefusedError(refusal.code));
 const suite = customersSuite(955, {
   plugins: [RbacPlugin],
   partitionedSchemas: [ACTIVITY_LOG_SCHEMA],
@@ -72,7 +76,23 @@ describe('POST /customers/:id/block and /unblock (D4704, D4705)', () => {
     const detail = await suite.kit.rest('GET', `/customers/${ids['a'] ?? ''}`);
 
     // Assert
-    expect(fieldsOf(detail.body)['block']).toEqual({ ordersPlaced: 2, cancellable: 1 });
+    const counts = { ordersPlaced: 2, cancellable: 1, reasonRequired: false, cancelReasons: [] };
+    expect(fieldsOf(detail.body)['block']).toEqual(counts);
+  });
+
+  it('refuses a cancel reason the order policy refuses with 422 and its code, banning nothing', async () => {
+    // Arrange
+    await suite.kit.asOwner(suite.fixtures.a);
+    refusal.code = 'order-ops.cancel-reason-unknown';
+    const body = { reason: 'abusive', alsoCancelUnshipped: true, cancelReasonId: '999' };
+
+    // Act
+    const answer = await suite.kit.rest('POST', `/customers/${ids['a'] ?? ''}/block`, body);
+    refusal.code = undefined;
+
+    // Assert
+    expect([answer.status, fieldsOf(answer.body)['code']]).toEqual([422, 'order-ops.cancel-reason-unknown']);
+    expect([bans.standings.size, canceller.cancelled]).toEqual([0, []]);
   });
 
   it('bans first, cancels the unshipped orders in reach, skips the rest, and shows the ban on the customer', async () => {

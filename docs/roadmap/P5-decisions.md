@@ -1,6 +1,6 @@
 # P5 decisions
 
-Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499, P5.S5 D5500–D5599; later sessions take the next hundreds.
+Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499, P5.S5 D5500–D5599, P5.S7 D5700–D5799; later sessions take the next hundreds.
 
 ## P5.S1
 
@@ -89,6 +89,22 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5522 | **What a server answers is counted before it is read**, and at most 1,000 remarks of a parcel are looked at. | The merchant chooses the server, and the worker serves every business: 4 MB of bad entries filled its memory. | None known. |
 | D5523 | **The carrier's status word is stored with spaces for its underscores** ("en livraison"). | The merchant reads it below our own status. | None: words are compared without separators. |
 
+## P5.S7
+
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D5700 | Elogistia: `price` = the amount to collect, `fraisDeLivraison` = 0, always sent | The docs do not say whether the courier collects `price` or `price` + fee; with 0 both give our total | The carrier's label or statement may show no delivery fee. First thing to confirm on a real account |
+| D5701 | Elogistia has no `findParcel` | No lookup by our reference is documented; an unanswered create is settled by the merchant | One manual check after a timeout; issue 662 is not served |
+| D5702 | Cancel is `updateOrdersStatus` with `status=2`, not `deleteOrder` | The docs call 2 "cancel" and it keeps the history | A cancelled parcel stays in their list |
+| D5703 | A price row whose `stopdesk` is `"0"` takes the home price | The meaning of 0 is undocumented, and a free desk would be sold at a loss | Desk too dear there until the merchant edits it |
+| D5704 | `poids` is not sent | The unit is undocumented and the carrier adds a weight fee from it | A heavy parcel is billed at pickup |
+| D5705 | Ecom Delivery and Zimou stay forms only (user, 2026-12-24) | No official docs | Their dispatch, Zimou's webhook and Ecom's exchange criteria stay unmet; one issue each |
+| D5706 | Ecom Delivery, Zimou and Osen register S6's `connectOnlyAdapter` (coordinator, 2026-12-24) | One rule for every carrier without documents: "Coming soon" with the flag off; with it on, the form with a notice, an account shown as not checked, and every dispatch refused | None |
+| D5707 | Osen stays form, catalogue row and capabilities (coordinator, 2026-12-24) | Nobody publishes how to call it, and we invent no path | Blocked on Osen's Partner API docs; its parcel-opening criterion stays unmet and goes in the handoff |
+| D5708 | Ecom Delivery's `supportsExchange` stays false | No source shows the v2 exchange field, and an unknown field is refused for the whole call | The exchange criterion stays unmet until the official v2 document is available |
+| D5709 | Only a 400 that says `Missing parameter` is a refusal; every other unclear answer leaves the parcel possibly created | The documents describe no error, and there is no lookup: a wrong "refused" could make a second real parcel | The merchant settles more parcels by hand |
+| D5710 | An undispatch of a parcel Elogistia no longer lists ends as "no answer", not as done | An empty answer for an unknown number is undocumented, and a wrong "cancelled" frees the order for a second real parcel | A merchant who deleted a parcel in the portal cannot undispatch it here until a real account shows what that answer looks like |
+
 ## P5 monitoring
 
 | # | Decision | Why | Cost if wrong |
@@ -109,6 +125,13 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5813 | A refused signature in the internal-only middleware counts as `tenancy_store_refusals_total{reason="unsigned"}` | A key mismatch never reaches the store guard, so the existing alert could not see it | Give it its own metric |
 | D5814 | The host cache keeps `tenancy.host_cache.read_failed|write_failed` (already throttled) instead of one `unavailable` event | The signal exists and the runbook names it | Rename two strings |
 | D5815 | No `session.terminate` counter; the event line only | The issue asks for the event | Add a counter |
+| D5830 | Quoting adds no latency histogram: the route histogram and `CartQuoteLatencySlow` cover it | One measure, not two | Add the histogram of #552 |
+| D5831 | Offer code and limit counts are per priced quote, not per buyer | No buyer identity in metrics | Count in the order path |
+| D5832 | Per-buyer limit hits count only where buyer history is read | That is where the limit is decided | Read history on the quote path |
+| D5840 | Submit phases wrap `IntakeService`'s ports; its logic is untouched | Money path: signals only | Instrument the service itself |
+| D5841 | Token verifications are counted in intake's pricing adapter, so replays and hold releases count as `intake` | The one place intake verifies | Add a surface per caller |
+| D5842 | Abandoned checkout sends count only after the store rate bucket | Refused floods stay in the rate limit counters | Count before the bucket |
+| D5843 | Spool replay outcomes add `stopped`; kept entries count on every run | A stalled replay must show | Count an entry once |
 
 ## P5.S2
 

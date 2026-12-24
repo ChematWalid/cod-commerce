@@ -8,14 +8,17 @@ export const ADAPTER_OPERATIONS = [
   'places',
   'prices',
   'webhook',
-  'statuses',
   'labels',
+  'statuses',
 ] as const;
 /** One of the {@link ADAPTER_OPERATIONS}. */
 export type AdapterOperation = (typeof ADAPTER_OPERATIONS)[number];
 
-/** What can be wrong with an answer: its shape, a place name we do not find in it, or a price. */
-export const ADAPTER_PROBLEMS = ['answer_unreadable', 'place_unmatched', 'price_unreadable'] as const;
+/**
+ * What can be wrong with an answer: its shape, a place name we do not find in it, a price, or a fee the carrier put on a
+ * parcel sent with none.
+ */
+export const ADAPTER_PROBLEMS = ['answer_unreadable', 'place_unmatched', 'price_unreadable', 'fee_added'] as const;
 /** One of the {@link ADAPTER_PROBLEMS}. */
 export type AdapterProblem = (typeof ADAPTER_PROBLEMS)[number];
 

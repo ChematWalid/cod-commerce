@@ -25,15 +25,20 @@ export type MetricSource =
   | 'platform-jobs'
   | 'rate-limit'
   | 'rbac'
+  | 'quote-token'
+  | 'offers'
+  | 'delivery-pricing'
   | 'auth'
   | 'tenancy'
-  | 'delivery-pricing'
   | 'carriers'
   | 'carriers-adapter-kit'
   | 'tracking'
   | 'returns'
   | 'storefront-api'
-  | 'storefront';
+  | 'storefront'
+  | 'catalog-import'
+  | 'catalog-packs'
+  | 'collections-rules';
 
 /** One OTLP metric as its producer declares it. */
 export interface OtlpMetric {
@@ -75,6 +80,11 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'order-intake', name: 'orders_intake_total', unit: '', kind: 'counter' },
   { source: 'order-intake', name: 'order_intake_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'order-intake', name: 'pricing_quote_mismatch_total', unit: '', kind: 'counter' },
+  // The submit's phases and the flows around it (issue 553).
+  { source: 'order-intake', name: 'intake_phase_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'order-intake', name: 'intake_spool_replay_total', unit: '', kind: 'counter' },
+  { source: 'order-intake', name: 'abandoned_checkout_events_total', unit: '', kind: 'counter' },
+  { source: 'order-intake', name: 'visitor_flush_total', unit: '', kind: 'counter' },
   // The order flows on the platform meter (plugins/order-ops/domain/signals/constants.ts `ORDER_OPS_METRICS`, issue 507)
   // and the nightly consistency counter (plugins/order-ops/domain/constants.ts).
   { source: 'order-ops', name: 'order_read_model_drift_total', unit: '', kind: 'counter' },
@@ -198,6 +208,22 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'rate-limit', name: 'rate_limit_failopen_total', unit: '', kind: 'counter' },
   // The CSRF guard's refusals on the platform meter (plugins/rbac/domain/constants.ts, D4981).
   { source: 'rbac', name: 'api_json_required_refused_total', unit: '', kind: 'counter' },
+  // Quoting (#552): token checks (shared constant), offers, the fee table and the public cart quote.
+  { source: 'quote-token', name: 'quote_token_verifications_total', unit: '', kind: 'counter' },
+  { source: 'offers', name: 'offer_code_attempts_total', unit: '', kind: 'counter' },
+  { source: 'offers', name: 'offer_limit_hits_total', unit: '', kind: 'counter' },
+  { source: 'offers', name: 'quote_signing_key_info', unit: '', kind: 'gauge' },
+  { source: 'delivery-pricing', name: 'delivery_quote_unresolved_total', unit: '', kind: 'counter' },
+  { source: 'storefront-api', name: 'cart_quotes_total', unit: '', kind: 'counter' },
+  // The catalog family's signals on the platform meter (issue 551).
+  { source: 'catalog-import', name: 'catalog_import_jobs_total', unit: '', kind: 'counter' },
+  { source: 'catalog-import', name: 'catalog_import_rows_total', unit: '', kind: 'counter' },
+  { source: 'catalog-import', name: 'catalog_import_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'catalog-packs', name: 'catalog_pack_saves_total', unit: '', kind: 'counter' },
+  { source: 'collections-rules', name: 'collections_membership_events_total', unit: '', kind: 'counter' },
+  { source: 'collections-rules', name: 'collections_recompute_total', unit: '', kind: 'counter' },
+  { source: 'collections-rules', name: 'collections_recompute_duration_seconds', unit: 's', kind: 'histogram' },
+  { source: 'collections-rules', name: 'collections_version_checks_total', unit: '', kind: 'counter' },
 ];
 
 /** OTLP units the Prometheus translation spells out; `{…}` annotations are dropped. */

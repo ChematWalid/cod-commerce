@@ -180,6 +180,9 @@ describe('customer bodies', () => {
       alsoCancelUnshipped: false,
     });
     expect(customerBlockBodySchema.safeParse({ reason: 'spam' }).success).toBe(false);
+    const cancel = { reason: 'other', cancelReasonId: '42' };
+    expect(customerBlockBodySchema.safeParse(cancel).success).toBe(false);
+    expect(customerBlockBodySchema.safeParse({ ...cancel, alsoCancelUnshipped: true }).success).toBe(true);
   });
 
   it('accepts an empty note to clear it and refuses a control character', () => {

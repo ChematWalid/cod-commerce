@@ -80,9 +80,9 @@ export const STOREFRONT_API_PROVIDERS: Provider[] = [
   OffersCartPricingAdapter,
   {
     provide: CartQuoteUseCase,
-    useFactory: (stores: TenancyStorefrontStore, pricing: OffersCartPricingAdapter) =>
-      new CartQuoteUseCase({ stores, pricing }),
-    inject: [TenancyStorefrontStore, OffersCartPricingAdapter],
+    useFactory: (stores: TenancyStorefrontStore, pricing: OffersCartPricingAdapter, signals: OtelStorefrontSignals) =>
+      new CartQuoteUseCase({ stores, pricing, signals }),
+    inject: [TenancyStorefrontStore, OffersCartPricingAdapter, OtelStorefrontSignals],
   },
   StorefrontProjectionConsumer,
   ProjectionBackfill,

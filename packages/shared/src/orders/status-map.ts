@@ -19,6 +19,9 @@ export const COD_ORDER_STATES = [
 /** One of the {@link COD_ORDER_STATES}. */
 export type CodOrderState = (typeof COD_ORDER_STATES)[number];
 
+/** The states of a finished order, whose assignee stays as it is (user ruling 2026-12-22, issue 618). */
+export const FINISHED_ORDER_STATES: readonly CodOrderState[] = ['Delivered', 'Cancelled', 'Returned'];
+
 /** A partial dispatch or delivery reads as the whole one: the API has no partial status (ADR 0009 §2). */
 const API_STATUS_OF: Readonly<Record<CodOrderState, Exclude<OrderStatus, 'abandoned'>>> = {
   Pending: 'pending',

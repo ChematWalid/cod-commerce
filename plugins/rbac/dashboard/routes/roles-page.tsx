@@ -80,7 +80,7 @@ function useRoleEditors() {
 }
 
 interface RoleDialogsProps {
-  readonly roles: readonly BusinessRoleDto[];
+  readonly roles: readonly BusinessRoleDto[] | undefined;
   readonly editor: EditorState;
   readonly onCloseEditor: (state: EditorState) => void;
   readonly deleting: BusinessRoleDto | null;
@@ -132,7 +132,7 @@ export function RolesPage(): ReactNode {
         </FullWidthPageBlock>
       </PageLayout>
       <RoleDialogs
-        roles={roles.data ?? []}
+        roles={roles.data}
         editor={editor}
         onCloseEditor={setEditor}
         deleting={deleting}

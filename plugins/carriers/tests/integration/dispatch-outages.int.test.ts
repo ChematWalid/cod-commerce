@@ -5,7 +5,8 @@ import { Logger } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { failing, refusing } from '../fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
-import { ParcelRepository } from '../../index';
+import { connectOnlyAdapter, ParcelRepository } from '../../index';
+import { CarrierAdapterRegistry } from '../../application/adapter-registry';
 import { dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
 
 /** One window of the catalogue's rate, so a call finds a full bucket. */
@@ -13,6 +14,9 @@ const BUCKET_WINDOW_MS = 1_100;
 /** The failures that open a breaker (D103), and how long it then stays open. */
 const OUTAGES = 5;
 const BREAKER_OPEN_MS = 60_000;
+
+/** A system of the catalogue that no fake of this suite takes. */
+const FORM_ONLY = 'wecan';
 
 const suite = dispatchSuite(980);
 const kit = dispatchKit(suite);
@@ -61,6 +65,22 @@ describe('a carrier that is down (D5112)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(during.row).toMatchObject({ status: 'Confirmed' });
     expect(fakes.finds.creates).toHaveLength(creates + 1);
     expect((await kit.batch(again.batchId)).dispatchedOrders).toEqual([order.codOrderId]);
+  });
+
+  it('sends nothing with a carrier that only has a connect form yet, and says so', async () => {
+    // Arrange
+    suite.app.get(CarrierAdapterRegistry).register(connectOnlyAdapter(FORM_ONLY, []));
+    const order = await kit.confirmed();
+    const agentId = await kit.account('finds');
+    await kit.api().sql('UPDATE carrier_account SET system = $2 WHERE id = $1', [agentId, FORM_ONLY]);
+
+    // Act
+    const { failures } = await kit.dispatch({ ids: [order.codOrderId], agentId });
+
+    // Assert
+    expect(failures).toMatchObject([{ codOrderId: order.codOrderId, reason: 'carrierNotReady' }]);
+    expect(kit.jobs).toEqual([]);
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed' });
   });
 
   it('never takes our own database for the carrier: its faults open no breaker', async () => {
