@@ -1,16 +1,10 @@
-import { type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, useHeldPermissions, useAssignableMembers } from '@cod/plugin-merchant-shell/shell-api';
 import type { OrderListQuery } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge, Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import {
-  FILTER_CHIP_TEST_ID,
-  FILTER_CLEAR_TEST_ID,
-  OFFERS_VIEW_KEY,
-  PRODUCTS_VIEW_KEY,
-  TEAM_VIEW_KEY,
-} from '../constants';
-import { useMemberOptions, useOfferOptions, useProductTitle } from '../hooks/use-filter-options';
+import { FILTER_CHIP_TEST_ID, FILTER_CLEAR_TEST_ID, OFFERS_VIEW_KEY, PRODUCTS_VIEW_KEY } from '../constants';
+import { useOfferOptions, useProductTitle } from '../hooks/use-filter-options';
 import { usePlaceNames } from '../hooks/use-place-names';
 import { clearOf, valueNamerOf } from '../model/filter-value-names';
 import { type FilterChip, filterChipsOf, removalOf } from '../model/order-filters';
@@ -28,7 +22,7 @@ function useChips({ scope, query, customStatusNames }: Omit<FilterChipsProps, 'o
   const held = useHeldPermissions(scope);
   const { wilayaNames } = usePlaceNames([]);
   const offers = useOfferOptions(held.has(OFFERS_VIEW_KEY) ? scope : null);
-  const members = useMemberOptions(held.has(TEAM_VIEW_KEY) ? scope : null);
+  const members = useAssignableMembers(scope);
   const product = useProductTitle(held.has(PRODUCTS_VIEW_KEY) ? scope : null, query.productId);
   const nameOf = valueNamerOf({
     text: (id) => i18n._(id),

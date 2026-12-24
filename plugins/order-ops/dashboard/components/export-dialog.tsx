@@ -1,4 +1,4 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type Choice, ChoiceField, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import {
   IMPORT_FORMATS,
   ORDER_EXPORT_SCOPES,
@@ -14,7 +14,6 @@ import { useOrderExport } from '../hooks/use-order-export';
 import { errorMessageIdOf } from '../model/api-error';
 import { DEFAULT_EXPORT_CHOICE, type ExportChoice, isExportPending } from '../model/order-export';
 import { ActionDialog } from './action-dialog';
-import { type Choice, ChoiceField } from './filter-fields';
 import { DialogError } from './form-fields';
 
 interface ExportDialogProps {

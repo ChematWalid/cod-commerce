@@ -9,6 +9,7 @@ import { PAYOUT_LABEL_IDS, VIEW_LABEL_IDS } from '../model/statuses';
 import { DEFAULT_VIEW, parseTrackingSearch, type TrackingSearch } from '../model/tracking-search';
 import { useCarrierOptions, useTrackingCounts } from '../queries';
 import { ANY_VALUE, DateField, SelectField } from './fields';
+import { MoreFilters } from './more-filters';
 
 interface ToolbarProps {
   readonly scope: StoreScope | null;
@@ -156,6 +157,7 @@ export function Toolbar(props: ToolbarProps): ReactNode {
           }}
         />
         <LateToggle {...props} />
+        <MoreFilters scope={props.scope} search={search} change={change} />
         {trailing}
       </ListToolbar>
     </div>
