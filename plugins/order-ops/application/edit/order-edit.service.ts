@@ -153,7 +153,7 @@ export class OrderEditService {
     const locked = await this.ports.editor.lock(caller.scope, reached.storeId, reached.orderId, forUpdate);
     const order = await this.ports.projection.find(caller.scope, reached.id);
     if (order === null) throw new OrderNotFoundError();
-    return { order, locked, discount: await this.ports.discounts.totalOf(caller.scope, order.id) };
+    return { order, locked, discount: await this.ports.discounts.totalOf(caller.scope, order) };
   }
 
   private async draftFrom(caller: OrderEditCaller, loaded: LoadedOrder, input: OrderEditInput): Promise<EditDraft> {

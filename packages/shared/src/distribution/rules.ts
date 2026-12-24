@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
+import { ORDER_CHANNELS } from '../intake/constants';
 import { hasBidiControl, hasControlCharacter, hasLoneSurrogate } from '../text/control-characters';
 import { WILAYA_CODES } from '../wilayas/wilayas';
 import { DISTRIBUTION_LIMITS as LIMITS } from './constants';
@@ -24,7 +25,7 @@ const conditionsSchema = z
   .strictObject({
     storeIds: uniqueList(idSchema, 1, LIMITS.ruleStores).optional(),
     wilayaCodes: uniqueList(z.enum(WILAYA_CODES), 1, LIMITS.ruleWilayas).optional(),
-    sources: uniqueList(cleanText(LIMITS.ruleNameMax), 1, LIMITS.ruleSources).optional(),
+    sources: uniqueList(z.enum(ORDER_CHANNELS), 1, ORDER_CHANNELS.length).optional(),
     /** Whole DZD: the rule matches orders whose total is above it. */
     totalAbove: z.number().int().min(0).optional(),
   })

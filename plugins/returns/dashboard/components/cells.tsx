@@ -54,12 +54,16 @@ export function CustomerCell({ row, wilayas }: CellProps & { readonly wilayas: r
   );
 }
 
+/** A name is a flex item of its own, so a wrapping Arabic one stays one right-to-left block (issue 708). */
 export function ItemsCell({ row }: CellProps): ReactNode {
   return (
     <ul className="grid gap-1">
       {row.items.map(({ variantId, label, quantity }) => (
-        <li key={variantId}>
-          <LtrRun>{`${String(quantity)} ×`}</LtrRun> <ProductName label={label} />
+        <li key={variantId} className="flex items-baseline gap-1">
+          <span className="shrink-0 whitespace-nowrap">
+            <LtrRun>{`${String(quantity)} ×`}</LtrRun>
+          </span>{' '}
+          <ProductName label={label} />
         </li>
       ))}
     </ul>
