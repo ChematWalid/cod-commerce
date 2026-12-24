@@ -38,7 +38,8 @@ export class CarrierRateLimitedError extends DomainError {
   readonly retryAfterSeconds: number | null;
   /**
    * True when our own pace, or a pause the carrier asked for before, stopped the request before it left, so no try is
-   * used up. Never true once a request that may have made or changed something went out in the same call.
+   * used up. Never true once a request went out in the same call that may have made the parcel, or whose effect the
+   * next run could not see.
    */
   readonly notSent: boolean;
 

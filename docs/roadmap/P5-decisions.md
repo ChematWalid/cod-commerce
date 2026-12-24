@@ -1,6 +1,6 @@
 # P5 decisions
 
-Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499, P5.S5 D5500–D5599, P5.S7 D5700–D5799; later sessions take the next hundreds.
+Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499, P5.S5 D5500–D5599, P5.S6 D5600–D5699, P5.S7 D5700–D5799; later sessions take the next hundreds.
 
 ## P5.S1
 
@@ -179,3 +179,20 @@ The R and B references are the review amendments of `docs/roadmap/plans/P5.S3-pl
 | D5321 | An order is exchanged once: a delivered exchange ends it. One that was cancelled or came back may be replaced. The units left can still come back as a return. | The user's rule; otherwise a mistyped exchange could never be corrected. | One condition. |
 | D5322 | An exchange's money depends on what became of its parcel (coordinator, 2026-12-23). `exchangeSettlementOf` also takes the outcome and answers `state`: `pending` until delivery (`owed` is shown as due once it is delivered), `due` once delivered, `void` when it was cancelled, refused or came back: collect 0, owed 0, the buyer still has the old goods. Outcome, first match: `deliveredAt` set or `Delivered` → due (an exchange brought back later stays due); `returnedAt` set, or `Cancelled` with no parcel at a carrier → void; else pending. P6 calls the same function. | A refused exchange must not tell staff to give money back. | — |
 | D5323 | **"Goods are coming back"** (coordinator, 2026-12-23): on a delivered order, staff choose lines and quantities, and an `after-delivery` return opens; who and when are recorded. The order stays Delivered, nothing is refunded, and the screen says refund tracking comes later (issue 649). Needs `orders.returns.create`. When an exchange was refused but its goods came back anyway, the same action starts with that exchange's goods filled in. | One action for both cases. | — |
+
+## P5.S6 (ZR Express, NOEST, Maystro)
+
+| # | Decision | Why | Cost if wrong |
+| --- | --- | --- | --- |
+| D5600 | **ZR Express uses the new API** (`api.zrexpress.app`), never `procolis.com/api_v1`. | Only the new one has official public docs (docs.zrexpress.app). No official retirement date of the old one was found. | A merchant still on the old platform cannot connect. |
+| D5601 | **Shared adapter kit** in `plugins/carriers` (`CarrierAdapterKit`, `CarrierApi`, `SignedWebhookHandler`, signals); Yalidine moved onto it. Its log events are now `carriers.adapter.*`. | S5, S6 and S7 would have copied the same 400 lines for up to nine carriers. | A change of the kit touches every adapter. |
+| D5602 | **Maystro follows the official docs** (hosts `backend.` and `b.`), not the newer API two third-party sources describe. | It is the documented one. | If Maystro retired it, the adapter must move to the other API before the flag opens. |
+| D5603 | **A carrier's product ids live in `carrier_product`** (account, variant, id), not on the variant as `maystroProductId`. | A business may connect several accounts, and an id is only valid in one Maystro store. | One more table. |
+| D5604 | **Maystro statuses come by polling only.** | Its webhooks have no documented signature, and an unsigned webhook is never accepted. | Statuses arrive at the poller's pace. |
+| D5605 | **ZR and Maystro differ on labels:** ZR parcels get our own label, Maystro's come from the carrier. | ZR's official docs only give HTML labels; Maystro's give a PDF. | A ZR hub may want its own label: to ask on a real account. |
+| D5606 | **Maystro gives no prices** (`prices: false`). | One request per commune and mode, some 3,000, against limits nobody documents. | The merchant types Maystro's prices. |
+| D5607 | **Volumetric weight:** the overweight fee is the larger of the real-weight and the volumetric one, at the pricing option's rate. It applies when the option charges overweight and names a volumetric account with an allowance. The divisor (5,000 cm³ per kg) is carrier data. | ZR bills the larger of the two weights. It publishes no divisor; 5,000 is the usual one. | A wrong divisor gives a wrong surcharge on bulky parcels: confirm it before the flag opens. Closing the flag does not stop the surcharge: clear the account's volumetric allowance. |
+| D5608 | Statuses are polled by the one poller of P5.S5; these adapters only implement `getStatuses`. | One shared piece instead of two. | They wait for S5's merge. |
+| D5609 | **NOEST: form only (user, 2026-12-24).** No official docs, so no adapter from unofficial sources. `plugins/carrier-noest` registers a connect form only (D5611). | A merchant must not think parcels can be sent. | Issue 674 builds it once the partner document is there. |
+| D5610 | **ZR and Maystro: official docs only** (coordinator, 2026-12-24). Where they are silent, the capability is declared missing or the parcel is refused with a clear code, and the point waits for a real account. | Same ruling as D5609. | Some features come later than they could. |
+| D5611 | **Form-only carriers (`connectOnly`)** (coordinator, 2026-12-24), for NOEST and P5.S7's three. Flag off: "Coming soon". Flag on: the form opens and an account is saved with its credentials stored and masked like any other, shown as not checked, with a notice that parcels cannot be sent yet. A dispatch is refused as `carrierNotReady`, and no store may default to it. | One optional capability in the contract, read by the preflight, the account check and the store default. | A new dispatch reason in the shared list. |

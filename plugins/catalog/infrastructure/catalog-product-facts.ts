@@ -19,7 +19,7 @@ import type { StoreSettingsPort } from '../domain/ports/store-settings.port';
 import type { TagRepositoryPort } from '../domain/ports/tag-repository.port';
 import type { StoreScope } from '../domain/store-scope';
 import type { CatalogNameEntry } from '../domain/taxonomy';
-import { VendureProductFactsQuery } from './vendure-product-facts.query';
+import { type ProductDimensionsRow, VendureProductFactsQuery } from './vendure-product-facts.query';
 
 /** Most ids one facts read or page takes: the catalog's page cap (D2308). */
 export const CATALOG_FACTS_MAX_IDS = CATALOG_MAX_PAGE_SIZE;
@@ -48,6 +48,13 @@ const isCursor = (after: CoreId | null): boolean => after === null || isCoreId(a
 const parsedIds = (ids: readonly string[]): CoreId[] => [
   ...new Set(ids.map(parseCoreId).filter((id) => id !== undefined)),
 ];
+
+/**
+ * In cm³, `null` when a dimension is not set. Multiplied here, not in SQL, where three large integers overflow; a
+ * product past the safe integers is for the caller to refuse.
+ */
+const volumeOf = ({ width, height, length }: ProductDimensionsRow): number | null =>
+  width === null || height === null || length === null ? null : width * height * length;
 
 const ruleNameOf = ({ id, name }: CatalogNameEntry): CatalogRuleName => ({ id, name });
 
@@ -81,9 +88,7 @@ export class CatalogProductFactsReader {
     scope: StoreScope,
     productIds: readonly string[],
   ): Promise<readonly CatalogProductFacts[]> {
-    await this.assertStoreChannel(ctx, scope);
-    if (productIds.length > CATALOG_FACTS_MAX_IDS) throw new InvalidCatalogInputError();
-    const ids = parsedIds(productIds);
+    const ids = await this.checkedIds(ctx, scope, productIds);
     if (ids.length === 0) return [];
     const products = await this.query.products(ctx, ids);
     if (products.length === 0) return [];
@@ -143,12 +148,31 @@ export class CatalogProductFactsReader {
     scope: StoreScope,
     productIds: readonly string[],
   ): Promise<ReadonlyMap<CoreId, number | null>> {
-    await this.assertStoreChannel(ctx, scope);
-    if (productIds.length > CATALOG_FACTS_MAX_IDS) throw new InvalidCatalogInputError();
-    const ids = parsedIds(productIds);
+    const ids = await this.checkedIds(ctx, scope, productIds);
     if (ids.length === 0) return new Map();
     const rows = await this.query.weights(ctx, ids);
     return new Map(rows.map((row) => [row.productId, row.weight]));
+  }
+
+  /**
+   * The volume in cm³ of each of the store's live products among `productIds`, `null` when a dimension is not set, in
+   * one read (delivery pricing's volumetric weight); ids are left out and errors thrown as in {@link weightsOf}.
+   */
+  async volumesOf(
+    ctx: RequestContext,
+    scope: StoreScope,
+    productIds: readonly string[],
+  ): Promise<ReadonlyMap<CoreId, number | null>> {
+    const ids = await this.checkedIds(ctx, scope, productIds);
+    if (ids.length === 0) return new Map();
+    const rows = await this.query.dimensions(ctx, ids);
+    return new Map(rows.map((row) => [row.productId, volumeOf(row)]));
+  }
+
+  private async checkedIds(ctx: RequestContext, scope: StoreScope, productIds: readonly string[]): Promise<CoreId[]> {
+    await this.assertStoreChannel(ctx, scope);
+    if (productIds.length > CATALOG_FACTS_MAX_IDS) throw new InvalidCatalogInputError();
+    return parsedIds(productIds);
   }
 
   private async assertStoreChannel(ctx: RequestContext, scope: StoreScope): Promise<void> {
