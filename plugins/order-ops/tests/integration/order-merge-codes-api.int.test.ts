@@ -52,7 +52,7 @@ async function sixCodedVariants(): Promise<CodedVariant[]> {
 /** Places one unit of each of `variantIds` with `codes`, always for the same buyer. */
 async function placeCoded(variantIds: readonly string[], codes: readonly string[]): Promise<string> {
   const orderItems = variantIds.map((variantId) => ({ variantId, quantity: 1 }));
-  const spec = { variantId: variantIds[0] ?? '', phone: '0555700013', extra: { orderItems, codes } };
+  const spec = { variantId: variantIds[0] ?? '', phone: '0555700013', extra: { orderItems, codes: [...codes] } };
   const { draft } = await aQuotedDraft(suite.app, a(), store(), spec);
   const answer = await submit(suite.app, store().id, draft);
   if (answer.status !== 201) throw new Error(`placement answered ${String(answer.status)}`);

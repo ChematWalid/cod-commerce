@@ -1,4 +1,4 @@
-import { toBusinessId } from '@cod/shared';
+import { toBusinessId, toSnowflake } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
 import { OrderActionsService } from '../../application/order-actions.service';
@@ -58,7 +58,7 @@ describe("a customer block's cancel (D4705, issue 619)", () => {
     const { service, orders, reasonId } = await requiringWorld();
 
     // Act
-    await service.cancel(caller, '1001', { cancelReasonId: reasonId }, BLOCK_CANCEL);
+    await service.cancel(caller, '1001', { cancelReasonId: toSnowflake(reasonId) }, BLOCK_CANCEL);
 
     // Assert
     const cancel = { reasonId, note: 'customer blocked', source: 'system', reasonGroup: 'custom' };
@@ -70,7 +70,10 @@ describe("a customer block's cancel (D4705, issue 619)", () => {
     const { service, reasonId } = await requiringWorld();
 
     // Act
-    const checked = service.checkBlockCancel({ businessId: toBusinessId('2') }, { cancelReasonId: reasonId });
+    const checked = service.checkBlockCancel(
+      { businessId: toBusinessId('2') },
+      { cancelReasonId: toSnowflake(reasonId) },
+    );
 
     // Assert
     await expect(checked).rejects.toBeInstanceOf(CancelReasonUnknownError);
