@@ -81,10 +81,11 @@ function editDiffOf({ kind, payload }: OrderEventRow): OrderEditDiff | null {
 const mergedWithOf = ({ payload }: OrderEventRow): string | null =>
   textOf(payload?.['mergedFrom']) ?? textOf(payload?.['mergedInto']);
 
-/** What an exchange's row says; nothing on any other row. */
-const exchangeLinkOf = ({ kind, payload }: OrderEventRow) => ({
+/** What the row of an exchange or of a return says; nothing on any other row. */
+const returnsFactsOf = ({ kind, payload }: OrderEventRow) => ({
   exchangeWith: kind === 'exchange' ? textOf(payload?.['linkedOrderId']) : null,
   exchangeCode: kind === 'exchange' ? textOf(payload?.['code']) : null,
+  returnState: kind === 'return' ? textOf(payload?.['returnState']) : null,
 });
 
 const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
@@ -104,8 +105,7 @@ const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
     changedFields: Array.isArray(changedFields) ? changedFields : [],
     diff: editDiffOf(row),
     mergedWith: mergedWithOf(row),
-    returnState: kind === 'return' ? textOf(payload?.['returnState']) : null,
-    ...exchangeLinkOf(row),
+    ...returnsFactsOf(row),
   };
 };
 

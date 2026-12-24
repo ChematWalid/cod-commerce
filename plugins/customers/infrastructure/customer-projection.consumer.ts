@@ -22,14 +22,12 @@ const LOG_CONTEXT = 'CustomerProjectionConsumer';
 
 /**
  * The order events whose payload names the order to recount: every state change (D4104) and every edit of a total or
- * of the buyer's contact (D4310), and a parcel's delivery: a carrier may deliver an exchange staff cancelled, which moves
- * no state but is cash collected (P5.S3, case 12). A contact edit names no old phone; the nightly rebuild recounts it (D4714).
+ * of the buyer's contact (D4310). A contact edit names no old phone; the nightly rebuild recounts it (D4714).
  */
 const ORDER_PAYLOADS = {
   'order.status_changed': orderStatusChangedPayloadSchema,
   'order.edited': orderEditedPayloadSchema,
   'order.contact_edited': orderContactEditedPayloadSchema,
-  'parcel.status_changed': parcelStatusChangedPayloadSchema,
 } as const;
 
 const isOrderPayloadTopic = (topic: OutboxTopic): topic is keyof typeof ORDER_PAYLOADS => topic in ORDER_PAYLOADS;
@@ -38,6 +36,7 @@ const isOrderPayloadTopic = (topic: OutboxTopic): topic is keyof typeof ORDER_PA
 const PROJECTION_TOPICS: readonly OutboxTopic[] = [
   'order.placed',
   ...(Object.keys(ORDER_PAYLOADS) as (keyof typeof ORDER_PAYLOADS)[]),
+  'parcel.status_changed',
   'customer.banned',
   'customer.unbanned',
 ];
@@ -50,19 +49,25 @@ const log = (level: 'info' | 'warn' | 'error', fields: Record<string, unknown>):
 };
 
 /**
- * The work of `delivery`, or the reason it can never run. Device bans are not a customer's (D4706), and a parcel changes
- * no count before it is delivered.
+ * A parcel changes a count only once it is delivered: a carrier may deliver an exchange staff cancelled, which moves no
+ * state but is cash collected (P5.S3, case 12).
  */
+function parcelWorkOf({ topic, payload }: OutboxDelivery): ProjectionWork | string {
+  const parcel = parcelStatusChangedPayloadSchema.safeParse(payload);
+  if (!parcel.success) return `the ${topic} payload is malformed`;
+  return parcel.data.to === 'delivered' ? { order: parcel.data.codOrderId } : null;
+}
+
+/** The work of `delivery`, or the reason it can never run. Device bans are not a customer's (D4706). */
 function workOf(delivery: OutboxDelivery): ProjectionWork | string {
   if (delivery.topic === 'order.placed') {
     const id = idSchema.safeParse(delivery.aggregateId);
     return id.success ? { order: id.data } : 'order.placed carries no order id';
   }
+  if (delivery.topic === 'parcel.status_changed') return parcelWorkOf(delivery);
   if (isOrderPayloadTopic(delivery.topic)) {
     const payload = ORDER_PAYLOADS[delivery.topic].safeParse(delivery.payload);
-    if (!payload.success) return `the ${delivery.topic} payload is malformed`;
-    const isStillTravelling = 'parcelId' in payload.data && payload.data.to !== 'delivered';
-    return isStillTravelling ? null : { order: payload.data.codOrderId };
+    return payload.success ? { order: payload.data.codOrderId } : `the ${delivery.topic} payload is malformed`;
   }
   const ban = customerBannedPayloadSchema.safeParse(delivery.payload);
   if (!ban.success) return `the ${delivery.topic} payload is malformed`;

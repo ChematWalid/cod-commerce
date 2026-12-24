@@ -104,7 +104,7 @@ describe('customer projection consumer (D4700, D4706)', () => {
     // Arrange
     const { consumer, calls, events } = consumerWith();
     const facts = { orderId: '12', codOrderId: '904', storeId: '3', at: STATUS.at };
-    const moved = { ...facts, parcelId: '77', from: 'dispatched', to: 'in-transit', source: 'carrier' };
+    const moved = { ...facts, parcelId: '77', from: 'to-desk', to: 'in-transit', source: 'carrier' };
 
     // Act
     await consumer.handle(delivery('parcel.status_changed', moved, '904'), SCOPE);
