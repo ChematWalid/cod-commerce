@@ -96,7 +96,7 @@ describe('ordersPage', () => {
   it('reads the rows of a page, with or without a reference', () => {
     // Arrange
     const rows = [
-      { tracking: 'ECO1', reference: '9001', status: 'en_hub' },
+      { tracking: 'ECO1', reference: '9001', status: 'en hub' },
       { tracking: 'ECO2', reference: null, status: 'annule' },
     ];
 
