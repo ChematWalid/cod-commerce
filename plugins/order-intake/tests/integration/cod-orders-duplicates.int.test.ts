@@ -5,6 +5,7 @@ import { CodOrderReader } from '../../infrastructure/cod-order.reader';
 import { projectionKit, storesOf } from './cod-order-projection-kit';
 import { CodOrdersKit } from './cod-orders-kit';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
+import { sqlOf } from './order-mechanics-kit';
 
 const BOOT_TIMEOUT_MS = 300_000;
 const SNOWFLAKE_WORKER_ID = 952;
@@ -108,6 +109,27 @@ describe('codOrders flags duplicate orders', () => {
     expect(seenByB.items.map((item) => [item.id, item.isDuplicate])).toEqual([['9611', false]]);
     expect(duplicatesOfB.items).toEqual([]);
     expect(seenByA.items.map((item) => item.id).sort()).toEqual(['9601', '9602']);
+  });
+
+  it('leaves an exchange out of the twins, so two others still merge when it is the oldest (P5.S3, R23)', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const store = a.stores[0];
+    const phone = '+213555000666';
+    await kit.seed({ id: '9631', business: a, store, createdAt: EARLY, phone, variantId: SHIRT });
+    await kit.seed({ id: '9632', business: a, store, createdAt: MORNING, phone, variantId: SHIRT });
+    await kit.seed({ id: '9633', business: a, store, createdAt: EVENING, phone, variantId: SHIRT });
+    await sqlOf(server.app)('UPDATE cod_order SET "exchangeOfOrderId" = 9601, "exchangeCredit" = 0 WHERE id = $1', [
+      '9631',
+    ]);
+
+    // Act
+    const twins = await server.app
+      .get(CodOrderReader)
+      .twinsOf(await projectionKit(server.app, 0).scopeOf(a), storesOf(a), '9633');
+
+    // Assert
+    expect(twins).toEqual(['9632']);
   });
 
   it('reads the twins of one order oldest first, within the reach, and none for a non-pending one (P4.S5b)', async () => {
