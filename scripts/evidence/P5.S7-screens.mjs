@@ -46,7 +46,8 @@ async function accountShot(page) {
 }
 
 async function deliveredShot(page) {
-  await open(page, '/tracking');
+  // The first tab lists only the parcels still on their way.
+  await open(page, '/tracking?view=all');
   await visible(byTestId(page, 'tracking-row').filter({ hasText: 'ELO-SYN0001' })).waitFor();
   await shot(page, 'dash-tracking-delivered');
 }
