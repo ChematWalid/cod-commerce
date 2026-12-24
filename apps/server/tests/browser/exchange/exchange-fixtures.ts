@@ -40,6 +40,8 @@ async function demoItem(page: Page, sku: string): Promise<DemoItem> {
 }
 
 export interface Delivered {
+  /** The account that delivered both orders. */
+  readonly agentId: string;
   readonly tee: DemoItem;
   readonly bottle: DemoItem;
   readonly dress: DemoItem;
@@ -52,22 +54,17 @@ export interface Delivered {
   readonly dressShipping: number;
 }
 
+/** Connects an account of the exchanging courier called `name`; answers its id. */
+export async function connectExchangeAccount(page: Page, name: string): Promise<string> {
+  const body = { system: SYSTEM, name, autoValidate: false, writeOpeningNote: false, openingAllowed: true, fields: {} };
+  const url = `${ORIGIN}${CARRIER_ROUTES.accounts}`;
+  return (await carriersApi<CarrierAccountDetails>(page, url, 'POST', body)).id;
+}
+
 /** Two orders delivered by an account of the exchanging courier called `account`. */
 export async function deliveredOrders(page: Page, account: string): Promise<Delivered> {
   await page.goto(`${DASHBOARD_URL}/delivery`, { waitUntil: 'domcontentloaded' });
-  const { id: agentId } = await carriersApi<CarrierAccountDetails>(
-    page,
-    `${ORIGIN}${CARRIER_ROUTES.accounts}`,
-    'POST',
-    {
-      system: SYSTEM,
-      name: account,
-      autoValidate: false,
-      writeOpeningNote: false,
-      openingAllowed: true,
-      fields: {},
-    },
-  );
+  const agentId = await connectExchangeAccount(page, account);
   const { storeId } = await storeAndVariant(page, ADMIN_API);
   const tee = await demoItem(page, 'DEMO-TEE');
   const bottle = await demoItem(page, 'DEMO-BOTTLE');
@@ -108,5 +105,5 @@ export async function deliveredOrders(page: Page, account: string): Promise<Deli
   };
   const bottleShipping = await shippingOf(bottle);
   const dressShipping = await shippingOf(dress);
-  return { tee, bottle, dress, first, second, bottleShipping, dressShipping };
+  return { agentId, tee, bottle, dress, first, second, bottleShipping, dressShipping };
 }
