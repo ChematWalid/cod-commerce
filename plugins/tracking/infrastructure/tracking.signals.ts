@@ -73,6 +73,13 @@ export class OtelTrackingSignals
     private readonly now: () => number = Date.now,
   ) {}
 
+  /** Starts the alerted series at 0: `increase()` misses the first event of a series born with it. */
+  start(): void {
+    this.record((on) => {
+      on.labels.add(0, { outcome: 'failed' });
+    });
+  }
+
   applying(event: AppliedEventRef, work: () => Promise<ParcelEventOutcome>): Promise<ParcelEventOutcome> {
     const { source } = event;
     return traced(TRACKING_SPANS.applyEvent, async () => {
@@ -130,6 +137,9 @@ export class OtelTrackingSignals
         });
         if (outcome === 'failed')
           Logger.error(line('parcel.labels.failed', { errorClass: classOf(error) }), LOG_CONTEXT);
+        // `printed` is the job's run; a refused request (`queued`) is answered to the caller.
+        if (error instanceof TrackingRefusalError && end === 'printed')
+          Logger.warn(line('parcel.labels.refused', { code: error.code }), LOG_CONTEXT);
         throw error;
       }
     });

@@ -3,6 +3,7 @@ import { toBusinessId } from '@cod/shared';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { RunLabelJobService } from '../../application/run-label-job.service';
+import { trackingSignals } from '../tracking.signals';
 import { DOCUMENTS_QUEUE, type LabelJobData } from './label-job.queue';
 import { LabelJobReconcileSource } from './label-job.reconcile-source';
 
@@ -17,6 +18,7 @@ export class LabelJobRegistration implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
+    trackingSignals.start();
     this.queues.define<LabelJobData>(DOCUMENTS_QUEUE, ({ businessId, labelJobId }, attempt) =>
       this.runner.run({ businessId: toBusinessId(businessId) }, labelJobId, isLastAttempt(attempt)),
     );

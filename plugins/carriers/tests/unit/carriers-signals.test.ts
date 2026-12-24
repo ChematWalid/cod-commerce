@@ -52,6 +52,19 @@ afterEach(() => {
 });
 
 describe('carriers signals', () => {
+  it('starts the takeover fault series at zero and counts a fault', () => {
+    const { signals, recorded } = recordingSignals();
+    const series = { carrier_system: 'unknown', result: 'faulted' };
+
+    signals.start();
+    signals.takeoverFaulted({ parcelId: '5', businessId: '9', error: 'Error' });
+
+    expect(of(recorded, M.takeovers)).toEqual([
+      [series, 0],
+      [series, 1],
+    ]);
+  });
+
   it('counts an ended parcel request by kind, outcome and reason', () => {
     const { signals, recorded } = recordingSignals();
     const action = { id: '1', parcelId: '5', carrierAccountId: '7', businessId: '9', kind: 'undispatch' } as const;
