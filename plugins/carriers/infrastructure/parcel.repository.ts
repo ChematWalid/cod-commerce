@@ -68,7 +68,7 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     query: UnconfirmedQuery & { readonly numbers: readonly string[]; readonly answeredBefore?: Date },
   ): Promise<readonly ParcelRecord[]> {
     const { askedBefore, answeredBefore, since, limit, numbers } = query;
-    // shortcut: no index of its own, add a partial one when a business's failed parcels make this slow
+    // On the partial index `parcel_unconfirmed`.
     const asked = tenantQuery(scope, this.parcels, 'parcel')
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
       .andWhere(`parcel.state = 'failed' AND parcel.callStartedAt IS NOT NULL AND parcel.trackingNumber IS NULL`)
