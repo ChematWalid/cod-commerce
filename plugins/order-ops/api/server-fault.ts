@@ -24,7 +24,7 @@ export function withoutFaultText(error: unknown): Error {
 /** Vendure's own filter without the text of a server fault: the base of a plugin's REST error mapping. */
 @Catch()
 export class ServerFaultFilter extends ExceptionLoggerFilter {
-  override catch(error: Error, host: ArgumentsHost): unknown {
+  override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
     return super.catch(withoutFaultText(error) as HttpException, host);
   }
 }

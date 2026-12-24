@@ -1,7 +1,7 @@
 import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-order-ops';
 import { DomainError, MOVE_CONFLICT_CODE } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
-import { type I18nRequest, Logger, parseContext } from '@vendure/core';
+import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
 import { DISTRIBUTION_ERROR_CODES as C } from '../domain/constants';
 
 const LOG_CONTEXT = 'DistributionApi';
@@ -33,7 +33,7 @@ const pathOf = (url: string): string => url.split('?')[0] ?? url;
 /** Distribution's one REST error mapping (§3a.8): the status, the stable code and the translated message. */
 @Catch()
 export class DistributionRestErrorFilter extends ServerFaultFilter {
-  override catch(error: Error, host: ArgumentsHost): unknown {
+  override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
     if (!(error instanceof DomainError)) return super.catch(error, host);
     const { req, res } = parseContext(host);
     const status = restStatusOf(error);

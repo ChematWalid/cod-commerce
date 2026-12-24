@@ -14,7 +14,7 @@ const driverFault = (): Error => {
 };
 
 /** The filter on a fake REST request, with what it answered, logged and reported. */
-function filterRun(error: unknown) {
+function filterRun(error: Error) {
   const logged = vi.spyOn(Logger, 'error').mockImplementation(() => undefined);
   const reported: Error[] = [];
   const answers: { status: number; body: Record<string, unknown> }[] = [];

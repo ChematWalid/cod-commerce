@@ -116,7 +116,7 @@ const pathOf = (url: string): string => url.split('?')[0] ?? url;
 /** The REST mapping of the same errors: the status, the stable code and the translated message. */
 @Catch()
 export class OrderOpsRestErrorFilter extends ServerFaultFilter {
-  override catch(error: Error, host: ArgumentsHost): unknown {
+  override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
     if (!(error instanceof DomainError)) return super.catch(error, host);
     const { req, res } = parseContext(host);
     const status = restStatusOf(error);

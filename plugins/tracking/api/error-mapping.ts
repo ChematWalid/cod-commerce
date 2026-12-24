@@ -1,7 +1,7 @@
 import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-order-ops';
 import { DomainError, MOVE_CONFLICT_CODE, TRACKING_ERROR_CODES as C } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
-import { type I18nRequest, Logger, parseContext } from '@vendure/core';
+import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
 
 const LOG_CONTEXT = 'TrackingApi';
 
@@ -31,7 +31,7 @@ export const messageKeyOf = (code: string): string => `error.${code.replace('.',
 /** Tracking's one REST error mapping (§3a.8): the status, the stable code and the translated message. */
 @Catch()
 export class TrackingRestErrorFilter extends ServerFaultFilter {
-  override catch(error: Error, host: ArgumentsHost): unknown {
+  override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
     if (!(error instanceof DomainError)) return super.catch(error, host);
     const { req, res } = parseContext(host);
     const { code } = error;

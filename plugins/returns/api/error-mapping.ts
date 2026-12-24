@@ -10,7 +10,7 @@ import {
   RETURN_ERROR_CODES as C,
 } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
-import { type I18nRequest, Logger, parseContext } from '@vendure/core';
+import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
 
 const LOG_CONTEXT = 'ReturnsApi';
 
@@ -47,7 +47,7 @@ export const messageKeyOf = (code: string): string => `error.${code.replace('.',
 /** Returns' one REST error mapping (§3a.8): the status, the stable code and the translated message. */
 @Catch()
 export class ReturnsRestErrorFilter extends ServerFaultFilter {
-  override catch(error: Error, host: ArgumentsHost): unknown {
+  override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
     if (!(error instanceof DomainError)) return super.catch(error, host);
     const { req, res } = parseContext(host);
     // Order-ops' word for an order out of reach: one answer for that on every route here.
