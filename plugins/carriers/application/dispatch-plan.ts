@@ -119,6 +119,7 @@ export class DispatchPlanner {
       phoneE164: recipient.phoneE164,
       accountStatus: account.status,
       hasAdapter: adapter !== undefined,
+      connectOnly: adapter?.capabilities.connectOnly === true,
       wilayaKnown: place.wilaya,
       communeKnown: place.commune,
       stockShort: short.has(codOrderId),

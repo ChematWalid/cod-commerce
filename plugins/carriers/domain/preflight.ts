@@ -7,6 +7,8 @@ export interface PreflightFacts {
   readonly accountStatus: CarrierAccountStatus;
   /** False when the account's system is not part of the platform any more. */
   readonly hasAdapter: boolean;
+  /** Parcels cannot be sent with the account's carrier yet. */
+  readonly connectOnly: boolean;
   readonly wilayaKnown: boolean;
   /** The commune is one of the wilaya's. */
   readonly communeKnown: boolean;
@@ -19,6 +21,7 @@ export interface PreflightFacts {
 const RULES: readonly (readonly [DispatchReason, (facts: PreflightFacts) => boolean])[] = [
   ['notConfirmed', ({ status }) => status !== 'Confirmed'],
   ['carrierUnavailable', ({ hasAdapter }) => !hasAdapter],
+  ['carrierNotReady', ({ connectOnly }) => connectOnly],
   ['carrierAuthFailed', ({ accountStatus }) => accountStatus === 'auth_failed'],
   ['wrongPhone', ({ phoneE164 }) => !normalizeBuyerPhone(phoneE164).ok],
   ['provinceUnavailable', ({ wilayaKnown }) => !wilayaKnown],

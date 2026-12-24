@@ -5,6 +5,8 @@ export const NO_CARRIER = 'none';
 export interface CarrierOption {
   readonly id: string;
   readonly name: string;
+  /** Parcels can't be sent with it yet, so it can't be a store's default. */
+  readonly connectOnly?: true;
 }
 
 /** What the field shows: nothing to a caller without `delivery.carriers.view`, else the list or how reading it went. */
@@ -33,5 +35,6 @@ export function carrierFieldView(
 ): CarrierFieldView {
   if (!canView) return { kind: 'hidden' };
   if (read.isError) return { kind: 'failed' };
-  return read.data === undefined ? { kind: 'loading' } : { kind: 'choose', options: read.data };
+  if (read.data === undefined) return { kind: 'loading' };
+  return { kind: 'choose', options: read.data.filter(({ connectOnly }) => connectOnly !== true) };
 }

@@ -16,6 +16,15 @@ describe('default carrier select', () => {
     expect(carrierFieldView(true, { data: [], isError: false }).kind).toBe('choose');
   });
 
+  it('leaves out an account no parcel can be sent with yet', () => {
+    const data = [
+      { id: '7', name: 'Ali' },
+      { id: '8', name: 'Soon', connectOnly: true as const },
+    ];
+
+    expect(carrierFieldView(true, { data, isError: false })).toEqual({ kind: 'choose', options: [data[0]] });
+  });
+
   it('reads the no carrier choice as null', () => {
     expect(carrierIdOf(NO_CARRIER)).toBeNull();
     expect(carrierIdOf('7')).toBe('7');

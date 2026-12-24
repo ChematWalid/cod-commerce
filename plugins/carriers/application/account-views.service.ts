@@ -49,6 +49,7 @@ function detailsOf(
     name: account.name,
     status: account.status,
     credentialsUnchecked: account.credentialsUnchecked,
+    ...(adapter?.capabilities.connectOnly === true ? { connectOnly: true as const } : {}),
     ...(adapter?.capabilities.prices === true ? { priceSync: priceSyncViewOf(account) } : {}),
     autoValidate: account.autoValidate,
     writeOpeningNote: account.writeOpeningNote,

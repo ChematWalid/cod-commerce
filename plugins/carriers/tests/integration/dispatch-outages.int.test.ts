@@ -5,7 +5,8 @@ import { Logger } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { failing, refusing } from '../fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
-import { ParcelRepository } from '../../index';
+import { connectOnlyAdapter, ParcelRepository } from '../../index';
+import { CarrierAdapterRegistry } from '../../application/adapter-registry';
 import { dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
 
 /** One window of the catalogue's rate, so a call finds a full bucket. */
@@ -61,6 +62,23 @@ describe('a carrier that is down (D5112)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(during.row).toMatchObject({ status: 'Confirmed' });
     expect(fakes.finds.creates).toHaveLength(creates + 1);
     expect((await kit.batch(again.batchId)).dispatchedOrders).toEqual([order.codOrderId]);
+  });
+
+  it('sends nothing with a carrier that only has a connect form yet, and says so', async () => {
+    // Arrange
+    suite.app.get(CarrierAdapterRegistry).register(connectOnlyAdapter('noest', []));
+    const order = await kit.confirmed();
+    const agentId = await kit.account('finds');
+    await kit.api().sql('UPDATE carrier_account SET system = $2 WHERE id = $1', [agentId, 'noest']);
+
+    // Act
+    const { batchId } = await kit.dispatch({ ids: [order.codOrderId], agentId });
+
+    // Assert
+    expect((await kit.batch(batchId)).failureReasons).toEqual([
+      { codOrderId: order.codOrderId, reason: 'carrierNotReady', detail: null },
+    ]);
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed' });
   });
 
   it('never takes our own database for the carrier: its faults open no breaker', async () => {
