@@ -509,6 +509,7 @@ link and stop without merging.
 - Exchanges limited to carriers that support them — *Ecom Delivery supports*
 
 **Read first**
+- `docs/roadmap/plans/P5.S7-plan.md` (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P5.S1.md`, `P5.S2.md`
 - `docs/research/second-pass.md`: "Carriers (connect forms)" (Elogistia, Ecom Delivery V2, Zimou, Osen rows), "Other order actions" (Exchange)
