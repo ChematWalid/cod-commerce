@@ -1,18 +1,52 @@
 import { TRACKING_STATUSES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { movesByHand } from '../../domain/hand-moves';
+import { movesByHand, unheardOf } from '../../domain/hand-moves';
+
+const REPORTS = { manualStatus: false, loginRefused: false, accountDeleted: false };
+const GONE = new Date('2026-12-24T10:00:00Z');
+const END = ['delivered', 'returned'];
 
 describe('what a member may set by hand', () => {
   it.each([
-    ['nothing while the carrier reports the parcel', { manualStatus: false, loginRefused: false }, []],
-    [
-      'only the end once the carrier refuses the login',
-      { manualStatus: false, loginRefused: true },
-      ['delivered', 'returned'],
-    ],
-    ['every stage for a carrier that reports none', { manualStatus: true, loginRefused: false }, TRACKING_STATUSES],
-    ['nothing without an account', null, []],
-  ])('is %s', (_name, carrier, allowed) => {
-    expect(TRACKING_STATUSES.filter((status) => movesByHand(carrier, status))).toEqual(allowed);
+    { is: 'nothing while the carrier reports the parcel', carrier: REPORTS, goneAt: null, allowed: [], reason: null },
+    {
+      is: 'only the end once the login is refused',
+      carrier: { ...REPORTS, loginRefused: true },
+      goneAt: null,
+      allowed: END,
+      reason: 'login-refused',
+    },
+    {
+      is: 'only the end once the account is deleted',
+      carrier: { ...REPORTS, accountDeleted: true },
+      goneAt: null,
+      allowed: END,
+      reason: 'account-deleted',
+    },
+    {
+      is: 'only the end once the carrier has it no more',
+      carrier: REPORTS,
+      goneAt: GONE,
+      allowed: END,
+      reason: 'parcel-gone',
+    },
+    {
+      is: 'told by the deleted account first when the parcel is gone too',
+      carrier: { ...REPORTS, accountDeleted: true },
+      goneAt: GONE,
+      allowed: END,
+      reason: 'account-deleted',
+    },
+    {
+      is: 'every stage for a carrier that reports none, its account deleted or not',
+      carrier: { ...REPORTS, manualStatus: true, accountDeleted: true },
+      goneAt: GONE,
+      allowed: TRACKING_STATUSES,
+      reason: null,
+    },
+    { is: 'nothing without an account', carrier: null, goneAt: GONE, allowed: [], reason: null },
+  ])('is $is', ({ carrier, goneAt, allowed, reason }) => {
+    expect(TRACKING_STATUSES.filter((status) => movesByHand(carrier, goneAt, status))).toEqual(allowed);
+    expect(unheardOf(carrier, goneAt)).toBe(reason);
   });
 });

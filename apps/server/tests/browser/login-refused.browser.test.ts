@@ -14,10 +14,18 @@ const ACCOUNT = `Courier ${runId}`;
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
 const shoot = (page: Page, name: string) =>
-  page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/login-refused-${name}.png` });
+  page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/unheard-${name}.png` });
+
+/** The same screen on a desktop and a phone. */
+async function shootBoth(page: Page, name: string): Promise<void> {
+  for (const [size, viewport] of Object.entries({ desktop: DESKTOP, phone: PHONE })) {
+    await page.setViewportSize(viewport);
+    await shoot(page, `${name}-${size}`);
+  }
+}
 
 /** The server's rules have their own tests; no carrier of this stack refuses a login, so its answers are changed here. */
-describe('a delivery agent whose login is refused', () => {
+describe('a delivery agent that reports its parcels no more', () => {
   let browser: Browser;
   let page: Page;
   let order: PlacedOrder;
@@ -52,25 +60,56 @@ describe('a delivery agent whose login is refused', () => {
 
   it.each([
     {
+      unheard: 'login-refused',
       language: 'en',
-      size: 'desktop',
-      viewport: DESKTOP,
+      move: 'deliver',
       button: 'Mark delivered',
       words: "refuses this account's login",
     },
-    { language: 'ar', size: 'phone', viewport: PHONE, button: 'تم التوصيل', words: 'ترفض بيانات دخول هذا الحساب' },
-  ] as const)('is told to ask the company before ending a parcel ($language, $size)', async (shown) => {
-    const { language, size, viewport, button, words } = shown;
+    {
+      unheard: 'login-refused',
+      language: 'ar',
+      move: 'deliver',
+      button: 'تم التوصيل',
+      words: 'ترفض بيانات دخول هذا الحساب',
+    },
+    {
+      unheard: 'account-deleted',
+      language: 'en',
+      move: 'deliver',
+      button: 'Mark delivered',
+      words: 'This delivery agent was deleted',
+    },
+    {
+      unheard: 'account-deleted',
+      language: 'ar',
+      move: 'return',
+      button: 'تم الإرجاع',
+      words: 'حُذف وكيل التوصيل هذا',
+    },
+    {
+      unheard: 'parcel-gone',
+      language: 'en',
+      move: 'return',
+      button: 'Mark returned',
+      words: 'so we stopped asking about it',
+    },
+    { unheard: 'parcel-gone', language: 'ar', move: 'deliver', button: 'تم التوصيل', words: 'فتوقفنا عن السؤال عنه' },
+  ] as const)('$unheard ($language): says why and what to check before $move', async (shown) => {
+    const { unheard, language, move, button, words } = shown;
     // Arrange
     await setDisplayLanguage(page, language);
-    await page.setViewportSize(viewport);
     await page.route(`**/orders/tracking/${order.id}`, async (route) => {
       const response = await route.fetch();
-      const refused = { loginRefused: true, canUpdateStatus: false };
-      await route.fulfill({ response, json: { ...((await response.json()) as object), ...refused } });
+      const goneAt = unheard === 'parcel-gone' ? new Date().toISOString() : null;
+      const silenced = { unheard, canUpdateStatus: false, carrierDeletedAt: goneAt };
+      await route.fulfill({ response, json: { ...((await response.json()) as object), ...silenced } });
     });
     await page.goto(`${DASHBOARD_URL}/tracking?orderId=${order.id}`, { waitUntil: 'domcontentloaded' });
     const drawer = page.getByTestId('tracking-drawer');
+
+    await drawer.getByRole('button', { name: button }).waitFor();
+    if (unheard === 'parcel-gone') await shootBoth(page, `hint-${language}`);
 
     // Act
     await drawer.getByRole('button', { name: button }).click();
@@ -79,7 +118,7 @@ describe('a delivery agent whose login is refused', () => {
     const confirmation = page.getByRole('dialog').filter({ hasText: words });
     await confirmation.waitFor();
     await expect(confirmation.innerText()).resolves.toContain(order.orderNumber);
-    await shoot(page, `deliver-${language}-${size}`);
+    await shootBoth(page, `${unheard}-${move}-${language}`);
   });
 
   it('is not deleted while its parcels are on the road, and says how many', async () => {

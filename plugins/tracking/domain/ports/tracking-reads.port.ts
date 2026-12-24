@@ -37,6 +37,8 @@ export interface TrackedOrder {
   readonly text: TrackedOrderText;
   /** What the member must check on the live parcel. */
   readonly check: ParcelCheck | null;
+  /** When the carrier said it no longer has the live parcel. */
+  readonly carrierDeletedAt: Date | null;
   readonly capabilities: HandMoves & { readonly validation: boolean; readonly undispatch: boolean };
 }
 

@@ -12,6 +12,8 @@ export interface CarrierShipment {
   readonly manualStatus: boolean;
   /** The carrier refuses the account's login: it answers nothing until the credentials are saved again. */
   readonly loginRefused: boolean;
+  /** The merchant deleted the account: the carrier is not asked any more, nor heard. */
+  readonly accountDeleted: boolean;
   readonly validation: boolean;
   readonly undispatch: boolean;
   readonly polling: boolean;
@@ -28,6 +30,9 @@ const NONE = {
   ownLabel: false,
 };
 
+/** Nothing is asked with a deleted account: its credentials are gone. */
+const UNASKED = { validation: false, undispatch: false, polling: false };
+
 /** The account side of a parcel, for tracking's screens and rules (P5.S2). */
 @Injectable()
 export class CarrierShipments {
@@ -40,8 +45,9 @@ export class CarrierShipments {
   async of(scope: TenantScope, accountId: string): Promise<CarrierShipment | null> {
     const account = await this.accounts.ofParcel(scope, accountId);
     if (account === null) return null;
-    const { name, system, status } = account;
-    return { name, system, loginRefused: status === 'auth_failed', ...this.offeredBy(system) };
+    const { name, system, status, deletedAt } = account;
+    const silence = { loginRefused: status === 'auth_failed', accountDeleted: deletedAt !== null };
+    return { name, system, ...silence, ...this.offeredBy(system), ...(silence.accountDeleted ? UNASKED : {}) };
   }
 
   /**
@@ -54,7 +60,7 @@ export class CarrierShipments {
   }
 
   /** A system without an adapter offers nothing. */
-  private offeredBy(system: string): Omit<CarrierShipment, 'name' | 'system' | 'loginRefused'> {
+  private offeredBy(system: string): Omit<CarrierShipment, 'name' | 'system' | 'loginRefused' | 'accountDeleted'> {
     const offered = this.adapters.find(system)?.capabilities;
     const { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel } = offered ?? NONE;
     return { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel };

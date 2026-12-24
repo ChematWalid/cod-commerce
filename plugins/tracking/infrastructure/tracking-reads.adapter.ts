@@ -58,13 +58,14 @@ const textOf = (order: CodOrderForDispatch | undefined): TrackedOrder['text'] =>
   buyerNote: order?.buyerNote ?? null,
 });
 
-/** A parcel whose account is gone offers nothing. */
-const capabilitiesOf = (carrier: CarrierShipment | null): TrackedOrder['capabilities'] => ({
-  manualStatus: carrier?.manualStatus ?? false,
-  loginRefused: carrier?.loginRefused ?? false,
-  validation: carrier?.validation ?? false,
-  undispatch: carrier?.undispatch ?? false,
-});
+/** A parcel whose account is unknown offers nothing. */
+const NO_CARRIER: TrackedOrder['capabilities'] = {
+  manualStatus: false,
+  loginRefused: false,
+  accountDeleted: false,
+  validation: false,
+  undispatch: false,
+};
 
 /** {@link TrackingReads} over intake's keyset list, its dispatch reader and carriers' parcels. */
 @Injectable()
@@ -102,24 +103,24 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     const read = await this.beside(ctx, items);
     const order = read.orders.get(item.id);
     const carrier = read.carriers.get(item.tracking?.carrierAccountId ?? '') ?? null;
+    const live = await this.liveOf(scopeOf(ctx), item.id);
     return {
       row: this.rowOf(item, read),
       text: textOf(order),
-      check: await this.checkOf(scopeOf(ctx), item.id),
-      capabilities: capabilitiesOf(carrier),
+      check: live === undefined ? null : parcelCheckOf(live),
+      carrierDeletedAt: live?.carrierDeletedAt ?? null,
+      capabilities: carrier ?? NO_CARRIER,
     };
   }
 
-  private async checkOf(scope: TenantScope, codOrderId: string): Promise<TrackedOrder['check']> {
-    const parcels = await this.parcels.ofOrders(scope, [codOrderId]);
-    const live = parcels.find((parcel) => parcel.state === 'dispatched');
-    return live === undefined ? null : parcelCheckOf(live);
+  /** The order's parcel at a carrier. */
+  private async liveOf(scope: TenantScope, codOrderId: string) {
+    return (await this.parcels.ofOrders(scope, [codOrderId])).find((parcel) => parcel.state === 'dispatched');
   }
 
   async history(ctx: RequestContext, codOrderId: string): Promise<readonly ParcelHistoryRow[]> {
     const scope = scopeOf(ctx);
-    const parcels = await this.parcels.ofOrders(scope, [codOrderId]);
-    const live = parcels.find((parcel) => parcel.state === 'dispatched');
+    const live = await this.liveOf(scope, codOrderId);
     return live === undefined ? [] : this.events.of(scope, live.id);
   }
 
