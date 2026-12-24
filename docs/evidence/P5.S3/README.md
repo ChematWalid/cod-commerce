@@ -29,7 +29,16 @@ processed, nothing waiting, another business's return. Cookies and tokens are re
 - The words follow the state: "once it is delivered" before, "Collected on delivery" and "To give back to the buyer" after.
 - Arabic is right to left throughout, nothing is cut off at 375 px, and only our own branding shows.
 - On a phone the returns filters fill most of the first screen, as on the other lists that share the toolbar.
-- On the Arabic order page, a product's name does not line up with its SKU (older than this session).
+- On the Arabic order page, a product's name does not line up with its SKU (older than this session). Fixed later in #763.
+
+## Ending a parcel by hand (#747, #763)
+
+`screens/hand-end-*.png`, from browser run 51668208595 (`799e14bd`), Arabic and English, phone and desktop. The test sets
+the carrier's answer for these pictures; the rules themselves are proven by the database tests.
+
+- `hint`: what the parcel panel says once the carrier no longer has the parcel.
+- `parcel-gone`, `account-deleted`, `login-refused`: the confirmation of "delivered" or "returned" for each reason.
+- `delete`: the refusal to delete an account with parcels on the road.
 
 ## Not pictured
 
