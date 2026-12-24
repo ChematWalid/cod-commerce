@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -19,6 +19,7 @@ interface Step {
 interface MatrixPart {
   part: string;
   command: string;
+  preload: string;
 }
 interface Job {
   name?: string;
@@ -59,10 +60,17 @@ const EXPECTED_BROWSER_PARTS: readonly MatrixPart[] = [
   ...Array.from({ length: DASHBOARD_SHARDS }, (_, index) => ({
     part: `dashboard-${String(index + 1)}`,
     command: `pnpm --filter @cod/server test:browser --shard=${String(index + 1)}/${String(DASHBOARD_SHARDS)}`,
+    preload: '',
   })),
   {
     part: 'storefront',
     command: 'pnpm --filter @cod/storefront test:smoke && pnpm --filter @cod/storefront test:browser',
+    preload: '',
+  },
+  {
+    part: 'exchange',
+    command: 'pnpm --filter @cod/server test:exchange',
+    preload: '--require ./apps/server/tests/browser/exchange-carrier.cjs',
   },
 ];
 
@@ -158,11 +166,33 @@ describe('browser.yml', () => {
     expect(job['timeout-minutes']).toBeLessThanOrEqual(10);
   });
 
-  it('splits the tests into the dashboard shards and the storefront, each its own ten-minute part', () => {
+  it('splits the tests into the dashboard shards, the storefront and the exchange walk, each its own ten-minute part', () => {
     expect(job.strategy?.['fail-fast']).toBe(false);
     expect(job.strategy?.matrix?.include).toEqual(EXPECTED_BROWSER_PARTS);
     expect(job.name).toContain('${{ matrix.part }}');
     expect((job.steps ?? []).filter((step) => step.run === '${{ matrix.command }}')).toHaveLength(1);
+  });
+
+  it('loads the test-only carrier into the api and the worker of the exchange part only', () => {
+    const preloaded = job.strategy?.matrix?.include?.filter(({ preload }) => preload !== '');
+    const starts = runs.filter((run) => /dist\/main-(api|worker)\.js/.test(run));
+
+    expect(preloaded?.map(({ part }) => part)).toEqual(['exchange']);
+    expect(starts).toHaveLength(2);
+    for (const start of starts) expect(start).toContain('${{ matrix.preload }} apps/server/dist/main-');
+    expect(read('.github/workflows/browser.yml').match(/exchange-carrier/g)).toHaveLength(1);
+  });
+
+  it('keeps the test-only carrier out of the server source and the image', () => {
+    const src = join(repoRoot, 'apps/server/src');
+    const files = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .map((file) => join(src, file))
+      .filter((file) => statSync(file).isFile());
+
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.filter((file) => readFileSync(file, 'utf8').includes('exchange-carrier'))).toEqual([]);
+    expect(read('Dockerfile')).not.toContain('exchange-carrier');
+    expect(read('Dockerfile')).toContain('/out/server/tests');
   });
 
   it('sets up, installs the browser, builds, migrates, starts the api and the storefront, waits, tests, in that order', () => {

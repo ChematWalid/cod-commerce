@@ -44,14 +44,20 @@ export async function storeAndVariant(page: Page, adminApi: string): Promise<{ s
   return { storeId: store.id, variantId: variant.id };
 }
 
-/** Places a pending order for `name` in the active store, and confirms it when asked. */
+/** Places a pending order for `name` in the active store (one `variantId`, or `items`), and confirms it when asked. */
 export async function placeOrder(
   page: Page,
   origin: string,
-  input: { storeId: string; variantId: string; name: string; confirm: boolean },
+  input: {
+    storeId: string;
+    variantId: string;
+    items?: readonly { variantId: string; quantity: number }[];
+    name: string;
+    confirm: boolean;
+  },
 ): Promise<PlacedOrder> {
   const { storeId, variantId, name, confirm } = input;
-  const body = { storeId, orderClient: { ...BUYER, name }, orderItems: [{ variantId, quantity: 1 }] };
+  const body = { storeId, orderClient: { ...BUYER, name }, orderItems: input.items ?? [{ variantId, quantity: 1 }] };
   const { total } = await carriersApi<{ total: number }>(page, `${origin}/orders/quote`, 'POST', body);
   const placed = await page.evaluate(
     async ([url, payload, key]) => {

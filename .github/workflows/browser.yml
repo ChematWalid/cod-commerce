@@ -33,12 +33,20 @@ jobs:
         include:
           - part: dashboard-1
             command: pnpm --filter @cod/server test:browser --shard=1/3
+            preload: ''
           - part: dashboard-2
             command: pnpm --filter @cod/server test:browser --shard=2/3
+            preload: ''
           - part: dashboard-3
             command: pnpm --filter @cod/server test:browser --shard=3/3
+            preload: ''
           - part: storefront
             command: pnpm --filter @cod/storefront test:smoke && pnpm --filter @cod/storefront test:browser
+            preload: ''
+          # The only part whose api and worker hold a test-only carrier that exchanges; the others test the real server.
+          - part: exchange
+            command: pnpm --filter @cod/server test:exchange
+            preload: --require ./apps/server/tests/browser/exchange-carrier.cjs
     # Same images as ci.yml's integration job and docker-compose.yml (a test pins them equal).
     services:
       postgres:
@@ -156,14 +164,14 @@ jobs:
           grep -F '"event":"seed-demo.done","created":[]' seed-demo-again.log
       - name: Start the api
         run: |
-          ROLE=api API_PORT=3100 setsid node --env-file-if-exists=.env --enable-source-maps apps/server/dist/main-api.js > api.log 2>&1 &
+          ROLE=api API_PORT=3100 setsid node --env-file-if-exists=.env --enable-source-maps ${{ matrix.preload }} apps/server/dist/main-api.js > api.log 2>&1 &
           source scripts/lib/wait-http.sh
           wait_http 200 http://localhost:3100/readyz 120
           wait_http 200 http://localhost:3100/dashboard/ 60
       # Sends the verification emails the auth browser test reads from Mailpit.
       - name: Start the worker
         run: |
-          ROLE=worker setsid node --env-file-if-exists=.env --enable-source-maps apps/server/dist/main-worker.js > worker.log 2>&1 &
+          ROLE=worker setsid node --env-file-if-exists=.env --enable-source-maps ${{ matrix.preload }} apps/server/dist/main-worker.js > worker.log 2>&1 &
       # next start re-reads next.config.ts, so it needs the build's deployment id; REDIS_URL (the job env) is the
       # service container the cache handlers use. The storefront has no database and no S3 settings;
       # INTERNAL_API_URL (the job env) is how it finds stores.

@@ -14,6 +14,7 @@
     "test": "vitest run --configLoader runner --project unit",
     "test:integration": "vitest run --configLoader runner --project e2e",
     "test:browser": "vitest run --configLoader runner -c vitest.browser.config.ts",
+    "test:exchange": "vitest run --configLoader runner -c vitest.exchange.config.ts",
     "migrate": "ROLE=migrate node --env-file-if-exists=.env --conditions=@cod/source -r ts-node/register/transpile-only src/main-migrate.ts",
     "seed:demo": "ROLE=migrate node --env-file-if-exists=.env --conditions=@cod/source -r ts-node/register/transpile-only src/main-seed-demo.ts",
     "seed:geo": "ROLE=migrate node --env-file-if-exists=.env --conditions=@cod/source -r ts-node/register/transpile-only src/main-seed-geo.ts",
