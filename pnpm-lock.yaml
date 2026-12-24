@@ -633,12 +633,6 @@ importers:
       '@cod/plugin-carriers':
         specifier: workspace:*
         version: link:../carriers
-      '@cod/plugin-platform-webhooks':
-        specifier: workspace:*
-        version: link:../platform-webhooks
-      '@cod/plugin-tracking':
-        specifier: workspace:*
-        version: link:../tracking
       '@cod/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -664,9 +658,6 @@ importers:
       '@cod/plugin-tracking':
         specifier: workspace:*
         version: link:../tracking
-      '@cod/plugin-platform-flags':
-        specifier: workspace:*
-        version: link:../platform-flags
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing
