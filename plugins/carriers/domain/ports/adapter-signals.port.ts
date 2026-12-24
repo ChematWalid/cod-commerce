@@ -7,6 +7,7 @@ export const ADAPTER_OPERATIONS = [
   'places',
   'prices',
   'webhook',
+  'statuses',
   'labels',
 ] as const;
 /** One of the {@link ADAPTER_OPERATIONS}. */
