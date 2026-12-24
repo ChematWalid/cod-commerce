@@ -15,6 +15,7 @@ import { BLOCK_CANCEL, type CancelMode, STAFF_CANCEL } from '../domain/cancel-po
 import { OrderMergeRestoreRefusedError } from '../domain/merge/errors';
 import { editEntryOf } from '../domain/changed-fields';
 import {
+  ExchangeRestoreRefusedError,
   IllegalTransitionError,
   OrderConfirmBlockedError,
   OrderDeviceMissingError,
@@ -26,16 +27,17 @@ import type { CancelReasonStore } from '../domain/ports/cancel-reason-store.port
 import type { CustomStatusStore } from '../domain/ports/custom-status-store.port';
 import type { ActingAdministratorPort } from '../domain/ports/order-comment-store.port';
 import type { MergedOrderLookup, OrderTimelineWriter } from '../domain/ports/order-event-store.port';
-import type {
-  ActionOrder,
-  ActionOrderReader,
-  DeviceTrustPort,
-  MoveDetails,
-  OrderActivityPort,
-  OrderFlags,
-  OrderFlagsPort,
-  OrderMovePort,
-  PreConfirmPort,
+import {
+  type ActionOrder,
+  type ActionOrderReader,
+  type DeviceTrustPort,
+  isExchange,
+  type MoveDetails,
+  type OrderActivityPort,
+  type OrderFlags,
+  type OrderFlagsPort,
+  type OrderMovePort,
+  type PreConfirmPort,
 } from '../domain/ports/order-actions.port';
 import type { OrderSettingsStore } from '../domain/ports/order-settings-store.port';
 import type { PreConfirmWarning } from '../domain/pre-confirm';
@@ -226,6 +228,7 @@ export class OrderActionsService {
     if (from === 'Cancelled' && (await this.ports.merges.isMergedAway(caller.scope, order.id))) {
       throw new OrderMergeRestoreRefusedError();
     }
+    if (from === 'Cancelled' && isExchange(order)) throw new ExchangeRestoreRefusedError();
     await this.move(caller.scope, order, 'Pending', { details: {}, changed: ['status'] });
     return this.resultOf(caller, id);
   }

@@ -53,11 +53,22 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
     ['Cancelled', false, 'note-only'],
   ])('%s with a live fulfilment %s edits %s', (status, fulfilled, reach) => {
     // Act
-    const answer = editReachOf(status, fulfilled);
+    const answer = editReachOf({ status, hasFixedLines: false }, fulfilled);
 
     // Assert
     expect(answer).toBe(reach);
   });
+
+  it.each<CodOrderState>(['Pending', 'Confirmed', 'Shipped', 'Cancelled'])(
+    'edits only the note of a %s order whose goods reached the buyer or came back',
+    (status) => {
+      // Act
+      const reaches = [true, false].map((fulfilled) => editReachOf({ status, hasFixedLines: true }, fulfilled));
+
+      // Assert
+      expect(reaches).toEqual(['note-only', 'note-only']);
+    },
+  );
 
   it('refuses items or delivery past dispatch, the contact after delivery, a no-op anywhere; lets a note through', () => {
     // Act

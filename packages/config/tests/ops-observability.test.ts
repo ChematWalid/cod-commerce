@@ -57,7 +57,7 @@ const metricsDump = read('docs/evidence/P3.S5a/otel/metrics-dump.md');
 const PLATFORM_METRICS = 'plugins/platform-metrics';
 /** Gauges created after the P3.S5a dump was recorded; the dump is evidence and is not rewritten. */
 const ADDED_AFTER_DUMP = new Set(
-  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds outbox_parked outbox_failed'.split(
+  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds outbox_parked outbox_failed inbound_webhook_backlog webhooks_kill_switch_state'.split(
     ' ',
   ),
 );
@@ -98,7 +98,7 @@ describe('the platform gauges read from plugins/platform-metrics', () => {
     const gauges = platformGauges();
 
     // Assert
-    expect(gauges.length).toBe(12);
+    expect(gauges.length).toBe(14);
     for (const gauge of gauges.filter(({ name }) => !ADDED_AFTER_DUMP.has(name))) {
       expect(metricsDump, gauge.name).toContain(`-> Name: ${gauge.name}\n-> Unit: ${gauge.unit}\n`);
     }
@@ -146,7 +146,7 @@ describe('metricNamesIn', () => {
 
 describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
   it.each(
-    'ApiServerErrorRate ReadyzDown OutboxLag WebhookBacklog ValkeyMemoryHigh ValkeyMemoryCritical QueueOldestWaitingCritical QueueOldestWaitingBulk WorkerAbsent OrderExportFailures OrderListSlow DispatchFailureRatioHigh DispatchStuck ParcelActionStuck ParcelEventFailures UndispatchFailing LateParcelScanStalled'.split(
+    'ApiServerErrorRate ReadyzDown OutboxLag WebhookBacklog ValkeyMemoryHigh ValkeyMemoryCritical QueueOldestWaitingCritical QueueOldestWaitingBulk WorkerAbsent OrderExportFailures OrderListSlow DispatchFailureRatioHigh DispatchStuck ParcelActionStuck ParcelEventFailures UndispatchFailing LateParcelScanStalled ReturnProcessingFailing ExchangeReturnConflict'.split(
       ' ',
     ),
   )('has the %s alert', (name) => {
@@ -263,8 +263,9 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     ['rbac', 'plugins/rbac/domain/constants.ts'],
     ['auth', 'plugins/auth/domain/constants.ts'],
     ['carriers', 'plugins/carriers/domain/constants.ts'],
-    ['carrier-yalidine', 'plugins/carrier-yalidine/domain/constants.ts'],
+    ['carriers-adapter-kit', 'plugins/carriers/domain/adapter-kit.ts'],
     ['tracking', 'plugins/tracking/domain/constants.ts'],
+    ['returns', 'plugins/returns/domain/constants.ts'],
   ] as const)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
     const constants = read(file);

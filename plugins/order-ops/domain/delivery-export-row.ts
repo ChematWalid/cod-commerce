@@ -18,9 +18,9 @@ function daysInStageOf({ tracking }: OrderExportSource, now: Date): OrderExportC
   return since && !isOver ? Math.floor((now.getTime() - since.getTime()) / DAY_MS) : '';
 }
 
-/** A delivered order nobody paid out yet is awaiting its payment (D5209). */
-function payoutOf({ tracking }: OrderExportSource): string {
-  return tracking?.payoutState ?? (tracking?.trackingStatus === 'delivered' ? 'awaiting' : '');
+/** A delivered order nobody paid out yet is awaiting its payment (D5209), unless its courier collected nothing. */
+function payoutOf({ tracking, collect }: OrderExportSource): string {
+  return tracking?.payoutState ?? (tracking?.trackingStatus === 'delivered' && collect > 0 ? 'awaiting' : '');
 }
 
 const NOT_DISPATCHED = { carrierAccountId: null, trackingStatus: null };

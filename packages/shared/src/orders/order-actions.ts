@@ -88,6 +88,11 @@ export interface BulkStatusResult {
 /** `POST /orders/:id/comments`. */
 export const orderCommentRequestSchema = z.strictObject({ body: textSchema(ORDER_COMMENT_MAX_LENGTH, true) });
 
+/** The codes order-ops refuses a comment with, for the plugins that write one through it: the order is full (422). */
+export const ORDER_COMMENT_LIMIT_CODE = 'order-ops.comment-limit-reached';
+/** The order is unknown or out of the caller's reach (404). */
+export const ORDER_NOT_FOUND_CODE = 'order-ops.order-not-found';
+
 const isApiStatus = (value: string): boolean => (ORDER_STATUSES as readonly string[]).includes(value);
 
 const customStatusFields = {

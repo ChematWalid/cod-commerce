@@ -1,11 +1,16 @@
-import type { CarrierAccountView, CarrierCall, CarrierRejection, DeliveryType, ParcelInput } from '@cod/shared';
+import type { AdapterSignals, CarrierApi, CarrierPlaces } from '@cod/plugin-carriers';
+import {
+  type CarrierAccountView,
+  type CarrierCall,
+  type CarrierRejection,
+  carrierWilayasOf,
+  type DeliveryType,
+  nameKey,
+  type ParcelInput,
+} from '@cod/shared';
 import type { z } from 'zod';
 import { centerList, type CarrierWilaya, communeList, wilayaList } from '../domain/answers';
 import { LIST_PAGE_SIZE, REFERENCE_TTL_MS } from '../domain/constants';
-import { carrierWilayasOf, nameKey } from '../domain/place-match';
-import type { Places } from '../domain/ports/places.port';
-import type { YalidineSignals } from '../domain/ports/signals.port';
-import type { YalidineApi } from './yalidine-api';
 
 /** Where the carrier takes a parcel, in its own spelling, or why it cannot. */
 export type Destination =
@@ -23,9 +28,9 @@ const NO_TOWN: Refused = { ok: false, reason: 'townUnavailable' };
 /** What {@link Destinations} works with. */
 export interface DestinationsOptions {
   readonly system: string;
-  readonly api: YalidineApi;
-  readonly places: Places;
-  readonly signals: YalidineSignals;
+  readonly api: CarrierApi;
+  readonly places: CarrierPlaces;
+  readonly signals: AdapterSignals;
 }
 
 /**

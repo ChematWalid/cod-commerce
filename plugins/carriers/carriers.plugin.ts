@@ -22,8 +22,10 @@ import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './appli
 import { CarrierCalls } from './application/carrier-calls';
 import { ParcelActionHandlers } from './application/parcel-action-handlers';
 import { ParcelActions } from './application/parcel-actions.service';
+import { RETURNED_GOODS_REGISTRAR } from './application/returned-goods-registry';
 import { STOCK_AVAILABILITY } from './domain/ports/stock-availability.port';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
+import { CarrierAdapterKit } from './infrastructure/adapter-kit/carrier-adapter-kit';
 import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
 import { CarrierAccounts } from './infrastructure/carrier-accounts';
 import { CarrierShipments } from './infrastructure/carrier-shipments';
@@ -79,6 +81,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     CARRIER_CALLS_PROVIDER,
     CARRIER_PRICE_SYNC_PROVIDER,
     PRICE_SYNC_PROVIDER,
+    CarrierAdapterKit,
     StoreCarrierCheck,
     DispatchBatchRepository,
     ParcelRepository,
@@ -88,6 +91,8 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   controllers: CARRIERS_REST_CONTROLLERS,
   exports: [
     CARRIER_ADAPTER_REGISTRAR,
+    RETURNED_GOODS_REGISTRAR,
+    CarrierAdapterKit,
     STOCK_AVAILABILITY,
     CarrierAccounts,
     CarrierShipments,

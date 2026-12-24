@@ -81,5 +81,5 @@ export function fieldsOf({ order, after, preview, priced, adjustment }: EditDraf
   };
 }
 
-export const itemsOfDraft = ({ order, priced }: EditDraft) =>
-  priced === null ? order.items : itemsOf(priced.after.lines);
+/** The draft's lines; null when nothing was priced, so the stored lines keep their ids (P5.S3). */
+export const itemsOfDraft = ({ priced }: EditDraft) => (priced === null ? null : itemsOf(priced.after.lines));

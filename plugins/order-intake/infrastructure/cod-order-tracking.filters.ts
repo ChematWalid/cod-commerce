@@ -10,11 +10,15 @@ const statusClause = (alias: string, statuses: readonly string[], index: number)
     : [`${alias}."trackingStatus" IN (:...${parameter})`, { [parameter]: [...statuses] }];
 };
 
-/** A payment is followed from delivery on; a delivered order nobody paid out yet is awaiting it (D5209). */
+/**
+ * A payment is followed from delivery on; a delivered order nobody paid out yet is awaiting it (D5209). An exchange whose
+ * credit covers its total collected nothing, so it awaits nothing (P5.S3).
+ */
 const payoutClause = (alias: string, payout: NonNullable<CodOrderTrackingFilter['payout']>): Clause =>
   payout === 'awaiting'
     ? [
-        `(${alias}."trackingStatus" = 'delivered' AND (${alias}."payoutState" IS NULL OR ${alias}."payoutState" = :payout))`,
+        `(${alias}."trackingStatus" = 'delivered' AND (${alias}."payoutState" IS NULL OR ${alias}."payoutState" = :payout)
+          AND (${alias}."exchangeCredit" IS NULL OR ${alias}."exchangeCredit" < ${alias}."total"))`,
         { payout },
       ]
     : [`${alias}."payoutState" = :payout`, { payout }];

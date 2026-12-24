@@ -39,6 +39,12 @@ export class PlatformGaugesService {
         reading(METRIC_NAMES.intakeSpoolDeadLetterLength, await this.sources.spool.deadLetterLength()),
       ]),
       this.guarded('dispatch backlog', () => this.dispatchReadings()),
+      this.guarded('webhook backlog', async () => [
+        reading(METRIC_NAMES.inboundWebhookBacklog, await this.sources.webhooks.backlog()),
+      ]),
+      this.guarded('webhook kill switch', async () => [
+        reading(METRIC_NAMES.webhooksKillSwitch, (await this.sources.webhooks.isEnabled()) ? 0 : 1),
+      ]),
     ]);
     return parts.flat();
   }

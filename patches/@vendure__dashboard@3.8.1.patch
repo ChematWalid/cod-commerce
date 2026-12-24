@@ -1,0 +1,63 @@
+diff --git a/src/lib/framework/layout-engine/page-layout.tsx b/src/lib/framework/layout-engine/page-layout.tsx
+index 9b734d06d10c37078f6416316dd736e1025b4ee7..45bfe84fa87403bb62c41c3e803865547e29cd24 100644
+--- a/src/lib/framework/layout-engine/page-layout.tsx
++++ b/src/lib/framework/layout-engine/page-layout.tsx
+@@ -235,7 +235,6 @@ function getBlockColumn(child: React.ReactElement<PageBlockProps>): 'main' | 'si
+  */
+ export function PageLayout({ children, className }: Readonly<PageLayoutProps>) {
+     const page = usePage();
+-    const isMobile = useIsMobile();
+     // Separate blocks into categories
+     const childArray: React.ReactElement<PageBlockProps>[] = [];
+     const extensionBlocks = getDashboardPageBlocks(page.pageId ?? '');
+@@ -335,29 +334,30 @@ export function PageLayout({ children, className }: Readonly<PageLayoutProps>) {
+         }
+     }
+ 
+-    const fullWidthBlocks = finalChildArray.filter(
+-        child => isPageBlock(child) && getBlockColumn(child) === 'full',
+-    );
+-    const mainBlocks = finalChildArray.filter(
+-        child => isPageBlock(child) && getBlockColumn(child) === 'main',
+-    );
+-    const sideBlocks = finalChildArray.filter(
+-        child => isPageBlock(child) && getBlockColumn(child) === 'side',
+-    );
++    // A block with no column was only ever drawn by the phone list: it goes with main.
++    const columnOf = (block: React.ReactElement<PageBlockProps>) => getBlockColumn(block) ?? 'main';
++    const hasFullWidth = finalChildArray.some(block => columnOf(block) === 'full');
++    const slotsOf = (column: 'main' | 'side' | 'full') =>
++        finalChildArray.map((block, order) =>
++            columnOf(block) === column ? (
++                <div key={block.key ?? block.props.blockId ?? order} className="min-w-0 empty:hidden" style={{ order }}>
++                    {block}
++                </div>
++            ) : null,
++        );
+ 
++    // One tree at every width: a second tree for phones remounted every block when the window crossed the breakpoint,
++    // emptying forms and closing dialogs. Below `md` (useIsMobile's 768px) the columns vanish and `order` puts the
++    // blocks back in their declared order.
+     return (
+         <div className={cn('w-full space-y-4', className, '@container/layout')}>
+-            {isMobile ? (
+-                <div className="space-y-4">{finalChildArray}</div>
+-            ) : (
+-                <div className="grid grid-cols-1 gap-4 @3xl/layout:grid-cols-4">
+-                    {fullWidthBlocks.length > 0 && (
+-                        <div className="@md/layout:col-span-5 space-y-4">{fullWidthBlocks}</div>
+-                    )}
+-                    <div className="@3xl/layout:col-span-3 space-y-4">{mainBlocks}</div>
+-                    <div className="@3xl/layout:col-span-1 space-y-4">{sideBlocks}</div>
+-                </div>
+-            )}
++            <div className="grid grid-cols-1 gap-4 @3xl/layout:grid-cols-4">
++                {hasFullWidth && (
++                    <div className="contents md:block @md/layout:col-span-5 md:space-y-4">{slotsOf('full')}</div>
++                )}
++                <div className="contents md:block @3xl/layout:col-span-3 md:space-y-4">{slotsOf('main')}</div>
++                <div className="contents md:block @3xl/layout:col-span-1 md:space-y-4">{slotsOf('side')}</div>
++            </div>
+         </div>
+     );
+ }

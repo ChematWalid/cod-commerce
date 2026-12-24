@@ -1,6 +1,6 @@
+import { LABEL_SITE_WAIT_MS } from '@cod/plugin-carriers';
 import { type CarrierHttp, CarrierNoAnswerError, CarrierRateLimitedError, CarrierUnavailableError } from '@cod/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LABEL_SITE_WAIT_MS } from '../../domain/constants';
 import { AT, PARCEL, row, world } from '../fixtures/adapter-world';
 import { accountOf, listed, type Reply, TOKEN } from '../fixtures/fake-yalidine';
 

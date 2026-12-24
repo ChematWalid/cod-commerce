@@ -21,6 +21,8 @@ const ROW: OrderListRowDto = {
   customerName: 'Amine B.',
   itemCount: 2,
   total: 4500,
+  collect: 4500,
+  exchangeState: null,
   createdAt: '2026-12-01T09:30:00.000Z',
   scheduledAt: null,
 };
@@ -46,6 +48,20 @@ describe('orderRowViewOf', () => {
       total: 4500,
       delivery: 'home',
     });
+  });
+
+  it.each([
+    ['pending', 'order-ops.exchange-collect', 0],
+    ['due', 'order-ops.exchange-collected', 0],
+    ['void', 'order-ops.exchange-void-cash', null],
+  ] as const)('names the cash of a %s exchange by its settlement, not its status', (exchangeState, labelId, cash) => {
+    const view = orderRowViewOf({ ...ROW, collect: 0, exchangeState, status: 'Cancelled' }, CONTEXT);
+
+    expect(view).toMatchObject({ collect: cash, collectLabelId: labelId });
+  });
+
+  it('shows no cash line under the total of an order that collects it', () => {
+    expect(orderRowViewOf(ROW, CONTEXT)).toMatchObject({ collect: null, collectLabelId: null });
   });
 
   it('flags only the exceptions', () => {

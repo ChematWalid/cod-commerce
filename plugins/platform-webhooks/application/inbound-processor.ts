@@ -1,5 +1,5 @@
-import { describeFailure, isLastAttempt, type JobAttempt, toBusinessId } from '@cod/shared';
-import { INBOUND_LAST_ERROR_MAX_LENGTH } from '../domain/constants';
+import { describeFailure, isLastAttempt, type JobAttempt, type TenantScope, toBusinessId } from '@cod/shared';
+import { INBOUND_LAST_ERROR_MAX_LENGTH, type ProcessResult } from '../domain/constants';
 import { InboundPayloadGoneError, InboundWebhookMissingError } from '../domain/errors';
 import { type InboundJobData, type InboundWebhookRecord, isTerminalInbound } from '../domain/inbound-webhook-handler';
 import type { InboundWebhookHandlerRegistry } from './handler-registry';
@@ -33,32 +33,48 @@ export class InboundProcessor {
   async run(data: InboundJobData, job: JobAttempt): Promise<void> {
     const businessId = toBusinessId(data.businessId);
     const key: InboundWebhookKey = { id: data.inboundId, receivedAt: new Date(data.receivedAt) };
-    if (!(await this.beginAttempt(data, key))) return;
+    const provider = await this.beginAttempt(data, key);
+    if (provider === null) return;
     try {
-      await this.ports.scopes.transactional(businessId, async (scope) => {
-        const row = await this.ports.store.lock(scope, key);
-        if (row === null || isTerminalInbound(row.status)) return;
-        if (row.payload === null) throw new InboundPayloadGoneError(row.id);
-        const handler = this.registry.find(row.provider);
-        if (handler === undefined) throw new Error(`no handler for provider ${row.provider}`);
-        const status = await handler.process(recordOf(row, row.payload), scope);
-        await this.ports.store.finish(scope, key, { status, lastError: null }, new Date(this.environment.clock.now()));
-      });
+      const status = await this.environment.meter.processing(provider, () =>
+        this.ports.scopes.transactional(businessId, (scope) => this.handle(scope, key)),
+      );
+      if (status !== null) this.count(provider, status, key);
     } catch (error) {
+      if (!isLastAttempt(job)) this.count(provider, 'retry', key);
       await this.fail(error, data, key, job);
+      this.count(provider, 'failed', key);
     }
   }
 
-  /** Counts the attempt on its own commit; false when the row is already over. */
-  private beginAttempt(data: InboundJobData, key: InboundWebhookKey): Promise<boolean> {
+  /** Runs the handler and ends the row in the transaction of `scope`; null when the row is already over. */
+  private async handle(scope: TenantScope, key: InboundWebhookKey): Promise<'processed' | 'ignored' | null> {
+    const row = await this.ports.store.lock(scope, key);
+    if (row === null || isTerminalInbound(row.status)) return null;
+    if (row.payload === null) throw new InboundPayloadGoneError(row.id);
+    const handler = this.registry.find(row.provider);
+    if (handler === undefined) throw new Error(`no handler for provider ${row.provider}`);
+    const status = await handler.process(recordOf(row, row.payload), scope);
+    await this.ports.store.finish(scope, key, { status, lastError: null }, new Date(this.environment.clock.now()));
+    return status;
+  }
+
+  private count(provider: string, result: ProcessResult, key: InboundWebhookKey): void {
+    this.environment.meter.ended(provider, result, this.environment.clock.now() - key.receivedAt.getTime());
+  }
+
+  /** Counts the attempt on its own commit and returns the row's provider; null when the row is already over. */
+  private beginAttempt(data: InboundJobData, key: InboundWebhookKey): Promise<string | null> {
     return this.ports.scopes.plain(toBusinessId(data.businessId), async (scope) => {
       const row = await this.ports.store.find(scope, key);
       if (row === null) throw new InboundWebhookMissingError(key.id);
-      if (isTerminalInbound(row.status)) return false;
-      return (await this.ports.store.recordAttempt(scope, key, new Date(this.environment.clock.now()))) !== null;
+      if (isTerminalInbound(row.status)) return null;
+      const attempts = await this.ports.store.recordAttempt(scope, key, new Date(this.environment.clock.now()));
+      return attempts === null ? null : row.provider;
     });
   }
 
+  /** Ends the row after the last attempt; before it, throws so that the queue tries again. */
   private async fail(error: unknown, data: InboundJobData, key: InboundWebhookKey, job: JobAttempt): Promise<void> {
     const text = describeFailure(error, INBOUND_LAST_ERROR_MAX_LENGTH);
     // The queue stores and logs what is thrown, so a retry gets the same message-free text the row keeps.
