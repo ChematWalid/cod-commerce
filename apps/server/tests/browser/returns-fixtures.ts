@@ -76,3 +76,29 @@ export async function typeOnArabicLayout(page: Page, number: string): Promise<vo
   }
   await session.detach();
 }
+
+/** What the dashboard keeps of a session in `localStorage` (`@vendure/dashboard` storage-keys). */
+const SESSION_KEYS = ['vendure-session-token', 'vendure-user-settings', 'vendure-selected-channel-token'];
+
+/**
+ * Gives the context of `page` the session `from` holds, as a sign-in in another tab does: its cookies, then the stored
+ * entries, written by a second tab so that `page` gets real storage events. That tab loads no app, which would write
+ * entries of its own.
+ */
+export async function takeOverSession(page: Page, from: Page): Promise<void> {
+  const entries = await from.evaluate(
+    (keys) => keys.map((key) => [key, localStorage.getItem(key)] as const),
+    SESSION_KEYS,
+  );
+  await page.context().clearCookies();
+  await page.context().addCookies(await from.context().cookies());
+  const tab = await page.context().newPage();
+  await tab.goto(`${ORIGIN}/health`);
+  await tab.evaluate((held) => {
+    for (const [key, value] of held) {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    }
+  }, entries);
+  await tab.close();
+}

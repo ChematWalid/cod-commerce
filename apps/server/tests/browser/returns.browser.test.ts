@@ -11,9 +11,10 @@ import {
   parcelEnds,
   processElsewhere,
   returnIdOf,
+  takeOverSession,
   typeOnArabicLayout,
 } from './returns-fixtures';
-import { SECOND_BUSINESS_OWNER_EMAIL, selectedToken, tokenChangesFrom } from './store-switcher-fixtures';
+import { SECOND_BUSINESS_OWNER_EMAIL, switchableStores } from './store-switcher-fixtures';
 import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 const runId = Date.now().toString(36);
@@ -223,18 +224,21 @@ describe('returns', () => {
   it('shows nothing of another business that a second tab moved to', async () => {
     await page.getByRole('button', { name: 'Scan returns' }).click();
     const sheet = page.getByTestId('returns-scan');
-    const before = await selectedToken(page);
-    const other = await page.context().newPage();
-    await page.context().clearCookies();
-    await loginAsOwner(other, DASHBOARD_URL, SECOND_BUSINESS_OWNER_EMAIL);
-    await tokenChangesFrom(other, before);
+    const elsewhere = await (await browser.newContext()).newPage();
+    await loginAsOwner(elsewhere, DASHBOARD_URL, SECOND_BUSINESS_OWNER_EMAIL);
+    const [theirs] = await switchableStores(elsewhere);
+    await takeOverSession(page, elsewhere);
+    await elsewhere.context().close();
 
-    await page.bringToFront();
     const input = sheet.getByRole('textbox', { name: 'Tracking or order number' });
     await input.fill(scanned.orderNumber);
     await input.press('Enter');
 
     await sheet.getByRole('status').filter({ hasText: 'Another tab changed the store' }).waitFor();
     expect(await sheet.getByRole('listitem').count()).toBe(0);
+    const shown = await page.locator('body').innerText();
+    for (const secret of [SECOND_BUSINESS_OWNER_EMAIL, theirs?.name ?? '', theirs?.subdomain ?? '']) {
+      expect(shown).not.toContain(secret);
+    }
   });
 });

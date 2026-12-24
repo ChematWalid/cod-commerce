@@ -27,7 +27,7 @@ function type(
   return { burst, ended };
 }
 
-const plain = (text: string): Typed[] => [...text].map((key) => [key]);
+const plain = (text: string): Typed[] => Array.from(text, (key): Typed => [key]);
 const ENTER: Typed = ['Enter', 'Enter'];
 /** `#12` as the Arabic layout sends a US scanner's keys, with Arabic-Indic digits. */
 const ARABIC_DIGITS: Typed[] = [['#', '+Digit3'], ['Shift'], ['١', 'Digit1'], ['٢', 'Digit2']];

@@ -8,17 +8,22 @@ export interface PhysicalKey {
 const LETTER = /^Key([A-Z])$/;
 const DIGIT = /^(Digit|Numpad)(\d)$/;
 
-/** What a US scanner meant by this key; `undefined` for a key no code of ours holds. */
-function latinKey({ code, isShift }: PhysicalKey): string | undefined {
+const letterOf = ({ code, isShift }: PhysicalKey): string | undefined => {
   const letter = LETTER.exec(code)?.[1];
-  if (letter !== undefined) return isShift ? letter : letter.toLowerCase();
+  return isShift ? letter : letter?.toLowerCase();
+};
+
+/** The top row holds `#` above its 3; the number pad types digits either way. */
+const digitOf = ({ code, isShift }: PhysicalKey): string | undefined => {
   const [, row, digit] = DIGIT.exec(code) ?? [];
-  if (digit !== undefined) {
-    if (!isShift || row === 'Numpad') return digit;
-    return digit === '3' ? '#' : undefined;
-  }
-  return code === 'Minus' && !isShift ? '-' : undefined;
-}
+  if (!isShift || row === 'Numpad') return digit;
+  return digit === '3' ? '#' : undefined;
+};
+
+const dashOf = ({ code, isShift }: PhysicalKey): string | undefined => (code === 'Minus' && !isShift ? '-' : undefined);
+
+/** What a US scanner meant by this key; `undefined` for a key no code of ours holds. */
+const latinKey = (key: PhysicalKey): string | undefined => letterOf(key) ?? digitOf(key) ?? dashOf(key);
 
 /**
  * The code a scanner sent, read from its keys: with another layout on, as the Arabic one, the typed characters are not

@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef } from 'react';
-import { isShortcut, type KeyPlace, keyed, NO_BURST, type Reading, readingOf } from '../model/scan-burst';
+import { type Burst, isShortcut, type KeyPlace, keyed, NO_BURST, type Reading, readingOf } from '../model/scan-burst';
 
 /** Set by a form that a scan could type into: keeps what it holds now and answers how to put it back. */
 export type Snapshot = () => () => void;
@@ -15,6 +15,18 @@ function placeOf(target: EventTarget | null, input: HTMLInputElement | null): Ke
   return target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement ? 'field' : 'elsewhere';
 }
 
+/** The code an Enter ended, read with what the scan field holds when it was typed there. */
+const readingAt = (ended: Burst, place: KeyPlace, field: HTMLInputElement | null) =>
+  readingOf(ended, place === 'scan-field' ? (field?.value ?? '') : null);
+
+/** An Enter that ends a code is the scan's alone: it presses nothing, and what the code typed elsewhere is put back. */
+function takeEnter(event: KeyboardEvent, field: HTMLInputElement | null, undo: (() => void) | undefined): void {
+  event.preventDefault();
+  event.stopPropagation();
+  undo?.();
+  if (field !== null) field.value = '';
+}
+
 const keyOf = (event: KeyboardEvent, place: KeyPlace) => ({
   key: event.key,
   code: event.code,
@@ -27,10 +39,7 @@ const isTyping = (event: KeyboardEvent): boolean =>
   !event.isComposing &&
   !isShortcut({ metaKey: event.metaKey, ctrlKey: event.ctrlKey, isAltGraph: event.getModifierState('AltGraph') });
 
-/**
- * One listener for every key, so that a code whose typing began in one place and ended in another is still whole. Its
- * Enter presses nothing, what it typed into a form is put back, and the scan field is left empty.
- */
+/** One listener for every key, so that a code whose typing began in one place and ended in another is still whole. */
 function scanListener({ input, snapshot }: Omit<ScanKeysOptions, 'onRead'>, onRead: ScanKeysOptions['onRead']) {
   let burst = NO_BURST;
   let undo: (() => void) | undefined;
@@ -46,13 +55,9 @@ function scanListener({ input, snapshot }: Omit<ScanKeysOptions, 'onRead'>, onRe
     burst = step.burst;
     if (step.isStart) undo = snapshot.current?.();
     if (step.isSpaceHeld) event.preventDefault();
-    if (step.ended === undefined) return;
-    const reading = readingOf(step.ended, place === 'scan-field' ? (field?.value ?? '') : null);
+    const reading = step.ended && readingAt(step.ended, place, field);
     if (reading === undefined) return;
-    event.preventDefault();
-    event.stopPropagation();
-    undo?.();
-    if (field !== null) field.value = '';
+    takeEnter(event, field, undo);
     onRead(reading);
   };
 }
