@@ -115,14 +115,16 @@ export class EcotrackAdapter implements CarrierAdapter {
     return outcomes;
   }
 
-  /** A cancelled parcel answers `rejected`: the carrier will not carry it, so its reference is free again. */
+  /**
+   * A cancelled parcel answers `rejected`: the carrier will not carry it, so its reference is free again. One found
+   * waiting is not validated, which is final: it may carry an older version of the order.
+   */
   async findParcel(account: CarrierAccountView, reference: string, call: CarrierCall): Promise<ParcelOutcome | null> {
     const row = await this.options.finder.find(account, reference, call);
     if (row === null) return null;
     if (isCancelled(row.status)) return rejected(reference, D.cancelled);
-    if (isWaiting(row.status)) return this.accepted(account, { reference, trackingNumber: row.tracking }, call);
-    const accepted = { kind: 'accepted', carrierParcelId: null, awaitingValidation: false } as const;
-    return { ...accepted, reference, trackingNumber: row.tracking };
+    const awaitingValidation = isWaiting(row.status);
+    return { kind: 'accepted', reference, trackingNumber: row.tracking, carrierParcelId: null, awaitingValidation };
   }
 
   async validate(
@@ -213,7 +215,8 @@ export class EcotrackAdapter implements CarrierAdapter {
     if (verdict.isSure) return refused;
     try {
       // The refusal may mean "this reference exists": then the parcel is there, and refusing it would make a second.
-      return (await this.findParcel(account, reference, call)) ?? refused;
+      const found = (await this.findParcel(account, reference, call)) ?? refused;
+      return found.kind === 'accepted' ? { ...found, alreadyExisted: true } : found;
     } catch (error: unknown) {
       // The create is out, so no error of the lookup may say that nothing was made.
       this.reportFault(error, 'find');
@@ -221,7 +224,7 @@ export class EcotrackAdapter implements CarrierAdapter {
     }
   }
 
-  /** A parcel the carrier has: validated at once when the account says so, else waiting for a member to do it. */
+  /** A parcel just made: validated at once when the account says so, else waiting for a member to do it. */
   private async accepted(
     account: CarrierAccountView,
     parcel: { readonly reference: string; readonly trackingNumber: string },

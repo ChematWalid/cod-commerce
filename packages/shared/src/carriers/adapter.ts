@@ -72,6 +72,8 @@ export type ParcelOutcome =
       readonly carrierParcelId: string | null;
       /** True when the carrier holds the parcel until it is validated. */
       readonly awaitingValidation: boolean;
+      /** True when this call did not make the parcel but found it: it may carry an older version of the order (issue 691). */
+      readonly alreadyExisted?: boolean;
     }
   | ({ readonly kind: 'rejected' } & ParcelRejection);
 

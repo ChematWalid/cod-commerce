@@ -78,7 +78,7 @@ describe('a refusal that may hide a parcel', () => {
     site.on(ROUTES.create, reply).on(ROUTES.find, pageOf([row()]));
 
     // Act and assert
-    expect(await create()).toEqual([accepted(false)]);
+    expect(await create()).toEqual([{ ...accepted(false), alreadyExisted: true }]);
     expect(sentTo(ROUTES.find)).toHaveLength(1);
     expect(sentTo(ROUTES.create)).toHaveLength(1);
   });
@@ -86,7 +86,7 @@ describe('a refusal that may hide a parcel', () => {
   it.each([
     ['there is certainly none', pageOf([]), rejected('carrier-refused')],
     ['it is there, cancelled', pageOf([row({ status: 'annule' })]), rejected('parcel-cancelled')],
-    ['it still waits', pageOf([row({ status: 'prete_a_expedier' })]), accepted(true)],
+    ['it still waits', pageOf([row({ status: 'prete_a_expedier' })]), { ...accepted(true), alreadyExisted: true }],
   ])('when %s', async (_name, found, outcome) => {
     // Arrange
     const { site, create } = world();

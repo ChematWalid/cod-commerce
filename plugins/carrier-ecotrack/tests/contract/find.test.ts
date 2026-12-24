@@ -107,18 +107,16 @@ describe('findParcel', () => {
     await expect(found).rejects.toBeInstanceOf(CarrierNoAnswerError);
   });
 
-  it('validates a found parcel that waits when the account says so', async () => {
+  it('never validates a found parcel, which may carry an older version of the order', async () => {
     // Arrange
     const { site, adapter } = world();
-    site
-      .on(ROUTES.find, pageOf([row({ status: 'prete_a_expedier' })]))
-      .on(ROUTES.validate, { json: { success: true } });
+    site.on(ROUTES.find, pageOf([row({ status: 'prete_a_expedier' })]));
 
     // Act
     const found = await adapter.findParcel(accountOf({ autoValidate: true }), '9001', site.call);
 
     // Assert
-    expect(found).toEqual(accepted(false));
-    expect(site.sent('POST')).toEqual(['/api/v1/valid/order?tracking=ECO1']);
+    expect(found).toEqual(accepted(true));
+    expect(site.sent('POST')).toEqual([]);
   });
 });
