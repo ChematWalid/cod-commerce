@@ -108,6 +108,15 @@ async function shoot(page, name, lang, { whole = true } = {}) {
     return Math.max(document.documentElement.scrollWidth - window.innerWidth, 0, ...inner);
   });
   if (overflow > 1) finding(`${name}: ${overflow}px of horizontal overflow`);
+  // The content pane scrolls by itself, so a list wider than the screen does not widen the document.
+  const clipped = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('[data-testid="tracking-row"]')].filter((row) => {
+        const box = row.getBoundingClientRect();
+        return box.width > 0 && (box.left < -1 || box.right > window.innerWidth + 1);
+      }).length,
+  );
+  if (clipped > 0) finding(`${name}: ${clipped} rows wider than the screen`);
   const text = await textOutsideNotice(page);
   const banned = BANNED.exec(text);
   if (banned !== null) fail(`${name}: "${banned[0]}" is visible`);

@@ -80,7 +80,7 @@ export function ShipmentCell({ row }: CellProps): ReactNode {
       {row.carrier !== null && <bdi className="[overflow-wrap:anywhere]">{row.carrier.name}</bdi>}
       {number !== null && (
         <span className="flex items-center gap-2">
-          <span className="[overflow-wrap:anywhere]">
+          <span className="min-w-0 break-words">
             <LtrRun>{number}</LtrRun>
           </span>
           <Button
