@@ -58,14 +58,14 @@ const textOf = (order: CodOrderForDispatch | undefined): TrackedOrder['text'] =>
   buyerNote: order?.buyerNote ?? null,
 });
 
-/** A parcel whose account is gone offers nothing. */
-const capabilitiesOf = (carrier: CarrierShipment | null): TrackedOrder['capabilities'] => ({
-  manualStatus: carrier?.manualStatus ?? false,
-  loginRefused: carrier?.loginRefused ?? false,
-  accountDeleted: carrier?.accountDeleted ?? false,
-  validation: carrier?.validation ?? false,
-  undispatch: carrier?.undispatch ?? false,
-});
+/** A parcel whose account is unknown offers nothing. */
+const NO_CARRIER: TrackedOrder['capabilities'] = {
+  manualStatus: false,
+  loginRefused: false,
+  accountDeleted: false,
+  validation: false,
+  undispatch: false,
+};
 
 /** {@link TrackingReads} over intake's keyset list, its dispatch reader and carriers' parcels. */
 @Injectable()
@@ -109,7 +109,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
       text: textOf(order),
       check: live === undefined ? null : parcelCheckOf(live),
       carrierDeletedAt: live?.carrierDeletedAt ?? null,
-      capabilities: capabilitiesOf(carrier),
+      capabilities: carrier ?? NO_CARRIER,
     };
   }
 
