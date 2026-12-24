@@ -7,6 +7,8 @@ export const REFERENCE_TTL_MS = 6 * HOUR_MS;
 
 /** How long one call goes on before its order is sent, or goes on reading histories; it is cut off at 30 s. */
 export const RUN_MS = 15 * SECOND_MS;
+/** The parcels of one poll: one request each, at one a second, so that all fit in {@link RUN_MS}. */
+export const POLL_BATCH_SIZE = 15;
 /** When a dispatch that ran out of time before its order was sent goes on. */
 export const PRODUCTS_RETRY_SECONDS = 5;
 

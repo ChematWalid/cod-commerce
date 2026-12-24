@@ -46,7 +46,7 @@ describe('CarrierMaystroPlugin', () => {
     expect(adapter?.capabilities).toEqual({
       ...{ usesNetwork: true, ownLabel: true, undispatch: true, polling: true },
       ...{ idempotentReference: false, validation: false, manualStatus: false, webhook: false },
-      ...{ prices: false, supportsExchange: false, lateCreateSeconds: 900 },
+      ...{ prices: false, supportsExchange: false, lateCreateSeconds: 900, pollBatchSize: 15 },
     });
     expect(['findParcel', 'validate', 'parseWebhook', 'syncPrices'].filter((name) => name in (adapter ?? {}))).toEqual(
       [],

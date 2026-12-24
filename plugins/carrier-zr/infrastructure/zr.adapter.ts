@@ -94,8 +94,8 @@ export class ZrAdapter implements CarrierAdapter {
     const { status, body } = await api.send(account, { method: 'DELETE', path }, call);
     if (isSuccess(status)) return true;
     const title = problemTitleOf(status, carrierJsonOf(body));
-    // Any other 404 may come from something in between, and the parcel may still go out.
-    if (status === HTTP_NOT_FOUND && title === PARCEL_NOT_FOUND) return true;
+    // Any other 404 may come from something in between, and another login never had the parcel: it may still go out.
+    if (status === HTTP_NOT_FOUND && title === PARCEL_NOT_FOUND && parcel.isSameLogin === true) return true;
     if (status !== HTTP_NOT_FOUND && title !== null) return false;
     throw api.unreadable('cancel', status);
   }

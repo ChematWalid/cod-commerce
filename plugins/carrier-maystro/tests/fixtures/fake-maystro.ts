@@ -50,11 +50,10 @@ export function productsInMemory() {
 interface WorldOptions {
   readonly isOpen?: boolean;
   readonly pace?: RequestPace;
-  readonly random?: () => number;
 }
 
 /** The adapter as the plugin builds it, over the fake site and a clock the test moves. */
-export function world({ isOpen = true, pace = paceOf(), random = () => 0 }: WorldOptions = {}) {
+export function world({ isOpen = true, pace = paceOf() }: WorldOptions = {}) {
   const site = siteWithPlaces();
   const signals = recordingSignals();
   const clock = { ms: 0 };
@@ -68,7 +67,7 @@ export function world({ isOpen = true, pace = paceOf(), random = () => 0 }: Worl
   };
   const settings = SYSTEMS['maystro'];
   if (settings === undefined) throw new Error('no maystro in the systems data');
-  const adapter = maystroAdapterOf('maystro', settings, kit, { now: () => clock.ms, random });
+  const adapter = maystroAdapterOf('maystro', settings, kit, () => clock.ms);
   const createFor = (account: CarrierAccountView, ...parcels: ParcelInput[]) =>
     adapter.createParcels(account, parcels.length === 0 ? [parcelOf()] : parcels, site.call);
   const create = (...parcels: ParcelInput[]) => createFor(accountOf(), ...parcels);

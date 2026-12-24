@@ -22,20 +22,22 @@ const statusOf = (code: number, wasShipped: boolean): TrackingStatus | null =>
 
 /**
  * The history of an order as events, oldest first. An aborted order's goods come back only once a driver had them:
- * before that it is a plain cancel, which the contract keeps apart from a return.
+ * before that it is a plain cancel, which the contract keeps apart from a return, and nothing is left to ask about.
  */
 export function eventsOf(trackingNumber: string, history: OrderHistory): ParcelStatusEvent[] {
   let wasShipped = false;
   return history
     .toSorted((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at))
-    .map(({ status: code, created_at: at }) => {
+    .map(({ status: code, created_at: at }, index, { length }) => {
       wasShipped ||= code === SHIPPED;
+      const isGone = code === ABORTED && !wasShipped && index === length - 1;
       return {
         trackingNumber,
         status: statusOf(code, wasShipped),
         rawStatus: BY_CODE.get(code)?.name ?? String(code),
         occurredAt: new Date(at).toISOString(),
         eventKey: `${at}|${String(code)}`,
+        ...(isGone ? { isGone } : {}),
       };
     });
 }

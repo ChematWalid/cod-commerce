@@ -61,6 +61,21 @@ describe('eventsOf', () => {
     expect(statusesOf(4, 50)).toEqual(['to-desk', null]);
   });
 
+  it.each<[string, number[], boolean[]]>([
+    ['a cancel that ends the history', [4, 50], [false, true]],
+    ['a cancel the order went on after', [4, 50, 5], [false, false, false]],
+    ['an abort on the road, whose goods still come back', [31, 50], [false, false]],
+  ])('says whether the parcel is over for %s', (_name, codes, expected) => {
+    // Act
+    const events = eventsOf(
+      'T1',
+      codes.map((code, index) => at(index + 1, code)),
+    );
+
+    // Assert
+    expect(events.map(({ isGone }) => isGone === true)).toEqual(expected);
+  });
+
   it('takes an abort after the parcel went out for goods on their way back', () => {
     expect(statusesOf(31, 32, 50, 51, 52)).toEqual([
       'out-for-delivery',

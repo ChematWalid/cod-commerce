@@ -19,6 +19,7 @@ import {
   ABORT_REASON,
   ABORTED,
   LATE_CREATE_SECONDS,
+  POLL_BATCH_SIZE,
   PRODUCTS_RETRY_SECONDS,
   REJECTION_DETAILS as D,
   RUN_MS,
@@ -83,6 +84,7 @@ export class MaystroAdapter implements CarrierAdapter {
     prices: false,
     supportsExchange: false,
     lateCreateSeconds: LATE_CREATE_SECONDS,
+    pollBatchSize: POLL_BATCH_SIZE,
   };
 
   constructor(private readonly options: MaystroAdapterOptions) {

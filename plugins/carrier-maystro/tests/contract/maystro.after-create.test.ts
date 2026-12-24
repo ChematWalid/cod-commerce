@@ -134,26 +134,27 @@ describe('getStatuses', () => {
     expect(site.asked[0]?.url.host).toBe('b.maystro-delivery.com');
   });
 
-  it('stops in time, and starts elsewhere the next time, so that none is always left out', async () => {
-    // Arrange: each answer takes a second, so one call reads 16 of 100
-    const starts = [0, 0.5, 0.95];
-    const { site, clock, adapter } = world({ random: () => starts.shift() ?? 0 });
-    const all = parcels(100);
+  it.each([
+    ['reads the whole batch of a poll', 15, 15],
+    ['stops in time, and leaves the rest of a longer list out', 100, 16],
+  ])('%s when each answer takes a second', async (_name, count, read) => {
+    // Arrange
+    const { site, clock, adapter } = world();
+    const all = parcels(count);
     for (const { carrierParcelId } of all) {
       site.on(historyOf(carrierParcelId), () => {
         clock.ms += 1_000;
         return { json: [change(4)] };
       });
     }
-    const read = async () =>
-      (await adapter.getStatuses(accountOf(), all, site.call)).map(({ trackingNumber }) => trackingNumber);
 
     // Act
-    const [first, middle, last] = [await read(), await read(), await read()];
+    const events = await adapter.getStatuses(accountOf(), all, site.call);
 
     // Assert
-    expect([first.length, first[0], middle[0], last[0]]).toEqual([16, 't0', 't50', 't95']);
-    expect(last).toContain('t3');
+    expect(events.map(({ trackingNumber }) => trackingNumber)).toEqual(
+      all.slice(0, read).map(({ trackingNumber }) => trackingNumber),
+    );
   });
 
   it('leaves out and reports a parcel whose history cannot be read, and reads the others', async () => {

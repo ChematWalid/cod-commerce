@@ -60,7 +60,7 @@ describe('cancel', () => {
     carrier.on(`DELETE ${AT}`, reply);
 
     // Act and assert
-    expect(await adapter.cancel(accountOf(), PARCEL, carrier.call)).toBe(expected);
+    expect(await adapter.cancel(accountOf(), { ...PARCEL, isSameLogin: true }, carrier.call)).toBe(expected);
   });
 
   it('looks up the id of a parcel known by its number only', async () => {
@@ -86,6 +86,17 @@ describe('cancel', () => {
     // Act and assert
     await expect(adapter.cancel(accountOf(), PARCEL, carrier.call)).rejects.toBeInstanceOf(CarrierNoAnswerError);
     expect(signals.seen).toEqual(['cancel answer_unreadable']);
+  });
+
+  it('does not take a parcel unknown to another login for a cancelled one', async () => {
+    // Arrange
+    const { adapter, carrier } = world();
+    carrier.on(`DELETE ${AT}`, problem(404, 'Parcels.NotFound'));
+    const cancel = (over: object) => adapter.cancel(accountOf(), { ...PARCEL, ...over }, carrier.call);
+
+    // Act and assert
+    await expect(cancel({ isSameLogin: false })).rejects.toBeInstanceOf(CarrierNoAnswerError);
+    await expect(cancel({})).rejects.toBeInstanceOf(CarrierNoAnswerError);
   });
 
   it.each(FAILURES)('throws on %s', async (_name, reply, expected) => {
