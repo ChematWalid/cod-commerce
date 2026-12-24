@@ -16,6 +16,7 @@ import { RunExportJobService } from '../application/run-export-job.service';
 import type { SpreadsheetFormatRegistry } from '../application/spreadsheet-format.registry';
 import type { CatalogProductsPort } from '../application/ports/catalog-products.port';
 import type { JobRepositoryPort, JobScanPort } from '../application/ports/job-repository.port';
+import type { ImportSignalsPort } from '../application/ports/job-signals.port';
 import type { ImportLogger } from '../application/ports/logger.port';
 import type { ObjectStorage } from '../application/ports/object-storage.port';
 import type { ProductActivityPort } from '../application/ports/product-activity.port';
@@ -25,6 +26,7 @@ import {
   CATALOG_PRODUCTS,
   EXPORT_JOBS,
   IMPORT_LOGGER,
+  IMPORT_SIGNALS,
   JOB_REPOSITORY,
   JOB_SCAN,
   OBJECT_STORAGE,
@@ -45,6 +47,7 @@ import { ImportJobsReconcileSource } from './import-jobs.reconcile-source';
 import { ImportsExportsQueue } from './imports-exports.queue';
 import { IMPORTS_EXPORTS_JOB_REGISTRAR, registrarOf } from './job-registrar';
 import { ImportsExportsJobRegistry } from './job-registry';
+import { OtelImportSignals } from './job-signals';
 import { ownRowSourceOf } from './job-row-sources';
 import { JobStoreContext } from './job-store-context';
 import { LINK_IMPORT_PROVIDERS } from './link-import-providers';
@@ -162,9 +165,12 @@ export const CATALOG_IMPORT_PROVIDERS: Provider[] = [
   },
   {
     provide: JobStoreContext,
-    useFactory: (catalog: CatalogProductsPort, logger: ImportLogger) => new JobStoreContext({ catalog, logger }),
-    inject: [CATALOG_PRODUCTS, IMPORT_LOGGER],
+    useFactory: (catalog: CatalogProductsPort, logger: ImportLogger, signals: ImportSignalsPort) =>
+      new JobStoreContext({ catalog, logger, signals }),
+    inject: [CATALOG_PRODUCTS, IMPORT_LOGGER, IMPORT_SIGNALS],
   },
+  OtelImportSignals,
+  { provide: IMPORT_SIGNALS, useExisting: OtelImportSignals },
   {
     provide: ImportsExportsJobRegistry,
     // eslint-disable-next-line max-params -- wiring: one argument per dependency the registry holds
@@ -175,6 +181,7 @@ export const CATALOG_IMPORT_PROVIDERS: Provider[] = [
       scan: JobScanPort,
       jobs: JobRepositoryPort,
       logger: ImportLogger,
+      signals: ImportSignalsPort,
     ) =>
       new ImportsExportsJobRegistry({
         semaphore,
@@ -182,8 +189,17 @@ export const CATALOG_IMPORT_PROVIDERS: Provider[] = [
         stores,
         ownRows: (kind) => ownRowSourceOf(kind, { scan, jobs }),
         logger,
+        signals,
       }),
-    inject: [BusinessSemaphore, PlatformQueues, JobStoreContext, JOB_SCAN, JOB_REPOSITORY, IMPORT_LOGGER],
+    inject: [
+      BusinessSemaphore,
+      PlatformQueues,
+      JobStoreContext,
+      JOB_SCAN,
+      JOB_REPOSITORY,
+      IMPORT_LOGGER,
+      IMPORT_SIGNALS,
+    ],
   },
   {
     provide: IMPORTS_EXPORTS_JOB_REGISTRAR,
@@ -192,9 +208,9 @@ export const CATALOG_IMPORT_PROVIDERS: Provider[] = [
   },
   {
     provide: ImportJobsReconcileSource,
-    useFactory: (scan: JobScanPort, jobs: JobRepositoryPort, logger: ImportLogger) =>
-      new ImportJobsReconcileSource({ scan, jobs, logger }),
-    inject: [JOB_SCAN, JOB_REPOSITORY, IMPORT_LOGGER],
+    useFactory: (scan: JobScanPort, jobs: JobRepositoryPort, logger: ImportLogger, signals: ImportSignalsPort) =>
+      new ImportJobsReconcileSource({ scan, jobs, logger, signals }),
+    inject: [JOB_SCAN, JOB_REPOSITORY, IMPORT_LOGGER, IMPORT_SIGNALS],
   },
   ImportsExportsQueue,
   ...EXPORT_PROVIDERS,

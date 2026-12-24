@@ -211,6 +211,36 @@ describe('ManualAssignService (D4416, R1, R3)', () => {
     expect(world.orders.get('501')?.assigneeId).toBe('1');
   });
 
+  it.each(['Delivered', 'Cancelled', 'Returned'] as const)(
+    'refuses to assign or unassign a %s order and writes nothing',
+    async (status) => {
+      // Arrange
+      world.orders.set('501', { ...order('501', '20', '1'), status });
+
+      // Act
+      const moved = await assign(['501', '500'], '2');
+      const unassigned = await assign(['501'], null);
+
+      // Assert
+      expect(moved.results.map((result) => result.outcome)).toEqual(['refused', 'assigned']);
+      expect(unassigned.results.map((result) => result.outcome)).toEqual(['refused']);
+      expect(world.orders.get('501')?.assigneeId).toBe('1');
+      expect(world.rows.map((row) => row.codOrderId)).toEqual(['500']);
+      expect(world.activity).toEqual(['500']);
+    },
+  );
+
+  it('answers not-found, not refused, for a finished order out of reach', async () => {
+    // Arrange
+    world.orders.set('502', { ...order('502', '30', null), status: 'Delivered' });
+
+    // Act
+    const answer = await assign(['502'], '1');
+
+    // Assert
+    expect(answer.results.map((result) => result.outcome)).toEqual(['not-found']);
+  });
+
   it('passes the reach refusal through before anything is read', async () => {
     // Arrange
     world.caller = undefined;

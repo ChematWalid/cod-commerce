@@ -1,4 +1,10 @@
-import { COD_ORDER_STATES, type CodOrderState, type OrderDetailAction, type PermissionKey } from '@cod/shared';
+import {
+  COD_ORDER_STATES,
+  type CodOrderState,
+  FINISHED_ORDER_STATES,
+  type OrderDetailAction,
+  type PermissionKey,
+} from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { type ActionFlags, allowedActionsOf } from '../../domain/detail/allowed-actions';
 
@@ -123,12 +129,16 @@ describe('allowedActionsOf, per permission', () => {
 describe('allowedActionsOf, assign (P4.S4, R1, m12)', () => {
   const MANAGER: readonly PermissionKey[] = ['orders.view', 'orders.edit', 'orders.view-all', 'team.members.view'];
 
-  it.each(COD_ORDER_STATES)(
+  it.each(COD_ORDER_STATES.filter((status) => !FINISHED_ORDER_STATES.includes(status)))(
     'lists assign in %s for a caller holding orders.edit, view-all and team.members.view',
     (status) => {
       expect(allowed(status, MANAGER)).toContain('assign');
     },
   );
+
+  it.each(['Delivered', 'Cancelled', 'Returned'] as const)('leaves assign out of a %s order', (status) => {
+    expect(allowed(status, MANAGER)).not.toContain('assign');
+  });
 
   it.each<PermissionKey>(['orders.edit', 'orders.view-all', 'team.members.view'])(
     'leaves assign out without %s',

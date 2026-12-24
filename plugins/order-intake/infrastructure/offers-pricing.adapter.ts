@@ -13,6 +13,7 @@ import { IntakeDraftInvalidError, IntakeStoreUnavailableError } from '../domain/
 import type { IntakeScope, TokenAddonLine, TokenCartLine, TokenVerdict, VerifiedQuoteToken } from '../domain/intake';
 import type { IntakePricingMode, IntakePricingPort, TokenCheck } from '../domain/ports/intake-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
+import { OtelIntakeFlowMeter } from './intake-flow.signals';
 
 /** The order-intake error each offers error code becomes: `api/` maps order-intake errors only. */
 const ERROR_OF_CODE: Readonly<Record<string, () => Error>> = {
@@ -91,20 +92,23 @@ const verdictOf = (verification: QuoteVerification): TokenVerdict =>
  */
 @Injectable()
 export class OffersIntakePricing implements IntakePricingPort {
-  constructor(private readonly pricing: PricingService) {}
+  constructor(
+    private readonly pricing: PricingService,
+    private readonly flow: OtelIntakeFlowMeter,
+  ) {}
 
   verify(ctx: OperationContext, { scope, token, request, at }: TokenCheck): Promise<TokenVerdict> {
-    return translating(async () =>
-      verdictOf(
-        await this.pricing.verifyQuoteForScope(
-          asOffersContext(ctx),
-          scope,
-          token,
-          request,
-          at === undefined ? {} : { at },
-        ),
-      ),
-    );
+    return translating(async () => {
+      const verification = await this.pricing.verifyQuoteForScope(
+        asOffersContext(ctx),
+        scope,
+        token,
+        request,
+        at === undefined ? {} : { at },
+      );
+      this.flow.tokenChecked(verification.ok ? 'ok' : verification.reason);
+      return verdictOf(verification);
+    });
   }
 
   verifySignature({ scope, token, request, at }: TokenCheck): TokenVerdict {

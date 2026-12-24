@@ -17,6 +17,7 @@ import type { PricedQuote } from '../domain/engine/priced-quote';
 import { InvalidQuoteRequestError, NoActiveStoreError } from '../domain/errors';
 import type { ActiveStorePort } from '../domain/ports/active-store.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
+import type { PricingSignalsPort } from '../domain/ports/pricing-signals.port';
 import type { PricingSnapshotSource } from '../domain/ports/pricing-snapshot-source.port';
 import type { StoreScope } from '../domain/store-scope';
 import type { QuoteVerification } from '../domain/token/quote-token';
@@ -33,6 +34,7 @@ export interface PricingServiceDeps {
   readonly snapshots: PricingSnapshotSource;
   readonly signer: QuoteSigner;
   readonly kinds: OfferKindRegistry;
+  readonly signals: PricingSignalsPort;
 }
 
 /**
@@ -133,7 +135,15 @@ export class PricingService {
     options: ScopedQuoteOptions = CHECKOUT,
   ): Promise<Quote> {
     await this.assertChannel(ctx, scope);
-    return (await this.price(ctx, scope, request, options)).quote;
+    const knowsBuyer = Boolean(request.phone) && options.buyerHistory !== 'assume_new_buyer';
+    const measured = this.deps.signals.quoteStarted(knowsBuyer);
+    let quote: Quote | undefined;
+    try {
+      ({ quote } = await this.price(ctx, scope, request, options));
+      return quote;
+    } finally {
+      measured(quote);
+    }
   }
 
   /**

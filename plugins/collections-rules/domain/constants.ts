@@ -14,3 +14,11 @@ export const STORE_WALK_PAGE_SIZE = 100;
 export const MIN_RETRY_AFTER_SECONDS = 1;
 /** Businesses read per page by the reconcile sweeps (D2336): tenancy's directory answers at most 500 at once. */
 export const RECONCILE_BUSINESS_PAGE_SIZE = 500;
+
+/** The platform meter and the collections signals on it (issue 551). */
+export const PLATFORM_METER_NAME = 'cod-platform';
+export const MEMBERSHIP_EVENTS_METRIC = 'collections_membership_events_total';
+export const RECOMPUTE_METRIC = 'collections_recompute_total';
+export const RECOMPUTE_DURATION_METRIC = 'collections_recompute_duration_seconds';
+export const VERSION_CHECKS_METRIC = 'collections_version_checks_total';
+export const RECOMPUTE_DURATION_BUCKETS_SECONDS = [0.1, 0.5, 1, 5, 15, 60, 300] as const;

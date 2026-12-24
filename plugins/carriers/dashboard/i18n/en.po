@@ -698,3 +698,19 @@ msgstr "Address copied"
 #. js-lingui-explicit-id
 msgid "carriers.webhook-copy-failed"
 msgstr "Could not copy. Select the address and copy it."
+
+#. js-lingui-explicit-id
+msgid "carriers.connect-only-notice"
+msgstr "Parcels cannot be sent with this carrier yet. The account can be saved, but its sign-in is not checked."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-not-ready"
+msgstr "Parcels cannot be sent with this carrier yet. Choose another one."
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-connected-connect-only"
+msgstr "{name} saved. Parcels cannot be sent with it yet."
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-saved-connect-only"
+msgstr "Changes saved. Parcels cannot be sent with this carrier yet."

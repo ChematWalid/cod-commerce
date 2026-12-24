@@ -212,8 +212,10 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-carriers -- --shard=2/2
           - part: tracking
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-tracking
-          - part: returns
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns
+          - part: returns-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=1/2
+          - part: returns-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=2/2
           - part: carrier-yalidine
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-carrier-yalidine
           - part: team
@@ -406,12 +408,21 @@ jobs:
       - run: scripts/verify-stack.sh
       - run: scripts/verify-stack.sh --bad-password
 
+  # promtool checks the alert rules and their unit tests from the image pinned in scripts/ops/tool.sh.
+  alerts:
+    name: alerts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/ops/alerts-check.sh
+
   # Required status check (branch protection): green only when every job above succeeded.
   build-test:
     name: build-test
     runs-on: ubuntu-latest
     timeout-minutes: 2
-    needs: [lint, typecheck, unit, build, data-services, integration, storefront-smoke, stack]
+    needs: [lint, typecheck, unit, build, data-services, integration, storefront-smoke, stack, alerts]
     if: always()
     permissions:
       actions: read

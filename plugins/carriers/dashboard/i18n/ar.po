@@ -698,3 +698,19 @@ msgstr "تم نسخ العنوان"
 #. js-lingui-explicit-id
 msgid "carriers.webhook-copy-failed"
 msgstr "تعذّر النسخ. حدّد العنوان وانسخه."
+
+#. js-lingui-explicit-id
+msgid "carriers.connect-only-notice"
+msgstr "لا يمكن إرسال الطرود مع شركة التوصيل هذه بعد. يمكن حفظ الحساب، لكن دون التحقق من بيانات الدخول."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-not-ready"
+msgstr "لا يمكن إرسال الطرود مع شركة التوصيل هذه بعد. اختاروا شركة أخرى."
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-connected-connect-only"
+msgstr "حُفظ {name}. لا يمكن إرسال الطرود معه بعد."
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-saved-connect-only"
+msgstr "تم حفظ التغييرات. لا يمكن إرسال الطرود مع شركة التوصيل هذه بعد."

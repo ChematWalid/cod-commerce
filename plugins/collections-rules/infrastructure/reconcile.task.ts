@@ -1,7 +1,9 @@
 import { catchUpTask } from '@cod/plugin-platform-jobs';
-import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
+import { Inject, Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { Logger, RequestContextService, type ScheduledTask } from '@vendure/core';
 import { ReconcileSweepService } from '../application/reconcile-sweep.service';
+import { COLLECTION_SIGNALS } from '../application/tokens';
+import type { CollectionSignalsPort } from '../domain/ports/collection-signals.port';
 import { asOperationContext } from '../domain/ports/operation-context';
 
 /** The nightly sweep's id (ADR 0013 amendment). */
@@ -32,10 +34,15 @@ export class MatchVersionCheck implements OnApplicationBootstrap {
   constructor(
     private readonly contexts: RequestContextService,
     private readonly sweep: ReconcileSweepService,
+    @Inject(COLLECTION_SIGNALS) private readonly signals: CollectionSignalsPort,
   ) {}
 
   onApplicationBootstrap(): void {
-    void this.check().catch((error: unknown) => {
+    const done = this.check().then(() => {
+      this.signals.versionCheck('done');
+    });
+    void done.catch((error: unknown) => {
+      this.signals.versionCheck('failed');
       const reason = error instanceof Error ? error.name : typeof error;
       Logger.error(`The match version check failed: ${reason}`, LOG_CONTEXT);
     });

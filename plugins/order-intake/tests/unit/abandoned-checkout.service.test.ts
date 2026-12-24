@@ -64,6 +64,7 @@ function portsWith(steps: string[], backlog = 0, storeOverCap = false, lost = 0)
     cursor: { read: () => Promise.resolve(null), write: () => Promise.resolve() },
     stores: { storeChannelsOf: () => Promise.resolve([]) },
     logger: { warn: (message) => steps.push(`warn:${message}`) },
+    flow: { abandonedSent: () => undefined },
   };
 }
 
@@ -124,6 +125,27 @@ describe('the abandoned checkout service (D3422, D3471)', () => {
     // Assert
     expect(steps).toEqual(['consumeStore', expect.stringMatching(/^warn:.*4200000000000000001.*Error/)]);
     expect(steps.join(' ')).not.toContain(A_FORM.orderClient.phone);
+  });
+
+  it('counts each send that passed the store bucket once by how it ended, a thrown fault included', async () => {
+    // Arrange
+    const counted: string[] = [];
+    const flow = { abandonedSent: (outcome: string) => void counted.push(outcome) };
+    const base = { ...portsWith([]), flow };
+    const send = (ports: AbandonedCheckoutPorts, body: unknown = A_FORM): Promise<void> =>
+      new AbandonedCheckoutService(ports).upsert(A_CONTEXT, SCOPE, body, NOW);
+    const foreign = { ...A_FORM, orderItems: [{ variantId: FOREIGN, quantity: 1 }] };
+
+    // Act
+    await send(base);
+    await send(base, foreign);
+    await send({ ...base, pricing: { quote: () => Promise.reject(new Error('engine broke')) } });
+    const failed = send({ ...base, writer: { upsert: () => Promise.reject(new Error('write broke')) } });
+    await expect(failed).rejects.toThrow('write broke');
+    await expect(send({ ...portsWith([], 0, true), flow })).rejects.toBeInstanceOf(StoreOverCap);
+
+    // Assert
+    expect(counted).toEqual(['stored', 'unsellable', 'check_failed', 'error']);
   });
 
   it('refuses an invalid body before it spends a store token', async () => {

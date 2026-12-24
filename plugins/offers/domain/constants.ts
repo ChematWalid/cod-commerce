@@ -110,3 +110,9 @@ export const PREVIEW_ITEM_IDS: Readonly<Record<OfferTargetRole, { productId: str
 /** Pieces of the add-on a preview accepts, and of a get line when its kind does not say (D2516). */
 export const PREVIEW_ADDON_PIECES = 1;
 export const PREVIEW_GET_PIECES = 1;
+
+/** The meter every plugin's signals share, and the offers' instruments on it (#552). */
+export const PLATFORM_METER_NAME = 'cod-platform';
+export const OFFER_CODE_ATTEMPTS_METRIC = 'offer_code_attempts_total';
+export const OFFER_LIMIT_HITS_METRIC = 'offer_limit_hits_total';
+export const QUOTE_SIGNING_KEY_METRIC = 'quote_signing_key_info';

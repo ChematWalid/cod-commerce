@@ -13,13 +13,6 @@ export function formatDateTime(iso: string, language: string): string {
   return new Intl.DateTimeFormat(tagOf(language), { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-const DIRECTION_MARKS = /[\u200e\u200f\u061c]/g;
-
-/** `formatDateTime` without the Arabic format's direction marks, for a run set in `LtrRun` (the marks scramble it). */
-export function formatDateTimeLtr(iso: string, language: string): string {
-  return formatDateTime(iso, language).replace(DIRECTION_MARKS, '');
-}
-
 /** The value for a `datetime-local` input from an ISO instant, in the browser's time zone. */
 export function localInputValueOf(iso: string): string {
   const date = new Date(iso);

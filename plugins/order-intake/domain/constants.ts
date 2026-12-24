@@ -69,6 +69,21 @@ export const INTAKE_SUBMIT_METRICS = {
   duration: 'order_intake_duration_seconds',
 } as const;
 
+/** The phases of a submit (issue 553): each is a span `order_intake.<phase>` and a series of the phase histogram. */
+export type IntakePhase = 'verify_token' | 'buyer_snapshot' | 'quote' | 'gate' | 'place';
+
+export const INTAKE_PHASE_DURATION_METRIC = 'intake_phase_duration_seconds';
+
+/** Seconds: a phase is a part of the submit, so its buckets start lower than {@link INTAKE_SUBMIT_BUCKETS_S}. */
+export const INTAKE_PHASE_BUCKETS_S = [0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.4, 0.6, 1, 2, 5];
+
+/** The counters of the flows around the submit, on the platform meter (issue 553). */
+export const INTAKE_FLOW_METRICS = {
+  spoolReplays: 'intake_spool_replay_total',
+  abandonedSends: 'abandoned_checkout_events_total',
+  visitorFlushes: 'visitor_flush_total',
+} as const;
+
 /** Times an intake transaction runs at most when Postgres aborts it on a lock conflict (D5118). */
 export const INTAKE_TRANSACTION_MAX_TRIES = 3;
 

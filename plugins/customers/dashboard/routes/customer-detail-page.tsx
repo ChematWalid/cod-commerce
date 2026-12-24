@@ -17,7 +17,7 @@ import { LoadError, LoadingRows } from '../components/list-states';
 import { OrdersTable } from '../components/orders-table';
 import { CUSTOMERS_PATH, DETAIL_BLOCK_ID, DETAIL_PAGE_ID, MANAGE_CUSTOMERS_KEY } from '../constants';
 import { useBlocking } from '../hooks/use-blocking';
-import { UNBLOCK_MESSAGE_IDS } from '../model/block-dialog';
+import { blockModelOf, UNBLOCK_MESSAGE_IDS } from '../model/block-dialog';
 import { nameOf } from '../model/view';
 import { useCustomer, useCustomersWrite } from '../queries';
 
@@ -96,8 +96,7 @@ function CustomerBody({ customer }: { readonly customer: CustomerDetailView }): 
       <BlockDialog
         name={nameOf(customer.name) ?? customer.phone}
         open={blocking.open}
-        ordersPlaced={customer.block?.ordersPlaced ?? 0}
-        cancellable={customer.block?.cancellable ?? 0}
+        {...blockModelOf(customer.block)}
         pending={blocking.pending}
         result={blocking.result}
         onConfirm={blocking.block}

@@ -7,6 +7,8 @@ export interface PreflightFacts {
   readonly accountStatus: CarrierAccountStatus;
   /** False when the account's system is not part of the platform any more. */
   readonly hasAdapter: boolean;
+  /** Parcels cannot be sent with the account's carrier yet. */
+  readonly connectOnly: boolean;
   /** The order is an exchange this account cannot carry (`exchangedParcelOf`). */
   readonly exchangeBlocked: boolean;
   readonly wilayaKnown: boolean;
@@ -21,6 +23,7 @@ export interface PreflightFacts {
 const RULES: readonly (readonly [DispatchReason, (facts: PreflightFacts) => boolean])[] = [
   ['notConfirmed', ({ status }) => status !== 'Confirmed'],
   ['carrierUnavailable', ({ hasAdapter }) => !hasAdapter],
+  ['carrierNotReady', ({ connectOnly }) => connectOnly],
   ['carrierAuthFailed', ({ accountStatus }) => accountStatus === 'auth_failed'],
   ['exchangeUnavailable', ({ exchangeBlocked }) => exchangeBlocked],
   ['wrongPhone', ({ phoneE164 }) => !normalizeBuyerPhone(phoneE164).ok],

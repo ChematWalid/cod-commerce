@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { INT_COLUMN_MAX } from '../catalog/constants';
 import { IMPORT_FORMATS } from '../catalog-import/constants';
 import { idSchema } from '../ids/id-schema';
+import { cancelOrderRequestSchema } from '../orders/order-actions';
 import { SPAM_BLOCK_REASONS } from '../spam/contracts';
 import { hasBidiControl, hasControlCharacter, hasLoneSurrogate } from '../text/control-characters';
 import { isWilayaCode } from '../wilayas/wilayas';
@@ -111,11 +112,17 @@ export const customerNoteBodySchema = z.strictObject({
   internalNote: z.string().trim().max(CUSTOMER_NOTE_MAX_LENGTH).refine(isCleanNote),
 });
 
-/** `POST /customers/:id/block`: why, and whether to cancel the orders not yet shipped (D4705). */
-export const customerBlockBodySchema = z.strictObject({
-  reason: z.enum(SPAM_BLOCK_REASONS),
-  alsoCancelUnshipped: z.boolean().default(false),
-});
+/**
+ * `POST /customers/:id/block`: why, whether to cancel the orders not yet shipped (D4705), and the cancel reason and
+ * note those cancels record (issue 619), which go with `alsoCancelUnshipped` only.
+ */
+export const customerBlockBodySchema = z
+  .strictObject({
+    reason: z.enum(SPAM_BLOCK_REASONS),
+    alsoCancelUnshipped: z.boolean().default(false),
+    ...cancelOrderRequestSchema.shape,
+  })
+  .refine((body) => body.alsoCancelUnshipped || (body.cancelReasonId === undefined && body.note === undefined));
 
 /** A parsed note body. */
 export type CustomerNoteBody = z.output<typeof customerNoteBodySchema>;

@@ -1,6 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { DomainError } from '@cod/shared';
+import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
+import { PACK_SIGNALS } from '../application/tokens';
 import { asOperationContext } from '../domain/ports/operation-context';
+import type { PackSignalsPort } from '../domain/ports/pack-signals.port';
 import { type CatalogPackDto, type CatalogPackPreviewDto, toPackDto, toPreviewDto } from './dto';
 import { PackThrottle } from './pack-throttle';
 import { PackUseCases } from './pack-use-cases';
@@ -16,6 +19,7 @@ export class PackActions {
   constructor(
     private readonly useCases: PackUseCases,
     private readonly throttle: PackThrottle,
+    @Inject(PACK_SIGNALS) private readonly signals: PackSignalsPort,
   ) {}
 
   /** The pack of product `productId` in the caller's store, or `null` (none, not a pack, foreign, malformed). */
@@ -27,9 +31,16 @@ export class PackActions {
   /** Parses the input and saves the pack of product `productId`; refusals are thrown as domain errors. */
   async save(ctx: RequestContext, productId: unknown, input: unknown): Promise<CatalogPackDto> {
     const scope = scopeOf(ctx);
-    const definition = definitionOf(parsePackInput(input));
-    const request = { productId: idArgOf(productId), definition };
-    return toPackDto(await this.useCases.saving.save(asOperationContext(ctx), scope, request));
+    try {
+      const definition = definitionOf(parsePackInput(input));
+      const request = { productId: idArgOf(productId), definition };
+      const view = await this.useCases.saving.save(asOperationContext(ctx), scope, request);
+      this.signals.saved('saved');
+      return toPackDto(view);
+    } catch (error: unknown) {
+      this.signals.saved(error instanceof DomainError ? 'refused' : 'failed');
+      throw error;
+    }
   }
 
   /**

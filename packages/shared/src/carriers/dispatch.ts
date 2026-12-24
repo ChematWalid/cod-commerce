@@ -33,6 +33,8 @@ export const DISPATCH_REASONS = [
   'exchangeUnavailable',
   /** Someone already put some of the order's units on a fulfilment by hand. */
   'partlyFulfilled',
+  /** Parcels cannot be sent with this carrier yet (`connectOnly`). */
+  'carrierNotReady',
   /** The business was suspended before the carrier was called. */
   'businessSuspended',
   /** Our own side kept failing before the carrier was called, so the parcel was given up (issue 627). */

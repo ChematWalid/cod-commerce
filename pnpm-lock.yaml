@@ -883,6 +883,9 @@ importers:
       '@nestjs/graphql':
         specifier: 14.0.3
         version: 14.0.3(@nestjs/common@12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.4.0)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@5.9.3)
+      '@opentelemetry/api':
+        specifier: 1.9.1
+        version: 1.9.1
       '@tanstack/react-query':
         specifier: 5.107.1
         version: 5.107.1(@types/react@19.3.0)(react@19.3.0)
@@ -986,6 +989,9 @@ importers:
       '@nestjs/graphql':
         specifier: 14.0.3
         version: 14.0.3(@nestjs/common@12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.4.0)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@5.9.3)
+      '@opentelemetry/api':
+        specifier: 1.9.1
+        version: 1.9.1
       '@tanstack/react-query':
         specifier: 5.107.1
         version: 5.107.1(@types/react@19.3.0)(react@19.3.0)
@@ -1083,6 +1089,9 @@ importers:
       '@nestjs/graphql':
         specifier: 14.0.3
         version: 14.0.3(@nestjs/common@12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.4.0)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@5.9.3)
+      '@opentelemetry/api':
+        specifier: 1.9.1
+        version: 1.9.1
       '@tanstack/react-query':
         specifier: 5.107.1
         version: 5.107.1(@types/react@19.3.0)(react@19.3.0)
@@ -1548,6 +1557,9 @@ importers:
       '@nestjs/graphql':
         specifier: 14.0.3
         version: 14.0.3(@nestjs/common@12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.4.0)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@5.9.3)
+      '@opentelemetry/api':
+        specifier: 1.9.1
+        version: 1.9.1
       '@tanstack/react-query':
         specifier: 5.107.1
         version: 5.107.1(@types/react@19.3.0)(react@19.3.0)

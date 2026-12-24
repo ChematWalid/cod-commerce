@@ -13,6 +13,7 @@ import type { StoreChannelContexts } from '../../infrastructure/store-channel-co
 import { FakeCollectionWorld } from '../fakes/collection-ports';
 import { automaticCollection, manualCollection } from '../support/arrange-collections';
 import { scopeA, scopeA2, scopeB } from '../support/builders';
+import { RecordingSignals } from '../support/recording-signals';
 import { facts, PROMO_TAG, ruleOf, tagIs } from './rule-fixtures';
 
 const ctx = asOperationContext({});
@@ -51,6 +52,7 @@ beforeEach(() => {
     contexts,
     new RecomputeMembershipService(world.ports),
     reconcile,
+    new RecordingSignals(),
   );
 });
 

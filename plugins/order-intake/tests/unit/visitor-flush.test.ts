@@ -11,6 +11,7 @@ import { FakeVisitorValkey } from '../fakes/fake-visitor-valkey';
 
 const OPTIONS: OrderIntakePluginOptions = { redisUrl: 'redis://unit.invalid:6379', appEnv: 'unit' };
 const NO_DROPS = { dropped: () => undefined };
+const NO_FLOW = { visitorsFlushed: () => undefined };
 const STREAM = 'unit:visitors:beacon';
 const NOW = new Date('2026-11-29T10:00:00.000Z');
 const DAY_MS = 86_400_000;
@@ -52,7 +53,12 @@ function aFlush(): {
   const valkey = new FakeVisitorValkey();
   const buffer = new ValkeyVisitorBuffer(valkey, OPTIONS, NO_DROPS);
   const rows = new RecordingRows();
-  return { flush: new VisitorFlushService({ drain: buffer, rows, drops: NO_DROPS }), buffer, valkey, rows };
+  return {
+    flush: new VisitorFlushService({ drain: buffer, rows, drops: NO_DROPS, flow: NO_FLOW }),
+    buffer,
+    valkey,
+    rows,
+  };
 }
 
 describe('the beacon flush (D3417)', () => {
@@ -141,7 +147,9 @@ describe('the beacon flush (D3417)', () => {
     const drops = { dropped: (reason: string, count: number) => counted.push([reason, count]) };
     const buffer = new ValkeyVisitorBuffer(valkey, OPTIONS, drops);
     const rows = new RecordingRows();
-    const flush = new VisitorFlushService({ drain: buffer, rows, drops });
+    const flushed: [string, number][] = [];
+    const flow = { visitorsFlushed: (outcome: string, count: number) => void flushed.push([outcome, count]) };
+    const flush = new VisitorFlushService({ drain: buffer, rows, drops, flow });
     const flood = VISITOR_FLUSH_STORE_EVENT_BUDGET + 7;
     for (let n = 0; n < flood; n += 1) await buffer.record(aHit(n));
 
@@ -152,6 +160,11 @@ describe('the beacon flush (D3417)', () => {
     expect(report).toEqual({ written: VISITOR_FLUSH_STORE_EVENT_BUDGET, dropped: 0, overBudget: 7 });
     expect(rows.sessions).toHaveLength(VISITOR_FLUSH_STORE_EVENT_BUDGET);
     expect(counted).toEqual([['store_budget', 7]]);
+    expect(flushed).toEqual([
+      ['written', VISITOR_FLUSH_STORE_EVENT_BUDGET],
+      ['dropped', 0],
+      ['over_budget', 7],
+    ]);
     expect(valkey.streams.get(STREAM)).toEqual([]);
   });
 

@@ -58,6 +58,7 @@ export {
   type SignedWebhookPorts,
   SignedWebhookHandler,
 } from './infrastructure/adapter-kit/signed-webhook.handler';
+export { connectOnlyAdapter } from './infrastructure/adapter-kit/connect-only.adapter';
 export { seedProblems } from './infrastructure/adapter-kit/adapter.signals';
 export { LABEL_SITE_WAIT_MS } from './domain/adapter-kit';
 export type { AdapterOperation, AdapterProblem, AdapterSignals } from './domain/ports/adapter-signals.port';

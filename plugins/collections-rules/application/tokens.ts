@@ -12,3 +12,4 @@ export const DESCRIPTION_SANITIZER = Symbol('CollectionsDescriptionSanitizer');
 export const COLLECTION_PORTS = Symbol('CollectionsPorts');
 export const STORE_RECONCILE_QUEUE = Symbol('CollectionsStoreReconcileQueue');
 export const BUSINESS_DIRECTORY = Symbol('CollectionsBusinessDirectory');
+export const COLLECTION_SIGNALS = Symbol('CollectionsSignals');

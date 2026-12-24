@@ -1353,14 +1353,14 @@
       "description": "CarrierPriceSyncFailing notifies at 10 unavailable, unusable or no_prices in 6 hours. rate_limited goes on by itself; auth and unused wait for the merchant."
     },
     {
-      "id": 19,
+      "id": 27,
       "type": "timeseries",
       "title": "Pricing saves refused as stale per hour",
       "gridPos": {
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 72
+        "y": 96
       },
       "datasource": {
         "type": "prometheus",
@@ -1414,7 +1414,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 72
+        "y": 96
       },
       "datasource": {
         "type": "prometheus",
@@ -1468,7 +1468,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 80
+        "y": 104
       },
       "datasource": {
         "type": "prometheus",
@@ -1515,14 +1515,14 @@
       "description": "CarrierPollParcelsLost notifies, per carrier, when missing and failed are over a fifth of checked, and at least 20 in 6 hours."
     },
     {
-      "id": 27,
+      "id": 28,
       "type": "timeseries",
       "title": "Unconfirmed parcels found",
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 0,
-        "y": 96
+        "x": 12,
+        "y": 104
       },
       "datasource": {
         "type": "prometheus",

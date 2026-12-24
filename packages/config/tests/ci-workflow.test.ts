@@ -57,8 +57,9 @@ const matrixParts = (workflow: Workflow): MatrixPart[] =>
 const gateScript = (workflow: Workflow): string => stepsRun(jobOf(workflow, 'build-test')).join('\n');
 
 describe('ci.yml', () => {
-  it('has the eight work jobs and the build-test gate', () => {
+  it('has the nine work jobs and the build-test gate', () => {
     expect(Object.keys(ci.jobs).sort()).toEqual([
+      'alerts',
       'build',
       'build-test',
       'data-services',

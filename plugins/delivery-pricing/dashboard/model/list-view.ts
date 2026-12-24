@@ -86,3 +86,6 @@ export function errorMessageIdOf(error: unknown): string {
   if (code === FORBIDDEN_CODE) return FORBIDDEN_MESSAGE_ID;
   return code !== undefined && PRICING_CODES.has(code) ? code : GENERIC_ERROR_MESSAGE_ID;
 }
+
+/** Whether a save was refused because the option changed since it was read (issue 360): a reload is the way on. */
+export const isStaleSave = (error: unknown): boolean => graphQlCodeOf(error) === DELIVERY_PRICING_ERROR_CODES.STALE;

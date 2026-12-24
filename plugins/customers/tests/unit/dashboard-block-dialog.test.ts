@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BLOCK_REASONS, blockResultOf, blockWordingOf, UNBLOCK_MESSAGE_IDS } from '../../dashboard/model/block-dialog';
+import { cancelRequestOf, NO_CHOICE } from '../../dashboard/model/block-cancel';
+import {
+  BLOCK_REASONS,
+  blockModelOf,
+  blockResultOf,
+  blockWordingOf,
+  UNBLOCK_MESSAGE_IDS,
+} from '../../dashboard/model/block-dialog';
 
 const catalogue = (language: 'en' | 'ar'): string =>
   readFileSync(join(__dirname, `../../dashboard/i18n/${language}.po`), 'utf8');
@@ -14,8 +21,8 @@ const messageOf = (language: 'en' | 'ar', id: string): string => {
 describe('block dialog wording', () => {
   it('takes the placed-orders count from the API and offers the cancel box only when some can be cancelled', () => {
     // Arrange
-    const withCancel = { ordersPlaced: 5, cancellable: 2 };
-    const without = { ordersPlaced: 5, cancellable: 0 };
+    const withCancel = { ...blockModelOf(null), ordersPlaced: 5, cancellable: 2 };
+    const without = { ...blockModelOf(null), ordersPlaced: 5 };
 
     // Act
     const offered = blockWordingOf(withCancel, 'Sara');
@@ -107,5 +114,34 @@ describe('block result summary', () => {
 
     // Assert
     expect(lines).toEqual([{ id: 'customers.result-already-blocked', values: { count: 0 } }]);
+  });
+});
+
+describe("the block's cancel reason (issue 619)", () => {
+  const cancelReasons = [
+    { id: '1', name: 'Fake', askForNote: false },
+    { id: '2', name: 'Other', askForNote: true },
+  ];
+
+  it('holds the block back while a required reason or its note is missing', () => {
+    // Arrange
+    const model = { reasonRequired: true, cancelReasons };
+
+    // Act
+    const none = cancelRequestOf(model, NO_CHOICE);
+    const noNote = cancelRequestOf(model, { reasonId: '2', note: '  ' });
+
+    // Assert
+    expect([none, noNote]).toEqual([null, null]);
+  });
+
+  it('sends the chosen reason, its trimmed note, or nothing when none is required', () => {
+    // Arrange
+    const model = { reasonRequired: false, cancelReasons };
+
+    // Act / Assert
+    expect(cancelRequestOf(model, NO_CHOICE)).toEqual({});
+    expect(cancelRequestOf(model, { reasonId: '1', note: 'ignored' })).toEqual({ cancelReasonId: '1' });
+    expect(cancelRequestOf(model, { reasonId: '2', note: ' late ' })).toEqual({ cancelReasonId: '2', note: 'late' });
   });
 });
