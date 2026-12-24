@@ -1,5 +1,6 @@
 import { TERMINAL_TRACKING_STATUSES, TRACKING_ERROR_CODES as C, type TrackingStatus } from '@cod/shared';
 import { TrackingRefusalError } from '../domain/errors';
+import { orderLeftOpen } from '../domain/parcel-action-rules';
 import type { StaffParcels, TrackedOrder, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
 
 /**
@@ -12,12 +13,25 @@ export class ParcelStatusService<Ctx> {
     private readonly parcels: StaffParcels<Ctx>,
   ) {}
 
+  /**
+   * The courier handed it over. On a parcel already delivered whose order stayed open, whoever reported it, the order
+   * follows (#636).
+   *
+   * @throws {TrackingRefusalError} as {@link set}, or `order-not-closable`.
+   */
+  async deliver(ctx: Ctx, codOrderId: string): Promise<void> {
+    const { row } = await this.permitted(ctx, codOrderId, 'deliver');
+    return orderLeftOpen(row)
+      ? this.parcels.closeOrder(ctx, codOrderId)
+      : this.set(ctx, codOrderId, 'delivered', 'deliver');
+  }
+
   /** @throws {TrackingRefusalError} not found, not manual, finished or busy. */
   async set(ctx: Ctx, codOrderId: string, status: TrackingStatus, needs: keyof TrackingGrants): Promise<void> {
     const found = await this.permitted(ctx, codOrderId, needs);
-    if (!found.capabilities.manualStatus) throw new TrackingRefusalError(C.NOT_MANUAL_CARRIER);
     const stage = found.row.trackingStatus;
     if (stage !== null && TERMINAL_TRACKING_STATUSES.includes(stage)) throw new TrackingRefusalError(C.PARCEL_FINISHED);
+    if (!found.capabilities.manualStatus) throw new TrackingRefusalError(C.NOT_MANUAL_CARRIER);
     if ((await this.parcels.set(ctx, codOrderId, status)) === 'busy') throw new TrackingRefusalError(C.PARCEL_BUSY);
   }
 

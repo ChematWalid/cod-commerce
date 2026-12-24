@@ -20,7 +20,7 @@ function buttonsOf({ detail, actions, onDialog }: DrawerActionsProps) {
   const open = (dialog: PageDialog) => () => {
     onDialog(dialog);
   };
-  const move = (type: 'status' | 'deliver' | 'return') => open({ type, id, number });
+  const move = (type: 'status' | 'deliver' | 'return' | 'close') => open({ type, id, number });
   const ask = (kind: 'validate' | 'refresh') => () => {
     actions.start(kind, numbers);
   };
@@ -28,6 +28,7 @@ function buttonsOf({ detail, actions, onDialog }: DrawerActionsProps) {
     { shown: detail.canValidate, labelId: 'tracking.validate', run: ask('validate') },
     { shown: detail.canUpdateStatus, labelId: 'tracking.update-status', run: move('status') },
     { shown: detail.canDeliver, labelId: 'tracking.mark-delivered', run: move('deliver') },
+    { shown: detail.canCloseOrder, labelId: 'tracking.close-order', run: move('close') },
     { shown: detail.canUpdateStatus, labelId: 'tracking.mark-returned', run: move('return') },
     { shown: detail.canUndispatch, labelId: 'tracking.undispatch', run: open({ type: 'undispatch', numbers }) },
     { shown: detail.canPrint, labelId: 'tracking.print-label', run: open({ type: 'labels', ids: [id] }) },

@@ -124,10 +124,6 @@ msgid "tracking.item-unnamed"
 msgstr "Item"
 
 #. js-lingui-explicit-id
-msgid "tracking.copy"
-msgstr "Copy"
-
-#. js-lingui-explicit-id
 msgid "tracking.copy-number"
 msgstr "Copy tracking number {number}"
 
@@ -236,8 +232,8 @@ msgid "tracking.close"
 msgstr "Close"
 
 #. js-lingui-explicit-id
-msgid "tracking.cancel"
-msgstr "Cancel"
+msgid "tracking.go-back"
+msgstr "Go back"
 
 #. js-lingui-explicit-id
 msgid "tracking.results-undispatch"
@@ -512,6 +508,22 @@ msgid "tracking.deliver-confirm"
 msgstr "Mark delivered"
 
 #. js-lingui-explicit-id
+msgid "tracking.close-order"
+msgstr "Mark order as delivered"
+
+#. js-lingui-explicit-id
+msgid "tracking.close-title"
+msgstr "Mark the order as delivered?"
+
+#. js-lingui-explicit-id
+msgid "tracking.close-body"
+msgstr "Order {number} is still Confirmed, but its parcel was delivered. The order becomes Delivered and its money counts as collected. This cannot be undone."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-not-closable"
+msgstr "This order's items are not all marked as delivered. Correct its fulfilment, then try again."
+
+#. js-lingui-explicit-id
 msgid "tracking.return-title"
 msgstr "Mark as returned?"
 
@@ -566,6 +578,10 @@ msgstr "That label cannot be used on parcels."
 #. js-lingui-explicit-id
 msgid "tracking.code-carrier-label"
 msgstr "This delivery company prints its own label, and it cannot be fetched here yet."
+
+#. js-lingui-explicit-id
+msgid "tracking.error-label-budget"
+msgstr "Too many label files in the last hour. Try again later."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-labels-busy"

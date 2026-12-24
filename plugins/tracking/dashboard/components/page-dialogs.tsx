@@ -13,7 +13,7 @@ import { ResultsDialog } from './results-dialog';
 /** The one dialog the list or the drawer has open. */
 export type PageDialog =
   | { readonly type: 'undispatch'; readonly numbers: OrderNumbers }
-  | { readonly type: 'status' | 'deliver' | 'return'; readonly id: string; readonly number: string }
+  | { readonly type: 'status' | 'deliver' | 'return' | 'close'; readonly id: string; readonly number: string }
   | { readonly type: 'labels' | 'label-status'; readonly ids: readonly string[] }
   | { readonly type: 'export'; readonly pageIds: readonly string[] };
 
@@ -35,7 +35,7 @@ function UndispatchDialog({
     <Modal
       title={i18n._('tracking.undispatch-title')}
       description={i18n._('tracking.undispatch-body', { count: numbers.size })}
-      closeLabel={i18n._('tracking.cancel')}
+      closeLabel={i18n._('tracking.go-back')}
       submit={{
         label: i18n._('tracking.undispatch-confirm'),
         destructive: true,
@@ -63,6 +63,7 @@ function ChosenDialog({
       return <StatusDialog scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />;
     case 'deliver':
     case 'return':
+    case 'close':
       return (
         <FinalMoveDialog move={dialog.type} scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />
       );
