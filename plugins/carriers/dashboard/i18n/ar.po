@@ -305,7 +305,7 @@ msgstr "وكيل التوصيل هذا لم يعد موجودًا."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-busy"
-msgstr "يجري إرسال طلبات عبر وكيل التوصيل هذا، أو يستعمله أحد خيارات التسعير. انتظر انتهاء الإرسال أو اختر شركة توصيل أخرى في خيار التسعير."
+msgstr "يجري إرسال طلبات عبر وكيل التوصيل هذا، أو يستعمله أحد خيارات التسعير. انتظر انتهاء الإرسال أو اختر وكيل توصيل آخر في خيار التسعير."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-changed"
@@ -641,7 +641,7 @@ msgstr "لم تُحدَّث الأسعار: رُفض تسجيل الدخول"
 
 #. js-lingui-explicit-id
 msgid "carriers.prices-rate-limited"
-msgstr "طلبت شركة التوصيل التمهّل. سيتواصل التحديث تلقائيًا."
+msgstr "ما زلنا نقرأ الأسعار. سيتواصل ذلك تلقائيًا."
 
 #. js-lingui-explicit-id
 msgid "carriers.prices-unavailable"
