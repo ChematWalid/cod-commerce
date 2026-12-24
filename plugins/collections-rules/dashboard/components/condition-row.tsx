@@ -18,6 +18,8 @@ export interface ConditionRowProps {
   readonly condition: StoreCollectionConditionDto;
   readonly fields: readonly ConditionFieldChoice[];
   readonly options: StoreCollectionRuleOptionsDto | undefined;
+  /** True until `options` are read, or their read failed: `fields` grows with them. */
+  readonly optionsPending: boolean;
   readonly disabled: boolean;
   readonly onField: (choice: ConditionFieldChoice) => void;
   readonly onChange: (change: Partial<StoreCollectionConditionDto>) => void;
@@ -30,7 +32,10 @@ function FieldName({ choice }: { readonly choice: ConditionFieldChoice }): React
   return choice.option === null ? i18n._(fieldLabelIdOf(choice.field)) : <bdi>{choice.option}</bdi>;
 }
 
-/** The field select: the store's fields, plus the row's own one if the store no longer offers it. */
+/**
+ * The field select: the store's fields, plus the row's own one if the store no longer offers it. Disabled while the
+ * fields load: a select whose options change while it is open closes itself (issue 687).
+ */
 function FieldSelect(props: ConditionRowProps): ReactNode {
   const { i18n } = useLingui();
   const current = fieldChoiceOf(props.condition);
@@ -38,7 +43,7 @@ function FieldSelect(props: ConditionRowProps): ReactNode {
   return (
     <Select
       value={current.key}
-      disabled={props.disabled}
+      disabled={props.disabled || props.optionsPending}
       onValueChange={(key) => {
         const choice = offered.find((field) => field.key === key);
         if (choice !== undefined && choice.key !== current.key) props.onField(choice);

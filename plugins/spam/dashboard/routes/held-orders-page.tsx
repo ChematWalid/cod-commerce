@@ -29,10 +29,13 @@ import { NO_SELECTION } from '../model/held-selection';
 import { useSpamPages, useSpamSummary, useStoreNames } from '../queries';
 
 /** The stores of the filter: those the caller reviews, with their names and held counts. */
-function useStoreOptions(): { readonly options: readonly StoreOption[]; readonly names: ReadonlyMap<string, string> } {
+function useStoreOptions(): {
+  readonly options: readonly StoreOption[] | undefined;
+  readonly names: ReadonlyMap<string, string>;
+} {
   const summary = useSpamSummary();
   const names = useStoreNames();
-  const options = (summary.data?.stores ?? []).map(({ storeId, heldCount }) => ({
+  const options = summary.data?.stores.map(({ storeId, heldCount }) => ({
     id: storeId,
     name: names.get(storeId) ?? storeId,
     heldCount,
@@ -133,7 +136,7 @@ function HeldViews({ state, change, canManage, actions, queries }: HeldViewsProp
           {...shared}
           query={queries.list}
           actions={actions}
-          storeNames={stores.options.length > 1 ? stores.names : null}
+          storeNames={(stores.options?.length ?? 0) > 1 ? stores.names : null}
           countOf={(shown, hasMore) => heldCountMessageOf(state, summary.data, shown, hasMore)}
           ticked={ticked}
           onTicked={setTicked}

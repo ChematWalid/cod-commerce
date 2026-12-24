@@ -111,6 +111,7 @@ function Selects({ search, change }: ToolbarProps): ReactNode {
         label={i18n._('returns.filter-wilaya')}
         value={search.wilaya ?? ANY_VALUE}
         choices={[{ value: ANY_VALUE, label: i18n._('returns.any-wilaya') }, ...wilayas]}
+        disabled={provinces.isPending}
         onChange={(value) => {
           change({ wilaya: value === ANY_VALUE ? undefined : value });
         }}

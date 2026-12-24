@@ -16,6 +16,8 @@ interface ChoiceFieldProps<V extends string> {
   readonly anyLabel?: string;
   readonly value: V | undefined;
   readonly choices: readonly Choice<V>[];
+  /** True while `choices` load: a select whose options change while it is open closes itself (issue 687). */
+  readonly disabled?: boolean;
   readonly onChange: (value: V | undefined) => void;
 }
 
@@ -25,6 +27,7 @@ export function ChoiceField<V extends string>({
   anyLabel,
   value,
   choices,
+  disabled = false,
   onChange,
 }: ChoiceFieldProps<V>): ReactNode {
   const id = useId();
@@ -34,6 +37,7 @@ export function ChoiceField<V extends string>({
       <Label htmlFor={id}>{label}</Label>
       <Select
         value={value ?? (anyLabel === undefined ? undefined : ANY_VALUE)}
+        disabled={disabled}
         onValueChange={(next) => {
           onChange(choices.find((choice) => choice.value === next)?.value);
         }}

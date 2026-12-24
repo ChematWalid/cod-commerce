@@ -6,7 +6,7 @@ import { toast } from '@vendure/dashboard';
 import { FEE_GROUP_QUERY_KEY, FEE_GROUPS_QUERY_KEY, PRICING_TEMPLATE_QUERY_KEY } from '../constants';
 import type { FeeGroupDto } from '../dto';
 import { type CommuneRow, communeInputOf } from '../model/commune-form';
-import { errorMessageIdOf, STORE_SWITCHED_MESSAGE_ID } from '../model/list-view';
+import { errorMessageIdOf, isStaleSave, STORE_SWITCHED_MESSAGE_ID } from '../model/list-view';
 import type { PricingForm } from '../model/pricing-form';
 import { pricingInputOf } from '../model/pricing-input';
 import { createFeeGroup, deleteFeeGroup, setCommuneRates, updateFeeGroup } from '../queries';
@@ -64,7 +64,8 @@ export function usePricingSave({ scope, groupId, expectedUpdatedAt, onErrors, on
       onSaved(group);
     },
     onError: (error: unknown) => {
-      toast.error(i18n._(messageIdOf(error)));
+      // A stale save is told on the page itself, by StaleNotice (issue 711).
+      if (!isStaleSave(error)) toast.error(i18n._(messageIdOf(error)));
     },
   });
 }
@@ -111,7 +112,8 @@ export function useCommuneSave({ scope, groupId, expectedUpdatedAt, provinceCode
       await refresh();
     },
     onError: (error: unknown) => {
-      toast.error(i18n._(messageIdOf(error)));
+      // A stale save is told on the page itself, by StaleNotice (issue 711).
+      if (!isStaleSave(error)) toast.error(i18n._(messageIdOf(error)));
     },
   });
 }
