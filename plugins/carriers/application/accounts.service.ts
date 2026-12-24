@@ -247,11 +247,12 @@ export class CarrierAccountsService {
     }
   }
 
-  /** False when the carrier could not say whether the credentials work. */
+  /** False when the carrier could not say whether the credentials work, or is not asked yet (`connectOnly`). */
   private async checkWithCarrier(
     { id, system, autoValidate, config }: Target,
     { adapter, credentials }: { adapter: CarrierAdapter; credentials: Readonly<Record<string, string>> },
   ): Promise<boolean> {
+    if (adapter.capabilities.connectOnly === true) return false;
     if (!adapter.capabilities.usesNetwork) return true;
     return this.ports.check.run(adapter, { accountId: id, system, autoValidate, credentials, config });
   }

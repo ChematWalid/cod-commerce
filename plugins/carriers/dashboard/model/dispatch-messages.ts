@@ -16,6 +16,7 @@ export const REASON_MESSAGE_IDS: Readonly<Record<DispatchReason, string>> = {
   notFound: 'carriers.reason-not-found',
   noCarrier: 'carriers.reason-no-carrier',
   partlyFulfilled: 'carriers.reason-partly-fulfilled',
+  carrierNotReady: 'carriers.reason-not-ready',
   businessSuspended: 'carriers.reason-business-suspended',
 };
 
