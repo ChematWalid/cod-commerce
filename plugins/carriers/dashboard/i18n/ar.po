@@ -685,7 +685,7 @@ msgstr "تعذّر النسخ. حدّد العنوان وانسخه."
 
 #. js-lingui-explicit-id
 msgid "carriers.connect-only-notice"
-msgstr "يمكن حفظ هذا الحساب، لكن لا يمكن إرسال الطرود مع شركة التوصيل هذه بعد. لم يتم التحقق من بيانات الدخول."
+msgstr "لا يمكن إرسال الطرود مع شركة التوصيل هذه بعد. يمكن حفظ الحساب، لكن دون التحقق من بيانات الدخول."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-not-ready"
