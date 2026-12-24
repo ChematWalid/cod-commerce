@@ -117,12 +117,10 @@ describe('customFieldDefinitionSchema', () => {
 });
 
 describe('clientHistoryQuerySchema', () => {
-  it('is keyed by order id and takes a phone only as a check, in E.164', () => {
+  it('is keyed by order id and refuses a phone, which would land in access logs (issue 592)', () => {
     expect(clientHistoryQuerySchema.safeParse({ orderId: '1234567890123' }).success).toBe(true);
-    expect(clientHistoryQuerySchema.parse({ orderId: '1234567890123', phone: '0550123456' }).phone).toBe(
-      '+213550123456',
-    );
-    expect(clientHistoryQuerySchema.safeParse({ phone: '+213550123456' }).success).toBe(false);
+    expect(clientHistoryQuerySchema.safeParse({ orderId: '1234567890123', phone: '0550123456' }).success).toBe(false);
+    expect(clientHistoryQuerySchema.safeParse({}).success).toBe(false);
   });
 });
 

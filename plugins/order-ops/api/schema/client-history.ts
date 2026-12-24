@@ -40,8 +40,7 @@ export const clientHistoryAdminApiSchema = gql`
   }
 
   extend type Query {
-    "A \`phone\` is only a check: anything but the order's own is refused."
-    codOrderClientHistory(orderId: String!, phone: String): CodOrderClientHistory!
+    codOrderClientHistory(orderId: String!): CodOrderClientHistory!
   }
 
   extend type Mutation {
