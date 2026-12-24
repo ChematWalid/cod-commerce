@@ -20,16 +20,20 @@ const EDGE_TOLERANCE = 2;
 
 const open = (page, path) => page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
 
-/** Columns whose header and cells start at different edges, by the text's own rectangle. */
+/** Columns whose header and cells start at different edges, by the text's own rectangle, or the colour dot's before it. */
 const crookedColumns = (page) =>
   page.evaluate((tolerance) => {
     const rtl = document.documentElement.dir === 'rtl';
     const startOf = (cell) => {
       const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
-      const edges = [];
+      const edges = [...cell.querySelectorAll('span[aria-hidden]')]
+        .filter((dot) => dot.checkVisibility())
+        .map((dot) => dot.getBoundingClientRect())
+        .map((box) => (rtl ? -box.right : box.left));
       for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
         if (node.textContent.trim() === '' || !node.parentElement.checkVisibility()) continue;
-        if (node.parentElement.closest('.sr-only, [data-slot="badge"], button') !== null) continue;
+        if (node.parentElement.closest('[data-slot="badge"], button') !== null) continue;
+        if (node.parentElement.getBoundingClientRect().width <= 1) continue; // for screen readers only
         const range = document.createRange();
         range.selectNodeContents(node);
         const box = range.getBoundingClientRect();
@@ -57,7 +61,7 @@ const crookedColumns = (page) =>
 const atTheEdge = (page) =>
   page.evaluate(
     (gutter) =>
-      [...document.querySelectorAll('main :is(h1, input, textarea, li, [data-slot="card"])')]
+      [...document.querySelectorAll('main :is(h1, input:not([aria-hidden]), textarea, li, [data-slot="card"])')]
         .filter((element) => element.checkVisibility())
         .map((element) => ({ name: element.tagName, box: element.getBoundingClientRect() }))
         .filter(({ box }) => box.width > 0 && (box.left < gutter || box.right > window.innerWidth - gutter))
