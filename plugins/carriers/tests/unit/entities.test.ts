@@ -82,6 +82,12 @@ describe('carriers entities', () => {
         where: LIVE,
       },
       { name: 'parcel_order', columns: ['businessId', 'codOrderId'], unique: false, where: undefined },
+      {
+        name: 'parcel_unconfirmed',
+        columns: ['businessId', 'carrierAccountId', 'lookupAt'],
+        unique: false,
+        where: `"state" = 'failed' AND "callStartedAt" IS NOT NULL AND "trackingNumber" IS NULL`,
+      },
     ]);
   });
 
