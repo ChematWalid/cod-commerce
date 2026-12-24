@@ -1,3 +1,4 @@
+import { CarrierElogistiaPlugin } from '@cod/plugin-carrier-elogistia';
 import { CarrierYalidinePlugin } from '@cod/plugin-carrier-yalidine';
 import { CarriersPlugin } from '@cod/plugin-carriers';
 import { DistributionPlugin } from '@cod/plugin-distribution';
@@ -89,7 +90,7 @@ describe('buildPlugins order of the P4 and P5 plugins', () => {
   });
 
   // On every role, like every plugin: it adds its adapters to the registry of carriers (P5.S4).
-  it.each(SERVER_ROLES)('registers CarrierYalidinePlugin after CarriersPlugin for the %s role', (role) => {
+  it.each(SERVER_ROLES)('registers the carrier adapters after CarriersPlugin for the %s role', (role) => {
     // Arrange
     const env = loadEnv({ ...CORE_ENV, ROLE: role });
 
@@ -98,7 +99,9 @@ describe('buildPlugins order of the P4 and P5 plugins', () => {
 
     // Assert
     expect(plugins.indexOf(CarriersPlugin)).toBeGreaterThan(-1);
-    expect(plugins.indexOf(CarrierYalidinePlugin)).toBeGreaterThan(plugins.indexOf(CarriersPlugin));
+    for (const adapter of [CarrierYalidinePlugin, CarrierElogistiaPlugin]) {
+      expect(plugins.indexOf(adapter)).toBeGreaterThan(plugins.indexOf(CarriersPlugin));
+    }
   });
 
   it("ends with intake's COD process followed by the order-ops process once every plugin has configured", async () => {
