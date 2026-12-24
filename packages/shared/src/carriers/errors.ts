@@ -28,6 +28,12 @@ export class CarrierNoAnswerError extends DomainError {
   }
 }
 
+/**
+ * The carrier answered, and what it said cannot tell whether what was asked is so, such as a list too long to read
+ * whole. For the caller it is {@link CarrierNoAnswerError}; it is no outage, so no breaker counts it.
+ */
+export class CarrierInconclusiveError extends CarrierNoAnswerError {}
+
 /** The carrier refused the credentials, so it did nothing. */
 export class CarrierAuthError extends DomainError {
   readonly code = 'carriers.auth-failed';
@@ -44,7 +50,8 @@ export class CarrierRateLimitedError extends DomainError {
   readonly retryAfterSeconds: number | null;
   /**
    * True when our own pace, or a pause the carrier asked for before, stopped the request before it left, so no try is
-   * used up. Never true once a request that may have made or changed something went out in the same call.
+   * used up. Never true once a request went out in the same call that may have made the parcel, or whose effect the
+   * next run could not see.
    */
   readonly notSent: boolean;
 

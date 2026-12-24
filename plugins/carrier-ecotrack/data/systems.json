@@ -1,0 +1,26 @@
+{
+  "requestRates": [
+    {
+      "capacity": 5,
+      "windowSeconds": 8
+    },
+    {
+      "capacity": 750,
+      "windowSeconds": 3600
+    },
+    {
+      "capacity": 7500,
+      "windowSeconds": 86400
+    }
+  ],
+  "utcOffset": "+01:00",
+  "origins": {
+    "ecotrack": null,
+    "dhd": "https://platform.dhd-dz.com",
+    "anderson": "https://anderson.ecotrack.dz",
+    "tsl": "https://tsl.ecotrack.dz",
+    "navex": "https://navexdelivery.ecotrack.dz",
+    "48hr": "https://48hr.ecotrack.dz",
+    "packers": "https://packers.ecotrack.dz"
+  }
+}

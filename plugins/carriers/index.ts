@@ -50,6 +50,7 @@ export {
   type CarrierApiOptions,
   type CarrierRequest,
   type CarrierSend,
+  isAboutAccount,
   isPdf,
   type RequestRate,
 } from './infrastructure/adapter-kit/carrier-api';
@@ -64,5 +65,6 @@ export { seedProblems } from './infrastructure/adapter-kit/adapter.signals';
 export { LABEL_SITE_WAIT_MS } from './domain/adapter-kit';
 export type { AdapterOperation, AdapterProblem, AdapterSignals } from './domain/ports/adapter-signals.port';
 export type { CarrierPlaces } from './domain/ports/carrier-places.port';
+export type { CarrierProductOwner, CarrierProducts } from './domain/ports/carrier-products.port';
 export type { CreateGate } from './domain/ports/create-gate.port';
 export type { RequestPace } from './domain/ports/request-pace.port';

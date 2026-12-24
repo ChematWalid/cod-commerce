@@ -153,6 +153,8 @@ export interface CarrierCapabilities {
   readonly connectOnly?: true;
   /** The carrier bills by volume, so the account's volumetric allowance applies; absent means it does not. */
   readonly volumetric?: boolean;
+  /** Set with `volumetric`: how many cm³ the carrier bills as one kilogram. */
+  readonly volumetricCm3PerKg?: number;
   /**
    * How long after a create began this carrier may still make the parcel, when that is longer than the platform's
    * `CARRIER_LIMITS.createGraceSeconds`; a shorter time changes nothing.
@@ -160,6 +162,8 @@ export interface CarrierCapabilities {
   readonly lateCreateSeconds?: number;
   /** The most parcels one `getStatuses` call of the poll names; absent means a hundred. */
   readonly pollBatchSize?: number;
+  /** The most parcels one `validate` call names; absent means any number. */
+  readonly validateBatchSize?: number;
 }
 
 /**

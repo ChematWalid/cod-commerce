@@ -1,4 +1,10 @@
-import { CARRIER_LIMITS, type CarrierAdapter, type CarrierCapabilities, type CarrierField } from '@cod/shared';
+import {
+  CARRIER_LIMITS,
+  type CarrierAdapter,
+  type CarrierCapabilities,
+  type CarrierField,
+  type ParcelActionKind,
+} from '@cod/shared';
 import { type CarrierCatalogue, carrierSystemOf } from '../domain/catalogue';
 import { CarrierAdapterRegistrationError } from '../domain/errors';
 import { CARRIER_FIELD_KEY_PATTERN } from '../domain/secret-ref';
@@ -55,6 +61,10 @@ function assertCapabilities(adapter: CarrierAdapter): void {
       throw new CarrierAdapterRegistrationError(`"${system}" says ${capability} but has no ${method}`);
     }
   }
+  const { volumetric, volumetricCm3PerKg: divisor = 0 } = capabilities;
+  if (volumetric === true && !(Number.isSafeInteger(divisor) && divisor > 0)) {
+    throw new CarrierAdapterRegistrationError(`"${system}" bills volume but gives no whole cm³ per kilogram`);
+  }
 }
 
 function assertForm(form: readonly CarrierField[]): void {
@@ -104,5 +114,11 @@ export class CarrierAdapterRegistry implements CarrierAdapterRegistrar {
   /** The most parcels the poll names in one call to `system`; undefined when its adapter sets none. */
   pollBatchOf(system: string): number | undefined {
     return this.adapters.get(system)?.capabilities.pollBatchSize;
+  }
+
+  /** The most parcels one job of `kind` names. A cancel is always alone: its answer decides about an order. */
+  actionBatchOf(kind: ParcelActionKind, system: string): number {
+    const { pollBatchSize = Infinity, validateBatchSize = Infinity } = this.adapters.get(system)?.capabilities ?? {};
+    return { undispatch: 1, validate: validateBatchSize, refresh: pollBatchSize }[kind];
   }
 }

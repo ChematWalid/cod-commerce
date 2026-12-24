@@ -1,4 +1,5 @@
 import type { Provider } from '@nestjs/common';
+import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierCalls } from '../application/carrier-calls';
 import { ParcelActionHandlers } from '../application/parcel-action-handlers';
 import { ParcelActionHolds } from '../application/parcel-action-hold';
@@ -19,13 +20,21 @@ const now = (): Date => new Date();
 
 const STARTER: Provider = {
   provide: ParcelActions,
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
   useFactory: (
     actions: ParcelActionRepository,
     parcels: ParcelRepository,
     accounts: CarrierAccountRepository,
+    adapters: CarrierAdapterRegistry,
     announcer: ParcelActionQueue,
-  ) => new ParcelActions({ actions, parcels, accounts, announcer }),
-  inject: [ParcelActionRepository, ParcelRepository, CarrierAccountRepository, ParcelActionQueue],
+  ) => new ParcelActions({ actions, parcels, accounts, adapters, announcer }),
+  inject: [
+    ParcelActionRepository,
+    ParcelRepository,
+    CarrierAccountRepository,
+    CarrierAdapterRegistry,
+    ParcelActionQueue,
+  ],
 };
 
 const RUNNER: Provider = {

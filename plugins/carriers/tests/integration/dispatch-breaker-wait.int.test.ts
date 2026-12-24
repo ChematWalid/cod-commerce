@@ -108,7 +108,7 @@ describe('a parcel whose account has an open breaker (D5712)', { timeout: TEST_T
     expect(await kit.rowOf(waiting.parcelId)).toMatchObject({ state: 'dispatched' });
   });
 
-  it('is not sent when its order was cancelled while it waited', async () => {
+  it('keeps its order from being cancelled while it waits, so what goes out is what the merchant sees', async () => {
     // Arrange
     const accountId = await kit.account('finds');
     const waiting = await aParcelOf(accountId);
@@ -123,13 +123,10 @@ describe('a parcel whose account has an open breaker (D5712)', { timeout: TEST_T
     await kit.run(waiting.parcelId);
 
     // Assert
-    expect(cancelled.status).toBe(200);
-    expect(fakes.finds.creates).toHaveLength(creates);
-    expect(await kit.rowOf(waiting.parcelId)).toMatchObject({
-      state: 'failed',
-      reason: 'notConfirmed',
-      callStartedAt: null,
-    });
+    expect(cancelled.status).toBe(422);
+    expect(await kit.orderRowOf(waiting.order)).toMatchObject({ status: 'Shipped' });
+    expect(await kit.rowOf(waiting.parcelId)).toMatchObject({ state: 'dispatched' });
+    expect(fakes.finds.creates).toHaveLength(creates + 1);
   });
 
   it('comes back at another moment than the next one, and ends as not reached after five tries', async () => {

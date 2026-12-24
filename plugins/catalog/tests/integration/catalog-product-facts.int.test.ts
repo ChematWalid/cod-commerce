@@ -203,6 +203,24 @@ describe('CatalogProductFactsReader (D2308)', () => {
     expect(Object.fromEntries(weights)).toEqual({ [rawId(heavy.id)]: 2500, [rawId(unweighed.id)]: null });
   });
 
+  it("reads the volumes of the store's own live products only, null when a dimension is unset", async () => {
+    // Arrange
+    const { a, b } = suite.fixtures;
+    const size = { width: 20, height: 30, length: 40 };
+    await suite.kit.asOwner(a);
+    const bulky = await suite.kit.createProduct({ title: 'Facts bulky', ...size });
+    const unmeasured = await suite.kit.createProduct({ title: 'Facts unmeasured', width: 20 });
+    await suite.kit.asOwner(b);
+    const foreign = await suite.kit.createProduct({ title: 'Facts foreign bulky', ...size });
+    const ctx = await contextOn(suite, a.stores[0].channelToken);
+
+    // Act
+    const volumes = await suite.reader.volumesOf(ctx, scopeOf(a, a.stores[0]), rawIds([bulky, unmeasured, foreign]));
+
+    // Assert
+    expect(Object.fromEntries(volumes)).toEqual({ [rawId(bulky.id)]: 24_000, [rawId(unmeasured.id)]: null });
+  });
+
   it('pageIds walks every product once when one is deleted between pages', async () => {
     // Arrange
     const { b } = suite.fixtures;

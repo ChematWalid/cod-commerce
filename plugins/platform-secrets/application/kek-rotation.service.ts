@@ -10,6 +10,7 @@ import type {
   RewrappedKey,
 } from '../domain/ports/kek-rotation.ports';
 import type { DataKeyRecord } from '../domain/ports/secret-repositories.port';
+import type { SecretSignalsPort } from '../domain/ports/secret-signals.port';
 import type { SecretLogger } from './tenant-secret.service';
 
 /** The adapters behind the rotation: the scan, the job queue, the locked store and the log. */
@@ -18,6 +19,7 @@ export interface KekRotationPorts {
   readonly queue: KekRewrapQueuePort;
   readonly store: KekRewrapStorePort;
   readonly logger: SecretLogger;
+  readonly signals: SecretSignalsPort;
 }
 
 /** Everything the rotation needs. */
@@ -59,7 +61,9 @@ export class KekRotationService {
       after = page.at(-1) ?? after;
       if (page.length < batch) break;
     }
-    return { enqueued, remainingOnRetiredKeks: await scan.countStale(ring.activeKid) };
+    const remaining = await scan.countStale(ring.activeKid);
+    this.deps.signals.pending(remaining);
+    return { enqueued, remainingOnRetiredKeks: remaining };
   }
 
   /**
@@ -68,12 +72,20 @@ export class KekRotationService {
    * @returns `current` when the key is already on the active KEK (or the business has none).
    * @throws {SecretUnreadableError} when the KEK that wraps it is not in the ring, or the wrapped key is altered.
    */
-  rewrap(businessId: BusinessId, ring: KekRing): Promise<'rewrapped' | 'current'> {
-    return this.deps.store.rewrapLocked(
-      businessId,
-      (current) => this.plan(businessId, ring, current),
-      new Date(this.deps.clock.now()),
-    );
+  async rewrap(businessId: BusinessId, ring: KekRing): Promise<'rewrapped' | 'current'> {
+    try {
+      const result = await this.deps.store.rewrapLocked(
+        businessId,
+        (current) => this.plan(businessId, ring, current),
+        new Date(this.deps.clock.now()),
+      );
+      if (result === 'rewrapped') this.deps.signals.rewrapped(businessId, ring.activeKid);
+      return result;
+    } catch (error) {
+      // Anything else (a lock timeout, a lost connection) is retried by the job and seen by the job alerts.
+      if (error instanceof SecretUnreadableError) this.deps.signals.rewrapFailed();
+      throw error;
+    }
   }
 
   private plan(businessId: BusinessId, ring: KekRing, current: DataKeyRecord): RewrappedKey | undefined {

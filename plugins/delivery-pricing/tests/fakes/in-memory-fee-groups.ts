@@ -19,7 +19,7 @@ import type {
 import type { CarrierRate } from '../../domain/carrier-prices';
 import type { CarrierPriceSyncPort } from '../../domain/ports/carrier-price-sync.port';
 import type { OperationContext } from '../../domain/ports/operation-context';
-import type { ProductWeights, ProductWeightsPort } from '../../domain/ports/product-weights.port';
+import type { VolumetricRule } from '../../domain/quote';
 import type { StoreDefaultsPort } from '../../domain/ports/store-defaults.port';
 import type { TownDirectoryPort, TownReference } from '../../domain/ports/town-directory.port';
 import type { TransactionPort } from '../../domain/ports/transaction.port';
@@ -239,35 +239,15 @@ export class FixedTowns implements TownDirectoryPort {
 }
 
 /**
- * {@link ProductWeightsPort} over a fixed map of product id → grams; records the ids of every read. `unreadable`
- * makes every read answer `'unreadable'`, as the catalog does for a context off the store's channel.
- */
-export class FixedWeights implements ProductWeightsPort {
-  readonly asked: (readonly string[])[] = [];
-  unreadable = false;
-  private readonly weights = new Map<string, number | null>();
-
-  set(productId: string, grams: number | null): void {
-    this.weights.set(productId, grams);
-  }
-
-  weightsOf(_ctx: OperationContext, _scope: StoreScope, productIds: readonly string[]): Promise<ProductWeights> {
-    this.asked.push(productIds);
-    if (this.unreadable) return Promise.resolve('unreadable');
-    const found = productIds
-      .filter((id) => this.weights.has(id))
-      .map((id) => [id, this.weights.get(id) ?? null] as const);
-    return Promise.resolve(new Map(found));
-  }
-}
-
-/**
  * {@link CarrierPriceSyncPort} answering fixed rates (`null` = the no-op default); records each carrier id asked.
  * `accounts` are the live ones as `businessId:carrierId`; `held` records each one asked to be held, with its context.
  */
 export class FixedCarrierRates implements CarrierPriceSyncPort {
   readonly asked: (Snowflake | null)[] = [];
   readonly accounts = new Set<string>();
+  /** The rules of the accounts that bill volume, by `businessId:carrierId`; `rulesAsked` records each one asked. */
+  readonly rules = new Map<string, VolumetricRule>();
+  readonly rulesAsked: Snowflake[] = [];
   readonly held: { readonly ctx: OperationContext; readonly carrierId: Snowflake }[] = [];
 
   constructor(private readonly rates: readonly CarrierRate[] | null) {}
@@ -284,6 +264,15 @@ export class FixedCarrierRates implements CarrierPriceSyncPort {
   holdsAccount(ctx: OperationContext, { businessId }: StoreScope, carrierId: Snowflake): Promise<boolean> {
     this.held.push({ ctx, carrierId });
     return Promise.resolve(this.accounts.has(`${businessId}:${carrierId}`));
+  }
+
+  volumetricRuleOf(
+    _ctx: OperationContext,
+    { businessId }: StoreScope,
+    carrierId: Snowflake,
+  ): Promise<VolumetricRule | null> {
+    this.rulesAsked.push(carrierId);
+    return Promise.resolve(this.rules.get(`${businessId}:${carrierId}`) ?? null);
   }
 }
 

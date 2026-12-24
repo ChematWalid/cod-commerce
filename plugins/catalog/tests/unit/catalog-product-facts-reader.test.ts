@@ -31,6 +31,12 @@ function readerOverStubs(channelMatches = true) {
         { productId: '8' as CoreId, weight: null },
       ]),
     ),
+    dimensions: vi.fn(() =>
+      Promise.resolve([
+        { productId: '7' as CoreId, width: 20, height: 30, length: 40 },
+        { productId: '8' as CoreId, width: 20, height: null, length: 40 },
+      ]),
+    ),
   };
   const stores = { isChannelOf: () => Promise.resolve(channelMatches) } as unknown as StoreSettingsPort;
   const tags = { tagIdsOfProducts: () => Promise.resolve(new Map()) } as unknown as TagRepositoryPort;
@@ -156,5 +162,34 @@ describe('CatalogProductFactsReader weights (D3119)', () => {
     // Assert
     await expect(read).rejects.toBeInstanceOf(CatalogStoreChannelMismatchError);
     expect(query.weights).not.toHaveBeenCalled();
+  });
+});
+
+describe('CatalogProductFactsReader volumes', () => {
+  it("answers each live product's volume in cm³, null when a dimension is missing, from one read", async () => {
+    // Arrange
+    const { reader, query } = readerOverStubs();
+
+    // Act
+    const volumes = await reader.volumesOf(ctx, scopeA, ['7', '8', '07', 'abc']);
+
+    // Assert
+    expect(query.dimensions.mock.calls).toEqual([[ctx, ['7', '8']]]);
+    expect([...volumes]).toEqual([
+      ['7', 24_000],
+      ['8', null],
+    ]);
+  });
+
+  it("refuses a context that is not on the store's channel", async () => {
+    // Arrange
+    const { reader, query } = readerOverStubs(false);
+
+    // Act
+    const read = reader.volumesOf(ctx, scopeA, ['7']);
+
+    // Assert
+    await expect(read).rejects.toBeInstanceOf(CatalogStoreChannelMismatchError);
+    expect(query.dimensions).not.toHaveBeenCalled();
   });
 });

@@ -10,6 +10,7 @@ import {
   CarrierRateLimitedError,
   CarrierUnavailableError,
   carrierJsonOf,
+  DomainError,
 } from '@cod/shared';
 import type { z } from 'zod';
 import {
@@ -49,7 +50,7 @@ export interface CarrierApiOptions {
   readonly loginOf?: (account: CarrierAccountView) => string;
   /** The statuses that say the login is wrong; 401 when left out. */
   readonly authStatuses?: readonly number[];
-  /** Whether a usable status carries a refused login in its JSON, for a carrier that answers 200 to one. */
+  /** Whether the JSON says that the login is refused, for a carrier that does not (only) say it by the status. */
   readonly isLoginRefused?: (json: unknown) => boolean;
   readonly signals: AdapterSignals;
   readonly pace: RequestPace;
@@ -158,9 +159,9 @@ export class CarrierApi {
    */
   async ask<T>(account: CarrierAccountView, request: CarrierRequest<T>, call: CarrierCall): Promise<T> {
     const { status, body } = await this.send(account, request, call);
-    if (status !== HTTP_OK && status !== HTTP_CREATED) throw this.unreadable(request.operation, status);
     const json = carrierJsonOf(body);
     if (this.options.isLoginRefused?.(json) === true) throw new CarrierAuthError();
+    if (status !== HTTP_OK && status !== HTTP_CREATED) throw this.unreadable(request.operation, status);
     const answer = request.schema.safeParse(json);
     if (!answer.success) throw this.unreadable(request.operation, status);
     return answer.data;
@@ -230,9 +231,12 @@ export class CarrierApi {
     return error;
   }
 
-  /** Reports an error of `operation` that goes no further, unless {@link unreadable} did, or it is about the account. */
+  /**
+   * Tells of an error of `operation` that goes no further. A typed one was told of where it was made, or counted by the
+   * breaker; anything else, such as our own database, is told here.
+   */
   report(error: unknown, operation: AdapterOperation): void {
-    if (!isAboutAccount(error) && !this.isReported(error)) this.unreadable(operation);
+    if (!(error instanceof DomainError)) this.unreadable(operation);
   }
 
   /** Whether `error` is an answer that could not be used, from a carrier that is up. */

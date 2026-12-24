@@ -3,6 +3,7 @@ import {
   type CarrierAdapter,
   CarrierAuthError,
   type CarrierCall,
+  CarrierInconclusiveError,
   CarrierNoAnswerError,
   CarrierRateLimitedError,
   CarrierUnavailableError,
@@ -179,6 +180,7 @@ export class CarrierCalls {
     } catch (error: unknown) {
       if (error instanceof OwnStepError) return { ok: false, failure: { kind: 'own_step' }, cause: error.cause };
       if (error instanceof CarrierAuthError) return refused('auth');
+      if (error instanceof CarrierInconclusiveError) return refused('no_answer');
       if (!(error instanceof CarrierRateLimitedError)) throw error;
       const seconds = error.retryAfterSeconds ?? RATE_LIMITED_DEFAULT_DELAY_SECONDS;
       // A hold may last a day; asking sooner sends nothing, and the login may have changed meanwhile.
