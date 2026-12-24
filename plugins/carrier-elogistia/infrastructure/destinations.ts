@@ -11,6 +11,7 @@ import type { z } from 'zod';
 import { communeList, deskList, feeList, type WilayaFee } from '../domain/answers';
 import { REFERENCE_TTL_MS, SYSTEM } from '../domain/constants';
 import type { ParcelDestination } from '../domain/parcel-params';
+import { signedPathOf } from './signed-path';
 
 /** Where the carrier takes a parcel, in its own spelling, or why it cannot. */
 export type Destination =
@@ -28,7 +29,8 @@ export interface DestinationsOptions {
 }
 
 /** The path of the communes of one wilaya. */
-export const communesPath = (wilaya: number): string => `getMunicipalities/?wilaya=${String(wilaya)}`;
+export const communesPath = (account: CarrierAccountView, wilaya: number): string =>
+  signedPathOf(account, 'getMunicipalities', { wilaya: String(wilaya) });
 
 /** Finds our places in the carrier's own lists, by name; a name found nowhere, or twice, is refused, never guessed. */
 export class Destinations {
@@ -36,7 +38,7 @@ export class Destinations {
 
   /** The wilayas the carrier serves, with their prices. */
   async fees(account: CarrierAccountView, call: CarrierCall): Promise<readonly WilayaFee[]> {
-    return (await this.rows(account, 'getShippingCost/', feeList, call)).body;
+    return (await this.rows(account, signedPathOf(account, 'getShippingCost'), feeList, call)).body;
   }
 
   /** Where to send a parcel: a commune of a new wilaya goes under the first of its wilayas the carrier serves. */
@@ -53,7 +55,7 @@ export class Destinations {
     if (wilaya === undefined) return NO_PROVINCE;
 
     const key = nameKey(town.name);
-    const { body } = await this.rows(account, communesPath(wilaya), communeList, call);
+    const { body } = await this.rows(account, communesPath(account, wilaya), communeList, call);
     const [commune, ...others] = body.filter((row) => row.wilaya === wilaya && nameKey(row.name) === key);
     if (commune === undefined || others.length > 0) {
       this.options.signals.problem({ system: SYSTEM, operation: 'places', problem: 'place_unmatched' });
@@ -69,7 +71,7 @@ export class Destinations {
     { wilaya, key }: { readonly wilaya: number; readonly key: string },
     call: CarrierCall,
   ): Promise<boolean> {
-    const { body } = await this.rows(account, 'getAgences/', deskList, call);
+    const { body } = await this.rows(account, signedPathOf(account, 'getAgences'), deskList, call);
     return body.some((desk) => desk['Code wilaya'] === wilaya && nameKey(desk.Commune) === key);
   }
 

@@ -5,19 +5,11 @@ import { ELOGISTIA_SYSTEM } from '../domain/systems';
 import { Destinations } from './destinations';
 import { ElogistiaAdapter } from './elogistia.adapter';
 
-const keyOf = ({ credentials }: CarrierAccountView): string => credentials['apiKey'] ?? '';
-
-/** The endpoints whose documents call the key `key`; for the others it is `apiKey`. */
-const SHORT_KEY = /^(?:getOrders|getMunicipalities|getShippingCost|getAgences)\//;
-
-/** How a request signs in: the carrier takes its key in the query only. */
+/** No header signs in: the key is in every path (`signedPathOf`). A pause the carrier asks for is for the key. */
 export const ELOGISTIA_LOGIN = {
   headersOf: () => ({}),
-  queryOf: (account: CarrierAccountView, path: string) => ({
-    [SHORT_KEY.test(path) ? 'key' : 'apiKey']: keyOf(account),
-  }),
-  loginOf: keyOf,
-} satisfies Pick<CarrierApiOptions, 'headersOf' | 'queryOf' | 'loginOf'>;
+  loginOf: ({ credentials }: CarrierAccountView) => credentials['apiKey'] ?? '',
+} satisfies Pick<CarrierApiOptions, 'headersOf' | 'loginOf'>;
 
 /** The adapter over the platform's kit. */
 export function elogistiaAdapterOf(

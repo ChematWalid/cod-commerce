@@ -14,7 +14,11 @@ describe('CarrierElogistiaPlugin', () => {
 
     // Assert
     expect(registered).toMatchObject([
-      { system: 'elogistia', experimental: true, capabilities: { polling: true, webhook: false, supportsExchange: false } },
+      {
+        system: 'elogistia',
+        experimental: true,
+        capabilities: { polling: true, webhook: false, supportsExchange: false },
+      },
     ]);
   });
 });

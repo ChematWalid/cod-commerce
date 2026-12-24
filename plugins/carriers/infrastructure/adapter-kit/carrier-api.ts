@@ -45,11 +45,6 @@ export interface CarrierApiOptions {
   readonly requestRates: readonly RequestRate[];
   /** The headers that sign an account in. */
   readonly headersOf: (account: CarrierAccountView) => Readonly<Record<string, string>>;
-  /**
-   * The login of a carrier that takes it in the query, by the path asked. It joins the address only as the request
-   * leaves: `path` never holds a credential, since it is part of what {@link CarrierApi.remember} keeps answers by.
-   */
-  readonly queryOf?: (account: CarrierAccountView, path: string) => Readonly<Record<string, string>>;
   /** What the carrier counts requests by, when that is less than the whole login: a pause it asks for is for this. */
   readonly loginOf?: (account: CarrierAccountView) => string;
   /** The statuses that say the login is wrong; 401 when left out. */
@@ -99,13 +94,6 @@ async function pageOf(url: string, { http }: CarrierCall): Promise<CarrierHttpRe
   }
 }
 
-/** `path` with the parameters of `query` after its own. */
-function withQuery(path: string, query: Readonly<Record<string, string>> = {}): string {
-  const added = new URLSearchParams(query).toString();
-  if (added === '') return path;
-  return `${path}${path.includes('?') ? '&' : '?'}${added}`;
-}
-
 const waitFor = async (ms: number, signal: AbortSignal): Promise<void> => {
   await sleep(ms, undefined, { signal });
 };
@@ -136,7 +124,7 @@ export class CarrierApi {
    * @throws {CarrierUnavailableError} or {CarrierNoAnswerError} when it may have done what was asked.
    */
   async send(account: CarrierAccountView, request: CarrierSend, call: CarrierCall): Promise<CarrierHttpResponse> {
-    const { system, baseUrl, headersOf, queryOf, loginOf, authStatuses = [HTTP_UNAUTHORIZED], pace, now } = this.options;
+    const { system, baseUrl, headersOf, loginOf, authStatuses = [HTTP_UNAUTHORIZED], pace, now } = this.options;
     const signIn = headersOf(account);
     // Of the login too: new credentials are not the ones the carrier asked to wait.
     const login = hashOf(loginOf?.(account) ?? JSON.stringify(signIn));
@@ -146,7 +134,7 @@ export class CarrierApi {
     await this.takeTurn(account.accountId, call.signal);
     const { method, path, body, accept = 'application/json' } = request;
     const base = typeof baseUrl === 'string' ? baseUrl : baseUrl(account);
-    const response = await call.http.request(`${base}/${withQuery(path, queryOf?.(account, path))}`, {
+    const response = await call.http.request(`${base}/${path}`, {
       method,
       headers: { accept, ...signIn, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),

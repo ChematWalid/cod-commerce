@@ -1,10 +1,4 @@
-import {
-  type AdapterSignals,
-  type CarrierApi,
-  type CarrierPlaces,
-  type CreateGate,
-  isPdf,
-} from '@cod/plugin-carriers';
+import { type AdapterSignals, type CarrierApi, type CarrierPlaces, type CreateGate, isPdf } from '@cod/plugin-carriers';
 import {
   type CarrierAccountView,
   type CarrierAdapter,
@@ -37,6 +31,7 @@ import { paramsOf } from '../domain/parcel-params';
 import { ratesOf } from '../domain/rates';
 import { eventsOf, isCancelled } from '../domain/statuses';
 import { communesPath, type Destinations } from './destinations';
+import { signedPathOf } from './signed-path';
 
 const HTTP_OK = 200;
 const HTTP_CREATED = 201;
@@ -64,9 +59,6 @@ const rejected = (
   detail: string | null,
   reason: ParcelRejection['reason'] = 'carrierRejected',
 ): ParcelOutcome => ({ kind: 'rejected', reference, reason, detail });
-
-/** An address of the API with its parameters; the client adds the key, which is never here. */
-const pathOf = (endpoint: string, params: Params): string => `${endpoint}/?${new URLSearchParams(params).toString()}`;
 
 const isUsable = ({ status }: CarrierHttpResponse): boolean => status === HTTP_OK || status === HTTP_CREATED;
 
@@ -101,7 +93,8 @@ export class ElogistiaAdapter implements CarrierAdapter {
 
   /** One small authenticated read; its rows do not matter. */
   async validateCredentials(account: CarrierAccountView, call: CarrierCall): Promise<void> {
-    const asked = { method: 'GET', path: communesPath(CHECK_WILAYA), schema: communeList, operation: 'check' } as const;
+    const path = communesPath(account, CHECK_WILAYA);
+    const asked = { method: 'GET', path, schema: communeList, operation: 'check' } as const;
     await this.options.api.ask(account, asked, call);
   }
 
@@ -131,11 +124,11 @@ export class ElogistiaAdapter implements CarrierAdapter {
   /** The carrier's yes counts only when it names this parcel as cancelled; if not, the parcel itself has the last word. */
   async cancel(account: CarrierAccountView, { trackingNumber }: ParcelRef, call: CarrierCall): Promise<boolean> {
     const { api } = this.options;
-    const path = pathOf('updateOrdersStatus', { tracking: trackingNumber, status: CANCEL_STATUS });
+    const path = signedPathOf(account, 'updateOrdersStatus', { tracking: trackingNumber, status: CANCEL_STATUS });
     const response = await api.send(account, { method: 'GET', path }, call);
     const change = statusChange.safeParse(carrierJsonOf(response.body)).data;
     if (isUsable(response) && change?.tracking === trackingNumber && isCancelled(change.new_statue.label)) return true;
-    const details = pathOf('getOrders', { tracking: trackingNumber });
+    const details = signedPathOf(account, 'getOrders', { tracking: trackingNumber });
     const asked = { method: 'GET', path: details, schema: orderDetails, operation: 'cancel' } as const;
     const { body } = await api.ask(account, asked, call);
     const order = body.find(({ Tracking }) => Tracking === trackingNumber);
@@ -165,7 +158,7 @@ export class ElogistiaAdapter implements CarrierAdapter {
   ): Promise<Uint8Array | null> {
     if (parcel === undefined || others.length > 0) return null;
     const { api } = this.options;
-    const path = pathOf('printBordereau_10x15', { tracking: parcel.trackingNumber });
+    const path = signedPathOf(account, 'printBordereau_10x15', { tracking: parcel.trackingNumber });
     const response = await api.send(account, { method: 'GET', path, accept: '*/*' }, call);
     if (isUsable(response) && isPdf(response.body)) return response.body;
     api.unreadable('labels', response.status);
@@ -200,7 +193,11 @@ export class ElogistiaAdapter implements CarrierAdapter {
   private async create(account: CarrierAccountView, params: Params, call: CarrierCall): Promise<ParcelOutcome | null> {
     const { api, signals } = this.options;
     const reference = params['IdCommande'] ?? '';
-    const response = await api.send(account, { method: 'POST', path: pathOf('insertCommande', params) }, call);
+    const response = await api.send(
+      account,
+      { method: 'POST', path: signedPathOf(account, 'insertCommande', params) },
+      call,
+    );
     const body = carrierJsonOf(response.body);
     const made = isUsable(response) ? createAnswer.safeParse(body).data : undefined;
     if (made !== undefined) {
@@ -221,7 +218,7 @@ export class ElogistiaAdapter implements CarrierAdapter {
     call: CarrierCall,
   ): Promise<readonly ParcelStatusEvent[]> {
     const { api, utcOffset } = this.options;
-    const path = pathOf('getManyTracking', { tracking: trackingNumbers.join(',') });
+    const path = signedPathOf(account, 'getManyTracking', { tracking: trackingNumbers.join(',') });
     const response = await api.send(account, { method: 'GET', path }, call);
     if (response.status === HTTP_NOT_FOUND) {
       // Said of a parcel without a history yet. For a whole batch it would hide the others, so that is reported.

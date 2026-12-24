@@ -155,7 +155,13 @@ describe('prices', () => {
   it('gives every wilaya the carrier serves, and reports a price it cannot read', async () => {
     // Arrange
     const { site, signals, adapter } = world();
-    site.on(FEES, listed([{ wilayaID: '16', home: '400', stopdesk: '250' }, { wilayaID: '28', home: 'x' }]));
+    site.on(
+      FEES,
+      listed([
+        { wilayaID: '16', home: '400', stopdesk: '250' },
+        { wilayaID: '28', home: 'x' },
+      ]),
+    );
 
     // Act
     const rates = await adapter.syncPrices(account, site.call);

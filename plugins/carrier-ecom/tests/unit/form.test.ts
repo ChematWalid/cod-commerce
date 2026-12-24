@@ -17,7 +17,13 @@ describe('the connect form of Ecom Delivery', () => {
     const checked = validateCarrierFields(ECOM_FORM, {});
 
     // Assert
-    expect(checked).toEqual({ ok: false, problems: [{ field: 'apiKey', problem: 'required' }, { field: 'apiToken', problem: 'required' }] });
+    expect(checked).toEqual({
+      ok: false,
+      problems: [
+        { field: 'apiKey', problem: 'required' },
+        { field: 'apiToken', problem: 'required' },
+      ],
+    });
   });
 
   it('promises nothing that has no adapter behind it', () => {

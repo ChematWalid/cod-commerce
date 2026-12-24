@@ -54,9 +54,7 @@ describe('Elogistia from dispatch to delivery (P5.S7)', { timeout: TEST_TIMEOUT_
       });
     carrier.site = site;
     await suite.app.get(FlagSeedService).converge();
-    await suite.app
-      .get(FlagAdminService)
-      .update('test', { key: FLAG_KEYS.experimentalCarriers, defaultEnabled: true });
+    await suite.app.get(FlagAdminService).update('test', { key: FLAG_KEYS.experimentalCarriers, defaultEnabled: true });
   });
 
   /** A parcel the carrier took as `tracking`, at a new Elogistia account of the business. */
