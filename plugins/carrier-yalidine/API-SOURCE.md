@@ -42,7 +42,7 @@ Status strings (36, list M; S lists 30; D adds Vers Station, En station, Dispatc
 ## Labels (unconfirmed)
 
 - The sources name `label` / `labels` URLs on `yalidine.app` or `guepex.app` and state no format. The adapter reads `label` from the row of `GET /parcels/{tracking}`, which no source states, and takes it only when it is a PDF.
-- The URL is used only when its host is one of `labelHosts` (`data/systems.json`), over https, and it gets **no** credential. A redirect is not followed. If the site wants a login, there is no label: the merchant is told to print it at the carrier.
+- The URL is used only when its host is one of `labelHosts` (`data/systems.json`), over https, and it gets **no** credential. A redirect is not followed. If the site wants a login, is down or is silent for 10 s, there is no label: the merchant is told to print it at the carrier.
 
 ## Exchanges (to be confirmed on a real account)
 

@@ -1,5 +1,6 @@
-import { CarrierRateLimitedError, CarrierUnavailableError } from '@cod/shared';
-import { describe, expect, it } from 'vitest';
+import { CarrierNoAnswerError, CarrierRateLimitedError, CarrierUnavailableError } from '@cod/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LABEL_SITE_WAIT_MS } from '../../domain/constants';
 import { AT, PARCEL, row, world } from '../fixtures/adapter-world';
 import { accountOf, listed, type Reply, TOKEN } from '../fixtures/fake-yalidine';
 
@@ -12,6 +13,10 @@ const labelled = (label: unknown, file: Reply = PDF) => {
   at.carrier.on(`GET ${AT}`, listed([row({ label })])).on(SITE, file);
   return { ...at, get: () => at.adapter.getLabels(accountOf(), [PARCEL], at.carrier.call) };
 };
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('getLabels', () => {
   it("fetches the PDF from the carrier's site without the account's credentials", async () => {
@@ -52,6 +57,9 @@ describe('getLabels', () => {
     ['a page', { text: '<html></html>' }],
     ['a redirect', { status: 302, headers: { location: 'https://evil.example/' } }],
     ['a refusal', { status: 403, text: '%PDF-' }],
+    ['that it is down', { status: 503 }],
+    ['nothing it can be reached at', { error: new CarrierUnavailableError() }],
+    ['nothing at all', { error: new CarrierNoAnswerError() }],
   ])('has no label when the site answers %s, and reports it', async (_name, file) => {
     // Arrange
     const { carrier, signals, get } = labelled(LABEL, file);
@@ -62,8 +70,26 @@ describe('getLabels', () => {
     expect(signals.seen).toEqual(['labels answer_unreadable']);
   });
 
-  it('throws what a later try can mend', async () => {
-    await expect(labelled(LABEL, { status: 503 }).get()).rejects.toBeInstanceOf(CarrierUnavailableError);
+  it('gives up on a silent site before the call to the carrier runs out of time', async () => {
+    // Arrange
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const { adapter, carrier, signals } = labelled(LABEL);
+    const { request } = carrier.call.http;
+    const http = {
+      request: (...asked: Parameters<typeof request>) =>
+        asked[0] === LABEL ? new Promise<never>(() => undefined) : request(...asked),
+    };
+
+    // Act
+    const label = adapter.getLabels(accountOf(), [PARCEL], { ...carrier.call, http });
+    await vi.advanceTimersByTimeAsync(LABEL_SITE_WAIT_MS);
+
+    // Assert
+    expect(await label).toBeNull();
+    expect(signals.seen).toEqual(['labels answer_unreadable']);
+  });
+
+  it('throws a pause the site asks for, which a later try can mend', async () => {
     await expect(labelled(LABEL, { status: 429 }).get()).rejects.toBeInstanceOf(CarrierRateLimitedError);
   });
 });

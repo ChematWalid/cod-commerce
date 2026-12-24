@@ -11,7 +11,7 @@ import {
 } from '@cod/shared';
 import type { z } from 'zod';
 import { jsonOf } from '../domain/answers';
-import { CACHE_MAX_ENTRIES, HOLD_DEFAULT_SECONDS, HOLD_MAX_SECONDS, PACE_MAX_WAIT_MS } from '../domain/constants';
+import { CACHE_MAX_ENTRIES, HOLD_DEFAULT_SECONDS, HOLD_MAX_SECONDS, LABEL_SITE_WAIT_MS, PACE_MAX_WAIT_MS } from '../domain/constants';
 import type { RequestPace } from '../domain/ports/request-pace.port';
 import type { Operation, YalidineSignals } from '../domain/ports/signals.port';
 import type { YalidineSystem } from '../domain/systems';
@@ -54,6 +54,19 @@ const hashOf = (text: string): string => createHash('sha256').update(text).diges
 
 /** It was not the request's turn, so it never left. */
 const putOff = (seconds: number): CarrierRateLimitedError => new CarrierRateLimitedError(seconds, { notSent: true });
+
+/** What a site answers, or null when it cannot be reached or stays silent for {@link LABEL_SITE_WAIT_MS}. */
+async function pageOf(url: string, { http }: CarrierCall): Promise<CarrierHttpResponse | null> {
+  const silent = new Promise<null>((resolve) => {
+    setTimeout(resolve, LABEL_SITE_WAIT_MS, null).unref();
+  });
+  try {
+    return await Promise.race([http.request(url, { method: 'GET', headers: { accept: 'application/pdf' } }), silent]);
+  } catch (error: unknown) {
+    if (error instanceof CarrierUnavailableError || error instanceof CarrierNoAnswerError) return null;
+    throw error;
+  }
+}
 
 const waitFor = async (ms: number, signal: AbortSignal): Promise<void> => {
   await sleep(ms, undefined, { signal });
@@ -125,16 +138,22 @@ export class YalidineApi {
     return value;
   }
 
-  /** A PDF on one of the carrier's sites, asked for without any credential; null, reported, when it is something else. */
+  /**
+   * A PDF on one of the carrier's sites, asked for without any credential; null, reported, for anything else. The site
+   * is not the API: when it is down or silent, the account's breaker must not stop the dispatches.
+   *
+   * @throws {CarrierRateLimitedError} when the site asks for a pause.
+   */
   async fetchPdf(url: string, call: CarrierCall): Promise<Uint8Array | null> {
-    const { status, headers, body } = await call.http.request(url, {
-      method: 'GET',
-      headers: { accept: 'application/pdf' },
-    });
+    const response = await pageOf(url, call);
+    if (response === null) {
+      this.unreadable('labels');
+      return null;
+    }
+    const { status, headers, body } = response;
     if (status === HTTP_TOO_MANY) {
       throw new CarrierRateLimitedError(retryAfterOf(headers['retry-after'] ?? '', this.options.now()));
     }
-    if (status >= HTTP_SERVER_ERROR) throw new CarrierUnavailableError();
     if (status === HTTP_OK && new TextDecoder().decode(body.subarray(0, PDF_MARK.length)) === PDF_MARK) return body;
     this.unreadable('labels', status);
     return null;
