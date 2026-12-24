@@ -247,6 +247,20 @@ groups:
         annotations:
           summary: The tenant secret key rotation has not succeeded for 26 hours
           description: Data keys are not re-wrapped under the current key. See docs/ops/runbook.md "Platform alerts".
+      - alert: TenantSecretsUnreadable
+        expr: sum by (provider) (increase(tenant_secret_unreadable_total[15m])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: A stored secret of {{ $labels.provider }} cannot be read
+          description: That integration is broken for a business. See docs/ops/runbook.md "Lost key-encryption key".
+      - alert: KekRewrapFailing
+        expr: sum(increase(kek_rewrap_total{result="failed"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: A data key could not be re-wrapped under the active key
+          description: Keep the old key in the ring. See docs/ops/runbook.md "Secret rotation".
       - alert: CollectionsReconcileStalled
         expr: max(scheduler_task_last_success_age_seconds{task="collections-reconcile"}) > 93600
         for: 5m

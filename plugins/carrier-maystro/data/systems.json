@@ -1,0 +1,8 @@
+{
+  "maystro": {
+    "baseUrl": "https://backend.maystro-delivery.com/api",
+    "ordersBaseUrl": "https://b.maystro-delivery.com/api",
+    "requestRates": [{ "capacity": 5, "windowSeconds": 5 }],
+    "maxWeightGrams": 10000
+  }
+}

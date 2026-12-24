@@ -1,0 +1,20 @@
+[
+  { "code": 4, "name": "CREATED", "status": "to-desk" },
+  { "code": 5, "name": "PICK_UP_REQUESTED", "status": "to-desk" },
+  { "code": 6, "name": "IN_PROCESS", "status": "to-desk" },
+  { "code": 8, "name": "WAITING_TRANSIT", "status": "in-desk" },
+  { "code": 9, "name": "IN_TRANSIT_TO_BE_SHIPPED", "status": "in-transit" },
+  { "code": 10, "name": "IN_TRANSIT_TO_BE_RETURNED", "status": "returning" },
+  { "code": 11, "name": "PENDING", "status": null },
+  { "code": 12, "name": "OUT_OF_STOCK", "status": null },
+  { "code": 15, "name": "READY_TO_SHIP", "status": "arrived-at-province" },
+  { "code": 22, "name": "ASSIGNED", "status": null },
+  { "code": 31, "name": "SHIPPED", "status": "out-for-delivery" },
+  { "code": 32, "name": "ALERTED", "status": "suspended" },
+  { "code": 41, "name": "DELIVERED", "status": "delivered" },
+  { "code": 42, "name": "POSTPONED", "status": "suspended" },
+  { "code": 50, "name": "ABORTED", "status": null },
+  { "code": 51, "name": "READY_TO_RETURN", "status": "returning" },
+  { "code": 52, "name": "TAKEN_BY_STORE", "status": "returned" },
+  { "code": 53, "name": "NOT_RECEIVED", "status": null }
+]

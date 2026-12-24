@@ -32,14 +32,17 @@ export function productsWithoutWeight(items: readonly ShippingQuoteItem[]): stri
 }
 
 const isCount = (value: number): boolean => Number.isSafeInteger(value) && value >= 1;
-const isGrams = (value: number): boolean => Number.isSafeInteger(value) && value >= 0;
+/** Whether a weight or volume is a whole, non-negative, safe number. */
+export const isWholeAmount = (value: number): boolean => Number.isSafeInteger(value) && value >= 0;
 
 /**
  * Whether every line reads: a whole quantity ≥ 1 and, when sent, a whole unit weight ≥ 0 g (D3133). Checked whatever
  * the group's overweight setting, without reading any product weight.
  */
 export function isReadableParcel(items: readonly ShippingQuoteItem[]): boolean {
-  return items.every((item) => isCount(item.quantity) && (item.weightGrams === undefined || isGrams(item.weightGrams)));
+  return items.every(
+    (item) => isCount(item.quantity) && (item.weightGrams === undefined || isWholeAmount(item.weightGrams)),
+  );
 }
 
 /**
@@ -51,10 +54,25 @@ export function parcelWeightOf(
   items: readonly ShippingQuoteItem[],
   productWeights: ReadonlyMap<string, number | null>,
 ): number {
+  return parcelSumOf(items, (item) => item.weightGrams ?? productWeights.get(item.productId) ?? 0);
+}
+
+/**
+ * The parcel's volume in cm³: each line's product volume times its quantity, unreadable and unsafe values as in
+ * {@link parcelWeightOf}. A null or unknown volume counts as 0; a pack counts by its own product's dimensions.
+ */
+export function parcelVolumeOf(
+  items: readonly ShippingQuoteItem[],
+  productVolumes: ReadonlyMap<string, number | null>,
+): number {
+  return parcelSumOf(items, (item) => productVolumes.get(item.productId) ?? 0);
+}
+
+function parcelSumOf(items: readonly ShippingQuoteItem[], unitOf: (item: ShippingQuoteItem) => number): number {
   let total = 0;
   for (const item of items) {
-    const unit = item.weightGrams ?? productWeights.get(item.productId) ?? 0;
-    if (!isCount(item.quantity) || !isGrams(unit)) return Number.NaN;
+    const unit = unitOf(item);
+    if (!isCount(item.quantity) || !isWholeAmount(unit)) return Number.NaN;
     total += unit * item.quantity;
   }
   return total;

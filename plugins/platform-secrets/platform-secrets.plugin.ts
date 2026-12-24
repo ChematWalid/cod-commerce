@@ -23,15 +23,18 @@ import {
   SECRET_LOGGER,
   SECRET_PORTS,
   SECRET_REPOSITORY,
+  SECRET_SIGNALS,
 } from './application/tokens';
 import { KEK_ROTATION_TASK_ID, SECRETS_LOG_CONTEXT } from './domain/constants';
 import type { EnvelopeCipherPort, KekRing } from './domain/ports/envelope-cipher.port';
 import type { KekRewrapQueuePort, KekRewrapStorePort, RetiredKekScanPort } from './domain/ports/kek-rotation.ports';
 import type { DataKeyRepositoryPort, SecretRepositoryPort } from './domain/ports/secret-repositories.port';
+import type { SecretSignalsPort } from './domain/ports/secret-signals.port';
 import { AesGcmEnvelope } from './infrastructure/aes-gcm-envelope';
 import { defineKekRewrapJob, PlatformKekRewrapQueue } from './infrastructure/kek-rewrap.job';
 import { kekRotationTask } from './infrastructure/kek-rotation.task';
 import { PostgresRetiredKekScan } from './infrastructure/retired-kek-scan';
+import { OtelSecretSignals } from './infrastructure/secret.signals';
 import { TenantDataKeyEntity } from './infrastructure/tenant-data-key.entity';
 import { TenantSecretEntity } from './infrastructure/tenant-secret.entity';
 import { TypeOrmKekRewrapStore } from './infrastructure/typeorm-kek-rewrap.store';
@@ -73,15 +76,17 @@ const secretLogger: SecretLogger = {
     TypeOrmSecretRepository,
     { provide: SECRET_REPOSITORY, useExisting: TypeOrmSecretRepository },
     { provide: SECRET_LOGGER, useValue: secretLogger },
+    OtelSecretSignals,
+    { provide: SECRET_SIGNALS, useExisting: OtelSecretSignals },
     {
       provide: SECRET_PORTS,
       useFactory: (
         cipher: EnvelopeCipherPort,
         dataKeys: DataKeyRepositoryPort,
         secrets: SecretRepositoryPort,
-        logger: SecretLogger,
-      ): SecretPorts => ({ cipher, dataKeys, secrets, logger }),
-      inject: [ENVELOPE_CIPHER, DATA_KEY_REPOSITORY, SECRET_REPOSITORY, SECRET_LOGGER],
+        signals: SecretSignalsPort,
+      ): SecretPorts => ({ cipher, dataKeys, secrets, signals }),
+      inject: [ENVELOPE_CIPHER, DATA_KEY_REPOSITORY, SECRET_REPOSITORY, SECRET_SIGNALS],
     },
     {
       provide: TenantSecretService,
@@ -101,9 +106,9 @@ const secretLogger: SecretLogger = {
         scan: RetiredKekScanPort,
         queue: KekRewrapQueuePort,
         store: KekRewrapStorePort,
-        logger: SecretLogger,
-      ): KekRotationPorts => ({ scan, queue, store, logger }),
-      inject: [RETIRED_KEK_SCAN, KEK_REWRAP_QUEUE, KEK_REWRAP_STORE, SECRET_LOGGER],
+        signals: SecretSignalsPort,
+      ): KekRotationPorts => ({ scan, queue, store, logger: secretLogger, signals }),
+      inject: [RETIRED_KEK_SCAN, KEK_REWRAP_QUEUE, KEK_REWRAP_STORE, SECRET_SIGNALS],
     },
     {
       provide: KekRotationService,

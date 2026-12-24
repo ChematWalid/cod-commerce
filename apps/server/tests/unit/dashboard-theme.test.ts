@@ -20,7 +20,7 @@ const DOT_TOKENS = ['plugins/order-ops/dashboard/model/colors.ts', 'plugins/trac
   (file): Tokens =>
     Object.fromEntries(
       [...readFileSync(join(root, file), 'utf8').matchAll(/^ {2}(\w+): 'bg-([\w-]+)',$/gm)].map(
-        ([, name = '', token = '']) => [name, token],
+        ([, name = '', token = '']) => [name, token] as const,
       ),
     ),
 );

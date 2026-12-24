@@ -1,6 +1,7 @@
 import type { Snowflake } from '@cod/shared';
 import type { CarrierRate } from '../carrier-prices';
 import type { StoreScope } from '../store-scope';
+import type { VolumetricRule } from '../quote';
 import type { OperationContext } from './operation-context';
 
 /**
@@ -19,4 +20,9 @@ export interface CarrierPriceSyncPort {
    * transaction of `ctx` ends, so a concurrent delete waits, and asks for the account's prices.
    */
   holdsAccount(ctx: OperationContext, scope: StoreScope, carrierId: Snowflake): Promise<boolean>;
+  /**
+   * How account `carrierId` bills volume; `null` when it does not, has no allowance set, or is no live account of the
+   * business. Read without a lock: every public quote of a group that charges overweight asks.
+   */
+  volumetricRuleOf(ctx: OperationContext, scope: StoreScope, carrierId: Snowflake): Promise<VolumetricRule | null>;
 }
