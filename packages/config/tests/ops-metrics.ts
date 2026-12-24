@@ -30,7 +30,6 @@ export type MetricSource =
   | 'delivery-pricing'
   | 'auth'
   | 'tenancy'
-  | 'delivery-pricing'
   | 'carriers'
   | 'carriers-adapter-kit'
   | 'tracking'

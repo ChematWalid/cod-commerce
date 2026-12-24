@@ -63,8 +63,7 @@ const ADDED_AFTER_DUMP = new Set(
 );
 
 /**
- * The gauges `plugins/platform-metrics` creates: each `METRIC_NAMES` entry and the unit its exporter declares for it.
- * Read from the sources, since only the plugin's entry point may be imported and it loads Vendure.
+ * The `plugins/platform-metrics` gauges and units, read from the sources: its entry point loads Vendure.
  */
 function platformGauges(): OtlpMetric[] {
   const names = new Map(
