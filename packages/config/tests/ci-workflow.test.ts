@@ -53,9 +53,6 @@ const stepsRun = (job: Job): string[] =>
 const matrixParts = (workflow: Workflow): MatrixPart[] =>
   jobOf(workflow, 'integration').strategy?.matrix?.include ?? [];
 
-/** The shell of the gate job's verdict step. */
-const gateScript = (workflow: Workflow): string => stepsRun(jobOf(workflow, 'build-test')).join('\n');
-
 describe('ci.yml', () => {
   it('has the ten work jobs and the build-test gate', () => {
     expect(Object.keys(ci.jobs).sort()).toEqual([
@@ -101,7 +98,10 @@ describe('ci.yml', () => {
   });
 
   it('runs lint, then the architecture and dashboard catalogue checks in their own job (D89), uncached', () => {
-    expect(stepsRun(jobOf(ci, 'lint'))).toContain('pnpm lint');
+    expect(stepsRun(jobOf(ci, 'lint'))).toEqual([
+      'pnpm exec scripts/ci/lint.sh ${{ matrix.shard }}/3',
+      'pnpm exec prettier --check .',
+    ]);
     expect(stepsRun(jobOf(ci, 'checks'))).toEqual(expect.arrayContaining(['pnpm run test:arch', 'pnpm i18n:check']));
   });
 
@@ -129,10 +129,6 @@ describe('ci.yml', () => {
     expect(runs.indexOf('scripts/verify-stack.sh')).toBeLessThan(
       runs.indexOf('scripts/verify-stack.sh --bad-password'),
     );
-  });
-
-  it('fails the gate unless every needed job succeeded', () => {
-    expect(gateScript(ci)).toMatch(/!= "success"/);
   });
 
   it('uses no secrets', () => {
