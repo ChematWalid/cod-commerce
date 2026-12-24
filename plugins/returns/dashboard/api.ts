@@ -1,5 +1,6 @@
 import { getApiBaseUrl } from '@/vdb/utils/config-utils.js';
 import { readRequestToken } from '@cod/plugin-merchant-shell/shell-api';
+import { WRITE_TIMEOUT_MS } from './constants';
 import { ReturnsApiError } from './model/errors';
 
 interface RequestOptions {
@@ -18,7 +19,8 @@ async function refusalOf(response: Response): Promise<ReturnsApiError> {
 /**
  * Calls the REST API with the session cookie and the active store's channel token.
  *
- * @throws {ReturnsApiError} on a non-2xx answer; `TypeError` when the server cannot be reached.
+ * @throws {ReturnsApiError} on a non-2xx answer; `TypeError` when the server cannot be reached; a `TimeoutError` when
+ * a write got no answer, which the server may still have carried out.
  */
 export async function returnsRequest<T>(
   path: string,
@@ -35,6 +37,7 @@ export async function returnsRequest<T>(
     credentials: 'include',
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: method === 'GET' ? null : AbortSignal.timeout(WRITE_TIMEOUT_MS),
   });
   if (!response.ok) throw await refusalOf(response);
   return (await response.json()) as T;

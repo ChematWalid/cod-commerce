@@ -304,6 +304,10 @@ msgid "returns.error-offline"
 msgstr "Can't reach the server. Check your connection, then try again."
 
 #. js-lingui-explicit-id
+msgid "returns.error-unknown-outcome"
+msgstr "No answer from the server, so we don't know if this went through. Check the list before trying again."
+
+#. js-lingui-explicit-id
 msgid "returns.error-store-switched"
 msgstr "Another tab changed the store. Reload this page."
 

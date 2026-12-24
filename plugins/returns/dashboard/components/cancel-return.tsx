@@ -3,6 +3,7 @@ import { isolateLtr, RETURN_ROUTES, type ReturnRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { toast } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
+import { useIsShown } from '../hooks/use-is-shown';
 import { errorMessageIdOf } from '../model/errors';
 import { numberOf } from '../model/split';
 import { routeOf, useReturnsWrite } from '../queries';
@@ -15,24 +16,21 @@ interface CancelReturnProps {
   readonly onCancelled: () => void;
 }
 
-/** Cancels the return once; either way the outcome is a toast. */
+/** Cancels the return once; either way the outcome is a toast, also after browser Back removed the dialog. */
 function useCancelReturn({ scope, row, onCancelled }: CancelReturnProps, onRefused: () => void) {
   const { i18n } = useLingui();
   const write = useReturnsWrite(scope);
+  const isShown = useIsShown();
+  const done = (): void => {
+    toast.success(i18n._('returns.cancelled'));
+    if (isShown.current) onCancelled();
+  };
+  const failed = (error: unknown): void => {
+    toast.error(i18n._(errorMessageIdOf(error)));
+    onRefused();
+  };
   const cancel = (): void => {
-    write.mutate(
-      { path: routeOf(RETURN_ROUTES.cancel, row.id) },
-      {
-        onSuccess: () => {
-          toast.success(i18n._('returns.cancelled'));
-          onCancelled();
-        },
-        onError: (error) => {
-          toast.error(i18n._(errorMessageIdOf(error)));
-          onRefused();
-        },
-      },
-    );
+    void write.mutateAsync({ path: routeOf(RETURN_ROUTES.cancel, row.id) }).then(done, failed);
   };
   return { cancel, pending: write.isPending };
 }

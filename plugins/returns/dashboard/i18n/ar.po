@@ -304,6 +304,10 @@ msgid "returns.error-offline"
 msgstr "تعذّر الاتصال بالخادم. تحقّق من اتصالك ثم حاول مجدداً."
 
 #. js-lingui-explicit-id
+msgid "returns.error-unknown-outcome"
+msgstr "لم يصل رد من الخادم، لذا لا نعرف إن تمت العملية. تحقق من القائمة قبل إعادة المحاولة."
+
+#. js-lingui-explicit-id
 msgid "returns.error-store-switched"
 msgstr "تغيّر المتجر في علامة تبويب أخرى. أعد تحميل هذه الصفحة."
 
@@ -405,7 +409,7 @@ msgstr "الطلب {number} موجود في القائمة من قبل"
 
 #. js-lingui-explicit-id
 msgid "returns.scan-full"
-msgstr "امتلأت القائمة ({max} مرتجع). عالِجها ثم أزل المعالَجة."
+msgstr "امتلأت القائمة ({max} مرتجع). عالِجها ثم أزل ما تمت معالجته من القائمة."
 
 #. js-lingui-explicit-id
 msgid "returns.scan-not-found"

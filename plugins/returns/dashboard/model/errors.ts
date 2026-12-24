@@ -41,6 +41,15 @@ export const SHOWN_CODES: readonly string[] = Object.keys(CODE_MESSAGE_IDS);
 export const codeMessageIdOf = (code: string | undefined): string =>
   (code === undefined ? undefined : CODE_MESSAGE_IDS[code]) ?? GENERIC_ERROR_ID;
 
+/**
+ * Errors told apart by name: the store-switch class is in the shell's dashboard code, which this model, free of browser
+ * types, cannot import, and `TimeoutError` is what an expired `AbortSignal.timeout` throws.
+ */
+const NAMED_MESSAGE_IDS: Readonly<Record<string, string>> = {
+  StoreSwitchedError: 'returns.error-store-switched',
+  TimeoutError: 'returns.error-unknown-outcome',
+};
+
 const FORBIDDEN_STATUS = 403;
 const NOT_FOUND_STATUS = 404;
 const CONFLICT_STATUS = 409;
@@ -55,8 +64,8 @@ export const isStale = (error: unknown): boolean =>
 /** The sentence for a failed request. `fetch` itself throws a `TypeError` when the server cannot be reached. */
 export function errorMessageIdOf(error: unknown): string {
   if (error instanceof TypeError) return 'returns.error-offline';
-  // By name: the class is in the shell's dashboard code, which this model, free of browser types, cannot import.
-  if (error instanceof Error && error.name === 'StoreSwitchedError') return 'returns.error-store-switched';
+  const named = error instanceof Error ? NAMED_MESSAGE_IDS[error.name] : undefined;
+  if (named !== undefined) return named;
   if (isForbidden(error)) return 'returns.error-forbidden';
   return codeMessageIdOf(error instanceof ReturnsApiError ? error.code : undefined);
 }

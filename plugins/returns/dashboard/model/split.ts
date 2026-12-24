@@ -35,12 +35,13 @@ const LEADING_ZERO = /^0(?=\d)/;
 const DIGITS_ONLY = /^\d*$/;
 
 /**
- * The whole number typed, Arabic-Indic digits included, held at `max`; `clamped` when it had to be. `null` for text that
- * is not a count the field could hold, as a code scanned into it: the field keeps what it had.
+ * The whole number typed, Arabic-Indic digits included, held at `max`; `clamped` when it had to be. The field keeps what
+ * it had for `'too-long'`, more digits than `max` has, and for `null`, text that is no number, as a scanned code.
  */
-export function countOf(text: string, max: number): { value: number; clamped: boolean } | null {
+export function countOf(text: string, max: number): { value: number; clamped: boolean } | 'too-long' | null {
   const digits = normalizeForSearch(text).replace(LEADING_ZERO, '');
-  if (!DIGITS_ONLY.test(digits) || digits.length > String(max).length) return null;
+  if (!DIGITS_ONLY.test(digits)) return null;
+  if (digits.length > String(max).length) return 'too-long';
   const typed = Number(digits);
   return { value: Math.min(typed, max), clamped: typed > max };
 }

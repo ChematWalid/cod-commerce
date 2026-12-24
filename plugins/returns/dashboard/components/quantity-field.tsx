@@ -15,12 +15,15 @@ interface QuantityFieldProps {
   readonly onChange: (value: number) => void;
 }
 
-/** A count that stays between nothing and `max`, and says when it had to be held. */
+/**
+ * A count that stays between nothing and `max`, and says when it had to be held. The hint is kept with the value it was
+ * said for, so a value changed from elsewhere, as by an undone scan, drops it.
+ */
 export function QuantityField(props: QuantityFieldProps): ReactNode {
   const { label, product, value, max, hint, fullHint, onChange } = props;
   const { i18n } = useLingui();
   const id = useId();
-  const [held, setHeld] = useState(false);
+  const [heldAt, setHeldAt] = useState<number | null>(null);
   return (
     <div className="grid content-start gap-2">
       <Label htmlFor={id}>
@@ -41,13 +44,17 @@ export function QuantityField(props: QuantityFieldProps): ReactNode {
         onChange={(event) => {
           const count = countOf(event.target.value, max);
           if (count === null) return;
-          setHeld(count.clamped);
+          if (count === 'too-long') {
+            setHeldAt(value);
+            return;
+          }
+          setHeldAt(count.clamped ? count.value : null);
           onChange(count.value);
         }}
       />
       <div id={`${id}-hint`} className="text-muted-foreground text-xs">
         {hint !== undefined && <p>{hint}</p>}
-        <p role="status">{max === 0 ? fullHint : held && i18n._('returns.at-most', { max })}</p>
+        <p role="status">{max === 0 ? fullHint : heldAt === value && i18n._('returns.at-most', { max })}</p>
       </div>
     </div>
   );

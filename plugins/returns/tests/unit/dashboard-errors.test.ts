@@ -50,3 +50,11 @@ describe('the words for a refusal', () => {
     expect(isStale(new TypeError('Failed to fetch'))).toBe(false);
   });
 });
+
+describe('a write that got no answer', () => {
+  it('says the outcome is unknown, not that it failed', () => {
+    const expired = Object.assign(new Error('signal timed out'), { name: 'TimeoutError' });
+
+    expect([errorMessageIdOf(expired), isStale(expired)]).toEqual(['returns.error-unknown-outcome', false]);
+  });
+});

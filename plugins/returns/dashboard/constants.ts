@@ -16,3 +16,6 @@ export const PAGE_TEST_ID = 'returns-page';
 export const ROW_TEST_ID = 'returns-row';
 export const DIALOG_TEST_ID = 'returns-dialog';
 export const SCAN_TEST_ID = 'returns-scan';
+
+/** How long a write may stay unanswered before the screen stops waiting for it and lets go of the dialog. */
+export const WRITE_TIMEOUT_MS = 30_000;

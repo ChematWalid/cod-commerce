@@ -120,6 +120,9 @@ describe('returns', () => {
     await expect.poll(() => form.getByRole('button', { name: 'Close' }).isDisabled()).toBe(true);
     await page.keyboard.press('Escape');
     expect(await form.getByRole('button', { name: 'Close' }).isVisible()).toBe(true);
+    // Browser Back does remove the dialog, and the outcome is still told.
+    await page.goBack();
+    await form.waitFor({ state: 'hidden' });
     release();
 
     await page.getByText('Return processed').first().waitFor();

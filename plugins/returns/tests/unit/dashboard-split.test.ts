@@ -41,8 +41,12 @@ describe('a typed count', () => {
     expect(countOf('۱۲', 20)).toEqual({ value: 12, clamped: false });
   });
 
-  it.each(['-1', '#3', 'a', '12', '00000123'])('leaves the field alone for what it cannot hold: %s', (text) => {
+  it.each(['-1', '#3', 'a'])('leaves the field alone, saying nothing, for what is no number: %s', (text) => {
     expect(countOf(text, 3)).toBeNull();
+  });
+
+  it.each(['12', '00000123'])('tells apart a number too long for the field: %s', (text) => {
+    expect(countOf(text, 3)).toBe('too-long');
   });
 });
 
