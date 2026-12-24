@@ -41,8 +41,7 @@ describe('the reads before a create (issue 716)', () => {
     ['a server error', { status: 500 }],
     ['a carrier that cannot be reached', { error: new CarrierUnavailableError() }],
     ['a carrier that stays silent', { error: new CarrierNoAnswerError() }],
-    ['an answer nobody can read', { text: '<html>' }],
-  ])('throws %s as not sent, reported once', async (_name, reply) => {
+  ])('throws %s as not sent', async (_name, reply) => {
     // Arrange
     const { read, signals } = reading(reply);
 
@@ -52,7 +51,8 @@ describe('the reads before a create (issue 716)', () => {
     // Assert
     expect(error).toBeInstanceOf(CarrierUnavailableError);
     expect(error).toMatchObject({ notSent: true });
-    expect(signals.seen).toEqual(['places answer_unreadable']);
+    // The call and its breaker count an outage; this counter is for answers that cannot be used.
+    expect(signals.seen).toEqual([]);
   });
 
   it.each([new CarrierAuthError(), new CarrierRateLimitedError(30)])('lets %s through, unreported', async (error) => {
@@ -64,9 +64,13 @@ describe('the reads before a create (issue 716)', () => {
     expect(signals.seen).toEqual([]);
   });
 
-  it('takes a fault of our own for no outage of the carrier', async () => {
+  it.each<[string, Reply]>([
+    ['a status it does not know', { status: 403 }],
+    ['an answer nobody can read', { text: '<html>' }],
+    ['a fault of our own', { error: new TypeError('synthetic') }],
+  ])('takes %s for no outage, and reports it once', async (_name, reply) => {
     // Arrange
-    const { read, signals } = reading({ error: new TypeError('synthetic') });
+    const { read, signals } = reading(reply);
 
     // Act and assert
     await expect(read()).resolves.toBeNull();

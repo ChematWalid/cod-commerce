@@ -230,10 +230,14 @@ export class CarrierApi {
     return error;
   }
 
-  /** Reports what stopped `operation`, unless {@link unreadable} did, or it is about the login or the pace. */
+  /** Reports an error of `operation` that goes no further, unless {@link unreadable} did, or it is about the account. */
   report(error: unknown, operation: AdapterOperation): void {
-    if (isAboutAccount(error) || (error instanceof Error && this.reported.has(error))) return;
-    this.unreadable(operation);
+    if (!isAboutAccount(error) && !this.isReported(error)) this.unreadable(operation);
+  }
+
+  /** Whether `error` is an answer that could not be used, from a carrier that is up. */
+  isReported(error: unknown): boolean {
+    return error instanceof Error && this.reported.has(error);
   }
 
   /** Throws for an answer about the pace, the login or a carrier in trouble; a pause it asks for is kept. */

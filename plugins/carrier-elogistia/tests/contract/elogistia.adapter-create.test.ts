@@ -179,7 +179,6 @@ describe('a parcel that is not sent', () => {
   it.each<[string, Reply]>([
     [FEES, { status: 500 }],
     [COMMUNES, { error: new CarrierNoAnswerError() }],
-    [FEES, { text: '<html>' }],
   ])('is tried again when %s fails: nothing was sent (issue 716)', async (route, reply) => {
     // Arrange
     const { site, signals, create } = world();
@@ -188,20 +187,23 @@ describe('a parcel that is not sent', () => {
     // Act and assert
     await expect(create()).rejects.toMatchObject({ code: 'carriers.unavailable', notSent: true });
     expect(site.sent('POST')).toEqual([]);
-    expect(signals.seen).toEqual(['places answer_unreadable']);
+    expect(signals.seen).toEqual([]);
   });
 
-  it('is refused for a fault of our own', async () => {
-    // Arrange
-    const at = world();
-    at.site.on(FEES, { error: new TypeError('synthetic') });
+  it.each<Reply>([{ text: '<html>' }, { error: new TypeError('synthetic') }])(
+    'is refused when the prices give %j',
+    async (reply) => {
+      // Arrange
+      const at = world();
+      at.site.on(FEES, reply);
 
-    // Act
-    const { outcomes, posts } = await quiet(at);
+      // Act
+      const { outcomes, posts } = await quiet(at);
 
-    // Assert
-    expect([outcomes, posts]).toEqual([[refused('places-unreadable')], 0]);
-  });
+      // Assert
+      expect([outcomes, posts]).toEqual([[refused('places-unreadable')], 0]);
+    },
+  );
 
   it('never says so of a call whose first parcel is out', async () => {
     // Arrange: the second parcel goes to another wilaya, whose communes cannot be read

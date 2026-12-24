@@ -12,24 +12,30 @@ export const rejectedParcel = (
   reason: ParcelRejection['reason'] = 'carrierRejected',
 ): RejectedParcel => ({ kind: 'rejected', reference, reason, detail });
 
+/** The carrier could not be reached or stayed silent. */
+const isOutage = (error: unknown): boolean =>
+  error instanceof CarrierUnavailableError || error instanceof CarrierNoAnswerError;
+
 /**
- * What `read` finds at the carrier before a parcel is asked for, or null, reported, for a fault of our own.
+ * What `read` finds at the carrier before a parcel is asked for. Null, reported, when asking again would not help: an
+ * answer nobody can read, or a fault of our own.
  *
  * `read` must change nothing at the carrier, and nothing that may have made a parcel may be out in the same call: an
  * outage is thrown as `notSent`, after which the parcel is sent again (issue 716).
  *
- * @throws {CarrierUnavailableError} with `notSent`, reported, when the carrier is down, silent or unreadable.
+ * @throws {CarrierUnavailableError} with `notSent` when the carrier is down or silent.
  * @throws {CarrierAuthError} or {CarrierRateLimitedError} as they come.
  */
-export async function beforeCreate<T>(api: Pick<CarrierApi, 'report'>, read: () => Promise<T>): Promise<T | null> {
+export async function beforeCreate<T>(
+  api: Pick<CarrierApi, 'report' | 'isReported'>,
+  read: () => Promise<T>,
+): Promise<T | null> {
   try {
     return await inTime(read());
   } catch (error: unknown) {
     if (isAboutAccount(error)) throw error;
+    if (isOutage(error) && !api.isReported(error)) throw new CarrierUnavailableError({ notSent: true });
     api.report(error, 'places');
-    if (error instanceof CarrierUnavailableError || error instanceof CarrierNoAnswerError) {
-      throw new CarrierUnavailableError({ notSent: true });
-    }
     return null;
   }
 }

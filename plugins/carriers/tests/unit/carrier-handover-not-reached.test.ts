@@ -1,7 +1,8 @@
-import { CARRIER_LIMITS } from '@cod/shared';
+import { CARRIER_LIMITS, CarrierUnavailableError } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { loginStampOf } from '../../domain/login-stamp';
-import { handoverOf, LOGIN, secondsAgo } from './handover-world';
+import { failing } from '../fixtures/dispatching-carrier';
+import { handoverOf, LOGIN, NOW, secondsAgo } from './handover-world';
 
 describe('CarrierHandover, after an outage before anything was asked of the carrier (issue 716)', () => {
   const failure = { kind: 'unavailable', notSent: true } as const;
@@ -35,5 +36,20 @@ describe('CarrierHandover, after an outage before anything was asked of the carr
 
     // Assert
     expect(result).toMatchObject({ callStartedAt });
+  });
+
+  it('puts the mark of an earlier create back, though this one had already saved its own', async () => {
+    // Arrange: the carrier has none, so a new create starts, and finds the carrier down before it sends anything
+    const callStartedAt = secondsAgo(CARRIER_LIMITS.createGraceSeconds);
+    const row = { attempts: 1, callStartedAt, loginStamp: loginStampOf(LOGIN) };
+    const world = handoverOf({ kind: 'finds', row });
+    world.adapter.script[0] = failing(new CarrierUnavailableError({ notSent: true }));
+
+    // Act
+    const result = await world.run();
+
+    // Assert
+    expect(world.row.callStartedAt).toEqual(NOW);
+    expect(result).toMatchObject({ kind: 'later', why: 'not_reached', callStartedAt });
   });
 });

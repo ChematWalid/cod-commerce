@@ -13,7 +13,6 @@ describe('what stops a parcel before anything is sent', () => {
 
   it.each<[string, Reply]>([
     ['GET /v1/wilayas/', { status: 500 }],
-    ['GET /v1/communes/', { status: 403 }],
     ['GET /v1/centers/', { error: new CarrierNoAnswerError() }],
   ])('sends nothing and says so when %s fails, so the parcel is tried again (issue 716)', async (route, reply) => {
     // Arrange
@@ -26,12 +25,15 @@ describe('what stops a parcel before anything is sent', () => {
       notSent: true,
     });
     expect(carrier.sent('POST')).toEqual([]);
-    expect(signals.seen).toEqual(['places answer_unreadable']);
+    expect(signals.seen).toEqual([]);
   });
 
-  it('refuses the parcel for a fault of our own', async () => {
+  it.each<[string, Reply]>([
+    ['GET /v1/communes/', { status: 403 }],
+    ['GET /v1/centers/', { error: new TypeError('synthetic') }],
+  ])('refuses the parcel when %s gives something no later try would mend', async (route, reply) => {
     // Arrange
-    const { carrier, create } = failing('GET /v1/centers/', { error: new TypeError('synthetic') });
+    const { carrier, create } = failing(route, reply);
 
     // Act and assert
     expect(await create(parcelOf({ deliveryType: 'desk' }))).toEqual([no('places-unreadable')]);
