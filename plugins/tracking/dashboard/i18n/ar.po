@@ -124,10 +124,6 @@ msgid "tracking.item-unnamed"
 msgstr "منتج"
 
 #. js-lingui-explicit-id
-msgid "tracking.copy"
-msgstr "نسخ"
-
-#. js-lingui-explicit-id
 msgid "tracking.copy-number"
 msgstr "نسخ رقم التتبع {number}"
 
@@ -236,8 +232,8 @@ msgid "tracking.close"
 msgstr "إغلاق"
 
 #. js-lingui-explicit-id
-msgid "tracking.cancel"
-msgstr "إلغاء"
+msgid "tracking.go-back"
+msgstr "رجوع"
 
 #. js-lingui-explicit-id
 msgid "tracking.results-undispatch"
@@ -512,6 +508,22 @@ msgid "tracking.deliver-confirm"
 msgstr "تم التوصيل"
 
 #. js-lingui-explicit-id
+msgid "tracking.close-order"
+msgstr "تسجيل الطلب كموصّل"
+
+#. js-lingui-explicit-id
+msgid "tracking.close-title"
+msgstr "تسجيل الطلب كموصّل؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.close-body"
+msgstr "ما زال الطلب {number} «مؤكد» رغم توصيل طرده. تصبح حالته «تم التوصيل» ويُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-not-closable"
+msgstr "لم تُسجَّل كل منتجات هذا الطلب كموصّلة. صحّح تجهيز الطلب ثم حاول مجددًا."
+
+#. js-lingui-explicit-id
 msgid "tracking.return-title"
 msgstr "تأكيد الإرجاع؟"
 
@@ -566,6 +578,10 @@ msgstr "لا يمكن استعمال هذا الوسم للطرود."
 #. js-lingui-explicit-id
 msgid "tracking.code-carrier-label"
 msgstr "هذه الشركة تطبع ملصقها الخاص، ولا يمكن جلبه من هنا بعد."
+
+#. js-lingui-explicit-id
+msgid "tracking.error-label-budget"
+msgstr "طُبعت ملصقات كثيرة خلال الساعة الأخيرة. حاول لاحقًا."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-labels-busy"

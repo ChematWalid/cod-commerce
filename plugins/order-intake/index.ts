@@ -38,7 +38,7 @@ export {
   type CodOrderView,
 } from './infrastructure/cod-order.reader';
 export type { CodOrderEditItem, ReadModelScope } from './domain/rows';
-export { SaleableStockCheck } from './infrastructure/vendure/saleable-stock';
+export { SaleableStockCheck, type StockDemandLine } from './infrastructure/vendure/saleable-stock';
 export { codOrderScopeOf } from './domain/cod-order-reach';
 // The merchant orders list (D4200): order-ops serves `GET /orders` through it.
 export { type CodOrderListPageRequest, CodOrderQueryService } from './application/cod-order-query.service';
