@@ -184,7 +184,7 @@ describe('syncPrices', () => {
     const price = (deliveryType: string, amount: number) => ({ deliveryType, price: amount });
     const rates = [
       { toTerritoryId: guid(16), deliveryPrices: [price('home', 400), price('pickup-point', 250)] },
-      { toTerritoryId: guid(1630), deliveryPrices: [price('home', 0)] },
+      { toTerritoryId: guid(1630), deliveryPrices: [price('home', 0), { deliveryType: 'pickup-point' }] },
     ];
     carrier.on(RATES, { json: { rates } });
 

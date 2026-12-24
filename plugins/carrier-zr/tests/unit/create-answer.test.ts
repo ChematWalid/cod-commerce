@@ -51,6 +51,12 @@ describe('the answer as a whole', () => {
     expect(bulkAnswerOf(200, {})).toBeNull();
   });
 
+  it.each([undefined, null])('may leave the empty list out (%s)', (none) => {
+    const [yes, no] = [made(), failed('General.Validation')];
+    expect(bulkAnswerOf(200, { successes: [yes], failures: none })).toEqual({ successes: [yes], failures: [] });
+    expect(bulkAnswerOf(400, { successes: none, failures: [no] })).toEqual({ successes: [], failures: [no] });
+  });
+
   it("has a code only as the carrier's own problem of that status", () => {
     expect(problemTitleOf(404, { title: 'Parcels.NotFound', status: 404 })).toBe('Parcels.NotFound');
     for (const body of [undefined, {}, { title: 'x', status: 500 }]) expect(problemTitleOf(404, body)).toBeNull();

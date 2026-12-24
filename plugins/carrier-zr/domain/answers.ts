@@ -63,7 +63,7 @@ export const ratesAnswer = z.object({
   rates: z.array(
     z.object({
       toTerritoryId: z.guid(),
-      deliveryPrices: z.array(z.object({ deliveryType: z.string(), price: z.unknown() })),
+      deliveryPrices: z.array(z.object({ deliveryType: z.string(), price: z.unknown().optional() })),
     }),
   ),
 });

@@ -9,7 +9,13 @@ const HTTP_BAD_REQUEST = 400;
 /** The statuses `POST /parcels/bulk` lists its parcels with: all made, some made, none made. */
 const BULK_STATUSES = [HTTP_OK, HTTP_CREATED, HTTP_MULTI_STATUS, HTTP_BAD_REQUEST];
 
-const bulkAnswer = z.object({ successes: z.array(z.unknown()), failures: z.array(z.unknown()) });
+const entries = z.array(z.unknown());
+const maybeEntries = entries.nullish().transform((list) => list ?? []);
+/** Either list may be left out when it is empty; an answer with neither says nothing. */
+const bulkAnswer = z.union([
+  z.object({ successes: entries, failures: maybeEntries }),
+  z.object({ successes: maybeEntries, failures: entries }),
+]);
 /** The carrier's lists of made and refused parcels; each entry is read by itself. */
 export type BulkAnswer = z.output<typeof bulkAnswer>;
 
