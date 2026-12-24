@@ -64,19 +64,19 @@
 - Plugin `plugins/carriers` (server + dashboard): carrier accounts CRUD, `POST /orders/dispatch`, `POST /orders/dispatch/preflight`, migrations, shared event/types, contract-test helper documented in the handoff.
 
 **Acceptance criteria**
-- [ ] Catalogue lists the 10 system families; each connect form is rendered from its adapter's schema (credential fields, account name, auto-validate, opening-note, overweight allowance/rate, parcel opening allow/deny).
-- [ ] Two accounts of one family coexist (told apart by account name); a store default carrier is applied to new orders; a per-order carrier can be changed while the order is confirmed.
-- [ ] Private Courier requires an assigned team member; toast "Private Courier connected"; row shows name, system, assignee, status Active, created date, Edit / Refund Rates / Delete.
-- [ ] Credentials are encrypted at rest and never in logs or API responses (test asserts masked value).
-- [ ] Dispatching a confirmed order with Private Courier sets dispatched, `dispatchedAt`, tracking number = order number, and emits `OrderDispatched` once; the batch result (`GET /orders/dispatch/:batchId`) contains `dispatchedOrders`, `nonDispatchedOrders`, `wrongPhone`, `provinceUnavailable`, `townUnavailable`, `stockShort`, `carrierAuthFailed`, `carrierRateLimited`, `senderBalanceRequired`, `validationQueued`, `failureReasons`.
-- [ ] Bulk dispatch of mixed valid/invalid orders partially succeeds and reports each reason; toast "Successfully dispatched N out of M order(s)".
-- [ ] With "Write parcel opening in the delivery note" on, the note is prefixed « Ouverture du colis : autorisée / non autorisée » according to the order/product policy.
-- [ ] Non-confirmed orders are refused; double dispatch is idempotent.
-- [ ] Dispatching 100 orders returns within 1 s with a batch id; a carrier outage opens the breaker and leaves orders in Confirmed with a "carrier unavailable" reason, not lost.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
+- [x] Catalogue lists the 10 system families; each connect form is rendered from its adapter's schema (credential fields, account name, auto-validate, opening-note, overweight allowance/rate, parcel opening allow/deny). The schema is a typed field list (D5103).
+- [x] Two accounts of one family coexist (told apart by account name); a store default carrier is applied to new orders; a per-order carrier can be changed while the order is confirmed.
+- [x] Private Courier requires an assigned team member; toast "Private Courier connected"; row shows name, system, assignee, status Active, created date, Edit / Refund Rates / Delete.
+- [x] Credentials are encrypted at rest and never in logs or API responses (test asserts masked value).
+- [x] Dispatching a confirmed order with Private Courier sets dispatched, `dispatchedAt`, tracking number = order number, and emits `OrderDispatched` once; the batch result (`GET /orders/dispatch/:batchId`) contains `dispatchedOrders`, `nonDispatchedOrders`, `wrongPhone`, `provinceUnavailable`, `townUnavailable`, `stockShort`, `carrierAuthFailed`, `carrierRateLimited`, `senderBalanceRequired`, `validationQueued`, `failureReasons`.
+- [x] Bulk dispatch of mixed valid/invalid orders partially succeeds and reports each reason; toast "Successfully dispatched N out of M order(s)".
+- [x] With "Write parcel opening in the delivery note" on, the note is prefixed « Ouverture du colis : autorisée / non autorisée » according to the order/product policy. The account and every product must allow it (D5107).
+- [x] Non-confirmed orders are refused; double dispatch is idempotent.
+- [x] Dispatching 100 orders returns within 1 s with a batch id; a carrier outage opens the breaker and leaves orders in Confirmed with a "carrier unavailable" reason, not lost. A parcel never sent is tried again first, five times at most (D5712).
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit: preflight rules, taxonomy mapping, credential encryption, adapter registry. Integration: dispatch endpoint against test Postgres with a fake adapter failing in each way.
@@ -148,18 +148,18 @@ link and stop without merging.
 - Plugin `plugins/tracking` (server + dashboard), late-parcel job, export service, label renderer, events in `packages/shared/events`.
 
 **Acceptance criteria**
-- [ ] Tabs Active / Awaiting validation / On the way / Delivered / All partition seeded data correctly; each listed filter narrows results (including "not moving" and payment awaiting/paid/withdrawn).
-- [ ] Each parcel shows normalized status plus raw carrier label; copying the tracking number works.
-- [ ] Drawer stepper runs Awaiting Validation → In Transit → Out for Delivery → Delivered; Update Status (manual carriers only) offers To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned; intermediate → `PATCH /orders/tracking/:id`, Delivered → `POST /orders/deliver/:id`, Returned → `POST /orders/return/:id`.
-- [ ] Each transition appends history with duration and emits `ParcelStatusChanged`; delivered emits `OrderDelivered`, returned emits `OrderReturned`, each once (idempotent).
-- [ ] Undispatch only when `canUndispatch`; order returns to confirmed, the carrier cancel is called, the parcel leaves tracking.
-- [ ] Late job flags parcels stuck beyond their stage threshold; `?late=1` lists them.
-- [ ] Export yields valid xlsx and csv for all three modes; label PDF shows correct order data, bulk prints one page per parcel; export and label files are written only to the private Algerian bucket (no R2 write in the test's storage mock).
-- [ ] Courier notes arriving from an adapter are stored and visible under Notes.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
+- [ ] Tabs Active / Awaiting validation / On the way / Delivered / All partition seeded data correctly; each listed filter narrows results (including "not moving" and payment awaiting/paid/withdrawn). **Partly met:** the tabs work, and the page filters by store (switcher), carrier, payment, dispatch dates and "late". It has no filter for status, wilaya, assignee, delivery type or item count, which only the API takes (#491 is the general issue). "Paid" and "withdrawn" match nothing until P6.S3 writes them (D5209).
+- [x] Each parcel shows normalized status plus raw carrier label; copying the tracking number works.
+- [x] Drawer stepper runs Awaiting Validation → In Transit → Out for Delivery → Delivered; Update Status (manual carriers only) offers To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned; intermediate → `PATCH /orders/tracking/:id`, Delivered → `POST /orders/deliver/:id`, Returned → `POST /orders/return/:id`. A carrier that refuses the login allows the two ends by hand too (D5126).
+- [x] Each transition appends history with duration and emits `ParcelStatusChanged`; delivered emits `OrderDelivered`, returned emits `OrderReturned`, each once (idempotent). The two order events come from order-ops (D5204).
+- [x] Undispatch only when `canUndispatch`; order returns to confirmed, the carrier cancel is called, the parcel leaves tracking. The order moves only once the carrier accepts (D5206).
+- [x] Late job flags parcels stuck beyond their stage threshold; `?late=1` lists them.
+- [x] Export yields valid xlsx and csv for all three modes; label PDF shows correct order data, bulk prints one page per parcel; export and label files are written only to the private Algerian bucket (no R2 write in the test's storage mock). A worker makes the PDF (D5217).
+- [x] Courier notes arriving from an adapter are stored and visible under Notes.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019). **No record of the run:** PR 642 names two adversarial reviews only, and the plan's step is unticked.
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added). Done in the follow-up PRs, not in the part's own.
+- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff. **Partly met:** all shipped, but the handoff does not list the signals by name.
 
 **Verification**
 - Unit: status normalization, late thresholds, export row builders. Integration: tracking endpoints and event emission against test Postgres with a fake adapter.
@@ -303,17 +303,17 @@ link and stop without merging.
 - Plugin `plugins/carrier-yalidine` registering the family (Yalidine, Economiqua, Goupex, WeCan presets), gateway handler, mock server, fixtures.
 
 **Acceptance criteria**
-- [ ] Contract suite passes for credential validation, create, cancel, validate, labels, status mapping, price sync and exchange against the mock.
-- [ ] A webhook with bad secret/signature is rejected (401) and logged without the secret; valid events update the right tenant's parcel and emit `ParcelStatusChanged` once even on replay.
-- [ ] Every raw Yalidine status maps to a normalized status (table-driven test); unknown raw statuses are kept as the raw label without crashing.
-- [ ] Price sync fills carrier prices but leaves manual overrides untouched.
-- [ ] Credentials stay encrypted and masked; auth failure surfaces as `carrierAuthFailed`, HTTP 429 as `carrierRateLimited`.
-- [ ] `supportsExchange` is true, so exchange prefill is eligible for these accounts.
-- [ ] Replaying the same webhook 5 times yields one parcel_event; an older event after a newer one is ignored.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
+- [ ] Contract suite passes for credential validation, create, cancel, validate, labels, status mapping, price sync and exchange against the mock. **Met except validate:** no public source describes such a call, so the adapter declares none (handoff `P5.S4.md`, "Deviations").
+- [x] A webhook with bad secret/signature is rejected (401) and logged without the secret; valid events update the right tenant's parcel and emit `ParcelStatusChanged` once even on replay.
+- [ ] Every raw Yalidine status maps to a normalized status (table-driven test); unknown raw statuses are kept as the raw label without crashing. **Partly met:** 33 of the 40 known texts map. Five (« Colis abandonné », « Echange échoué », « Vers Station », « En station », « Dispatché ») are kept as the raw label only, and the two for a cancelled parcel end the checks; no decision records this. Unknown texts are kept (#740: nobody is told of them yet).
+- [x] Price sync fills carrier prices but leaves manual overrides untouched. A town price typed equal to the carrier's stores no override (D5401, D5402; #631).
+- [x] Credentials stay encrypted and masked; auth failure surfaces as `carrierAuthFailed`, HTTP 429 as `carrierRateLimited`.
+- [x] `supportsExchange` is true, so exchange prefill is eligible for these accounts.
+- [x] Replaying the same webhook 5 times yields one parcel_event; an older event after a newer one is ignored.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019). **No record of the run:** PR 655 names a final review only, and the plan's step is unticked.
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit: mapper, signature check, payload builder. Integration: contract suite plus dispatch→webhook→delivered on the mock.
@@ -528,15 +528,15 @@ link and stop without merging.
 - Four plugins, mock servers, fixtures, Zimou gateway handler and the per-account webhook URL surfaced in the connect result.
 
 **Acceptance criteria**
-- [ ] Contract suites pass for each adapter on every method it declares.
-- [ ] After connecting Zimou the UI shows its unique, copyable webhook URL; events to it update only that account's parcels; events for unknown accounts or without valid proof are rejected.
-- [ ] Osen's setting changes the parcel-opening value sent on dispatch; Zimou honors the order's parcel-opening policy.
-- [ ] Only Ecom Delivery among these four reports `supportsExchange` true.
-- [ ] Credentials encrypted and masked; failures map to the dispatch taxonomy.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
+- [ ] Contract suites pass for each adapter on every method it declares. **Elogistia: met. Ecom Delivery, Zimou and Osen: not met,** connect forms only, since no official document is public (user, 2026-12-24; #670, #671, #672).
+- [ ] After connecting Zimou the UI shows its unique, copyable webhook URL; events to it update only that account's parcels; events for unknown accounts or without valid proof are rejected. **Not met:** connect form only (D5705; #671).
+- [ ] Osen's setting changes the parcel-opening value sent on dispatch; Zimou honors the order's parcel-opening policy. **Not met:** connect forms only (D5705, D5707; #672, #671).
+- [ ] Only Ecom Delivery among these four reports `supportsExchange` true. **Not met:** none of the four does, since no source shows Ecom Delivery's exchange field (D5708; #670).
+- [x] Credentials encrypted and masked; failures map to the dispatch taxonomy. The three form-only carriers refuse every dispatch as `carrierNotReady` (D5611).
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit: mappers, payload builders, webhook account resolution. Integration: dispatch→status→delivered on each mock.
