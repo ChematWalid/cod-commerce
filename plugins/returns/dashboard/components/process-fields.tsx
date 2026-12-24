@@ -30,12 +30,25 @@ interface FieldsProps {
   readonly onChange: (draft: ProcessDraft) => void;
 }
 
-function ProductFields({
-  kind,
-  product,
-  draft,
-  onChange,
-}: Omit<FieldsProps, 'products'> & { product: ExpectedProduct }) {
+type ProductFieldsProps = Omit<FieldsProps, 'products'> & { readonly product: ExpectedProduct };
+
+function MissingField({ kind, product, draft, onChange }: ProductFieldsProps): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <QuantityField
+      label={i18n._('returns.missing')}
+      product={product.label ?? i18n._('returns.item-unnamed')}
+      value={arrivalOf(draft.arrivals, product.variantId).missing}
+      max={product.quantity}
+      hint={i18n._(MISSING_HINT_IDS[kind])}
+      onChange={(value) => {
+        onChange({ ...draft, arrivals: setMissing(draft.arrivals, product, value) });
+      }}
+    />
+  );
+}
+
+function ProductFields({ kind, product, draft, onChange }: ProductFieldsProps) {
   const { i18n } = useLingui();
   const { arrivals, asksMissing } = draft;
   const { damaged, missing } = arrivalOf(arrivals, product.variantId);
@@ -57,18 +70,7 @@ function ProductFields({
             onChange({ ...draft, arrivals: setDamaged(arrivals, product, value) });
           }}
         />
-        {asksMissing && (
-          <QuantityField
-            label={i18n._('returns.missing')}
-            product={name}
-            value={missing}
-            max={product.quantity}
-            hint={i18n._(MISSING_HINT_IDS[kind])}
-            onChange={(value) => {
-              onChange({ ...draft, arrivals: setMissing(arrivals, product, value) });
-            }}
-          />
-        )}
+        {asksMissing && <MissingField {...{ kind, product, draft, onChange }} />}
       </div>
     </fieldset>
   );

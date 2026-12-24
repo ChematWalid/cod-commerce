@@ -77,6 +77,13 @@ function ScanHeader({ isBusy, onClose }: { readonly isBusy: boolean; readonly on
   );
 }
 
+/** The dialog of the scanned return being processed. */
+function OpenedReturn({ sheet, notice }: Pick<ScanFooterProps, 'sheet' | 'notice'>): ReactNode {
+  const { openId, actions, snapshot } = sheet;
+  if (openId === null) return null;
+  return <ReturnDialogById key={openId} id={openId} {...actions} notice={notice} snapshot={snapshot} />;
+}
+
 /** The scan field, what was scanned, and the dialog of the return being processed. */
 export function ScanSheet({ scope, list, speaker, onClose }: ScanSheetProps): ReactNode {
   const { i18n } = useLingui();
@@ -106,15 +113,7 @@ export function ScanSheet({ scope, list, speaker, onClose }: ScanSheetProps): Re
           <ScanRows entries={list.entries} canProcess={sheet.actions.canProcess} onOpen={sheet.setOpenId} />
         </div>
         <ScanFooter sheet={sheet} list={list} notice={notice} />
-        {sheet.openId !== null && (
-          <ReturnDialogById
-            key={sheet.openId}
-            id={sheet.openId}
-            {...sheet.actions}
-            notice={notice}
-            snapshot={sheet.snapshot}
-          />
-        )}
+        <OpenedReturn sheet={sheet} notice={notice} />
       </SheetContent>
     </Sheet>
   );
