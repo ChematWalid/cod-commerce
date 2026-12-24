@@ -970,6 +970,8 @@ tests:
         values: '170000+600x60'
       - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="parcel-action-purge"}'
         values: '170000+600x60'
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="account-token-purge"}'
+        values: '170000+600x60'
     alert_rule_test:
       - eval_time: 5m
         alertname: RetentionPurgeStalled
@@ -983,6 +985,10 @@ tests:
             exp_annotations: &purgeStalled
               summary: A purge that keeps buyer data to its retention has not succeeded on time
               description: Data stays past its policy. Check the worker logs for the task id, then docs/ops/runbook.md "Platform alerts".
+          - exp_labels:
+              severity: notify
+              task: account-token-purge
+            exp_annotations: *purgeStalled
           - exp_labels:
               severity: notify
               task: label-file-expiry

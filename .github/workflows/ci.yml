@@ -28,6 +28,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - run: pnpm lint
+
+  # Split from lint, which runs near the 10-minute ceiling (issue 617).
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
       # Whole-repo architecture and pin checks, run directly so turbo never replays a cached pass.
       - run: pnpm run test:arch
       # Every dashboard id has its English and Arabic text (D89); it reads plugin files, so no turbo cache.
@@ -225,7 +234,8 @@ jobs:
     # Same images as docker-compose.yml (a test pins them equal). Valkey's default eviction policy is already noeviction.
     services:
       postgres:
-        image: postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+        # Same digest as compose, from a mirror without Docker Hub's pull limit.
+        image: mirror.gcr.io/library/postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
         env:
           POSTGRES_USER: cod
           POSTGRES_PASSWORD: change-me-pg
@@ -298,7 +308,8 @@ jobs:
     # Same images as the integration job and docker-compose.yml (a test pins them equal).
     services:
       postgres:
-        image: postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+        # Same digest as compose, from a mirror without Docker Hub's pull limit.
+        image: mirror.gcr.io/library/postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
         env:
           POSTGRES_USER: cod
           POSTGRES_PASSWORD: change-me-pg
@@ -424,7 +435,7 @@ jobs:
     name: build-test
     runs-on: ubuntu-latest
     timeout-minutes: 2
-    needs: [lint, typecheck, unit, build, data-services, integration, storefront-smoke, stack, alerts]
+    needs: [lint, checks, typecheck, unit, build, data-services, integration, storefront-smoke, stack, alerts]
     if: always()
     permissions:
       actions: read

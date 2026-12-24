@@ -1,4 +1,4 @@
-import { TextNode } from 'node-html-parser';
+import { decodeHTML } from 'entities';
 import { PAGE_MAX_LD_BLOCKS, PAGE_MAX_METAS } from './constants';
 
 /** One `<meta>` a page states: its `property` (else `name`), lower-cased, and its decoded `content`. */
@@ -25,9 +25,6 @@ const TAG_GAP = /[\s/]*/y;
 /** A comment after its `<`; a `<meta>` inside it is not one. */
 const COMMENT_OPEN = '!--';
 const COMMENT_CLOSE = '-->';
-
-/** The page's text with its character references decoded (`&amp;`, `&eacute;`, `&#x41;`). */
-const decoded = (raw: string): string => new TextNode(raw, null).text;
 
 /** A tag's attributes (only those read, the first of each name kept, raw) and the index just past its `>`. */
 interface Tag {
@@ -94,15 +91,15 @@ class PartsFound {
   meta(tag: Tag): void {
     const key = tag.attributes.get('property') ?? tag.attributes.get('name');
     if (key === undefined || this.metas.length >= PAGE_MAX_METAS) return;
-    const wanted = decoded(key).trim().toLowerCase();
+    const wanted = decodeHTML(key).trim().toLowerCase();
     if (this.metaKeys.has(wanted))
-      this.metas.push({ key: wanted, content: decoded(tag.attributes.get('content') ?? '') });
+      this.metas.push({ key: wanted, content: decodeHTML(tag.attributes.get('content') ?? '') });
   }
 
   rawText(tag: Tag, text: string): void {
-    if (tag.name === 'title' && this.title === undefined) this.title = decoded(text);
+    if (tag.name === 'title' && this.title === undefined) this.title = decodeHTML(text);
     const isLd =
-      decoded(tag.attributes.get('type') ?? '')
+      decodeHTML(tag.attributes.get('type') ?? '')
         .trim()
         .toLowerCase() === LD_JSON_TYPE;
     if (tag.name === 'script' && isLd && this.ldBlocks.length < PAGE_MAX_LD_BLOCKS) this.ldBlocks.push(text);
