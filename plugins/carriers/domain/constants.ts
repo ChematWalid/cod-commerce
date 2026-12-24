@@ -18,8 +18,12 @@ export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
 export const CARRIER_CALL_TIMEOUT_MS = 30_000;
 /** How long to wait after a "too many requests" that named no delay (M5). */
 export const RATE_LIMITED_DEFAULT_DELAY_SECONDS = 30;
-/** How long to wait after the first call that found the carrier down before anything was sent, and how the wait grows. */
-export const NOT_REACHED_DELAY = { seconds: 15, factor: 2 } as const;
+/**
+ * How long a parcel that was never sent waits for a carrier that is down, before up to as much again is added. At least
+ * the time a breaker stays open, or one open period would use up two tries; few enough seconds for all five tries to be
+ * over before the `DispatchStuck` alert's 10 minutes (D5712).
+ */
+export const NOT_REACHED_DELAY_SECONDS = 60;
 /** The code platform-jobs' breaker refuses a call with while it is open (D103). */
 export const CIRCUIT_OPEN_CODE = 'jobs.circuit-open';
 

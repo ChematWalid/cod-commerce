@@ -34,7 +34,7 @@ async function asked() {
 }
 
 describe('a carrier that is down (D5112)', { timeout: TEST_TIMEOUT_MS }, () => {
-  it('opens the breaker, keeps the orders Confirmed as unavailable, and takes them later', async () => {
+  it('opens the breaker, keeps the next order Confirmed and waiting, and sends it once the carrier is back', async () => {
     // Arrange: one order's calls find the carrier down until the breaker opens
     const { order: first, accountId, parcelId } = await asked();
     fakes.finds.onFind = () => Promise.reject(new CarrierUnavailableError());
@@ -52,19 +52,16 @@ describe('a carrier that is down (D5112)', { timeout: TEST_TIMEOUT_MS }, () => {
     fakes.finds.onFind = () => Promise.resolve();
     const clock = suite.app.get<PlatformClock>(PLATFORM_CLOCK);
     const later = vi.spyOn(clock, 'now').mockImplementation(() => Date.now() + BREAKER_OPEN_MS + 1_000);
-    const again = await kit.dispatch({ ids: [order.codOrderId], agentId: accountId });
     await kit.run(kit.jobs[0]?.parcelId ?? '');
     later.mockRestore();
 
     // Assert
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', attempts: OUTAGES });
     expect(await kit.orderRowOf(first)).toMatchObject({ status: 'Confirmed' });
-    expect(during.result.failureReasons).toEqual([
-      { codOrderId: order.codOrderId, reason: 'carrierUnavailable', detail: null },
-    ]);
+    expect(during.result.failureReasons).toEqual([]);
     expect(during.row).toMatchObject({ status: 'Confirmed' });
     expect(fakes.finds.creates).toHaveLength(creates + 1);
-    expect((await kit.batch(again.batchId)).dispatchedOrders).toEqual([order.codOrderId]);
+    expect((await kit.batch(batchId)).dispatchedOrders).toEqual([order.codOrderId]);
   });
 
   it('sends nothing with a carrier that only has a connect form yet, and says so', async () => {

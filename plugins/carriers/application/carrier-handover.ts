@@ -202,7 +202,8 @@ export class CarrierHandover {
   ): Handover | Promise<Handover> {
     const { callStartedAt, attempts } = sending.claim.parcel;
     const { kind } = failure;
-    if (kind === 'unavailable' && failure.notSent === true) return notReached(sending.claim.parcel);
+    const unsent = notReached(failure, sending.claim.parcel);
+    if (unsent !== null) return unsent;
     if (kind === 'unavailable' || kind === 'no_answer') return this.maybeMade(sending, adapter, kind);
     if (kind === 'account_changed') {
       return { kind: 'later', why: kind, delaySeconds: ACCOUNT_CHANGED_DELAY_SECONDS, callStartedAt };

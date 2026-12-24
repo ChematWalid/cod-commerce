@@ -505,7 +505,7 @@ msgstr "The carrier is receiving too many requests. Try again later."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-carrier-unavailable"
-msgstr "The carrier is unavailable. Try again later."
+msgstr "The carrier could not be reached and nothing was sent. Try again later."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-no-answer"

@@ -1,24 +1,41 @@
 import { CARRIER_LIMITS, CarrierUnavailableError } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { NOT_REACHED_DELAY_SECONDS } from '../../domain/constants';
 import { loginStampOf } from '../../domain/login-stamp';
 import { failing } from '../fixtures/dispatching-carrier';
 import { handoverOf, LOGIN, NOW, secondsAgo } from './handover-world';
 
 describe('CarrierHandover, after an outage before anything was asked of the carrier (issue 716)', () => {
   const failure = { kind: 'unavailable', notSent: true } as const;
+  const breakerOpen = { kind: 'breaker_open' } as const;
 
-  it.each([
-    [0, 15],
-    [3, 120],
-  ])('waits after try %s for %s s, with nothing marked as sent', async (attempts, delaySeconds) => {
+  it.each([0, 1, 4])('never waits for an open breaker once it was asked for, after try %s', async (attempts) => {
+    // Arrange: the carrier may have the parcel, so a person decides, as before
+    const callStartedAt = secondsAgo(CARRIER_LIMITS.createGraceSeconds);
+    const row = { attempts, callStartedAt, loginStamp: loginStampOf(LOGIN) };
+
     // Act
-    const result = await handoverOf({ failure, row: { attempts } }).run();
+    const result = await handoverOf({ kind: 'finds', failure: breakerOpen, row }).run();
 
     // Assert
-    expect(result).toEqual({ kind: 'later', why: 'not_reached', delaySeconds, callStartedAt: null });
+    expect(result).toEqual({ kind: 'failed', reason: 'carrierUnavailable', detail: null, callStartedAt });
   });
 
-  it('ends after its last call as unavailable, which the merchant may send again', async () => {
+  it.each([
+    ['not_reached', failure, 0],
+    ['not_reached', failure, 3],
+    ['breaker_open', breakerOpen, 0],
+    ['breaker_open', breakerOpen, 3],
+  ] as const)('waits as %s, with nothing marked as sent (%j after try %s)', async (why, down, attempts) => {
+    // Act
+    const result = await handoverOf({ failure: down, row: { attempts } }).run();
+
+    // Assert
+    const delaySeconds = NOT_REACHED_DELAY_SECONDS;
+    expect(result).toEqual({ kind: 'later', why, delaySeconds, callStartedAt: null });
+  });
+
+  it.each([failure, breakerOpen])('ends after its fifth try as unavailable (%j)', async (failure) => {
     // Act
     const result = await handoverOf({ failure, row: { attempts: 4 } }).run();
 
