@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DELIVERY_PRICING_ERROR_CODES,
+  deliveryFeeCommuneRatesInputSchema,
   DELIVERY_SPEEDS,
   FEE_GROUP_NAME_MAX,
   MAX_DELIVERY_PRICE,
@@ -108,6 +109,23 @@ describe('deliveryFeeGroupInputSchema', () => {
 
     expect(deliveryFeeGroupInputSchema.parse(withoutCarrier).carrierId).toBeNull();
     expect(deliveryFeeGroupInputSchema.parse({ ...validInput(), carrierId: '7' }).carrierId).toBe('7');
+  });
+});
+
+describe('expectedUpdatedAt, the version a save was read at (issue 360)', () => {
+  const at = '2026-11-22T10:00:00.000Z';
+
+  it.each([at, null, undefined])('takes %s on both saves', (expectedUpdatedAt) => {
+    expect(deliveryFeeGroupInputSchema.parse({ ...validInput(), expectedUpdatedAt }).expectedUpdatedAt).toBe(
+      expectedUpdatedAt,
+    );
+    expect(
+      deliveryFeeCommuneRatesInputSchema.parse({ provinceCode: '16', rows: [], expectedUpdatedAt }).expectedUpdatedAt,
+    ).toBe(expectedUpdatedAt);
+  });
+
+  it.each(['yesterday', '', 1])('refuses %j as invalid input', (expectedUpdatedAt) => {
+    expect(issuesOf({ ...validInput(), expectedUpdatedAt })).toEqual([DELIVERY_PRICING_ERROR_CODES.INVALID_INPUT]);
   });
 });
 

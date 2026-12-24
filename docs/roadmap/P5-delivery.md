@@ -363,6 +363,7 @@ link and stop without merging.
 - Exchanges limited to carriers that support them — *Ecotrack supports*
 
 **Read first**
+- docs/roadmap/plans/P5.S5-plan.md (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P5.S1.md`, `P5.S2.md`
 - `docs/research/second-pass.md`: "Carriers (connect forms)" (Ecotrack rows; polling inferred), "Storefront order → delivered" order-record fields (`lastCheckedAt`, `nextCheckAt`, `carrierDeletedAt`)

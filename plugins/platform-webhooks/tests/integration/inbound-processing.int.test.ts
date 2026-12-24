@@ -1,5 +1,5 @@
 import { type JobPresence, type JobPresencePort, JobReconciler } from '@cod/plugin-platform-jobs';
-import type { QueueName } from '@cod/shared';
+import { INBOUND_GATEWAY_SOURCE, type InboundGatewaySource, type QueueName } from '@cod/shared';
 import { createTwoBusinesses, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { InboundProcessor } from '../../application/inbound-processor';
@@ -189,6 +189,19 @@ describe('inbound webhook processing', () => {
         logger: { error: () => undefined, warn: () => undefined },
       });
       reconciler.registerSource(server.app.get(InboundReconcileSource));
+    });
+
+    it('reports the received rows as the backlog, and the gateway as on (issue 557)', async () => {
+      // Arrange
+      await seedReceived();
+      const gateway = server.app.get<InboundGatewaySource>(INBOUND_GATEWAY_SOURCE, { strict: false });
+
+      // Act
+      const backlog = await gateway.backlog();
+
+      // Assert
+      expect(backlog).toBe(1);
+      expect(await gateway.isEnabled()).toBe(true);
     });
 
     it('leaves a received row with a missing job alone for its first minute', async () => {

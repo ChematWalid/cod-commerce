@@ -22,6 +22,8 @@ const GAUGE_SPECS: Readonly<Record<MetricName, { readonly description: string; r
   [METRIC_NAMES.intakeSpoolDeadLetterLength]: { description: 'Orders the spool replay gave up on', unit: '{order}' },
   [METRIC_NAMES.dispatchOldestAge]: { description: 'Age of the oldest parcel still dispatching', unit: 's' },
   [METRIC_NAMES.parcelActionOldestAge]: { description: 'Age of the oldest open parcel request', unit: 's' },
+  [METRIC_NAMES.inboundWebhookBacklog]: { description: 'Stored webhooks not yet processed', unit: '{webhook}' },
+  [METRIC_NAMES.webhooksKillSwitch]: { description: '1 while the webhook gateway is off', unit: '{switch}' },
 };
 
 /**

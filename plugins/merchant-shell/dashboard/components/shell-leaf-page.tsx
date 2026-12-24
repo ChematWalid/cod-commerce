@@ -4,6 +4,7 @@ import { Fragment, type ReactNode, useEffect, useRef } from 'react';
 import { SHELL_FORBIDDEN_TEST_ID } from '../constants';
 import { useSettledActiveChannel } from '../hooks/use-settled-active-channel';
 import { decideLeafView, type LeafView, pageKeyOf } from '../model/leaf-view';
+import { settledStoresOf } from '../model/store-session';
 import type { ShellLeaf, ShellLeafId } from '../model/tree';
 import { useSwitchableStores } from '../queries';
 import { getShellPage } from '../registry/shell-pages';
@@ -57,7 +58,7 @@ export function LeafGate({ leaf, children }: LeafGateProps): ReactNode {
     leaf,
     storeParam: storeId,
     activeChannelId,
-    stores: stores.data?.stores,
+    stores: settledStoresOf(stores),
     channels,
   });
   useStoreSwitch(view, setActiveChannel);

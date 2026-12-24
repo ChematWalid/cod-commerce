@@ -57,7 +57,7 @@ const metricsDump = read('docs/evidence/P3.S5a/otel/metrics-dump.md');
 const PLATFORM_METRICS = 'plugins/platform-metrics';
 /** Gauges created after the P3.S5a dump was recorded; the dump is evidence and is not rewritten. */
 const ADDED_AFTER_DUMP = new Set(
-  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds outbox_parked outbox_failed'.split(
+  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds outbox_parked outbox_failed inbound_webhook_backlog webhooks_kill_switch_state'.split(
     ' ',
   ),
 );
@@ -98,7 +98,7 @@ describe('the platform gauges read from plugins/platform-metrics', () => {
     const gauges = platformGauges();
 
     // Assert
-    expect(gauges.length).toBe(12);
+    expect(gauges.length).toBe(14);
     for (const gauge of gauges.filter(({ name }) => !ADDED_AFTER_DUMP.has(name))) {
       expect(metricsDump, gauge.name).toContain(`-> Name: ${gauge.name}\n-> Unit: ${gauge.unit}\n`);
     }
@@ -262,6 +262,7 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     ['tenancy', 'plugins/tenancy/domain/constants.ts'],
     ['rbac', 'plugins/rbac/domain/constants.ts'],
     ['auth', 'plugins/auth/domain/constants.ts'],
+    ['delivery-pricing', 'plugins/delivery-pricing/domain/constants.ts'],
     ['carriers', 'plugins/carriers/domain/constants.ts'],
     ['carriers-adapter-kit', 'plugins/carriers/domain/adapter-kit.ts'],
     ['tracking', 'plugins/tracking/domain/constants.ts'],

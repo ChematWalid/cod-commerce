@@ -1138,6 +1138,169 @@ tests:
               summary: A provider's webhooks are refused for their signature
               description: Statuses of the accounts concerned have stopped. See docs/ops/runbook.md "Carriers and dispatch".
 
+  # `half` is at exactly one half, `few` fails every question but only 9 an hour.
+  - name: More than half of at least 10 status questions failing for 15 minutes notifies
+    interval: 10m
+    input_series:
+      - series: 'carrier_polls_total{carrier_system="down", result="failed"}'
+        values: '0+3x20'
+      - series: 'carrier_polls_total{carrier_system="down", result="answered"}'
+        values: '0+1x20'
+      - series: 'carrier_polls_total{carrier_system="down", result="paused"}'
+        values: '0+10x20'
+      - series: 'carrier_polls_total{carrier_system="half", result="failed"}'
+        values: '0+3x20'
+      - series: 'carrier_polls_total{carrier_system="half", result="answered"}'
+        values: '0+3x20'
+      - series: 'carrier_polls_total{carrier_system="few", result="failed"}'
+        values: '0x6 1x6 2x6 3x6'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CarrierPollFailing
+        exp_alerts: []
+      - eval_time: 120m
+        alertname: CarrierPollFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: down
+            exp_annotations:
+              summary: Most status questions to a carrier system have failed for 15 minutes
+              description: Its parcels keep their old statuses meanwhile. See the Delivery dashboard and docs/ops/runbook.md "Tracking".
+
+  # `fine` loses as many parcels as `lost` but checks ten times more; `few` loses all of only 19.
+  - name: Twenty parcels without a status, over a fifth of those checked, notify
+    interval: 10m
+    input_series:
+      - series: 'carrier_polled_parcels_total{carrier_system="lost", result="missing"}'
+        values: '0x5 15x40'
+      - series: 'carrier_polled_parcels_total{carrier_system="lost", result="failed"}'
+        values: '0x5 15x40'
+      - series: 'carrier_polled_parcels_total{carrier_system="lost", result="same"}'
+        values: '0x5 70x40'
+      - series: 'carrier_polled_parcels_total{carrier_system="fine", result="missing"}'
+        values: '0x5 30x40'
+      - series: 'carrier_polled_parcels_total{carrier_system="fine", result="moved"}'
+        values: '0x5 970x40'
+      - series: 'carrier_polled_parcels_total{carrier_system="few", result="missing"}'
+        values: '0x5 19x40'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: CarrierPollParcelsLost
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: CarrierPollParcelsLost
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: lost
+            exp_annotations:
+              summary: More than a fifth of a carrier system's checked parcels get no status
+              description: The carrier does not list them, or they cannot be applied. See the Delivery dashboard and docs/ops/runbook.md "Tracking".
+
+  - name: One webhook that failed for good notifies; retries and refused strangers stay quiet
+    interval: 1m
+    input_series:
+      - series: 'inbound_webhook_processing_total{provider="yalidine", result="failed"}'
+        values: '0x59 1x60'
+      - series: 'inbound_webhook_processing_total{provider="quiet", result="failed"}'
+        values: '0x120'
+      - series: 'inbound_webhook_processing_total{provider="quiet", result="retry"}'
+        values: '0+5x120'
+      - series: 'inbound_webhooks_total{provider="unknown", result="unknown-provider"}'
+        values: '0+100x120'
+      - series: 'inbound_webhooks_total{provider="unknown", result="error"}'
+        values: '0+100x120'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: InboundWebhookFailures
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: InboundWebhookFailures
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              provider: yalidine
+            exp_annotations:
+              summary: A stored webhook of a provider failed for good
+              description: Every attempt failed and its parcel statuses are not applied. See docs/ops/runbook.md "Carriers and dispatch".
+
+  - name: Webhook answers over 1 second at p99 notify after 15 minutes
+    interval: 1m
+    input_series:
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="0.5"}'
+        values: '0+8x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="1"}'
+        values: '0+9x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="2.5"}'
+        values: '0+10x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="+Inf"}'
+        values: '0+10x60'
+      - series: 'inbound_webhook_ack_seconds_count{provider="yalidine"}'
+        values: '0+10x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: WebhookAckSlow
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: WebhookAckSlow
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Webhooks wait more than 1 second for their answer at p99
+              description: Providers time out, send again and may switch the webhook off. See docs/ops/runbook.md "Carriers and dispatch".
+
+  - name: Fast webhook answers stay quiet
+    interval: 1m
+    input_series:
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="0.5"}'
+        values: '0+10x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="1"}'
+        values: '0+10x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="+Inf"}'
+        values: '0+10x60'
+      - series: 'inbound_webhook_ack_seconds_count{provider="yalidine"}'
+        values: '0+10x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: WebhookAckSlow
+        exp_alerts: []
+
+  - name: A few slow webhook answers in a quiet hour stay quiet
+    interval: 1m
+    input_series:
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="1"}'
+        values: '0x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="2.5"}'
+        values: '0+1x60'
+      - series: 'inbound_webhook_ack_seconds_bucket{provider="yalidine", le="+Inf"}'
+        values: '0+1x60'
+      - series: 'inbound_webhook_ack_seconds_count{provider="yalidine"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: WebhookAckSlow
+        exp_alerts: []
+
+  - name: The webhook kill switch notifies after 5 minutes on and stays quiet while off
+    interval: 1m
+    input_series:
+      - series: 'webhooks_kill_switch_state{job="cod/cod-worker"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: WebhookKillSwitchOn
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: WebhookKillSwitchOn
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The webhook gateway has been switched off for 5 minutes
+              description: Every webhook is answered 503 and no status arrives. See docs/ops/runbook.md "Carriers and dispatch".
+
   - name: ParcelActionStuck notifies and stays quiet at the start
     interval: 1m
     input_series:

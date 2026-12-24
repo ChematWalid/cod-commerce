@@ -5,6 +5,8 @@ import { LIVE_PARCEL_STATES } from '../domain/constants';
 import { oneOf } from './checks';
 
 const LIVE = oneOf('state', LIVE_PARCEL_STATES);
+/** Still moving at a carrier that knows it, so its status may change. */
+const ON_THE_WAY = `"state" = 'dispatched' AND "trackingStatus" NOT IN ('delivered', 'returned') AND "carrierDeletedAt" IS NULL`;
 
 /**
  * The `parcel` row (D5108): one attempt to hand an order to a carrier. It owns the tracking number and `dispatchedAt`;
@@ -21,6 +23,8 @@ const LIVE = oneOf('state', LIVE_PARCEL_STATES);
 @Index('parcel_order', ['businessId', 'codOrderId'])
 // The reconciler's scan for parcels whose job was lost.
 @Index('parcel_dispatching', ['state', 'stateAt'], { where: `"state" = 'dispatching'` })
+// The poll's read of one account's parcels that are due (P5.S5).
+@Index('parcel_due_check', ['businessId', 'carrierAccountId', 'nextCheckAt'], { where: ON_THE_WAY })
 export class ParcelEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -131,4 +135,22 @@ export class ParcelEntity extends TenantEntity {
 
   @Column({ type: 'timestamptz', nullable: true })
   undispatchedAt!: Date | null;
+
+  /* Polling (P5.S5): only a carrier whose adapter polls uses these. */
+
+  /** When the carrier is asked about the parcel next; null is as soon as possible. */
+  @Column({ type: 'timestamptz', nullable: true })
+  nextCheckAt!: Date | null;
+
+  /** When the carrier last answered about it. */
+  @Column({ type: 'timestamptz', nullable: true })
+  lastCheckedAt!: Date | null;
+
+  /** Checks without an answer since the last one that had one. */
+  @Column({ type: 'integer', default: 0 })
+  failedChecks!: number;
+
+  /** When the carrier said it cancelled the parcel or has none under this number: it is not asked for again. */
+  @Column({ type: 'timestamptz', nullable: true })
+  carrierDeletedAt!: Date | null;
 }

@@ -38,6 +38,12 @@ export interface ParcelRecord {
   /** The carrier's own word for the stage. */
   readonly rawStatus: string | null;
   readonly undispatchedAt: Date | null;
+  /** When the carrier is asked about the parcel next; null is as soon as possible (P5.S5). */
+  readonly nextCheckAt: Date | null;
+  readonly lastCheckedAt: Date | null;
+  readonly failedChecks: number;
+  /** When the carrier said it no longer carries the parcel; it is not asked for again. */
+  readonly carrierDeletedAt: Date | null;
 }
 
 /** Whether the parcel is at the carrier, or may soon be: an order has one such parcel at most (D5109). */

@@ -48,6 +48,11 @@ export interface ParcelRef {
   readonly reference: string;
   readonly trackingNumber: string;
   readonly carrierParcelId: string | null;
+  /**
+   * Whether the parcel was made with the account's present login. Without it, "no such parcel" proves nothing: the
+   * number may belong to the account the merchant had before.
+   */
+  readonly isSameLogin?: boolean;
 }
 
 /** A parcel the carrier refused: it created nothing under this reference. */
@@ -84,6 +89,7 @@ export interface ParcelStatusEvent {
    * too, never `returned`: no goods came back.
    */
   readonly status: TrackingStatus | null;
+  /** Empty when the event tells no stage: a courier's remark in `note`, or a parcel the carrier does not know. */
   readonly rawStatus: string;
   /** ISO 8601 with offset. */
   readonly occurredAt: string;
@@ -91,6 +97,16 @@ export interface ParcelStatusEvent {
   readonly eventKey: string;
   readonly note?: string;
   readonly driverPhone?: string;
+  /**
+   * The carrier only says where the parcel is now, not since when. `occurredAt` is then the moment before it was asked,
+   * `eventKey` is not read, and the event counts only when it says something else than the last one.
+   */
+  readonly isCurrent?: true;
+  /**
+   * The carrier cancelled the parcel or proved it has none under this number: it is not asked for again. Never for a
+   * parcel that is only missing from an answer, nor for an unknown number when `ParcelRef.isSameLogin` is not true.
+   */
+  readonly isGone?: true;
 }
 
 /** A webhook the gateway has already verified. */
@@ -137,6 +153,8 @@ export interface CarrierCapabilities {
    * `CARRIER_LIMITS.createGraceSeconds`; a shorter time changes nothing.
    */
   readonly lateCreateSeconds?: number;
+  /** The most parcels one `getStatuses` call of the poll names; absent means a hundred. */
+  readonly pollBatchSize?: number;
 }
 
 /**

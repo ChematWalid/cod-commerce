@@ -26,6 +26,9 @@ export const TRACKING_METRICS = {
   flaggedLate: 'parcels_flagged_late_total',
   /** Carriers counts the worker's runs under this name; tracking adds those settled in the request. */
   parcelActions: 'parcel_actions_total',
+  /** Questions to carriers and the parcels they were about (P5.S5). */
+  polls: 'carrier_polls_total',
+  polledParcels: 'carrier_polled_parcels_total',
   applyDuration: 'parcel_apply_duration_seconds',
   labelRenderDuration: 'parcel_label_render_duration_seconds',
 } as const;
@@ -33,6 +36,7 @@ export const TRACKING_SPANS = {
   applyEvent: 'tracking.apply_event',
   undispatch: 'tracking.undispatch',
   labels: 'tracking.labels',
+  poll: 'tracking.poll',
 } as const;
 export const APPLY_DURATION_BUCKETS_S = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5];
 export const RENDER_DURATION_BUCKETS_S = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];

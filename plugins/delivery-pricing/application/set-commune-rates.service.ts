@@ -7,6 +7,7 @@ import type { CommuneRowsChange } from '../domain/ports/fee-group-repository.por
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StoreScope } from '../domain/store-scope';
 import type { FeeGroupPorts } from './fee-group-ports';
+import { assertCurrent } from './locked-group';
 
 /** The rows a merge writes: each named commune merged with its stored row, or removed when nothing is left. */
 function changeOf(
@@ -34,6 +35,7 @@ export class SetCommuneRatesService {
 
   /**
    * @throws {DeliveryFeeGroupNotFoundError} for an unknown, foreign, other-store or malformed group id, checked first.
+   * @throws {StaleFeeGroupError} when the group was written since `input.expectedUpdatedAt`; nothing is written.
    * @throws {InvalidDeliveryFeeInputError} for a commune that is not one of the wilaya's (geo's town directory).
    */
   async set(
@@ -45,7 +47,9 @@ export class SetCommuneRatesService {
     const id = groupIdOf(rawId);
     if (id === undefined) throw new DeliveryFeeGroupNotFoundError();
     return this.ports.transaction.run(ctx, scope, async (tx) => {
-      if ((await this.ports.groups.lock(tx, scope, id)) === undefined) throw new DeliveryFeeGroupNotFoundError();
+      const locked = await this.ports.groups.lock(tx, scope, id);
+      if (locked === undefined) throw new DeliveryFeeGroupNotFoundError();
+      assertCurrent(locked, input.expectedUpdatedAt);
       await this.assertCommunesOf(input);
       const stored = await this.ports.groups.communeRows(tx, scope, id, input.provinceCode);
       await this.ports.groups.writeCommuneRows(tx, scope, id, changeOf(stored, input.provinceCode, input));
