@@ -529,7 +529,7 @@ msgstr "لم يُختر وكيل توصيل للطلب."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-exchange-unavailable"
-msgstr "يجب إرسال هذا الاستبدال بالحساب الذي سلّم الطلب الأول، وأن تقبل شركة التوصيل الاستبدال."
+msgstr "أرسلوا هذا الاستبدال بحساب التوصيل الذي سلّم الطلب الأول. إذا تعذّر ذلك، فألغوا هذا الاستبدال وافتحوا مرتجعًا للطلب الأول وأنشئوا طلبًا جديدًا."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-partly-fulfilled"
