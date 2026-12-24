@@ -86,7 +86,6 @@ export class ParcelStatusConsumer implements OnModuleInit {
   }
 
   /** Counts a delivery that could not open its return; the outbox retries it. */
-  // eslint-disable-next-line max-params -- what failed, for whom, and the work itself
   private async counted(
     kind: ReturnKind,
     { businessId }: TenantScope,

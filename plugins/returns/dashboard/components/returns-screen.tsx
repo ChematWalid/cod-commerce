@@ -8,7 +8,6 @@ import { useProvinces, useReturnsList } from '../queries';
 import { EmptyList, LoadError, LoadingRows, Pager } from './list-states';
 import { ReturnDialogById } from './return-dialog';
 import { ReturnsList, type ReturnsListProps } from './returns-list';
-import { ScanReturns } from './scan-returns';
 import { Toolbar } from './toolbar';
 
 interface ListBodyProps extends Pick<ReturnsListProps, 'canProcess' | 'onOpen'> {
@@ -61,7 +60,6 @@ export function ReturnsScreen({ scope }: { readonly scope: StoreScope | null }):
   });
   return (
     <div ref={page} tabIndex={-1} data-testid={PAGE_TEST_ID} className="@container grid gap-4 outline-none">
-      <ScanReturns scope={scope} />
       <Toolbar scope={scope} search={search} change={change} />
       <ListBody
         list={list}

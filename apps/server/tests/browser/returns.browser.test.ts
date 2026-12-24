@@ -1,3 +1,4 @@
+import { ACCOUNT_MENU_TEST_ID } from '@cod/plugin-merchant-shell';
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { removeAccountsNamed } from './carriers-fixtures';
@@ -60,6 +61,8 @@ describe('returns', () => {
     await loginAsDemoOwner(page, DASHBOARD_URL);
     await setDisplayLanguage(page, 'en');
     await page.goto(RETURNS_URL, { waitUntil: 'domcontentloaded' });
+    // A language switch before the shell has drawn it would take the stock menu, which merchants never see.
+    await page.getByTestId(ACCOUNT_MENU_TEST_ID).waitFor();
   });
 
   afterEach(async () => {

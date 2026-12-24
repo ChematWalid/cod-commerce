@@ -16,6 +16,7 @@ import { DEFAULT_SORT, DEFAULT_VIEW, parseReturnsSearch, type ReturnsSearchState
 import { useProvinces, useReturnsCounts } from '../queries';
 import { ANY_VALUE, DateField, SearchField, SelectField } from './fields';
 import { ProductFilter } from './product-filter';
+import { ScanReturns } from './scan-returns';
 
 interface ToolbarProps {
   readonly scope: StoreScope | null;
@@ -120,13 +121,16 @@ function Selects({ search, change }: ToolbarProps): ReactNode {
   );
 }
 
-/** Tabs, then search and filters, all in the URL. */
+/** Tabs and scanning, then search and filters, all in the URL. */
 export function Toolbar(props: ToolbarProps): ReactNode {
   const { i18n } = useLingui();
   const { scope, search, change } = props;
   return (
     <div className="grid gap-3">
-      <ViewTabs {...props} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ViewTabs {...props} />
+        <ScanReturns scope={scope} />
+      </div>
       <ListToolbar>
         <DebouncedSearch {...props} />
         <Selects {...props} />

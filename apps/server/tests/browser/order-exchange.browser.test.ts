@@ -49,9 +49,11 @@ describe('exchange from the order page', () => {
   });
 
   beforeEach(async () => {
-    page = await (await browser.newContext({ viewport: PHONE })).newPage();
+    page = await (await browser.newContext()).newPage();
     await loginAsDemoOwner(page, DASHBOARD_URL);
     await setDisplayLanguage(page, 'ar');
+    // Only now: the account menu that holds the language is hidden on a phone.
+    await page.setViewportSize(PHONE);
   });
 
   afterEach(async () => {

@@ -1,3 +1,4 @@
+import { ACCOUNT_MENU_TEST_ID } from '@cod/plugin-merchant-shell';
 import { type Browser, chromium, type Locator, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { removeAccountsNamed } from '../carriers-fixtures';
@@ -51,6 +52,7 @@ async function shoot(page: Page, name: string, open: () => Promise<Locator>): Pr
     // The account menu, which changes the language, is hidden on a phone.
     await page.setViewportSize(DESKTOP);
     await page.goto(`${DASHBOARD_URL}/cod-orders`, { waitUntil: 'domcontentloaded' });
+    await page.getByTestId(ACCOUNT_MENU_TEST_ID).waitFor();
     await setDisplayLanguage(page, language);
     const focus = await open();
     for (const size of [DESKTOP, PHONE]) {

@@ -16,7 +16,6 @@ export function ScanReturns({ scope }: { readonly scope: StoreScope | null }): R
     <>
       <TapButton
         variant="outline"
-        className="justify-self-end"
         onClick={() => {
           setIsOpen(true);
         }}

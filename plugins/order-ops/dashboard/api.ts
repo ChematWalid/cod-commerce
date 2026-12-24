@@ -57,11 +57,11 @@ export async function ordersSend<T>(
   body: object | undefined,
   as: string | { readonly token: string; readonly idempotencyKey: string },
 ): Promise<T> {
-  const headers: Record<string, string> = { accept: 'application/json' };
-  headers['vendure-token'] = typeof as === 'string' ? as : as.token;
-  if (typeof as !== 'string') headers[IDEMPOTENCY_KEY_HEADER] = as.idempotencyKey;
+  const headers = new Headers({ accept: 'application/json' });
+  headers.set('vendure-token', typeof as === 'string' ? as : as.token);
+  if (typeof as !== 'string') headers.set(IDEMPOTENCY_KEY_HEADER, as.idempotencyKey);
   // Every write says JSON, even one without a body: the api refuses any other write (CSRF, D4981).
-  headers['content-type'] = 'application/json';
+  headers.set('content-type', 'application/json');
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method,
     credentials: 'include',

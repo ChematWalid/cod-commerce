@@ -106,7 +106,6 @@ export class ExchangeService<Ctx> {
     return this.ports.signals.exchanging(() => this.placeAndTell(ctx, orderId, body, key));
   }
 
-  // eslint-disable-next-line max-params -- the request as `place` takes it
   private async placeAndTell(ctx: Ctx, orderId: string, body: ExchangeOrderBody, key: string): Promise<PlacedExchange> {
     let placedId: string | undefined;
     const answer = await this.asCaller(ctx, async (caller) => {
