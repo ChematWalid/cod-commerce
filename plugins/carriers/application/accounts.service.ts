@@ -13,7 +13,7 @@ import { changedKeys, type FieldsPlan, planFields, type StoredFields } from '../
 import { carrierSystemOf } from '../domain/catalogue';
 import { WEBHOOK_KEY_BYTES } from '../domain/constants';
 import { CarrierAccountRefusalError } from '../domain/errors';
-import type { AccountUsage, CarrierMembers, StoreDefaults } from '../domain/ports/account-guards.port';
+import type { AccountProducts, AccountUsage, CarrierMembers, StoreDefaults } from '../domain/ports/account-guards.port';
 import type { AccountSecrets } from '../domain/ports/account-secrets.port';
 import { type CarrierAccountRecord, type CarrierAccountStore, isSameSave } from '../domain/ports/account-store.port';
 import type { CarrierAccountSignals, CarrierActivity, CarrierActivityLog } from '../domain/ports/carrier-activity.port';
@@ -29,6 +29,7 @@ export interface CarrierAccountsPorts {
   readonly transactions: ScopedTransactions;
   readonly accounts: CarrierAccountStore;
   readonly secrets: AccountSecrets;
+  readonly products: AccountProducts;
   readonly members: CarrierMembers;
   readonly usage: AccountUsage;
   readonly storeDefaults: StoreDefaults;
@@ -179,6 +180,7 @@ export class CarrierAccountsService {
       const account = await this.found(this.ports.accounts.lock(tx, id));
       if (await this.ports.usage.isInUse(tx, id)) throw new CarrierAccountRefusalError(C.BUSY);
       await this.ports.secrets.removeAll(tx, id);
+      await this.ports.products.removeAll(tx, id);
       await this.ports.storeDefaults.clear(tx, id);
       await this.ports.accounts.markDeleted(tx, id);
       await this.record(tx, account, { action: ACTIVITY_ACTIONS.CARRIER_ACCOUNT_DELETED, summary: 'Carrier removed' });

@@ -10,6 +10,11 @@ export interface StoreDefaults {
   clear(scope: TenantScope, accountId: string): Promise<void>;
 }
 
+/** Forgets the products a deleted account held at its carrier: their ids are worth nothing without it. */
+export interface AccountProducts {
+  removeAll(scope: TenantScope, accountId: string): Promise<void>;
+}
+
 /** A team member who can be the one who delivers. */
 export interface CarrierMember {
   /** The administrator id, as orders name their assignee. */

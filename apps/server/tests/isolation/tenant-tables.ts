@@ -161,6 +161,8 @@ export const CARRIERS_TABLE_COUNTS = {
   dispatch_batch: BY_BUSINESS('dispatch_batch'),
   parcel: BY_BUSINESS('parcel'),
   parcel_action: BY_BUSINESS('parcel_action'),
+  // P5.S6: only a real Maystro dispatch fills it; carriers' own integration tests prove its isolation.
+  carrier_product: BY_BUSINESS('carrier_product'),
 } as const;
 
 /** The tracking tables (P5.S2): a parcel's history, the event keys already heard and the label PDFs asked for. */

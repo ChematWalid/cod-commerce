@@ -3,6 +3,7 @@ import { getMetadataArgsStorage } from 'typeorm';
 import { describe, expect, it } from 'vitest';
 import { CarriersPlugin } from '../../carriers.plugin';
 import { CarrierAccountEntity } from '../../infrastructure/carrier-account.entity';
+import { CarrierProductEntity } from '../../infrastructure/carrier-product.entity';
 import { CARRIERS_ENTITIES } from '../../infrastructure/carriers-entities';
 import { DispatchBatchEntity } from '../../infrastructure/dispatch-batch.entity';
 import { ParcelActionEntity } from '../../infrastructure/parcel-action.entity';
@@ -25,13 +26,19 @@ const indexesOf = (entity: EntityClass): unknown[] =>
     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
 describe('carriers entities', () => {
-  it('registers four tenant tables with the plugin', () => {
+  it('registers five tenant tables with the plugin', () => {
     // Act
     const registered = Reflect.getMetadata('entities', CarriersPlugin) as unknown;
 
     // Assert
     expect(registered).toEqual(CARRIERS_ENTITIES);
-    expect(CARRIERS_ENTITIES).toEqual([CarrierAccountEntity, DispatchBatchEntity, ParcelEntity, ParcelActionEntity]);
+    expect(CARRIERS_ENTITIES).toEqual([
+      CarrierAccountEntity,
+      DispatchBatchEntity,
+      ParcelEntity,
+      ParcelActionEntity,
+      CarrierProductEntity,
+    ]);
     for (const entity of CARRIERS_ENTITIES) expect(entity.prototype).toBeInstanceOf(TenantEntity);
   });
 
@@ -42,6 +49,7 @@ describe('carriers entities', () => {
       ['CHK_carrier_account_status', `"status" IN ('active', 'auth_failed')`],
     ]);
     expect(checksOf(DispatchBatchEntity)).toEqual([['CHK_dispatch_batch_business', '"storeId" IS NULL']]);
+    expect(checksOf(CarrierProductEntity)).toEqual([['CHK_carrier_product_business', '"storeId" IS NULL']]);
     expect(checksOf(ParcelEntity)).toEqual([
       ['CHK_parcel_state', `"state" IN ('dispatching', 'dispatched', 'failed', 'undispatched')`],
       ['CHK_parcel_store', '"storeId" IS NOT NULL'],
@@ -68,6 +76,18 @@ describe('carriers entities', () => {
         where: LIVE,
       },
       { name: 'parcel_order', columns: ['businessId', 'codOrderId'], unique: false, where: undefined },
+    ]);
+  });
+
+  it('keeps one product of a variant per account (P5.S6)', () => {
+    // Assert
+    expect(indexesOf(CarrierProductEntity)).toEqual([
+      {
+        name: 'carrier_product_variant',
+        columns: ['businessId', 'carrierAccountId', 'variantId'],
+        unique: true,
+        where: undefined,
+      },
     ]);
   });
 
