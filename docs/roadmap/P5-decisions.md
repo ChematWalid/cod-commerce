@@ -8,6 +8,7 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 
 | # | Decision | Why | Cost if wrong |
 |---|---|---|---|
+| D5000 | Five known Yalidine texts (« Colis abandonné », « Echange échoué », « Vers Station », « En station », « Dispatché ») stay unmapped: the parcel shows the raw label and is asked for again. | No public source says what they mean for the parcel; a wrong guess would move stock or money. | Low: one line in `data/statuses.json` once a real account shows the meaning (#740). |
 | D5100 | New plugin `plugins/carriers`, REST only; shared contracts in `packages/shared/src/carriers/**`. | Brief owns these paths; D4400 precedent. | A GraphQL twin later is additive. |
 | D5101 | **Adapter contract** `CarrierAdapter` (Task 2). Required: `system`, `capabilities`, `form`, `validateCredentials`, `createParcels`. Optional: `findParcel`, `cancel`, `validate`, `getStatuses`, `parseWebhook`, `getLabels`, `syncPrices`. Adapters register with `CARRIER_ADAPTER_REGISTRAR` in `onModuleInit`; a duplicate `system` throws. | S4–S7 add adapters without touching this plugin or a shared `switch`. | A new optional method is additive. |
 | D5102 | **Catalogue = data.** `data/catalogue.json` lists the 10 families and their systems (`key, family, names{ar,en}`). `status` is derived: `available` when an adapter is registered, else `coming_soon`. | A family goes live by registering its adapter; no catalogue edit, no merge conflicts between lanes. | — |

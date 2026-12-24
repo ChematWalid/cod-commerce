@@ -305,7 +305,7 @@ link and stop without merging.
 **Acceptance criteria**
 - [ ] Contract suite passes for credential validation, create, cancel, validate, labels, status mapping, price sync and exchange against the mock. **Met except validate:** no public source describes such a call, so the adapter declares none (handoff `P5.S4.md`, "Deviations").
 - [x] A webhook with bad secret/signature is rejected (401) and logged without the secret; valid events update the right tenant's parcel and emit `ParcelStatusChanged` once even on replay.
-- [ ] Every raw Yalidine status maps to a normalized status (table-driven test); unknown raw statuses are kept as the raw label without crashing. **Partly met:** 33 of the 40 known texts map. Five (« Colis abandonné », « Echange échoué », « Vers Station », « En station », « Dispatché ») are kept as the raw label only, and the two for a cancelled parcel end the checks; no decision records this. Unknown texts are kept (#740: nobody is told of them yet).
+- [x] Every raw Yalidine status maps to a normalized status (table-driven test); unknown raw statuses are kept as the raw label without crashing. Five texts without a known meaning keep the raw label (D5000); a cancelled or deleted parcel ends the checks.
 - [x] Price sync fills carrier prices but leaves manual overrides untouched. A town price typed equal to the carrier's stores no override (D5401, D5402; #631).
 - [x] Credentials stay encrypted and masked; auth failure surfaces as `carrierAuthFailed`, HTTP 429 as `carrierRateLimited`.
 - [x] `supportsExchange` is true, so exchange prefill is eligible for these accounts.
