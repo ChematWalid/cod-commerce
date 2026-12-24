@@ -3,15 +3,15 @@
 ### The amounts changed
 
 ```http
-POST http://localhost:3100/orders/261713942412263424/exchange
+POST http://localhost:3100/orders/261737665676705792/exchange
 cookie: [REDACTED]
 vendure-token: [REDACTED]
 content-type: application/json
-idempotency-key: 1032699e-3cd7-492e-8900-1fd687e130a4
+idempotency-key: 8c37cbaf-2d15-4be0-b46a-4a8b71cc4691
 
 {
   "orderClient": {
-    "name": "Karim Recorder apimy12m1lq",
+    "name": "Karim Recorder apimy15za8x",
     "phone": "+213555123456",
     "wilayaCode": "16",
     "communeOns": "1601",
@@ -26,7 +26,7 @@ idempotency-key: 1032699e-3cd7-492e-8900-1fd687e130a4
   ],
   "returned": [
     {
-      "itemId": "261713942416457728",
+      "itemId": "261737665680900096",
       "quantity": 1
     }
   ],
@@ -47,15 +47,15 @@ content-type: application/json; charset=utf-8
 ### Placed
 
 ```http
-POST http://localhost:3100/orders/261713942412263424/exchange
+POST http://localhost:3100/orders/261737665676705792/exchange
 cookie: [REDACTED]
 vendure-token: [REDACTED]
 content-type: application/json
-idempotency-key: 74467e8b-0d43-4d81-b864-a229c81c6187
+idempotency-key: f8e57e09-b01a-4c3e-bba9-6cb542739cf0
 
 {
   "orderClient": {
-    "name": "Karim Recorder apimy12m1lq",
+    "name": "Karim Recorder apimy15za8x",
     "phone": "+213555123456",
     "wilayaCode": "16",
     "communeOns": "1601",
@@ -70,7 +70,7 @@ idempotency-key: 74467e8b-0d43-4d81-b864-a229c81c6187
   ],
   "returned": [
     {
-      "itemId": "261713942416457728",
+      "itemId": "261737665680900096",
       "quantity": 1
     }
   ],
@@ -82,7 +82,7 @@ HTTP 201
 content-type: application/json; charset=utf-8
 
 {
-  "id": "261713960460353536",
+  "id": "261737680520347648",
   "orderNumber": "#00000008",
   "status": "pending"
 }

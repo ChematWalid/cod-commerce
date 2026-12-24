@@ -13,20 +13,20 @@ content-type: application/json; charset=utf-8
 {
   "items": [
     {
-      "id": "261713948946989056",
-      "codOrderId": "261713940734541824",
-      "storeId": "261713474734784512",
+      "id": "261737671724892160",
+      "codOrderId": "261737664330334208",
+      "storeId": "261737297869799424",
       "kind": "after-delivery",
-      "openedAt": "2026-12-24T04:37:47.839Z",
+      "openedAt": "2026-12-24T06:12:03.790Z",
       "processedAt": null,
-      "trackingNumber": "XT-261713942772973569",
+      "trackingNumber": "XT-261737665961918465",
       "cancellable": true,
       "carrier": {
-        "name": "Recorder apimy12m1lq",
+        "name": "Recorder apimy15za8x",
         "system": "test-exchange"
       },
       "orderNumber": "#00000005",
-      "customerName": "Amina Recorder apimy12m1lq",
+      "customerName": "Amina Recorder apimy15za8x",
       "phoneE164": "+213555123456",
       "wilayaCode": "16",
       "items": [
@@ -41,8 +41,8 @@ content-type: application/json; charset=utf-8
     }
   ],
   "pageInfo": {
-    "startCursor": "WyIyMDI2LTEyLTI0VDA0OjM3OjQ3LjgzOTAwMFoiLCIyNjE3MTM5NDg5NDY5ODkwNTYiXQ",
-    "endCursor": "WyIyMDI2LTEyLTI0VDA0OjM3OjQ3LjgzOTAwMFoiLCIyNjE3MTM5NDg5NDY5ODkwNTYiXQ",
+    "startCursor": "WyIyMDI2LTEyLTI0VDA2OjEyOjAzLjc5MDAwMFoiLCIyNjE3Mzc2NzE3MjQ4OTIxNjAiXQ",
+    "endCursor": "WyIyMDI2LTEyLTI0VDA2OjEyOjAzLjc5MDAwMFoiLCIyNjE3Mzc2NzE3MjQ4OTIxNjAiXQ",
     "hasNextPage": false,
     "hasPreviousPage": false
   }

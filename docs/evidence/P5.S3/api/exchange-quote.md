@@ -3,14 +3,14 @@
 ### Exchange not possible
 
 ```http
-POST http://localhost:3100/orders/261713957285265408/exchange-quote
+POST http://localhost:3100/orders/261737678381252608/exchange-quote
 cookie: [REDACTED]
 vendure-token: [REDACTED]
 content-type: application/json
 
 {
   "orderClient": {
-    "name": "Karim Recorder apimy12m1lq",
+    "name": "Karim Recorder apimy15za8x",
     "phone": "+213555123456",
     "wilayaCode": "16",
     "communeOns": "1601",
@@ -25,7 +25,7 @@ content-type: application/json
   ],
   "returned": [
     {
-      "itemId": "261713942416457728",
+      "itemId": "261737665680900096",
       "quantity": 1
     }
   ]
@@ -44,14 +44,14 @@ content-type: application/json; charset=utf-8
 ### What it costs
 
 ```http
-POST http://localhost:3100/orders/261713942412263424/exchange-quote
+POST http://localhost:3100/orders/261737665676705792/exchange-quote
 cookie: [REDACTED]
 vendure-token: [REDACTED]
 content-type: application/json
 
 {
   "orderClient": {
-    "name": "Karim Recorder apimy12m1lq",
+    "name": "Karim Recorder apimy15za8x",
     "phone": "+213555123456",
     "wilayaCode": "16",
     "communeOns": "1601",
@@ -66,7 +66,7 @@ content-type: application/json
   ],
   "returned": [
     {
-      "itemId": "261713942416457728",
+      "itemId": "261737665680900096",
       "quantity": 1
     }
   ]

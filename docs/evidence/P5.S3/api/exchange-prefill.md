@@ -3,7 +3,7 @@
 ### What the exchange starts from
 
 ```http
-GET http://localhost:3100/orders/261713942412263424/exchange-prefill
+GET http://localhost:3100/orders/261737665676705792/exchange-prefill
 cookie: [REDACTED]
 vendure-token: [REDACTED]
 
@@ -12,7 +12,7 @@ content-type: application/json; charset=utf-8
 
 {
   "client": {
-    "name": "Karim Recorder apimy12m1lq",
+    "name": "Karim Recorder apimy15za8x",
     "phone": "+213555123456",
     "wilayaCode": "16",
     "communeOns": "1601",
@@ -32,7 +32,7 @@ content-type: application/json; charset=utf-8
       "quantity": 1
     }
   ],
-  "deliveryAgentId": "261713936787701760",
+  "deliveryAgentId": "261737661046194176",
   "original": {
     "total": 7900
   },
@@ -47,7 +47,7 @@ content-type: application/json; charset=utf-8
   "eligible": true,
   "returnable": [
     {
-      "itemId": "261713942416457728",
+      "itemId": "261737665680900096",
       "productId": "1",
       "variantId": "1",
       "label": "قميص قطني تجريبي - أحمر / S",
@@ -55,7 +55,7 @@ content-type: application/json; charset=utf-8
       "quantity": 1
     },
     {
-      "itemId": "261713942420652032",
+      "itemId": "261737665680900097",
       "productId": "6",
       "variantId": "9",
       "label": "فستان صيفي تجريبي - أسود",
@@ -69,7 +69,7 @@ content-type: application/json; charset=utf-8
 ### Not delivered yet
 
 ```http
-GET http://localhost:3100/orders/261713957285265408/exchange-prefill
+GET http://localhost:3100/orders/261737678381252608/exchange-prefill
 cookie: [REDACTED]
 vendure-token: [REDACTED]
 

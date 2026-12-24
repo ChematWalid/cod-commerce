@@ -10,7 +10,7 @@ content-type: application/json
 
 {
   "ids": [
-    "261713949756489728"
+    "261737672282734592"
   ],
   "outcome": "restock"
 }
@@ -21,7 +21,7 @@ content-type: application/json; charset=utf-8
 {
   "results": [
     {
-      "id": "261713949756489728",
+      "id": "261737672282734592",
       "status": "done"
     }
   ]
