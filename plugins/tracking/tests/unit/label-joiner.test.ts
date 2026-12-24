@@ -90,7 +90,7 @@ describe("joining the carriers' labels", { timeout: 180_000 }, () => {
     expect(refused.length).toBeGreaterThan(0);
   });
 
-  it('joins the labels of several jobs one after another, and a refused one stops none after it', async () => {
+  it('answers several jobs at once, each with its own labels', async () => {
     const own = await pdfOf(1, 50);
 
     const jobs = await Promise.all([100, 200].map(async (width) => joinLabels(own, [await pdfOf(1, width)])));
