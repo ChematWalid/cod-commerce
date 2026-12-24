@@ -218,9 +218,8 @@ describe('CarrierCalls', () => {
     [new CarrierUnavailableError(), failure('unavailable'), 1, 0],
     [new CarrierNoAnswerError(), failure('no_answer'), 1, 0],
     [new CarrierUnavailableError({ notSent: true }), failure('unavailable', { notSent: true }), 1, 0],
-    // The carrier did answer, only the answer proves nothing.
+    // The carrier did answer, only the answer proves nothing; an adapter that broke on it had sent the request.
     [new CarrierInconclusiveError(), failure('no_answer'), 0, 0],
-    // An adapter that broke on the answer had sent the request.
     [new TypeError(`cannot read ${SECRET}`), failure('no_answer'), 1, 1],
   ])('ends %s as a failure, %j, with %i outage', async (error, expected, missed, faulted) => {
     // Arrange
