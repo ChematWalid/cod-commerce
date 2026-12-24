@@ -12,8 +12,14 @@ import { isSuccess, problemTitleOf } from '../domain/problems';
 import { isWaiting } from '../domain/statuses';
 import type { ParcelReader } from './parcel-reader';
 
+/** How many moved parcels are remembered at most. */
+const MOVED_MAX = 10_000;
+
 /** Tells the carrier that waiting parcels are ready. */
 export class ParcelValidator {
+  // shortcut: per process; several workers may each move a parcel once more before its run counts
+  private readonly everMoved = new Set<string>();
+
   constructor(
     private readonly api: CarrierApi,
     private readonly reader: ParcelReader,
@@ -24,7 +30,9 @@ export class ParcelValidator {
    * left could bring it back to the start. One the carrier does not list, or whose state we do not know, is reported and
    * left out, so it holds up no other.
    *
-   * @throws {CarrierRateLimitedError} when time runs out; the next run finds the parcels already moved ready.
+   * @throws {CarrierRateLimitedError} when time or our turns run out; the next run finds the parcels already moved ready.
+   * It uses up no try when this run moved a parcel for the first time, so many parcels take as many runs as they need,
+   * and a carrier that says yes and moves nothing still ends.
    */
   async validate(
     account: CarrierAccountView,
@@ -53,19 +61,30 @@ export class ParcelValidator {
     const newStateId = await this.reader.stateId(account, STATE_NAMES.ready, call);
     if (newStateId === null) throw this.api.unreadable('statuses');
     const moved: string[] = [];
+    let isFurther = false;
     for (const [index, { id: parcelId, trackingNumber }] of waiting.entries()) {
-      if (Date.now() > endsAt) throw new CarrierRateLimitedError(VALIDATE_RETRY_SECONDS);
+      if (Date.now() > endsAt) throw new CarrierRateLimitedError(VALIDATE_RETRY_SECONDS, { notSent: isFurther });
       try {
-        if (await this.move(account, { parcelId, newStateId }, call)) moved.push(trackingNumber);
+        if (!(await this.move(account, { parcelId, newStateId }, call))) continue;
       } catch (error: unknown) {
-        // "Not sent" is said of the whole call, and an earlier parcel of it did go out.
+        // "Not sent" is said of the whole call: once a request went out, it holds only for a run that got further.
         if (index > 0 && error instanceof CarrierRateLimitedError && error.notSent) {
-          throw new CarrierRateLimitedError(error.retryAfterSeconds);
+          throw new CarrierRateLimitedError(error.retryAfterSeconds, { notSent: isFurther });
         }
         throw error;
       }
+      moved.push(trackingNumber);
+      isFurther = this.isFirstMove(parcelId) || isFurther;
     }
     return moved;
+  }
+
+  private isFirstMove(parcelId: string): boolean {
+    if (this.everMoved.has(parcelId)) return false;
+    const [oldest] = this.everMoved;
+    if (this.everMoved.size >= MOVED_MAX && oldest !== undefined) this.everMoved.delete(oldest);
+    this.everMoved.add(parcelId);
+    return true;
   }
 
   /** False, reported unless it is the carrier's own no, when the parcel was not surely moved. */

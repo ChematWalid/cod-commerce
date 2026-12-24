@@ -72,7 +72,7 @@ describe('validate', () => {
     expect(carrier.sent('PATCH')).toEqual([]);
   });
 
-  it('stops before the call runs out of time, as a try that counts', async () => {
+  it('stops before the call runs out of time, as a try that counts only when it got no further', async () => {
     // Arrange: each move takes 10 of the 18 seconds
     vi.useFakeTimers({ toFake: ['Date'] });
     const { carrier, validate } = asked(3, [rowOf(1), rowOf(2), rowOf(3)]);
@@ -84,22 +84,36 @@ describe('validate', () => {
     }
 
     // Act and assert
-    await expect(validate()).rejects.toMatchObject({ retryAfterSeconds: 12, notSent: false });
+    await expect(validate()).rejects.toMatchObject({ retryAfterSeconds: 12, notSent: true });
     expect(carrier.sent('PATCH')).toHaveLength(2);
+
+    // Act and assert: the carrier said yes and still lists them as waiting
+    await expect(validate()).rejects.toMatchObject({ retryAfterSeconds: 12, notSent: false });
   });
 
   it.each([
-    [3, 1, false],
-    [2, 0, true],
-  ])('with %i turns moves %i, and says "not sent" only of none: %s', async (allowed, moves, notSent) => {
+    [3, 1],
+    [2, 0],
+  ])('waits for its turn without using up a try: with %i turns it moves %i', async (allowed, moves) => {
     // Arrange: one turn is for the search, one for the workflow
     let turns = allowed;
     const pace = paceOf({ consumeRule: () => Promise.resolve({ allowed: (turns -= 1) >= 0, retryAfterSeconds: 60 }) });
     const { carrier, validate } = asked(2, [rowOf(1), rowOf(2)], { pace });
 
     // Act and assert
-    await expect(validate()).rejects.toMatchObject({ retryAfterSeconds: 60, notSent });
+    await expect(validate()).rejects.toMatchObject({ retryAfterSeconds: 60, notSent: true });
     expect(carrier.sent('PATCH')).toHaveLength(moves);
+  });
+
+  it('uses up a try when its turns run out after a refused move only', async () => {
+    // Arrange: one turn is for the search, one for the workflow, one for the refused move
+    let turns = 3;
+    const pace = paceOf({ consumeRule: () => Promise.resolve({ allowed: (turns -= 1) >= 0, retryAfterSeconds: 60 }) });
+    const { carrier, validate } = asked(2, [rowOf(1), rowOf(2)], { pace });
+    carrier.on(moveOf(1), problem(404, 'ParcelStates.NotFound'));
+
+    // Act and assert
+    await expect(validate()).rejects.toMatchObject({ retryAfterSeconds: 60, notSent: false });
   });
 
   it.each<[string, Reply, new (...args: never[]) => Error]>([
