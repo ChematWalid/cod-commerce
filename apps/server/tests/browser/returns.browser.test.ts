@@ -223,6 +223,9 @@ describe('returns', () => {
     await sheet.getByRole('button', { name: /^إزالة الطلب/ }).click();
     await expect.poll(() => sheet.getByRole('listitem').count()).toBe(0);
     await expect.poll(() => input.evaluate((field) => field === document.activeElement)).toBe(true);
+    // The panel stays open when the window changes size, and would cover the account menu.
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
     await page.setViewportSize(DESKTOP);
     await setDisplayLanguage(page, 'en');
   });
