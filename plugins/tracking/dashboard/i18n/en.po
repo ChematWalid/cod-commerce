@@ -508,6 +508,10 @@ msgid "tracking.deliver-body"
 msgstr "Order {number}: the money counts as collected. This cannot be undone."
 
 #. js-lingui-explicit-id
+msgid "tracking.deliver-unheard-body"
+msgstr "The delivery company refuses this account's login, so it no longer tells us where the parcel is. Check with the company first that order {number} was delivered: the money then counts as collected. This cannot be undone."
+
+#. js-lingui-explicit-id
 msgid "tracking.deliver-confirm"
 msgstr "Mark delivered"
 
@@ -534,6 +538,10 @@ msgstr "Mark as returned?"
 #. js-lingui-explicit-id
 msgid "tracking.return-body"
 msgstr "Order {number}: the order is returned and its items go back to stock. This cannot be undone."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-unheard-body"
+msgstr "The delivery company refuses this account's login, so it no longer tells us where the parcel is. Check with the company first that order {number} came back: it is then returned and its items go back to stock. This cannot be undone."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-confirm"

@@ -3,6 +3,8 @@ import type { DeviceVelocity } from '../../domain/rules/velocity-windows';
 
 /** One storefront submit as velocity counts it. */
 export interface VelocitySubmit {
+  /** What makes this submit itself (its quote token): a spool replay of it counts once. */
+  readonly submitId: string;
   readonly deviceKey: string;
   readonly phoneE164: string;
   readonly provinceCode: string;

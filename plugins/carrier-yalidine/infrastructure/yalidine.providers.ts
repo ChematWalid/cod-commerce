@@ -37,7 +37,8 @@ export function yalidineAdapterOf(
   const api = kit.api({ system, baseUrl, requestRates, ...YALIDINE_LOGIN });
   const destinations = new Destinations({ system, api, places, signals });
   const prices = new PriceReader({ system, api, destinations, places, signals, now: Date.now });
-  return new YalidineAdapter({ system, api, destinations, prices, gate, maxCollect, utcOffset, labelHosts });
+  const limits = { maxCollect, utcOffset, labelHosts };
+  return new YalidineAdapter({ system, api, destinations, prices, gate, ...limits, now: Date.now });
 }
 
 /** How the platform's webhooks are signed and read. */

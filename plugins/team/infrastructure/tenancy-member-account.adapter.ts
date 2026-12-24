@@ -5,22 +5,16 @@ import {
 } from '@cod/plugin-auth/invitations';
 import {
   asOperationContext as asTenancyContext,
+  isUniqueViolation,
   MemberAccountService,
   MemberEmailTakenError,
 } from '@cod/plugin-tenancy';
 import { type TeamEmailLocale, type TenantScope, toSnowflake } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { QueryFailedError } from 'typeorm';
 import { AccountElsewhereError } from '../domain/errors';
 import type { MemberAccountPort, NewMemberAccount } from '../domain/ports/member-account.port';
 import type { OperationContext } from '../domain/ports/operation-context';
 import { toRequestContext } from './request-scope';
-
-/** Postgres' code for a unique violation: a parallel accept took the address first. */
-const UNIQUE_VIOLATION = '23505';
-
-const isUniqueViolation = (error: unknown): boolean =>
-  error instanceof QueryFailedError && (error.driverError as { code?: unknown }).code === UNIQUE_VIOLATION;
 
 /** Every way the platform says "this address already has an account" becomes one Team refusal (D201, D213). */
 function accountElsewhereOr(error: unknown): unknown {

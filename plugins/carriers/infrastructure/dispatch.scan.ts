@@ -31,7 +31,7 @@ const STALE_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId"
   ORDER BY "stateAt", "id"
   LIMIT $4`;
 
-// shortcut: no index of its own, add a partial one when the five-minute run shows in the slow queries
+// On the partial index `parcel_unconfirmed`.
 const UNCONFIRMED_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId"
   FROM "parcel"
   WHERE "state" = 'failed' AND "callStartedAt" IS NOT NULL AND "trackingNumber" IS NULL AND "stateAt" > $1

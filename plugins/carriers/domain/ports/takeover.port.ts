@@ -22,7 +22,7 @@ export interface UnconfirmedParcels {
     query: UnconfirmedQuery & { readonly numbers: readonly string[]; readonly answeredBefore?: Date },
   ): Promise<readonly ParcelRecord[]>;
   /**
-   * Notes when the carrier was asked about one that stays failed. `found`: its number there, null when it has none,
+   * Notes when one that stays failed was last tried, whether or not a call reached the carrier. `found`: its number there, null when it has none,
    * left out when the carrier did not say.
    */
   asked(scope: TenantScope, id: string, at: Date, found?: string | null): Promise<void>;

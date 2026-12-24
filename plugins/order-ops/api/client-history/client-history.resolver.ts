@@ -11,14 +11,10 @@ import { ClientHistories } from './client-histories';
 export class ClientHistoryResolver {
   constructor(private readonly histories: ClientHistories) {}
 
-  /** The history of the order's buyer by its own phone (orders.view); a `phone` must be the order's. */
+  /** The history of the order's buyer by the order's own phone (orders.view). */
   @Query()
   @requirePermission(P.view)
-  codOrderClientHistory(
-    @Ctx() ctx: RequestContext,
-    @Args('orderId') orderId: unknown,
-    @Args('phone') phone: unknown,
-  ): Promise<ClientHistory> {
-    return withOrderOpsErrors(() => this.histories.historyOf(ctx, { orderId, phone }));
+  codOrderClientHistory(@Ctx() ctx: RequestContext, @Args('orderId') orderId: unknown): Promise<ClientHistory> {
+    return withOrderOpsErrors(() => this.histories.historyOf(ctx, { orderId }));
   }
 }

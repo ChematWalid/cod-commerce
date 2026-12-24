@@ -7,6 +7,8 @@ import { oneOf } from './checks';
 const LIVE = oneOf('state', LIVE_PARCEL_STATES);
 /** Still moving at a carrier that knows it, so its status may change. */
 const ON_THE_WAY = `"state" = 'dispatched' AND "trackingStatus" NOT IN ('delivered', 'returned') AND "carrierDeletedAt" IS NULL`;
+/** Failed, though the carrier may have it (issue 662). */
+const UNCONFIRMED = `"state" = 'failed' AND "callStartedAt" IS NOT NULL AND "trackingNumber" IS NULL`;
 
 /**
  * The `parcel` row (D5108): one attempt to hand an order to a carrier. It owns the tracking number and `dispatchedAt`;
@@ -25,6 +27,8 @@ const ON_THE_WAY = `"state" = 'dispatched' AND "trackingStatus" NOT IN ('deliver
 @Index('parcel_dispatching', ['state', 'stateAt'], { where: `"state" = 'dispatching'` })
 // The poll's read of one account's parcels that are due (P5.S5).
 @Index('parcel_due_check', ['businessId', 'carrierAccountId', 'nextCheckAt'], { where: ON_THE_WAY })
+// The unconfirmed parcels: an unknown number's lookup of one account, and the timed check across businesses.
+@Index('parcel_unconfirmed', ['businessId', 'carrierAccountId', 'lookupAt'], { where: UNCONFIRMED })
 export class ParcelEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -153,4 +157,8 @@ export class ParcelEntity extends TenantEntity {
   /** When the carrier said it cancelled the parcel or has none under this number: it is not asked for again. */
   @Column({ type: 'timestamptz', nullable: true })
   carrierDeletedAt!: Date | null;
+
+  /** When the carrier last said the parcel ended otherwise than a member said; null once it agrees (D5126). */
+  @Column({ type: 'timestamptz', nullable: true })
+  disputedAt!: Date | null;
 }

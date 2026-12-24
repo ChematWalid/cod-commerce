@@ -47,21 +47,27 @@ export function StatusDialog({ scope, id, number, onClose }: MoveDialogProps): R
   );
 }
 
+const DELIVER = {
+  route: TRACKING_ROUTES.deliver,
+  title: 'tracking.deliver-title',
+  body: 'tracking.deliver-body',
+  button: 'tracking.deliver-confirm',
+  destructive: false,
+} as const;
+const RETURN = {
+  route: TRACKING_ROUTES.return,
+  title: 'tracking.return-title',
+  body: 'tracking.return-body',
+  button: 'tracking.return-confirm',
+  destructive: true,
+} as const;
+
 const FINAL = {
-  deliver: {
-    route: TRACKING_ROUTES.deliver,
-    title: 'tracking.deliver-title',
-    body: 'tracking.deliver-body',
-    button: 'tracking.deliver-confirm',
-    destructive: false,
-  },
-  return: {
-    route: TRACKING_ROUTES.return,
-    title: 'tracking.return-title',
-    body: 'tracking.return-body',
-    button: 'tracking.return-confirm',
-    destructive: true,
-  },
+  deliver: DELIVER,
+  return: RETURN,
+  // The carrier refuses the account's login, so the member must ask it first.
+  'deliver-unheard': { ...DELIVER, body: 'tracking.deliver-unheard-body' },
+  'return-unheard': { ...RETURN, body: 'tracking.return-unheard-body' },
   // The parcel is delivered and its order is not: the same route brings the order there.
   close: {
     route: TRACKING_ROUTES.deliver,

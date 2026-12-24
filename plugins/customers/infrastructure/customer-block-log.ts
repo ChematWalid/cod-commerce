@@ -1,5 +1,6 @@
 import type { CustomerBlockView, TenantScope } from '@cod/shared';
 import { Logger } from '@vendure/core';
+import type { CustomerActivity } from '../application/ports/customers-api.port';
 import { CUSTOMERS_LOG_EVENTS } from '../domain/constants';
 
 const LOG_CONTEXT = 'CustomerBlock';
@@ -20,4 +21,23 @@ export function logBlockCancelFailure(scope: TenantScope, codOrderId: string, er
     errorClass,
   };
   Logger.warn(JSON.stringify(fields), LOG_CONTEXT);
+}
+
+/** Logs a ban change that committed without its activity row, with everything the row held: ids, reason and counts. */
+export function logBlockAuditFailure(
+  scope: TenantScope,
+  customerId: string,
+  entry: CustomerActivity,
+  error: unknown,
+): void {
+  const errorClass = error instanceof Error ? error.name : typeof error;
+  const fields = {
+    event: CUSTOMERS_LOG_EVENTS.blockAuditFailed,
+    businessId: scope.businessId,
+    customerId,
+    action: entry.action,
+    ...entry.diff,
+    errorClass,
+  };
+  Logger.error(JSON.stringify(fields), LOG_CONTEXT);
 }

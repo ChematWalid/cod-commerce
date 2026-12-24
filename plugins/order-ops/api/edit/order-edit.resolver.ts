@@ -1,3 +1,4 @@
+import { RateLimit } from '@cod/plugin-rate-limit';
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderContactEdit, OrderEditPreview } from '@cod/shared';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
@@ -14,6 +15,7 @@ export class OrderEditResolver {
   /** What the edit would do at today's prices (orders.edit); writes nothing. */
   @Query()
   @requirePermission(P.edit)
+  @RateLimit('order-reprice-ip')
   codOrderEditPreview(
     @Ctx() ctx: RequestContext,
     @Args('id') id: unknown,

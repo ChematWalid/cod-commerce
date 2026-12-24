@@ -2,11 +2,14 @@ import {
   judgeParcelEvent,
   type ParcelEventJudgement,
   type ParcelEventOutcome,
+  TERMINAL_TRACKING_STATUSES,
   type TenantScope,
   type TrackingStatus,
 } from '@cod/shared';
+import { movesByHand } from '../domain/hand-moves';
 import type {
   OpenParcelActions,
+  ParcelAccounts,
   ParcelEventInput,
   ParcelEvents,
   ParcelHistory,
@@ -23,6 +26,7 @@ import type { ParcelEventSignals } from '../domain/ports/signals.port';
 export interface ApplyParcelEventPorts {
   readonly transactions: ScopedTransactions;
   readonly parcels: TrackedParcels;
+  readonly accounts: ParcelAccounts;
   readonly actions: OpenParcelActions;
   readonly orders: TrackedOrders;
   readonly history: ParcelHistory;
@@ -86,13 +90,21 @@ export class ApplyParcelEventService {
       await this.ports.orders.lock(tx, found);
       const parcel = await this.ports.parcels.lock(tx, input.parcelId);
       if (parcel?.state !== 'dispatched') return closedAs(parcel?.state);
-      // A member waits for the carrier's answer to what was asked before; what the carrier reports always counts (D5215).
-      if (input.source === 'staff' && (await this.ports.actions.hasOpenChange(tx, parcel.id))) return 'busy';
+      const refused = await this.refusedToMember({ tx, parcel, input });
+      if (refused !== null) return refused;
       // Under the lock, so two polls that heard the same change apply it once.
       if (input.isCurrent === true && isKnown(parcel, input)) return 'unchanged';
       if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return 'duplicate';
       return this.judged({ tx, parcel, input });
     });
+  }
+
+  /** Why a member may not move the parcel, read under its lock; what the carrier reports always counts (D5215). */
+  private async refusedToMember({ tx, parcel, input }: Held): Promise<ParcelEventOutcome | null> {
+    if (input.source !== 'staff' || input.status === null) return null;
+    if (!movesByHand(await this.ports.accounts.of(tx, parcel.carrierAccountId), input.status)) return 'not-manual';
+    // A member waits for the carrier's answer to what was asked before.
+    return (await this.ports.actions.hasOpenChange(tx, parcel.id)) ? 'busy' : null;
   }
 
   private async judged(held: Held): Promise<ParcelEventOutcome> {
@@ -129,6 +141,7 @@ export class ApplyParcelEventService {
       await this.ports.parcels.update(tx, parcel.id, { lastEventAt: at, ...rawOf(input) });
       if (input.rawStatus !== null) await this.ports.orders.copy(tx, parcel.codOrderId, rawCopyOf(input));
     }
+    if (outcome === 'after-terminal') await this.dispute(held, at);
     // An unmapped word never moves `lastEventAt`: an earlier-stamped real stage must still apply.
     if (outcome === 'raw-only' && input.rawStatus !== null) {
       await this.ports.parcels.update(tx, parcel.id, rawOf(input));
@@ -136,6 +149,22 @@ export class ApplyParcelEventService {
       await this.ports.orders.copy(tx, parcel.codOrderId, rawCopyOf(input));
     }
     return outcome;
+  }
+
+  /** The carrier contradicts the end a member said, or agrees again (D5126): kept and shown, but nothing moves twice. */
+  private async dispute(held: Held, at: Date): Promise<void> {
+    const { tx, parcel, input } = held;
+    const { status, source } = input;
+    if (source !== 'carrier' || status === null || !TERMINAL_TRACKING_STATUSES.includes(status)) return;
+    const agrees = status === parcel.trackingStatus;
+    if (agrees ? parcel.disputedAt === null : !(await this.endedByMember(held))) return;
+    await this.ports.history.append(tx, rowOf(held, { status, at }, null));
+    await this.ports.parcels.update(tx, parcel.id, { disputedAt: agrees ? null : at });
+  }
+
+  private async endedByMember({ tx, parcel }: Held): Promise<boolean> {
+    const known = await this.ports.history.of(tx, parcel.id);
+    return known.some((row) => row.source === 'staff' && row.status === parcel.trackingStatus);
   }
 
   private async move(held: Held, { status, at }: ParcelEventJudgement): Promise<void> {

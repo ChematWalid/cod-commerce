@@ -3,8 +3,11 @@ import type { CustomerBlockView } from '@cod/shared';
 /** What one projection delivery did: written, nothing to count, unreadable (parked) or thrown (retried). */
 export type ProjectionEventOutcome = 'applied' | 'skipped' | 'parked' | 'failed';
 
-/** How a block ended: a new ban, a ban that stood already, a typed refusal (403/404), or a fault. */
-export type BlockOutcome = 'banned' | 'already_banned' | 'refused' | 'failed';
+/**
+ * How a block ended: a new ban, a ban that stood already, a typed refusal (403/404), a fault, or `audit_failed`: a
+ * block or unblock that committed but could not be recorded.
+ */
+export type BlockOutcome = 'banned' | 'already_banned' | 'refused' | 'failed' | 'audit_failed';
 
 /** How a block's unshipped orders fared. */
 export type BlockCancels = Omit<CustomerBlockView, 'created'>;

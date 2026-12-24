@@ -13,6 +13,7 @@ const B = { businessId: toBusinessId('9102') };
 const DEVICE = '0b6f4c1e-7d1a-4c55-9a43-5f2a3c0e9b11';
 
 const submitAt = (hoursLater: number, phone = '+213555123456', provinceCode = '16'): VelocitySubmit => ({
+  submitId: `quote-${String(hoursLater)}`,
   deviceKey: DEVICE,
   phoneE164: phone,
   provinceCode,
@@ -20,7 +21,7 @@ const submitAt = (hoursLater: number, phone = '+213555123456', provinceCode = '1
 });
 
 const velocityOn = (valkey: FakeVelocityValkey) =>
-  new ValkeyDeviceVelocity(valkey, 'test', { velocityUnavailable: () => undefined });
+  new ValkeyDeviceVelocity(valkey, 'test', 'member-key', { velocityUnavailable: () => undefined });
 
 describe('device velocity (D4503)', () => {
   afterEach(() => {
@@ -38,6 +39,21 @@ describe('device velocity (D4503)', () => {
 
     // Assert
     expect(counts?.counts).toEqual({ submissions24h: 3, phones24h: 2, wilayas24h: 2 });
+  });
+
+  it('counts a replayed submit once and stores no phone number', async () => {
+    // Arrange
+    const valkey = new FakeVelocityValkey();
+    const velocity = velocityOn(valkey);
+    await velocity.record(A, submitAt(0));
+
+    // Act
+    const counts = await velocity.record(A, submitAt(0));
+
+    // Assert
+    expect(counts?.counts).toEqual({ submissions24h: 1, phones24h: 1, wilayas24h: 1 });
+    const members = [...valkey.sets.values()].flatMap((set) => [...set.keys()]);
+    expect(members.filter((member) => member.includes('555123456'))).toEqual([]);
   });
 
   it('counts the submits and numbers of each rule window from 1 h to 7 days (D4604)', async () => {

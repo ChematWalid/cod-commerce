@@ -10,7 +10,13 @@ import { PlatformSecretsPlugin, TenantSecretProviderRegistry } from '@cod/plugin
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TeamPlugin } from '@cod/plugin-team';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
-import { Inject, type MiddlewareConsumer, type NestModule, type OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  type MiddlewareConsumer,
+  type NestModule,
+  type OnApplicationBootstrap,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { CarrierAccountsController } from './api/accounts.controller';
 import { CredentialThrottle } from './api/credential-throttle';
@@ -47,6 +53,8 @@ import { configurePriceSync } from './infrastructure/price-sync.task';
 import { PRIVATE_COURIER } from './infrastructure/private-courier/private-courier.adapter';
 import { StoreCarrierCheck } from './infrastructure/store-carrier.check';
 import { CarrierWorkerScopes } from './infrastructure/worker-scopes';
+import { carrierSignals } from './infrastructure/carriers.signals';
+import { startPriceSyncSeries } from './infrastructure/price-sync.signals';
 
 /** Every REST controller of carriers. */
 export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrierController, DispatchController];
@@ -111,7 +119,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })
-export class CarriersPlugin implements NestModule, OnModuleInit {
+export class CarriersPlugin implements NestModule, OnModuleInit, OnApplicationBootstrap {
   constructor(
     @Inject(TenantSecretProviderRegistry) private readonly secretProviders: TenantSecretProviderRegistry,
     @Inject(CARRIER_ADAPTER_REGISTRAR) private readonly adapters: CarrierAdapterRegistrar,
@@ -128,6 +136,11 @@ export class CarriersPlugin implements NestModule, OnModuleInit {
       internal: true,
     });
     this.adapters.register(PRIVATE_COURIER);
+  }
+
+  onApplicationBootstrap(): void {
+    carrierSignals.start();
+    startPriceSyncSeries();
   }
 
   /** REST refusals are translated, like GraphQL ones. */
