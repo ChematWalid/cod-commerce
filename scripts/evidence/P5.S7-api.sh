@@ -6,6 +6,10 @@
 # shellcheck source=P5.S4-api.sh
 . scripts/evidence/P5.S4-api.sh
 
+# These carriers have no webhook, so no webhook key to hide.
+keep_account() {
+  ACCOUNTS[$1]=$(js 'b.id' "$work/b"); remember_id "ACCOUNT_${1^^}" "${ACCOUNTS[$1]}"
+}
 # account_body <name> <key>: hand-written, never a credential.
 account_body() {
   vars "{system:'elogistia',name:'$1',autoValidate:false,writeOpeningNote:false,openingAllowed:true,fields:{apiKey:'evidence-$2'}}"
