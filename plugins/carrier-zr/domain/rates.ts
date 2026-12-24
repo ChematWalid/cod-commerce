@@ -46,7 +46,7 @@ const unreadableOf = (rates: readonly TerritoryRate[]): number =>
   rates
     .flatMap(({ deliveryPrices }) => deliveryPrices)
     .filter(({ deliveryType }) => deliveryType === HOME || deliveryType === DESK)
-    .filter(({ price }) => (price ?? null) !== null && !isPrice(price)).length;
+    .filter(({ price }) => price !== null && !isPrice(price)).length;
 
 /**
  * The rows of one province: its own price is the carrier's for the wilaya, else the highest of the communes', so it
