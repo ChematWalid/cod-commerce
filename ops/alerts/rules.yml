@@ -230,7 +230,7 @@ groups:
           description: Partitions are not premade; inserts into the outbox and webhook tables fail once the last one runs out. See docs/ops/runbook.md "Platform alerts".
       - alert: RetentionPurgeStalled
         expr: |
-          max by (task) (scheduler_task_last_success_age_seconds{task=~"abandoned-checkout-purge|inbound-webhook-key-purge|label-file-expiry|parcel-action-purge"}) > 180000
+          max by (task) (scheduler_task_last_success_age_seconds{task=~"abandoned-checkout-purge|inbound-webhook-key-purge|label-file-expiry|parcel-action-purge|account-token-purge"}) > 180000
           or
           max by (task) (scheduler_task_last_success_age_seconds{task="visitor-session-purge"}) > 1800
         for: 5m

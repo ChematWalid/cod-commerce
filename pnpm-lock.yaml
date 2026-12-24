@@ -24,7 +24,6 @@ overrides:
   cross-spawn@>=7.0.0 <7.1.1: 7.1.1
   ws@>=8.0.0 <8.23.0: 8.23.0
   es-toolkit@<1.53.1: 1.53.1
-  node-html-parser>css-select: '-'
   domutils@>=4.0.0 <4.1.0: 4.1.0
   semver@>=7.0.0 <7.8.6: 7.8.6
 
@@ -534,6 +533,9 @@ importers:
       '@cod/plugin-merchant-shell':
         specifier: workspace:*
         version: link:../merchant-shell
+      '@cod/plugin-platform-jobs':
+        specifier: workspace:*
+        version: link:../platform-jobs
       '@cod/plugin-rate-limit':
         specifier: workspace:*
         version: link:../rate-limit
@@ -1043,15 +1045,15 @@ importers:
       csv-stringify:
         specifier: 6.9.0
         version: 6.9.0
+      entities:
+        specifier: 8.1.0
+        version: 8.1.0
       exceljs:
         specifier: 4.4.0
         version: 4.4.0
       graphql-tag:
         specifier: 2.12.7
         version: 2.12.7(graphql@16.15.0)
-      node-html-parser:
-        specifier: 9.0.6
-        version: 9.0.6
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -8594,9 +8596,6 @@ packages:
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     hasBin: true
 
-  node-html-parser@9.0.6:
-    resolution: {integrity: sha512-q3ETJ2gU+VlERyYbiJ5JQ6+mMVV1Bc6mZQ7MdJ30moq+h3oN0kQGj3rWDORaSX1SOLSkPbY/bN+sBzDlliVOBA==}
-
   node-int64@0.4.0:
     resolution: {integrity: sha512-O5lz91xSOeoXP6DulyHfllpq+Eg00MWitZIbtPfoSEvqIHdl5gfcY6hYzDWnj0qD5tz52PI08u9qUvSVeUBeHw==}
 
@@ -15980,10 +15979,6 @@ snapshots:
       undici: 8.12.4
       which: 7.0.0
     optional: true
-
-  node-html-parser@9.0.6:
-    dependencies:
-      entities: 8.1.0
 
   node-int64@0.4.0: {}
 
