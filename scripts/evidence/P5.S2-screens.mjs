@@ -249,7 +249,8 @@ async function drawerShots(page) {
 
 /** The drawer of a delivered parcel whose order stayed Confirmed: asked, never confirmed, so each run finds it so. */
 async function closeShot(page) {
-  await open(page, `/tracking?view=all&orderId=${order('disagree').id}`);
+  // Quoted, as the app writes it: the router reads a bare long id as a rounded number (#663).
+  await open(page, `/tracking?view=all&orderId=%22${order('disagree').id}%22`);
   const drawer = byTestId(page, 'tracking-drawer');
   await button(drawer, 'tracking.close-order').click();
   const confirm = dialogOf(page, 'tracking.close-title');
