@@ -72,7 +72,7 @@ function StatusFields({
 /** Where the order goes: the wilaya (named from the public reference) and the delivery type. */
 function PlaceFields({ query, onChange }: FieldsProps): ReactNode {
   const { i18n } = useLingui();
-  const { wilayaNames } = usePlaceNames([]);
+  const { wilayaNames, wilayasPending } = usePlaceNames([]);
   return (
     <>
       <ChoiceField
@@ -80,6 +80,7 @@ function PlaceFields({ query, onChange }: FieldsProps): ReactNode {
         anyLabel={i18n._('order-ops.filter-any')}
         value={query.wilayaCodes?.[0]}
         choices={[...wilayaNames].map(([value, label]) => ({ value, label }))}
+        disabled={wilayasPending}
         onChange={(code) => {
           // shortcut: one wilaya at a time, like the status.
           onChange({ wilayaCodes: code === undefined ? undefined : [code] });
@@ -114,6 +115,8 @@ function HandlingFields({ scope, query, onChange }: ScopedFieldsProps): ReactNod
         anyLabel={i18n._('order-ops.filter-any')}
         value={query.assignee}
         choices={assignees}
+        // Not isPending: without the team permission the read never starts, and Me and Unassigned are all there is.
+        disabled={members.isLoading}
         onChange={(assignee) => {
           onChange({ assignee: listFieldOf('assignee', assignee) });
         }}

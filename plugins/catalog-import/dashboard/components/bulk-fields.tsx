@@ -35,12 +35,15 @@ const withKeep = (keepLabel: string, choices: readonly Choice<string>[]): readon
 const namedChoices = (items: readonly NamedDto[]): readonly Choice<string>[] =>
   items.map(({ id, name }) => ({ value: id, label: name }));
 
-/** The brand and the tag to add or to remove, among the store's own. */
+/**
+ * The brand and the tag to add or to remove, among the store's own. Disabled until these are there: a select whose
+ * options change while it is open closes itself (issue 687).
+ */
 function TaxonomyFields({ scope, form, disabled, onChange }: BulkFieldsProps): ReactNode {
   const { i18n } = useLingui();
   const { brands, tags } = useBulkTaxonomy(scope);
   const keep = i18n._('catalog-import.keep');
-  const tagChoices = withKeep(keep, namedChoices(tags));
+  const tagChoices = withKeep(keep, namedChoices(tags.data ?? []));
   return (
     <>
       <ChoiceSelect
@@ -48,9 +51,9 @@ function TaxonomyFields({ scope, form, disabled, onChange }: BulkFieldsProps): R
         value={form.brandId}
         choices={withKeep(keep, [
           { value: CLEAR_BRAND, label: i18n._('catalog-import.brand-clear') },
-          ...namedChoices(brands),
+          ...namedChoices(brands.data ?? []),
         ])}
-        disabled={disabled}
+        disabled={disabled || brands.isPending}
         onChange={(brandId) => {
           onChange({ brandId });
         }}
@@ -59,7 +62,7 @@ function TaxonomyFields({ scope, form, disabled, onChange }: BulkFieldsProps): R
         label={i18n._('catalog-import.tag-add')}
         value={form.addTagId}
         choices={tagChoices}
-        disabled={disabled}
+        disabled={disabled || tags.isPending}
         onChange={(addTagId) => {
           onChange({ addTagId });
         }}
@@ -68,7 +71,7 @@ function TaxonomyFields({ scope, form, disabled, onChange }: BulkFieldsProps): R
         label={i18n._('catalog-import.tag-remove')}
         value={form.removeTagId}
         choices={tagChoices}
-        disabled={disabled}
+        disabled={disabled || tags.isPending}
         onChange={(removeTagId) => {
           onChange({ removeTagId });
         }}

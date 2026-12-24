@@ -42,6 +42,7 @@ export function LabelStatusDialog({ scope, ids, onClose }: LabelStatusDialogProp
           { value: NO_LABEL, label: i18n._('tracking.label-status-none') },
           ...(statuses.data ?? []).map(({ id, name }) => ({ value: id, label: name })),
         ]}
+        disabled={statuses.isPending}
         onChange={setChosen}
       />
     </Modal>
