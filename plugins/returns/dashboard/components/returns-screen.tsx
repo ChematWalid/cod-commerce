@@ -1,9 +1,9 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { PAGE_TEST_ID } from '../constants';
 import { useDialogActions } from '../hooks/use-dialog-actions';
 import { type ChangeSearch, useReturnsSearch } from '../hooks/use-returns-search';
-import { DEFAULT_VIEW, isNarrowed, type ReturnsSearchState } from '../model/returns-search';
+import { DEFAULT_VIEW, FIRST_PAGE, isNarrowed, pageStep, type ReturnsSearchState } from '../model/returns-search';
 import { useProvinces, useReturnsList } from '../queries';
 import { EmptyList, LoadError, LoadingRows, Pager } from './list-states';
 import { ReturnDialogById } from './return-dialog';
@@ -17,14 +17,29 @@ interface ListBodyProps extends Pick<ReturnsListProps, 'canProcess' | 'onOpen'> 
   readonly clear: () => void;
 }
 
+/** {@link pageStep} of the list's answer, going back to the first page when that is the step. */
+function usePageStep(list: ReturnType<typeof useReturnsList>, search: ReturnsSearchState, change: ChangeSearch) {
+  const step = pageStep(search, {
+    count: list.data?.items.length ?? 0,
+    isFetching: list.isFetching,
+    isPlaceholder: list.isPlaceholderData,
+  });
+  const isPastTheEnd = list.data !== undefined && step === 'first-page';
+  useEffect(() => {
+    if (isPastTheEnd) change(FIRST_PAGE, { replace: true });
+  }, [isPastTheEnd, change]);
+  return step;
+}
+
 /** Loading, error, empty and the rows; the rows shown stay, marked busy, while the next answer loads. */
 function ListBody({ list, search, change, clear, ...rows }: ListBodyProps): ReactNode {
   const provinces = useProvinces();
+  const step = usePageStep(list, search, change);
   if (list.isError && list.data === undefined) {
     return <LoadError error={list.error} onRetry={() => void list.refetch()} />;
   }
-  if (list.data === undefined) return <LoadingRows />;
-  if (list.data.items.length === 0) {
+  if (list.data === undefined || step === 'wait' || step === 'first-page') return <LoadingRows />;
+  if (step === 'empty') {
     const isQueue = (search.view ?? DEFAULT_VIEW) === DEFAULT_VIEW;
     return <EmptyList narrowed={isNarrowed(search)} isQueue={isQueue} onClear={clear} />;
   }

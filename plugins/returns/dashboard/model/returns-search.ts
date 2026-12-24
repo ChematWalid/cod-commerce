@@ -103,5 +103,29 @@ export const NO_STORE_POSITION: Partial<ReturnsSearchState> = {
 /** The search box's text once the URL says `applied`: kept while it already means that, so a typed space stays. */
 export const draftAfter = (draft: string, applied: string): string => (draft.trim() === applied ? draft : applied);
 
+/** The cursors, cleared: the list's first page. */
+export const FIRST_PAGE: Partial<ReturnsSearchState> = { after: undefined, before: undefined };
+
+interface ListAnswer {
+  readonly count: number;
+  readonly isFetching: boolean;
+  /** These are the rows of the question before, shown while this one is asked. */
+  readonly isPlaceholder: boolean;
+}
+
+/**
+ * What to make of the answer shown. A page with a cursor and no rows, as after its only return was processed, leads back
+ * to the first page; nothing is said to be empty while another answer is on its way.
+ */
+export function pageStep(
+  { after, before }: ReturnsSearchState,
+  { count, isFetching, isPlaceholder }: ListAnswer,
+): 'rows' | 'empty' | 'wait' | 'first-page' {
+  if (count > 0) return 'rows';
+  if (isPlaceholder) return 'wait';
+  if (after === undefined && before === undefined) return 'empty';
+  return isFetching ? 'wait' : 'first-page';
+}
+
 /** Whether search or a filter narrows the tab, so an empty result says "no match". */
 export const isNarrowed = (state: ReturnsSearchState): boolean => FILTER_KEYS.some((key) => state[key] !== undefined);

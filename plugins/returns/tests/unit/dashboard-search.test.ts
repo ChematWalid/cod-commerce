@@ -8,6 +8,7 @@ import {
   withoutFilters,
   draftAfter,
   NO_STORE_POSITION,
+  pageStep,
 } from '../../dashboard/model/returns-search';
 
 describe('the returns page URL state', () => {
@@ -76,5 +77,27 @@ describe('the search box after its own change reaches the URL', () => {
       '',
       'Karim',
     ]);
+  });
+});
+
+describe('a list answer without rows', () => {
+  const settled = { count: 0, isFetching: false, isPlaceholder: false };
+
+  it('is empty on the first page, and leads back there from a page past the end', () => {
+    expect([pageStep({}, settled), pageStep({ after: 'x' }, settled), pageStep({ before: 'x' }, settled)]).toEqual([
+      'empty',
+      'first-page',
+      'first-page',
+    ]);
+  });
+
+  it('is not yet called empty while another answer is on its way', () => {
+    const onItsWay = [
+      pageStep({ after: 'x' }, { ...settled, isFetching: true }),
+      pageStep({}, { count: 0, isFetching: true, isPlaceholder: true }),
+    ];
+
+    expect(onItsWay).toEqual(['wait', 'wait']);
+    expect(pageStep({ after: 'x' }, { ...settled, count: 2 })).toBe('rows');
   });
 });
