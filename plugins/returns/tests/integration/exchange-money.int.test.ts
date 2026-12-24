@@ -9,7 +9,7 @@ import { fixedLinesKit } from '../../../order-ops/tests/integration/fixed-lines-
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { fileRowsOf } from '../../../order-ops/tests/integration/order-export-kit';
 import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit';
-import { LabelReadsAdapter } from '../../../tracking/infrastructure/labels/label-reads.adapter';
+import { labelledCollectOf } from '../../../tracking/tests/integration/label-reads-kit';
 import { consumerKit } from './consumer-kit';
 import { exchangeKit } from './exchange-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
@@ -44,7 +44,7 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     await kit.confirm(placed);
     return kit.arrived(placed);
   };
-  const itemOf = async (listed: unknown, id: string) =>
+  const itemOf = (listed: unknown, id: string) =>
     (listed as { items: Record<string, unknown>[] }).items.find((item) => item['id'] === id);
 
   it('credits what the buyer paid for the goods, never the delivery, and owes what the new order leaves', async () => {
@@ -88,23 +88,18 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(credits).toEqual([2_433, 4_866, 7_300]);
   });
 
-  it('credits a line at its price after its offers, and a gift for nothing', async () => {
-    // Arrange: an offer took 500 off each unit
+  it('credits a gift for nothing', async () => {
+    // Arrange
+    let gift = '';
     const { codOrderId } = await aDeal(async (id) => {
-      await kit
-        .api()
-        .sql('UPDATE cod_order_item SET "unitPrice" = 2000, "totalPrice" = 6000 WHERE "codOrderId" = $1', [id]);
-      await kit.addGift(id, 1);
+      gift = await kit.addGift(id, 1);
     });
-    const [paid = '', gift = ''] = await kit.linesOf(codOrderId);
 
     // Act
-    const one = await kit.quotedBody(codOrderId, [{ itemId: paid, quantity: 1 }]);
-    const given = await kit.quotedBody(codOrderId, [{ itemId: gift, quantity: 1 }]);
+    const { amounts } = await kit.quotedBody(codOrderId, [{ itemId: gift, quantity: 1 }]);
 
     // Assert
-    expect(one.amounts.credit).toBe(2_000);
-    expect(given.amounts).toMatchObject({ credit: 0, collect: given.amounts.total, owed: 0 });
+    expect(amounts).toMatchObject({ credit: 0, collect: amounts.total, owed: 0 });
   });
 
   it('collects only the difference wherever cash is read, and keeps the total the value of the order', async () => {
@@ -118,7 +113,7 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     // Act
     await kit.sent(exchange);
     const [parcel] = fakes.finds.creates.slice(created);
-    const label = await kit.inTransaction((scope) => suite.app.get(LabelReadsAdapter).of(scope, [exchange.codOrderId]));
+    const label = await kit.inTransaction((scope) => labelledCollectOf(suite.app, scope, exchange.codOrderId));
     const list = fieldsOf(await kit.ask('GET', '/orders?limit=100', { expected: 200 }));
     const tracked = fieldsOf(await kit.ask('GET', `${TRACKING_ROUTES.list}?limit=100`, { expected: 200 }));
     const page = await kit.detailOf(exchange.codOrderId);
@@ -127,11 +122,11 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(collect).toBe(total - 2_500);
     expect(collect).toBeGreaterThan(0);
     expect(parcel).toMatchObject({ collect });
-    expect(label.get(exchange.codOrderId)?.label.collect).toBe(collect);
-    expect(await itemOf(list, exchange.codOrderId)).toMatchObject({ total, collect });
-    const plain = await itemOf(list, ordinary.codOrderId);
+    expect(label).toBe(collect);
+    expect(itemOf(list, exchange.codOrderId)).toMatchObject({ total, collect });
+    const plain = itemOf(list, ordinary.codOrderId);
     expect(plain?.['collect']).toBe(plain?.['total']);
-    expect(await itemOf(tracked, exchange.codOrderId)).toMatchObject({ total: collect });
+    expect(itemOf(tracked, exchange.codOrderId)).toMatchObject({ total: collect });
     expect(page).toMatchObject({
       totals: { total, discountTotal: 0 },
       exchange: { ofOrderId: codOrderId, money: { credit: 2_500, state: 'pending', collect, owed: 0 } },

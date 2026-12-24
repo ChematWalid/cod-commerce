@@ -20,8 +20,8 @@ import type { ChosenUnits } from '../../domain/units';
 import { ReturnsPlugin } from '../../index';
 
 const LOCK_WAIT_MS = 10_000;
-/** Raw-row ids far above the suites' own. */
-let nextLineId = 8_800_000_000;
+/** Ids of the lines written by SQL: above every snowflake of ours, so a later line sorts after the placed ones. */
+let nextLineId = 9_000_000_000_000_000_000n;
 
 /** The server's chain up to returns: a buyer's real order, dispatched, tracked and returned. */
 export const returnsSuite = (snowflakeWorkerId: number): IntakeSuite =>
@@ -87,7 +87,7 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
 
   /** One more line of the order's own variant, given away. */
   const addGift = async (codOrderId: string, quantity: number): Promise<string> => {
-    const id = String((nextLineId += 1));
+    const id = String((nextLineId += 1n));
     await api().sql(
       `INSERT INTO cod_order_item ("id", "businessId", "storeId", "codOrderId", "variantId", "productId", "quantity",
          "unitPrice", "totalPrice", "offerIds", "kind")
@@ -185,18 +185,18 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
     );
 
   /**
-   * Runs `requests` while another session holds the order's row, then `meanwhile` in that session, and answers them
+   * Runs `requests` while another session holds the row of the order, or of each, then `meanwhile` in that session, and answers them
    * once it has committed. Every request waits for the row before `meanwhile` starts.
    */
   const whileHeld = async <T>(
-    codOrderId: string,
+    held: string | readonly string[],
     requests: () => readonly Promise<T>[],
     meanwhile: (sql: (statement: string, parameters?: unknown[]) => Promise<unknown>) => Promise<unknown>,
   ): Promise<T[]> => {
     const other = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
     await other.startTransaction();
     try {
-      await other.query('SELECT 1 FROM cod_order WHERE id = $1 FOR UPDATE', [codOrderId]);
+      await other.query('SELECT 1 FROM cod_order WHERE id = ANY($1) ORDER BY id FOR UPDATE', [[held].flat()]);
       const running = requests();
       await vi.waitFor(async () => {
         const waiting = await api().sql(

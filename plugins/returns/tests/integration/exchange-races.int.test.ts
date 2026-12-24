@@ -2,9 +2,11 @@ import { RETURN_ERROR_CODES as C } from '@cod/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { fixedLinesKit } from '../../../order-ops/tests/integration/fixed-lines-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
-import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit';
+import { fieldsOf, type RestAnswer } from '../../../order-ops/tests/integration/settings-api-kit';
+import { consumerKit } from './consumer-kit';
 import { exchangeKit, refusalOf } from './exchange-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
 
@@ -12,7 +14,11 @@ const suite = returnsSuite(993);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const returns = returnsKit(suite, dispatching);
-const kit = { ...dispatching, ...returns, ...exchangeKit(suite, orders, dispatching, returns) };
+const kit = {
+  ...{ ...dispatching, ...returns, ...consumerKit(suite, dispatching) },
+  ...exchangeKit(suite, orders, dispatching, returns),
+};
+const { placeFor } = fixedLinesKit(suite, orders);
 
 const nothing = () => Promise.resolve();
 
@@ -26,12 +32,18 @@ describe('exchanges of one order at once', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(found?.deadlocks).toBe('0');
   });
 
-  const anOrder = async () => {
-    const original = await kit.aDelivered(2);
+  const ready = async (original: ConfirmedOrder) => {
     const { codOrderId } = original;
     const itemId = await kit.lineOf(codOrderId);
     const { body } = await kit.quotedBody(codOrderId, [{ itemId, quantity: 1 }]);
     return { original, codOrderId, itemId, body };
+  };
+  const anOrder = async () => ready(await kit.aDelivered(2));
+  /** The same of the buyer `phone`. */
+  const anOrderOf = async (phone: string) => {
+    const placed = { ...(await placeFor(phone, 2)), storeId: suite.fixtures.a.stores[0].id };
+    await kit.confirm(placed);
+    return ready(await kit.arrived(placed));
   };
   const exchangesOf = (codOrderId: string) =>
     kit.api().sql<{ id: string }>('SELECT id FROM cod_order WHERE "exchangeOfOrderId" = $1', [codOrderId]);
@@ -122,22 +134,59 @@ describe('exchanges of one order at once', { timeout: TEST_TIMEOUT_MS }, () => {
   });
 
   it('exchanges two orders of the same goods at once without a deadlock', async () => {
-    // Arrange: both allocate the same variant, each behind its own original
-    const [first, second] = [await anOrder(), await anOrder()];
+    // Arrange: two buyers; both allocate the same variant once their originals are free
+    const [first, second] = [await anOrderOf('0555778801'), await anOrderOf('0555778802')];
     const stock = await kit.stockIn();
 
     // Act
-    const answers = await Promise.all([
-      kit.place(first.codOrderId, first.body),
-      kit.place(second.codOrderId, second.body),
-    ]);
-
-    // Assert: they share one buyer, so the later one may be asked to look at its price again
-    const placed = answers.filter(({ status }) => status === 201).length;
-    expect(answers.map(refusalOf)).toEqual(
-      answers.map(({ status }) => (status === 201 ? [201, undefined] : [409, 'order-ops.order-changed'])),
+    const answers = await kit.whileHeld(
+      [first.codOrderId, second.codOrderId],
+      () => [kit.place(first.codOrderId, first.body), kit.place(second.codOrderId, second.body)],
+      nothing,
     );
-    expect(placed).toBeGreaterThan(0);
-    expect((await kit.stockIn()).allocated).toBe(stock.allocated + placed);
+
+    // Assert
+    expect(answers.map(refusalOf)).toEqual([
+      [201, undefined],
+      [201, undefined],
+    ]);
+    expect((await kit.stockIn()).allocated).toBe(stock.allocated + 2);
+  });
+
+  it('places an exchange while another order of the same goods is handed over', async () => {
+    // Arrange
+    const { codOrderId, body } = await anOrder();
+    const other = await kit.confirmed();
+    const parcelId = await kit.parcel(other, await kit.account('finds'));
+
+    // Act
+    const [answer] = await kit.whileHeld<unknown>(
+      [codOrderId, other.codOrderId],
+      () => [kit.place(codOrderId, body), kit.run(parcelId)],
+      nothing,
+    );
+
+    // Assert
+    expect(refusalOf(answer as RestAnswer)).toEqual([201, undefined]);
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched' });
+  });
+
+  it('opens the return of a delivered exchange once, while staff ask for another', async () => {
+    // Arrange: nobody has heard yet that the exchange was delivered
+    const { original, codOrderId, itemId, body } = await anOrder();
+    const exchange = await kit.exchange(codOrderId, [{ itemId, quantity: 1 }]);
+    await kit.hear(await kit.sent(exchange), 'delivered');
+
+    // Act
+    const [answer] = await kit.whileHeld<unknown>(
+      codOrderId,
+      () => [kit.place(codOrderId, body), kit.consume(exchange.codOrderId)],
+      nothing,
+    );
+
+    // Assert
+    expect(refusalOf(answer as RestAnswer)).toEqual([409, 'returns.exchange-already-exchanged']);
+    expect(await kit.returnsOf(original.codOrderId)).toMatchObject([{ kind: 'exchange', state: 'open' }]);
+    expect(await exchangesOf(codOrderId)).toEqual([{ id: exchange.codOrderId }]);
   });
 });

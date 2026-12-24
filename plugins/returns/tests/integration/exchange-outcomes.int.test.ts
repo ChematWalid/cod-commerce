@@ -1,8 +1,9 @@
 import { CodOrderReturnsWriter } from '@cod/plugin-order-intake';
-import { ORDER_PLACEMENT_CODES, RETURN_ERROR_CODES as C } from '@cod/shared';
+import { CarrierNoAnswerError, ORDER_PLACEMENT_CODES, RETURN_ERROR_CODES as C } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { losing } from '../../../carriers/tests/fixtures/dispatching-carrier';
+import { type ConfirmedOrder, dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit';
 import { consumerKit } from './consumer-kit';
@@ -147,6 +148,35 @@ describe('what becomes of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(form.body).toEqual({ eligible: false, reason: 'in-progress' });
     expect(refusalOf(during)).toEqual([409, 'returns.exchange-in-progress']);
     expect(fieldsOf(after)).toMatchObject({ eligible: true });
+  });
+
+  it('blocks another while the carrier never said whether it has the parcel of a cancelled one (case 13, R23)', async () => {
+    // Arrange: a carrier that cannot be asked again by our reference
+    Object.assign(fakes.neither.capabilities, { supportsExchange: true });
+    const ordered = await kit.confirmed(undefined, 2);
+    const first = await kit.parcel(ordered, await kit.account('neither'));
+    await kit.run(first);
+    await kit.hear(first, 'delivered');
+    const itemId = await kit.lineOf(ordered.codOrderId);
+    const exchange = await kit.exchange(ordered.codOrderId, [{ itemId, quantity: 2 }]);
+    fakes.neither.script.push(losing(new CarrierNoAnswerError()));
+    const parcelId = await kit.sent(exchange);
+    await kit.cancelAsStaff(exchange);
+
+    // Act
+    const form = await kit.prefill(ordered.codOrderId);
+    const draft = await kit.draftOf(ordered.codOrderId, [{ itemId, quantity: 2 }]);
+    const placed = await kit.place(ordered.codOrderId, { ...draft, total: 0, credit: 0 });
+    await kit.opened(ordered.codOrderId, { itemId, quantity: 2 });
+
+    // Assert
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer' });
+    expect(form.body).toEqual({ eligible: false, reason: 'parcel-unconfirmed' });
+    expect(refusalOf(placed)).toEqual([409, 'returns.exchange-parcel-unconfirmed']);
+    expect(await stateOf(ordered)).toEqual([
+      ['exchange', 'void'],
+      ['after-delivery', 'open'],
+    ]);
   });
 
   it('ends the exchanges of an order once it is delivered; what is left can still come back (D5321)', async () => {
