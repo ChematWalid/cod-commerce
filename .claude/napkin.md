@@ -62,7 +62,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 8. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
    Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
 9. **[2026-11-29] `gh` outside a git repo fails ("not a git repository")**
-   Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad.
+   Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad. Job logs of a run still in progress: `gh api --allow-escape-sequences repos/<owner>/<repo>/actions/jobs/<id>/logs > file` (without the flag it prints nothing useful; `gh run view --log-failed` refuses until the run ends).
 10. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
    Do instead: keep the evidence stack's api up, run `apps/server` `vite dev` with the Dockerfile's build-stage
    placeholder env plus `TZ=UTC`, `API_PORT` pointing at a tiny same-origin proxy (`/dashboard` → vite, rest → api

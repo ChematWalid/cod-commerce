@@ -1,6 +1,6 @@
 # P5 decisions
 
-Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499, P5.S5 D5500–D5599; later sessions take the next hundreds.
+Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499, P5.S5 D5500–D5599, P5.S7 D5700–D5799; later sessions take the next hundreds.
 
 ## P5.S1
 
@@ -72,6 +72,22 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5515 | **One number must not stop an account's polling:** parcels already asked about in vain are asked last, ten times fewer per question after each failure, down to one. A run ends after 3 questions in vain. | A carrier that fails a whole question for one of its numbers would put every parcel of a small account off to 6 h, again and again. | A carrier that is down gets up to 3 questions per account and tick instead of 1. |
 | D5516 | **A carrier's pause is believed for at most 5 minutes**, as for dispatches (`waitOf`), and a poll job older than 10 minutes does nothing. | A `Retry-After` of a year would park the parcels for a year; after a stopped worker all the old jobs together would drain the rate dispatches need. | A carrier that wants a longer pause is asked again every 5 minutes; our client's own hold keeps that request from leaving. |
 | D5517 | **A refresh the carrier did not answer for a parcel ends as `failed`, "no answer"**, not `done`. | An adapter that reads one parcel a request leaves out those past its share of a call; "done" beside an old status is untrue. | A carrier that says nothing of a parcel it knows shows as unanswered; the next poll asks again. |
+
+## P5.S7
+
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D5700 | Elogistia: `price` = the amount to collect, `fraisDeLivraison` = 0, always sent | The docs do not say whether the courier collects `price` or `price` + fee; with 0 both give our total | The carrier's label or statement may show no delivery fee. First thing to confirm on a real account |
+| D5701 | Elogistia has no `findParcel` | No lookup by our reference is documented; an unanswered create is settled by the merchant | One manual check after a timeout; issue 662 is not served |
+| D5702 | Cancel is `updateOrdersStatus` with `status=2`, not `deleteOrder` | The docs call 2 "cancel" and it keeps the history | A cancelled parcel stays in their list |
+| D5703 | A price row whose `stopdesk` is `"0"` takes the home price | The meaning of 0 is undocumented, and a free desk would be sold at a loss | Desk too dear there until the merchant edits it |
+| D5704 | `poids` is not sent | The unit is undocumented and the carrier adds a weight fee from it | A heavy parcel is billed at pickup |
+| D5705 | Ecom Delivery and Zimou stay forms only (user, 2026-12-24) | No official docs | Their dispatch, Zimou's webhook and Ecom's exchange criteria stay unmet; one issue each |
+| D5706 | Ecom Delivery, Zimou and Osen register S6's `connectOnlyAdapter` (coordinator, 2026-12-24) | One rule for every carrier without documents: "Coming soon" with the flag off; with it on, the form with a notice, an account shown as not checked, and every dispatch refused | None |
+| D5707 | Osen stays form, catalogue row and capabilities (coordinator, 2026-12-24) | Nobody publishes how to call it, and we invent no path | Blocked on Osen's Partner API docs; its parcel-opening criterion stays unmet and goes in the handoff |
+| D5708 | Ecom Delivery's `supportsExchange` stays false | No source shows the v2 exchange field, and an unknown field is refused for the whole call | The exchange criterion stays unmet until the official v2 document is available |
+| D5709 | Only a 400 that says `Missing parameter` is a refusal; every other unclear answer leaves the parcel possibly created | The documents describe no error, and there is no lookup: a wrong "refused" could make a second real parcel | The merchant settles more parcels by hand |
+| D5710 | An undispatch of a parcel Elogistia no longer lists ends as "no answer", not as done | An empty answer for an unknown number is undocumented, and a wrong "cancelled" frees the order for a second real parcel | A merchant who deleted a parcel in the portal cannot undispatch it here until a real account shows what that answer looks like |
 
 ## P5 monitoring
 

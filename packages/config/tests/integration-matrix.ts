@@ -82,6 +82,8 @@ const TRACKING = '@cod/plugin-tracking';
 const RETURNS = '@cod/plugin-returns';
 /** The Yalidine adapter has a part of its own: `others` is near its budget (P5.S4). */
 const CARRIER_YALIDINE = '@cod/plugin-carrier-yalidine';
+/** So has the Elogistia adapter (P5.S7). */
+const CARRIER_ELOGISTIA = '@cod/plugin-carrier-elogistia';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -117,6 +119,7 @@ const othersExclusions = [
   TRACKING,
   RETURNS,
   CARRIER_YALIDINE,
+  CARRIER_ELOGISTIA,
   TEAM,
 ]
   .map((name) => `--filter=!${name}`)
@@ -157,6 +160,7 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'returns-1', command: shardedCommand(RETURNS, 1) },
   { part: 'returns-2', command: shardedCommand(RETURNS, 2) },
   { part: 'carrier-yalidine', command: unshardedCommand(CARRIER_YALIDINE) },
+  { part: 'carrier-elogistia', command: unshardedCommand(CARRIER_ELOGISTIA) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
 
