@@ -85,7 +85,7 @@
           },
           "rateLimit": {
             "capacity": 5,
-            "windowSeconds": 1
+            "windowSeconds": 8
           }
         },
         {
@@ -96,7 +96,7 @@
           },
           "rateLimit": {
             "capacity": 5,
-            "windowSeconds": 1
+            "windowSeconds": 8
           }
         },
         {
@@ -107,7 +107,7 @@
           },
           "rateLimit": {
             "capacity": 5,
-            "windowSeconds": 1
+            "windowSeconds": 8
           }
         },
         {
@@ -118,7 +118,7 @@
           },
           "rateLimit": {
             "capacity": 5,
-            "windowSeconds": 1
+            "windowSeconds": 8
           }
         },
         {
@@ -129,7 +129,7 @@
           },
           "rateLimit": {
             "capacity": 5,
-            "windowSeconds": 1
+            "windowSeconds": 8
           }
         },
         {
@@ -140,7 +140,7 @@
           },
           "rateLimit": {
             "capacity": 5,
-            "windowSeconds": 1
+            "windowSeconds": 8
           }
         },
         {
@@ -152,6 +152,17 @@
           "rateLimit": {
             "capacity": 5,
             "windowSeconds": 1
+          }
+        },
+        {
+          "key": "packers",
+          "names": {
+            "ar": "Packers",
+            "en": "Packers"
+          },
+          "rateLimit": {
+            "capacity": 5,
+            "windowSeconds": 8
           }
         }
       ]

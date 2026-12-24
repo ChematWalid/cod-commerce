@@ -153,7 +153,7 @@ jobs:
       matrix:
         include:
           - part: others
-            command: pnpm test:integration --filter=!@cod/server --filter=!@cod/plugin-tenancy --filter=!@cod/plugin-auth --filter=!@cod/plugin-rbac --filter=!@cod/plugin-platform-jobs --filter=!@cod/plugin-platform-partitions --filter=!@cod/plugin-platform-outbox --filter=!@cod/plugin-platform-secrets --filter=!@cod/plugin-platform-webhooks --filter=!@cod/plugin-platform-flags --filter=!@cod/plugin-catalog --filter=!@cod/plugin-catalog-packs --filter=!@cod/plugin-catalog-import --filter=!@cod/plugin-collections-rules --filter=!@cod/plugin-offers --filter=!@cod/plugin-geo --filter=!@cod/plugin-delivery-pricing --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-distribution --filter=!@cod/plugin-spam --filter=!@cod/plugin-customers --filter=!@cod/plugin-carriers --filter=!@cod/plugin-tracking --filter=!@cod/plugin-carrier-yalidine --filter=!@cod/plugin-team
+            command: pnpm test:integration --filter=!@cod/server --filter=!@cod/plugin-tenancy --filter=!@cod/plugin-auth --filter=!@cod/plugin-rbac --filter=!@cod/plugin-platform-jobs --filter=!@cod/plugin-platform-partitions --filter=!@cod/plugin-platform-outbox --filter=!@cod/plugin-platform-secrets --filter=!@cod/plugin-platform-webhooks --filter=!@cod/plugin-platform-flags --filter=!@cod/plugin-catalog --filter=!@cod/plugin-catalog-packs --filter=!@cod/plugin-catalog-import --filter=!@cod/plugin-collections-rules --filter=!@cod/plugin-offers --filter=!@cod/plugin-geo --filter=!@cod/plugin-delivery-pricing --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-distribution --filter=!@cod/plugin-spam --filter=!@cod/plugin-customers --filter=!@cod/plugin-carriers --filter=!@cod/plugin-tracking --filter=!@cod/plugin-carrier-yalidine --filter=!@cod/plugin-carrier-ecotrack --filter=!@cod/plugin-team
           - part: server-e2e-1
             command: pnpm exec turbo run test:integration --filter=@cod/server -- --shard=1/2
           - part: server-e2e-2
@@ -214,6 +214,8 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-tracking
           - part: carrier-yalidine
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-carrier-yalidine
+          - part: carrier-ecotrack
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-carrier-ecotrack
           - part: team
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-team
     # Same images as docker-compose.yml (a test pins them equal). Valkey's default eviction policy is already noeviction.

@@ -2,7 +2,7 @@ import { DISPATCH_ROUTES, type PermissionKey } from '@cod/shared';
 import { expect } from 'vitest';
 import { CARRIER_SWEEP, UNKNOWN_ROWS } from '../isolation/carriers-sweep';
 import { asOwner, type SeededCarriers, seedCarriers } from '../isolation/carriers-world';
-import { expectYalidineClosed } from '../isolation/experimental-carrier';
+import { EXPERIMENTAL_CARRIERS, expectCarrierClosed } from '../isolation/experimental-carrier';
 import { ownChannel } from '../isolation/matrix';
 import { E2E_PORTS } from './support/ports';
 import { describeP5Sweep } from './support/p5-sweep-suite';
@@ -48,9 +48,11 @@ describeP5Sweep<SeededCarriers>(
         body: { ids: [own.orderId, theirs.orderId] },
       });
       expect(shown).toEqual([expect.objectContaining({ id: own.orderId })]);
-      await expectYalidineClosed((method, call) =>
-        http.send({ method, path: call.path, body: call.body, caller: business.owner, channel: ownChannel(business) }),
-      );
+      for (const carrier of EXPERIMENTAL_CARRIERS) {
+        await expectCarrierClosed(carrier, (method, { path, body }) =>
+          http.send({ method, path, body, caller: business.owner, channel: ownChannel(business) }),
+        );
+      }
     },
   },
 );

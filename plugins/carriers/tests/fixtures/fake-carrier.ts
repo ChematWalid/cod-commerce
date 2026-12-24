@@ -1,7 +1,7 @@
 import type { CarrierAccountView, CarrierAdapter, CarrierCall, CarrierCapabilities, CarrierField } from '@cod/shared';
 
-/** The catalogue system the fake stands in for: one with no adapter of its own in this session. */
-export const FAKE_SYSTEM = 'ecotrack';
+/** The catalogue system the fake stands in for: one with no known host, so no adapter's pace changes its rate. */
+export const FAKE_SYSTEM = '48hr-2';
 
 const field = (key: string, extra: Partial<CarrierField>): CarrierField => ({
   key,

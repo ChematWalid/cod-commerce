@@ -92,6 +92,9 @@ importers:
       '@cod/plugin-auth':
         specifier: workspace:*
         version: link:../../plugins/auth
+      '@cod/plugin-carrier-ecotrack':
+        specifier: workspace:*
+        version: link:../../plugins/carrier-ecotrack
       '@cod/plugin-carrier-yalidine':
         specifier: workspace:*
         version: link:../../plugins/carrier-yalidine
