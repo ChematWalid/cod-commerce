@@ -1,5 +1,5 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
-import { CARRIER_ACCOUNT_STATUSES, type CarrierAccountStatus } from '@cod/shared';
+import { CARRIER_ACCOUNT_STATUSES, type CarrierAccountStatus, type CarrierPriceProblem } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import { BUSINESS_WIDE_CHECK, oneOf } from './checks';
 
@@ -69,6 +69,21 @@ export class CarrierAccountEntity extends TenantEntity {
   /** Raised on each credential save, so a call begun with old ones cannot mark the new ones refused (M4). */
   @Column({ type: 'integer', default: 0 })
   credentialsVersion!: number;
+
+  /** The carrier could not say whether the saved credentials work. */
+  @Column({ type: 'boolean', default: false })
+  credentialsUnchecked!: boolean;
+
+  /** When the price sync looks at the account next; null for never by itself. */
+  @Column({ type: 'timestamptz', nullable: true })
+  pricesDueAt!: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  pricesSyncedAt!: Date | null;
+
+  /** Why the last sync wrote nothing. */
+  @Column({ type: 'text', nullable: true })
+  pricesProblem!: CarrierPriceProblem | null;
 
   @Column({ type: 'timestamptz' })
   createdAt!: Date;

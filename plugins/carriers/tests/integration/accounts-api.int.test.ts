@@ -68,6 +68,7 @@ describe('the carrier account routes (D5102 to D5106)', { timeout: TEST_TIMEOUT_
       system: FAKE_SYSTEM,
       name: 'Algiers',
       status: 'active',
+      credentialsUnchecked: false,
       autoValidate: false,
       writeOpeningNote: true,
       openingAllowed: true,

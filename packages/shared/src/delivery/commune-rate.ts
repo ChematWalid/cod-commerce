@@ -17,8 +17,8 @@ const inheritedSwitchSchema = z
 
 /**
  * One commune as the merchant edits it (D3125): a typed price is an override (compared with the commune base by the
- * API), `null` clears it so the price falls back to the commune base, then the wilaya; a `null` switch inherits the
- * wilaya's.
+ * API), `null` clears it so the price falls back to the merchant's wilaya price, then the commune base,
+ * then the wilaya base; a `null` switch inherits the wilaya's.
  */
 export const deliveryFeeCommuneRateInputSchema = z.object(
   {
@@ -56,8 +56,9 @@ export const deliveryFeeCommuneRatesInputSchema = z.object(
 export type DeliveryFeeCommuneRatesInput = z.output<typeof deliveryFeeCommuneRatesInputSchema>;
 
 /**
- * One stored commune row of a fee group (D3125): its effective prices (override ?? base, `null` = the wilaya's), the
- * base ones, its switches (`null` = the wilaya's) and whether a merchant override is stored.
+ * One stored commune row of a fee group (D3125): its own prices (`null` = the wilaya's, also where the merchant's
+ * wilaya price beats the commune base), the base ones (`null` also where an override equal to its base decides), its
+ * switches (`null` = the wilaya's) and whether a merchant override is stored.
  */
 export const deliveryFeeCommuneRateSchema = z.object({
   codeOns: onsCodeSchema,

@@ -8,8 +8,7 @@ import type { CommuneRateDto } from '../dto';
 import { priceOf } from './pricing-form';
 
 /**
- * One commune of a wilaya in the editor (D3125): the override prices as typed (blank = inherit the commune base, then
- * the wilaya), its switches (`null` = the wilaya's), the commune base prices, and the reference stop-desk flag.
+ * One commune of a wilaya in the editor (D3125): the override prices as typed (blank = inherit, {@link fallbackPriceOf}), its switches (`null` = the wilaya's), the commune base prices, and the reference stop-desk flag.
  */
 export interface CommuneRow {
   readonly codeOns: number;
@@ -25,8 +24,8 @@ export interface CommuneRow {
 }
 
 /**
- * The override a stored row holds for one method: its effective price when that differs from the commune base (an
- * override equal to the base is never stored, D3125), else none.
+ * The override a stored row holds for one method: its price when that differs from the commune base (the API answers no
+ * base for an override equal to it), else none.
  */
 const overrideTextOf = (price: number | null, base: number | null): string =>
   price === null || price === base ? '' : String(price);
@@ -75,9 +74,12 @@ export const communeOverridden = (row: CommuneRow): boolean =>
   row.deliveryEnabled !== null ||
   row.deskEnabled !== null;
 
-/** The price a blank commune price falls back to: the commune base, then the wilaya's typed price. */
-export const fallbackPriceOf = (base: number | null, wilayaPrice: string): string =>
-  base === null ? wilayaPrice : String(base);
+/**
+ * The price a blank commune price falls back to: the merchant's own wilaya price (one that differs from its base),
+ * else the commune base, then the wilaya's (issue 359).
+ */
+export const fallbackPriceOf = (base: number | null, wilayaPrice: string, wilayaBase: number): string =>
+  base === null || Number(wilayaPrice) !== wilayaBase ? wilayaPrice : String(base);
 
 /** A commune switch as it acts: its own value, else the wilaya's (D3125). */
 export const effectiveSwitchOf = (own: boolean | null, wilaya: boolean): boolean => own ?? wilaya;

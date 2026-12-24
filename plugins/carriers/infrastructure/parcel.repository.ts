@@ -49,6 +49,18 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels 
     return (await this.parcels.find(scope, { where, order: { id: 'DESC' } })).map(recordOf);
   }
 
+  /** The account's live parcels with one of these numbers; a finished one is live, a taken back one is not. */
+  async ofTracking(
+    scope: TenantScope,
+    carrierAccountId: string,
+    trackingNumbers: readonly string[],
+  ): Promise<readonly ParcelRecord[]> {
+    if (trackingNumbers.length === 0) return [];
+    const state = In([...LIVE_PARCEL_STATES]);
+    const where = { carrierAccountId, trackingNumber: In([...trackingNumbers]), state };
+    return (await this.parcels.find(scope, { where })).map(recordOf);
+  }
+
   async byIds(scope: TenantScope, ids: readonly string[]): Promise<readonly ParcelRecord[]> {
     if (ids.length === 0) return [];
     return (await this.parcels.find(scope, { where: { id: In([...ids]) }, order: { id: 'ASC' } })).map(recordOf);

@@ -78,6 +78,8 @@ const CUSTOMERS = '@cod/plugin-customers';
 const CARRIERS = '@cod/plugin-carriers';
 /** Tracking has a part of its own: its parcel suites boot Vendure test servers (P5.S2). */
 const TRACKING = '@cod/plugin-tracking';
+/** The Yalidine adapter has a part of its own: `others` is near its budget (P5.S4). */
+const CARRIER_YALIDINE = '@cod/plugin-carrier-yalidine';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -111,6 +113,7 @@ const othersExclusions = [
   CUSTOMERS,
   CARRIERS,
   TRACKING,
+  CARRIER_YALIDINE,
   TEAM,
 ]
   .map((name) => `--filter=!${name}`)
@@ -148,6 +151,7 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'carriers-1', command: shardedCommand(CARRIERS, 1) },
   { part: 'carriers-2', command: shardedCommand(CARRIERS, 2) },
   { part: 'tracking', command: unshardedCommand(TRACKING) },
+  { part: 'carrier-yalidine', command: unshardedCommand(CARRIER_YALIDINE) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
 

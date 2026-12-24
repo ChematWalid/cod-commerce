@@ -1,5 +1,4 @@
 import type { OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { Redis } from 'ioredis';
 import {
   KEY_PREFIX,
   LOCKOUT_GROWTH_FACTOR,
@@ -13,10 +12,8 @@ import { RATE_LIMIT_POLICIES, type RateLimitPolicy, type RateLimitPolicyName } f
 import { RateLimiter } from '../domain/rate-limiter';
 import { countFailOpen } from './fail-open-counter';
 import { InProcessBucket } from './in-process-bucket';
-import { LOCKOUT_SCRIPT, REFUND_SCRIPT, TOKEN_BUCKET_SCRIPT } from './limiter-scripts';
+import type { LimiterRedis } from './limiter-redis';
 
-/** How long a Valkey command may take before the limiter gives up on it (D31). */
-export const COMMAND_TIMEOUT_MS = 250;
 /** After a failure Valkey is not asked again for this long, so an outage does not add a timeout to every request. */
 export const OUTAGE_RETRY_MS = 2000;
 /** The most often the same outage is logged. */
@@ -37,20 +34,6 @@ const LOCK_LEVEL_PREFIX = `${KEY_PREFIX}:lockout-level`;
 const PTTL_NO_KEY = -2;
 const NO_EXPIRY = -1;
 
-/** The custom commands {@link createLimiterRedis} defines on the client. */
-export interface LimiterRedis extends Redis {
-  rlTokenBucket(key: string, capacity: number, windowMs: number, nowMs?: number): Promise<[number, number, number]>;
-  rlRefund(key: string, capacity: number, windowMs: number, nowMs?: number): Promise<number>;
-  rlLockout(
-    lockKey: string,
-    levelKey: string,
-    initial: number,
-    max: number,
-    memory: number,
-    growth: number,
-  ): Promise<number>;
-}
-
 /** Where the limiter reports faults; Vendure's logger in production. */
 export interface RateLimitLogger {
   error(message: string): void;
@@ -66,23 +49,6 @@ export interface ValkeyRateLimiterOptions {
    */
   readonly bucketClock?: () => number;
   readonly fallback?: InProcessBucket;
-}
-
-/**
- * A client that fails fast instead of hanging a request (D31): no offline queue, so a command sent while the
- * socket is down is rejected at once, and a command timeout, so a socket that stops answering is too.
- */
-export function createLimiterRedis(url: string): LimiterRedis {
-  const redis = new Redis(url, {
-    enableOfflineQueue: false,
-    commandTimeout: COMMAND_TIMEOUT_MS,
-    maxRetriesPerRequest: 0,
-    connectionName: 'rate-limit',
-  });
-  redis.defineCommand('rlTokenBucket', { numberOfKeys: 1, lua: TOKEN_BUCKET_SCRIPT });
-  redis.defineCommand('rlRefund', { numberOfKeys: 1, lua: REFUND_SCRIPT });
-  redis.defineCommand('rlLockout', { numberOfKeys: 2, lua: LOCKOUT_SCRIPT });
-  return redis as LimiterRedis;
 }
 
 /**
@@ -198,6 +164,17 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
     }
     this.valkeyLockouts.holdLockout(key, seconds);
     return { locked: true, retryAfterSeconds: seconds };
+  }
+
+  /** Extends first, then sets: a hold that ends between the two commands is still replaced. */
+  async hold(key: string, seconds: number): Promise<void> {
+    const lockKey = `${LOCK_PREFIX}:${key}`;
+    const held = await this.viaValkey(async () => {
+      await this.redis.expire(lockKey, seconds, 'GT');
+      await this.redis.set(lockKey, '1', 'EX', seconds, 'NX');
+      return true;
+    }, IGNORE_BREAKER);
+    (held === undefined ? this.fallback : this.valkeyLockouts).holdLockout(key, seconds);
   }
 
   /**

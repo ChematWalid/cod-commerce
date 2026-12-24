@@ -22,6 +22,7 @@
     "@cod/plugin-merchant-shell": "workspace:*",
     "@cod/plugin-order-intake": "workspace:*",
     "@cod/plugin-order-ops": "workspace:*",
+    "@cod/plugin-platform-flags": "workspace:*",
     "@cod/plugin-platform-jobs": "workspace:*",
     "@cod/plugin-platform-outbox": "workspace:*",
     "@cod/plugin-platform-secrets": "workspace:*",

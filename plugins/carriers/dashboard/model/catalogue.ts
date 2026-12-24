@@ -9,6 +9,8 @@ export interface FormSystem {
   readonly validation: boolean;
   /** Whether the carrier bills by volume, so the volumetric allowance applies. */
   readonly volumetric: boolean;
+  /** Whether the carrier sends status updates to an address of ours. */
+  readonly webhook: boolean;
 }
 
 /** A name of the catalogue or of a form label in the dashboard's language. */
@@ -35,5 +37,6 @@ export function availableSystemOf(catalogue: CarrierCatalogueView | undefined, k
     fields: form,
     validation: capabilities.validation,
     volumetric: capabilities.volumetric === true,
+    webhook: capabilities.webhook,
   };
 }

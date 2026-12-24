@@ -1,0 +1,7 @@
+{
+  "refreshSeconds": 86400,
+  "retrySeconds": 900,
+  "claimSeconds": 600,
+  "runSeconds": 240,
+  "runAccounts": 50
+}

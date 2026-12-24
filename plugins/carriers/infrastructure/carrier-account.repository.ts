@@ -8,7 +8,13 @@ import {
 import { type DispatchAgentView, isSnowflake, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In, IsNull } from 'typeorm';
-import type { CarrierAccountPatch, CarrierAccountStore, NewCarrierAccount } from '../domain/ports/account-store.port';
+import type {
+  CarrierAccountNote,
+  CarrierAccountNoteGuard,
+  CarrierAccountPatch,
+  CarrierAccountStore,
+  NewCarrierAccount,
+} from '../domain/ports/account-store.port';
 import type { DispatchAccounts } from '../domain/ports/dispatch-request.port';
 import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import { CarrierAccountEntity } from './carrier-account.entity';
@@ -79,6 +85,15 @@ export class CarrierAccountRepository implements CarrierAccountStore, SharedAcco
 
   async update(scope: TenantScope, id: string, patch: CarrierAccountPatch): Promise<void> {
     await this.accounts.update(scope, { id }, { ...patch, updatedAt: () => NEXT_SAVE_TIME });
+  }
+
+  async note(
+    scope: TenantScope,
+    id: string,
+    note: CarrierAccountNote,
+    guard: CarrierAccountNoteGuard = {},
+  ): Promise<boolean> {
+    return (await this.accounts.update(scope, { id, deletedAt: IsNull(), ...guard }, note)) === 1;
   }
 
   async markDeleted(scope: TenantScope, id: string): Promise<void> {

@@ -20,14 +20,23 @@ const ACTIVE_PAGE_SQL = `SELECT account."id", account."businessId"
   ORDER BY account."id"
   LIMIT $3`;
 
+/** The accounts whose prices are due, a sync under way first (what it read is kept for an hour), then the longest due. */
+const PRICES_DUE_SQL = `SELECT account."id", account."businessId"
+  FROM "carrier_account" account
+  JOIN "business" business ON business."id" = account."businessId" AND business."status" = 'active'
+  WHERE account."pricesDueAt" <= $1 AND account."deletedAt" IS NULL
+  ORDER BY (account."pricesProblem" = 'rate_limited') IS TRUE DESC, account."pricesDueAt", account."id"
+  LIMIT $2`;
+
 const refOf = ({ id, businessId }: Pick<CarrierAccountEntity, 'id' | 'businessId'>): CarrierAccountRef => ({
   accountId: id,
   businessId: toBusinessId(businessId),
 });
 
 /**
- * The two reads of `carrier_account` across businesses (M8; a `RAW_DATA_ACCESS_FILES` entry): a webhook names its
- * account by a 128-bit key alone, and the polling task walks every business. Both select the ids only; everything
+ * The three reads of `carrier_account` across businesses (M8; a `RAW_DATA_ACCESS_FILES` entry): a webhook names its
+ * account by a 128-bit key alone, the polling task walks every business, and the price sync finds the due
+ * accounts. All select the ids only; everything
  * after runs in that business's scope.
  */
 @Injectable()
@@ -46,6 +55,14 @@ export class CarrierAccountDirectory {
       where: { webhookKey, system, deletedAt: IsNull() },
     });
     return row === null ? null : refOf(row);
+  }
+
+  async pricesDue(now: Date, limit: number): Promise<CarrierAccountRef[]> {
+    const rows = await this.accounts.query<Pick<CarrierAccountEntity, 'id' | 'businessId'>[]>(PRICES_DUE_SQL, [
+      now,
+      limit,
+    ]);
+    return rows.map(refOf);
   }
 
   async activeOf(systems: readonly string[], afterId: string, limit: number): Promise<CarrierAccountRef[]> {

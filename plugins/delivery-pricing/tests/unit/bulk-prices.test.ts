@@ -82,7 +82,7 @@ describe('adjustPrices', () => {
     expect(both).toEqual([wilaya('16', { overrideHome: 600, overrideDesk: 500 })]);
   });
 
-  it('stores no override when the new price lands on the base (D3107), and never writes the base', () => {
+  it("keeps the merchant's override when the new price lands on the base, and never writes the base", () => {
     // Arrange
     const rows = [wilaya('16', { overrideHome: 400 })];
 
@@ -90,7 +90,7 @@ describe('adjustPrices', () => {
     const adjusted = adjustPrices(rows, new Set<WilayaCode>(['16']), change({ value: 100 }));
 
     // Assert
-    expect(adjusted).toEqual([wilaya('16', { overrideHome: null })]);
+    expect(adjusted).toEqual([wilaya('16', { overrideHome: 500 })]);
   });
 
   it('keeps the switches and the untouched override of each row', () => {
@@ -132,24 +132,48 @@ describe('adjustCommunePrices', () => {
     ];
 
     // Act
-    const adjusted = adjustCommunePrices(rows, new Set<WilayaCode>(['16']), change({ value: 50 }));
+    const adjusted = adjustCommunePrices(rows, [wilaya('16')], new Set<WilayaCode>(['16']), change({ value: 50 }));
 
     // Assert
     expect(adjusted).toEqual([commune(1601, { overrideHome: 500 })]);
   });
 
-  it('moves a commune base into an override and clears an override that lands on the base', () => {
+  it('moves a commune base into an override and keeps one that lands on the base under a wilaya price', () => {
     // Arrange
     const rows = [commune(1601, { baseHome: 400 }), commune(1652, { baseHome: 400, overrideHome: 300 })];
 
     // Act
-    const adjusted = adjustCommunePrices(rows, new Set<WilayaCode>(['16']), change({ value: 100 }));
+    const adjusted = adjustCommunePrices(rows, [wilaya('16')], new Set<WilayaCode>(['16']), change({ value: 100 }));
 
     // Assert
     expect(adjusted).toEqual([
       commune(1601, { baseHome: 400, overrideHome: 500 }),
-      commune(1652, { baseHome: 400, overrideHome: null }),
+      commune(1652, { baseHome: 400, overrideHome: 400 }),
     ]);
+  });
+
+  it("leaves a carrier's commune price alone when the merchant's wilaya price already beats it (issue 359)", () => {
+    // Arrange
+    const rows = [commune(1601, { baseHome: 700 })];
+    const wilayas = [wilaya('16', { overrideHome: 450 })];
+
+    // Act
+    const adjusted = adjustCommunePrices(rows, wilayas, new Set<WilayaCode>(['16']), change({ value: 50 }));
+
+    // Assert
+    expect(adjusted).toEqual([]);
+  });
+
+  it("keeps the merchant's commune override that lands on the base when the wilaya price does not move", () => {
+    // Arrange
+    const rows = [commune(1601, { baseHome: 400, overrideHome: 500 })];
+    const wilayas = [wilaya('16', { baseHome: 0 })];
+
+    // Act
+    const adjusted = adjustCommunePrices(rows, wilayas, new Set<WilayaCode>(['16']), change({ value: -100 }));
+
+    // Assert
+    expect(adjusted).toEqual([commune(1601, { baseHome: 400, overrideHome: 400 })]);
   });
 
   it('changes only the asked method of a commune', () => {
@@ -157,7 +181,12 @@ describe('adjustCommunePrices', () => {
     const rows = [commune(1601, { overrideHome: 450, overrideDesk: 250 })];
 
     // Act
-    const adjusted = adjustCommunePrices(rows, new Set<WilayaCode>(['16']), change({ home: false, desk: true }));
+    const adjusted = adjustCommunePrices(
+      rows,
+      [wilaya('16')],
+      new Set<WilayaCode>(['16']),
+      change({ home: false, desk: true }),
+    );
 
     // Assert
     expect(adjusted).toEqual([commune(1601, { overrideHome: 450, overrideDesk: 350 })]);
@@ -194,6 +223,17 @@ describe('setCommunePrices', () => {
 
     // Assert
     expect(upserts).toEqual([commune(1601, { baseHome: 450, overrideHome: null })]);
+  });
+
+  it('keeps a stored override that equals both the asked price and the base', () => {
+    // Arrange
+    const stored = [commune(1601, { baseHome: 450, overrideHome: 450 })];
+
+    // Act
+    const result = setCommunePrices([1601], '16', stored, { homePrice: 450 });
+
+    // Assert
+    expect(result).toEqual({ upserts: [], removals: [] });
   });
 
   it('clears every override on null, removing the rows left empty and keeping the rest', () => {

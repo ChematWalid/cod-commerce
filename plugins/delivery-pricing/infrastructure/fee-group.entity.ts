@@ -20,7 +20,7 @@ export class FeeGroupEntity extends TenantEntity {
   @Column({ type: 'varchar', length: FEE_GROUP_NAME_MAX })
   name!: string;
 
-  /** Always null until carriers exist (P5.S1, D3109). */
+  /** One of the business's carrier accounts (issue 622); it may have been deleted since. */
   @Column({ type: 'bigint', nullable: true })
   carrierId!: string | null;
 
