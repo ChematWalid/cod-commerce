@@ -48,26 +48,29 @@ const TOTAL_PERMISSIONS = PERMISSION_CATALOG.length;
 interface RoleFormProps {
   /** The role being edited, or `null` for a new one. */
   readonly role: BusinessRoleDto | null;
-  readonly roles: readonly BusinessRoleDto[];
+  /** Undefined until the roles are read. */
+  readonly roles: readonly BusinessRoleDto[] | undefined;
   readonly onClose: () => void;
 }
 
 interface StartFromSelectProps {
-  readonly roles: readonly BusinessRoleDto[];
+  readonly roles: readonly BusinessRoleDto[] | undefined;
   readonly value: string | null;
   readonly onChange: (roleId: string | null) => void;
 }
 
+/** Disabled until the roles are there: a select whose options change while it is open closes itself (issue 687). */
 function StartFromSelect({ roles, value, onChange }: StartFromSelectProps): ReactNode {
   const { i18n } = useLingui();
   const language = useUiLanguage();
   const id = useId();
-  const selected = roles.find((role) => role.id === value);
+  const selected = roles?.find((role) => role.id === value);
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{i18n._('rbac.start-from')}</Label>
       <Select
         value={value ?? NO_START_ROLE}
+        disabled={roles === undefined}
         onValueChange={(next) => {
           onChange(next === null || next === NO_START_ROLE ? null : next);
         }}
@@ -77,7 +80,7 @@ function StartFromSelect({ roles, value, onChange }: StartFromSelectProps): Reac
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={NO_START_ROLE}>{i18n._('rbac.start-from-none')}</SelectItem>
-          {roles.map((role) => (
+          {roles?.map((role) => (
             <SelectItem key={role.id} value={role.id}>
               {roleNameIn(role, language)}
             </SelectItem>
@@ -212,7 +215,7 @@ function RoleForm({ role, roles, onClose }: RoleFormProps): ReactNode {
     save.mutate({ name, description: description.trim() === '' ? null : description, ...roleInputOf(draft) });
   };
   const startFrom = (roleId: string | null): void => {
-    setDraft(withStartFrom(draft, roles.find((candidate) => candidate.id === roleId) ?? null));
+    setDraft(withStartFrom(draft, roles?.find((candidate) => candidate.id === roleId) ?? null));
   };
   return (
     <>

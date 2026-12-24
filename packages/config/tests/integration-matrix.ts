@@ -78,12 +78,14 @@ const CUSTOMERS = '@cod/plugin-customers';
 const CARRIERS = '@cod/plugin-carriers';
 /** Tracking has a part of its own: its parcel suites boot Vendure test servers (P5.S2). */
 const TRACKING = '@cod/plugin-tracking';
-/** Returns has a part of its own: its suites boot Vendure test servers (P5.S3). */
+/** Returns runs in two shards: 21 files that boot Vendure test servers; one part was cancelled at its ten-minute limit. */
 const RETURNS = '@cod/plugin-returns';
 /** The Yalidine adapter has a part of its own: `others` is near its budget (P5.S4). */
 const CARRIER_YALIDINE = '@cod/plugin-carrier-yalidine';
 /** The adapters of P5.S6 share a part. */
 const CARRIERS_A = ['@cod/plugin-carrier-zr', '@cod/plugin-carrier-maystro'] as const;
+/** So has the Elogistia adapter (P5.S7). */
+const CARRIER_ELOGISTIA = '@cod/plugin-carrier-elogistia';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -120,6 +122,7 @@ const othersExclusions = [
   RETURNS,
   CARRIER_YALIDINE,
   ...CARRIERS_A,
+  CARRIER_ELOGISTIA,
   TEAM,
 ]
   .map((name) => `--filter=!${name}`)
@@ -157,9 +160,11 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'carriers-1', command: shardedCommand(CARRIERS, 1) },
   { part: 'carriers-2', command: shardedCommand(CARRIERS, 2) },
   { part: 'tracking', command: unshardedCommand(TRACKING) },
-  { part: 'returns', command: unshardedCommand(RETURNS) },
+  { part: 'returns-1', command: shardedCommand(RETURNS, 1) },
+  { part: 'returns-2', command: shardedCommand(RETURNS, 2) },
   { part: 'carrier-yalidine', command: unshardedCommand(CARRIER_YALIDINE) },
   { part: 'carriers-a', command: groupedCommand(CARRIERS_A) },
+  { part: 'carrier-elogistia', command: unshardedCommand(CARRIER_ELOGISTIA) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
 

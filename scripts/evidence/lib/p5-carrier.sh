@@ -1,8 +1,7 @@
 # shellcheck shell=bash
-# The synthetic carrier of the P5 carrier evidence scripts (moved out of P5.S4.sh): the image, the replacement of its one
-# way out to carriers (P5.S4-carrier-http.cjs, mounted over every copy of `guarded-carrier-http.js`) and the check that
-# both app roles run it, so no request of a run can reach a carrier. Sourced after lib/p3-s4-stack.sh and `ev_stack_env`;
-# the driver calls build_image, use_synthetic_carrier, `ev_stack_up carrier`, then assert_synthetic_carrier.
+# A synthetic carrier in place of a real one, for the evidence of a carrier adapter (P5.S4 on). **No request can reach a
+# carrier:** the image's one way out to carriers (`guarded-carrier-http.js`) is replaced in the containers by
+# P5.S4-carrier-http.cjs, which only speaks to the stub on the project's network. Sourced after lib/p3-s4-stack.sh.
 
 build_image() {
   ev_image_commit
@@ -13,10 +12,11 @@ build_image() {
   export EV_SKIP_BUILD=1
 }
 
-# use_synthetic_carrier <stub.mjs>: adds that synthetic carrier to the project and mounts the replacement over every copy
-# of the module in the image.
+# use_synthetic_carrier <stub>: adds the synthetic carrier to the project and mounts the replacement over every copy of the
+# module in the image.
 use_synthetic_carrier() {
-  local stub=$1 modules module mounts=''
+  local stub=$1
+  local modules module mounts=''
   modules=$(timeout 300 docker run --rm --entrypoint find "$built_tag" /app/apps/server -type f -path '*plugin-carriers*/dist/infrastructure/guarded-carrier-http.js')
   [[ -n "$modules" ]] || fail "the image has no guarded-carrier-http.js: a run would reach the real carrier"
   for module in $modules; do mounts+="      - $PWD/scripts/evidence/P5.S4-carrier-http.cjs:$module:ro"$'\n'; done
@@ -30,7 +30,7 @@ $mounts  carrier:
     image: $APP_IMAGE
     entrypoint: ['node', '/stub.mjs', '8790', '/geo-seed.json']
     volumes:
-      - $PWD/$stub:/stub.mjs:ro
+      - $PWD/scripts/evidence/$stub:/stub.mjs:ro
       - $PWD/plugins/geo/infrastructure/seed/geo-seed.json:/geo-seed.json:ro
 YAML
   export COMPOSE_FILE="$PWD/docker-compose.yml:$work/carrier.yml"

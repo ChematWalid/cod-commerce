@@ -1,4 +1,4 @@
-import { LtrRun, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { AddressText, LtrRun, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -108,7 +108,7 @@ function BuyerFacts({ buyer }: { readonly buyer: OrderDetailDto['buyer'] }): Rea
       </Fact>
       {buyer.address !== null && (
         <Fact labelId="order-ops.detail-buyer-address">
-          <bdi>{buyer.address}</bdi>
+          <AddressText>{buyer.address}</AddressText>
         </Fact>
       )}
       <Fact labelId="order-ops.detail-buyer-delivery">

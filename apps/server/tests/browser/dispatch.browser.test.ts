@@ -111,4 +111,40 @@ describe('dispatch', () => {
     await expect.poll(() => card.innerText()).toContain('رقم التتبع');
     await setDisplayLanguage(page, 'en');
   });
+
+  it('keeps the selected order cards inside a phone screen and the buyer address in its own direction', async () => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    for (const language of ['en', 'ar'] as const) {
+      await setDisplayLanguage(page, language);
+      await page.goto(`${DASHBOARD_URL}/cod-orders?tab=all`, { waitUntil: 'domcontentloaded' });
+      const cards = page.getByTestId('order-ops-orders-cards');
+      await cards.getByRole('checkbox').first().click();
+
+      const edges = await cards
+        .locator('li')
+        .evaluateAll((items) =>
+          items.map((item) => item.getBoundingClientRect()).map(({ left, right }) => [left, right] as const),
+        );
+
+      expect(edges.filter(([left, right]) => left < 0 || right > 375)).toEqual([]);
+    }
+    await page.goto(`${DASHBOARD_URL}/cod-orders/${single.id}`, { waitUntil: 'domcontentloaded' });
+    const address = page.getByText('1 Rue Didouche', { exact: true });
+    await address.waitFor();
+    // Where the glyphs landed: the leading number stays left of the street's name on the Arabic page.
+    const numberLeads = await address.evaluate((node) => {
+      const text = node.firstChild;
+      if (text === null) return false;
+      const leftOf = (at: number): number => {
+        const range = document.createRange();
+        range.setStart(text, at);
+        range.setEnd(text, at + 1);
+        return range.getBoundingClientRect().left;
+      };
+      return leftOf(0) < leftOf(2);
+    });
+
+    expect(numberLeads).toBe(true);
+    await setDisplayLanguage(page, 'en');
+  });
 });

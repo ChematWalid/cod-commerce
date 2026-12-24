@@ -518,3 +518,27 @@ msgstr "البحث بالهاتف يتطلب صلاحية رؤية أرقام ا
 #. js-lingui-explicit-id
 msgid "customers.error-standing"
 msgstr "لا يستعمل هذا التبويب إلا الأعضاء الذين يحق لهم رؤية الأرقام المحظورة في كل المتاجر."
+
+#. js-lingui-explicit-id
+msgid "customers.cancel-reason"
+msgstr "سبب الإلغاء"
+
+#. js-lingui-explicit-id
+msgid "customers.cancel-reason-choose"
+msgstr "اختر سببًا"
+
+#. js-lingui-explicit-id
+msgid "customers.cancel-reason-none"
+msgstr "بدون سبب"
+
+#. js-lingui-explicit-id
+msgid "customers.cancel-note"
+msgstr "ملاحظة"
+
+#. js-lingui-explicit-id
+msgid "customers.error-cancel-reason"
+msgstr "لم يتغيّر شيء. اختر سبب إلغاء ثم أعد المحاولة، وأعد تحميل الصفحة إذا تغيّرت القائمة."
+
+#. js-lingui-explicit-id
+msgid "customers.error-cancel-note"
+msgstr "لم يتغيّر شيء. سبب الإلغاء هذا يتطلب ملاحظة."

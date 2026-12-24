@@ -6,7 +6,7 @@
 #   flock -o -w 5400 /tmp/cod-heavy-jobs.lock timeout 5400 bash scripts/evidence/P5.S6.sh
 #
 # **No request can reach a carrier.** The image's one way out to carriers (`guarded-carrier-http.js`) is replaced in the
-# containers (lib/p5-synthetic-carrier.sh) by a client that only speaks to P5.S6-carrier-stub.mjs on the project's
+# containers (lib/p5-carrier.sh) by a client that only speaks to P5.S6-carrier-stub.mjs on the project's
 # network, and the run stops when the module is not found or not replaced.
 #
 # Host side it needs what P5.S1.sh needs. EV_SKIP_BUILD=1 reuses the image of the last product commit.
@@ -23,8 +23,8 @@ cd "$(dirname "$0")/../.."
 . scripts/evidence/lib/p3-s4-catalog.sh
 # shellcheck source=lib/p3-s4-checks.sh
 . scripts/evidence/lib/p3-s4-checks.sh
-# shellcheck source=lib/p5-synthetic-carrier.sh
-. scripts/evidence/lib/p5-synthetic-carrier.sh
+# shellcheck source=lib/p5-carrier.sh
+. scripts/evidence/lib/p5-carrier.sh
 
 export EV_SESSION=P5.S6 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
@@ -35,7 +35,7 @@ ev_stack_env
 
 trap on_exit EXIT
 build_image
-use_synthetic_carrier scripts/evidence/P5.S6-carrier-stub.mjs
+use_synthetic_carrier P5.S6-carrier-stub.mjs
 ev_stack_up carrier
 assert_synthetic_carrier
 rm -rf "$out/api" "$out/screens"

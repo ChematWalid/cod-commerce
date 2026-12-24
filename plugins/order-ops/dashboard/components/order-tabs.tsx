@@ -44,14 +44,17 @@ export function OrderTabs({ tab, counts, onChange }: OrderTabsProps): ReactNode 
         if (isOrderListTab(next)) onChange(next);
       }}
     >
-      <TabsList aria-label={i18n._('order-ops.tabs-label')}>
-        {ORDER_LIST_TAB_IDS.map((id) => (
-          <TabsTrigger key={id} value={id} className="gap-2">
-            {i18n._(TAB_LABEL_IDS[id])}
-            <TabCount tab={id} counts={counts} />
-          </TabsTrigger>
-        ))}
-      </TabsList>
+      {/* One row that scrolls on a phone: its width would otherwise widen the whole list (issue 626). */}
+      <div className="max-w-full overflow-x-auto">
+        <TabsList aria-label={i18n._('order-ops.tabs-label')} className="w-max">
+          {ORDER_LIST_TAB_IDS.map((id) => (
+            <TabsTrigger key={id} value={id} className="gap-2">
+              {i18n._(TAB_LABEL_IDS[id])}
+              <TabCount tab={id} counts={counts} />
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
     </Tabs>
   );
 }

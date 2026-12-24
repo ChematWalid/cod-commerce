@@ -17,11 +17,11 @@ describe('OtelStorefrontSignals', () => {
     new OtelStorefrontSignals().onApplicationBootstrap();
 
     // Assert
-    expect(added).toHaveLength(7);
+    expect(added).toHaveLength(11);
     expect(added.every(({ value }) => value === 0)).toBe(true);
   });
 
-  it('counts a browser failure by event and a purge by result', () => {
+  it('counts a browser failure by event, a purge by result and a cart quote by outcome', () => {
     // Arrange
     added.length = 0;
     const signals = new OtelStorefrontSignals();
@@ -29,11 +29,13 @@ describe('OtelStorefrontSignals', () => {
     // Act
     signals.clientIssue('order_failed');
     signals.cdnPurge('failed');
+    signals.cartQuote('unavailable');
 
     // Assert
     expect(added).toEqual([
       { name: 'storefront_client_issues_total', value: 1, labels: { event: 'order_failed' } },
       { name: 'storefront_cdn_purges_total', value: 1, labels: { result: 'failed' } },
+      { name: 'cart_quotes_total', value: 1, labels: { outcome: 'unavailable' } },
     ]);
   });
 });

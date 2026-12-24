@@ -61,7 +61,7 @@ export function OrdersToolbar({
 }: OrdersToolbarProps): ReactNode {
   const orderStatuses = customStatuses.filter((status) => status.isActive && status.kind === 'order');
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <OrderTabs
         tab={query.tab ?? DEFAULT_ORDER_TAB}
         counts={counts}

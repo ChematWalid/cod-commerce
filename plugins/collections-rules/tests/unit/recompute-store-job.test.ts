@@ -12,6 +12,7 @@ import { MatchVersionCheck, collectionsReconcileTask } from '../../infrastructur
 import { PlatformStoreReconcileQueue, RecomputeStoreJob } from '../../infrastructure/recompute-store.job';
 import type { StoreChannelContexts } from '../../infrastructure/store-channel-context';
 import { scopeA, scopeB } from '../support/builders';
+import { RecordingSignals } from '../support/recording-signals';
 
 /** 2026-11-20 23:59:59.000 UTC. */
 const LATE_ON_THE_20TH = Date.UTC(2026, 10, 20, 23, 59, 59);
@@ -159,6 +160,7 @@ describe('RecomputeStoreJob (D2336, D103)', () => {
   let rebuilt: StoreScope[];
   let run: (ctx: unknown, scope: StoreScope) => Promise<number>;
   let busy: boolean;
+  let signals: RecordingSignals;
 
   const processor = (): Processor => {
     const semaphore = {
@@ -170,7 +172,8 @@ describe('RecomputeStoreJob (D2336, D103)', () => {
         Promise.resolve(ownerOf.get(storeId) === businessId ? ({} as RequestContext) : undefined),
     } as unknown as StoreChannelContexts;
     const stores = { run: (ctx: unknown, scope: StoreScope) => run(ctx, scope) } as unknown as RecomputeStoreService;
-    new RecomputeStoreJob(queues as unknown as PlatformQueues, semaphore, contexts, stores).onModuleInit();
+    const queue = queues as unknown as PlatformQueues;
+    new RecomputeStoreJob(queue, semaphore, contexts, stores, signals).onModuleInit();
     if (queues.processor === undefined) throw new Error('the job defines its processor at module init');
     return queues.processor;
   };
@@ -180,6 +183,7 @@ describe('RecomputeStoreJob (D2336, D103)', () => {
   beforeEach(() => {
     rebuilt = [];
     busy = false;
+    signals = new RecordingSignals();
     run = (_ctx, scope) => {
       rebuilt.push(scope);
       return Promise.resolve(1);
@@ -192,6 +196,7 @@ describe('RecomputeStoreJob (D2336, D103)', () => {
 
     // Assert
     expect(rebuilt).toEqual([scopeA]);
+    expect(signals.seen).toEqual(['done']);
   });
 
   it('a busy business re-queues the job as a continuation with a delay and does not rebuild', async () => {
@@ -217,6 +222,7 @@ describe('RecomputeStoreJob (D2336, D103)', () => {
     // Assert
     expect(rebuilt).toEqual([]);
     expect(queues.requeued).toEqual([]);
+    expect(signals.seen).toEqual(['dropped']);
   });
 
   it('an archived or missing store is acknowledged without rebuilding', async () => {
@@ -245,6 +251,7 @@ describe('RecomputeStoreJob (D2336, D103)', () => {
 
     // Assert
     await expect(act).rejects.toBe(failure);
+    expect(signals.seen).toEqual(['failed']);
     expect(queues.requeued).toEqual([]);
   });
 });
@@ -255,13 +262,12 @@ describe('the reconcile sweeps at bootstrap and every night (D2336)', () => {
   it('a failing match version check is logged, not thrown', async () => {
     // Arrange
     const sweep = { enqueueStale: () => Promise.reject(new Error('valkey down')) } as unknown as ReconcileSweepService;
-    const check = new MatchVersionCheck(createContext as unknown as RequestContextService, sweep);
+    const contexts = createContext as unknown as RequestContextService;
+    const check = new MatchVersionCheck(contexts, sweep, new RecordingSignals());
     const checked = vi.spyOn(check, 'check');
 
     // Act
-    const act = (): void => {
-      check.onApplicationBootstrap();
-    };
+    const act = check.onApplicationBootstrap.bind(check);
 
     // Assert
     expect(act).not.toThrow();

@@ -9,8 +9,9 @@ import type { PlannedRow } from '../domain/row-plan';
 import type { StoreScope } from '../domain/store-scope';
 import type { ImportReportService } from './import-report.service';
 import type { CatalogImportPort, ImportActivityPort, ProductOriginWrites } from './ports/catalog-import.port';
-import type { ImportJobRecord, ImportJobStore } from './ports/import-job.port';
+import type { ImportJobRecord, ImportJobStore, ImportResult } from './ports/import-job.port';
 import type { ImportRowStore, StoredImportRow } from './ports/import-row.port';
+import type { JobReport } from './ports/job-signals.port';
 import type { OperationContext } from './ports/operation-context';
 import type { UnitOfWorkPort } from './ports/unit-of-work.port';
 
@@ -60,9 +61,9 @@ export class RunImportJobService {
   }
 
   /** Runs the import row `recordId` of the scope's store; a row that is gone or over is left alone. */
-  async run(ctx: OperationContext, scope: StoreScope, recordId: string): Promise<void> {
+  async run(ctx: OperationContext, scope: StoreScope, recordId: string): Promise<JobReport | undefined> {
     const job = await this.deps.jobs.byId(ctx, scope, recordId);
-    if (job === undefined || !RUNNABLE_JOB_STATUSES.includes(job.status)) return;
+    if (job === undefined || !RUNNABLE_JOB_STATUSES.includes(job.status)) return undefined;
     await this.deps.jobs.markRunning(ctx, scope, job.id, this.now());
     const pending = await this.deps.rows.pending(ctx, scope, job.id);
     let processed = job.rowCount - pending.length;
@@ -77,7 +78,7 @@ export class RunImportJobService {
         reported = processed;
       }
     }
-    await this.finish(ctx, scope, job);
+    return { outcome: 'done', rows: { ...(await this.finish(ctx, scope, job)) } };
   }
 
   /**
@@ -175,9 +176,9 @@ export class RunImportJobService {
   }
 
   /** Writes the error report, then ends the row `done` with its activity row in one transaction. */
-  private async finish(ctx: OperationContext, scope: StoreScope, job: ImportJobRecord): Promise<void> {
+  private async finish(ctx: OperationContext, scope: StoreScope, job: ImportJobRecord): Promise<ImportResult> {
     await this.deps.report.write(scope, job.id, await this.deps.rows.failed(ctx, scope, job.id));
-    await this.deps.units.run(ctx, scope, async (tx) => {
+    return this.deps.units.run(ctx, scope, async (tx) => {
       const result = await this.deps.rows.resultOf(tx, scope, job.id);
       await this.deps.jobs.finish(tx, scope, job.id, { result, at: this.now() });
       await this.deps.activity.recordImport(tx, {
@@ -186,6 +187,7 @@ export class RunImportJobService {
         ...result,
         administratorId: job.actorAdministratorId,
       });
+      return result;
     });
   }
 }

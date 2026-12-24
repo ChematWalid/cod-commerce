@@ -14,6 +14,7 @@ import {
   errorMessageIdOf,
   FORBIDDEN_MESSAGE_ID,
   GENERIC_ERROR_MESSAGE_ID,
+  isStaleSave,
   listInputOf,
   NO_CARRIER_MESSAGE_ID,
   pageWithin,
@@ -126,5 +127,17 @@ describe('pricing list', () => {
       GENERIC_ERROR_MESSAGE_ID,
       GENERIC_ERROR_MESSAGE_ID,
     ]);
+  });
+
+  it('tells a save refused as stale from every other failure, so only that one offers a reload', () => {
+    // Arrange
+    const stale = { extensions: { code: DELIVERY_PRICING_ERROR_CODES.STALE } };
+    const inUse = { extensions: { code: DELIVERY_PRICING_ERROR_CODES.GROUP_IN_USE } };
+
+    // Act
+    const answers = [stale, inUse, new Error('network'), null].map(isStaleSave);
+
+    // Assert
+    expect(answers).toEqual([true, false, false, false]);
   });
 });

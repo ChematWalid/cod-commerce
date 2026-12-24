@@ -13,6 +13,7 @@ import { MS_PER_SECOND } from '../../domain/constants';
 import { OfferKindRegistry } from '../../domain/engine/kind-registry';
 import { BUILT_IN_OFFER_KINDS } from '../../domain/kinds';
 import type { OfferRecord } from '../../domain/offer-record';
+import type { PricingSignalsPort } from '../../domain/ports/pricing-signals.port';
 import type { StoreScope } from '../../domain/store-scope';
 import { FakeActiveStores } from '../fakes/fake-active-stores';
 import { aGatedVariant, FixedVariantGate } from '../fakes/fixed-variant-gate';
@@ -20,6 +21,9 @@ import { InMemoryOfferTables } from '../fakes/in-memory-offer-repository';
 import { RecordingPricingLogger } from '../fakes/recording-pricing-logger';
 import { T0 } from './builders';
 import { aQuoteKeyRing } from './quote-keys';
+
+/** Signals nobody reads; `pricing.signals.test.ts` checks the real ones. */
+export const NO_SIGNALS: PricingSignalsPort = { quoteStarted: () => () => undefined };
 
 /** The fixed nonce every test token carries. */
 export const FIXED_NONCE = 'AAECAwQFBgcICQoL';
@@ -65,7 +69,7 @@ export function setUpPricing() {
     clock,
   });
   const signer = new QuoteSigner({ ring: aQuoteKeyRing(['k1'], 'k1'), clock, nonce: () => FIXED_NONCE });
-  const service = new PricingService({ stores, snapshots: loader, signer, kinds });
+  const service = new PricingService({ stores, snapshots: loader, signer, kinds, signals: NO_SIGNALS });
   const seed = (scope: StoreScope, ...offers: OfferRecord[]) =>
     tables.offerRows.push(...offers.map((value) => ({ ...scope, value })));
   return {

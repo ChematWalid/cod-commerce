@@ -65,7 +65,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 8. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
    Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
 9. **[2026-11-29] `gh` outside a git repo fails ("not a git repository")**
-   Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad.
+   Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad. Job logs of a run still in progress: `gh api --allow-escape-sequences repos/<owner>/<repo>/actions/jobs/<id>/logs > file` (without the flag it prints nothing useful; `gh run view --log-failed` refuses until the run ends).
 10. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
    Do instead: keep the evidence stack's api up, run `apps/server` `vite dev` with the Dockerfile's build-stage
    placeholder env plus `TZ=UTC`, `API_PORT` pointing at a tiny same-origin proxy (`/dashboard` → vite, rest → api
@@ -92,6 +92,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: in browser tests wait for a signed `cart-quote` answer naming the commune (and the checked method) before clicking Confirm, never for `isEnabled()`.
 8. **[2026-11-30] Storefront `<html dir>` is always the platform's `rtl` and `<html lang>` its `ar` (D3221); `[dir='rtl'] …` CSS matches French and English stores too**
    Do instead: write `.thing:dir(rtl)`, which reads the store's own `dir` on the locale root; check `<div lang="xx"` in served HTML, never `<html lang>`; evidence shots of one store per language use `design.sh store-shots`.
+   Dashboard (2026-12-24, issue 626): a `grid` without `grid-cols-1` takes its widest child's one-row width (tabs) and runs off a phone screen; wrap a `TabsList` in `max-w-full overflow-x-auto`.
 9. **[2026-12-04] Hand-written migrations drift; `migration:generate` needs a DB at HEAD's schema**
     Do instead: from `apps/server`, a throwaway script `createDatabase(name)` (tests/e2e/support/test-database) → `runMigrations(buildVendureConfig(env,'migrate'))` → `generateMigration` + `normalizeGeneratedMigration`, then re-run to see "No changes". A unique `@Index(['businessId'])` on a `TenantEntity` collides with its inherited plain index name: give it an explicit name. An index on a hot table goes in its own migration with `transaction = false` + `CONCURRENTLY` (ADR 0016 §5), but its `down` stays plain: TypeORM's undo always wraps `down` in a transaction.
 10. **[2026-12-19] Vendure owns the table name `customer`; `pnpm migration:generate` fails at HEAD (`packages/shared` does not load under ts-node)**

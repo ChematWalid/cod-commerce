@@ -1,6 +1,7 @@
 import { isWilayaCode, type ShippingQuote } from '@cod/shared';
 import type { FeeGroupHeader } from '../domain/fee-group';
 import type { CarrierPriceSyncPort } from '../domain/ports/carrier-price-sync.port';
+import type { DeliveryQuoteSignalsPort, UnresolvedReason } from '../domain/ports/delivery-quote-signals.port';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { ProductWeights, ProductWeightsPort } from '../domain/ports/product-weights.port';
 import type { TownReference } from '../domain/ports/town-directory.port';
@@ -37,33 +38,45 @@ export class ShippingQuoteService {
     private readonly ports: FeeGroupPorts,
     private readonly weights: ProductWeightsPort,
     private readonly carriers: Pick<CarrierPriceSyncPort, 'volumetricRuleOf'>,
+    private readonly signals?: DeliveryQuoteSignalsPort,
   ) {}
 
   /** The delivery quote of `request` in the store `scope`, in whole DZD. */
   async quote(ctx: OperationContext, scope: StoreScope, request: ShippingQuoteRequest): Promise<ShippingQuote> {
-    if (!isWilayaCode(request.provinceCode) || !isReadableParcel(request.items)) return UNRESOLVED_QUOTE;
+    if (!isWilayaCode(request.provinceCode) || !isReadableParcel(request.items)) return this.missed('invalid_request');
     const groupId = await this.ports.storeDefaults.defaultGroupOf(ctx, scope);
-    if (groupId === null) return UNRESOLVED_QUOTE;
+    if (groupId === null) return this.missed('no_default_group');
     const town = await this.townOf(request);
-    if (town === undefined) return UNRESOLVED_QUOTE;
+    if (town === undefined) return this.missed('unknown_town');
     const { provinceCode } = request;
     const rows = await this.ports.groups.quoteRows(ctx, scope, {
       groupId,
       provinceCode,
       codeOns: request.townOns ?? null,
     });
-    if (rows === undefined) return UNRESOLVED_QUOTE;
+    if (rows === undefined) return this.missed('no_group');
     const size = await this.sizeOf(ctx, scope, rows.group, request.items);
-    if (size === 'unreadable') return UNRESOLVED_QUOTE;
-    return quoteDelivery({
+    if (size === 'unreadable') return this.missed('unreadable_weight');
+    const input = {
       group: rows.group,
       rate: rows.rate,
       communeRate: rows.communeRate,
       town,
       ...size,
-      method: request.stopdesk ? 'desk' : 'home',
+      method: request.stopdesk ? ('desk' as const) : ('home' as const),
       waive: request.waive ?? false,
-    });
+    };
+    return this.reported(quoteDelivery(input));
+  }
+
+  private reported(quote: ShippingQuote): ShippingQuote {
+    if (!quote.resolved) this.signals?.unresolved('not_offered');
+    return quote;
+  }
+
+  private missed(reason: UnresolvedReason): ShippingQuote {
+    this.signals?.unresolved(reason);
+    return UNRESOLVED_QUOTE;
   }
 
   private async townOf({ provinceCode, townOns }: ShippingQuoteRequest): Promise<NamedTown> {

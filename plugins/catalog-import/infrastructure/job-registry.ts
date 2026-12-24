@@ -8,6 +8,7 @@ import {
 } from '@cod/plugin-platform-jobs';
 import { isSnowflake, toBusinessId } from '@cod/shared';
 import type { JobRowSource } from '../application/ports/job-repository.port';
+import type { ImportSignalsPort, JobReport } from '../application/ports/job-signals.port';
 import type { ImportLogger } from '../application/ports/logger.port';
 import type { OperationContext } from '../application/ports/operation-context';
 import { IMPORTS_EXPORTS_BUSINESS_LIMIT, IMPORTS_EXPORTS_QUEUE, JOB_ERROR_CODES } from '../domain/constants';
@@ -20,7 +21,7 @@ export type ImportsExportsHandler = (
   data: ImportsExportsJobData,
   ctx: OperationContext,
   scope: StoreScope,
-) => Promise<void>;
+) => Promise<JobReport | undefined> | Promise<void>;
 
 /** The part of `BusinessSemaphore` the registry uses: a job's work returns nothing. */
 export interface JobSemaphore {
@@ -35,6 +36,7 @@ export interface JobRegistryDeps {
   /** The row source of a kind catalog-import stores itself, or undefined (D2252). */
   readonly ownRows: (kind: string) => JobRowSource | undefined;
   readonly logger: ImportLogger;
+  readonly signals: ImportSignalsPort;
   readonly random?: () => number;
   readonly now?: () => Date;
 }
@@ -74,10 +76,12 @@ export class ImportsExportsJobRegistry {
     const registration = this.registrations.get(data.kind);
     if (registration === undefined) {
       this.deps.logger.error(`Dropped an imports-exports job ${data.jobId}: no handler for its kind`);
+      this.deps.signals.dropped(data, 'no-handler');
       return;
     }
     if (!isSnowflake(data.businessId)) {
       this.deps.logger.error(`Dropped an imports-exports job ${data.jobId}: its payload business id is malformed`);
+      this.deps.signals.dropped(data, 'malformed-business-id');
       return;
     }
     const key = { queue: IMPORTS_EXPORTS_QUEUE, businessId: toBusinessId(data.businessId) };
@@ -97,9 +101,16 @@ export class ImportsExportsJobRegistry {
     const opened = await this.deps.stores.open(data, registration.rows, lastAttempt);
     if (opened === undefined) return;
     try {
-      await registration.handler(data, opened.ctx, opened.scope);
+      const report = await this.deps.signals.run(
+        data.kind,
+        async () => await registration.handler(data, opened.ctx, opened.scope),
+      );
+      if (report !== undefined) this.deps.signals.ended(data, report);
     } catch (error: unknown) {
-      if (lastAttempt) await this.failRow(registration.rows, opened);
+      if (lastAttempt) {
+        this.deps.signals.ended(data, { outcome: 'failed', errorCode: JOB_ERROR_CODES.FAILED });
+        await this.failRow(registration.rows, opened);
+      }
       throw error;
     }
   }

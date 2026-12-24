@@ -24,8 +24,8 @@ cd "$(dirname "$0")/../.."
 . scripts/evidence/lib/p3-s4-catalog.sh
 # shellcheck source=lib/p3-s4-checks.sh
 . scripts/evidence/lib/p3-s4-checks.sh
-# shellcheck source=lib/p5-synthetic-carrier.sh
-. scripts/evidence/lib/p5-synthetic-carrier.sh
+# shellcheck source=lib/p5-carrier.sh
+. scripts/evidence/lib/p5-carrier.sh
 
 export EV_SESSION=P5.S4 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
@@ -39,7 +39,7 @@ export S3_PUBLIC_ENDPOINT="http://127.0.0.1:$GARAGE_S3_HOST_PORT"
 
 trap on_exit EXIT
 build_image
-use_synthetic_carrier scripts/evidence/P5.S4-carrier-stub.mjs
+use_synthetic_carrier P5.S4-carrier-stub.mjs
 ev_stack_up carrier
 assert_synthetic_carrier
 rm -rf "$out/api" "$out/screens"

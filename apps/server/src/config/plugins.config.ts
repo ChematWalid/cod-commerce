@@ -1,9 +1,5 @@
 import path from 'node:path';
 import { AuthPlugin, type AuthOAuthOptions, type AuthPluginOptions, type SmtpOptions } from '@cod/plugin-auth';
-import { CarrierMaystroPlugin } from '@cod/plugin-carrier-maystro';
-import { CarrierNoestPlugin } from '@cod/plugin-carrier-noest';
-import { CarrierYalidinePlugin } from '@cod/plugin-carrier-yalidine';
-import { CarrierZrPlugin } from '@cod/plugin-carrier-zr';
 import { CarriersPlugin } from '@cod/plugin-carriers';
 import { ReturnsPlugin } from '@cod/plugin-returns';
 import { TrackingPlugin } from '@cod/plugin-tracking';
@@ -41,6 +37,7 @@ import { DefaultSchedulerPlugin, RedisCachePlugin, type VendureConfig } from '@v
 import { authEmailTemplates } from '../email';
 import { apiHardeningPlugins } from './api-hardening.config';
 import { assetServerPlugin } from './asset-storage.config';
+import { CARRIER_ADAPTER_PLUGINS } from './carrier-plugins';
 import { MigrateNoSchedulerPlugin } from './migrate-no-scheduler.plugin';
 import { observabilityPlugins } from './observability.config';
 import { storefrontTargetOf } from './storefront-revalidate-env';
@@ -235,11 +232,8 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     // After carriers, whose parcels it tracks (P5.S2).
     TrackingPlugin,
     ReturnsPlugin,
-    // After carriers and tracking, which get its adapters and its webhooks' events (P5.S4, P5.S6).
-    CarrierYalidinePlugin,
-    CarrierZrPlugin,
-    CarrierMaystroPlugin,
-    CarrierNoestPlugin,
+    // After carriers and tracking, which get their adapters and their webhooks' events (P5.S4).
+    ...CARRIER_ADAPTER_PLUGINS,
   ];
 }
 

@@ -13,17 +13,20 @@ interface SelectFieldProps {
   readonly label: string;
   readonly value: string;
   readonly choices: readonly Choice[];
+  /** True while `choices` load: a select whose options change while it is open closes itself (issue 687). */
+  readonly disabled?: boolean;
   readonly onChange: (value: string) => void;
 }
 
 /** A labelled select. */
-export function SelectField({ label, value, choices, onChange }: SelectFieldProps): ReactNode {
+export function SelectField({ label, value, choices, disabled = false, onChange }: SelectFieldProps): ReactNode {
   const id = useId();
   return (
     <div className="grid w-full gap-1 sm:w-48">
       <Label htmlFor={id}>{label}</Label>
       <Select
         value={value}
+        disabled={disabled}
         onValueChange={(next) => {
           if (next !== null) onChange(next);
         }}

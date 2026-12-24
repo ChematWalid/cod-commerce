@@ -1,6 +1,10 @@
+import { CarrierEcomPlugin } from '@cod/plugin-carrier-ecom';
+import { CarrierElogistiaPlugin } from '@cod/plugin-carrier-elogistia';
 import { CarrierMaystroPlugin } from '@cod/plugin-carrier-maystro';
 import { CarrierNoestPlugin } from '@cod/plugin-carrier-noest';
+import { CarrierOsenPlugin } from '@cod/plugin-carrier-osen';
 import { CarrierYalidinePlugin } from '@cod/plugin-carrier-yalidine';
+import { CarrierZimouPlugin } from '@cod/plugin-carrier-zimou';
 import { CarrierZrPlugin } from '@cod/plugin-carrier-zr';
 import { CarriersPlugin } from '@cod/plugin-carriers';
 import { DistributionPlugin } from '@cod/plugin-distribution';
@@ -91,8 +95,8 @@ describe('buildPlugins order of the P4 and P5 plugins', () => {
     expect(plugins.indexOf(CarriersPlugin)).toBeGreaterThan(Math.max(...before));
   });
 
-  // On every role, like every plugin: they add their adapters to the registry of carriers (P5.S4, P5.S6).
-  it.each(SERVER_ROLES)('registers every carrier plugin after CarriersPlugin for the %s role', (role) => {
+  // On every role, like every plugin: it adds its adapters to the registry of carriers (P5.S4).
+  it.each(SERVER_ROLES)('registers the carrier adapters after CarriersPlugin for the %s role', (role) => {
     // Arrange
     const env = loadEnv({ ...CORE_ENV, ROLE: role });
 
@@ -101,8 +105,19 @@ describe('buildPlugins order of the P4 and P5 plugins', () => {
 
     // Assert
     expect(plugins.indexOf(CarriersPlugin)).toBeGreaterThan(-1);
-    for (const carrier of [CarrierYalidinePlugin, CarrierZrPlugin, CarrierMaystroPlugin, CarrierNoestPlugin])
-      expect(plugins.indexOf(carrier)).toBeGreaterThan(plugins.indexOf(CarriersPlugin));
+    const adapters = [
+      CarrierYalidinePlugin,
+      CarrierElogistiaPlugin,
+      CarrierEcomPlugin,
+      CarrierZimouPlugin,
+      CarrierOsenPlugin,
+      CarrierZrPlugin,
+      CarrierMaystroPlugin,
+      CarrierNoestPlugin,
+    ];
+    for (const adapter of adapters) {
+      expect(plugins.indexOf(adapter)).toBeGreaterThan(plugins.indexOf(CarriersPlugin));
+    }
   });
 
   it("ends with intake's COD process followed by the order-ops process once every plugin has configured", async () => {
