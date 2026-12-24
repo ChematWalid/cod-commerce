@@ -18,16 +18,21 @@ export function blockModelOf(block: CustomerDetailView['block'] | undefined): Bl
 export interface BlockDialogWording {
   readonly titleId: string;
   readonly bodyId: string;
-  readonly bodyValues: { readonly name: string; readonly count: number };
+  readonly bodyValues: { readonly name: string; readonly count: number; readonly rest?: number };
   readonly cancelBox: { readonly id: string; readonly values: { readonly count: number } } | null;
 }
 
-/** The refusal wording and, when the caller may cancel any unshipped order, the "also cancel" checkbox. */
-export function blockWordingOf(model: BlockDialogModel, name: string): BlockDialogWording {
+/**
+ * The refusal wording and, when the caller may cancel any unshipped order, the "also cancel" checkbox. While it is
+ * ticked the sentence says what gets cancelled, and how many orders beyond the caller's reach stay.
+ */
+export function blockWordingOf(model: BlockDialogModel, name: string, cancel: boolean): BlockDialogWording {
   return {
     titleId: 'customers.block-title',
-    bodyId: 'customers.block-body',
-    bodyValues: { name, count: model.ordersPlaced },
+    bodyId: cancel ? 'customers.block-body-cancel' : 'customers.block-body',
+    bodyValues: cancel
+      ? { name, count: model.cancellable, rest: model.ordersPlaced - model.cancellable }
+      : { name, count: model.ordersPlaced },
     cancelBox:
       model.cancellable > 0 ? { id: 'customers.block-cancel-box', values: { count: model.cancellable } } : null,
   };

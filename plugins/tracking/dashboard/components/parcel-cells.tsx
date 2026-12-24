@@ -30,12 +30,13 @@ export function OrderCell({ row, onOpen }: CellProps & { readonly onOpen: (id: s
   );
 }
 
+/** A name is a flex item of its own, so a wrapping Arabic one stays one right-to-left block (issue 708). */
 export function ProductsCell({ row }: CellProps): ReactNode {
   const { i18n } = useLingui();
   return (
     <ul className="grid gap-1">
       {row.products.map(({ label, quantity }, index) => (
-        <li key={index} className="[overflow-wrap:anywhere]">
+        <li key={index} className="flex items-baseline gap-1 [overflow-wrap:anywhere]">
           <LtrRun>{`${String(quantity)} ×`}</LtrRun> <bdi>{label ?? i18n._('tracking.item-unnamed')}</bdi>
         </li>
       ))}
