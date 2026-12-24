@@ -18,7 +18,7 @@ export class ClientHistories {
   ) {}
 
   historyOf(ctx: RequestContext, query: unknown): Promise<ClientHistory> {
-    const { orderId, phone } = parseInput(clientHistoryQuerySchema, query);
-    return this.stores.run(ctx, P.view, (caller) => this.histories.historyOf(caller, orderId, phone));
+    const { orderId } = parseInput(clientHistoryQuerySchema, query);
+    return this.stores.run(ctx, P.view, (caller) => this.histories.historyOf(caller, orderId));
   }
 }

@@ -10,7 +10,14 @@ import {
   UNSHIPPED_STATES,
 } from '@cod/shared';
 import { detailOf, type CustomerOrderParts, orderPageOf } from '../domain/customer-detail';
-import { banAuthorityOf, type CustomerCaller, mayBlockOf, seesPhones, seesStanding } from '../domain/customer-reach';
+import {
+  banAuthorityOf,
+  type CustomerCaller,
+  mayBlockOf,
+  mayEditNoteOf,
+  seesPhones,
+  seesStanding,
+} from '../domain/customer-reach';
 import type { CustomerRecord } from '../domain/customer-record';
 import { CustomerNotFoundError } from '../domain/errors';
 import { customerWithin, visibleRecords } from './customer-access';
@@ -51,7 +58,12 @@ export class CustomerDetailService {
     const { reach } = caller;
     const mayBan = this.ports.bans.mayBan(banAuthorityOf(reach));
     const block = mayBlockOf(reach, mayBan, record.storeIds);
-    const sees = { phone: seesPhones(reach), standing: seesStanding(reach, mayBan), block };
+    const sees = {
+      phone: seesPhones(reach),
+      standing: seesStanding(reach, mayBan),
+      block,
+      editNote: mayEditNoteOf(reach, record.storeIds),
+    };
     return detailOf(record, sees, { ...parts, block: block ? await this.blockCounts(caller, record) : null });
   }
 

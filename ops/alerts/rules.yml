@@ -498,6 +498,14 @@ groups:
         annotations:
           summary: A customer block could not cancel some unshipped orders
           description: The ban stands but some orders stay open. Check the api logs for customers.block.cancel_failed (order ids), then docs/ops/runbook.md "Customers".
+      # A ban or unban committed and its activity row could not be written after retries: nothing says who did it.
+      - alert: CustomersBlockAuditLost
+        expr: sum(increase(customers_block_total{outcome="audit_failed"}[15m])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: A customer block or unblock was not recorded in the activity log
+          description: The ban changed but its activity row is missing. Check the api logs for customers.block.audit_failed, then docs/ops/runbook.md "Customers".
       # The nightly rebuild (02:30 UTC) is the backfill and the reconcile of edited phones and parked events (D4701):
       # two missed runs.
       - alert: CustomersRebuildStalled
