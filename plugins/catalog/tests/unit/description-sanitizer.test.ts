@@ -55,4 +55,16 @@ describe('HtmlDescriptionSanitizer (D2122)', () => {
     // Assert
     expect(clean).toBe('t');
   });
+
+  it('drops an SVG animation that points a link at a script (GHSA of sanitize-html 2.18.1)', () => {
+    // Arrange
+    const html =
+      '<svg><a id="q" href="https://safe.example/ok"><text>click</text></a><animate href="#q" attributeName="xlink:href:x" values="javascript:alert(1)"></animate></svg>';
+
+    // Act
+    const clean = sanitizer.sanitize(html);
+
+    // Assert
+    expect(clean).toBe('<a href="https://safe.example/ok" rel="noopener noreferrer">click</a>');
+  });
 });
