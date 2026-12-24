@@ -415,7 +415,10 @@ Carriers without webhooks are polled (P5.S5): `carrier-poll-tick` queues one job
 an answer; `tracking.poll.faulted` (error) a parcel whose answer we could not apply.
 Label PDFs are jobs on `documents` (`parcel_label_job`): `parcel.labels.failed` names the error class of a run (3 tries),
 `parcel.labels.not_queued` a job the reconciler queues again within minutes, `parcel.labels.pdf_unusable` why a
-carrier's PDF could not be read (the merchant sees "no label"; a `TypeError` on every label points at our own code). The
+carrier's PDF is not printed (`reason`: `too_large`, `job_too_large`, `too_many_pages`, `unpacks_too_large`, `unreadable`,
+`crashed` or `timeout`; `bytes`; the limits are in `plugins/tracking/domain/constants.ts`). The others are printed, and a
+page names the one that is not; a `TypeError` on every label points at our own code. Carriers' PDFs are read in a process
+of their own (`label-join.process.js`), which may end without harm to the worker. The
 daily `label-file-expiry` deletes our own PDFs and their jobs after 7 days
 (`plugins/tracking/domain/labels/label-files.json`); `parcel.labels.expiry_failed` names a file the store would not
 delete, tried again the next day. Carrier labels under `documents/` are never touched.

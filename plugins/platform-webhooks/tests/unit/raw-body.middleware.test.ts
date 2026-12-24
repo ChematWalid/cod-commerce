@@ -49,7 +49,7 @@ describe('rawBodyMiddleware refusals and decoding', () => {
     // Assert
     expect(response.status).toBe(415);
     expect(reached).toEqual([]);
-    expect(logged).toEqual(['rejected POST /webhooks/x/y: unsupported-encoding']);
+    expect(logged).toEqual(['rejected POST /webhooks/x: unsupported-encoding']);
   });
 
   it.each([
@@ -67,7 +67,7 @@ describe('rawBodyMiddleware refusals and decoding', () => {
     // Assert
     expect(response.status).toBe(400);
     expect(reached).toEqual([]);
-    expect(logged).toEqual(['rejected POST /webhooks/x/y: bad-encoding']);
+    expect(logged).toEqual(['rejected POST /webhooks/x: bad-encoding']);
   });
 
   it.each([

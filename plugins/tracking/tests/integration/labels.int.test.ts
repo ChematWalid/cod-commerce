@@ -6,7 +6,6 @@ import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/car
 import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
 import { RunLabelJobService } from '../../application/run-label-job.service';
 import { OPEN_LABEL_JOBS_MAX } from '../../domain/constants';
-import type { ParcelLabel } from '../../domain/labels/label-model';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
 import { DocumentsLabelJobQueue } from '../../infrastructure/labels/label-job.queue';
 import { PdfLabelRenderer } from '../../infrastructure/labels/pdf-label-renderer';
@@ -80,7 +79,7 @@ describe('parcel labels (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     // Assert
     expect(job).toMatchObject({ id, status: 'done', errorCode: null });
     const parcels = [await kit.rowOf(second.parcelId), await kit.rowOf(first.parcelId)];
-    const labels = (render.mock.calls[0]?.[0] ?? []) as readonly ParcelLabel[];
+    const labels = (render.mock.calls[0]?.[0] ?? []).map(({ label }) => label);
     expect(labels.map(({ trackingNumber }) => trackingNumber)).toEqual(
       parcels.map(({ trackingNumber }) => trackingNumber),
     );
@@ -106,15 +105,17 @@ describe('parcel labels (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     const { id: orderId } = await kit.dispatched();
     const renderer = suite.app.get(PdfLabelRenderer);
     const draw = renderer.render.bind(renderer);
-    const render = vi.spyOn(renderer, 'render').mockImplementation(([label]) => {
-      if (label === undefined || label instanceof Uint8Array) throw new Error('no label');
+    const render = vi.spyOn(renderer, 'render').mockImplementation(([sheet]) => {
+      if (sheet === undefined) throw new Error('no label');
       const long = (page: number, words: number) => `${String(page)} شارع الاستقلال حي النصر `.repeat(words);
       return draw(
         Array.from({ length: 100 }, (_, page) => ({
-          ...label,
-          recipient: long(page, 10),
-          address: long(page, 80),
-          items: Array.from({ length: 20 }, (__, item) => ({ label: long(page * 100 + item, 10), quantity: 1 })),
+          label: {
+            ...sheet.label,
+            recipient: long(page, 10),
+            address: long(page, 80),
+            items: Array.from({ length: 20 }, (__, item) => ({ label: long(page * 100 + item, 10), quantity: 1 })),
+          },
         })),
       );
     });

@@ -300,6 +300,10 @@ msgid "tracking.labels-open"
 msgstr "Open labels PDF"
 
 #. js-lingui-explicit-id
+msgid "tracking.labels-some-missing"
+msgstr "Some delivery company labels could not be printed here. A page in the PDF names each one: print it on the company's site."
+
+#. js-lingui-explicit-id
 msgid "tracking.label-status-title"
 msgstr "Set label"
 

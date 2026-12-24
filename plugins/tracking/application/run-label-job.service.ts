@@ -2,11 +2,12 @@ import { TRACKING_ERROR_CODES as C, type TenantScope } from '@cod/shared';
 import { TrackingRefusalError } from '../domain/errors';
 import type { LabelJob, LabelJobs, LabelRequesters } from '../domain/ports/label-jobs.port';
 import type {
-  CarrierLabelRef,
   CarrierLabels,
   LabelFiles,
+  LabelledParcel,
   LabelReads,
   LabelRenderer,
+  LabelSheet,
 } from '../domain/ports/labels.port';
 import type { ActionReach } from '../domain/ports/parcel-actions.port';
 import type { LabelSignals } from '../domain/ports/signals.port';
@@ -24,10 +25,12 @@ export interface RunLabelJobPorts<Ctx> {
   readonly signals: LabelSignals;
 }
 
-function sheetOf(fetched: ReadonlyMap<string, Uint8Array>, { parcel }: CarrierLabelRef): Uint8Array {
-  const sheet = fetched.get(parcel.reference);
-  if (sheet === undefined) throw new Error(`No label was fetched for parcel ${parcel.reference}`);
-  return sheet;
+function sheetOf(fetched: ReadonlyMap<string, Uint8Array | null>, { label, carrierLabel }: LabelledParcel): LabelSheet {
+  if (carrierLabel === null) return { label };
+  const { reference } = carrierLabel.parcel;
+  const carrierPdf = fetched.get(reference);
+  if (carrierPdf === undefined) throw new Error(`No label was fetched for parcel ${reference}`);
+  return { label, carrierPdf };
 }
 
 /** The worker side of printing labels (D5217). Safe to run twice: the job's file has one key. */
@@ -41,8 +44,11 @@ export class RunLabelJobService<Ctx> {
     if (job === null || job.status === 'done' || job.status === 'failed') return;
     await jobs.move(scope, id, { status: 'running' });
     try {
-      await signals.labelling('printed', () => this.print(scope, job));
-      await jobs.move(scope, id, { status: 'done' });
+      const refused = await signals.labelling('printed', () => this.print(scope, job));
+      await jobs.move(scope, id, {
+        status: 'done',
+        ...(refused > 0 && { errorCode: C.CARRIER_LABEL_UNAVAILABLE }),
+      });
     } catch (error: unknown) {
       const refused = error instanceof TrackingRefusalError;
       const errorCode = refused ? error.code : C.LABELS_FAILED;
@@ -51,16 +57,21 @@ export class RunLabelJobService<Ctx> {
     }
   }
 
-  /** The orders are read again, as the requester reaches them now: a role or an order may have changed since. */
-  private async print(scope: TenantScope, { id, orderIds, requester }: LabelJob): Promise<void> {
+  /**
+   * Answers how many carriers' labels could not be printed; when that is all of them, the job is refused. The orders are
+   * read again, as the requester reaches them now: a role or an order may have changed since.
+   */
+  private async print(scope: TenantScope, { id, orderIds, requester }: LabelJob): Promise<number> {
     const { reach, labels, requesters, carrierLabels, renderer, files } = this.ports;
     const ctx = await requesters.contextOf(scope, requester);
     if (ctx === undefined) throw new TrackingRefusalError(C.NOT_FOUND);
-    const pages = await reach.run(ctx, 'print', (reached) => printableLabels(labels, reached, orderIds));
+    const parcels = await reach.run(ctx, 'print', (reached) => printableLabels(labels, reached, orderIds));
     // Outside the transaction: fetching, drawing and storing take their time and need no row.
-    const theirs = pages.filter((page) => 'accountId' in page);
-    const fetched = theirs.length === 0 ? new Map<string, Uint8Array>() : await carrierLabels.fetch(scope, theirs);
-    const sheets = pages.map((page) => ('accountId' in page ? sheetOf(fetched, page) : page));
-    await files.store(scope, id, await renderer.render(sheets));
+    const theirs = parcels.flatMap(({ carrierLabel }) => carrierLabel ?? []);
+    const fetched = theirs.length === 0 ? new Map<string, null>() : await carrierLabels.fetch(scope, theirs);
+    const { pdf, refused } = await renderer.render(parcels.map((parcel) => sheetOf(fetched, parcel)));
+    if (refused === parcels.length) throw new TrackingRefusalError(C.CARRIER_LABEL_UNAVAILABLE);
+    await files.store(scope, id, pdf);
+    return refused;
   }
 }
