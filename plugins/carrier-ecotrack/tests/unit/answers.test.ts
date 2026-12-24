@@ -138,6 +138,23 @@ describe('the lists of places', () => {
     expect(read.map((row) => row.code_postal)).toEqual([null, null]);
   });
 
+  it.each([true, 1, '1'])('takes %j for yes', (yes) => {
+    expect(communeList.parse([commune({ has_stop_desk: yes })])[0]?.has_stop_desk).toBe(true);
+  });
+
+  it('refuses a list without end before it reads one entry', () => {
+    // Arrange: reading any entry of it throws
+    const endless = manyOf(100_000, 0);
+    const unread = new Proxy(endless, {
+      get: () => {
+        throw new Error('an entry was read');
+      },
+    });
+
+    // Act and assert
+    expect(communeList.safeParse(unread).success).toBe(false);
+  });
+
   it('refuses more than 100 communes in either form, and an endless name', () => {
     // Act
     const read = [Array(101).fill(commune()), manyOf(101, commune()), [commune({ nom: 'x'.repeat(501) })]].map(

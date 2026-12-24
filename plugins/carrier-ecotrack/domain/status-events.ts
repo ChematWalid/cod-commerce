@@ -14,7 +14,7 @@ const TIME = /^\d{2}:\d{2}(?::\d{2})?$/;
 const entrySchema = z.object({
   status: statusWord,
   driver_phone: z.string().trim().regex(PHONE).optional().catch(undefined),
-  activity: z.array(z.unknown()).catch([]),
+  activity: z.unknown().optional(),
 });
 // The driver's name is in the row too, and is never read.
 const remarkSchema = z.object({
@@ -65,7 +65,8 @@ export function eventsOf(
   const { data: entry } = entrySchema.safeParse(raw);
   if (entry === undefined) return [];
   const { status: rawStatus, driver_phone: driverPhone, activity } = entry;
-  const notes = activity
+  const remarks: unknown[] = Array.isArray(activity) ? activity.slice(0, ANSWER_LIMITS.remarksSeen) : [];
+  const notes = remarks
     .map((remark) => noteOf(remark, trackingNumber, utcOffset))
     .filter((note) => note !== null)
     .sort((left, right) => Date.parse(left.occurredAt) - Date.parse(right.occurredAt));

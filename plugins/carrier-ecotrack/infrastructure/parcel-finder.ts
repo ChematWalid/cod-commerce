@@ -1,4 +1,4 @@
-import { type CarrierAccountView, type CarrierCall, CarrierNoAnswerError } from '@cod/shared';
+import { type CarrierAccountView, type CarrierCall, CarrierInconclusiveError } from '@cod/shared';
 import { type CarrierParcelRow, ordersPage } from '../domain/answers';
 import { FIND_MAX_PAGES } from '../domain/constants';
 import { parcelSearchOf } from '../domain/parcel-search';
@@ -16,11 +16,11 @@ export class ParcelFinder {
   /**
    * The parcel under `reference`, one that is not cancelled if there is any, or null when the carrier surely has none.
    *
-   * @throws {CarrierNoAnswerError} when the list cannot prove it: too long, too old, or changed while it was read.
+   * @throws {CarrierInconclusiveError} when the list cannot prove it: too long, too old, or changed while it was read.
    */
   async find(account: CarrierAccountView, reference: string, call: CarrierCall): Promise<CarrierParcelRow | null> {
     const from = parcelSearchOf(reference, new Date(this.options.now()));
-    if (from === null) throw new CarrierNoAnswerError();
+    if (from === null) throw new CarrierInconclusiveError();
     const read = new Set<string>();
     let cancelled: CarrierParcelRow | null = null;
     for (let page = 1; ; page += 1) {
@@ -30,10 +30,10 @@ export class ParcelFinder {
       if (live !== undefined) return live;
       cancelled ??= rows[0] ?? null;
       for (const { tracking } of data) read.add(tracking);
-      if (last > FIND_MAX_PAGES) throw new CarrierNoAnswerError();
+      if (last > FIND_MAX_PAGES) throw new CarrierInconclusiveError();
       if (page < last) continue;
       // A parcel that came or went between two pages may have hidden another one, such as a live one beside a cancelled.
-      if (read.size !== total) throw new CarrierNoAnswerError();
+      if (read.size !== total) throw new CarrierInconclusiveError();
       return cancelled;
     }
   }

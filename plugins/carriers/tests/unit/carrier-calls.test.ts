@@ -2,6 +2,7 @@ import {
   type CarrierAccountStatus,
   CarrierAuthError,
   type CarrierCall,
+  CarrierInconclusiveError,
   CarrierNoAnswerError,
   CarrierRateLimitedError,
   CarrierUnavailableError,
@@ -230,6 +231,18 @@ describe('CarrierCalls', () => {
     expect(outages).toHaveLength(1);
     expect(faults).toEqual(faulted === 0 ? [] : [{ accountId: '9', system: FAKE_SYSTEM, error: 'TypeError' }]);
     expect(JSON.stringify([result, faults])).not.toContain(SECRET);
+  });
+
+  it('counts no outage when the carrier answers what proves nothing', async () => {
+    // Arrange
+    const { calls, outages, faults } = callsOf();
+
+    // Act
+    const result = await calls.call(SCOPE, '9', () => Promise.reject(new CarrierInconclusiveError()));
+
+    // Assert
+    expect(result).toEqual(failure('no_answer'));
+    expect({ outages, faults }).toEqual({ outages: [], faults: [] });
   });
 
   it("throws the caller's own fault through, without counting an outage or a carrier failure", async () => {

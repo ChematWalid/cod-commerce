@@ -1,4 +1,4 @@
-const SECOND_MS = 1_000;
+export const SECOND_MS = 1_000;
 const HOUR_MS = 3_600 * SECOND_MS;
 
 /** How long the carrier's own lists of wilayas and communes are kept. */
@@ -7,8 +7,13 @@ export const REFERENCE_TTL_MS = 6 * HOUR_MS;
 /** Nobody says how late a create may still land, so an unanswered one is waited out for longer than usual (D5403). */
 export const LATE_CREATE_SECONDS = 900;
 
+/** Parcels in one bulk validation: each costs up to two requests, and a call that runs out of time tells nothing. */
+export const VALIDATE_BATCH = 1;
+
 /** Pages of the carrier's parcel list one search reads, 40 parcels each: about what the pace allows in one call. */
 export const FIND_MAX_PAGES = 15;
+/** The least time until another try, when the pace put a validation off. */
+export const VALIDATE_RETRY_MS = SECOND_MS;
 /** How long the validation right after a create may take; the create is out, so its answer must not be lost. */
 export const VALIDATE_WAIT_MS = 10 * SECOND_MS;
 /** Requests one reading of statuses may make when the carrier refuses a batch for one of its numbers. */
@@ -25,8 +30,10 @@ export const ANSWER_LIMITS = {
   parcels: 100,
   /** Rows of a list of places or prices. */
   rows: 100,
-  /** The latest remarks read of one parcel. */
+  /** The latest remarks kept of one parcel. */
   remarks: 10,
+  /** Remarks looked at to find the latest: the carrier does not say how it sorts them. */
+  remarksSeen: 1_000,
   /** Refused fields of one parcel, and messages of one field. */
   errors: 50,
   /** A name, a reference or a message, in characters. */

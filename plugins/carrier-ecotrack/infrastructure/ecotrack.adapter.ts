@@ -16,7 +16,7 @@ import {
   type ParcelStatusEvent,
 } from '@cod/shared';
 import { createAnswer, feesAnswer, simpleAnswer, tokenAnswer } from '../domain/answers';
-import { LATE_CREATE_SECONDS, REJECTION_DETAILS as D } from '../domain/constants';
+import { LATE_CREATE_SECONDS, REJECTION_DETAILS as D, VALIDATE_BATCH } from '../domain/constants';
 import { type CreateVerdict, verdictOf } from '../domain/create-answer';
 import { ratesOf } from '../domain/fees';
 import { type EcotrackParcel, payloadOf } from '../domain/parcel-payload';
@@ -73,6 +73,7 @@ export class EcotrackAdapter implements CarrierAdapter {
     polling: true,
     prices: true,
     supportsExchange: true,
+    validateBatchSize: VALIDATE_BATCH,
     lateCreateSeconds: LATE_CREATE_SECONDS,
   };
 
@@ -141,12 +142,13 @@ export class EcotrackAdapter implements CarrierAdapter {
 
   /** The carrier deletes a parcel until it is validated; after that the merchant can only ask it for a return. */
   async cancel(account: CarrierAccountView, parcel: ParcelRef, call: CarrierCall): Promise<boolean> {
-    const { api, validator } = this.options;
+    const { api, statuses, validator } = this.options;
     const path = `delete/order?tracking=${encodeURIComponent(parcel.trackingNumber)}`;
     const asked = { method: 'DELETE', path, schema: simpleAnswer, operation: 'cancel' } as const;
     const answer = await api.ask(account, asked, call);
-    // An unknown number was deleted before, unless another login made it: then the parcel may well be on its way.
-    if (!answer.ok) return answer.fields.includes('tracking') && parcel.isSameLogin === true;
+    // An unknown number was deleted before, unless another login made it: then the parcel may well be on its way. The
+    // docs do not say what else a refused deletion means, so the question is put again on its own.
+    if (!answer.ok) return parcel.isSameLogin === true && (await statuses.isUnknown(account, parcel, call));
     if (answer.data.success) return true;
     const status = await validator.statusOf(account, parcel.trackingNumber, call);
     return status !== null && isCancelled(status);

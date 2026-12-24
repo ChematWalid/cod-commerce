@@ -84,14 +84,14 @@ describe('cancel', () => {
   });
 
   it.each([
-    ['this login made', OWN_PARCEL, 'tracking', true],
-    ['another login may have made', PARCEL, 'tracking', false],
-    ['another login made', { ...PARCEL, isSameLogin: false }, 'tracking', false],
-    ['is refused for another field', OWN_PARCEL, 'other', false],
-  ])('takes an unknown number for deleted only when it is one %s', async (_name, parcel, field, isCancelled) => {
-    // Arrange
+    ['this login made', OWN_PARCEL, fieldsRefused('tracking'), true],
+    ['another login may have made', PARCEL, fieldsRefused('tracking'), false],
+    ['another login made', { ...PARCEL, isSameLogin: false }, fieldsRefused('tracking'), false],
+    ['the carrier still knows', OWN_PARCEL, { json: { activity: [] } }, false],
+  ])('takes a refused number for deleted only when it is one %s', async (_name, parcel, info, isCancelled) => {
+    // Arrange: the docs do not say what a refused deletion means, so the number is asked for on its own
     const { site, adapter } = world();
-    site.on(ROUTES.cancel, fieldsRefused(field));
+    site.on(ROUTES.cancel, fieldsRefused('tracking')).on(ROUTES.info, info);
 
     // Act and assert
     expect(await adapter.cancel(accountOf(), parcel, site.call)).toBe(isCancelled);

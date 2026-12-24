@@ -4,18 +4,24 @@ import { ANSWER_LIMITS, TOKEN_REFUSALS } from './constants';
 import { lineOf } from './text';
 
 const text = z.string().min(1).max(ANSWER_LIMITS.text);
-const isOne = z.union([z.literal(0), z.literal(1)]).transform((flag) => flag === 1);
+const isOne = z.union([z.boolean(), z.literal([0, 1, '0', '1'])]).transform((flag) => Number(flag) === 1);
+
+/** Counted before anything is read: the merchant chooses the server, and faults of a million entries fill the memory. */
+const atMost = (max: number) =>
+  z
+    .unknown()
+    .refine((found) => (Array.isArray(found) ? found.length : Object.keys(Object(found) as object).length) <= max);
 
 /** An object of at most `max` entries. The carrier runs PHP, which writes an empty one as `[]`. */
 const entriesOf = <T extends z.ZodType>(value: T, max: number) =>
-  z
-    .union([z.record(z.string(), value), z.tuple([]).transform((): Record<string, z.output<T>> => ({}))])
-    .refine((entries) => Object.keys(entries).length <= max);
+  atMost(max).pipe(
+    z.union([z.record(z.string(), value), z.tuple([]).transform((): Record<string, z.output<T>> => ({}))]),
+  );
 
 /** A list of places or prices: PHP writes one whose keys have gaps as an object keyed by index. */
 const rowsOf = <T extends z.ZodType>(row: T) => {
-  const list = z.array(row).max(ANSWER_LIMITS.rows);
-  return z.union([list, entriesOf(row, ANSWER_LIMITS.rows).transform((rows) => Object.values(rows))]);
+  const listed = z.record(z.string(), row).transform((rows) => Object.values(rows));
+  return atMost(ANSWER_LIMITS.rows).pipe(z.union([z.array(row), listed]));
 };
 
 /** `GET validate/token`. */

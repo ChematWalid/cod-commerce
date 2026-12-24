@@ -18,15 +18,20 @@ export interface StatusReaderOptions {
   readonly now: () => number;
 }
 
-/** What one reading may still ask, and which parcels no answer named. */
+/** One reading, and which parcels no answer named. */
 interface Reading {
   readonly account: CarrierAccountView;
   readonly call: CarrierCall;
-  requestsLeft: number;
   readonly missing: ParcelRef[];
 }
 
 const trackingInfo = z.object({ activity: z.unknown() });
+
+/** One number the carrier refuses may spoil the whole request, so a refused batch is asked again in halves, last. */
+const halvesOf = (parcels: readonly ParcelRef[]): readonly ParcelRef[][] => {
+  const half = Math.ceil(parcels.length / 2);
+  return [parcels.slice(0, half), parcels.slice(half)];
+};
 
 /** Reads where parcels are now, up to a hundred a request. */
 export class StatusReader {
@@ -38,10 +43,19 @@ export class StatusReader {
     parcels: readonly ParcelRef[],
     call: CarrierCall,
   ): Promise<readonly ParcelStatusEvent[]> {
-    const reading: Reading = { account, call, requestsLeft: STATUS_REQUESTS_MAX, missing: [] };
+    const reading: Reading = { account, call, missing: [] };
     const events: ParcelStatusEvent[] = [];
+    const batches: (readonly ParcelRef[])[] = [];
     for (let start = 0; start < parcels.length; start += ANSWER_LIMITS.parcels) {
-      events.push(...(await this.batch(reading, parcels.slice(start, start + ANSWER_LIMITS.parcels))));
+      batches.push(parcels.slice(start, start + ANSWER_LIMITS.parcels));
+    }
+    for (let asked = 0; asked < STATUS_REQUESTS_MAX; asked += 1) {
+      const batch = batches.shift();
+      if (batch === undefined) break;
+      const told = await this.batch(reading, batch);
+      if (told !== null) events.push(...told);
+      else if (batch.length > 1) batches.push(...halvesOf(batch));
+      else reading.missing.push(...batch);
     }
     // Without the same login an unknown number proves nothing.
     const doubtful = reading.missing.filter(({ isSameLogin }) => isSameLogin === true).slice(0, UNKNOWN_CHECKS_MAX);
@@ -49,27 +63,15 @@ export class StatusReader {
     return events;
   }
 
-  /** One number the carrier refuses may spoil the whole request, so a refused batch is asked again in halves. */
-  private async batch(reading: Reading, parcels: readonly ParcelRef[]): Promise<ParcelStatusEvent[]> {
-    if (parcels.length === 0 || reading.requestsLeft === 0) return [];
-    reading.requestsLeft -= 1;
+  /** What the carrier tells of these parcels, or null when it refuses the question. */
+  private async batch(reading: Reading, parcels: readonly ParcelRef[]): Promise<ParcelStatusEvent[] | null> {
     const { api, now, utcOffset } = this.options;
     const askedAt = new Date(now()).toISOString();
     const numbers = parcels.map(({ trackingNumber }) => encodeURIComponent(trackingNumber)).join(',');
     const path = `get/orders/status?trackings=${numbers}&status=all`;
     const request = { method: 'GET', path, schema: statusAnswer, operation: 'statuses', hasTokenInUrl: true } as const;
     const answer = await api.ask(reading.account, request, reading.call);
-    if (!answer.ok) {
-      const half = Math.ceil(parcels.length / 2);
-      if (parcels.length > 1) {
-        return [
-          ...(await this.batch(reading, parcels.slice(0, half))),
-          ...(await this.batch(reading, parcels.slice(half))),
-        ];
-      }
-      reading.missing.push(...parcels);
-      return [];
-    }
+    if (!answer.ok) return null;
     const { data } = answer.data;
     return parcels.flatMap((parcel) => {
       const { trackingNumber } = parcel;
@@ -83,15 +85,19 @@ export class StatusReader {
     });
   }
 
-  /** The parcel is gone when the carrier, asked for it alone, says that it knows no such number. */
-  private async goneOf({ account, call }: Reading, { trackingNumber }: ParcelRef): Promise<ParcelStatusEvent[]> {
-    const { api, now } = this.options;
+  /** Whether the carrier, asked for this parcel alone, says that it knows no such number. */
+  async isUnknown(account: CarrierAccountView, { trackingNumber }: ParcelRef, call: CarrierCall): Promise<boolean> {
     const path = `get/tracking/info?tracking=${encodeURIComponent(trackingNumber)}`;
-    const occurredAt = new Date(now()).toISOString();
+    const request = { method: 'GET', path, schema: trackingInfo, operation: 'statuses' } as const;
+    const answer = await this.options.api.ask(account, request, call);
+    return !answer.ok && answer.fields.includes('tracking');
+  }
+
+  private async goneOf({ account, call }: Reading, parcel: ParcelRef): Promise<ParcelStatusEvent[]> {
+    const { trackingNumber } = parcel;
+    const occurredAt = new Date(this.options.now()).toISOString();
     try {
-      const request = { method: 'GET', path, schema: trackingInfo, operation: 'statuses' } as const;
-      const answer = await api.ask(account, request, call);
-      if (answer.ok || !answer.fields.includes('tracking')) return [];
+      if (!(await this.isUnknown(account, parcel, call))) return [];
       return [{ trackingNumber, status: null, rawStatus: '', occurredAt, eventKey: 'unknown', isGone: true }];
     } catch (error: unknown) {
       // The statuses of the other parcels are read, and this one is asked for again later.

@@ -5,6 +5,7 @@ import {
   accepted,
   accountOf,
   made,
+  paceOf,
   parcelOf,
   rejected,
   type Reply,
@@ -121,6 +122,26 @@ describe('the validation right after a create', () => {
 
     // Act and assert
     expect(await create(parcelOf(), AUTO)).toEqual([accepted(true)]);
+    expect(sentTo(ROUTES.validate)).toHaveLength(1);
+  });
+
+  it('is tried again when the pace of many dispatches put it off', async () => {
+    // Arrange: the validation is the first request that gets no turn
+    vi.useFakeTimers();
+    let turns = 0;
+    const consumeRule = () => {
+      turns += 1;
+      return Promise.resolve({ allowed: turns !== 4, retryAfterSeconds: 6 });
+    };
+    const { site, create, sentTo } = world({ pace: paceOf({ consumeRule }) });
+    site.on(ROUTES.create, resultOf(made)).on(ROUTES.validate, { json: { success: true } });
+
+    // Act
+    const answer = create(parcelOf(), AUTO);
+    await vi.advanceTimersByTimeAsync(6_000);
+
+    // Assert
+    expect(await answer).toEqual([accepted(false)]);
     expect(sentTo(ROUTES.validate)).toHaveLength(1);
   });
 
