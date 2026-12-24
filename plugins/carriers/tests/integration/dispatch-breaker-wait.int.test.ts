@@ -123,7 +123,7 @@ describe('a parcel whose account has an open breaker (D5712)', { timeout: TEST_T
     await kit.run(waiting.parcelId);
 
     // Assert
-    expect(cancelled.status).toBe(422);
+    expect(cancelled).toMatchObject({ status: 422, body: { code: 'order-ops.cancel-fulfilment-first' } });
     expect(await kit.orderRowOf(waiting.order)).toMatchObject({ status: 'Shipped' });
     expect(await kit.rowOf(waiting.parcelId)).toMatchObject({ state: 'dispatched' });
     expect(fakes.finds.creates).toHaveLength(creates + 1);

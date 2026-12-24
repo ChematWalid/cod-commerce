@@ -353,7 +353,7 @@ msgstr "إزالة الجدولة"
 
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-fulfilment-first"
-msgstr "ألغِ الشحنة أولًا ثم الطلب."
+msgstr "طرد هذا الطلب قيد الإرسال أو لدى شركة التوصيل، لذلك لا يمكن إلغاء الطلب الآن. إذا كان قيد الإرسال، فأعد المحاولة بعد بضع دقائق، وإلا فألغِ الشحنة أولًا."
 
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-note-required"

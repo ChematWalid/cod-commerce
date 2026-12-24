@@ -353,7 +353,7 @@ msgstr "Remove the callback"
 
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-fulfilment-first"
-msgstr "Cancel the shipment first, then the order."
+msgstr "This order's parcel is being sent or is with the carrier, so the order cannot be cancelled now. If it is still being sent, try again in a few minutes. Otherwise cancel the shipment first."
 
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-note-required"
