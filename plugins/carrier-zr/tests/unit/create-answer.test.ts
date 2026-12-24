@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { bulkAnswerOf, isRefusal, verdictOf } from '../../domain/create-answer';
+import { DUPLICATE, failed, ID, made } from '../fixtures/adapter-world';
+
+const read = (successes: unknown[], failures: unknown[] = []) => verdictOf({ successes, failures }, '9001');
+
+describe('verdictOf', () => {
+  it('takes a yes only with an id and a number to follow the parcel by', () => {
+    expect(read([made()])).toEqual({ kind: 'accepted', id: ID, trackingNumber: 'zr-1' });
+    for (const partial of [made({ trackingNumber: null }), made({ parcelId: 'x' }), { externalId: '9001' }])
+      expect(read([partial])).toEqual({ kind: 'unclear' });
+  });
+
+  it.each([
+    ['General.Validation', 'carrier-refused'],
+    ['ParcelErrors.DeliveryPriceNotFound', 'no-delivery-price'],
+    ['ParcelStateErrors.NotFound', 'carrier-refused'],
+  ])('takes the documented code %s for a no', (code, detail) => {
+    expect(read([], [failed(code)])).toEqual({ kind: 'refused', detail });
+  });
+
+  it('knows a reference that exists already, which is no refusal', () => {
+    expect(read([], [failed(DUPLICATE)])).toEqual({ kind: 'duplicate' });
+  });
+
+  it.each(['DatabaseError', 'UnexpectedError', 'Something.New'])('takes %s for unclear', (code) => {
+    expect(read([], [failed(code)])).toEqual({ kind: 'unclear' });
+  });
+
+  it('takes a parcel that is not named, or named twice, for unclear', () => {
+    expect(read([made({ externalId: '9002' })])).toEqual({ kind: 'unclear' });
+    expect(read([made(), made()])).toEqual({ kind: 'unclear' });
+    expect(read([made()], [failed('General.Validation')])).toEqual({ kind: 'unclear' });
+  });
+});
+
+describe('the answer as a whole', () => {
+  it('has lists of parcels for the documented statuses only', () => {
+    const lists = { successes: [], failures: [] };
+    for (const status of [200, 207, 400]) expect(bulkAnswerOf(status, lists)).toEqual(lists);
+    expect(bulkAnswerOf(403, lists)).toBeNull();
+    expect(bulkAnswerOf(200, {})).toBeNull();
+  });
+
+  it("is a refusal only as the carrier's own problem of that status", () => {
+    expect(isRefusal(404, { title: 'Parcels.NotFound', status: 404 })).toBe(true);
+    for (const body of [undefined, {}, { title: 'x', status: 500 }]) expect(isRefusal(404, body)).toBe(false);
+    expect(isRefusal(403, { title: 'x', status: 403 })).toBe(false);
+  });
+});
