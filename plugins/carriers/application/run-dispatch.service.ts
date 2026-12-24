@@ -138,7 +138,13 @@ export class RunDispatchService {
     const claimedUntil = new Date(nextAttemptAt.getTime() - PUT_OFF_MARGIN_MS);
     const waiting = { claimedUntil, nextAttemptAt, callStartedAt, ...attempts };
     if (!(await this.ports.parcels.updateHeld(scope, parcel.id, lease, waiting))) return;
-    await this.ports.queue.later(job, delayMs);
+    try {
+      await this.ports.queue.later(job, delayMs);
+    } catch (error: unknown) {
+      // No job is coming for it, so the queue's retry of this one must find it free.
+      await this.letGo(scope, { parcel, lease: claimedUntil }, error);
+      throw error;
+    }
     this.ports.signals.putOff({ ...signal, why });
   }
 

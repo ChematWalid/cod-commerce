@@ -79,6 +79,44 @@ describe('RunDispatchService, a parcel put off', () => {
   });
 });
 
+describe('RunDispatchService, a put-off whose next job cannot be added (issue 623)', () => {
+  it("frees the parcel, so the queue's own retry finds it", async () => {
+    // Arrange: a row that is only written by whoever holds it
+    let claimedUntil: Date | null = NOW;
+    const service = new RunDispatchService({
+      settlement: {
+        claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
+        abandon: () => Promise.resolve(null),
+      } as never,
+      handover: {
+        run: () => Promise.resolve({ kind: 'later', why: 'rate_limited', delaySeconds: 60, callStartedAt: null }),
+      } as never,
+      accounts: { find: () => Promise.resolve(null) },
+      parcels: {
+        updateHeld: (_scope, _id, lease, patch) => {
+          if (claimedUntil?.getTime() !== lease.getTime()) return Promise.resolve(false);
+          claimedUntil = patch.claimedUntil ?? null;
+          return Promise.resolve(true);
+        },
+      },
+      queue: { later: () => Promise.reject(new Error('queue away')) },
+      signals: {
+        parcel: (work: () => Promise<void>) => work(),
+        started: () => undefined,
+        putOff: () => undefined,
+      } as unknown as DispatchSignals,
+      now: () => NOW,
+      random: () => 0,
+    });
+
+    // Act
+    await expect(service.run(SCOPE, JOB)).rejects.toThrow('queue away');
+
+    // Assert
+    expect(claimedUntil).toBeNull();
+  });
+});
+
 describe('RunDispatchService, a claim that fails (issue 627)', () => {
   /** A job whose claim throws; `abandon` answers what giving up came to. */
   function broken(abandon: () => Promise<unknown>, error: Error = new TypeError('synthetic')) {

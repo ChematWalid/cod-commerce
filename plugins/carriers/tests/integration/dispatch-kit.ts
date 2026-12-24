@@ -134,7 +134,6 @@ export function dispatchKit(suite: IntakeSuite, orders: ReturnType<typeof orderE
     return insertParcel(suite.app, await api().scopeOf(suite.fixtures.a), draft);
   };
 
-  /** One attempt of the parcel's job. */
   /** A job of the parcel, whatever the time. */
   const runNow = async (parcelId: string, business: BusinessFixture = suite.fixtures.a): Promise<void> =>
     suite.app.get(RunDispatchService).run(await api().scopeOf(business), dispatchJobOf(business.businessId, parcelId));
