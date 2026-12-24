@@ -1,6 +1,6 @@
 import { ACCOUNT_MENU_TEST_ID } from '@cod/plugin-merchant-shell';
 import { type Browser, chromium, type Locator, type Page } from 'playwright-core';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { removeAccountsNamed } from '../carriers-fixtures';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from '../dashboard-pages';
 import { loginAsDemoOwner, setDisplayLanguage } from '../dashboard-session';
@@ -107,6 +107,11 @@ describe('a whole exchange', () => {
   const owed = () => credit() - shop.bottle.price - shop.bottleShipping;
   /** One tee comes back, the dress goes out: the rest is collected. */
   const collect = () => shop.dress.price + shop.dressShipping - shop.tee.price;
+
+  afterEach(async ({ task }) => {
+    if (task.result?.state === 'fail')
+      await page.screenshot({ path: `${SCREENSHOT_DIR}/exchange-walk-failed-${task.id}.png` });
+  });
 
   beforeAll(async () => {
     browser = await chromium.launch();

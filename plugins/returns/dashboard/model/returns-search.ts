@@ -50,12 +50,6 @@ const defined = (state: Readonly<Record<string, unknown>>): Record<string, strin
     string
   >;
 
-/**
- * The router reads an unquoted `?returnId=` as a number, which rounds ids above 2^53, and rewrites the address with the
- * result. Quoted, as the router writes it itself, every digit survives. Apply to the landing query before it mounts.
- */
-export const withExactReturnId = (query: string): string => query.replace(/([?&]returnId=)(\d+)(?=&|$)/, '$1%22$2%22');
-
 /** The state a page URL holds; a param that cannot be read is dropped and the rest kept. */
 export function parseReturnsSearch(raw: Readonly<Record<string, unknown>>): ReturnsSearchState {
   const read = Object.entries(READERS).map(([key, reader]): [string, string | undefined] => {
