@@ -11,8 +11,6 @@ const intakeWith = (overrides: Partial<SpamGateInput>): SpamGateInput => ({
   scope: SCOPE,
   draft: aDraft(),
   holdReasons: [],
-  signals: [],
-  clientIp: '198.51.100.7',
   receivedAt: new Date('2026-12-01T10:00:00Z'),
   ...overrides,
 });
