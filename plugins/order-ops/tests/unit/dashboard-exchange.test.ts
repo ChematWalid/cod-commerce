@@ -10,7 +10,7 @@ import { typedQuantityOf } from '../../dashboard/order-create/model/quantity';
 import { attemptOf } from '../../dashboard/order-create/model/refusal';
 import { exchangeBodyOf } from '../../dashboard/order-create/model/requests';
 import { exchangeMoneyLinesOf } from '../../dashboard/order-detail/model/exchange-money';
-import { everyUnitOf, goodsBackLinesOf, suggestedPicksOf } from '../../dashboard/order-detail/model/goods-back';
+import { goodsBackLinesOf, picksOf, suggestedPicksOf } from '../../dashboard/order-detail/model/goods-back';
 import { chosenUnitsOf } from '../../dashboard/order-detail/model/line-picks';
 import { dialogOfAction, menuItemsOf, orderMenuOf } from '../../dashboard/order-detail/model/menu';
 import { timelineRowsOf } from '../../dashboard/order-detail/model/timeline';
@@ -33,7 +33,7 @@ const RETURNABLE = {
 
 describe('order page menu for exchanges and returns', () => {
   it('lists the exchange the server allows and opens a return only while returnable answers ok', () => {
-    const returnable = { status: 'ok' as const, items: [RETURNABLE] };
+    const returnable = { status: 'ok' as const, takesAll: false, items: [RETURNABLE] };
 
     const menu = orderMenuOf(['exchange'], undefined, returnable);
     const waiting = orderMenuOf(['exchange'], undefined, { ...returnable, status: 'in-progress' });
@@ -130,8 +130,12 @@ describe('exchange form state', () => {
     expect(suggestedPicksOf([RETURNABLE])).toEqual({ '1': 1 });
   });
 
-  it('takes every unit left of an order that came back', () => {
-    expect(chosenUnitsOf(lines, everyUnitOf(lines))).toEqual([{ itemId: '1', quantity: 2 }]);
+  it("shows the server's units over what was touched when the server takes them all", () => {
+    const view = { status: 'ok' as const, items: [RETURNABLE] };
+
+    expect(picksOf({ ...view, takesAll: true }, { '1': 0 })).toEqual({ '1': 1 });
+    expect(picksOf({ ...view, takesAll: false }, { '1': 2 })).toEqual({ '1': 2 });
+    expect(picksOf(undefined, null)).toEqual({});
   });
 
   it.each([

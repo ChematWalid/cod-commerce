@@ -50,16 +50,18 @@ export function takenOf(
   return chosenOf(order.items, unitsLeftOf(order.items, returns), chosen);
 }
 
+/** Whether a member's return takes every unit left, whatever they choose: it came back, and nobody heard yet. */
+export const takesEveryUnit = (order: ReturnedOrder, returns: readonly ReturnRecord[]): boolean =>
+  goodsPlaceOf(order) === 'back' && undeliveredOf(returns) === undefined;
+
 /** The return a member's request opens. @throws {ReturnRefusalError} */
 export function askedOf(
   order: ReturnedOrder,
   returns: readonly ReturnRecord[],
   chosen: readonly ChosenUnits[],
 ): AskedReturn {
-  const place = goodsPlaceOf(order);
-  if (place === 'away') throw new ReturnRefusalError(C.NOT_DELIVERED);
-  const cameBackUnheard = place === 'back' && undeliveredOf(returns) === undefined;
-  if (!cameBackUnheard) return { kind: 'after-delivery', items: takenOf(order, returns, chosen) };
+  if (goodsPlaceOf(order) === 'away') throw new ReturnRefusalError(C.NOT_DELIVERED);
+  if (!takesEveryUnit(order, returns)) return { kind: 'after-delivery', items: takenOf(order, returns, chosen) };
   const everything = allLeftOf(order.items, unitsLeftOf(order.items, returns));
   return { kind: 'undelivered', items: takenOf(order, returns, everything) };
 }

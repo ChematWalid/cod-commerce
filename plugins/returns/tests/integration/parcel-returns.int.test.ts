@@ -201,4 +201,28 @@ describe('returns opened by parcels (P5.S3, D5311)', { timeout: TEST_TIMEOUT_MS 
       { timeout: 30_000, interval: 250 },
     );
   });
+
+  it.each([
+    ['staff set a delivered order to Returned by hand', `status = 'Returned'`, false, 'after-delivery', 1],
+    [
+      'the parcel came back while the order reads Confirmed',
+      `status = 'Confirmed', "deliveredAt" = NULL, "returnedAt" = now()`,
+      true,
+      'undelivered',
+      3,
+    ],
+  ])('tells the page what it will take when %s', async (_case, columns, takesAll, kind, units) => {
+    // Arrange
+    const { codOrderId } = await kit.delivered(3);
+    const itemId = await kit.lineOf(codOrderId);
+    await kit.set(codOrderId, columns);
+
+    // Act
+    const view = await kit.viewOf(codOrderId);
+    await kit.opened(codOrderId, { itemId, quantity: 1 });
+
+    // Assert
+    expect(view).toMatchObject({ status: 'ok', takesAll, items: [{ itemId, left: 3, suggested: takesAll ? 3 : 0 }] });
+    expect(await kit.returnsOf(codOrderId)).toMatchObject([{ kind, units: { [itemId]: units } }]);
+  });
 });

@@ -73,9 +73,7 @@ export function OrderDialogs({ dialog, ...props }: DialogProps & { readonly dial
         />
       );
     case 'goods-back':
-      return (
-        <GoodsBackDialog scope={scope} orderId={order.id} cameBack={order.status === 'returned'} onClose={onClose} />
-      );
+      return <GoodsBackDialog scope={scope} orderId={order.id} onClose={onClose} />;
     case 'spam':
     case 'trust':
       return <FlagDialog kind={dialog} {...props} />;

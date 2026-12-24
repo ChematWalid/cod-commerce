@@ -13,6 +13,7 @@ import {
   newReturnOf,
   skipReasonOf,
   statusOf,
+  takesEveryUnit,
   takenOf,
   undeliveredOf,
 } from '../domain/opening';
@@ -61,8 +62,10 @@ export class OpenReturnService<Ctx> {
       const { returns } = await this.settlement.standingOf(caller.scope, order);
       const left = unitsLeftOf(order.items, returns);
       const suggested = await this.suggestedOf(caller.scope, order, returns);
+      const takesAll = takesEveryUnit(order, returns);
       return {
         status: statusOf(order, returns, left),
+        takesAll,
         items: order.items.map(({ id, productId, variantId, label, quantity }) => ({
           itemId: id,
           productId,
@@ -70,7 +73,7 @@ export class OpenReturnService<Ctx> {
           label,
           ordered: quantity,
           left: left.get(id) ?? 0,
-          suggested: Math.min(left.get(id) ?? 0, suggested.get(id) ?? 0),
+          suggested: Math.min(left.get(id) ?? 0, takesAll ? quantity : (suggested.get(id) ?? 0)),
         })),
       };
     });

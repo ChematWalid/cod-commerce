@@ -7,7 +7,7 @@ import { EXCHANGE_PREFILL_QUERY_KEY, GOODS_BACK_DIALOG_TEST_ID } from '../../con
 import { openReturn, useReturnable } from '../../exchange-queries';
 import { useOrderWrite } from '../../hooks/use-order-write';
 import { chosenUnitsOf, type PickLine, type Picks } from '../../model/line-picks';
-import { everyUnitOf, goodsBackLinesOf, goodsBackStatusId, suggestedPicksOf } from '../../model/goods-back';
+import { goodsBackLinesOf, goodsBackStatusId, picksOf } from '../../model/goods-back';
 import { LinePicker } from '../line-picker';
 import { CardError, CardSkeleton } from '../states';
 import { OpenedReturn } from './opened-return';
@@ -15,21 +15,19 @@ import { OpenedReturn } from './opened-return';
 interface GoodsBackDialogProps {
   readonly scope: StoreScope | null;
   readonly orderId: string;
-  /** The order came back itself, so the server takes every unit left, whatever is chosen. */
-  readonly cameBack: boolean;
   readonly onClose: () => void;
 }
 
 /** The picks and the write that opens the return; a double press is one press, and a refusal reads the lines again. */
-function useGoodsBack({ scope, orderId, cameBack }: GoodsBackDialogProps) {
+function useGoodsBack({ scope, orderId }: GoodsBackDialogProps) {
   const queryClient = useQueryClient();
   const returnable = useReturnable(scope, orderId, true);
   const lines: readonly PickLine[] = goodsBackLinesOf(returnable.data?.items ?? []);
   const [touched, setPicks] = useState<Picks | null>(null);
-  const picks = touched ?? suggestedPicksOf(returnable.data?.items ?? []);
+  const picks = picksOf(returnable.data, touched);
   const [refusalId, setRefusalId] = useState<string | null>(null);
   const [openedId, setOpenedId] = useState<string | null>(null);
-  const items = chosenUnitsOf(lines, cameBack ? everyUnitOf(lines) : picks);
+  const items = chosenUnitsOf(lines, picks);
   const write = useOrderWrite({
     write: async () => {
       setRefusalId(null);
@@ -48,7 +46,7 @@ function useGoodsBack({ scope, orderId, cameBack }: GoodsBackDialogProps) {
 type GoodsBack = ReturnType<typeof useGoodsBack>;
 
 /** Loading, a failed read, why nothing can come back, or the lines. */
-function Body({ state, cameBack }: { readonly state: GoodsBack; readonly cameBack: boolean }): ReactNode {
+function Body({ state }: { readonly state: GoodsBack }): ReactNode {
   const { i18n } = useLingui();
   const { returnable, write } = state;
   if (returnable.isError) return <CardError onRetry={() => void returnable.refetch()} />;
@@ -57,7 +55,7 @@ function Body({ state, cameBack }: { readonly state: GoodsBack; readonly cameBac
   if (statusId !== null && !write.isPending) {
     return <p className="text-sm text-pretty">{i18n._(statusId)}</p>;
   }
-  if (cameBack) return <p className="text-sm text-pretty">{i18n._('order-ops.goods-back-all')}</p>;
+  if (returnable.data.takesAll) return <p className="text-sm text-pretty">{i18n._('order-ops.goods-back-all')}</p>;
   return (
     <div className="grid gap-2">
       <div className="max-h-[45dvh] overflow-y-auto">
@@ -117,7 +115,7 @@ export function GoodsBackDialog(props: GoodsBackDialogProps): ReactNode {
     >
       {openedId === null ? (
         <>
-          <Body state={state} cameBack={props.cameBack} />
+          <Body state={state} />
           <Messages state={state} />
         </>
       ) : (

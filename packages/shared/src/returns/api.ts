@@ -157,13 +157,15 @@ export interface ReturnableItem {
   readonly label: string | null;
   readonly ordered: number;
   readonly left: number;
-  /** The units a refused exchange was to bring back, 0 without one: the form starts with them. */
+  /** The units the form starts with: every unit left when `takesAll`, else what a refused exchange was to bring back. */
   readonly suggested: number;
 }
 
 /** What `GET /orders/:id/returnable` answers. */
 export interface ReturnableOrderView {
   readonly status: ReturnableStatus;
+  /** True when a return takes every unit left, whatever is chosen: the order came back and has no return yet. */
+  readonly takesAll: boolean;
   readonly items: readonly ReturnableItem[];
 }
 
