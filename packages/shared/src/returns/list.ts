@@ -29,7 +29,6 @@ export const returnsListQuerySchema = z
     message: 'the range is reversed',
     path: ['openedTo'],
   });
-export type ReturnsListQuery = z.output<typeof returnsListQuerySchema>;
 
 /** What a scanner typed: a tracking number or an order number. */
 export const returnScanQuerySchema = z.object({ code: z.string().trim().min(1).max(ORDER_LIST_TEXT_MAX_LENGTH) });
