@@ -1126,6 +1126,66 @@ tests:
               summary: A provider's webhooks are refused for their signature
               description: Statuses of the accounts concerned have stopped. See docs/ops/runbook.md "Carriers and dispatch".
 
+  # `half` is at exactly one half, `few` fails every question but only 9 an hour.
+  - name: More than half of at least 10 status questions failing for 15 minutes notifies
+    interval: 10m
+    input_series:
+      - series: 'carrier_polls_total{carrier_system="down", result="failed"}'
+        values: '0+3x20'
+      - series: 'carrier_polls_total{carrier_system="down", result="answered"}'
+        values: '0+1x20'
+      - series: 'carrier_polls_total{carrier_system="down", result="paused"}'
+        values: '0+10x20'
+      - series: 'carrier_polls_total{carrier_system="half", result="failed"}'
+        values: '0+3x20'
+      - series: 'carrier_polls_total{carrier_system="half", result="answered"}'
+        values: '0+3x20'
+      - series: 'carrier_polls_total{carrier_system="few", result="failed"}'
+        values: '0x6 1x6 2x6 3x6'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CarrierPollFailing
+        exp_alerts: []
+      - eval_time: 120m
+        alertname: CarrierPollFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: down
+            exp_annotations:
+              summary: Most status questions to a carrier system have failed for 15 minutes
+              description: Its parcels keep their old statuses meanwhile. See the Delivery dashboard and docs/ops/runbook.md "Tracking".
+
+  # `fine` loses as many parcels as `lost` but checks ten times more; `few` loses all of only 19.
+  - name: Twenty parcels without a status, over a fifth of those checked, notify
+    interval: 10m
+    input_series:
+      - series: 'carrier_polled_parcels_total{carrier_system="lost", result="missing"}'
+        values: '0x5 15x40'
+      - series: 'carrier_polled_parcels_total{carrier_system="lost", result="failed"}'
+        values: '0x5 15x40'
+      - series: 'carrier_polled_parcels_total{carrier_system="lost", result="same"}'
+        values: '0x5 70x40'
+      - series: 'carrier_polled_parcels_total{carrier_system="fine", result="missing"}'
+        values: '0x5 30x40'
+      - series: 'carrier_polled_parcels_total{carrier_system="fine", result="moved"}'
+        values: '0x5 970x40'
+      - series: 'carrier_polled_parcels_total{carrier_system="few", result="missing"}'
+        values: '0x5 19x40'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: CarrierPollParcelsLost
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: CarrierPollParcelsLost
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: lost
+            exp_annotations:
+              summary: More than a fifth of a carrier system's checked parcels get no status
+              description: The carrier does not list them, or they cannot be applied. See the Delivery dashboard and docs/ops/runbook.md "Tracking".
+
   - name: ParcelActionStuck notifies and stays quiet at the start
     interval: 1m
     input_series:
