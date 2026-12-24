@@ -62,7 +62,7 @@ describe('merging and exporting from the orders list (#515, #529)', () => {
   it('shows the whole hint of the search field', async () => {
     await setDisplayLanguage(page, 'en');
     await page.goto(`${DASHBOARD_URL}/cod-orders?tab=all`, { waitUntil: 'domcontentloaded' });
-    const search = page.getByRole('searchbox', { name: 'Number, name, phone, product' });
+    const search = page.getByRole('searchbox', { name: 'Order #23, name, phone, product' });
     await search.waitFor();
 
     // A placeholder has no size of its own, so the same words are typed and measured.
