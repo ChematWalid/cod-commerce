@@ -151,7 +151,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     return translated(this.orders.page(asOperationContext(ctx), request));
   }
 
-  /** The products, the carrier accounts and the labels of a page, each read once. */
+  /** The products, the carrier accounts, the labels and the parcels gone at their carrier of a page, each read once. */
   private async beside(ctx: RequestContext, items: CodOrderListPage['items']) {
     const scope = scopeOf(ctx);
     const storeIds = [...new Set(items.map((item) => item.storeId))];
@@ -161,16 +161,23 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
       items.map((item) => item.id),
     );
     const accountIds = [...new Set(items.flatMap((item) => item.tracking?.carrierAccountId ?? []))];
+    const parcels = await this.parcels.ofOrders(
+      scope,
+      items.map(({ id }) => id),
+    );
+    const live = parcels.filter(({ state }) => state === 'dispatched');
     const carriers = await Promise.all(accountIds.map(async (id) => [id, await this.shipments.of(scope, id)] as const));
     return {
       orders: new Map<string, CodOrderForDispatch>(found.map((order) => [order.id, order])),
       carriers: new Map<string, CarrierShipment | null>(carriers),
       labels: await this.labels.shown(scope),
+      goneAt: new Map(live.map(({ codOrderId, carrierDeletedAt }) => [codOrderId, carrierDeletedAt])),
     };
   }
 
   private rowOf(item: CodOrderListPage['items'][number], read: Awaited<ReturnType<TrackingReadsAdapter['beside']>>) {
     const carrier = read.carriers.get(item.tracking?.carrierAccountId ?? '') ?? null;
-    return trackedRowOf(item, read.orders.get(item.id), carrier, read.labels);
+    const carrierDeletedAt = read.goneAt.get(item.id) ?? null;
+    return trackedRowOf(item, read.orders.get(item.id), { carrier, labels: read.labels, carrierDeletedAt });
   }
 }

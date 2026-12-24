@@ -1240,9 +1240,11 @@ tests:
     interval: 10m
     input_series:
       - series: 'carrier_polled_parcels_total{carrier_system="lost", result="missing"}'
-        values: '0x5 15x40'
+        values: '0x5 10x40'
+      - series: 'carrier_polled_parcels_total{carrier_system="lost", result="unknown"}'
+        values: '0x5 10x40'
       - series: 'carrier_polled_parcels_total{carrier_system="lost", result="failed"}'
-        values: '0x5 15x40'
+        values: '0x5 10x40'
       - series: 'carrier_polled_parcels_total{carrier_system="lost", result="same"}'
         values: '0x5 70x40'
       - series: 'carrier_polled_parcels_total{carrier_system="fine", result="missing"}'

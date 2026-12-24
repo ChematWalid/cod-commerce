@@ -23,6 +23,7 @@ export interface PolledParcel {
   readonly trackingNumber: string | null;
   readonly trackingStatus: TrackingStatus | null;
   readonly failedChecks: number;
+  readonly unknownChecks: number;
 }
 
 /** What a check leaves on the parcel. */
@@ -30,6 +31,7 @@ export interface PollMark {
   readonly nextCheckAt: Date | null;
   readonly lastCheckedAt?: Date;
   readonly failedChecks?: number;
+  readonly unknownChecks?: number;
   readonly carrierDeletedAt?: Date;
 }
 
@@ -64,7 +66,7 @@ export interface StatusSource<Parcel extends PolledParcel> {
 }
 
 /** What one check of a parcel came to. */
-export type PolledResult = 'moved' | 'same' | 'missing' | 'gone' | 'failed';
+export type PolledResult = 'moved' | 'same' | 'missing' | 'unknown' | 'gone' | 'failed';
 
 /** Where polling reports; it never throws. */
 export interface PollSignals {

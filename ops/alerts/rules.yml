@@ -649,8 +649,8 @@ groups:
       # The carrier answered, but not about these parcels, or our own save failed.
       - alert: CarrierPollParcelsLost
         expr: |
-          sum by (carrier_system) (increase(carrier_polled_parcels_total{result=~"missing|failed"}[6h])) >= 20
-          and sum by (carrier_system) (increase(carrier_polled_parcels_total{result=~"missing|failed"}[6h]))
+          sum by (carrier_system) (increase(carrier_polled_parcels_total{result=~"missing|unknown|failed"}[6h])) >= 20
+          and sum by (carrier_system) (increase(carrier_polled_parcels_total{result=~"missing|unknown|failed"}[6h]))
             / sum by (carrier_system) (increase(carrier_polled_parcels_total[6h])) > 0.2
         for: 0m
         labels:

@@ -2,7 +2,7 @@ import { AddressText, LtrRun, ParcelCheckNoticeSlot } from '@cod/plugin-merchant
 import { COD_ORDER_ROUTES, type TrackingDetail } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
-import { Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '@vendure/dashboard';
+import { Alert, AlertDescription, Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { PlaceName } from '../hooks/use-place-names';
 import { durationOf, stepOf, STEPS } from '../model/parcel-view';
@@ -148,6 +148,11 @@ export function DrawerBody({
     <div className="grid gap-4">
       <ParcelCheckNoticeSlot check={detail.check} />
       <Stepper detail={detail} />
+      {detail.carrierDeletedAt !== null && (
+        <Alert variant="destructive" data-testid="tracking-gone">
+          <AlertDescription>{i18n._('tracking.gone-hint')}</AlertDescription>
+        </Alert>
+      )}
       <Link
         to={COD_ORDER_ROUTES.detail.replace('$id', detail.id)}
         className="inline-flex min-h-11 items-center justify-self-start text-sm underline"

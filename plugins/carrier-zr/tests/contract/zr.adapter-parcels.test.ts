@@ -1,4 +1,10 @@
-import { CarrierAuthError, CarrierNoAnswerError, CarrierRateLimitedError, CarrierUnavailableError } from '@cod/shared';
+import {
+  CarrierAuthError,
+  CarrierNoAnswerError,
+  CarrierRateLimitedError,
+  CarrierUnavailableError,
+  type ParcelRef,
+} from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { AT, FIND, ID, PARCEL, row, world, yes } from '../fixtures/adapter-world';
 import { accountOf, bodiesOf, guid, listed, problem, type Reply } from '../fixtures/fake-zr';
@@ -163,6 +169,54 @@ describe('getStatuses', () => {
     // Assert
     expect(events.map(({ trackingNumber }) => trackingNumber)).toEqual(['zr-1']);
     expect(signals.seen).toEqual(['statuses answer_unreadable']);
+  });
+
+  describe('a parcel the search does not list', () => {
+    const OWN = { ...PARCEL, isSameLogin: true };
+    const GONE = problem(404, 'Parcels.NotFound');
+    const unlisted = (reply: Reply) => {
+      const { adapter, carrier } = world();
+      carrier.on(FIND, listed([])).on(`GET ${AT}`, reply);
+      const asked = () => carrier.asked.filter(({ method }) => method === 'GET').map(({ url }) => url.pathname);
+      return { read: (...parcels: ParcelRef[]) => adapter.getStatuses(accountOf(), parcels, carrier.call), asked };
+    };
+
+    it('is asked for alone, and is unknown when the carrier says that it has none', async () => {
+      const { read, asked } = unlisted(GONE);
+
+      expect(await read(OWN)).toMatchObject([{ trackingNumber: 'zr-1', status: null, rawStatus: '', isUnknown: true }]);
+      expect(asked()).toEqual([AT]);
+    });
+
+    it('is asked for by its number when we have no id, two a call at most', async () => {
+      const { read, asked } = unlisted(GONE);
+
+      await read(
+        ...['zr-1', 'zr-2', 'zr-3'].map((trackingNumber) => ({ ...OWN, trackingNumber, carrierParcelId: null })),
+      );
+
+      expect(asked()).toEqual(['/v1/parcels/zr-1', '/v1/parcels/zr-2']);
+    });
+
+    it.each([undefined, false])('is not asked for when isSameLogin is %s', async (isSameLogin) => {
+      const { read, asked } = unlisted(GONE);
+
+      expect(await read({ ...PARCEL, isSameLogin })).toEqual([]);
+      expect(asked()).toEqual([]);
+    });
+
+    it.each<[string, Reply]>([
+      ['the parcel', { json: row() }],
+      ['a 404 of something in between', { status: 404, text: '<html></html>' }],
+      ['a 404 of another title', problem(404, 'General.NotFound')],
+      ['that title under another status', problem(400, 'Parcels.NotFound')],
+      ...FAILURES.map(([name, reply]): [string, Reply] => [name, reply]),
+    ])('is not unknown when the carrier answers %s', async (_name, reply) => {
+      const { read, asked } = unlisted(reply);
+
+      expect(await read(OWN)).toEqual([]);
+      expect(asked()).toEqual([AT]);
+    });
   });
 
   it.each(FAILURES)('throws on %s', async (_name, reply, expected) => {

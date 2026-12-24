@@ -61,3 +61,4 @@ The adapter is `experimental`, so it stays behind the platform flag `experimenta
 13. That `lastStateUpdateAt` and `lastSituationUpdateAt` are the same in a webhook and in a search, and in UTC.
 14. That the prices per commune win over the wilaya's, and no placeholder price stands where there is no desk.
 15. How late a create may still land: 15 minutes are waited, as for Yalidine (D5403).
+16. That `GET /parcels/{id}` of a deleted parcel answers a 404 titled `Parcels.NotFound`, as documented for `DELETE`. If not, a deleted parcel goes on being asked for; no real one is lost (issue 715).

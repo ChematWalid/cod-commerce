@@ -24,7 +24,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"248-it+AS5mjjJFicacIEOWX/lrD44Q"
+etag: W/"248-5xw9qQITqR5/8mbErZxoUT5sjkM"
 
 {
   "id": "<ACCOUNT_GENERIC>",
@@ -58,8 +58,8 @@ etag: W/"248-it+AS5mjjJFicacIEOWX/lrD44Q"
     }
   },
   "webhookKey": null,
-  "createdAt": "2026-12-24T14:04:07.218Z",
-  "updatedAt": "2026-12-24T14:04:07.218Z"
+  "createdAt": "2026-12-24T17:41:26.592Z",
+  "updatedAt": "2026-12-24T17:41:26.592Z"
 }
 ```
 
@@ -84,7 +84,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"217-yRIoGACgfGGRqapbrCjH5TfuR5A"
+etag: W/"217-U9Y4zpiHqwscaiByYyCRNUEuUTA"
 
 {
   "id": "<ACCOUNT_OK>",
@@ -116,8 +116,8 @@ etag: W/"217-yRIoGACgfGGRqapbrCjH5TfuR5A"
     }
   },
   "webhookKey": null,
-  "createdAt": "2026-12-24T14:04:07.383Z",
-  "updatedAt": "2026-12-24T14:04:07.383Z"
+  "createdAt": "2026-12-24T17:41:26.728Z",
+  "updatedAt": "2026-12-24T17:41:26.728Z"
 }
 ```
 
