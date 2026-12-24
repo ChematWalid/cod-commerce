@@ -20,12 +20,12 @@ const ACTIVE_PAGE_SQL = `SELECT account."id", account."businessId"
   ORDER BY account."id"
   LIMIT $3`;
 
-/** The accounts whose prices are due, the longest due first. */
+/** The accounts whose prices are due, a sync under way first (what it read is kept for an hour), then the longest due. */
 const PRICES_DUE_SQL = `SELECT account."id", account."businessId"
   FROM "carrier_account" account
   JOIN "business" business ON business."id" = account."businessId" AND business."status" = 'active'
   WHERE account."pricesDueAt" <= $1 AND account."deletedAt" IS NULL
-  ORDER BY account."pricesDueAt", account."id"
+  ORDER BY (account."pricesProblem" = 'rate_limited') IS TRUE DESC, account."pricesDueAt", account."id"
   LIMIT $2`;
 
 const refOf = ({ id, businessId }: Pick<CarrierAccountEntity, 'id' | 'businessId'>): CarrierAccountRef => ({

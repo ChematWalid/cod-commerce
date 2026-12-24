@@ -10,6 +10,7 @@ import { ConfigService } from '@vendure/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PriceSyncService } from '../../application/price-sync.service';
 import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from '../../index';
+import { CarrierAccountDirectory } from '../../infrastructure/carrier-account-directory';
 import { PRICE_SYNC_TASK_ID } from '../../infrastructure/price-sync.task';
 import { FakeCarrier } from '../fixtures/fake-carrier';
 import { BOOT_TIMEOUT_MS, carriersKit, carriersTestEnvironment, pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
@@ -101,6 +102,20 @@ describe('the price sync of carrier accounts (P5.S4)', { timeout: TEST_TIMEOUT_M
     // Assert
     expect(asked).toEqual([]);
     expect((await read(id)).priceSync).toEqual({ syncedAt: null, problem: 'unused', pending: false });
+  });
+
+  it('goes on with a sync under way before it begins another', async () => {
+    // Arrange
+    const begun = await connect(fixtures.a);
+    const waiting = await connect(fixtures.a);
+    await kit.sql(`UPDATE carrier_account SET "pricesDueAt" = now() - interval '1 hour' WHERE id = $1`, [waiting.id]);
+    await kit.sql(`UPDATE carrier_account SET "pricesProblem" = 'rate_limited' WHERE id = $1`, [begun.id]);
+
+    // Act
+    const due = await server.app.get(CarrierAccountDirectory).pricesDue(new Date(), 10);
+
+    // Assert
+    expect(due.map(({ accountId }) => accountId)).toEqual([begun.id, waiting.id]);
   });
 
   it('drops the "not checked" mark once the carrier accepts the saved credentials', async () => {
