@@ -20,6 +20,8 @@ export interface HistoryReaderOptions {
   /** The client of the orders host. */
   readonly orders: CarrierApi;
   readonly now: () => number;
+  /** From 0 to 1. */
+  readonly random: () => number;
 }
 
 /** The errors after which the next request would fare no better. */
@@ -33,7 +35,8 @@ export class HistoryReader {
   constructor(private readonly options: HistoryReaderOptions) {}
 
   /**
-   * The events of as many parcels as fit in one call; the rest are left out, and the poll asks for them again.
+   * The events of as many parcels as fit in one call; the rest are left out. A refresh names up to a hundred, always in
+   * the same order, so it starts at a random parcel and goes round: asked again, it reads others.
    *
    * @throws the first fault when not one history could be read, and any refused login.
    */
@@ -42,12 +45,13 @@ export class HistoryReader {
     parcels: readonly ParcelRef[],
     call: CarrierCall,
   ): Promise<readonly ParcelStatusEvent[]> {
-    const { now } = this.options;
+    const { now, random } = this.options;
     const startedAt = now();
+    const first = Math.floor(random() * parcels.length);
     const events: ParcelStatusEvent[] = [];
     let isRead = false;
     let fault: CarrierNoAnswerError | undefined;
-    for (const parcel of parcels) {
+    for (const parcel of [...parcels.slice(first), ...parcels.slice(0, first)]) {
       if (now() - startedAt > RUN_MS) break;
       try {
         const history = await this.historyOf(account, parcel, call);

@@ -19,7 +19,10 @@ export function maystroAdapterOf(
   system: string,
   { baseUrl, ordersBaseUrl, requestRates, maxWeightGrams }: MaystroSystem,
   kit: MaystroKit,
-  now: () => number = Date.now,
+  { now, random }: { readonly now: () => number; readonly random: () => number } = {
+    now: Date.now,
+    random: Math.random,
+  },
 ): MaystroAdapter {
   const { places, gate, signals, products } = kit;
   const api = kit.api({ system, baseUrl, requestRates, ...MAYSTRO_LOGIN });
@@ -28,6 +31,6 @@ export function maystroAdapterOf(
     ...{ system, api, orders, gate, maxWeightGrams, now },
     destinations: new Destinations({ system, api, places, signals }),
     products: new ProductSync({ api, products, now }),
-    histories: new HistoryReader({ orders, now }),
+    histories: new HistoryReader({ orders, now, random }),
   });
 }

@@ -1,5 +1,6 @@
 import { CarrierAuthError, CarrierNoAnswerError, CarrierRateLimitedError, CarrierUnavailableError } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { POLL_BATCH_SIZE } from '../../domain/constants';
 import {
   accountOf,
   historyOf,
@@ -134,27 +135,30 @@ describe('getStatuses', () => {
     expect(site.asked[0]?.url.host).toBe('b.maystro-delivery.com');
   });
 
-  it.each([
-    ['reads the whole batch of a poll', 15, 15],
-    ['stops in time, and leaves the rest of a longer list out', 100, 16],
-  ])('%s when each answer takes a second', async (_name, count, read) => {
-    // Arrange
-    const { site, clock, adapter } = world();
+  /** The numbers read of `count` parcels when each answer takes `ms`, and the read starts at `random`. */
+  const readOf = async (count: number, ms: number, random = 0) => {
+    const { site, clock, adapter } = world({ random: () => random });
     const all = parcels(count);
     for (const { carrierParcelId } of all) {
       site.on(historyOf(carrierParcelId), () => {
-        clock.ms += 1_000;
+        clock.ms += ms;
         return { json: [change(4)] };
       });
     }
+    return (await adapter.getStatuses(accountOf(), all, site.call)).map(({ trackingNumber }) => trackingNumber);
+  };
 
+  it('reads a whole batch of the poll from a slow carrier', async () => {
+    expect(await readOf(POLL_BATCH_SIZE, 1_500)).toHaveLength(POLL_BATCH_SIZE);
+  });
+
+  it('stops in time on a longer list, and starts elsewhere the next time', async () => {
     // Act
-    const events = await adapter.getStatuses(accountOf(), all, site.call);
+    const [first, last] = [await readOf(100, 1_000), await readOf(100, 1_000, 0.95)];
 
     // Assert
-    expect(events.map(({ trackingNumber }) => trackingNumber)).toEqual(
-      all.slice(0, read).map(({ trackingNumber }) => trackingNumber),
-    );
+    expect([first.length, first[0], last[0]]).toEqual([16, 't0', 't95']);
+    expect(last).toContain('t3');
   });
 
   it('leaves out and reports a parcel whose history cannot be read, and reads the others', async () => {

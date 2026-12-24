@@ -10,7 +10,7 @@ Read 2026-12-24. **Official sources only: the public documentation**, `https://m
 4. **Unproven:** a 400 means refused, so that nothing was made or changed. The create page documents its 201 only, the cancel page 200, 401 and 404.
 5. The store id: no page says how to read it. The form asks for it, else it is taken from the account's first product; with neither, no parcel is sent (`carrier-store-unknown`).
 6. Statuses have names and two flow diagrams, but no written meaning. `PENDING` (11), `OUT_OF_STOCK` (12), `ASSIGNED` (22) and `NOT_RECEIVED` (53) are shown as the carrier wrote them and move nothing. `ABORTED` (50) counts as goods coming back only after `SHIPPED` (31).
-7. Which statuses still allow a cancel, and what abort reason 21, the only one shown, means. **Unproven:** an order that is aborted already answers `new_status: 50` again. If it answers otherwise, a cancel tried again after a lost answer reads as refused.
+7. Whether an order aborted before it was collected can go on again: we stop asking about it. Which statuses still allow a cancel, and what abort reason 21, the only one shown, means. **Unproven:** an order that is aborted already answers `new_status: 50` again. If it answers otherwise, a cancel tried again after a lost answer reads as refused.
 8. The label page leaves the body of the v2 (UUID) endpoint blank; `orders_ids` is taken from v1 with the order's id. What it answers for an unknown id is not said.
 9. The phone format: `+213…`, as in the example of the order create.
 10. Rate limits: none documented. We send 5 requests at once and 1 a second per account, on both hosts together.

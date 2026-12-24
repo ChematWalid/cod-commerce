@@ -65,6 +65,8 @@ describe('eventsOf', () => {
     ['a cancel that ends the history', [4, 50], [false, true]],
     ['a cancel the order went on after', [4, 50, 5], [false, false, false]],
     ['an abort on the road, whose goods still come back', [31, 50], [false, false]],
+    ['an abort of an order collected but never out', [4, 9, 15, 50], [false, false, false, false]],
+    ['an abort after a status nobody documents', [4, 99, 50], [false, false, false]],
   ])('says whether the parcel is over for %s', (_name, codes, expected) => {
     // Act
     const events = eventsOf(
