@@ -35,7 +35,7 @@ Rules that hold for every procedure:
 | `ApiServerErrorRate`, `ReadyzDown`, `IntakeSpoolNonEmpty`, `OutboxLag`, `WebhookBacklog`, `Queue*`, `FailedJobsGrowth`, `SchedulerStalled`, `WorkerAbsent`, `Valkey*`, `VisitorWritesShed`, `Postgres*` | [Platform alerts of P3](#platform-alerts-of-p3) |
 | `CatalogImportFailing`, `CollectionsVersionCheckFailing` | [Catalog](#catalog) |
 | `IntakeDeadLetterNonEmpty`, `IntakeSpoolReplayStalled`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
-| `OutboxDeliveriesParked`, `JobFailureRatioHigh`, `BreakerOpenLong`, `SemaphoreSaturated`, `SchedulerTaskFailingRepeatedly`, `OutboxDeliveryLagHigh`, `OutboxConsumerFailingRatio`, `CheckoutClientFailures`, `StorefrontRevalidateFailing`, `ProjectionLagHigh`, `StorefrontServerErrorRate`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
+| `OutboxDeliveriesParked`, `JobFailureRatioHigh`, `BreakerOpenLong`, `SemaphoreSaturated`, `SchedulerTaskFailingRepeatedly`, `OutboxDeliveryLagHigh`, `OutboxConsumerFailingRatio`, `CheckoutClientFailures`, `StorefrontRevalidateFailing`, `ProjectionLagHigh`, `StorefrontServerErrorRate`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `TenantSecretsUnreadable`, `KekRewrapFailing`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -197,6 +197,32 @@ leak. After a leak: revoke first, then investigate.
 | pgBackRest cipher pass | Cannot change on an existing repository: create a new stanza/repository with the new pass, take a full backup, keep the old repository until its retention ends. |
 | gpg dump key | New key pair offline, import the public key, update `DUMP_GPG_RECIPIENT`; keep the old private key while old dumps are retained. |
 
+### Lost key-encryption key
+
+Only when a key of `TENANT_SECRET_KEKS` is gone for good: every vault and backup checked. A key that is merely missing
+from the configuration comes back by restoring it, and deleting first would lose the secrets for nothing.
+
+1. Make sure a new key is in the ring and is the active kid, and the lost kid is not ([Secret rotation](#secret-rotation)).
+2. Take a database backup.
+3. In `psql`, check that you have the right kid, and save who is affected (the deletes remove that list):
+
+```postgresql
+SELECT kid, count(*) FROM tenant_data_key GROUP BY kid;
+SELECT DISTINCT s."businessId", s.provider, s.ref FROM tenant_secret s
+  JOIN tenant_data_key k ON k.id = s."dataKeyId" WHERE k.kid = 'LOST_KID';
+```
+
+4. Type `BEGIN;`, then the two statements with `LOST_KID` replaced by the lost kid:
+
+```sql
+DELETE FROM tenant_secret WHERE "dataKeyId" IN (SELECT id FROM tenant_data_key WHERE kid = 'LOST_KID');
+DELETE FROM tenant_data_key WHERE kid = 'LOST_KID';
+```
+
+5. `COMMIT;` only if the row counts match step 3, else `ROLLBACK;`.
+6. Tell the merchants on the list to enter their carrier and ad credentials again: their integrations fail until then,
+   and `TenantSecretsUnreadable` no longer fires for them.
+
 ## Known failure behaviour
 
 Measured locally by `scripts/ops/chaos-local.sh` (results and caveats: `docs/ops/chaos-local.md`). Short form:
@@ -289,6 +315,8 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 | `PartitionMaintenanceStalled` (notify) | `partition-maintenance` (daily 02:00 UTC) has not succeeded for 26 h. Partitions are not premade; inserts into the outbox and webhook tables fail when the last premade day ends (7 days). | Worker logs for `Scheduled task partition-maintenance failed` and the per-table lines; fix the cause (a migration lock, a role without `CREATE`); the task runs again at its next schedule. You have days, not hours, but do not wait. |
 | `RetentionPurgeStalled` (notify) | A purge that keeps buyer data to its retention missed two daily runs (`abandoned-checkout-purge`, `inbound-webhook-key-purge`, `label-file-expiry`, `parcel-action-purge`, `account-token-purge`) or three 10 min runs (`visitor-session-purge`); `task` names it. Data stays past its policy. | Worker logs for the task id; the purges are safe to repeat and resume. If a table grew past its cap check the `PostgresDiskGrowthFast` signals too. |
 | `KekRotationStalled` (notify) | `tenant-secret-kek-rotation` (daily 03:30 UTC) has not succeeded for 26 h. Data keys are not re-wrapped under the current key; nothing breaks while the old key stays in the ring. | Worker logs for `Data key cannot be re-wrapped` and the task failure; do not retire the old key until a run succeeds ([Secret rotation](#secret-rotation)). |
+| `TenantSecretsUnreadable` (notify) | A stored secret of `provider` did not open (`secrets.read_failed` lines name the business and ref): its key left the ring, or the row was altered. | Put a missing key back in `TENANT_SECRET_KEKS`. Only if it is lost for good: [Lost key-encryption key](#lost-key-encryption-key). If the data key still opens, the business types that one credential again. |
+| `KekRewrapFailing` (notify) | A data key was not re-wrapped under the active key; the job retries. | Worker logs for `Data key cannot be re-wrapped` (business and kid). Keep the old key in the ring until `kek_rewrap_pending` is 0. |
 | `CollectionsReconcileStalled` (notify) | The nightly `collections-reconcile` (01:30 UTC) has not succeeded for 26 h; automatic collections may drift from the catalog. | Worker logs for `Store reconcile job dropped` and the task failure; the next successful run repairs the memberships. |
 | `VisitorFlushStalled` (notify) | `visitor-flush` (every 30 s) has not succeeded for 4 intervals: page views pile up in Valkey and `VisitorWritesShed` follows. | Worker up? Then Postgres and the flush task logs; the buffer is written on the next run. |
 | `StorefrontStoreRefusalsHigh` (notify) | More than one storefront call per second answered the empty 404 of a refused store for 10 min (`tenancy_store_refusals_total`). | After a deploy: the storefront and api disagree on the internal signature key (`kid`) or the store resolution broke, so every store reads 404. Compare the storefront's and api's signing keys, check an archived or renamed store, and the `tenancy.host_cache.*` and `tenancy.host_invalidation.*` log events. A scan from one source is harmless: check the edge firewall logs. |

@@ -118,6 +118,9 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5843 | Spool replay outcomes add `stopped`; kept entries count on every run | A stalled replay must show | Count an entry once |
 | D5844 | CI pulls Postgres from `mirror.gcr.io` by the same digest; compose stays on Docker Hub | Docker Hub refused the pull twice (678, 697) | Drop the prefix |
 | D5845 | `test:arch` and `i18n:check` run in a `checks` job | Lint runs near the 10-minute ceiling (617) | Move the steps back |
+| D5846 | Secret audit events are structured log lines (`secrets.*`: actor, business id, secret id, provider), not activity-log rows. A line is written when the write runs, before the caller's commit, so a rolled-back connect still shows; the carriers activity log is authoritative | No merchant-facing provider uses the generic API yet, and carriers already records its own connect and disconnect | Publish `ActivityRecordEvent` with the dashboard labels |
+| D5847 | A lost key is recovered with two SQL statements in the runbook, which an integration test runs; no command (issue 621) | Smallest procedure; `put` never replaces a data key by itself | Add an operator command in P10 |
+| D5848 | `kek_rewrap_pending` is recorded by the daily scan, so it counts keys that are only queued | One number per day is enough beside `KekRotationStalled` | Observe it from the database |
 
 ## P5.S2
 
