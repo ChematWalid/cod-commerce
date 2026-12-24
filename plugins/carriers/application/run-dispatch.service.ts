@@ -1,5 +1,5 @@
 import type { TenantScope } from '@cod/shared';
-import { DISPATCH_RETRY_HOLD_MS } from '../domain/constants';
+import { DISPATCH_RETRY_HOLD_MS, PUT_OFF_MARGIN_MS } from '../domain/constants';
 import type { ParcelRecord } from '../domain/parcel';
 import type { CarrierAccountStore } from '../domain/ports/account-store.port';
 import type {
@@ -134,7 +134,9 @@ export class RunDispatchService {
     const nextAttemptAt = new Date(this.ports.now().getTime() + delayMs);
     const uncounted = UNCOUNTED_TRIES.get(why);
     const attempts = uncounted === undefined ? {} : { attempts: parcel.attempts + uncounted };
-    const waiting = { claimedUntil: null, nextAttemptAt, callStartedAt, ...attempts };
+    // Held until then, so a job that came late or a second one ends quietly instead of spending a call (issue 623).
+    const claimedUntil = new Date(nextAttemptAt.getTime() - PUT_OFF_MARGIN_MS);
+    const waiting = { claimedUntil, nextAttemptAt, callStartedAt, ...attempts };
     if (!(await this.ports.parcels.updateHeld(scope, parcel.id, lease, waiting))) return;
     await this.ports.queue.later(job, delayMs);
     this.ports.signals.putOff({ ...signal, why });

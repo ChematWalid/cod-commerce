@@ -1,6 +1,7 @@
 import {
   CARRIER_ACCOUNT_ERROR_CODES as A,
   CARRIER_ROUTES,
+  CarrierRateLimitedError,
   DISPATCH_BACKLOG_SOURCE,
   type DispatchBacklogSource,
 } from '@cod/shared';
@@ -8,6 +9,7 @@ import { TransactionalConnection } from '@vendure/core';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { untilOneWaitsOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
 import { CarrierHandover } from '../../application/carrier-handover';
+import { failing } from '../fixtures/dispatching-carrier';
 import { pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
 import { type ConfirmedOrder, dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
 
@@ -194,6 +196,24 @@ describe('dispatches at the same moment', { timeout: TEST_TIMEOUT_MS }, () => {
     // Assert
     expect(answer).toMatchObject({ status: 202, body: { preflightFailures: [] } });
     expect(await parcelsOf(order)).toMatchObject([{ id: parcelId, state: 'dispatched' }]);
+  });
+
+  it('a second job of a parcel put off spends no call, and its own next one sends it (issue 623)', async () => {
+    // Arrange
+    const parcelId = await kit.parcel(await kit.confirmed(), await kit.account('finds'));
+    fakes.finds.script.push(failing(new CarrierRateLimitedError(12)));
+    await kit.run(parcelId);
+    const { reference } = await kit.rowOf(parcelId);
+
+    // Act: one that came late and one of the reconciler, both before the wait is over
+    await Promise.all([kit.runNow(parcelId), kit.runNow(parcelId)]);
+    const waiting = [createsOf(reference), await kit.rowOf(parcelId)];
+    await kit.run(parcelId);
+
+    // Assert
+    expect(waiting).toMatchObject([1, { state: 'dispatching', attempts: 1 }]);
+    expect(createsOf(reference)).toBe(2);
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', attempts: 2 });
   });
 
   it('the reconciler leaves a parcel alone while a job holds it, or its next one waits', async () => {

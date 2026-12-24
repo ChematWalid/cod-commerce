@@ -119,7 +119,7 @@ describe('a carrier that is down (D5112)', { timeout: TEST_TIMEOUT_MS }, () => {
       state: 'dispatching',
       attempts: 0,
       callStartedAt: null,
-      claimedUntil: null,
+      claimedUntil: expect.any(Date) as Date,
     });
     expect(kit.jobs).toMatchObject([{ parcelId }]);
     expect(kit.jobs[0]?.delayMs).toBeGreaterThanOrEqual(1_000);

@@ -73,7 +73,9 @@ describe('RunDispatchService, a parcel put off', () => {
 
     // Assert
     const nextAttemptAt = new Date(NOW.getTime() + 60_000);
-    expect(saved).toEqual([{ claimedUntil: null, nextAttemptAt, callStartedAt, ...attempts }]);
+    // Free a moment before its own job runs, which must not find it held (issue 623).
+    const claimedUntil = new Date(nextAttemptAt.getTime() - 1_000);
+    expect(saved).toEqual([{ claimedUntil, nextAttemptAt, callStartedAt, ...attempts }]);
   });
 });
 
