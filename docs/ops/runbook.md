@@ -275,7 +275,9 @@ Signals of pricing a cart (#552), panels "Quote ..." on "Is buying working?". To
 | `QuoteTokenBadSignatureSpike` (notify) | More than 10 tokens in 15 min failed their signature or named an unknown key id. | From one source it is forgery (rate limits apply, nothing to do). Otherwise check the api and storefront run the same `QUOTE_HMAC_*` ring. |
 | `QuoteTokenBadSignatureAfterRotation` (page) | The same, within 24 h of a new key id: the old key was probably removed before its tokens expired. | Put the previous key back in `QUOTE_HMAC_KEYS`, deploy, and remove it only after the quote TTL ([Secret rotation](#secret-rotation)). |
 | `QuoteTokenExpiredHigh` (notify) | Over 10 % of checked tokens in an hour were expired. | Check the hosts' clocks, then whether checkout or the intake spool got slow (a replay checks at the receipt time). |
-| `UnresolvedDeliveryHigh` (notify) | Over 50 delivery quotes in 30 min had no price; the panel shows the reason. | `no_default_group` or `no_group`: a store has no default pricing option. `not_offered`: a wilaya or method switched off. `unreadable_weight`: catalog reads. `unknown_town`: geo data and the storefront commune list differ. |
+| `UnresolvedDeliveryHigh` (notify) | Over 50 delivery quotes in 30 min had no price; the panel shows the reason. | `no_default_group` or `no_group`: a store has no default pricing option. `not_offered` (a wilaya or method switched off) is on the panel only. `unreadable_weight`: catalog reads. `unknown_town`: geo data and the storefront commune list differ. |
+
+The offer code and limit panels count priced quotes, not buyers: one code counts on each re-quote and again at intake.
 
 ## Platform alerts
 

@@ -80,6 +80,13 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5813 | A refused signature in the internal-only middleware counts as `tenancy_store_refusals_total{reason="unsigned"}` | A key mismatch never reaches the store guard, so the existing alert could not see it | Give it its own metric |
 | D5814 | The host cache keeps `tenancy.host_cache.read_failed|write_failed` (already throttled) instead of one `unavailable` event | The signal exists and the runbook names it | Rename two strings |
 | D5815 | No `session.terminate` counter; the event line only | The issue asks for the event | Add a counter |
+| D5830 | Quoting adds no latency histogram: the route histogram and `CartQuoteLatencySlow` cover it | One measure, not two | Add the histogram of #552 |
+| D5831 | Offer code and limit counts are per priced quote, not per buyer | No buyer identity in metrics | Count in the order path |
+| D5832 | Per-buyer limit hits count only where buyer history is read | That is where the limit is decided | Read history on the quote path |
+| D5840 | Submit phases wrap `IntakeService`'s ports; its logic is untouched | Money path: signals only | Instrument the service itself |
+| D5841 | Token verifications are counted in intake's pricing adapter, so replays and hold releases count as `intake` | The one place intake verifies | Add a surface per caller |
+| D5842 | Abandoned checkout sends count only after the store rate bucket | Refused floods stay in the rate limit counters | Count before the bucket |
+| D5843 | Spool replay outcomes add `stopped`; kept entries count on every run | A stalled replay must show | Count an entry once |
 
 ## P5.S2
 
