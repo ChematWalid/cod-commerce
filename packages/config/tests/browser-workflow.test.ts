@@ -54,8 +54,8 @@ const allUses = (workflow: Workflow, action: CompositeAction): string[] =>
     .map((step) => step.uses)
     .filter((uses): uses is string => uses !== undefined);
 
-/** The dashboard browser suite takes about 7 minutes on one runner (measured 2026-11-10), so it runs in three parts. */
-const DASHBOARD_SHARDS = 3;
+/** The dashboard browser suite takes about 7 minutes on one runner (measured 2026-11-10), so it runs in four parts. */
+const DASHBOARD_SHARDS = 4;
 const EXPECTED_BROWSER_PARTS: readonly MatrixPart[] = [
   ...Array.from({ length: DASHBOARD_SHARDS }, (_, index) => ({
     part: `dashboard-${String(index + 1)}`,

@@ -20,6 +20,10 @@ export class LabelFilesAdapter implements LabelFiles {
     return this.storage.write(labelFileKey(businessId, jobId), pdf, PDF);
   }
 
+  remove({ businessId }: TenantScope, jobId: string): Promise<void> {
+    return this.storage.delete(labelFileKey(businessId, jobId));
+  }
+
   async link({ businessId }: TenantScope, jobId: string): Promise<{ url: string; expiresAt: Date }> {
     const expiresAt = new Date(Date.now() + LINK_TTL_SECONDS * MS_PER_SECOND);
     const download = { ttlSeconds: LINK_TTL_SECONDS, downloadName: `labels-${jobId}.pdf`, contentType: PDF };

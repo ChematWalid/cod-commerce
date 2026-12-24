@@ -1,6 +1,6 @@
 import { TERMINAL_TRACKING_STATUSES, TRACKING_STATUSES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { backoffOf, nextCheckOf, pauseOf } from '../../domain/poll-schedule';
+import { backoffOf, nextCheckOf, pauseOf, questionsOf } from '../../domain/poll-schedule';
 
 const NOW = new Date('2026-12-24T10:00:00.000Z');
 const secondsTo = (at: Date | null): number | null => (at === null ? null : (at.getTime() - NOW.getTime()) / 1000);
@@ -25,5 +25,13 @@ describe('when a parcel is checked again', () => {
 
   it('spreads checks over a tenth of their delay', () => {
     expect(secondsTo(pauseOf(100, NOW, 1))).toBe(110);
+  });
+
+  it('asks about parcels that failed last, and by fewer and fewer', () => {
+    const parcels = [2, 0, 1, 2, 0].map((failedChecks) => ({ failedChecks }));
+
+    const sizes = questionsOf(parcels, 100).map((question) => question.map(({ failedChecks }) => failedChecks));
+
+    expect(sizes).toEqual([[0, 0], [1], [2], [2]]);
   });
 });

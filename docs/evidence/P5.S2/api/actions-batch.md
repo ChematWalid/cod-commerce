@@ -11,13 +11,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"59-F0+ypbna4pUXCAs/gpxzaHJDc6I"
+etag: W/"59-N9cm77MYa7g1MDTUwq1U70GA5Zc"
 
 {
   "batchId": "8000000000000000002",
   "results": [
     {
-      "id": "261385610390933504",
+      "id": "261706805057425408",
       "status": "done"
     }
   ]

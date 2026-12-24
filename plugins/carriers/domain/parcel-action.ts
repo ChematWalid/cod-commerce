@@ -11,6 +11,18 @@ export interface ParcelActionOutcomes {
 }
 export type ParcelActionOutcome = ParcelActionOutcomes[ParcelActionKind];
 
+/**
+ * What is saved of an answer: the fields that applying it again needs, whatever else the adapter gave. Never a driver's
+ * phone number, so an event applied only by a later run shows none.
+ */
+export function savedOutcomeOf(outcome: ParcelActionOutcome): ParcelActionOutcome {
+  if (typeof outcome === 'boolean') return outcome;
+  return outcome.map(({ trackingNumber, status, rawStatus, occurredAt, eventKey, note }) => ({
+    ...{ trackingNumber, status, rawStatus, occurredAt, eventKey },
+    ...(note === undefined ? {} : { note }),
+  }));
+}
+
 /** How an action ends; `code` says why it is not `done`. */
 export interface ParcelActionEnd {
   readonly status: Exclude<ParcelActionStatus, 'open'>;

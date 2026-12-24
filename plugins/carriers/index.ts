@@ -18,6 +18,7 @@ export { type CarrierShipment, CarrierShipments } from './infrastructure/carrier
 export { ParcelRepository } from './infrastructure/parcel.repository';
 export type { ParcelPatch, ParcelRecord } from './domain/parcel';
 export { parcelRefOf } from './domain/parcel-ref';
+export { waitOf } from './domain/retry-after';
 export { CarrierWorkerScopes } from './infrastructure/worker-scopes';
 // Tracking asks the carrier through `ParcelActions` and says what each answer means in `ParcelActionHandlers` (D5214).
 export {

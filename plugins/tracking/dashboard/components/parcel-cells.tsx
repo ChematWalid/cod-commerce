@@ -1,7 +1,7 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
-import { PLATFORM_CURRENCY_CODE, type TrackingRow } from '@cod/shared';
+import { CopyIcon, LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { formatDzdAmount, type TrackingRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Badge, toast, useLocalFormat } from '@vendure/dashboard';
+import { Badge, Button, toast } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { PlaceName } from '../hooks/use-place-names';
 import { PAYOUT_LABEL_IDS } from '../model/statuses';
@@ -62,6 +62,9 @@ export function CustomerCell({ row, place }: CellProps & { readonly place: Place
   );
 }
 
+/** A 24 px icon with a 44 px hit area, so the row is no taller for it. */
+const COPY_BUTTON = 'relative size-6 shrink-0 after:absolute after:-inset-2.5';
+
 /** Who carries it, and its tracking number with a copy button. */
 export function ShipmentCell({ row }: CellProps): ReactNode {
   const { i18n } = useLingui();
@@ -76,20 +79,21 @@ export function ShipmentCell({ row }: CellProps): ReactNode {
     <div className="grid justify-items-start gap-1">
       {row.carrier !== null && <bdi className="[overflow-wrap:anywhere]">{row.carrier.name}</bdi>}
       {number !== null && (
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="[overflow-wrap:anywhere]">
+        <span className="flex items-center gap-2">
+          <span className="min-w-0 break-words">
             <LtrRun>{number}</LtrRun>
           </span>
-          <TapButton
-            variant="outline"
-            size="sm"
+          <Button
+            variant="ghost"
+            size="icon"
+            className={COPY_BUTTON}
             aria-label={i18n._('tracking.copy-number', { number })}
             onClick={() => {
               copy(number);
             }}
           >
-            {i18n._('tracking.copy')}
-          </TapButton>
+            <CopyIcon aria-hidden className="size-4" />
+          </Button>
         </span>
       )}
       {row.dispatchedAt !== null && (
@@ -131,6 +135,6 @@ export function StatusCell({ row }: CellProps): ReactNode {
 }
 
 export function TotalCell({ row }: CellProps): ReactNode {
-  const { formatCurrency } = useLocalFormat();
-  return <LtrRun>{formatCurrency(row.total, PLATFORM_CURRENCY_CODE)}</LtrRun>;
+  const { i18n } = useLingui();
+  return <bdi className="tabular-nums">{formatDzdAmount(row.total, i18n.locale)}</bdi>;
 }

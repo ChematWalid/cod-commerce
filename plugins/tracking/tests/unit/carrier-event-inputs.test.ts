@@ -44,6 +44,12 @@ describe('a carrier event as it is applied', () => {
     expect(inputs[0]).toMatchObject({ status: null, rawStatus: null, note: 'Client absent' });
   });
 
+  it('hands on a stage told without a word', () => {
+    const inputs = carrierInputsOf('5', [event({ status: 'delivered', rawStatus: '' })]);
+
+    expect(inputs[0]).toMatchObject({ status: 'delivered', rawStatus: null });
+  });
+
   it('counts only events without a readable time as undated', () => {
     const events = [event(), event({ occurredAt: 'yesterday' }), event({ status: null, rawStatus: '', isGone: true })];
 

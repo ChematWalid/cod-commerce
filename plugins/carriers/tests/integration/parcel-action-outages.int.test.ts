@@ -173,7 +173,7 @@ describe('an answer that cannot be applied', { timeout: TEST_TIMEOUT_MS }, () =>
     expect(await actions.actionOf(parcel.id)).toMatchObject({
       status: 'failed',
       code: 'tracking.settle-failed',
-      carrierOutcome: true,
+      carrierOutcome: null,
     });
     expect(warned.mock.calls.map(([line]) => line)).toContainEqual(expect.stringContaining('"error":"TypeError"'));
   });

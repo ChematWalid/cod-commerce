@@ -71,30 +71,29 @@ export class TrackingController {
   async update(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<TrackingDetail> {
     const parsed = parcelStatusBodySchema.safeParse(body);
     if (!parsed.success) throw new TrackingRefusalError(TRACKING_ERROR_CODES.INVALID_INPUT);
-    return this.moved(ctx, id, parsed.data.trackingStatus, 'update');
+    return this.moved(ctx, id, parsed.data.trackingStatus);
   }
 
-  /** The courier handed it over and holds the money: the order is Delivered and paid, for good. */
+  /**
+   * The courier handed it over and holds the money: the order is Delivered and paid, for good. Also for an order left
+   * Confirmed by a fulfilment marked by hand once its parcel is delivered (#636).
+   */
   @Post(R.deliver)
   @requirePermission(P.deliver)
-  deliver(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<TrackingDetail> {
-    return this.moved(ctx, id, 'delivered', 'deliver');
+  async deliver(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<TrackingDetail> {
+    await this.statuses.deliver(ctx, id);
+    return this.tracking.detail(ctx, id);
   }
 
   /** The parcel came back: the order is Returned and its units are on the shelf again. */
   @Post(R.return)
   @requirePermission(P.update)
   return(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<TrackingDetail> {
-    return this.moved(ctx, id, 'returned', 'update');
+    return this.moved(ctx, id, 'returned');
   }
 
-  private async moved(
-    ctx: RequestContext,
-    id: string,
-    status: TrackingStatus,
-    needs: 'update' | 'deliver',
-  ): Promise<TrackingDetail> {
-    await this.statuses.set(ctx, id, status, needs);
+  private async moved(ctx: RequestContext, id: string, status: TrackingStatus): Promise<TrackingDetail> {
+    await this.statuses.set(ctx, id, status, 'update');
     return this.tracking.detail(ctx, id);
   }
 }
