@@ -58,7 +58,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [x] | Assignment panel: assignee, how assigned (auto/manual), assignment history | C | |
 | [x] | Parcel opening allowed / not (per carrier setting) | S | |
 | [ ] | Order source attribution: channel (store, dashboard, integration), traffic source, campaign/ad/UTM | C | |
-| [ ] | More actions: set custom status, schedule (callback date), exchange order (linked second parcel), add discount, duplicate order, trust this device, cancel with reason | C | |
+| [x] | More actions: set custom status, schedule (callback date), exchange order (linked second parcel), add discount, duplicate order, trust this device, cancel with reason | C | |
 | [x] | Cancel reasons (coloured, optional required note, suggested set) | C | settings (P4.S1) |
 | [ ] | Custom order fields | S | `/orders/:id/custom-fields` |
 | [x] | Duplicate detection and merge | C | `POST /orders/:id/merge` (P4.S5b) |
@@ -102,7 +102,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [x] | Carrier accounts list (agent, system, status), edit, refund rates, delete | C | `/delivery` |
 | [ ] | Connect carrier from catalogue: Yalidine platform (Yalidine, Economiqua, Goupex, WeCan…), Ecotrack platform (DHD, Anderson, TSL, Navex, 48HR…), Maystro, ZR Express, NOEST, Elogistia, Ecom Delivery, Zimou, Osen; Private Courier | I | adapter per "system" |
 | [x] | Multiple accounts per carrier; choose carrier per order; default per store | C | |
-| [ ] | Delivery pricing options: name, carrier, overweight charge, per-wilaya home and stop-desk prices for 58 wilayas (69 since law 26-06), apply-to-all, per-wilaya delivery toggle, overrides, sync defaults from carrier | C | `/delivery?tab=pricing` |
+| [x] | Delivery pricing options: name, carrier, overweight charge, per-wilaya home and stop-desk prices for 58 wilayas (69 since law 26-06), apply-to-all, per-wilaya delivery toggle, overrides, sync defaults from carrier | C | `/delivery?tab=pricing`; sync tested against simulated carriers only |
 | [ ] | Dispatch to carrier API, tracking number back, carrier rejection reason | I | |
 | [ ] | Status sync from carriers (webhook/polling) | I | |
 | [ ] | Carrier cash collection and payouts tracking | C | finance |
@@ -246,9 +246,9 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Parcel drawer: stepper, Overview/History/Notes, Print label, Undispatch, Update Status (To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned) | C | Tracking |
 | [x] | Return processing dialog: back to stock / damaged / didn't arrive split, team notes | C | Returns |
 | [x] | Exchanges limited to carriers that support them (Ecotrack, Yalidine family, ZR, Ecom Delivery) | I | Returns |
-| [ ] | Carrier connect forms: credentials per carrier (API ID/Token/Webhook secret/departure wilaya for Yalidine; Token/Base URL for Ecotrack; API key/ID for ZR; GUID/Token for NOEST…), auto-validate on dispatch, parcel-opening note, overweight fee (allowance + rate, volumetric for ZR), parcel opening allow/deny | I | Delivery |
+| [x] | Carrier connect forms: credentials per carrier (API ID/Token/Webhook secret/departure wilaya for Yalidine; Token/Base URL for Ecotrack; API key/ID for ZR; GUID/Token for NOEST…), auto-validate on dispatch, parcel-opening note, overweight fee (allowance + rate, volumetric for ZR), parcel opening allow/deny | I | Delivery; NOEST, Ecom Delivery, Zimou and Osen connect but cannot send yet |
 | [x] | Private courier tied to a team member | C | Delivery |
-| [ ] | Default "Tassyir prices" delivery-fee table; carrier price sync keeps your overrides | C | Delivery |
+| [x] | Default "Tassyir prices" delivery-fee table; carrier price sync keeps your overrides | C | Delivery; sync tested against simulated carriers only |
 | [x] | Customer detail page: KPIs, orders, addresses, internal note, WhatsApp/Call/Create order, block with reason (+ cancel unshipped) across all stores | C | Customers |
 | [x] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings done in P4.S1; tracking use in P5.S2 (P5.S2 ticks) |
 | [ ] | Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations | C | Inventory |
