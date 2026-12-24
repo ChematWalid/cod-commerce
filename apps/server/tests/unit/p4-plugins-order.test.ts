@@ -1,4 +1,7 @@
+import { CarrierMaystroPlugin } from '@cod/plugin-carrier-maystro';
+import { CarrierNoestPlugin } from '@cod/plugin-carrier-noest';
 import { CarrierYalidinePlugin } from '@cod/plugin-carrier-yalidine';
+import { CarrierZrPlugin } from '@cod/plugin-carrier-zr';
 import { CarriersPlugin } from '@cod/plugin-carriers';
 import { DistributionPlugin } from '@cod/plugin-distribution';
 import { CustomersPlugin } from '@cod/plugin-customers';
@@ -88,8 +91,8 @@ describe('buildPlugins order of the P4 and P5 plugins', () => {
     expect(plugins.indexOf(CarriersPlugin)).toBeGreaterThan(Math.max(...before));
   });
 
-  // On every role, like every plugin: it adds its adapters to the registry of carriers (P5.S4).
-  it.each(SERVER_ROLES)('registers CarrierYalidinePlugin after CarriersPlugin for the %s role', (role) => {
+  // On every role, like every plugin: they add their adapters to the registry of carriers (P5.S4, P5.S6).
+  it.each(SERVER_ROLES)('registers every carrier plugin after CarriersPlugin for the %s role', (role) => {
     // Arrange
     const env = loadEnv({ ...CORE_ENV, ROLE: role });
 
@@ -98,7 +101,8 @@ describe('buildPlugins order of the P4 and P5 plugins', () => {
 
     // Assert
     expect(plugins.indexOf(CarriersPlugin)).toBeGreaterThan(-1);
-    expect(plugins.indexOf(CarrierYalidinePlugin)).toBeGreaterThan(plugins.indexOf(CarriersPlugin));
+    for (const carrier of [CarrierYalidinePlugin, CarrierZrPlugin, CarrierMaystroPlugin, CarrierNoestPlugin])
+      expect(plugins.indexOf(carrier)).toBeGreaterThan(plugins.indexOf(CarriersPlugin));
   });
 
   it("ends with intake's COD process followed by the order-ops process once every plugin has configured", async () => {

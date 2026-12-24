@@ -80,6 +80,8 @@ const CARRIERS = '@cod/plugin-carriers';
 const TRACKING = '@cod/plugin-tracking';
 /** The Yalidine adapter has a part of its own: `others` is near its budget (P5.S4). */
 const CARRIER_YALIDINE = '@cod/plugin-carrier-yalidine';
+/** The adapters of P5.S6 share a part. */
+const CARRIERS_A = ['@cod/plugin-carrier-zr', '@cod/plugin-carrier-maystro'] as const;
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -114,6 +116,7 @@ const othersExclusions = [
   CARRIERS,
   TRACKING,
   CARRIER_YALIDINE,
+  ...CARRIERS_A,
   TEAM,
 ]
   .map((name) => `--filter=!${name}`)
@@ -152,6 +155,7 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'carriers-2', command: shardedCommand(CARRIERS, 2) },
   { part: 'tracking', command: unshardedCommand(TRACKING) },
   { part: 'carrier-yalidine', command: unshardedCommand(CARRIER_YALIDINE) },
+  { part: 'carriers-a', command: groupedCommand(CARRIERS_A) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
 
