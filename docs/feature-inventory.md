@@ -90,9 +90,9 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [x] | Late-parcel detection (stuck longer than usual for its stage) | C | `?late=1` |
 | [x] | Export deliveries: Everything / Follow-up list / Cash reconciliation; Excel / CSV | C | |
 | [x] | Undispatch, validate parcels, label status, print labels | C | `/orders/undispatch`, `/orders/validate`, `/orders/labels` |
-| [ ] | Returns: To process / Processed / All; filters; process to Restock or Damaged | C | `/tracking/returns` |
-| [ ] | Scan returns with barcode (sound feedback, bulk restock/damaged) | S | |
-| [ ] | Exchanges as linked parcel (exchange + process-return) | C | |
+| [x] | Returns: To process / Processed / All; filters; process to Restock or Damaged | C | `/tracking/returns` |
+| [x] | Scan returns with barcode (sound feedback, bulk restock/damaged) | S | |
+| [x] | Exchanges as linked parcel (exchange + process-return) | C | |
 | [ ] | Courier notes surfaced as notifications | S | |
 
 ## 6. Delivery and shipping
@@ -244,8 +244,8 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Order states and actions: confirm, dispatch (with failure taxonomy), schedule callback, custom status, cancel with numbered reasons + note, restore, duplicate (prefill + recalculated total), mark as spam | C | Orders |
 | [x] | Order numbering per business (#00000001) | C | Orders |
 | [x] | Parcel drawer: stepper, Overview/History/Notes, Print label, Undispatch, Update Status (To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned) | C | Tracking |
-| [ ] | Return processing dialog: back to stock / damaged / didn't arrive split, team notes | C | Returns |
-| [ ] | Exchanges limited to carriers that support them (Ecotrack, Yalidine family, ZR, Ecom Delivery) | I | Returns |
+| [x] | Return processing dialog: back to stock / damaged / didn't arrive split, team notes | C | Returns |
+| [x] | Exchanges limited to carriers that support them (Ecotrack, Yalidine family, ZR, Ecom Delivery) | I | Returns |
 | [ ] | Carrier connect forms: credentials per carrier (API ID/Token/Webhook secret/departure wilaya for Yalidine; Token/Base URL for Ecotrack; API key/ID for ZR; GUID/Token for NOEST…), auto-validate on dispatch, parcel-opening note, overweight fee (allowance + rate, volumetric for ZR), parcel opening allow/deny | I | Delivery |
 | [x] | Private courier tied to a team member | C | Delivery |
 | [ ] | Default "Tassyir prices" delivery-fee table; carrier price sync keeps your overrides | C | Delivery |
