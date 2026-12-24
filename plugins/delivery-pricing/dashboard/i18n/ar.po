@@ -500,6 +500,10 @@ msgid "delivery-pricing.csv-issue-missing-value"
 msgstr "صف الولاية يحتاج إلى هذه القيمة."
 
 #. js-lingui-explicit-id
+msgid "delivery-pricing.stale"
+msgstr "تغيّر خيار التسعير هذا منذ أن فتحته، فلم يُحفظ أي شيء. أعد تحميل الصفحة لرؤية الأسعار الحالية ثم أعد إدخال تغييراتك."
+
+#. js-lingui-explicit-id
 msgid "delivery-pricing.csv-invalid-file"
 msgstr "هذا الملف ليس ملف CSV لأسعار التوصيل: احفظه بصيغة CSV UTF-8 بأعمدة ملف التصدير."
 

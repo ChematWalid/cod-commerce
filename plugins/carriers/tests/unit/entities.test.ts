@@ -68,6 +68,12 @@ describe('carriers entities', () => {
     ]);
     expect(indexesOf(ParcelEntity)).toEqual([
       { name: 'parcel_dispatching', columns: ['state', 'stateAt'], unique: false, where: `"state" = 'dispatching'` },
+      {
+        name: 'parcel_due_check',
+        columns: ['businessId', 'carrierAccountId', 'nextCheckAt'],
+        unique: false,
+        where: `"state" = 'dispatched' AND "trackingStatus" NOT IN ('delivered', 'returned') AND "carrierDeletedAt" IS NULL`,
+      },
       { name: 'parcel_live_order', columns: ['businessId', 'codOrderId'], unique: true, where: LIVE },
       {
         name: 'parcel_live_tracking',

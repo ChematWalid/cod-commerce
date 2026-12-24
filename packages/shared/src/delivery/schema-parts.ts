@@ -17,5 +17,11 @@ export const isCleanLine = (value: string): boolean =>
 export const boundedIntSchema = (max: number) =>
   z.number(deliveryIssue).int(deliveryIssue).min(0, deliveryIssue).max(max, deliveryIssue);
 
+/**
+ * The `updatedAt` a client read a fee group at, sent back with its save (issue 360): the API refuses the save when the
+ * group was written since (`delivery-pricing.stale`). Absent or `null` checks nothing.
+ */
+export const expectedUpdatedAtSchema = z.iso.datetime(deliveryIssue).nullish();
+
 /** A home or stop-desk price of one wilaya or commune, in whole DZD (ADR 0004). */
 export const deliveryPriceSchema = boundedIntSchema(MAX_DELIVERY_PRICE);

@@ -1,6 +1,6 @@
 # P5 decisions
 
-Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499, P5.S6 D5600–D5699; later sessions take the next hundreds.
+Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499, P5.S5 D5500–D5599, P5.S6 D5600–D5699; later sessions take the next hundreds.
 
 ## P5.S1
 
@@ -59,6 +59,19 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5417 | The **price update button** answers 202 and only marks the prices due; the worker's task does the rest within a minute, inside the carrier's limits. | A request must not wait for some 60 carrier calls, and pressing it often cannot pass the limits. | The list is read again every 15 s until the prices are there. |
 | D5418 | **A webhook secret is no login:** a form field may say `signsWebhooksOnly` (optional member of `CarrierField`). Saving one keeps `credentialsVersion`, asks the carrier nothing and works with the experimental flag off. | A raised version strands a create the carrier never answered, and sending that order again could make a second real parcel. | An adapter that marks a key it does send with a request would skip the check. |
 | D5419 | **A label site that fails** (down, unreachable, silent for 10 s) means no label for that parcel, reported; a label job whose turn is more than 5 minutes away ends. Neither is tried again by itself. | The site is not the carrier's API, so it must not trip the account's breaker and stop dispatching; a new run asks for every label again. | The merchant asks for the labels again by hand. |
+
+## P5.S5
+
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D5500 | **One poller for every carrier**, in `plugins/tracking`: `carrier-poll-tick` (5 min) adds one `carrier-polling` job per account whose adapter polls; the job reads that account's due parcels in its own business's scope. | None existed, and S6 and S7 need the same. The only read across businesses is the account list S1 made for it. | An account with nothing due costs one job and one indexed read per tick. |
+| D5501 | **A carrier that tells only the present status** marks its event `isCurrent`. Under the parcel's lock it is applied only when it differs from the last word heard, or when that word has got another stage since. The time of a change is just before we asked. | Without a date from the carrier there is no stable key; a key of the word alone would drop a second "out for delivery" after a failed attempt. | A stage is dated up to one interval late (30 min out for delivery, 2 h on the road). |
+| D5502 | `parcel.nextCheckAt` null means due now. Intervals by stage, backoff and a run's share are data (`plugins/tracking/data/poll-schedule.json`): at most 500 parcels and 30 calls an account and tick (an adapter may take fewer than 100 a call, `pollBatchSize`). | A dispatch writes nothing for polling, and polls leave the account's rate to dispatches. | An account with more than 500 due parcels catches up over several ticks. |
+| D5503 | Only a question asked in vain (no answer, server error) or a parcel left out of the answer counts and backs off, 10 min to 6 h. A closed breaker, refused credentials or our own pace do not. | After new credentials the parcels must be checked at once, not hours later. | — |
+| D5504 | **"Unknown number" proves nothing after a login change.** `ParcelRef.isSameLogin` tells the adapter whether the parcel was made with the present login; without it no parcel is taken for gone and no cancel for done. | The merchant may have typed another account's token: believing "unknown" would free the order and send a second real parcel. | After a token rotation a parcel deleted on the carrier's site is not recognised as gone; it is checked every 6 h. |
+| D5515 | **One number must not stop an account's polling:** parcels already asked about in vain are asked last, ten times fewer per question after each failure, down to one. A run ends after 3 questions in vain. | A carrier that fails a whole question for one of its numbers would put every parcel of a small account off to 6 h, again and again. | A carrier that is down gets up to 3 questions per account and tick instead of 1. |
+| D5516 | **A carrier's pause is believed for at most 5 minutes**, as for dispatches (`waitOf`), and a poll job older than 10 minutes does nothing. | A `Retry-After` of a year would park the parcels for a year; after a stopped worker all the old jobs together would drain the rate dispatches need. | A carrier that wants a longer pause is asked again every 5 minutes; our client's own hold keeps that request from leaving. |
+| D5517 | **A refresh the carrier did not answer for a parcel ends as `failed`, "no answer"**, not `done`. | An adapter that reads one parcel a request leaves out those past its share of a call; "done" beside an old status is untrue. | A carrier that says nothing of a parcel it knows shows as unanswered; the next poll asks again. |
 
 ## P5 monitoring
 

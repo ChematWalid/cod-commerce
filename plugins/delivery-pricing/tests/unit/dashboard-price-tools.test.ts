@@ -7,9 +7,12 @@ import {
   copyNameOf,
   INITIAL_ADJUST_FORM,
   selectionStateOf,
+  versionToSend,
   withAllSelected,
   withSelected,
 } from '../../dashboard/model/price-tools';
+import { pricingFormOf } from '../../dashboard/model/pricing-form';
+import { communeRateOf, groupOf, rateOf } from '../support/dashboard-fixtures';
 
 const form = (fields: Partial<AdjustForm> = {}): AdjustForm => ({ ...INITIAL_ADJUST_FORM, value: '10', ...fields });
 const selected = new Set<WilayaCode>(['16', '31']);
@@ -116,5 +119,34 @@ describe('the name of a copy', () => {
     expect(name.length).toBeLessThanOrEqual(FEE_GROUP_NAME_MAX);
     expect(name.length).toBeGreaterThanOrEqual(FEE_GROUP_NAME_MAX - 1);
     expect(name.endsWith('😀')).toBe(true);
+  });
+});
+
+describe('the version a save is sent with (issue 360)', () => {
+  const read = groupOf({ updatedAt: '2026-11-20T10:00:00.000Z' });
+  const loaded = { form: pricingFormOf(read), updatedAt: read.updatedAt };
+  const later = '2026-11-20T11:00:00.000Z';
+
+  it('is the one the prices were read at once a price moved behind the form', () => {
+    // Arrange
+    const synced = groupOf({ updatedAt: later }, [rateOf('16', { homePrice: 900, baseHomePrice: 900 })]);
+
+    // Act and Assert
+    expect(versionToSend(loaded, synced)).toBe(read.updatedAt);
+  });
+
+  it('follows a commune save, which changes nothing the form saves', () => {
+    // Arrange
+    const communesSaved = groupOf({
+      updatedAt: later,
+      communeRates: [communeRateOf(1601, '16', { homePrice: 450, overridden: true })],
+    });
+
+    // Act and Assert
+    expect(versionToSend(loaded, communesSaved)).toBe(later);
+  });
+
+  it('is none for a new option', () => {
+    expect(versionToSend({ form: loaded.form, updatedAt: undefined }, null)).toBeUndefined();
   });
 });

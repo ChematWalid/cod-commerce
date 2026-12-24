@@ -1,4 +1,5 @@
 import {
+  settledStoresOf,
   type SwitchableStoreView,
   useSettledActiveChannel,
   useSwitchableStores,
@@ -18,9 +19,11 @@ export interface StoreChoice {
 /** Which store a new order goes to: the active one until the agent picks another. */
 export function useStoreChoice(): StoreChoice {
   const { activeChannelId } = useSettledActiveChannel();
-  const stores = useSwitchableStores(activeChannelId).data?.stores;
+  const query = useSwitchableStores(activeChannelId);
+  const stores = query.data?.stores;
+  const settled = settledStoresOf(query);
   const [chosen, setChosen] = useState<string | undefined>(undefined);
-  const fallback = stores?.find((store) => store.channelId === activeChannelId) ?? stores?.[0];
+  const fallback = settled?.find((store) => store.channelId === activeChannelId) ?? settled?.[0];
   useEffect(() => {
     // Fixed once known, so a store switched elsewhere never moves a form that already holds lines.
     if (chosen === undefined && fallback !== undefined) setChosen(fallback.id);

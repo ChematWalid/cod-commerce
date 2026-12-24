@@ -19,6 +19,8 @@ export interface ParcelEventInput {
   readonly source: ParcelEventSource;
   /** Applies only to a parcel still at this stage. */
   readonly onlyFrom?: TrackingStatus;
+  /** A carrier that says "now", heard again and again: applies only when it says something else than the last time. */
+  readonly isCurrent?: true;
   readonly actorId?: number | null;
   readonly note?: string;
   readonly driverPhone?: string;
@@ -35,6 +37,8 @@ export interface TrackedParcel {
   readonly fulfilmentId: string | null;
   readonly dispatchedAt: Date | null;
   readonly lastEventAt: Date | null;
+  /** The carrier's last word for the stage. */
+  readonly rawStatus: string | null;
 }
 
 export interface TrackedParcels {
@@ -44,7 +48,7 @@ export interface TrackedParcels {
   update(
     scope: TenantScope,
     id: string,
-    patch: { trackingStatus?: TrackingStatus; lastEventAt?: Date; rawStatus?: string },
+    patch: { trackingStatus?: TrackingStatus; lastEventAt?: Date; rawStatus?: string; carrierDeletedAt?: null },
   ): Promise<void>;
 }
 

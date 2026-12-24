@@ -1,7 +1,7 @@
-import type { ParcelStatusEvent, TenantScope } from '@cod/shared';
+import { PARCEL_ACTION_ERROR_CODES, type ParcelStatusEvent, type TenantScope } from '@cod/shared';
 import type { ActionAnswer, ActionEnd, ActionRule, TrackingActionSignals } from '../domain/ports/parcel-actions.port';
 import type { ApplyParcelEventService } from './apply-parcel-event.service';
-import { carrierInputsOf } from './carrier-event-inputs';
+import { carrierInputsOf, undatedIn } from './carrier-event-inputs';
 import type { ParcelEligibility } from './parcel-eligibility';
 
 /** Asking the carrier where a parcel is; its events take the same path as its webhooks. */
@@ -20,8 +20,11 @@ export class RefreshService implements ActionRule<readonly ParcelStatusEvent[]> 
     scope: TenantScope,
     { parcelId, outcome }: ActionAnswer<readonly ParcelStatusEvent[]>,
   ): Promise<ActionEnd> {
+    // An adapter may leave parcels out, such as those past its share of one call: they were not read.
+    if (outcome.length === 0) return { status: 'failed', code: PARCEL_ACTION_ERROR_CODES.NO_ANSWER };
     const dated = carrierInputsOf(parcelId, outcome);
-    if (dated.length < outcome.length) this.signals.eventsRejected({ parcelId, count: outcome.length - dated.length });
+    const count = undatedIn(outcome);
+    if (count > 0) this.signals.eventsRejected({ parcelId, count });
     for (const event of dated) await this.events.apply(scope, event);
     return { status: 'done' };
   }

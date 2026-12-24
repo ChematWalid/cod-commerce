@@ -62,11 +62,10 @@ export class FeeGroupActions {
   async setCommuneRates(
     ctx: RequestContext,
     id: unknown,
-    provinceCode: unknown,
-    rows: unknown,
+    input: Parameters<typeof parseCommuneRatesInput>[0],
   ): Promise<DeliveryFeeGroup> {
     const scope = scopeOf(ctx);
-    const parsed = parseCommuneRatesInput(provinceCode, rows);
+    const parsed = parseCommuneRatesInput(input);
     const group = await this.useCases.communes.set(asOperationContext(ctx), scope, idArgOf(id), parsed);
     return toGroupDto(group);
   }
