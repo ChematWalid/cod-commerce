@@ -88,6 +88,21 @@ describe("carriers' own labels (P5.S4)", { timeout: TEST_TIMEOUT_MS }, () => {
     expect(pages.map((page) => Math.round(page.getWidth()))).toEqual([298, 298]);
   });
 
+  it('prints the other labels when the carrier has none for one parcel, and says so', async () => {
+    // Arrange
+    const [theirs, ours] = [await kit.dispatched(), await kit.dispatched('idempotent')];
+    carrierPrinting(null);
+    const write = writes();
+
+    // Act
+    const id = await queued([theirs.id, ours.id]);
+    await runJob(id);
+
+    // Assert
+    expect(await poll(id)).toMatchObject({ status: 'done', errorCode: C.CARRIER_LABEL_UNAVAILABLE });
+    expect((await PDFDocument.load(write.mock.calls[0]?.[1] as Uint8Array)).getPageCount()).toBe(2);
+  });
+
   it('ends a job the carrier has no label for, writing nothing', async () => {
     // Arrange
     const { id: orderId } = await kit.dispatched();

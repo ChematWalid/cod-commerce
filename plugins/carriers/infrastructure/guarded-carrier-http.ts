@@ -1,6 +1,7 @@
 import type { ClientRequest, IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import {
+  CarrierAnswerTooLargeError,
   type CarrierHttpRequest,
   type CarrierHttpResponse,
   CarrierNoAnswerError,
@@ -35,13 +36,20 @@ const flatHeaders = (headers: IncomingHttpHeaders): Record<string, string> =>
     Object.entries(headers).map(([name, value]) => [name, Array.isArray(value) ? value.join(', ') : (value ?? '')]),
   );
 
-/** Reads the whole answer; `fail` ends one that is cut short or passes the size cap. */
-function readAnswer(response: IncomingMessage, done: (answer: CarrierHttpResponse) => void, fail: () => void): void {
+/** How an exchange ends. */
+interface AnswerEnds {
+  readonly done: (answer: CarrierHttpResponse) => void;
+  readonly fail: () => void;
+  readonly tooLarge: () => void;
+}
+
+/** Reads the whole answer; `fail` ends one that is cut short, `tooLarge` one that passes the size cap. */
+function readAnswer(response: IncomingMessage, { done, fail, tooLarge }: AnswerEnds): void {
   const chunks: Buffer[] = [];
   let received = 0;
   response.on('data', (chunk: Buffer) => {
     received += chunk.length;
-    if (received > CARRIER_RESPONSE_MAX_BYTES) fail();
+    if (received > CARRIER_RESPONSE_MAX_BYTES) tooLarge();
     else chunks.push(chunk);
   });
   response.on('error', fail);
@@ -110,7 +118,12 @@ function exchange(
           resolve(answer);
         });
       };
-      readAnswer(response, done, fail);
+      const tooLarge = (): void => {
+        end(() => {
+          reject(new CarrierAnswerTooLargeError());
+        });
+      };
+      readAnswer(response, { done, fail, tooLarge });
     });
     request.end(body);
   });

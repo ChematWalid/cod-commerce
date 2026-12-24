@@ -1,6 +1,11 @@
 import type { CarrierCallFailure, CarrierCallResult } from '@cod/plugin-carriers';
 import { SEMAPHORE_LEASE_MS } from '@cod/plugin-platform-jobs';
-import { TRACKING_ERROR_CODES as C, toBusinessId } from '@cod/shared';
+import {
+  CarrierAnswerTooLargeError,
+  PARCEL_ACTION_ERROR_CODES as P,
+  toBusinessId,
+  TRACKING_ERROR_CODES as C,
+} from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARRIER_LABEL_BYTES_MAX, CARRIER_LABELS_BYTES_MAX, carrierLabelsFetchMs } from '../../domain/constants';
@@ -40,7 +45,7 @@ describe("the carriers' labels", () => {
     const { asked, labels } = labelsOver(pdf('one'), pdf('two'));
 
     // Act
-    const files = await labels.fetch(scope, [refOf('1'), refOf('2')]);
+    const { files } = await labels.fetch(scope, [refOf('1'), refOf('2')], false);
 
     // Assert
     expect([...files].map(([reference, file]) => [reference, Buffer.from(file ?? []).toString()])).toEqual([
@@ -60,10 +65,8 @@ describe("the carriers' labels", () => {
     const { labels } = labelsOver(...results);
 
     // Act
-    const files = await labels.fetch(
-      scope,
-      results.map((_, index) => refOf(String(index))),
-    );
+    const refs = results.map((_, index) => refOf(String(index)));
+    const { files } = await labels.fetch(scope, refs, false);
 
     // Assert
     const refused = [...files].filter(([, file]) => file === null).map(([reference]) => reference);
@@ -75,22 +78,67 @@ describe("the carriers' labels", () => {
     warn.mockRestore();
   });
 
-  it.each<[string, CarrierCallResult<null>]>([
-    ['has none', { ok: true, value: null }],
-    ['refuses the account', failed({ kind: 'auth' })],
-    ['is no longer connected', failed({ kind: 'account_missing' })],
-  ])('refuses the job when the carrier %s', async (_case, result) => {
-    await expect(labelsOver(result).labels.fetch(scope, [refOf('1')])).rejects.toMatchObject({
-      code: C.CARRIER_LABEL_UNAVAILABLE,
-    });
+  it.each<[string, CarrierCallResult<null>, string | null]>([
+    ['the carrier has none', { ok: true, value: null }, null],
+    ['the carrier refuses the login', failed({ kind: 'auth' }), P.AUTH_FAILED],
+    ['the saved login cannot be read', failed({ kind: 'credentials_unreadable' }), P.AUTH_FAILED],
+    ['the account is no longer connected', failed({ kind: 'account_missing' }), null],
+  ])('goes on without a label when %s, and says why', async (_case, result, missing) => {
+    // Arrange
+    const { labels } = labelsOver(result, pdf('two'));
+
+    // Act
+    const fetched = await labels.fetch(scope, [refOf('1'), refOf('2')], false);
+
+    // Assert
+    expect([...fetched.files.values()].map((file) => file && Buffer.from(file).toString())).toEqual([null, 'two']);
+    expect(fetched.missing).toBe(missing);
+  });
+
+  it('names the refused login before an outage: only the merchant can end it', async () => {
+    const { labels } = labelsOver(failed({ kind: 'auth' }), failed({ kind: 'unavailable' }));
+
+    expect(await labels.fetch(scope, [refOf('1'), refOf('2')], true)).toMatchObject({ missing: P.AUTH_FAILED });
+  });
+
+  it('goes on without a label whose answer is too large to read', async () => {
+    // Arrange
+    const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+    const adapter = { getLabels: () => Promise.reject(new CarrierAnswerTooLargeError()) };
+    const calls = {
+      call: async (_scope: unknown, _id: string, work: (...asked: unknown[]) => Promise<unknown>) => ({
+        ok: true,
+        value: await work(adapter, {}, {}),
+      }),
+    };
+    const labels = new CarrierLabelsAdapter(calls as never, { of: () => Promise.resolve(scope) } as never);
+
+    // Act
+    const { files } = await labels.fetch(scope, [refOf('1')], false);
+
+    // Assert
+    expect([...files]).toEqual([['1', null]]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('refuses the whole job of a suspended business', async () => {
+    const { labels } = labelsOver(failed({ kind: 'business_suspended' }));
+
+    await expect(labels.fetch(scope, [refOf('1')], true)).rejects.toMatchObject({ code: C.CARRIER_LABEL_UNAVAILABLE });
   });
 
   it.each(['unavailable', 'no_answer', 'breaker_open', 'account_changed'] as const)(
-    'leaves "%s" to the next run of the job',
+    'leaves "%s" to the next run of the job, and on the last goes on without that label',
     async (kind) => {
-      await expect(labelsOver(failed({ kind })).labels.fetch(scope, [refOf('1')])).rejects.toMatchObject({
+      await expect(labelsOver(failed({ kind })).labels.fetch(scope, [refOf('1')], false)).rejects.toMatchObject({
         name: 'CarrierLabelFault',
       });
+
+      const last = await labelsOver(failed({ kind }), pdf('two')).labels.fetch(scope, [refOf('1'), refOf('2')], true);
+
+      expect([...last.files.values()].map((file) => file !== null)).toEqual([false, true]);
+      expect(last.missing).toBe(C.LABELS_FAILED);
     },
   );
 
@@ -101,7 +149,7 @@ describe("the carriers' labels", () => {
     const { asked, labels } = labelsOver(pdf('one'), soon, soon, pdf('two'));
 
     // Act
-    const files = await labels.fetch(scope, [refOf('1'), refOf('2')]);
+    const { files } = await labels.fetch(scope, [refOf('1'), refOf('2')], false);
 
     // Assert
     expect([...files.values()].map((file) => Buffer.from(file ?? []).toString())).toEqual(['one', 'two']);
@@ -120,7 +168,7 @@ describe("the carriers' labels", () => {
     const { asked, labels } = labelsOver(pdf('one'), pdf('two'));
 
     // Act + Assert
-    await expect(labels.fetch(scope, [refOf('1'), refOf('2')])).rejects.toMatchObject({
+    await expect(labels.fetch(scope, [refOf('1'), refOf('2')], false)).rejects.toMatchObject({
       code: C.CARRIER_LABEL_UNAVAILABLE,
     });
     expect(asked).toHaveLength(1);
@@ -130,7 +178,7 @@ describe("the carriers' labels", () => {
   it('ends the job when its turn is too far away: a new run would ask for every label again', async () => {
     const far = failed({ kind: 'bucket_empty', retryAfterSeconds: 67 });
 
-    await expect(labelsOver(far).labels.fetch(scope, [refOf('1')])).rejects.toMatchObject({
+    await expect(labelsOver(far).labels.fetch(scope, [refOf('1')], false)).rejects.toMatchObject({
       code: C.CARRIER_LABEL_UNAVAILABLE,
     });
   });

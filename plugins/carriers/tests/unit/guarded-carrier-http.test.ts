@@ -1,7 +1,12 @@
 import type { LookupAddress } from 'node:dns';
 import type { RequestOptions } from 'node:https';
 import type { LookupFunction } from 'node:net';
-import { type CarrierHttpRequest, CarrierNoAnswerError, CarrierUnavailableError } from '@cod/shared';
+import {
+  CarrierAnswerTooLargeError,
+  type CarrierHttpRequest,
+  CarrierNoAnswerError,
+  CarrierUnavailableError,
+} from '@cod/shared';
 import { type CarrierFixture, type CarrierMockServer, carrierMockServer } from '@cod/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -210,6 +215,8 @@ describe('guardedCarrierHttp (D5122)', () => {
     const answer = await ask();
 
     // Assert
+    expect(failure).toBeInstanceOf(CarrierAnswerTooLargeError);
+    // What asked for a parcel must take it as unanswered: the parcel may have been made.
     expect(failure).toBeInstanceOf(CarrierNoAnswerError);
     expect(answer.body.byteLength).toBe(CARRIER_RESPONSE_MAX_BYTES);
   });

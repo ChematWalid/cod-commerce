@@ -34,6 +34,9 @@ export class CarrierNoAnswerError extends DomainError {
  */
 export class CarrierInconclusiveError extends CarrierNoAnswerError {}
 
+/** The carrier answered with more than we read. What was asked may have been done. */
+export class CarrierAnswerTooLargeError extends CarrierInconclusiveError {}
+
 /** The carrier refused the credentials, so it did nothing. */
 export class CarrierAuthError extends DomainError {
   readonly code = 'carriers.auth-failed';

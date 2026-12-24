@@ -1,4 +1,4 @@
-import type { ParcelRef, TenantScope } from '@cod/shared';
+import type { PARCEL_ACTION_ERROR_CODES, ParcelRef, TenantScope, TRACKING_ERROR_CODES } from '@cod/shared';
 import type { ParcelLabel } from '../labels/label-model';
 
 /** A parcel whose label its carrier makes, which must be used instead of ours (D5207). */
@@ -20,14 +20,23 @@ export interface LabelReads {
   of(scope: TenantScope, codOrderIds: readonly string[]): Promise<ReadonlyMap<string, LabelledParcel>>;
 }
 
+/** What was fetched of the carriers' own labels. */
+export interface FetchedLabels {
+  /** The PDF of each parcel, by its reference; null for one that cannot be had or is larger than we print. */
+  readonly files: ReadonlyMap<string, Uint8Array | null>;
+  /** Why some are missing, when the merchant can do something about it: a refused login first, then an outage. */
+  readonly missing: typeof PARCEL_ACTION_ERROR_CODES.AUTH_FAILED | typeof TRACKING_ERROR_CODES.LABELS_FAILED | null;
+}
+
 /** The carriers' own labels. Worker only: each one is a request to a carrier. */
 export interface CarrierLabels {
   /**
-   * The PDF of each parcel, by its reference; null for one that is larger than we print.
+   * A label that cannot be had costs only itself. An outage is thrown for the queue to run the job again, except on its
+   * last run.
    *
-   * @throws {TrackingRefusalError} `carrier-label-unavailable` when a carrier will not give one; any other error may pass.
+   * @throws {TrackingRefusalError} `carrier-label-unavailable` when the job's time is over or the business is suspended.
    */
-  fetch(scope: TenantScope, refs: readonly CarrierLabelRef[]): Promise<ReadonlyMap<string, Uint8Array | null>>;
+  fetch(scope: TenantScope, refs: readonly CarrierLabelRef[], isLast: boolean): Promise<FetchedLabels>;
 }
 
 /** One place in the PDF. */
