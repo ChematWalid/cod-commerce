@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { concurrentJobsOf, QUEUE_POOLS, WORKER_EXTRA_DB_CONNECTIONS } from '../../shared/src/queues';
+import { concurrentJobsOf, jobsOfPool, QUEUE_POOLS, WORKER_EXTRA_DB_CONNECTIONS } from '../../shared/src/queues';
 
 const repoRoot = resolve(__dirname, '../../..');
 
@@ -29,6 +29,6 @@ describe('worker pool sizing (#270 items 10 and 12, docs/ops/capacity.md)', () =
     const capacity = readFileSync(join(repoRoot, 'docs/ops/capacity.md'), 'utf8');
 
     // Assert
-    for (const pool of QUEUE_POOLS) expect(capacity).toContain(`| ${pool} | ${String(concurrentJobsOf(pool))} |`);
+    for (const pool of QUEUE_POOLS) expect(capacity).toContain(`| ${pool} | ${String(jobsOfPool(pool))} |`);
   });
 });

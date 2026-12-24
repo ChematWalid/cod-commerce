@@ -160,22 +160,22 @@ groups:
           description: Parcel statuses go stale. Check the worker and the inbound-webhooks queue.
       # Any other critical queue: its jobs are meant to run within seconds (ADR 0013).
       - alert: QueueOldestWaitingCritical
-        expr: max by (queue) (queue_oldest_waiting_age_seconds{pool="critical", queue!="inbound-webhooks"}) > 300
+        expr: max by (queue) (queue_oldest_waiting_age_seconds{pool=~"critical|dispatch", queue!="inbound-webhooks"}) > 300
         for: 10m
         labels:
           severity: notify
         annotations:
           summary: A critical queue's oldest waiting job is older than 5 minutes
-          description: The critical pool is saturated or stuck. Check worker concurrency and the queue's failures.
+          description: The queue's pool is saturated or stuck. Check worker concurrency and the queue's failures.
       # Bulk queues (imports, CAPI retries, AI) may wait; half an hour means the pool is not keeping up.
       - alert: QueueOldestWaitingBulk
-        expr: max by (queue) (queue_oldest_waiting_age_seconds{pool="bulk"}) > 1800
+        expr: max by (queue) (queue_oldest_waiting_age_seconds{pool=~"bulk|documents"}) > 1800
         for: 15m
         labels:
           severity: notify
         annotations:
           summary: A bulk queue's oldest waiting job is older than 30 minutes
-          description: The bulk pool is not keeping up. Check worker load and long-running jobs.
+          description: The queue's pool is not keeping up. Check worker load and long-running jobs.
       # DLQ growth (§8): the pool's failed set grew by more than 100 jobs in an hour.
       - alert: FailedJobsGrowth
         expr: max by (pool) (delta(queue_pool_jobs{state="failed"}[1h])) > 100

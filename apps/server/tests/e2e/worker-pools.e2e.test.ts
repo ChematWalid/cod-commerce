@@ -98,9 +98,13 @@ describe('worker pools on BullMQ (D100)', () => {
     ),
   );
   const redis = e2eRedis(env);
+  const bullQueueOf = (pool: QueuePool) =>
+    new Queue(VENDURE_BULLMQ_QUEUE, { prefix: e2ePoolPrefix(SUITE, pool), connection: redis });
   const bullQueues: Record<QueuePool, Queue> = {
-    critical: new Queue(VENDURE_BULLMQ_QUEUE, { prefix: e2ePoolPrefix(SUITE, 'critical'), connection: redis }),
-    bulk: new Queue(VENDURE_BULLMQ_QUEUE, { prefix: e2ePoolPrefix(SUITE, 'bulk'), connection: redis }),
+    critical: bullQueueOf('critical'),
+    dispatch: bullQueueOf('dispatch'),
+    bulk: bullQueueOf('bulk'),
+    documents: bullQueueOf('documents'),
   };
   let bulkWorker: PooledJobQueueStrategy | undefined;
 

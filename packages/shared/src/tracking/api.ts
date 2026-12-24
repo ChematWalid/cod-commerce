@@ -123,8 +123,9 @@ export interface LabelJobView {
   /** Once done: a private download link, good until `expiresAt` (ISO 8601); every poll makes a fresh one. */
   readonly file: { readonly url: string; readonly expiresAt: string } | null;
   /**
-   * Why it `failed`, one of {@link TRACKING_ERROR_CODES}. With `done`, `carrier-label-unavailable`: some carriers' labels
-   * could not be printed, and a page in the PDF names each of them.
+   * Why it `failed`, one of {@link TRACKING_ERROR_CODES} or `carriers.auth-failed`. With `done`: why some carriers' labels
+   * are missing (`carrier-label-unavailable`, `labels-failed` after an outage, `carriers.auth-failed` for a refused
+   * login); a page in the PDF names each of them.
    */
   readonly errorCode: string | null;
 }
