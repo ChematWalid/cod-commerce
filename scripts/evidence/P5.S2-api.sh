@@ -48,6 +48,7 @@ seed_parcels() {
   parcel_order deliver 'Nour Belaid' '1 Rue Didouche Mourad'
   parcel_order return 'Karim Messaoudi' '14 Boulevard Zirout Youcef'
   parcel_order disagree 'Samia Kaci' '3 Cité des Pins'
+  parcel_order leftopen 'Nadia Cherif' '27 Rue Larbi Ben M’hidi'
   parcel_order awaiting 'Omar Brahimi' 'Lotissement 5, villa 12'
   parcel_order desk 'ليلى شريف' 'شارع العربي بن مهيدي 22'
   parcel_order transit 'Yacine Haddad' '8 Rue des Frères Bouadou'
@@ -78,6 +79,14 @@ seed_parcels() {
   reset_limits
 }
 
+# left_open <key>: its parcel is delivered, its order as a fulfilment marked by hand before it shipped leaves it (#636).
+left_open() {
+  rest POST "/orders/deliver/${IDS[$1]}" - "$owner" "$demo"; expect_status "deliver $1" 201
+  run_sql "UPDATE \"order\" SET state = 'Confirmed' WHERE id = (SELECT \"orderId\" FROM cod_order WHERE id = ${IDS[$1]})"
+  run_sql "UPDATE payment SET state = 'Authorized' WHERE \"orderId\" = (SELECT \"orderId\" FROM cod_order WHERE id = ${IDS[$1]})"
+  run_sql "UPDATE cod_order SET status = 'Confirmed' WHERE id = ${IDS[$1]}"
+}
+
 plant_facts() {
   local k
   for k in transit suspended; do
@@ -106,10 +115,14 @@ status_api() {
   transcript deliver "Deliver" POST "/orders/deliver/${IDS[deliver]}" - 201
   transcript deliver "Again: nothing moves a finished parcel" POST "/orders/deliver/${IDS[deliver]}" - 409
   foreign deliver "Another business's parcel: 404" POST "/orders/deliver/${IDS[transit]}" - 404
+  left_open leftopen
+  transcript deliver "An order left Confirmed though its parcel is delivered follows it" POST "/orders/deliver/${IDS[leftopen]}" - 201
+  assert_js "left open" 'b.status==="Delivered"&&b.canCloseOrder===false' "$work/b"
+  local paid; paid=$(sql_one "SELECT state FROM payment WHERE \"orderId\" = (SELECT \"orderId\" FROM cod_order WHERE id = ${IDS[leftopen]})")
+  [[ "$paid" == Settled ]] || fail "the cash of the closed order is '$paid'"
   begin "$out/api/return.md" "POST /orders/return/:id" "The parcel came back: the order is Returned and restocked."
   transcript return "Return" POST "/orders/return/${IDS[return]}" - 201
   foreign return "Another business's parcel: 404" POST "/orders/return/${IDS[transit]}" - 404
-  rest POST "/orders/deliver/${IDS[disagree]}" - "$owner" "$demo"; expect_status "deliver disagree" 201
 }
 
 label_status_api() {
@@ -215,8 +228,8 @@ tracking_api() {
   reset_limits
   labels_api
   export_api
-  # The order page's notice: its parcel is delivered, the order is not.
-  run_sql "UPDATE cod_order SET status = 'Confirmed' WHERE id = ${IDS[disagree]}"
+  # The order page's notice and the drawer's way out of it.
+  left_open disagree
   local k entries=""
   for k in "${!IDS[@]}"; do entries+="\"$k\":{\"id\":\"${IDS[$k]}\",\"number\":\"${NUMBERS[$k]}\"},"; done
   printf '{"channelToken":"%s","orders":{%s}}' "$demo" "${entries%,}" >"$work/facts.json"

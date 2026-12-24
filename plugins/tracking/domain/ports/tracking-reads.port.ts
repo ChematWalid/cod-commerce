@@ -54,4 +54,10 @@ export interface TrackingReads<Ctx> {
 export interface StaffParcels<Ctx> {
   /** Applies the stage to the order's live parcel as the caller's event. */
   set(ctx: Ctx, codOrderId: string, status: TrackingStatus): Promise<ParcelEventOutcome>;
+  /**
+   * Brings an order left open to Delivered as the caller, its parcel being delivered.
+   *
+   * @throws {TrackingRefusalError} when it cannot be.
+   */
+  closeOrder(ctx: Ctx, codOrderId: string): Promise<void>;
 }

@@ -11,12 +11,12 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"eb-+dteU0vs97CxFlgxxp4ddTbjQGU"
+etag: W/"eb-J3u4LhJRbZq8scQ16zKEavV5hTw"
 
 [
   {
     "view": "active",
-    "count": 11,
+    "count": 12,
     "capped": false
   },
   {
@@ -26,7 +26,7 @@ etag: W/"eb-+dteU0vs97CxFlgxxp4ddTbjQGU"
   },
   {
     "view": "on-the-way",
-    "count": 7,
+    "count": 8,
     "capped": false
   },
   {
@@ -36,7 +36,7 @@ etag: W/"eb-+dteU0vs97CxFlgxxp4ddTbjQGU"
   },
   {
     "view": "all",
-    "count": 14,
+    "count": 15,
     "capped": false
   }
 ]

@@ -1,4 +1,4 @@
-import { CodOrderReader, SaleableStockCheck } from '@cod/plugin-order-intake';
+import { CodOrderReader } from '@cod/plugin-order-intake';
 import { inOrderLockOrder, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
@@ -24,7 +24,8 @@ import type {
 import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
 import { withOrderOpsAction } from './order-ops-action.context';
-import { lockOrderRow, setTrackingCode } from './vendure-order-rows';
+import { OrderStockHold } from './order-stock-hold';
+import { lockOrderRow, reopenAsShipped, setTrackingCode } from './vendure-order-rows';
 
 /** The method Vendure records on a fulfilment; the carrier itself is on the parcel. */
 const FULFILMENT_METHOD = 'carrier';
@@ -64,7 +65,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     private readonly stores: OrderStoreChannels,
     private readonly orders: OrderService,
     private readonly fulfilments: FulfillmentService,
-    private readonly saleable: SaleableStockCheck,
+    private readonly stock: OrderStockHold,
     private readonly connection: TransactionalConnection,
     private readonly payments: PaymentService,
   ) {}
@@ -80,7 +81,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
       orderRows: () => this.lockOrder(target),
       stock: async () => {
         const held = await this.orderOf(target);
-        if (held.state === 'Confirmed') opening = await this.openFor(target, held);
+        if (held.state === 'Confirmed') opening = await this.openFor(target, held, Boolean(order.trackingNumber));
       },
     });
     return opening;
@@ -114,9 +115,22 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     const held = await this.orderOf(target);
     // Marked delivered by hand already: the cash is still to settle, whoever moved the order.
     if (held.state === 'Delivered') await this.closePaymentsAs(target, move, 'settle');
-    // A Confirmed order (fulfilment delivered by hand before the dispatch committed) has no way to Delivered: left.
+    // A Confirmed order (fulfilment delivered by hand before the dispatch committed) waits for `closeDelivered`: left.
     if (held.state !== 'Shipped') return 'left';
     return withOrderOpsAction({ orderId: target.orderId, ...move.actor }, () => this.deliverHeld(target, held));
+  }
+
+  async closeDelivered(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
+    const target = await this.targetOf(scope, move);
+    await this.lockOrder(target);
+    const held = await this.orderOf(target);
+    const live = held.state === 'Confirmed' ? await this.wholeLiveOf(target, held) : null;
+    if (live === null) return 'left';
+    return withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
+      for (const { id } of live) await reopenAsShipped(this.connection, target.onStore, id);
+      await this.moveOrder(target, 'Shipped');
+      return this.deliverHeld(target, held);
+    });
   }
 
   async takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
@@ -140,7 +154,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
       stock: async () => {
         const held = await this.orderOf(target);
         if (held.state !== 'Shipped' && held.state !== 'Confirmed') return;
-        await this.saleable.lockStockOf(target.onStore, held);
+        await this.stock.lock(target.onStore, held);
         await withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
           // Every live one, not only the parcel's: an admin may have replaced it, and it would hold the units.
           for (const { id, state } of await this.fulfilmentsOf(target)) {
@@ -159,9 +173,8 @@ export class VendureOrderDispatch implements OrderDispatchPort {
    * `left` when the live fulfilments do not hold every unit: an event must commit even when the order cannot follow.
    */
   private async deliverHeld(target: DispatchTarget, held: Order): Promise<ParcelMoveResult> {
-    const live = (await this.fulfilmentsOf(target)).filter((fulfilment) => fulfilment.state !== 'Cancelled');
-    const all = live.every(({ state }) => state === 'Shipped' || state === 'Delivered');
-    if (!all || !(await this.covers(target, held, live))) return 'left';
+    const live = await this.wholeLiveOf(target, held);
+    if (live === null) return 'left';
     for (const fulfilment of live.filter(({ state }) => state === 'Shipped')) {
       await this.moveFulfilment(target, String(fulfilment.id), 'Delivered');
     }
@@ -169,6 +182,13 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     if ((await this.orderOf(target)).state !== 'Delivered') await this.moveOrder(target, 'Delivered');
     await this.closePayments(target, 'settle');
     return 'moved';
+  }
+
+  /** The live fulfilments when all left and hold, together, every unit of the order; else null. */
+  private async wholeLiveOf(target: DispatchTarget, held: Order): Promise<readonly Fulfillment[] | null> {
+    const live = (await this.fulfilmentsOf(target)).filter((fulfilment) => fulfilment.state !== 'Cancelled');
+    const all = live.every(({ state }) => state === 'Shipped' || state === 'Delivered');
+    return all && (await this.covers(target, held, live)) ? live : null;
   }
 
   /** True when `live` holds, together, every unit of the order. */
@@ -198,7 +218,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
 
   private async moveOrder(
     { onStore, orderId }: DispatchTarget,
-    to: 'Delivered' | 'Returned' | 'Confirmed',
+    to: 'Shipped' | 'Delivered' | 'Returned' | 'Confirmed',
   ): Promise<void> {
     const result = await this.orders.transitionToState(onStore, orderId, to);
     if (isGraphQlErrorResult(result)) throw new Error(`Vendure refused to move order ${orderId} to ${to}`);
@@ -215,13 +235,13 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     }
   }
 
-  private async openFor(target: DispatchTarget, held: Order): Promise<DispatchOpening> {
+  private async openFor(target: DispatchTarget, held: Order, atCarrier: boolean): Promise<DispatchOpening> {
     const { onStore, orderId } = target;
     const live = (await this.fulfilmentsOf(target)).filter((fulfilment) => fulfilment.state !== 'Cancelled');
     const whole = await this.wholeOf(target, held, live);
     if (whole?.state === 'Pending') return { kind: 'opened', fulfilmentId: String(whole.id) };
     if (live.length > 0) return { kind: 'refused', reason: 'partlyFulfilled' };
-    await this.saleable.lockStockOf(onStore, held);
+    if (!(await this.stock.holdAll(onStore, held)) && !atCarrier) return { kind: 'refused', reason: 'stockShort' };
     const result = await this.orders.createFulfillment(onStore, fulfilmentInputOf(held));
     if (result instanceof InsufficientStockOnHandError) return { kind: 'refused', reason: 'stockShort' };
     if (isGraphQlErrorResult(result)) throw refusedBy('open', orderId, result);
@@ -246,7 +266,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     const { onStore, orderId } = target;
     const { id, state } = await this.fulfilmentOf(target, fulfilmentId);
     if (state !== 'Pending') return;
-    await this.saleable.lockStockOf(onStore, await this.orderOf(target));
+    await this.stock.lock(onStore, await this.orderOf(target));
     const result = await this.orders.transitionFulfillmentToState(onStore, id, 'Cancelled');
     if (isGraphQlErrorResult(result)) throw refusedBy('release', orderId, result);
   }

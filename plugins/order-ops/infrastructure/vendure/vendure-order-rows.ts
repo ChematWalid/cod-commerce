@@ -75,3 +75,16 @@ export async function setTrackingCode(
 ): Promise<void> {
   await connection.getRepository(ctx, Fulfillment).update(fulfilmentId, { trackingCode });
 }
+
+/**
+ * Sets a Delivered fulfilment back to Shipped, which no move of Vendure's does: its Confirmed order can then ship and be
+ * delivered through every check and record of the process (#636). No stock moves with it.
+ */
+export async function reopenAsShipped(
+  connection: TransactionalConnection,
+  ctx: RequestContext,
+  fulfilmentId: ID,
+): Promise<void> {
+  const delivered = { id: fulfilmentId, state: 'Delivered' } as const;
+  await connection.getRepository(ctx, Fulfillment).update(delivered, { state: 'Shipped' });
+}
