@@ -63,11 +63,15 @@ describe('a delivery agent that reports its parcels no more', () => {
     await page.setViewportSize(language === 'ar' ? PHONE : DESKTOP);
     await page.route(`**/orders/tracking/${order.id}`, async (route) => {
       const response = await route.fetch();
-      const silenced = { unheard, canUpdateStatus: false };
+      const goneAt = unheard === 'parcel-gone' ? new Date().toISOString() : null;
+      const silenced = { unheard, canUpdateStatus: false, carrierDeletedAt: goneAt };
       await route.fulfill({ response, json: { ...((await response.json()) as object), ...silenced } });
     });
     await page.goto(`${DASHBOARD_URL}/tracking?orderId=${order.id}`, { waitUntil: 'domcontentloaded' });
     const drawer = page.getByTestId('tracking-drawer');
+
+    await drawer.getByRole('button', { name: button }).waitFor();
+    if (unheard === 'parcel-gone') await shoot(page, `hint-${language}`);
 
     // Act
     await drawer.getByRole('button', { name: button }).click();
