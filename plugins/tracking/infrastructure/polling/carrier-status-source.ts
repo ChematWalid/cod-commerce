@@ -1,4 +1,4 @@
-import { type CarrierCallFailure, CarrierCalls, type ParcelRecord, parcelRefOf } from '@cod/plugin-carriers';
+import { CarrierAccounts, type CarrierCallFailure, CarrierCalls, type ParcelRecord, parcelRefOf } from '@cod/plugin-carriers';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { PollAnswer, StatusSource } from '../../domain/ports/poll.port';
@@ -15,7 +15,14 @@ function answerOf(failure: CarrierCallFailure): PollAnswer {
 /** {@link StatusSource} through the one guarded way to call a carrier, with the account's own credentials. */
 @Injectable()
 export class CarrierStatusSource implements StatusSource<ParcelRecord> {
-  constructor(private readonly calls: CarrierCalls) {}
+  constructor(
+    private readonly calls: CarrierCalls,
+    private readonly accounts: CarrierAccounts,
+  ) {}
+
+  batchOf(system: string): number | undefined {
+    return this.accounts.pollBatchOf(system);
+  }
 
   async ask(scope: TenantScope, accountId: string, parcels: readonly ParcelRecord[]): Promise<PollAnswer> {
     const result = await this.calls.call(

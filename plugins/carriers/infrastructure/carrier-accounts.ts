@@ -78,4 +78,9 @@ export class CarrierAccounts implements CallAccounts {
   pollable(after: string, limit: number): Promise<readonly PollableAccount[]> {
     return this.directory.activeOf(this.adapters.pollingSystems(), after, limit);
   }
+
+  /** The most parcels the poll names in one call to `system`; undefined when its adapter sets none. */
+  pollBatchOf(system: string): number | undefined {
+    return this.adapters.pollBatchOf(system);
+  }
 }

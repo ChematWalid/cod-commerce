@@ -147,6 +147,8 @@ export interface CarrierCapabilities {
    * `CARRIER_LIMITS.createGraceSeconds`; a shorter time changes nothing.
    */
   readonly lateCreateSeconds?: number;
+  /** The most parcels one `getStatuses` call of the poll names; absent means a hundred. */
+  readonly pollBatchSize?: number;
 }
 
 /**

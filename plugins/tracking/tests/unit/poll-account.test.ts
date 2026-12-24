@@ -1,7 +1,7 @@
 import { type ParcelStatusEvent, toBusinessId, type TrackingStatus } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { PollAccountService } from '../../application/poll-account.service';
-import { POLL_BATCH_PARCELS, POLL_BATCHES_PER_RUN } from '../../domain/poll-schedule';
+import { POLL_BATCH_PARCELS, POLL_CALLS_PER_RUN, POLL_PARCELS_PER_RUN } from '../../domain/poll-schedule';
 import type { PollAnswer, PollMark } from '../../domain/ports/poll.port';
 
 const NOW = new Date('2026-12-24T10:00:00.000Z');
@@ -34,7 +34,7 @@ const secondsTo = (mark: PollMark | undefined): number | undefined =>
   mark?.nextCheckAt ? (mark.nextCheckAt.getTime() - NOW.getTime()) / 1000 : undefined;
 
 /** The service over `parcels`; applying an event moves its parcel, and `poison` is a number whose events fail. */
-function world(parcels: Parcel[], answer: PollAnswer, poison?: string) {
+function world(parcels: Parcel[], answer: PollAnswer, { poison, batch }: { poison?: string; batch?: number } = {}) {
   const due = [...parcels];
   const marks = new Map<string, PollMark>();
   const seen: string[] = [];
@@ -47,6 +47,7 @@ function world(parcels: Parcel[], answer: PollAnswer, poison?: string) {
       update: (_scope, id, mark) => Promise.resolve(void marks.set(id, mark)),
     },
     carrier: {
+      batchOf: () => batch,
       ask: () => {
         asked += 1;
         return Promise.resolve(answer);
@@ -124,7 +125,7 @@ describe('the poll of one account', () => {
   });
 
   it('goes on with the other parcels when the events of one cannot be applied', async () => {
-    const { run, marks, seen } = world([parcelOf(1), parcelOf(2)], answered(says(1), says(2)), 'T-1');
+    const { run, marks, seen } = world([parcelOf(1), parcelOf(2)], answered(says(1), says(2)), { poison: 'T-1' });
 
     await run();
 
@@ -149,15 +150,15 @@ describe('the poll of one account', () => {
     expect(marks.get('1')?.failedChecks).toBe(failedChecks);
   });
 
-  it('stops at its share of the account rate, however many parcels are due', async () => {
-    const many = POLL_BATCH_PARCELS * (POLL_BATCHES_PER_RUN + 2);
-    const { run, asked } = world(
-      Array.from({ length: many }, (_, index) => parcelOf(index + 1)),
-      answered(),
-    );
+  it.each([
+    ['a hundred parcels a call', undefined, POLL_PARCELS_PER_RUN / POLL_BATCH_PARCELS],
+    ['one parcel a call', 1, POLL_CALLS_PER_RUN],
+  ])('stops at its share of the account rate with %s', async (_name, batch, calls) => {
+    const many = Array.from({ length: POLL_PARCELS_PER_RUN + POLL_BATCH_PARCELS }, (_, index) => parcelOf(index + 1));
+    const { run, asked } = world(many, answered(), batch === undefined ? {} : { batch });
 
     await run();
 
-    expect(asked()).toBe(POLL_BATCHES_PER_RUN);
+    expect(asked()).toBe(calls);
   });
 });
