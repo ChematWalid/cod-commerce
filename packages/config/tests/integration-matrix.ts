@@ -119,7 +119,8 @@ const othersExclusions = [
 /** The parts of the matrix, in order (D51, D69, D118, D2116, D2216, D2328, D2433). */
 export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'others', command: `pnpm test:integration ${othersExclusions}` },
-  { part: 'server-e2e', command: unshardedCommand(SERVER) },
+  { part: 'server-e2e-1', command: shardedCommand(SERVER, 1) },
+  { part: 'server-e2e-2', command: shardedCommand(SERVER, 2) },
   { part: 'tenancy-1', command: shardedCommand(TENANCY, 1) },
   { part: 'tenancy-2', command: shardedCommand(TENANCY, 2) },
   { part: 'auth-1', command: shardedCommand(AUTH, 1) },
