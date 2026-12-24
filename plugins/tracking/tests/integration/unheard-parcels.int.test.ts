@@ -65,6 +65,28 @@ const booksOf = async ({ order }: Made) => ({
   payments: await kit.api().sql('SELECT state, amount FROM payment WHERE "orderId" = $1', [order.orderId]),
 });
 
+/** Runs `work` while the order's row is held, and lets go once `count` requests wait for it. */
+async function whileHeld<T>({ order }: Made, count: number, work: () => Promise<T>, before?: () => Promise<unknown>) {
+  const runner = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
+  await runner.startTransaction();
+  await runner.query('SELECT 1 FROM "order" WHERE id = $1 FOR UPDATE', [order.orderId]);
+  const working = work();
+  try {
+    await vi.waitFor(
+      async () => {
+        const waiting = `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+        expect(await kit.api().sql(waiting)).toHaveLength(count);
+      },
+      { timeout: 10_000 },
+    );
+    await before?.();
+  } finally {
+    await runner.commitTransaction();
+    await runner.release();
+  }
+  return working;
+}
+
 describe('a parcel its carrier reports no more (D5126, D5127)', { timeout: TEST_TIMEOUT_MS }, () => {
   it.each(REASONS)('%s: lets a member say how it ended, by name, and nothing else', async (reason) => {
     // Arrange
@@ -146,27 +168,35 @@ describe('a parcel its carrier reports no more (D5126, D5127)', { timeout: TEST_
   ] as const)("reads the %s under the order's lock, not when the member asked", async (_name, silence, undo) => {
     // Arrange: the carrier is heard again while the request waits for the order
     const made = await dispatched();
-    const { order, parcelId } = made;
     await silence(made);
-    const runner = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
-    await runner.startTransaction();
-    await runner.query('SELECT 1 FROM "order" WHERE id = $1 FOR UPDATE', [order.orderId]);
 
     // Act
-    const asking = call('POST', R.deliver, order.codOrderId);
-    await vi.waitFor(
-      async () => {
-        const waiting = `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-        expect(await kit.api().sql(waiting)).toHaveLength(1);
-      },
-      { timeout: 10_000 },
+    const asked = await whileHeld(
+      made,
+      1,
+      () => call('POST', R.deliver, made.order.codOrderId),
+      () => undo(made),
     );
-    await undo(made);
-    await runner.commitTransaction();
-    await runner.release();
 
     // Assert
-    expect(codeOf(await asking)).toEqual([422, C.NOT_MANUAL_CARRIER]);
-    expect(await historyOf(parcelId)).toEqual([]);
+    expect(codeOf(asked)).toEqual([422, C.NOT_MANUAL_CARRIER]);
+    expect(await historyOf(made.parcelId)).toEqual([]);
+  });
+
+  it('tells the slower of two members that the parcel is finished, and moves it once', async () => {
+    // Arrange
+    const made = await dispatched();
+    await SILENCED['parcel-gone'](made);
+    const id = made.order.codOrderId;
+
+    // Act
+    const answers = await whileHeld(made, 2, () =>
+      Promise.all([call('POST', R.deliver, id), call('POST', R.return, id)]),
+    );
+
+    // Assert
+    expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
+    expect(answers.find(({ status }) => status === 409)?.body['code']).toBe(C.PARCEL_FINISHED);
+    expect(await historyOf(made.parcelId)).toHaveLength(1);
   });
 });
