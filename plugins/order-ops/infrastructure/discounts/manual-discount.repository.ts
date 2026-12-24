@@ -8,7 +8,7 @@ import {
 import type { ManualDiscount, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ManualDiscountRows, NewManualDiscount } from '../../application/discounts/manual-discount.service';
-import type { ManualDiscountLister, ManualDiscountRow } from '../../domain/ports/order-detail.port';
+import type { ManualDiscountLister, ManualDiscountRow, OrderKey } from '../../domain/ports/order-detail.port';
 import { OrderManualDiscountEntity } from '../manual-discount.entity';
 
 /** The `order_manual_discount` rows (D4303) on `TenantRepository` (ADR 0002), in the caller's transaction. */
@@ -23,16 +23,19 @@ export class TypeOrmManualDiscounts implements ManualDiscountRows, ManualDiscoun
     this.discounts = repositories.for(OrderManualDiscountEntity);
   }
 
-  async totalOf(scope: TenantScope, codOrderId: string): Promise<number> {
+  async totalOf(scope: TenantScope, { id, storeId }: OrderKey): Promise<number> {
     const row = await tenantQuery(scope, this.discounts, 'd')
       .select('COALESCE(SUM(d.amount), 0)::int', 'total')
-      .andWhere('d.codOrderId = :codOrderId', { codOrderId })
+      .andWhere('d.storeId = :storeId AND d.codOrderId = :id', { storeId, id })
       .getRawOne<{ total: number }>();
     return row?.total ?? 0;
   }
 
-  async listOf(scope: TenantScope, codOrderId: string): Promise<readonly ManualDiscountRow[]> {
-    const rows = await this.discounts.find(scope, { where: { codOrderId }, order: { createdAt: 'ASC', id: 'ASC' } });
+  async listOf(scope: TenantScope, { id: codOrderId, storeId }: OrderKey): Promise<readonly ManualDiscountRow[]> {
+    const rows = await this.discounts.find(scope, {
+      where: { storeId, codOrderId },
+      order: { createdAt: 'ASC', id: 'ASC' },
+    });
     return rows.map(({ id, amount, note, actorId, createdAt }) => ({ id, amount, note, actorId, createdAt }));
   }
 
@@ -44,10 +47,11 @@ export class TypeOrmManualDiscounts implements ManualDiscountRows, ManualDiscoun
     return { id, amount, note, actorId: String(actorId), createdAt };
   }
 
-  async remove(scope: TenantScope, codOrderId: string, id: string): Promise<number | null> {
-    const row = await this.discounts.findOne(scope, { id, codOrderId });
+  async remove(scope: TenantScope, order: OrderKey, id: string): Promise<number | null> {
+    const where = { id, storeId: order.storeId, codOrderId: order.id };
+    const row = await this.discounts.findOne(scope, where);
     if (row === null) return null;
-    await this.discounts.delete(scope, { id, codOrderId });
+    await this.discounts.delete(scope, where);
     return row.amount;
   }
 }

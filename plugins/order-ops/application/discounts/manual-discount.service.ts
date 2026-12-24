@@ -15,6 +15,7 @@ import {
 import { OrderNotFoundError } from '../../domain/errors';
 import type { ActingAdministratorPort } from '../../domain/ports/order-comment-store.port';
 import type { ActionOrderReader } from '../../domain/ports/order-actions.port';
+import type { OrderKey } from '../../domain/ports/order-detail.port';
 import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
 import { type ActionCaller, callerOrderOf } from '../action-caller';
 import { storedTotalsOf } from '../edit/edit-draft';
@@ -39,8 +40,8 @@ export interface NewManualDiscount {
 /** The business's `order_manual_discount` rows. */
 export interface ManualDiscountRows extends ManualDiscountTotals {
   add(scope: TenantScope, discount: NewManualDiscount): Promise<ManualDiscount>;
-  /** Deletes discount `id` of order `codOrderId` and answers its amount; null when that order has no such row. */
-  remove(scope: TenantScope, codOrderId: string, id: string): Promise<number | null>;
+  /** Deletes discount `id` of `order` and answers its amount; null when that order has no such row. */
+  remove(scope: TenantScope, order: OrderKey, id: string): Promise<number | null>;
 }
 
 /** What a discount change reads and writes through: the edit's own ports, so Vendure is written one way only. */
@@ -114,7 +115,7 @@ export class ManualDiscountService {
    */
   async remove(caller: ActionCaller, id: string, discountId: string, expectedTotal: number): Promise<OrderTotals> {
     const { totals } = await this.change(caller, id, expectedTotal, async ({ order }) => {
-      const amount = await this.ports.rows.remove(caller.scope, order.id, discountId);
+      const amount = await this.ports.rows.remove(caller.scope, order, discountId);
       if (amount === null) throw new ManualDiscountNotFoundError();
       return { moved: -amount, result: amount };
     });
@@ -160,7 +161,7 @@ export class ManualDiscountService {
       throw new OrderEditRefusedError(C.ORDER_NOT_EDITABLE);
     }
     if (!locked.paymentEditable) throw new OrderEditRefusedError(C.EDIT_PAYMENT_LOCKED);
-    const manual = await this.ports.rows.totalOf(caller.scope, order.id);
+    const manual = await this.ports.rows.totalOf(caller.scope, order);
     return { order, locked, manual, actorId: await this.ports.administrator.idOf(caller.scope) };
   }
 

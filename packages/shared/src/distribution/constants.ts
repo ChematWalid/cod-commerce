@@ -63,7 +63,6 @@ const limitsFileSchema = z.strictObject({
   ruleTargets: range,
   ruleStores: z.number().int().positive(),
   ruleWilayas: z.number().int().positive(),
-  ruleSources: z.number().int().positive(),
 });
 
 /** The caps of settings and rules, read from `limits.json` (data over constants). */
