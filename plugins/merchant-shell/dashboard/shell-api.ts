@@ -27,6 +27,7 @@ export { type SubdomainCheck, useSubdomainAvailability } from './hooks/use-subdo
 export { StoreLanguageSelect } from './components/store-language-select';
 export { SubdomainField } from './components/subdomain-field';
 export { TextField } from './components/text-field';
+export { AddressText } from './components/address-text';
 export { LtrRun } from './components/ltr-run';
 export { ListPager } from './components/list-pager';
 export { ListSearch } from './components/list-search';

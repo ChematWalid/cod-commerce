@@ -1,4 +1,4 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { AddressText, LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import { COD_ORDER_ROUTES, type TrackingDetail } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
@@ -61,7 +61,11 @@ function Overview({ detail, place }: { readonly detail: TrackingDetail; readonly
       <Fact labelId="tracking.address">
         {typeId === undefined ? detail.deliveryType : i18n._(typeId)}
         <span className="block">{place(detail.wilayaCode, detail.communeOns)}</span>
-        {detail.address !== null && <bdi className="block">{detail.address}</bdi>}
+        {detail.address !== null && (
+          <span className="block">
+            <AddressText>{detail.address}</AddressText>
+          </span>
+        )}
       </Fact>
       <Fact labelId="tracking.col-products">
         <ProductsCell row={detail} />
