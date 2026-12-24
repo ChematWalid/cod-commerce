@@ -1,6 +1,7 @@
 import type { CarrierRate, Snowflake } from '@cod/shared';
 import type { CarrierPriceSyncPort } from '../domain/ports/carrier-price-sync.port';
 import type { OperationContext } from '../domain/ports/operation-context';
+import type { VolumetricRule } from '../domain/quote';
 import type { StoreScope } from '../domain/store-scope';
 
 /** What the carriers plugin gets: it adds its one port and never reads this one. */
@@ -9,7 +10,7 @@ export interface CarrierPriceSyncRegistrar {
   register(port: CarrierPriceSyncPort): void;
 }
 
-/** Whichever port is registered; until one is, no prices (a sync changes nothing, D3136) and no account. */
+/** Whichever port is registered; until one is, no prices (a sync changes nothing, D3136), account or volumetric rule. */
 export class CarrierPriceSyncRegistry implements CarrierPriceSyncRegistrar, CarrierPriceSyncPort {
   private port: CarrierPriceSyncPort | undefined;
 
@@ -28,5 +29,9 @@ export class CarrierPriceSyncRegistry implements CarrierPriceSyncRegistrar, Carr
 
   holdsAccount(ctx: OperationContext, scope: StoreScope, carrierId: Snowflake): Promise<boolean> {
     return this.port?.holdsAccount(ctx, scope, carrierId) ?? Promise.resolve(false);
+  }
+
+  volumetricRuleOf(ctx: OperationContext, scope: StoreScope, carrierId: Snowflake): Promise<VolumetricRule | null> {
+    return this.port?.volumetricRuleOf(ctx, scope, carrierId) ?? Promise.resolve(null);
   }
 }

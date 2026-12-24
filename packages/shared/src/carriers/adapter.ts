@@ -72,6 +72,12 @@ export type ParcelOutcome =
       readonly carrierParcelId: string | null;
       /** True when the carrier holds the parcel until it is validated. */
       readonly awaitingValidation: boolean;
+      /**
+       * True when `createParcels` did not make this parcel: the carrier already had it (looked up after a "duplicate
+       * reference" answer, say), so it may be of an older version of the order. It is then accepted only if the order
+       * is unchanged since before this create (issue 691). In doubt, set it; `findParcel` leaves it out.
+       */
+      readonly alreadyExisted?: boolean;
     }
   | ({ readonly kind: 'rejected' } & ParcelRejection);
 
@@ -147,6 +153,8 @@ export interface CarrierCapabilities {
   readonly connectOnly?: true;
   /** The carrier bills by volume, so the account's volumetric allowance applies; absent means it does not. */
   readonly volumetric?: boolean;
+  /** Set with `volumetric`: how many cm³ the carrier bills as one kilogram. */
+  readonly volumetricCm3PerKg?: number;
   /**
    * How long after a create began this carrier may still make the parcel, when that is longer than the platform's
    * `CARRIER_LIMITS.createGraceSeconds`; a shorter time changes nothing.
@@ -154,6 +162,8 @@ export interface CarrierCapabilities {
   readonly lateCreateSeconds?: number;
   /** The most parcels one `getStatuses` call of the poll names; absent means a hundred. */
   readonly pollBatchSize?: number;
+  /** The most parcels one `validate` call names; absent means any number. */
+  readonly validateBatchSize?: number;
 }
 
 /**
@@ -182,6 +192,8 @@ export interface CarrierAdapter {
    * `CarrierRateLimitedError`, only when the carrier's answer proves nothing was created, or no create was sent
    * (`notSent`). Everything else (timeout, abort, server error, unreadable body) throws `CarrierUnavailableError` or
    * `CarrierNoAnswerError`, and the parcel counts as possibly created; so does a reference missing from the answer.
+   * A parcel it only looked up is answered with `alreadyExisted`, and is never validated here: a validation at a
+   * carrier is final, and the parcel may be of an old version (`awaitingValidation: true` where the carrier holds it).
    * Send `reference` to the carrier, never retry a create inside the adapter, and set `idempotentReference` only when
    * the carrier itself dedupes on it.
    */

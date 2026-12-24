@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { KekRotationService } from '../../application/kek-rotation.service';
 import type { EnvelopeCipherPort, KekRing } from '../../domain/ports/envelope-cipher.port';
 import type { KekRewrapQueuePort, KekRewrapStorePort, RetiredKekScanPort } from '../../domain/ports/kek-rotation.ports';
+import type { SecretSignalsPort } from '../../domain/ports/secret-signals.port';
 
 const NOW = new Date('2026-11-12T03:30:00.000Z');
 const ring: KekRing = { activeKid: 'k2', key: () => Buffer.alloc(32) };
@@ -17,7 +18,9 @@ function build(options: { failFor?: string; pageSize?: number; remaining?: numbe
     job.businessId === options.failFor ? Promise.reject(new Error('queue down: secret-detail')) : Promise.resolve(),
   );
   const warn = vi.fn();
+  const signals = { pending: vi.fn(), rewrapped: vi.fn(), rewrapFailed: vi.fn() } as unknown as SecretSignalsPort;
   const service = new KekRotationService({
+    signals,
     scan: { staleBusinesses, countStale },
     queue: { enqueue },
     store: {} as KekRewrapStorePort,

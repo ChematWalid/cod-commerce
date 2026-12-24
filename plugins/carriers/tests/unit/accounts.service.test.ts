@@ -26,7 +26,10 @@ describe('CarrierAccountsService.connect', () => {
     // Assert
     expect(open).toEqual([false]);
     expect(world.adapter.checked[0]).toMatchObject({ accountId: id, credentials: { token: 'token-one' } });
-    expect(recordOf(world, id)).toMatchObject({ name: 'Ecotrack', config: { baseUrl: 'https://api.example.dz' } });
+    expect(recordOf(world, id)).toMatchObject({
+      name: '48HR 2 Express',
+      config: { baseUrl: 'https://api.example.dz' },
+    });
     expect(recordOf(world, id).webhookKey).toMatch(/^[0-9a-f]{32}$/);
     expect(world.secrets.get(id)).toEqual({ token: 'token-one' });
   });
@@ -125,7 +128,7 @@ describe('CarrierAccountsService.update', () => {
     // Assert
     expect(world.activity[1]).toMatchObject({
       entityId: id,
-      diff: { system: 'ecotrack', name: 'North', changedFields: ['name', 'token'] },
+      diff: { system: FAKE_SYSTEM, name: 'North', changedFields: ['name', 'token'] },
     });
     expect(JSON.stringify(world.activity)).not.toMatch(/token-(one|two)/);
   });
@@ -257,7 +260,7 @@ describe('what an edit records as changed', () => {
 });
 
 describe('CarrierAccountsService.delete', () => {
-  it('refuses while the account is in use, then removes the secrets, the store defaults and the account', async () => {
+  it('refuses while the account is in use, then removes what hangs on the account and the account', async () => {
     // Arrange
     const world = accountsWorld();
     const id = await world.service.connect(SCOPE, CONNECT, 'en');
@@ -270,7 +273,7 @@ describe('CarrierAccountsService.delete', () => {
     // Act and assert
     world.state.inUse = false;
     await world.service.delete(SCOPE, id);
-    expect([world.accounts.size, world.secrets.size, world.cleared]).toEqual([0, 0, [id]]);
+    expect([world.accounts.size, world.secrets.size, world.cleared, world.forgotten]).toEqual([0, 0, [id], [id]]);
   });
 });
 

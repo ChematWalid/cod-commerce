@@ -9,6 +9,7 @@ import type {
   SecretRepositoryPort,
   StoredSecret,
 } from '../domain/ports/secret-repositories.port';
+import type { SecretSignalsPort } from '../domain/ports/secret-signals.port';
 import { SecretValue } from '../domain/secret-value';
 import type { TenantSecretProviderRegistry } from './provider-registry';
 
@@ -28,7 +29,7 @@ export interface PutTenantSecretInput {
   readonly value: string;
 }
 
-/** Where the service reports a secret it cannot open. Lines name the business, provider and ref, never a value. */
+/** Where the plugin reports trouble. Lines name ids, never a value. */
 export interface SecretLogger {
   warn(message: string): void;
 }
@@ -43,7 +44,7 @@ export interface SecretPorts {
   readonly cipher: EnvelopeCipherPort;
   readonly dataKeys: DataKeyRepositoryPort;
   readonly secrets: SecretRepositoryPort;
-  readonly logger: SecretLogger;
+  readonly signals: SecretSignalsPort;
 }
 
 /** Everything the service needs. */
@@ -80,19 +81,31 @@ export class TenantSecretService {
   async put(scope: TenantScope, input: PutTenantSecretInput): Promise<TenantSecretView> {
     this.deps.providers.assertAccepts(input.provider, input.ref);
     const value = SecretValue.of(input.value);
+    try {
+      return await this.store(scope, input, value);
+    } catch (error) {
+      this.deps.signals.failed('set');
+      throw error;
+    }
+  }
+
+  private async store(scope: TenantScope, input: PutTenantSecretInput, value: SecretValue): Promise<TenantSecretView> {
     const dataKey = await this.dataKeyOf(scope);
     const plaintext = value.bytes();
     const dek = this.unwrap(scope, dataKey, input);
     try {
       const sealed = this.deps.cipher.seal(dek, plaintext, secretAad(scope.businessId, input.provider, input.ref));
+      const id = this.deps.ids.next();
       const stored = await this.deps.secrets.upsert(scope, {
-        id: this.deps.ids.next(),
+        id,
         provider: input.provider,
         ref: input.ref,
         dataKeyId: dataKey.id,
         sealed,
         last4: value.last4,
       });
+      // An existing secret keeps its id, so a different one means the value replaced it.
+      this.deps.signals.changed(scope, stored.id === id ? 'set' : 'replaced', stored.id, stored.provider);
       return toView(stored);
     } finally {
       plaintext.fill(0);
@@ -106,8 +119,16 @@ export class TenantSecretService {
   }
 
   /** Deletes the business's secret `id`; false when it has none. */
-  delete(scope: TenantScope, id: string): Promise<boolean> {
-    return isRowId(id) ? this.deps.secrets.delete(scope, id) : Promise.resolve(false);
+  async delete(scope: TenantScope, id: string): Promise<boolean> {
+    if (!isRowId(id)) return false;
+    try {
+      const deleted = await this.deps.secrets.delete(scope, id);
+      if (deleted) this.deps.signals.changed(scope, 'deleted', id);
+      return deleted;
+    } catch (error) {
+      this.deps.signals.failed('deleted');
+      throw error;
+    }
   }
 
   /**
@@ -187,9 +208,7 @@ export class TenantSecretService {
   }
 
   private unreadable(scope: TenantScope, names: { provider: string; ref: string }): SecretUnreadableError {
-    this.deps.logger.warn(
-      `Tenant secret unreadable: business ${scope.businessId}, provider ${names.provider}, ref ${names.ref}`,
-    );
+    this.deps.signals.unreadable(scope, names.provider, names.ref);
     return new SecretUnreadableError();
   }
 }

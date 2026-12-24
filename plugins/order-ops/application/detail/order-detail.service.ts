@@ -76,7 +76,7 @@ export class OrderDetailService {
     const source = await this.ports.sources.sourceOf(scope, order.id);
     if (held === null || source === null) throw new OrderNotFoundError();
     const locked = await this.ports.editor.lock(scope, order.storeId, order.orderId, false);
-    const manual = await this.ports.manual.listOf(scope, order.id);
+    const manual = await this.ports.manual.listOf(scope, order);
     const { values, missingFields } = await this.customFieldsOf(caller, order);
     const editReach = editReachOf(held, locked.hasLiveFulfilment);
     const flags = { ...(await this.factsOf(scope, order)), editReach, paymentEditable: locked.paymentEditable };

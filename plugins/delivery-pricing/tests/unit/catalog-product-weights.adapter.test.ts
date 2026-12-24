@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CatalogProductWeights } from '../../infrastructure/catalog-product-weights.adapter';
 import { ctx, STORE_A1 } from '../support/world';
 
-/** The adapter over a reader whose `weightsOf` runs `read`. */
+/** The adapter over a reader whose `weightsOf` and `volumesOf` run `read`. */
 const adapterOver = (read: () => Promise<ReadonlyMap<string, number | null>>) =>
-  new CatalogProductWeights({ weightsOf: read } as unknown as CatalogProductFactsReader);
+  new CatalogProductWeights({ weightsOf: read, volumesOf: read } as unknown as CatalogProductFactsReader);
 
 describe('CatalogProductWeights', () => {
   afterEach(() => {
@@ -22,6 +22,19 @@ describe('CatalogProductWeights', () => {
 
     // Assert
     expect(weights).toEqual(new Map([['7', 2000]]));
+  });
+
+  it("answers the reader's volumes by product id, and 'unreadable' for a context off the store's channel", async () => {
+    // Arrange
+    vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+    const readable = adapterOver(() => Promise.resolve(new Map([['7', 24_000]])));
+    const offChannel = adapterOver(() => Promise.reject(new CatalogStoreChannelMismatchError()));
+
+    // Act
+    const volumes = [await readable.volumesOf(ctx, STORE_A1, ['7']), await offChannel.volumesOf(ctx, STORE_A1, ['7'])];
+
+    // Assert
+    expect(volumes).toEqual([new Map([['7', 24_000]]), 'unreadable']);
   });
 
   it("answers 'unreadable' and warns with the store id when the context is off the store's channel (#293)", async () => {

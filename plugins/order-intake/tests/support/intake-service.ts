@@ -23,6 +23,8 @@ interface ServiceFakes extends GuardFindings {
   readonly holds?: IntakeHoldStore;
   readonly orders?: CodOrderStore;
   readonly inflight?: InFlightMarkerPort;
+  /** What the replay cache holds for the token at each look; nothing by default. */
+  readonly peek?: () => Promise<string | null>;
 }
 
 /** The service over recording fakes; the transaction's steps and the replay cache writes land in `steps` too. */
@@ -34,7 +36,7 @@ export function serviceWith(steps: StepLog, verdict: TokenVerdict, fakes: Servic
     guards: recordingGuards(steps, fakes),
     gate: fakes.gate ?? new DefaultSpamGate(),
     replay: {
-      peek: () => Promise.resolve(null),
+      peek: fakes.peek ?? (() => Promise.resolve(null)),
       remember: (_hash, ref) => {
         steps.push(`remember:${ref}`);
         return Promise.resolve();

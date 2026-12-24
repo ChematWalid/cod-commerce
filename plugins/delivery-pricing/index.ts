@@ -23,6 +23,7 @@ export { CarrierSyncService } from './application/carrier-sync.service';
 export { CARRIER_PRICE_SYNC_REGISTRAR } from './application/tokens';
 export type { CarrierPriceSyncRegistrar } from './application/carrier-price-sync.registry';
 export type { CarrierPriceSyncPort } from './domain/ports/carrier-price-sync.port';
+export type { VolumetricRule } from './domain/quote';
 
 // The dashboard's route paths and test ids, for the browser spec and the evidence script (framework-free).
 export {

@@ -36,6 +36,7 @@ export type MetricSource =
   | 'returns'
   | 'storefront-api'
   | 'storefront'
+  | 'platform-secrets'
   | 'catalog-import'
   | 'catalog-packs'
   | 'collections-rules';
@@ -178,6 +179,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'carriers', name: 'carrier_accounts_changed_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'parcel_actions_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'carrier_price_syncs_total', unit: '', kind: 'counter' },
+  { source: 'carriers', name: 'parcel_takeovers_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'carriers', name: 'carrier_call_duration_seconds', unit: 's', kind: 'histogram' },
   // The pricing editor's refused saves (plugins/delivery-pricing/domain/constants.ts, issue 360).
@@ -216,6 +218,10 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'delivery-pricing', name: 'delivery_quote_unresolved_total', unit: '', kind: 'counter' },
   { source: 'storefront-api', name: 'cart_quotes_total', unit: '', kind: 'counter' },
   // The catalog family's signals on the platform meter (issue 551).
+  { source: 'platform-secrets', name: 'tenant_secret_operations_total', unit: '', kind: 'counter' },
+  { source: 'platform-secrets', name: 'tenant_secret_unreadable_total', unit: '', kind: 'counter' },
+  { source: 'platform-secrets', name: 'kek_rewrap_total', unit: '', kind: 'counter' },
+  { source: 'platform-secrets', name: 'kek_rewrap_pending', unit: '', kind: 'gauge' },
   { source: 'catalog-import', name: 'catalog_import_jobs_total', unit: '', kind: 'counter' },
   { source: 'catalog-import', name: 'catalog_import_rows_total', unit: '', kind: 'counter' },
   { source: 'catalog-import', name: 'catalog_import_duration_seconds', unit: 's', kind: 'histogram' },

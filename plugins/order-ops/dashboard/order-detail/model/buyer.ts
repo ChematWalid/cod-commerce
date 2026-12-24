@@ -1,18 +1,24 @@
-import { WILAYAS } from '@cod/shared';
+import { isolateName, WILAYAS } from '@cod/shared';
 import type { ClientHistoryDto, OrderDetailDto } from '../dto';
 
-/** One count of the buyer's history line: the number and the catalogue id of its word. */
+/** One count of the buyer's history line: its plural message id and the values it takes. */
 export interface HistoryCount {
-  readonly count: number;
   readonly labelId: string;
+  /** `count` picks the plural form; `number` is what is written, isolated so Arabic text never reorders it. */
+  readonly values: { readonly count: number; readonly number: string };
 }
 
-/** "N orders · N delivered · N returned" as three counts the card writes with each number set apart. */
+const historyCountOf = (labelId: string, count: number): HistoryCount => ({
+  labelId,
+  values: { count, number: isolateName(String(count)) },
+});
+
+/** "N orders · N delivered · N returned" as three messages, each with its number set apart. */
 export function historyCountsOf(history: ClientHistoryDto): readonly HistoryCount[] {
   return [
-    { count: history.orders, labelId: 'order-ops.history-orders' },
-    { count: history.delivered, labelId: 'order-ops.history-delivered' },
-    { count: history.returned, labelId: 'order-ops.history-returned' },
+    historyCountOf('order-ops.history-orders', history.orders),
+    historyCountOf('order-ops.history-delivered', history.delivered),
+    historyCountOf('order-ops.history-returned', history.returned),
   ];
 }
 

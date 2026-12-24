@@ -1,4 +1,6 @@
-import { ORDER_DETAIL_ACTIONS, SPAM_BLOCK_REASONS } from '@cod/shared';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { isolateName, ORDER_DETAIL_ACTIONS, SPAM_BLOCK_REASONS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { CustomFieldDefinitionDto, OrderDetailDto } from '../../dashboard/order-detail/dto';
 import {
@@ -121,7 +123,28 @@ describe('order page buyer rules', () => {
   it('writes the history as three counts', () => {
     const counts = historyCountsOf({ orders: 4, delivered: 3, returned: 1, cancelled: 0 });
 
-    expect(counts.map((entry) => entry.count)).toEqual([4, 3, 1]);
+    expect(counts.map((entry) => entry.values.count)).toEqual([4, 3, 1]);
+  });
+
+  it.each([
+    ['en', 0, '0 orders'],
+    ['en', 1, '1 order'],
+    ['en', 2, '2 orders'],
+    ['en', 11, '11 orders'],
+    ['ar', 0, 'لا طلبات'],
+    ['ar', 1, 'طلب واحد'],
+    ['ar', 2, 'طلبان'],
+    ['ar', 11, '11 طلبًا'],
+  ] as const)('words the %s order count %i with its plural form (issue 707)', (language, count, expected) => {
+    const [orders] = historyCountsOf({ orders: count, delivered: 0, returned: 0, cancelled: 0 });
+    const form = count === 0 && language === 'ar' ? 'zero' : new Intl.PluralRules(language).select(count);
+    const catalogue = readFileSync(join(__dirname, `../../dashboard/i18n/${language}.po`), 'utf8');
+    const message = /msgid "order-ops\.history-orders"\nmsgstr "(.*)"/u.exec(catalogue)?.[1] ?? '';
+    const branch = new RegExp(`${form} \\{((?:\\{number\\}|[^{}])*)\\}`, 'u').exec(message)?.[1] ?? '';
+
+    expect(branch.replace('{number}', orders?.values.number ?? '')).toBe(
+      expected.replace(String(count), isolateName(String(count))),
+    );
   });
 
   it('names the commune in the display language, and gives none when geo does not know it', () => {

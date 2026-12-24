@@ -16,8 +16,8 @@ import { AssignmentRuleEntity } from './assignment-rule.entity';
 
 /**
  * The view of one stored row, checked again as a draft: a row the schema no longer accepts (a limit lowered since it
- * was saved) is shown off, without conditions or targets, never thrown, so it neither stops the other rules nor hides the
- * list from the merchant who must fix it.
+ * was saved, a source no order comes from) is shown off, without conditions or targets, never thrown, so it neither
+ * stops the other rules nor hides the list from the merchant who must fix it.
  */
 function viewOf({ id, name, enabled, conditions, targetIds, position }: AssignmentRuleEntity): AssignmentRuleView {
   const draft = assignmentRuleDraftSchema.safeParse({ name, enabled, conditions, targetIds });

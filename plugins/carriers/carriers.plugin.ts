@@ -22,10 +22,12 @@ import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './appli
 import { CarrierCalls } from './application/carrier-calls';
 import { ParcelActionHandlers } from './application/parcel-action-handlers';
 import { ParcelActions } from './application/parcel-actions.service';
+import { ParcelTakeoverService } from './application/parcel-takeover.service';
 import { RETURNED_GOODS_REGISTRAR } from './application/returned-goods-registry';
 import { STOCK_AVAILABILITY } from './domain/ports/stock-availability.port';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
 import { CarrierAdapterKit } from './infrastructure/adapter-kit/carrier-adapter-kit';
+import { StoreCarrierProducts } from './infrastructure/adapter-kit/store-carrier-products';
 import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
 import { CarrierAccounts } from './infrastructure/carrier-accounts';
 import { CarrierShipments } from './infrastructure/carrier-shipments';
@@ -39,6 +41,7 @@ import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.provider
 import { configureParcelActionPurge } from './infrastructure/parcel-action-purge.task';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
+import { configureParcelTakeover } from './infrastructure/parcel-takeover.task';
 import { PRICE_SYNC_PROVIDER } from './infrastructure/price-sync.providers';
 import { configurePriceSync } from './infrastructure/price-sync.task';
 import { PRIVATE_COURIER } from './infrastructure/private-courier/private-courier.adapter';
@@ -81,6 +84,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     CARRIER_CALLS_PROVIDER,
     CARRIER_PRICE_SYNC_PROVIDER,
     PRICE_SYNC_PROVIDER,
+    StoreCarrierProducts,
     CarrierAdapterKit,
     StoreCarrierCheck,
     DispatchBatchRepository,
@@ -101,8 +105,9 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ParcelRepository,
     ParcelActions,
     ParcelActionHandlers,
+    ParcelTakeoverService,
   ],
-  configuration: (config) => configurePriceSync(configureParcelActionPurge(config)),
+  configuration: (config) => configureParcelTakeover(configurePriceSync(configureParcelActionPurge(config))),
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

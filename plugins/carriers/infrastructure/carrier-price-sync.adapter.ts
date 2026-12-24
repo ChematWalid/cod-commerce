@@ -4,6 +4,7 @@ import {
   type CarrierPriceSyncRegistrar,
   type DeliveryStoreScope,
   type OperationContext,
+  type VolumetricRule,
 } from '@cod/plugin-delivery-pricing';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import {
@@ -44,7 +45,7 @@ export class RegisteredCarrierPrices implements CarrierPriceSyncPort, OnApplicat
   constructor(
     private readonly calls: Pick<CarrierCalls, 'call'>,
     private readonly registrar: CarrierPriceSyncRegistrar,
-    private readonly accounts: Pick<CarrierAccountStore, 'lock' | 'note'>,
+    private readonly accounts: Pick<CarrierAccountStore, 'find' | 'lock' | 'note'>,
     private readonly adapters: Pick<CarrierAdapterRegistry, 'find'>,
   ) {}
 
@@ -95,6 +96,19 @@ export class RegisteredCarrierPrices implements CarrierPriceSyncPort, OnApplicat
       await this.accounts.note(scope, carrierId, { pricesDueAt: new Date(), pricesProblem: null });
     }
     return true;
+  }
+
+  async volumetricRuleOf(
+    ctx: OperationContext,
+    { businessId }: DeliveryStoreScope,
+    carrierId: Snowflake,
+  ): Promise<VolumetricRule | null> {
+    const scope = new RequestTenantScope(ctx as unknown as RequestContext, businessId);
+    const account = await this.accounts.find(scope, carrierId);
+    if (account === null || account.volumetricAllowance === null) return null;
+    const capabilities = this.adapters.find(account.system)?.capabilities;
+    if (capabilities?.volumetric !== true || capabilities.volumetricCm3PerKg === undefined) return null;
+    return { allowanceKg: account.volumetricAllowance, cm3PerKg: capabilities.volumetricCm3PerKg };
   }
 }
 

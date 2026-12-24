@@ -985,15 +985,15 @@ msgstr "تغيرت الحالة"
 
 #. js-lingui-explicit-id
 msgid "order-ops.history-delivered"
-msgstr "تم تسليمها"
+msgstr "{count, plural, zero {لم يُسلَّم أي طلب} one {طلب واحد تم تسليمه} two {طلبان تم تسليمهما} few {{number} تم تسليمها} many {{number} تم تسليمها} other {{number} تم تسليمها}}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.history-orders"
-msgstr "طلبات"
+msgstr "{count, plural, zero {لا طلبات} one {طلب واحد} two {طلبان} few {{number} طلبات} many {{number} طلبًا} other {{number} طلب}}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.history-returned"
-msgstr "مُرجَعة"
+msgstr "{count, plural, zero {لم يُرجَع أي طلب} one {طلب واحد مُرجَع} two {طلبان مُرجَعان} few {{number} مُرجَعة} many {{number} مُرجَعة} other {{number} مُرجَعة}}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.history-title"

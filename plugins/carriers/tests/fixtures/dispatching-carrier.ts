@@ -17,8 +17,11 @@ export interface CarrierParcel {
 /** One create, as the carrier handles it; `make` puts the parcel in the carrier's books and answers the yes. */
 export type CreateScript = (input: ParcelInput, make: (over?: object) => ParcelOutcome) => Promise<ParcelOutcome>;
 
-/** The three kinds of carrier B1 tells apart, by the catalogue system each stands in for. */
-export const DISPATCH_FAKES = { finds: 'noest', idempotent: 'maystro', neither: 'zimou' } as const;
+/**
+ * The three kinds of carrier B1 tells apart, by the catalogue system each stands in for. A system whose real adapter
+ * runs in one of these suites would be registered twice, so `idempotent` takes one no plugin builds.
+ */
+export const DISPATCH_FAKES = { finds: 'noest', idempotent: 'goupex', neither: 'zimou' } as const;
 export type DispatchFake = keyof typeof DISPATCH_FAKES;
 
 let lastNumber = 0;

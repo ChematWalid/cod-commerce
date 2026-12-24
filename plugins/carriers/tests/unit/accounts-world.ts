@@ -26,6 +26,8 @@ export function accountsWorld({ experimental = false, prices = false, form = FAK
   const secrets = new Map<string, Record<string, string>>();
   const activity: CarrierActivity[] = [];
   const cleared: string[] = [];
+  /** The accounts whose products at the carrier were forgotten. */
+  const forgotten: string[] = [];
   /** The businesses the experimental gate was asked about. */
   const gated: string[] = [];
   const counted: string[] = [];
@@ -128,6 +130,12 @@ export function accountsWorld({ experimental = false, prices = false, form = FAK
         return Promise.resolve();
       },
     },
+    products: {
+      removeAll: (_scope, id) => {
+        forgotten.push(id);
+        return Promise.resolve();
+      },
+    },
     members: { list: () => Promise.resolve([{ id: '7', name: 'Nadia Saidi', active: true }]) },
     usage: { isInUse: () => Promise.resolve(state.inUse) },
     storeDefaults: {
@@ -143,5 +151,19 @@ export function accountsWorld({ experimental = false, prices = false, form = FAK
       },
     },
   });
-  return { gated, counted, service, adapter, accounts, secrets, activity, cleared, state, race, revealed, unreadable };
+  return {
+    gated,
+    counted,
+    service,
+    adapter,
+    accounts,
+    secrets,
+    activity,
+    cleared,
+    forgotten,
+    state,
+    race,
+    revealed,
+    unreadable,
+  };
 }

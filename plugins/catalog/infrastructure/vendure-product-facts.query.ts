@@ -37,6 +37,22 @@ FROM "product" p
 JOIN "product_channels_channel" pc ON pc."productId" = p."id" AND pc."channelId" = $1
 WHERE p."id" = ANY($2::int[]) AND p."deletedAt" IS NULL`;
 
+/** The dimensions in cm (`null` when unset) of the live products of the channel `$1` among the ids `$2`. */
+const DIMENSIONS_SQL = `
+SELECT p."id"::text AS "productId", p."customFieldsWidth" AS "width", p."customFieldsHeight" AS "height",
+  p."customFieldsLength" AS "length"
+FROM "product" p
+JOIN "product_channels_channel" pc ON pc."productId" = p."id" AND pc."channelId" = $1
+WHERE p."id" = ANY($2::int[]) AND p."deletedAt" IS NULL`;
+
+/** A live product's dimensions in whole cm, each `null` when it is not set. */
+export interface ProductDimensionsRow {
+  readonly productId: CoreId;
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly length: number | null;
+}
+
 /** A live product's weight in grams, `null` when none is set. */
 export interface ProductWeightRow {
   readonly productId: CoreId;
@@ -155,6 +171,14 @@ export class VendureProductFactsQuery {
   async weights(ctx: RequestContext, ids: readonly CoreId[]): Promise<readonly ProductWeightRow[]> {
     const rows = await this.run<{ productId: string; weight: number | null }>(ctx, WEIGHTS_SQL, [[...ids]]);
     return rows.map((row) => ({ productId: toCoreId(row.productId), weight: row.weight }));
+  }
+
+  /** The dimensions of each live product of the context's channel among `ids` (a carrier that bills volume). */
+  async dimensions(ctx: RequestContext, ids: readonly CoreId[]): Promise<readonly ProductDimensionsRow[]> {
+    const rows = await this.run<Omit<ProductDimensionsRow, 'productId'> & { productId: string }>(ctx, DIMENSIONS_SQL, [
+      [...ids],
+    ]);
+    return rows.map((row) => ({ ...row, productId: toCoreId(row.productId) }));
   }
 
   /** Every distinct option name and value of the context's channel. */

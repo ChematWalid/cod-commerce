@@ -13,7 +13,7 @@ import { changedKeys, type FieldsPlan, planFields, type StoredFields } from '../
 import { carrierSystemOf } from '../domain/catalogue';
 import { WEBHOOK_KEY_BYTES } from '../domain/constants';
 import { CarrierAccountRefusalError } from '../domain/errors';
-import type { AccountUsage, CarrierMembers, StoreDefaults } from '../domain/ports/account-guards.port';
+import type { AccountProducts, AccountUsage, CarrierMembers, StoreDefaults } from '../domain/ports/account-guards.port';
 import type { AccountSecrets } from '../domain/ports/account-secrets.port';
 import { type CarrierAccountRecord, type CarrierAccountStore, isSameSave } from '../domain/ports/account-store.port';
 import type { CarrierAccountSignals, CarrierActivity, CarrierActivityLog } from '../domain/ports/carrier-activity.port';
@@ -29,6 +29,7 @@ export interface CarrierAccountsPorts {
   readonly transactions: ScopedTransactions;
   readonly accounts: CarrierAccountStore;
   readonly secrets: AccountSecrets;
+  readonly products: AccountProducts;
   readonly members: CarrierMembers;
   readonly usage: AccountUsage;
   readonly storeDefaults: StoreDefaults;
@@ -108,16 +109,16 @@ export class CarrierAccountsService {
   async update(scope: TenantScope, id: string, { fields, ...settings }: CarrierAccountUpdate): Promise<void> {
     const before = await this.found(this.ports.accounts.find(scope, id));
     const { plan, checked } = fields === undefined ? NO_PLAN : await this.checkedPlan(scope, before, fields);
-    const credentials = plan?.credentials ?? {};
+    const { credentials = {}, isNewLogin = false, config = before.config } = plan ?? {};
+    const mayBeOtherStore = isNewLogin || changedKeys(before.config, config).length > 0;
     await this.ports.transactions.run(scope, async (tx) => {
       const locked = await this.found(this.ports.accounts.lock(tx, id));
       if (!isSameSave(locked, before)) throw new CarrierAccountRefusalError(C.CHANGED);
       const patch = { ...settings, assigneeId: plan === undefined ? locked.assigneeId : plan.assigneeId };
-      const config = plan?.config ?? locked.config;
       await this.ports.accounts.update(tx, id, {
         ...patch,
         config,
-        ...(plan?.isNewLogin === true
+        ...(isNewLogin
           ? { credentialsVersion: locked.credentialsVersion + 1, status: 'active', credentialsUnchecked: !checked }
           : {}),
         // Any field may change what the carrier bills, such as the departure wilaya.
@@ -126,6 +127,7 @@ export class CarrierAccountsService {
           : {}),
       });
       await this.ports.secrets.put(tx, id, credentials);
+      if (mayBeOtherStore) await this.ports.products.removeAll(tx, id);
       await this.record(
         tx,
         { ...locked, name: settings.name ?? locked.name },
@@ -179,6 +181,7 @@ export class CarrierAccountsService {
       const account = await this.found(this.ports.accounts.lock(tx, id));
       if (await this.ports.usage.isInUse(tx, id)) throw new CarrierAccountRefusalError(C.BUSY);
       await this.ports.secrets.removeAll(tx, id);
+      await this.ports.products.removeAll(tx, id);
       await this.ports.storeDefaults.clear(tx, id);
       await this.ports.accounts.markDeleted(tx, id);
       await this.record(tx, account, { action: ACTIVITY_ACTIONS.CARRIER_ACCOUNT_DELETED, summary: 'Carrier removed' });

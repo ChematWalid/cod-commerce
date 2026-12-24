@@ -8,7 +8,7 @@ import {
 import type { CarrierAccountView } from '@cod/shared';
 import { WEBHOOK_SECRET_FIELD } from '../domain/form';
 import type { YalidineSystem } from '../domain/systems';
-import { isSigned, SIGNATURE_HEADER, singleEventIdOf, subscriptionTokenOf } from '../domain/webhook';
+import { eventsOf, isSigned, SIGNATURE_HEADER, singleEventIdOf, subscriptionTokenOf } from '../domain/webhook';
 import { Destinations } from './destinations';
 import { PriceReader } from './price-reader';
 import { YalidineAdapter } from './yalidine.adapter';
@@ -46,5 +46,7 @@ export const yalidineWebhooksOf = (adapter: Pick<YalidineAdapter, 'parseWebhook'
   isSigned: (secret, { headers, rawBody }) => isSigned(secret, rawBody, headers[SIGNATURE_HEADER]),
   eventKeyOf: ({ rawBody }) => singleEventIdOf(rawBody),
   eventsOf: (rawBody) => adapter.parseWebhook(undefined, { rawBody }),
+  // Only the numbers are read, so the offset of the carrier's times does not matter.
+  trackingNumbersOf: (rawBody) => eventsOf(rawBody, 'Z').events.map(({ trackingNumber }) => trackingNumber),
   subscriptionToken: subscriptionTokenOf,
 });

@@ -52,6 +52,22 @@ describe('CarrierPriceSyncRegistry (D5116)', () => {
     expect(port.held).toEqual([{ ctx: CTX, carrierId: CARRIER }]);
   });
 
+  it('bills no volume while nothing is registered, then answers as the registered port does', async () => {
+    // Arrange
+    const registry = new CarrierPriceSyncRegistry();
+    const port = new FixedCarrierRates(null);
+    const rule = { allowanceKg: 5, cm3PerKg: 5000 };
+    port.rules.set(`${SCOPE.businessId}:${CARRIER}`, rule);
+
+    // Act
+    const before = await registry.volumetricRuleOf(CTX, SCOPE, CARRIER);
+    registry.register(port);
+    const after = await registry.volumetricRuleOf(CTX, SCOPE, CARRIER);
+
+    // Assert
+    expect([before, after]).toEqual([null, rule]);
+  });
+
   it('refuses a second port: one plugin routes every carrier', () => {
     // Arrange
     const registry = new CarrierPriceSyncRegistry();

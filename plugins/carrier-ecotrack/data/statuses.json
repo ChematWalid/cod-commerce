@@ -1,0 +1,15 @@
+{
+  "mapped": {
+    "to-desk": ["prete_a_preparer", "en_preparation_stock", "en_ramassage", "vers_hub"],
+    "in-desk": ["en_hub"],
+    "in-transit": ["vers_wilaya"],
+    "arrived-at-province": ["en_preparation"],
+    "out-for-delivery": ["en_livraison"],
+    "suspended": ["suspendu"],
+    "returning": ["retour_chez_livreur", "retour_transit_entrepot", "retour_en_traitement"],
+    "delivered": ["livre_non_encaisse", "encaisse_non_paye", "paiements_prets", "paye_et_archive"],
+    "returned": ["retour_recu", "retour_archive"]
+  },
+  "cancelled": ["annule"],
+  "waiting": ["prete_a_expedier"]
+}

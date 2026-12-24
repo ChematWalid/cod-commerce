@@ -26,7 +26,9 @@ describe('delivery_quote_unresolved_total (#552)', () => {
     // Arrange
     added.length = 0;
     const ports = { storeDefaults: { defaultGroupOf: () => Promise.resolve(null) } } as unknown as FeeGroupPorts;
-    const service = new ShippingQuoteService(ports, {} as ProductWeightsPort, new OtelDeliveryQuoteSignals());
+    const carriers = { volumetricRuleOf: () => Promise.resolve(null) };
+    const signals = new OtelDeliveryQuoteSignals();
+    const service = new ShippingQuoteService(ports, {} as ProductWeightsPort, carriers, signals);
 
     // Act
     const quote = await service.quote(

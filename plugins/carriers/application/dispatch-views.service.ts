@@ -9,8 +9,8 @@ import {
 } from '@cod/shared';
 import { batchResultOf } from '../domain/batch-result';
 import { OrderCarrierRefusalError } from '../domain/errors';
-import { orderDisagrees } from '../domain/order-agreement';
-import type { ParcelRecord } from '../domain/parcel';
+import { orderDisagrees, parcelCheckOf } from '../domain/order-agreement';
+import { shownParcelOf, type ParcelRecord } from '../domain/parcel';
 import type { DispatchOrders } from '../domain/ports/dispatch-orders.port';
 import type { OrderParcels } from '../domain/ports/dispatch-job.port';
 import type { DispatchAccounts, DispatchBatches } from '../domain/ports/dispatch-request.port';
@@ -78,7 +78,7 @@ export class DispatchViewsService<Ctx> {
   }
 
   /**
-   * The order's newest parcel, or null before its first dispatch. It never shows the carrier's own words, which may
+   * The order's live parcel, else its newest, or null before its first dispatch. It never shows the carrier's own words, which may
    * quote the buyer.
    *
    * @throws {OrderCarrierRefusalError} `order-not-found` for an order out of the caller's reach.
@@ -88,10 +88,10 @@ export class DispatchViewsService<Ctx> {
       if (!(await this.reachedOf(caller, [codOrderId])).has(codOrderId)) {
         throw new OrderCarrierRefusalError(C.ORDER_NOT_FOUND);
       }
-      const [newest] = await this.ports.parcels.ofOrders(caller.scope, [codOrderId]);
-      if (newest === undefined) return { parcel: null };
+      const shown = shownParcelOf(await this.ports.parcels.ofOrders(caller.scope, [codOrderId]));
+      if (shown === undefined) return { parcel: null };
       const [order] = await this.ports.orders.findForDispatch(caller.scope, caller.storeIds, [codOrderId]);
-      return { parcel: await this.viewOf(caller.scope, newest, order?.status) };
+      return { parcel: await this.viewOf(caller.scope, shown, order?.status) };
     });
   }
 
@@ -113,6 +113,7 @@ export class DispatchViewsService<Ctx> {
       createdAt: parcel.createdAt.toISOString(),
       dispatchedAt: parcel.dispatchedAt?.toISOString() ?? null,
       orderDisagrees: state === 'dispatched' && orderDisagrees(trackingStatus, orderStatus),
+      check: parcelCheckOf(parcel),
     };
   }
 

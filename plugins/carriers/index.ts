@@ -24,6 +24,8 @@ export { unansweredOf } from './domain/unanswered';
 export { parcelRefOf } from './domain/parcel-ref';
 export { waitOf } from './domain/retry-after';
 export { CarrierWorkerScopes } from './infrastructure/worker-scopes';
+// A carrier plugin's webhook says which tracking numbers it heard, so a parcel we never got one for is found (issue 662).
+export { ParcelTakeoverService } from './application/parcel-takeover.service';
 // Tracking asks the carrier through `ParcelActions` and says what each answer means in `ParcelActionHandlers` (D5214).
 export {
   type ParcelActionRequest,
@@ -61,5 +63,6 @@ export { seedProblems } from './infrastructure/adapter-kit/adapter.signals';
 export { LABEL_SITE_WAIT_MS } from './domain/adapter-kit';
 export type { AdapterOperation, AdapterProblem, AdapterSignals } from './domain/ports/adapter-signals.port';
 export type { CarrierPlaces } from './domain/ports/carrier-places.port';
+export type { CarrierProductOwner, CarrierProducts } from './domain/ports/carrier-products.port';
 export type { CreateGate } from './domain/ports/create-gate.port';
 export type { RequestPace } from './domain/ports/request-pace.port';
