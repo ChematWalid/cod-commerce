@@ -3,13 +3,12 @@ import { isolateLtr, type Province, type ReturnRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
+import { numberOf } from '../model/split';
 import { Day, ProductName, TapButton } from './atoms';
 
 export interface CellProps {
   readonly row: ReturnRow;
 }
-
-export const numberOf = (row: ReturnRow): string => row.orderNumber ?? row.codOrderId;
 
 /** Only the unusual kinds are named: most returns are parcels that were never delivered. */
 const KIND_LABEL_IDS: Readonly<Record<ReturnRow['kind'], string | null>> = {
@@ -100,13 +99,15 @@ export function DateCell({ row }: CellProps): ReactNode {
 
 export interface ActionProps extends CellProps {
   readonly canProcess: boolean;
+  /** Processed since the row was read. */
+  readonly isDone?: boolean;
   readonly onOpen: (id: string) => void;
 }
 
 /** The one action of a row: process it, or look at it. */
-export function ActionCell({ row, canProcess, onOpen }: ActionProps): ReactNode {
+export function ActionCell({ row, canProcess, isDone = false, onOpen }: ActionProps): ReactNode {
   const { i18n } = useLingui();
-  const done = row.processedAt !== null;
+  const done = isDone || row.processedAt !== null;
   const words = done
     ? { label: 'returns.see-result', name: 'returns.see-result-of' }
     : canProcess

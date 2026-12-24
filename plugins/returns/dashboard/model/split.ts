@@ -1,5 +1,8 @@
 import type { ProcessReturnBody, ReturnLine, ReturnRow } from '@cod/shared';
 
+/** How the screen names a return: its order's number. */
+export const numberOf = (row: ReturnRow): string => row.orderNumber ?? row.codOrderId;
+
 /** The units of one variant the dialog asks about; `label` is null for a variant without a name any more. */
 export interface ExpectedProduct {
   readonly variantId: string;

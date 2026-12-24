@@ -1,0 +1,57 @@
+import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type RefObject, useEffect, useState } from 'react';
+import type { DialogActions } from '../components/return-dialog';
+import type { BulkOutcome } from '../components/scan-bulk';
+import { type ScanReport, settled, without, withoutDone } from '../model/scan-list';
+import { useDialogActions } from './use-dialog-actions';
+import { useScanBulk } from './use-scan-bulk';
+import type { ScanListState } from './use-scan-list';
+import { useScanner } from './use-scanner';
+
+interface ScanSheetOptions {
+  readonly scope: StoreScope | null;
+  readonly list: ScanListState;
+  readonly report: (report: ScanReport) => void;
+  readonly input: RefObject<HTMLInputElement | null>;
+}
+
+/** Brings focus back to the scan field whenever nothing lies over it. */
+function useFocusWhenClear(input: RefObject<HTMLInputElement | null>, isClear: boolean): void {
+  useEffect(() => {
+    if (!isClear) return undefined;
+    // A frame later, after a closing dialog has handed focus back to what opened it.
+    const frame = requestAnimationFrame(() => input.current?.focus());
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [input, isClear]);
+}
+
+/** What the sheet does: look codes up, process one in its dialog or all at once. */
+export function useScanSheet({ scope, list, report, input }: ScanSheetOptions) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [asking, setAsking] = useState<BulkOutcome | null>(null);
+  const base = useDialogActions(scope, () => {
+    setOpenId(null);
+  });
+  const actions: DialogActions = {
+    ...base,
+    onSettled: (row, result) => {
+      list.change((current) => settled(current, [{ id: row.id, ...result }]));
+      base.onSettled(row, result);
+    },
+    onCancelled: (row) => {
+      list.change((current) => without(current, row.id));
+      base.onCancelled(row);
+    },
+  };
+  const scan = useScanner({ list, report, onFirst: setOpenId });
+  const bulk = useScanBulk({ scope, list, report });
+  const clearDone = (): void => {
+    list.change(withoutDone);
+    // The button that was pressed leaves with the rows.
+    input.current?.focus();
+  };
+  useFocusWhenClear(input, openId === null && asking === null);
+  return { openId, setOpenId, asking, setAsking, actions, scan: (code: string) => void scan(code), bulk, clearDone };
+}

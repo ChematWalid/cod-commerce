@@ -15,3 +15,4 @@ export const BLOCK_ID = 'tracking-returns-list';
 export const PAGE_TEST_ID = 'returns-page';
 export const ROW_TEST_ID = 'returns-row';
 export const DIALOG_TEST_ID = 'returns-dialog';
+export const SCAN_TEST_ID = 'returns-scan';

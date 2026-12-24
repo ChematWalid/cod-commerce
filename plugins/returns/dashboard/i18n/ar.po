@@ -358,3 +358,79 @@ msgstr "لا يقبل هذا الطلب تعليقات أخرى. امسح ملا
 #. js-lingui-explicit-id
 msgid "returns.code-order-not-found"
 msgstr "لم يُعثر على طلب هذا المرتجع. أعد تحميل القائمة."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-open"
+msgstr "مسح المرتجعات"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-hint"
+msgstr "امسح ملصق الطرد أو رقم الطلب، أو اكتبه ثم اضغط Enter."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-input"
+msgstr "رقم التتبع أو رقم الطلب"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-sound"
+msgstr "الصوت"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-empty"
+msgstr "لم يُمسح أي شيء بعد."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-list"
+msgstr "المرتجعات الممسوحة"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-added"
+msgstr "أضيف الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-added-many"
+msgstr "{count, plural, zero {لم يُضف أي مرتجع} one {أضيف مرتجع واحد} two {أضيف مرتجعان} few {أضيفت # مرتجعات} many {أضيف # مرتجعًا} other {أضيف # مرتجع}}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-duplicate"
+msgstr "الطلب {number} موجود في القائمة من قبل"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-full"
+msgstr "امتلأت القائمة ({max} مرتجع). عالِجها ثم أزل المعالَجة."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-not-found"
+msgstr "لا يوجد مرتجع أو طلب بهذا الرمز. تحقق من الملصق وامسحه من جديد."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-processed"
+msgstr "تمت المعالجة"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-clear-done"
+msgstr "إزالة المعالَجة"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-bulk-restock"
+msgstr "إلى المخزون ({count})"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-bulk-damaged"
+msgstr "تالفة ({count})"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-confirm-title"
+msgstr "معالجة المرتجعات الممسوحة؟"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-confirm-restock"
+msgstr "{count, plural, zero {لا توجد وحدات تعود إلى المخزون.} one {كل وحدات مرتجع واحد تعود إلى المخزون.} two {كل وحدات مرتجعين تعود إلى المخزون.} few {كل وحدات # مرتجعات تعود إلى المخزون.} many {كل وحدات # مرتجعًا تعود إلى المخزون.} other {كل وحدات # مرتجع تعود إلى المخزون.}}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-confirm-damaged"
+msgstr "{count, plural, zero {لا توجد وحدات تُسجَّل تالفة.} one {تُسجَّل كل وحدات مرتجع واحد تالفة ولا تعود إلى المخزون.} two {تُسجَّل كل وحدات مرتجعين تالفة ولا تعود إلى المخزون.} few {تُسجَّل كل وحدات # مرتجعات تالفة ولا تعود إلى المخزون.} many {تُسجَّل كل وحدات # مرتجعًا تالفة ولا تعود إلى المخزون.} other {تُسجَّل كل وحدات # مرتجع تالفة ولا تعود إلى المخزون.}}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-bulk-result"
+msgstr "تمت معالجة: {done}. لم تتم معالجة: {failed}."

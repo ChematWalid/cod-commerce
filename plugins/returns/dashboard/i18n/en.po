@@ -358,3 +358,79 @@ msgstr "This order can't take more comments. Clear the team notes, then process 
 #. js-lingui-explicit-id
 msgid "returns.code-order-not-found"
 msgstr "The order of this return was not found. Reload the list."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-open"
+msgstr "Scan returns"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-hint"
+msgstr "Scan a parcel label or an order number, or type it and press Enter."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-input"
+msgstr "Tracking or order number"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-sound"
+msgstr "Sound"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-empty"
+msgstr "Nothing scanned yet."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-list"
+msgstr "Scanned returns"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-added"
+msgstr "Added order {number}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-added-many"
+msgstr "{count, plural, one {Added # return} other {Added # returns}}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-duplicate"
+msgstr "Order {number} is already in the list"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-full"
+msgstr "The list is full at {max} returns. Process them, then clear the processed ones."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-not-found"
+msgstr "No return or order matches this code. Check the label and scan it again."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-processed"
+msgstr "Processed"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-clear-done"
+msgstr "Clear processed"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-bulk-restock"
+msgstr "Back to stock ({count})"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-bulk-damaged"
+msgstr "Damaged ({count})"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-confirm-title"
+msgstr "Process the scanned returns?"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-confirm-restock"
+msgstr "{count, plural, one {All units of # return go back to stock.} other {All units of # returns go back to stock.}}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-confirm-damaged"
+msgstr "{count, plural, one {All units of # return are recorded as damaged and do not go back to stock.} other {All units of # returns are recorded as damaged and do not go back to stock.}}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-bulk-result"
+msgstr "Processed: {done}. Not processed: {failed}."

@@ -25,6 +25,7 @@ describe('returns', () => {
   let refused: PlacedOrder;
   let raced: PlacedOrder;
   let broughtBack: PlacedOrder;
+  let scanned: PlacedOrder;
 
   beforeAll(async () => {
     browser = await chromium.launch();
@@ -32,15 +33,17 @@ describe('returns', () => {
     await loginAsDemoOwner(setup, DASHBOARD_URL);
     await setDisplayLanguage(setup, 'en');
     await addActiveMember(browser, setup, uniqueEmail('returns'));
-    const names = [`Amina ${runId}`, `Karim ${runId}`, `Lila ${runId}`];
+    const names = [`Amina ${runId}`, `Karim ${runId}`, `Lila ${runId}`, `Nadia ${runId}`];
     const placed = await dispatchedOrders(setup, `Courier ${runId}`, names);
-    [refused, raced, broughtBack] = placed as [PlacedOrder, PlacedOrder, PlacedOrder];
+    [refused, raced, broughtBack, scanned] = placed as [PlacedOrder, PlacedOrder, PlacedOrder, PlacedOrder];
     await parcelEnds(setup, refused, 'return');
     await parcelEnds(setup, raced, 'return');
+    await parcelEnds(setup, scanned, 'return');
     await parcelEnds(setup, broughtBack, 'deliver');
     await openAfterDelivery(setup, broughtBack);
     await returnIdOf(setup, refused);
     await returnIdOf(setup, raced);
+    await returnIdOf(setup, scanned);
     await setup.context().close();
   }, 300_000);
 
@@ -134,6 +137,41 @@ describe('returns', () => {
 
     await page.getByText('أُلغي المرتجع').first().waitFor();
     await expect.poll(() => rowOf(page, broughtBack).count()).toBe(0);
+    await setDisplayLanguage(page, 'en');
+  });
+
+  it('scans on a phone in Arabic: a miss, a hit, the same code again, then all back to stock', async () => {
+    await setDisplayLanguage(page, 'ar');
+    await page.setViewportSize(PHONE);
+    await page.goto(RETURNS_URL, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'مسح المرتجعات' }).click();
+    const sheet = page.getByTestId('returns-scan');
+    const input = sheet.getByRole('textbox', { name: 'رقم التتبع أو رقم الطلب' });
+    const scan = async (code: string) => {
+      await expect.poll(() => input.evaluate((field) => field === document.activeElement)).toBe(true);
+      await page.keyboard.type(code);
+      await page.keyboard.press('Enter');
+    };
+
+    await scan(`nothing-${runId}`);
+    await sheet.getByRole('status').filter({ hasText: 'لا يوجد مرتجع أو طلب بهذا الرمز' }).waitFor();
+    await scan(scanned.orderNumber);
+    await page.getByTestId('returns-dialog').getByRole('button', { name: 'معالجة المرتجع' }).waitFor();
+    await page.getByTestId('returns-dialog').getByRole('button', { name: 'إغلاق' }).click();
+    await scan(scanned.orderNumber);
+    await sheet.getByRole('status').filter({ hasText: 'موجود في القائمة من قبل' }).waitFor();
+    await expect.poll(() => sheet.getByRole('listitem').filter({ hasText: scanned.orderNumber }).count()).toBe(1);
+    expect(await overflowsSideways(page)).toBe(false);
+    await shoot(page, 'scan-ar-phone');
+
+    await sheet.getByRole('button', { name: /^إلى المخزون/ }).click();
+    await page
+      .getByRole('button', { name: /^إلى المخزون/ })
+      .last()
+      .click();
+    await sheet.getByRole('status').filter({ hasText: 'تمت معالجة' }).waitFor();
+    await sheet.getByText('تمت المعالجة', { exact: true }).waitFor();
+    await shoot(page, 'scan-done-ar-phone');
     await setDisplayLanguage(page, 'en');
   });
 });

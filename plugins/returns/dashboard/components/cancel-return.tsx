@@ -4,9 +4,9 @@ import { useLingui } from '@lingui/react';
 import { toast } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
 import { errorMessageIdOf } from '../model/errors';
+import { numberOf } from '../model/split';
 import { routeOf, useReturnsWrite } from '../queries';
 import { TapButton } from './atoms';
-import { numberOf } from './cells';
 import { Modal } from './modal';
 
 interface CancelReturnProps {
