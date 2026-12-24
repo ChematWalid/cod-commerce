@@ -29,7 +29,7 @@ class WithoutInternalGuard {}
 
 export const SECRETS = { a: 'synthetic-webhook-secret-a', b: 'synthetic-webhook-secret-b' } as const;
 const HOUR_MS = 3_600_000;
-const at = (hours: number): string => new Date(Date.now() + hours * HOUR_MS).toISOString();
+export const at = (hours: number): string => new Date(Date.now() + hours * HOUR_MS).toISOString();
 
 export interface CarrierEvent {
   readonly event_id: string;
