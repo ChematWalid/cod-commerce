@@ -28,6 +28,7 @@ describe('planFields (D5103, D5104)', () => {
     // Assert
     expect(plan).toEqual({
       credentials: { token: 's3cret' },
+      isNewLogin: true,
       config: { baseUrl: 'https://api.example.dz' },
       assigneeId: '7',
       newAssigneeId: '7',
@@ -52,6 +53,7 @@ describe('planFields (D5103, D5104)', () => {
     // Assert
     expect(plan).toEqual({
       credentials: {},
+      isNewLogin: false,
       config: { baseUrl: 'https://api.example.dz', branch: 'south' },
       assigneeId: '12',
       newAssigneeId: null,
@@ -65,6 +67,7 @@ describe('planFields (D5103, D5104)', () => {
     // Assert
     expect(plan).toEqual({
       credentials: {},
+      isNewLogin: false,
       config: { baseUrl: 'https://api.example.dz' },
       assigneeId: null,
       newAssigneeId: null,

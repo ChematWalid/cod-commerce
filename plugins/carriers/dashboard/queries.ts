@@ -4,16 +4,18 @@ import { useLingui } from '@lingui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, toast } from '@vendure/dashboard';
 import { carriersRequest } from './api';
-import { CARRIERS_QUERY_KEY } from './constants';
+import { CARRIERS_QUERY_KEY, PRICES_POLL_MS } from './constants';
 import { errorMessageIdOf } from './model/errors';
 
-/** The business's connected accounts, oldest first. */
+/** The business's connected accounts, oldest first; read again while one waits for its prices. */
 export function useCarrierAccounts(scope: StoreScope | null) {
-  return useQuery(
-    storeQuery([...CARRIERS_QUERY_KEY, 'accounts'], scope, () =>
+  return useQuery({
+    ...storeQuery([...CARRIERS_QUERY_KEY, 'accounts'], scope, () =>
       carriersRequest<readonly CarrierAccountDetails[]>(CARRIER_ROUTES.accounts),
     ),
-  );
+    refetchInterval: ({ state }) =>
+      state.data?.some((account) => account.priceSync?.pending === true) === true ? PRICES_POLL_MS : false,
+  });
 }
 
 /** Every carrier family and system, with the connect form of each available one. */
@@ -60,12 +62,18 @@ export function useActiveMembers(scope: StoreScope | null) {
   return useQuery(storeQuery([...CARRIERS_QUERY_KEY, 'members'], scope, readActiveMembers));
 }
 
-/** One write of the carriers API, and the sentence its success is told with. */
+/** A sentence of the message catalogue. */
+export interface DoneMessage {
+  readonly id: string;
+  readonly values?: Readonly<Record<string, string>>;
+}
+
+/** One write of the carriers API, and the sentence its success is told with, which may depend on the answer. */
 export interface CarrierWrite {
   readonly path: string;
   readonly method: 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   readonly body?: unknown;
-  readonly done: { readonly id: string; readonly values?: Readonly<Record<string, string>> };
+  readonly done: DoneMessage | ((answer: unknown) => DoneMessage);
 }
 
 /**
@@ -78,8 +86,9 @@ export function useCarrierWrite(scope: StoreScope | null, { silent = false } = {
   return useMutation({
     mutationFn: ({ path, method, body }: CarrierWrite) =>
       sendForStore(scope?.channelToken ?? null, readRequestToken, () => carriersRequest<unknown>(path, method, body)),
-    onSuccess: (_answer, { done }) => {
-      toast.success(i18n._(done.id, done.values));
+    onSuccess: (answer, { done }) => {
+      const { id, values } = typeof done === 'function' ? done(answer) : done;
+      toast.success(i18n._(id, values));
     },
     onError: (error) => {
       if (!silent) toast.error(i18n._(errorMessageIdOf(error)));

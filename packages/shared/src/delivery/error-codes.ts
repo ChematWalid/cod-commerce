@@ -3,7 +3,7 @@ export const DELIVERY_PRICING_ERROR_CODES = {
   INVALID_INPUT: 'delivery-pricing.invalid-input',
   NOT_FOUND: 'delivery-pricing.not-found',
   GROUP_IN_USE: 'delivery-pricing.group-in-use',
-  /** A carrier id no carrier of the store holds; every non-null id until P5.S1 (D3109). */
+  /** A carrier id that is no live carrier account of the business (D3109). */
   CARRIER_NOT_FOUND: 'delivery-pricing.carrier-not-found',
   /** A pricing CSV that is not strict UTF-8 CSV text with the expected columns (D3142). */
   CSV_INVALID_FILE: 'delivery-pricing.csv-invalid-file',

@@ -52,8 +52,8 @@ export class CarrierAccountsController {
   /** Every carrier family and system; declared before `:id`, so `catalogue` is never an id. */
   @Get(R.catalogue)
   @requirePermission(P.view)
-  systems(): CarrierCatalogueView {
-    return this.catalogue.view();
+  systems(@Ctx() ctx: RequestContext): Promise<CarrierCatalogueView> {
+    return this.catalogue.view(scopeOf(ctx));
   }
 
   /** The connected accounts, oldest first. */
@@ -97,7 +97,7 @@ export class CarrierAccountsController {
     return this.view(ctx, id);
   }
 
-  /** Removes an account and its credentials; 409 while orders are being dispatched with it. */
+  /** Removes an account and its credentials; 409 while orders are being dispatched with it or a fee group names it. */
   @Delete(R.account)
   @HttpCode(HttpStatus.NO_CONTENT)
   @requirePermission(P.delete)
@@ -116,6 +116,16 @@ export class CarrierAccountsController {
   ): Promise<CarrierAccountDetails> {
     await this.gate.assertHolds(ctx, P.edit);
     await this.accounts.setRefundRates(scopeOf(ctx), id, parseBody(carrierRefundRatesSchema, body));
+    return this.view(ctx, id);
+  }
+
+  /** Asks for the account's prices to be read again within a minute; 422 for a carrier that gives none. */
+  @Post(R.priceSync)
+  @HttpCode(HttpStatus.ACCEPTED)
+  @requirePermission(P.edit)
+  async syncPrices(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<CarrierAccountDetails> {
+    await this.gate.assertHolds(ctx, P.edit);
+    await this.accounts.requestPriceSync(scopeOf(ctx), id);
     return this.view(ctx, id);
   }
 

@@ -27,7 +27,7 @@ export class DeliveryFeeGroupInUseError extends DomainError {
   }
 }
 
-/** A carrier id no carrier of the store holds: every non-null id until P5.S1 (D3109). */
+/** A carrier id that is no live carrier account of the business (D3109, issue 622). */
 export class DeliveryCarrierNotFoundError extends DomainError {
   readonly code = C.CARRIER_NOT_FOUND;
   constructor() {

@@ -7,6 +7,7 @@ import {
 } from '@cod/shared';
 import { configOf } from '../domain/account-fields';
 import { CarrierAccountRefusalError } from '../domain/errors';
+import { priceSyncViewOf } from '../domain/price-sync';
 import type { CarrierMembers } from '../domain/ports/account-guards.port';
 import type { AccountSecrets } from '../domain/ports/account-secrets.port';
 import type { CarrierAccountRecord, CarrierAccountStore } from '../domain/ports/account-store.port';
@@ -47,6 +48,8 @@ function detailsOf(
     system: account.system,
     name: account.name,
     status: account.status,
+    credentialsUnchecked: account.credentialsUnchecked,
+    ...(adapter?.capabilities.prices === true ? { priceSync: priceSyncViewOf(account) } : {}),
     autoValidate: account.autoValidate,
     writeOpeningNote: account.writeOpeningNote,
     openingAllowed: account.openingAllowed,

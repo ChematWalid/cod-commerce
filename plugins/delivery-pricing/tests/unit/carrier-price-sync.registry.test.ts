@@ -36,6 +36,22 @@ describe('CarrierPriceSyncRegistry (D5116)', () => {
     expect(port.asked).toEqual([CARRIER]);
   });
 
+  it('holds no account while nothing is registered, then answers as the registered port does', async () => {
+    // Arrange
+    const registry = new CarrierPriceSyncRegistry();
+    const port = new FixedCarrierRates(null);
+    port.accounts.add(`${SCOPE.businessId}:${CARRIER}`);
+
+    // Act
+    const before = await registry.holdsAccount(CTX, SCOPE, CARRIER);
+    registry.register(port);
+    const after = await registry.holdsAccount(CTX, SCOPE, CARRIER);
+
+    // Assert
+    expect([before, after]).toEqual([false, true]);
+    expect(port.held).toEqual([{ ctx: CTX, carrierId: CARRIER }]);
+  });
+
   it('refuses a second port: one plugin routes every carrier', () => {
     // Arrange
     const registry = new CarrierPriceSyncRegistry();

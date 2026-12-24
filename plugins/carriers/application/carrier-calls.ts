@@ -10,7 +10,7 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { carrierSystemOf } from '../domain/catalogue';
-import { CIRCUIT_OPEN_CODE, RATE_LIMITED_DEFAULT_DELAY_SECONDS } from '../domain/constants';
+import { CIRCUIT_OPEN_CODE, RATE_LIMITED_DEFAULT_DELAY_SECONDS, RETRY_AFTER_MAX_SECONDS } from '../domain/constants';
 import type { CarrierAccountStore } from '../domain/ports/account-store.port';
 import type {
   ActiveBusinesses,
@@ -28,7 +28,9 @@ import { OwnStepError } from './own-step';
 
 /**
  * Why a call gave no value. After `unavailable` and `no_answer` the carrier may still have done what was asked (B1);
- * after any other it did nothing. `auth`: refused now or before, until the credentials are saved again. A later try can succeed for `rate_limited`, `bucket_empty`, `unavailable`, `no_answer`, `breaker_open` and
+ * after any other it did nothing. `bucket_empty`: no try is used up, since nothing was asked, by us or by an adapter
+ * that keeps a pace of its own (`notSent`). `auth`: refused now or before, until the credentials are saved again. A
+ * later try can succeed for `rate_limited`, `bucket_empty`, `unavailable`, `no_answer`, `breaker_open` and
  * `account_changed`; it cannot, before someone acts, for the rest.
  */
 export type CarrierCallFailure =
@@ -81,7 +83,16 @@ const refusedFor = (kind: 'rate_limited' | 'bucket_empty', retryAfterSeconds: nu
   failure: { kind, retryAfterSeconds },
 });
 
-const isOwnStep = (error: unknown): boolean => error instanceof OwnStepError;
+/** An adapter did not get its turn: nothing about the carrier, so a breaker's probe stays for the next caller. */
+class PutOffError extends Error {
+  override readonly name = 'PutOffError';
+
+  constructor(readonly answer: Refused) {
+    super('The request was not sent');
+  }
+}
+
+const isNeutral = (error: unknown): boolean => error instanceof OwnStepError || error instanceof PutOffError;
 
 /** The failures of revealing an account that have a name here; anything else is a fault of ours. */
 const UNREADY = new Map<string, PlainKind>([
@@ -117,6 +128,7 @@ export class CarrierCalls {
         this.answerOf((call) => work(adapter, account, call)),
       );
       if ('cause' in answer) throw new OwnStepError(answer.cause);
+      if (!answer.ok && answer.failure.kind === 'bucket_empty') throw new PutOffError(answer);
       return answer;
     };
     const result = await this.guarded(scope, account, { adapter, ask });
@@ -148,9 +160,10 @@ export class CarrierCalls {
   ): Promise<CarrierCallResult<T>> {
     try {
       if (!capabilities.usesNetwork) return await ask();
-      return await this.ports.breaker.withCircuitBreaker({ provider: system, accountId }, ask, isOwnStep);
+      return await this.ports.breaker.withCircuitBreaker({ provider: system, accountId }, ask, isNeutral);
     } catch (error: unknown) {
       if (error instanceof OwnStepError) throw error.cause;
+      if (error instanceof PutOffError) return error.answer;
       return refused(this.outageOf(error, { businessId, accountId, system }));
     }
   }
@@ -163,7 +176,10 @@ export class CarrierCalls {
       if (error instanceof OwnStepError) return { ok: false, failure: { kind: 'own_step' }, cause: error.cause };
       if (error instanceof CarrierAuthError) return refused('auth');
       if (!(error instanceof CarrierRateLimitedError)) throw error;
-      return refusedFor('rate_limited', error.retryAfterSeconds ?? RATE_LIMITED_DEFAULT_DELAY_SECONDS);
+      const seconds = error.retryAfterSeconds ?? RATE_LIMITED_DEFAULT_DELAY_SECONDS;
+      // A hold may last a day; asking sooner sends nothing, and the login may have changed meanwhile.
+      if (error.notSent) return refusedFor('bucket_empty', Math.min(seconds, RETRY_AFTER_MAX_SECONDS));
+      return refusedFor('rate_limited', seconds);
     }
   }
 

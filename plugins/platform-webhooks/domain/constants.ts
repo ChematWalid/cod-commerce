@@ -10,6 +10,9 @@ export const WEBHOOK_ROUTE_PREFIX = '/webhooks';
 /** The most bytes a webhook body may have after decompression (D109); one more answers 413. */
 export const WEBHOOK_BODY_LIMIT_BYTES = 262_144;
 
+/** The only tokens a subscription check gets back (D5413): nothing a browser or a header could read as more than text. */
+export const SUBSCRIPTION_TOKEN_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
 /** Seconds a sender is told to wait while the gateway is switched off. */
 export const WEBHOOK_RETRY_AFTER_SECONDS = 60;
 

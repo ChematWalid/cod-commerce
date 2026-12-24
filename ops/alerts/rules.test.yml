@@ -1052,6 +1052,80 @@ tests:
               summary: A parcel has been dispatching for more than 10 minutes
               description: The dispatch queue or a ship is not finishing. See docs/ops/runbook.md "Carriers and dispatch".
 
+  - name: Five unusable carrier answers within an hour notify, four stay quiet
+    interval: 1m
+    input_series:
+      - series: 'carrier_adapter_problems_total{carrier_system="changed", operation="create", problem="answer_unreadable"}'
+        values: '0x59 3x60'
+      - series: 'carrier_adapter_problems_total{carrier_system="changed", operation="find", problem="answer_unreadable"}'
+        values: '0x59 2x60'
+      - series: 'carrier_adapter_problems_total{carrier_system="quiet", operation="places", problem="place_unmatched"}'
+        values: '0x59 4x60'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: CarrierAdapterProblems
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: CarrierAdapterProblems
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: changed
+              problem: answer_unreadable
+            exp_annotations:
+              summary: A carrier's answers cannot be used
+              description: The carrier's API is not what the adapter expects. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
+
+  - name: Ten price syncs without prices within six hours notify; nine, or a carrier asking us to slow down, stay quiet
+    interval: 10m
+    input_series:
+      - series: 'carrier_price_syncs_total{carrier_system="down", result="unavailable"}'
+        values: '0x5 6x40'
+      - series: 'carrier_price_syncs_total{carrier_system="down", result="no_prices"}'
+        values: '0x5 4x40'
+      - series: 'carrier_price_syncs_total{carrier_system="quiet", result="unusable"}'
+        values: '0x5 9x40'
+      - series: 'carrier_price_syncs_total{carrier_system="quiet", result="rate_limited"}'
+        values: '0+10x45'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: CarrierPriceSyncFailing
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: CarrierPriceSyncFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: down
+            exp_annotations:
+              summary: A carrier's prices are not being read
+              description: Fee groups keep their old prices meanwhile. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
+
+  - name: Three refused webhook signatures within an hour notify, two stay quiet
+    interval: 1m
+    input_series:
+      - series: 'inbound_webhooks_total{provider="yalidine", result="bad-signature"}'
+        values: '0x59 3x60'
+      - series: 'inbound_webhooks_total{provider="quiet", result="bad-signature"}'
+        values: '0x59 2x60'
+      - series: 'inbound_webhooks_total{provider="quiet", result="accepted"}'
+        values: '0+10x120'
+      - series: 'inbound_webhooks_total{provider="quiet", result="no-secret"}'
+        values: '0+10x120'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: WebhookSignatureFailures
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: WebhookSignatureFailures
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              provider: yalidine
+            exp_annotations:
+              summary: A provider's webhooks are refused for their signature
+              description: Statuses of the accounts concerned have stopped. See docs/ops/runbook.md "Carriers and dispatch".
+
   - name: ParcelActionStuck notifies and stays quiet at the start
     interval: 1m
     input_series:

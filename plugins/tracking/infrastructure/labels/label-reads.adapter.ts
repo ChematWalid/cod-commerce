@@ -5,10 +5,16 @@ import { CodOrderDispatchReader, type CodOrderForDispatch } from '@cod/plugin-or
 import { nationalPhoneOf } from '@cod/plugin-order-ops';
 import { isWilayaCode, type TenantScope, WILAYAS } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import type { LabelledParcel, LabelReads } from '../../domain/ports/labels.port';
+import type { CarrierLabelRef, LabelledParcel, LabelReads } from '../../domain/ports/labels.port';
 
 type Parcel = Awaited<ReturnType<ParcelRepository['ofOrders']>>[number];
 type Facts = ReadonlyMap<string, ProductParcelFacts>;
+
+/** A dispatched parcel has a number; one on its way there is refused before its label is read. */
+const carrierLabelOf = ({ carrierAccountId, reference, trackingNumber, carrierParcelId }: Parcel): CarrierLabelRef => ({
+  accountId: carrierAccountId,
+  parcel: { reference, trackingNumber: trackingNumber ?? reference, carrierParcelId },
+});
 
 /** {@link LabelReads}: the parcel is carriers', the buyer and lines are `cod_order`'s, never the Vendure order's. */
 @Injectable()
@@ -51,7 +57,7 @@ export class LabelReadsAdapter implements LabelReads {
     const { recipient } = order;
     return {
       dispatching: parcel.state === 'dispatching',
-      carrierPrints: carrier?.ownLabel ?? false,
+      carrierLabel: carrier?.ownLabel === true ? carrierLabelOf(parcel) : null,
       label: {
         carrier: carrier?.name ?? '',
         orderNumber: order.orderNumber ?? order.id,

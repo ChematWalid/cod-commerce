@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createLimiterRedis, type LimiterRedis, ValkeyRateLimiter } from '../../infrastructure/valkey-rate-limiter';
+import { createLimiterRedis, type LimiterRedis } from '../../infrastructure/limiter-redis';
+import { ValkeyRateLimiter } from '../../infrastructure/valkey-rate-limiter';
 import { TcpProxy } from '../fakes/tcp-proxy';
 
 const VALKEY = new URL(process.env['REDIS_URL'] ?? 'redis://localhost:6380');

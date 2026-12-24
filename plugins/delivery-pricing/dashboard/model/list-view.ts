@@ -6,8 +6,9 @@ export const FORBIDDEN_MESSAGE_ID = 'delivery-pricing.error-forbidden';
 /** A request dropped because the page's store is no longer the one requests go to. */
 export const STORE_SWITCHED_MESSAGE_ID = 'delivery-pricing.error-store-switched';
 export const NO_CARRIER_MESSAGE_ID = 'delivery-pricing.no-carrier';
-/** A carrier id the dashboard cannot name yet: carriers arrive with P5.S1 (D3109). */
+/** A carrier the caller may not see, or one deleted since. */
 export const UNKNOWN_CARRIER_MESSAGE_ID = 'delivery-pricing.carrier-unknown';
+export const CARRIERS_FAILED_MESSAGE_ID = 'delivery-pricing.carriers-failed';
 
 /** What a row of the list offers: open the editor to save (edit) or to read (view), copy (D3140) and delete. */
 export type PricingRowAction = 'edit' | 'view' | 'copy' | 'delete';
@@ -47,9 +48,27 @@ export function pageWithin(page: number, total: number): number {
   return Math.min(page, pageCountOf(total, FEE_GROUP_LIST_PAGE_SIZE));
 }
 
-/** The catalogue id of the carrier cell: "No carrier" until carriers exist (P5.S1). */
-export const carrierLabelIdOf = (carrierId: string | null): string =>
-  carrierId === null ? NO_CARRIER_MESSAGE_ID : UNKNOWN_CARRIER_MESSAGE_ID;
+/** The shell's `CarrierFieldView`, as far as a label reads it. */
+interface CarrierNames {
+  readonly kind: 'hidden' | 'loading' | 'failed' | 'choose';
+  readonly options?: readonly { readonly id: string; readonly name: string }[];
+}
+
+const UNREAD_CARRIER_MESSAGE_IDS: Partial<Record<CarrierNames['kind'], string>> = {
+  loading: 'delivery-pricing.loading',
+  failed: CARRIERS_FAILED_MESSAGE_ID,
+};
+
+/** What stands for a pricing option's carrier: the account's own name, or the catalogue id of what to say instead. */
+export function carrierLabelOf(
+  carrierId: string | null,
+  carriers: CarrierNames,
+): { readonly name: string } | { readonly messageId: string } {
+  if (carrierId === null) return { messageId: NO_CARRIER_MESSAGE_ID };
+  const name = carriers.options?.find((option) => option.id === carrierId)?.name;
+  if (name !== undefined) return { name };
+  return { messageId: UNREAD_CARRIER_MESSAGE_IDS[carriers.kind] ?? UNKNOWN_CARRIER_MESSAGE_ID };
+}
 
 const FORBIDDEN_CODE = 'FORBIDDEN';
 const PRICING_CODES: ReadonlySet<string> = new Set(Object.values(DELIVERY_PRICING_ERROR_CODES));

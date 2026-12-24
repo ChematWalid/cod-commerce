@@ -28,9 +28,10 @@ export interface CsvImportPlan {
 
 /** The plan as it grows, row by row. */
 interface PlanDraft {
-  readonly changes: DeliveryFeeCsvChange[];
+  /** Read once every row is planned: a commune's price after the import depends on its wilaya's, named in any order. */
+  readonly changes: (() => DeliveryFeeCsvChange)[];
   readonly issues: DeliveryFeeCsvIssue[];
-  readonly wilayaRows: WilayaRateRow[];
+  readonly wilayaRows: Map<WilayaCode, WilayaRateRow>;
   readonly upserts: CommuneRateRow[];
   readonly removals: number[];
   /** The wilayas and communes a row named already: a second row naming one is refused. */
@@ -50,37 +51,42 @@ const WILAYA_WRITTEN_FIELDS = [
 function planWilaya(draft: PlanDraft, row: CsvWilayaRow, stored: WilayaRateRow): void {
   const next: WilayaRateRow = {
     ...stored,
-    overrideHome: wilayaOverrideOf(stored.baseHome, row.values.homePrice),
-    overrideDesk: wilayaOverrideOf(stored.baseDesk, row.values.deskPrice),
+    overrideHome: wilayaOverrideOf(stored.baseHome, row.values.homePrice, stored.overrideHome),
+    overrideDesk: wilayaOverrideOf(stored.baseDesk, row.values.deskPrice, stored.overrideDesk),
     deliveryEnabled: row.values.deliveryEnabled,
     deskEnabled: row.values.deskEnabled,
   };
   if (WILAYA_WRITTEN_FIELDS.every((field) => next[field] === stored[field])) return;
-  draft.wilayaRows.push(next);
+  draft.wilayaRows.set(row.provinceCode, next);
   const before = wilayaValuesOf(stored);
-  draft.changes.push({
+  draft.changes.push(() => ({
     level: 'wilaya',
     provinceCode: row.provinceCode,
     codeOns: null,
     before,
     after: wilayaValuesOf(next),
-  });
+  }));
 }
 
 /** A commune row of the file merged with the stored one, as `setDeliveryFeeCommuneRates` merges it (D3125). */
-function planCommune(draft: PlanDraft, row: CsvCommuneRow, stored: CommuneRateRow | undefined): void {
+function planCommune(draft: PlanDraft, row: CsvCommuneRow, wilaya: WilayaRateRow | null, group: FeeGroupRecord): void {
+  const stored = group.communeRates.find((candidate) => candidate.codeOns === row.codeOns);
   const merged = mergeCommuneRow(stored, row.provinceCode, { codeOns: row.codeOns, ...row.values });
   const key = { level: 'commune' as const, provinceCode: row.provinceCode, codeOns: row.codeOns };
-  const before = stored === undefined ? null : communeValuesOf(stored);
+  const before = stored === undefined ? null : communeValuesOf(stored, wilaya);
   if (merged === null) {
     if (stored === undefined) return;
     draft.removals.push(row.codeOns);
-    draft.changes.push({ ...key, before, after: null });
+    draft.changes.push(() => ({ ...key, before, after: null }));
     return;
   }
   if (sameCommuneRow(merged, stored)) return;
   draft.upserts.push(merged);
-  draft.changes.push({ ...key, before, after: communeValuesOf(merged) });
+  draft.changes.push(() => ({
+    ...key,
+    before,
+    after: communeValuesOf(merged, draft.wilayaRows.get(row.provinceCode) ?? wilaya),
+  }));
 }
 
 const keyOf = (row: CsvWilayaRow | CsvCommuneRow): string =>
@@ -95,17 +101,10 @@ function planRow(draft: PlanDraft, rowNumber: number, row: CsvWilayaRow | CsvCom
     return;
   }
   draft.seen.add(key);
-  if (row.level === 'commune') {
-    planCommune(
-      draft,
-      row,
-      group.communeRates.find((stored) => stored.codeOns === row.codeOns),
-    );
-    return;
-  }
-  const stored = group.rates.find((rate) => rate.provinceCode === row.provinceCode);
+  const wilaya = group.rates.find((rate) => rate.provinceCode === row.provinceCode);
+  if (row.level === 'commune') planCommune(draft, row, wilaya ?? null, group);
   // The row was read against the group's own wilayas, so its stored row is there.
-  if (stored !== undefined) planWilaya(draft, row, stored);
+  else if (wilaya !== undefined) planWilaya(draft, row, wilaya);
 }
 
 /**
@@ -122,7 +121,14 @@ export function planCsvImport(records: readonly (readonly string[])[], context: 
     heldProvinces: new Set(context.group.rates.map((rate) => rate.provinceCode)),
     provinceOfTown: context.provinceOfTown,
   };
-  const draft: PlanDraft = { changes: [], issues: [], wilayaRows: [], upserts: [], removals: [], seen: new Set() };
+  const draft: PlanDraft = {
+    changes: [],
+    issues: [],
+    wilayaRows: new Map(),
+    upserts: [],
+    removals: [],
+    seen: new Set(),
+  };
   let rows = 0;
   data.forEach((record, index) => {
     if (isBlankCsvRecord(record)) return;
@@ -132,6 +138,7 @@ export function planCsvImport(records: readonly (readonly string[])[], context: 
     if (reading.ok) planRow(draft, rowNumber, reading.row, context.group);
     else draft.issues.push({ row: rowNumber, column: reading.column, issue: reading.issue });
   });
-  const { changes, issues, wilayaRows, upserts, removals } = draft;
-  return { rows, changes, issues, wilayaRows, communeChange: { upserts, removals } };
+  const { issues, upserts, removals } = draft;
+  const changes = draft.changes.map((read) => read());
+  return { rows, changes, issues, wilayaRows: [...draft.wilayaRows.values()], communeChange: { upserts, removals } };
 }

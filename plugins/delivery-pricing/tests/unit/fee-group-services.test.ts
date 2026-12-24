@@ -22,16 +22,6 @@ describe('SaveFeeGroupService', () => {
     expect(adrar).toMatchObject({ baseHome: 1100, baseDesk: 600, overrideHome: 500, overrideDesk: 400 });
   });
 
-  it('refuses any carrier id as not found until carriers exist (D3109)', async () => {
-    // Arrange
-    const { saving } = world();
-
-    // Act and Assert
-    await expect(saving.create(ctx, STORE_A1, groupInput({ carrierId: '7' }))).rejects.toMatchObject({
-      code: C.CARRIER_NOT_FOUND,
-    });
-  });
-
   it("keeps an edited group's stored bases and its commune rows", async () => {
     // Arrange
     const { saving, communes } = world();

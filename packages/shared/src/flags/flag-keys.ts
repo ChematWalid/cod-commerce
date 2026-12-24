@@ -4,6 +4,7 @@ export const FLAG_KEYS = {
   inboundWebhooks: 'inbound-webhooks.enabled',
   ai: 'ai.enabled',
   capi: 'capi.enabled',
+  experimentalCarriers: 'experimental-carriers.enabled',
 } as const;
 
 /** One of the {@link FLAG_KEYS} values. */
@@ -19,7 +20,8 @@ export interface FlagSeed {
 
 /**
  * Every flag that exists. Inserted if missing on each migrate (D116); the values are a first guess that P3.S4 and
- * P9 confirm. All are on at 100 %: these are kill switches, off only while an incident lasts.
+ * P9 confirm. The kill switches are on at 100 %, off only while an incident lasts; `experimental-carriers.enabled` is the
+ * one that starts off (D5403).
  */
 export const FLAG_SEEDS: readonly FlagSeed[] = [
   {
@@ -44,6 +46,12 @@ export const FLAG_SEEDS: readonly FlagSeed[] = [
     key: FLAG_KEYS.capi,
     description: 'Send server-side conversion events to the ad platforms; off stops the sends.',
     defaultEnabled: true,
+    rolloutPercent: 100,
+  },
+  {
+    key: FLAG_KEYS.experimentalCarriers,
+    description: 'Let merchants connect carriers whose API is not confirmed yet.',
+    defaultEnabled: false,
     rolloutPercent: 100,
   },
 ];

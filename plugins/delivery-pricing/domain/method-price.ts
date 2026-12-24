@@ -15,23 +15,38 @@ export const isBoundedInt = (value: number, max: number): boolean =>
  */
 export const isQuotablePrice = (value: number): boolean => isBoundedInt(value, MONEY_MAX_DZD);
 
-/** A commune row's price of the method, `override ?? base`; `null` when it sets none, which inherits (D3125). */
-function communePriceOf(row: CommuneRateRow | null, method: DeliveryMethod): number | null {
-  if (row === null) return null;
-  return method === 'home' ? (row.overrideHome ?? row.baseHome) : (row.overrideDesk ?? row.baseDesk);
+type PriceRow = Pick<CommuneRateRow, 'baseHome' | 'baseDesk' | 'overrideHome' | 'overrideDesk'>;
+
+const overrideOf = (row: PriceRow | null, method: DeliveryMethod): number | null =>
+  (method === 'home' ? row?.overrideHome : row?.overrideDesk) ?? null;
+
+const baseOf = (row: PriceRow | null, method: DeliveryMethod): number | null =>
+  (method === 'home' ? row?.baseHome : row?.baseDesk) ?? null;
+
+/**
+ * The commune's own price of the method: the merchant's, else the carrier's unless the merchant's wilaya price beats it
+ * (issue 359); `null` when the buyer there pays the wilaya's.
+ */
+export function communePriceOf(
+  communeRate: CommuneRateRow | null,
+  wilaya: WilayaRateRow | null,
+  method: DeliveryMethod,
+): number | null {
+  const base = overrideOf(wilaya, method) === null ? baseOf(communeRate, method) : null;
+  return overrideOf(communeRate, method) ?? base;
 }
 
-/** The wilaya row's price of the method, `override ?? base` (D3107). */
-const wilayaPriceOf = (row: WilayaRateRow, method: DeliveryMethod): number =>
-  method === 'home' ? (row.overrideHome ?? row.baseHome) : (row.overrideDesk ?? row.baseDesk);
-
-/** The method's stored price and its layer (D3125): the commune's when it sets one, else the wilaya's. */
+/**
+ * The method's stored price and its layer. A price the merchant set, for the commune or else the wilaya, beats the
+ * carrier's bases (issue 359); with none, the commune base beats the wilaya base (D3125).
+ */
 export function methodPriceOf(
   wilaya: WilayaRateRow,
   communeRate: CommuneRateRow | null,
   method: DeliveryMethod,
 ): { readonly price: number; readonly source: QuotePriceSource } {
-  const communePrice = communePriceOf(communeRate, method);
+  const communePrice = communePriceOf(communeRate, wilaya, method);
   if (communePrice !== null) return { price: communePrice, source: 'commune' };
-  return { price: wilayaPriceOf(wilaya, method), source: 'wilaya' };
+  const wilayaBase = method === 'home' ? wilaya.baseHome : wilaya.baseDesk;
+  return { price: overrideOf(wilaya, method) ?? wilayaBase, source: 'wilaya' };
 }

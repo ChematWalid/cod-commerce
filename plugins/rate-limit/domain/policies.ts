@@ -47,6 +47,7 @@ import {
   STOREFRONT_RENDER_CAPACITY,
   TEAM_ACTOR_MAIL_CAPACITY,
   TEAM_INVITE_BUSINESS_CAPACITY,
+  WEBHOOK_SUBSCRIPTION_IP_CAPACITY,
 } from './constants';
 
 /** What a policy does while Valkey is unreachable (D31). */
@@ -99,6 +100,8 @@ export const RATE_LIMIT_POLICIES = {
   'subdomain-ip': perMinute(IP_CAPACITY, 'open'),
   // Public wilaya and commune reference data (D3117): nothing to guess, so it fails open.
   'provinces-ip': perMinute(PROVINCES_IP_CAPACITY, 'open'),
+  // The webhook gateway's `GET` (D5413): it tells a known account key from a wrong one, so it keeps limiting.
+  'webhook-subscription-ip': perMinute(WEBHOOK_SUBSCRIPTION_IP_CAPACITY, 'in-process'),
   // Team invitations (D205): the public accept and preview routes by address, the mail they send by business and actor.
   'invitation-accept-ip': perMinute(IP_CAPACITY, 'in-process'),
   'team-invite-business': mailPerHour(TEAM_INVITE_BUSINESS_CAPACITY),

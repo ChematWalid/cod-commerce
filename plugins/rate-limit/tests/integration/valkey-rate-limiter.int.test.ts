@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type LimiterRedis, createLimiterRedis, ValkeyRateLimiter } from '../../infrastructure/valkey-rate-limiter';
+import { type LimiterRedis, createLimiterRedis } from '../../infrastructure/limiter-redis';
+import { ValkeyRateLimiter } from '../../infrastructure/valkey-rate-limiter';
 import { describeLimiterContract } from '../fakes/limiter-contract';
 import { ManualClock } from '../fakes/manual-clock';
 

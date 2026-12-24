@@ -37,6 +37,10 @@ export interface ParcelInput {
   readonly weightGrams: number | null;
   /** The delivered parcel this one is exchanged for, or null; set only for an adapter with `supportsExchange`. */
   readonly exchangeOf: ParcelRef | null;
+  /** The goods the courier takes back for `exchangeOf`, in words, as `items` are labelled. */
+  readonly exchangeGoods?: string;
+  /** What the goods are worth, whole DZD, when that is not `collect`: an exchange may collect nothing (D5307). */
+  readonly goodsValue?: number;
 }
 
 /** A parcel the carrier already has. */
@@ -140,6 +144,8 @@ export interface CarrierAdapter {
   /** The catalogue key, unique across adapters. */
   readonly system: string;
   readonly capabilities: CarrierCapabilities;
+  /** Built from unconfirmed sources: connecting it needs the `experimental-carriers.enabled` flag. */
+  readonly experimental?: boolean;
   /** The connect form. */
   readonly form: readonly CarrierField[];
 
@@ -150,10 +156,11 @@ export interface CarrierAdapter {
    * Creates parcels and answers one outcome per parcel, matched by `reference`.
    *
    * A second real parcel costs the merchant money, so: answer `rejected`, or throw `CarrierAuthError` or
-   * `CarrierRateLimitedError`, only when the carrier's answer proves nothing was created. Everything else (timeout,
-   * abort, server error, unreadable body) throws `CarrierUnavailableError` or `CarrierNoAnswerError`, and the parcel
-   * counts as possibly created; so does a reference missing from the answer. Send `reference` to the carrier, never
-   * retry a create inside the adapter, and set `idempotentReference` only when the carrier itself dedupes on it.
+   * `CarrierRateLimitedError`, only when the carrier's answer proves nothing was created, or no create was sent
+   * (`notSent`). Everything else (timeout, abort, server error, unreadable body) throws `CarrierUnavailableError` or
+   * `CarrierNoAnswerError`, and the parcel counts as possibly created; so does a reference missing from the answer.
+   * Send `reference` to the carrier, never retry a create inside the adapter, and set `idempotentReference` only when
+   * the carrier itself dedupes on it.
    */
   createParcels(
     account: CarrierAccountView,

@@ -123,9 +123,9 @@ const boundaryPolicies = [
     from: { element: { type: 'tests', captured: { plugin: 'carriers' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'platform-jobs' } } } },
   },
-  // Tracking's parcels are made by a real dispatch, so its tests use carriers' kit (P5.S2).
+  // Their parcels are made by a real dispatch, so these tests use carriers' kit (P5.S2, P5.S4).
   {
-    from: { element: { type: 'tests', captured: { plugin: 'tracking' } } },
+    from: { element: { type: 'tests', captured: { plugin: '{tracking,carrier-yalidine}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'carriers' } } } },
   },
   // Root files (entry, Nest module, tool configs) may import the server layers and each other, inside their own
