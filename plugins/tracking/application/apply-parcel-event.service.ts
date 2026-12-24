@@ -110,6 +110,10 @@ export class ApplyParcelEventService {
   /** Why a member may not move the parcel, read under its lock; what the carrier reports always counts (D5215). */
   private async refusedToMember({ tx, parcel, input }: Held): Promise<ParcelEventOutcome | null> {
     if (input.source !== 'staff' || input.status === null) return null;
+    // First: the move that ended it also cleared why a member might.
+    if (parcel.trackingStatus !== null && TERMINAL_TRACKING_STATUSES.includes(parcel.trackingStatus)) {
+      return 'after-terminal';
+    }
     const carrier = await this.ports.accounts.of(tx, parcel.carrierAccountId);
     if (!movesByHand(carrier, parcel.carrierDeletedAt, input.status)) return 'not-manual';
     // A member waits for the carrier's answer to what was asked before.
