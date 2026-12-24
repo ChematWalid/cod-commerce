@@ -1,6 +1,7 @@
 import type { CarrierApiOptions } from '@cod/plugin-carriers';
 import type { CarrierAdapter } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { DISPATCH_FAKES } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { CarrierMaystroPlugin } from '../../carrier-maystro.plugin';
 
 /** A kit whose `api` works on the kit itself, as the real one does. */
@@ -26,6 +27,10 @@ describe('CarrierMaystroPlugin', () => {
     // Assert
     expect(registered.map(({ system, experimental }) => [system, experimental])).toEqual([['maystro', true]]);
     expect(kit.hosts).toEqual(['https://backend.maystro-delivery.com/api', 'https://b.maystro-delivery.com/api']);
+  });
+
+  it('takes a system that no fake of the dispatch suites registers too, or those would not boot', () => {
+    expect(Object.values(DISPATCH_FAKES)).not.toContain('maystro');
   });
 
   it('offers only what the documentation describes', () => {

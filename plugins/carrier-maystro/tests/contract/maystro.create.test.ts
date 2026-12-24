@@ -7,6 +7,7 @@ import {
   DESK_PRICE,
   MADE,
   no,
+  ORDER,
   parcelOf,
   PRODUCT_CREATE,
   productNumbered,
@@ -35,6 +36,15 @@ describe('createParcels', () => {
       ...{ wilaya: 16, commune: 31, product_price: 4500, delivery_type: 1, source: 4, external_order_id: '9001' },
       products: [{ product_id: productNumbered(1), quantity: 2, logistical_description: 'Montre' }],
     });
+  });
+
+  it('takes an order number written as a number', async () => {
+    // Arrange
+    const { site, create } = world();
+    site.on(CREATE, { status: 201, json: { id: ORDER, display_id: 217543 } });
+
+    // Act and assert
+    expect(await create()).toEqual([{ ...yes, trackingNumber: '217543' }]);
   });
 
   it("refuses on a 400 with our own code, never the carrier's words", async () => {
@@ -142,6 +152,40 @@ describe('what stops a parcel before its order is sent', () => {
     expect(await create()).toEqual([no('carrier-not-open')]);
     expect(site.asked).toEqual([]);
   });
+
+  it('refuses a parcel over the weight the carrier takes before any request, and takes the maximum itself', async () => {
+    // Arrange
+    const { site, create } = world();
+
+    // Act and assert
+    expect(await create(parcelOf({ weightGrams: 10_001 }))).toEqual([no('weight-over-maximum')]);
+    expect(site.asked).toEqual([]);
+    expect(await create(parcelOf({ weightGrams: 10_000 }))).toEqual([yes]);
+    expect(await create(parcelOf({ weightGrams: null }))).toEqual([yes]);
+  });
+
+  it.each([COMMUNES, PRODUCT_CREATE])(
+    'sends no order when %s took so long that its answer could be lost',
+    async (slow) => {
+      // Arrange
+      const { site, clock, create, orders } = world();
+      const answer = site.routes.get(slow);
+      site.on(slow, (asked) => {
+        clock.ms += 16_000;
+        return typeof answer === 'function' ? answer(asked) : (answer ?? {});
+      });
+
+      // Act
+      const first: unknown = await create().catch((error: unknown) => error);
+      site.on(slow, answer ?? {});
+      const next = await create();
+
+      // Assert
+      expect(first).toStrictEqual(new CarrierRateLimitedError(5));
+      expect(next).toEqual([yes]);
+      expect(orders()).toHaveLength(1);
+    },
+  );
 
   it('sends no second order during a pause the orders host asked for, and says so', async () => {
     // Arrange

@@ -31,6 +31,10 @@ describe('the systems data', () => {
     expect(Object.keys(SYSTEMS)).toEqual(['maystro']);
   });
 
+  it('holds the 10 kg the carrier says it takes at most', () => {
+    expect(SYSTEMS['maystro']?.maxWeightGrams).toBe(10_000);
+  });
+
   it.each(['baseUrl', 'ordersBaseUrl'])('refuses a %s that is not public https, since a token is sent there', (key) => {
     // Arrange
     const system = { ...SYSTEMS['maystro'], [key]: 'http://127.0.0.1/api' };

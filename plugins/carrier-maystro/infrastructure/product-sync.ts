@@ -21,7 +21,7 @@ export class ProductSync {
 
   /**
    * The parcel's lines, after making the products the account lacks. Each one is saved at once, so a run that stops
-   * half way makes only the others next time.
+   * half way makes only the others next time. `startedAt` is when the parcel's first step began.
    *
    * @throws {CarrierRateLimitedError} when time runs out: an order sent late could lose its answer.
    */
@@ -29,9 +29,9 @@ export class ProductSync {
     account: CarrierAccountView,
     { storeId, items }: Pick<ParcelInput, 'storeId' | 'items'>,
     call: CarrierCall,
+    startedAt: number,
   ): Promise<SyncedProducts> {
     const { products, now } = this.options;
-    const startedAt = now();
     const owner = { storeId, accountId: account.accountId };
     const variants = variantsOf(items);
     const known = await products.idsOf(

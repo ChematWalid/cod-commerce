@@ -5,9 +5,9 @@ const HOUR_MS = 60 * MINUTE_MS;
 /** How long the carrier's own lists of wilayas and communes are kept. */
 export const REFERENCE_TTL_MS = 6 * HOUR_MS;
 
-/** How long one call goes on making products or reading histories; a carrier call is cut off at 30 s. */
+/** How long one call goes on before its order is sent, or goes on reading histories; it is cut off at 30 s. */
 export const RUN_MS = 15 * SECOND_MS;
-/** When a dispatch that ran out of time while making products goes on. */
+/** When a dispatch that ran out of time before its order was sent goes on. */
 export const PRODUCTS_RETRY_SECONDS = 5;
 
 /** Nobody says how late a create may still land, so an unanswered one is waited out for longer than usual. */
@@ -29,6 +29,7 @@ export const ABORT_REASON = 21;
 export const REJECTION_DETAILS = {
   refused: 'carrier-refused',
   notOpen: 'carrier-not-open',
+  overWeight: 'weight-over-maximum',
   placesUnreadable: 'places-unreadable',
   storeUnknown: 'carrier-store-unknown',
   productNotMade: 'carrier-product-not-made',

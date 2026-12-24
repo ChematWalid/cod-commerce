@@ -10,7 +10,7 @@ import {
   type ParcelStatusEvent,
 } from '@cod/shared';
 import { type OrderHistory, orderHistory } from '../domain/answers';
-import { RUN_MS } from '../domain/constants';
+import { RUN_MS, SHIPPED } from '../domain/constants';
 import { eventsOf } from '../domain/statuses';
 
 const HTTP_OK = 200;
@@ -69,6 +69,17 @@ export class HistoryReader {
     }
     if (!isRead && fault !== undefined) throw fault;
     return events;
+  }
+
+  /**
+   * Whether a driver has, or had, the parcel.
+   *
+   * @throws {CarrierNoAnswerError}, reported, when its history cannot be read.
+   */
+  async wasShipped(account: CarrierAccountView, parcel: ParcelRef, call: CarrierCall): Promise<boolean> {
+    const history = await this.historyOf(account, parcel, call);
+    if (history instanceof CarrierNoAnswerError) throw history;
+    return history.some(({ status }) => status === SHIPPED);
   }
 
   /** One parcel's history, or the reported error of an answer we cannot read, which says nothing of the others. */

@@ -15,7 +15,15 @@ import {
   type ParcelStatusEvent,
 } from '@cod/shared';
 import { createdOrder, statusChange, wilayaList } from '../domain/answers';
-import { ABORT_REASON, ABORTED, LATE_CREATE_SECONDS, REJECTION_DETAILS as D } from '../domain/constants';
+import {
+  ABORT_REASON,
+  ABORTED,
+  LATE_CREATE_SECONDS,
+  PRODUCTS_RETRY_SECONDS,
+  REJECTION_DETAILS as D,
+  RUN_MS,
+  SHIPPED,
+} from '../domain/constants';
 import { MAYSTRO_FORM } from '../domain/form';
 import { type MaystroOrder, payloadOf } from '../domain/order-payload';
 import { type Destinations, WILAYAS_PATH } from './destinations';
@@ -37,6 +45,9 @@ export interface MaystroAdapterOptions {
   readonly products: ProductSync;
   readonly histories: HistoryReader;
   readonly gate: CreateGate;
+  /** The heaviest parcel the carrier takes. */
+  readonly maxWeightGrams: number;
+  readonly now: () => number;
 }
 
 type Rejected = Extract<ParcelOutcome, { kind: 'rejected' }>;
@@ -105,17 +116,23 @@ export class MaystroAdapter implements CarrierAdapter {
     return outcomes;
   }
 
-  /** True only when the carrier says the order is aborted now, which an aborted one says again. */
-  async cancel(account: CarrierAccountView, { carrierParcelId }: ParcelRef, call: CarrierCall): Promise<boolean> {
+  /**
+   * True only when the order is aborted now and no driver ever had it: "aborted" is also what a failed delivery on its
+   * way back is called, and taking that for a cancel would send the goods twice.
+   */
+  async cancel(account: CarrierAccountView, parcel: ParcelRef, call: CarrierCall): Promise<boolean> {
+    const { carrierParcelId } = parcel;
     if (carrierParcelId === null) return false;
-    const { api } = this.options;
+    const { api, histories } = this.options;
+    if (await histories.wasShipped(account, parcel, call)) return false;
     const path = `shared/status/${encodeURIComponent(carrierParcelId)}/`;
     const change = { method: 'PATCH', path, body: { status: ABORTED, abort_reason: ABORT_REASON } } as const;
     const { status, body } = await api.send(account, change, call);
     if (status === HTTP_BAD_REQUEST || status === HTTP_NOT_FOUND) return false;
     const answer = status === HTTP_OK ? statusChange.safeParse(carrierJsonOf(body)) : undefined;
     if (answer?.success !== true) throw api.unreadable('cancel', status);
-    return answer.data.new_status === ABORTED;
+    // It may have left with a driver since its history was read.
+    return answer.data.new_status === ABORTED && answer.data.old_status !== SHIPPED;
   }
 
   getStatuses(
@@ -146,16 +163,20 @@ export class MaystroAdapter implements CarrierAdapter {
 
   /** What to send for one parcel, or why nothing is sent. No order is out yet, so even a failed step is a sure no. */
   private async prepare(account: CarrierAccountView, parcel: ParcelInput, call: CarrierCall): Promise<Prepared> {
-    const { gate, destinations, products } = this.options;
-    const { reference, storeId } = parcel;
+    const { gate, destinations, products, maxWeightGrams, now } = this.options;
+    const { reference, storeId, weightGrams } = parcel;
+    const startedAt = now();
     if (!(await gate.isOpen(storeId))) return { ok: false, no: rejected(reference, D.notOpen) };
+    if ((weightGrams ?? 0) > maxWeightGrams) return { ok: false, no: rejected(reference, D.overWeight) };
     let failed: string = D.placesUnreadable;
     try {
       const to = await destinations.resolve(account, parcel, call);
       if (!to.ok) return { ok: false, no: rejected(reference, null, to.reason) };
       failed = D.productNotMade;
-      const synced = await products.linesOf(account, parcel, call);
+      const synced = await products.linesOf(account, parcel, call, startedAt);
       if (!synced.ok) return { ok: false, no: rejected(reference, synced.detail) };
+      // An order sent this late could lose its answer, and then nobody knows whether it was made.
+      if (now() - startedAt > RUN_MS) throw new CarrierRateLimitedError(PRODUCTS_RETRY_SECONDS);
       return { ok: true, payload: payloadOf(parcel, to, synced.lines) };
     } catch (error: unknown) {
       if (isAboutAccount(error)) throw error;

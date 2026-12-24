@@ -12,8 +12,11 @@ export const communeList = z.array(
 /** `GET stores/delivery_price/`. */
 export const deliveryPrice = z.object({ delivery_price: z.number() });
 
+/** The examples write the order number as text, but no page states its type, and a query names it an integer. */
+const orderNumber = z.union([z.string(), z.number().int().transform(String)]).pipe(carrierIdSchema);
+
 /** `POST stores/orders/`; its `product_price` is without the delivery, so it is never compared with ours. */
-export const createdOrder = z.object({ id: carrierIdSchema, display_id: carrierIdSchema });
+export const createdOrder = z.object({ id: carrierIdSchema, display_id: orderNumber });
 
 /** `POST stores/product/`. */
 export const createdProduct = z.object({ id: carrierIdSchema });
@@ -22,7 +25,7 @@ export const createdProduct = z.object({ id: carrierIdSchema });
 export const productPage = z.object({ list: z.object({ results: z.array(z.object({ store: z.guid() })) }) });
 
 /** `PATCH shared/status/{id}/`. */
-export const statusChange = z.object({ new_status: z.number().int() });
+export const statusChange = z.object({ new_status: z.number().int(), old_status: z.number().int().nullish() });
 
 /** `GET stores/history_order/{id}`. */
 export const orderHistory = z.array(

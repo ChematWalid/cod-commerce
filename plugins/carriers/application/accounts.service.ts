@@ -109,16 +109,16 @@ export class CarrierAccountsService {
   async update(scope: TenantScope, id: string, { fields, ...settings }: CarrierAccountUpdate): Promise<void> {
     const before = await this.found(this.ports.accounts.find(scope, id));
     const { plan, checked } = fields === undefined ? NO_PLAN : await this.checkedPlan(scope, before, fields);
-    const credentials = plan?.credentials ?? {};
+    const { credentials = {}, isNewLogin = false, config = before.config } = plan ?? {};
+    const mayBeOtherStore = isNewLogin || changedKeys(before.config, config).length > 0;
     await this.ports.transactions.run(scope, async (tx) => {
       const locked = await this.found(this.ports.accounts.lock(tx, id));
       if (!isSameSave(locked, before)) throw new CarrierAccountRefusalError(C.CHANGED);
       const patch = { ...settings, assigneeId: plan === undefined ? locked.assigneeId : plan.assigneeId };
-      const config = plan?.config ?? locked.config;
       await this.ports.accounts.update(tx, id, {
         ...patch,
         config,
-        ...(plan?.isNewLogin === true
+        ...(isNewLogin
           ? { credentialsVersion: locked.credentialsVersion + 1, status: 'active', credentialsUnchecked: !checked }
           : {}),
         // Any field may change what the carrier bills, such as the departure wilaya.
@@ -127,6 +127,7 @@ export class CarrierAccountsService {
           : {}),
       });
       await this.ports.secrets.put(tx, id, credentials);
+      if (mayBeOtherStore) await this.ports.products.removeAll(tx, id);
       await this.record(
         tx,
         { ...locked, name: settings.name ?? locked.name },

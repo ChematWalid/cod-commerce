@@ -14,6 +14,8 @@ const systemsSchema = z.record(
     ordersBaseUrl: host,
     /** Requests per account on both hosts together; the carrier documents no limit, so this is our own caution. */
     requestRates: z.array(z.strictObject({ capacity: positive, windowSeconds: positive })).min(1),
+    /** The heaviest parcel the carrier takes. */
+    maxWeightGrams: positive,
   }),
 );
 

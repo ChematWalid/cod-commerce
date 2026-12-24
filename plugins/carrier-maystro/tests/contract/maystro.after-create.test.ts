@@ -42,20 +42,56 @@ describe('validateCredentials', () => {
 });
 
 describe('cancel', () => {
-  it.each<[string, Reply, boolean]>([
-    ['aborted now', { json: { order_id: ORDER, new_status: 50, old_status: 4 } }, true],
-    ['aborted before', { json: { order_id: ORDER, new_status: 50, old_status: 50 } }, true],
-    ['left as it was', { json: { order_id: ORDER, new_status: 41, old_status: 41 } }, false],
-    ['refused', { status: 400 }, false],
-    ['unknown', { status: 404 }, false],
-  ])('answers for an order %s', async (_name, reply, expected) => {
+  const aborted = (old: number): Reply => ({ json: { order_id: ORDER, new_status: 50, old_status: old } });
+  /** An order with these statuses, one an hour, whose cancel answers `reply`. */
+  const orderWith = (codes: readonly number[], reply: Reply) => {
+    const at = world();
+    at.site
+      .on(historyOf(ORDER), { json: codes.map((code, index) => change(code, String(index + 10))) })
+      .on(STATUS, reply);
+    return { ...at, cancel: () => at.adapter.cancel(accountOf(), PARCEL, at.site.call) };
+  };
+
+  it.each<[string, readonly number[], Reply, boolean]>([
+    ['aborted now', [4], aborted(4), true],
+    ['aborted by an earlier try whose answer was lost', [4, 50], aborted(50), true],
+    ['left as it was', [4], { json: { order_id: ORDER, new_status: 41, old_status: 41 } }, false],
+    ['that left with a driver meanwhile', [4], aborted(31), false],
+    ['refused', [4], { status: 400 }, false],
+    ['unknown', [4], { status: 404 }, false],
+  ])('answers for an order %s', async (_name, codes, reply, expected) => {
     // Arrange
-    const { site, adapter } = world();
-    site.on(STATUS, reply);
+    const { site, cancel } = orderWith(codes, reply);
 
     // Act and assert
-    expect(await adapter.cancel(accountOf(), PARCEL, site.call)).toBe(expected);
-    expect(site.asked.map(({ body }) => body)).toEqual([{ status: 50, abort_reason: 21 }]);
+    expect(await cancel()).toBe(expected);
+    expect(site.asked.at(-1)?.body).toEqual({ status: 50, abort_reason: 21 });
+  });
+
+  it.each([
+    ['with a driver', [4, 31]],
+    ['coming back after a failed delivery', [4, 31, 50]],
+  ])('refuses an order %s, and does not touch it', async (_name, codes) => {
+    // Arrange
+    const { site, cancel } = orderWith(codes, aborted(50));
+
+    // Act and assert
+    expect(await cancel()).toBe(false);
+    expect(site.sent('PATCH')).toEqual([]);
+  });
+
+  it.each<[string, Reply]>([
+    ['is unreadable', { json: {} }],
+    ['is not found', { status: 404 }],
+    ['does not come', { error: new CarrierNoAnswerError() }],
+  ])('throws when the history %s, and does not touch the order', async (_name, history) => {
+    // Arrange
+    const { site, cancel } = orderWith([4], aborted(4));
+    site.on(historyOf(ORDER), history);
+
+    // Act and assert
+    await expect(cancel()).rejects.toBeInstanceOf(CarrierNoAnswerError);
+    expect(site.sent('PATCH')).toEqual([]);
   });
 
   it.each<[string, Reply, new (seconds: null) => Error]>([
@@ -67,11 +103,10 @@ describe('cancel', () => {
     ['an unreadable body', { json: {} }, CarrierNoAnswerError],
   ])('throws on %s, which says neither yes nor no', async (_name, reply, expected) => {
     // Arrange
-    const { site, adapter } = world();
-    site.on(STATUS, reply);
+    const { cancel } = orderWith([4], reply);
 
     // Act and assert
-    await expect(adapter.cancel(accountOf(), PARCEL, site.call)).rejects.toBeInstanceOf(expected);
+    await expect(cancel()).rejects.toBeInstanceOf(expected);
   });
 });
 
