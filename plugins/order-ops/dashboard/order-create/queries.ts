@@ -1,12 +1,15 @@
 import { getApiBaseUrl } from '@/vdb/utils/config-utils.js';
-import { type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
-import type { Province, Town } from '@cod/shared';
+import { readRequestToken, sendForStore, type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
+import { type Province, RETURN_ROUTES, type Town } from '@cod/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@vendure/dashboard';
+import { ordersSend } from '../api';
+import { orderRoute } from '../order-detail/exchange-queries';
 import { mutate } from '../queries';
 import {
   COMMUNES_QUERY_KEY,
   DUPLICATE_PREFILL_QUERY_KEY,
+  EXCHANGE_QUOTE_QUERY_KEY,
   ORDER_EDIT_PREVIEW_QUERY_KEY,
   ORDER_QUOTE_QUERY_KEY,
   PRODUCT_SEARCH_QUERY_KEY,
@@ -14,7 +17,15 @@ import {
   PROVINCE_BY_CODE_ENDPOINT,
   STOPDESK_QUERY_KEY,
 } from './constants';
-import type { CommuneDto, EditPreviewDto, PickerProductDto, PlacedOrderDto, PrefillDto, QuoteDto } from './dto';
+import type {
+  CommuneDto,
+  EditPreviewDto,
+  ExchangeQuoteDto,
+  PickerProductDto,
+  PlacedOrderDto,
+  PrefillDto,
+  QuoteDto,
+} from './dto';
 
 const CLIENT_FIELDS = 'name phone wilayaCode communeOns address deliveryType note';
 const QUOTE_FIELDS = 'total shipping discounts unavailableVariantIds deliveryPriced';
@@ -77,6 +88,39 @@ export function useDuplicatePrefill(scope: StoreScope | null, orderId: string | 
   );
   return useQuery({ ...query, enabled: orderId !== null, retry: false, staleTime: Number.POSITIVE_INFINITY });
 }
+
+/** The exchange's live price, credit and amounts in `scope`'s store; it writes nothing. */
+export function useExchangeQuote(scope: StoreScope | null, orderId: string, body: object, enabled: boolean) {
+  const query = storeQuery(
+    EXCHANGE_QUOTE_QUERY_KEY,
+    scope,
+    () =>
+      ordersSend<ExchangeQuoteDto>(
+        orderRoute(RETURN_ROUTES.exchangeQuote, orderId),
+        'POST',
+        body,
+        scope?.channelToken ?? '',
+      ),
+    { orderId, body },
+  );
+  return useQuery({ ...query, enabled, retry: false });
+}
+
+/** Places the exchange of order `id` once per `idempotencyKey`, at the quoted total and credit. */
+export const placeExchange = (
+  scope: StoreScope | null,
+  id: string,
+  body: object,
+  idempotencyKey: string,
+): Promise<PlacedOrderDto> => {
+  const token = scope?.channelToken ?? null;
+  return sendForStore(token, readRequestToken, () =>
+    ordersSend<PlacedOrderDto>(orderRoute(RETURN_ROUTES.exchange, id), 'POST', body, {
+      token: token ?? '',
+      idempotencyKey,
+    }),
+  );
+};
 
 /** The communes of a wilaya for home delivery, from the public reference data. */
 export function useCommunes(provinceCode: string) {

@@ -20,12 +20,13 @@ const windowParameter = `(CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * inte
 
 /**
  * `twin` is a pending order of `own`'s business, store and phone, created within the window either side, sharing a
- * variant with `own` (D4512). The list's flag, its duplicates-only set and the merge's twins read share it, so they never
- * disagree; the window is data.
+ * variant with `own` (D4512). Neither may be an exchange: it is bound to the order it exchanges (P5.S3, R23). The list's
+ * flag, its duplicates-only set and the merge's twins read share it, so they never disagree; the window is data.
  */
 export const twinJoinSql = (own: string, twin: string): TwinJoin => ({
   on: `${twin}."businessId" = ${own}."businessId" AND ${twin}."storeId" = ${own}."storeId" AND ${twin}.id <> ${own}.id
     AND ${twin}.status = 'Pending' AND ${twin}."phoneE164" = ${own}."phoneE164"
+    AND ${own}."exchangeOfOrderId" IS NULL AND ${twin}."exchangeOfOrderId" IS NULL
     AND ${twin}."createdAt" BETWEEN ${own}."createdAt" - ${windowParameter} AND ${own}."createdAt" + ${windowParameter}`,
   lines: `JOIN cod_order_item ${twin}_line ON ${twin}_line."businessId" = ${twin}."businessId"
       AND ${twin}_line."storeId" = ${twin}."storeId" AND ${twin}_line."codOrderId" = ${twin}.id
@@ -154,7 +155,7 @@ function offerClauses(filter: CodOrderListFilter, businessId: string): Clause[] 
  * The search clause (D4205): a number or a phone on its B-tree column alone; words each by word similarity (`<%`, the
  * operator the trigram index serves) against `searchText`, all of them. No rank sort: the list stays keyset-ordered.
  */
-function searchClauses(search: CodOrderSearch | undefined): Clause[] {
+export function searchClauses(search: CodOrderSearch | undefined): Clause[] {
   if (search === undefined) return [];
   if (search.kind === 'orderNumber')
     return [[`${o}.orderNumber = :searchNumber`, { searchNumber: search.orderNumber }]];

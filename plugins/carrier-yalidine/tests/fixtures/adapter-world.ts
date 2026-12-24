@@ -3,7 +3,7 @@ import { Destinations } from '../../infrastructure/destinations';
 import { PriceReader } from '../../infrastructure/price-reader';
 import { YalidineAdapter } from '../../infrastructure/yalidine.adapter';
 import { accountOf, apiWith, FakeYalidine, listed, paceOf, type Reply, SYSTEM } from './fake-yalidine';
-import { parcelOf } from './parcels';
+import { parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
 import { PLACES, withPlaces } from './places';
 
 export const CREATE = 'POST /v1/parcels/';

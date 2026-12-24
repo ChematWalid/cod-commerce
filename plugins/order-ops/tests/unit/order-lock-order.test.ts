@@ -115,7 +115,11 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
     { createReleasesForOrderLines: take('stock'), createAllocationsForOrderLines: take('stock') } as never,
     new SaleableStockCheck(stockLevels as never, variants as never),
     { getOrderFulfillments: () => Promise.resolve([]) } as never,
-    { record: () => Promise.resolve(), isMergedAway: () => Promise.resolve(false) } as never,
+    {
+      record: () => Promise.resolve(),
+      isMergedAway: () => Promise.resolve(false),
+      isExchange: () => Promise.resolve(false),
+    } as never,
     { move: take('counters') } as never,
     connection as never,
     recordingSignals().signals,

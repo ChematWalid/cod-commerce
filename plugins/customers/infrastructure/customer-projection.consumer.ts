@@ -6,6 +6,7 @@ import {
   orderEditedPayloadSchema,
   orderStatusChangedPayloadSchema,
   type OutboxTopic,
+  parcelStatusChangedPayloadSchema,
   type QueueName,
   type TenantScope,
 } from '@cod/shared';
@@ -35,6 +36,7 @@ const isOrderPayloadTopic = (topic: OutboxTopic): topic is keyof typeof ORDER_PA
 const PROJECTION_TOPICS: readonly OutboxTopic[] = [
   'order.placed',
   ...(Object.keys(ORDER_PAYLOADS) as (keyof typeof ORDER_PAYLOADS)[]),
+  'parcel.status_changed',
   'customer.banned',
   'customer.unbanned',
 ];
@@ -46,12 +48,23 @@ const log = (level: 'info' | 'warn' | 'error', fields: Record<string, unknown>):
   Logger[level](JSON.stringify(fields), LOG_CONTEXT);
 };
 
+/**
+ * A parcel changes a count only once it is delivered: a carrier may deliver an exchange staff cancelled, which moves no
+ * state but is cash collected (P5.S3, case 12).
+ */
+function parcelWorkOf({ topic, payload }: OutboxDelivery): ProjectionWork | string {
+  const parcel = parcelStatusChangedPayloadSchema.safeParse(payload);
+  if (!parcel.success) return `the ${topic} payload is malformed`;
+  return parcel.data.to === 'delivered' ? { order: parcel.data.codOrderId } : null;
+}
+
 /** The work of `delivery`, or the reason it can never run. Device bans are not a customer's (D4706). */
 function workOf(delivery: OutboxDelivery): ProjectionWork | string {
   if (delivery.topic === 'order.placed') {
     const id = idSchema.safeParse(delivery.aggregateId);
     return id.success ? { order: id.data } : 'order.placed carries no order id';
   }
+  if (delivery.topic === 'parcel.status_changed') return parcelWorkOf(delivery);
   if (isOrderPayloadTopic(delivery.topic)) {
     const payload = ORDER_PAYLOADS[delivery.topic].safeParse(delivery.payload);
     return payload.success ? { order: payload.data.codOrderId } : `the ${delivery.topic} payload is malformed`;
@@ -108,7 +121,7 @@ export class CustomerProjectionConsumer implements OnModuleInit {
     }
   }
 
-  /** Runs the work; a device ban is nothing to count. */
+  /** Runs the work; a device ban or a parcel not yet delivered is nothing to count. */
   private async apply(scope: TenantScope, work: ProjectionWork): Promise<ProjectionOutcome> {
     if (work === null) return 'skipped';
     if ('order' in work) return this.projection.orderChanged(scope, work.order);

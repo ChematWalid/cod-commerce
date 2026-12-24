@@ -1,7 +1,7 @@
 import { CodOrderProjector, CodOrderReader, type ReadModelScope } from '@cod/plugin-order-intake';
 import { OutboxService } from '@cod/plugin-platform-outbox';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
-import { toBusinessId } from '@cod/shared';
+import { type TenantScope, toBusinessId } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { type Channel, EntityHydrator, Logger, Order, type RequestContext } from '@vendure/core';
 import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../../domain/ports/order-signals.port';
@@ -40,11 +40,21 @@ export class OrderMoveRecorder {
    * it (a superadmin's `transitionOrderToState` included). False for an order on no store's channel.
    */
   async isMergedAway(ctx: RequestContext, order: Order): Promise<boolean> {
-    const scope = (await this.storeOf(ctx, order))?.scope;
-    if (scope === undefined) return false;
-    const tenant = new RequestTenantScope(ctx, toBusinessId(scope.businessId));
+    const tenant = await this.tenantOf(ctx, order);
+    if (tenant === null) return false;
     const codOrderId = await this.reader.idOfOrder(tenant, String(order.id));
     return codOrderId !== null && this.events.isMergedAway(tenant, codOrderId);
+  }
+
+  /** Whether the store's order exchanges another one, so no restore may bring it back (D5317), whoever moves it. */
+  async isExchange(ctx: RequestContext, order: Order): Promise<boolean> {
+    const tenant = await this.tenantOf(ctx, order);
+    return tenant !== null && this.reader.isExchange(tenant, String(order.id));
+  }
+
+  private async tenantOf(ctx: RequestContext, order: Order): Promise<TenantScope | null> {
+    const scope = (await this.storeOf(ctx, order))?.scope;
+    return scope === undefined ? null : new RequestTenantScope(ctx, toBusinessId(scope.businessId));
   }
 
   /**

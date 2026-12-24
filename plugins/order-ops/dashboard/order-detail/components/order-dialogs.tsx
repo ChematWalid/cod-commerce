@@ -8,6 +8,7 @@ import { CancelDialog } from './dialogs/cancel-dialog';
 import { ConfirmActionDialog, type ConfirmActionTexts } from './dialogs/confirm-action-dialog';
 import { ContactDialog } from './dialogs/contact-dialog';
 import { DiscountDialog } from './dialogs/discount-dialog';
+import { GoodsBackDialog } from './dialogs/goods-back-dialog';
 import { ScheduleDialog } from './dialogs/schedule-dialog';
 import { OrderStatusDialog } from './dialogs/status-dialog';
 
@@ -71,6 +72,8 @@ export function OrderDialogs({ dialog, ...props }: DialogProps & { readonly dial
           onClose={onClose}
         />
       );
+    case 'goods-back':
+      return <GoodsBackDialog scope={scope} orderId={order.id} onClose={onClose} />;
     case 'spam':
     case 'trust':
       return <FlagDialog kind={dialog} {...props} />;

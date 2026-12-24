@@ -37,7 +37,7 @@ function storedDataOf(bytes: Uint8Array, entry: ZipEntry): Uint8Array {
  * The entry's bytes, inflated to at most the size the central directory claims: a directory that lies about a part's
  * size is refused here instead of inflating past the caps `inspectZip` checked.
  */
-function partBytesOf(bytes: Uint8Array, entry: ZipEntry): Buffer {
+export function partBytesOf(bytes: Uint8Array, entry: ZipEntry): Buffer {
   const data = storedDataOf(bytes, entry);
   // An entry with no data (a folder) inflates to nothing: there is no stream to check.
   if (data.length === 0) return Buffer.alloc(0);
@@ -47,7 +47,7 @@ function partBytesOf(bytes: Uint8Array, entry: ZipEntry): Buffer {
     return inflateRawSync(data, { maxOutputLength: Math.max(1, entry.uncompressedSize) });
   } catch (error: unknown) {
     // zlib refuses a corrupt stream or one inflating past the claimed size: either way not a readable workbook.
-    if (error instanceof Error) throw new FileTypeError();
+    if (error instanceof Error) throw new FileTypeError(error);
     throw error;
   }
 }

@@ -1,13 +1,16 @@
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
+import { COD_ORDER_STATES, exchangeOutcomeOf, exchangeSettlementOf } from '@cod/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BuyerOrders } from '../../infrastructure/buyer-orders.reader';
 import { projectionKit } from './cod-order-projection-kit';
+import { sqlOf } from './order-mechanics-kit';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 
 const BOOT_TIMEOUT_MS = 120_000;
 const SNOWFLAKE_WORKER_ID = 968;
 const PHONE = '+213661000010';
 const SHARED_PHONE = '+213661000020';
+const EXCHANGE_PHONE = '+213662000001';
 const PAGED_PHONE = '+213661000030';
 
 /** The buyer reader customers projects and shows a customer through (D4701), on a real Postgres. */
@@ -64,6 +67,39 @@ describe('buyer orders reader', () => {
       wilayaCode: '16',
       communeOns: 1602,
     });
+  });
+
+  it('counts an exchange for the cash its courier collected, as the shared settlement works it out', async () => {
+    // Arrange: every state, with and without each time, each with a credit below, at and above the total.
+    const { a } = fixtures;
+    const at = new Date('2026-12-20T10:00:00Z');
+    const scope = await kit.scopeOf(a);
+    const times = [null, at];
+    const cases = COD_ORDER_STATES.flatMap((status) =>
+      times.flatMap((deliveredAt) =>
+        times.flatMap((returnedAt) =>
+          [0, 1_000, 3_000, 5_000].map((credit) => ({ status, deliveredAt, returnedAt, credit })),
+        ),
+      ),
+    );
+
+    let before = 0;
+    for (const { credit, ...facts } of cases) {
+      const { id } = await kit.seedOrder(a, a.stores[0], { phone: EXCHANGE_PHONE, status: facts.status, total: 3_000 });
+      await sqlOf(server.app)(
+        'UPDATE cod_order SET "exchangeCredit" = $2, "deliveredAt" = $3, "returnedAt" = $4 WHERE id = $1',
+        [id, credit, facts.deliveredAt, facts.returnedAt],
+      );
+
+      // Act
+      const spent = (await reader().statsOf(scope, EXCHANGE_PHONE))?.spent ?? 0;
+
+      // Assert
+      const outcome = exchangeOutcomeOf({ ...facts, dispatchedAt: null });
+      const { state, collect } = exchangeSettlementOf({ total: 3_000, credit, outcome });
+      expect([facts, credit, spent - before]).toEqual([facts, credit, state === 'due' ? collect : 0]);
+      before = spent;
+    }
   });
 
   it('keeps two businesses with the same phone apart', async () => {

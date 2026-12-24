@@ -12,6 +12,7 @@ RUN corepack enable && corepack prepare pnpm@10.34.9 --activate
 # Only the lockfile and the workspace settings: a source change does not download the packages again.
 FROM base AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./
+COPY patches ./patches
 RUN pnpm fetch
 
 FROM deps AS build

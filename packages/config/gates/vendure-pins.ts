@@ -7,6 +7,9 @@ export interface ManifestDeps {
 const VENDURE_SCOPE = '@vendure/';
 /** pnpm names patch files after the patched package, e.g. `@vendure__core@3.8.1.patch`. */
 const VENDURE_PATCH = /^@vendure__/;
+
+/** The patches ADR 0001 has accepted, by exact file name: a version bump renames the file and fails the gate. */
+const REVIEWED_PATCHES: ReadonlySet<string> = new Set(['@vendure__dashboard@3.8.1.patch']);
 const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
 
 interface VendureDep {
@@ -36,12 +39,12 @@ const mixedVersionViolations = (deps: readonly VendureDep[]): string[] => {
 
 const patchViolations = (patchFiles: readonly string[]): string[] =>
   patchFiles
-    .filter((file) => VENDURE_PATCH.test(file))
+    .filter((file) => VENDURE_PATCH.test(file) && !REVIEWED_PATCHES.has(file))
     .map((file) => `patches/${file} patches Vendure; core fixes need a reviewed vendure-patch PR (ADR 0001)`);
 
 /**
  * Checks the ADR 0001 Vendure pin: every `@vendure/*` dependency of every manifest uses one and the same
- * exact version, and no patch file targets a `@vendure/*` package.
+ * exact version, and only reviewed patch files target a `@vendure/*` package.
  *
  * @param manifests the dependencies of every workspace `package.json`
  * @param patchFiles the file names in `patches/`

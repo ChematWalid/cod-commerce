@@ -1,8 +1,8 @@
 /** A vendor prefix of a CSS property (`-webkit-mask-position`). */
 const CSS_VENDOR_PREFIX = /^-(?:webkit|moz|ms|o)-/;
 
-/** A property with a `left` or `right` part: `margin-left`, `left`, `border-top-left-radius`. */
-const SIDED_PROPERTY = /(?:^|-)(?:left|right)(?:-|$)/;
+/** A property with a `left` or `right` part: `margin-left`, `left`, `border-top-left-radius`; not the reason code `nothing-left`. */
+const SIDED_PROPERTY = /(?:^|(?<!^nothing)-)(?:left|right)(?:-|$)/;
 
 /**
  * Properties that are physical only with a `left` or `right` value. The side word may come second

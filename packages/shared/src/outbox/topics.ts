@@ -1,3 +1,5 @@
+import { DOMAIN_EVENT_NAMES } from '../events/domain-event-names';
+
 /** The topics an outbox event may carry (ADR 0016 section 1). A new topic is a new entry here, never a free string. */
 export const OUTBOX_TOPICS = [
   'order.placed',
@@ -23,6 +25,7 @@ export const OUTBOX_TOPICS = [
   'order.contact_edited',
   'order.assignment_flagged',
   'order.dispatched',
+  DOMAIN_EVENT_NAMES.ReturnProcessed,
 ] as const;
 
 /** One of {@link OUTBOX_TOPICS}. */

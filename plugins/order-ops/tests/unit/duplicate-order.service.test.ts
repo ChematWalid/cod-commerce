@@ -165,6 +165,66 @@ describe('DuplicateOrderService (D4110)', () => {
     expect(orders.activities).toEqual([]);
   });
 
+  it('runs the hooks of an exchange around the placement, once per key, with the account they answer (B1)', async () => {
+    // Arrange
+    const body = { orderClient: CLIENT, orderItems: [{ variantId: '7', quantity: 2 }], returned: [{ itemId: '1' }] };
+    const others = { ...body, returned: [{ itemId: '2' }] };
+    const steps: string[] = [];
+    const exchange = {
+      key: KEY,
+      beforePlace: () => {
+        steps.push(`before ${String(merchant.placed.length)}`);
+        return Promise.resolve({ carrierAccountId: '99' });
+      },
+      afterPlace: ({ id, total }: PlacedOrder) => {
+        steps.push(`after ${id} ${String(total)}`);
+        return Promise.resolve();
+      },
+    };
+    const first = await service.exchange(caller, '1001', body, exchange);
+    orders.add(A, aPendingOrder(first.id, { orderNumber: first.orderNumber }));
+
+    // Act
+    const replay = await service.exchange(caller, '1001', body, exchange);
+    const otherGoods = service.exchange(caller, '1001', others, exchange);
+    const asDuplicate = service.duplicate(caller, '1001', body, KEY);
+
+    // Assert
+    expect(replay).toEqual(first);
+    await expect(otherGoods).rejects.toMatchObject({ code: C.IDEMPOTENCY_KEY_REUSED });
+    await expect(asDuplicate).rejects.toMatchObject({ code: C.IDEMPOTENCY_KEY_REUSED });
+    expect(steps).toEqual(['before 0', 'after 2002 6100']);
+    expect(merchant.placed.map(({ order }) => order.carrierAccountId)).toEqual(['99']);
+    expect(orders.activities).toMatchObject([{ summary: 'Order placed in exchange for #00000001' }]);
+  });
+
+  it('places nothing when an exchange is refused before it', async () => {
+    // Arrange
+    const refusal = new Error('refused');
+    const exchange = { key: KEY, beforePlace: () => Promise.reject(refusal), afterPlace: () => Promise.resolve() };
+    const body = { orderClient: CLIENT, orderItems: [{ variantId: '7', quantity: 2 }] };
+
+    // Act
+    const answer = service.exchange(caller, '1001', body, exchange);
+
+    // Assert
+    await expect(answer).rejects.toBe(refusal);
+    expect([merchant.placed, orders.activities, creators]).toEqual([[], [], []]);
+  });
+
+  it('quotes the sent buyer and lines at the store of the order, and places nothing', async () => {
+    // Act
+    const quoted = await service.quote(caller, '1001', {
+      orderClient: CLIENT,
+      orderItems: [{ variantId: '7', quantity: 2, productId: '70' }],
+    });
+
+    // Assert
+    expect(quoted).toEqual(TOTALS);
+    expect(merchant.quoted).toEqual([{ client: CLIENT, lines: [{ variantId: '7', quantity: 2 }] }]);
+    expect(merchant.placed).toEqual([]);
+  });
+
   it('answers a replay of the same key with the placed order, placing and recording nothing more (D4300)', async () => {
     // Arrange
     const body = { orderClient: CLIENT, orderItems: [{ variantId: '7', quantity: 2 }] };

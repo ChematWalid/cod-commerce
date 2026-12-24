@@ -1,19 +1,23 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { COD_ORDER_ROUTES } from '@cod/shared';
 import { useNavigate } from '@tanstack/react-router';
+import { DUPLICATE_SEARCH_KEY, EXCHANGE_SEARCH_KEY } from '../../order-create/constants';
 import { dialogOfAction, type OrderDialog } from '../model/menu';
 import { confirmOrder, setOrderStatus } from '../writes';
 import { useOrderWrite } from './use-order-write';
 
 /** The status name that restores a cancelled order and takes a scheduled one back to pending (server rule). */
 const PENDING_STATUS = 'pending';
-/** The create page's query parameter that starts it from an existing order. */
-const DUPLICATE_SEARCH_KEY = 'duplicate';
+/** The menu actions that open the create page, by the parameter that says how it starts. */
+const CREATE_PAGE_SEARCH_KEYS: Readonly<Record<string, string>> = {
+  duplicate: DUPLICATE_SEARCH_KEY,
+  exchange: EXCHANGE_SEARCH_KEY,
+};
 
 interface OrderCommands {
   readonly confirmPending: boolean;
   readonly confirm: () => void;
-  /** Runs a menu action: opens its dialog, or does it at once (restore, unschedule, duplicate). */
+  /** Runs a menu action: opens its dialog, does it at once (restore, unschedule) or opens the create page. */
   readonly select: (action: string) => void;
   readonly busy: boolean;
 }
@@ -33,8 +37,8 @@ export function useOrderCommands(
   const select = (action: string): void => {
     const dialog = dialogOfAction(action);
     if (dialog !== undefined) openDialog(dialog);
-    else if (action === 'duplicate') {
-      void navigate({ to: COD_ORDER_ROUTES.create, search: { [DUPLICATE_SEARCH_KEY]: orderId } });
+    else if (Object.hasOwn(CREATE_PAGE_SEARCH_KEYS, action)) {
+      void navigate({ to: COD_ORDER_ROUTES.create, search: { [CREATE_PAGE_SEARCH_KEYS[action] ?? action]: orderId } });
     } else if (action === 'restore' || action === 'unschedule') toPending.mutate();
   };
   return {
