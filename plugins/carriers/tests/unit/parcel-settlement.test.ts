@@ -20,7 +20,11 @@ const PARCEL = {
 type Opening = Awaited<ReturnType<OrderFulfilments['open']>>;
 
 /** A settlement of {@link PARCEL}, changed by `row`, whose order answers `opening`; `steps` is what it did. */
-function settlementOf(opening: Opening | Error, row: Partial<ParcelRecord> = {}) {
+function settlementOf(
+  opening: Opening | Error,
+  row: Partial<ParcelRecord> = {},
+  announced: { readonly heldIn: 'Confirmed' | null } = { heldIn: null },
+) {
   const parcel = { ...PARCEL, ...row };
   const steps: string[] = [];
   const patches: ParcelPatch[] = [];
@@ -42,7 +46,7 @@ function settlementOf(opening: Opening | Error, row: Partial<ParcelRecord> = {})
       ship: (_scope, { fulfilmentId }) => step(`ship ${fulfilmentId}`),
       release: (_scope, { fulfilmentId }) => step(`release ${fulfilmentId}`),
     },
-    announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
+    announcer: { dispatched: async () => (await step('announce'), announced) },
     now: () => NOW,
   });
   return { settlement, steps, patches };
@@ -148,15 +152,16 @@ describe('ParcelSettlement', () => {
     trackingNumber: 'T-1',
     carrierParcelId: null,
     trackingStatus: 'to-desk',
-    reasonDetail: null,
   } as const;
+  const CURRENT = { isOutdated: () => Promise.resolve(false), takesOutdated: false };
+  const OUTDATED = { isOutdated: () => Promise.resolve(true), takesOutdated: false };
 
   it('takes over a parcel found at the carrier: number saved, mark cleared, order shipped (issue 662)', async () => {
     const { settlement, steps, patches } = settlementOf({ kind: 'opened', fulfilmentId: '71' }, LOST);
 
-    const shipped = await settlement.takeOver(SCOPE, '5', FOUND);
+    const shipped = await settlement.takeOver(SCOPE, '5', FOUND, CURRENT);
 
-    expect(shipped).toEqual({ heldIn: null });
+    expect(shipped).toEqual({ heldIn: null, outdated: false });
     expect(steps).toEqual(['lock', 'ship 71', 'announce']);
     expect(patches).toMatchObject([
       { trackingNumber: 'T-1', callStartedAt: null, reason: null },
@@ -167,7 +172,32 @@ describe('ParcelSettlement', () => {
   it('takes over nothing that is no longer unanswered', async () => {
     const { settlement, patches } = settlementOf(PARTLY, { ...LOST, callStartedAt: null });
 
-    expect(await settlement.takeOver(SCOPE, '5', FOUND)).toBeNull();
+    expect(await settlement.takeOver(SCOPE, '5', FOUND, CURRENT)).toBeNull();
     expect(patches).toEqual([]);
+  });
+
+  it('judges the version with the order locked, and leaves an older one when told to', async () => {
+    const { settlement, steps, patches } = settlementOf(PARTLY, LOST);
+    const isOutdated = () => (steps.push('judge'), Promise.resolve(true));
+
+    const taken = await settlement.takeOver(SCOPE, '5', FOUND, { isOutdated, takesOutdated: false });
+
+    expect({ taken, steps, patches }).toEqual({ taken: 'leftOutdated', steps: ['lock', 'judge'], patches: [] });
+  });
+
+  it('records an older version it is told to take, marked for the member', async () => {
+    const { settlement, patches } = settlementOf(PARTLY, LOST);
+
+    await settlement.takeOver(SCOPE, '5', FOUND, { ...OUTDATED, takesOutdated: true });
+
+    expect(patches[0]).toMatchObject({ reasonDetail: 'outdated' });
+  });
+
+  it('marks a parcel whose order could not follow it', async () => {
+    const { settlement, patches } = settlementOf(PARTLY, LOST, { heldIn: 'Confirmed' });
+
+    await settlement.takeOver(SCOPE, '5', FOUND, CURRENT);
+
+    expect(patches.at(-1)).toEqual({ reasonDetail: 'orderNotShipped' });
   });
 });

@@ -65,22 +65,28 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
   async unconfirmed(
     scope: TenantScope,
     carrierAccountId: string,
-    { askedBefore, since, limit }: UnconfirmedQuery,
+    { askedBefore, since, limit, numbers }: UnconfirmedQuery & { readonly numbers: readonly string[] },
   ): Promise<readonly ParcelRecord[]> {
     // shortcut: no index of its own, add a partial one when a business's failed parcels make this slow
     const rows = await tenantQuery(scope, this.parcels, 'parcel')
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
       .andWhere(`parcel.state = 'failed' AND parcel.callStartedAt IS NOT NULL AND parcel.trackingNumber IS NULL`)
       .andWhere('parcel.stateAt > :since', { since })
-      .andWhere('(parcel.nextAttemptAt IS NULL OR parcel.nextAttemptAt < :askedBefore)', { askedBefore })
-      .orderBy('parcel.nextAttemptAt', 'ASC', 'NULLS FIRST')
+      .andWhere(
+        `(parcel.foundNumber IN (:...numbers) OR (parcel.foundNumber IS NULL
+          AND (parcel.nextAttemptAt IS NULL OR parcel.nextAttemptAt < :askedBefore)))`,
+        { numbers: [...numbers], askedBefore },
+      )
+      .orderBy('parcel.foundNumber', 'ASC', 'NULLS LAST')
+      .addOrderBy('parcel.nextAttemptAt', 'ASC', 'NULLS FIRST')
       .limit(limit)
       .getMany();
     return rows.map(recordOf);
   }
 
-  async asked(scope: TenantScope, id: string, at: Date): Promise<void> {
-    await this.parcels.update(scope, { id, state: 'failed' }, { nextAttemptAt: at });
+  async asked(scope: TenantScope, id: string, at: Date, found?: string | null): Promise<void> {
+    const patch = found === undefined ? { nextAttemptAt: at } : { nextAttemptAt: at, foundNumber: found };
+    await this.parcels.update(scope, { id, state: 'failed' }, patch);
   }
 
   async byIds(scope: TenantScope, ids: readonly string[]): Promise<readonly ParcelRecord[]> {

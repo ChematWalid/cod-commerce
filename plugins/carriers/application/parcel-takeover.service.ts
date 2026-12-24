@@ -41,6 +41,12 @@ export interface TakeoverPorts {
   readonly now: () => Date;
 }
 
+/** The tracking numbers one report of a carrier named, and when it reached us. */
+export interface CarrierReport {
+  readonly trackingNumbers: readonly string[];
+  readonly reportedAt: Date;
+}
+
 /** What asking the carrier about one parcel came to. */
 type Looked =
   | { readonly kind: 'found'; readonly accepted: AcceptedParcel }
@@ -48,6 +54,9 @@ type Looked =
   | { readonly kind: 'none'; readonly certain: boolean }
   /** No usable answer now; a later try may get one. */
   | { readonly kind: 'unanswered' };
+
+/** The carrier said whether it has the parcel. */
+const isAnswered = (looked: Looked): boolean => looked.kind === 'found' || (looked.kind === 'none' && looked.certain);
 
 const RETRYABLE: ReadonlySet<CarrierCallFailure['kind']> = new Set([
   'rate_limited',
@@ -68,36 +77,35 @@ export class ParcelTakeoverService {
 
   /**
    * A carrier reported these numbers for the account. Those we do not know are only a hint to look: a parcel is taken
-   * over when the carrier answers its reference with one of them. `unanswered`: hear the report again later, asked only
-   * when it names no parcel we know, so a lookup that keeps failing never holds back another parcel's news.
+   * over when the carrier answers its reference with one of them. `unanswered`: hear the report again later, because a
+   * number is left and a parcel it may be of was not asked about since `reportedAt`.
    */
   async byNumbers(
     scope: TenantScope,
     carrierAccountId: string,
-    trackingNumbers: readonly string[],
+    { trackingNumbers, reportedAt }: CarrierReport,
   ): Promise<'done' | 'unanswered'> {
     const wanted = new Set(trackingNumbers);
     const known = await this.ports.parcels.ofTracking(scope, carrierAccountId, [...wanted]);
     for (const { trackingNumber } of known) wanted.delete(trackingNumber ?? '');
     if (wanted.size === 0) return 'done';
-    const query = this.queryOf(TAKEOVER_EVENT_ASK_AGAIN_MS, TAKEOVER_EVENT_PARCELS);
-    let missed = false;
+    const query = { ...this.queryOf(TAKEOVER_EVENT_ASK_AGAIN_MS, TAKEOVER_EVENT_PARCELS), numbers: [...wanted] };
     for (const parcel of await this.ports.parcels.unconfirmed(scope, carrierAccountId, query)) {
-      missed = (await this.askFor(scope, parcel, wanted)) || missed;
+      await this.askFor(scope, parcel, wanted);
       if (wanted.size === 0) return 'done';
     }
-    return missed && known.length === 0 ? 'unanswered' : 'done';
+    const left = { ...query, askedBefore: reportedAt, limit: 1, numbers: [...wanted] };
+    return (await this.ports.parcels.unconfirmed(scope, carrierAccountId, left)).length > 0 ? 'unanswered' : 'done';
   }
 
-  /** Takes `parcel` over if it has one of the `wanted` numbers; true when the carrier could not be asked. */
-  private async askFor(scope: TenantScope, parcel: ParcelRecord, wanted: Set<string>): Promise<boolean> {
+  /** Takes `parcel` over if it has one of the `wanted` numbers. */
+  private async askFor(scope: TenantScope, parcel: ParcelRecord, wanted: Set<string>): Promise<void> {
     const looked = await this.look(scope, parcel);
-    // A parcel found under another number is not noted: its own report must still find it.
-    if (looked.kind === 'none') await this.noteAsked(scope, parcel, looked.certain);
+    // One that got no answer, or a refusal to answer, is not noted: it stays to be asked for this report.
+    if (isAnswered(looked)) await this.note(scope, parcel, looked);
     if (looked.kind === 'found' && wanted.delete(looked.accepted.trackingNumber)) {
       await this.adopt(scope, parcel, { accepted: looked.accepted, reported: true });
     }
-    return looked.kind === 'unanswered';
   }
 
   /** The timed check of every business; one parcel that fails does not stop the others. */
@@ -118,7 +126,7 @@ export class ParcelTakeoverService {
     if (parcel === null) return;
     const looked = await this.look(scope, parcel);
     // Noted after the answer, so a report that arrives meanwhile still asks for itself.
-    await this.ports.parcels.asked(scope, parcel.id, this.ports.now());
+    await this.note(scope, parcel, looked);
     if (looked.kind === 'found') {
       await this.adopt(scope, parcel, { accepted: looked.accepted, reported: false });
     }
@@ -129,8 +137,10 @@ export class ParcelTakeoverService {
     return { askedBefore: new Date(now - askAgainMs), since: new Date(now - TAKEOVER_WINDOW_MS), limit };
   }
 
-  private async noteAsked(scope: TenantScope, { id }: ParcelRecord, certain: boolean): Promise<void> {
-    if (certain) await this.ports.parcels.asked(scope, id, this.ports.now());
+  /** Notes the asking, and the number found, so a report of another number does not ask for this parcel again. */
+  private async note(scope: TenantScope, { id }: ParcelRecord, looked: Looked): Promise<void> {
+    const number = looked.kind === 'found' ? looked.accepted.trackingNumber : null;
+    await this.ports.parcels.asked(scope, id, this.ports.now(), isAnswered(looked) ? number : undefined);
   }
 
   private async look(scope: TenantScope, parcel: ParcelRecord): Promise<Looked> {
@@ -160,16 +170,18 @@ export class ParcelTakeoverService {
   ): Promise<void> {
     const account = await this.ports.accounts.find(scope, parcel.carrierAccountId);
     if (account === null) return;
-    const outdated = !(await this.isCurrent(scope, parcel, account));
     const ref = { parcelId: parcel.id, businessId: scope.businessId, system: account.system };
-    if (outdated && !reported) {
+    const version = {
+      isOutdated: async (tx: TenantScope, locked: ParcelRecord) => !(await this.isCurrent(tx, locked, account)),
+      takesOutdated: reported,
+    };
+    const taken = await this.ports.settlement.takeOver(scope, parcel.id, accepted, version);
+    if (taken === null) return;
+    if (taken === 'leftOutdated') {
       this.ports.signals.leftOutdated(ref);
       return;
     }
-    const reasonDetail = outdated ? OUTDATED_DETAIL : null;
-    const shipped = await this.ports.settlement.takeOver(scope, parcel.id, { ...accepted, reasonDetail });
-    if (shipped === null) return;
-    this.ports.signals.takenOver({ ...ref, ...shipped, carrierAccountId: parcel.carrierAccountId, outdated });
+    this.ports.signals.takenOver({ ...ref, ...taken, carrierAccountId: parcel.carrierAccountId });
   }
 
   private async isCurrent(

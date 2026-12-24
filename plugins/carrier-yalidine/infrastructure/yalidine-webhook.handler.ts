@@ -20,11 +20,6 @@ export interface YalidineWebhookPorts {
   readonly takeover: Pick<ParcelTakeoverService, 'byNumbers'>;
 }
 
-/** The carrier could not be asked about a parcel this webhook may name; the gateway runs it again. */
-export class ParcelLookupUnansweredError extends Error {
-  override readonly name = 'ParcelLookupUnansweredError';
-}
-
 /**
  * `POST /webhooks/<system>/<webhookKey>` of one company on the platform: the account is the key's, its own secret signs
  * the body, and tracking applies the events. An account without a secret takes no webhook.
@@ -58,12 +53,14 @@ export class YalidineWebhookHandler implements InboundWebhookHandler {
   }
 
   /** A number we do not know may be of a parcel whose create got no answer: the carrier is asked (issue 662). */
-  async prepare({ accountId, payload }: InboundWebhookRecord, scope: TenantScope): Promise<void> {
+  async prepare(
+    { accountId, payload, receivedAt }: InboundWebhookRecord,
+    scope: TenantScope,
+  ): Promise<'ready' | 'retry'> {
     // Only the numbers are read here, so the offset of the carrier's times does not matter.
-    const numbers = eventsOf(payload, 'Z').events.map(({ trackingNumber }) => trackingNumber);
-    if ((await this.ports.takeover.byNumbers(scope, accountId, numbers)) === 'unanswered') {
-      throw new ParcelLookupUnansweredError();
-    }
+    const trackingNumbers = eventsOf(payload, 'Z').events.map(({ trackingNumber }) => trackingNumber);
+    const report = { trackingNumbers, reportedAt: receivedAt };
+    return (await this.ports.takeover.byNumbers(scope, accountId, report)) === 'unanswered' ? 'retry' : 'ready';
   }
 
   async process({ accountId, payload }: InboundWebhookRecord, scope: TenantScope): Promise<'processed' | 'ignored'> {

@@ -16,6 +16,8 @@ export interface ParcelRecord {
   readonly reasonDetail: string | null;
   readonly trackingNumber: string | null;
   readonly carrierParcelId: string | null;
+  /** The number a lookup found for a failed parcel the carrier may have; not the parcel's own until taken over. */
+  readonly foundNumber: string | null;
   readonly trackingStatus: TrackingStatus | null;
   readonly fulfilmentId: string | null;
   readonly openingAllowed: boolean;

@@ -17,7 +17,7 @@ import { canAskAgain } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import { type CarrierCallFailure, type CarrierCallResult, type CarrierCalls, type CarrierWork } from './carrier-calls';
 import { OwnStepError, ownStep } from './own-step';
-import { acceptedOf, firstHashOf, inputOf, versionOf } from './parcel-answer';
+import { acceptedOf, createHashOf, inputOf, versionOf } from './parcel-answer';
 import type { ParcelClaim, ParcelFailure } from './parcel-settlement';
 
 /** What handing one parcel to its carrier came to. */
@@ -110,8 +110,8 @@ export class CarrierHandover {
 
   /**
    * The mark of a create is committed before the adapter is asked, so a parcel that may be at the carrier always says so
-   * (B1). Asking for an earlier one leaves that mark alone: the grace runs from the create. `inputHash` stays that of
-   * the oldest create that may have made a parcel, until one is known to have made it (issue 691).
+   * (B1). Asking for an earlier one leaves that mark alone: the grace runs from the create. `inputHash` names the
+   * one version every create that may have made a parcel was of, or none, until one is known to have made it (issue 691).
    */
   private workOf({ scope, claim, input, hash }: Sending): CarrierWork<Answer | TooEarly> {
     const { reference, attempts, callStartedAt, inputHash, loginStamp } = claim.parcel;
@@ -139,7 +139,7 @@ export class CarrierHandover {
       await this.mark(scope, claim, {
         callStartedAt: markedAt,
         ...counted,
-        ...firstHashOf(callStartedAt, hash),
+        ...createHashOf(claim.parcel, hash),
         ...sent,
       });
       call.signal.throwIfAborted();

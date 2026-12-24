@@ -584,6 +584,14 @@ msgid "carriers.tracking-returned"
 msgstr "مُرجع"
 
 #. js-lingui-explicit-id
+msgid "carriers.shipment-check-amount"
+msgstr "كان هذا الطرد موجودًا لدى شركة التوصيل، وقد يكون بمبلغ قديم. تأكدوا معها من المبلغ الذي سيُحصَّل."
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-check-not-shipped"
+msgstr "الطرد لدى شركة التوصيل، لكن تعذّر تسجيل الطلب كمشحون. راجعوا الطلب ومخزونه."
+
+#. js-lingui-explicit-id
 msgid "carriers.shipment-order-disagrees"
 msgstr "حالة الطرد لدى شركة التوصيل لا تطابق حالة هذا الطلب. راجعوا الطلب وصحّحوه."
 

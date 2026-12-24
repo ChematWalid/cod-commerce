@@ -48,9 +48,10 @@ export interface InboundWebhookHandler {
   eventKey(account: WebhookAccount, request: WebhookRequest): string | null;
   /**
    * What must happen before `process` and outside its transaction, such as a call to the provider. Runs on every
-   * attempt and commits on its own, so it must be safe to repeat. Throw to retry.
+   * attempt and commits on its own, so it must be safe to repeat. Throw to retry. `retry`: `process` still runs and
+   * commits, so what is known applies at once, and the webhook stays `received` to run again for the rest.
    */
-  prepare?(record: InboundWebhookRecord, scope: TenantScope): Promise<void>;
+  prepare?(record: InboundWebhookRecord, scope: TenantScope): Promise<'ready' | 'retry'>;
   /**
    * Handles the stored webhook. `scope` is the account's business and carries the transaction the row's `processed`
    * update commits in, so database effects happen exactly once. Throw to retry.

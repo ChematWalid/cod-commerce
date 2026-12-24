@@ -28,6 +28,8 @@ const ACCOUNT = {
   writeOpeningNote: false,
 } as unknown as CarrierAccountRecord;
 const CURRENT = hashOf(parcelInputOf({ reference: 'r1', order: ORDER, account: ACCOUNT, products: new Map() }));
+const REPORTED = { trackingNumbers: ['T-1'], reportedAt: NOW };
+const OTHER = { trackingNumbers: ['T-9'], reportedAt: NOW };
 const PARCEL = {
   id: '5',
   codOrderId: '1001',
@@ -47,14 +49,17 @@ interface Given {
   readonly number?: string | null;
   readonly failure?: CarrierCallFailure;
   readonly known?: readonly ParcelRecord[];
+  /** What is still to be asked about after the loop. */
+  readonly left?: readonly ParcelRecord[];
 }
 
-function takeoverOf({ row, number = 'T-1', failure, known = [] }: Given = {}) {
+function takeoverOf({ row, number = 'T-1', failure, known = [], left = [] }: Given = {}) {
   const parcel = { ...PARCEL, ...row };
   const adapter = new DispatchingCarrier('finds');
   if (number !== null) adapter.parcels.push({ input: { reference: 'r1' } as never, trackingNumber: number });
   const taken: unknown[] = [];
   const asked: string[] = [];
+  const found: (string | null | undefined)[] = [];
   const told: string[] = [];
   const call: CarrierCalls['call'] = async (_scope, _id, work) => {
     if (failure !== undefined) return { ok: false, failure };
@@ -66,8 +71,8 @@ function takeoverOf({ row, number = 'T-1', failure, known = [] }: Given = {}) {
       find: () => Promise.resolve(parcel),
       ofOrders: () => Promise.resolve([parcel]),
       ofTracking: () => Promise.resolve(known),
-      unconfirmed: () => Promise.resolve([parcel]),
-      asked: (_scope, id) => (asked.push(id), Promise.resolve()),
+      unconfirmed: (_scope, _account, { limit }) => Promise.resolve(limit === 1 ? left : [parcel]),
+      asked: (_scope, id, _at, number) => (asked.push(id), found.push(number), Promise.resolve()),
     },
     due: { unconfirmedDue: () => Promise.resolve([{ id: '5', businessId: SCOPE.businessId }]) },
     scopes: { of: () => Promise.resolve(SCOPE) },
@@ -75,7 +80,14 @@ function takeoverOf({ row, number = 'T-1', failure, known = [] }: Given = {}) {
     calls: { call },
     orders: { findForDispatch: () => Promise.resolve([ORDER]) },
     products: { of: () => Promise.resolve(new Map()) },
-    settlement: { takeOver: (_scope, _id, found) => (taken.push(found), Promise.resolve({ heldIn: null })) },
+    settlement: {
+      takeOver: async (scope, _id, accepted, version) => {
+        const outdated = await version.isOutdated(scope, parcel);
+        if (outdated && !version.takesOutdated) return 'leftOutdated';
+        taken.push({ ...accepted, outdated });
+        return { heldIn: null, outdated };
+      },
+    },
     signals: {
       takenOver: ({ outdated }) => told.push(outdated ? 'taken_outdated' : 'taken'),
       leftOutdated: () => told.push('left_outdated'),
@@ -83,32 +95,32 @@ function takeoverOf({ row, number = 'T-1', failure, known = [] }: Given = {}) {
     },
     now: () => NOW,
   };
-  return { service: new ParcelTakeoverService(ports), adapter, taken, asked, told };
+  return { service: new ParcelTakeoverService(ports), adapter, taken, asked, found, told };
 }
 
 describe('ParcelTakeoverService, a reported number we do not know (issue 662)', () => {
   it('takes over the parcel the carrier answers with that number', async () => {
     const { service, taken, told } = takeoverOf();
 
-    const heard = await service.byNumbers(SCOPE, '9', ['T-1']);
+    const heard = await service.byNumbers(SCOPE, '9', REPORTED);
 
     expect(heard).toBe('done');
-    expect(taken).toEqual([expect.objectContaining({ trackingNumber: 'T-1', reasonDetail: null })]);
+    expect(taken).toEqual([expect.objectContaining({ trackingNumber: 'T-1', outdated: false })]);
     expect(told).toEqual(['taken']);
   });
 
-  it('adopts nothing for another number, and lets the parcel be asked again for its own', async () => {
-    const { service, taken, asked } = takeoverOf();
+  it('adopts nothing for another number, and remembers the one the parcel has', async () => {
+    const { service, taken, found } = takeoverOf();
 
-    await service.byNumbers(SCOPE, '9', ['T-9']);
+    await service.byNumbers(SCOPE, '9', OTHER);
 
-    expect({ taken, asked }).toEqual({ taken: [], asked: [] });
+    expect({ taken, found }).toEqual({ taken: [], found: ['T-1'] });
   });
 
   it('notes a parcel the carrier does not have, so unknown numbers do not ask again at once', async () => {
     const { service, asked } = takeoverOf({ number: null });
 
-    await service.byNumbers(SCOPE, '9', ['T-9']);
+    await service.byNumbers(SCOPE, '9', OTHER);
 
     expect(asked).toEqual(['5']);
   });
@@ -116,35 +128,34 @@ describe('ParcelTakeoverService, a reported number we do not know (issue 662)', 
   it('asks nothing for a number we know', async () => {
     const { service, adapter } = takeoverOf({ known: [{ ...PARCEL, trackingNumber: 'T-1' }] });
 
-    await service.byNumbers(SCOPE, '9', ['T-1']);
+    await service.byNumbers(SCOPE, '9', REPORTED);
 
     expect(adapter.finds).toBe(0);
   });
 
-  it.each<[CarrierCallFailure, string]>([
-    [{ kind: 'no_answer' }, 'unanswered'],
-    [{ kind: 'bucket_empty', retryAfterSeconds: 3 }, 'unanswered'],
-    [{ kind: 'auth' }, 'done'],
-  ])('answers %j as %s, noting nothing', async (failure, heard) => {
-    const { service, asked } = takeoverOf({ failure });
+  it.each<CarrierCallFailure>([
+    { kind: 'no_answer' },
+    { kind: 'bucket_empty', retryAfterSeconds: 3 },
+    { kind: 'auth' },
+  ])('hears the report again while a parcel could not be asked about (%j)', async (failure) => {
+    const { service, asked } = takeoverOf({ failure, left: [PARCEL] });
 
-    expect(await service.byNumbers(SCOPE, '9', ['T-1'])).toBe(heard);
+    expect(await service.byNumbers(SCOPE, '9', REPORTED)).toBe('unanswered');
     expect(asked).toEqual([]);
   });
 
-  it('does not hold back a report that also names a parcel we know', async () => {
-    const known = [{ ...PARCEL, trackingNumber: 'T-known' }];
-    const { service } = takeoverOf({ failure: { kind: 'no_answer' }, known });
+  it('is done with a number once every parcel it may be of was asked about', async () => {
+    const { service } = takeoverOf({ number: null });
 
-    expect(await service.byNumbers(SCOPE, '9', ['T-known', 'T-1'])).toBe('done');
+    expect(await service.byNumbers(SCOPE, '9', OTHER)).toBe('done');
   });
 
   it('records a moving parcel of an older version, and says so', async () => {
     const { service, taken, told } = takeoverOf({ row: { inputHash: 'an earlier version' } });
 
-    await service.byNumbers(SCOPE, '9', ['T-1']);
+    await service.byNumbers(SCOPE, '9', REPORTED);
 
-    expect(taken).toEqual([expect.objectContaining({ reasonDetail: OUTDATED_DETAIL })]);
+    expect(taken).toEqual([expect.objectContaining({ outdated: true })]);
     expect(told).toEqual(['taken_outdated']);
   });
 });

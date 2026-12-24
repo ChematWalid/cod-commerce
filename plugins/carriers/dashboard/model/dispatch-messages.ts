@@ -1,4 +1,4 @@
-import type { DispatchReason, ParcelState, TrackingStatus } from '@cod/shared';
+import type { DispatchReason, ParcelCheck, ParcelState, TrackingStatus } from '@cod/shared';
 
 /** The translated text of every reason an order was not dispatched: a new reason fails typecheck here. */
 export const REASON_MESSAGE_IDS: Readonly<Record<DispatchReason, string>> = {
@@ -41,4 +41,9 @@ export const STATE_MESSAGE_IDS: Readonly<Record<ParcelState, string>> = {
   dispatched: 'carriers.shipment-state-dispatched',
   failed: 'carriers.shipment-state-failed',
   undispatched: 'carriers.shipment-state-undispatched',
+};
+
+export const CHECK_MESSAGE_IDS: Readonly<Record<ParcelCheck, string>> = {
+  amountUnsure: 'carriers.shipment-check-amount',
+  orderNotShipped: 'carriers.shipment-check-not-shipped',
 };

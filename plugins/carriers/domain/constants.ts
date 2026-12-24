@@ -61,6 +61,8 @@ export const TAKEOVER_RUN_PARCELS = 50;
 
 /** The detail of a parcel the carrier may have as an older version of the order, or under an older login (B1). */
 export const OUTDATED_DETAIL = 'outdated';
+/** The detail of a parcel taken over whose order could not follow it, so its cash is not expected yet. */
+export const NOT_SHIPPED_DETAIL = 'orderNotShipped';
 
 /** The platform meter and tracer every plugin's signals go to (ADR 0015). */
 export const CARRIERS_METER_NAME = 'cod-platform';

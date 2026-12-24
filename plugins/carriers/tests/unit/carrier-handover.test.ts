@@ -106,7 +106,8 @@ describe('CarrierHandover after an unanswered create (B1)', () => {
     expect(result).toEqual({ kind: 'accepted' });
     expect(steps).toEqual([
       'mark attempts',
-      'mark attempts,callStartedAt,loginStamp,openingAllowed',
+      // The new create is of another version, so the row stops naming one (issue 691).
+      'mark attempts,callStartedAt,inputHash,loginStamp,openingAllowed',
       'create',
       'accept',
     ]);
@@ -249,7 +250,22 @@ describe('CarrierHandover, a parcel the carrier already had (issue 691)', () => 
     const result = await next.run();
 
     // Assert
-    expect(unclear.row.inputHash).toBe('an earlier version');
+    expect(unclear.row.inputHash).toBeNull();
+    expect(result).toMatchObject({ kind: 'failed', reason: 'carrierNoAnswer', detail: 'outdated' });
+  });
+
+  it('is not accepted once the order is edited back: the create of the edit may have made the parcel', async () => {
+    // Arrange: made or not at the first amount, asked again at another one with no answer, then edited back
+    const first = handoverOf();
+    await first.run();
+    const edited = handoverOf({ kind: 'finds', row: { ...lost, inputHash: 'an earlier version' } });
+    edited.adapter.script[0] = () => Promise.reject(new CarrierNoAnswerError());
+    await edited.run();
+
+    // Act
+    const { result } = await duplicateAfter(edited.row.inputHash);
+
+    // Assert
     expect(result).toMatchObject({ kind: 'failed', reason: 'carrierNoAnswer', detail: 'outdated' });
   });
 

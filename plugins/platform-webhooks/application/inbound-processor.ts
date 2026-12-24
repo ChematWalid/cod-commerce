@@ -1,6 +1,6 @@
 import { describeFailure, isLastAttempt, type JobAttempt, toBusinessId } from '@cod/shared';
 import { INBOUND_LAST_ERROR_MAX_LENGTH } from '../domain/constants';
-import { InboundPayloadGoneError, InboundWebhookMissingError } from '../domain/errors';
+import { InboundPayloadGoneError, InboundPrepareIncompleteError, InboundWebhookMissingError } from '../domain/errors';
 import { type InboundJobData, type InboundWebhookRecord, isTerminalInbound } from '../domain/inbound-webhook-handler';
 import type { InboundWebhookHandlerRegistry } from './handler-registry';
 import type { InboundEnvironment, InboundPorts, InboundWebhookKey, InboundWebhookRow } from './ports';
@@ -35,7 +35,8 @@ export class InboundProcessor {
     const key: InboundWebhookKey = { id: data.inboundId, receivedAt: new Date(data.receivedAt) };
     if (!(await this.beginAttempt(data, key))) return;
     try {
-      await this.prepare(data, key);
+      const prepared = await this.prepare(data, key);
+      let isPending = false;
       await this.ports.scopes.transactional(businessId, async (scope) => {
         const row = await this.ports.store.lock(scope, key);
         if (row === null || isTerminalInbound(row.status)) return;
@@ -43,19 +44,23 @@ export class InboundProcessor {
         const handler = this.registry.find(row.provider);
         if (handler === undefined) throw new Error(`no handler for provider ${row.provider}`);
         const status = await handler.process(recordOf(row, row.payload), scope);
+        isPending = prepared === 'retry';
+        if (isPending) return;
         await this.ports.store.finish(scope, key, { status, lastError: null }, new Date(this.environment.clock.now()));
       });
+      // Thrown after the commit, so the queue runs the webhook again without undoing what was applied.
+      if (isPending) throw new InboundPrepareIncompleteError(key.id);
     } catch (error) {
       await this.fail(error, data, key, job);
     }
   }
 
   /** The handler's work outside a transaction, when it has any. */
-  private prepare(data: InboundJobData, key: InboundWebhookKey): Promise<void> {
+  private prepare(data: InboundJobData, key: InboundWebhookKey): Promise<'ready' | 'retry' | undefined> {
     return this.ports.scopes.plain(toBusinessId(data.businessId), async (scope) => {
       const row = await this.ports.store.find(scope, key);
-      if (row?.payload == null) return;
-      await this.registry.find(row.provider)?.prepare?.(recordOf(row, row.payload), scope);
+      if (row?.payload == null) return undefined;
+      return this.registry.find(row.provider)?.prepare?.(recordOf(row, row.payload), scope);
     });
   }
 

@@ -78,10 +78,10 @@ describe('RunDispatchService, a parcel put off', () => {
 
 describe('RunDispatchService, a claim that fails (issue 627)', () => {
   /** A job whose claim throws; `abandon` answers what giving up came to. */
-  function broken(abandon: () => Promise<unknown>) {
+  function broken(abandon: () => Promise<unknown>, error: Error = new TypeError('synthetic')) {
     const told: string[] = [];
     const service = new RunDispatchService({
-      settlement: { claim: () => Promise.reject(new TypeError('synthetic')), abandon } as never,
+      settlement: { claim: () => Promise.reject(error), abandon } as never,
       handover: {} as never,
       accounts: { find: () => Promise.resolve(null) },
       parcels: { updateHeld: () => Promise.resolve(true) },
@@ -110,5 +110,15 @@ describe('RunDispatchService, a claim that fails (issue 627)', () => {
     await expect(world.run()).rejects.toThrow('synthetic');
 
     expect(world.told).toEqual([told]);
+  });
+
+  it('gives nothing up when the database was only away', async () => {
+    let asked = 0;
+    const away = Object.assign(new Error('synthetic'), { driverError: { code: '57P01' } });
+    const world = broken(() => ((asked += 1), Promise.resolve(null)), away);
+
+    await expect(world.run()).rejects.toThrow('synthetic');
+
+    expect(asked).toBe(0);
   });
 });

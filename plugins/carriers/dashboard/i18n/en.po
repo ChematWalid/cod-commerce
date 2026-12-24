@@ -584,6 +584,14 @@ msgid "carriers.tracking-returned"
 msgstr "Returned"
 
 #. js-lingui-explicit-id
+msgid "carriers.shipment-check-amount"
+msgstr "The delivery company already had this parcel, possibly with an older amount. Check with them what will be collected."
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-check-not-shipped"
+msgstr "The delivery company has this parcel, but the order could not be marked as shipped. Check the order and its stock."
+
+#. js-lingui-explicit-id
 msgid "carriers.shipment-order-disagrees"
 msgstr "The delivery company's status does not match this order's status. Check the order and correct it."
 

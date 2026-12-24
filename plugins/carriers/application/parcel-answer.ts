@@ -38,9 +38,17 @@ export async function inputOf(
   return parcelInputOf({ ...parcel, products: await products.of(scope, storeId, ids) });
 }
 
-/** The row keeps the version of the oldest create that may have made a parcel, so only a first one writes it. */
-export const firstHashOf = (earlierCall: Date | null, hash: string): { readonly inputHash?: string } =>
-  earlierCall === null ? { inputHash: hash } : {};
+/**
+ * The version the row keeps once a create starts. A later create of another version leaves none: either create may have
+ * made the parcel, so no version may pass for it, not even the first one once the order is edited back (issue 691).
+ */
+export function createHashOf(
+  { callStartedAt, inputHash }: { readonly callStartedAt: Date | null; readonly inputHash: string | null },
+  hash: string,
+): { readonly inputHash?: string | null } {
+  if (callStartedAt === null) return { inputHash: hash };
+  return inputHash === hash ? {} : { inputHash: null };
+}
 
 /**
  * Which version of the order a create's yes is of. The one before it, when the parcel may be an earlier call's: the

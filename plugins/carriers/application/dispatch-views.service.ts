@@ -9,7 +9,7 @@ import {
 } from '@cod/shared';
 import { batchResultOf } from '../domain/batch-result';
 import { OrderCarrierRefusalError } from '../domain/errors';
-import { orderDisagrees } from '../domain/order-agreement';
+import { orderDisagrees, parcelCheckOf } from '../domain/order-agreement';
 import type { ParcelRecord } from '../domain/parcel';
 import type { DispatchOrders } from '../domain/ports/dispatch-orders.port';
 import type { OrderParcels } from '../domain/ports/dispatch-job.port';
@@ -113,6 +113,7 @@ export class DispatchViewsService<Ctx> {
       createdAt: parcel.createdAt.toISOString(),
       dispatchedAt: parcel.dispatchedAt?.toISOString() ?? null,
       orderDisagrees: state === 'dispatched' && orderDisagrees(trackingStatus, orderStatus),
+      check: parcelCheckOf(parcel),
     };
   }
 

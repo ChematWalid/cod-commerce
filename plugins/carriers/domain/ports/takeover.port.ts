@@ -11,10 +11,17 @@ export interface UnconfirmedQuery {
 
 /** The scope's parcels that failed while the carrier may have them (issue 662). */
 export interface UnconfirmedParcels {
-  /** One account's, the longest unasked first. */
-  unconfirmed(scope: TenantScope, carrierAccountId: string, query: UnconfirmedQuery): Promise<readonly ParcelRecord[]>;
-  /** Notes when the carrier was asked about one that stays failed. */
-  asked(scope: TenantScope, id: string, at: Date): Promise<void>;
+  /**
+   * One account's, for a report of `numbers`: those a lookup found one of the numbers for, asked lately or not, then
+   * those no number is known for, the longest unasked first. One known to have another number is left out.
+   */
+  unconfirmed(
+    scope: TenantScope,
+    carrierAccountId: string,
+    query: UnconfirmedQuery & { readonly numbers: readonly string[] },
+  ): Promise<readonly ParcelRecord[]>;
+  /** Notes when the carrier was asked about one that stays failed; `found` is its number there, null: it has none. */
+  asked(scope: TenantScope, id: string, at: Date, found?: string | null): Promise<void>;
 }
 
 /** Every business's unconfirmed parcels that are due, ids only, for the timed check. */

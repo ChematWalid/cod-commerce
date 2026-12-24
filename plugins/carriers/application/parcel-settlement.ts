@@ -1,5 +1,5 @@
 import { type DispatchReason, inOrderLockOrder, type ParcelState, type TenantScope } from '@cod/shared';
-import { DISPATCH_GIVE_UP_MS, DISPATCH_LEASE_MS } from '../domain/constants';
+import { DISPATCH_GIVE_UP_MS, DISPATCH_LEASE_MS, NOT_SHIPPED_DETAIL, OUTDATED_DETAIL } from '../domain/constants';
 import type { ParcelRecord } from '../domain/parcel';
 import type {
   AcceptedParcel,
@@ -21,6 +21,17 @@ export interface ParcelClaim {
 /** What taking a parcel came to; null: another job holds it, or it is over. */
 export type Claiming =
   { readonly kind: 'claimed'; readonly claim: ParcelClaim } | ({ readonly kind: 'refused' } & FailedParcel) | null;
+
+/** How {@link ParcelSettlement.takeOver} treats the version of the order the carrier's parcel is of. */
+export interface VersionRule {
+  /** Whether it may be an older one; asked inside the transaction, with the order's row locked. */
+  readonly isOutdated: (tx: TenantScope, parcel: ParcelRecord) => Promise<boolean>;
+  /** A parcel of an older version is recorded all the same, as one the carrier reports on is moving. */
+  readonly takesOutdated: boolean;
+}
+
+/** A parcel taken over, and whether it may be of an older version of the order. */
+export type TakenOver = ShippedOrder & { readonly outdated: boolean };
 
 /** A parcel that ended without a carrier. */
 export interface FailedParcel {
@@ -105,22 +116,31 @@ export class ParcelSettlement {
 
   /**
    * Makes a parcel found at the carrier its order's parcel: the number is saved, the mark cleared and it is shipped as
-   * one just accepted (issue 662). Null when it may no longer be, or another live parcel has the number.
+   * one just accepted (issue 662). Null when it may no longer be, or another live parcel has the number. Its version is
+   * judged under the order's lock, so an edit cannot commit between the judgement and the shipment.
    */
   async takeOver(
     scope: TenantScope,
     parcelId: string,
-    found: AcceptedParcel & { readonly reasonDetail: string | null },
-  ): Promise<ShippedOrder | null> {
-    const takeOne = async (tx: TenantScope, parcel: ParcelRecord): Promise<ShippedOrder | null> => {
+    found: AcceptedParcel,
+    version: VersionRule,
+  ): Promise<TakenOver | 'leftOutdated' | null> {
+    const takeOne = async (tx: TenantScope, parcel: ParcelRecord): Promise<TakenOver | 'leftOutdated' | null> => {
       const { parcels } = this.ports;
       if (!mayBeTakenOver(parcel, await parcels.ofOrders(tx, [parcel.codOrderId]))) return null;
       const { trackingNumber } = found;
       if ((await parcels.ofTracking(tx, parcel.carrierAccountId, [trackingNumber])).length > 0) return null;
-      const patch = { ...found, reason: null, callStartedAt: null };
+      const outdated = await version.isOutdated(tx, parcel);
+      if (outdated && !version.takesOutdated) return 'leftOutdated';
+      const patch = { ...found, reason: null, reasonDetail: outdated ? OUTDATED_DETAIL : null, callStartedAt: null };
       await parcels.update(tx, parcel.id, patch);
       const fulfilmentId = await this.fulfilmentOf(tx, parcel);
-      return this.sendOff(tx, { ...parcel, ...patch, fulfilmentId });
+      const shipped = await this.sendOff(tx, { ...parcel, ...patch, fulfilmentId });
+      // The order did not follow its parcel: the member is told on the order, unless already told of its amount.
+      if (shipped.heldIn !== null && !outdated) {
+        await parcels.update(tx, parcel.id, { reasonDetail: NOT_SHIPPED_DETAIL });
+      }
+      return { ...shipped, outdated };
     };
     return this.withParcel(scope, parcelId, takeOne, 'failed');
   }

@@ -55,6 +55,10 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'text', nullable: true })
   trackingNumber!: string | null;
 
+  /** The number a lookup found for a `failed` parcel the carrier may have, so reports of others pass it by. */
+  @Column({ type: 'text', nullable: true })
+  foundNumber!: string | null;
+
   /** The carrier's own id, when it has one beside the tracking number. */
   @Column({ type: 'text', nullable: true })
   carrierParcelId!: string | null;

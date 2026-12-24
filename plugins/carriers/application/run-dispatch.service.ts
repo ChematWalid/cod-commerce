@@ -9,6 +9,7 @@ import type {
   DispatchSignals,
   ParcelStore,
 } from '../domain/ports/dispatch-job.port';
+import { isTransientError } from '../domain/transient-error';
 import type { CarrierHandover, Handover } from './carrier-handover';
 import type { FailedParcel, ParcelClaim, ParcelSettlement } from './parcel-settlement';
 
@@ -52,7 +53,8 @@ export class RunDispatchService {
   run(scope: TenantScope, job: DispatchJob): Promise<void> {
     return this.ports.signals.parcel(() =>
       this.runParcel(scope, job).catch(async (error: unknown) => {
-        await this.giveUp(scope, job.parcelId);
+        // A save that failed on our side, or a database that was away, says nothing of the parcel.
+        if (!(error instanceof DispatchAgainError) && !isTransientError(error)) await this.giveUp(scope, job.parcelId);
         throw error;
       }),
     );
