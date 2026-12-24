@@ -212,8 +212,10 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-carriers -- --shard=2/2
           - part: tracking
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-tracking
-          - part: returns
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns
+          - part: returns-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=1/2
+          - part: returns-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=2/2
           - part: carrier-yalidine
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-carrier-yalidine
           - part: team
