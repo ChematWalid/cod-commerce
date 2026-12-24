@@ -1,7 +1,7 @@
 import { RETURN_ERROR_CODES as C } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { type ConfirmedOrder, dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { consumerKit } from './consumer-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
 
@@ -14,8 +14,8 @@ const codeOf = ({ status, body }: { status: number; body: Record<string, unknown
 /** The return planned for an exchange, settled by what became of the exchange (P5.S3, R5). */
 describe('the return an exchange plans', { timeout: TEST_TIMEOUT_MS }, () => {
   /** A delivered order of three units, two of them planned to come back for an exchange. */
-  const anExchange = async () => {
-    const original = await kit.delivered(3);
+  const anExchange = async (deliver: (quantity: number) => Promise<ConfirmedOrder> = kit.aDelivered) => {
+    const original = await deliver(3);
     const itemId = await kit.lineOf(original.codOrderId);
     const exchange = await kit.exchanged(original, [{ itemId, quantity: 2 }]);
     await kit.api().asOwner(suite.fixtures.a);
@@ -166,6 +166,20 @@ describe('the return an exchange plans', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await kit.returnsOf(original.codOrderId)).toMatchObject([
       { kind: 'exchange', state: 'open', parcelId: null },
     ]);
+  });
+
+  it('stays planned when the exchange cannot leave: no carrier delivered the goods it gives back (D5310)', async () => {
+    // Arrange
+    const { original, exchange } = await anExchange(kit.delivered);
+    const before = fakes.finds.creates.length;
+
+    // Act
+    const parcelId = await kit.dispatched(exchange);
+
+    // Assert
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'exchangeUnavailable' });
+    expect(fakes.finds.creates).toHaveLength(before);
+    expect(await stateOf(original)).toEqual([['exchange', 'planned']]);
   });
 
   it('is not planned for units already held, nor for an order nobody received', async () => {

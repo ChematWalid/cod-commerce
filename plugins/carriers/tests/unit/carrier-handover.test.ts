@@ -68,10 +68,10 @@ describe('CarrierHandover (B1)', () => {
 
 describe('CarrierHandover of an exchange (D5310)', () => {
   const exchange = { originalId: '900', isCurrent: true };
-  const delivered = {
-    ...{ codOrderId: '900', state: 'dispatched', trackingStatus: 'delivered', carrierAccountId: '9' },
+  const delivered: Partial<ParcelRecord> = {
+    ...({ codOrderId: '900', state: 'dispatched', trackingStatus: 'delivered', carrierAccountId: '9' } as const),
     ...{ reference: 'r0', trackingNumber: 'T-1', carrierParcelId: 'c-1' },
-  } as const;
+  };
   const able = { exchange, originalParcels: [delivered], capabilities: { supportsExchange: true } };
 
   it('tells the carrier which delivered parcel comes back', async () => {

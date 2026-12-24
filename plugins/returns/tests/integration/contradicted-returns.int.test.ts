@@ -33,7 +33,7 @@ describe('an exchange thought void, then delivered', { timeout: TEST_TIMEOUT_MS 
 
   /** An exchange of both units of a delivered order, moved to Returned by hand while its parcel travels. */
   const returnedByHand = async () => {
-    const original = await kit.delivered(2);
+    const original = await kit.aDelivered(2);
     const itemId = await kit.lineOf(original.codOrderId);
     const exchange = await kit.exchanged(original, [{ itemId, quantity: 2 }]);
     const parcelId = await kit.dispatched(exchange);

@@ -48,7 +48,7 @@ describe('the parcel a processed return names', { timeout: TEST_TIMEOUT_MS }, ()
 
   it("is the exchange's, though the parcel's event was not heard yet", async () => {
     // Arrange
-    const original = await kit.delivered(2);
+    const original = await kit.aDelivered(2);
     const { codOrderId } = original;
     const exchange = await kit.exchanged(original, [{ itemId: await kit.lineOf(codOrderId), quantity: 2 }]);
     const parcelId = await kit.dispatched(exchange);

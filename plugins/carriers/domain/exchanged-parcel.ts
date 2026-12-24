@@ -25,3 +25,10 @@ export function exchangedParcelOf(
   const { reference, trackingNumber, carrierParcelId } = delivered;
   return { reference, trackingNumber, carrierParcelId };
 }
+
+/** Whether an order is an exchange that `carrier` cannot carry; never for an ordinary order. */
+export const isExchangeBlocked = (
+  exchange: DispatchOrderFacts['exchange'],
+  parcels: readonly ParcelRecord[],
+  carrier: ExchangeCarrier,
+): boolean => exchange !== null && exchangedParcelOf(exchange, parcels, carrier) === null;

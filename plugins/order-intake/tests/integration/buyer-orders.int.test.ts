@@ -10,6 +10,7 @@ const BOOT_TIMEOUT_MS = 120_000;
 const SNOWFLAKE_WORKER_ID = 968;
 const PHONE = '+213661000010';
 const SHARED_PHONE = '+213661000020';
+const EXCHANGE_PHONE = '+213662000001';
 const PAGED_PHONE = '+213661000030';
 
 /** The buyer reader customers projects and shows a customer through (D4701), on a real Postgres. */
@@ -82,21 +83,22 @@ describe('buyer orders reader', () => {
       ),
     );
 
-    for (const [index, { credit, ...facts }] of cases.entries()) {
-      const phone = `+2136620${String(index).padStart(5, '0')}`;
-      const { id } = await kit.seedOrder(a, a.stores[0], { phone, status: facts.status, total: 3_000 });
+    let before = 0;
+    for (const { credit, ...facts } of cases) {
+      const { id } = await kit.seedOrder(a, a.stores[0], { phone: EXCHANGE_PHONE, status: facts.status, total: 3_000 });
       await sqlOf(server.app)(
         'UPDATE cod_order SET "exchangeCredit" = $2, "deliveredAt" = $3, "returnedAt" = $4 WHERE id = $1',
         [id, credit, facts.deliveredAt, facts.returnedAt],
       );
 
       // Act
-      const stats = await reader().statsOf(scope, phone);
+      const spent = (await reader().statsOf(scope, EXCHANGE_PHONE))?.spent ?? 0;
 
       // Assert
       const outcome = exchangeOutcomeOf({ ...facts, dispatchedAt: null });
       const { state, collect } = exchangeSettlementOf({ total: 3_000, credit, outcome });
-      expect([facts, credit, stats?.spent]).toEqual([facts, credit, state === 'due' ? collect : 0]);
+      expect([facts, credit, spent - before]).toEqual([facts, credit, state === 'due' ? collect : 0]);
+      before = spent;
     }
   });
 

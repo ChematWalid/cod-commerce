@@ -116,7 +116,7 @@ describe('cod order dispatch reader', () => {
     // Arrange: two exchanges of one order; the original names the second.
     const { a } = fixtures;
     const store = a.stores[0];
-    const original = await kit.seedOrder(a, store, { status: 'Delivered' });
+    const original = await kit.seedOrder(a, store, { status: 'Delivered', total: 9_600 });
     const [older, latest, covered] = [
       await kit.seedOrder(a, store, { status: 'Confirmed', total: 5_000 }),
       await kit.seedOrder(a, store, { status: 'Confirmed', total: 5_000 }),
@@ -138,10 +138,10 @@ describe('cod order dispatch reader', () => {
 
     // Assert
     expect(found.map(({ id, collect, exchange }) => ({ id, collect, exchange }))).toEqual([
+      { id: original.id, collect: 9_600, exchange: null },
       { id: older.id, collect: 2_000, exchange: { originalId: original.id, isCurrent: false } },
       { id: latest.id, collect: 1_500, exchange: { originalId: original.id, isCurrent: true } },
       { id: covered.id, collect: 0, exchange: { originalId: original.id, isCurrent: false } },
-      { id: original.id, collect: 9_600, exchange: null },
     ]);
   });
 

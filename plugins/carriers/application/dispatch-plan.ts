@@ -8,7 +8,7 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { CarrierAccountRefusalError } from '../domain/errors';
-import { exchangedParcelOf } from '../domain/exchanged-parcel';
+import { isExchangeBlocked } from '../domain/exchanged-parcel';
 import { isLiveParcel, type NewParcel, type ParcelRecord } from '../domain/parcel';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
 import type { DispatchOrderFacts, DispatchOrders, Places } from '../domain/ports/dispatch-orders.port';
@@ -119,13 +119,12 @@ export class DispatchPlanner {
     const unanswered = unansweredOf(parcelsOf.get(codOrderId) ?? []);
     const reused = unanswered !== undefined && canReuse(unanswered, account, adapter) ? unanswered : undefined;
     const place = await this.ports.places.check(recipient.wilayaCode, recipient.communeOns);
-    const carrier = { accountId: account.id, adapter };
     const refusal = refusalOf({
       status: order.status,
       phoneE164: recipient.phoneE164,
       accountStatus: account.status,
       hasAdapter: adapter !== undefined,
-      exchangeBlocked: exchange !== null && exchangedParcelOf(exchange, originals, carrier) === null,
+      exchangeBlocked: isExchangeBlocked(exchange, originals, { accountId: account.id, adapter }),
       wilayaKnown: place.wilaya,
       communeKnown: place.commune,
       stockShort: short.has(codOrderId),

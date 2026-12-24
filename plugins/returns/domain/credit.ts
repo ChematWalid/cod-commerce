@@ -7,7 +7,9 @@ export interface PricedGoods {
   readonly discountTotal: number;
 }
 
-const sumOf = (amounts: readonly number[]): bigint => amounts.reduce((sum, amount) => sum + BigInt(amount), 0n);
+const NOTHING = 0n;
+
+const sumOf = (amounts: readonly number[]): bigint => amounts.reduce((sum, amount) => sum + BigInt(amount), NOTHING);
 
 /**
  * What the buyer really paid for the `returned` units, whole DZD (D5307, D5319): their price after line offers, less
@@ -17,7 +19,7 @@ const sumOf = (amounts: readonly number[]): bigint => amounts.reduce((sum, amoun
 export function exchangeCreditOf({ items, discountTotal }: PricedGoods, returned: readonly ChosenUnits[]): number {
   const goods = sumOf(items.map(({ quantity, unitPrice }) => quantity * unitPrice));
   const paid = goods - BigInt(discountTotal);
-  if (goods <= 0n || paid <= 0n) return 0;
+  if (goods <= NOTHING || paid <= NOTHING) return 0;
   const chosen = sumOf(
     returned.map(({ itemId, quantity }) => quantity * (items.find(({ id }) => id === itemId)?.unitPrice ?? 0)),
   );

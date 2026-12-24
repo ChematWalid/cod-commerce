@@ -226,7 +226,7 @@ describe('processing a return (P5.S3, D5301 to D5304)', { timeout: TEST_TIMEOUT_
 
   it("tells an exchange's return with the original order and the exchange's parcel, the absent units missing (case 5)", async () => {
     // Arrange
-    const original = await kit.delivered(3);
+    const original = await kit.aDelivered(3);
     const itemId = await kit.lineOf(original.codOrderId);
     const exchange = await kit.exchanged(original, [{ itemId, quantity: 2 }]);
     await kit.api().asOwner(a());

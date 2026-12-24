@@ -4,7 +4,7 @@ import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
 import { RETURN_ROUTES as R, type ReturnableOrderView, type TenantScope } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import { type RequestContext, TransactionalConnection } from '@vendure/core';
-import { expect, vi } from 'vitest';
+import { beforeAll, expect, vi } from 'vitest';
 import { answering } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { pathOf } from '../../../carriers/tests/integration/carriers-kit';
 import {
@@ -49,23 +49,41 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
   const { api } = dispatching;
   const a = (): BusinessFixture => suite.fixtures.a;
 
+  beforeAll(() => {
+    Object.assign(fakes.finds.capabilities, { supportsExchange: true });
+  });
+
   const set = (codOrderId: string, columns: string) =>
     api().sql(`UPDATE cod_order SET ${columns} WHERE id = $1`, [codOrderId]);
 
-  /** An order of `quantity` units the buyer has. */
+  /** An order of `quantity` units the buyer has, whoever brought it: no carrier knows it. */
   const delivered = async (quantity = 1, store: StoreFixture = a().stores[0]): Promise<ConfirmedOrder> => {
     const order = await dispatching.confirmed(store, quantity);
     await set(order.codOrderId, `status = 'Delivered', "dispatchedAt" = now(), "deliveredAt" = now()`);
     return order;
   };
 
-  /** `order` handed to a carrier; its parcel's id. */
+  /** `order` handed to the account it carries, or else to a new one, the owner of A signed in; its parcel's id. */
   const dispatched = async (order: ConfirmedOrder): Promise<string> => {
-    const parcelId = await dispatching.parcel(order, await dispatching.account('finds'));
+    const { carrierAccountId: own } = await dispatching.orderRowOf(order);
+    await api().asOwner(a());
+    const parcelId = await dispatching.parcel(
+      order,
+      typeof own === 'string' ? own : await dispatching.account('finds'),
+    );
     fakes.finds.script.push(answering({ awaitingValidation: false }));
     await dispatching.run(parcelId);
     return parcelId;
   };
+
+  /** `order` handed to a carrier and brought to the buyer. */
+  const arrived = async <T extends ConfirmedOrder>(order: T): Promise<T & { readonly parcelId: string }> => {
+    const parcelId = await dispatched(order);
+    await tracking.hear(parcelId, 'delivered');
+    return { ...order, parcelId };
+  };
+  /** An order of `quantity` units a carrier that does exchanges brought to the buyer. */
+  const aDelivered = async (quantity = 1) => arrived(await dispatching.confirmed(undefined, quantity));
 
   /** One more line of the order's own variant, given away. */
   const addGift = async (codOrderId: string, quantity: number): Promise<string> => {
@@ -112,10 +130,15 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
       await service().plan(scope, order, { exchangeOrderId: exchangeId, items });
     });
 
-  /** A new order that is {@link planned} as the exchange of `original`. */
+  /** A new order that is {@link planned} as the exchange of `original`, with the account that delivered it, if any. */
   const exchanged = async (original: ConfirmedOrder, items: readonly ChosenUnits[]): Promise<ConfirmedOrder> => {
     const exchange = await dispatching.confirmed();
     await planned(original, exchange, items);
+    const [parcel] = await api().sql<{ carrierAccountId: string }>(
+      'SELECT "carrierAccountId" FROM parcel WHERE "codOrderId" = $1',
+      [original.codOrderId],
+    );
+    if (parcel !== undefined) await dispatching.choose(exchange.codOrderId, parcel.carrierAccountId);
     return exchange;
   };
 
@@ -195,7 +218,7 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
     acceptedThen: tracking.acceptedThen,
     moveFulfilment: tracking.moveFulfilment,
     cancelOrder: tracking.cancelOrder,
-    ...{ set, delivered, dispatched, addGift, linesOf, lineOf, inTransaction, planned, exchanged },
+    ...{ set, delivered, dispatched, arrived, aDelivered, addGift, linesOf, lineOf, inTransaction, planned, exchanged },
     ...{ returnsOf, process, processedSql, returnable, viewOf, leftOf, open, opened, cancel, historyOf, whileHeld },
   };
 }
