@@ -673,7 +673,7 @@ importers:
         specifier: 5.1.0
         version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(vite@7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
 
-  plugins/carrier-zr:
+  plugins/carrier-yalidine:
     dependencies:
       '@cod/plugin-carriers':
         specifier: workspace:*
@@ -716,7 +716,7 @@ importers:
         specifier: 5.1.0
         version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(vite@7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
 
-  plugins/carrier-yalidine:
+  plugins/carrier-zr:
     dependencies:
       '@cod/plugin-carriers':
         specifier: workspace:*
