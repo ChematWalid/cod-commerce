@@ -74,6 +74,9 @@ function foreignRows(): JobRowSource & { failed: string[] } {
   };
 }
 
+/** Typed, or the handler union infers `void | JobReport`. */
+const rejectBoom = (): Promise<never> => Promise.reject(new Error('boom'));
+
 describe('ImportsExportsJobRegistry (D2212, D2252)', () => {
   it('dispatches by kind', async () => {
     // Arrange
@@ -211,7 +214,7 @@ describe('ImportsExportsJobRegistry (D2212, D2252)', () => {
     const { registry, signals } = registryWith();
     const report = { outcome: 'done', rows: { exported: 3 } } as const;
     registry.register(K.productExport, () => Promise.resolve(report));
-    registry.register(K.productImport, () => Promise.reject<void>(new Error('boom')));
+    registry.register(K.productImport, rejectBoom);
 
     // Act
     await registry.run(dataOf(K.productExport), FIRST_RUN);
@@ -228,7 +231,7 @@ describe('ImportsExportsJobRegistry (D2212, D2252)', () => {
   it('a handler failing on its last attempt fails the job row and rethrows', async () => {
     // Arrange
     const { registry, jobs } = registryWith();
-    registry.register(K.productExport, () => Promise.reject<void>(new Error('boom')));
+    registry.register(K.productExport, rejectBoom);
 
     // Act and Assert
     await expect(registry.run(dataOf(K.productExport), FIRST_RUN)).rejects.toThrow('boom');

@@ -31,7 +31,7 @@ describe('delivery_quote_unresolved_total (#552)', () => {
     // Act
     const quote = await service.quote(
       {} as Parameters<typeof service.quote>[0],
-      { businessId: '1', storeId: '2' },
+      { businessId: '1', storeId: '2' } as Parameters<typeof service.quote>[1],
       { provinceCode: '16', stopdesk: false, items: [{ productId: '1', quantity: 1 }] },
     );
 
