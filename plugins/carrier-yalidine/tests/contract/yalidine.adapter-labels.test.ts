@@ -1,4 +1,4 @@
-import { CarrierNoAnswerError, CarrierRateLimitedError, CarrierUnavailableError } from '@cod/shared';
+import { type CarrierHttp, CarrierNoAnswerError, CarrierRateLimitedError, CarrierUnavailableError } from '@cod/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LABEL_SITE_WAIT_MS } from '../../domain/constants';
 import { AT, PARCEL, row, world } from '../fixtures/adapter-world';
@@ -74,10 +74,9 @@ describe('getLabels', () => {
     // Arrange
     vi.useFakeTimers({ toFake: ['setTimeout'] });
     const { adapter, carrier, signals } = labelled(LABEL);
-    const { request } = carrier.call.http;
-    const http = {
-      request: (...asked: Parameters<typeof request>) =>
-        asked[0] === LABEL ? new Promise<never>(() => undefined) : request(...asked),
+    const http: CarrierHttp = {
+      request: (url, request) =>
+        url === LABEL ? new Promise<never>(() => undefined) : carrier.call.http.request(url, request),
     };
 
     // Act

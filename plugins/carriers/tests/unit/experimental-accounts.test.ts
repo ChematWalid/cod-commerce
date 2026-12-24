@@ -1,4 +1,4 @@
-import { CARRIER_ACCOUNT_ERROR_CODES as C, type CarrierAdapter } from '@cod/shared';
+import { CARRIER_ACCOUNT_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { loginStampOf } from '../../domain/login-stamp';
 import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
@@ -69,7 +69,7 @@ describe('an experimental carrier (D5403, D5404)', () => {
     expect(world.secrets.get(id)).toEqual({ token: 'token-one', webhookSecret: 'hook-one' });
     expect([after.credentialsVersion, world.adapter.checked.length]).toEqual([before.credentialsVersion, 1]);
     // A create the carrier never answered is still asked for under its own reference, not made again (B1).
-    const asksAgain = { ...world.adapter, findParcel: () => Promise.resolve(null) } as unknown as CarrierAdapter;
+    const asksAgain = Object.assign(world.adapter, { findParcel: () => Promise.resolve(null) });
     expect(canReuse(unanswered, after, asksAgain)).toBe(true);
   });
 
