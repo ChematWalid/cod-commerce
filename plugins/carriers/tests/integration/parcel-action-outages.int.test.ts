@@ -37,7 +37,7 @@ describe('a carrier that does not answer', { timeout: TEST_TIMEOUT_MS }, () => {
     // Act: the job and its retry run on the queue; nothing here starts them
     await actions.start('undispatch', [parcel.id]);
     await vi.waitFor(async () => {
-      expect(await actions.actionOf(parcel.id)).toMatchObject({ status: 'open', attempts: 1, claimedUntil: null });
+      expect(await actions.actionOf(parcel.id)).toMatchObject({ status: 'open', attempts: 1, claimedUntil: null, forced: 'to fail' });
     });
     answer({ body: { cancelled: true } });
     await vi.waitFor(
