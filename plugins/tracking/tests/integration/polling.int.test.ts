@@ -201,9 +201,15 @@ describe('polling a carrier (P5.S5)', { timeout: TEST_TIMEOUT_MS }, () => {
     const unknown = { isUnknown: true as const };
 
     // Act + Assert: an answer with the parcel in it starts the count again.
-    for (let said = 1; said < POLL_UNKNOWN_ANSWERS; said += 1) await hear(unknown);
+    await hear(unknown);
+    expect(await kit.rowOf(parcelId)).toMatchObject({ unknownChecks: 1 });
     await hear({ status: 'in-transit', rawStatus: 'vers_wilaya' });
-    for (let said = 1; said < POLL_UNKNOWN_ANSWERS; said += 1) await hear(unknown);
+    expect(await kit.rowOf(parcelId)).toMatchObject({ unknownChecks: 0 });
+    // Not asked for as often as it takes: the account's rate allows only a few calls in a row.
+    await kit
+      .api()
+      .sql('UPDATE parcel SET "unknownChecks" = $2 WHERE id = $1', [parcelId, String(POLL_UNKNOWN_ANSWERS - 2)]);
+    await hear(unknown);
     expect((await detail()).body).toMatchObject({ carrierDeletedAt: null });
     await hear(unknown);
     expect((await detail()).body).toMatchObject({

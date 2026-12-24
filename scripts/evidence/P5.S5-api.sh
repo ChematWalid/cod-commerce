@@ -122,6 +122,8 @@ gone_api() {
   local f="$out/api/gone-at-carrier.md" deadline=$((SECONDS + SETTLE_SECONDS + 120)) last
   begin "$f" "GET /orders/tracking/:id of a parcel the carrier no longer has" "The merchant deleted it on the carrier's own site. The poller has heard \"no such parcel\" several times, and hears it once more."
   last=$(node -p 'require("./plugins/tracking/data/poll-schedule.json").unknown.answers - 1')
+  rest GET "/orders/tracking/$1" - "$owner" "$demo"; expect_status before 200
+  assert_js before 'b.carrierDeletedAt===null' "$work/b"
   emit_rest "$f" "Before the last answer: still followed" GET "/orders/tracking/$1" -
   sql_one "UPDATE parcel SET \"unknownChecks\" = $last, \"nextCheckAt\" = NULL WHERE \"codOrderId\" = $1" >/dev/null
   until rest GET "/orders/tracking/$1" - "$owner" "$demo" && [[ "$(js 'b.carrierDeletedAt!==null' "$work/b")" == true ]]; do

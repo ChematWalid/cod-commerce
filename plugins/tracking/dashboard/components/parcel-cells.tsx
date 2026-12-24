@@ -115,7 +115,7 @@ function GoneMark({ since }: { readonly since: string | null }): ReactNode {
   if (since === null) return null;
   return (
     <>
-      <Badge variant="destructive" className="whitespace-normal">
+      <Badge variant="destructive" className="h-auto whitespace-normal text-start">
         {i18n._('tracking.gone')}
       </Badge>
       <span className="text-muted-foreground text-xs">
