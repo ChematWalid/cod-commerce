@@ -1,6 +1,6 @@
 # POST /orders/dispatch with an Ecotrack account
 
-Three orders, three parcels at the (synthetic) carrier, waiting to be validated.
+Four orders, four parcels at the (synthetic) carrier, waiting to be validated.
 
 ### Dispatch: 202
 
@@ -12,19 +12,20 @@ vendure-token: [REDACTED]
 
 {
   "ids": [
-    "261856710652596224",
-    "261856713039155200",
-    "261856715320856576"
+    "261911315855970304",
+    "261911317772767232",
+    "261911319622455296",
+    "261911321388257280"
   ],
   "agentId": "<ACCOUNT_OK>"
 }
 
 HTTP/1.1 202 Accepted
 content-type: application/json; charset=utf-8
-etag: W/"3f-6uUCeSNdmrVebejk6MoeAAmA8+I"
+etag: W/"3f-/Pj/nM/aa2ldaj81yQ0w8DB8Nd4"
 
 {
-  "dispatchBatchId": "261856716231020544",
+  "dispatchBatchId": "261911322193563648",
   "preflightFailures": []
 }
 ```
@@ -32,20 +33,21 @@ etag: W/"3f-6uUCeSNdmrVebejk6MoeAAmA8+I"
 ### The worker has created the parcels at the carrier
 
 ```http
-GET http://127.0.0.1:23100/orders/dispatch/261856716231020544
+GET http://127.0.0.1:23100/orders/dispatch/261911322193563648
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"1a2-LAXeSsEIYErCZg+RMW+l+czFiYI"
+etag: W/"1cc-XTR03LiCiNQGUEUfmVC7RIaPJdQ"
 
 {
-  "dispatchBatchId": "261856716231020544",
+  "dispatchBatchId": "261911322193563648",
   "dispatchedOrders": [
-    "261856710652596224",
-    "261856713039155200",
-    "261856715320856576"
+    "261911315855970304",
+    "261911317772767232",
+    "261911319622455296",
+    "261911321388257280"
   ],
   "nonDispatchedOrders": [],
   "wrongPhone": [],
@@ -56,9 +58,10 @@ etag: W/"1a2-LAXeSsEIYErCZg+RMW+l+czFiYI"
   "carrierRateLimited": [],
   "senderBalanceRequired": [],
   "validationQueued": [
-    "261856710652596224",
-    "261856713039155200",
-    "261856715320856576"
+    "261911315855970304",
+    "261911317772767232",
+    "261911319622455296",
+    "261911321388257280"
   ],
   "failureReasons": [],
   "pending": []
@@ -68,17 +71,17 @@ etag: W/"1a2-LAXeSsEIYErCZg+RMW+l+czFiYI"
 ### The parcel, with the carrier's own number
 
 ```http
-GET http://127.0.0.1:23100/orders/261856710652596224/parcel
+GET http://127.0.0.1:23100/orders/261911315855970304/parcel
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"161-MYAh94jt9mkGMl6mvZwcQTFb53A"
+etag: W/"161-yxhvt4/3AW7hET82hRrrvhUKjiU"
 
 {
   "parcel": {
-    "id": "261856716231020545",
+    "id": "261911322193563649",
     "state": "dispatched",
     "reason": null,
     "agent": {
@@ -86,11 +89,11 @@ etag: W/"161-MYAh94jt9mkGMl6mvZwcQTFb53A"
       "name": "DHD Alger",
       "system": "dhd"
     },
-    "trackingNumber": "ECO-SYN0003",
+    "trackingNumber": "ECO-SYN0001",
     "trackingStatus": "awaiting-validation",
     "openingAllowed": false,
-    "createdAt": "2026-12-24T14:05:06.213Z",
-    "dispatchedAt": "2026-12-24T14:05:13.477Z",
+    "createdAt": "2026-12-24T17:42:05.288Z",
+    "dispatchedAt": "2026-12-24T17:42:13.268Z",
     "orderDisagrees": false,
     "check": null
   }

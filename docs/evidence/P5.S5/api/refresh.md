@@ -12,29 +12,34 @@ vendure-token: [REDACTED]
 
 {
   "ids": [
-    "261856710652596224",
-    "261856713039155200",
-    "261856715320856576"
+    "261911315855970304",
+    "261911317772767232",
+    "261911319622455296",
+    "261911321388257280"
   ]
 }
 
 HTTP/1.1 202 Accepted
 content-type: application/json; charset=utf-8
-etag: W/"b0-ENucNqg1YujQGbapl+4aesf7vE0"
+etag: W/"dc-ibZ2k2TarGoZpo86h5ekxoVg2Uc"
 
 {
-  "batchId": "261856766772383744",
+  "batchId": "261911410328473600",
   "results": [
     {
-      "id": "261856710652596224",
+      "id": "261911315855970304",
       "status": "open"
     },
     {
-      "id": "261856713039155200",
+      "id": "261911317772767232",
       "status": "open"
     },
     {
-      "id": "261856715320856576",
+      "id": "261911319622455296",
+      "status": "open"
+    },
+    {
+      "id": "261911321388257280",
       "status": "open"
     }
   ]
@@ -44,27 +49,31 @@ etag: W/"b0-ENucNqg1YujQGbapl+4aesf7vE0"
 ### Every order is done
 
 ```http
-GET http://127.0.0.1:23100/orders/tracking/actions/261856766772383744
+GET http://127.0.0.1:23100/orders/tracking/actions/261911410328473600
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"b0-9x7wwDbFq5H9Ov/mTQc/AthPAg8"
+etag: W/"dc-TCT24NzvYUMkukrZE4HOEFwshGI"
 
 {
-  "batchId": "261856766772383744",
+  "batchId": "261911410328473600",
   "results": [
     {
-      "id": "261856710652596224",
+      "id": "261911315855970304",
       "status": "done"
     },
     {
-      "id": "261856713039155200",
+      "id": "261911317772767232",
       "status": "done"
     },
     {
-      "id": "261856715320856576",
+      "id": "261911319622455296",
+      "status": "done"
+    },
+    {
+      "id": "261911321388257280",
       "status": "done"
     }
   ]
@@ -74,16 +83,16 @@ etag: W/"b0-9x7wwDbFq5H9Ov/mTQc/AthPAg8"
 ### One parcel afterwards
 
 ```http
-GET http://127.0.0.1:23100/orders/tracking/261856710652596224
+GET http://127.0.0.1:23100/orders/tracking/261911315855970304
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4ac-VLT7opO7q92JpEvmjuQ2sz7K3+c"
+etag: W/"4c4-ACY0GgcGnX1eZJED/9xvTkJ4RUE"
 
 {
-  "id": "261856710652596224",
+  "id": "261911315855970304",
   "storeId": "<STORE_DEMO>",
   "orderNumber": "#00000001",
   "status": "Shipped",
@@ -103,14 +112,15 @@ etag: W/"4ac-VLT7opO7q92JpEvmjuQ2sz7K3+c"
     "name": "DHD Alger",
     "system": "dhd"
   },
-  "trackingNumber": "ECO-SYN0003",
+  "trackingNumber": "ECO-SYN0001",
   "trackingStatus": "out-for-delivery",
   "rawTrackingStatus": "en livraison",
-  "trackingStatusSince": "2026-12-24T14:05:18.283Z",
-  "dispatchedAt": "2026-12-24T14:05:13.477Z",
+  "trackingStatusSince": "2026-12-24T17:42:26.321Z",
+  "dispatchedAt": "2026-12-24T17:42:13.268Z",
   "late": false,
   "payoutState": null,
   "hasCourierNotes": true,
+  "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche",
   "buyerNote": null,
@@ -118,14 +128,14 @@ etag: W/"4ac-VLT7opO7q92JpEvmjuQ2sz7K3+c"
     {
       "status": "to-desk",
       "rawStatus": null,
-      "occurredAt": "2026-12-24T14:05:14.939Z",
+      "occurredAt": "2026-12-24T17:42:19.997Z",
       "source": "carrier",
-      "seconds": 3
+      "seconds": 6
     },
     {
       "status": "out-for-delivery",
       "rawStatus": "en livraison",
-      "occurredAt": "2026-12-24T14:05:18.283Z",
+      "occurredAt": "2026-12-24T17:42:26.321Z",
       "source": "carrier",
       "seconds": null
     }

@@ -12,13 +12,13 @@ vendure-token: [REDACTED]
 
 {
   "ids": [
-    "261856710652596224"
+    "261911315855970304"
   ]
 }
 
 HTTP/1.1 202 Accepted
 content-type: application/json; charset=utf-8
-etag: W/"4a-L4if26os8AMht+Eo0+RtOs+sqQg"
+etag: W/"4a-Rng8TVhJJFKjERDvU4InuYQjPL8"
 
 {
   "id": "<LABEL_JOB>",
@@ -37,14 +37,14 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"29c-xSHKz0czY4425NaDGulUhH6r9P0"
+etag: W/"29c-bT3xB5CEVdmV+JaWM1+Im4X5c8I"
 
 {
   "id": "<LABEL_JOB>",
   "status": "done",
   "file": {
-    "url": "http://127.0.0.1:23900/cod-private/documents/b/<BUSINESS_DEMO>/labels/<LABEL_JOB>/file?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=[REDACTED]&X-Amz-Date=20261224T140523Z&X-Amz-Expires=3600&X-Amz-Signature=[REDACTED]&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22labels-<LABEL_JOB>.pdf%22&response-content-type=application%2Fpdf&x-id=GetObject",
-    "expiresAt": "2026-12-24T15:05:23.771Z"
+    "url": "http://127.0.0.1:23900/cod-private/documents/b/<BUSINESS_DEMO>/labels/<LABEL_JOB>/file?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=[REDACTED]&X-Amz-Date=20261224T174231Z&X-Amz-Expires=3600&X-Amz-Signature=[REDACTED]&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22labels-<LABEL_JOB>.pdf%22&response-content-type=application%2Fpdf&x-id=GetObject",
+    "expiresAt": "2026-12-24T18:42:31.886Z"
   },
   "errorCode": null
 }
