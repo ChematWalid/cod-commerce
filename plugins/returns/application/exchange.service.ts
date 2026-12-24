@@ -67,7 +67,7 @@ export class ExchangeService<Ctx> {
   /** The form's start; writes nothing. @throws {ReturnRefusalError} `NOT_FOUND` for an order out of the caller's reach. */
   prefill(ctx: Ctx, orderId: string): Promise<ExchangePrefill> {
     return this.asCaller(ctx, async (caller) => {
-      const { order, returns, reason } = await this.standingOf(caller, orderId);
+      const { order, returns, reason } = await this.standingOf(caller, orderId, { names: true });
       if (reason !== null) return { eligible: false, reason };
       const left = unitsLeftOf(order.items, returns);
       const returnable = order.items
@@ -152,9 +152,13 @@ export class ExchangeService<Ctx> {
   }
 
   /** The order as an exchange finds it. With `lock` it stays locked, and what a lost event left planned is settled. */
-  private async standingOf(caller: ReturnCaller, orderId: string, { lock } = { lock: false }): Promise<Standing> {
+  private async standingOf(
+    caller: ReturnCaller,
+    orderId: string,
+    { lock = false, names = false }: { readonly lock?: boolean; readonly names?: boolean } = {},
+  ): Promise<Standing> {
     const { scope } = caller;
-    const order = await reachedOrder(this.ports.orders, caller, orderId, { lock });
+    const order = await reachedOrder(this.ports.orders, caller, orderId, { lock, names });
     const returns = lock
       ? await this.settlement.settlePlanned(scope, order)
       : (await this.settlement.standingOf(scope, order)).returns;

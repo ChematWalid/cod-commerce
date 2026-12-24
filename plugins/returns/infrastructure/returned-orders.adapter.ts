@@ -71,7 +71,7 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     scope: TenantScope,
     storeIds: readonly string[],
     id: string,
-    options?: { readonly lock?: boolean },
+    options?: { readonly lock?: boolean; readonly names?: boolean },
   ): Promise<ReturnedOrder | null> {
     return this.reader.find(scope, storeIds, id, options);
   }

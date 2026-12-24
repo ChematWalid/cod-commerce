@@ -1,8 +1,8 @@
 import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
 import { orderListQuerySchema } from '@cod/shared';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
-import { RequestContextService, TransactionalConnection } from '@vendure/core';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ProductVariantService, RequestContextService, TransactionalConnection } from '@vendure/core';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CodOrderQueryService } from '../../application/cod-order-query.service';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 import { CodOrderReturnsReader, CodOrderReturnsWriter } from '../../index';
@@ -48,7 +48,7 @@ describe('cod order returns reader and writer', () => {
     const [line] = await kit.sql<{ id: string }>('SELECT id FROM cod_order_item WHERE "codOrderId" = $1', [id]);
 
     // Act
-    const found = await reader().find(await kit.scopeOf(a), storesOf(a), id);
+    const found = await reader().find(await kit.scopeOf(a), storesOf(a), id, { names: true });
 
     // Assert
     expect(found).toEqual({
@@ -73,6 +73,30 @@ describe('cod order returns reader and writer', () => {
         },
       ],
     });
+  });
+
+  it('loads no variant under the lock for lines that have their product id, unless their names are asked', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const { id } = await kit.seedOrder(a, a.stores[0]);
+    const variants = vi.spyOn(server.app.get(ProductVariantService), 'findByIds');
+    const { ctx, businessId } = await kit.scopeOf(a);
+    const read = (options: { lock: boolean; names?: boolean }) =>
+      server.app
+        .get(TenantTransaction)
+        .run(ctx, { businessId }, (tx) =>
+          reader().find(new RequestTenantScope(tx, businessId), storesOf(a), id, options),
+        );
+
+    // Act
+    const locked = await read({ lock: true });
+    const loadedUnnamed = variants.mock.calls.length;
+    await read({ lock: true, names: true });
+
+    // Assert
+    expect(locked?.items).toMatchObject([{ productId: '3', label: null }]);
+    expect([loadedUnnamed, variants.mock.calls.length]).toEqual([0, 1]);
+    variants.mockRestore();
   });
 
   it("reads nothing of another business's order, an unreachable store's, or with no store", async () => {

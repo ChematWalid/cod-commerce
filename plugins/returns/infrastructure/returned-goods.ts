@@ -21,7 +21,7 @@ export class ExchangeReturnedGoods implements ReturnedGoods, OnModuleInit {
       ({ exchangeOrderId, state }) => exchangeOrderId === exchangeId && state !== 'void',
     );
     if (record === undefined) return [];
-    const order = await this.orders.find(scope, [storeId], originalId);
+    const order = await this.orders.find(scope, [storeId], originalId, { names: true });
     if (order === null) return [];
     return record.items.map(({ itemId, productId, quantity }) => ({
       productId,

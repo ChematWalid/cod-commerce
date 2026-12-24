@@ -62,12 +62,14 @@ export class CodOrderReturnsReader {
   /**
    * The business's order `id` with its lines in placement order; null when it is unknown or not in one of `storeIds`
    * (the caller's reachable stores). With `lock` it stays locked for the rest of the caller's transaction, which it needs.
+   * Pass `names` only to show them: it loads every line's variant, else only those of lines with no product id, and the
+   * other lines' `label` is null.
    */
   async find(
     scope: TenantScope,
     storeIds: readonly string[],
     id: string,
-    { lock = false }: { readonly lock?: boolean } = {},
+    { lock = false, names = false }: { readonly lock?: boolean; readonly names?: boolean } = {},
   ): Promise<ReturnableOrder | null> {
     if (storeIds.length === 0) return null;
     const [row] = await this.orders.find(scope, {
@@ -76,7 +78,8 @@ export class CodOrderReturnsReader {
     });
     if (row === undefined) return null;
     const lines = await this.items.find(scope, { where: { codOrderId: id }, order: { id: 'ASC' } });
-    const variants = await this.dispatch.variantsOf(scope, lines);
+    const looked = names ? lines : lines.filter(({ productId }) => productId === null);
+    const variants = await this.dispatch.variantsOf(scope, looked);
     const items = lines.map((line) => ({
       ...namedLineOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`)),
       id: line.id,

@@ -190,6 +190,7 @@ export class CodOrderDispatchReader {
     scope: TenantScope,
     lines: readonly CodOrderItemEntity[],
   ): Promise<ReadonlyMap<string, VariantFacts>> {
+    if (lines.length === 0) return new Map();
     const ctx = requestContextOf(scope);
     if (ctx === undefined) throw new Error('A dispatch reads its orders within a request or a job');
     const found = new Map<string, VariantFacts>();

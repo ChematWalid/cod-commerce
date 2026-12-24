@@ -14,7 +14,7 @@ export interface ReturnedOrder extends ExchangeFacts {
   readonly exchangeOfOrderId: string | null;
   /** What its order-wide discounts and codes took off, whole DZD. */
   readonly discountTotal: number;
-  /** `label` is null for a variant deleted since. */
+  /** `label` is null unless the order was read with `names`, and for a variant deleted since. */
   readonly items: readonly (OrderedLine & {
     readonly label: string | null;
     /** After line offers, whole DZD. */
@@ -45,13 +45,13 @@ export interface ReturnedOrders<C> {
   ): Promise<T>;
   /**
    * The business's order `id` in one of `storeIds`, or null. With `lock` it stays locked until the transaction ends,
-   * and its returns are read and written only then.
+   * and its returns are read and written only then. Ask for `names` only to show them.
    */
   find(
     scope: TenantScope,
     storeIds: readonly string[],
     id: string,
-    options?: { readonly lock?: boolean },
+    options?: { readonly lock?: boolean; readonly names?: boolean },
   ): Promise<ReturnedOrder | null>;
   /** Whether the business's order `id` of `storeId` exchanges another one: one small row, no lines. */
   isExchange(scope: TenantScope, storeId: string, id: string): Promise<boolean>;

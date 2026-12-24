@@ -58,7 +58,7 @@ export class OpenReturnService<Ctx> {
    */
   returnable(ctx: Ctx, orderId: string): Promise<ReturnableOrderView> {
     return this.ports.orders.run(ctx, OPEN_RETURNS, async (caller) => {
-      const order = await reachedOrder(this.ports.orders, caller, orderId, { lock: false });
+      const order = await reachedOrder(this.ports.orders, caller, orderId, { lock: false, names: true });
       const { returns } = await this.settlement.standingOf(caller.scope, order);
       const left = unitsLeftOf(order.items, returns);
       const suggested = await this.suggestedOf(caller.scope, order, returns);
