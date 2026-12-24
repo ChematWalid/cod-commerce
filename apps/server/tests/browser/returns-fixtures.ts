@@ -57,3 +57,22 @@ export async function openAfterDelivery(page: Page, { id }: PlacedOrder): Promis
 export async function processElsewhere(page: Page, returnId: string): Promise<void> {
   await post(page, RETURN_ROUTES.bulk, { ids: [returnId], outcome: 'restock' });
 }
+
+const ARABIC_INDIC_ZERO = 0x660;
+const SHIFT = 8;
+
+/**
+ * Types `number` as a US scanner's keys arrive with an Arabic layout on: the same physical keys, Arabic-Indic digits.
+ * Playwright's own keyboard cannot make `key` and `code` differ, so the events go through the DevTools protocol.
+ */
+export async function typeOnArabicLayout(page: Page, number: string): Promise<void> {
+  const session = await page.context().newCDPSession(page);
+  for (const character of number) {
+    const isHash = character === '#';
+    const key = isHash ? character : String.fromCharCode(ARABIC_INDIC_ZERO + Number(character));
+    const pressed = { key, code: isHash ? 'Digit3' : `Digit${character}`, modifiers: isHash ? SHIFT : 0 };
+    await session.send('Input.dispatchKeyEvent', { type: 'keyDown', text: key, ...pressed });
+    await session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...pressed });
+  }
+  await session.detach();
+}

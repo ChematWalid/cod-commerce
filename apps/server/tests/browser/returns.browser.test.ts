@@ -3,9 +3,17 @@ import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { removeAccountsNamed } from './carriers-fixtures';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
-import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
+import { loginAsDemoOwner, loginAsOwner, setDisplayLanguage } from './dashboard-session';
 import type { PlacedOrder } from './dispatch-fixtures';
-import { dispatchedOrders, openAfterDelivery, parcelEnds, processElsewhere, returnIdOf } from './returns-fixtures';
+import {
+  dispatchedOrders,
+  openAfterDelivery,
+  parcelEnds,
+  processElsewhere,
+  returnIdOf,
+  typeOnArabicLayout,
+} from './returns-fixtures';
+import { SECOND_BUSINESS_OWNER_EMAIL, selectedToken, tokenChangesFrom } from './store-switcher-fixtures';
 import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 const runId = Date.now().toString(36);
@@ -98,7 +106,20 @@ describe('returns', () => {
     await expect.poll(() => form.innerText()).toContain("Back to stock 0 · Damaged 0 · Didn't arrive 1");
     await form.getByRole('textbox', { name: /^Team notes/ }).fill('Empty box');
     await shoot(page, 'dialog-en');
+    // While the write is held, neither Escape nor Close may hide its outcome.
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/orders/returns/process/*', async (route) => {
+      await held;
+      await route.continue();
+    });
     await form.getByRole('button', { name: 'Process return' }).click();
+    await expect.poll(() => form.getByRole('button', { name: 'Close' }).isDisabled()).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await form.getByRole('button', { name: 'Close' }).isVisible()).toBe(true);
+    release();
 
     await page.getByText('Return processed').first().waitFor();
     await expect.poll(() => rowOf(page, refused).count()).toBe(0);
@@ -160,8 +181,22 @@ describe('returns', () => {
 
     await scan(`nothing-${runId}`);
     await sheet.getByRole('status').filter({ hasText: 'لا يوجد مرتجع أو طلب بهذا الرمز' }).waitFor();
-    await scan(scanned.orderNumber);
+    // The first hit arrives as an Arabic layout sends it, and is still found.
+    await expect.poll(() => input.evaluate((field) => field === document.activeElement)).toBe(true);
+    await typeOnArabicLayout(page, scanned.orderNumber);
+    await page.keyboard.press('Enter');
     await page.getByTestId('returns-dialog').getByRole('button', { name: 'معالجة المرتجع' }).waitFor();
+    // A scan into the form is put back, in the notes and in a count.
+    const notes = page.getByTestId('returns-dialog').locator('textarea');
+    const damaged = page.getByTestId('returns-dialog').locator('input[inputmode="numeric"]').first();
+    await notes.fill('علبة');
+    for (const field of [notes, damaged]) {
+      const before = await field.inputValue();
+      await field.focus();
+      await page.keyboard.type(scanned.orderNumber);
+      await page.keyboard.press('Enter');
+      await expect.poll(() => field.inputValue()).toBe(before);
+    }
     // A scan over the open dialog is heard, and processes nothing.
     await page.keyboard.type(scanned.orderNumber);
     await page.keyboard.press('Enter');
@@ -183,5 +218,23 @@ describe('returns', () => {
     await shoot(page, 'scan-done-ar-phone');
     await page.setViewportSize(DESKTOP);
     await setDisplayLanguage(page, 'en');
+  });
+
+  it('shows nothing of another business that a second tab moved to', async () => {
+    await page.getByRole('button', { name: 'Scan returns' }).click();
+    const sheet = page.getByTestId('returns-scan');
+    const before = await selectedToken(page);
+    const other = await page.context().newPage();
+    await page.context().clearCookies();
+    await loginAsOwner(other, DASHBOARD_URL, SECOND_BUSINESS_OWNER_EMAIL);
+    await tokenChangesFrom(other, before);
+
+    await page.bringToFront();
+    const input = sheet.getByRole('textbox', { name: 'Tracking or order number' });
+    await input.fill(scanned.orderNumber);
+    await input.press('Enter');
+
+    await sheet.getByRole('status').filter({ hasText: 'Another tab changed the store' }).waitFor();
+    expect(await sheet.getByRole('listitem').count()).toBe(0);
   });
 });
