@@ -9,6 +9,7 @@ import {
   DISTRIBUTION_LIMITS,
   isOutboxTopic,
   OPEN_ORDER_STATES,
+  ORDER_CHANNELS,
   RECLAIMABLE_STATE,
   weeklyWorkingMinutes,
   workingHoursSchema,
@@ -138,6 +139,18 @@ describe('assignment rule draft', () => {
   it('refuses a rule with no target and an unknown wilaya', () => {
     expect(assignmentRuleDraftSchema.safeParse({ ...draft, targetIds: [] }).success).toBe(false);
     expect(assignmentRuleDraftSchema.safeParse({ ...draft, conditions: { wilayaCodes: ['99'] } }).success).toBe(false);
+  });
+});
+
+describe('assignment rule sources', () => {
+  const draftFrom = (sources: string[]) => ({ name: 'Web', enabled: true, conditions: { sources }, targetIds: [ID] });
+
+  it('accept every order channel at once', () => {
+    expect(assignmentRuleDraftSchema.safeParse(draftFrom([...ORDER_CHANNELS])).success).toBe(true);
+  });
+
+  it('refuse a channel no order can come from, which would never match', () => {
+    expect(assignmentRuleDraftSchema.safeParse(draftFrom(['storefront', 'tiktok'])).success).toBe(false);
   });
 });
 

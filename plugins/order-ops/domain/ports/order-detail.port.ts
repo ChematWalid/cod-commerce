@@ -45,9 +45,15 @@ export interface ManualDiscountRow {
   readonly createdAt: Date;
 }
 
+/** An order as its child tables index it: within the business, by store then order. */
+export interface OrderKey {
+  readonly id: string;
+  readonly storeId: string;
+}
+
 /** Lists an order's manual discounts, oldest first. */
 export interface ManualDiscountLister {
-  listOf(scope: TenantScope, codOrderId: string): Promise<readonly ManualDiscountRow[]>;
+  listOf(scope: TenantScope, order: OrderKey): Promise<readonly ManualDiscountRow[]>;
 }
 
 /** An order's reclaim state beside its assignee (D4403, D4415). */
