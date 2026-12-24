@@ -1,4 +1,4 @@
-import { BUYER_PHONE_FORMAT, type ParcelInput } from '@cod/shared';
+import { nationalPhoneOf, type ParcelInput } from '@cod/shared';
 
 const GRAMS_PER_KG = 1_000;
 
@@ -35,13 +35,6 @@ export interface ParcelRoute {
   readonly stopdeskId: number | null;
 }
 
-/** The phone as it is typed at home, which is the only form the carrier takes. */
-function nationalPhone(e164: string): string {
-  const { countryCode, trunkPrefix } = BUYER_PHONE_FORMAT;
-  const international = `+${countryCode}`;
-  return e164.startsWith(international) ? `${trunkPrefix}${e164.slice(international.length)}` : e164;
-}
-
 /** The first word and the rest; a single word is both, since the carrier wants two names. */
 function namesOf(name: string): Pick<YalidineParcel, 'firstname' | 'familyname'> {
   const [firstname = '', ...rest] = name.trim().split(/\s+/);
@@ -56,7 +49,7 @@ export function payloadOf(input: ParcelInput, { from, wilaya, commune, stopdeskI
     order_id: input.reference,
     from_wilaya_name: from,
     ...namesOf(recipient.name),
-    contact_phone: nationalPhone(recipient.phoneE164),
+    contact_phone: nationalPhoneOf(recipient.phoneE164),
     address: recipient.address ?? commune,
     to_commune_name: commune,
     to_wilaya_name: wilaya,
