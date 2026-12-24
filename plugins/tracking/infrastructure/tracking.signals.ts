@@ -9,6 +9,7 @@ import {
   TRACKING_SPANS,
 } from '../domain/constants';
 import { TrackingRefusalError } from '../domain/errors';
+import type { LabelExpirySignals } from '../domain/ports/label-expiry.port';
 import type { TrackingActionSignals } from '../domain/ports/parcel-actions.port';
 import type {
   AppliedEventRef,
@@ -36,7 +37,7 @@ function instrumentsOn(meter: Meter): Instruments {
     meter.createHistogram(name, { description, unit: 's', advice: { explicitBucketBoundaries: buckets } });
   return {
     events: counter(M.events, 'Parcel events applied, by source and outcome'),
-    labels: counter(M.labels, 'Label requests and the runs of their jobs, by outcome'),
+    labels: counter(M.labels, 'Label requests, the runs of their jobs and their files deleted, by outcome'),
     flaggedLate: counter(M.flaggedLate, 'Parcels marked late, by stage'),
     // The same description as carriers' own: both feed one series.
     parcelActions: counter(M.parcelActions, 'Parcel requests ended, by kind, outcome and reason'),
@@ -62,7 +63,9 @@ const traced = <T>(name: string, work: () => Promise<T>): Promise<T> =>
  * Tracking's signals (ADR 0015): JSON log lines holding ids, codes and class names only, and OTel counters,
  * histograms and spans. A failing meter never reaches the caller.
  */
-export class OtelTrackingSignals implements ParcelEventSignals, UndispatchSignals, LabelSignals, TrackingActionSignals {
+export class OtelTrackingSignals
+  implements ParcelEventSignals, UndispatchSignals, LabelSignals, LabelExpirySignals, TrackingActionSignals
+{
   private instruments: Instruments | undefined;
 
   constructor(
@@ -130,6 +133,20 @@ export class OtelTrackingSignals implements ParcelEventSignals, UndispatchSignal
         throw error;
       }
     });
+  }
+
+  labelsExpired(count: number): void {
+    if (count > 0)
+      this.record((on) => {
+        on.labels.add(count, { outcome: 'expired' });
+      });
+  }
+
+  labelExpiryFailed(ref: Parameters<LabelExpirySignals['labelExpiryFailed']>[0], error: unknown): void {
+    this.record((on) => {
+      on.labels.add(1, { outcome: 'expiry-failed' });
+    });
+    Logger.error(line('parcel.labels.expiry_failed', { ...ref, errorClass: classOf(error) }), LOG_CONTEXT);
   }
 
   async rendering<T>(work: () => Promise<T>): Promise<T> {

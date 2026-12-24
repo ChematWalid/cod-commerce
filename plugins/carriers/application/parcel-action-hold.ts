@@ -1,6 +1,11 @@
 import { PARCEL_ACTION_ERROR_CODES, type TenantScope } from '@cod/shared';
 import { DISPATCH_LEASE_MS, MAX_CARRIER_CALLS } from '../domain/constants';
-import type { ParcelActionEnd, ParcelActionPatch, ParcelActionRecord } from '../domain/parcel-action';
+import {
+  type ParcelActionEnd,
+  type ParcelActionPatch,
+  type ParcelActionRecord,
+  savedOutcomeOf,
+} from '../domain/parcel-action';
 import type { ActionHold, ParcelActionStore } from '../domain/ports/parcel-action.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 
@@ -64,7 +69,10 @@ export class ParcelActionHolds {
     });
   }
 
-  /** Keeps the carrier's answers before any is applied; from here on the carrier is not asked again. */
+  /**
+   * Saves the carrier's answers before any is applied; from here on the carrier is not asked again. This run goes on
+   * with the answers whole, a later one with what was saved of them.
+   */
   async keepOutcomes(
     scope: TenantScope,
     held: HeldActions,
@@ -72,7 +80,10 @@ export class ParcelActionHolds {
   ): Promise<HeldActions> {
     const attempts = 1;
     await this.ports.transactions.run(scope, async (tx) => {
-      for (const { id, carrierOutcome } of answered) await this.write(tx, held, { carrierOutcome, attempts }, id);
+      for (const { id, carrierOutcome } of answered) {
+        const saved = carrierOutcome === null ? null : savedOutcomeOf(carrierOutcome);
+        await this.write(tx, held, { carrierOutcome: saved, attempts }, id);
+      }
     });
     return { ...held, attempts, actions: answered };
   }
@@ -109,9 +120,9 @@ export class ParcelActionHolds {
     if ((await this.ports.actions.updateHeld(scope, hold, patch, id)) === 0) throw new ActionsNotHeldError();
   }
 
-  /** The answer goes once it is applied, as events may hold a driver's phone; a failed action keeps it for whoever looks. */
+  /** The answer goes with the last run, however it ended: nothing applies it again, and it may hold a courier's words. */
   private ended({ status, code }: ParcelActionEnd): ParcelActionPatch {
-    const over = { status, code: code ?? null, claimedUntil: null, nextAttemptAt: null, settledAt: this.ports.now() };
-    return status === 'failed' ? over : { ...over, carrierOutcome: null };
+    const settledAt = this.ports.now();
+    return { status, code: code ?? null, claimedUntil: null, nextAttemptAt: null, settledAt, carrierOutcome: null };
   }
 }

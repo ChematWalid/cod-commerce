@@ -12,7 +12,7 @@ import {
   type TrackingViewCount,
 } from '@cod/shared';
 import { TrackingRefusalError } from '../domain/errors';
-import { stageAllows } from '../domain/parcel-action-rules';
+import { orderLeftOpen, stageAllows } from '../domain/parcel-action-rules';
 import { historyOf, notesOf } from '../domain/history';
 import type { TrackedOrder, TrackedSearch, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
 
@@ -29,6 +29,7 @@ function offers({ row, capabilities }: TrackedOrder, grants: TrackingGrants) {
   return {
     canUpdateStatus: manual && grants.update,
     canDeliver: manual && grants.deliver,
+    canCloseOrder: orderLeftOpen(row) && grants.deliver,
     canUndispatch: grants.dispatch && capabilities.undispatch && stageAllows('undispatch', status),
     canValidate: grants.dispatch && capabilities.validation && stageAllows('validate', status),
     canPrint: grants.print,
