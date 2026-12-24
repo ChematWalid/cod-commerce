@@ -97,3 +97,6 @@ We adopt **Option C**.
 `PageLayout` renders one tree under 768px and another above it, so turning a phone remounts every block: typed forms empty and open dialogs close (#664, #624). No plugin or override reaches it. `patches/@vendure__dashboard@3.8.1.patch` renders one tree at every width; CSS keeps the order and columns of both layouts. Proof: `apps/server/tests/browser/dashboard-resize.browser.test.ts`, red without the patch (run 51509245853).
 
 The upstream issue link is due before the phase PR (the text is the user's to approve). Drop the patch when upstream renders one tree.
+
+Known limit: below 768px CSS `order` changes only what is seen; keyboard and screen readers follow the DOM (full-width, main, side). The order page declares its blocks in that order, so it reads the same. A page that declares a side block before a main one (Vendure's product page), or a `column="full"` block last (the offer editor's footer), is read in a different order from the one shown.
+
