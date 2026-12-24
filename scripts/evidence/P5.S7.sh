@@ -21,9 +21,9 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P5.S7 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=5
-# catalogue, Elogistia's form, accounts, the delivered parcel = 4 x {ar, en} x {desktop, mobile}, plus the carrier's label.
-SCREEN_COUNT=17
+TRANSCRIPT_COUNT=6
+# catalogue, four forms, accounts, the delivered parcel = 7 x {ar, en} x {desktop, mobile}, plus the carrier's label.
+SCREEN_COUNT=29
 ev_stack_env
 # The private download link of the labels must be reachable from this host.
 export S3_PUBLIC_ENDPOINT="http://127.0.0.1:$GARAGE_S3_HOST_PORT"
@@ -84,6 +84,7 @@ ev_catalog
 
 reset_limits
 elogistia_api
+connect_only_api
 write_facts
 for tag in ar-desktop ar-mobile en-desktop en-mobile; do
   reset_limits

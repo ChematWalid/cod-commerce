@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # The API part of scripts/evidence/P5.S7.sh: an Elogistia account at the synthetic carrier (P5.S7-carrier-stub.mjs), its
-# prices, a dispatch, the shared poll job up to delivery, the carrier's label and a cancel. Defines elogistia_api.
+# prices, a dispatch, the shared poll job up to delivery, the carrier's label and a cancel. Defines elogistia_api and
+# connect_only_api.
 # shortcut: the account, price and wait helpers come from P5.S4-api.sh, which only defines functions when sourced.
 # shellcheck source=P5.S4-api.sh
 . scripts/evidence/P5.S4-api.sh
@@ -39,6 +40,20 @@ wait_status() {
     ((SECONDS < deadline)) || fail "order $1 never became $2: $(command head -c 800 "$work/b")"
     sleep 5
   done
+}
+
+# A carrier without official documents (Zimou stands for the three): saved, not checked, and never dispatched with.
+connect_only_api() {
+  local body
+  begin "$out/api/connect-only.md" "A carrier that can be connected and not used yet (Zimou)" "Its API document is not public, so nothing is ever sent to it."
+  body=$(vars "{system:'zimou',name:'Zimou',autoValidate:false,writeOpeningNote:false,openingAllowed:false,fields:{apiToken:'$CARRIER_TOKEN'}}")
+  transcript connect-only "Connect: 201, not checked" POST /delivery/carriers "$body" 201
+  assert_js "not checked" 'b.credentialsUnchecked===true' "$work/b"
+  keep_account zimou
+  reset_limits
+  new_order 'Lina Haddad' yes
+  transcript connect-only "Dispatch with it: refused before anything is queued" POST /orders/dispatch "$(dispatch_body "${ACCOUNTS[zimou]}" "$ORDER_ID")" 202
+  assert_js "refused" 'JSON.stringify(b.preflightFailures).includes("carrierNotReady")' "$work/b"
 }
 
 elogistia_api() {
