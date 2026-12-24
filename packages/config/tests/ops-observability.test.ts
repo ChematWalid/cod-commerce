@@ -262,6 +262,7 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     ['tenancy', 'plugins/tenancy/domain/constants.ts'],
     ['rbac', 'plugins/rbac/domain/constants.ts'],
     ['auth', 'plugins/auth/domain/constants.ts'],
+    ['delivery-pricing', 'plugins/delivery-pricing/domain/constants.ts'],
     ['carriers', 'plugins/carriers/domain/constants.ts'],
     ['carriers-adapter-kit', 'plugins/carriers/domain/adapter-kit.ts'],
     ['tracking', 'plugins/tracking/domain/constants.ts'],

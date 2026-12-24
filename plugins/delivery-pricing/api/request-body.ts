@@ -28,8 +28,11 @@ function parsed<T>(
 export const parseFeeGroupInput = (input: unknown): DeliveryFeeGroupInput => parsed(deliveryFeeGroupInputSchema, input);
 
 /** The communes of one wilaya to merge. @throws {InvalidDeliveryFeeInputError} otherwise. */
-export const parseCommuneRatesInput = (provinceCode: unknown, rows: unknown): DeliveryFeeCommuneRatesInput =>
-  parsed(deliveryFeeCommuneRatesInputSchema, { provinceCode, rows });
+export const parseCommuneRatesInput = (input: {
+  readonly provinceCode: unknown;
+  readonly rows: unknown;
+  readonly expectedUpdatedAt: unknown;
+}): DeliveryFeeCommuneRatesInput => parsed(deliveryFeeCommuneRatesInputSchema, input);
 
 /** A "Raise/lower by…" of the selected wilayas (D3140). @throws {InvalidDeliveryFeeInputError} otherwise. */
 export const parsePriceAdjustmentInput = (input: unknown): DeliveryFeePriceAdjustmentInput =>

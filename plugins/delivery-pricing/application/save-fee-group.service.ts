@@ -7,6 +7,7 @@ import type { CarrierPriceSyncPort } from '../domain/ports/carrier-price-sync.po
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StoreScope } from '../domain/store-scope';
 import type { FeeGroupPorts } from './fee-group-ports';
+import { assertCurrent } from './locked-group';
 
 /**
  * Creates and edits the active store's fee groups (one rate per wilaya, checked by the input schema). A merchant price
@@ -37,6 +38,7 @@ export class SaveFeeGroupService {
   /**
    * Replaces the settings and wilaya rows of the store's group `rawId`, locked for the edit.
    * @throws {DeliveryFeeGroupNotFoundError} for an unknown, foreign, other-store or malformed id, checked first.
+   * @throws {StaleFeeGroupError} when the group was written since `input.expectedUpdatedAt`; nothing is written.
    * @throws {DeliveryCarrierNotFoundError} for a new carrier that is not a live account of the business.
    */
   async update(
@@ -50,6 +52,7 @@ export class SaveFeeGroupService {
     return this.ports.transaction.run(ctx, scope, async (tx) => {
       const locked = await this.ports.groups.lock(tx, scope, id);
       if (locked === undefined) throw new DeliveryFeeGroupNotFoundError();
+      assertCurrent(locked, input.expectedUpdatedAt);
       const carrierId = await this.carrierOf(tx, scope, input.carrierId, locked.carrierId);
       const settings = settingsOfGroup({ ...input, carrierId });
       const stored = await this.reread(tx, scope, id);

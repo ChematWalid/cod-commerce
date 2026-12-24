@@ -1,5 +1,5 @@
-import { DeliveryFeeGroupNotFoundError } from '../domain/errors';
-import type { FeeGroupRecord } from '../domain/fee-group';
+import { DeliveryFeeGroupNotFoundError, StaleFeeGroupError } from '../domain/errors';
+import type { FeeGroupHeader, FeeGroupRecord } from '../domain/fee-group';
 import { groupIdOf } from '../domain/group-id';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StoreScope } from '../domain/store-scope';
@@ -14,6 +14,17 @@ export interface LockedGroupTarget {
   readonly ctx: OperationContext;
   readonly scope: StoreScope;
   readonly rawId: string;
+}
+
+/**
+ * Refuses a save of prices read before the group's last write. `locked` is the row as read under `FOR UPDATE`, so no
+ * write lands between this check and the save; every price write moves `updatedAt`.
+ *
+ * @throws {StaleFeeGroupError} when `expectedUpdatedAt` is sent and is not the group's.
+ */
+export function assertCurrent(locked: FeeGroupHeader, expectedUpdatedAt: string | null | undefined): void {
+  if (expectedUpdatedAt === undefined || expectedUpdatedAt === null) return;
+  if (Date.parse(expectedUpdatedAt) !== locked.updatedAt.getTime()) throw new StaleFeeGroupError(locked.id);
 }
 
 /**
