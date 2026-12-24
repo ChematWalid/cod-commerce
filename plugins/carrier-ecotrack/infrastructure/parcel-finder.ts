@@ -32,8 +32,8 @@ export class ParcelFinder {
       for (const { tracking } of data) read.add(tracking);
       if (last > FIND_MAX_PAGES) throw new CarrierNoAnswerError();
       if (page < last) continue;
-      // A parcel that came or went between two pages may have hidden another one.
-      if (cancelled === null && read.size !== total) throw new CarrierNoAnswerError();
+      // A parcel that came or went between two pages may have hidden another one, such as a live one beside a cancelled.
+      if (read.size !== total) throw new CarrierNoAnswerError();
       return cancelled;
     }
   }

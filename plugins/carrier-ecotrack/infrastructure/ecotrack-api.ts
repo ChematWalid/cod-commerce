@@ -35,7 +35,7 @@ const tokenOf = ({ credentials }: CarrierAccountView): string => credentials[TOK
 
 /**
  * What the platform's client is told about one Ecotrack system: a bearer token, and the account's own address when the
- * merchant types it. What one server asked for, such as a pause, is not what another one asks for.
+ * merchant types it.
  */
 export const ecotrackLoginOf = (settings: Pick<EcotrackSystem, 'origin' | 'requestRates'>) =>
   ({
@@ -46,8 +46,8 @@ export const ecotrackLoginOf = (settings: Pick<EcotrackSystem, 'origin' | 'reque
       return `${origin}/${API_PATH}`;
     },
     headersOf: (account) => ({ authorization: `Bearer ${tokenOf(account)}` }),
-    loginOf: (account) => JSON.stringify([tokenOf(account), originOf(settings, account.config)]),
-  }) satisfies Pick<CarrierApiOptions, 'baseUrl' | 'requestRates' | 'headersOf' | 'loginOf'>;
+    isLoginRefused,
+  }) satisfies Pick<CarrierApiOptions, 'baseUrl' | 'requestRates' | 'headersOf' | 'isLoginRefused'>;
 
 /** The platform's client with Ecotrack's own ways: refused fields in a 422, and a refused token under any status. */
 export class EcotrackApi {
