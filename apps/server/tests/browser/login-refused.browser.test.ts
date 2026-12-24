@@ -63,8 +63,8 @@ describe('a delivery agent that reports its parcels no more', () => {
     ['login-refused', 'ar', 'deliver', 'تم التوصيل', 'ترفض بيانات دخول هذا الحساب'],
     ['account-deleted', 'en', 'deliver', 'Mark delivered', 'This delivery agent was deleted'],
     ['account-deleted', 'ar', 'return', 'تم الإرجاع', 'حُذف وكيل التوصيل هذا'],
-    ['parcel-gone', 'en', 'return', 'Mark returned', 'says it no longer has this parcel'],
-    ['parcel-gone', 'ar', 'deliver', 'تم التوصيل', 'لم يعد لديها'],
+    ['parcel-gone', 'en', 'return', 'Mark returned', 'so we stopped asking about it'],
+    ['parcel-gone', 'ar', 'deliver', 'تم التوصيل', 'فتوقفنا عن السؤال عنه'],
   ] as const)('%s (%s): says why and what to check before %s', async (unheard, language, move, button, words) => {
     // Arrange
     await setDisplayLanguage(page, language);
