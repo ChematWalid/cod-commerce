@@ -40,6 +40,7 @@ export function QuantityField(props: QuantityFieldProps): ReactNode {
         }}
         onChange={(event) => {
           const count = countOf(event.target.value, max);
+          if (count === null) return;
           setHeld(count.clamped);
           onChange(count.value);
         }}

@@ -33,8 +33,16 @@ describe('a typed count', () => {
     expect(countOf('2', 3)).toEqual({ value: 2, clamped: false });
     expect(countOf('9', 3)).toEqual({ value: 3, clamped: true });
     expect(countOf('', 3)).toEqual({ value: 0, clamped: false });
-    expect(countOf('-1', 3)).toEqual({ value: 1, clamped: false });
     expect(countOf('02', 3)).toEqual({ value: 2, clamped: false });
+  });
+
+  it('reads Arabic-Indic digits', () => {
+    expect(countOf('٢', 3)).toEqual({ value: 2, clamped: false });
+    expect(countOf('۱۲', 20)).toEqual({ value: 12, clamped: false });
+  });
+
+  it.each(['-1', '#3', 'a', '12', '00000123'])('leaves the field alone for what it cannot hold: %s', (text) => {
+    expect(countOf(text, 3)).toBeNull();
   });
 });
 

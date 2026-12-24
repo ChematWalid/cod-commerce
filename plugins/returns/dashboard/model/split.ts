@@ -1,4 +1,4 @@
-import type { ProcessReturnBody, ReturnLine, ReturnRow } from '@cod/shared';
+import { normalizeForSearch, type ProcessReturnBody, type ReturnLine, type ReturnRow } from '@cod/shared';
 
 /** How the screen names a return: its order's number. */
 export const numberOf = (row: ReturnRow): string => row.orderNumber ?? row.codOrderId;
@@ -30,9 +30,18 @@ export function expectedOf(items: ReturnRow['items']): ExpectedProduct[] {
   return [...byVariant.values()];
 }
 
-/** The whole number typed, held at `max`; `clamped` when it had to be. */
-export function countOf(text: string, max: number): { value: number; clamped: boolean } {
-  const typed = Number(text.replace(/\D/g, ''));
+/** A leading zero is what the field held before the key. */
+const LEADING_ZERO = /^0(?=\d)/;
+const DIGITS_ONLY = /^\d*$/;
+
+/**
+ * The whole number typed, Arabic-Indic digits included, held at `max`; `clamped` when it had to be. `null` for text that
+ * is not a count the field could hold, as a code scanned into it: the field keeps what it had.
+ */
+export function countOf(text: string, max: number): { value: number; clamped: boolean } | null {
+  const digits = normalizeForSearch(text).replace(LEADING_ZERO, '');
+  if (!DIGITS_ONLY.test(digits) || digits.length > String(max).length) return null;
+  const typed = Number(digits);
   return { value: Math.min(typed, max), clamped: typed > max };
 }
 
