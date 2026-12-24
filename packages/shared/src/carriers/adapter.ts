@@ -72,7 +72,11 @@ export type ParcelOutcome =
       readonly carrierParcelId: string | null;
       /** True when the carrier holds the parcel until it is validated. */
       readonly awaitingValidation: boolean;
-      /** True when this call did not make the parcel but found it: it may carry an older version of the order (issue 691). */
+      /**
+       * True when `createParcels` did not make this parcel: the carrier already had it (looked up after a "duplicate
+       * reference" answer, say), so it may be of an older version of the order. It is then accepted only if the order
+       * is unchanged since before this create (issue 691). In doubt, set it; `findParcel` leaves it out.
+       */
       readonly alreadyExisted?: boolean;
     }
   | ({ readonly kind: 'rejected' } & ParcelRejection);
