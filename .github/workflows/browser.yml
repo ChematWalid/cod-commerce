@@ -198,4 +198,5 @@ jobs:
           path: |
             apps/server/test-results/*.png
             apps/storefront/test-results/*.png
+            apps/server/test-results/api/*.md
           if-no-files-found: ignore

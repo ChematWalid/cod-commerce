@@ -280,6 +280,8 @@ describe('browser.yml', () => {
     expect(upload?.with?.['name']).toContain('${{ matrix.part }}');
     expect(upload?.with?.['path']).toContain('apps/server/test-results/*.png');
     expect(upload?.with?.['path']).toContain('apps/storefront/test-results/*.png');
+    // The returns API transcripts of the exchange part (P5.S3).
+    expect(upload?.with?.['path']).toContain('apps/server/test-results/api/*.md');
   });
 
   it('pins every action by commit SHA and uses no secrets', () => {
