@@ -4,8 +4,9 @@ import {
   nextCheckOf,
   pauseOf,
   POLL_BATCH_PARCELS,
-  POLL_BATCHES_PER_RUN,
+  POLL_CALLS_PER_RUN,
   POLL_CLAIM_MS,
+  POLL_PARCELS_PER_RUN,
 } from '../domain/poll-schedule';
 import type { ScopedTransactions } from '../domain/ports/apply-parcel-event.port';
 import type {
@@ -54,17 +55,19 @@ export class PollAccountService<Parcel extends PolledParcel> {
    * account's rate. It stops at the first question the carrier does not answer.
    */
   async run(scope: TenantScope, account: PolledAccount): Promise<void> {
-    for (let batches = 0; batches < POLL_BATCHES_PER_RUN; batches += 1) {
-      const parcels = await this.claim(scope, account.accountId);
+    const size = Math.min(this.ports.carrier.batchOf(account.system) ?? POLL_BATCH_PARCELS, POLL_BATCH_PARCELS);
+    const calls = Math.min(POLL_CALLS_PER_RUN, Math.ceil(POLL_PARCELS_PER_RUN / size));
+    for (let call = 0; call < calls; call += 1) {
+      const parcels = await this.claim(scope, account.accountId, size);
       if (parcels.length === 0) return;
       const goesOn = await this.ports.signals.polling(() => this.check({ scope, account, parcels }));
-      if (!goesOn || parcels.length < POLL_BATCH_PARCELS) return;
+      if (!goesOn || parcels.length < size) return;
     }
   }
 
-  private claim(scope: TenantScope, accountId: string): Promise<readonly Parcel[]> {
+  private claim(scope: TenantScope, accountId: string, limit: number): Promise<readonly Parcel[]> {
     const now = this.ports.now();
-    const due = { now, until: new Date(now.getTime() + POLL_CLAIM_MS), limit: POLL_BATCH_PARCELS };
+    const due = { now, until: new Date(now.getTime() + POLL_CLAIM_MS), limit };
     return this.ports.transactions.run(scope, (tx) => this.ports.parcels.claimDue(tx, accountId, due));
   }
 

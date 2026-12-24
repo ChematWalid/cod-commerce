@@ -16,13 +16,16 @@ const schedule = z
     backoff: z.strictObject({ firstSeconds: positive, maxSeconds: positive }),
     claimSeconds: positive,
     batchParcels: positive,
-    batchesPerRun: positive,
+    parcelsPerRun: positive,
+    callsPerRun: positive,
   })
   .parse(scheduleData);
 
-/** The most parcels one question to a carrier names, and the most questions one run asks. */
+/** The most parcels one call names, unless the adapter takes fewer. */
 export const POLL_BATCH_PARCELS = schedule.batchParcels;
-export const POLL_BATCHES_PER_RUN = schedule.batchesPerRun;
+/** An account's share of one tick, in parcels and in calls: the rest of its rate is left to dispatches. */
+export const POLL_PARCELS_PER_RUN = schedule.parcelsPerRun;
+export const POLL_CALLS_PER_RUN = schedule.callsPerRun;
 /** How long a run keeps the parcels it asks about; past it, a run that died is made up for. */
 export const POLL_CLAIM_MS = schedule.claimSeconds * MS_PER_SECOND;
 

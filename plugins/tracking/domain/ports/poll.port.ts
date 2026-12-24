@@ -57,6 +57,8 @@ export type PollAnswer =
 /** Asks an account's carrier where parcels are. */
 export interface StatusSource<Parcel extends PolledParcel> {
   ask(scope: TenantScope, accountId: string, parcels: readonly Parcel[]): Promise<PollAnswer>;
+  /** The most parcels one question to `system` may name; undefined when its adapter does not say. */
+  batchOf(system: string): number | undefined;
 }
 
 /** What one check of a parcel came to. */
