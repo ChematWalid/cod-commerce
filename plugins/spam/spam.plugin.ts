@@ -46,7 +46,7 @@ import { IoredisVelocityValkey, VELOCITY_VALKEY, type VelocityValkey } from './i
     {
       provide: DEVICE_VELOCITY,
       useFactory: (valkey: VelocityValkey, options: SpamPluginOptions, signals: OtelSpamSignals) =>
-        new ValkeyDeviceVelocity(valkey, options.appEnv, signals),
+        new ValkeyDeviceVelocity(valkey, options.appEnv, options.memberKey, signals),
       inject: [VELOCITY_VALKEY, SPAM_OPTIONS, OtelSpamSignals],
     },
     { provide: BUYER_STANDING, useClass: TypeOrmBuyerStanding },
