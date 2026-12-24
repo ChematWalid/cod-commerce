@@ -1,4 +1,10 @@
-import { type CarrierApi, type CarrierApiOptions, type CarrierRequest, type CarrierSend, isPdf } from '@cod/plugin-carriers';
+import {
+  type CarrierApi,
+  type CarrierApiOptions,
+  type CarrierRequest,
+  type CarrierSend,
+  isPdf,
+} from '@cod/plugin-carriers';
 import {
   type CarrierAccountView,
   CarrierAuthError,
