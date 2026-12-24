@@ -1,4 +1,4 @@
-import type { OrderTotals } from '@cod/shared';
+import { MONEY_MAX_DZD, type OrderTotals } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES } from '../constants';
 import { OrderEditRefusedError } from './errors';
 
@@ -23,15 +23,16 @@ export interface EngineTotals {
   readonly total: number;
 }
 
-/** The order's totals with the manual discounts taken off and the typed shipping price in place of the quoted one. */
+/**
+ * The order's totals with the manual discounts taken off and the typed shipping price in place of the quoted one.
+ *
+ * @throws {OrderEditRefusedError} `INVALID_INPUT` when the typed price takes the total over {@link MONEY_MAX_DZD}.
+ */
 export function adjustedTotalsOf(engine: EngineTotals, adjustment: ManualAdjustment): OrderTotals {
   const shipping = adjustment.shippingOverride ?? engine.shipping;
-  return {
-    goods: engine.subtotal,
-    shipping,
-    discounts: engine.discountTotal + adjustment.discount,
-    total: engine.total - adjustment.discount + shipping - engine.shipping,
-  };
+  const total = engine.total - adjustment.discount + shipping - engine.shipping;
+  if (total > MONEY_MAX_DZD) throw new OrderEditRefusedError(ORDER_OPS_ERROR_CODES.INVALID_INPUT);
+  return { goods: engine.subtotal, shipping, discounts: engine.discountTotal + adjustment.discount, total };
 }
 
 /** The stored total as the engine would have priced it: Vendure's total with the manual discounts given back. */
