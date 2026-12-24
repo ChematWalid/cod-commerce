@@ -55,6 +55,10 @@ function assertCapabilities(adapter: CarrierAdapter): void {
       throw new CarrierAdapterRegistrationError(`"${system}" says ${capability} but has no ${method}`);
     }
   }
+  const { volumetric, volumetricCm3PerKg: divisor = 0 } = capabilities;
+  if (volumetric === true && !(Number.isSafeInteger(divisor) && divisor > 0)) {
+    throw new CarrierAdapterRegistrationError(`"${system}" bills volume but gives no whole cm³ per kilogram`);
+  }
 }
 
 function assertForm(form: readonly CarrierField[]): void {
