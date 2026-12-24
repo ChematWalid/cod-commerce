@@ -25,6 +25,14 @@ export class CarrierLabelFault extends Error {
   }
 }
 
+/** The label, or null, reported, for one that is too large by itself or for what the job may still hold. */
+function printableOf(label: Uint8Array, bytesLeft: number): Uint8Array | null {
+  const bytes = label.byteLength;
+  if (bytes <= Math.min(CARRIER_LABEL_BYTES_MAX, bytesLeft)) return label;
+  labelRefused({ reason: bytes > CARRIER_LABEL_BYTES_MAX ? 'too_large' : 'job_too_large', bytes });
+  return null;
+}
+
 /** {@link CarrierLabels} through `CarrierCalls`, a parcel a call so that each PDF is known to be that parcel's. */
 @Injectable()
 export class CarrierLabelsAdapter implements CarrierLabels {
@@ -46,11 +54,9 @@ export class CarrierLabelsAdapter implements CarrierLabels {
       while (!files.has(ref.parcel.reference)) {
         const answer = await this.ask(scope, ref);
         if (typeof answer !== 'number') {
-          const bytes = answer.byteLength;
-          const reason = bytes > CARRIER_LABEL_BYTES_MAX ? 'too_large' : bytes > bytesLeft ? 'job_too_large' : null;
-          if (reason === null) bytesLeft -= bytes;
-          else labelRefused({ reason, bytes });
-          files.set(ref.parcel.reference, reason === null ? answer : null);
+          const label = printableOf(answer, bytesLeft);
+          bytesLeft -= label?.byteLength ?? 0;
+          files.set(ref.parcel.reference, label);
           continue;
         }
         mayWaitMs -= answer;
