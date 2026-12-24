@@ -109,6 +109,22 @@ export function ShipmentCell({ row }: CellProps): ReactNode {
   );
 }
 
+/** That the carrier no longer has the parcel, and since when; nothing while it does. */
+function GoneMark({ since }: { readonly since: string | null }): ReactNode {
+  const { i18n } = useLingui();
+  if (since === null) return null;
+  return (
+    <>
+      <Badge variant="destructive" className="whitespace-normal">
+        {i18n._('tracking.gone')}
+      </Badge>
+      <span className="text-muted-foreground text-xs">
+        <When iso={since} />
+      </span>
+    </>
+  );
+}
+
 /** The status, with only what is unusual under it: late, gone, the carrier's own words, labels and courier notes. */
 export function StatusCell({ row }: CellProps): ReactNode {
   const { i18n } = useLingui();
@@ -116,16 +132,7 @@ export function StatusCell({ row }: CellProps): ReactNode {
     <div className="grid justify-items-start gap-1">
       {row.trackingStatus !== null && <StatusBadge status={row.trackingStatus} />}
       {row.late && <Badge variant="destructive">{i18n._('tracking.late')}</Badge>}
-      {row.carrierDeletedAt !== null && (
-        <>
-          <Badge variant="destructive" className="whitespace-normal">
-            {i18n._('tracking.gone')}
-          </Badge>
-          <span className="text-muted-foreground text-xs">
-            <When iso={row.carrierDeletedAt} />
-          </span>
-        </>
-      )}
+      <GoneMark since={row.carrierDeletedAt} />
       {row.rawTrackingStatus !== null && (
         <bdi className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{row.rawTrackingStatus}</bdi>
       )}

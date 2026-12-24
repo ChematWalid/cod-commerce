@@ -90,11 +90,17 @@ export class ApplyParcelEventService {
       if (input.source === 'staff' && (await this.ports.actions.hasOpenChange(tx, parcel.id))) return 'busy';
       // Under the lock, so two polls that heard the same change apply it once.
       if (input.isCurrent === true && isKnown(parcel, input)) return 'unchanged';
-      if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return 'duplicate';
-      // Whatever a carrier tells of a parcel, it has it: "no such parcel" is counted from the start again (D5524).
-      if (input.source === 'carrier') await this.ports.parcels.update(tx, parcel.id, { unknownChecks: 0 });
-      return this.judged({ tx, parcel, input });
+      const held = { tx, parcel, input };
+      return (await this.isNew(held)) ? this.judged(held) : 'duplicate';
     });
+  }
+
+  /** Records the event's key; false when the parcel had it already. */
+  private async isNew({ tx, parcel, input }: Held): Promise<boolean> {
+    if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return false;
+    // Whatever a carrier tells of a parcel, it has it: "no such parcel" is counted from the start again (D5524).
+    if (input.source === 'carrier') await this.ports.parcels.update(tx, parcel.id, { unknownChecks: 0 });
+    return true;
   }
 
   private async judged(held: Held): Promise<ParcelEventOutcome> {

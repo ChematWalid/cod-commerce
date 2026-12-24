@@ -10,6 +10,9 @@ const BACKOFF_FACTOR = 2;
 /** How many times fewer parcels share a question after each one in vain. */
 const QUESTION_FACTOR = 10;
 
+/** One bad answer must never end the tracking of a real parcel. */
+const UNKNOWN_ANSWERS_MIN = 2;
+
 const positive = z.number().int().positive();
 const moving = TRACKING_STATUSES.filter((status) => !TERMINAL_TRACKING_STATUSES.includes(status));
 
@@ -18,7 +21,7 @@ const schedule = z
   .strictObject({
     checkEverySeconds: z.record(z.enum(moving), positive),
     backoff: z.strictObject({ firstSeconds: positive, maxSeconds: positive }),
-    unknown: z.strictObject({ answers: positive.min(2), everySeconds: positive }),
+    unknown: z.strictObject({ answers: positive.min(UNKNOWN_ANSWERS_MIN), everySeconds: positive }),
     claimSeconds: positive,
     batchParcels: positive,
     parcelsPerRun: positive,
