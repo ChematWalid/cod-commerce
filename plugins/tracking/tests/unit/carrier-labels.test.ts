@@ -66,9 +66,25 @@ describe("the carriers' labels", () => {
     },
   );
 
-  it('gives up its run when its turn is too far away', async () => {
+  it('waits for its turn, then goes on with the same parcel', async () => {
+    // Arrange
+    vi.useRealTimers();
+    const soon = failed({ kind: 'bucket_empty', retryAfterSeconds: 0.01 });
+    const { asked, labels } = labelsOver(pdf('one'), soon, soon, pdf('two'));
+
+    // Act
+    const files = await labels.fetch(scope, [refOf('1'), refOf('2')]);
+
+    // Assert
+    expect([...files.values()].map((file) => Buffer.from(file).toString())).toEqual(['one', 'two']);
+    expect(asked).toHaveLength(4);
+  });
+
+  it('ends the job when its turn is too far away: a new run would ask for every label again', async () => {
     const far = failed({ kind: 'bucket_empty', retryAfterSeconds: 301 });
 
-    await expect(labelsOver(far).labels.fetch(scope, [refOf('1')])).rejects.toThrow('bucket_empty');
+    await expect(labelsOver(far).labels.fetch(scope, [refOf('1')])).rejects.toMatchObject({
+      code: C.CARRIER_LABEL_UNAVAILABLE,
+    });
   });
 });

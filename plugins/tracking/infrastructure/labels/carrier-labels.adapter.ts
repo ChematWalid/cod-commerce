@@ -45,7 +45,8 @@ export class CarrierLabelsAdapter implements CarrierLabels {
           continue;
         }
         mayWaitMs -= answer;
-        if (mayWaitMs < 0) throw new CarrierLabelFault('bucket_empty');
+        // Not a fault: another run would ask for every label again, and spend the account's rate on it.
+        if (mayWaitMs < 0) throw new TrackingRefusalError(TRACKING_ERROR_CODES.CARRIER_LABEL_UNAVAILABLE);
         await sleep(answer);
       }
     }
