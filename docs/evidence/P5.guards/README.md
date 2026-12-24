@@ -14,4 +14,9 @@ address on a return.
 
 All 24 screenshots were opened. Order cards fit a phone in Arabic and English; the addresses read in the right order
 (order page and tracking drawer); the block dialog keeps its button off until a cancel reason is chosen; a finished
-order is counted as refused when assigning. No third-party name or untranslated string was seen.
+order is counted as refused when assigning. No third-party product name was seen. Store data (the reason "أخرى", the
+Arabic product name) shows as entered in the English UI.
+
+Seen and left to issues: "1 orders" on the buyer card (Arabic "1 طلبات"); money written as "DZD 3,700" in the list and
+"3,700 DA" on the order page (#597); an Arabic product name after "1 ×" reorders in the English tracking drawer; the
+block dialog says the placed order stays as it is while "also cancel" is ticked.
