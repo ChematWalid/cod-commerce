@@ -534,6 +534,9 @@ importers:
       '@cod/plugin-merchant-shell':
         specifier: workspace:*
         version: link:../merchant-shell
+      '@cod/plugin-platform-jobs':
+        specifier: workspace:*
+        version: link:../platform-jobs
       '@cod/plugin-rate-limit':
         specifier: workspace:*
         version: link:../rate-limit
