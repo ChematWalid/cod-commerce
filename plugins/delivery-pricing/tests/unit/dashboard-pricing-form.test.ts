@@ -151,6 +151,14 @@ describe('pricing option input', () => {
     });
   });
 
+  it("sends an edited option's carrier back as it was", () => {
+    // Act
+    const submit = pricingInputOf(pricingFormOf(groupOf({ carrierId: '7' })));
+
+    // Assert
+    expect(submit).toMatchObject({ ok: true, input: { carrierId: '7' } });
+  });
+
   it('refuses a blank name, a non-numeric allowance and a broken price, naming each field', () => {
     // Arrange
     const form = withRow({ ...newPricingFormOf(groupOf()), name: '  ', overweightAllowanceKg: 'five' }, '16', {

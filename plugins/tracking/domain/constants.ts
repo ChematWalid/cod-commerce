@@ -14,6 +14,9 @@ export const LABEL_JOB_REQUEUE_MS = 2 * 60_000;
 /** A `running` one untouched this long is failed. */
 export const LABEL_JOB_STALLED_MS = 30 * 60_000;
 
+/** How long one run of a label job may wait, in all, for its turn at the carriers whose labels it fetches. */
+export const CARRIER_LABELS_WAIT_MS = 5 * 60_000;
+
 /** The platform meter (ADR 0015). */
 export const TRACKING_METER_NAME = 'cod-platform';
 /** Labels stay closed sets: a source, an outcome, a request kind, a code or a stage. */

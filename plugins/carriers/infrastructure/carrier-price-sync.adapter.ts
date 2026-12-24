@@ -16,7 +16,10 @@ import {
 } from '@cod/shared';
 import type { OnApplicationBootstrap, Provider } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
+import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { type CarrierCallFailure, CarrierCalls } from '../application/carrier-calls';
+import type { CarrierAccountStore } from '../domain/ports/account-store.port';
+import { CarrierAccountRepository } from './carrier-account.repository';
 
 type PlainFailure = Exclude<CarrierCallFailure['kind'], 'rate_limited' | 'bucket_empty'>;
 
@@ -41,6 +44,8 @@ export class RegisteredCarrierPrices implements CarrierPriceSyncPort, OnApplicat
   constructor(
     private readonly calls: Pick<CarrierCalls, 'call'>,
     private readonly registrar: CarrierPriceSyncRegistrar,
+    private readonly accounts: Pick<CarrierAccountStore, 'lock' | 'note'>,
+    private readonly adapters: Pick<CarrierAdapterRegistry, 'find'>,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -72,12 +77,35 @@ export class RegisteredCarrierPrices implements CarrierPriceSyncPort, OnApplicat
     if (TypedError === null) return null;
     throw new TypedError();
   }
+
+  /**
+   * Whether a fee group may name the account; a yes holds it for the save's transaction, so a delete waits (issue 622),
+   * and makes its prices due, for the group that will name it. `FOR UPDATE`: two saves that shared the row would each
+   * wait for the other to write that.
+   */
+  async holdsAccount(
+    ctx: OperationContext,
+    { businessId }: DeliveryStoreScope,
+    carrierId: Snowflake,
+  ): Promise<boolean> {
+    const scope = new RequestTenantScope(ctx as unknown as RequestContext, businessId);
+    const account = await this.accounts.lock(scope, carrierId);
+    if (account === null) return false;
+    if (this.adapters.find(account.system)?.capabilities.prices === true) {
+      await this.accounts.note(scope, carrierId, { pricesDueAt: new Date(), pricesProblem: null });
+    }
+    return true;
+  }
 }
 
 /** {@link RegisteredCarrierPrices} on the guarded call. */
 export const CARRIER_PRICE_SYNC_PROVIDER: Provider = {
   provide: RegisteredCarrierPrices,
-  useFactory: (calls: CarrierCalls, registrar: CarrierPriceSyncRegistrar) =>
-    new RegisteredCarrierPrices(calls, registrar),
-  inject: [CarrierCalls, CARRIER_PRICE_SYNC_REGISTRAR],
+  useFactory: (
+    calls: CarrierCalls,
+    registrar: CarrierPriceSyncRegistrar,
+    accounts: CarrierAccountRepository,
+    adapters: CarrierAdapterRegistry,
+  ) => new RegisteredCarrierPrices(calls, registrar, accounts, adapters),
+  inject: [CarrierCalls, CARRIER_PRICE_SYNC_REGISTRAR, CarrierAccountRepository, CarrierAdapterRegistry],
 };

@@ -162,6 +162,7 @@ export const CARRIER_SWEEP: readonly SweptCarrierRoute[] = [
   byAccount('PATCH', R.account, { name: 'Taken over' }, EVERY_STORE),
   byAccount('DELETE', R.account, undefined, EVERY_STORE),
   byAccount('PUT', R.refundRates, { home: 1, desk: 1 }, EVERY_STORE),
+  byAccount('POST', R.priceSync, undefined, EVERY_STORE),
   {
     method: 'PATCH',
     route: ORDER_CARRIER_ROUTE,

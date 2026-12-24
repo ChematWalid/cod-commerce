@@ -40,6 +40,10 @@ class CountingLimiter extends RateLimiter {
     return Promise.resolve(NOT_LOCKED);
   }
 
+  hold(): Promise<void> {
+    return Promise.resolve();
+  }
+
   isLocked(): Promise<LockoutStatus> {
     return Promise.resolve(NOT_LOCKED);
   }

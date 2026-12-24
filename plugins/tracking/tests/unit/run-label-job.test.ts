@@ -7,18 +7,27 @@ const scope = { businessId: toBusinessId('9') };
 const requester = { userId: '3', channelId: '4' };
 
 /** The job over in-memory ports: its moves and files are kept. */
-function jobOver(parts: { status?: LabelJob['status']; gone?: boolean; reached?: boolean; fault?: Error }) {
+function jobOver(parts: {
+  status?: LabelJob['status'];
+  gone?: boolean;
+  reached?: boolean;
+  fault?: Error;
+  carriers?: boolean;
+}) {
   const moves: string[] = [];
   const files: string[] = [];
-  const job: LabelJob = { id: '1', status: parts.status ?? 'queued', orderIds: ['5'], requester, errorCode: null };
-  const parcel = { dispatching: false, carrierPrints: false, label: {} as never };
+  const drawn: unknown[] = [];
+  const job: LabelJob = { id: '1', status: parts.status ?? 'queued', orderIds: ['5', '6'], requester, errorCode: null };
+  const ours = { dispatching: false, carrierLabel: null, label: { carrier: 'ours' } as never };
+  const ref = { reference: 'ref-6', trackingNumber: 'T-6', carrierParcelId: null };
+  const theirs = { ...ours, carrierLabel: parts.carriers === true ? { accountId: '7', parcel: ref } : null };
   const service = new RunLabelJobService<string>({
     reach: {
       run: (_ctx, _need, work) =>
         work({ scope, of: (ids) => Promise.resolve(new Set(parts.reached === false ? [] : ids)) }),
       requesterOf: () => Promise.resolve(null),
     },
-    labels: { of: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, parcel]))) },
+    labels: { of: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, id === '6' ? theirs : ours]))) },
     requesters: {
       of: () => requester,
       scopeOf: () => scope,
@@ -33,8 +42,15 @@ function jobOver(parts: { status?: LabelJob['status']; gone?: boolean; reached?:
         return Promise.resolve();
       },
     },
+    carrierLabels: {
+      fetch: (_scope, refs) =>
+        Promise.resolve(new Map(refs.map(({ parcel }) => [parcel.reference, Buffer.from(parcel.trackingNumber)]))),
+    },
     renderer: {
-      render: () => (parts.fault === undefined ? Promise.resolve(new Uint8Array()) : Promise.reject(parts.fault)),
+      render: (sheets) => {
+        drawn.push(...sheets);
+        return parts.fault === undefined ? Promise.resolve(new Uint8Array()) : Promise.reject(parts.fault);
+      },
     },
     files: {
       store: (_scope, id) => {
@@ -44,7 +60,7 @@ function jobOver(parts: { status?: LabelJob['status']; gone?: boolean; reached?:
     },
     signals: { labelling: (_end, work) => work() },
   });
-  return { service, moves, files };
+  return { service, moves, files, drawn };
 }
 
 describe('the label job', () => {
@@ -57,6 +73,17 @@ describe('the label job', () => {
 
     expect([open.moves, open.files]).toEqual([['running', 'done'], ['1']]);
     expect([over.moves, over.files]).toEqual([[], []]);
+  });
+
+  it("puts a carrier's own label where its order was asked for", async () => {
+    const { service, moves, drawn } = jobOver({ carriers: true });
+
+    await service.run(scope, '1', false);
+
+    expect([moves, drawn]).toEqual([
+      ['running', 'done'],
+      [{ carrier: 'ours' }, Buffer.from('T-6')],
+    ]);
   });
 
   it.each([

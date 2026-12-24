@@ -4,6 +4,7 @@ export const CARRIER_ROUTES = {
   accounts: '/delivery/carriers',
   account: '/delivery/carriers/:id',
   refundRates: '/delivery/carriers/:id/refund-rates',
+  priceSync: '/delivery/carriers/:id/price-sync',
 } as const;
 
 /** The stable codes of the carrier accounts API; clients map them to translated messages. */
@@ -20,7 +21,7 @@ export const CARRIER_ACCOUNT_ERROR_CODES = {
   AUTH_FAILED: 'carriers.auth-failed',
   /** No account of the business has this id: another business's and unknown alike (404). */
   NOT_FOUND: 'carriers.account-not-found',
-  /** Parcels are being dispatched with the account (409). */
+  /** Parcels are being dispatched with the account, or a fee group names it (409). */
   BUSY: 'carriers.account-busy',
   /** Someone else saved the account while the carrier checked these credentials (409). */
   CHANGED: 'carriers.account-changed',

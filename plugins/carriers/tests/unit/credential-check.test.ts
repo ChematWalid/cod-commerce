@@ -37,9 +37,10 @@ describe('CredentialCheck', () => {
     const adapter = new FakeCarrier();
 
     // Act
-    await check.run(adapter, ACCOUNT);
+    const checked = await check.run(adapter, ACCOUNT);
 
     // Assert
+    expect(checked).toBe(true);
     expect(adapter.checked).toEqual([ACCOUNT]);
     expect(results).toEqual([{ accountId: '9', system: FAKE_SYSTEM, outcome: 'accepted' }]);
   });
@@ -90,9 +91,10 @@ describe('CredentialCheck', () => {
     adapter.onCheck = () => Promise.reject(error);
 
     // Act
-    await check.run(adapter, ACCOUNT);
+    const checked = await check.run(adapter, ACCOUNT);
 
     // Assert
+    expect(checked).toBe(false);
     expect(results).toEqual([expect.objectContaining({ outcome: 'unchecked' })]);
     expect(JSON.stringify(results)).not.toContain(SECRET);
   });

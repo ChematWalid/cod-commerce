@@ -10,9 +10,9 @@ const FRAMEWORK_MODULES = '^(@nestjs|@vendure)/|^typeorm(/|$)|node_modules/(@nes
 /** The tenancy entry point that exposes the superadmin context and the unscoped business directory. */
 const TENANCY_PROVISIONING_ENTRY = '^plugins/tenancy/provisioning[.]ts$';
 
-/** Platform plugins whose entry points infrastructure/ and api/ may import (D121; platform-health: D3488). */
+/** Platform plugins whose entry points infrastructure/ and api/ may import (D121; platform-health: D3488; platform-webhooks: P5.S4). */
 const PLATFORM_ENTRY =
-  '^plugins/(platform-jobs|platform-outbox|platform-partitions|platform-secrets|platform-flags|platform-health)/index[.]ts$';
+  '^plugins/(platform-jobs|platform-outbox|platform-partitions|platform-secrets|platform-flags|platform-health|platform-webhooks)/index[.]ts$';
 
 /** The rbac entry point that exposes `requirePermission` and nothing else (D58). */
 const RBAC_GUARD_ENTRY = '^plugins/rbac/guard[.]ts$';

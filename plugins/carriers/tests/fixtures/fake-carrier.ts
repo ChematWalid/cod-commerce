@@ -37,14 +37,24 @@ const CAPABILITIES: CarrierCapabilities = {
 
 /** An adapter with no network behind it: it records what it was asked to check and answers as told. */
 export class FakeCarrier implements CarrierAdapter {
-  readonly system: string = FAKE_SYSTEM;
+  readonly system: string;
+  readonly experimental: boolean;
   readonly capabilities: CarrierCapabilities;
   readonly form: readonly CarrierField[];
   readonly checked: CarrierAccountView[] = [];
   /** What a credential check does; it accepts by default. */
   onCheck: (account: CarrierAccountView, call: CarrierCall) => Promise<void> = () => Promise.resolve();
 
-  constructor(options: { form?: readonly CarrierField[]; capabilities?: Partial<CarrierCapabilities> } = {}) {
+  constructor(
+    options: {
+      system?: string;
+      experimental?: boolean;
+      form?: readonly CarrierField[];
+      capabilities?: Partial<CarrierCapabilities>;
+    } = {},
+  ) {
+    this.system = options.system ?? FAKE_SYSTEM;
+    this.experimental = options.experimental ?? false;
     this.form = options.form ?? FAKE_FORM;
     this.capabilities = { ...CAPABILITIES, ...options.capabilities };
   }

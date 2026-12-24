@@ -57,6 +57,7 @@ export const CARRIERS_METRICS = {
   dispatchDuration: 'dispatch_duration_seconds',
   callDuration: 'carrier_call_duration_seconds',
   parcelActions: 'parcel_actions_total',
+  priceSyncs: 'carrier_price_syncs_total',
 } as const;
 
 /** The spans on the paths that wait on a carrier. */

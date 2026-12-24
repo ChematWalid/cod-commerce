@@ -25,8 +25,8 @@ function wilayaRecord(row: WilayaRateRow): string[] {
   ];
 }
 
-function communeRecord(row: CommuneRateRow): string[] {
-  const values = communeValuesOf(row);
+function communeRecord(row: CommuneRateRow, wilaya: WilayaRateRow): string[] {
+  const values = communeValuesOf(row, wilaya);
   return [
     'commune',
     row.provinceCode,
@@ -40,7 +40,7 @@ function communeRecord(row: CommuneRateRow): string[] {
 
 /**
  * The records of a group's CSV export (D3142): the header, then each wilaya in code order followed by its stored
- * commune rows in ONS order, with effective prices (override ?? base); an empty commune cell inherits. Every cell goes
+ * commune rows in ONS order, with the prices a buyer pays; an empty commune cell inherits. Every cell goes
  * through the formula guard (D2209), so the file round-trips through the import as no change.
  */
 export function pricingCsvRecordsOf(group: FeeGroupRecord): string[][] {
@@ -48,7 +48,7 @@ export function pricingCsvRecordsOf(group: FeeGroupRecord): string[][] {
   const communes = [...group.communeRates].sort((left, right) => left.codeOns - right.codeOns);
   const records = rates.flatMap((rate) => [
     wilayaRecord(rate),
-    ...communes.filter((row) => row.provinceCode === rate.provinceCode).map(communeRecord),
+    ...communes.filter((row) => row.provinceCode === rate.provinceCode).map((row) => communeRecord(row, rate)),
   ]);
   return [[...PRICING_CSV_COLUMNS], ...records].map((record) => record.map(guardCell));
 }

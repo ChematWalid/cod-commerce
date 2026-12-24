@@ -1,5 +1,5 @@
 import { type MeterProvider, metrics } from '@opentelemetry/api';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { providerLabelOf } from '../../domain/gateway-outcome';
 import { OtelInboundReceiveMeter } from '../../infrastructure/inbound-receive.meter';
 
@@ -26,14 +26,26 @@ describe('inbound_webhooks_total (S6)', () => {
     ]);
   });
 
-  it.each(['unknown-provider', 'disabled', 'error'] as const)(
+  it('never lets a failing meter reach the sender', () => {
+    // Arrange
+    vi.spyOn(metrics, 'getMeter').mockImplementationOnce(() => {
+      throw new TypeError('meter broke');
+    });
+
+    // Act and assert
+    expect(() => {
+      new OtelInboundReceiveMeter().received('demo', 'accepted');
+    }).not.toThrow();
+  });
+
+  it.each(['unknown-provider', 'disabled', 'subscription-refused', 'error'] as const)(
     'never uses the caller-supplied path segment as a label on %s',
     (outcome) => {
       expect(providerLabelOf('attacker-chosen-value', outcome)).toBe('unknown');
     },
   );
 
-  it.each(['accepted', 'duplicate', 'unknown-account', 'bad-signature'] as const)(
+  it.each(['accepted', 'duplicate', 'unknown-account', 'bad-signature', 'subscription-echoed'] as const)(
     'keeps the provider the registry vouched for on %s',
     (outcome) => {
       expect(providerLabelOf('demo', outcome)).toBe('demo');

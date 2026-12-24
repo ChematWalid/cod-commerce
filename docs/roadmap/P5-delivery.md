@@ -286,6 +286,7 @@ link and stop without merging.
 - Exchanges limited to carriers that support them — *Yalidine family supports*
 
 **Read first**
+- docs/roadmap/plans/P5.S4-plan.md (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P5.S1.md`, `P5.S2.md`
 - `docs/research/second-pass.md`: "Carriers (connect forms)" (Yalidine row; webhook event `parcel_status_updated`), "Other order actions" (Exchange)

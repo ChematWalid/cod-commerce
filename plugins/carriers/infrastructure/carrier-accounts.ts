@@ -1,7 +1,7 @@
 import { CARRIER_ACCOUNT_ERROR_CODES, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
-import { CarrierAccountRefusalError } from '../domain/errors';
+import { CarrierAccountRefusalError, CarrierFieldsError } from '../domain/errors';
 import { isSameSave } from '../domain/ports/account-store.port';
 import type { CallAccounts, CarrierCallAccount } from '../domain/ports/carrier-call.port';
 import { TenantAccountSecrets } from './account-secrets.adapter';
@@ -30,6 +30,24 @@ export class CarrierAccounts implements CallAccounts {
    */
   byWebhookKey(system: string, webhookKey: string): Promise<CarrierAccountRef | null> {
     return this.directory.byWebhookKey(system, webhookKey);
+  }
+
+  /**
+   * The one credential `fieldKey`, for a webhook's signature: the only credential a request handler may read. Null when
+   * it is not set or cannot be decrypted, so the check fails closed.
+   */
+  async webhookSecret(scope: TenantScope, accountId: string, fieldKey: string): Promise<string | null> {
+    try {
+      return (await this.secrets.reveal(scope, accountId, [fieldKey]))[fieldKey] ?? null;
+    } catch (error: unknown) {
+      if (error instanceof CarrierFieldsError) return null;
+      throw error;
+    }
+  }
+
+  /** Whether the credential `fieldKey` is saved, readable or not; for telling an account never set up from a lost key. */
+  async hasCredential(scope: TenantScope, accountId: string, fieldKey: string): Promise<boolean> {
+    return (await this.secrets.states(scope)).get(accountId)?.[fieldKey]?.isSet === true;
   }
 
   /**

@@ -26,6 +26,7 @@ interface Job {
   env?: Record<string, string>;
   strategy?: { 'fail-fast'?: boolean; matrix?: { include?: MatrixPart[] } };
   needs?: string[];
+  if?: string;
   services?: Record<string, { image?: string }>;
   'timeout-minutes'?: number;
   steps?: Step[];
@@ -112,34 +113,27 @@ describe('browser.yml', () => {
     expect(read('.github/workflows/browser.yml')).not.toMatch(/pull_request/);
   });
 
-  it('has the one browser job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
+  it('has the browser job and the on-demand evidence job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
     const integration = jobOf(ci, 'integration');
 
-    expect(Object.keys(browser.jobs)).toEqual(['browser']);
+    expect(Object.keys(browser.jobs)).toEqual(['browser', 'evidence']);
     expect(Object.keys(job.services ?? {}).sort()).toEqual(['mailpit', 'postgres', 'valkey']);
     expect(job.services?.['postgres']?.image).toBe(integration.services?.['postgres']?.image);
     expect(job.services?.['valkey']?.image).toBe(integration.services?.['valkey']?.image);
   });
 
-  it('starts the compose object storage with the placeholder keys and waits for it before the api (P2.S1 uploads)', () => {
+  it('starts the compose object storage with the placeholder keys before the seed and the api (P2.S1 uploads, P3.S2)', () => {
     const garage = index('docker compose --env-file .env.example up -d --wait garage');
 
     expect(garage).toBeGreaterThanOrEqual(0);
     expect(garage).toBeLessThan(index('apps/server/dist/main-api.js'));
+    // The seed uploads the demo product images, and the browser reaches the signed links on the public endpoint (D2208).
+    expect(garage).toBeLessThan(index('apps/server/dist/main-seed-demo.js'));
+    expect(job.env?.['S3_PUBLIC_ENDPOINT']).toBe('http://localhost:3900');
     expect(job.env?.['S3_ENDPOINT']).toBe('http://localhost:3900');
     expect(read('.env.example')).toContain(`S3_ACCESS_KEY=${job.env?.['S3_ACCESS_KEY'] ?? 'missing'}`);
     expect(read('.env.example')).toContain(`S3_SECRET_KEY=${job.env?.['S3_SECRET_KEY'] ?? 'missing'}`);
     expect(read('.env.example')).toContain(`S3_BUCKET_PRIVATE=${job.env?.['S3_BUCKET_PRIVATE'] ?? 'missing'}`);
-  });
-
-  it('starts the object storage before the seed, which uploads the demo product images (P3.S2)', () => {
-    const garage = index('docker compose --env-file .env.example up -d --wait garage');
-
-    expect(garage).toBeLessThan(index('apps/server/dist/main-seed-demo.js'));
-  });
-
-  it('signs the browser upload and download links on the endpoint the browser reaches (D2208)', () => {
-    expect(job.env?.['S3_PUBLIC_ENDPOINT']).toBe('http://localhost:3900');
   });
 
   it('sets the Garage bucket CORS right after the object storage starts, before the api (D2208)', () => {
@@ -162,6 +156,14 @@ describe('browser.yml', () => {
     expect(read('scripts/check-presigned-put.mjs')).toContain(
       'plugins/catalog-import/dist/infrastructure/garage-object-storage.js',
     );
+  });
+
+  it('runs an evidence script only when dispatched with one, instead of the browser parts, never in the shell line', () => {
+    const evidence = jobOf(browser, 'evidence');
+
+    expect(job.if).toBe("github.event_name != 'workflow_dispatch' || inputs.evidence == 'none'");
+    expect(evidence.if).toBe("github.event_name == 'workflow_dispatch' && inputs.evidence != 'none'");
+    expect(stepsRun(evidence).join('\n')).not.toContain('${{ inputs.');
   });
 
   it('stays inside the ADR 0001 time budget', () => {
@@ -224,9 +226,6 @@ describe('browser.yml', () => {
     expect(cache.with?.['key']).toBe(`playwright-\${{ runner.os }}-\${{ steps.${version.id ?? ''}.outputs.version }}`);
     expect(install.if).toBe(`steps.${cache.id ?? ''}.outputs.cache-hit != 'true'`);
     expect(install['timeout-minutes']).toBe(5);
-  });
-
-  it('never installs the browser with system dependencies (D119)', () => {
     expect(runs.join('\n')).not.toMatch(/--with-deps|install-deps/);
   });
 

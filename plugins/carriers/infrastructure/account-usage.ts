@@ -1,20 +1,26 @@
+import { asOperationContext, CarrierSyncService } from '@cod/plugin-delivery-pricing';
 import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
-import type { TenantScope } from '@cod/shared';
+import { type TenantScope, toSnowflake } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { AccountUsage } from '../domain/ports/account-guards.port';
 import { ParcelActionEntity } from './parcel-action.entity';
 import { ParcelEntity } from './parcel.entity';
+import { contextOf } from './scope-context';
 
 /**
- * The one place that says whether a carrier account is in use (M13): a parcel is being dispatched with it, or
- * something is being asked of it about one (P5.S2). The caller holds the account's row lock.
+ * The one place that says whether a carrier account is in use (M13): a parcel is being dispatched with it,
+ * something is being asked of it about one (P5.S2), or a fee group names it (issue 622). The caller holds the account's
+ * row lock, which a save that names it waits for.
  */
 @Injectable()
 export class CarrierAccountUsage implements AccountUsage {
   private readonly parcels: TenantRepository<ParcelEntity>;
   private readonly actions: TenantRepository<ParcelActionEntity>;
 
-  constructor(repositories: TenantRepositoryFactory) {
+  constructor(
+    repositories: TenantRepositoryFactory,
+    private readonly prices: CarrierSyncService,
+  ) {
     this.parcels = repositories.for(ParcelEntity);
     this.actions = repositories.for(ParcelActionEntity);
   }
@@ -22,6 +28,7 @@ export class CarrierAccountUsage implements AccountUsage {
   async isInUse(scope: TenantScope, accountId: string): Promise<boolean> {
     const carrierAccountId = accountId;
     if ((await this.parcels.count(scope, { carrierAccountId, state: 'dispatching' })) > 0) return true;
-    return (await this.actions.count(scope, { carrierAccountId, status: 'open' })) > 0;
+    if ((await this.actions.count(scope, { carrierAccountId, status: 'open' })) > 0) return true;
+    return this.prices.isNamed(asOperationContext(contextOf(scope)), scope, toSnowflake(accountId));
   }
 }

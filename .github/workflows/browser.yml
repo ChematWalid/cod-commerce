@@ -9,6 +9,12 @@ on:
   schedule:
     - cron: '0 2 * * *'
   workflow_dispatch:
+    inputs:
+      # A session's evidence script (CLAUDE.md §3a.14) on a clean runner, instead of the browser parts.
+      evidence:
+        type: choice
+        options: [none, P5.S2, P5.S4]
+        default: none
 
 permissions:
   contents: read
@@ -23,6 +29,7 @@ env:
 jobs:
   browser:
     name: browser (${{ matrix.part }})
+    if: github.event_name != 'workflow_dispatch' || inputs.evidence == 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The dashboard suite alone took about 7 minutes on one machine (2026-11-10), which with the build does not fit the
@@ -203,3 +210,44 @@ jobs:
             apps/storefront/test-results/*.png
             apps/server/test-results/api/*.md
           if-no-files-found: ignore
+
+  # By hand only, never on a pull request or a push, so ADR 0001's ten minutes do not apply: the script builds the image
+  # and drives its own compose project (cod-evidence) with demo data. No secrets; .env is the example's placeholders.
+  evidence:
+    if: github.event_name == 'workflow_dispatch' && inputs.evidence != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the README names the last commit that changed the image
+      - uses: ./.github/actions/setup
+      - name: Install the barcode reader and the PDF renderer
+        timeout-minutes: 8
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zbar-tools poppler-utils
+      - name: Read the locked Playwright version
+        id: playwright-version
+        run: echo "version=$(sed -n 's/^  playwright-core@\([0-9.]*\):$/\1/p' pnpm-lock.yaml | head -n 1)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browser
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+      - name: Install the browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: pnpm --filter @cod/server exec playwright-core install chromium-headless-shell
+      - name: Build what the script imports
+        run: pnpm --filter '@cod/server^...' build
+      - name: Run the evidence script
+        env:
+          EVIDENCE: ${{ inputs.evidence }}
+          EV_SCREENSHOTS_COPY_DIR: ${{ runner.temp }}/screens
+        run: cp .env.example .env && bash "scripts/evidence/$EVIDENCE.sh"
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evidence-${{ inputs.evidence }}
+          path: docs/evidence/${{ inputs.evidence }}

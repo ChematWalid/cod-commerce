@@ -106,7 +106,9 @@ export class RunDispatchService {
     const delayMs = Math.ceil(delaySeconds * SECOND_MS * (1 + this.ports.random()));
     // Saved before the job is added, or the reconciler would take the waiting parcel for a lost one (B2).
     const nextAttemptAt = new Date(this.ports.now().getTime() + delayMs);
-    const waiting = { claimedUntil: null, nextAttemptAt, callStartedAt };
+    // Nothing was sent, so the call the handover counted before asking is given back.
+    const attempts = why === 'bucket_empty' ? { attempts: parcel.attempts } : {};
+    const waiting = { claimedUntil: null, nextAttemptAt, callStartedAt, ...attempts };
     if (!(await this.ports.parcels.updateHeld(scope, parcel.id, lease, waiting))) return;
     await this.ports.queue.later(job, delayMs);
     this.ports.signals.putOff({ ...signal, why });
