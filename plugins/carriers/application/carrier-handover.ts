@@ -8,7 +8,6 @@ import {
 import { ACCOUNT_CHANGED_DELAY_SECONDS, MAX_CARRIER_CALLS, OUTDATED_DETAIL } from '../domain/constants';
 import { type ExchangeCarrier, exchangedParcelOf } from '../domain/exchanged-parcel';
 import { loginStampOf } from '../domain/login-stamp';
-import type { ParcelRecord } from '../domain/parcel';
 import { hashOf, parcelInputOf } from '../domain/parcel-input';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
 import type { DispatchOrderFacts, DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-orders.port';
