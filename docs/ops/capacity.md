@@ -51,9 +51,13 @@ Every pooled connection is a PgBouncer **client**; PgBouncer multiplexes them (t
 
 | Setting | Value | Check |
 |---|---|---|
-| `MAX_CLIENT_CONN` | 500 | api 10 + worker 76 + migrate 2 = 88 clients per node; a second node or a split worker pool stays far below |
+| `MAX_CLIENT_CONN` | 500 | api 10 + worker 76 = 86 clients per node, twice that (172) while a deploy runs the old and the new containers side by side; the storefront has none |
 | `DEFAULT_POOL_SIZE` (`PGBOUNCER_DEFAULT_POOL_SIZE`) | 20 | server connections per database and user; transactions above 20 wait in PgBouncer, not in Postgres |
 | Postgres `max_connections` | 100 (image default) | 20 from PgBouncer + direct connections (`DATABASE_URL_DIRECT`: migrations, LISTEN), the collector's 1, backups |
+
+**The sum during a deploy.** The worker's 76 connections end at PgBouncer, so their number never reaches Postgres:
+PgBouncer 20 + migrate 2 (direct) + collector 1 + backups and an operator's `psql`, about 5 = **28 of 100**, with two
+workers and two apis as with one. More clients only wait longer for one of the 20.
 
 Raise `DEFAULT_POOL_SIZE` to 30 when `SHOW POOLS` shows `cl_waiting > 0` for minutes at a time, or when the
 "DB pool waiting" panel (ADR 0015 golden signals) stays above 0 outside an export. Keep
@@ -72,6 +76,23 @@ is killed by its own heap limit, with a stack trace, before the kernel's OOM kil
 | ↳ label reader | in the worker's | `--max-old-space-size=128` | one process at a time, while a label job joins carriers' PDFs, seconds as a rule and at most 6 minutes: ≤ ~350 MB with its files; the kernel ends it before the worker |
 | storefront | 700m | `--max-old-space-size=512` | idem |
 | otel-collector | 150m | `memory_limiter` 120 MiB, spike 25 MiB | idem |
+
+### Label jobs in the worker's 1000 MB
+
+`documents` runs four jobs at once. Each waits for the carriers with the labels it has so far; one at a time joins them.
+The worst case, every file at its limit (`plugins/tracking/domain/constants.ts`):
+
+| Part | MB |
+|---|---|
+| Worker, idle (P3.S5a, `docs/evidence/P3.S5a/image-check.md`) | 207 |
+| Four jobs' fetched labels, 4 × 24 MiB | 101 |
+| Four finished PDFs being stored, 4 × 34 MiB | 143 |
+| The copy sent to the label reader, 24 MiB | 25 |
+| The label reader: 128 MB heap, Node itself and its buffers | ≤ 350 |
+| **Together** | **826**, which leaves 174 for the other jobs |
+
+Ordinary labels (100 of 150 KB) come to about 500 MB. The idle figure is from before P4 and P5: measure it again on
+staging, and give `documents` fewer slots if it passes 300.
 
 ## pg_stat_statements
 

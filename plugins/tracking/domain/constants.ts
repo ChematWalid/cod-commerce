@@ -24,8 +24,8 @@ const KIB = 1_024;
 const MIB = KIB * KIB;
 /** The largest carrier label we print: an A6 page with its fonts and a logo is some hundred KiB, a scanned one less than 1 MiB. */
 export const CARRIER_LABEL_BYTES_MAX = 1.5 * MIB;
-/** What the carrier labels of one job may weigh together: a hundred ordinary ones, held in memory at once. */
-export const CARRIER_LABELS_BYTES_MAX = 30 * MIB;
+/** What the carrier labels of one job may weigh together, a hundred of 245 KiB: held in memory (docs/ops/capacity.md). */
+export const CARRIER_LABELS_BYTES_MAX = 24 * MIB;
 /** The most pages one carrier label has: a copy for the buyer, the courier and the desk, with room. */
 export const CARRIER_LABEL_PAGES_MAX = 6;
 /** What one carrier label may unpack to while its structure is read. Pictures and fonts are not unpacked. */
@@ -33,7 +33,7 @@ export const CARRIER_LABEL_UNPACKED_BYTES_MAX = 16 * MIB;
 /** The heap of the process that reads the carriers' labels (docs/ops/capacity.md). */
 export const LABEL_JOIN_HEAP_MB = 128;
 /** The largest PDF of one job that process may answer: the carriers' labels and our own pages. */
-export const LABEL_JOIN_ANSWER_BYTES_MAX = 2 * CARRIER_LABELS_BYTES_MAX;
+export const LABEL_JOIN_ANSWER_BYTES_MAX = CARRIER_LABELS_BYTES_MAX + 10 * MIB;
 /** How long that process may take for a whole job. */
 export const LABEL_JOIN_MS = 60_000;
 /** When a job was too much for it: how long it may take for one label, and in all to print the job without the worst. */
