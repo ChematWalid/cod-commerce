@@ -276,7 +276,6 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     // Arrange
     const constants = read(file);
     const named = EXTERNAL_METRICS.filter((m) => m.source === source);
-
     // Assert
     expect(named.length).toBeGreaterThan(0);
     for (const metric of named) {
