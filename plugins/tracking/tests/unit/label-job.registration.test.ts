@@ -22,7 +22,12 @@ function processorOver(withBusinessSemaphore: BusinessSemaphore['withBusinessSem
     { touch } as never,
   );
   registration.onModuleInit();
-  return { run, touch, requeueWithDelay, process: () => process(data, { attempts: 1, retries: 2 }) };
+  return {
+    run,
+    touch,
+    requeueWithDelay,
+    process: (more: object = {}, attempts = 1) => process({ ...data, ...more }, { attempts, retries: 2 }),
+  };
 }
 
 const data = labelJobDataOf('9', '41');
@@ -55,6 +60,20 @@ describe("the label jobs' queue", () => {
 
     expect(run).not.toHaveBeenCalled();
     expect(touch).toHaveBeenCalledWith(scope, '41', expect.any(Date));
-    expect(requeueWithDelay).toHaveBeenCalledWith('documents', data, 7_000);
+    expect(requeueWithDelay).toHaveBeenCalledWith('documents', { ...data, usedRuns: 0 }, 7_000);
+  });
+
+  it('counts the runs before a job was put off, so that one put off again and again still ends', async () => {
+    // Arrange
+    const busy = processorOver(() => Promise.reject(new SemaphoreBusyError(7_000)));
+    const free = processorOver((_key, _limit, work) => work());
+
+    // Act: put off at its second run, then run as a new job
+    await busy.process({ usedRuns: 1 }, 2);
+    await free.process({ usedRuns: 2 }, 1);
+
+    // Assert
+    expect(busy.requeueWithDelay).toHaveBeenCalledWith('documents', { ...data, usedRuns: 2 }, 7_000);
+    expect(free.run).toHaveBeenCalledWith(scope, '41', true);
   });
 });

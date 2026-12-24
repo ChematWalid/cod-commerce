@@ -11,6 +11,8 @@ export const DOCUMENTS_QUEUE = 'documents';
 export interface LabelJobData extends DurableJobData {
   readonly businessId: string;
   readonly labelJobId: string;
+  /** The runs used up before the job was put off: a put-off job is a new one to the queue, which counts from 1 again. */
+  readonly usedRuns?: number;
 }
 
 /** One durable id per row (`lbl-<id>`), so a second add is dropped. */
