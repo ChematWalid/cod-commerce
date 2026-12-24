@@ -1,4 +1,11 @@
-import { CarrierAccounts, type CarrierCallFailure, CarrierCalls, type ParcelRecord, parcelRefOf } from '@cod/plugin-carriers';
+import {
+  CarrierAccounts,
+  type CarrierCallFailure,
+  CarrierCalls,
+  type ParcelRecord,
+  parcelRefOf,
+  waitOf,
+} from '@cod/plugin-carriers';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { PollAnswer, StatusSource } from '../../domain/ports/poll.port';
@@ -8,7 +15,7 @@ const IN_VAIN: ReadonlySet<CarrierCallFailure['kind']> = new Set(['unavailable',
 
 function answerOf(failure: CarrierCallFailure): PollAnswer {
   const why = failure.kind;
-  if ('retryAfterSeconds' in failure) return { kind: 'paused', seconds: failure.retryAfterSeconds, why };
+  if ('retryAfterSeconds' in failure) return { kind: 'paused', seconds: waitOf(failure.retryAfterSeconds), why };
   return { kind: IN_VAIN.has(why) ? 'failed' : 'skipped', why };
 }
 

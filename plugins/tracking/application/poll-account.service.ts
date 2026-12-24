@@ -6,7 +6,9 @@ import {
   POLL_BATCH_PARCELS,
   POLL_CALLS_PER_RUN,
   POLL_CLAIM_MS,
+  POLL_FAILURES_PER_RUN,
   POLL_PARCELS_PER_RUN,
+  questionsOf,
 } from '../domain/poll-schedule';
 import type { ScopedTransactions } from '../domain/ports/apply-parcel-event.port';
 import type {
@@ -35,8 +37,8 @@ export interface PollAccountPorts<Parcel extends PolledParcel> {
   readonly random: () => number;
 }
 
-/** One batch being checked. */
-interface Batch<Parcel> {
+/** One question to the carrier; its parcels were asked about in vain equally often. */
+interface Question<Parcel> {
   readonly scope: TenantScope;
   readonly account: PolledAccount;
   readonly parcels: readonly Parcel[];
@@ -52,16 +54,23 @@ export class PollAccountService<Parcel extends PolledParcel> {
 
   /**
    * Checks what is due, up to a run's share; the rest waits for the next tick, so dispatches keep their part of the
-   * account's rate. It stops at the first question the carrier does not answer.
+   * account's rate. It stops when the account cannot be asked, or after a few questions in vain.
    */
   async run(scope: TenantScope, account: PolledAccount): Promise<void> {
     const size = Math.min(this.ports.carrier.batchOf(account.system) ?? POLL_BATCH_PARCELS, POLL_BATCH_PARCELS);
-    const calls = Math.min(POLL_CALLS_PER_RUN, Math.ceil(POLL_PARCELS_PER_RUN / size));
-    for (let call = 0; call < calls; call += 1) {
-      const parcels = await this.claim(scope, account.accountId, size);
-      if (parcels.length === 0) return;
-      const goesOn = await this.ports.signals.polling(() => this.check({ scope, account, parcels }));
-      if (!goesOn || parcels.length < size) return;
+    let callsLeft = POLL_CALLS_PER_RUN;
+    let failuresLeft = POLL_FAILURES_PER_RUN;
+    for (let taken = 0; taken < POLL_PARCELS_PER_RUN; taken += size) {
+      const due = await this.claim(scope, account.accountId, size);
+      for (const parcels of questionsOf(due, size)) {
+        const kind = await this.ports.signals.polling(() => this.check({ scope, account, parcels }));
+        callsLeft -= 1;
+        if (kind === 'failed') failuresLeft -= 1;
+        const isOver = kind === 'paused' || kind === 'skipped' || callsLeft === 0 || failuresLeft === 0;
+        // Parcels taken and not asked about are due again when the time they were taken for ends.
+        if (isOver) return;
+      }
+      if (due.length < size) return;
     }
   }
 
@@ -71,21 +80,28 @@ export class PollAccountService<Parcel extends PolledParcel> {
     return this.ports.transactions.run(scope, (tx) => this.ports.parcels.claimDue(tx, accountId, due));
   }
 
-  private async check(batch: Batch<Parcel>): Promise<boolean> {
-    const { scope, account, parcels } = batch;
+  private async check(question: Question<Parcel>): Promise<PollAnswer['kind']> {
+    const { scope, account, parcels } = question;
     const answer = await this.ports.carrier.ask(scope, account.accountId, parcels);
     this.ports.signals.asked({ account, result: answer.kind, why: 'why' in answer ? answer.why : 'none' });
     if (answer.kind !== 'answered') {
-      for (const parcel of parcels) await this.ports.parcels.update(scope, parcel.id, this.unasked(parcel, answer));
-      return false;
+      const mark = this.unasked(parcels[0]?.failedChecks ?? 0, answer);
+      await this.ports.parcels.updateAll(
+        scope,
+        parcels.map(({ id }) => id),
+        mark,
+      );
+      return answer.kind;
     }
-    const events = Map.groupBy(answer.events, ({ trackingNumber }) => trackingNumber);
-    for (const parcel of parcels) await this.settle(batch, parcel, events.get(parcel.trackingNumber ?? '') ?? []);
-    return true;
+    for (const parcel of parcels) {
+      const events = answer.events.filter(({ trackingNumber }) => trackingNumber === parcel.trackingNumber);
+      await this.settle(question, parcel, events);
+    }
+    return answer.kind;
   }
 
   /** Only a question asked in vain counts against the parcel. */
-  private unasked({ failedChecks }: Parcel, answer: Exclude<PollAnswer, { kind: 'answered' }>): PollMark {
+  private unasked(failedChecks: number, answer: Exclude<PollAnswer, { kind: 'answered' }>): PollMark {
     const [now, random] = [this.ports.now(), this.ports.random()];
     if (answer.kind === 'paused') return { nextCheckAt: pauseOf(answer.seconds, now, random) };
     return answer.kind === 'skipped' ? { nextCheckAt: now } : this.failedMark(failedChecks);
@@ -98,7 +114,7 @@ export class PollAccountService<Parcel extends PolledParcel> {
 
   /** What the carrier said of one parcel; a fault of ours leaves it for later and the other parcels go on. */
   private async settle(
-    { scope, account }: Batch<Parcel>,
+    { scope, account }: Question<Parcel>,
     parcel: Parcel,
     events: readonly ParcelStatusEvent[],
   ): Promise<void> {

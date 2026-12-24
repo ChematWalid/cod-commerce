@@ -21,8 +21,9 @@ const inputOf = (parcelId: string, event: ParcelStatusEvent): ParcelEventInput =
 export const undatedIn = (events: readonly ParcelStatusEvent[]): number =>
   events.filter(({ occurredAt }) => Number.isNaN(Date.parse(occurredAt))).length;
 
-/** An event with neither a word nor a remark, such as "no such parcel", changes nothing on the parcel. */
-const saysSomething = ({ rawStatus, note }: ParcelStatusEvent): boolean => rawStatus !== '' || note !== undefined;
+/** An event with no stage, word or remark, such as "no such parcel", changes nothing on the parcel. */
+const saysSomething = ({ status, rawStatus, note }: ParcelStatusEvent): boolean =>
+  status !== null || rawStatus !== '' || note !== undefined;
 
 /**
  * A parcel's carrier events as they are applied, without those that have no readable time. Oldest first: a stage heard

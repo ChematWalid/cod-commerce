@@ -43,6 +43,8 @@ export interface PolledParcels<Parcel extends PolledParcel> {
   ): Promise<readonly Parcel[]>;
   byIds(scope: TenantScope, ids: readonly string[]): Promise<readonly Parcel[]>;
   update(scope: TenantScope, id: string, mark: PollMark): Promise<void>;
+  /** The same mark on every one of `ids`. */
+  updateAll(scope: TenantScope, ids: readonly string[], mark: PollMark): Promise<void>;
 }
 
 /**

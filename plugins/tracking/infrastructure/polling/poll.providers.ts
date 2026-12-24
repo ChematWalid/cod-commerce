@@ -6,6 +6,7 @@ import { Injectable, type OnModuleInit, type Provider } from '@nestjs/common';
 import { CarrierEventsService } from '../../application/carrier-events.service';
 import { PollAccountService } from '../../application/poll-account.service';
 import { PollTickService } from '../../application/poll-tick.service';
+import { POLL_CLAIM_MS } from '../../domain/poll-schedule';
 import { scopedTransactions } from '../apply-parcel-event.providers';
 import { CarrierStatusSource } from './carrier-status-source';
 import { CARRIER_POLLING_QUEUE, CarrierPollQueue, type PollJob } from './poll.queue';
@@ -21,7 +22,9 @@ export class PollRegistration implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.queues.define<PollJob>(CARRIER_POLLING_QUEUE, async ({ accountId, businessId, system }) => {
+    this.queues.define<PollJob>(CARRIER_POLLING_QUEUE, async ({ accountId, businessId, system, tick }) => {
+      // After a stopped worker, the newer ticks do the work of the old ones; all of them would drain the account's rate.
+      if (Date.now() - tick > POLL_CLAIM_MS) return;
       const account = { accountId, businessId: toBusinessId(businessId), system };
       await this.polls.run(await this.scopes.of(account.businessId), account);
     });

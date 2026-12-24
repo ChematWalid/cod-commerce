@@ -111,6 +111,11 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels 
     await this.parcels.update(scope, { id }, patch);
   }
 
+  /** {@link update} of several parcels in one statement. */
+  async updateAll(scope: TenantScope, ids: readonly string[], patch: ParcelPatch): Promise<void> {
+    await this.parcels.update(scope, { id: In([...ids]) }, patch);
+  }
+
   async updateHeld(scope: TenantScope, id: string, lease: Date, patch: ParcelPatch): Promise<boolean> {
     return (await this.parcels.update(scope, { id, state: 'dispatching', claimedUntil: lease }, patch)) > 0;
   }
