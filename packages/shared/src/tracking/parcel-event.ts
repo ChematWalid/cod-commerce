@@ -13,6 +13,8 @@ export type ParcelEventOutcome =
   | 'unchanged'
   | 'raw-only'
   | 'busy'
+  /** A member's move of a parcel whose carrier reports it. */
+  | 'not-manual'
   | 'duplicate'
   | 'stale'
   | 'after-terminal'

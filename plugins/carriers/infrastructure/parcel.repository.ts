@@ -2,7 +2,7 @@ import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@co
 import { isSnowflake, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In, IsNull, QueryFailedError, type SelectQueryBuilder } from 'typeorm';
-import { LIVE_PARCEL_STATES } from '../domain/constants';
+import { DISPUTED_DETAIL, LIVE_PARCEL_STATES } from '../domain/constants';
 import type { NewParcel, ParcelPatch, ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { LiveParcels } from '../domain/ports/order-carrier.port';
@@ -146,6 +146,11 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
 
   async update(scope: TenantScope, id: string, patch: ParcelPatch): Promise<void> {
     await this.parcels.update(scope, { id }, patch);
+  }
+
+  /** Notes that the carrier says the parcel ended otherwise than a member said; the order's card then warns. */
+  async markDisputed(scope: TenantScope, id: string): Promise<void> {
+    await this.parcels.update(scope, { id }, { reasonDetail: DISPUTED_DETAIL });
   }
 
   /** {@link update} of several parcels in one statement. */

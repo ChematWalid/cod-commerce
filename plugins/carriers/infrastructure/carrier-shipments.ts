@@ -10,6 +10,8 @@ export interface CarrierShipment {
   /** False: nothing is asked over the network, so a request settles an action itself (D5214). */
   readonly usesNetwork: boolean;
   readonly manualStatus: boolean;
+  /** The carrier refuses the account's login: it answers nothing until the credentials are saved again. */
+  readonly loginRefused: boolean;
   readonly validation: boolean;
   readonly undispatch: boolean;
   readonly polling: boolean;
@@ -36,9 +38,10 @@ export class CarrierShipments {
 
   /** The scope's account, a deleted one included (its parcels still move); null for an unknown or foreign id. */
   async of(scope: TenantScope, accountId: string): Promise<CarrierShipment | null> {
-    const account = await this.accounts.named(scope, accountId);
+    const account = await this.accounts.ofParcel(scope, accountId);
     if (account === null) return null;
-    return { name: account.name, system: account.system, ...this.offeredBy(account.system) };
+    const { name, system, status } = account;
+    return { name, system, loginRefused: status === 'auth_failed', ...this.offeredBy(system) };
   }
 
   /**
@@ -51,7 +54,7 @@ export class CarrierShipments {
   }
 
   /** A system without an adapter offers nothing. */
-  private offeredBy(system: string): Omit<CarrierShipment, 'name' | 'system'> {
+  private offeredBy(system: string): Omit<CarrierShipment, 'name' | 'system' | 'loginRefused'> {
     const offered = this.adapters.find(system)?.capabilities;
     const { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel } = offered ?? NONE;
     return { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel };

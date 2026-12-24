@@ -61,6 +61,7 @@ const textOf = (order: CodOrderForDispatch | undefined): TrackedOrder['text'] =>
 /** A parcel whose account is gone offers nothing. */
 const capabilitiesOf = (carrier: CarrierShipment | null): TrackedOrder['capabilities'] => ({
   manualStatus: carrier?.manualStatus ?? false,
+  loginRefused: carrier?.loginRefused ?? false,
   validation: carrier?.validation ?? false,
   undispatch: carrier?.undispatch ?? false,
 });
