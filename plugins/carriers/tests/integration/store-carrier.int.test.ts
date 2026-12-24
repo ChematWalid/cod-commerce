@@ -18,6 +18,8 @@ import {
 import { Channel, TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RegisteredCarrierPrices } from '../../infrastructure/carrier-price-sync.adapter';
+import { CarrierAdapterRegistry } from '../../application/adapter-registry';
+import { connectOnlyAdapter } from '../../infrastructure/adapter-kit/connect-only.adapter';
 import { StoreCarrierCheck } from '../../infrastructure/store-carrier.check';
 import {
   BOOT_TIMEOUT_MS,
@@ -86,6 +88,17 @@ describe("a store's default carrier (D5105, M13)", { timeout: TEST_TIMEOUT_MS },
     // Assert
     expect([accepted, ...refusals]).toEqual([undefined, REFUSED, REFUSED, REFUSED]);
     expect(await defaultOf(a.stores[0])).toBe(own);
+  });
+
+  it('refuses an account no parcel can be sent with yet', async () => {
+    // Arrange
+    const { a } = fixtures;
+    server.app.get(CarrierAdapterRegistry).register(connectOnlyAdapter('noest', []));
+    const id = await anAccount(a);
+    await kit.sql('UPDATE carrier_account SET system = $2 WHERE id = $1', [id, 'noest']);
+
+    // Act and assert
+    expect(await setDefault(a.stores[0], id)).toBe(REFUSED);
   });
 
   it('is cleared by a delete that had to wait for the save that set it', async () => {
