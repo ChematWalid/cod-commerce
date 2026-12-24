@@ -85,6 +85,12 @@ export class CodOrderReturnsReader {
     return orderOf(row, items);
   }
 
+  /** Whether the business's order `id` of `storeId` exchanges another one, read without its lines. */
+  async isExchange(scope: TenantScope, storeId: string, id: string): Promise<boolean> {
+    const row = await this.orders.findOne(scope, { id, storeId });
+    return row !== null && row.exchangeOfOrderId !== null;
+  }
+
   /** The ids of the orders with one of `numbers` as tracking or order number; only those of `reach` when given. */
   async idsByNumber(scope: TenantScope, numbers: readonly string[], reach?: CodOrderListScope): Promise<string[]> {
     const o = LIST_ALIAS;

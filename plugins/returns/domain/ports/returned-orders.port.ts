@@ -53,6 +53,8 @@ export interface ReturnedOrders<C> {
     id: string,
     options?: { readonly lock?: boolean },
   ): Promise<ReturnedOrder | null>;
+  /** Whether the business's order `id` of `storeId` exchanges another one: one small row, no lines. */
+  isExchange(scope: TenantScope, storeId: string, id: string): Promise<boolean>;
   /** The administrator behind the request; null for a platform administrator with no profile. */
   actorOf(scope: TenantScope): Promise<number | null>;
 }

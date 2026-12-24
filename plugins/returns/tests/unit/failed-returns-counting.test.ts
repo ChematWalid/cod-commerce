@@ -15,8 +15,12 @@ const fault = (): Promise<never> => Promise.reject(new Error('db'));
 const FAULT = { outcome: 'failed', errorClass: 'Error' };
 
 /** The real opening service over an order read of the test's choosing. */
-function opening(find: () => Promise<unknown>, openFailed = vi.fn()) {
-  const orders = { find, run: (_ctx: null, _key: string, work: (caller: typeof CALLER) => unknown) => work(CALLER) };
+function opening(find: () => Promise<unknown>, openFailed = vi.fn(), isExchange = () => Promise.resolve(true)) {
+  const orders = {
+    find,
+    isExchange,
+    run: (_ctx: null, _key: string, work: (caller: typeof CALLER) => unknown) => work(CALLER),
+  };
   const settlement = { settlePlanned: () => Promise.resolve([]) } as unknown as ReturnSettlement;
   const ports = { orders, signals: { openFailed } } as unknown as ConstructorParameters<
     typeof OpenReturnService<null>
@@ -58,11 +62,13 @@ describe('a delivery that fails is counted under the kind it has', () => {
 
   it('says an order is an exchange only when it is one', async () => {
     const heard = vi.fn();
-    const ordinary = opening(() => Promise.resolve({ exchangeOfOrderId: null }));
-    const exchange = opening(vi.fn().mockResolvedValueOnce({ exchangeOfOrderId: '1' }).mockImplementation(fault));
+    const find = vi.fn();
+    const ordinary = opening(find, vi.fn(), () => Promise.resolve(false));
+    const exchange = opening(fault);
 
     await ordinary.service.openExchange(SCOPE, PARCEL, heard);
     expect(heard).not.toHaveBeenCalled();
+    expect(find).not.toHaveBeenCalled();
     await expect(exchange.service.openExchange(SCOPE, PARCEL, heard)).rejects.toThrow('db');
     expect(heard).toHaveBeenCalledOnce();
   });

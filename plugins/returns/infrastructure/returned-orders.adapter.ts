@@ -76,6 +76,10 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     return this.reader.find(scope, storeIds, id, options);
   }
 
+  isExchange(scope: TenantScope, storeId: string, id: string): Promise<boolean> {
+    return this.reader.isExchange(scope, storeId, id);
+  }
+
   actorOf(scope: TenantScope): Promise<number | null> {
     const ctx = requestContextOf(scope);
     if (ctx === undefined) throw new Error('A member acts through a request');

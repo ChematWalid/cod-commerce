@@ -156,9 +156,11 @@ export class OpenReturnService<Ctx> {
     onExchange?: () => void,
   ): Promise<void> {
     const { orders } = this.ports;
+    // Every delivery comes through here: an ordinary one stops after one small row.
+    if (!(await orders.isExchange(scope, storeId, codOrderId))) return;
+    onExchange?.();
     const exchange = await orders.find(scope, [storeId], codOrderId);
     if (exchange === null || exchange.exchangeOfOrderId === null) return;
-    onExchange?.();
     const original = await orders.find(scope, [storeId], exchange.exchangeOfOrderId, { lock: true });
     if (original === null) throw new Error(`Exchange ${codOrderId} has no original in its store`);
     const returns = await this.settlement.settlePlanned(scope, original);
