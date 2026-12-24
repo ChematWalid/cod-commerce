@@ -83,7 +83,11 @@ describe('tenant secret signals (#558)', () => {
     });
     const signals = build();
 
-    expect(() => signals.changed(scope, 'set', '7')).not.toThrow();
-    expect(() => signals.unreadable(scope, 'carrier', '7')).not.toThrow();
+    expect(() => {
+      signals.changed(scope, 'set', '7');
+    }).not.toThrow();
+    expect(() => {
+      signals.unreadable(scope, 'carrier', '7');
+    }).not.toThrow();
   });
 });
