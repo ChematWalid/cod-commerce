@@ -24,13 +24,14 @@ import {
   historyList,
   missingParameter,
   orderDetails,
+  parcelHistory,
   statusChange,
 } from '../domain/answers';
 import { CANCEL_STATUS, CHECK_WILAYA, LATE_CREATE_SECONDS, REJECTION_DETAILS as D, SYSTEM } from '../domain/constants';
 import { ELOGISTIA_FORM } from '../domain/form';
 import { paramsOf } from '../domain/parcel-params';
 import { ratesOf } from '../domain/rates';
-import { eventsOf, isCancelled } from '../domain/statuses';
+import { eventsOf, hasLeftSeller, isCancelled } from '../domain/statuses';
 import { ELOGISTIA_SYSTEM } from '../domain/systems';
 import { communesPath, type Destinations } from './destinations';
 import { signedPathOf } from './signed-path';
@@ -125,9 +126,14 @@ export class ElogistiaAdapter implements CarrierAdapter {
     return outcomes;
   }
 
-  /** The carrier's yes counts only when it names this parcel as cancelled; if not, the parcel itself has the last word. */
+  /**
+   * True only for a parcel the carrier never had: after the pickup `cancelled` may be a mere label, and sending the
+   * order again would make a second real parcel. Our own status may be hours old, so the history is read first. The
+   * carrier's yes counts only when it names this parcel as cancelled; if not, the parcel itself has the last word.
+   */
   async cancel(account: CarrierAccountView, { trackingNumber }: ParcelRef, call: CarrierCall): Promise<boolean> {
     const { api } = this.options;
+    if (await this.hasLeft(account, trackingNumber, call)) return false;
     const path = signedPathOf(account, 'updateOrdersStatus', { tracking: trackingNumber, status: CANCEL_STATUS });
     const response = await api.send(account, { method: 'GET', path }, call);
     const change = statusChange.safeParse(carrierJsonOf(response.body)).data;
@@ -220,17 +226,44 @@ export class ElogistiaAdapter implements CarrierAdapter {
     return null;
   }
 
+  /**
+   * Whether the carrier has, or had, the parcel.
+   *
+   * @throws {CarrierNoAnswerError}, reported, when its whole history cannot be read.
+   */
+  private async hasLeft(account: CarrierAccountView, trackingNumber: string, call: CarrierCall): Promise<boolean> {
+    const { api, utcOffset } = this.options;
+    const parcels = await this.listOf(account, [trackingNumber], call);
+    if (parcels === null) return false;
+    const own = parcels.filter((parcel) => parcelHistory.safeParse(parcel).data?.tracking === trackingNumber);
+    const { events, isWhole } = eventsOf(own, utcOffset);
+    if (own.length === 0 || !isWhole) throw api.unreadable('cancel');
+    return hasLeftSeller(events);
+  }
+
+  /** The histories the carrier lists for these numbers; null when it has none yet for one of them. */
+  private async listOf(
+    account: CarrierAccountView,
+    trackingNumbers: readonly string[],
+    call: CarrierCall,
+  ): Promise<readonly unknown[] | null> {
+    const { api } = this.options;
+    const path = signedPathOf(account, 'getManyTracking', { tracking: trackingNumbers.join(',') });
+    const response = await api.send(account, { method: 'GET', path }, call);
+    if (response.status === HTTP_NOT_FOUND) return null;
+    const parcels = isUsable(response) ? historyList.safeParse(carrierJsonOf(response.body)).data : undefined;
+    if (parcels === undefined) throw api.unreadable('statuses', response.status);
+    return parcels;
+  }
+
   private async historyOf(
     account: CarrierAccountView,
     trackingNumbers: readonly string[],
     call: CarrierCall,
   ): Promise<readonly ParcelStatusEvent[]> {
     const { api, utcOffset } = this.options;
-    const path = signedPathOf(account, 'getManyTracking', { tracking: trackingNumbers.join(',') });
-    const response = await api.send(account, { method: 'GET', path }, call);
-    if (response.status === HTTP_NOT_FOUND) return this.historiesOneByOne(account, trackingNumbers, call);
-    const parcels = isUsable(response) ? historyList.safeParse(carrierJsonOf(response.body)).data : undefined;
-    if (parcels === undefined) throw api.unreadable('statuses', response.status);
+    const parcels = await this.listOf(account, trackingNumbers, call);
+    if (parcels === null) return this.historiesOneByOne(account, trackingNumbers, call);
     const { events, isWhole } = eventsOf(parcels, utcOffset);
     if (!isWhole) api.unreadable('statuses');
     return events.filter(({ trackingNumber }) => trackingNumbers.includes(trackingNumber));
