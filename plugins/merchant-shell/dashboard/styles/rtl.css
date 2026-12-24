@@ -1,4 +1,4 @@
-/* The merchant shell's stylesheet (ADR 0010). Logical properties, unless a comment says why not. */
+/* The merchant shell's stylesheet (ADR 0010). Logical properties only. */
 @import '@fontsource/ibm-plex-sans-arabic/400.css';
 @import '@fontsource/ibm-plex-sans-arabic/500.css';
 @import '@fontsource/ibm-plex-sans-arabic/600.css';
@@ -75,10 +75,11 @@ html[dir='rtl'] input {
 }
 
 /* A table column has one edge (issue 596): stock headers stay on the physical left, and `plaintext` above aligns each
-   cell by its own first letter. Physical on purpose: `start` would again follow the text, and Chromium does not know
-   `match-parent`. */
+   cell by its own first letter. `match-parent` takes the row's start for both; `start` would again follow the text.
+   Chromium knows only the prefixed form. */
 html[dir='rtl'] :is(th, td):not(.text-end, .text-center) {
-  text-align: right;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 
 /* The input-group control keeps the eye-icon inset on its text side in RTL: restore the 10px of a plain input. */
