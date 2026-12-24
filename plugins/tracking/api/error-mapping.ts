@@ -1,10 +1,9 @@
+import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
 import { DomainError, MOVE_CONFLICT_CODE, TRACKING_ERROR_CODES as C } from '@cod/shared';
-import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
-import { type I18nRequest, Logger, parseContext } from '@vendure/core';
+import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
+import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
 
 const LOG_CONTEXT = 'TrackingApi';
-/** What a client reads for a fault of the server: never SQL, an entity name or a stack. */
-const INTERNAL_MESSAGE = 'The request could not be completed';
 
 const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.INVALID_INPUT, HttpStatus.UNPROCESSABLE_ENTITY],
@@ -30,9 +29,10 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
 export const messageKeyOf = (code: string): string => `error.${code.replace('.', '-')}`;
 
 /** Tracking's one REST error mapping (§3a.8): the status, the stable code and the translated message. */
-@Catch(DomainError)
-export class TrackingRestErrorFilter implements ExceptionFilter<DomainError> {
-  catch(error: DomainError, host: ArgumentsHost): void {
+@Catch()
+export class TrackingRestErrorFilter extends ServerFaultFilter {
+  override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
+    if (!(error instanceof DomainError)) return super.catch(error, host);
     const { req, res } = parseContext(host);
     const { code } = error;
     const status = STATUS_OF_CODE.get(code) ?? HttpStatus.INTERNAL_SERVER_ERROR;
@@ -43,5 +43,6 @@ export class TrackingRestErrorFilter implements ExceptionFilter<DomainError> {
       code,
       message: internal ? INTERNAL_MESSAGE : ((req as Partial<I18nRequest>).t?.(messageKeyOf(code)) ?? code),
     });
+    return undefined;
   }
 }

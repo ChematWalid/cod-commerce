@@ -1,6 +1,6 @@
 import { type BulkStatusResult, bulkStatusBodySchema } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { Logger, type RequestContext } from '@vendure/core';
+import { ForbiddenError, Logger, type RequestContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
 import { bulkActionLabelOf } from '../domain/order-signals';
 import { ORDER_OPS_METER, type OrderOpsMeter } from '../domain/ports/order-ops-meter.port';
@@ -58,6 +58,8 @@ async function outcomeOf(id: string, act: (id: string) => Promise<unknown>): Pro
     return { id, ok: true };
   } catch (error: unknown) {
     if (isOrderRefusal(error)) return { id, ok: false, code: error.code };
+    // No store of the caller's allows this change: the same answer as an order in a store out of reach.
+    if (error instanceof ForbiddenError) return { id, ok: false, code: ORDER_OPS_ERROR_CODES.ORDER_NOT_FOUND };
     // The class only: a message may quote a buyer's data and the id joins orders to buyers (D3525).
     const errorClass = error instanceof Error ? error.constructor.name : typeof error;
     Logger.error(JSON.stringify({ event: FAULT_EVENT, errorClass }), LOG_CONTEXT);
