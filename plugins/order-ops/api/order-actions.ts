@@ -1,4 +1,3 @@
-import { RequestTenantScope, TenantTransaction, tenantOf } from '@cod/plugin-tenancy';
 import {
   type BlockCancelPolicy,
   type CancelOrderRequest,
@@ -6,7 +5,6 @@ import {
   type PermissionKey,
   scheduleOrderRequestSchema,
   setOrderStatusRequestSchema,
-  type TenantScope,
 } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
@@ -46,7 +44,6 @@ export class OrderActions implements OrderCanceller<RequestContext> {
     private readonly stores: ActionStores,
     @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'actionEnded'>,
     @Inject(ACTION_REACH) private readonly reach: ActionReachPort<RequestContext>,
-    private readonly transactions: TenantTransaction,
   ) {}
 
   confirm(ctx: RequestContext, id: unknown): Promise<OrderActionResult> {
@@ -64,17 +61,11 @@ export class OrderActions implements OrderCanceller<RequestContext> {
   }
 
   blockCancelPolicy(ctx: RequestContext): Promise<BlockCancelPolicy> {
-    return this.inBusiness(ctx, (scope) => this.service.blockCancelPolicy(scope));
+    return this.stores.inBusiness(ctx, (scope) => this.service.blockCancelPolicy(scope));
   }
 
   checkBlockCancel(ctx: RequestContext, request: CancelOrderRequest): Promise<void> {
-    return this.inBusiness(ctx, (scope) => this.service.checkBlockCancel(scope, request));
-  }
-
-  /** The business's own settings and reasons: no order is read, so no order reach applies. */
-  private inBusiness<T>(ctx: RequestContext, work: (scope: TenantScope) => Promise<T>): Promise<T> {
-    const { businessId } = tenantOf(ctx);
-    return this.transactions.run(ctx, { businessId }, (txCtx) => work(new RequestTenantScope(txCtx, businessId)));
+    return this.stores.inBusiness(ctx, (scope) => this.service.checkBlockCancel(scope, request));
   }
 
   /** The stores where the caller cancels every order; an assigned-only store (no `orders.view-all`) is left out. */

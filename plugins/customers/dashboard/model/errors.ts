@@ -1,4 +1,4 @@
-import { CUSTOMERS_ERROR_CODES } from '@cod/shared';
+import { CUSTOMERS_ERROR_CODES, CANCEL_REFUSAL_CODES } from '@cod/shared';
 
 /** A refusal of the customers REST API: its status and the stable `code` of its body. */
 export class CustomersApiError extends Error {
@@ -18,10 +18,10 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [CUSTOMERS_ERROR_CODES.PHONE_SEARCH_FORBIDDEN]: 'customers.error-phone-search',
   [CUSTOMERS_ERROR_CODES.STANDING_FORBIDDEN]: 'customers.error-standing',
   // The block's cancel policy refusals keep order-ops' codes (issue 619).
-  'order-ops.cancel-reason-required': 'customers.error-cancel-reason',
-  'order-ops.cancel-reason-unknown': 'customers.error-cancel-reason',
-  'order-ops.cancel-reason-archived': 'customers.error-cancel-reason',
-  'order-ops.cancel-note-required': 'customers.error-cancel-note',
+  [CANCEL_REFUSAL_CODES.CANCEL_REASON_REQUIRED]: 'customers.error-cancel-reason',
+  [CANCEL_REFUSAL_CODES.CANCEL_REASON_UNKNOWN]: 'customers.error-cancel-reason',
+  [CANCEL_REFUSAL_CODES.CANCEL_REASON_ARCHIVED]: 'customers.error-cancel-reason',
+  [CANCEL_REFUSAL_CODES.CANCEL_NOTE_REQUIRED]: 'customers.error-cancel-note',
 };
 
 /** The message that says what went wrong; any other failure reads as generic. */

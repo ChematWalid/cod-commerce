@@ -22,8 +22,7 @@ function blockWorld(
   orders: FakeBuyerOrder[] = [],
   failing: readonly string[] = [],
   ban: { created: boolean } | Error = { created: true },
-  cancelCap = 200,
-  checkError?: Error,
+  { cancelCap = 200, checkError }: { cancelCap?: number; checkError?: Error } = {},
 ) {
   const world = listWorld([aRecord()]);
   const { signals, recorded: metrics, spans } = recordingSignals();
@@ -124,8 +123,7 @@ describe('customer block (D4704, D4705)', () => {
       orders,
       [],
       { created: true },
-      200,
-      new BlockCancelRefusedError('x'),
+      { checkError: new BlockCancelRefusedError('x') },
     );
 
     // Act
@@ -140,7 +138,7 @@ describe('customer block (D4704, D4705)', () => {
   it('cancels at most the inline cap, answers how many remain, and a second block cancels the rest', async () => {
     // Arrange
     const orders = Array.from({ length: 5 }, () => aBuyerOrder(A.businessId, S1, PHONE));
-    const { service, calls, blocked } = blockWorld(orders, [], { created: false }, 2);
+    const { service, calls, blocked } = blockWorld(orders, [], { created: false }, { cancelCap: 2 });
     const body = { reason: 'fake_orders', alsoCancelUnshipped: true } as const;
 
     // Act

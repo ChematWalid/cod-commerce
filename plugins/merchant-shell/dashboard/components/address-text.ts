@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
 
 const PLAINTEXT_STYLE = { unicodeBidi: 'plaintext' } as const;
 
@@ -7,5 +7,6 @@ const PLAINTEXT_STYLE = { unicodeBidi: 'plaintext' } as const;
  * the direction from the text itself; `bdi` and `dir` alone lose to the stock stylesheet's `direction: rtl` (issue 626).
  */
 export function AddressText({ children }: { readonly children: ReactNode }): ReactNode {
-  return <bdi style={PLAINTEXT_STYLE}>{children}</bdi>;
+  // No JSX: the unit test imports this file, and the package's typecheck of its tests has no `--jsx`.
+  return createElement('bdi', { style: PLAINTEXT_STYLE }, children);
 }
