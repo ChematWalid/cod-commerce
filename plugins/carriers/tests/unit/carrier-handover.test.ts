@@ -4,7 +4,7 @@ import type { CarrierCallFailure } from '../../application/carrier-calls';
 import { CARRIER_CALL_TIMEOUT_MS, DISPATCH_LEASE_MS } from '../../domain/constants';
 import { loginStampOf } from '../../domain/login-stamp';
 import type { ParcelRecord } from '../../domain/parcel';
-import { refusing } from '../fixtures/dispatching-carrier';
+import { answering, refusing } from '../fixtures/dispatching-carrier';
 import { SCOPE } from './accounts-world';
 
 import { handoverOf, LOGIN, NOW, secondsAgo, SENT } from './handover-world';
@@ -224,7 +224,7 @@ describe('CarrierHandover, a parcel the carrier already had (issue 691)', () => 
   /** A first create with no answer, then the order as it is now asked again, answered "duplicate, here it is". */
   async function duplicateAfter(inputHash: string | null, row: Partial<ParcelRecord> = lost) {
     const world = handoverOf({ kind: 'finds', row: { ...row, inputHash } });
-    world.adapter.script[0] = (_input, make) => Promise.resolve({ ...make(), alreadyExisted: true });
+    world.adapter.script[0] = answering({ alreadyExisted: true });
     return { ...world, result: await world.run() };
   }
 
