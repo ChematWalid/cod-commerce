@@ -79,3 +79,10 @@ export const LINK_MAX_REDIRECTS = 3;
 export const LINK_PORTS = [80, 443] as const;
 /** A link import is synchronous: its job row is written once, already done, with the product it made (D2214). */
 export const LINK_IMPORT_STATUS: ImportJobStatus = 'done';
+
+/** The platform meter and catalog-import's signals on it (issue 551). */
+export const PLATFORM_METER_NAME = 'cod-platform';
+export const IMPORT_JOBS_METRIC = 'catalog_import_jobs_total';
+export const IMPORT_ROWS_METRIC = 'catalog_import_rows_total';
+export const IMPORT_DURATION_METRIC = 'catalog_import_duration_seconds';
+export const IMPORT_DURATION_BUCKETS_SECONDS = [1, 5, 15, 60, 300, 900, 1800] as const;

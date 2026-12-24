@@ -38,7 +38,7 @@ export interface IntakeServicePorts {
   readonly gate: SpamGate;
   readonly replay: ReplayGuardPort;
   readonly meter: MismatchMeter;
-  readonly placement: IntakeTransaction;
+  readonly placement: Pick<IntakeTransaction, 'place' | 'hold'>;
   readonly inflight: InFlightMarkerPort;
 }
 

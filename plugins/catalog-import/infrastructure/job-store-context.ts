@@ -1,6 +1,7 @@
 import { CATALOG_ERROR_CODES, DomainError, isSnowflake, toBusinessId, toStoreId } from '@cod/shared';
 import type { CatalogProductsPort } from '../application/ports/catalog-products.port';
 import type { JobRowScope, JobRowSource } from '../application/ports/job-repository.port';
+import type { ImportSignalsPort } from '../application/ports/job-signals.port';
 import type { ImportLogger } from '../application/ports/logger.port';
 import type { OperationContext } from '../application/ports/operation-context';
 import { JOB_ERROR_CODES, type JobErrorCode } from '../domain/constants';
@@ -27,6 +28,7 @@ interface JobRow {
 export interface JobStoreContextDeps {
   readonly catalog: Pick<CatalogProductsPort, 'storeContext'>;
   readonly logger: ImportLogger;
+  readonly signals: ImportSignalsPort;
   readonly now?: () => Date;
 }
 
@@ -50,11 +52,13 @@ export class JobStoreContext {
   async open(data: ImportsExportsJobData, rows: JobRowSource, lastAttempt: boolean): Promise<OpenedJob | undefined> {
     if (!isSnowflake(data.recordId)) {
       this.deps.logger.error(`Dropped an imports-exports job ${data.jobId}: its record id is malformed`);
+      this.deps.signals.dropped(data, 'malformed-record-id');
       return undefined;
     }
     const scope = await rows.rowScopeOf(data.recordId);
     if (scope === undefined) {
       this.deps.logger.error(`Dropped an imports-exports job ${data.jobId}: its row is gone`);
+      this.deps.signals.dropped(data, 'row-gone');
       return undefined;
     }
     return this.openRow({ data, rows, scope }, lastAttempt);
@@ -65,6 +69,7 @@ export class JobStoreContext {
     if (!RUNNABLE_JOB_STATUSES.includes(rowScope.status)) {
       if (!TERMINAL_JOB_STATUSES.includes(rowScope.status)) {
         this.deps.logger.warn(`Dropped an imports-exports job ${data.jobId}: its row is not runnable`);
+        this.deps.signals.dropped(data, 'not-runnable');
       }
       return undefined;
     }
@@ -98,6 +103,7 @@ export class JobStoreContext {
   private async fail(row: JobRow, scope: StoreScope, errorCode: JobErrorCode): Promise<undefined> {
     await row.rows.markFailed(scope, row.data.recordId, { errorCode, at: this.now() });
     this.deps.logger.warn(`Failed ${row.data.kind} job ${row.data.recordId}: ${errorCode}`);
+    this.deps.signals.ended(row.data, { outcome: 'failed', errorCode });
     return undefined;
   }
 }

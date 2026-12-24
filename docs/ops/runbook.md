@@ -31,8 +31,10 @@ Rules that hold for every procedure:
 | `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
 | `DistributionReclaimStalled`, `DistributionReclaimFailing`, `DistributionFlaggedRising` | [Order distribution](#order-distribution) |
 | A `Customers*` alert | [Customers](#customers) |
+| `QuoteToken*`, `UnresolvedDeliveryHigh` | [Quoting alerts](#quoting-alerts) |
 | `ApiServerErrorRate`, `ReadyzDown`, `IntakeSpoolNonEmpty`, `OutboxLag`, `WebhookBacklog`, `Queue*`, `FailedJobsGrowth`, `SchedulerStalled`, `WorkerAbsent`, `Valkey*`, `VisitorWritesShed`, `Postgres*` | [Platform alerts of P3](#platform-alerts-of-p3) |
-| `IntakeDeadLetterNonEmpty`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
+| `CatalogImportFailing`, `CollectionsVersionCheckFailing` | [Catalog](#catalog) |
+| `IntakeDeadLetterNonEmpty`, `IntakeSpoolReplayStalled`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
 | `OutboxDeliveriesParked`, `JobFailureRatioHigh`, `BreakerOpenLong`, `SemaphoreSaturated`, `SchedulerTaskFailingRepeatedly`, `OutboxDeliveryLagHigh`, `OutboxConsumerFailingRatio`, `CheckoutClientFailures`, `StorefrontRevalidateFailing`, `ProjectionLagHigh`, `StorefrontServerErrorRate`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
@@ -247,13 +249,35 @@ latency", "Honoured quote drift" and "Intake spool dead-letter" on "Is buying wo
 span `order_intake.submit` carries `result` only. `pricing_quote_mismatch_total` is something else: an order honoured at
 its token total although the history recompute differed.
 
+Where a submit spends its time: `intake_phase_duration_seconds{phase}` and the child spans `order_intake.<phase>`
+(`verify_token`, `buyer_snapshot`, `quote`, `gate`, `place`; "Intake phase latency p95"). `quote` is one engine quote and
+a submit makes two at once; `place` holds the stock-row locks; the worker's replays count too (`job`). Turnstile and the
+rate buckets are outside the phases. `quote_token_verifications_total{surface="intake",result}` counts the token checks,
+`intake_spool_replay_total{outcome}` the spool entries per replay run (`kept` again in each run that keeps one),
+`abandoned_checkout_events_total{outcome}` the sends past the store bucket, `visitor_flush_total{outcome}` the visits.
+
 | Alert | What it means | Do |
 |---|---|---|
 | `IntakeDeadLetterNonEmpty` (page) | An entry moved to the spool's dead-letter stream `{APP_ENV}:intake:spool:dead` (30 days): an order the buyer saw accepted (202) that was never written. | Read only the `dead` field of the entries (`XRANGE <key> - + COUNT 20` prints the whole entry, which holds the buyer's phone and address: never paste it). `unreadable` entries are a bug in the spool format; a token no hold can carry (`delivery_unresolved` and similar) is a store whose delivery was removed while Postgres was down. Contact the merchant with the entry's order details to enter it by hand from the dashboard, then `DEL` the stream once every entry is handled, or the alert keeps firing. File an issue for the cause. |
+| `IntakeSpoolReplayStalled` (notify) | The `intake-spool-replay` task (every 30 s) has not succeeded for 4 intervals: spooled orders would not be written. | Worker up? Then its logs for `Scheduled task intake-spool-replay failed` and the `order_intake.spool.replay` lines; a stuck task lock clears at its timeout. Check `intake_spool_length`: above 0, orders are waiting now. |
 | `IntakeQuoteMismatchRatio` (notify) | More than 1 % of submits over an hour answered 409 `QUOTE_MISMATCH` (at least 20 submits). | Prices, offers, delivery fees or stock changed under buyers: look at what the merchant edited in the last hour (a price import, a new offer). Many mismatches right after a deploy or key rotation point at quote token verification (`QUOTE_HMAC_*` ring). |
 | `IntakeRefusedSpike` (notify) | More than 5 % of submits over 30 min answered 403 (over a rate bucket and failed the gate). | The spam dashboard (hold reasons) and `spam_gate_decisions_total`: a flood from one source is fine (the gate is working); real buyers refused means a limit is too low (`intake-rate-limits.ts`) or a merchant rule is too wide. |
 | `IntakeLatencySlow` (notify) | The submit p95 has been over 600 ms (SLO) for 15 min. | Compare with the Postgres connections and lock waits (stock row locks under a flash sale, ADR 0009), then Turnstile latency (the verify call); the span `order_intake.submit` in traces shows the long ones. |
 | `CartQuoteLatencySlow` (notify) | The `cart-quote` route p95 has been over 250 ms (SLO) for 15 min. | Pricing reads: Postgres load first, then the offers and delivery tables; the p95 by route panel shows whether other routes are slow too. |
+
+## Quoting alerts
+
+Signals of pricing a cart (#552), panels "Quote ..." on "Is buying working?". Token checks are
+`quote_token_verifications_total{surface,result}`; the key id that signs is `quote_signing_key_info{kid}`.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `QuoteTokenBadSignatureSpike` (notify) | More than 10 tokens in 15 min failed their signature or named an unknown key id. | From one source it is forgery (rate limits apply, nothing to do). Otherwise check the api and storefront run the same `QUOTE_HMAC_*` ring. |
+| `QuoteTokenBadSignatureAfterRotation` (page) | The same, within 24 h of a new key id: the old key was probably removed before its tokens expired. | Put the previous key back in `QUOTE_HMAC_KEYS`, deploy, and remove it only after the quote TTL ([Secret rotation](#secret-rotation)). |
+| `QuoteTokenExpiredHigh` (notify) | Over 10 % of checked tokens in an hour were expired. | Check the hosts' clocks, then whether checkout or the intake spool got slow (a replay checks at the receipt time). |
+| `UnresolvedDeliveryHigh` (notify) | Over 50 delivery quotes in 30 min had no price; the panel shows the reason. | `no_default_group` or `no_group`: a store has no default pricing option. `not_offered` (a wilaya or method switched off) is on the panel only. `unreadable_weight`: catalog reads. `unknown_town`: geo data and the storefront commune list differ. |
+
+The offer code and limit panels count priced quotes, not buyers: one code counts on each re-quote and again at intake.
 
 ## Platform alerts
 
@@ -314,7 +338,7 @@ credential. `answer_unsaved` (error): the carrier said yes to a parcel whose row
 | `CarrierAdapterProblems` (notify) | Within an hour at least 5 answers of a carrier system could not be used (`carrier_adapter_problems_total`, P5.S4). `answer_unreadable`: a status or shape the adapter does not know. `place_unmatched`: a commune (or the departure wilaya) that is not in the carrier's lists by name, or is there twice; its parcels fail as `townUnavailable`, which `DispatchFailureRatioHigh` does not count. `price_unreadable`: a price that is no whole amount above 0. | The `carriers.adapter.problem` lines give the `operation` and the HTTP `status`; they never hold the answer. `create` or `find`: parcels may exist at the carrier without us knowing, so stop new ones first: switch the flag `experimental-carriers.enabled` off ("Feature flags", or the business's override). That stops new connections, new credentials and new parcels; lookups, cancels and tracking go on. Then compare the API with `plugins/carrier-yalidine/API-SOURCE.md` and fix forward. `place_unmatched`: find the spelling the carrier uses and correct the name in geo. A 403 while a merchant connects also counts here (`operation: check`): the account is saved unchecked. |
 | `CarrierPriceSyncFailing` (notify) | Within 6 hours at least 10 price syncs of a carrier system got no usable prices (`carrier_price_syncs_total`, P5.S4). `unavailable`: no answer, tried again every 15 minutes (a sign-in that could not be checked: daily). `no_prices`: the carrier gave none, usually a wrong departure wilaya. `unusable`: prices that cannot be written. `rate_limited`, `auth` and `unused` do not count. The fee groups keep their last prices, so quotes go on. | The `carriers.price_sync.ended` lines name the `accountId` and `result`; `carriers.price_sync.faulted` is a fault of ours. One account: its merchant sees the reason on the Carriers tab. Every account of the system: the carrier is down (see `carrier_call_duration_seconds` and `BreakerOpenLong`), or its API changed (see `CarrierAdapterProblems`). Nothing syncs at all: the task `carrier-price-sync` runs every minute in the worker; look at `scheduler_task_runs_total{task="carrier-price-sync"}`. |
 | `WebhookSignatureFailures` (notify) | Within an hour at least 3 webhooks of `provider` were refused with 401 because their signature did not match the account's secret (`inbound_webhooks_total{result="bad-signature"}`, issue 557). Those accounts get no statuses, silently. | The `Inbound webhook refused: provider=… account=… outcome=bad-signature` lines name the account. One account: its webhook secret is mistyped or was changed at the carrier (one never saved counts as `no-secret`, without an alert); the merchant types it again in the carrier account. Every account of the provider: the carrier changed how it signs; compare `plugins/carrier-<provider>/API-SOURCE.md` and fix forward. Never accept an unsigned webhook meanwhile. |
-| `InboundWebhookFailures` (notify) | Within an hour at least one stored webhook of `provider` ended `failed`: its 10 attempts are used up, or the reconciler found it with none left (`inbound_webhook_processing_total{result="failed"}`, issue 557). Its statuses are not applied. Only a webhook with a valid signature gets this far. | The worker's `Inbound webhook … failed: …` lines name the id and the error class; `SELECT "id", "receivedAt", "provider", attempts, "lastError" FROM inbound_webhook WHERE status = 'failed' ORDER BY "receivedAt" DESC LIMIT 20;` lists them (never paste `payload`: it holds buyer data). One error on every row: our handler or the carrier's format changed, fix forward. A failed row does not run again by itself; the carrier's next event or poll brings the parcel up to date. |
+| `InboundWebhookFailures` (notify) | Within an hour at least one stored webhook of `provider` ended `failed`: its 10 attempts are used up, or the reconciler found it with none left (`inbound_webhook_processing_total{result="failed"}`, issue 557). Its statuses are not applied, unless `lastError` says `webhooks.prepare-incomplete`: then the known events were applied. Only a webhook with a valid signature gets this far. | The worker's `Inbound webhook … failed: …` lines name the id and the error class; `SELECT "id", "receivedAt", "provider", attempts, "lastError" FROM inbound_webhook WHERE status = 'failed' ORDER BY "receivedAt" DESC LIMIT 20;` lists them (never paste `payload`: it holds buyer data). One error on every row: our handler or the carrier's format changed, fix forward. A failed row does not run again by itself; the carrier's next event or poll brings the parcel up to date. |
 | `WebhookAckSlow` (notify) | For 15 min the p99 of the answer to a verified webhook has been over 1 s (`inbound_webhook_ack_seconds`, at least 20 answers in 15 min). A carrier that gets no answer in time sends again, and may switch the webhook off. Refused requests are not timed. | The span `webhook.receive` in the traces shows where the time goes: the account lookup, the signature, one transaction or the job's queueing. Postgres first (`PostgresConnectionsHigh`, lock waits), then Valkey. |
 | `WebhookKillSwitchOn` (notify) | The flag `inbound-webhooks.enabled` has been off for 5 min (`webhooks_kill_switch_state` is 1): every webhook gets 503 with `Retry-After` and nothing is stored. | Someone switched it off on purpose: ask who and why. Switch it on again as soon as the cause is fixed; carriers give up after their own number of retries, and what they gave up on is lost. Flags that cannot be read count as on for the gateway and leave the gauge without a value. |
 
@@ -328,6 +352,17 @@ mismatch of our own. `webhook.process` is a child of `job.run`, whose link leads
 lost a lock race (`flow` is `checkout` or `action`; the `order_db_conflict` line adds the SQLSTATE). `retried` is normal
 under load; a steady `gave_up` (the caller got the error) means two flows take locks in different orders: compare the
 flow with `ORDER_LOCK_ORDER` (`@cod/shared`), and check `pg_stat_activity` for a transaction holding rows for long.
+
+## Catalog
+
+Signals of `plugins/catalog-import`, `catalog-packs` and `collections-rules` (issue 551): dashboard "Catalog"
+(`ops/grafana/dashboards/catalog.json`), alerts in the `cod-catalog` group. Metrics carry kinds and outcomes only; the
+log events (`catalog_import.job.{failed,dropped}`, `collections.recompute.{failed,dropped}`) carry job ids and codes.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `CatalogImportFailing` (notify) | More than 2 import or export jobs (`kind`) failed in 30 min. | Read the `catalog_import.job.failed` lines. `job-store-unavailable`: the store is archived or suspended. Otherwise find the error of that job id in Sentry and Bull Board (`imports-exports`); a stalled worker shows on "Queues". |
+| `CollectionsVersionCheckFailing` (notify) | A process could not queue the reconciles of collections built with an older rule format. | Check Postgres and Valkey, then restart the process (the check runs at boot; the alert holds until then). The nightly reconcile covers every store meanwhile. |
 
 ## Tracking
 

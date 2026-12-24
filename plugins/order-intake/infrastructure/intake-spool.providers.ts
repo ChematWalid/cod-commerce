@@ -7,6 +7,7 @@ import { IntakeSpoolService, type IntakeSpoolServicePorts } from '../application
 import { IntakeTransaction } from '../application/intake-transaction';
 import type { SpoolReplayLogger } from '../domain/ports/intake-spool.port';
 import { fromPorts } from './from-ports';
+import { OtelIntakeFlowMeter } from './intake-flow.signals';
 import { FlagIntakeSpoolSwitch } from './intake-spool-flag';
 import { OffersIntakePricing } from './offers-pricing.adapter';
 import { SPOOL_LENGTH_PROVIDERS } from './spool-length.source';
@@ -19,13 +20,14 @@ import { ValkeyReplayGuard } from './valkey-replay-guard';
 const SPOOL_REPLAY_LOGGER: unique symbol = Symbol('SpoolReplayLogger');
 
 const LOG_CONTEXT = 'OrderIntakeSpool';
+const replayLine = (message: string): string => JSON.stringify({ event: 'order_intake.spool.replay', message });
 
 const replayLogger = (): SpoolReplayLogger => ({
   warn: (message) => {
-    Logger.warn(message, LOG_CONTEXT);
+    Logger.warn(replayLine(message), LOG_CONTEXT);
   },
   error: (message) => {
-    Logger.error(message, LOG_CONTEXT);
+    Logger.error(replayLine(message), LOG_CONTEXT);
   },
 });
 
@@ -45,6 +47,7 @@ const SPOOL_REPLAY_PORTS = {
   spool: ValkeyIntakeSpool,
   stores: TenancySpoolStoreContexts,
   logger: SPOOL_REPLAY_LOGGER,
+  flow: OtelIntakeFlowMeter,
 } as const satisfies Record<keyof IntakeSpoolReplayPorts, InjectionToken>;
 
 /**

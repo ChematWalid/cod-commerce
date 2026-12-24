@@ -925,6 +925,24 @@ tests:
               summary: The nightly collections reconcile has not succeeded for 26 hours
               description: Automatic collections drift from the catalog. See docs/ops/runbook.md "Platform alerts".
 
+  - name: The intake spool replay stalls after four intervals
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="intake-spool-replay"}'
+        values: '30x10 90+60x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: IntakeSpoolReplayStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: IntakeSpoolReplayStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The intake spool replay has not succeeded for 4 intervals
+              description: Orders accepted while Postgres was down would stay in the spool. Check docs/ops/runbook.md "Intake alerts".
+
   - name: The visitor flush stalls after four intervals
     interval: 1m
     input_series:
@@ -1816,4 +1834,167 @@ tests:
     alert_rule_test:
       - eval_time: 20m
         alertname: HostInvalidationFailing
+        exp_alerts: []
+
+  - name: CatalogImportFailing fires
+    interval: 1m
+    input_series:
+      - series: 'catalog_import_jobs_total{kind="import", outcome="failed"}'
+        values: '0+1x40'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: CatalogImportFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              kind: import
+            exp_annotations:
+              summary: 'More than 2 product import jobs failed in 30 minutes'
+              description: 'Merchants cannot get their products in or out. Check the logs for catalog_import.job.failed (jobId, errorCode), then docs/ops/runbook.md "Catalog".'
+
+  - name: CatalogImportFailing stays quiet for a single failure
+    interval: 1m
+    input_series:
+      - series: 'catalog_import_jobs_total{kind="import", outcome="failed"}'
+        values: '0 1x40'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: CatalogImportFailing
+        exp_alerts: []
+
+  - name: CollectionsVersionCheckFailing fires
+    interval: 1m
+    input_series:
+      - series: 'collections_version_checks_total{outcome="failed"}'
+        values: '1x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CollectionsVersionCheckFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: 'The boot check of collection rule versions failed'
+              description: 'Automatic collections built with an old rule format are not rebuilt until the nightly sweep. See docs/ops/runbook.md "Catalog".'
+
+  - name: CollectionsVersionCheckFailing stays quiet when the check passed
+    interval: 1m
+    input_series:
+      - series: 'collections_version_checks_total{outcome="failed"}'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CollectionsVersionCheckFailing
+        exp_alerts: []
+
+  - name: QuoteTokenBadSignatureSpike fires
+    interval: 1m
+    input_series:
+      - series: 'quote_token_verifications_total{surface="intake", result="bad_signature"}'
+        values: '0+2x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: QuoteTokenBadSignatureSpike
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: 'More than 10 quote tokens failed their signature in 15 minutes'
+              description: 'Forged tokens, or a signing key left the ring too early. See docs/ops/runbook.md "Quoting alerts".'
+
+  - name: QuoteTokenBadSignatureSpike stays quiet on a stray forgery
+    interval: 1m
+    input_series:
+      - series: 'quote_token_verifications_total{surface="intake", result="bad_signature"}'
+        values: '0 1x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: QuoteTokenBadSignatureSpike
+        exp_alerts: []
+
+  - name: QuoteTokenBadSignatureAfterRotation pages after a new key id
+    interval: 5m
+    input_series:
+      - series: 'quote_token_verifications_total{surface="intake", result="bad_signature"}'
+        values: '0+10x312'
+      - series: 'quote_signing_key_info{kid="k1"}'
+        values: '1x312'
+      - series: 'quote_signing_key_info{kid="k2"}'
+        values: '_x300 1x12'
+    alert_rule_test:
+      - eval_time: 1555m
+        alertname: QuoteTokenBadSignatureAfterRotation
+        exp_alerts:
+          - exp_labels:
+              severity: page
+            exp_annotations:
+              summary: 'Quote tokens fail their signature within a day of a new signing key'
+              description: 'Buyers cannot order. Put the previous key back in the quote ring. See docs/ops/runbook.md "Quoting alerts".'
+
+  - name: QuoteTokenBadSignatureAfterRotation stays quiet without a rotation
+    interval: 5m
+    input_series:
+      - series: 'quote_token_verifications_total{surface="intake", result="bad_signature"}'
+        values: '0+10x312'
+      - series: 'quote_signing_key_info{kid="k1"}'
+        values: '1x312'
+    alert_rule_test:
+      - eval_time: 1555m
+        alertname: QuoteTokenBadSignatureAfterRotation
+        exp_alerts: []
+
+  - name: QuoteTokenExpiredHigh fires
+    interval: 1m
+    input_series:
+      - series: 'quote_token_verifications_total{surface="intake", result="expired"}'
+        values: '0+1x120'
+      - series: 'quote_token_verifications_total{surface="intake", result="ok"}'
+        values: '0+4x120'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: QuoteTokenExpiredHigh
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: 'More than 10 % of checked quote tokens are expired'
+              description: 'Buyers wait longer than a quote lives, or a clock is off. See docs/ops/runbook.md "Quoting alerts".'
+
+  - name: QuoteTokenExpiredHigh stays quiet on a few expiries
+    interval: 1m
+    input_series:
+      - series: 'quote_token_verifications_total{surface="intake", result="expired"}'
+        values: '0+1x120'
+      - series: 'quote_token_verifications_total{surface="intake", result="ok"}'
+        values: '0+40x120'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: QuoteTokenExpiredHigh
+        exp_alerts: []
+
+  - name: UnresolvedDeliveryHigh fires
+    interval: 1m
+    input_series:
+      - series: 'delivery_quote_unresolved_total{reason="no_default_group"}'
+        values: '0+3x90'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: UnresolvedDeliveryHigh
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: 'More than 50 delivery quotes could not be priced in 30 minutes'
+              description: 'Buyers see no delivery fee and cannot order. See docs/ops/runbook.md "Quoting alerts".'
+
+  - name: UnresolvedDeliveryHigh ignores unreadable requests
+    interval: 1m
+    input_series:
+      - series: 'delivery_quote_unresolved_total{reason="invalid_request"}'
+        values: '0+30x90'
+      - series: 'delivery_quote_unresolved_total{reason="not_offered"}'
+        values: '0x90'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: UnresolvedDeliveryHigh
         exp_alerts: []

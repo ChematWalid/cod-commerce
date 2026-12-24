@@ -15,6 +15,7 @@ import {
   QuoteStoreUnavailableError,
   QuoteTotalTooLargeError,
 } from '../../domain/quote-errors';
+import type { CartQuoteOutcome } from '../../domain/ports/storefront-signals.port';
 import type { StoreScope } from '../../domain/store-scope';
 import { OffersCartPricingAdapter } from '../../infrastructure/offers-cart-pricing.adapter';
 import { FakeStorefrontStores, STORE_A, STORE_B } from '../fakes/fake-storefront';
@@ -60,7 +61,10 @@ class RecordingPricing implements CartPricingPort {
 function aUseCase() {
   const stores = new FakeStorefrontStores().add(STORE_A).add(STORE_B);
   const pricing = new RecordingPricing();
-  return { useCase: new CartQuoteUseCase({ stores, pricing }), pricing, ctx: stores.contextOf(STORE_A) };
+  const outcomes: CartQuoteOutcome[] = [];
+  const signals = { cartQuote: (outcome: CartQuoteOutcome) => void outcomes.push(outcome) };
+  const useCase = new CartQuoteUseCase({ stores, pricing, signals });
+  return { useCase, pricing, outcomes, ctx: stores.contextOf(STORE_A) };
 }
 
 const aBody = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -72,6 +76,18 @@ const aBody = (extra: Record<string, unknown> = {}): Record<string, unknown> => 
 });
 
 describe('CartQuoteUseCase (D3303, D3313)', () => {
+  it('counts a quoted cart and a refused body by outcome', async () => {
+    // Arrange
+    const { useCase, outcomes, ctx } = aUseCase();
+
+    // Act
+    await useCase.quote(ctx, aBody());
+    await expect(useCase.quote(ctx, {})).rejects.toThrow(QuoteRequestInvalidError);
+
+    // Assert
+    expect(outcomes).toEqual(['quoted', 'refused']);
+  });
+
   it("prices for the context's store and never passes on a client channel, add-ons, store or price", async () => {
     // Arrange
     const { useCase, pricing, ctx } = aUseCase();

@@ -46,6 +46,8 @@ import { INTAKE_CHALLENGE, INTAKE_SCREENING_ADAPTERS } from './intake-screening.
 import { PgAbandonedCheckoutWriter } from './pg-abandoned-checkout.writer';
 import { PgOrderCounter } from './pg-order-counter';
 import { INTAKE_SUBMIT_METER } from '../domain/ports/intake-submit-meter.port';
+import { OtelIntakeFlowMeter } from './intake-flow.signals';
+import { withPhaseSignals } from './intake-phase.signals';
 import { IntakeSubmitSignals } from './intake-submit.signals';
 import { OrderDbConflictSignals } from './order-db-conflict.signals';
 import { OtelQuoteMismatchMeter } from './quote-mismatch.metric';
@@ -99,6 +101,7 @@ const ADAPTERS: Provider[] = [
   TenancyOrderNumbers,
   OutboxOrderPlaced,
   OtelQuoteMismatchMeter,
+  OtelIntakeFlowMeter,
   IntakeSubmitSignals,
   { provide: INTAKE_SUBMIT_METER, useExisting: IntakeSubmitSignals },
   ValkeyReplayGuard,
@@ -169,7 +172,7 @@ const ABANDONED_LOGGER: unique symbol = Symbol('AbandonedCheckoutLogger');
 
 const abandonedLogger = (): AbandonedCheckoutLogger => ({
   warn: (message) => {
-    Logger.warn(message, 'OrderIntakeAbandoned');
+    Logger.warn(JSON.stringify({ event: 'order_intake.abandoned.dropped', message }), 'OrderIntakeAbandoned');
   },
 });
 
@@ -183,6 +186,7 @@ const ABANDONED_PORTS = {
   cursor: ValkeyPurgeCursor,
   stores: TenancyStoreChannels,
   logger: ABANDONED_LOGGER,
+  flow: OtelIntakeFlowMeter,
 } as const satisfies Record<keyof AbandonedCheckoutPorts, InjectionToken>;
 
 const VISITOR_PORTS = {
@@ -196,6 +200,7 @@ const VISITOR_FLUSH_PORTS = {
   drain: ValkeyVisitorBuffer,
   rows: PgVisitorWriter,
   drops: OtelVisitorDropMeter,
+  flow: OtelIntakeFlowMeter,
 } as const satisfies Record<keyof VisitorFlushPorts, InjectionToken>;
 
 const VISITOR_SESSION_PURGE_PORTS = {
@@ -215,7 +220,7 @@ export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   ...ADAPTERS,
   fromPorts(IntakeSignalsService, SIGNALS_PORTS),
   fromPorts(IntakeTransaction, TRANSACTION_PORTS),
-  fromPorts(IntakeService, SERVICE_PORTS),
+  fromPorts(IntakeService, SERVICE_PORTS, withPhaseSignals),
   fromPorts(HoldReview, HOLD_REVIEW_PORTS),
   fromPorts(CodOrderQueryService, QUERY_PORTS),
   { provide: ABANDONED_LOGGER, useFactory: abandonedLogger },

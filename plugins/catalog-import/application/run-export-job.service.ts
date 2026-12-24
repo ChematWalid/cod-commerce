@@ -8,6 +8,7 @@ import type { ExportFile, ExportFileBuilder } from './export-file.builder';
 import type { CatalogExportReadsPort } from './ports/catalog-export-reads.port';
 import type { ExportActivityPort } from './ports/export-activity.port';
 import type { ExportJobRecord, ExportJobStore } from './ports/export-job.port';
+import type { JobReport } from './ports/job-signals.port';
 import type { ObjectStorage } from './ports/object-storage.port';
 import type { OperationContext } from './ports/operation-context';
 import type { UnitOfWorkPort } from './ports/unit-of-work.port';
@@ -38,9 +39,9 @@ export class RunExportJobService {
   }
 
   /** Runs the export row `recordId` of the scope's store; a row that is gone or over is left alone. */
-  async run(ctx: OperationContext, scope: StoreScope, recordId: string): Promise<void> {
+  async run(ctx: OperationContext, scope: StoreScope, recordId: string): Promise<JobReport | undefined> {
     const job = await this.deps.jobs.byId(ctx, scope, recordId);
-    if (job === undefined || !RUNNABLE_JOB_STATUSES.includes(job.status)) return;
+    if (job === undefined || !RUNNABLE_JOB_STATUSES.includes(job.status)) return undefined;
     await this.deps.jobs.markRunning(ctx, scope, job.id, this.now());
     const productIds = await this.idsOf(ctx, scope, job.target);
     const file =
@@ -54,14 +55,14 @@ export class RunExportJobService {
             onProgress: (done) => this.deps.jobs.setProgress(ctx, scope, job.id, percentOf(done, productIds.length)),
           });
     if (file === undefined) {
-      await this.deps.jobs.fail(ctx, scope, job.id, {
-        errorCode: CATALOG_IMPORT_ERROR_CODES.TOO_MANY_ROWS,
-        at: this.now(),
-      });
-      return;
+      const errorCode = CATALOG_IMPORT_ERROR_CODES.TOO_MANY_ROWS;
+      await this.deps.jobs.fail(ctx, scope, job.id, { errorCode, at: this.now() });
+      // The merchant's filter is too wide: theirs to fix, so it must not raise `CatalogImportFailing`.
+      return { outcome: 'refused', errorCode };
     }
     await this.deps.storage.write(exportFileKey(scope, job.id), file.bytes, file.contentType);
     await this.finish(ctx, scope, { job, file });
+    return { outcome: 'done', rows: { exported: file.rowCount, skipped: file.skippedPacks } };
   }
 
   private idsOf(

@@ -48,12 +48,12 @@ const DASHBOARD_FILES = [
   'delivery.json',
   'storefront.json',
   'auth.json',
+  'catalog.json',
 ] as const;
 const rules = (parse(read('ops/alerts/rules.yml')) as RuleFile).groups.flatMap((group) => group.rules);
 const dashboards = DASHBOARD_FILES.map((file) => JSON.parse(read(`${DASHBOARD_DIR}/${file}`)) as Dashboard);
 const collector = parse(read('otel/collector.yaml')) as CollectorConfig;
 const metricsDump = read('docs/evidence/P3.S5a/otel/metrics-dump.md');
-
 const PLATFORM_METRICS = 'plugins/platform-metrics';
 /** Gauges created after the P3.S5a dump was recorded; the dump is evidence and is not rewritten. */
 const ADDED_AFTER_DUMP = new Set(
@@ -63,8 +63,7 @@ const ADDED_AFTER_DUMP = new Set(
 );
 
 /**
- * The gauges `plugins/platform-metrics` creates: each `METRIC_NAMES` entry and the unit its exporter declares for it.
- * Read from the sources, since only the plugin's entry point may be imported and it loads Vendure.
+ * The `plugins/platform-metrics` gauges and units, read from the sources: its entry point loads Vendure.
  */
 function platformGauges(): OtlpMetric[] {
   const names = new Map(
@@ -266,12 +265,17 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     ['carriers', 'plugins/carriers/domain/constants.ts'],
     ['carriers-adapter-kit', 'plugins/carriers/domain/adapter-kit.ts'],
     ['tracking', 'plugins/tracking/domain/constants.ts'],
+    ['quote-token', 'packages/shared/src/pricing/reasons.ts'],
+    ['offers', 'plugins/offers/domain/constants.ts'],
+    ['delivery-pricing', 'plugins/delivery-pricing/domain/constants.ts'],
+    ['catalog-import', 'plugins/catalog-import/domain/constants.ts'],
+    ['catalog-packs', 'plugins/catalog-packs/domain/constants.ts'],
+    ['collections-rules', 'plugins/collections-rules/domain/constants.ts'],
     ['returns', 'plugins/returns/domain/constants.ts'],
   ] as const)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
     const constants = read(file);
     const named = EXTERNAL_METRICS.filter((m) => m.source === source);
-
     // Assert
     expect(named.length).toBeGreaterThan(0);
     for (const metric of named) {

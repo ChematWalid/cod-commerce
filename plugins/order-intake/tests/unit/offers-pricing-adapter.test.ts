@@ -1,6 +1,8 @@
 import type { PricingService, QuotePayload } from '@cod/plugin-offers';
 import { toBusinessId, toStoreId } from '@cod/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { asOperationContext } from '../../domain/ports/operation-context.port';
+import { OtelIntakeFlowMeter } from '../../infrastructure/intake-flow.signals';
 import { OffersIntakePricing } from '../../infrastructure/offers-pricing.adapter';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
@@ -33,8 +35,28 @@ const PAYLOAD: QuotePayload = {
 /** The adapter over a pricing service whose signer accepts every token with {@link PAYLOAD}. */
 function adapter(): OffersIntakePricing {
   const pricing = { verifyQuoteSignature: () => ({ ok: true, payload: PAYLOAD, historyPriced: true }) };
-  return new OffersIntakePricing(pricing as unknown as PricingService);
+  return new OffersIntakePricing(pricing as unknown as PricingService, new OtelIntakeFlowMeter());
 }
+
+describe('the token check count (issue 552)', () => {
+  it.each([
+    ['ok', { ok: true, payload: PAYLOAD, historyPriced: true, delivery: 'resolved' }],
+    ['bad_signature', { ok: false, reason: 'bad_signature' }],
+  ])('counts a verified submit as %s and answers the same verdict', async (result, verification) => {
+    // Arrange
+    const flow = new OtelIntakeFlowMeter();
+    const checked = vi.spyOn(flow, 'tokenChecked').mockImplementation(() => undefined);
+    const pricing = { verifyQuoteForScope: () => Promise.resolve(verification) } as unknown as PricingService;
+    const check = { scope: SCOPE, token: 't', request: { lines: [] } as never };
+
+    // Act
+    const verdict = await new OffersIntakePricing(pricing, flow).verify(asOperationContext({}), check);
+
+    // Assert
+    expect(verdict.ok).toBe(verification.ok);
+    expect(checked.mock.calls).toEqual([[result]]);
+  });
+});
 
 describe('the verified token as intake reads it (#353)', () => {
   it('keeps each cart line list price and the offer that gifted a gift line', () => {
