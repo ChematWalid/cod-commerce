@@ -128,7 +128,8 @@ export class ParcelTakeoverService {
   }
 
   /** The timed check of every business; one parcel that fails does not stop the others. */
-  async runDue(): Promise<void> {
+  async runDue(): Promise<{ checked: number; failed: number }> {
+    const counts = { checked: 0, failed: 0 };
     const noneAnsweredBefore = new Date(this.ports.now().getTime() - TAKEOVER_NONE_ASK_AGAIN_MS);
     const query = {
       ...this.queryOf(TAKEOVER_TIMED_ASK_AGAIN_MS, TAKEOVER_RUN_PARCELS),
@@ -138,11 +139,14 @@ export class ParcelTakeoverService {
     for (const { id, businessId } of await this.ports.due.unconfirmedDue(query)) {
       try {
         await this.check(await this.ports.scopes.of(businessId), id);
+        counts.checked += 1;
       } catch (error: unknown) {
+        counts.failed += 1;
         const name = error instanceof Error ? error.name : typeof error;
         this.ports.signals.takeoverFaulted({ parcelId: id, businessId, error: name });
       }
     }
+    return counts;
   }
 
   private async check(scope: TenantScope, parcelId: string): Promise<void> {

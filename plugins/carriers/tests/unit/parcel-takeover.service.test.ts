@@ -171,7 +171,7 @@ describe('ParcelTakeoverService, the timed check (issue 662)', () => {
   it('takes over a parcel of the current order and notes it was asked', async () => {
     const { service, taken, asked } = takeoverOf();
 
-    await service.runDue();
+    expect(await service.runDue()).toEqual({ checked: 1, failed: 0 });
 
     expect(taken).toHaveLength(1);
     expect(asked).toEqual(['5']);

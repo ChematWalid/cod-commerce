@@ -1,4 +1,4 @@
-import { type CarrierAdapter, type ParcelOutcome, type TenantScope } from '@cod/shared';
+import { type CarrierAdapter, type TenantScope } from '@cod/shared';
 import { ACCOUNT_CHANGED_DELAY_SECONDS, MAX_CARRIER_CALLS, OUTDATED_DETAIL } from '../domain/constants';
 import { loginStampOf } from '../domain/login-stamp';
 import { hashOf, type parcelInputOf } from '../domain/parcel-input';

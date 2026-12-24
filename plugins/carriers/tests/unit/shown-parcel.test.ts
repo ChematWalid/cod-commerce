@@ -10,7 +10,7 @@ describe('shownParcelOf', () => {
   });
 
   it('shows the newest when none is live, and none when there is none', () => {
-    expect([shownParcelOf([failed, { id: '1', state: 'failed' } as const]), shownParcelOf([])]).toEqual([
+    expect([shownParcelOf([failed, { id: '1', state: 'failed' } as const]), shownParcelOf<typeof failed>([])]).toEqual([
       failed,
       undefined,
     ]);
