@@ -63,10 +63,15 @@ export function listKit(suite: IntakeSuite, dispatching: ReturnType<typeof dispa
     ]);
     return row?.orderNumber ?? '';
   };
+  /** The order's number as staff type it: with and without the hash, spaced and padded. */
+  const typedNumbersOf = async (codOrderId: string): Promise<string[]> => {
+    const digits = String(Number((await orderNumberOf(codOrderId)).slice(1)));
+    return [`#${digits}`, digits, ` # ${digits} `, `#${digits.padStart(8, '0')}`];
+  };
   const forgetReturns = () => api().sql('DELETE FROM return_record');
 
   return {
     ...{ get, list, idsOf, counts, one, scan, scanned },
-    ...{ anOpenReturn, openedAt, tracked, orderNumberOf, forgetReturns },
+    ...{ anOpenReturn, openedAt, tracked, orderNumberOf, typedNumbersOf, forgetReturns },
   };
 }

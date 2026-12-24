@@ -96,14 +96,16 @@ export class CodOrderReturnsReader {
     return orderOf(row, items);
   }
 
-  /** Whether an order of `reach` has one of `numbers` as its tracking or order number. */
-  async hasNumber(scope: TenantScope, reach: CodOrderListScope, numbers: readonly string[]): Promise<boolean> {
+  /** The ids of the orders with one of `numbers` as tracking or order number; only those of `reach` when given. */
+  async idsByNumber(scope: TenantScope, numbers: readonly string[], reach?: CodOrderListScope): Promise<string[]> {
     const o = LIST_ALIAS;
-    return tenantQuery(scope, this.orders, o)
-      .andWhere(inScope(reach))
+    const select = tenantQuery(scope, this.orders, o)
+      .select(`${o}.id`, 'id')
       .andWhere(`(${o}.trackingNumber IN (:...numbers) OR ${o}.orderNumber IN (:...numbers))`, {
         numbers: [...numbers],
-      })
-      .getExists();
+      });
+    if (reach !== undefined) select.andWhere(inScope(reach));
+    const rows = await select.getRawMany<{ id: string }>();
+    return rows.map(({ id }) => String(id));
   }
 }

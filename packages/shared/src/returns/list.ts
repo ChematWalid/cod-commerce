@@ -17,12 +17,18 @@ export const RETURN_SCAN_MAX = 5;
  * The returns page's own filters; the order filters (`q`, stores, wilayas, product, paging) are read by
  * `orderListQuerySchema` from the same query. No `view` lists both, as `all` does.
  */
-export const returnsListQuerySchema = z.object({
-  view: z.enum(RETURN_VIEWS).optional(),
-  openedFrom: z.iso.date().optional(),
-  openedTo: z.iso.date().optional(),
-  sort: z.enum(RETURN_SORTS).optional(),
-});
+export const returnsListQuerySchema = z
+  .object({
+    view: z.enum(RETURN_VIEWS).optional(),
+    openedFrom: z.iso.date().optional(),
+    openedTo: z.iso.date().optional(),
+    sort: z.enum(RETURN_SORTS).optional(),
+  })
+  // Refused as the orders list refuses a reversed range.
+  .refine(({ openedFrom, openedTo }) => !openedFrom || !openedTo || openedFrom <= openedTo, {
+    message: 'the range is reversed',
+    path: ['openedTo'],
+  });
 export type ReturnsListQuery = z.output<typeof returnsListQuerySchema>;
 
 /** What a scanner typed: a tracking number or an order number. */
@@ -32,7 +38,7 @@ export const returnScanQuerySchema = z.object({ code: z.string().trim().min(1).m
 export interface ReturnRowItem {
   readonly productId: string | null;
   readonly variantId: string;
-  /** Null for a variant deleted since. */
+  /** A variant deleted since keeps its name; null when the catalogue has none. */
   readonly label: string | null;
   readonly quantity: number;
 }

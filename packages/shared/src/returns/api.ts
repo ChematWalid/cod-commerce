@@ -85,7 +85,10 @@ export interface BulkProcessResult {
   readonly code?: string;
 }
 
-/** The stable codes of the returns routes. */
+/**
+ * The stable codes of the returns routes. A scan answers the open returns its code names; with none open,
+ * `ALREADY_PROCESSED` when one was processed, `NOTHING_WAITING` when the code is an order in reach, else `NOT_FOUND`.
+ */
 export const RETURN_ERROR_CODES = {
   /** 422. */
   INVALID_INPUT: 'returns.invalid-input',
@@ -93,6 +96,8 @@ export const RETURN_ERROR_CODES = {
   NOT_FOUND: 'returns.not-found',
   /** The order's goods are not back (409). */
   NOT_RETURNED: 'returns.not-returned',
+  /** A scanned order with no return to process; one is opened from its page (409). */
+  NOTHING_WAITING: 'returns.nothing-waiting',
   /** Somebody processed it first (409). */
   ALREADY_PROCESSED: 'returns.already-processed',
   /** More than was expected, more damaged than arrived, or not exactly the expected variants (422). */

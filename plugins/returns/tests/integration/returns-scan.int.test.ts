@@ -52,7 +52,38 @@ describe('scanning and reading returns (P5.S3, D5314)', { timeout: TEST_TIMEOUT_
     expect(found).toEqual((await kit.returnsOf(original.codOrderId)).map(({ id }) => id));
   });
 
-  it('says why nothing is open: processed, not returned, or unknown', async () => {
+  it('finds an order number however it is typed, a private courier tracking number included', async () => {
+    // Arrange: a private courier's tracking number is its order number.
+    const { codOrderId, returnId } = await kit.anOpenReturn();
+    await kit.tracked(codOrderId, await kit.orderNumberOf(codOrderId));
+    const typed = await kit.typedNumbersOf(codOrderId);
+
+    // Act
+    const found = [];
+    for (const code of typed) found.push([await kit.scanned(code), await kit.idsOf({ q: code })]);
+
+    // Assert
+    expect(found).toEqual(typed.map(() => [[returnId], [returnId]]));
+  });
+
+  it("finds the original's return by the exchange order's number", async () => {
+    // Arrange
+    const original = await kit.delivered();
+    const exchange = await kit.exchanged(original, [{ itemId: await kit.lineOf(original.codOrderId), quantity: 1 }]);
+    await kit.api().sql(`UPDATE return_record SET state = 'open', "openedAt" = now()`);
+    await kit.api().asOwner(a());
+    const typed = await kit.typedNumbersOf(exchange.codOrderId);
+
+    // Act
+    const found = [];
+    for (const code of typed) found.push([await kit.scanned(code), await kit.idsOf({ q: code })]);
+
+    // Assert
+    const ids = (await kit.returnsOf(original.codOrderId)).map(({ id }) => id);
+    expect(found).toEqual(typed.map(() => [ids, ids]));
+  });
+
+  it('says why nothing is open: processed, nothing waiting, or unknown', async () => {
     // Arrange
     const done = await kit.anOpenReturn();
     await kit.tracked(done.codOrderId, 'YAL-DONE');
@@ -66,7 +97,7 @@ describe('scanning and reading returns (P5.S3, D5314)', { timeout: TEST_TIMEOUT_
     // Assert
     expect(answers.map(codeOf)).toEqual([
       [409, C.ALREADY_PROCESSED],
-      [409, C.NOT_RETURNED],
+      [409, C.NOTHING_WAITING],
       [404, C.NOT_FOUND],
     ]);
   });
@@ -124,6 +155,24 @@ describe('scanning and reading returns (P5.S3, D5314)', { timeout: TEST_TIMEOUT_
     // Assert
     expect(read).toEqual([[own.returnId], [1, 0, 1]]);
     expect(refused.map(codeOf)).toEqual(Array(2).fill([404, C.NOT_FOUND]));
+  });
+
+  it('searches phones and names among their own orders only', async () => {
+    // Arrange
+    const own = await kit.anOpenReturn();
+    const other = await kit.anOpenReturn();
+    for (const { codOrderId } of [own, other]) {
+      await kit.set(codOrderId, `"phoneE164" = '+213555120077', "searchText" = 'zoubida belkacem'`);
+    }
+    const member = await kit.api().member(a(), [SEE]);
+    await kit.set(own.codOrderId, `"assigneeId" = ${String(member.administratorId)}`);
+    await kit.api().team.signIn(member, a().stores[0]);
+
+    // Act
+    const found = [await kit.idsOf({ q: '0555 12 00 77' }), await kit.idsOf({ q: 'zoubida' })];
+
+    // Assert
+    expect(found).toEqual([[own.returnId], [own.returnId]]);
   });
 
   it('refuses a member without orders.returns.view', async () => {

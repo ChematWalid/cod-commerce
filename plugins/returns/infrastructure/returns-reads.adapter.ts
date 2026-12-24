@@ -25,10 +25,17 @@ import { AdministratorService, type RequestContext } from '@vendure/core';
 import { In } from 'typeorm';
 import { ReturnRefusalError } from '../domain/errors';
 import type { ReturnKey, ReturnsReads, ReturnsSearch, ReturnsWindow } from '../domain/ports/returns-reads.port';
+import { codesOf } from '../domain/scanned-code';
 import { ReturnRecordItemEntity } from './return-record-item.entity';
 import { ReturnRecordLineEntity } from './return-record-line.entity';
 import { ReturnRecordEntity } from './return-record.entity';
-import { codesOf, keysSelect, type ReturnKeyRaw, matchingSelect, type ReturnsSource } from './returns-list.query';
+import {
+  keysSelect,
+  matchingSelect,
+  type MatchSearch,
+  type ReturnKeyRaw,
+  type ReturnsSource,
+} from './returns-list.query';
 
 const COUNTED_ALIAS = 'counted';
 /** Whose stores and rows are listed (D5305). */
@@ -123,7 +130,9 @@ export class ReturnsReadsAdapter implements ReturnsReads<RequestContext> {
   async find(ctx: RequestContext, search: ReturnsSearch, window: ReturnsWindow): Promise<readonly ReturnKey[]> {
     const source = await this.sourceOf(ctx, search.storeIds);
     if (source === null) return [];
-    const raws = await this.selected(source, search, window);
+    const named = await this.named(source.scope, search);
+    if (named.orderIds?.length === 0) return [];
+    const raws = await this.selected(source, named, window);
     const keys = raws.map(keyOf);
     return window.before === undefined ? keys : keys.reverse();
   }
@@ -158,7 +167,13 @@ export class ReturnsReadsAdapter implements ReturnsReads<RequestContext> {
   async hasOrder(ctx: RequestContext, code: string): Promise<boolean> {
     const source = await this.sourceOf(ctx);
     if (source === null) return false;
-    return this.orders.hasNumber(source.scope, source.reach, codesOf(code));
+    return (await this.orders.idsByNumber(source.scope, codesOf(code), source.reach)).length > 0;
+  }
+
+  /** The reach is left to the select: an exchange order may be another member's than its original. */
+  private async named(scope: TenantScope, search: ReturnsSearch): Promise<MatchSearch> {
+    if (search.code === undefined) return search;
+    return { ...search, orderIds: await this.orders.idsByNumber(scope, codesOf(search.code)) };
   }
 
   /** Each account of the page named once; a deleted one still is, its parcels still move. */
@@ -172,7 +187,7 @@ export class ReturnsReadsAdapter implements ReturnsReads<RequestContext> {
   }
 
   /** A foreign cursor reads as invalid input. */
-  private async selected(source: ReturnsSource, search: ReturnsSearch, window: ReturnsWindow) {
+  private async selected(source: ReturnsSource, search: MatchSearch, window: ReturnsWindow) {
     try {
       return await keysSelect(source, search, window).getRawMany<ReturnKeyRaw>();
     } catch (error: unknown) {

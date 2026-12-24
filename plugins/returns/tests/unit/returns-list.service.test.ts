@@ -102,7 +102,7 @@ describe('a scanned code', () => {
 
   it.each([
     ['already processed', ['processed'], true, C.ALREADY_PROCESSED],
-    ['not returned', [], true, C.NOT_RETURNED],
+    ['nothing is waiting', [], true, C.NOTHING_WAITING],
     ['unknown', [], false, C.NOT_FOUND],
   ] as const)('says %s when nothing is open', async (_name, states, inReach, code) => {
     const { service } = reads([], states, inReach);

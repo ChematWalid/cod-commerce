@@ -17,6 +17,7 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.INVALID_INPUT, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.NOT_RETURNED, HttpStatus.CONFLICT],
+  [C.NOTHING_WAITING, HttpStatus.CONFLICT],
   [C.ALREADY_PROCESSED, HttpStatus.CONFLICT],
   [C.QUANTITY_INVALID, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.NOT_DELIVERED, HttpStatus.CONFLICT],

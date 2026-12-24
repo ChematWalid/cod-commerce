@@ -68,7 +68,7 @@ export class ReturnsListService<C> {
   /**
    * The open returns a scanned code names, the longest waiting first.
    *
-   * @throws {ReturnRefusalError} with none open: `ALREADY_PROCESSED` when one was processed, `NOT_RETURNED` when the
+   * @throws {ReturnRefusalError} with none open: `ALREADY_PROCESSED` when one was processed, `NOTHING_WAITING` when the
    * code is an order in reach, else `NOT_FOUND`.
    */
   async scan(ctx: C, code: string): Promise<{ items: ReturnRow[] }> {
@@ -77,7 +77,7 @@ export class ReturnsListService<C> {
     if ((await this.scanned(ctx, 'processed', code, 1)).length > 0) {
       throw new ReturnRefusalError(C.ALREADY_PROCESSED);
     }
-    throw new ReturnRefusalError((await this.reads.hasOrder(ctx, code)) ? C.NOT_RETURNED : C.NOT_FOUND);
+    throw new ReturnRefusalError((await this.reads.hasOrder(ctx, code)) ? C.NOTHING_WAITING : C.NOT_FOUND);
   }
 
   private scanned(

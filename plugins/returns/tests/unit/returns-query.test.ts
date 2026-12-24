@@ -37,12 +37,16 @@ describe('the returns query string', () => {
     expect(window).toEqual({ limit: 2, after: 'abc' });
   });
 
-  it.each([{ view: 'planned' }, { sort: 'x' }, { openedFrom: 'today' }, { limit: '0' }, { after: 'a', before: 'b' }])(
-    'refuses %o',
-    (query) => {
-      expect(() => listQueryOf(query)).toThrow(C.INVALID_INPUT);
-    },
-  );
+  it.each([
+    { view: 'planned' },
+    { sort: 'x' },
+    { openedFrom: 'today' },
+    { limit: '0' },
+    { after: 'a', before: 'b' },
+    { openedFrom: '2026-12-21', openedTo: '2026-12-20' },
+  ])('refuses %o', (query) => {
+    expect(() => listQueryOf(query)).toThrow(C.INVALID_INPUT);
+  });
 
   it('trims a scanned code and refuses an empty one', () => {
     expect(scanCodeOf({ code: '  ab-1\n' })).toBe('ab-1');

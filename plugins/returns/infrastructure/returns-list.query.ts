@@ -11,6 +11,7 @@ import { type TenantRepository, tenantQuery } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
 import type { ReturnsSearch, ReturnsWindow } from '../domain/ports/returns-reads.port';
+import { codesOf } from '../domain/scanned-code';
 import type { ReturnRecordEntity } from './return-record.entity';
 
 /*
@@ -44,17 +45,19 @@ export interface ReturnKeyRaw {
   readonly carrierAccountId: string | null;
 }
 
-/** A typed or scanned code in the spellings it may be stored in. */
-export const codesOf = (code: string): string[] => [...new Set([code, code.toUpperCase(), code.toLowerCase()])];
+/** What the select matches: `orderIds` are the orders a scanned code names, looked up by their own indexes first. */
+export type MatchSearch = ReturnsSearch & { readonly orderIds?: readonly string[] };
 
-const TRACKING_SQL = `${O}."trackingNumber" IN (:...codes) OR ${P}."trackingNumber" IN (:...codes)`;
+/** A tracking or order number of either parcel. */
+const CODE_SQL = `${O}."trackingNumber" IN (:...codes) OR ${P}."trackingNumber" IN (:...codes)
+  OR ${O}."orderNumber" IN (:...codes) OR ${P}."orderNumber" IN (:...codes)`;
 
-/** A tracking number of either parcel, or what the orders list's own search finds (R10). */
+/** A number of either parcel, or what the orders list's own search finds (R10). */
 function searchWhere(q: string): Brackets {
   const { search } = listFilterOf({ q }, { now: new Date() });
   const clauses = searchClauses(search);
   return new Brackets((where: WhereExpressionBuilder) => {
-    where.where(TRACKING_SQL, { codes: codesOf(q) });
+    where.where(CODE_SQL, { codes: codesOf(q) });
     if (clauses.length === 0) return;
     where.orWhere(
       new Brackets((all: WhereExpressionBuilder) => {
@@ -64,18 +67,16 @@ function searchWhere(q: string): Brackets {
   });
 }
 
-/** A scanned code is a whole number: never a phone or a name. */
-const scannedWhere = (code: string): Brackets =>
-  new Brackets((where: WhereExpressionBuilder) => {
-    where.where(`${TRACKING_SQL} OR ${O}."orderNumber" IN (:...codes)`, { codes: codesOf(code) });
-  });
-
-function narrow(select: SelectQueryBuilder<ReturnRecordEntity>, search: ReturnsSearch, businessId: string): void {
-  const { id, q, code, wilayaCodes, productId, openedFrom, openedBefore } = search;
+function narrow(select: SelectQueryBuilder<ReturnRecordEntity>, search: MatchSearch, businessId: string): void {
+  const { id, q, orderIds, wilayaCodes, productId, openedFrom, openedBefore } = search;
   select.andWhere(listFilterWhere({ wilayaCodes, productId }, businessId));
   if (id !== undefined) select.andWhere(`${R}.id = :returnId`, { returnId: id });
   if (q !== undefined) select.andWhere(searchWhere(q));
-  if (code !== undefined) select.andWhere(scannedWhere(code));
+  if (orderIds !== undefined) {
+    select.andWhere(`(${R}.codOrderId IN (:...orderIds) OR ${R}.exchangeOrderId IN (:...orderIds))`, {
+      orderIds: [...orderIds],
+    });
+  }
   if (openedFrom !== undefined) select.andWhere(`${R}.openedAt >= :openedFrom`, { openedFrom });
   if (openedBefore !== undefined) select.andWhere(`${R}.openedAt < :openedBefore`, { openedBefore });
 }
@@ -83,7 +84,7 @@ function narrow(select: SelectQueryBuilder<ReturnRecordEntity>, search: ReturnsS
 /** Every return the search finds within the reach, unordered. */
 export function matchingSelect(
   { scope, records, reach }: ReturnsSource,
-  search: ReturnsSearch,
+  search: MatchSearch,
 ): SelectQueryBuilder<ReturnRecordEntity> {
   const sameScope = (alias: string): string => `${alias}."businessId" = ${R}."businessId"
     AND ${alias}."storeId" = ${R}."storeId"`;
@@ -102,7 +103,7 @@ export function matchingSelect(
  */
 export function keysSelect(
   source: ReturnsSource,
-  search: ReturnsSearch,
+  search: MatchSearch,
   { limit, after, before }: ReturnsWindow,
 ): SelectQueryBuilder<ReturnRecordEntity> {
   // Down the list is down in time for `newest`; `before` walks the other way.
@@ -119,6 +120,8 @@ export function keysSelect(
     .addSelect(`to_char(${R}."openedAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`, 'cursorAt')
     .addSelect(`${P}."trackingNumber"`, 'trackingNumber')
     .addSelect(`${P}."carrierAccountId"`, 'carrierAccountId')
+    // shortcut: the all view sorts its matches, because the index leads with state; add an index on
+    // (businessId, openedAt, id) when a business has very many returns.
     .orderBy(`${R}.openedAt`, direction)
     .addOrderBy(`${R}.id`, direction)
     .limit(limit);

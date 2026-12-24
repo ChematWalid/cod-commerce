@@ -5,7 +5,7 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { DISPATCH_FAKES } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { ReturnRecordEntity } from '../../infrastructure/return-record.entity';
-import { keysSelect } from '../../infrastructure/returns-list.query';
+import { keysSelect, type MatchSearch } from '../../infrastructure/returns-list.query';
 import { listKit } from './list-kit';
 import { codeOf, processKit } from './process-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
@@ -179,6 +179,57 @@ describe('the returns list (P5.S3)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(found).toEqual([[returnId], [], []]);
   });
 
+  it('keeps the name of a variant deleted since', async () => {
+    // Arrange
+    const { codOrderId, returnId } = await kit.anOpenReturn();
+    const { variantId } = await kit.goodsOf(codOrderId);
+    const deleted = (value: string) =>
+      kit.api().sql(`UPDATE product_variant SET "deletedAt" = ${value} WHERE id = $1`, [variantId]);
+    await deleted('now()');
+
+    // Act
+    const row = (await kit.one(returnId)).body as unknown as ReturnRow;
+    await deleted('NULL');
+
+    // Assert
+    expect(row.items).toEqual([expect.objectContaining({ variantId, label: expect.any(String) as string })]);
+  });
+
+  it('names no carrier for a return without a carrier account', async () => {
+    // Arrange
+    const { codOrderId, returnId } = await kit.anOpenReturn();
+    await kit.set(codOrderId, `"carrierAccountId" = NULL, "trackingNumber" = NULL`);
+
+    // Act
+    const row = (await kit.one(returnId)).body as unknown as ReturnRow;
+
+    // Assert
+    expect(row).toMatchObject({ carrier: null, trackingNumber: null });
+  });
+
+  it("never lends an exchange the first parcel's number while its own has none", async () => {
+    // Arrange
+    const original = await kit.delivered();
+    await kit.tracked(original.codOrderId, 'FIRST-1');
+    await kit.exchanged(original, [{ itemId: await kit.lineOf(original.codOrderId), quantity: 1 }]);
+    await kit.api().sql(`UPDATE return_record SET state = 'open', "openedAt" = now()`);
+    await kit.api().asOwner(a());
+
+    // Act
+    const [row] = (await kit.list()).items;
+
+    // Assert
+    expect(row).toMatchObject({ kind: 'exchange', carrier: null, trackingNumber: null });
+  });
+
+  it('refuses reversed opening days, as the orders list does', async () => {
+    // Act
+    const answer = await kit.get(R.list, { openedFrom: '2026-12-21', openedTo: '2026-12-20' });
+
+    // Assert
+    expect(codeOf(answer)).toEqual([422, C.INVALID_INPUT]);
+  });
+
   it('refuses a filter or cursor it does not know', async () => {
     // Act
     const answers = [await kit.get(R.list, { after: 'nonsense' }), await kit.get(R.counts, { view: 'void' })];
@@ -187,8 +238,8 @@ describe('the returns list (P5.S3)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(answers.map(codeOf)).toEqual(Array(2).fill([422, C.INVALID_INPUT]));
   });
 
-  it('reads a page of a view through the state index', async () => {
-    // Arrange: enough processed returns that walking the index beats sorting them.
+  /** 5000 processed returns of one order, analyzed: enough that walking an index beats sorting them. */
+  const manyProcessed = async (): Promise<void> => {
     const { codOrderId, returnId } = await kit.anOpenReturn();
     await kit.process(returnId);
     await kit.api().sql(
@@ -201,18 +252,37 @@ describe('the returns list (P5.S3)', { timeout: TEST_TIMEOUT_MS }, () => {
     );
     await kit.api().sql('ANALYZE return_record');
     await kit.api().sql('ANALYZE cod_order');
+  };
 
-    // Act
-    const plan = await kit.inTransaction(async (scope) => {
+  const planOf = (search: MatchSearch, limit: number): Promise<string> =>
+    kit.inTransaction(async (scope) => {
       const records = suite.app.get(TenantRepositoryFactory).for(ReturnRecordEntity);
       const reach = { allStoreIds: [a().stores[0].id] };
-      const search = { states: ['processed' as const], sort: 'newest' as const };
-      const [sql, parameters] = keysSelect({ scope, records, reach }, search, { limit: 21 }).getQueryAndParameters();
-      return kit.api().sql<Record<string, string>>(`EXPLAIN ${sql}`, parameters);
+      const [sql, parameters] = keysSelect({ scope, records, reach }, search, { limit }).getQueryAndParameters();
+      const plan = await kit.api().sql<Record<string, string>>(`EXPLAIN ${sql}`, parameters);
+      return plan.map((line) => line['QUERY PLAN']).join('\n');
     });
 
+  it('reads a page of a view through the state index', async () => {
+    // Arrange
+    await manyProcessed();
+
+    // Act
+    const plan = await planOf({ states: ['processed'], sort: 'newest' }, 21);
+
     // Assert
-    const text = plan.map((line) => line['QUERY PLAN']).join('\n');
-    expect(text).toMatch(/Index Scan( Backward)? using return_record_list/);
+    expect(plan).toMatch(/Index Scan( Backward)? using return_record_list/);
+  });
+
+  it('reads the returns of scanned orders through their order indexes, not the list', async () => {
+    // Arrange
+    await manyProcessed();
+
+    // Act: an order id no return names, as a lookup of a code finds few.
+    const plan = await planOf({ states: ['processed'], sort: 'oldest', orderIds: ['1'] }, 1);
+
+    // Assert
+    expect(plan).toMatch(/return_record_(order|exchange)/);
+    expect(plan).not.toMatch(/return_record_list|Seq Scan on return_record/);
   });
 });
