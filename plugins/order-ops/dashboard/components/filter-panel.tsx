@@ -1,14 +1,20 @@
-import { type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import {
+  AssigneeField,
+  type Choice,
+  ChoiceField,
+  CommitField,
+  type StoreScope,
+  useHeldPermissions,
+} from '@cod/plugin-merchant-shell/shell-api';
 import { ORDER_DELIVERY_TYPES, ORDER_STATUSES, type OrderListQuery } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
-import { OFFERS_VIEW_KEY, PRODUCTS_VIEW_KEY, TEAM_VIEW_KEY } from '../constants';
-import { useMemberOptions, useOfferOptions } from '../hooks/use-filter-options';
+import { OFFERS_VIEW_KEY, PRODUCTS_VIEW_KEY } from '../constants';
+import { useOfferOptions } from '../hooks/use-filter-options';
 import { usePlaceNames } from '../hooks/use-place-names';
-import { assigneeOptionsOf, listFieldOf } from '../model/order-filters';
+import { listFieldOf } from '../model/order-filters';
 import { DELIVERY_LABEL_IDS } from '../model/order-row-view';
 import { STATUS_LABEL_IDS } from '../model/status-pill';
-import { type Choice, ChoiceField, CommitField } from './filter-fields';
 import { ProductFilter } from './product-filter';
 
 interface FieldsProps {
@@ -99,24 +105,20 @@ function PlaceFields({ query, onChange }: FieldsProps): ReactNode {
   );
 }
 
-/** Who handles it (the team when the caller may read it, else Me and Unassigned) and which duplicates show. */
+/** Who handles it and which duplicates show. */
 function HandlingFields({ scope, query, onChange }: ScopedFieldsProps): ReactNode {
   const { i18n } = useLingui();
-  const held = useHeldPermissions(scope);
-  const members = useMemberOptions(held.has(TEAM_VIEW_KEY) ? scope : null);
-  const assignees = assigneeOptionsOf(members.data).map((option) => ({
-    value: option.value,
-    label: option.labelId === null ? (option.name ?? option.value) : i18n._(option.labelId),
-  }));
   return (
     <>
-      <ChoiceField
-        label={i18n._('order-ops.filter-assignee')}
-        anyLabel={i18n._('order-ops.filter-any')}
+      <AssigneeField
+        scope={scope}
+        labels={{
+          field: i18n._('order-ops.filter-assignee'),
+          any: i18n._('order-ops.filter-any'),
+          me: i18n._('order-ops.assignee-me'),
+          none: i18n._('order-ops.assignee-none'),
+        }}
         value={query.assignee}
-        choices={assignees}
-        // Not isPending: without the team permission the read never starts, and Me and Unassigned are all there is.
-        disabled={members.isLoading}
         onChange={(assignee) => {
           onChange({ assignee: listFieldOf('assignee', assignee) });
         }}
@@ -210,12 +212,12 @@ function BasketFields({ query, onChange }: FieldsProps): ReactNode {
 /** Every filter of the panel; each change applies at once, as the search does, and shows as a chip. */
 export function FilterPanel({ scope, query, customStatuses, onChange }: FilterPanelProps): ReactNode {
   return (
-    <div className="grid gap-4 overflow-y-auto px-4 pb-4">
+    <>
       <StatusFields query={query} customStatuses={customStatuses} onChange={onChange} />
       <PlaceFields query={query} onChange={onChange} />
       <HandlingFields scope={scope} query={query} onChange={onChange} />
       <CatalogFields scope={scope} query={query} onChange={onChange} />
       <BasketFields query={query} onChange={onChange} />
-    </div>
+    </>
   );
 }

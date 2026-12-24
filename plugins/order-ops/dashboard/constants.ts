@@ -30,7 +30,6 @@ export const ORDER_COUNTS_QUERY_KEY = ['order-ops', 'order-counts'] as const;
 export const PROVINCES_QUERY_KEY = ['order-ops', 'provinces'] as const;
 /** Query key prefixes of the filter option sources; each adds the store, and some the text asked for. */
 export const FILTER_OFFERS_QUERY_KEY = ['order-ops', 'filter-offers'] as const;
-export const FILTER_MEMBERS_QUERY_KEY = ['order-ops', 'filter-members'] as const;
 export const FILTER_PRODUCTS_QUERY_KEY = ['order-ops', 'filter-products'] as const;
 export const EXPORT_QUERY_KEY = ['order-ops', 'order-export'] as const;
 export const STORE_CHANNELS_QUERY_KEY = ['order-ops', 'store-channels'] as const;
