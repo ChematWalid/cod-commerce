@@ -1,12 +1,12 @@
-import { asOperationContext as asOffersContext, OfferAdminService, OfferCodesService } from '@cod/plugin-offers';
-import { type OfferInput, toBusinessId, toStoreId } from '@cod/shared';
+import type { OfferInput } from '@cod/shared';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { accepted, aQuotedDraft, submit } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import { aTrackedVariant, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
+import { aPublishedOffer } from '../../../order-ops/tests/integration/store-offers-kit';
 import type { ChosenUnits } from '../../domain/units';
 import { consumerKit } from './consumer-kit';
 import { exchangeKit, type NewLines } from './exchange-kit';
@@ -29,16 +29,7 @@ describe('exchanging goods bought on offers', { timeout: TEST_TIMEOUT_MS }, () =
   const a = () => suite.fixtures.a;
   const store = () => a().stores[0];
 
-  /** A published offer of the store, with its code when it has one; its id. */
-  const anOffer = async (input: OfferInput, code?: string): Promise<string> => {
-    const scope = { businessId: toBusinessId(a().businessId), storeId: toStoreId(store().id) };
-    const ctx = asOffersContext(await storeContext(suite.app, store(), 'admin'));
-    const offers = suite.app.get(OfferAdminService);
-    const { id } = await offers.createDraft(ctx, scope, input);
-    await offers.publish(ctx, scope, id);
-    if (code !== undefined) await suite.app.get(OfferCodesService).add(ctx, scope, id, [{ code, usageLimit: 50 }]);
-    return id;
-  };
+  const anOffer = (input: OfferInput, code?: string) => aPublishedOffer(suite.app, a(), input, code);
 
   beforeAll(async () => {
     const variant = (name: string, listPrice: number) =>
