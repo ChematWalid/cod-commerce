@@ -100,4 +100,9 @@ export class CarrierAdapterRegistry implements CarrierAdapterRegistrar {
   pollingSystems(): string[] {
     return [...this.adapters.values()].filter(({ capabilities }) => capabilities.polling).map(({ system }) => system);
   }
+
+  /** The most parcels the poll names in one call to `system`; undefined when its adapter sets none. */
+  pollBatchOf(system: string): number | undefined {
+    return this.adapters.get(system)?.capabilities.pollBatchSize;
+  }
 }
