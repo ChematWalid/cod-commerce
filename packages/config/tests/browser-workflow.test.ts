@@ -54,8 +54,8 @@ const allUses = (workflow: Workflow, action: CompositeAction): string[] =>
     .map((step) => step.uses)
     .filter((uses): uses is string => uses !== undefined);
 
-/** The dashboard browser suite takes about 7 minutes on one runner (measured 2026-11-10), so it runs in three parts. */
-const DASHBOARD_SHARDS = 3;
+/** The dashboard browser suite takes about 7 minutes on one runner (measured 2026-11-10), so it runs in four parts. */
+const DASHBOARD_SHARDS = 4;
 const EXPECTED_BROWSER_PARTS: readonly MatrixPart[] = [
   ...Array.from({ length: DASHBOARD_SHARDS }, (_, index) => ({
     part: `dashboard-${String(index + 1)}`,
@@ -73,6 +73,8 @@ const EXPECTED_BROWSER_PARTS: readonly MatrixPart[] = [
     preload: '--require ./apps/server/tests/browser/exchange-carrier.cjs',
   },
 ];
+
+const UPLOADED = /server\/test-results\/\*\.png\n.*storefront.*\.png\n.*server\/test-results\/api\/\*\.md/;
 
 /** The `actions/cache` the composite setup action already pins: one version of it in the repository. */
 const compositeCacheUses = (): string | undefined =>
@@ -267,21 +269,17 @@ describe('browser.yml', () => {
 
   it('shows both server logs when a step fails', () => {
     const show = (job.steps ?? []).find((step) => step.if === 'failure()' && step.run?.includes('storefront.log'));
-
     expect(show?.run).toContain('tail -n 200 api.log');
     expect(show?.run).toContain('tail -n 200 storefront.log');
   });
 
   it('uploads the screenshots even when the tests fail, by an action pinned by SHA, one artifact per part', () => {
     const upload = (job.steps ?? []).find((step) => step.uses?.startsWith('actions/upload-artifact@'));
-
     expect(upload?.uses).toBe('actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9');
     expect(upload?.if).toBe('always()');
-    expect(upload?.with?.['name']).toContain('${{ matrix.part }}');
-    expect(upload?.with?.['path']).toContain('apps/server/test-results/*.png');
-    expect(upload?.with?.['path']).toContain('apps/storefront/test-results/*.png');
-    // The returns API transcripts of the exchange part (P5.S3).
-    expect(upload?.with?.['path']).toContain('apps/server/test-results/api/*.md');
+    const { name, path } = upload?.with ?? {};
+    expect(name).toContain('${{ matrix.part }}');
+    expect(path).toMatch(UPLOADED);
   });
 
   it('pins every action by commit SHA and uses no secrets', () => {

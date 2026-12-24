@@ -43,7 +43,7 @@ export function apiRecorder() {
     const method = sent.body === undefined ? 'GET' : 'POST';
     const data = sent.body === undefined ? null : JSON.stringify(sent.body);
     const session = await sessionHeaders(page);
-    const json = data === null ? {} : { 'content-type': 'application/json' };
+    const json: Record<string, string> = data === null ? {} : { 'content-type': 'application/json' };
     const requestHeaders = { ...session, ...json, ...sent.headers };
     const response = await page.request.fetch(url, {
       method,

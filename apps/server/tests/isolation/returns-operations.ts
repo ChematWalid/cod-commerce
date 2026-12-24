@@ -40,7 +40,13 @@ const reading = (route: string, call: Route['call']): Route => ({
   foreign: [],
   secondStoreMember: EMPTY,
   assignedOnly: EMPTY,
+  member: EMPTY,
 });
+
+/**
+ * The plain member's role is `orders: view`, so it holds `orders.returns.view` but not `orders.view-all`: it reads as
+ * an assigned-only member. `plugins/returns/tests/integration/returns-scan.int.test.ts` proves the 403 without the key.
+ */
 
 /** A route whose path names a return or an order: `call(rows, id)` with the caller's own rows and either's id. */
 const naming = (
@@ -86,16 +92,22 @@ export const RETURNS_SWEEP: readonly Route[] = [
   reading(R.list, () => ({ path: R.list })),
   reading(R.counts, () => ({ path: R.counts })),
   {
-    ...reading(R.scan, (rows) => ({ path: `${R.scan}?code=${rows.trackingNumber}` })),
+    method: 'GET',
+    route: R.scan,
+    call: (rows) => ({ path: `${R.scan}?code=${rows.trackingNumber}` }),
+    // A code that names no order in reach is not found, whether it is another's or nobody's.
     foreign: [
       {
         label: 'their label',
         call: (_own, theirs) => ({ path: `${R.scan}?code=${theirs.trackingNumber}` }),
-        refusal: EMPTY,
+        refusal: NO_RETURN,
       },
     ],
+    secondStoreMember: NO_RETURN,
+    assignedOnly: NO_RETURN,
+    member: NO_RETURN,
   },
-  naming('GET', R.one, 'returnId'),
+  { ...naming('GET', R.one, 'returnId'), member: NO_RETURN },
   naming('POST', R.process, 'returnId', counted),
   {
     method: 'POST',

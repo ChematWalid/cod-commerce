@@ -32,5 +32,5 @@ export async function seedReturns(seed: TrackingSeed, business: BusinessWorld): 
     path: of(RETURN_ROUTES.open),
     body: { items: [{ itemId, quantity: 1 }] },
   });
-  return { ...carriers, returnId: String(opened['id']), itemId, variantId: String(variantId), trackingNumber };
+  return { ...carriers, returnId: String(opened['id']), itemId, variantId, trackingNumber };
 }
