@@ -1,5 +1,5 @@
 import type { CarrierApi } from '@cod/plugin-carriers';
-import type { CarrierAccountView, CarrierCall, ParcelOutcome, ParcelRef, ParcelStatusEvent } from '@cod/shared';
+import type { CarrierAccountView, CarrierCall, ParcelRef, ParcelStatusEvent } from '@cod/shared';
 import { type CarrierParcelRow, madeParcel, parcelList, parcelRow, rowList, workflowList } from '../domain/answers';
 import { LIST_PAGE_SIZE, REFERENCE_TTL_MS } from '../domain/constants';
 import { accepted } from '../domain/outcomes';
@@ -13,14 +13,13 @@ export class ParcelReader {
 
   /**
    * The parcel made under `reference`, or null when the carrier certainly has none. A search that answers anything else
-   * than that one parcel may have ignored our filter, so it proves nothing and throws. So does a parcel that collects
-   * another `amount`: it was made before the order changed, and the courier would take the old price.
+   * than that one parcel may have ignored our filter, so it proves nothing and throws.
    */
   async byReference(
     account: CarrierAccountView,
-    { reference, amount }: { readonly reference: string; readonly amount?: number },
+    reference: string,
     call: CarrierCall,
-  ): Promise<ParcelOutcome | null> {
+  ): Promise<ReturnType<typeof accepted> | null> {
     const filter = { field: 'externalId', operator: 'eq', value: reference };
     const body = { pageNumber: 1, pageSize: 2, advancedFilter: { logic: 'and', filters: [filter] } };
     const asked = { method: 'POST', path: 'parcels/search', body, schema: parcelList, operation: 'find' } as const;
@@ -28,7 +27,6 @@ export class ParcelReader {
     const [row, ...others] = items;
     if (row === undefined && totalCount === 0) return null;
     if (row?.externalId !== reference || others.length > 0) throw this.api.unreadable('find');
-    if (amount !== undefined && (row.amount ?? amount) !== amount) throw this.api.unreadable('find');
     return accepted(reference, row, isWaiting(row.state.name) === true);
   }
 

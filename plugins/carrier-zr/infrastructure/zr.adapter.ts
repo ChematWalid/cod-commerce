@@ -83,7 +83,7 @@ export class ZrAdapter implements CarrierAdapter {
   }
 
   findParcel(account: CarrierAccountView, reference: string, call: CarrierCall): Promise<ParcelOutcome | null> {
-    return this.options.reader.byReference(account, { reference }, call);
+    return this.options.reader.byReference(account, reference, call);
   }
 
   /** The carrier deletes by its own id only, so a parcel we know by its number is looked up first. */

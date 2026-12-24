@@ -5,6 +5,7 @@ import {
   type CarrierAdapterRegistrar,
   CarriersPlugin,
   CarrierWorkerScopes,
+  ParcelTakeoverService,
   seedProblems,
   SignedWebhookHandler,
 } from '@cod/plugin-carriers';
@@ -29,14 +30,17 @@ export class CarrierZrPlugin implements OnModuleInit {
     @Inject(CarrierAccounts) private readonly accounts: CarrierAccounts,
     @Inject(CarrierWorkerScopes) private readonly scopes: CarrierWorkerScopes,
     @Inject(CarrierEventsService) private readonly events: CarrierEventsService,
+    @Inject(ParcelTakeoverService) private readonly takeover: ParcelTakeoverService,
   ) {}
 
   onModuleInit(): void {
-    const { kit, accounts, scopes, events } = this;
+    const { kit, accounts, scopes, events, takeover } = this;
     for (const [system, settings] of Object.entries(SYSTEMS)) {
       const adapter = zrAdapterOf(system, settings, kit);
       this.registrar.register(adapter);
-      this.webhooks.register(new SignedWebhookHandler(zrWebhooksOf(adapter), { adapter, accounts, scopes, events }));
+      this.webhooks.register(
+        new SignedWebhookHandler(zrWebhooksOf(adapter), { adapter, accounts, scopes, events, takeover }),
+      );
       seedProblems(system);
     }
   }

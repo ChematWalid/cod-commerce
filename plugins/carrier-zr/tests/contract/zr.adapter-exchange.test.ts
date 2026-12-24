@@ -54,16 +54,15 @@ describe('an exchange', () => {
   it('that is refused is the parcel the carrier has under our reference', async () => {
     // Arrange
     const { carrier, create } = world();
-    carrier.on(EXCHANGE, problem(400)).on(FIND, listed([row({ amount: 0 })]));
+    carrier.on(EXCHANGE, problem(400)).on(FIND, listed([row()]));
 
     // Act and assert
-    expect(await create(exchange())).toEqual([yes]);
+    expect(await create(exchange())).toEqual([{ ...yes, alreadyExisted: true }]);
   });
 
   it.each<[string, Reply]>([
     ['finds none', listed([])],
     ['cannot tell', { status: 500 }],
-    ['finds one that collects another amount', listed([row({ amount: 4500 })])],
   ])('that is refused stays open when the lookup %s, since a duplicate has no code here', async (_name, found) => {
     // Arrange
     const { carrier, create } = world();

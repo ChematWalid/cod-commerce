@@ -172,13 +172,11 @@ describe('a reference the carrier has already', () => {
     // Act and assert: nothing found leaves it open, and the parcel itself is taken
     expect(await create()).toEqual([]);
     carrier.on(FIND, listed([row()]));
-    expect(await create()).toEqual([yes]);
+    expect(await create()).toEqual([{ ...yes, alreadyExisted: true }]);
   });
 
   it.each<[string, Reply, unknown[]]>([
-    ['the parcel is there: accepted', listed([row()]), [yes]],
-    ['the parcel collects what ours does: accepted', listed([row({ amount: 4500 })]), [yes]],
-    ['it collects an older amount: left out', listed([row({ amount: 4000 })]), []],
+    ['the parcel is there: accepted, as one it had', listed([row()]), [{ ...yes, alreadyExisted: true }]],
     ['there seems to be none: left out', listed([]), []],
     ['the lookup has no answer: left out', { status: 500 }, []],
     ['the lookup is rate limited: left out', { status: 429 }, []],

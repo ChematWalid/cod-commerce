@@ -14,7 +14,7 @@ describe('CarrierZrPlugin', () => {
 
     // Act
     const kit = { api: () => unused } as never;
-    const built = [kit, webhooks, unused, unused, unused] as const;
+    const built = [kit, webhooks, unused, unused, unused, unused] as const;
     new CarrierZrPlugin(registrar, ...built).onModuleInit();
 
     // Assert

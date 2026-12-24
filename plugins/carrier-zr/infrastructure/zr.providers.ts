@@ -2,7 +2,7 @@ import type { CarrierAdapterKit, CarrierApiOptions, CarrierWebhookFormat } from 
 import type { CarrierAccountView } from '@cod/shared';
 import { WEBHOOK_SECRET_FIELD } from '../domain/form';
 import type { ZrSystem } from '../domain/systems';
-import { isSigned, webhookIdOf } from '../domain/webhook';
+import { eventsOf, isSigned, webhookIdOf } from '../domain/webhook';
 import { Destinations } from './destinations';
 import { ParcelCreator } from './parcel-creator';
 import { ParcelReader } from './parcel-reader';
@@ -41,4 +41,5 @@ export const zrWebhooksOf = (adapter: Pick<ZrAdapter, 'parseWebhook'>): CarrierW
   isSigned: (secret, request) => isSigned(secret, request, Date.now()),
   eventKeyOf: ({ headers }) => webhookIdOf(headers),
   eventsOf: (rawBody) => adapter.parseWebhook(undefined, { rawBody }),
+  trackingNumbersOf: (rawBody) => eventsOf(rawBody).events.map(({ trackingNumber }) => trackingNumber),
 });

@@ -182,16 +182,17 @@ export class ParcelCreator {
   }
 
   /**
-   * The parcel the carrier has under this reference, or null when there is none like it or it cannot tell: a create is
+   * The parcel the carrier had under this reference already, or null when there is none or it cannot tell: a create is
    * out, so no error of this lookup may say that nothing was made.
    */
   private async lookedUp(
     account: CarrierAccountView,
-    { externalId: reference, amount }: ZrParcel,
+    { externalId: reference }: ZrParcel,
     call: CarrierCall,
   ): Promise<ParcelOutcome | null> {
     try {
-      return await this.options.reader.byReference(account, { reference, amount }, call);
+      const found = await this.options.reader.byReference(account, reference, call);
+      return found === null ? null : { ...found, alreadyExisted: true };
     } catch (error: unknown) {
       this.reportFault(error, 'find');
       return null;

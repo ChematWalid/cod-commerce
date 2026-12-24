@@ -12,4 +12,10 @@ export const accepted = (
   reference: string,
   { id, trackingNumber }: { readonly id: string; readonly trackingNumber: string },
   awaitingValidation: boolean,
-): ParcelOutcome => ({ kind: 'accepted', reference, trackingNumber, carrierParcelId: id, awaitingValidation });
+): Extract<ParcelOutcome, { kind: 'accepted' }> => ({
+  kind: 'accepted',
+  reference,
+  trackingNumber,
+  carrierParcelId: id,
+  awaitingValidation,
+});
