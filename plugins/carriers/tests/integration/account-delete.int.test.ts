@@ -197,7 +197,8 @@ describe('CarrierAccounts, for the other delivery plugins (M8)', { timeout: TEST
     const rest = await accounts().pollable(first.id, 10);
 
     // Assert
-    expect(page).toEqual([{ accountId: first.id, businessId: a.businessId }]);
-    expect(rest).toEqual([{ accountId: last.id, businessId: b.businessId }]);
+    const { system } = connectBody();
+    expect(page).toEqual([{ accountId: first.id, businessId: a.businessId, system }]);
+    expect(rest).toEqual([{ accountId: last.id, businessId: b.businessId, system }]);
   });
 });

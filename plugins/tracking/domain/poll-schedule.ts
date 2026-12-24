@@ -1,0 +1,45 @@
+import { TERMINAL_TRACKING_STATUSES, TRACKING_STATUSES, type TrackingStatus } from '@cod/shared';
+import { z } from 'zod';
+import scheduleData from '../data/poll-schedule.json';
+
+const MS_PER_SECOND = 1000;
+/** The checks of one batch are spread over this share of their delay, so they do not all come back at once. */
+const JITTER = 0.1;
+
+const positive = z.number().int().positive();
+const moving = TRACKING_STATUSES.filter((status) => !TERMINAL_TRACKING_STATUSES.includes(status));
+
+/** `data/poll-schedule.json`, checked when the module loads; a bad edit stops the boot. */
+const schedule = z
+  .strictObject({
+    checkEverySeconds: z.record(z.enum(moving), positive),
+    backoff: z.strictObject({ firstSeconds: positive, maxSeconds: positive }),
+    claimSeconds: positive,
+    batchParcels: positive,
+    batchesPerRun: positive,
+  })
+  .parse(scheduleData);
+
+/** The most parcels one question to a carrier names, and the most questions one run asks. */
+export const POLL_BATCH_PARCELS = schedule.batchParcels;
+export const POLL_BATCHES_PER_RUN = schedule.batchesPerRun;
+/** How long a run keeps the parcels it asks about; past it, a run that died is made up for. */
+export const POLL_CLAIM_MS = schedule.claimSeconds * MS_PER_SECOND;
+
+const after = (now: Date, seconds: number, random: number): Date =>
+  new Date(now.getTime() + Math.round(seconds * MS_PER_SECOND * (1 + JITTER * random)));
+
+/** When a parcel now at `status` is checked again; null for a finished one. */
+export function nextCheckOf(status: TrackingStatus | null, now: Date, random: number): Date | null {
+  const seconds = schedule.checkEverySeconds[(status ?? 'to-desk') as keyof typeof schedule.checkEverySeconds];
+  return seconds === undefined ? null : after(now, seconds, random);
+}
+
+/** When a parcel whose last `failedChecks` checks gave nothing is checked again: twice as late each time. */
+export function backoffOf(failedChecks: number, now: Date, random: number): Date {
+  const { firstSeconds, maxSeconds } = schedule.backoff;
+  return after(now, Math.min(firstSeconds * 2 ** Math.max(failedChecks - 1, 0), maxSeconds), random);
+}
+
+/** When a carrier that asked for a pause of `seconds` is asked again. */
+export const pauseOf = (seconds: number, now: Date, random: number): Date => after(now, seconds, random);

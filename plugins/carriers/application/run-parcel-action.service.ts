@@ -1,12 +1,12 @@
-import { PARCEL_ACTION_ERROR_CODES as C, type ParcelRef, type TenantScope } from '@cod/shared';
+import { PARCEL_ACTION_ERROR_CODES as C, type TenantScope } from '@cod/shared';
 import {
   ACCOUNT_CHANGED_DELAY_SECONDS,
   DISPATCH_RETRY_HOLD_MS,
   MAX_CARRIER_CALLS,
   MS_PER_SECOND,
 } from '../domain/constants';
-import type { ParcelRecord } from '../domain/parcel';
 import type { ParcelActionEnd, ParcelActionRecord } from '../domain/parcel-action';
+import { parcelRefOf } from '../domain/parcel-ref';
 import type { OrderParcels } from '../domain/ports/dispatch-job.port';
 import type { ParcelActionJob, ParcelActionQueuePort, ParcelActionSignals } from '../domain/ports/parcel-action.port';
 import { waitOf } from '../domain/retry-after';
@@ -53,11 +53,6 @@ const CODE_OF: Readonly<Record<Exclude<FailureKind, 'bucket_empty' | 'account_ch
 
 const errorNameOf = (error: unknown): string => (error instanceof Error ? error.name : 'unknown');
 
-function refOf({ id, reference, trackingNumber, carrierParcelId }: ParcelRecord): ParcelRef {
-  if (trackingNumber === null) throw new Error(`Parcel ${id} has no tracking number`);
-  return { reference, trackingNumber, carrierParcelId };
-}
-
 /**
  * The job of one cancel, or of a batch's parcels at one account (ADR 0013, D5214). It asks the carrier once and keeps
  * the answer before it applies any of it, each parcel in a transaction of its own; a run that dies anywhere leaves rows
@@ -97,17 +92,22 @@ export class RunParcelActionService {
       scope,
       actions.map(({ parcelId }) => parcelId),
     );
-    const refs = new Map(parcels.map((parcel) => [parcel.id, refOf(parcel)]));
-    const [first, ...others] = refs.values();
+    const [first, ...others] = parcels;
     if (first === undefined) return null;
     const [{ carrierAccountId }] = actions as readonly [ParcelActionRecord];
     const result = await this.ports.calls.call(scope, carrierAccountId, (adapter, account, call) =>
-      PARCEL_ACTION_ASKS[job.kind](adapter, account, [first, ...others], call),
+      PARCEL_ACTION_ASKS[job.kind](
+        adapter,
+        account,
+        [parcelRefOf(first, account), ...others.map((parcel) => parcelRefOf(parcel, account))],
+        call,
+      ),
     );
     if (!result.ok) return this.notAnswered(scope, job, { ...held, actions }, result.failure);
+    const numbers = new Map(parcels.map(({ id, trackingNumber }) => [id, trackingNumber]));
     const answered = actions.map((action) => ({
       ...action,
-      carrierOutcome: result.value(refs.get(action.parcelId)?.trackingNumber ?? ''),
+      carrierOutcome: result.value(numbers.get(action.parcelId) ?? ''),
     }));
     return this.ports.holds.keepOutcomes(scope, held, answered);
   }

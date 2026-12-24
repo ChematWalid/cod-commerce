@@ -24,6 +24,8 @@ import { ExportCarrierNamesRegistration } from './infrastructure/export-carrier-
 import { configureLateParcelScan } from './infrastructure/late-parcel.task';
 import { LABEL_PROVIDERS } from './infrastructure/labels/label.providers';
 import { LATE_SCAN_PROVIDERS } from './infrastructure/late-scan.providers';
+import { POLL_PROVIDERS } from './infrastructure/polling/poll.providers';
+import { configureCarrierPolling } from './infrastructure/polling/poll-tick.task';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { TRACKING_LIST_PROVIDERS } from './infrastructure/tracking-list.providers';
 import { ParcelEventsBootstrap } from './infrastructure/parcel-events-bootstrap';
@@ -55,12 +57,13 @@ const CONTROLLERS = [TrackingController, ParcelActionsController, DeliveryExport
     ...TRACKING_LIST_PROVIDERS,
     ...PARCEL_ACTION_PROVIDERS,
     ...LATE_SCAN_PROVIDERS,
+    ...POLL_PROVIDERS,
     ...LABEL_PROVIDERS,
     ExportCarrierNamesRegistration,
   ],
   controllers: CONTROLLERS,
   exports: [ApplyParcelEventService, CarrierEventsService],
-  configuration: configureLateParcelScan,
+  configuration: (config) => configureCarrierPolling(configureLateParcelScan(config)),
   compatibility: '^3.8.0',
   dashboard: './dashboard/index.tsx',
 })

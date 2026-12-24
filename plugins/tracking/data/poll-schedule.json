@@ -1,0 +1,17 @@
+{
+  "checkEverySeconds": {
+    "awaiting-validation": 7200,
+    "to-desk": 7200,
+    "in-desk": 7200,
+    "in-transit": 7200,
+    "arrived-at-province": 3600,
+    "out-for-delivery": 1800,
+    "suspended": 7200,
+    "delivery-failed": 7200,
+    "returning": 14400
+  },
+  "backoff": { "firstSeconds": 600, "maxSeconds": 21600 },
+  "claimSeconds": 600,
+  "batchParcels": 100,
+  "batchesPerRun": 5
+}

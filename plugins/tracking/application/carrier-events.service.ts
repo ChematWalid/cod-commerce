@@ -2,7 +2,7 @@ import { compareLockIds, type ParcelStatusEvent, type TenantScope } from '@cod/s
 import type { ScopedTransactions, TrackedOrders, TrackedParcel } from '../domain/ports/apply-parcel-event.port';
 import type { TrackingActionSignals } from '../domain/ports/parcel-actions.port';
 import type { ApplyParcelEventService } from './apply-parcel-event.service';
-import { carrierInputsOf } from './carrier-event-inputs';
+import { carrierInputsOf, undatedIn } from './carrier-event-inputs';
 
 /** What {@link CarrierEventsService} works with. */
 export interface CarrierEventsPorts {
@@ -60,7 +60,7 @@ export class CarrierEventsService {
 
   private async applyTo(tx: TenantScope, parcelId: string, events: readonly ParcelStatusEvent[]): Promise<number> {
     const inputs = carrierInputsOf(parcelId, events);
-    const count = events.length - inputs.length;
+    const count = undatedIn(events);
     if (count > 0) this.ports.signals.eventsRejected({ parcelId, count });
     for (const input of inputs) {
       if ((await this.ports.events.apply(tx, input)) === 'busy') throw new ParcelNotReadyError(parcelId);

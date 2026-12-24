@@ -5,7 +5,7 @@ import { CarrierAccountRefusalError, CarrierFieldsError } from '../domain/errors
 import { isSameSave } from '../domain/ports/account-store.port';
 import type { CallAccounts, CarrierCallAccount } from '../domain/ports/carrier-call.port';
 import { TenantAccountSecrets } from './account-secrets.adapter';
-import { CarrierAccountDirectory, type CarrierAccountRef } from './carrier-account-directory';
+import { CarrierAccountDirectory, type CarrierAccountRef, type PollableAccount } from './carrier-account-directory';
 import { CarrierAccountRepository } from './carrier-account.repository';
 
 /** A save landing between the two reads is rare; a second one in a row is left to the caller's own retry. */
@@ -75,7 +75,7 @@ export class CarrierAccounts implements CallAccounts {
    * Up to `limit` active accounts, of every business, whose adapter polls, with an id above `after` (`'0'` to start). One the
    * carrier refused is left out until its credentials are saved again, and so is a suspended business.
    */
-  pollable(after: string, limit: number): Promise<readonly CarrierAccountRef[]> {
+  pollable(after: string, limit: number): Promise<readonly PollableAccount[]> {
     return this.directory.activeOf(this.adapters.pollingSystems(), after, limit);
   }
 }
