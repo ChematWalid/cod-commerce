@@ -4,6 +4,7 @@ import { DEV_API_PORT } from '../../src/config/ports';
 import { PRODUCT_EDITOR_TEST_ID, PRODUCT_LIST_TEST_ID } from '@cod/plugin-catalog';
 import { CATALOG_IMPORT_PAGE_TEST_ID } from '@cod/plugin-catalog-import';
 import { TRACKING_PAGE_TEST_ID } from '@cod/plugin-tracking';
+import { RETURNS_PAGE_TEST_ID } from '@cod/plugin-returns';
 import { BUSINESS_CARD_TEST_ID, SETTINGS_PATH } from '@cod/plugin-merchant-shell';
 import { COLLECTION_EDITOR_TEST_ID, COLLECTION_LIST_TEST_ID } from '@cod/plugin-collections-rules';
 import { OFFER_EDITOR_TEST_ID, OFFER_LIST_TEST_ID } from '@cod/plugin-offers';
@@ -38,6 +39,7 @@ export const DASHBOARD_PAGES_UNDER_TEST: readonly DashboardPageUnderTest[] = [
   // Same stand-in id as the detail: the frame, title and not-found state of the edit page render in both languages.
   { path: '/cod-orders/1/edit', readyTestId: ORDER_EDIT_TEST_ID, slug: 'order-edit' },
   { path: '/tracking', readyTestId: TRACKING_PAGE_TEST_ID, slug: 'tracking' },
+  { path: '/tracking/returns', readyTestId: RETURNS_PAGE_TEST_ID, slug: 'returns' },
 ];
 
 /** The dashboard of a host-run api (`pnpm --filter @cod/server dev`). */

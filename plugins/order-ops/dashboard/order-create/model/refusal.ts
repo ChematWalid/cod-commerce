@@ -3,6 +3,19 @@ import { GENERIC_ERROR_MESSAGE_ID } from '../../model/api-error';
 /** The server's code for "the total is not the one you saw": the page asks again before placing. */
 export const TOTAL_CHANGED_MESSAGE_ID = 'order-ops.order-total-changed';
 
+/** The exchange's words for the same refusal: its total or its credit moved. */
+export const EXCHANGE_AMOUNTS_CHANGED_MESSAGE_ID = 'order-ops.exchange-amounts-changed';
+
+/** One attempt to place: its idempotency key and the body the key stands for. */
+export interface Attempt {
+  readonly key: string;
+  readonly body: string;
+}
+
+/** The attempt for `body`: the held one while the body is the same (a double press), else one with a new key. */
+export const attemptOf = (held: Attempt | null, body: string, newKey: () => string): Attempt =>
+  held?.body === body ? held : { key: newKey(), body };
+
 /** What a refused submit means for the next attempt. */
 export interface RefusalOutcome {
   /** The server named a code, so nothing was placed and the next attempt is a new request with a new key. */

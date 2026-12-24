@@ -18,6 +18,7 @@ const ACTION_PERMISSIONS: readonly PermissionKey[] = [
   P.viewAll,
   P.membersView,
   P.dispatch,
+  P.returnsCreate,
 ];
 
 /**

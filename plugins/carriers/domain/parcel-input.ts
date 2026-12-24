@@ -1,8 +1,18 @@
 import { createHash } from 'node:crypto';
-import type { ParcelInput } from '@cod/shared';
+import type { ParcelInput, ParcelRef } from '@cod/shared';
 import { PARCEL_TEXTS } from './parcel-texts';
 import type { CarrierAccountRecord } from './ports/account-store.port';
 import type { DispatchOrderFacts, ProductFacts } from './ports/dispatch-orders.port';
+import type { ReturnedGood } from './ports/returned-goods.port';
+
+/** What only an exchange parcel is built from. */
+export interface ExchangeSources {
+  /** The delivered parcel it gives back. */
+  readonly parcel: ParcelRef;
+  readonly returned: readonly ReturnedGood[];
+  /** The new goods after discounts, whole DZD, without delivery. */
+  readonly goodsValue: number;
+}
 
 /** What one parcel is built from, all of it read when the carrier is called, never when the dispatch was asked. */
 export interface ParcelSources {
@@ -11,12 +21,28 @@ export interface ParcelSources {
   readonly account: Pick<CarrierAccountRecord, 'openingAllowed' | 'writeOpeningNote'>;
   /** By product id; a product missing here is gone, so nobody allowed opening it. */
   readonly products: ReadonlyMap<string, ProductFacts>;
+  /** Null for an ordinary order, and never for an exchange. */
+  readonly exchange: ExchangeSources | null;
 }
 
 /** The opening line first, when the account writes it, then the buyer's own note (D5107). */
 function noteOf({ order, account }: ParcelSources, openingAllowed: boolean): string {
   const opening = openingAllowed ? PARCEL_TEXTS.openingAllowed : PARCEL_TEXTS.openingRefused;
   return [account.writeOpeningNote ? opening : '', order.buyerNote ?? ''].filter((part) => part !== '').join('. ');
+}
+
+/** The name a parcel carries for a line's goods. */
+const labelOf = (label: string | null, facts: ProductFacts | undefined): string =>
+  facts?.nameInDelivery ?? label ?? PARCEL_TEXTS.unnamedItem;
+
+/** An ordinary parcel has `exchangeOf` null and neither other member, so its hash is what it always was. */
+function exchangeMembersOf({ exchange, products }: ParcelSources) {
+  if (exchange === null) return { exchangeOf: null };
+  const goods = exchange.returned.map(({ productId, label, quantity }) => {
+    const facts = productId === null ? undefined : products.get(productId);
+    return `${labelOf(label, facts)} x${String(quantity)}`;
+  });
+  return { exchangeOf: exchange.parcel, exchangeGoods: goods.join(', '), goodsValue: exchange.goodsValue };
 }
 
 /** What the carrier is asked to carry. */
@@ -41,12 +67,12 @@ export function parcelInputOf(sources: ParcelSources): ParcelInput {
     openingAllowed,
     items: lines.map(({ variantId, label, quantity, facts }) => ({
       variantId,
-      label: facts?.nameInDelivery ?? label ?? PARCEL_TEXTS.unnamedItem,
+      label: labelOf(label, facts),
       quantity,
     })),
     // A partly known weight would understate the parcel, so it is all or nothing.
     weightGrams: Number.isNaN(weight) ? null : weight,
-    exchangeOf: null,
+    ...exchangeMembersOf(sources),
   };
 }
 

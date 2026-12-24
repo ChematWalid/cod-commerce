@@ -62,4 +62,6 @@ export * from './time';
 export * from './tracking';
 export * from './events/order-status';
 export * from './events/order-dispatched';
+export * from './events/return-processed';
+export * from './returns';
 export * from './carriers';

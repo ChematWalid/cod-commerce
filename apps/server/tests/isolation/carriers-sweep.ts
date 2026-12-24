@@ -35,6 +35,7 @@ export const UNKNOWN_ROWS: CarrierRows = {
 export interface CarrierCall {
   readonly path: string;
   readonly body?: Readonly<Record<string, unknown>>;
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 /** What a refused call answers: a status and code, or a 2xx that lists the named order as `notFound` or leaves it out. */

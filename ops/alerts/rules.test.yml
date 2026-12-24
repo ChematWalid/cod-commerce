@@ -1295,6 +1295,65 @@ tests:
               summary: Parcel status updates keep failing
               description: 'Parcels and orders show an old stage. See docs/ops/runbook.md "Tracking".'
 
+  - name: ReturnProcessingFailing notifies and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'returns_processed_total{mode="single", kind="undelivered", outcome="failed"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ReturnProcessingFailing
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: ReturnProcessingFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Processing returns keeps failing
+              description: 'Returned goods are not recorded. See docs/ops/runbook.md "Returns and exchanges".'
+
+  - name: ReturnProcessingFailing stays quiet at three failures
+    interval: 1m
+    input_series:
+      - series: 'returns_processed_total{mode="single", kind="undelivered", outcome="failed"}'
+        values: '0x10 3x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ReturnProcessingFailing
+        exp_alerts: []
+
+  - name: ExchangeReturnConflict notifies on one conflict and clears after an hour
+    interval: 1m
+    input_series:
+      - series: 'returns_exchange_conflicts_total'
+        values: '0x10 1x90'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ExchangeReturnConflict
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ExchangeReturnConflict
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: An exchange was delivered but its return could not be reopened
+              description: 'Goods or cash may be counted twice or missed. See docs/ops/runbook.md "Returns and exchanges".'
+      - eval_time: 90m
+        alertname: ExchangeReturnConflict
+        exp_alerts: []
+
+  - name: ExchangeReturnConflict stays quiet without a conflict
+    interval: 1m
+    input_series:
+      - series: 'returns_exchange_conflicts_total'
+        values: '0x90'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: ExchangeReturnConflict
+        exp_alerts: []
+
   - name: LateParcelScanStalled notifies and stays quiet at the start
     interval: 1m
     input_series:

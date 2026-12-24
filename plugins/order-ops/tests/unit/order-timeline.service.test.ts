@@ -94,7 +94,7 @@ describe('OrderTimelineService', () => {
     // Assert
     const none = {
       ...{ commentId: null, cancelReasonId: null, scheduledAt: null, changedFields: [] },
-      ...{ diff: null, mergedWith: null },
+      ...{ diff: null, mergedWith: null, exchangeWith: null, exchangeCode: null, returnState: null },
     };
     expect(events).toEqual([
       {
@@ -186,6 +186,37 @@ describe('OrderTimelineService', () => {
       ['1002', null, []],
       ['1003', null, []],
     ]);
+  });
+
+  it("names the other order on an exchange's rows, and what they warn of; a return's row names none", async () => {
+    // Arrange
+    const link = { linkedOrderId: '1002' };
+    await notes.append(A, anEvent({ kind: 'exchange', payload: link }));
+    await notes.append(A, anEvent({ kind: 'exchange', payload: { ...link, code: 'return-not-reopened' } }));
+    await notes.append(A, anEvent({ kind: 'return', payload: { ...link, code: 'other' } }));
+
+    // Act
+    const { events } = await service.timeline(caller, ORDER, at('2026-12-01T12:00:00Z'));
+
+    // Assert
+    expect(events.map((event) => [event.exchangeWith, event.exchangeCode])).toEqual([
+      ['1002', null],
+      ['1002', 'return-not-reopened'],
+      [null, null],
+    ]);
+  });
+
+  it("says what happened to a return on its row, and nothing on another row's", async () => {
+    // Arrange
+    const payload = { returnId: '9', returnState: 'processed' };
+    await notes.append(A, anEvent({ kind: 'return', payload }));
+    await notes.append(A, anEvent({ kind: 'exchange', payload }));
+
+    // Act
+    const { events } = await service.timeline(caller, ORDER, at('2026-12-01T12:00:00Z'));
+
+    // Assert
+    expect(events.map((event) => event.returnState)).toEqual(['processed', null]);
   });
 
   it('keeps the status history whole when comments fill the timeline cap', async () => {

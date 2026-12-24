@@ -33,6 +33,7 @@ export const aPendingOrder = (id: string, over: Partial<ActionOrder> = {}): Acti
   trackingStatus: null,
   scheduledAt: null,
   confirmedAt: null,
+  exchange: null,
   items: [{ variantId: '7', quantity: 1 }],
   ...over,
 });
