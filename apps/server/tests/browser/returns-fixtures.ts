@@ -1,6 +1,6 @@
 import { type CarrierAccountDetails, CARRIER_ROUTES, RETURN_ROUTES, type ReturnsPage } from '@cod/shared';
 import type { Page } from 'playwright-core';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import { carriersApi, connectCourier } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { type PlacedOrder, placeOrder, storeAndVariant } from './dispatch-fixtures';
@@ -27,24 +27,19 @@ export async function dispatchedOrders(page: Page, account: string, names: reado
 
 /** The courier hands the parcel over, or brings it back; asked until the dispatch has gone through. */
 export async function parcelEnds(page: Page, { id }: PlacedOrder, end: 'deliver' | 'return'): Promise<void> {
-  await expect
-    .poll(
-      () =>
-        post(page, `/orders/${end}/${id}`).then(
-          () => true,
-          () => false,
-        ),
-      WORKER_WAIT,
-    )
-    .toBe(true);
+  // `vi.waitFor`, not `expect.poll`: the setup runs in `beforeAll`, outside a test.
+  await vi.waitFor(() => post(page, `/orders/${end}/${id}`), WORKER_WAIT);
 }
 
 /** The id of the order's return, once it is there. */
 export async function returnIdOf(page: Page, { orderNumber }: PlacedOrder): Promise<string> {
   const query = new URLSearchParams({ q: orderNumber, view: 'all' }).toString();
   const list = () => carriersApi<ReturnsPage>(page, `${ORIGIN}${RETURN_ROUTES.list}?${query}`);
-  await expect.poll(async () => (await list()).items.length, WORKER_WAIT).toBe(1);
-  return (await list()).items[0]?.id ?? '';
+  return vi.waitFor(async () => {
+    const { items } = await list();
+    expect(items).toHaveLength(1);
+    return items[0]?.id ?? '';
+  }, WORKER_WAIT);
 }
 
 /** Staff say the goods of a delivered order are coming back. */
