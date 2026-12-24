@@ -4,6 +4,7 @@ import { createBeeper } from '../../dashboard/model/beep';
 import { ReturnsApiError } from '../../dashboard/model/errors';
 import {
   missOf,
+  ofStore,
   pendingIds,
   reportOf,
   type ScanList,
@@ -68,6 +69,18 @@ describe('the scanned returns', () => {
   });
 });
 
+describe('a lookup that reaches other stores', () => {
+  const inStore = (id: number, storeId: string): ReturnRow => ({ ...rowOf(id), storeId });
+
+  it('keeps only the returns of the page’s store, and says when all were elsewhere', () => {
+    const [mine, theirs] = [inStore(1, '1'), inStore(2, '2')];
+
+    expect(ofStore([mine, theirs], '1')).toEqual({ own: [mine], isElsewhere: false });
+    expect(ofStore([theirs], '1')).toEqual({ own: [], isElsewhere: true });
+    expect(ofStore([], '1')).toEqual({ own: [], isElsewhere: false });
+  });
+});
+
 describe('what a scan says', () => {
   const values = { number: isolateLtr('#1') };
 
@@ -93,6 +106,7 @@ describe('what a scan says', () => {
     [new ReturnsApiError(409, C.ALREADY_PROCESSED), 'returns.code-already-processed'],
     [new ReturnsApiError(409, C.NOTHING_WAITING), 'returns.code-nothing-waiting'],
     [new TypeError('offline'), 'returns.error-offline'],
+    [Object.assign(new Error('switched'), { name: 'StoreSwitchedError' }), 'returns.error-store-switched'],
   ])('gives the reason of a miss: %s', (error, id) => {
     expect(missOf(error)).toEqual({ tone: 'miss', id });
   });

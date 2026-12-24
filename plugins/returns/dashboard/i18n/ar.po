@@ -300,6 +300,10 @@ msgid "returns.error-offline"
 msgstr "تعذّر الاتصال بالخادم. تحقّق من اتصالك ثم حاول مجدداً."
 
 #. js-lingui-explicit-id
+msgid "returns.error-store-switched"
+msgstr "تغيّر المتجر في علامة تبويب أخرى. أعد تحميل هذه الصفحة."
+
+#. js-lingui-explicit-id
 msgid "returns.error-forbidden"
 msgstr "ليست لديك صلاحية لهذا. اطلبها من صاحب المتجر."
 
@@ -410,6 +414,10 @@ msgstr "لم يصل الرمز كاملًا. أعد المسح الضوئي."
 #. js-lingui-explicit-id
 msgid "returns.scan-latin"
 msgstr "حوّل لوحة المفاتيح إلى الحروف اللاتينية ثم أعد المسح الضوئي."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-other-store"
+msgstr "هذا المرتجع تابع لمتجر آخر. انتقل إلى ذلك المتجر لمعالجته."
 
 #. js-lingui-explicit-id
 msgid "returns.scan-processed"

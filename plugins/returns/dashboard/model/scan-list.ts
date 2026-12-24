@@ -26,6 +26,14 @@ export interface Scanned {
   readonly isFull: boolean;
 }
 
+/** The lookup searches every store the member reaches; this page lists and processes its own store's returns only. */
+export function ofStore(rows: readonly ReturnRow[], storeId: string): { own: ReturnRow[]; isElsewhere: boolean } {
+  const own = rows.filter((row) => row.storeId === storeId);
+  return { own, isElsewhere: own.length === 0 && rows.length > 0 };
+}
+
+export const OTHER_STORE: ScanReport = { tone: 'miss', id: 'returns.scan-other-store' };
+
 /** Adds what a lookup found, up to as many rows as one bulk takes. */
 export function scannedInto(list: ScanList, rows: readonly ReturnRow[]): Scanned {
   const fresh = rows.filter((row) => !list.some((entry) => entry.row.id === row.id));

@@ -55,6 +55,8 @@ export const isStale = (error: unknown): boolean =>
 /** The sentence for a failed request. `fetch` itself throws a `TypeError` when the server cannot be reached. */
 export function errorMessageIdOf(error: unknown): string {
   if (error instanceof TypeError) return 'returns.error-offline';
+  // By name: the class is in the shell's dashboard code, which this model, free of browser types, cannot import.
+  if (error instanceof Error && error.name === 'StoreSwitchedError') return 'returns.error-store-switched';
   if (isForbidden(error)) return 'returns.error-forbidden';
   return codeMessageIdOf(error instanceof ReturnsApiError ? error.code : undefined);
 }

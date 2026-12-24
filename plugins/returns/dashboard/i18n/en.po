@@ -300,6 +300,10 @@ msgid "returns.error-offline"
 msgstr "Can't reach the server. Check your connection, then try again."
 
 #. js-lingui-explicit-id
+msgid "returns.error-store-switched"
+msgstr "Another tab changed the store. Reload this page."
+
+#. js-lingui-explicit-id
 msgid "returns.error-forbidden"
 msgstr "You don't have access to this. Ask the store owner."
 
@@ -410,6 +414,10 @@ msgstr "That code did not come through whole. Scan it again."
 #. js-lingui-explicit-id
 msgid "returns.scan-latin"
 msgstr "Switch the keyboard to Latin letters, then scan again."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-other-store"
+msgstr "This return belongs to another store. Switch to that store to process it."
 
 #. js-lingui-explicit-id
 msgid "returns.scan-processed"

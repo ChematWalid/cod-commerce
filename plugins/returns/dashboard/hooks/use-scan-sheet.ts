@@ -47,7 +47,7 @@ export function useScanSheet({ scope, list, report, input }: ScanSheetOptions) {
       base.onCancelled(row);
     },
   };
-  const lookUp = useScanner({ list, report, onFirst: setOpenId });
+  const lookUp = useScanner({ scope, list, report, onFirst: setOpenId });
   const read = (reading: Reading): void => {
     if ('code' in reading) void lookUp(reading.code);
     else report({ tone: 'miss', id: reading.refusal });
