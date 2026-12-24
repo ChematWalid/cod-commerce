@@ -1,7 +1,6 @@
 import { CarrierNoAnswerError, DISPATCH_ROUTES } from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
-import { untilOneWaitsOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
 import { ParcelTakeoverService } from '../../application/parcel-takeover.service';
 import { failing, losing } from '../fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
@@ -233,7 +232,10 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
 
     // Act
     const taking = service().byNumbers(await scopeOfA(), accountId, reportOf('T-deleted'));
-    await untilOneWaitsOnALock(suite.app, 'carrier_account').finally(() => deleting.commitTransaction());
+    const waiting = `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+    await vi
+      .waitFor(async () => expect(await kit.api().sql(waiting)).toHaveLength(1), { timeout: 10_000 })
+      .finally(() => deleting.commitTransaction());
     await deleting.release();
     await taking;
 
