@@ -10,5 +10,6 @@
     "returned": ["Retour remis"]
   },
   "cancelled": ["Annulée"],
-  "unmapped": ["Brouillon", "À remettre", "Perdue", "Cassée", "Partiel", "Partiel remis"]
+  "draft": ["Brouillon"],
+  "unmapped": ["À remettre", "Perdue", "Cassée", "Partiel", "Partiel remis"]
 }

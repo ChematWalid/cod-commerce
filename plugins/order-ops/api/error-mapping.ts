@@ -1,5 +1,6 @@
+import { INTERNAL_MESSAGE, ServerFaultFilter, withoutFaultText } from '@cod/plugin-tenancy';
 import { DomainError } from '@cod/shared';
-import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
+import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, I18nError, Logger, LogLevel, parseContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
 import { EditVariantUnavailableError, OrderTotalChangedError } from '../domain/edit/errors';
@@ -7,8 +8,6 @@ import { OrderConfirmBlockedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'OrderOpsApi';
 const C = ORDER_OPS_ERROR_CODES;
-/** What a client reads for a fault of the server: never SQL, an entity name or a stack. */
-const INTERNAL_MESSAGE = 'The request could not be completed';
 
 /** The HTTP status of every code order-ops' API answers with; a foreign or unknown id is 404 (ADR 0002). */
 const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
@@ -105,7 +104,7 @@ export async function withOrderOpsErrors<T>(work: () => Promise<T>): Promise<T> 
   try {
     return await work();
   } catch (error: unknown) {
-    if (!(error instanceof DomainError)) throw error;
+    if (!(error instanceof DomainError)) throw withoutFaultText(error);
     if (!STATUS_OF_CODE.has(error.code)) Logger.error(`Domain error with no API mapping: ${error.code}`, LOG_CONTEXT);
     throw new OrderOpsApiError(error);
   }
@@ -115,9 +114,10 @@ export async function withOrderOpsErrors<T>(work: () => Promise<T>): Promise<T> 
 const pathOf = (url: string): string => url.split('?')[0] ?? url;
 
 /** The REST mapping of the same errors: the status, the stable code and the translated message. */
-@Catch(DomainError)
-export class OrderOpsRestErrorFilter implements ExceptionFilter<DomainError> {
-  catch(error: DomainError, host: ArgumentsHost): void {
+@Catch()
+export class OrderOpsRestErrorFilter extends ServerFaultFilter {
+  override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
+    if (!(error instanceof DomainError)) return super.catch(error, host);
     const { req, res } = parseContext(host);
     const status = restStatusOf(error);
     const internal = status === HttpStatus.INTERNAL_SERVER_ERROR;
@@ -133,5 +133,6 @@ export class OrderOpsRestErrorFilter implements ExceptionFilter<DomainError> {
       ...detailsOf(error),
       path: pathOf(req.url),
     });
+    return undefined;
   }
 }

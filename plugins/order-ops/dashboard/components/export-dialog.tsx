@@ -115,6 +115,9 @@ function ExportFields({ choice, onChange }: ExportFieldsProps): ReactNode {
           if (format !== undefined) onChange({ ...choice, format });
         }}
       />
+      {choice.format === 'csv' && choice.template !== 'accounting' && (
+        <p className="text-muted-foreground text-sm">{i18n._('order-ops.export-csv-phones')}</p>
+      )}
     </>
   );
 }

@@ -156,20 +156,23 @@ describe('POST /orders/assignee', () => {
   );
 
   it(
-    'unassigns with reason unassigned and stamps assignedAt',
+    'unassigns with reason unassigned and stamps assignedAt, but leaves an order never assigned alone (#586)',
     async () => {
       // Arrange
       const { a } = fixtures;
-      const order = await orderIn(a);
+      const order = await orderIn(a, 0, await kit.ownerId(a));
+      const never = await orderIn(a);
       await kit.asOwner(a);
 
       // Act
-      const answer = await assign([order], null);
+      const answers = [await assign([order], null), await assign([never], null)];
 
       // Assert
-      expect(outcomesOf(answer)).toEqual(['assigned']);
+      expect(answers.flatMap(outcomesOf)).toEqual(['assigned', 'unchanged']);
       expect((await columnsOf(order))?.assignedAt).toBeInstanceOf(Date);
       expect((await kit.assignmentOf(order)).events.map((event) => event.payload['reason'])).toEqual(['unassigned']);
+      expect(await columnsOf(never)).toMatchObject({ assigneeId: null, assignedAt: null });
+      expect((await kit.assignmentOf(never)).events).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

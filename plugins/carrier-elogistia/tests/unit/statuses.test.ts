@@ -32,7 +32,9 @@ describe("the carrier's statuses", () => {
 
   it('knows the statuses it does not map', () => {
     // Act
-    const mapped = [...STATUS_TABLE.unmapped, ...STATUS_TABLE.cancelled, 'Nouveau'].map(trackingStatusOf);
+    const mapped = [...STATUS_TABLE.unmapped, ...STATUS_TABLE.draft, ...STATUS_TABLE.cancelled, 'Nouveau'].map(
+      trackingStatusOf,
+    );
 
     // Assert
     expect(new Set(mapped)).toEqual(new Set([null]));
@@ -62,16 +64,20 @@ describe("a parcel's history", () => {
     expect(second).toEqual(first);
   });
 
-  it('says a parcel is gone only when "cancelled" is its latest word', () => {
+  it('says a parcel is gone only when "cancelled" is its latest word and it never left the seller', () => {
     // Act
-    const { events } = read(step('En transit'), step('Annulée'));
+    const { events } = read(step('À ramasser'), step('Annulée'));
+    const collected = read(step('Ramassée'), step('Annulée'));
+    const unclear = read(step('À ramasser'), { Statut: 5 }, step('Annulée'));
     const taken = read(step('Annulée'), step('En transit', '2023-04-18 08:00:00'));
 
     // Assert
     expect(events.map(({ status, isGone }) => [status, isGone])).toEqual([
-      ['in-transit', undefined],
+      ['to-desk', undefined],
       [null, true],
     ]);
+    expect(collected.events.map(({ isGone }) => isGone)).toEqual([undefined, undefined]);
+    expect(unclear.events.map(({ isGone }) => isGone)).toEqual([undefined, undefined]);
     expect(taken.events.map(({ isGone }) => isGone)).toEqual([undefined, undefined]);
   });
 

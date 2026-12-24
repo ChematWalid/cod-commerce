@@ -101,6 +101,20 @@ describe('the tracking page API (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(body.address).not.toBeUndefined();
   });
 
+  it('says what the member must check on a parcel taken over (issue 662)', async () => {
+    // Arrange
+    const { order, parcelId } = await dispatched();
+    const path = pathOf(TRACKING_ROUTES.parcel, order.codOrderId);
+    const before = (await get(path)).body;
+    await kit.api().sql(`UPDATE parcel SET "reasonDetail" = 'outdated' WHERE id = $1`, [parcelId]);
+
+    // Act
+    const { body } = await get(path);
+
+    // Assert
+    expect([before, body]).toMatchObject([{ check: null }, { check: 'amountUnsure' }]);
+  });
+
   it('offers what the caller may do, and nothing on an order that is not theirs to act on', async () => {
     // Arrange
     const { order } = await dispatched();

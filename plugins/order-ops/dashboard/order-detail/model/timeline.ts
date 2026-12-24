@@ -54,7 +54,7 @@ export interface TimelineRow {
   readonly fieldIds: readonly string[];
   /** An edit's total before and after, when it recorded them. */
   readonly total: { readonly before: number; readonly after: number } | null;
-  /** The other order of an exchange, which the row links. */
+  /** The other order of an exchange or a merge, which the row links. */
   readonly otherOrderId: string | null;
 }
 
@@ -80,7 +80,7 @@ function rowOf(event: TimelineEventDto, index: number): TimelineRow {
     actorId: event.actorId,
     fieldIds: event.kind === 'status' ? [] : knownFields,
     total: event.diff === null ? null : { before: event.diff.totalBefore, after: event.diff.totalAfter },
-    otherOrderId: event.exchangeWith ?? null,
+    otherOrderId: event.exchangeWith ?? event.mergedWith,
   };
 }
 
