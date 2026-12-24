@@ -83,7 +83,7 @@ describe('mergeCarrierPrices at wilaya level (D3107)', () => {
     expect(row?.baseHome).toBe(650);
   });
 
-  it('keeps the base of a wilaya the carrier lacks', () => {
+  it('leaves out a wilaya the carrier lacks', () => {
     // Arrange
     const rows = [wilaya('16'), wilaya('31', { baseHome: 450, baseDesk: 250 })];
 
@@ -91,7 +91,7 @@ describe('mergeCarrierPrices at wilaya level (D3107)', () => {
     const merged = mergeCarrierPrices(rows, [], [wilayaRate('16', 550, 450)]);
 
     // Assert
-    expect(merged.rates[1]).toEqual(wilaya('31', { baseHome: 450, baseDesk: 250 }));
+    expect(merged.rates.map((row) => row.provinceCode)).toEqual(['16']);
   });
 
   it('adds no wilaya row for a carrier rate of a wilaya the group has no row for', () => {
@@ -102,7 +102,18 @@ describe('mergeCarrierPrices at wilaya level (D3107)', () => {
     const merged = mergeCarrierPrices(rows, [], [wilayaRate('31', 450, 250)]);
 
     // Assert
-    expect(merged.rates).toEqual([wilaya('16')]);
+    expect(merged.rates).toEqual([]);
+  });
+
+  it('writes no wilaya whose bases are already the carrier prices', () => {
+    // Arrange
+    const rows = [wilaya('16', { overrideHome: 650 })];
+
+    // Act
+    const merged = mergeCarrierPrices(rows, [], [wilayaRate('16', 500, 400)]);
+
+    // Assert
+    expect(merged.rates).toEqual([]);
   });
 });
 
@@ -155,7 +166,7 @@ describe('mergeCarrierPrices at commune level (D3125)', () => {
     const merged = mergeCarrierPrices([wilaya('16')], [], [communeRate(1601, 900, 900)]);
 
     // Assert
-    expect(merged.rates).toEqual([wilaya('16')]);
+    expect(merged.rates).toEqual([]);
   });
 });
 
