@@ -156,7 +156,7 @@ export class ManualDiscountService {
     const locked = await this.ports.editor.lock(caller.scope, reached.storeId, reached.orderId, true);
     const order = await this.ports.projection.find(caller.scope, reached.id);
     if (order === null) throw new OrderNotFoundError();
-    if (editReachOf(order.status, locked.hasLiveFulfilment) !== 'all') {
+    if (editReachOf(order, locked.hasLiveFulfilment) !== 'all') {
       throw new OrderEditRefusedError(C.ORDER_NOT_EDITABLE);
     }
     if (!locked.paymentEditable) throw new OrderEditRefusedError(C.EDIT_PAYMENT_LOCKED);
@@ -179,7 +179,7 @@ export class ManualDiscountService {
         buyer: order.buyer,
         shippingPriceSource: order.shippingPriceSource,
       },
-      order.items,
+      null,
     );
   }
 

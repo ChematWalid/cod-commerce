@@ -1,4 +1,4 @@
-import type { DispatchBacklogSource, QueuePool } from '@cod/shared';
+import type { DispatchBacklogSource, InboundGatewaySource, QueuePool } from '@cod/shared';
 import type { QueueSnapshot } from '../domain/queue-gauges';
 
 /** Reads one pool's BullMQ queue. */
@@ -41,6 +41,8 @@ export interface PlatformGaugeSources {
   readonly spool: SpoolLengthPort;
   /** Carriers provides it under a shared token, as order intake does the spool. */
   readonly dispatch: DispatchBacklogSource;
+  /** Platform-webhooks provides it the same way. */
+  readonly webhooks: InboundGatewaySource;
   readonly now: () => number;
   readonly logger: MetricsLogger;
 }

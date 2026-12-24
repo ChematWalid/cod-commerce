@@ -6,6 +6,7 @@ import { AssignmentPanel } from '../components/assignment-panel';
 import { BuyerCard } from '../components/buyer-card';
 import { CommentsCard } from '../components/comments-card';
 import { CustomFieldsCard } from '../components/custom-fields-card';
+import { ExchangeCard } from '../components/exchange-card';
 import { InfoCard } from '../components/info-card';
 import { ItemsCard } from '../components/items-card';
 import { OrderHeader } from '../components/order-header';
@@ -48,6 +49,7 @@ function HeaderBlock(input: OrderBlocksInput): ReactNode {
       )}
       <OrderHeader
         order={order}
+        scope={input.scope}
         ready={storeState === 'ready'}
         busy={input.busy}
         confirmPending={input.confirmPending}
@@ -105,7 +107,14 @@ function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput):
       content: <CommentsCard scope={scope} order={order} />,
     },
   ];
-  return specs.map((spec) => block(i18n, spec));
+  return [...exchangeSpecs(order, scope), ...specs].map((spec) => block(i18n, spec));
+}
+
+/** First on an exchange's two orders, so the warning of a return that could not reopen is never below the fold. */
+function exchangeSpecs(order: OrderDetailDto, scope: StoreScope | null): readonly BlockSpec[] {
+  if (!order.exchange) return [];
+  const content = <ExchangeCard order={order} scope={scope} />;
+  return [{ column: 'main', id: BLOCKS.exchange, titleId: 'order-ops.exchange-card-title', content }];
 }
 
 /** The shipment card of the carriers plugin, for those who may dispatch. */

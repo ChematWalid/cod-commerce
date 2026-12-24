@@ -198,3 +198,36 @@ describe('the oldest open parcel request', () => {
     expect(valueOf(readings, 'parcel_action_oldest_open_seconds')).toBe(700);
   });
 });
+
+describe('the inbound webhook gateway', () => {
+  it.each([
+    ['0 while it is on', true, 0],
+    ['1 while it is switched off', false, 1],
+  ])('reports its backlog and a kill switch of %s', async (_name, isOn, state) => {
+    // Arrange
+    const sources = fakeSources({
+      webhooks: { backlog: () => Promise.resolve(12), isEnabled: () => Promise.resolve(isOn) },
+    });
+
+    // Act
+    const readings = await new PlatformGaugesService(sources).read();
+
+    // Assert
+    expect(valueOf(readings, 'inbound_webhook_backlog')).toBe(12);
+    expect(valueOf(readings, 'webhooks_kill_switch_state')).toBe(state);
+  });
+
+  it('does not report the switch as on when the flags cannot be read', async () => {
+    // Arrange
+    const sources = fakeSources({
+      webhooks: { backlog: () => Promise.resolve(3), isEnabled: () => Promise.reject(new Error('flags down')) },
+    });
+
+    // Act
+    const readings = await new PlatformGaugesService(sources).read();
+
+    // Assert
+    expect(valueOf(readings, 'inbound_webhook_backlog')).toBe(3);
+    expect(valueOf(readings, 'webhooks_kill_switch_state')).toBeUndefined();
+  });
+});

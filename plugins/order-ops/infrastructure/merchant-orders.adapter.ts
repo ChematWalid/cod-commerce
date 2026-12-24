@@ -19,7 +19,7 @@ import type {
 import { OrderStoreChannels } from './order-store-channels';
 
 /** The order-ops code of each intake refusal: `api/` maps order-ops errors only. */
-const CODE_OF_REFUSAL: Readonly<Record<DashboardOrderRefusal, string>> = {
+export const CODE_OF_REFUSAL: Readonly<Record<DashboardOrderRefusal, string>> = {
   out_of_stock: C.ORDER_OUT_OF_STOCK,
   delivery_unavailable: C.DELIVERY_UNAVAILABLE,
   race_lost: C.ORDER_CHANGED,

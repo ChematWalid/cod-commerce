@@ -87,7 +87,34 @@ describe('customer projection consumer (D4700, D4706)', () => {
     expect(calls).toEqual(['order:902', 'order:903']);
   });
 
-  it('subscribes to the order edit topics', () => {
+  it('recounts the order of a delivered parcel, whose own state may not move (P5.S3, case 12)', async () => {
+    // Arrange
+    const { consumer, calls } = consumerWith();
+    const facts = { orderId: '12', codOrderId: '904', storeId: '3', at: STATUS.at };
+    const moved = { ...facts, parcelId: '77', from: 'in-transit', to: 'delivered', source: 'carrier' };
+
+    // Act
+    await consumer.handle(delivery('parcel.status_changed', moved, '904'), SCOPE);
+
+    // Assert
+    expect(calls).toEqual(['order:904']);
+  });
+
+  it('recounts nothing for a parcel that is not delivered', async () => {
+    // Arrange
+    const { consumer, calls, events } = consumerWith();
+    const facts = { orderId: '12', codOrderId: '904', storeId: '3', at: STATUS.at };
+    const moved = { ...facts, parcelId: '77', from: 'to-desk', to: 'in-transit', source: 'carrier' };
+
+    // Act
+    await consumer.handle(delivery('parcel.status_changed', moved, '904'), SCOPE);
+
+    // Assert
+    expect(calls).toEqual([]);
+    expect(events()).toEqual([[{ outcome: 'skipped' }, 1]]);
+  });
+
+  it('subscribes to the order edit and parcel topics', () => {
     // Arrange
     const topics: string[] = [];
     const registry = { register: (consumer: { topics: string[] }) => topics.push(...consumer.topics) } as never;
@@ -97,7 +124,7 @@ describe('customer projection consumer (D4700, D4706)', () => {
     consumer.onModuleInit();
 
     // Assert
-    expect(topics).toEqual(expect.arrayContaining(['order.edited', 'order.contact_edited']));
+    expect(topics).toEqual(expect.arrayContaining(['order.edited', 'order.contact_edited', 'parcel.status_changed']));
   });
 
   it('re-reads the standing of a banned or unbanned phone and ignores a device ban', async () => {

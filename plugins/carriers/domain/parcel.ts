@@ -46,6 +46,10 @@ export interface ParcelRecord {
 export const isLiveParcel = ({ state }: Pick<ParcelRecord, 'state'>): boolean =>
   (LIVE_PARCEL_STATES as readonly ParcelState[]).includes(state);
 
+/** Whether the parcel reached the buyer; its stage never changes again. */
+export const isDeliveredParcel = ({ state, trackingStatus }: Pick<ParcelRecord, 'state' | 'trackingStatus'>): boolean =>
+  state === 'dispatched' && trackingStatus === 'delivered';
+
 /** What a dispatch sets when it opens a parcel; the call's mark, hash and login come with a reused reference (B1). */
 export type NewParcel = Pick<
   ParcelRecord,

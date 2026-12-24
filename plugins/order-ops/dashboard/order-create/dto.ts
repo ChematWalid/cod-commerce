@@ -1,4 +1,5 @@
-/** The Admin API's answers for the create, duplicate and edit pages; an unset field arrives as `null`. */
+/** The answers for the create, duplicate, exchange and edit pages; an unset GraphQL field arrives as `null`. */
+import type { ExchangeableItem, ExchangeAmounts, ExchangeReason } from '@cod/shared';
 
 /** The buyer as the server returns and accepts one (`CodOrderClient`). */
 export interface ClientDto {
@@ -35,7 +36,15 @@ export interface PrefillDto {
   readonly copiedFrom: string | null;
 }
 
-/** The order a create or duplicate placed. */
+/** What the exchange form starts from (the duplicate's prefill and the lines that can come back), or why it cannot. */
+export type ExchangePrefillDto =
+  | { readonly eligible: false; readonly reason: ExchangeReason }
+  | (PrefillDto & { readonly eligible: true; readonly returnable: readonly ExchangeableItem[] });
+
+/** The server's price of an exchange: the new order's, with its credit and what is left to collect or give back. */
+export type ExchangeQuoteDto = QuoteDto & ExchangeAmounts;
+
+/** The order a create, duplicate or exchange placed. */
 export interface PlacedOrderDto {
   readonly id: string;
   readonly orderNumber: string;

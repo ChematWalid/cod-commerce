@@ -1,5 +1,6 @@
 import { getApiBaseUrl } from '@/vdb/utils/config-utils.js';
 import { readRequestToken } from '@cod/plugin-merchant-shell/shell-api';
+import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
 
 /** A refusal of the orders REST API: its status and, when the body names one, its stable `code`. */
 export class OrdersApiError extends Error {
@@ -46,18 +47,21 @@ export async function ordersRequest<T>(path: string, params: Params = {}, signal
 
 /**
  * Sends a change to the order-ops REST API as the store whose channel token is `token`: an order of another store than
- * the active one is acted on with its own store's token (the guard checks the permission on that channel).
+ * the active one is acted on with its own store's token (the guard checks the permission on that channel). A
+ * placement sends its idempotency key beside the token.
  * @throws {@link OrdersApiError} on a non-2xx answer
  */
 export async function ordersSend<T>(
   path: string,
   method: 'POST' | 'PATCH',
   body: object | undefined,
-  token: string,
+  as: string | { readonly token: string; readonly idempotencyKey: string },
 ): Promise<T> {
-  const headers: Record<string, string> = { accept: 'application/json', 'vendure-token': token };
+  const headers = new Headers({ accept: 'application/json' });
+  headers.set('vendure-token', typeof as === 'string' ? as : as.token);
+  if (typeof as !== 'string') headers.set(IDEMPOTENCY_KEY_HEADER, as.idempotencyKey);
   // Every write says JSON, even one without a body: the api refuses any other write (CSRF, D4981).
-  headers['content-type'] = 'application/json';
+  headers.set('content-type', 'application/json');
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method,
     credentials: 'include',

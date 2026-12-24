@@ -233,3 +233,11 @@ export class OrderListRefusedError extends DomainError {
     super(`The orders list refused the query: ${code}`);
   }
 }
+
+/** A cancelled exchange is never restored: another one may hold its credit and its goods by now (D5317, 409). */
+export class ExchangeRestoreRefusedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.EXCHANGE_RESTORE_REFUSED;
+  constructor() {
+    super('A cancelled exchange cannot be restored');
+  }
+}

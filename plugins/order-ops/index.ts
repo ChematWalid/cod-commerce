@@ -11,11 +11,15 @@ export {
   type PreConfirmCheckRegistrar,
 } from './infrastructure/pre-confirm-checks';
 export { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
+// Returns' routes answer order-ops' refusals too, with the same statuses (P5.S3).
+export { restStatusOf } from './api/error-mapping';
 // Distribution's settings and rules writes go through the same business-wide gate as the order settings (P4.S4, D4401).
 export { SettingsGate } from './api/settings-gate';
 // Distribution's manual assign acts within the order actions' reach (orders.edit, D4401), records the actor and writes
 // the order's activity row like an order action (P4.S4, D4416).
 export { ActionStores } from './api/action-stores';
+// Returns writes the team's notes on a return as a comment of its order (P5.S3, D5304).
+export { OrderCommentsService } from './application/order-comments.service';
 export { administratorIdOf, SettingsActivityAdapter } from './infrastructure/settings-activity.adapter';
 export { ORDER_CANCELLER, type OrderCanceller } from './application/order-canceller';
 // Carriers moves an order through its fulfilment only here (P5.S1, D5111).
@@ -44,3 +48,8 @@ export { type DeliveryExportAsk, OrderExports } from './api/order-exports';
 export { ExportCarrierNames } from './infrastructure/export-carrier-names';
 // Tracking's parcel label writes the phone as the export does (P5.S2).
 export { nationalPhoneOf } from './domain/order-export';
+// Returns places an exchange as a duplicate of the order it exchanges, and tells the detail page of an exchange whose
+// return could not reopen (P5.S3).
+export { DuplicateOrderService } from './application/duplicate-order.service';
+export { EXCHANGE_CONFLICT_REGISTRAR } from './infrastructure/detail/exchange-conflict.registry';
+export type { ExchangeConflictRegistrar, ExchangeConflicts } from './domain/ports/order-detail.port';

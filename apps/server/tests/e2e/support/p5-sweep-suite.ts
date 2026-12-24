@@ -86,7 +86,7 @@ export function describeP5Sweep<Rows extends CarrierRows>(title: string, config:
       call: CarrierCall,
       caller: Caller,
       channel: NonNullable<MatrixRequest['channel']>,
-    ) => http.send({ method, path: call.path, body: call.body, caller, channel });
+    ) => http.send({ method, ...call, caller, channel });
 
     const otherStore = (business: BusinessWorld) => ({
       label: business.stores[1].label,

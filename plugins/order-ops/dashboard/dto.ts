@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@cod/shared';
+import type { OrderStatus, SettlementState } from '@cod/shared';
 
 /** A custom status as `customStatuses` returns it; `kind` and `color` are the shared names, as strings. */
 export interface CustomStatusDto {
@@ -51,6 +51,10 @@ export interface OrderListRowDto {
   readonly customerName: string;
   readonly itemCount: number;
   readonly total: number;
+  /** The cash the courier collects: the total, less the credit on an exchange. */
+  readonly collect: number;
+  /** Where an exchange's money stands; null on an order that is no exchange. */
+  readonly exchangeState: SettlementState | null;
   readonly createdAt: string;
   readonly scheduledAt: string | null;
   readonly standing: OrderStandingDto | null;

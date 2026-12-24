@@ -14,7 +14,14 @@ const AGENT: DispatchCaller = {
   assigned: { storeIds: ['11'], administratorId: '41' },
 };
 const orderOf = (id: string, assigneeId: string) =>
-  ({ id, storeId: '11', assigneeId, status: 'Shipped', carrierAccountId: null }) as unknown as DispatchOrderFacts;
+  ({
+    id,
+    storeId: '11',
+    assigneeId,
+    status: 'Shipped',
+    carrierAccountId: null,
+    exchange: null,
+  }) as unknown as DispatchOrderFacts;
 const ORDERS = [orderOf('1', '41'), orderOf('2', '42')];
 const requestOf = (...ids: string[]) => ({ ids }) as unknown as DispatchRequest;
 

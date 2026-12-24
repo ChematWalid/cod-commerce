@@ -19,6 +19,8 @@ import { AbandonedStoreBucket } from './abandoned-store-bucket';
 import { CodOrderAssignmentReader } from './cod-order-assignment.reader';
 import { CodOrderAssignmentWriter } from './cod-order-assignment.writer';
 import { CodOrderCarrierWriter } from './cod-order-carrier.writer';
+import { CodOrderReturnsReader } from './cod-order-returns.reader';
+import { CodOrderReturnsWriter } from './cod-order-returns.writer';
 import { CodOrderTrackingWriter } from './cod-order-tracking.writer';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CodOrderListRepository } from './cod-order-list.repository';
@@ -85,6 +87,8 @@ const ADAPTERS: Provider[] = [
   CodOrderAssignmentReader,
   CodOrderCarrierWriter,
   CodOrderTrackingWriter,
+  CodOrderReturnsReader,
+  CodOrderReturnsWriter,
   CodOrderCopyReader,
   CodOrderDispatchReader,
   DashboardOrderPlacer,
