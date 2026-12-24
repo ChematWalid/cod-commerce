@@ -59,13 +59,44 @@ describe('a delivery agent that reports its parcels no more', () => {
   });
 
   it.each([
-    ['login-refused', 'en', 'deliver', 'Mark delivered', "refuses this account's login"],
-    ['login-refused', 'ar', 'deliver', 'تم التوصيل', 'ترفض بيانات دخول هذا الحساب'],
-    ['account-deleted', 'en', 'deliver', 'Mark delivered', 'This delivery agent was deleted'],
-    ['account-deleted', 'ar', 'return', 'تم الإرجاع', 'حُذف وكيل التوصيل هذا'],
-    ['parcel-gone', 'en', 'return', 'Mark returned', 'so we stopped asking about it'],
-    ['parcel-gone', 'ar', 'deliver', 'تم التوصيل', 'فتوقفنا عن السؤال عنه'],
-  ] as const)('%s (%s): says why and what to check before %s', async (unheard, language, move, button, words) => {
+    {
+      unheard: 'login-refused',
+      language: 'en',
+      move: 'deliver',
+      button: 'Mark delivered',
+      words: "refuses this account's login",
+    },
+    {
+      unheard: 'login-refused',
+      language: 'ar',
+      move: 'deliver',
+      button: 'تم التوصيل',
+      words: 'ترفض بيانات دخول هذا الحساب',
+    },
+    {
+      unheard: 'account-deleted',
+      language: 'en',
+      move: 'deliver',
+      button: 'Mark delivered',
+      words: 'This delivery agent was deleted',
+    },
+    {
+      unheard: 'account-deleted',
+      language: 'ar',
+      move: 'return',
+      button: 'تم الإرجاع',
+      words: 'حُذف وكيل التوصيل هذا',
+    },
+    {
+      unheard: 'parcel-gone',
+      language: 'en',
+      move: 'return',
+      button: 'Mark returned',
+      words: 'so we stopped asking about it',
+    },
+    { unheard: 'parcel-gone', language: 'ar', move: 'deliver', button: 'تم التوصيل', words: 'فتوقفنا عن السؤال عنه' },
+  ] as const)('$unheard ($language): says why and what to check before $move', async (shown) => {
+    const { unheard, language, move, button, words } = shown;
     // Arrange
     await setDisplayLanguage(page, language);
     await page.route(`**/orders/tracking/${order.id}`, async (route) => {
