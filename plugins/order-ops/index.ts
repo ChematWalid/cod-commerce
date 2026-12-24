@@ -11,9 +11,9 @@ export {
   type PreConfirmCheckRegistrar,
 } from './infrastructure/pre-confirm-checks';
 export { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
-// Distribution's settings and rules writes go through the same business-wide gate as the order settings (P4.S4, D4401).
 // Returns' routes answer order-ops' refusals too, with the same statuses (P5.S3).
 export { restStatusOf } from './api/error-mapping';
+// Distribution's settings and rules writes go through the same business-wide gate as the order settings (P4.S4, D4401).
 export { SettingsGate } from './api/settings-gate';
 // Distribution's manual assign acts within the order actions' reach (orders.edit, D4401), records the actor and writes
 // the order's activity row like an order action (P4.S4, D4416).
