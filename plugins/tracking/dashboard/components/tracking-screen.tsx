@@ -33,7 +33,7 @@ function ListBody({ list, search, change, clear, ...rows }: ListBodyProps): Reac
   if (list.data === undefined) return <LoadingRows />;
   if (list.data.items.length === 0) return <EmptyList narrowed={isNarrowed(search)} onClear={clear} />;
   return (
-    <div aria-busy={list.isFetching} className="grid gap-4">
+    <div aria-busy={list.isFetching} className="grid grid-cols-1 gap-4">
       <ParcelList {...rows} rows={list.data.items} place={place} />
       <Pager
         pageInfo={list.data.pageInfo}
@@ -148,7 +148,7 @@ export function TrackingScreen({ scope }: { readonly scope: StoreScope | null })
   const [dialog, setDialog] = useState<PageDialog | null>(null);
   const state = { ...screen, scope, setDialog, actions };
   return (
-    <div data-testid={PAGE_TEST_ID} className="@container grid gap-4">
+    <div data-testid={PAGE_TEST_ID} className="@container grid grid-cols-1 gap-4">
       <ScreenToolbar {...state} />
       <ListBody
         list={screen.list}

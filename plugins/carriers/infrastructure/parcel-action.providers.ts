@@ -3,6 +3,7 @@ import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierCalls } from '../application/carrier-calls';
 import { ParcelActionHandlers } from '../application/parcel-action-handlers';
 import { ParcelActionHolds } from '../application/parcel-action-hold';
+import { ParcelActionPurge } from '../application/parcel-action-purge.service';
 import { ParcelActions } from '../application/parcel-actions.service';
 import { RunParcelActionService } from '../application/run-parcel-action.service';
 import { CarrierAccountRepository } from './carrier-account.repository';
@@ -12,6 +13,7 @@ import { ParcelActionReconcileSource } from './parcel-action.reconcile-source';
 import { ParcelActionRepository } from './parcel-action.repository';
 import { ParcelActionScan } from './parcel-action.scan';
 import { ParcelRepository } from './parcel.repository';
+import { SettledParcelActionsAdapter } from './settled-parcel-actions.adapter';
 import { TenantScopedTransactions } from './tenant-scoped-transactions';
 
 const now = (): Date => new Date();
@@ -66,7 +68,7 @@ const RUNNER: Provider = {
   ],
 };
 
-/** What members ask carriers about parcels already there (P5.S2, D5214): the request side and the job. */
+/** What members ask carriers about parcels already there (P5.S2, D5214): the request side, the job and the purge. */
 export const PARCEL_ACTION_PROVIDERS: Provider[] = [
   ParcelActionRepository,
   ParcelActionScan,
@@ -75,4 +77,10 @@ export const PARCEL_ACTION_PROVIDERS: Provider[] = [
   STARTER,
   RUNNER,
   ParcelActionReconcileSource,
+  SettledParcelActionsAdapter,
+  {
+    provide: ParcelActionPurge,
+    useFactory: (actions: SettledParcelActionsAdapter) => new ParcelActionPurge(actions),
+    inject: [SettledParcelActionsAdapter],
+  },
 ];
