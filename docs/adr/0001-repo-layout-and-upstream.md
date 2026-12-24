@@ -98,5 +98,5 @@ We adopt **Option C**.
 
 The upstream issue link is due before the phase PR (the text is the user's to approve). Drop the patch when upstream renders one tree.
 
-Known limit: below 768px CSS `order` changes only what is seen; keyboard and screen readers follow the DOM (full-width, main, side). The order page declares its blocks in that order, so it reads the same. A page that declares a side block before a main one (Vendure's product page), or a `column="full"` block last (the offer editor's footer), is read in a different order from the one shown.
+Known limit: below 768px CSS `order` changes only what is seen; keyboard and screen readers follow the DOM (full-width, main, side). The order page declares its blocks in that order, so it reads the same. A page that declares a side block before a main one (Vendure's product page), or a full-width block after them, is read in a different order from the one shown. The offer editor's footer was the one case of ours; it now sits below `PageLayout`.
 
