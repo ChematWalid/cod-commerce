@@ -65,27 +65,35 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
   async unconfirmed(
     scope: TenantScope,
     carrierAccountId: string,
-    { askedBefore, since, limit, numbers }: UnconfirmedQuery & { readonly numbers: readonly string[] },
+    query: UnconfirmedQuery & { readonly numbers: readonly string[]; readonly answeredBefore?: Date },
   ): Promise<readonly ParcelRecord[]> {
+    const { askedBefore, answeredBefore, since, limit, numbers } = query;
     // shortcut: no index of its own, add a partial one when a business's failed parcels make this slow
-    const rows = await tenantQuery(scope, this.parcels, 'parcel')
+    const asked = tenantQuery(scope, this.parcels, 'parcel')
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
       .andWhere(`parcel.state = 'failed' AND parcel.callStartedAt IS NOT NULL AND parcel.trackingNumber IS NULL`)
       .andWhere('parcel.stateAt > :since', { since })
+      .andWhere('(parcel.foundNumber IS NULL OR parcel.foundNumber IN (:...numbers))', { numbers: [...numbers] })
       .andWhere(
-        `(parcel.foundNumber IN (:...numbers) OR (parcel.foundNumber IS NULL
-          AND (parcel.nextAttemptAt IS NULL OR parcel.nextAttemptAt < :askedBefore)))`,
-        { numbers: [...numbers], askedBefore },
-      )
+        `(parcel.lookupAt IS NULL OR parcel.lookupAt < :askedBefore
+          OR (parcel.foundNumber IS NOT NULL AND parcel.nextAttemptAt >= parcel.lookupAt))`,
+        { askedBefore },
+      );
+    // For what is left of a report: an asking the carrier did not answer does not count.
+    if (answeredBefore !== undefined) {
+      asked.andWhere('(parcel.nextAttemptAt IS NULL OR parcel.nextAttemptAt < :answeredBefore)', { answeredBefore });
+    }
+    const rows = await asked
       .orderBy('parcel.foundNumber', 'ASC', 'NULLS LAST')
-      .addOrderBy('parcel.nextAttemptAt', 'ASC', 'NULLS FIRST')
+      .addOrderBy('parcel.lookupAt', 'ASC', 'NULLS FIRST')
       .limit(limit)
       .getMany();
     return rows.map(recordOf);
   }
 
   async asked(scope: TenantScope, id: string, at: Date, found?: string | null): Promise<void> {
-    const patch = found === undefined ? { nextAttemptAt: at } : { nextAttemptAt: at, foundNumber: found };
+    const answered = found === undefined ? {} : { nextAttemptAt: at, foundNumber: found };
+    const patch = { lookupAt: at, ...answered };
     await this.parcels.update(scope, { id, state: 'failed' }, patch);
   }
 

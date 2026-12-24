@@ -56,6 +56,10 @@ export const TAKEOVER_EVENT_ASK_AGAIN_MS = 60_000;
 export const TAKEOVER_EVENT_PARCELS = 5;
 /** How often the timed check asks about one parcel. */
 export const TAKEOVER_TIMED_ASK_AGAIN_MS = 60 * 60_000;
+/** How long after its create a carrier's "none" is proof the parcel was never made: past every adapter's own grace. */
+export const TAKEOVER_SETTLED_AFTER_MS = 15 * 60_000;
+/** How often the timed check asks again about a parcel the carrier said, that late, it does not have. */
+export const TAKEOVER_NONE_ASK_AGAIN_MS = 6 * 60 * 60_000;
 /** The most parcels one timed run asks about. */
 export const TAKEOVER_RUN_PARCELS = 50;
 

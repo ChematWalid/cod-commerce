@@ -16,6 +16,8 @@ export interface ParcelRecord {
   readonly reasonDetail: string | null;
   readonly trackingNumber: string | null;
   readonly carrierParcelId: string | null;
+  /** When a lookup last asked about a failed parcel the carrier may have, answered or not. */
+  readonly lookupAt: Date | null;
   /** The number a lookup found for a failed parcel the carrier may have; not the parcel's own until taken over. */
   readonly foundNumber: string | null;
   readonly trackingStatus: TrackingStatus | null;
@@ -41,6 +43,10 @@ export interface ParcelRecord {
 /** Whether the parcel is at the carrier, or may soon be: an order has one such parcel at most (D5109). */
 export const isLiveParcel = ({ state }: Pick<ParcelRecord, 'state'>): boolean =>
   (LIVE_PARCEL_STATES as readonly ParcelState[]).includes(state);
+
+/** The parcel an order shows: the live one, which an older one taken over may be, else the newest. */
+export const shownParcelOf = <P extends Pick<ParcelRecord, 'state'>>(newestFirst: readonly P[]): P | undefined =>
+  newestFirst.find(isLiveParcel) ?? newestFirst[0];
 
 /** What a dispatch sets when it opens a parcel; the call's mark, hash and login come with a reused reference (B1). */
 export type NewParcel = Pick<

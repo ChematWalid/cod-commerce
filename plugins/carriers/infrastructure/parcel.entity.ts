@@ -55,6 +55,10 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'text', nullable: true })
   trackingNumber!: string | null;
 
+  /** When a lookup last asked the carrier about a `failed` parcel, answered or not; spaces the next one. */
+  @Column({ type: 'timestamptz', nullable: true })
+  lookupAt!: Date | null;
+
   /** The number a lookup found for a `failed` parcel the carrier may have, so reports of others pass it by. */
   @Column({ type: 'text', nullable: true })
   foundNumber!: string | null;
@@ -102,7 +106,7 @@ export class ParcelEntity extends TenantEntity {
 
   /**
    * When a requeued job runs next, so the reconciler does not take it for lost (B2). On a `failed` parcel the carrier
-   * may have: when the carrier was last asked about it (issue 662).
+   * may have: when the carrier last answered whether it has it (issue 662).
    */
   @Column({ type: 'timestamptz', nullable: true })
   nextAttemptAt!: Date | null;

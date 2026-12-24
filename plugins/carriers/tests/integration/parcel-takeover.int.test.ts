@@ -119,6 +119,22 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
     expect(fakes.finds.finds - before).toBe(6);
   });
 
+  it('calls once in a minute about a parcel the carrier never answers for, however often reported', async () => {
+    const accountId = await kit.account('finds');
+    await planted(accountId);
+    const scope = await scopeOfA();
+    const report = reportOf('T-unknown');
+    const before = fakes.finds.finds;
+    fakes.finds.onFind = () => Promise.reject(new CarrierNoAnswerError());
+
+    const heard = [];
+    for (let time = 0; time < 5; time += 1) heard.push(await service().byNumbers(scope, accountId, report));
+    fakes.finds.onFind = () => Promise.resolve();
+
+    expect(heard).toEqual(Array(5).fill('unanswered'));
+    expect(fakes.finds.finds - before).toBe(1);
+  });
+
   it('remembers the number it found, and asks no more for another one', async () => {
     const accountId = await kit.account('finds');
     const { parcelId } = await planted(accountId, 'T-kept');
@@ -132,27 +148,35 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', foundNumber: 'T-kept' });
   });
 
-  it('asks about one parcel once an hour, and no more after thirty days', async () => {
+  it('asks hourly, six-hourly after a late "none", and no more after thirty days', async () => {
     const accountId = await kit.account('finds');
     const recent = await planted(accountId);
     const old = await planted(accountId);
     await kit.api().sql(`UPDATE parcel SET "stateAt" = "stateAt" - interval '31 days' WHERE id = $1`, [old.parcelId]);
-    const askedAt = async (id: string) => (await kit.rowOf(id))['nextAttemptAt'];
+    const askedAt = async (id: string) => (await kit.rowOf(id))['lookupAt'];
+    const passes = (interval: string) =>
+      kit.api().sql(
+        `UPDATE parcel SET "lookupAt" = "lookupAt" - $2::interval, "nextAttemptAt" = "nextAttemptAt" - $2::interval,
+           "callStartedAt" = "callStartedAt" - $2::interval WHERE id = $1`,
+        [recent.parcelId, interval],
+      );
+    /** Whether a run after `interval` asked about the recent parcel again. */
+    const asksAfter = async (interval: string) => {
+      await passes(interval);
+      const seen = await askedAt(recent.parcelId);
+      await service().runDue();
+      return String(await askedAt(recent.parcelId)) !== String(seen);
+    };
 
     await service().runDue();
-    const first = await askedAt(recent.parcelId);
-    await service().runDue();
-    const second = await askedAt(recent.parcelId);
-    await kit
-      .api()
-      .sql(`UPDATE parcel SET "nextAttemptAt" = "nextAttemptAt" - interval '61 minutes' WHERE id = $1`, [
-        recent.parcelId,
-      ]);
-    await service().runDue();
 
-    expect(first).not.toBeNull();
-    expect(second).toEqual(first);
-    expect(await askedAt(recent.parcelId)).not.toEqual(first);
+    expect(await askedAt(recent.parcelId)).not.toBeNull();
+    // The "none" was given just after the create, so it proves nothing yet.
+    expect(await asksAfter('0 minutes')).toBe(false);
+    expect(await asksAfter('61 minutes')).toBe(true);
+    // This one came over an hour after the create: it is proof.
+    expect(await asksAfter('61 minutes')).toBe(false);
+    expect(await asksAfter('6 hours')).toBe(true);
     expect(await askedAt(old.parcelId)).toBeNull();
   });
 
@@ -166,6 +190,9 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
 
     expect(left).toMatchObject({ state: 'failed' });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', reasonDetail: 'outdated' });
+    // A newer failed parcel must not hide the live one's warning.
+    const newer = await kit.parcel(order, accountId);
+    await kit.api().sql(`UPDATE parcel SET state = 'failed', reason = 'carrierRejected' WHERE id = $1`, [newer]);
     const view = await kit.api().rest('GET', DISPATCH_ROUTES.parcel.replace(':id', order.codOrderId));
     expect(view.body).toMatchObject({ parcel: { check: 'amountUnsure' } });
   });

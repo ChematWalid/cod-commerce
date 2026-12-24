@@ -141,7 +141,8 @@ describe('ParcelTakeoverService, a reported number we do not know (issue 662)', 
     const { service, asked } = takeoverOf({ failure, left: [PARCEL] });
 
     expect(await service.byNumbers(SCOPE, '9', REPORTED)).toBe('unanswered');
-    expect(asked).toEqual([]);
+    // Noted as asked only when a request reached the carrier.
+    expect(asked).toEqual(failure.kind === 'bucket_empty' ? [] : ['5']);
   });
 
   it('is done with a number once every parcel it may be of was asked about', async () => {

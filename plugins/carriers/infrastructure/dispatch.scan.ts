@@ -1,7 +1,7 @@
 import type { BusinessId, DispatchBacklogSource } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
-import type { DueUnconfirmed, UnconfirmedQuery } from '../domain/ports/takeover.port';
+import type { DueUnconfirmed } from '../domain/ports/takeover.port';
 
 /** A parcel still dispatching that nobody touched for a while. */
 export interface StaleParcel {
@@ -35,9 +35,11 @@ const STALE_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId"
 const UNCONFIRMED_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId"
   FROM "parcel"
   WHERE "state" = 'failed' AND "callStartedAt" IS NOT NULL AND "trackingNumber" IS NULL AND "stateAt" > $1
-    AND ("nextAttemptAt" IS NULL OR "nextAttemptAt" < $2)
-  ORDER BY "nextAttemptAt" NULLS FIRST, "id"
-  LIMIT $3`;
+    AND ("lookupAt" IS NULL OR "lookupAt" < $2)
+    AND NOT COALESCE("foundNumber" IS NULL AND "nextAttemptAt" >= $3
+      AND "nextAttemptAt" >= "callStartedAt" + $4::int * interval '1 millisecond', false)
+  ORDER BY "lookupAt" NULLS FIRST, "id"
+  LIMIT $5`;
 
 const OLDEST_SQL = `SELECT min("stateAt") AS "oldest" FROM "parcel" WHERE "state" = 'dispatching'`;
 
@@ -63,8 +65,12 @@ export class DispatchScan implements DispatchBacklogSource, DueUnconfirmed {
     return row?.oldest ?? null;
   }
 
-  unconfirmedDue({ since, askedBefore, limit }: UnconfirmedQuery): Promise<{ id: string; businessId: BusinessId }[]> {
-    return this.connection.rawConnection.query(UNCONFIRMED_SQL, [since, askedBefore, limit]);
+  unconfirmedDue(
+    query: Parameters<DueUnconfirmed['unconfirmedDue']>[0],
+  ): Promise<{ id: string; businessId: BusinessId }[]> {
+    const { since, askedBefore, noneAnsweredBefore, settledAfterMs, limit } = query;
+    const values = [since, askedBefore, noneAnsweredBefore, settledAfterMs, limit];
+    return this.connection.rawConnection.query(UNCONFIRMED_SQL, values);
   }
 
   /** Oldest first, on the partial index `parcel_dispatching`. */
