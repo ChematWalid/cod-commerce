@@ -345,7 +345,7 @@ malformed event) and `OutboxDeliveryLagHigh`. Fewer failures raise no alert: see
 
 | Alert | What it means | Do |
 |---|---|---|
-| `ReturnProcessingFailing` (notify) | More than 3 requests to process a return failed on the server in 30 min. | `returns.process.failed` names the return, the error class and the SQLSTATE. Nothing was written: once the fault is fixed, staff process the same returns again. Check the database and the last deploy. |
+| `ReturnProcessingFailing` (notify) | More than 3 requests to process a return failed on the server in 30 min. | `returns.process.failed` names the return (or, when it failed before finding the return of an exchange, the exchange's `codOrderId`), the error class and the SQLSTATE. Nothing was written: once the fault is fixed, staff process the same returns again. Check the database and the last deploy. |
 | `ExchangeReturnConflict` (notify) | An exchange was delivered, but the return of the first order's goods could not be reopened: those goods may already be counted in another return or exchange. | Take `codOrderId` and `exchangeOrderId` from `returns.exchange.conflict`; both order pages show the warning. Ask the business to check on both orders: which goods the courier took back (compare with the returns and exchanges already on the first order, so no unit is restocked or credited twice) and what cash was collected on delivery of the exchange against what was due. Nothing is corrected by itself. If the units come free (the other return is cancelled), the return reopens. |
 
 ## Order operations
