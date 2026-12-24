@@ -7,7 +7,7 @@ import {
 } from '@cod/plugin-tenancy';
 import { isSnowflake, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { In, IsNull } from 'typeorm';
+import { In, IsNull, Not } from 'typeorm';
 import type { NewParcelAction, ParcelActionPatch, ParcelActionRecord } from '../domain/parcel-action';
 import type { ActionHold, ParcelActionStore } from '../domain/ports/parcel-action.port';
 import { ParcelActionEntity } from './parcel-action.entity';
@@ -67,6 +67,11 @@ export class ParcelActionRepository implements ParcelActionStore {
   ): Promise<number> {
     const held = { groupId, status: 'open', claimedUntil: lease ?? IsNull() } as const;
     return this.actions.update(scope, id === undefined ? held : { ...held, id }, patch);
+  }
+
+  /** Deletes those of `ids` that are over; answers how many. */
+  deleteSettled(scope: TenantScope, ids: readonly string[]): Promise<number> {
+    return this.actions.delete(scope, { id: In([...ids]), status: Not('open' as const) });
   }
 
   /** Moves the next attempt of a job's waiting actions, unless a run took or moved them since `from` was read. */

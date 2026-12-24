@@ -12,19 +12,19 @@ vendure-token: [REDACTED]
 
 {
   "ids": [
-    "261385601398345728"
+    "261706800800206848"
   ]
 }
 
 HTTP/1.1 202 Accepted
 content-type: application/json; charset=utf-8
-etag: W/"71-5Q2/UfCy3mTH/JVBCdIgFQQ+ZFw"
+etag: W/"71-1cNtFJ2lh6q6tGqM1TbkTg4hWAU"
 
 {
   "batchId": null,
   "results": [
     {
-      "id": "261385601398345728",
+      "id": "261706800800206848",
       "status": "failed",
       "code": "tracking.action-not-supported"
     }

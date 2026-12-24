@@ -35,6 +35,7 @@ import { DispatchBatchRepository } from './infrastructure/dispatch-batch.reposit
 import { DISPATCH_REQUEST_PROVIDERS } from './infrastructure/dispatch-request.providers';
 import { DISPATCH_WORKER_PROVIDERS } from './infrastructure/dispatch-worker.providers';
 import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
+import { configureParcelActionPurge } from './infrastructure/parcel-action-purge.task';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
 import { configureParcelTakeover } from './infrastructure/parcel-takeover.task';
@@ -99,7 +100,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ParcelActionHandlers,
     ParcelTakeoverService,
   ],
-  configuration: (config) => configureParcelTakeover(configurePriceSync(config)),
+  configuration: (config) => configureParcelTakeover(configurePriceSync(configureParcelActionPurge(config))),
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

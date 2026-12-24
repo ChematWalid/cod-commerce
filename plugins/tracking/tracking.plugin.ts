@@ -10,7 +10,7 @@ import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
-import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { PluginCommonModule, type RuntimeVendureConfig, VendurePlugin } from '@vendure/core';
 import { DeliveryExportController } from './api/delivery-export.controller';
 import { LabelsController } from './api/labels.controller';
 import { ParcelActionsController } from './api/parcel-actions.controller';
@@ -21,7 +21,8 @@ import { ApplyParcelEventService } from './application/apply-parcel-event.servic
 import { CarrierEventsService } from './application/carrier-events.service';
 import { APPLY_PARCEL_EVENT_PROVIDERS } from './infrastructure/apply-parcel-event.providers';
 import { ExportCarrierNamesRegistration } from './infrastructure/export-carrier-names.registration';
-import { configureLateParcelScan } from './infrastructure/late-parcel.task';
+import { lateParcelTask } from './infrastructure/late-parcel.task';
+import { labelExpiryTask } from './infrastructure/labels/label-expiry.task';
 import { LABEL_PROVIDERS } from './infrastructure/labels/label.providers';
 import { LATE_SCAN_PROVIDERS } from './infrastructure/late-scan.providers';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
@@ -30,6 +31,14 @@ import { ParcelEventsBootstrap } from './infrastructure/parcel-events-bootstrap'
 import { TRACKING_ENTITIES } from './infrastructure/tracking-entities';
 
 const CONTROLLERS = [TrackingController, ParcelActionsController, DeliveryExportController, LabelsController];
+
+/** Registers tracking's scheduled tasks once, replacing earlier registrations of the same ids. */
+export function configureTrackingTasks(config: RuntimeVendureConfig): RuntimeVendureConfig {
+  const own = [lateParcelTask, labelExpiryTask];
+  const others = config.schedulerOptions.tasks.filter((task) => !own.some(({ id }) => id === task.id));
+  config.schedulerOptions.tasks = [...others, ...own];
+  return config;
+}
 
 /** Tracking (P5.S2): the history of dispatched parcels. This module only wires the layers. */
 @VendurePlugin({
@@ -60,7 +69,7 @@ const CONTROLLERS = [TrackingController, ParcelActionsController, DeliveryExport
   ],
   controllers: CONTROLLERS,
   exports: [ApplyParcelEventService, CarrierEventsService],
-  configuration: configureLateParcelScan,
+  configuration: configureTrackingTasks,
   compatibility: '^3.8.0',
   dashboard: './dashboard/index.tsx',
 })
