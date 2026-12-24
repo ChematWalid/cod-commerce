@@ -233,7 +233,7 @@ link and stop without merging.
 - [x] Scanning a barcode opens the matching return and plays a sound; bulk restock/damaged applies to every scanned return.
 - [x] Exchange is offered only for carriers whose adapter reports exchange support; otherwise prefill returns `eligible:false` and the UI shows the reason.
 - [x] Exchange order and original are linked both ways (`exchangeOfOrderId`, `exchangeSiblingOrderId`) and process-return works from the exchange.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
 - [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
 - [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
 - [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
