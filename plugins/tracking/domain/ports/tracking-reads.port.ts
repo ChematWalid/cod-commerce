@@ -1,4 +1,11 @@
-import type { OrderListQuery, ParcelEventOutcome, TrackingListPage, TrackingRow, TrackingStatus } from '@cod/shared';
+import type {
+  OrderListQuery,
+  ParcelCheck,
+  ParcelEventOutcome,
+  TrackingListPage,
+  TrackingRow,
+  TrackingStatus,
+} from '@cod/shared';
 import type { HandMoves } from '../hand-moves';
 import type { ParcelHistoryRow } from './apply-parcel-event.port';
 
@@ -28,6 +35,8 @@ export interface TrackedOrderText {
 export interface TrackedOrder {
   readonly row: TrackingRow;
   readonly text: TrackedOrderText;
+  /** What the member must check on the live parcel. */
+  readonly check: ParcelCheck | null;
   readonly capabilities: HandMoves & { readonly validation: boolean; readonly undispatch: boolean };
 }
 

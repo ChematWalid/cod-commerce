@@ -71,6 +71,7 @@ export class TrackingListService<Ctx> {
     return {
       ...found.row,
       ...found.text,
+      check: found.check,
       history: historyOf(history),
       notes: notesOf(history),
       ...offers(found, grants),
