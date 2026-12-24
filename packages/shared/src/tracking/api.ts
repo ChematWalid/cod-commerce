@@ -62,6 +62,8 @@ export const TRACKING_ERROR_CODES = {
   NOT_MANUAL_CARRIER: 'tracking.not-manual-carrier',
   /** Delivered or returned: nothing moves it again (409). */
   PARCEL_FINISHED: 'tracking.parcel-finished',
+  /** The order stayed open, and its fulfilments do not hold every unit as delivered (409): they must be put right first. */
+  ORDER_NOT_CLOSABLE: 'tracking.order-not-closable',
   /** The dispatch, or another request to the carrier, has not finished yet (409); ask again. */
   PARCEL_BUSY: 'tracking.parcel-busy',
   /** Another member's batch or labels, another business's and unknown ones alike (404). */
@@ -175,6 +177,8 @@ export interface TrackingDetail extends TrackingRow {
   readonly notes: readonly ParcelNote[];
   readonly canUpdateStatus: boolean;
   readonly canDeliver: boolean;
+  /** The parcel is delivered but its order is still Confirmed: `deliver` brings the order there too (#636). */
+  readonly canCloseOrder: boolean;
   readonly canUndispatch: boolean;
   readonly canValidate: boolean;
   readonly canPrint: boolean;

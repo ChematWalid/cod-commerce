@@ -26,8 +26,8 @@ export EV_SESSION=P5.S2 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.m
 export EV_MIN_QUOTE_TOKENS=0
 TRANSCRIPT_COUNT=13
 # list, filters, bulk bar, undispatch confirm, results, export ready, labels busy, labels ready, drawer overview,
-# history, notes, deliver confirm, order notice = 13 x {ar, en} x {desktop, mobile}, plus the two printed labels.
-SCREEN_COUNT=54
+# history, notes, deliver confirm, close confirm, order notice = 14 x {ar, en} x {desktop, mobile}, plus the two labels.
+SCREEN_COUNT=58
 ev_stack_env
 # The private download links of labels and exports must be reachable from this host.
 export S3_PUBLIC_ENDPOINT="http://127.0.0.1:$GARAGE_S3_HOST_PORT"
@@ -67,8 +67,8 @@ Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \
 \`P5.S2-api.sh\`, \`P5.S2-screens.mjs\` and \`scripts/evidence/lib/p3-s4-*\`); only "What was seen" is hand-written.
 Data is synthetic. **No carrier was called**: the only adapter is the Private Courier, which has no network, so
 validate and refresh answer \`tracking.action-not-supported\`. Facts no endpoint can produce are planted by SQL: late
-marks, older dispatch and stage times, one carrier word, one courier note, one order set back to Confirmed (the order
-page notice) and one finished refresh batch (the batch poll).
+marks, older dispatch and stage times, one carrier word, one courier note, two orders set back to Confirmed (the
+order page notice and closing it) and one finished refresh batch (the batch poll).
 
 - Image tagged \`$built_tag\`, last image-relevant commit \`$image_commit\`.
 - Page check of \`/tracking\` (\`dashboard-rtl.browser.test.ts -t tracking\`): $PAGE_CHECK

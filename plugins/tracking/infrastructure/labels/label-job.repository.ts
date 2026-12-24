@@ -47,6 +47,11 @@ export class LabelJobRepository implements LabelJobs {
     await this.rows.update(scope, { id, status: isOpen() }, { ...to, updatedAt: new Date() });
   }
 
+  /** Deletes a job that is over. */
+  async forget(scope: TenantScope, id: string): Promise<void> {
+    await this.rows.delete(scope, { id, status: In<ExportJobStatus>(['done', 'failed']) });
+  }
+
   /** Records that the job was handed to the queue again at `at`. */
   async touch(scope: TenantScope, id: string, at: Date): Promise<void> {
     await this.rows.update(scope, { id, status: isOpen() }, { updatedAt: at });

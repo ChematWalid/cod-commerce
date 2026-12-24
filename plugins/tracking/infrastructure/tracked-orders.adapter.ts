@@ -4,11 +4,12 @@ import type { ParcelEventSource, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import type { TrackedOrderCopy, TrackedOrders, TrackedParcel } from '../domain/ports/apply-parcel-event.port';
+import type { DeliveredOrders } from '../domain/ports/delivered-orders.port';
 import type { UndispatchedOrders } from '../domain/ports/parcel-actions.port';
 
 /** {@link TrackedOrders}: order-ops moves the order, order-intake writes its read model. */
 @Injectable()
-export class TrackedOrdersAdapter implements TrackedOrders, UndispatchedOrders {
+export class TrackedOrdersAdapter implements TrackedOrders, UndispatchedOrders, DeliveredOrders {
   constructor(
     @Inject(ORDER_DISPATCH) private readonly orders: OrderDispatchPort,
     private readonly rows: CodOrderTrackingWriter,
@@ -37,6 +38,16 @@ export class TrackedOrdersAdapter implements TrackedOrders, UndispatchedOrders {
       await this.orders.undispatch(scope, { codOrderId, storeId, fulfilmentId, actor });
     }
     await this.rows.clear(scope, codOrderId);
+  }
+
+  async close(
+    scope: TenantScope,
+    { codOrderId, storeId, fulfilmentId }: TrackedParcel,
+    actorId: number | null,
+  ): Promise<boolean> {
+    if (fulfilmentId === null) return false;
+    const actor = { actorKind: 'staff', actorId } as const;
+    return (await this.orders.closeDelivered(scope, { codOrderId, storeId, fulfilmentId, actor })) === 'moved';
   }
 
   async finish(

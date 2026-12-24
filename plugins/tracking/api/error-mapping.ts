@@ -11,6 +11,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.NOT_MANUAL_CARRIER, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.PARCEL_FINISHED, HttpStatus.CONFLICT],
+  [C.ORDER_NOT_CLOSABLE, HttpStatus.CONFLICT],
   [C.PARCEL_BUSY, HttpStatus.CONFLICT],
   [C.BATCH_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.LABEL_STATUS_NOT_FOUND, HttpStatus.NOT_FOUND],

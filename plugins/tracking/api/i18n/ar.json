@@ -4,6 +4,7 @@
     "tracking-parcel-not-found": "الشحنة غير موجودة.",
     "tracking-not-manual-carrier": "شركة التوصيل هذه تُبلغ بحالة الطرد بنفسها.",
     "tracking-parcel-finished": "هذه الشحنة سُلّمت أو أُرجعت بالفعل.",
+    "tracking-order-not-closable": "لم تُسجَّل كل منتجات هذا الطلب كموصّلة. صحّح تجهيز الطلب ثم حاول مجددًا.",
     "tracking-parcel-busy": "ما زالت شركة التوصيل تعالج هذه الشحنة. أعيدوا المحاولة بعد قليل.",
     "tracking-batch-not-found": "العملية غير موجودة.",
     "tracking-label-status-not-found": "التسمية غير موجودة.",

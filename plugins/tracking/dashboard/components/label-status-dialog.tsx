@@ -24,7 +24,7 @@ export function LabelStatusDialog({ scope, ids, onClose }: LabelStatusDialogProp
     <Modal
       title={i18n._('tracking.label-status-title')}
       description={i18n._('tracking.label-status-body', { count: ids.length })}
-      closeLabel={i18n._('tracking.cancel')}
+      closeLabel={i18n._('tracking.go-back')}
       submit={{
         label: i18n._('tracking.label-status-save'),
         pending: write.isPending,

@@ -7,6 +7,7 @@ import { OrderEditService } from '../../application/edit/order-edit.service';
 import type { HeldOffer } from '../../application/edit/ports';
 import { OrderMergeService } from '../../application/merge/order-merge.service';
 import { VendureOrderDispatch } from '../../infrastructure/vendure/order-dispatch.adapter';
+import { OrderStockHold } from '../../infrastructure/vendure/order-stock-hold';
 import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-transitions';
 import { anEditableOrder, anEditInput, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
@@ -143,6 +144,17 @@ async function dispatchRun(step: 'open' | 'release'): Promise<OrderLock[]> {
   const take = (lock: OrderLock, answer?: unknown) => () => (locks.push(lock), Promise.resolve(answer));
   const query = { select: () => query, setLock: () => query, where: () => query, getOne: take('orderRows') };
   const fulfilments = step === 'open' ? [] : [{ id: 5, state: 'Pending' }];
+  const connection = {
+    getRepository: (_ctx: unknown, entity: unknown) => ({
+      createQueryBuilder: () => query,
+      sum: () => allocated(entity),
+    }),
+  };
+  const stock = new OrderStockHold(
+    { lockStockOf: take('stock'), isOnShelf: take('stock', true), isSaleable: take('stock', true) } as never,
+    { createAllocationsForOrderLines: take('stock') } as never,
+    connection as never,
+  );
   const dispatch = new VendureOrderDispatch(
     { findById: () => Promise.resolve({ orderId: '42' }) } as never,
     { onStore: () => Promise.resolve({}) } as never,
@@ -153,13 +165,8 @@ async function dispatchRun(step: 'open' | 'release'): Promise<OrderLock[]> {
       transitionFulfillmentToState: take('stock', { id: 5 }),
     } as never,
     { getFulfillmentLines: () => Promise.resolve([]) } as never,
-    { lockStockOf: take('stock') } as never,
-    {
-      getRepository: (_ctx: unknown, entity: unknown) => ({
-        createQueryBuilder: () => query,
-        sum: () => allocated(entity),
-      }),
-    } as never,
+    stock,
+    connection as never,
     {} as never,
   );
   const order = { codOrderId: '1001', storeId: '1', fulfilmentId: '5' };
@@ -193,8 +200,8 @@ describe('the one lock order of every order flow (D4905, D4967)', () => {
       // Act
       const locks = await dispatchRun(step);
 
-      // Assert
-      expect(locks).toEqual(['orderRows', 'stock', 'stock']);
+      // Assert: an open also reads the shelf under the stock lock.
+      expect(locks).toEqual(['orderRows', 'stock', 'stock', ...(step === 'open' ? ['stock'] : [])]);
     },
   );
 

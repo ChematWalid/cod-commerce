@@ -3,7 +3,7 @@
 //   node P5.S2-screens.mjs <dashboard-url> <out-dir> <facts.json> <language-viewport>
 //
 // The demo owner on the tracking page: the list, filters, bulk actions and their dialogs, the export, the label PDF while
-// the worker is paused (busy) and after, the parcel drawer's tabs, a final move's confirmation and the order page
+// the worker is paused (busy) and after, the parcel drawer's tabs, two final moves' confirmations and the order page
 // whose status disagrees with its parcel. Each PNG goes to stdout as `shot <name>`.
 // shortcut: the shot helpers repeat P5.S1-screens.mjs, which runs when imported; move them to lib/ on the next copy.
 /* global process, console, document, window, NodeFilter, requestAnimationFrame, localStorage */
@@ -108,6 +108,15 @@ async function shoot(page, name, lang, { whole = true } = {}) {
     return Math.max(document.documentElement.scrollWidth - window.innerWidth, 0, ...inner);
   });
   if (overflow > 1) finding(`${name}: ${overflow}px of horizontal overflow`);
+  // The content pane scrolls by itself, so a list wider than the screen does not widen the document.
+  const clipped = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('[data-testid="tracking-row"]')].filter((row) => {
+        const box = row.getBoundingClientRect();
+        return box.width > 0 && (box.left < -1 || box.right > window.innerWidth + 1);
+      }).length,
+  );
+  if (clipped > 0) finding(`${name}: ${clipped} rows wider than the screen`);
   const text = await textOutsideNotice(page);
   const banned = BANNED.exec(text);
   if (banned !== null) fail(`${name}: "${banned[0]}" is visible`);
@@ -247,6 +256,18 @@ async function drawerShots(page) {
   await escape(page, confirm);
 }
 
+/** The drawer of a delivered parcel whose order stayed Confirmed: asked, never confirmed, so each run finds it so. */
+async function closeShot(page) {
+  // Quoted, as the app writes it: the router reads a bare long id as a rounded number (#663).
+  await open(page, `/tracking?view=all&orderId=%22${order('disagree').id}%22`);
+  const drawer = byTestId(page, 'tracking-drawer');
+  await button(drawer, 'tracking.close-order').click();
+  const confirm = dialogOf(page, 'tracking.close-title');
+  await confirm.waitFor();
+  await snap(page, 'tracking-confirm-close', { whole: false });
+  await escape(page, confirm);
+}
+
 async function noticeShot(page) {
   await open(page, `/cod-orders/${order('disagree').id}`);
   const notice = page.getByText(T('carriers.shipment-order-disagrees'), { exact: true });
@@ -259,7 +280,7 @@ const browser = await chromium.launch();
 try {
   const { page } = await signedIn(browser, OWNER, lang, vp);
   // Every step runs, so one run tells all that is broken; the driver's screenshot count then fails it.
-  for (const step of [listShots, bulkShots, fileShots, drawerShots, noticeShot]) {
+  for (const step of [listShots, bulkShots, fileShots, drawerShots, closeShot, noticeShot]) {
     await step(page).catch((error) => {
       finding(`${tag} ${step.name}: ${error.message.split('\n').slice(0, 3).join(' ')}`);
       process.exitCode = 1;
