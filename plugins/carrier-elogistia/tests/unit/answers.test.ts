@@ -51,6 +51,14 @@ describe('a list', () => {
     expect(read).toEqual({ rows: [{ wilayaID: 16, home: '400', stopdesk: '250' }], unreadable: 1 });
   });
 
+  it('keeps a wilaya whose desk price is left out', () => {
+    // Act
+    const read = feeList.parse({ body: [{ wilayaID: '16', home: '400' }] });
+
+    // Assert
+    expect(read).toEqual({ rows: [{ wilayaID: 16, home: '400' }], unreadable: 0 });
+  });
+
   it('is none when no row can be read, but may be empty', () => {
     // Act
     const read = [{ body: [{ wilayaID: null }] }, { body: [] }].map((body) => feeList.safeParse(body).success);

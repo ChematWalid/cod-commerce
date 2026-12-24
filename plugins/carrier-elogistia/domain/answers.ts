@@ -15,8 +15,8 @@ const listOf = <T extends z.ZodType>(row: T) =>
     return { rows, unreadable: body.length - rows.length };
   });
 
-/** `insertCommande`: the tracking number is the value of `success`. */
-export const createAnswer = z.object({ success: trackingNumber, 'Frais de livraison': z.unknown() });
+/** `insertCommande`: the tracking number is the value of `success`; an answer that names no fee is still a yes. */
+export const createAnswer = z.object({ success: trackingNumber, 'Frais de livraison': z.unknown().optional() });
 
 /** Whether the carrier put a fee of its own on a parcel sent with none: the buyer might then be asked for more (D5700). */
 export const addsFee = ({ 'Frais de livraison': fee }: z.output<typeof createAnswer>): boolean =>
@@ -35,7 +35,9 @@ export const communeList = listOf(z.object({ name: z.string().min(1), wilaya: nu
 export const deskList = listOf(z.object({ 'Code wilaya': numeric, Commune: z.string().min(1) }));
 
 /** `getShippingCost`; each price is checked by itself, so one bad price does not hide the others. */
-export const feeList = listOf(z.object({ wilayaID: numeric, home: z.unknown(), stopdesk: z.unknown() }));
+export const feeList = listOf(
+  z.object({ wilayaID: numeric, home: z.unknown().optional(), stopdesk: z.unknown().optional() }),
+);
 /** The prices of one wilaya. */
 export type WilayaFee = z.output<typeof feeList>['rows'][number];
 
