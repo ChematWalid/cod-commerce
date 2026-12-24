@@ -131,6 +131,10 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'distribution', name: 'distribution_settings_invalid_total', unit: '', kind: 'counter' },
   // The P1-P3 platform counters of the phase-end gap fixes (P4 phase-end S3-S7), all on the platform meter.
   { source: 'platform-webhooks', name: 'inbound_webhooks_total', unit: '', kind: 'counter' },
+  { source: 'platform-webhooks', name: 'inbound_webhook_ack_seconds', unit: 's', kind: 'histogram' },
+  { source: 'platform-webhooks', name: 'inbound_webhook_processing_total', unit: '', kind: 'counter' },
+  { source: 'platform-webhooks', name: 'inbound_webhook_processing_seconds', unit: 's', kind: 'histogram' },
+  { source: 'platform-webhooks', name: 'internal_only_rejections_total', unit: '', kind: 'counter' },
   { source: 'platform-outbox', name: 'outbox_deliveries_total', unit: '', kind: 'counter' },
   { source: 'platform-jobs', name: 'jobs_runs_total', unit: '', kind: 'counter' },
   { source: 'platform-jobs', name: 'job_run_duration_seconds', unit: 's', kind: 'histogram' },

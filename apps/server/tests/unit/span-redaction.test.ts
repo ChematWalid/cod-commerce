@@ -67,6 +67,14 @@ describe('redactTokenPath', () => {
     expect(redacted).toBe('/dashboard/verify-email?lang=ar&token=?#top');
   });
 
+  it('replaces the account key of a webhook URL and keeps the provider', () => {
+    // Act
+    const redacted = redactTokenPath('https://api.example.com/webhooks/yalidine/synthaccountkey01?x=1');
+
+    // Assert
+    expect(redacted).toBe('https://api.example.com/webhooks/yalidine/:accountKey?x=1');
+  });
+
   it('leaves a path without a token unchanged, such as the OTP verification route', () => {
     // Act
     const redacted = redactTokenPath('/auth/verify-email-otp');

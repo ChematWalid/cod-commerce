@@ -73,11 +73,17 @@ processors:
           # rides in the span name and every URL attribute.
           - replace_pattern(span.attributes["cache.key"], "[^:]+$", "?")
           - replace_pattern(span.name, "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$1/:token")
+          - replace_pattern(span.name, "(/webhooks/[^/?#]+/)[^/?#]+", "$$1:accountKey")
           - replace_pattern(span.attributes["url.full"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$1/:token")
+          - replace_pattern(span.attributes["url.full"], "(/webhooks/[^/?#]+/)[^/?#]+", "$$1:accountKey")
           - replace_pattern(span.attributes["http.url"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$1/:token")
+          - replace_pattern(span.attributes["http.url"], "(/webhooks/[^/?#]+/)[^/?#]+", "$$1:accountKey")
           - replace_pattern(span.attributes["http.target"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$1/:token")
+          - replace_pattern(span.attributes["http.target"], "(/webhooks/[^/?#]+/)[^/?#]+", "$$1:accountKey")
           - replace_pattern(span.attributes["url.path"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$1/:token")
+          - replace_pattern(span.attributes["url.path"], "(/webhooks/[^/?#]+/)[^/?#]+", "$$1:accountKey")
           - replace_pattern(span.attributes["http.route"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$1/:token")
+          - replace_pattern(span.attributes["http.route"], "(/webhooks/[^/?#]+/)[^/?#]+", "$$1:accountKey")
           - replace_pattern(span.status.message, "(?:\\+|\\b00)213[ .-]?[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
           - replace_pattern(span.status.message, "\\b0[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
           - replace_pattern(span.status.message, "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "<email>")
@@ -103,8 +109,11 @@ processors:
           - delete_matching_keys(log.attributes, "^http\\.(request|response)\\.header\\..*")
           - delete_matching_keys(log.attributes, "^(client\\.address|net\\.peer\\.ip|http\\.client_ip|enduser\\..*)$")
           - replace_pattern(log.attributes["url.full"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$1/:token")
+          - replace_pattern(log.attributes["url.full"], "(/webhooks/[^/?#]+/)[^/?#]+", "$$1:accountKey")
           - replace_pattern(log.attributes["url.path"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$1/:token")
+          - replace_pattern(log.attributes["url.path"], "(/webhooks/[^/?#]+/)[^/?#]+", "$$1:accountKey")
           - replace_pattern(log.attributes["http.target"], "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#]+", "/$$1/:token")
+          - replace_pattern(log.attributes["http.target"], "(/webhooks/[^/?#]+/)[^/?#]+", "$$1:accountKey")
           # Log messages may leave the node (D3525) without a phone number, an e-mail address or an IPv4 address.
           - replace_pattern(log.body, "(?:\\+|\\b00)213[ .-]?[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
           - replace_pattern(log.body, "\\b0[5-7](?:[ .-]?[0-9]){8}\\b", "<phone>")
@@ -112,6 +121,7 @@ processors:
           - replace_pattern(log.body, "\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b", "<ip>")
           # Nor with a token in a path ("Cannot POST /auth/verify-email/<token>", #366).
           - replace_pattern(log.body, "/(verify-email|reset-password|accept-invitation|confirm-email-change)/[^/?#\\s]+", "/$$1/:token")
+          - replace_pattern(log.body, "(/webhooks/[^/?#\\s]+/)[^/?#\\s]+", "$$1:accountKey")
     metric_statements:
       - context: datapoint
         statements:
