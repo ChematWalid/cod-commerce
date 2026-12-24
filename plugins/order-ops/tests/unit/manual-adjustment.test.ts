@@ -1,3 +1,4 @@
+import { MONEY_MAX_DZD } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import {
@@ -26,6 +27,16 @@ describe('the manual adjustment of an order total (D4303)', () => {
 
     // Assert
     expect(totals).toEqual({ goods: 5_000, shipping: 0, discounts: 350, total: 4_650 });
+  });
+
+  it('refuses a typed shipping price that takes the total over what its column holds, as invalid input', () => {
+    // Arrange
+    const roomLeft = MONEY_MAX_DZD - (ENGINE.total - ENGINE.shipping);
+    const totalWith = (shippingOverride: number) => () => adjustedTotalsOf(ENGINE, { discount: 0, shippingOverride });
+
+    // Act and assert
+    expect(totalWith(roomLeft)().total).toBe(MONEY_MAX_DZD);
+    expect(totalWith(roomLeft + 1)).toThrow(expect.objectContaining({ code: C.INVALID_INPUT }) as Error);
   });
 
   it('gives the manual discounts back to the stored total the engine compares with', () => {
