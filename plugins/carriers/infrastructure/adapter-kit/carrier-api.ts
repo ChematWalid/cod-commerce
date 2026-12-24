@@ -4,23 +4,23 @@ import {
   type CarrierAccountView,
   CarrierAuthError,
   type CarrierCall,
+  type CarrierHttpRequest,
   type CarrierHttpResponse,
   CarrierNoAnswerError,
   CarrierRateLimitedError,
   CarrierUnavailableError,
+  carrierJsonOf,
 } from '@cod/shared';
 import type { z } from 'zod';
-import { jsonOf } from '../domain/answers';
 import {
   CACHE_MAX_ENTRIES,
   HOLD_DEFAULT_SECONDS,
   HOLD_MAX_SECONDS,
   LABEL_SITE_WAIT_MS,
   PACE_MAX_WAIT_MS,
-} from '../domain/constants';
-import type { RequestPace } from '../domain/ports/request-pace.port';
-import type { Operation, YalidineSignals } from '../domain/ports/signals.port';
-import type { YalidineSystem } from '../domain/systems';
+} from '../../domain/adapter-kit';
+import type { AdapterOperation, AdapterSignals } from '../../domain/ports/adapter-signals.port';
+import type { RequestPace } from '../../domain/ports/request-pace.port';
 
 const SECOND_MS = 1_000;
 const PDF_MARK = '%PDF-';
@@ -30,26 +30,46 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_TOO_MANY = 429;
 const HTTP_SERVER_ERROR = 500;
 
-/** What {@link YalidineApi} works with. */
-export interface YalidineApiOptions extends Pick<YalidineSystem, 'baseUrl' | 'requestRates'> {
+/** One limit of a carrier: a token bucket of `capacity`, full again after `windowSeconds`. */
+export interface RequestRate {
+  readonly capacity: number;
+  readonly windowSeconds: number;
+}
+
+/** What {@link CarrierApi} works with. */
+export interface CarrierApiOptions {
   readonly system: string;
-  readonly signals: YalidineSignals;
+  /** Without a slash at the end; a function for a carrier whose accounts have their own host. */
+  readonly baseUrl: string | ((account: CarrierAccountView) => string);
+  /** The carrier's limits per account, the shortest window first. */
+  readonly requestRates: readonly RequestRate[];
+  /** The headers that sign an account in. */
+  readonly headersOf: (account: CarrierAccountView) => Readonly<Record<string, string>>;
+  /** What the carrier counts requests by, when that is less than the whole login: a pause it asks for is for this. */
+  readonly loginOf?: (account: CarrierAccountView) => string;
+  /** The statuses that say the login is wrong; 401 when left out. */
+  readonly authStatuses?: readonly number[];
+  readonly signals: AdapterSignals;
   readonly pace: RequestPace;
   readonly now: () => number;
   /** Waits between two requests; it ends early when the call does. */
   readonly wait?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
 
-/** One request; `path` is under the system's base URL, and `schema` says which answer is usable. */
-export interface YalidineRequest<T> {
-  readonly method: 'GET' | 'POST' | 'DELETE';
+/** One request; `path` is under the system's base URL and `body` is sent as JSON. */
+export interface CarrierSend {
+  readonly method: CarrierHttpRequest['method'];
   readonly path: string;
   readonly body?: unknown;
-  readonly schema: z.ZodType<T>;
-  readonly operation: Operation;
+  /** `application/json` when left out. */
+  readonly accept?: string;
 }
 
-type RequestRate = YalidineSystem['requestRates'][number];
+/** A {@link CarrierSend} whose usable answer is JSON of `schema`. */
+export interface CarrierRequest<T> extends CarrierSend {
+  readonly schema: z.ZodType<T>;
+  readonly operation: AdapterOperation;
+}
 
 interface Kept {
   readonly value: unknown;
@@ -84,59 +104,80 @@ function retryAfterOf(value: string, now: number): number {
   return seconds > 0 ? Math.min(seconds, HOLD_MAX_SECONDS) : HOLD_DEFAULT_SECONDS;
 }
 
-/** Requests to the Yalidine platform for any account of one system, paced, with every answer read the same way. */
-export class YalidineApi {
+/** Whether `body` is a PDF, whatever its content type says. */
+export const isPdf = (body: Uint8Array): boolean =>
+  new TextDecoder().decode(body.subarray(0, PDF_MARK.length)) === PDF_MARK;
+
+/** Requests to one carrier system for any of its accounts, paced, with every answer read the same way. */
+export class CarrierApi {
   // shortcut: per process, move to Valkey if several workers together hit the carrier's limit
   private readonly kept = new Map<string, Kept>();
 
-  constructor(private readonly options: YalidineApiOptions) {}
+  constructor(private readonly options: CarrierApiOptions) {}
 
   /**
-   * Sends one request, never repeated.
+   * Sends one request, never repeated, and gives any answer that is not about the login, the pace or a carrier in
+   * trouble: for an adapter to which a 404 or a 422 says something. {@link ask} is for all others.
    *
    * @throws {CarrierAuthError} or {CarrierRateLimitedError} when the carrier did nothing; the latter also, as `notSent`,
    * when it is not this account's turn for a while, or the carrier asked for a pause before.
    * @throws {CarrierUnavailableError} or {CarrierNoAnswerError} when it may have done what was asked.
    */
-  async ask<T>(account: CarrierAccountView, request: YalidineRequest<T>, call: CarrierCall): Promise<T> {
+  async send(account: CarrierAccountView, request: CarrierSend, call: CarrierCall): Promise<CarrierHttpResponse> {
+    const { system, baseUrl, headersOf, loginOf, authStatuses = [HTTP_UNAUTHORIZED], pace, now } = this.options;
+    const signIn = headersOf(account);
     // Of the login too: new credentials are not the ones the carrier asked to wait.
-    const login = hashOf(account.credentials['apiId'] ?? '');
-    const holdKey = `carrier-hold:${this.options.system}:${account.accountId}:${login}`;
-    const { locked, retryAfterSeconds } = await this.options.pace.isLocked(holdKey);
+    const login = hashOf(loginOf?.(account) ?? JSON.stringify(signIn));
+    const holdKey = `carrier-hold:${system}:${account.accountId}:${login}`;
+    const { locked, retryAfterSeconds } = await pace.isLocked(holdKey);
     if (locked) throw putOff(retryAfterSeconds);
     await this.takeTurn(account.accountId, call.signal);
-    const { method, path, body, schema, operation } = request;
-    const response = await call.http.request(`${this.options.baseUrl}/${path}`, {
+    const { method, path, body, accept = 'application/json' } = request;
+    const base = typeof baseUrl === 'string' ? baseUrl : baseUrl(account);
+    const response = await call.http.request(`${base}/${path}`, {
       method,
-      headers: {
-        accept: 'application/json',
-        'X-API-ID': account.credentials['apiId'] ?? '',
-        'X-API-TOKEN': account.credentials['apiToken'] ?? '',
-        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-      },
+      headers: { accept, ...signIn, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     if (response.status === HTTP_TOO_MANY) {
-      const seconds = retryAfterOf(response.headers['retry-after'] ?? '', this.options.now());
-      await this.options.pace.hold(holdKey, seconds);
+      const seconds = retryAfterOf(response.headers['retry-after'] ?? '', now());
+      await pace.hold(holdKey, seconds);
       throw new CarrierRateLimitedError(seconds);
     }
-    return this.read(response, schema, operation);
+    if (authStatuses.includes(response.status)) throw new CarrierAuthError();
+    if (response.status >= HTTP_SERVER_ERROR) throw new CarrierUnavailableError();
+    return response;
   }
 
-  /** A GET whose answer is kept for `ttlMs`, for this account and this login only: no account sees another's. */
+  /**
+   * {@link send} for an answer that is usable only as a 200 or 201 of the request's `schema`.
+   *
+   * @throws {CarrierNoAnswerError}, reported, for any other answer.
+   */
+  async ask<T>(account: CarrierAccountView, request: CarrierRequest<T>, call: CarrierCall): Promise<T> {
+    const { status, body } = await this.send(account, request, call);
+    const answer =
+      status === HTTP_OK || status === HTTP_CREATED ? request.schema.safeParse(carrierJsonOf(body)) : undefined;
+    if (answer?.success !== true) throw this.unreadable(request.operation, status);
+    return answer.data;
+  }
+
+  /**
+   * A read whose answer is kept for `ttlMs`, for this account and this login only: no account sees another's. It is a GET
+   * unless the carrier searches with a POST.
+   */
   async remember<T>(
     account: CarrierAccountView,
-    request: Omit<YalidineRequest<T>, 'method' | 'body'> & { readonly ttlMs: number },
+    request: Omit<CarrierRequest<T>, 'method'> & { readonly method?: 'GET' | 'POST'; readonly ttlMs: number },
     call: CarrierCall,
   ): Promise<T> {
-    const { ttlMs, ...asked } = request;
+    const { ttlMs, method = 'GET', ...asked } = request;
     const login = hashOf(JSON.stringify(account.credentials));
-    const key = `${account.accountId}:${login}:${asked.path}`;
+    const key = `${account.accountId}:${login}:${method} ${asked.path} ${JSON.stringify(asked.body ?? null)}`;
     const kept = this.kept.get(key);
-    // The key holds the path, which is always read with the same schema.
+    // The key holds the whole request, which is always read with the same schema.
     if (kept !== undefined && kept.until > this.options.now()) return kept.value as T;
-    const value = await this.ask(account, { ...asked, method: 'GET' }, call);
+    const value = await this.ask(account, { ...asked, method }, call);
     this.kept.delete(key);
     this.kept.set(key, { value, until: this.options.now() + ttlMs });
     const [oldest] = this.kept.keys();
@@ -160,13 +201,13 @@ export class YalidineApi {
     if (status === HTTP_TOO_MANY) {
       throw new CarrierRateLimitedError(retryAfterOf(headers['retry-after'] ?? '', this.options.now()));
     }
-    if (status === HTTP_OK && new TextDecoder().decode(body.subarray(0, PDF_MARK.length)) === PDF_MARK) return body;
+    if (status === HTTP_OK && isPdf(body)) return body;
     this.unreadable('labels', status);
     return null;
   }
 
   /** Reports an answer that cannot be used and gives the error to throw for it. */
-  unreadable(operation: Operation, status?: number): CarrierNoAnswerError {
+  unreadable(operation: AdapterOperation, status?: number): CarrierNoAnswerError {
     this.options.signals.problem({
       system: this.options.system,
       operation,
@@ -200,13 +241,5 @@ export class YalidineApi {
         throw error;
       }
     }
-  }
-
-  private read<T>({ status, body }: CarrierHttpResponse, schema: z.ZodType<T>, operation: Operation): T {
-    if (status === HTTP_UNAUTHORIZED) throw new CarrierAuthError();
-    if (status >= HTTP_SERVER_ERROR) throw new CarrierUnavailableError();
-    const answer = status === HTTP_OK || status === HTTP_CREATED ? schema.safeParse(jsonOf(body)) : undefined;
-    if (answer?.success !== true) throw this.unreadable(operation, status);
-    return answer.data;
   }
 }

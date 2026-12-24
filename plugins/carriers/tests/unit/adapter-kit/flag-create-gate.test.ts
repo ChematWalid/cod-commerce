@@ -1,7 +1,7 @@
 import { FLAG_KEYS } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
-import { FlagCreateGate } from '../../infrastructure/flag-create-gate';
+import { FlagCreateGate } from '../../../infrastructure/adapter-kit/flag-create-gate';
 
 describe('FlagCreateGate', () => {
   const row = { businessId: '5' } as never;
@@ -33,7 +33,7 @@ describe('FlagCreateGate', () => {
     // Assert
     expect(closed).toEqual([false, false]);
     expect(warn.mock.calls.map(([line]) => JSON.parse(line) as unknown)).toEqual([
-      { event: 'carrier_yalidine.flag_unreadable', errorClass: 'TypeError' },
+      { event: 'carriers.adapter.flag_unreadable', errorClass: 'TypeError' },
     ]);
     warn.mockRestore();
   });
