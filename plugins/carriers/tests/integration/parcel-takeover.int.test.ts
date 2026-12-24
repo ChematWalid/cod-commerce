@@ -1,5 +1,5 @@
 import { CarrierNoAnswerError, DISPATCH_ROUTES } from '@cod/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ParcelTakeoverService } from '../../application/parcel-takeover.service';
 import { failing, losing } from '../fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
@@ -112,7 +112,8 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
 
     // Act and assert: the same report, run again as the queue runs it
     expect(await heard()).toEqual(['unanswered', 5]);
-    expect(await heard()).toEqual(['done', 6]);
+    // The carrier takes five calls a second, so the sixth parcel is asked about only once its bucket refills.
+    await vi.waitFor(async () => expect(await heard()).toEqual(['done', 6]), { timeout: 10_000, interval: 250 });
     expect(await heard()).toEqual(['done', 6]);
     // A later report within the minute asks nothing yet, and waits to.
     expect(await service().byNumbers(scope, accountId, reportOf('T-unknown'))).toBe('unanswered');
