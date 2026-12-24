@@ -262,17 +262,12 @@ describe('the reconcile sweeps at bootstrap and every night (D2336)', () => {
   it('a failing match version check is logged, not thrown', async () => {
     // Arrange
     const sweep = { enqueueStale: () => Promise.reject(new Error('valkey down')) } as unknown as ReconcileSweepService;
-    const check = new MatchVersionCheck(
-      createContext as unknown as RequestContextService,
-      sweep,
-      new RecordingSignals(),
-    );
+    const contexts = createContext as unknown as RequestContextService;
+    const check = new MatchVersionCheck(contexts, sweep, new RecordingSignals());
     const checked = vi.spyOn(check, 'check');
 
     // Act
-    const act = (): void => {
-      check.onApplicationBootstrap();
-    };
+    const act = check.onApplicationBootstrap.bind(check);
 
     // Assert
     expect(act).not.toThrow();

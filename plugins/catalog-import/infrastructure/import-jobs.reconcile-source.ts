@@ -86,7 +86,7 @@ export class ImportJobsReconcileSource implements ReconcileSource {
       if (row === undefined) continue;
       await this.deps.jobs.markFailed(row.scope, row.ref, { errorCode: JOB_ERROR_CODES.STALLED, at: now });
       this.deps.logger.warn(`Failed stalled ${row.ref.table} job ${row.ref.id}`);
-      const signalled = { jobId: String(job.data['jobId']), kind: String(job.data['kind']) };
+      const signalled = { jobId: job.data['jobId'], kind: String(job.data['kind']) };
       this.deps.signals.ended(signalled, { outcome: 'failed', errorCode: JOB_ERROR_CODES.STALLED });
     }
   }

@@ -21,7 +21,7 @@ export type ImportsExportsHandler = (
   data: ImportsExportsJobData,
   ctx: OperationContext,
   scope: StoreScope,
-) => Promise<JobReport | void>;
+) => Promise<JobReport> | Promise<void>;
 
 /** The part of `BusinessSemaphore` the registry uses: a job's work returns nothing. */
 export interface JobSemaphore {
@@ -101,7 +101,10 @@ export class ImportsExportsJobRegistry {
     const opened = await this.deps.stores.open(data, registration.rows, lastAttempt);
     if (opened === undefined) return;
     try {
-      const report = await this.deps.signals.run(data.kind, () => registration.handler(data, opened.ctx, opened.scope));
+      const report = await this.deps.signals.run(
+        data.kind,
+        async () => await registration.handler(data, opened.ctx, opened.scope),
+      );
       if (report !== undefined) this.deps.signals.ended(data, report);
     } catch (error: unknown) {
       if (lastAttempt) {
