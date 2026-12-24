@@ -86,6 +86,7 @@ describe('cod order dispatch reader', () => {
         },
         deliveryType: 'desk',
         collect: 9_600,
+        exchange: null,
         items: [{ variantId, productId: '3', label: 'Blue scarf', quantity: 2 }],
       },
     ]);
@@ -109,6 +110,40 @@ describe('cod order dispatch reader', () => {
     expect(found.map((order) => order.id)).toEqual(ids);
     expect(found.every((order) => order.items.length === 1 && order.deliveryType === 'home')).toBe(true);
     expect(reads).toEqual([1, 1]);
+  });
+
+  it('asks the courier of an exchange for the difference only, and says whether it is still the latest', async () => {
+    // Arrange: two exchanges of one order; the original names the second.
+    const { a } = fixtures;
+    const store = a.stores[0];
+    const original = await kit.seedOrder(a, store, { status: 'Delivered', total: 9_600 });
+    const [older, latest, covered] = [
+      await kit.seedOrder(a, store, { status: 'Confirmed', total: 5_000 }),
+      await kit.seedOrder(a, store, { status: 'Confirmed', total: 5_000 }),
+      await kit.seedOrder(a, store, { status: 'Confirmed', total: 5_000 }),
+    ];
+    const link = 'UPDATE cod_order SET "exchangeOfOrderId" = $2, "exchangeCredit" = $3 WHERE id = $1';
+    await kit.sql(link, [older.id, original.id, 3_000]);
+    await kit.sql(link, [latest.id, original.id, 3_500]);
+    await kit.sql(link, [covered.id, original.id, 7_000]);
+    await kit.sql('UPDATE cod_order SET "exchangeSiblingOrderId" = $2 WHERE id = $1', [original.id, latest.id]);
+    await kit.sql('UPDATE cod_order SET "discountTotal" = 300 WHERE id = $1', [latest.id]);
+
+    // Act
+    const found = await reader().findForDispatch(await kit.scopeOf(a), storesOf(a), [
+      older.id,
+      latest.id,
+      covered.id,
+      original.id,
+    ]);
+
+    // Assert
+    expect(found.map(({ id, collect, exchange }) => ({ id, collect, exchange }))).toEqual([
+      { id: original.id, collect: 9_600, exchange: null },
+      { id: older.id, collect: 2_000, exchange: { originalId: original.id, isCurrent: false, goodsValue: 9_100 } },
+      { id: latest.id, collect: 1_500, exchange: { originalId: original.id, isCurrent: true, goodsValue: 8_800 } },
+      { id: covered.id, collect: 0, exchange: { originalId: original.id, isCurrent: false, goodsValue: 9_100 } },
+    ]);
   });
 
   it('locks the orders for the rest of the transaction when asked, and only then', async () => {

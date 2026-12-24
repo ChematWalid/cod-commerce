@@ -22,11 +22,18 @@ import {
   STOCK_ALERTS_TOOLBAR_ITEM_ID,
   STORE_SWITCHER_TOOLBAR_ITEM_ID,
 } from './constants';
+import { withExactIds } from './model/exact-ids';
 import { buildMerchantNav } from './model/nav-config';
 import { SHELL_NAV_ICONS } from './nav/icons';
 import { registerShellPage } from './registry/shell-pages';
 import { GeneralSettingsPage } from './routes/general-settings-page';
 import { shellRoutes } from './routes/shell-routes';
+
+// A plain link with a long id: this module loads before the dashboard builds its router.
+const { pathname, search, hash } = window.location;
+if (withExactIds(search) !== search) {
+  window.history.replaceState(window.history.state, '', `${pathname}${withExactIds(search)}${hash}`);
+}
 
 registerShellPage('settings.general', { component: GeneralSettingsPage });
 

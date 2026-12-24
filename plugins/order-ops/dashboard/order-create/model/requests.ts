@@ -1,6 +1,12 @@
 import { MANUAL_SHIPPING_SOURCE } from '../constants';
 import { clientOf, itemsOf, type OrderForm, shippingOverrideOf } from './form';
 
+/** Units of one line of the exchanged order. */
+export interface ChosenUnits {
+  readonly itemId: string;
+  readonly quantity: number;
+}
+
 /** What the quote and a create take: the store, the buyer and the cart. A create adds `expectedTotal`. */
 export const placementOf = (storeId: string, form: OrderForm) => ({
   storeId,
@@ -10,6 +16,19 @@ export const placementOf = (storeId: string, form: OrderForm) => ({
 
 /** `POST /orders/:id/duplicate`'s body: the buyer and the cart, placed at the server's calculated total. */
 export const duplicateBodyOf = (form: OrderForm) => ({ orderClient: clientOf(form), orderItems: itemsOf(form) });
+
+/** What an exchange is priced from: the new order, and which units of the first one come back. */
+export const exchangeQuoteBodyOf = (form: OrderForm, returned: readonly ChosenUnits[]) => ({
+  ...duplicateBodyOf(form),
+  returned,
+});
+
+/** The POST carries the quoted total and credit, so the server refuses amounts the agent did not see. */
+export const exchangeBodyOf = (
+  form: OrderForm,
+  returned: readonly ChosenUnits[],
+  quoted: { readonly total: number; readonly credit: number },
+) => ({ ...exchangeQuoteBodyOf(form, returned), total: quoted.total, credit: quoted.credit });
 
 /**
  * An edit's body. A typed delivery price goes only when the server lists the caller as allowed to type one, and

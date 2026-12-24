@@ -1,3 +1,5 @@
+import { RETURN_CODE_MESSAGE_IDS } from './return-messages';
+
 /**
  * The order-ops codes the settings writes answer with; each is its own catalogue id. A unit test checks each against
  * the domain's `ORDER_OPS_ERROR_CODES`, which a dashboard may not import (D92).
@@ -45,6 +47,7 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.order-merge-not-pending',
   'order-ops.order-merge-restore-refused',
   'order-ops.order-merge-too-large',
+  'order-ops.exchange-restore-refused',
   // A bulk change's order that failed for a fault of the server.
   'order-ops.bulk-internal',
   // What an export can refuse with.
@@ -72,9 +75,10 @@ export function codeOf(error: unknown): string | undefined {
   return typeof code === 'string' ? code : undefined;
 }
 
-/** The catalogue id of a failed call: the order-ops code's own sentence, forbidden, or a generic one. */
+/** The catalogue id of a failed call: the code's own sentence, forbidden, or a generic one. */
 export function errorMessageIdOf(error: unknown): string {
   const code = codeOf(error);
   if (code === FORBIDDEN_CODE || (isRecord(error) && error['status'] === FORBIDDEN_STATUS)) return FORBIDDEN_MESSAGE_ID;
-  return code !== undefined && SHOWN.has(code) ? code : GENERIC_ERROR_MESSAGE_ID;
+  if (code === undefined) return GENERIC_ERROR_MESSAGE_ID;
+  return SHOWN.has(code) ? code : (RETURN_CODE_MESSAGE_IDS[code] ?? GENERIC_ERROR_MESSAGE_ID);
 }

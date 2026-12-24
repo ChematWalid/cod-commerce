@@ -528,6 +528,10 @@ msgid "carriers.reason-no-carrier"
 msgstr "لم يُختر وكيل توصيل للطلب."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-exchange-unavailable"
+msgstr "أرسلوا هذا الاستبدال بحساب التوصيل الذي سلّم الطلب الأول. إذا تعذّر ذلك، فألغوا هذا الاستبدال وافتحوا مرتجعًا للطلب الأول وأنشئوا طلبًا جديدًا."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-partly-fulfilled"
 msgstr "جُهّزت بعض المنتجات يدويًا من قبل."
 

@@ -1,0 +1,78 @@
+import { TenantEntity } from '@cod/plugin-tenancy';
+import { getMetadataArgsStorage } from 'typeorm';
+import { describe, expect, it } from 'vitest';
+import { ReturnRecordItemEntity } from '../../infrastructure/return-record-item.entity';
+import { ReturnRecordLineEntity } from '../../infrastructure/return-record-line.entity';
+import { ReturnRecordEntity } from '../../infrastructure/return-record.entity';
+import { ReturnsPlugin } from '../../returns.plugin';
+
+type EntityClass = abstract new (...args: never[]) => object;
+
+const checksOf = (entity: EntityClass): unknown[] =>
+  getMetadataArgsStorage()
+    .checks.filter((check) => check.target === entity)
+    .map((check) => [check.name, check.expression])
+    .sort();
+
+const indexesOf = (entity: EntityClass): unknown[] =>
+  getMetadataArgsStorage()
+    .indices.filter((index) => index.target === entity)
+    .map(({ name, columns, unique, where }) => ({ name, columns, unique: unique ?? false, where }))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+
+describe('returns entities', () => {
+  it('registers three store-owned tenant tables', () => {
+    // Act
+    const registered = Reflect.getMetadata('entities', ReturnsPlugin) as EntityClass[];
+
+    // Assert
+    expect(registered).toEqual([ReturnRecordEntity, ReturnRecordItemEntity, ReturnRecordLineEntity]);
+    for (const entity of registered) {
+      expect(entity.prototype).toBeInstanceOf(TenantEntity);
+      expect(checksOf(entity)).toContainEqual([expect.any(String), '"storeId" IS NOT NULL']);
+    }
+  });
+
+  it('allows one return in progress, one undelivered return per order and one return per exchange (D5301)', () => {
+    expect(indexesOf(ReturnRecordEntity).filter((index) => (index as { unique: boolean }).unique)).toEqual([
+      {
+        name: 'return_record_exchange',
+        columns: ['businessId', 'exchangeOrderId'],
+        unique: true,
+        where: '"exchangeOrderId" IS NOT NULL',
+      },
+      {
+        name: 'return_record_in_progress',
+        columns: ['businessId', 'codOrderId'],
+        unique: true,
+        where: `"state" IN ('planned', 'open')`,
+      },
+      { name: 'return_record_scope', columns: ['businessId', 'storeId', 'id'], unique: true, where: undefined },
+      {
+        name: 'return_record_undelivered',
+        columns: ['businessId', 'codOrderId'],
+        unique: true,
+        where: `"kind" = 'undelivered' AND "state" <> 'void'`,
+      },
+    ]);
+  });
+
+  it('counts an order line once per return and a variant once per result (D5320)', () => {
+    expect(indexesOf(ReturnRecordItemEntity)).toEqual([
+      {
+        name: 'return_record_item_line',
+        columns: ['businessId', 'returnId', 'itemId'],
+        unique: true,
+        where: undefined,
+      },
+    ]);
+    expect(indexesOf(ReturnRecordLineEntity)).toEqual([
+      {
+        name: 'return_record_line_variant',
+        columns: ['businessId', 'returnId', 'variantId'],
+        unique: true,
+        where: undefined,
+      },
+    ]);
+  });
+});

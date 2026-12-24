@@ -1,6 +1,6 @@
 import { PLATFORM_CLOCK, type PlatformClock, PlatformJobsPlugin, TaskHeartbeatReader } from '@cod/plugin-platform-jobs';
 import { OUTBOX_DUE_SCAN, PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
-import { type DispatchBacklogSource, QUEUE_POOLS } from '@cod/shared';
+import { type DispatchBacklogSource, type InboundGatewaySource, QUEUE_POOLS } from '@cod/shared';
 import { Inject, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { ConfigService, Logger, PluginCommonModule, VendurePlugin } from '@vendure/core';
@@ -9,6 +9,7 @@ import type { OutboxBacklogPort, QueueSnapshotPort, SpoolLengthPort, TaskSuccess
 import { METRICS_LOG_CONTEXT } from './domain/constants';
 import { BullMqQueueSnapshot } from './infrastructure/bullmq-queue-snapshot';
 import { ModuleDispatchBacklog } from './infrastructure/module-dispatch-backlog';
+import { ModuleInboundGateway } from './infrastructure/module-inbound-gateway';
 import { ModuleSpoolLength } from './infrastructure/module-spool-length';
 import { OtelGaugeExporter } from './infrastructure/otel-gauge-exporter';
 
@@ -21,18 +22,20 @@ const metricsLogger = {
 const TASK_SUCCESS = Symbol('PlatformMetricsTaskSuccess');
 const SPOOL_LENGTH = Symbol('PlatformMetricsSpoolLength');
 const DISPATCH_BACKLOG = Symbol('PlatformMetricsDispatchBacklog');
+const INBOUND_GATEWAY = Symbol('PlatformMetricsInboundGateway');
 
 const createTaskSuccess = (heartbeats: TaskHeartbeatReader, config: ConfigService): TaskSuccessPort => ({
   lastSuccess: () => heartbeats.lastSuccess(),
   scheduledTaskIds: () => config.schedulerOptions.tasks.map((task) => task.id),
 });
 
-/** The sources besides the queues: the outbox, the heartbeats, the spool, the dispatch backlog and the clock. */
+/** The sources besides the queues: the outbox, the heartbeats, the spool, the dispatch backlog, the webhooks and the clock. */
 interface GaugeInputs {
   readonly outbox: OutboxBacklogPort;
   readonly tasks: TaskSuccessPort;
   readonly spool: SpoolLengthPort;
   readonly dispatch: DispatchBacklogSource;
+  readonly webhooks: InboundGatewaySource;
   readonly clock: PlatformClock;
 }
 
@@ -40,7 +43,7 @@ const GAUGE_INPUTS = Symbol('PlatformMetricsGaugeInputs');
 
 const createGauges = (
   queues: QueueSnapshotPort,
-  { outbox, tasks, spool, dispatch, clock }: GaugeInputs,
+  { outbox, tasks, spool, dispatch, webhooks, clock }: GaugeInputs,
 ): PlatformGaugesService =>
   new PlatformGaugesService({
     queues,
@@ -49,6 +52,7 @@ const createGauges = (
     tasks,
     spool,
     dispatch,
+    webhooks,
     now: () => clock.now(),
     logger: metricsLogger,
   });
@@ -70,6 +74,11 @@ const createGauges = (
       inject: [ModuleRef],
     },
     {
+      provide: INBOUND_GATEWAY,
+      useFactory: (modules: ModuleRef) => new ModuleInboundGateway(modules),
+      inject: [ModuleRef],
+    },
+    {
       provide: GAUGE_INPUTS,
       // eslint-disable-next-line max-params -- wiring: one argument per source
       useFactory: (
@@ -77,9 +86,10 @@ const createGauges = (
         tasks: TaskSuccessPort,
         spool: SpoolLengthPort,
         dispatch: DispatchBacklogSource,
+        webhooks: InboundGatewaySource,
         clock: PlatformClock,
-      ) => ({ outbox, tasks, spool, dispatch, clock }),
-      inject: [OUTBOX_DUE_SCAN, TASK_SUCCESS, SPOOL_LENGTH, DISPATCH_BACKLOG, PLATFORM_CLOCK],
+      ) => ({ outbox, tasks, spool, dispatch, webhooks, clock }),
+      inject: [OUTBOX_DUE_SCAN, TASK_SUCCESS, SPOOL_LENGTH, DISPATCH_BACKLOG, INBOUND_GATEWAY, PLATFORM_CLOCK],
     },
     { provide: PlatformGaugesService, useFactory: createGauges, inject: [BullMqQueueSnapshot, GAUGE_INPUTS] },
     {

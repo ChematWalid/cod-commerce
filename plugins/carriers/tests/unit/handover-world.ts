@@ -6,6 +6,7 @@ import { DISPATCH_LEASE_MS } from '../../domain/constants';
 import type { ParcelPatch, ParcelRecord } from '../../domain/parcel';
 import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
 import type { DispatchOrderFacts } from '../../domain/ports/dispatch-orders.port';
+import type { ReturnedGood } from '../../domain/ports/returned-goods.port';
 import { type DispatchFake, DispatchingCarrier } from '../fixtures/dispatching-carrier';
 import { NO_HTTP } from '../fixtures/no-http';
 import { SCOPE } from './accounts-world';
@@ -15,11 +16,13 @@ const LEASE = new Date(NOW.getTime() + DISPATCH_LEASE_MS);
 const ORDER = {
   id: '1001',
   storeId: '11',
+  status: 'Confirmed',
   orderNumber: '#7',
   buyerNote: null,
   recipient: { name: 'Amina', phoneE164: '+213555000001', wilayaCode: '16', communeOns: 1601, address: null },
   deliveryType: 'home',
   collect: 900,
+  exchange: null,
   items: [],
 } as unknown as DispatchOrderFacts;
 const PARCEL = {
@@ -54,6 +57,13 @@ interface Given {
   readonly revealed?: typeof LOGIN;
   readonly updateHeld?: () => Promise<boolean>;
   readonly saved?: 'saved' | 'over';
+  /** What became of the order since its dispatch was asked. */
+  readonly status?: DispatchOrderFacts['status'];
+  /** The order's link to the order it exchanges, and the parcels of that order. */
+  readonly exchange?: DispatchOrderFacts['exchange'];
+  readonly originalParcels?: readonly Partial<ParcelRecord>[];
+  /** What the exchange takes back, as returns tells it; one unit when absent. */
+  readonly returned?: readonly ReturnedGood[];
 }
 
 /** A handover whose guarded call runs its work on `signal`, or fails with `failure`. */
@@ -74,11 +84,13 @@ export function handoverOf(given: Given = {}) {
       return { ok: false, failure: { kind: 'no_answer' } };
     }
   };
+  const order = { ...ORDER, status: given.status ?? ORDER.status, exchange: given.exchange ?? null };
   const handover = new CarrierHandover({
     calls: { call },
     adapters: { find: () => adapter },
-    orders: { findForDispatch: () => Promise.resolve([ORDER]) },
+    orders: { findForDispatch: () => Promise.resolve([order]) },
     products: { of: () => Promise.resolve(new Map()) },
+    returnedGoods: { of: () => Promise.resolve(given.returned ?? [{ productId: null, label: 'Mug', quantity: 1 }]) },
     parcels: {
       find: () => Promise.resolve(row),
       updateHeld: (_scope, _id, _lease, patch: ParcelPatch) => {
@@ -87,6 +99,7 @@ export function handoverOf(given: Given = {}) {
         Object.assign(row, patch);
         return Promise.resolve(true);
       },
+      ofOrders: () => Promise.resolve((given.originalParcels ?? []) as ParcelRecord[]),
       accept: () => (steps.push('accept'), Promise.resolve(given.saved ?? 'saved')),
     },
     signals: { answerUnsaved: (parcel) => lost.push(parcel) },

@@ -61,4 +61,6 @@ export const E2E_PORTS = {
   p5CarriersIsolation: 3093,
   /** P5.S2's tracking routes swept the same way. */
   p5TrackingIsolation: 3094,
+  /** P5.S3's returns and exchange routes swept the same way. */
+  p5ReturnsIsolation: 3095,
 } as const;

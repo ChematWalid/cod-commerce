@@ -1,0 +1,40 @@
+import { TenantEntity } from '@cod/plugin-tenancy';
+import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { STORE_REQUIRED_CHECK } from './checks';
+import { CORE_ID_COLUMN } from './core-id.column';
+import { ReturnRecordEntity } from './return-record.entity';
+
+/** The `return_record_item` row (D5320): the units of one order line a return expects back. */
+@Entity('return_record_item')
+@Check('CHK_return_record_item_store', STORE_REQUIRED_CHECK)
+@Check('CHK_return_record_item_quantity', '"quantity" > 0')
+@Index('return_record_item_line', ['businessId', 'returnId', 'itemId'], { unique: true })
+export class ReturnRecordItemEntity extends TenantEntity {
+  @PrimaryColumn({ type: 'bigint' })
+  id!: string;
+
+  @Column({ type: 'bigint' })
+  returnId!: string;
+
+  /** The `cod_order_item`: a variant may be on a paid line and a gift line. No foreign key: R15's guard keeps it valid. */
+  @Column({ type: 'bigint' })
+  itemId!: string;
+
+  /** Null on an order recorded before its products were kept. */
+  @Column({ ...CORE_ID_COLUMN, nullable: true })
+  productId!: string | null;
+
+  @Column(CORE_ID_COLUMN)
+  variantId!: string;
+
+  @Column({ type: 'integer' })
+  quantity!: number;
+
+  @ManyToOne(() => ReturnRecordEntity, { onDelete: 'CASCADE', nullable: false })
+  @JoinColumn([
+    { name: 'businessId', referencedColumnName: 'businessId' },
+    { name: 'storeId', referencedColumnName: 'storeId' },
+    { name: 'returnId', referencedColumnName: 'id' },
+  ])
+  record?: ReturnRecordEntity;
+}
