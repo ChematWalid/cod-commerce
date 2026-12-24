@@ -148,7 +148,7 @@ link and stop without merging.
 - Plugin `plugins/tracking` (server + dashboard), late-parcel job, export service, label renderer, events in `packages/shared/events`.
 
 **Acceptance criteria**
-- [ ] Tabs Active / Awaiting validation / On the way / Delivered / All partition seeded data correctly; each listed filter narrows results (including "not moving" and payment awaiting/paid/withdrawn). **Partly met:** the tabs work, and the page filters by store (switcher), carrier, payment, dispatch dates and "late". It has no filter for status, wilaya, assignee, delivery type or item count, which only the API takes (#491 is the general issue). "Paid" and "withdrawn" match nothing until P6.S3 writes them (D5209).
+- [x] Tabs Active / Awaiting validation / On the way / Delivered / All partition seeded data correctly; each listed filter narrows results (including "not moving" and payment awaiting/paid/withdrawn). Status, wilaya, assignee, delivery type and item count came with #765. "Paid" and "withdrawn" match nothing until P6.S3 writes them (D5209).
 - [x] Each parcel shows normalized status plus raw carrier label; copying the tracking number works.
 - [x] Drawer stepper runs Awaiting Validation → In Transit → Out for Delivery → Delivered; Update Status (manual carriers only) offers To Desk, In Desk, In Transit, Arrived at Province, Out for Delivery, Delivered, Returned; intermediate → `PATCH /orders/tracking/:id`, Delivered → `POST /orders/deliver/:id`, Returned → `POST /orders/return/:id`. A carrier that refuses the login allows the two ends by hand too (D5126).
 - [x] Each transition appends history with duration and emits `ParcelStatusChanged`; delivered emits `OrderDelivered`, returned emits `OrderReturned`, each once (idempotent). The two order events come from order-ops (D5204).
@@ -159,7 +159,7 @@ link and stop without merging.
 - [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019). **No record of the run:** PR 642 names two adversarial reviews only, and the plan's step is unticked.
 - [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
 - [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added). Done in the follow-up PRs, not in the part's own.
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff. **Partly met:** all shipped, but the handoff does not list the signals by name.
+- [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit: status normalization, late thresholds, export row builders. Integration: tracking endpoints and event emission against test Postgres with a fake adapter.

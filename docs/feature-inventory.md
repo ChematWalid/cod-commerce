@@ -85,7 +85,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | ✓ | Feature | Type | Where / notes |
 |---|---|---|---|
 | [x] | Tracking list: Active / Awaiting validation / On the way / Delivered / All | C | `/tracking` |
-| [ ] | Filters: store, status (Awaiting validation, To desk, In desk, In transit, Arrived at province, Suspended, Out for delivery…), movement (not moving), payment (awaiting carrier payment, paid, withdrawn), wilaya, dispatched date, assignee, delivery type, item count; refresh | C | on the page: store, movement, payment, date, carrier, refresh; the rest only in the API (#491) |
+| [x] | Filters: store, status (Awaiting validation, To desk, In desk, In transit, Arrived at province, Suspended, Out for delivery…), movement (not moving), payment (awaiting carrier payment, paid, withdrawn), wilaya, dispatched date, assignee, delivery type, item count; refresh | C | |
 | [x] | Normalised status + raw carrier label; copy tracking number | C | |
 | [x] | Late-parcel detection (stuck longer than usual for its stage) | C | `?late=1` |
 | [x] | Export deliveries: Everything / Follow-up list / Cash reconciliation; Excel / CSV | C | |
