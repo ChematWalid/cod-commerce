@@ -1,3 +1,4 @@
+import type { IntakeFlowMeter } from '../domain/ports/intake-flow-meter.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { VisitorDrainPort, VisitorDropMeter, VisitorRowWriterPort } from '../domain/ports/visitor.port';
 import type { BufferedVisit } from '../domain/visitor';
@@ -13,6 +14,7 @@ export interface VisitorFlushPorts {
   readonly drain: VisitorDrainPort;
   readonly rows: VisitorRowWriterPort;
   readonly drops: VisitorDropMeter;
+  readonly flow: Pick<IntakeFlowMeter, 'visitorsFlushed'>;
 }
 
 /**
@@ -58,6 +60,9 @@ export class VisitorFlushService {
       await this.remove(events.map((event) => event.streamId));
     }
     this.ports.drops.dropped('store_budget', plan.overBudget);
+    this.ports.flow.visitorsFlushed('written', plan.events.length);
+    this.ports.flow.visitorsFlushed('dropped', plan.unwritable);
+    this.ports.flow.visitorsFlushed('over_budget', plan.overBudget);
     return { written: plan.events.length, dropped: plan.unwritable, overBudget: plan.overBudget };
   }
 
