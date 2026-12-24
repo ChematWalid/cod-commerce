@@ -186,13 +186,18 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
 
     await service().runDue();
     const left = await kit.rowOf(parcelId);
+    // A newer failed parcel must not hide the live one's warning. Its own reference, or the older one is over.
+    const newer = await kit.parcel(order, accountId);
+    await kit
+      .api()
+      .sql(
+        `UPDATE parcel SET state = 'failed', reason = 'carrierRejected', reference = reference || '-2' WHERE id = $1`,
+        [newer],
+      );
     await service().byNumbers(await scopeOfA(), accountId, reportOf(numberAtCarrier));
 
     expect(left).toMatchObject({ state: 'failed' });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', reasonDetail: 'outdated' });
-    // A newer failed parcel must not hide the live one's warning.
-    const newer = await kit.parcel(order, accountId);
-    await kit.api().sql(`UPDATE parcel SET state = 'failed', reason = 'carrierRejected' WHERE id = $1`, [newer]);
     const view = await kit.api().rest('GET', DISPATCH_ROUTES.parcel.replace(':id', order.codOrderId));
     expect(view.body).toMatchObject({ parcel: { check: 'amountUnsure' } });
   });

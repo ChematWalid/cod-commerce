@@ -89,6 +89,9 @@ left_open() {
 
 plant_facts() {
   local k
+  # The two warnings of a parcel taken over (issue 662), which only a lost carrier answer brings about.
+  run_sql "UPDATE parcel SET \"reasonDetail\" = 'outdated' WHERE \"codOrderId\" = ${IDS[desk]}"
+  run_sql "UPDATE parcel SET \"reasonDetail\" = 'orderNotShipped' WHERE \"codOrderId\" = ${IDS[province]}"
   for k in transit suspended; do
     run_sql "UPDATE cod_order SET \"lateSince\" = now() - interval '1 day', \"trackingStatusSince\" = now() - interval '4 days' WHERE id = ${IDS[$k]}"
     run_sql "UPDATE parcel SET \"dispatchedAt\" = now() - interval '6 days' WHERE \"codOrderId\" = ${IDS[$k]}"
