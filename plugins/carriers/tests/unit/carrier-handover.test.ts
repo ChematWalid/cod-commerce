@@ -50,7 +50,6 @@ describe('CarrierHandover (B1)', () => {
   it.each<[CarrierCallFailure['kind'], string]>([
     ['auth', 'carrierAuthFailed'],
     ['credentials_unreadable', 'carrierAuthFailed'],
-    ['breaker_open', 'carrierUnavailable'],
     ['account_missing', 'carrierUnavailable'],
     ['business_suspended', 'businessSuspended'],
   ])('ends at once after %s, as %s', async (kind, reason) => {

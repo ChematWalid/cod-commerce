@@ -121,9 +121,35 @@ describe('createParcels', () => {
 describe('what stops a parcel before its order is sent', () => {
   it.each<[string, Reply]>([
     [COMMUNES, { status: 500 }],
-    [DESK_PRICE, { status: 403 }],
     [DESK_PRICE, { error: new CarrierNoAnswerError() }],
-  ])('refuses the parcel when %s fails', async (route, reply) => {
+  ])('sends nothing and says so when %s fails, so the parcel is tried again (issue 716)', async (route, reply) => {
+    // Arrange
+    const { site, create } = world();
+    site.on(route, reply);
+
+    // Act and assert
+    const asked = create(parcelOf({ deliveryType: 'desk' }));
+    await expect(asked).rejects.toMatchObject({ code: 'carriers.unavailable', notSent: true });
+    expect(site.sent('POST')).toEqual([]);
+  });
+
+  it('never says so of a call whose first parcel is out', async () => {
+    // Arrange: the carrier goes down after the first order
+    const { site, create, orders } = world();
+    site.on(DESK_PRICE, { status: 500 });
+
+    // Act
+    const outcomes = await create(parcelOf(), parcelOf({ reference: '9002', deliveryType: 'desk' }));
+
+    // Assert
+    expect(outcomes).toEqual([yes]);
+    expect(orders()).toHaveLength(1);
+  });
+
+  it.each<[string, Reply]>([
+    [DESK_PRICE, { status: 403 }],
+    [DESK_PRICE, { error: new TypeError('synthetic') }],
+  ])('refuses the parcel when %s gives something no later try would mend', async (route, reply) => {
     // Arrange
     const { site, create } = world();
     site.on(route, reply);

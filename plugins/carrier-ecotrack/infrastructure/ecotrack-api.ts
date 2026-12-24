@@ -97,4 +97,14 @@ export class EcotrackApi {
   unreadable(operation: Operation, status?: number): CarrierNoAnswerError {
     return this.http.unreadable(operation, status);
   }
+
+  /** {@link CarrierApi.report}. */
+  report(error: unknown, operation: Operation): void {
+    this.http.report(error, operation);
+  }
+
+  /** {@link CarrierApi.isReported}. */
+  isReported(error: unknown): boolean {
+    return this.http.isReported(error);
+  }
 }

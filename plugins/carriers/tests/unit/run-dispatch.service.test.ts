@@ -46,6 +46,7 @@ describe('RunDispatchService, an attempt that fails', () => {
 describe('RunDispatchService, a parcel put off', () => {
   it.each([
     ['gives the call back when nothing was sent', 'bucket_empty', { attempts: 3 }],
+    ['counts a try for an open breaker, though no call started', 'breaker_open', { attempts: 4 }],
     ['leaves a call the carrier refused counted', 'rate_limited', {}],
   ])('%s, and keeps the mark of an earlier create', async (_name, why, attempts) => {
     // Arrange: the handover counted the call before the adapter was asked

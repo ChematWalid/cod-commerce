@@ -1,18 +1,20 @@
-import type { AdapterOperation, CarrierApi, CreateGate } from '@cod/plugin-carriers';
+import {
+  beforeCreate,
+  type CarrierApi,
+  type CreateGate,
+  rejectedParcel as rejected,
+  type RejectedParcel,
+} from '@cod/plugin-carriers';
 import {
   type CarrierAccountView,
   type CarrierAdapter,
-  CarrierAuthError,
   type CarrierCall,
   type CarrierCapabilities,
   type CarrierRate,
-  CarrierRateLimitedError,
   type CarrierWebhookRequest,
-  DomainError,
   type ParcelInput,
   type ParcelOutcome,
   type ParcelRef,
-  type ParcelRejection,
   type ParcelStatusEvent,
 } from '@cod/shared';
 import { z } from 'zod';
@@ -42,14 +44,8 @@ export interface YalidineAdapterOptions {
   readonly labelHosts: readonly string[];
 }
 
-type Rejected = Extract<ParcelOutcome, { kind: 'rejected' }>;
-type Prepared = { readonly ok: true; readonly payload: YalidineParcel } | { readonly ok: false; readonly no: Rejected };
-
-const rejected = (
-  reference: string,
-  detail: string | null,
-  reason: ParcelRejection['reason'] = 'carrierRejected',
-): Rejected => ({ kind: 'rejected', reference, reason, detail });
+type Prepared =
+  { readonly ok: true; readonly payload: YalidineParcel } | { readonly ok: false; readonly no: RejectedParcel };
 
 const accepted = (reference: string, trackingNumber: string): ParcelOutcome => ({
   kind: 'accepted',
@@ -58,10 +54,6 @@ const accepted = (reference: string, trackingNumber: string): ParcelOutcome => (
   carrierParcelId: null,
   awaitingValidation: false,
 });
-
-/** The errors that say the carrier did nothing and stop the whole call: they are for the account, not one parcel. */
-const isAboutAccount = (error: unknown): boolean =>
-  error instanceof CarrierAuthError || error instanceof CarrierRateLimitedError;
 
 /**
  * The adapter of one company on the Yalidine platform (P5.S4), built from third-party descriptions of its API
@@ -192,23 +184,20 @@ export class YalidineAdapter implements CarrierAdapter {
     return row;
   }
 
-  /** What to send for one parcel, or why nothing is sent. Nothing is out yet, so even a failed lookup is a sure no. */
+  /** What to send for one parcel, or why nothing is sent. Every parcel is prepared before the one create. */
   private async prepare(account: CarrierAccountView, parcel: ParcelInput, call: CarrierCall): Promise<Prepared> {
-    const { gate, maxCollect, destinations } = this.options;
+    const { api, gate, maxCollect, destinations } = this.options;
     const { reference, collect, storeId } = parcel;
     if (!(await gate.isOpen(storeId))) return { ok: false, no: rejected(reference, D.notOpen) };
     if (collect > maxCollect) return { ok: false, no: rejected(reference, D.overMaximum) };
-    try {
+    const prepared = await beforeCreate(api, async (): Promise<Prepared> => {
       const from = await destinations.departureOf(account, call);
       if (from === null) return { ok: false, no: rejected(reference, D.departureUnknown) };
       const to = await destinations.resolve(account, parcel, call);
       if (!to.ok) return { ok: false, no: rejected(reference, null, to.reason) };
       return { ok: true, payload: payloadOf(parcel, { ...to, from: from.name }) };
-    } catch (error: unknown) {
-      if (isAboutAccount(error)) throw error;
-      this.reportFault(error, 'places');
-      return { ok: false, no: rejected(reference, D.placesUnreadable) };
-    }
+    });
+    return prepared ?? { ok: false, no: rejected(reference, D.placesUnreadable) };
   }
 
   /** The outcome of one parcel that was sent, or null when only a later lookup can tell. */
@@ -231,13 +220,8 @@ export class YalidineAdapter implements CarrierAdapter {
       return found ?? (verdict.namesParcel ? null : rejected(reference, D.refused));
     } catch (error: unknown) {
       // The create is out, so no error of the lookup may say that nothing was made.
-      this.reportFault(error, 'find');
+      this.options.api.report(error, 'find');
       return null;
     }
-  }
-
-  /** The typed errors were reported where they were made; anything else, such as our own database, is told here. */
-  private reportFault(error: unknown, operation: AdapterOperation): void {
-    if (!(error instanceof DomainError)) this.options.api.unreadable(operation);
   }
 }

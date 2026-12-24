@@ -26,7 +26,7 @@ function OrderRow({ order, locale }: { readonly order: CustomerOrderView; readon
         <LtrRun>{formatAmount(order.itemCount, locale)}</LtrRun>
       </TableCell>
       <TableCell>
-        <LtrRun>{formatDzdAmount(order.total, locale)}</LtrRun>
+        <bdi>{formatDzdAmount(order.total, locale)}</bdi>
       </TableCell>
       <TableCell>{i18n._(STATUS_LABEL_IDS[order.status])}</TableCell>
     </TableRow>
