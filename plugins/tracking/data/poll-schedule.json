@@ -11,6 +11,7 @@
     "returning": 14400
   },
   "backoff": { "firstSeconds": 600, "maxSeconds": 21600 },
+  "unknown": { "answers": 4, "everySeconds": 21600 },
   "claimSeconds": 600,
   "batchParcels": 100,
   "parcelsPerRun": 500,

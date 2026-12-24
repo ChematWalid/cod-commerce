@@ -56,8 +56,8 @@ vendure-token: (none)
 HTTP/1.1 200 OK
 cache-control: no-store
 content-type: application/json; charset=utf-8
-etag: W/"b4-aBw7Z+l1/JLroyfWps9rkKhlXNI"
-date: Thu, 24 Dec 2026 14:04:06 GMT
+etag: W/"b4-Rjnejkh04Bksrqv6VBq6FmYkiBE"
+date: Thu, 24 Dec 2026 17:41:26 GMT
 
 {
   "data": {

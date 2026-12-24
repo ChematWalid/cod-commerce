@@ -159,6 +159,8 @@ export interface TrackingRow {
   readonly late: boolean;
   readonly payoutState: string | null;
   readonly hasCourierNotes: boolean;
+  /** Since when the carrier no longer has the parcel, ISO 8601; null while it does. */
+  readonly carrierDeletedAt: string | null;
   /** Null when none is set, or when the business does not use label statuses. */
   readonly labelStatus: { readonly id: string; readonly name: string; readonly color: StatusColor } | null;
 }

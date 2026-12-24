@@ -3,7 +3,7 @@
 //   node P5.S5-screens.mjs <dashboard-url> <out-dir> <facts.json> <language-viewport>
 //
 // The demo owner: the catalogue with the Ecotrack family, the connect form of the generic system and of a company, a
-// refused address, the accounts, and the tracking page after the statuses were read. Each PNG goes to stdout as
+// refused address, the accounts, the tracking page after the statuses were read, and a parcel gone at the carrier. Each PNG goes to stdout as
 // `shot <name>`.
 /* global console, process */
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ mkdirSync(outDir, { recursive: true });
 const base = target.replace(/\/$/, '');
 const facts = JSON.parse(readFileSync(factsFile, 'utf8'));
 const [lang, vp] = tag.split('-');
-const T = poCatalogue(lang, ['carriers']);
+const T = poCatalogue(lang, ['carriers', 'tracking']);
 const OWNER = 'owner@demo.example.test';
 
 const open = (page, path) => page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
@@ -84,6 +84,14 @@ async function trackingShot(page) {
   await shot(page, 'dash-tracking');
 }
 
+async function goneShot(page) {
+  const row = visible(byTestId(page, 'tracking-row').filter({ hasText: String(facts.gone) }));
+  await row.getByText(T('tracking.gone'), { exact: true }).waitFor();
+  await row.getByRole('button', { name: String(facts.gone) }).click();
+  await byTestId(page, 'tracking-gone').waitFor();
+  await shot(page, 'dash-tracking-gone');
+}
+
 const browser = await chromium.launch();
 let failed = false;
 /** One part that fails leaves the others their shots; the run fails at the end. */
@@ -100,5 +108,6 @@ await part('catalogue', () => catalogueShot(page));
 await part('forms', () => formShots(page));
 await part('accounts', () => accountsShot(page));
 await part('tracking', () => trackingShot(page));
+await part('gone', () => goneShot(page));
 await browser.close();
 if (failed) process.exit(1);

@@ -102,11 +102,13 @@ export interface ParcelStatusEvent {
    * `eventKey` is not read, and the event counts only when it says something else than the last one.
    */
   readonly isCurrent?: true;
-  /**
-   * The carrier cancelled the parcel or proved it has none under this number: it is not asked for again. Never for a
-   * parcel that is only missing from an answer, nor for an unknown number when `ParcelRef.isSameLogin` is not true.
-   */
+  /** The carrier cancelled the parcel: it is not asked for again. */
   readonly isGone?: true;
+  /**
+   * Asked for this parcel, the carrier said that it has none under this number. It counts only when it is said again and
+   * again. Never for a parcel that is only missing from an answer, nor when `ParcelRef.isSameLogin` is not true.
+   */
+  readonly isUnknown?: true;
 }
 
 /** A webhook the gateway has already verified. */

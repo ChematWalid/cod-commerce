@@ -1,8 +1,9 @@
-import type { ParcelRef, ParcelStatusEvent, TrackingStatus } from '@cod/shared';
+import { type ParcelRef, type ParcelStatusEvent, TRACKING_ROUTES, type TrackingStatus } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
+import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
 import { PollAccountService } from '../../application/poll-account.service';
+import { POLL_UNKNOWN_ANSWERS } from '../../domain/poll-schedule';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
 import { trackingActionsKit } from './parcel-actions-kit';
 
@@ -167,7 +168,7 @@ describe('polling a carrier (P5.S5)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await kit.rowOf(parcelId)).toMatchObject({ trackingStatus: 'in-transit' });
   });
 
-  it('stops asking for a parcel the carrier no longer has, and keeps its stage', async () => {
+  it('stops asking for a parcel the carrier cancelled, and keeps its stage', async () => {
     // Arrange
     const { parcelId } = await actions.dispatched();
     const accountId = await accountOf(parcelId);
@@ -185,6 +186,64 @@ describe('polling a carrier (P5.S5)', { timeout: TEST_TIMEOUT_MS }, () => {
       rawStatus: null,
       carrierDeletedAt: expect.any(Date) as Date,
     });
+  });
+
+  it('stops after several "no such parcel" in a row, shows it to its business only, and goes on after a refresh', async () => {
+    // Arrange
+    const { parcelId, id } = await actions.dispatched();
+    const accountId = await accountOf(parcelId);
+    const hear = async (over: Partial<ParcelStatusEvent>) => {
+      actions.carrier.statuses = nowAt(null, '', over);
+      await makeDue(parcelId);
+      await poll(accountId);
+    };
+    const detail = () => kit.api().rest('GET', pathOf(TRACKING_ROUTES.parcel, id));
+    const unknown = { isUnknown: true as const };
+
+    // The account's rate allows five calls in a row: the dispatch, two polls and two refreshes. So most are counted here.
+    await kit
+      .api()
+      .sql('UPDATE parcel SET "unknownChecks" = $2 WHERE id = $1', [parcelId, String(POLL_UNKNOWN_ANSWERS - 2)]);
+
+    // Act + Assert
+    await hear(unknown);
+    expect((await detail()).body).toMatchObject({ carrierDeletedAt: null });
+    await hear(unknown);
+    expect((await detail()).body).toMatchObject({
+      trackingStatus: 'to-desk',
+      carrierDeletedAt: expect.any(String) as string,
+    });
+    const asked = actions.carrier.asked.length;
+    await hear(unknown);
+    expect(actions.carrier.asked).toHaveLength(asked);
+
+    // A refresh that hears the same keeps the mark.
+    await actions.asked('refresh', id);
+    await actions.run(parcelId);
+    expect(actions.carrier.asked).toHaveLength(asked + 1);
+    expect((await detail()).body).toMatchObject({ carrierDeletedAt: expect.any(String) as string });
+
+    // The carrier has it after all: a refresh takes the mark away, though the stage is the same.
+    actions.carrier.statuses = nowAt('to-desk', 'vers_hub');
+    await actions.asked('refresh', id);
+    await actions.run(parcelId);
+    expect(actions.carrier.asked).toHaveLength(asked + 2);
+    expect(await kit.rowOf(parcelId)).toMatchObject({ carrierDeletedAt: null, unknownChecks: 0 });
+
+    await kit.api().asOwner(suite.fixtures.b);
+    expect((await detail()).status).toBe(404);
+  });
+
+  it('starts the count again on any news of the parcel, also one that moves nothing', async () => {
+    // Arrange
+    const { parcelId } = await actions.dispatched();
+    await kit.api().sql('UPDATE parcel SET "unknownChecks" = 3 WHERE id = $1', [parcelId]);
+
+    // Act
+    await actions.hear(parcelId, 'to-desk', { status: null, rawStatus: 'un_mot_inconnu' });
+
+    // Assert
+    expect(await kit.rowOf(parcelId)).toMatchObject({ unknownChecks: 0, trackingStatus: 'to-desk' });
   });
 
   it('tells the adapter when the login is no longer the one that made the parcel', async () => {

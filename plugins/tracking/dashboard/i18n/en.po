@@ -140,6 +140,14 @@ msgid "tracking.late"
 msgstr "Late"
 
 #. js-lingui-explicit-id
+msgid "tracking.gone"
+msgstr "No longer at the delivery company"
+
+#. js-lingui-explicit-id
+msgid "tracking.gone-hint"
+msgstr "The delivery company says it no longer has this parcel, so its status is not checked any more. Ask the company. If the parcel does exist, use “Refresh status” to follow it again; if not, use “Undispatch” where it is offered and send the order again."
+
+#. js-lingui-explicit-id
 msgid "tracking.has-notes"
 msgstr "Courier notes"
 

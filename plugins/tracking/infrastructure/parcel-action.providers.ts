@@ -49,9 +49,9 @@ const RULES: Provider[] = [
   },
   {
     provide: RefreshService,
-    useFactory: (eligibility: ParcelEligibility, events: ApplyParcelEventService) =>
-      new RefreshService(eligibility, events, trackingSignals),
-    inject: [ParcelEligibility, ApplyParcelEventService],
+    useFactory: (eligibility: ParcelEligibility, events: ApplyParcelEventService, parcels: ParcelRepository) =>
+      new RefreshService(eligibility, events, trackingSignals, parcels),
+    inject: [ParcelEligibility, ApplyParcelEventService, ParcelRepository],
   },
 ];
 

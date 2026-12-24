@@ -12,7 +12,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 202 Accepted
 content-type: application/json; charset=utf-8
-etag: W/"217-yRIoGACgfGGRqapbrCjH5TfuR5A"
+etag: W/"217-U9Y4zpiHqwscaiByYyCRNUEuUTA"
 
 {
   "id": "<ACCOUNT_OK>",
@@ -44,8 +44,8 @@ etag: W/"217-yRIoGACgfGGRqapbrCjH5TfuR5A"
     }
   },
   "webhookKey": null,
-  "createdAt": "2026-12-24T14:04:07.383Z",
-  "updatedAt": "2026-12-24T14:04:07.383Z"
+  "createdAt": "2026-12-24T17:41:26.728Z",
+  "updatedAt": "2026-12-24T17:41:26.728Z"
 }
 ```
 
@@ -58,7 +58,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"22e-J17baYOAezF4oTY6vLAmLMJ98gI"
+etag: W/"22e-4UBUJoXGwAozJ71cT5T166WpGW0"
 
 {
   "id": "<ACCOUNT_OK>",
@@ -67,7 +67,7 @@ etag: W/"22e-J17baYOAezF4oTY6vLAmLMJ98gI"
   "status": "active",
   "credentialsUnchecked": false,
   "priceSync": {
-    "syncedAt": "2026-12-24T14:05:00.104Z",
+    "syncedAt": "2026-12-24T17:42:00.059Z",
     "problem": null,
     "pending": false
   },
@@ -90,8 +90,8 @@ etag: W/"22e-J17baYOAezF4oTY6vLAmLMJ98gI"
     }
   },
   "webhookKey": null,
-  "createdAt": "2026-12-24T14:04:07.383Z",
-  "updatedAt": "2026-12-24T14:04:07.383Z"
+  "createdAt": "2026-12-24T17:41:26.728Z",
+  "updatedAt": "2026-12-24T17:41:26.728Z"
 }
 ```
 
@@ -114,7 +114,7 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
-etag: W/"a0-xNyo8ijspIdgLUiITK73KsMaB70"
+etag: W/"a0-y9SuKRUHx4CoEashss0R0olH2Yk"
 
 {
   "statusCode": 404,

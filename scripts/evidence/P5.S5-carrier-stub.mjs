@@ -13,8 +13,13 @@ const geo = JSON.parse(readFileSync(geoFile, 'utf8'));
 const TOKEN = 'synthetic-token';
 /** Three wilayas, so a price sync fits in one run. */
 const WILAYAS = [9, 16, 31];
-/** Where each buyer's validated parcel is when next asked about; by name, as the three are created in any order. */
-const PLANNED = { 'Nour Belaid': 'en_livraison', 'Karim Messaoudi': 'en_hub', 'Lina Haddad': 'vers_wilaya' };
+/** Where each buyer's validated parcel is when next asked about, by name; `deleted` is one the carrier has no more. */
+const PLANNED = {
+  'Nour Belaid': 'en_livraison',
+  'Karim Messaoudi': 'en_hub',
+  'Lina Haddad': 'vers_wilaya',
+  'Yacine Brahimi': 'deleted',
+};
 const DAY_MS = 86_400_000;
 const parcels = new Map();
 
@@ -48,6 +53,8 @@ function create({ orders }) {
   }
   return ok({ results });
 }
+
+const has = (tracking) => parcels.has(tracking) && parcels.get(tracking).status !== 'deleted';
 
 function statusOf({ status }) {
   const date = new Date(Date.now() - DAY_MS).toISOString().slice(0, 10);
@@ -99,9 +106,12 @@ const ROUTES = {
     const asked = query
       .get('trackings')
       .split(',')
-      .filter((tracking) => parcels.has(tracking));
+      .filter((tracking) => has(tracking));
     return ok({ data: Object.fromEntries(asked.map((tracking) => [tracking, statusOf(parcels.get(tracking))])) });
   },
+  // The one question the poller asks about a number that is missing from the list.
+  'GET get/tracking/info': (query) =>
+    has(query.get('tracking')) ? ok({ activity: [] }) : { status: 422, json: { errors: { tracking: ['unknown'] } } },
   'GET get/order/label': (query) => ({ pdf: labelPdf(query.get('tracking')) }),
 };
 
