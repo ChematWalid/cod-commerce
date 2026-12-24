@@ -60,7 +60,10 @@ export function ItemsCell({ row }: CellProps): ReactNode {
     <ul className="grid gap-1">
       {row.items.map(({ variantId, label, quantity }) => (
         <li key={variantId} className="flex items-baseline gap-1">
-          <LtrRun>{`${String(quantity)} ×`}</LtrRun> <ProductName label={label} />
+          <span className="shrink-0 whitespace-nowrap">
+            <LtrRun>{`${String(quantity)} ×`}</LtrRun>
+          </span>{' '}
+          <ProductName label={label} />
         </li>
       ))}
     </ul>

@@ -37,7 +37,10 @@ export function ProductsCell({ row }: CellProps): ReactNode {
     <ul className="grid gap-1">
       {row.products.map(({ label, quantity }, index) => (
         <li key={index} className="flex items-baseline gap-1 [overflow-wrap:anywhere]">
-          <LtrRun>{`${String(quantity)} ×`}</LtrRun> <bdi>{label ?? i18n._('tracking.item-unnamed')}</bdi>
+          <span className="shrink-0 whitespace-nowrap">
+            <LtrRun>{`${String(quantity)} ×`}</LtrRun>
+          </span>{' '}
+          <bdi>{label ?? i18n._('tracking.item-unnamed')}</bdi>
         </li>
       ))}
     </ul>
