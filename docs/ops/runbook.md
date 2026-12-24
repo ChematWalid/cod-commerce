@@ -327,7 +327,8 @@ codes only: `parcel.event.{failed,after_terminal}`, `parcel.undispatch.{failed,c
 `tracking.parcel_action.settled` (settled in the request) and `carriers.parcel_action.ended` (settled by the worker).
 Spans `tracking.apply_event`, `tracking.undispatch`, `tracking.labels`.
 Label PDFs are jobs on `documents` (`parcel_label_job`): `parcel.labels.failed` names the error class of a run (3 tries),
-`parcel.labels.not_queued` a job the reconciler queues again within minutes.
+`parcel.labels.not_queued` a job the reconciler queues again within minutes, `parcel.labels.pdf_unusable` why a
+carrier's PDF could not be read (the merchant sees "no label"; a `TypeError` on every label points at our own code).
 
 | Alert | What it means | Do |
 |---|---|---|

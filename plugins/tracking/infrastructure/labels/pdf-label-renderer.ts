@@ -1,6 +1,7 @@
 import { setImmediate } from 'node:timers/promises';
 import { TRACKING_ERROR_CODES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
+import { Logger } from '@vendure/core';
 import { grayscale, PDFDocument, type PDFPage } from 'pdf-lib';
 import { TrackingRefusalError } from '../../domain/errors';
 import { code128B, isCode128B } from '../../domain/labels/code128';
@@ -93,7 +94,11 @@ async function pagesOf(label: Uint8Array, into: PDFDocument): Promise<PDFPage[]>
   try {
     const source = await PDFDocument.load(label);
     return await into.copyPages(source, source.getPageIndices());
-  } catch {
+  } catch (error: unknown) {
+    const { name: errorClass, message: said } = error instanceof Error ? error : { name: typeof error, message: '' };
+    // pdf-lib quotes the values it could not read, and the file is a buyer's label.
+    const message = said.replace(/".*"/gs, '"…"');
+    Logger.warn(JSON.stringify({ event: 'parcel.labels.pdf_unusable', errorClass, message }), 'Tracking');
     throw new TrackingRefusalError(TRACKING_ERROR_CODES.CARRIER_LABEL_UNAVAILABLE);
   }
 }
