@@ -64,13 +64,13 @@ function ScanFooter({ sheet, list, notice }: ScanFooterProps): ReactNode {
   );
 }
 
-function ScanHeader({ onClose }: { readonly onClose: () => void }): ReactNode {
+function ScanHeader({ isBusy, onClose }: { readonly isBusy: boolean; readonly onClose: () => void }): ReactNode {
   const { i18n } = useLingui();
   return (
     <SheetHeader>
       <SheetTitle>{i18n._('returns.scan-open')}</SheetTitle>
       <SheetDescription>{i18n._('returns.scan-hint')}</SheetDescription>
-      <TapButton variant="outline" className="self-start" onClick={onClose}>
+      <TapButton variant="outline" className="self-start" disabled={isBusy} onClick={onClose}>
         {i18n._('returns.close')}
       </TapButton>
     </SheetHeader>
@@ -88,7 +88,8 @@ export function ScanSheet({ scope, list, speaker, onClose }: ScanSheetProps): Re
     <Sheet
       open
       onOpenChange={(next) => {
-        if (!next) onClose();
+        // A bulk answer is told in this sheet, so it stays until the answer is in.
+        if (!next && !sheet.bulk.pending) onClose();
       }}
     >
       <SheetContent
@@ -98,7 +99,7 @@ export function ScanSheet({ scope, list, speaker, onClose }: ScanSheetProps): Re
         showCloseButton={false}
         className="overflow-y-auto data-[side=left]:w-full data-[side=right]:w-full"
       >
-        <ScanHeader onClose={onClose} />
+        <ScanHeader isBusy={sheet.bulk.pending} onClose={onClose} />
         <div className="grid content-start gap-3 px-4">
           <ScanInput input={input} onRead={sheet.read} isSoundOn={speaker.isSoundOn} onSound={speaker.setIsSoundOn} />
           {notice}

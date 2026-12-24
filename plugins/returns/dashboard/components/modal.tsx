@@ -20,15 +20,17 @@ interface ModalProps {
 
 /**
  * A dialog with a title, what it is about, its fields and its buttons. Focus starts on the dialog itself, never on a
- * field or a button: a scanner still typing must change no quantity and press nothing.
+ * field or a button: a scanner still typing must change no quantity and press nothing. While its write is in flight it
+ * cannot be closed: the outcome is told by callbacks that a closed dialog would never hear.
  */
 export function Modal({ title, description, closeLabel, submit, testId, onClose, children }: ModalProps): ReactNode {
   const popup = useRef<HTMLDivElement>(null);
+  const isBusy = submit?.pending === true;
   return (
     <Dialog
       open
       onOpenChange={(next) => {
-        if (!next) onClose();
+        if (!next && !isBusy) onClose();
       }}
     >
       <DialogContent
@@ -44,7 +46,7 @@ export function Modal({ title, description, closeLabel, submit, testId, onClose,
         </DialogHeader>
         {children}
         <DialogFooter>
-          <TapButton variant={submit === undefined ? 'default' : 'outline'} onClick={onClose}>
+          <TapButton variant={submit === undefined ? 'default' : 'outline'} disabled={isBusy} onClick={onClose}>
             {closeLabel}
           </TapButton>
           {submit !== undefined && (
