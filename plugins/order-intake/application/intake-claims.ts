@@ -92,7 +92,8 @@ export class IntakeClaims {
     const { quoteHash, draft } = submit;
     if (submit.replay !== undefined || !(await this.ports.inflight.twinInFlight(quoteHash, draft.deviceId)))
       return null;
-    for (let waited = 0; waited < TWIN_CLAIM_WAIT_MS; waited += TWIN_CLAIM_POLL_MS) {
+    const until = Date.now() + TWIN_CLAIM_WAIT_MS;
+    while (Date.now() < until) {
       await sleep(TWIN_CLAIM_POLL_MS);
       if ((await this.ports.replay.peek(quoteHash)) !== null) break;
     }

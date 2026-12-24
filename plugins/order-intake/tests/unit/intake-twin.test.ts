@@ -1,6 +1,7 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { TWIN_CLAIM_POLL_MS, TWIN_CLAIM_WAIT_MS } from '../../domain/constants';
+import { REPLAY_CACHE_TIMEOUT_MS, TWIN_CLAIM_POLL_MS, TWIN_CLAIM_WAIT_MS } from '../../domain/constants';
 import type { IntakeClaim } from '../../domain/intake';
 import type { CodOrderStore } from '../../domain/ports/cod-order-store.port';
 import type { InFlightMarkerPort } from '../../domain/ports/intake-effects.port';
@@ -74,6 +75,7 @@ describe('a copy the screening would hold while its twin is in flight (#334, D45
     );
 
     // Act
+    const startedAt = Date.now();
     const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
 
     // Assert
@@ -82,6 +84,7 @@ describe('a copy the screening would hold while its twin is in flight (#334, D45
     expect(steps.at(-1)).toBe('leaveInFlight');
     expect(steps).not.toContain('insertHold');
     expect(tableReads(steps)).toBe(2);
+    expect(Date.now() - startedAt).toBeLessThan(TWIN_CLAIM_WAIT_MS);
   });
 
   it('leaves the in-flight count even when the copy fails, so a retry never waits on it', async () => {
@@ -159,5 +162,26 @@ describe('a copy the screening would hold while its twin is in flight (#334, D45
     expect(result).toMatchObject({ kind: 'accepted', answer: { track: '#00000007' } });
     expect(tableReads(steps)).toBe(2);
     expect(Date.now() - startedAt).toBeGreaterThanOrEqual(TWIN_CLAIM_WAIT_MS - TWIN_CLAIM_POLL_MS);
+  });
+
+  it('waits no longer when the replay cache is slow to answer', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const slowPeek = async (): Promise<null> => {
+      await sleep(REPLAY_CACHE_TIMEOUT_MS);
+      return null;
+    };
+    const service = serviceWith(
+      steps,
+      { ok: true, token: aVerifiedToken() },
+      { overBuckets: ['RATE_LIMIT_DEVICE'], inflight: markerSeeing(steps, true), peek: slowPeek },
+    );
+
+    // Act
+    const startedAt = Date.now();
+    await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert: the replay check's one look, the wait, and at most one look past its end.
+    expect(Date.now() - startedAt).toBeLessThan(TWIN_CLAIM_WAIT_MS + 3 * REPLAY_CACHE_TIMEOUT_MS);
   });
 });
