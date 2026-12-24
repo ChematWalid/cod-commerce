@@ -9,6 +9,7 @@ import {
 } from '@cod/shared';
 import { batchResultOf } from '../domain/batch-result';
 import { OrderCarrierRefusalError } from '../domain/errors';
+import { orderDisagrees } from '../domain/order-agreement';
 import type { ParcelRecord } from '../domain/parcel';
 import type { DispatchOrders } from '../domain/ports/dispatch-orders.port';
 import type { OrderParcels } from '../domain/ports/dispatch-job.port';
@@ -88,11 +89,17 @@ export class DispatchViewsService<Ctx> {
         throw new OrderCarrierRefusalError(C.ORDER_NOT_FOUND);
       }
       const [newest] = await this.ports.parcels.ofOrders(caller.scope, [codOrderId]);
-      return { parcel: newest === undefined ? null : await this.viewOf(caller.scope, newest) };
+      if (newest === undefined) return { parcel: null };
+      const [order] = await this.ports.orders.findForDispatch(caller.scope, caller.storeIds, [codOrderId]);
+      return { parcel: await this.viewOf(caller.scope, newest, order?.status) };
     });
   }
 
-  private async viewOf(scope: TenantScope, parcel: ParcelRecord): Promise<NonNullable<OrderParcelView['parcel']>> {
+  private async viewOf(
+    scope: TenantScope,
+    parcel: ParcelRecord,
+    orderStatus: string | undefined,
+  ): Promise<NonNullable<OrderParcelView['parcel']>> {
     const { id, state, reason, carrierAccountId, trackingNumber, trackingStatus, openingAllowed } = parcel;
     const agent = await this.ports.accounts.named(scope, carrierAccountId);
     return {
@@ -105,6 +112,7 @@ export class DispatchViewsService<Ctx> {
       openingAllowed,
       createdAt: parcel.createdAt.toISOString(),
       dispatchedAt: parcel.dispatchedAt?.toISOString() ?? null,
+      orderDisagrees: state === 'dispatched' && orderDisagrees(trackingStatus, orderStatus),
     };
   }
 

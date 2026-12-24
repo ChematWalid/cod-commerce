@@ -1,48 +1,12 @@
-import { isGraphQlErrorResult, OrderService } from '@vendure/core';
-import { describe, expect, it, vi } from 'vitest';
-import { storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
-import { ParcelSettlement } from '../../application/parcel-settlement';
+import { describe, expect, it } from 'vitest';
 import { refusing } from '../fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
+import { byHandKit } from './dispatch-by-hand-kit';
 import { type ConfirmedOrder, dispatchKit, dispatchSuite } from './dispatch-kit';
-import { parcelsOf } from './dispatch-parcels';
 
 const suite = dispatchSuite(983);
 const kit = dispatchKit(suite);
-const { aParcel } = parcelsOf(kit);
-
-const adminContext = () => storeContext(suite.app, suite.fixtures.a.stores[0], 'admin');
-
-/** Moves the order's one live fulfilment through `states` on Vendure's own screens. */
-async function moveFulfilment(order: ConfirmedOrder, ...states: ('Shipped' | 'Delivered' | 'Cancelled')[]) {
-  const live = (await kit.fulfilmentsOf(order)).find(({ state }) => state !== 'Cancelled');
-  for (const state of states) {
-    const result = await suite.app
-      .get(OrderService)
-      .transitionFulfillmentToState(await adminContext(), live?.id ?? '', state);
-    if (isGraphQlErrorResult(result)) throw new Error(JSON.stringify(result));
-  }
-}
-
-async function cancelOrder({ orderId }: ConfirmedOrder): Promise<void> {
-  const result = await suite.app.get(OrderService).cancelOrder(await adminContext(), { orderId });
-  if (isGraphQlErrorResult(result)) throw new Error(JSON.stringify(result));
-}
-
-/** Runs the job of a parcel the carrier takes while an admin does `byHand`, before we can ship its order. */
-async function acceptedThen(byHand: (order: ConfirmedOrder) => Promise<void>) {
-  const { order, parcelId, atCarrier } = await aParcel('finds');
-  const settlement = suite.app.get(ParcelSettlement);
-  const ship = settlement.ship.bind(settlement);
-  vi.spyOn(settlement, 'ship').mockImplementationOnce(async (...args) => {
-    await byHand(order);
-    return ship(...args);
-  });
-  await kit.run(parcelId);
-  expect(atCarrier()).toEqual({ creates: 1, parcels: 1 });
-  const parcel = await kit.rowOf(parcelId);
-  return { order, parcel, trackingNumber: parcel['trackingNumber'] };
-}
+const { aParcel, moveFulfilment, cancelOrder, acceptedThen } = byHandKit(suite, kit);
 
 /** What the carrier took is at the carrier, whatever an admin did to the order meanwhile. */
 describe('an order moved by hand while the carrier takes its parcel', { timeout: TEST_TIMEOUT_MS }, () => {

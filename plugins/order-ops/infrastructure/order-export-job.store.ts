@@ -5,7 +5,7 @@ import { AdministratorService, type RequestContext } from '@vendure/core';
 import { In, Not } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import type { ExportContext } from '../application/export-context';
-import { type OrderExportJobRequest, orderExportJobRequestSchema } from '../domain/order-export';
+import { isDeliveryTemplate, type OrderExportJobRequest, orderExportJobRequestSchema } from '../domain/order-export';
 import type { NewOrderExportJob, OrderExportJob, OrderExportJobsPort } from '../domain/ports/order-export.port';
 import { OrderExportJobEntity } from './order-export-job.entity';
 import { administratorIdOf } from './settings-activity.adapter';
@@ -30,6 +30,7 @@ function jobOf(row: OrderExportJobEntity): OrderExportJob {
     request: request.success ? request.data : null,
     rowCount: row.rowCount,
     errorCode: row.errorCode,
+    deliveries: isDeliveryTemplate((row.request as { template?: unknown } | null)?.template),
   };
 }
 

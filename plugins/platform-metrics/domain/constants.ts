@@ -17,6 +17,7 @@ export const METRIC_NAMES = {
   intakeSpoolLength: 'intake_spool_length',
   intakeSpoolDeadLetterLength: 'intake_spool_dead_letter_length',
   dispatchOldestAge: 'dispatch_oldest_dispatching_seconds',
+  parcelActionOldestAge: 'parcel_action_oldest_open_seconds',
 } as const;
 
 /** One of the {@link METRIC_NAMES}. */

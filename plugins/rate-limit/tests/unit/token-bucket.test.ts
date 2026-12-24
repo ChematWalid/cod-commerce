@@ -43,6 +43,7 @@ describe('RATE_LIMIT_POLICIES', () => {
       'catalog-bulk-edit-business': [600, 3600],
       'catalog-pack-preview-actor': [600, 3600],
       'order-export-business': [120, 3600],
+      'parcel-labels-business': [600, 3600],
       'storefront-render': [6000, 60],
       'storefront-read': [600, 60],
       'storefront-quote': [120, 60],

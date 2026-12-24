@@ -8,6 +8,7 @@ import {
   RequestContextService,
   TransactionalConnection,
   UserService,
+  OrderService,
 } from '@vendure/core';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import {
@@ -15,6 +16,7 @@ import {
   type DispatchOrder,
   ORDER_DISPATCH,
   type OrderDispatchPort,
+  type ParcelMove,
 } from '../../application/dispatch/order-dispatch.port';
 import { allocatedUnitsOf } from '../../infrastructure/vendure/vendure-order-rows';
 import type { orderEditKit } from './order-edit-kit';
@@ -75,6 +77,13 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
     order: DispatchOrder & { readonly fulfilmentId: string },
   ): Promise<void> => inTransaction(business, (scope) => port().release(scope, order));
 
+  const deliver = (business: BusinessFixture, move: ParcelMove) =>
+    inTransaction(business, (scope) => port().deliver(scope, move));
+  const takeBack = (business: BusinessFixture, move: ParcelMove) =>
+    inTransaction(business, (scope) => port().takeBack(scope, move));
+  const undispatch = (business: BusinessFixture, move: ParcelMove) =>
+    inTransaction(business, (scope) => port().undispatch(scope, move));
+
   /** What carriers read of `order` to dispatch it. */
   const buyerFactsOf = (business: BusinessFixture, order: DispatchOrder): Promise<readonly CodOrderForDispatch[]> =>
     inTransaction(business, (scope) =>
@@ -117,13 +126,27 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
     return units;
   };
 
+  /** A fulfilment moved as an admin moves it in Vendure's own screens, past our use cases. */
+  const byHand = async (
+    business: BusinessFixture,
+    fulfilmentId: string,
+    to: 'Delivered' | 'Cancelled',
+  ): Promise<void> => {
+    const ctx = await ownerContext(business);
+    await suite.app.get(OrderService).transitionFulfillmentToState(ctx, fulfilmentId, to);
+  };
+
   return {
+    byHand,
     ownerContext,
     buyerFactsOf,
     open,
     opened,
     ship,
     release,
+    deliver,
+    takeBack,
+    undispatch,
     confirmed,
     fulfilmentsOf,
     movementsOf,

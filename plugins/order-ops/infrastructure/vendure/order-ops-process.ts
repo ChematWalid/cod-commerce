@@ -24,7 +24,8 @@ export const orderOpsProcess: OrderProcess<'Returned'> = {
     Confirmed: { to: ['Pending', 'Cancelled', 'PartiallyShipped', 'Shipped'] },
     Cancelled: { to: ['Pending'] },
     PartiallyShipped: { to: ['Shipped', 'PartiallyDelivered', 'Delivered'], mergeStrategy: 'replace' },
-    Shipped: { to: ['PartiallyDelivered', 'Delivered', 'Returned'], mergeStrategy: 'replace' },
+    // `Confirmed` only through an undispatch (P5.S2): no action offers it, and the guard wants no live fulfilment.
+    Shipped: { to: ['PartiallyDelivered', 'Delivered', 'Returned', 'Confirmed'], mergeStrategy: 'replace' },
     PartiallyDelivered: { to: ['Delivered'], mergeStrategy: 'replace' },
     Delivered: { to: [], mergeStrategy: 'replace' },
     Returned: { to: [] },

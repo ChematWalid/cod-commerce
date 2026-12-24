@@ -39,6 +39,8 @@ export interface CodOrderView {
   readonly cancelReasonId: string | null;
   /** The account chosen to carry the order; it may no longer exist. */
   readonly carrierAccountId: string | null;
+  /** The stage of the live parcel; null without one. */
+  readonly trackingStatus: string | null;
   readonly scheduledAt: Date | null;
   readonly confirmedAt: Date | null;
   readonly items: readonly CodOrderLineView[];
@@ -138,6 +140,7 @@ export class CodOrderReader {
       customStatusId: row.customStatusId,
       cancelReasonId: row.cancelReasonId,
       carrierAccountId: row.carrierAccountId,
+      trackingStatus: row.trackingStatus,
       scheduledAt: row.scheduledAt,
       confirmedAt: row.confirmedAt,
       items: lines.map(lineOf),

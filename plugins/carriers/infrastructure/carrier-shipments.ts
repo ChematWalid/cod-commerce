@@ -1,0 +1,50 @@
+import type { TenantScope } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import { CarrierAdapterRegistry } from '../application/adapter-registry';
+import { CarrierAccountRepository } from './carrier-account.repository';
+
+/** How a parcel's carrier account is named, and what can be asked of it. Never a credential. */
+export interface CarrierShipment {
+  readonly name: string;
+  readonly system: string;
+  /** False: nothing is asked over the network, so a request settles an action itself (D5214). */
+  readonly usesNetwork: boolean;
+  readonly manualStatus: boolean;
+  readonly validation: boolean;
+  readonly undispatch: boolean;
+  readonly polling: boolean;
+  /** The carrier prints the parcel's label; otherwise we render ours. */
+  readonly ownLabel: boolean;
+}
+
+const NONE = {
+  usesNetwork: false,
+  manualStatus: false,
+  validation: false,
+  undispatch: false,
+  polling: false,
+  ownLabel: false,
+};
+
+/** The account side of a parcel, for tracking's screens and rules (P5.S2). */
+@Injectable()
+export class CarrierShipments {
+  constructor(
+    private readonly accounts: CarrierAccountRepository,
+    private readonly adapters: CarrierAdapterRegistry,
+  ) {}
+
+  /** The scope's account, a deleted one included (its parcels still move); null for an unknown or foreign id. */
+  async of(scope: TenantScope, accountId: string): Promise<CarrierShipment | null> {
+    const account = await this.accounts.named(scope, accountId);
+    if (account === null) return null;
+    return { name: account.name, system: account.system, ...this.offeredBy(account.system) };
+  }
+
+  /** A system without an adapter offers nothing. */
+  private offeredBy(system: string): Omit<CarrierShipment, 'name' | 'system'> {
+    const offered = this.adapters.find(system)?.capabilities;
+    const { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel } = offered ?? NONE;
+    return { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel };
+  }
+}

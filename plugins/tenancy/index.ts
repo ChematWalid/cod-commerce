@@ -6,6 +6,7 @@ export { platformStaffPermission, tenantBusinessPermission } from './api/permiss
 export { TenantScoped } from './api/tenant-scoped.decorator';
 export { TenantGuard } from './api/tenant.guard';
 export { StorefrontStoreGuard } from './api/storefront-store.guard';
+export { type MemberRef, MemberContexts } from './api/member-contexts';
 export { StorefrontStoreContexts } from './api/storefront-store-contexts';
 export { StorefrontCtx, StorefrontScoped } from './api/storefront-ctx.decorator';
 export { findStorefrontStore, storefrontStoreOf } from './api/storefront-store-of';

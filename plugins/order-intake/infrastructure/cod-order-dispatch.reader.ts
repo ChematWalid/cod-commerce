@@ -31,6 +31,7 @@ export interface CodOrderForDispatch extends Pick<ParcelInput, 'recipient' | 'de
   readonly carrierAccountId: string | null;
   readonly assigneeId: string | null;
   readonly buyerNote: string | null;
+  readonly createdAt: Date;
   readonly items: readonly CodOrderDispatchItem[];
 }
 
@@ -61,6 +62,7 @@ const orderOf = (row: CodOrderEntity, items: readonly CodOrderDispatchItem[]): C
   carrierAccountId: row.carrierAccountId,
   assigneeId: row.assigneeId,
   buyerNote: row.buyerNote,
+  createdAt: row.createdAt,
   recipient: {
     name: row.customerName,
     phoneE164: row.phoneE164,

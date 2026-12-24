@@ -99,6 +99,31 @@ function useSettledParcel(parcel: ReturnType<typeof useOrderParcel>['data'], onS
   }, [state, onSettled]);
 }
 
+/** What the member must act on: a parcel to call back, or an order that did not follow its parcel. */
+function ParcelAlerts({
+  cancelled,
+  parcel,
+}: {
+  readonly cancelled: boolean;
+  readonly parcel: Parcel | null;
+}): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <>
+      {needsRecall(cancelled, parcel) && (
+        <Alert variant="destructive">
+          <AlertDescription>{i18n._('carriers.shipment-cancelled-recall')}</AlertDescription>
+        </Alert>
+      )}
+      {parcel?.orderDisagrees === true && (
+        <Alert>
+          <AlertDescription>{i18n._('carriers.shipment-order-disagrees')}</AlertDescription>
+        </Alert>
+      )}
+    </>
+  );
+}
+
 /** The order's carrier, while it can still change, and what became of its newest parcel. */
 export function ShipmentCard(props: ShipmentCardProps): ReactNode {
   const { i18n } = useLingui();
@@ -112,11 +137,7 @@ export function ShipmentCard(props: ShipmentCardProps): ReactNode {
   const live = current !== null && current.state !== 'failed';
   return (
     <div data-testid={SHIPMENT_TEST_ID} className="grid gap-4" aria-live="polite">
-      {needsRecall(props.cancelled, current) && (
-        <Alert variant="destructive">
-          <AlertDescription>{i18n._('carriers.shipment-cancelled-recall')}</AlertDescription>
-        </Alert>
-      )}
+      <ParcelAlerts cancelled={props.cancelled} parcel={current} />
       {props.canChoose && !live && <CarrierChoice {...props} agents={agents.data} />}
       {current === null ? (
         <p className="text-muted-foreground text-sm">{i18n._('carriers.shipment-none')}</p>

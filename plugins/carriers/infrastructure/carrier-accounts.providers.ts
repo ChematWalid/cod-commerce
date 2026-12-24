@@ -17,6 +17,7 @@ import { CarrierAccountUsage } from './account-usage';
 import { CarrierAccountDirectory } from './carrier-account-directory';
 import { CarrierAccountRepository } from './carrier-account.repository';
 import { CarrierAccounts } from './carrier-accounts';
+import { CarrierShipments } from './carrier-shipments';
 import { CarrierActivityAdapter } from './carrier-activity.adapter';
 import { credentialCheckSignals } from './credential-check.signals';
 import { TenancyEveryStoreGate } from './every-store.gate';
@@ -91,6 +92,7 @@ export const CARRIER_ACCOUNT_PROVIDERS: Provider[] = [
   CarrierAccountRepository,
   CarrierAccountDirectory,
   CarrierAccounts,
+  CarrierShipments,
   CarrierAccountUsage,
   CarrierActivityAdapter,
   TeamCarrierMembers,

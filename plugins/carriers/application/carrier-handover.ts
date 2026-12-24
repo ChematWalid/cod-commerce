@@ -6,19 +6,14 @@ import {
   type ParcelRejection,
   type TenantScope,
 } from '@cod/shared';
-import {
-  MAX_CARRIER_CALLS,
-  MS_PER_SECOND,
-  OUTDATED_DETAIL,
-  RATE_LIMITED_DEFAULT_DELAY_SECONDS,
-  RETRY_AFTER_MAX_SECONDS,
-} from '../domain/constants';
+import { ACCOUNT_CHANGED_DELAY_SECONDS, MAX_CARRIER_CALLS, MS_PER_SECOND, OUTDATED_DETAIL } from '../domain/constants';
 import { loginStampOf } from '../domain/login-stamp';
 import type { ParcelRecord } from '../domain/parcel';
 import { hashOf, parcelInputOf } from '../domain/parcel-input';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
 import type { DispatchOrderFacts, DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-orders.port';
 import type { AcceptedParcel, DispatchSignals, ParcelStore } from '../domain/ports/dispatch-job.port';
+import { waitOf } from '../domain/retry-after';
 import { canAskAgain } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import { type CarrierCallFailure, type CarrierCallResult, type CarrierCalls, type CarrierWork } from './carrier-calls';
@@ -77,8 +72,6 @@ const REASON_OF: Readonly<Record<Exclude<PlainFailure, 'unavailable' | 'no_answe
   account_missing: 'carrierUnavailable',
   business_suspended: 'businessSuspended',
 };
-/** How long to leave an account that someone is saving. */
-const ACCOUNT_CHANGED_DELAY_SECONDS = 2;
 
 /** One line within the shared limit; the carrier's words may quote the buyer, so they are stored and never logged. */
 const detailOf = (text: string | null): string | null =>
@@ -96,10 +89,6 @@ function acceptedOf({ trackingNumber, carrierParcelId, awaitingValidation }: Acc
     trackingStatus: awaitingValidation ? 'awaiting-validation' : 'to-desk',
   };
 }
-
-/** The carrier's own delay when it is one: an adapter may have read a header that is not a number. */
-const waitOf = (seconds: number): number =>
-  seconds > 0 ? Math.min(seconds, RETRY_AFTER_MAX_SECONDS) : RATE_LIMITED_DEFAULT_DELAY_SECONDS;
 
 /** The job lost its parcel, so the call must not start. */
 class ParcelNotHeldError extends Error {

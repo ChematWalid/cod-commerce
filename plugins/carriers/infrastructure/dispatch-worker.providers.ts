@@ -8,7 +8,9 @@ import { CarrierCalls } from '../application/carrier-calls';
 import { CarrierHandover } from '../application/carrier-handover';
 import { ParcelSettlement } from '../application/parcel-settlement';
 import { RunDispatchService } from '../application/run-dispatch.service';
+import { RunParcelActionService } from '../application/run-parcel-action.service';
 import type { DispatchJob } from '../domain/ports/dispatch-job.port';
+import type { ParcelActionJob } from '../domain/ports/parcel-action.port';
 import { CarrierAccountRepository } from './carrier-account.repository';
 import { OutboxDispatchAnnouncer } from './dispatch-announcer';
 import { DISPATCH_QUEUE, DispatchQueue } from './dispatch.queue';
@@ -16,13 +18,14 @@ import { DispatchReconcileSource } from './dispatch.reconcile-source';
 import { DispatchScan } from './dispatch.scan';
 import { carrierSignals } from './carriers.signals';
 import { OrderOpsFulfilments } from './order-fulfilments.adapter';
+import { ParcelActionReconcileSource } from './parcel-action.reconcile-source';
 import { ParcelRepository } from './parcel.repository';
 import { TenantScopedTransactions } from './tenant-scoped-transactions';
 import { CarrierWorkerScopes } from './worker-scopes';
 
 const now = (): Date => new Date();
 
-/** Starts the worker side: the queue's processor and the reconciler's source for parcels whose job was lost. */
+/** Starts the worker side: the queue's processor and the reconciler's sources of rows whose job was lost. */
 @Injectable()
 export class DispatchRegistration implements OnModuleInit {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
@@ -33,13 +36,17 @@ export class DispatchRegistration implements OnModuleInit {
     private readonly scopes: CarrierWorkerScopes,
     private readonly parcels: ParcelRepository,
     private readonly runner: RunDispatchService,
+    private readonly actions: RunParcelActionService,
+    private readonly actionSource: ParcelActionReconcileSource,
   ) {}
 
   onModuleInit(): void {
-    this.queues.define<DispatchJob>(DISPATCH_QUEUE, async (job) => {
-      await this.runner.run(await this.scopes.of(toBusinessId(job.businessId)), job);
+    this.queues.define<DispatchJob | ParcelActionJob>(DISPATCH_QUEUE, async (job) => {
+      const scope = await this.scopes.of(toBusinessId(job.businessId));
+      await ('kind' in job ? this.actions.run(scope, job) : this.runner.run(scope, job));
     });
     this.reconciler.registerSource(new DispatchReconcileSource(this.scan, this.scopes, this.parcels, this.runner));
+    this.reconciler.registerSource(this.actionSource);
   }
 }
 

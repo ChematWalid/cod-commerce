@@ -20,7 +20,7 @@ export function fakeSources(overrides: Partial<PlatformGaugeSources> = {}): Plat
     },
     tasks: { lastSuccess: () => Promise.resolve(new Map()), scheduledTaskIds: () => [] },
     spool: { length: () => Promise.resolve(0), deadLetterLength: () => Promise.resolve(0) },
-    dispatch: { oldestDispatchingAt: () => Promise.resolve(null) },
+    dispatch: { oldestDispatchingAt: () => Promise.resolve(null), oldestOpenActionAt: () => Promise.resolve(null) },
     now: () => NOW,
     logger: { error: (message) => errors.push(message) },
     ...overrides,

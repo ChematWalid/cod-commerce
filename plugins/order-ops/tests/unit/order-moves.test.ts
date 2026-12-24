@@ -44,7 +44,8 @@ describe('order moves', () => {
     ['Pending', 'Scheduled', false, ['order.status_changed', 'order.scheduled']],
     ['Cancelled', 'Pending', false, ['order.status_changed', 'order.restored']],
     ['Confirmed', 'Pending', false, ['order.status_changed']],
-    ['Shipped', 'Returned', false, ['order.status_changed']],
+    ['Shipped', 'Returned', false, ['order.status_changed', 'order.returned']],
+    ['Shipped', 'Delivered', false, ['order.status_changed', 'order.delivered']],
   ])('a move from %s to %s (first confirm %s) writes %j', (from, to, firstConfirm, topics) => {
     // Act
     const actual = statusTopicsOf(from, to, firstConfirm);

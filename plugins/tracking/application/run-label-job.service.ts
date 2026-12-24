@@ -1,0 +1,50 @@
+import { TRACKING_ERROR_CODES as C, type TenantScope } from '@cod/shared';
+import { TrackingRefusalError } from '../domain/errors';
+import type { LabelJob, LabelJobs, LabelRequesters } from '../domain/ports/label-jobs.port';
+import type { LabelFiles, LabelReads, LabelRenderer } from '../domain/ports/labels.port';
+import type { ActionReach } from '../domain/ports/parcel-actions.port';
+import type { LabelSignals } from '../domain/ports/signals.port';
+import { printableLabels } from './printable-labels';
+
+/** What {@link RunLabelJobService} works with. */
+export interface RunLabelJobPorts<Ctx> {
+  readonly reach: ActionReach<Ctx>;
+  readonly labels: LabelReads;
+  readonly requesters: LabelRequesters<Ctx>;
+  readonly jobs: LabelJobs;
+  readonly renderer: LabelRenderer;
+  readonly files: Pick<LabelFiles, 'store'>;
+  readonly signals: LabelSignals;
+}
+
+/** The worker side of printing labels (D5217). Safe to run twice: the job's file has one key. */
+export class RunLabelJobService<Ctx> {
+  constructor(private readonly ports: RunLabelJobPorts<Ctx>) {}
+
+  /** Makes the job's PDF. A refusal ends the job; a fault is thrown for the queue to retry, and ends it on `isLast`. */
+  async run(scope: TenantScope, id: string, isLast: boolean): Promise<void> {
+    const { jobs, signals } = this.ports;
+    const job = await jobs.find(scope, id);
+    if (job === null || job.status === 'done' || job.status === 'failed') return;
+    await jobs.move(scope, id, { status: 'running' });
+    try {
+      await signals.labelling('printed', () => this.print(scope, job));
+      await jobs.move(scope, id, { status: 'done' });
+    } catch (error: unknown) {
+      const refused = error instanceof TrackingRefusalError;
+      const errorCode = refused ? error.code : C.LABELS_FAILED;
+      if (refused || isLast) await jobs.move(scope, id, { status: 'failed', errorCode });
+      if (!refused) throw error;
+    }
+  }
+
+  /** The orders are read again, as the requester reaches them now: a role or an order may have changed since. */
+  private async print(scope: TenantScope, { id, orderIds, requester }: LabelJob): Promise<void> {
+    const { reach, labels, requesters, renderer, files } = this.ports;
+    const ctx = await requesters.contextOf(scope, requester);
+    if (ctx === undefined) throw new TrackingRefusalError(C.NOT_FOUND);
+    const pages = await reach.run(ctx, 'print', (reached) => printableLabels(labels, reached, orderIds));
+    // Outside the transaction: drawing and storing take their time and need no row.
+    await files.store(scope, id, await renderer.render(pages));
+  }
+}

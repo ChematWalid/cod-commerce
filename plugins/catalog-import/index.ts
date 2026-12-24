@@ -27,7 +27,7 @@ export type { StoreScope as ImportStoreScope } from './domain/store-scope';
 // Order exports (P4.S2, D4208): order-ops writes its files with the same format writers, under the same export keys.
 export { spreadsheetFormats } from './infrastructure/spreadsheet-formats';
 export type { SpreadsheetFormatAdapter } from './application/ports/spreadsheet-format.port';
-export { exportFileKey, type ObjectKey } from './domain/object-keys';
+export { exportFileKey, labelFileKey, type ObjectKey } from './domain/object-keys';
 export { IMPORTS_EXPORTS_QUEUE } from './domain/constants';
 // The dashboard's test ids, for the browser spec and the evidence script (framework-free, `dashboard-shared-is-pure`).
 export {

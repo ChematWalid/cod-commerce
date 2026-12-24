@@ -1,4 +1,4 @@
-import type { TenantScope } from '@cod/shared';
+import type { OrderActorKind, TenantScope } from '@cod/shared';
 
 /** The order a dispatch acts on: its public id and its store. */
 export interface DispatchOrder {
@@ -10,6 +10,18 @@ export interface DispatchOrder {
 export interface OpenedOrder extends DispatchOrder {
   readonly fulfilmentId: string;
 }
+
+/** Who a parcel's move is recorded as: the carrier, the platform or a member. */
+export interface ParcelActor {
+  readonly actorKind: OrderActorKind;
+  readonly actorId?: number | null;
+}
+
+/** An order a parcel carries, and who moves it. */
+export type ParcelMove = OpenedOrder & { readonly actor: ParcelActor };
+
+/** `left`: the order was not in a state the parcel can move (cancelled or moved by hand), so it was not touched. */
+export type ParcelMoveResult = 'moved' | 'left';
 
 /** What opening a fulfilment answers; a refusal wrote nothing. */
 export type DispatchOpening =
@@ -42,6 +54,15 @@ export interface OrderDispatchPort {
   ship(scope: TenantScope, order: OpenedOrder & { readonly trackingNumber: string }): Promise<void>;
   /** Cancels the open fulfilment, so the order holds its units again; one that is no longer open is left alone. */
   release(scope: TenantScope, order: OpenedOrder): Promise<void>;
+  /** A Shipped order's parcel reached the buyer (P5.S2): the order is Delivered and its cash payment settled. */
+  deliver(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
+  /** A Shipped order's parcel came back: the order is Returned and its cash payment cancelled. */
+  takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
+  /**
+   * The carrier gave the parcel up: the fulfilment is cancelled, so the order holds its units again, and a Shipped
+   * order is Confirmed again. A Cancelled order is left as it is: its units are already back in stock.
+   */
+  undispatch(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
 }
 
 /** Injection token of the {@link OrderDispatchPort} another plugin's module injects (P5.S1). */

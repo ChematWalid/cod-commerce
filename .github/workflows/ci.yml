@@ -43,14 +43,23 @@ jobs:
       - run: pnpm typecheck
 
   unit:
-    name: unit
+    name: unit (${{ matrix.part }})
     runs-on: ubuntu-latest
-    # Uncached (a change to packages/shared) the 34 packages take over 8 min; 10 is the ADR 0001 job ceiling.
     timeout-minutes: 10
+    # Uncached (a change to packages/shared) one job no longer fits ten minutes. The second part is the exact negation
+    # of the first, so a new package lands in it (ci-workflow.test.ts).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: 1
+            command: pnpm test --filter=@cod/server --filter=@cod/config --filter=@cod/shared --filter=@cod/plugin-order-ops --filter=@cod/plugin-order-intake --filter=@cod/plugin-catalog --filter=@cod/plugin-offers
+          - part: 2
+            command: pnpm test --filter=!@cod/server --filter=!@cod/config --filter=!@cod/shared --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-catalog --filter=!@cod/plugin-offers
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - run: pnpm test
+      - run: ${{ matrix.command }}
 
   build:
     name: build
@@ -144,9 +153,11 @@ jobs:
       matrix:
         include:
           - part: others
-            command: pnpm test:integration --filter=!@cod/server --filter=!@cod/plugin-tenancy --filter=!@cod/plugin-auth --filter=!@cod/plugin-rbac --filter=!@cod/plugin-platform-jobs --filter=!@cod/plugin-platform-partitions --filter=!@cod/plugin-platform-outbox --filter=!@cod/plugin-platform-secrets --filter=!@cod/plugin-platform-webhooks --filter=!@cod/plugin-platform-flags --filter=!@cod/plugin-catalog --filter=!@cod/plugin-catalog-packs --filter=!@cod/plugin-catalog-import --filter=!@cod/plugin-collections-rules --filter=!@cod/plugin-offers --filter=!@cod/plugin-geo --filter=!@cod/plugin-delivery-pricing --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-distribution --filter=!@cod/plugin-spam --filter=!@cod/plugin-customers --filter=!@cod/plugin-carriers --filter=!@cod/plugin-team
-          - part: server-e2e
-            command: pnpm exec turbo run test:integration --filter=@cod/server
+            command: pnpm test:integration --filter=!@cod/server --filter=!@cod/plugin-tenancy --filter=!@cod/plugin-auth --filter=!@cod/plugin-rbac --filter=!@cod/plugin-platform-jobs --filter=!@cod/plugin-platform-partitions --filter=!@cod/plugin-platform-outbox --filter=!@cod/plugin-platform-secrets --filter=!@cod/plugin-platform-webhooks --filter=!@cod/plugin-platform-flags --filter=!@cod/plugin-catalog --filter=!@cod/plugin-catalog-packs --filter=!@cod/plugin-catalog-import --filter=!@cod/plugin-collections-rules --filter=!@cod/plugin-offers --filter=!@cod/plugin-geo --filter=!@cod/plugin-delivery-pricing --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-distribution --filter=!@cod/plugin-spam --filter=!@cod/plugin-customers --filter=!@cod/plugin-carriers --filter=!@cod/plugin-tracking --filter=!@cod/plugin-team
+          - part: server-e2e-1
+            command: pnpm exec turbo run test:integration --filter=@cod/server -- --shard=1/2
+          - part: server-e2e-2
+            command: pnpm exec turbo run test:integration --filter=@cod/server -- --shard=2/2
           - part: tenancy-1
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-tenancy -- --shard=1/2
           - part: tenancy-2
@@ -195,8 +206,12 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-spam
           - part: customers
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-customers
-          - part: carriers
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-carriers
+          - part: carriers-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-carriers -- --shard=1/2
+          - part: carriers-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-carriers -- --shard=2/2
+          - part: tracking
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-tracking
           - part: team
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-team
     # Same images as docker-compose.yml (a test pins them equal). Valkey's default eviction policy is already noeviction.

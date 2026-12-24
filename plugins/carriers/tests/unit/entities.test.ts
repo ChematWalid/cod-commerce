@@ -5,6 +5,7 @@ import { CarriersPlugin } from '../../carriers.plugin';
 import { CarrierAccountEntity } from '../../infrastructure/carrier-account.entity';
 import { CARRIERS_ENTITIES } from '../../infrastructure/carriers-entities';
 import { DispatchBatchEntity } from '../../infrastructure/dispatch-batch.entity';
+import { ParcelActionEntity } from '../../infrastructure/parcel-action.entity';
 import { ParcelEntity } from '../../infrastructure/parcel.entity';
 
 type EntityClass = abstract new (...args: never[]) => object;
@@ -24,13 +25,13 @@ const indexesOf = (entity: EntityClass): unknown[] =>
     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
 describe('carriers entities', () => {
-  it('registers three tenant tables with the plugin', () => {
+  it('registers four tenant tables with the plugin', () => {
     // Act
     const registered = Reflect.getMetadata('entities', CarriersPlugin) as unknown;
 
     // Assert
     expect(registered).toEqual(CARRIERS_ENTITIES);
-    expect(CARRIERS_ENTITIES).toEqual([CarrierAccountEntity, DispatchBatchEntity, ParcelEntity]);
+    expect(CARRIERS_ENTITIES).toEqual([CarrierAccountEntity, DispatchBatchEntity, ParcelEntity, ParcelActionEntity]);
     for (const entity of CARRIERS_ENTITIES) expect(entity.prototype).toBeInstanceOf(TenantEntity);
   });
 
@@ -42,8 +43,13 @@ describe('carriers entities', () => {
     ]);
     expect(checksOf(DispatchBatchEntity)).toEqual([['CHK_dispatch_batch_business', '"storeId" IS NULL']]);
     expect(checksOf(ParcelEntity)).toEqual([
-      ['CHK_parcel_state', `"state" IN ('dispatching', 'dispatched', 'failed')`],
+      ['CHK_parcel_state', `"state" IN ('dispatching', 'dispatched', 'failed', 'undispatched')`],
       ['CHK_parcel_store', '"storeId" IS NOT NULL'],
+    ]);
+    expect(checksOf(ParcelActionEntity)).toEqual([
+      ['CHK_parcel_action_kind', `"kind" IN ('undispatch', 'validate', 'refresh')`],
+      ['CHK_parcel_action_status', `"status" IN ('open', 'done', 'refused', 'failed')`],
+      ['CHK_parcel_action_store', '"storeId" IS NOT NULL'],
     ]);
   });
 
@@ -62,6 +68,27 @@ describe('carriers entities', () => {
         where: LIVE,
       },
       { name: 'parcel_order', columns: ['businessId', 'codOrderId'], unique: false, where: undefined },
+    ]);
+  });
+
+  it('lets a parcel have one open change and one open refresh (D5206)', () => {
+    // Assert
+    const parcel = ['businessId', 'parcelId'];
+    expect(indexesOf(ParcelActionEntity)).toEqual([
+      { name: 'parcel_action_batch', columns: ['businessId', 'batchId'], unique: false, where: undefined },
+      { name: 'parcel_action_open', columns: ['createdAt', 'groupId'], unique: false, where: `"status" = 'open'` },
+      {
+        name: 'parcel_action_open_change',
+        columns: parcel,
+        unique: true,
+        where: `"status" = 'open' AND "kind" <> 'refresh'`,
+      },
+      {
+        name: 'parcel_action_open_refresh',
+        columns: parcel,
+        unique: true,
+        where: `"status" = 'open' AND "kind" = 'refresh'`,
+      },
     ]);
   });
 });

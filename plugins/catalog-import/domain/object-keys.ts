@@ -1,4 +1,4 @@
-import { isSnowflake, tenantObjectKey } from '@cod/shared';
+import { type BusinessId, isSnowflake, tenantObjectKey } from '@cod/shared';
 import { InvalidImportInputError } from './errors';
 import type { StoreScope } from './store-scope';
 
@@ -9,6 +9,7 @@ export type ObjectKey = string & { readonly [objectKeyBrand]: 'ObjectKey' };
 
 const UPLOADS_PREFIX = 'uploads/';
 const EXPORTS_PREFIX = 'exports/';
+const DOCUMENTS_PREFIX = 'documents/';
 
 /** Only a snowflake job id may become a key part, so a key can never climb out of its tenant prefix. */
 function jobPart(jobId: string): string {
@@ -46,9 +47,19 @@ export function errorReportKey(scope: StoreScope, jobId: string): ObjectKey {
   return keyOf(EXPORTS_PREFIX, scope, ['imports', jobPart(jobId), 'errors']);
 }
 
-/** Whether `key` lies under `exports/`, the only prefix a presigned download may name (D2208). */
-export function isExportKey(key: string): boolean {
-  return key.startsWith(EXPORTS_PREFIX);
+/**
+ * Where a PDF of parcel labels lives: `documents/b/<business>/labels/<fileId>/file`. It has no store: one PDF may hold
+ * parcels of several.
+ *
+ * @throws {@link InvalidImportInputError} when `fileId` is not a snowflake
+ */
+export function labelFileKey(businessId: BusinessId, fileId: string): ObjectKey {
+  return `${DOCUMENTS_PREFIX}${tenantObjectKey({ businessId }, 'labels', jobPart(fileId), 'file')}` as ObjectKey;
+}
+
+/** Whether `key` lies under `exports/` or `documents/`, the only prefixes a presigned download may name (D2208). */
+export function isDownloadKey(key: string): boolean {
+  return key.startsWith(EXPORTS_PREFIX) || key.startsWith(DOCUMENTS_PREFIX);
 }
 
 /** Whether `key` lies under `uploads/`, the only prefix a presigned upload may name (D2208). */

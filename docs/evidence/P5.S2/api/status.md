@@ -1,0 +1,117 @@
+# PATCH /orders/tracking/:id
+
+Sets the stage of a parcel whose carrier reports none (`tracking.update`).
+
+### In the desk to in transit
+
+```http
+PATCH http://127.0.0.1:23100/orders/tracking/261385610390933504
+Content-Type: application/json
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+
+{
+  "trackingStatus": "in-transit"
+}
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+etag: W/"3bc-jyzPPxcxVF0M4HoLZMv+W8lZCG4"
+
+{
+  "id": "261385610390933504",
+  "storeId": "<STORE_DEMO>",
+  "orderNumber": "#00000006",
+  "status": "Shipped",
+  "customerName": "Yacine Haddad",
+  "phoneE164": "+213555010005",
+  "wilayaCode": "16",
+  "communeOns": 1601,
+  "deliveryType": "home",
+  "total": 3700,
+  "products": [
+    {
+      "label": "قميص كتان للدفع عند الاستلام - صغير",
+      "quantity": 1
+    }
+  ],
+  "carrier": {
+    "name": "Centre courier",
+    "system": "private-courier"
+  },
+  "trackingNumber": "#00000006",
+  "trackingStatus": "in-transit",
+  "rawTrackingStatus": null,
+  "trackingStatusSince": "2026-12-23T06:53:21.403Z",
+  "dispatchedAt": "2026-12-23T06:53:16.556Z",
+  "late": false,
+  "payoutState": null,
+  "hasCourierNotes": false,
+  "labelStatus": null,
+  "address": "8 Rue des Frères Bouadou",
+  "buyerNote": null,
+  "history": [
+    {
+      "status": "in-transit",
+      "rawStatus": null,
+      "occurredAt": "2026-12-23T06:53:21.403Z",
+      "source": "staff",
+      "seconds": null
+    }
+  ],
+  "notes": [],
+  "canUpdateStatus": true,
+  "canDeliver": true,
+  "canUndispatch": false,
+  "canValidate": false,
+  "canPrint": true,
+  "canRefresh": true
+}
+```
+
+### A final stage is refused here: 422
+
+```http
+PATCH http://127.0.0.1:23100/orders/tracking/261385610390933504
+Content-Type: application/json
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+
+{
+  "trackingStatus": "delivered"
+}
+
+HTTP/1.1 422 Unprocessable Entity
+content-type: application/json; charset=utf-8
+etag: W/"61-QFc56Q1E0oTwUwePN2BRkA2C3oA"
+
+{
+  "statusCode": 422,
+  "code": "tracking.invalid-input",
+  "message": "Some of the details are not valid."
+}
+```
+
+### Another business's parcel: 404
+
+```http
+PATCH http://127.0.0.1:23100/orders/tracking/261385610390933504
+Content-Type: application/json
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+
+{
+  "trackingStatus": "in-transit"
+}
+
+HTTP/1.1 404 Not Found
+content-type: application/json; charset=utf-8
+etag: W/"55-/O8Iekn5HUL6iaf6X36gfBDMcSs"
+
+{
+  "statusCode": 404,
+  "code": "tracking.parcel-not-found",
+  "message": "Shipment not found."
+}
+```
+
