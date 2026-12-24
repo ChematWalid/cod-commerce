@@ -27,7 +27,7 @@ export interface CustomerDetailPorts {
   readonly customers: CustomerReadStore;
   readonly orders: Pick<BuyerOrdersPort, 'ordersOf' | 'addressesOf' | 'contactsOf'>;
   readonly reach: OrderReachPort;
-  readonly cancels: Pick<OrderCancellerPort, 'cancelStoresOf'>;
+  readonly cancels: Pick<OrderCancellerPort, 'cancelStoresOf' | 'cancelPolicyOf'>;
   readonly transactions: CustomerTransactions;
   readonly activity: CustomerActivityPort;
   /** Spam's ban rule: who may block, and so learn the standing (D4704, D4718). */
@@ -80,7 +80,8 @@ export class CustomerDetailService {
       this.ports.orders.ordersOf(scope, reach.businessStores, record.phoneE164, unshipped),
       this.ports.orders.ordersOf(scope, cancelStores, record.phoneE164, unshipped),
     ]);
-    return { ordersPlaced: placed.total, cancellable: cancellable.total };
+    const policy = await this.ports.cancels.cancelPolicyOf(scope);
+    return { ordersPlaced: placed.total, cancellable: cancellable.total, ...policy };
   }
 
   private async orderParts(

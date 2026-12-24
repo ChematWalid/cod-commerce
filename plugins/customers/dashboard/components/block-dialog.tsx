@@ -1,4 +1,4 @@
-import type { CustomerBlockView, SpamBlockReason } from '@cod/shared';
+import type { CustomerBlockBody, CustomerBlockView, SpamBlockReason } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Button,
@@ -25,7 +25,9 @@ import {
   blockResultOf,
   blockWordingOf,
 } from '../model/block-dialog';
+import { cancelRequestOf, NO_CHOICE } from '../model/block-cancel';
 import { REASON_LABEL_IDS } from '../model/view';
+import { BlockCancelFields } from './block-cancel-fields';
 
 export interface BlockDialogProps extends BlockDialogModel {
   /** The customer's name as shown, or their phone. */
@@ -34,8 +36,8 @@ export interface BlockDialogProps extends BlockDialogModel {
   readonly pending: boolean;
   /** The answer of the block just made; the dialog then shows the summary instead of the form. */
   readonly result: CustomerBlockView | null;
-  readonly onConfirm: (reason: SpamBlockReason, alsoCancelUnshipped: boolean) => void;
-  /** Blocks again with the same reason to cancel the orders the inline cap left (`result.remaining`). */
+  readonly onConfirm: (body: CustomerBlockBody) => void;
+  /** Blocks again with the same reasons to cancel the orders the inline cap left (`result.remaining`). */
   readonly onCancelRest: () => void;
   readonly onClose: () => void;
 }
@@ -104,11 +106,38 @@ function CancelBox(props: {
   );
 }
 
+/** Close, and the block itself, held back while the cancels still lack a reason or note. */
+function FormButtons(props: {
+  readonly pending: boolean;
+  readonly ready: boolean;
+  readonly onClose: () => void;
+  readonly onConfirm: () => void;
+}): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <DialogFooter>
+      <Button variant="outline" onClick={props.onClose}>
+        {i18n._('customers.cancel')}
+      </Button>
+      <Button
+        variant="destructive"
+        disabled={props.pending || !props.ready}
+        aria-busy={props.pending}
+        onClick={props.onConfirm}
+      >
+        {i18n._('customers.block-confirm')}
+      </Button>
+    </DialogFooter>
+  );
+}
+
 /** The refusal wording as the description, the reason, the cancel box when it applies, and the two buttons. */
 function BlockForm(props: BlockDialogProps): ReactNode {
   const { i18n } = useLingui();
   const [reason, setReason] = useState<SpamBlockReason>(BLOCK_REASONS[0] ?? 'other');
   const [cancel, setCancel] = useState(false);
+  const [choice, setChoice] = useState(NO_CHOICE);
+  const request = cancel ? cancelRequestOf(props, choice) : {};
   const wording = blockWordingOf(props, props.name);
   return (
     <>
@@ -119,22 +148,16 @@ function BlockForm(props: BlockDialogProps): ReactNode {
       <div className="grid gap-4">
         <ReasonSelect reason={reason} onReason={setReason} />
         {wording.cancelBox !== null && <CancelBox box={wording.cancelBox} checked={cancel} onChecked={setCancel} />}
+        {cancel && <BlockCancelFields model={props} choice={choice} onChoice={setChoice} />}
       </div>
-      <DialogFooter>
-        <Button variant="outline" onClick={props.onClose}>
-          {i18n._('customers.cancel')}
-        </Button>
-        <Button
-          variant="destructive"
-          disabled={props.pending}
-          aria-busy={props.pending}
-          onClick={() => {
-            props.onConfirm(reason, cancel);
-          }}
-        >
-          {i18n._('customers.block-confirm')}
-        </Button>
-      </DialogFooter>
+      <FormButtons
+        pending={props.pending}
+        ready={request !== null}
+        onClose={props.onClose}
+        onConfirm={() => {
+          if (request !== null) props.onConfirm({ reason, alsoCancelUnshipped: cancel, ...request });
+        }}
+      />
     </>
   );
 }

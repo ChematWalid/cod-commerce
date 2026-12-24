@@ -74,9 +74,16 @@ export interface CustomerDetailView {
   /**
    * The block dialog's counts (D4705): the buyer's orders not shipped yet, business-wide ("the N orders already
    * placed stay as they are"), and how many of them the caller may cancel (its `orders.cancel` reach); null unless
-   * `mayBlock`.
+   * `mayBlock`. The cancel policy rides along, as the block's cancels need it (issue 619).
    */
-  readonly block: { readonly ordersPlaced: number; readonly cancellable: number } | null;
+  readonly block: ({ readonly ordersPlaced: number; readonly cancellable: number } & BlockCancelPolicy) | null;
+}
+
+/** What a block's cancels must carry: the business's live cancel reasons, and whether one is required. */
+export interface BlockCancelPolicy {
+  /** True when the business requires a reason and has one to choose. */
+  readonly reasonRequired: boolean;
+  readonly cancelReasons: readonly { readonly id: string; readonly name: string; readonly askForNote: boolean }[];
 }
 
 /** `POST /customers/:id/unblock`: whether a ban was lifted. */

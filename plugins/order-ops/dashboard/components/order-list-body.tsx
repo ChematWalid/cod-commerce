@@ -31,7 +31,7 @@ export function OrderListBody({ list, query, context, onChange, onClear, ...slot
     return <EmptyList tab={query.tab ?? DEFAULT_ORDER_TAB} narrowed={isNarrowed(query)} onClear={onClear} />;
   }
   return (
-    <div aria-busy={list.isFetching} className="grid gap-4">
+    <div aria-busy={list.isFetching} className="grid grid-cols-1 gap-4">
       <OrderRows rows={rows} {...slots} />
       <OrderCards rows={rows} {...slots} />
       <KeysetPager
