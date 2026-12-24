@@ -45,6 +45,7 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.order-merge-not-pending',
   'order-ops.order-merge-restore-refused',
   'order-ops.order-merge-too-large',
+  'order-ops.exchange-restore-refused',
   // A bulk change's order that failed for a fault of the server.
   'order-ops.bulk-internal',
   // What an export can refuse with.

@@ -33,6 +33,10 @@ export interface OrderTimelineEvent {
   readonly diff: OrderEditDiff | null;
   /** The other order of a merge (D4805): the merged one on the kept order's link row, the kept one on the other's. */
   readonly mergedWith: string | null;
+  /** The other order of an exchange (P5.S3): the new one on the first order's row, the first one on the new order's. */
+  readonly exchangeWith: string | null;
+  /** What an exchange's row warns of, such as a return that could not reopen (R19); null on a plain link. */
+  readonly exchangeCode: string | null;
 }
 
 /** What an order edit recorded, whole DZD: never a buyer value (D4309). */
@@ -75,6 +79,12 @@ function editDiffOf({ kind, payload }: OrderEventRow): OrderEditDiff | null {
 const mergedWithOf = ({ payload }: OrderEventRow): string | null =>
   textOf(payload?.['mergedFrom']) ?? textOf(payload?.['mergedInto']);
 
+/** What an exchange's row says; nothing on any other row. */
+const exchangeLinkOf = ({ kind, payload }: OrderEventRow) => ({
+  exchangeWith: kind === 'exchange' ? textOf(payload?.['linkedOrderId']) : null,
+  exchangeCode: kind === 'exchange' ? textOf(payload?.['code']) : null,
+});
+
 const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
   const { occurredAt, kind, from, to, actorKind, actorId, payload } = row;
   const scheduledAt = textOf(payload?.['scheduledAt']);
@@ -92,6 +102,7 @@ const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
     changedFields: Array.isArray(changedFields) ? changedFields : [],
     diff: editDiffOf(row),
     mergedWith: mergedWithOf(row),
+    ...exchangeLinkOf(row),
   };
 };
 

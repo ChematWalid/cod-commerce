@@ -35,7 +35,7 @@ function fakes(
   };
   const events = { append: vi.fn(), isMergedAway: vi.fn().mockResolvedValue(true) };
   const outbox = { add: vi.fn() };
-  const reader = { idOfOrder: vi.fn().mockResolvedValue('7') };
+  const reader = { idOfOrder: vi.fn().mockResolvedValue('7'), isExchange: vi.fn().mockResolvedValue(true) };
   const recorder = new OrderMoveRecorder(
     hydrator as unknown as EntityHydrator,
     projector as unknown as CodOrderProjector,
@@ -62,6 +62,19 @@ describe('OrderMoveRecorder', () => {
     expect(onStore.reader.idOfOrder).toHaveBeenCalledWith(expect.objectContaining({ businessId: '1' }), '42');
     expect(onStore.events.isMergedAway).toHaveBeenCalledWith(expect.anything(), '7');
     expect(offStore.events.isMergedAway).not.toHaveBeenCalled();
+  });
+
+  it("reads whether the store's order is an exchange, and sees none for an order on no store", async () => {
+    // Arrange
+    const onStore = fakes([SCOPE_A]);
+    const offStore = fakes([null]);
+
+    // Act
+    const answers = [await onStore.recorder.isExchange(ctx, order), await offStore.recorder.isExchange(ctx, order)];
+
+    // Assert
+    expect(answers).toEqual([true, false]);
+    expect(onStore.reader.isExchange).toHaveBeenCalledWith(expect.objectContaining({ businessId: '1' }), '42');
   });
 
   it.each([

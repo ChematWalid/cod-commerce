@@ -47,3 +47,14 @@ export { type DeliveryExportAsk, OrderExports } from './api/order-exports';
 export { ExportCarrierNames } from './infrastructure/export-carrier-names';
 // Tracking's parcel label writes the phone as the export does (P5.S2).
 export { nationalPhoneOf } from './domain/order-export';
+// Returns places an exchange as a duplicate of the order it exchanges, and tells the detail page of an exchange whose
+// return could not reopen (P5.S3).
+export {
+  type DuplicatedOrder,
+  DuplicateOrderService,
+  type DuplicatePrefill,
+  type ExchangePlacement,
+} from './application/duplicate-order.service';
+export type { OrderTotals, PlacedOrder } from './domain/ports/duplicate-order.port';
+export { EXCHANGE_CONFLICT_REGISTRAR } from './infrastructure/detail/exchange-conflict.registry';
+export type { ExchangeConflictRegistrar, ExchangeConflicts } from './domain/ports/order-detail.port';

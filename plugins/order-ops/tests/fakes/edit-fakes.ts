@@ -110,6 +110,7 @@ export const anEditableOrder = (over: Partial<EditableOrder> = {}): EditableOrde
   appliedOffers: [],
   buyerOrdersBefore: 0,
   hasFixedLines: false,
+  isExchange: false,
   items: [anItem('7', 1, 2_500)],
   ...over,
 });

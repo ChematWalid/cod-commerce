@@ -1424,6 +1424,10 @@ msgid "order-ops.order-merge-not-pending"
 msgstr "One of these orders is no longer pending, so they cannot be merged."
 
 #. js-lingui-explicit-id
+msgid "order-ops.exchange-restore-refused"
+msgstr "A cancelled exchange cannot be restored. Make a new exchange from the first order."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-merge-restore-refused"
 msgstr "This order was merged into another one, so it cannot be restored."
 

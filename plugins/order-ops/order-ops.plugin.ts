@@ -59,6 +59,7 @@ import { SettingsResolver } from './api/settings.resolver';
 import { UpsellController } from './api/upsell/upsell.controller';
 import { UpsellOptions } from './api/upsell/upsell-options';
 import { UpsellResolver } from './api/upsell/upsell.resolver';
+import { DuplicateOrderService } from './application/duplicate-order.service';
 import { OrderCommentsService } from './application/order-comments.service';
 import { OrderListService } from './application/order-list.service';
 import { ORDER_OPS_METER, type OrderOpsMeter } from './domain/ports/order-ops-meter.port';
@@ -71,6 +72,7 @@ import { configureConsistencyCheck } from './infrastructure/consistency-check.ta
 import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
 import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
 import { BAN_CAPABILITY_REGISTRAR } from './infrastructure/detail/ban-capability.registry';
+import { EXCHANGE_CONFLICT_REGISTRAR } from './infrastructure/detail/exchange-conflict.registry';
 import { DETAIL_PROVIDERS } from './infrastructure/detail/detail.providers';
 import { DISCOUNT_PROVIDERS } from './infrastructure/discounts/discounts.providers';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
@@ -184,6 +186,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     PRE_CONFIRM_CHECKS,
     ORDER_TIMELINE_WRITER,
     BAN_CAPABILITY_REGISTRAR,
+    EXCHANGE_CONFLICT_REGISTRAR,
+    DuplicateOrderService,
     ORDER_CANCELLER,
     ORDER_DISPATCH,
     SettingsGate,

@@ -45,6 +45,7 @@ describe("the order page's ban standing and capability (#525)", () => {
       communes: { nameOf: () => Promise.resolve(null) },
       assignments: { stateOf: () => Promise.resolve({ assignedAt: new Date(2), hops: 0, flagged: false }) },
       events: { listOf: () => Promise.resolve([]), isMergedAway: () => Promise.resolve(false) },
+      conflicts: { conflictOf: () => Promise.resolve(null) },
     });
   });
 

@@ -25,6 +25,10 @@ export const timelineAdminApiSchema = gql`
     diff: CodOrderEditDiff
     "The other order of a merge (P4.S5b): the merged one on the kept order, the kept one on the cancelled order."
     mergedWith: String
+    "The other order of an exchange (P5.S3), on the row that links the two."
+    exchangeWith: String
+    "What an exchange's row warns of, such as a return that could not reopen; null on a plain link."
+    exchangeCode: String
   }
 
   type CodOrderTimeline {

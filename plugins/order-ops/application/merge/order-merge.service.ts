@@ -94,7 +94,8 @@ export class OrderMergeService {
     const stillTwins = await this.ports.orders.twinsOf(caller.scope, caller.storeIds, clicked.id);
     if (!stillTwins.includes(twin.id)) throw new OrderMergeNoTwinError();
     // A pending order whose parcel once ended: a return may count its lines, so neither side may give or take units.
-    if (own.editable.hasFixedLines || other.editable.hasFixedLines)
+    // An exchange carries the credit of one order's goods and is bound to that order's parcel (D5310).
+    if ([own, other].some(({ editable }) => editable.hasFixedLines || editable.isExchange))
       throw new OrderEditRefusedError(C.ORDER_NOT_EDITABLE);
     const [kept, merged] = plan.kept.id === own.side.id ? [own, other] : [other, own];
     // The shared lock order (D4967): every count the cancel and the kept order's re-price may move (D4905), then the

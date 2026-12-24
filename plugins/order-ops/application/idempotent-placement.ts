@@ -4,7 +4,7 @@ import { IdempotencyClaimUnfinishedError, IdempotencyKeyReusedError } from '../d
 import type { DashboardOrderRequestStore } from '../domain/ports/dashboard-order-request.port';
 import type { PlacedOrder } from '../domain/ports/duplicate-order.port';
 import type { ActionOrderReader } from '../domain/ports/order-actions.port';
-import type { OrderFlowSignals } from '../domain/ports/order-signals.port';
+import type { OrderFlowSignals, PlacementSource } from '../domain/ports/order-signals.port';
 import { ORDER_OPS_SPANS, OUTCOME_REPLAY, OUTCOME_OK } from '../domain/signals/constants';
 import { type ActionCaller, callerOrderOf } from './action-caller';
 import { observeCall } from './signals/observe';
@@ -20,7 +20,7 @@ export interface NewOrder {
 export interface IdempotentPlacement {
   readonly key: string;
   /** Which dashboard flow places it, for the signals. */
-  readonly source: 'create' | 'duplicate';
+  readonly source: PlacementSource;
   /** What the body applies to, kind included, e.g. `duplicate:<source id>` or `create:<store id>`. */
   readonly target: string;
   /** The parsed request body. */

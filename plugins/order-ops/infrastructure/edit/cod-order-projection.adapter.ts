@@ -43,6 +43,7 @@ const editableOf = (row: CodOrderEditSource): EditableOrder => ({
   appliedOffers: row.appliedOffers,
   buyerOrdersBefore: row.buyerOrdersBefore,
   hasFixedLines: row.hasFixedLines,
+  isExchange: row.isExchange,
   items: row.items.map((item): EditItem => ({ ...item, kind: item.kind ?? null })),
 });
 
