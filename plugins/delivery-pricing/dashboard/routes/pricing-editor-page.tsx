@@ -31,7 +31,7 @@ import type { CommuneRateDto, FeeGroupDto } from '../dto';
 import { useCarriers } from '../hooks/use-carriers';
 import { usePricingSave } from '../hooks/use-pricing-writes';
 import { errorMessageIdOf } from '../model/list-view';
-import { sameForm, withSelected } from '../model/price-tools';
+import { type LoadedPricing, sameForm, versionToSend, withSelected } from '../model/price-tools';
 import { newPricingFormOf, type PricingForm, pricingFormOf } from '../model/pricing-form';
 import { useFeeGroup, usePricingTemplate } from '../queries';
 
@@ -57,16 +57,17 @@ function useEditor({ store, scope, group, initial }: EditorProps) {
   const held = useHeldPermissions(scope);
   const [form, setForm] = useState(initial);
   // The form as last saved or written by a bulk tool: a server-side tool works on these prices, not unsaved edits.
-  const [saved, setSaved] = useState(initial);
+  const [saved, setSaved] = useState<LoadedPricing>({ form: initial, updatedAt: group?.updatedAt });
   const [errors, setErrors] = useState<ReadonlySet<string>>(new Set());
   const onWritten = (written: FeeGroupDto): void => {
     const next = pricingFormOf(written);
     setForm(next);
-    setSaved(next);
+    setSaved({ form: next, updatedAt: written.updatedAt });
   };
   const save = usePricingSave({
     scope,
     groupId: group?.id ?? null,
+    expectedUpdatedAt: versionToSend(saved, group),
     onErrors: setErrors,
     onSaved: (written) => {
       if (group === null) void navigate({ to: storePathFor(pricingPathOf(written.id), store.id) });
@@ -78,7 +79,7 @@ function useEditor({ store, scope, group, initial }: EditorProps) {
   const onChange = (change: Partial<PricingForm>): void => {
     setForm((current) => ({ ...current, ...change }));
   };
-  return { form, setForm, onChange, errors, save, canSave, carriers, unsaved: !sameForm(form, saved), onWritten };
+  return { form, setForm, onChange, errors, save, canSave, carriers, unsaved: !sameForm(form, saved.form), onWritten };
 }
 
 type Editor = ReturnType<typeof useEditor>;

@@ -28,6 +28,8 @@ interface CommunePanelProps {
 
 interface CommuneEditorProps extends CommunePanelProps {
   readonly initial: readonly CommuneRowState[];
+  /** The version of the option `initial` was read from. */
+  readonly updatedAt: string;
 }
 
 /** The communes as edited, with a change and a reset per commune. */
@@ -50,6 +52,7 @@ function CommuneEditor(props: CommuneEditorProps): ReactNode {
   const save = useCommuneSave({
     scope: props.scope,
     groupId: props.groupId,
+    expectedUpdatedAt: props.updatedAt,
     provinceCode: props.wilaya.provinceCode,
     onErrors: setRefused,
   });
@@ -100,8 +103,9 @@ export function CommunePanel(props: CommunePanelProps): ReactNode {
   else if (towns.data === undefined || group.data === undefined) body = <p>{i18n._('delivery-pricing.loading')}</p>;
   else if (group.data === null) body = <p role="alert">{i18n._('delivery-pricing.not-found-page')}</p>;
   else {
-    const key = communeEditorKeyOf(group.data.updatedAt, own);
-    body = <CommuneEditor key={key} {...props} initial={communeRowsOf(towns.data, own)} />;
+    const { updatedAt } = group.data;
+    const key = communeEditorKeyOf(updatedAt, own);
+    body = <CommuneEditor key={key} {...props} updatedAt={updatedAt} initial={communeRowsOf(towns.data, own)} />;
   }
   return (
     <div data-testid={COMMUNE_PANEL_TEST_ID} className="bg-muted/40 rounded-md p-3">

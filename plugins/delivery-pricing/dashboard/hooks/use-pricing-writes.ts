@@ -40,12 +40,14 @@ interface SaveOptions {
   readonly scope: StoreScope | null;
   /** The option's id, or null for a new one (created by the save). */
   readonly groupId: string | null;
+  /** The version the form's prices were read at; the server refuses the save when the option changed since. */
+  readonly expectedUpdatedAt: string | undefined;
   readonly onErrors: (errors: ReadonlySet<string>) => void;
   readonly onSaved: (group: FeeGroupDto) => void;
 }
 
 /** Creates or saves a pricing option; a refused form shows its fields without a request. */
-export function usePricingSave({ scope, groupId, onErrors, onSaved }: SaveOptions) {
+export function usePricingSave({ scope, groupId, expectedUpdatedAt, onErrors, onSaved }: SaveOptions) {
   const { i18n } = useLingui();
   const refresh = useRefreshAll();
   return useMutation({
@@ -53,7 +55,8 @@ export function usePricingSave({ scope, groupId, onErrors, onSaved }: SaveOption
       const submit = pricingInputOf(form);
       onErrors(submit.ok ? new Set() : submit.errors);
       if (!submit.ok) throw new FormInvalid();
-      return groupId === null ? createFeeGroup(scope, submit.input) : updateFeeGroup(scope, groupId, submit.input);
+      if (groupId === null) return createFeeGroup(scope, submit.input);
+      return updateFeeGroup(scope, groupId, { ...submit.input, expectedUpdatedAt });
     },
     onSuccess: async (group) => {
       toast.success(i18n._('delivery-pricing.saved'));
@@ -86,12 +89,14 @@ export function useDeletePricing(scope: StoreScope | null, onSettled: () => void
 interface CommuneSaveOptions {
   readonly scope: StoreScope | null;
   readonly groupId: string;
+  /** The version the communes were read at. */
+  readonly expectedUpdatedAt: string;
   readonly provinceCode: WilayaCode;
   readonly onErrors: (errors: ReadonlySet<number>) => void;
 }
 
 /** Saves the communes of one wilaya through `setDeliveryFeeCommuneRates` (D3125). */
-export function useCommuneSave({ scope, groupId, provinceCode, onErrors }: CommuneSaveOptions) {
+export function useCommuneSave({ scope, groupId, expectedUpdatedAt, provinceCode, onErrors }: CommuneSaveOptions) {
   const { i18n } = useLingui();
   const refresh = useRefreshAll();
   return useMutation({
@@ -99,7 +104,7 @@ export function useCommuneSave({ scope, groupId, provinceCode, onErrors }: Commu
       const submit = communeInputOf(provinceCode, rows);
       onErrors(submit.ok ? new Set() : submit.errors);
       if (!submit.ok) throw new FormInvalid();
-      return setCommuneRates(scope, groupId, submit.input);
+      return setCommuneRates(scope, groupId, { ...submit.input, expectedUpdatedAt });
     },
     onSuccess: async () => {
       toast.success(i18n._('delivery-pricing.communes-saved'));
