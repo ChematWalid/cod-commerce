@@ -66,8 +66,12 @@ export class CarrierSyncService {
       if (locked?.carrierId !== carrierId) return;
       const stored = await this.ports.groups.find(tx, scope, groupId);
       if (stored === undefined) return;
+      // A write moves `updatedAt` and refuses the editors open on the group (issue 360), so only a moved price writes.
       const merged = mergeCarrierPrices(stored.rates, stored.communeRates, rates);
-      await this.ports.groups.update(tx, scope, groupId, { settings: settingsOf(locked), rates: merged.rates });
+      if (merged.rates.length > 0) {
+        await this.ports.groups.update(tx, scope, groupId, { settings: settingsOf(locked), rates: merged.rates });
+      }
+      if (merged.communeUpserts.length === 0) return;
       await this.ports.groups.writeCommuneRows(tx, scope, groupId, { upserts: merged.communeUpserts, removals: [] });
     });
   }
