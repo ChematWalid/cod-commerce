@@ -17,6 +17,7 @@ import type { PricingRow } from '../model/pricing-form';
 import { useFeeGroup, useTowns } from '../queries';
 import { CommunePricesTool } from './commune-prices-tool';
 import { CommuneRow } from './commune-row';
+import { StaleNotice } from './stale-notice';
 
 interface CommunePanelProps {
   readonly scope: StoreScope | null;
@@ -30,6 +31,8 @@ interface CommuneEditorProps extends CommunePanelProps {
   readonly initial: readonly CommuneRowState[];
   /** The version of the option `initial` was read from. */
   readonly updatedAt: string;
+  /** Reads the option again; its new version gives this editor a new key, so it starts over. */
+  readonly onReload: () => Promise<unknown>;
 }
 
 /** The communes as edited, with a change and a reset per commune. */
@@ -69,6 +72,7 @@ function CommuneEditor(props: CommuneEditorProps): ReactNode {
           onReset={onReset}
         />
       ))}
+      <StaleNotice error={save.error} onReload={props.onReload} />
       {!props.disabled && (
         <div className="flex justify-end">
           <Button
@@ -105,7 +109,8 @@ export function CommunePanel(props: CommunePanelProps): ReactNode {
   else {
     const { updatedAt } = group.data;
     const key = communeEditorKeyOf(updatedAt, own);
-    body = <CommuneEditor key={key} {...props} updatedAt={updatedAt} initial={communeRowsOf(towns.data, own)} />;
+    const initial = communeRowsOf(towns.data, own);
+    body = <CommuneEditor key={key} {...props} updatedAt={updatedAt} initial={initial} onReload={group.refetch} />;
   }
   return (
     <div data-testid={COMMUNE_PANEL_TEST_ID} className="bg-muted/40 rounded-md p-3">

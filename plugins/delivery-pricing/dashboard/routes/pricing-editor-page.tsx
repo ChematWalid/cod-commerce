@@ -14,6 +14,7 @@ import { BulkCard } from '../components/bulk-card';
 import { CsvCard } from '../components/csv-card';
 import { SelectionBar } from '../components/selection-bar';
 import { SettingsCard } from '../components/settings-card';
+import { StaleNotice } from '../components/stale-notice';
 import { WilayaTable } from '../components/wilaya-table';
 import {
   CREATE_PRICING_KEY,
@@ -49,6 +50,8 @@ interface EditorProps {
   /** The option as loaded, or null for a new one. */
   readonly group: FeeGroupDto | null;
   readonly initial: PricingForm;
+  /** Reads the option again and starts the editor over; a new option has nothing to read. */
+  readonly onReload?: () => Promise<unknown>;
 }
 
 /** The form, the refused fields and the save; a new option moves to its own page once created. */
@@ -194,6 +197,7 @@ function EditorPage(props: EditorProps): ReactNode {
           save.mutate(form);
         }}
       />
+      {props.onReload !== undefined && <StaleNotice error={save.error} onReload={props.onReload} />}
       <PageLayout>
         <PageBlock column="main" blockId={BLOCK_IDS.settings} title={i18n._('delivery-pricing.settings-title')}>
           <SettingsCard form={form} errors={errors} disabled={!canSave} carriers={carriers} onChange={onChange} />
@@ -236,10 +240,16 @@ function NewPricing({ store, scope }: Pick<EditorProps, 'store' | 'scope'>): Rea
 /** The option of the URL in the URL's store; not found when the store has no such option. */
 function ExistingPricing(props: Pick<EditorProps, 'store' | 'scope'> & { readonly groupId: string }): ReactNode {
   const group = useFeeGroup(props.scope, props.groupId);
+  const [reloads, setReloads] = useState(0);
+  const onReload = async (): Promise<void> => {
+    await group.refetch();
+    setReloads((count) => count + 1);
+  };
   if (group.isError) return <Notice alert messageId={errorMessageIdOf(group.error)} />;
   if (group.data === undefined) return <Notice messageId="delivery-pricing.loading" />;
   if (group.data === null) return <Notice alert messageId="delivery-pricing.not-found-page" />;
-  return <EditorPage key={group.data.id} {...props} group={group.data} initial={pricingFormOf(group.data)} />;
+  const key = `${group.data.id}|${String(reloads)}`;
+  return <EditorPage key={key} {...props} group={group.data} initial={pricingFormOf(group.data)} onReload={onReload} />;
 }
 
 function PricingEditor({
