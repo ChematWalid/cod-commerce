@@ -53,9 +53,9 @@ html[dir='rtl']
   opacity: 0;
 }
 
-/* The stock dialog's close button is pinned to the physical right, where an Arabic title starts: it sat under the title
-   and could not be seen. It goes to the inline end, as in English. */
-html[dir='rtl'] [data-slot='dialog-close'] {
+/* The stock close button of a dialog or a side panel is pinned to the physical right, where an Arabic title starts: it
+   sat on the title. It goes to the inline end, as in English. */
+html[dir='rtl'] :is([data-slot='dialog-close'], [data-slot='sheet-close']) {
   right: auto;
   inset-inline-end: 1rem;
 }
@@ -69,9 +69,15 @@ html[dir='rtl'] svg.lucide-log-out {
 
 /* Evidence (c): LTR runs (rich text, "0 / 100" stock cells, inputs) are reordered by the RTL paragraph. */
 html[dir='rtl'] .ProseMirror p,
-html[dir='rtl'] td,
+html[dir='rtl'] td:not(.text-end),
 html[dir='rtl'] input {
   unicode-bidi: plaintext;
+}
+
+/* A table column has one edge (issue 596): stock headers stay on the physical left, and `plaintext` above aligns each
+   cell by its own first letter. `match-parent` takes the row's start for both; `start` would again follow the text. */
+html[dir='rtl'] :is(th, td):not(.text-end, .text-center) {
+  text-align: match-parent;
 }
 
 /* The input-group control keeps the eye-icon inset on its text side in RTL: restore the 10px of a plain input. */
@@ -109,6 +115,16 @@ html[dir='rtl'] [data-slot='switch-thumb'][data-checked] {
    warning foreground is AA in light and dark. */
 .cod-text-warning {
   color: var(--warning-subtle-foreground);
+}
+
+/* The same for the stock badges (issue 599): their coloured words are under 4.5:1 on their own tint, warning in
+   both schemes, success in dark. */
+[data-slot='badge'].text-warning {
+  color: var(--warning-subtle-foreground);
+}
+
+[data-slot='badge'].text-success {
+  color: var(--success-subtle-foreground);
 }
 
 /* A page's primary action stays at the inline end of its title row, also when a long title pushes it onto its own line
