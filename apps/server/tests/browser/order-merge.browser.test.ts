@@ -59,10 +59,13 @@ describe('merging and exporting from the orders list (#515, #529)', () => {
     await page.context().close();
   });
 
-  it('shows the whole hint of the search field', async () => {
-    await setDisplayLanguage(page, 'en');
+  it.each([
+    ['en', 'Order #23, name, phone, item'],
+    ['ar', 'الطلب #23، الاسم، الهاتف، المنتج'],
+  ] as const)('shows the whole hint of the search field (%s)', async (language, name) => {
+    await setDisplayLanguage(page, language);
     await page.goto(`${DASHBOARD_URL}/cod-orders?tab=all`, { waitUntil: 'domcontentloaded' });
-    const search = page.getByRole('searchbox', { name: 'Order #23, name, phone, product' });
+    const search = page.getByRole('searchbox', { name });
     await search.waitFor();
 
     // A placeholder has no size of its own, so the same words are typed and measured.
@@ -74,7 +77,7 @@ describe('merging and exporting from the orders list (#515, #529)', () => {
     });
 
     expect(needed).toBeLessThanOrEqual(shown ?? 0);
-    await shoot(page, 'search-en-desktop');
+    await shoot(page, `search-${language}-desktop`);
   });
 
   it('warns that Excel cuts phone numbers in a CSV, only for a layout that has them', async () => {
