@@ -60,7 +60,6 @@ export { type DashboardPlacedOrder, DashboardOrderPlacer } from './infrastructur
 export {
   type CodOrderDispatchItem,
   CodOrderDispatchReader,
-  type CodOrderExchangeLink,
   type CodOrderForDispatch,
   type CodOrderPlace,
 } from './infrastructure/cod-order-dispatch.reader';
@@ -68,12 +67,8 @@ export {
 export { CodOrderCarrierWriter, type CodOrderDispatch } from './infrastructure/cod-order-carrier.writer';
 export { CodOrderTrackingWriter, type CodOrderTrackingCopy } from './infrastructure/cod-order-tracking.writer';
 // Returns' read of an order and its lines, and the link between an order and its exchange (P5.S3).
-export {
-  CodOrderReturnsReader,
-  type ReturnableOrder,
-  type ReturnableOrderItem,
-} from './infrastructure/cod-order-returns.reader';
-export { CodOrderReturnsWriter, type ExchangeLink } from './infrastructure/cod-order-returns.writer';
+export { CodOrderReturnsReader } from './infrastructure/cod-order-returns.reader';
+export { CodOrderReturnsWriter } from './infrastructure/cod-order-returns.writer';
 export { type CodOrderCopy, type CodOrderCopyLine, CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
 export type { DashboardOrder, DashboardOrderLine } from './domain/dashboard-order';
 export { type DashboardOrderRefusal, DashboardOrderRefusedError } from './domain/errors';

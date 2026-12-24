@@ -10,8 +10,7 @@ import { inScope } from './cod-order-list.repository';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** One line of an order whose goods may come back. `id` is the line's own: a variant may be on several. */
-export interface ReturnableOrderItem
-  extends CodOrderDispatchItem, Pick<CodOrderItemEntity, 'id' | 'unitPrice' | 'totalPrice' | 'kind'> {}
+export interface ReturnableOrderItem extends CodOrderDispatchItem, Pick<CodOrderItemEntity, 'id' | 'unitPrice'> {}
 
 /** What a return or an exchange needs to know of an order. `id` is the public id, `orderId` Vendure's. */
 export interface ReturnableOrder extends Readonly<
@@ -20,16 +19,12 @@ export interface ReturnableOrder extends Readonly<
     | 'id'
     | 'orderId'
     | 'assigneeId'
-    | 'orderNumber'
     | 'status'
-    | 'total'
     | 'discountTotal'
     | 'dispatchedAt'
     | 'deliveredAt'
     | 'returnedAt'
     | 'exchangeOfOrderId'
-    | 'exchangeSiblingOrderId'
-    | 'exchangeCredit'
   >
 > {
   readonly storeId: string;
@@ -41,16 +36,12 @@ const orderOf = (row: CodOrderEntity, items: readonly ReturnableOrderItem[]): Re
   orderId: row.orderId,
   storeId: String(row.storeId),
   assigneeId: row.assigneeId,
-  orderNumber: row.orderNumber,
   status: row.status,
-  total: row.total,
   discountTotal: row.discountTotal,
   dispatchedAt: row.dispatchedAt,
   deliveredAt: row.deliveredAt,
   returnedAt: row.returnedAt,
   exchangeOfOrderId: row.exchangeOfOrderId,
-  exchangeSiblingOrderId: row.exchangeSiblingOrderId,
-  exchangeCredit: row.exchangeCredit,
   items,
 });
 
@@ -90,8 +81,6 @@ export class CodOrderReturnsReader {
       ...namedLineOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`)),
       id: line.id,
       unitPrice: line.unitPrice,
-      totalPrice: line.totalPrice,
-      kind: line.kind,
     }));
     return orderOf(row, items);
   }

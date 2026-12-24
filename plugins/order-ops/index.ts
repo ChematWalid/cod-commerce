@@ -19,7 +19,6 @@ export { SettingsGate } from './api/settings-gate';
 // the order's activity row like an order action (P4.S4, D4416).
 export { ActionStores } from './api/action-stores';
 // Returns writes the team's notes on a return as a comment of its order (P5.S3, D5304).
-export type { ActionCaller } from './application/action-caller';
 export { OrderCommentsService } from './application/order-comments.service';
 export { administratorIdOf, SettingsActivityAdapter } from './infrastructure/settings-activity.adapter';
 export { ORDER_CANCELLER, type OrderCanceller } from './application/order-canceller';
@@ -51,12 +50,6 @@ export { ExportCarrierNames } from './infrastructure/export-carrier-names';
 export { nationalPhoneOf } from './domain/order-export';
 // Returns places an exchange as a duplicate of the order it exchanges, and tells the detail page of an exchange whose
 // return could not reopen (P5.S3).
-export {
-  type DuplicatedOrder,
-  DuplicateOrderService,
-  type DuplicatePrefill,
-  type ExchangePlacement,
-} from './application/duplicate-order.service';
-export type { OrderTotals, PlacedOrder } from './domain/ports/duplicate-order.port';
+export { DuplicateOrderService } from './application/duplicate-order.service';
 export { EXCHANGE_CONFLICT_REGISTRAR } from './infrastructure/detail/exchange-conflict.registry';
 export type { ExchangeConflictRegistrar, ExchangeConflicts } from './domain/ports/order-detail.port';

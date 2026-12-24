@@ -2,7 +2,8 @@ import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CodOrderReturnsReader, CodOrderReturnsWriter, type ExchangeLink } from '../../index';
+import { CodOrderReturnsReader, CodOrderReturnsWriter } from '../../index';
+import type { ExchangeLink } from '../../infrastructure/cod-order-returns.writer';
 import { projectionKit, storesOf } from './cod-order-projection-kit';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 import { aVariant } from './order-mechanics-kit';
@@ -36,7 +37,7 @@ describe('cod order returns reader and writer', () => {
     const variantId = await aVariant(server.app, a.stores[1], 'Blue scarf', 4_550);
     await kit.sql('UPDATE cod_order_item SET "variantId" = $2 WHERE "codOrderId" = $1', [id, variantId]);
     await kit.sql(
-      `UPDATE cod_order SET "orderNumber" = '#00000008', "assigneeId" = 42, "discountTotal" = 300,
+      `UPDATE cod_order SET "assigneeId" = 42, "discountTotal" = 300,
          "dispatchedAt" = $2, "deliveredAt" = $3 WHERE id = $1`,
       [id, DISPATCHED_AT, DELIVERED_AT],
     );
@@ -51,16 +52,12 @@ describe('cod order returns reader and writer', () => {
       orderId,
       storeId: a.stores[1].id,
       assigneeId: '42',
-      orderNumber: '#00000008',
       status: 'Delivered',
-      total: 9_600,
       discountTotal: 300,
       dispatchedAt: DISPATCHED_AT,
       deliveredAt: DELIVERED_AT,
       returnedAt: null,
       exchangeOfOrderId: null,
-      exchangeSiblingOrderId: null,
-      exchangeCredit: null,
       items: [
         {
           id: line?.id,
@@ -69,8 +66,6 @@ describe('cod order returns reader and writer', () => {
           label: 'Blue scarf',
           quantity: 2,
           unitPrice: 4_550,
-          totalPrice: 9_100,
-          kind: 'cart',
         },
       ],
     });
@@ -131,7 +126,7 @@ describe('cod order returns reader and writer', () => {
     await writer().link(scope, { originalId: second, exchangeId: third, credit: 0 });
 
     // Assert
-    expect(await Promise.all(ids.map((id) => reader().find(scope, storesOf(a), id)))).toMatchObject([
+    expect(await Promise.all(ids.map((id) => kit.rowOf(id)))).toMatchObject([
       { exchangeOfOrderId: null, exchangeSiblingOrderId: second, exchangeCredit: null },
       { exchangeOfOrderId: first, exchangeSiblingOrderId: third, exchangeCredit: 3_000 },
       { exchangeOfOrderId: second, exchangeSiblingOrderId: null, exchangeCredit: 0 },
