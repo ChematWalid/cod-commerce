@@ -25,8 +25,8 @@ describe('block dialog wording', () => {
     const without = { ...blockModelOf(null), ordersPlaced: 5 };
 
     // Act
-    const offered = blockWordingOf(withCancel, 'Sara');
-    const hidden = blockWordingOf(without, 'Sara');
+    const offered = blockWordingOf(withCancel, 'Sara', false);
+    const hidden = blockWordingOf(without, 'Sara', false);
 
     // Assert
     expect(offered.bodyValues).toEqual({ name: 'Sara', count: 5 });
@@ -55,6 +55,24 @@ describe('block dialog wording', () => {
     expect(english).toContain('{count, plural, =0 {}');
     expect(english).not.toContain('# orders already placed stay}} as');
     expect(arabic).toContain('{count, plural, zero {');
+  });
+
+  it('says the unshipped orders are cancelled, not kept, while the box is ticked (issue 709)', () => {
+    // Arrange
+    const model = { ...blockModelOf(null), ordersPlaced: 5, cancellable: 2 };
+
+    // Act
+    const ticked = blockWordingOf(model, 'Sara', true);
+
+    // Assert
+    expect(ticked.bodyId).toBe('customers.block-body-cancel');
+    expect(ticked.bodyValues).toEqual({ name: 'Sara', count: 2, rest: 3 });
+    expect(blockWordingOf(model, 'Sara', false).bodyId).toBe('customers.block-body');
+    expect(messageOf('en', ticked.bodyId)).toContain('will be cancelled');
+    expect(messageOf('ar', ticked.bodyId)).toContain('سيُلغى');
+    for (const language of ['en', 'ar'] as const) {
+      expect(messageOf(language, ticked.bodyId)).toContain('{rest, plural,');
+    }
   });
 
   it('asks before an unblock, in both catalogues, naming the customer', () => {

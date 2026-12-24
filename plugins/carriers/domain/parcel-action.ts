@@ -34,7 +34,7 @@ export interface ParcelActionRecord {
   readonly id: string;
   readonly storeId: string;
   readonly batchId: string;
-  /** The actions one job runs share it: a cancel has its own, the rest of a batch one per account. */
+  /** The actions one job runs share it: a cancel has its own, the rest of a batch as many as one call takes. */
   readonly groupId: string;
   readonly parcelId: string;
   readonly carrierAccountId: string;

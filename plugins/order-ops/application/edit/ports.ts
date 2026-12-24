@@ -1,6 +1,7 @@
 import type { CodOrderState, Quote, QuoteRequestInput, ShippingPriceSource, TenantScope } from '@cod/shared';
 import type { EditItem, TargetLine } from '../../domain/edit/cart';
 import type { EditBuyer } from '../../domain/edit/edit-diff';
+import type { OrderKey } from '../../domain/ports/order-detail.port';
 
 /** One offer an order holds, with the code that activated it (D2445): the source of its usage on every re-price. */
 export interface HeldOffer {
@@ -125,9 +126,9 @@ export interface OrderEditor {
   apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void>;
 }
 
-/** The sum of an order's manual discount rows (D4303), whole DZD. */
+/** The sum of an order's manual discount rows (D4303), whole DZD; its store lets the read seek the index. */
 export interface ManualDiscountTotals {
-  totalOf(scope: TenantScope, codOrderId: string): Promise<number>;
+  totalOf(scope: TenantScope, order: OrderKey): Promise<number>;
 }
 
 /** What `order.edited` announces (D4310): ids and totals only. */

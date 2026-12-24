@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { EXTERNAL_METRICS, metricNamesIn, type OtlpMetric, prometheusNameOf, prometheusSeriesOf } from './ops-metrics';
+import { PLUGIN_METRIC_SOURCES } from './ops-sources';
 
 const ROOT = resolve(__dirname, '../../..');
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
@@ -249,30 +250,7 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     }
   });
 
-  it.each([
-    ['order-db-conflict', 'packages/shared/src/orders/lock-conflict.ts'],
-    ['spam', 'plugins/spam/domain/constants.ts'],
-    ['distribution', 'plugins/distribution/domain/constants.ts'],
-    ['customers', 'plugins/customers/domain/constants.ts'],
-    ['platform-webhooks', 'plugins/platform-webhooks/domain/constants.ts'],
-    ['platform-outbox', 'plugins/platform-outbox/domain/constants.ts'],
-    ['platform-jobs', 'plugins/platform-jobs/domain/constants.ts'],
-    ['rate-limit', 'plugins/rate-limit/domain/constants.ts'],
-    ['tenancy', 'plugins/tenancy/domain/constants.ts'],
-    ['rbac', 'plugins/rbac/domain/constants.ts'],
-    ['auth', 'plugins/auth/domain/constants.ts'],
-    ['delivery-pricing', 'plugins/delivery-pricing/domain/constants.ts'],
-    ['carriers', 'plugins/carriers/domain/constants.ts'],
-    ['carriers-adapter-kit', 'plugins/carriers/domain/adapter-kit.ts'],
-    ['tracking', 'plugins/tracking/domain/constants.ts'],
-    ['quote-token', 'packages/shared/src/pricing/reasons.ts'],
-    ['offers', 'plugins/offers/domain/constants.ts'],
-    ['delivery-pricing', 'plugins/delivery-pricing/domain/constants.ts'],
-    ['catalog-import', 'plugins/catalog-import/domain/constants.ts'],
-    ['catalog-packs', 'plugins/catalog-packs/domain/constants.ts'],
-    ['collections-rules', 'plugins/collections-rules/domain/constants.ts'],
-    ['returns', 'plugins/returns/domain/constants.ts'],
-  ] as const)('names only %s metrics the plugin really creates', (source, file) => {
+  it.each(PLUGIN_METRIC_SOURCES)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
     const constants = read(file);
     const named = EXTERNAL_METRICS.filter((m) => m.source === source);

@@ -138,7 +138,7 @@ function BlockForm(props: BlockDialogProps): ReactNode {
   const [cancel, setCancel] = useState(false);
   const [choice, setChoice] = useState(NO_CHOICE);
   const request = cancel ? cancelRequestOf(props, choice) : {};
-  const wording = blockWordingOf(props, props.name);
+  const wording = blockWordingOf(props, props.name, cancel);
   return (
     <>
       <DialogHeader>

@@ -35,6 +35,11 @@ export class TenantSecretProviderRegistry {
     if (provider.internal === true) this.internal.add(provider.provider);
   }
 
+  /** Every registered provider name. */
+  names(): readonly string[] {
+    return [...this.providers.keys()];
+  }
+
   /** Whether `provider`'s secrets are kept out of the generic Admin API. */
   isInternal(provider: string): boolean {
     return this.internal.has(provider);

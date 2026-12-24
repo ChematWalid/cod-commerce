@@ -1,4 +1,4 @@
-import type { CarrierAdapter, CarrierCapabilities, CarrierField } from '@cod/shared';
+import { type CarrierAdapter, type CarrierCapabilities, type CarrierField, PARCEL_ACTION_KINDS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { CarrierAdapterRegistry } from '../../application/adapter-registry';
 import { CARRIER_CATALOGUE } from '../../domain/catalogue';
@@ -80,6 +80,16 @@ describe('CarrierAdapterRegistry (D5101)', () => {
     }).toThrow(message);
   });
 
+  it.each([undefined, 0, 0.5])('refuses a carrier that bills volume at %s cm³ per kilogram', (divisor) => {
+    // Arrange
+    const capabilities = { volumetric: true, ...(divisor === undefined ? {} : { volumetricCm3PerKg: divisor }) };
+
+    // Act and assert
+    expect(() => {
+      registry().register(new FakeCarrier({ capabilities }));
+    }).toThrow('gives no whole cm³ per kilogram');
+  });
+
   it.each<[keyof CarrierCapabilities, keyof CarrierAdapter]>([
     ['polling', 'getStatuses'],
     ['webhook', 'parseWebhook'],
@@ -120,5 +130,18 @@ describe('CarrierAdapterRegistry (D5101)', () => {
     expect(() => {
       registry().register(adapter);
     }).toThrow('"private-courier" calls an API but has no rate limit');
+  });
+
+  it('puts in one job what one call of the adapter takes, and a cancel always alone', () => {
+    // Arrange
+    const adapters = registry();
+    adapters.register(new FakeCarrier({ capabilities: { pollBatchSize: 15, validateBatchSize: 1 } }));
+
+    // Act
+    const sizes = PARCEL_ACTION_KINDS.map((kind) => [kind, adapters.actionBatchOf(kind, FAKE_SYSTEM)]);
+
+    // Assert
+    expect(Object.fromEntries(sizes)).toEqual({ undispatch: 1, validate: 1, refresh: 15 });
+    expect(adapters.actionBatchOf('refresh', 'zimou')).toBe(Infinity);
   });
 });

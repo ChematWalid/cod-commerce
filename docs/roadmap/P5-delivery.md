@@ -380,16 +380,16 @@ link and stop without merging.
 - Plugin `plugins/carrier-ecotrack` registering the family and brand presets, polling processor, mock server, fixtures.
 
 **Acceptance criteria**
-- [ ] Contract suite passes for every adapter method against the mock.
-- [ ] With auto-validate off, parcels stay Awaiting validation until validated; with it on they ship immediately.
-- [ ] Polling selects only parcels past `nextCheckAt`, skips terminal statuses, stops for undispatched/deleted parcels (`carrierDeletedAt`), and emits `ParcelStatusChanged` once per real change.
-- [ ] Mapper is table-driven and tolerant of unknown raw statuses.
-- [ ] Brand presets (DHD, Anderson, TSL, Navex, 48HR) need only a Token; generic Ecotrack needs Token + Base URL.
-- [ ] Token never appears in logs; auth and rate-limit errors map to `carrierAuthFailed` / `carrierRateLimited`; `supportsExchange` is true.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
+- [x] Contract suite passes for every adapter method against the mock.
+- [x] With auto-validate off, parcels stay Awaiting validation until validated; with it on they ship immediately.
+- [x] Polling selects only parcels past `nextCheckAt`, skips terminal statuses, stops for undispatched/deleted parcels (`carrierDeletedAt`), and emits `ParcelStatusChanged` once per real change.
+- [x] Mapper is table-driven and tolerant of unknown raw statuses.
+- [x] Brand presets (DHD, Anderson, TSL, Navex, 48HR) need only a Token; generic Ecotrack needs Token + Base URL.
+- [x] Token never appears in logs; auth and rate-limit errors map to `carrierAuthFailed` / `carrierRateLimited`; `supportsExchange` is true.
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit: mapper, backoff schedule. Integration: polling processor against the mock with controlled time; dispatch→poll→delivered path.
@@ -454,15 +454,15 @@ link and stop without merging.
 - Three plugins (one system each), mock servers, fixtures; Maystro product-sync job; `zrProductId` / `maystroProductId` stored on variants via an append-only extension of the product model.
 
 **Acceptance criteria**
-- [ ] Contract suites pass for all three on every method they support; unsupported capabilities are declared in `capabilities`, not stubbed.
-- [ ] ZR volumetric allowance is used in the overweight computation (test: volumetric weight above real weight changes the fee).
-- [ ] Maystro form has no "validate automatically" toggle; a product synced once reuses its stored `maystroProductId` on later dispatches.
-- [ ] ZR reports `supportsExchange` true; NOEST and Maystro report false, so exchange prefill is ineligible for them.
-- [ ] Credentials encrypted, masked and never logged; failures map to the dispatch taxonomy.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
+- [ ] Contract suites pass for all three on every method they support; unsupported capabilities are declared in `capabilities`, not stubbed. **ZR Express and Maystro: met. NOEST: not met,** a connect form only, since no official document is public (user, 2026-12-24; #674).
+- [x] ZR volumetric allowance is used in the overweight computation (test: volumetric weight above real weight changes the fee).
+- [x] Maystro form has no "validate automatically" toggle; a product synced once reuses its stored `maystroProductId` on later dispatches. The id is kept per account in `carrier_product` (D5603).
+- [x] ZR reports `supportsExchange` true; NOEST and Maystro report false, so exchange prefill is ineligible for them.
+- [x] Credentials encrypted, masked and never logged; failures map to the dispatch taxonomy.
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019). Findings fixed or filed: #692, #715, #716.
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff. No new signal needed: the kit's counters and alerts cover the three by `carrier_system`.
 
 **Verification**
 - Unit: mappers, volumetric math, product-sync idempotence. Integration: dispatch→status→delivered on each mock.

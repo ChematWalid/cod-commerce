@@ -11,6 +11,7 @@ import {
   orderOf,
   storeContext,
 } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { TypeOrmManualDiscounts } from '../../infrastructure/discounts/manual-discount.repository';
 import { orderProcessKit, orderProcessSuite, type PlacedOrder } from './order-process-kit';
 
 const suite = orderProcessSuite(955, 'test-order-detail-schema');
@@ -131,6 +132,25 @@ describe('order detail schema (P4.S3 Task 3, D4303, D4307, D4310)', () => {
 
     // Assert
     expect(row).toEqual({ customFieldValues: {}, shippingPriceSource: null, shipping: vendure.shippingWithTax });
+  });
+
+  it("reads an order's manual discounts by its own store and business only (#579)", async () => {
+    // Arrange
+    const [store, other] = a().stores;
+    const order = await place(store);
+    await aDiscount(a(), store.id, order.codOrderId);
+    const discounts = suite.app.get(TypeOrmManualDiscounts);
+    const key = { id: order.codOrderId, storeId: store.id };
+    const scope = await scopeOf(a(), store);
+
+    // Act
+    const own = [await discounts.totalOf(scope, key), (await discounts.listOf(scope, key)).length];
+    const otherKey = { ...key, storeId: other.id };
+    const elsewhere = [await discounts.totalOf(scope, otherKey), (await discounts.listOf(scope, otherKey)).length];
+    const foreign = await discounts.totalOf(await scopeOf(b(), b().stores[0]), key);
+
+    // Assert
+    expect({ own, elsewhere, foreign }).toEqual({ own: [300, 1], elsewhere: [0, 0], foreign: 0 });
   });
 
   it("deletes an order's manual discounts with it, and refuses one hung off another store's order", async () => {

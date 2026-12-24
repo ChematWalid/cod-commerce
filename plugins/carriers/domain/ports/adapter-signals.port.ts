@@ -2,6 +2,7 @@
 export const ADAPTER_OPERATIONS = [
   'check',
   'create',
+  'validate',
   'find',
   'cancel',
   'places',

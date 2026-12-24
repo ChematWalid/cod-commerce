@@ -5,6 +5,7 @@ import {
   type ParcelActionStatus,
   type TenantScope,
 } from '@cod/shared';
+import type { CarrierAdapterRegistry } from './adapter-registry';
 import type { ParcelActionRecord } from '../domain/parcel-action';
 import type { OrderParcels } from '../domain/ports/dispatch-job.port';
 import type { DispatchAccounts } from '../domain/ports/dispatch-request.port';
@@ -15,6 +16,7 @@ export interface ParcelActionsPorts {
   readonly actions: Pick<ParcelActionStore, 'newId' | 'insertAbsent' | 'ofBatch' | 'openOf'>;
   readonly parcels: Pick<OrderParcels, 'byIds'>;
   readonly accounts: Pick<DispatchAccounts, 'shareAll'>;
+  readonly adapters: Pick<CarrierAdapterRegistry, 'actionBatchOf'>;
   readonly announcer: ParcelActionAnnouncer;
 }
 
@@ -60,6 +62,18 @@ const viewOf = ({ parcelId, kind, status, code }: ParcelActionRecord): ParcelAct
   code,
 });
 
+/** Names the group of each next action of an account: the first action's id, until the group has the account's size. */
+function groupsOf(sizes: ReadonlyMap<string, number>): (accountId: string, id: string) => string {
+  const open = new Map<string, { readonly groupId: string; left: number }>();
+  return (accountId, id) => {
+    const last = open.get(accountId);
+    const group = last !== undefined && last.left > 0 ? last : { groupId: id, left: sizes.get(accountId) ?? 1 };
+    group.left -= 1;
+    open.set(accountId, group);
+    return group.groupId;
+  };
+}
+
 /**
  * Asks carriers something about parcels they have (D5206, D5214): it only writes rows, and the worker calls the carrier.
  * Who may ask, and for which parcels, is the caller's to check.
@@ -69,8 +83,8 @@ export class ParcelActions {
 
   /**
    * Opens an action for each parcel in the caller's transaction, which holds the locks of their orders and then of the
-   * parcels; the jobs are queued once it commits. A cancel gets a job of its own, the other kinds one per carrier
-   * account, so that a bulk request spends one call. An unknown or foreign id opens nothing.
+   * parcels; the jobs are queued once it commits. A cancel gets a job of its own; the other kinds share one per carrier
+   * account, as far as one call of its adapter reaches. An unknown or foreign id opens nothing.
    */
   async start(
     scope: TenantScope,
@@ -80,14 +94,15 @@ export class ParcelActions {
     // The carrier knows a parcel by its number.
     const parcels = (await this.ports.parcels.byIds(scope, parcelIds)).filter((row) => row.trackingNumber !== null);
     // Shared until the commit, so a delete of the account waits and then sees the open actions.
-    await accounts.shareAll(scope, [...new Set(parcels.map(({ carrierAccountId }) => carrierAccountId))]);
+    const shared = await accounts.shareAll(scope, [
+      ...new Set(parcels.map(({ carrierAccountId }) => carrierAccountId)),
+    ]);
     const batchId = actions.newId();
-    const groups = new Map<string, string>();
+    const sizes = new Map(shared.map(({ id, system }) => [id, this.ports.adapters.actionBatchOf(kind, system)]));
+    const groupOf = groupsOf(sizes);
     const rows = parcels.map(({ id: parcelId, storeId, carrierAccountId }) => {
       const id = actions.newId();
-      const together = kind === 'undispatch' ? parcelId : carrierAccountId;
-      const groupId = groups.get(together) ?? id;
-      groups.set(together, groupId);
+      const groupId = groupOf(carrierAccountId, id);
       return { id, storeId, batchId, groupId, parcelId, carrierAccountId, kind, requestedById };
     });
     await actions.insertAbsent(scope, rows);

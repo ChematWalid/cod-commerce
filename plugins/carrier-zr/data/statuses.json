@@ -1,0 +1,24 @@
+{
+  "states": {
+    "awaiting-validation": [
+      "commande_recue",
+      "en_traitement",
+      "appel_confirmation",
+      "commande_confirmee",
+      "en_preparation"
+    ],
+    "to-desk": ["pret_a_expedier"],
+    "in-desk": ["confirme_au_bureau"],
+    "in-transit": ["dispatch", "vers_wilaya"],
+    "arrived-at-province": ["en_livraison"],
+    "out-for-delivery": ["sortie_en_livraison"],
+    "returning": ["attente_recuperation_fournisseur"],
+    "delivered": ["livre", "encaisse", "recouvert"],
+    "returned": ["recupere_par_fournisseur"]
+  },
+  "unmappedStates": ["en_attente_dechange", "colis_recuperer", "reinjecte_dans_stock"],
+  "deliverySituations": {
+    "delivery-failed": ["ne_repond_pas_1", "ne_repond_pas_2", "ne_repond_pas_3", "Commande annulée"],
+    "suspended": ["commune_erronee", "reporter_a_une_date_ulterieure", "Reporté"]
+  }
+}

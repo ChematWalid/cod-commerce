@@ -1,0 +1,9 @@
+{
+  "zr-express": {
+    "baseUrl": "https://api.zrexpress.app/api/v1",
+    "requestRates": [{ "capacity": 10, "windowSeconds": 12 }],
+    "createRates": [{ "capacity": 2, "windowSeconds": 15 }],
+    "maxCollect": 150000,
+    "volumetricCm3PerKg": 5000
+  }
+}

@@ -1,8 +1,12 @@
 import { CarrierEcomPlugin } from '@cod/plugin-carrier-ecom';
+import { CarrierEcotrackPlugin } from '@cod/plugin-carrier-ecotrack';
 import { CarrierElogistiaPlugin } from '@cod/plugin-carrier-elogistia';
+import { CarrierMaystroPlugin } from '@cod/plugin-carrier-maystro';
+import { CarrierNoestPlugin } from '@cod/plugin-carrier-noest';
 import { CarrierOsenPlugin } from '@cod/plugin-carrier-osen';
 import { CarrierYalidinePlugin } from '@cod/plugin-carrier-yalidine';
 import { CarrierZimouPlugin } from '@cod/plugin-carrier-zimou';
+import { CarrierZrPlugin } from '@cod/plugin-carrier-zr';
 import { CarriersPlugin } from '@cod/plugin-carriers';
 import { DistributionPlugin } from '@cod/plugin-distribution';
 import { CustomersPlugin } from '@cod/plugin-customers';
@@ -104,10 +108,14 @@ describe('buildPlugins order of the P4 and P5 plugins', () => {
     expect(plugins.indexOf(CarriersPlugin)).toBeGreaterThan(-1);
     const adapters = [
       CarrierYalidinePlugin,
+      CarrierEcotrackPlugin,
       CarrierElogistiaPlugin,
       CarrierEcomPlugin,
       CarrierZimouPlugin,
       CarrierOsenPlugin,
+      CarrierZrPlugin,
+      CarrierMaystroPlugin,
+      CarrierNoestPlugin,
     ];
     for (const adapter of adapters) {
       expect(plugins.indexOf(adapter)).toBeGreaterThan(plugins.indexOf(CarriersPlugin));
