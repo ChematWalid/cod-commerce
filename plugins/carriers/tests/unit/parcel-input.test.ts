@@ -13,6 +13,7 @@ const sources = (more: Partial<ParcelSources> = {}): ParcelSources => ({
   reference: 'r1',
   account: { openingAllowed: true, writeOpeningNote: true },
   products: new Map([['3', facts()]]),
+  exchangeOf: null,
   ...more,
   order: {
     id: '1001',
@@ -23,6 +24,7 @@ const sources = (more: Partial<ParcelSources> = {}): ParcelSources => ({
     carrierAccountId: '7',
     assigneeId: null,
     buyerNote: 'Call first',
+    exchange: null,
     recipient: { name: 'Amina', phoneE164: '+213555000001', wilayaCode: '16', communeOns: 1601, address: null },
     deliveryType: 'home',
     collect: 9_600,
@@ -47,6 +49,15 @@ describe('parcelInputOf (D5107, #509)', () => {
       weightGrams: 600,
       exchangeOf: null,
     });
+  });
+
+  it('names the parcel an exchange gives back, which makes it another parcel to the carrier', () => {
+    const exchangeOf = { reference: 'r0', trackingNumber: 'T-1', carrierParcelId: 'c-1' };
+
+    const input = parcelInputOf(sources({ exchangeOf }));
+
+    expect(input).toEqual({ ...parcelInputOf(sources()), exchangeOf });
+    expect(hashOf(input)).not.toBe(hashOf(parcelInputOf(sources())));
   });
 
   it.each<[string, Partial<ParcelSources>]>([

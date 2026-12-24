@@ -66,6 +66,49 @@ describe('CarrierHandover (B1)', () => {
   });
 });
 
+describe('CarrierHandover of an exchange (D5310)', () => {
+  const exchange = { originalId: '900', isCurrent: true };
+  const delivered = {
+    ...{ codOrderId: '900', state: 'dispatched', trackingStatus: 'delivered', carrierAccountId: '9' },
+    ...{ reference: 'r0', trackingNumber: 'T-1', carrierParcelId: 'c-1' },
+  } as const;
+  const able = { exchange, originalParcels: [delivered], capabilities: { supportsExchange: true } };
+
+  it('tells the carrier which delivered parcel comes back', async () => {
+    // Arrange
+    const { run, adapter } = handoverOf(able);
+
+    // Act
+    const result = await run();
+
+    // Assert
+    expect(result).toEqual({ kind: 'accepted' });
+    expect(adapter.creates).toMatchObject([
+      { exchangeOf: { reference: 'r0', trackingNumber: 'T-1', carrierParcelId: 'c-1' } },
+    ]);
+  });
+
+  it.each<[string, object]>([
+    ['another exchange took its place', { exchange: { ...exchange, isCurrent: false } }],
+    ['the original has no parcel', { originalParcels: [] }],
+    ['the parcel never reached the buyer', { originalParcels: [{ ...delivered, trackingStatus: 'returned' }] }],
+    ['the parcel has no number', { originalParcels: [{ ...delivered, trackingNumber: null }] }],
+    ['the parcel is at another account', { originalParcels: [{ ...delivered, carrierAccountId: '10' }] }],
+    ['the parcel is another order’s', { originalParcels: [{ ...delivered, codOrderId: '901' }] }],
+    ['the carrier takes no exchange', { capabilities: { supportsExchange: false } }],
+  ])('asks the carrier for nothing when %s', async (_case, change) => {
+    // Arrange
+    const { run, adapter, steps } = handoverOf({ ...able, ...change });
+
+    // Act
+    const result = await run();
+
+    // Assert
+    expect(result).toEqual({ kind: 'failed', reason: 'exchangeUnavailable', detail: null, callStartedAt: null });
+    expect([adapter.creates, steps]).toEqual([[], []]);
+  });
+});
+
 describe('CarrierHandover after an unanswered create (B1)', () => {
   const GRACE = CARRIER_LIMITS.createGraceSeconds;
   const unanswered = (secondsSince: number, more: Partial<ParcelRecord> = {}): Partial<ParcelRecord> => ({

@@ -20,6 +20,7 @@ const ORDER = {
   recipient: { name: 'Amina', phoneE164: '+213555000001', wilayaCode: '16', communeOns: 1601, address: null },
   deliveryType: 'home',
   collect: 900,
+  exchange: null,
   items: [],
 } as unknown as DispatchOrderFacts;
 const PARCEL = {
@@ -54,6 +55,9 @@ interface Given {
   readonly revealed?: typeof LOGIN;
   readonly updateHeld?: () => Promise<boolean>;
   readonly saved?: 'saved' | 'over';
+  /** The order's link to the order it exchanges, and the parcels of that order. */
+  readonly exchange?: DispatchOrderFacts['exchange'];
+  readonly originalParcels?: readonly Partial<ParcelRecord>[];
 }
 
 /** A handover whose guarded call runs its work on `signal`, or fails with `failure`. */
@@ -77,7 +81,7 @@ export function handoverOf(given: Given = {}) {
   const handover = new CarrierHandover({
     calls: { call },
     adapters: { find: () => adapter },
-    orders: { findForDispatch: () => Promise.resolve([ORDER]) },
+    orders: { findForDispatch: () => Promise.resolve([{ ...ORDER, exchange: given.exchange ?? null }]) },
     products: { of: () => Promise.resolve(new Map()) },
     parcels: {
       find: () => Promise.resolve(row),
@@ -87,6 +91,7 @@ export function handoverOf(given: Given = {}) {
         Object.assign(row, patch);
         return Promise.resolve(true);
       },
+      ofOrders: () => Promise.resolve((given.originalParcels ?? []) as ParcelRecord[]),
       accept: () => (steps.push('accept'), Promise.resolve(given.saved ?? 'saved')),
     },
     signals: { answerUnsaved: (parcel) => lost.push(parcel) },

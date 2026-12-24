@@ -528,6 +528,10 @@ msgid "carriers.reason-no-carrier"
 msgstr "No delivery agent is chosen for the order."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-exchange-unavailable"
+msgstr "This exchange must go with the account that delivered the first order, and that carrier must accept exchanges."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-partly-fulfilled"
 msgstr "Some items were already fulfilled by hand."
 

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ParcelInput } from '@cod/shared';
+import type { ParcelInput, ParcelRef } from '@cod/shared';
 import { PARCEL_TEXTS } from './parcel-texts';
 import type { CarrierAccountRecord } from './ports/account-store.port';
 import type { DispatchOrderFacts, ProductFacts } from './ports/dispatch-orders.port';
@@ -11,6 +11,8 @@ export interface ParcelSources {
   readonly account: Pick<CarrierAccountRecord, 'openingAllowed' | 'writeOpeningNote'>;
   /** By product id; a product missing here is gone, so nobody allowed opening it. */
   readonly products: ReadonlyMap<string, ProductFacts>;
+  /** The parcel an exchange gives back; null for an ordinary order, and never for an exchange. */
+  readonly exchangeOf: ParcelRef | null;
 }
 
 /** The opening line first, when the account writes it, then the buyer's own note (D5107). */
@@ -21,7 +23,7 @@ function noteOf({ order, account }: ParcelSources, openingAllowed: boolean): str
 
 /** What the carrier is asked to carry. */
 export function parcelInputOf(sources: ParcelSources): ParcelInput {
-  const { reference, order, account, products } = sources;
+  const { reference, order, account, products, exchangeOf } = sources;
   const lines = order.items.map((item) => ({
     ...item,
     facts: item.productId === null ? undefined : products.get(item.productId),
@@ -46,7 +48,7 @@ export function parcelInputOf(sources: ParcelSources): ParcelInput {
     })),
     // A partly known weight would understate the parcel, so it is all or nothing.
     weightGrams: Number.isNaN(weight) ? null : weight,
-    exchangeOf: null,
+    exchangeOf,
   };
 }
 

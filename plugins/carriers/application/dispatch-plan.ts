@@ -8,6 +8,7 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { CarrierAccountRefusalError } from '../domain/errors';
+import { exchangedParcelOf } from '../domain/exchanged-parcel';
 import { isLiveParcel, type NewParcel, type ParcelRecord } from '../domain/parcel';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
 import type { DispatchOrderFacts, DispatchOrders, Places } from '../domain/ports/dispatch-orders.port';
@@ -48,6 +49,8 @@ interface Shared {
   readonly request: DispatchRequest;
   readonly accounts: ReadonlyMap<string, CarrierAccountRecord>;
   readonly parcelsOf: ReadonlyMap<string, readonly ParcelRecord[]>;
+  /** The parcels of the orders that exchanges among them give back. */
+  readonly originals: readonly ParcelRecord[];
   readonly short: ReadonlySet<string>;
 }
 
@@ -79,7 +82,9 @@ export class DispatchPlanner {
     const accounts = await this.accountsOf(scope, request, open);
     const confirmed = open.filter(({ status }) => status === 'Confirmed');
     const short = await this.ports.stock.shortOrdersOf(scope, confirmed);
-    const shared: Shared = { scope, request, accounts, parcelsOf, short };
+    const exchanged = open.flatMap(({ exchange }) => (exchange === null ? [] : [exchange.originalId]));
+    const originals = await this.ports.parcels.ofOrders(scope, exchanged);
+    const shared: Shared = { scope, request, accounts, parcelsOf, originals, short };
     const planned: PlannedParcel[] = [];
     const failures = request.ids.filter((id) => !orders.has(id)).map((id) => failureOf(id, 'notFound'));
     for (const order of open) {
@@ -105,8 +110,8 @@ export class DispatchPlanner {
   }
 
   private async decide(shared: Shared, order: DispatchOrderFacts): Promise<PlannedParcel | DispatchReason> {
-    const { request, accounts, parcelsOf, short } = shared;
-    const { id: codOrderId, orderId, storeId, recipient } = order;
+    const { request, accounts, parcelsOf, originals, short } = shared;
+    const { id: codOrderId, orderId, storeId, recipient, exchange } = order;
     // An order may still name an account deleted since: that is no carrier (M14).
     const account = accounts.get(request.agentId ?? order.carrierAccountId ?? '');
     if (account === undefined) return order.status === 'Confirmed' ? 'noCarrier' : 'notConfirmed';
@@ -114,11 +119,13 @@ export class DispatchPlanner {
     const unanswered = unansweredOf(parcelsOf.get(codOrderId) ?? []);
     const reused = unanswered !== undefined && canReuse(unanswered, account, adapter) ? unanswered : undefined;
     const place = await this.ports.places.check(recipient.wilayaCode, recipient.communeOns);
+    const carrier = { accountId: account.id, adapter };
     const refusal = refusalOf({
       status: order.status,
       phoneE164: recipient.phoneE164,
       accountStatus: account.status,
       hasAdapter: adapter !== undefined,
+      exchangeBlocked: exchange !== null && exchangedParcelOf(exchange, originals, carrier) === null,
       wilayaKnown: place.wilaya,
       communeKnown: place.commune,
       stockShort: short.has(codOrderId),

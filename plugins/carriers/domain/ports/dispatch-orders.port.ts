@@ -20,6 +20,8 @@ export interface DispatchOrderFacts extends Pick<ParcelInput, 'recipient' | 'del
   readonly carrierAccountId: string | null;
   readonly assigneeId: string | null;
   readonly buyerNote: string | null;
+  /** The order it exchanges, and whether it is that order's latest exchange; null for an ordinary order (P5.S3). */
+  readonly exchange: { readonly originalId: string; readonly isCurrent: boolean } | null;
   readonly items: readonly DispatchOrderItem[];
 }
 

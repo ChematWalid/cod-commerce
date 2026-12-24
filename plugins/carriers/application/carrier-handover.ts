@@ -3,16 +3,18 @@ import {
   type CarrierAdapter,
   carrierIdSchema,
   type ParcelOutcome,
+  type ParcelRef,
   type ParcelRejection,
   type TenantScope,
 } from '@cod/shared';
 import { ACCOUNT_CHANGED_DELAY_SECONDS, MAX_CARRIER_CALLS, MS_PER_SECOND, OUTDATED_DETAIL } from '../domain/constants';
+import { type ExchangeCarrier, exchangedParcelOf } from '../domain/exchanged-parcel';
 import { loginStampOf } from '../domain/login-stamp';
 import type { ParcelRecord } from '../domain/parcel';
 import { hashOf, parcelInputOf } from '../domain/parcel-input';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
 import type { DispatchOrderFacts, DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-orders.port';
-import type { AcceptedParcel, DispatchSignals, ParcelStore } from '../domain/ports/dispatch-job.port';
+import type { AcceptedParcel, DispatchSignals, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import { waitOf } from '../domain/retry-after';
 import { canAskAgain } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
@@ -36,7 +38,7 @@ export interface HandoverPorts {
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
   readonly orders: Pick<DispatchOrders, 'findForDispatch'>;
   readonly products: ParcelProducts;
-  readonly parcels: Pick<ParcelStore, 'find' | 'updateHeld' | 'accept'>;
+  readonly parcels: Pick<ParcelStore, 'find' | 'updateHeld' | 'accept'> & Pick<OrderParcels, 'ofOrders'>;
   readonly signals: Pick<DispatchSignals, 'answerUnsaved'>;
   readonly now: () => Date;
 }
@@ -110,9 +112,15 @@ export class CarrierHandover {
     const [order] = await this.ports.orders.findForDispatch(scope, [storeId], [codOrderId]);
     if (account === null) return { kind: 'failed', reason: 'noCarrier', detail: null, callStartedAt };
     if (order === undefined) return { kind: 'failed', reason: 'notFound', detail: null, callStartedAt };
-    const input = parcelInputOf({ reference, order, account, products: await this.productsOf(scope, order) });
-    const hash = hashOf(input);
     const adapter = this.ports.adapters.find(account.system);
+    // Read again here: the order may have been exchanged anew, or its account changed, since the dispatch was asked.
+    const exchangeOf = await this.exchangeOf(scope, order, { accountId: account.id, adapter });
+    if (exchangeOf === null && order.exchange !== null) {
+      return { kind: 'failed', reason: 'exchangeUnavailable', detail: null, callStartedAt };
+    }
+    const products = await this.productsOf(scope, order);
+    const input = parcelInputOf({ reference, order, account, products, exchangeOf });
+    const hash = hashOf(input);
     const hopeless = hopelessRetryOf(parcel, adapter, { hash, account });
     if (hopeless !== null) return hopeless;
     const sending = { scope, claim, input, hash };
@@ -122,6 +130,15 @@ export class CarrierHandover {
   private productsOf(scope: TenantScope, { storeId, items }: DispatchOrderFacts): ReturnType<ParcelProducts['of']> {
     const ids = items.flatMap(({ productId }) => (productId === null ? [] : [productId]));
     return this.ports.products.of(scope, storeId, ids);
+  }
+
+  private async exchangeOf(
+    scope: TenantScope,
+    { exchange }: DispatchOrderFacts,
+    carrier: ExchangeCarrier,
+  ): Promise<ParcelRef | null> {
+    if (exchange === null) return null;
+    return exchangedParcelOf(exchange, await this.ports.parcels.ofOrders(scope, [exchange.originalId]), carrier);
   }
 
   /**

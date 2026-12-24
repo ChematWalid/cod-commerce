@@ -16,7 +16,7 @@ export { type CarrierShipment, CarrierShipments } from './infrastructure/carrier
 // Tracking (P5.S2) reads and writes parcels through `ParcelRepository`, in its own scope and transaction, and runs its
 // jobs in a scope from `CarrierWorkerScopes`.
 export { ParcelRepository } from './infrastructure/parcel.repository';
-export type { ParcelPatch, ParcelRecord } from './domain/parcel';
+export { isDeliveredParcel, isLiveParcel, type ParcelPatch, type ParcelRecord } from './domain/parcel';
 export { CarrierWorkerScopes } from './infrastructure/worker-scopes';
 // Tracking asks the carrier through `ParcelActions` and says what each answer means in `ParcelActionHandlers` (D5214).
 export {
