@@ -1,6 +1,6 @@
 import type { CarrierField } from '@cod/shared';
 
-/** The connect form NOEST will have: both values are on the merchant's NOEST account. */
+/** NOEST's connect form: both values are on the merchant's NOEST account. */
 export const NOEST_FORM = [
   {
     key: 'userGuid',
