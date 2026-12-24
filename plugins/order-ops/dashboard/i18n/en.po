@@ -985,7 +985,7 @@ msgstr "Status changed"
 
 #. js-lingui-explicit-id
 msgid "order-ops.history-delivered"
-msgstr "{number} delivered"
+msgstr "{count, plural, other {{number} delivered}}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.history-orders"
@@ -993,7 +993,7 @@ msgstr "{count, plural, one {{number} order} other {{number} orders}}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.history-returned"
-msgstr "{number} returned"
+msgstr "{count, plural, other {{number} returned}}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.history-title"
