@@ -528,6 +528,10 @@ msgid "carriers.reason-no-carrier"
 msgstr "No delivery agent is chosen for the order."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-exchange-unavailable"
+msgstr "Send this exchange with the first order's carrier account. If that cannot be done, cancel this exchange, open a return on the first order and make a new order."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-partly-fulfilled"
 msgstr "Some items were already fulfilled by hand."
 
@@ -685,7 +689,7 @@ msgstr "Could not copy. Select the address and copy it."
 
 #. js-lingui-explicit-id
 msgid "carriers.connect-only-notice"
-msgstr "You can save this account, but parcels cannot be sent with this carrier yet. The sign-in is not checked."
+msgstr "Parcels cannot be sent with this carrier yet. The account can be saved, but its sign-in is not checked."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-not-ready"

@@ -197,9 +197,9 @@ function ListToolbar({ list, scope, held }: ListToolbarProps): ReactNode {
       />
       <ListFilters
         state={list.state}
-        collections={collections.data ?? []}
-        brands={brands.data ?? []}
-        tags={tags.data ?? []}
+        collections={collections.data}
+        brands={brands.data}
+        tags={tags.data}
         onChange={change}
       />
       {soldOutOrdersOffered(list.state.tab, held) ? <SoldOutBar scope={scope} /> : null}

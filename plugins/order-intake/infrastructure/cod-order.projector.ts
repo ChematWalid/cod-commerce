@@ -10,7 +10,6 @@ import {
   type CodOrderState,
   type CustomFieldValues,
   type OrderActorKind,
-  type ShippingPriceSource,
   type TenantScope,
   toStoreId,
 } from '@cod/shared';
@@ -18,8 +17,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { type ID, type RequestContext, TransactionalConnection } from '@vendure/core';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { searchTextOf } from '../domain/cod-order-record';
+import { FixedOrderLinesError } from '../domain/errors';
+import { hasFixedLines } from '../domain/fixed-lines';
 import { asOperationContext } from '../domain/ports/operation-context.port';
-import { type CodOrderEditItem, type CodOrderRow, editItemOf, type ReadModelScope } from '../domain/rows';
+import { type CodOrderEditItem, editItemOf, type ReadModelScope } from '../domain/rows';
+import { type CodOrderEditFields, editPatchOf } from './cod-order-edit.patch';
 import { CodOrderEntity } from './cod-order.entity';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { PgOrderCounter } from './pg-order-counter';
@@ -103,56 +105,6 @@ export function projectionPatchOf(
 }
 
 /**
- * The `cod_order` columns an order edit rewrites (D4310): the totals and offers the engine re-priced, the buyer and the
- * delivery as edited. `itemCount` and `searchText` follow from these and the lines.
- */
-export type CodOrderEditFields = Pick<
-  CodOrderRow,
-  | 'total'
-  | 'discountTotal'
-  | 'hasDiscount'
-  | 'offerIds'
-  | 'appliedOffers'
-  | 'buyerOrdersBefore'
-  | 'wilayaCode'
-  | 'communeOns'
-  | 'deliveryType'
-  | 'phoneE164'
-  | 'customerName'
-  | 'address'
-  | 'buyerNote'
-> & { readonly shippingPriceSource: ShippingPriceSource };
-
-/** The column changes of an edit, named one by one so a wider object passed as `fields` writes nothing else. */
-function editPatchOf(
-  orderNumber: string | null,
-  fields: CodOrderEditFields,
-  items: readonly CodOrderEditItem[],
-  productNames: readonly string[],
-): QueryDeepPartialEntity<CodOrderEntity> {
-  const { total, discountTotal, hasDiscount, buyerOrdersBefore, shippingPriceSource } = fields;
-  const { wilayaCode, communeOns, deliveryType, phoneE164, customerName, address, buyerNote } = fields;
-  return {
-    total,
-    discountTotal,
-    hasDiscount,
-    buyerOrdersBefore,
-    shippingPriceSource,
-    wilayaCode,
-    communeOns,
-    deliveryType,
-    phoneE164,
-    customerName,
-    address,
-    buyerNote,
-    offerIds: [...fields.offerIds],
-    appliedOffers: [...fields.appliedOffers],
-    itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
-    searchText: searchTextOf({ orderNumber, customerName, phoneE164, productNames }),
-  };
-}
-
-/**
  * Projects order-ops' state changes onto the `cod_order` read model (ADR 0009 §9, D4100) and moves the order between
  * the store's status counts, in the caller's transaction (or one of its own when the caller has none). The row is
  * locked first and the two counter rows in status order, so concurrent moves of one store cannot deadlock. That order
@@ -211,22 +163,28 @@ export class CodOrderProjector {
 
   /**
    * Rewrites the business's order `codOrderId` after an edit (D4310): its totals, offers, buyer and delivery from
-   * `fields`, and its lines replaced by `items` (lines left at quantity 0 on the Vendure order are not passed). Runs in
-   * the caller's transaction (or one of its own) under the row lock and moves no status count. False when the business
-   * has no such order; nothing is written then.
+   * `fields`, and its lines replaced by `items` (lines left at quantity 0 on the Vendure order are not passed); null
+   * keeps the lines, ids included. Runs in the caller's transaction (or one of its own) under the row lock and moves no
+   * status count. False when the business has no such order; nothing is written then.
+   *
+   * @throws {FixedOrderLinesError} when the lines or the price would change once goods can come back, whatever the
+   * caller read before the lock (P5.S3).
    */
   async applyEdit(
     scope: RequestTenantScope,
     codOrderId: string,
     fields: CodOrderEditFields,
-    items: readonly CodOrderEditItem[],
+    items: readonly CodOrderEditItem[] | null,
   ): Promise<boolean> {
     return this.connection.withTransaction(scope.ctx, async (ctx) => {
       const tenant = new RequestTenantScope(ctx, scope.businessId);
       const row = await this.lockedRow(tenant, codOrderId);
       if (row === null) return false;
+      const isRepriced = fields.total !== row.total || fields.discountTotal !== row.discountTotal;
+      if (hasFixedLines(row) && (items !== null || isRepriced)) throw new FixedOrderLinesError(row.id);
       const productNames = await this.writer.productNamesOf(asOperationContext(ctx), row.orderId);
       await this.orders.update(tenant, { id: row.id }, editPatchOf(row.orderNumber, fields, items, productNames));
+      if (items === null) return true;
       await this.items.delete(tenant, { codOrderId: row.id });
       for (const item of items) {
         await this.items.insert(tenant, {

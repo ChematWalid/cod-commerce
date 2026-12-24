@@ -528,6 +528,10 @@ msgid "carriers.reason-no-carrier"
 msgstr "لم يُختر وكيل توصيل للطلب."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-exchange-unavailable"
+msgstr "أرسلوا هذا الاستبدال بحساب التوصيل الذي سلّم الطلب الأول. إذا تعذّر ذلك، فألغوا هذا الاستبدال وافتحوا مرتجعًا للطلب الأول وأنشئوا طلبًا جديدًا."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-partly-fulfilled"
 msgstr "جُهّزت بعض المنتجات يدويًا من قبل."
 
@@ -685,7 +689,7 @@ msgstr "تعذّر النسخ. حدّد العنوان وانسخه."
 
 #. js-lingui-explicit-id
 msgid "carriers.connect-only-notice"
-msgstr "يمكن حفظ هذا الحساب، لكن لا يمكن إرسال الطرود مع شركة التوصيل هذه بعد. لم يتم التحقق من بيانات الدخول."
+msgstr "لا يمكن إرسال الطرود مع شركة التوصيل هذه بعد. يمكن حفظ الحساب، لكن دون التحقق من بيانات الدخول."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-not-ready"

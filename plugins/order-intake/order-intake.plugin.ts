@@ -18,6 +18,8 @@ import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
 import { CodOrderAssignmentReader } from './infrastructure/cod-order-assignment.reader';
 import { CodOrderAssignmentWriter } from './infrastructure/cod-order-assignment.writer';
 import { CodOrderCarrierWriter } from './infrastructure/cod-order-carrier.writer';
+import { CodOrderReturnsReader } from './infrastructure/cod-order-returns.reader';
+import { CodOrderReturnsWriter } from './infrastructure/cod-order-returns.writer';
 import { CodOrderTrackingWriter } from './infrastructure/cod-order-tracking.writer';
 import { CodOrderDispatchReader } from './infrastructure/cod-order-dispatch.reader';
 import { CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
@@ -98,6 +100,8 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     CodOrderAssignmentReader,
     CodOrderCarrierWriter,
     CodOrderTrackingWriter,
+    CodOrderReturnsReader,
+    CodOrderReturnsWriter,
     BuyerOrders,
   ],
   controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],

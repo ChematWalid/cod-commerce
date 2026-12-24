@@ -1,0 +1,27 @@
+import type { ReturnRow } from '@cod/shared';
+import { useLingui } from '@lingui/react';
+import type { ReactNode } from 'react';
+import { resultOf } from '../model/split';
+import { ProductName } from './atoms';
+import { ItemsCell } from './cells';
+
+/** Where a processed return's units went, or what an open one expects for someone who may not process it. */
+export function ReadOnlyReturn({ row }: { readonly row: ReturnRow }): ReactNode {
+  const { i18n } = useLingui();
+  if (row.processedAt === null) return <ItemsCell row={row} />;
+  return (
+    <ul className="grid gap-3 text-sm">
+      {resultOf(row).map((line) => (
+        <li key={line.variantId} className="grid gap-1 border-b pb-2 last:border-b-0">
+          <span className="font-medium">
+            <ProductName label={line.label} />
+          </span>
+          <span className="tabular-nums">
+            {i18n._('returns.split', { restock: line.restockQty, damaged: line.damagedQty })}
+            {line.missingQty > 0 && ` · ${i18n._('returns.split-missing', { missing: line.missingQty })}`}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}

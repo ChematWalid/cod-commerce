@@ -13,15 +13,16 @@ export { ORDER_CUSTOM_FIELDS } from './infrastructure/vendure/order-custom-field
 export type { OrderIntakePluginOptions } from './infrastructure/plugin-options';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context.port';
 export { type OrderChannelConvergeFailure, OrderChannelConvergeFailedError } from './domain/errors';
+export { FixedOrderLinesError } from './domain/errors';
 export {
   type OrderChannelConvergeReport,
   OrderChannelConvergeService,
 } from './infrastructure/vendure/order-channel-converge.service';
 export { VISITOR_EVENT_SCHEMA } from './infrastructure/visitor-event-schema';
 export { VisitorFlushService } from './application/visitor-flush.service';
+export type { CodOrderEditFields } from './infrastructure/cod-order-edit.patch';
 export {
   type CodOrderCancel,
-  type CodOrderEditFields,
   type CodOrderProjection,
   type CodOrderProjectionOutcome,
   CodOrderProjector,
@@ -65,6 +66,9 @@ export {
 // Carriers' writes of an order's carrier and its dispatch copies (P5.S1, D5119).
 export { CodOrderCarrierWriter, type CodOrderDispatch } from './infrastructure/cod-order-carrier.writer';
 export { CodOrderTrackingWriter, type CodOrderTrackingCopy } from './infrastructure/cod-order-tracking.writer';
+// Returns' read of an order and its lines, and the link between an order and its exchange (P5.S3).
+export { CodOrderReturnsReader } from './infrastructure/cod-order-returns.reader';
+export { CodOrderReturnsWriter } from './infrastructure/cod-order-returns.writer';
 export { type CodOrderCopy, type CodOrderCopyLine, CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
 export type { DashboardOrder, DashboardOrderLine } from './domain/dashboard-order';
 export { type DashboardOrderRefusal, DashboardOrderRefusedError } from './domain/errors';
@@ -93,3 +97,8 @@ export {
   type BuyerOrderView,
   type BuyerStats,
 } from './infrastructure/buyer-orders.reader';
+// The pieces of the orders list the returns list is built of (P5.S3): its reach, search, filters and cursor.
+export { decodeCodOrderCursor, encodeCodOrderCursor, type CodOrderListScope } from './domain/cod-order-list';
+export { listFilterOf } from './domain/cod-order-list-filter';
+export { LIST_ALIAS, listFilterWhere, searchClauses } from './infrastructure/cod-order-list.filters';
+export { inScope } from './infrastructure/cod-order-list.repository';

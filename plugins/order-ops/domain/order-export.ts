@@ -76,8 +76,10 @@ export interface OrderExportSource {
   /** The lines before order discounts and delivery, whole DZD. */
   readonly subtotal: number;
   readonly discountTotal: number;
-  /** What the courier collects: lines − discounts + delivery, whole DZD. */
+  /** Lines − discounts + delivery, whole DZD. */
   readonly total: number;
+  /** What the courier collects: the total, less the credit on an exchange. */
+  readonly collect: number;
   /** Each applied offer's promo code, or its id when it had none. */
   readonly offers: readonly string[];
   /** The parcel's copies on the order; read for a deliveries export only. */
@@ -125,6 +127,7 @@ export function orderExportRowOf(source: OrderExportSource): OrderExportRow {
     discount: source.discountTotal,
     shipping: source.total - source.subtotal + source.discountTotal,
     total: source.total,
+    collect: source.collect,
     offers: source.offers.join(OFFER_SEPARATOR),
   };
 }
@@ -153,3 +156,23 @@ export const cellsOf = (
   row: Readonly<Partial<Record<ExportColumnKey, OrderExportCell>>>,
   columns: readonly ExportColumnKey[],
 ): OrderExportCell[] => columns.map((column) => row[column] ?? '');
+
+/** The header and the rows of an export file, a cell per column of its template. */
+export interface ExportTable {
+  readonly header: readonly string[];
+  readonly rows: readonly (readonly OrderExportCell[])[];
+}
+
+/** `table` without its `collect` column when every order collects its total: only an exchange makes them differ. */
+export function withoutIdleCollect(template: ExportTemplateId, table: ExportTable): ExportTable {
+  const columns = templateColumnsOf(template);
+  const collect = columns.indexOf('collect');
+  const total = columns.indexOf('total');
+  if (collect < 0 || table.rows.some((row) => row[collect] !== row[total])) return table;
+  const others = <T>(cells: readonly T[]): T[] => cells.filter((_cell, index) => index !== collect);
+  return {
+    // A job queued before the column existed kept its header without it.
+    header: table.header.length === columns.length ? others(table.header) : table.header,
+    rows: table.rows.map(others),
+  };
+}

@@ -1,4 +1,5 @@
 import type { OrderListRowDto } from '../dto';
+import { COLLECT_LABEL_IDS } from '../order-detail/model/exchange-money';
 import { type CustomStatusLook, type StatusPillView, statusPillOf } from './status-pill';
 
 /** The lookups a row reads its names from; all by the codes the row carries. */
@@ -30,6 +31,10 @@ export interface OrderRowView {
   readonly callbackAt: string | null;
   readonly assigned: boolean;
   readonly total: number;
+  /** The cash to collect, only when it is not the total (an exchange); null for a void one. */
+  readonly collect: number | null;
+  /** The words under the total: the cash still to collect or collected, or that there is none; null for no line. */
+  readonly collectLabelId: string | null;
   /** Earlier orders of the buyer, only when there are some. */
   readonly returning: number | null;
   readonly isDuplicate: boolean;
@@ -44,6 +49,12 @@ export const DELIVERY_LABEL_IDS: Readonly<Record<string, string>> = {
 };
 
 const SCHEDULED_STATE = 'Scheduled';
+/** The line under an exchange's total, worded by where its money stands, never by the order's status. */
+function cashOf({ exchangeState, collect, total }: OrderListRowDto): Pick<OrderRowView, 'collect' | 'collectLabelId'> {
+  if (exchangeState === 'void') return { collect: null, collectLabelId: 'order-ops.exchange-void-cash' };
+  if (collect === total) return { collect: null, collectLabelId: null };
+  return { collect, collectLabelId: COLLECT_LABEL_IDS[exchangeState === 'due' ? 'due' : 'pending'] };
+}
 
 /** The view of one `GET /orders` row. */
 export function orderRowViewOf(row: OrderListRowDto, context: RowContext): OrderRowView {
@@ -65,6 +76,7 @@ export function orderRowViewOf(row: OrderListRowDto, context: RowContext): Order
     callbackAt: row.status === SCHEDULED_STATE ? row.scheduledAt : null,
     assigned: row.assigneeId !== null,
     total: row.total,
+    ...cashOf(row),
     returning: row.buyerOrdersBefore > 0 ? row.buyerOrdersBefore : null,
     isDuplicate: row.isDuplicate,
     isBanned: row.standing?.isBanned ?? false,

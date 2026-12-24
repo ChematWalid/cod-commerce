@@ -19,6 +19,7 @@ import {
   type OrderExportJobRequest,
   type PlaceNameScript,
   templateColumnsOf,
+  withoutIdleCollect,
 } from '../domain/order-export';
 import type {
   NewOrderExportJob,
@@ -141,7 +142,8 @@ export class ExportOrdersService<C> {
     const walk = { ...request, single, max: ORDER_EXPORT_MAX_ROWS };
     const rows = await readExportCells(this.deps.reads, ctx, walk);
     const ref = { storeId: order.storeId, exportId: order.id };
-    await this.deps.files.store(ctx, ref, await this.deps.files.write(order.format, request.header, rows));
+    const table = withoutIdleCollect(request.template, { header: request.header, rows });
+    await this.deps.files.store(ctx, ref, await this.deps.files.write(order.format, table.header, table.rows));
     await this.deps.units.run(ctx, async (tx) => {
       await this.deps.jobs.create(tx, this.jobOf(order, 'done', rows.length));
       await this.deps.activity.recordExport(tx, {

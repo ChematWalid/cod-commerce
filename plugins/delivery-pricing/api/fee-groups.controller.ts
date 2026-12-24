@@ -57,14 +57,14 @@ export class FeeGroupsController {
     return restCall(() => this.actions.create(ctx, body));
   }
 
-  /** Replaces a group's settings and wilaya rates (delivery.pricing.edit). */
+  /** Replaces a group's settings and wilaya rates (delivery.pricing.edit); 409 `delivery-pricing.stale` (issue 360). */
   @Put(':id')
   @requirePermission(P.edit)
   update(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<DeliveryFeeGroup> {
     return restCall(() => this.actions.update(ctx, id, body));
   }
 
-  /** Merges the communes of one wilaya; the body is `{ rows }` (delivery.pricing.edit, D3125). */
+  /** Merges the communes of one wilaya; the body is `{ rows, expectedUpdatedAt? }` (delivery.pricing.edit, D3125). */
   @Put(':id/communes/:provinceCode')
   @requirePermission(P.edit)
   setCommuneRates(
@@ -73,7 +73,8 @@ export class FeeGroupsController {
     @Param('provinceCode') provinceCode: string,
     @Body() body: unknown,
   ): Promise<DeliveryFeeGroup> {
-    return restCall(() => this.actions.setCommuneRates(ctx, id, provinceCode, fieldOf(body, 'rows')));
+    const input = { provinceCode, rows: fieldOf(body, 'rows'), expectedUpdatedAt: fieldOf(body, 'expectedUpdatedAt') };
+    return restCall(() => this.actions.setCommuneRates(ctx, id, input));
   }
 
   /** "Raise/lower by…" the selected wilayas; the body is the adjustment (delivery.pricing.edit, D3140). */

@@ -7,7 +7,8 @@ import {
   type PriceAdjustmentKind,
   type WilayaCode,
 } from '@cod/shared';
-import type { PricingForm } from './pricing-form';
+import type { FeeGroupDto } from '../dto';
+import { type PricingForm, pricingFormOf } from './pricing-form';
 
 /** Whether the "Raise/lower by…" dialog raises or lowers: the typed value carries no sign. */
 export type AdjustDirection = 'raise' | 'lower';
@@ -126,3 +127,16 @@ export function copyNameOf(source: string, pattern: (name: string) => string): s
 /** Whether two states of the editor hold the same values (the form is plain data, so its JSON says it all). */
 export const sameForm = (left: PricingForm, right: PricingForm): boolean =>
   JSON.stringify(left) === JSON.stringify(right);
+
+/** The option as the editor last read or wrote it: its form, and its version (none for a new option). */
+export interface LoadedPricing {
+  readonly form: PricingForm;
+  readonly updatedAt: string | undefined;
+}
+
+/**
+ * The version a save of the form is sent with (issue 360): the one its prices were read at. A commune save moves the
+ * option's version but nothing the form saves, so `latest`'s version is taken when it still reads as loaded.
+ */
+export const versionToSend = (loaded: LoadedPricing, latest: FeeGroupDto | null): string | undefined =>
+  latest !== null && sameForm(pricingFormOf(latest), loaded.form) ? latest.updatedAt : loaded.updatedAt;

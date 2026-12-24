@@ -58,6 +58,9 @@
       "node-html-parser>css-select": "-",
       "domutils@>=4.0.0 <4.1.0": "4.1.0",
       "semver@>=7.0.0 <7.8.6": "7.8.6"
+    },
+    "patchedDependencies": {
+      "@vendure/dashboard@3.8.1": "patches/@vendure__dashboard@3.8.1.patch"
     }
   }
 }

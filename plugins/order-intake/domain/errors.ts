@@ -182,3 +182,11 @@ export class DashboardOrderRefusedError extends DomainError {
     super(`The order cannot be placed: ${reason}`);
   }
 }
+
+/** An edit would change the lines or the price of an order whose goods reached the buyer or came back (P5.S3). */
+export class FixedOrderLinesError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.ORDER_LINES_FIXED;
+  constructor(codOrderId: string) {
+    super(`The lines and the price of order ${codOrderId} are fixed`);
+  }
+}

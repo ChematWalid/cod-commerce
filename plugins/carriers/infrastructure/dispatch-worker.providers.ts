@@ -6,6 +6,7 @@ import { Injectable, type OnModuleInit, type Provider } from '@nestjs/common';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierCalls } from '../application/carrier-calls';
 import { CarrierHandover } from '../application/carrier-handover';
+import { RegisteredReturnedGoods, RETURNED_GOODS_REGISTRAR } from '../application/returned-goods-registry';
 import { ParcelSettlement } from '../application/parcel-settlement';
 import { RunDispatchService } from '../application/run-dispatch.service';
 import { RunParcelActionService } from '../application/run-parcel-action.service';
@@ -70,8 +71,16 @@ const HANDOVER: Provider = {
     orders: CodOrderDispatchReader,
     products: ProductParcelFactsReader,
     parcels: ParcelRepository,
-  ) => new CarrierHandover({ calls, adapters, orders, products, parcels, signals: carrierSignals, now }),
-  inject: [CarrierCalls, CarrierAdapterRegistry, CodOrderDispatchReader, ProductParcelFactsReader, ParcelRepository],
+    returnedGoods: RegisteredReturnedGoods,
+  ) => new CarrierHandover({ calls, adapters, orders, products, parcels, returnedGoods, signals: carrierSignals, now }),
+  inject: [
+    CarrierCalls,
+    CarrierAdapterRegistry,
+    CodOrderDispatchReader,
+    ProductParcelFactsReader,
+    ParcelRepository,
+    RegisteredReturnedGoods,
+  ],
 };
 
 const RUNNER: Provider = {
@@ -106,6 +115,8 @@ export const DISPATCH_WORKER_PROVIDERS: Provider[] = [
   OrderOpsFulfilments,
   OutboxDispatchAnnouncer,
   SETTLEMENT,
+  { provide: RegisteredReturnedGoods, useFactory: () => new RegisteredReturnedGoods() },
+  { provide: RETURNED_GOODS_REGISTRAR, useExisting: RegisteredReturnedGoods },
   HANDOVER,
   RUNNER,
   DispatchRegistration,
