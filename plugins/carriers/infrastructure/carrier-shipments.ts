@@ -30,6 +30,9 @@ const NONE = {
   ownLabel: false,
 };
 
+/** Nothing is asked with a deleted account: its credentials are gone. */
+const UNASKED = { validation: false, undispatch: false, polling: false };
+
 /** The account side of a parcel, for tracking's screens and rules (P5.S2). */
 @Injectable()
 export class CarrierShipments {
@@ -44,7 +47,7 @@ export class CarrierShipments {
     if (account === null) return null;
     const { name, system, status, deletedAt } = account;
     const silence = { loginRefused: status === 'auth_failed', accountDeleted: deletedAt !== null };
-    return { name, system, ...silence, ...this.offeredBy(system) };
+    return { name, system, ...silence, ...this.offeredBy(system), ...(silence.accountDeleted ? UNASKED : {}) };
   }
 
   /**

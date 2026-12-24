@@ -23,8 +23,19 @@ const searchOf = (orders: OrderListQuery, query: TrackingListQuery): TrackedSear
   tracking: trackingFilterOf(query, orders.q),
 });
 
+/** What the member may ask of the carrier; nothing once the account is deleted. */
+function asksOf({ row, capabilities }: TrackedOrder, grants: TrackingGrants) {
+  const status = row.trackingStatus;
+  return {
+    canUndispatch: grants.dispatch && capabilities.undispatch && stageAllows('undispatch', status),
+    canValidate: grants.dispatch && capabilities.validation && stageAllows('validate', status),
+    canRefresh: grants.refresh && !capabilities.accountDeleted,
+  };
+}
+
 /** What the drawer offers: the carrier must allow it, the parcel must be at a stage for it and the member permitted. */
-function offers({ row, capabilities, carrierDeletedAt }: TrackedOrder, grants: TrackingGrants) {
+function offers(order: TrackedOrder, grants: TrackingGrants) {
+  const { row, capabilities, carrierDeletedAt } = order;
   const status = row.trackingStatus;
   const open = status !== null && !TERMINAL_TRACKING_STATUSES.includes(status);
   const mayMove = (to: TrackingStatus): boolean => open && movesByHand(capabilities, carrierDeletedAt, to);
@@ -34,10 +45,8 @@ function offers({ row, capabilities, carrierDeletedAt }: TrackedOrder, grants: T
     canReturn: mayMove('returned') && grants.update,
     unheard: unheardOf(capabilities, carrierDeletedAt),
     canCloseOrder: orderLeftOpen(row) && grants.deliver,
-    canUndispatch: grants.dispatch && capabilities.undispatch && stageAllows('undispatch', status),
-    canValidate: grants.dispatch && capabilities.validation && stageAllows('validate', status),
     canPrint: grants.print,
-    canRefresh: grants.refresh,
+    ...asksOf(order, grants),
   };
 }
 

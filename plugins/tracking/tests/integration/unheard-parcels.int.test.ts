@@ -6,9 +6,9 @@ import {
   type UnheardReason,
 } from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
+import { dispatchKit, dispatchSuite, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { parcelsOf } from '../../../carriers/tests/integration/dispatch-parcels';
 import { answering } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { ApplyParcelEventService, PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
@@ -88,6 +88,10 @@ async function whileHeld<T>({ order }: Made, count: number, work: () => Promise<
 }
 
 describe('a parcel its carrier reports no more (D5126, D5127)', { timeout: TEST_TIMEOUT_MS }, () => {
+  beforeAll(() => {
+    Object.assign(fakes.finds.capabilities, { undispatch: true });
+  });
+
   it.each(REASONS)('%s: lets a member say how it ended, by name, and nothing else', async (reason) => {
     // Arrange
     const made = await dispatched();
@@ -113,6 +117,10 @@ describe('a parcel its carrier reports no more (D5126, D5127)', { timeout: TEST_
     ]);
     expect(before).toMatchObject({ canDeliver: false, canReturn: false, unheard: null });
     expect(after).toMatchObject({ canDeliver: true, canReturn: true, canUpdateStatus: false, unheard: reason });
+    // A deleted account has no credentials left to ask with (issue 764).
+    const asks = reason !== 'account-deleted';
+    expect(before).toMatchObject({ canUndispatch: true, canRefresh: true });
+    expect(after).toMatchObject({ canUndispatch: asks, canRefresh: asks });
     expect(codeOf(moved)).toEqual([422, C.NOT_MANUAL_CARRIER]);
     expect(foreign.map(({ status }) => status)).toEqual([404, 404]);
     expect(delivered.status).toBe(201);
