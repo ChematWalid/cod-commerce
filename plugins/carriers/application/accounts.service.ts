@@ -125,7 +125,7 @@ export class CarrierAccountsService {
           ? { pricesDueAt: new Date(), pricesProblem: null }
           : {}),
       });
-      if (Object.keys(credentials).length > 0) await this.ports.secrets.put(tx, id, credentials);
+      await this.ports.secrets.put(tx, id, credentials);
       await this.record(
         tx,
         { ...locked, name: settings.name ?? locked.name },
