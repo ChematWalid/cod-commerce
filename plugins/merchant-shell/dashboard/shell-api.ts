@@ -18,6 +18,7 @@ export {
 } from './registry/dispatch-slot';
 export { CarriersTabSlot, type CarriersTabProps, registerCarriersTab } from './registry/carriers-tab-slot';
 export { ACTIVE_STORE_ALIAS, storePathFor } from './model/store-path';
+export { settledStoresOf } from './model/store-session';
 export type { ShellLeafId } from './model/tree';
 export type { ShellPageProps, SwitchableStoreView } from './model/types';
 export { useActiveStore } from './hooks/use-store-session';
