@@ -59,7 +59,7 @@ export class StatusReader {
     }
     // Without the same login an unknown number proves nothing.
     const doubtful = reading.missing.filter(({ isSameLogin }) => isSameLogin === true).slice(0, UNKNOWN_CHECKS_MAX);
-    for (const parcel of doubtful) events.push(...(await this.goneOf(reading, parcel)));
+    for (const parcel of doubtful) events.push(...(await this.unknownOf(reading, parcel)));
     return events;
   }
 
@@ -100,12 +100,12 @@ export class StatusReader {
     return !answer.ok && answer.fields.includes('tracking');
   }
 
-  private async goneOf({ account, call }: Reading, parcel: ParcelRef): Promise<ParcelStatusEvent[]> {
+  private async unknownOf({ account, call }: Reading, parcel: ParcelRef): Promise<ParcelStatusEvent[]> {
     const { trackingNumber } = parcel;
     const occurredAt = new Date(this.options.now()).toISOString();
     try {
       if (!(await this.isUnknown(account, parcel, call))) return [];
-      return [{ trackingNumber, status: null, rawStatus: '', occurredAt, eventKey: 'unknown', isGone: true }];
+      return [{ trackingNumber, status: null, rawStatus: '', occurredAt, eventKey: 'unknown', isUnknown: true }];
     } catch (error: unknown) {
       // The statuses of the other parcels are read, and this one is asked for again later.
       if (error instanceof DomainError) return [];

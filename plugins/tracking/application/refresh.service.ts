@@ -1,4 +1,5 @@
 import { PARCEL_ACTION_ERROR_CODES, type ParcelStatusEvent, type TenantScope } from '@cod/shared';
+import type { TrackedParcels } from '../domain/ports/apply-parcel-event.port';
 import type { ActionAnswer, ActionEnd, ActionRule, TrackingActionSignals } from '../domain/ports/parcel-actions.port';
 import type { ApplyParcelEventService } from './apply-parcel-event.service';
 import { carrierInputsOf, undatedIn } from './carrier-event-inputs';
@@ -10,6 +11,7 @@ export class RefreshService implements ActionRule<readonly ParcelStatusEvent[]> 
     private readonly eligibility: ParcelEligibility,
     private readonly events: Pick<ApplyParcelEventService, 'apply'>,
     private readonly signals: Pick<TrackingActionSignals, 'eventsRejected'>,
+    private readonly parcels: Pick<TrackedParcels, 'update'>,
   ) {}
 
   check(scope: TenantScope, parcelId: string): Promise<ActionEnd | null> {
@@ -26,6 +28,10 @@ export class RefreshService implements ActionRule<readonly ParcelStatusEvent[]> 
     const count = undatedIn(outcome);
     if (count > 0) this.signals.eventsRejected({ parcelId, count });
     for (const event of dated) await this.events.apply(scope, event);
+    // A carrier that has the parcel after all is asked about it again: this is the member's way to correct "gone".
+    if (!outcome.some(({ isGone, isUnknown }) => isGone === true || isUnknown === true)) {
+      await this.parcels.update(scope, parcelId, { carrierDeletedAt: null, unknownChecks: 0 });
+    }
     return { status: 'done' };
   }
 }

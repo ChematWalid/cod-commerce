@@ -8,7 +8,9 @@ import {
   POLL_CLAIM_MS,
   POLL_FAILURES_PER_RUN,
   POLL_PARCELS_PER_RUN,
+  POLL_UNKNOWN_ANSWERS,
   questionsOf,
+  unknownCheckOf,
 } from '../domain/poll-schedule';
 import type { ScopedTransactions } from '../domain/ports/apply-parcel-event.port';
 import type {
@@ -137,13 +139,19 @@ export class PollAccountService<Parcel extends PolledParcel> {
 
   private answeredMark(
     before: Parcel,
-    { trackingStatus }: Parcel,
+    { trackingStatus, unknownChecks: countedNow }: Parcel,
     events: readonly ParcelStatusEvent[],
   ): { result: PolledResult; mark: PollMark } {
     const now = this.ports.now();
-    const answered = { lastCheckedAt: now, failedChecks: 0 };
-    if (events.some(({ isGone }) => isGone === true)) {
+    const isUnknown = events.some((event) => event.isUnknown === true);
+    // The smaller count: news of the parcel may have come while the carrier was asked.
+    const unknownChecks = isUnknown ? Math.min(before.unknownChecks, countedNow) + 1 : 0;
+    const answered = { lastCheckedAt: now, failedChecks: 0, unknownChecks };
+    if (unknownChecks >= POLL_UNKNOWN_ANSWERS || events.some(({ isGone }) => isGone === true)) {
       return { result: 'gone', mark: { ...answered, nextCheckAt: null, carrierDeletedAt: now } };
+    }
+    if (isUnknown) {
+      return { result: 'unknown', mark: { ...answered, nextCheckAt: unknownCheckOf(now, this.ports.random()) } };
     }
     const mark = { ...answered, nextCheckAt: nextCheckOf(trackingStatus, now, this.ports.random()) };
     return { result: trackingStatus === before.trackingStatus ? 'same' : 'moved', mark };

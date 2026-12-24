@@ -27,9 +27,9 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P5.S5 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=8
-# catalogue, two connect forms, refused address, accounts, tracking = 6 x {ar, en} x {desktop, mobile}, plus the label.
-SCREEN_COUNT=25
+TRANSCRIPT_COUNT=9
+# catalogue, two connect forms, refused address, accounts, tracking, a gone parcel = 7 x {ar, en} x {desktop, mobile}, plus the label.
+SCREEN_COUNT=29
 ev_stack_env
 # The private download link of the labels must be reachable from this host.
 export S3_PUBLIC_ENDPOINT="http://127.0.0.1:$GARAGE_S3_HOST_PORT"
@@ -119,8 +119,9 @@ speaks to a synthetic carrier (\`P5.S5-carrier-stub.mjs\`), written from \`plugi
 proves our side of the exchange, not the carrier's API or any host: that needs a real account, and the platform flag stays
 off until then.
 
-Not shown: the scheduled poll itself (\`carrier-poll-tick\` checks a new parcel hours later; a manual refresh takes the
-same adapter call), and the address check of what a public name resolves to (in the replaced client).
+The scheduled poll (\`carrier-poll-tick\`) is shown in \`api/gone-at-carrier.md\` only; the other statuses come from a manual
+refresh, which takes the same adapter call. Not shown: the address check of what a public name resolves to (in the
+replaced client).
 
 - Image tagged \`$built_tag\`, last image-relevant commit \`$image_commit\`.
 

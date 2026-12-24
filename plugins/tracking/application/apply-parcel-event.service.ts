@@ -90,13 +90,21 @@ export class ApplyParcelEventService {
       await this.ports.orders.lock(tx, found);
       const parcel = await this.ports.parcels.lock(tx, input.parcelId);
       if (parcel?.state !== 'dispatched') return closedAs(parcel?.state);
-      const refused = await this.refusedToMember({ tx, parcel, input });
+      const held = { tx, parcel, input };
+      const refused = await this.refusedToMember(held);
       if (refused !== null) return refused;
       // Under the lock, so two polls that heard the same change apply it once.
       if (input.isCurrent === true && isKnown(parcel, input)) return 'unchanged';
-      if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return 'duplicate';
-      return this.judged({ tx, parcel, input });
+      return (await this.isNew(held)) ? this.judged(held) : 'duplicate';
     });
+  }
+
+  /** Records the event's key; false when the parcel had it already. */
+  private async isNew({ tx, parcel, input }: Held): Promise<boolean> {
+    if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return false;
+    // Whatever a carrier tells of a parcel, it has it: "no such parcel" is counted from the start again (D5524).
+    if (input.source === 'carrier') await this.ports.parcels.update(tx, parcel.id, { unknownChecks: 0 });
+    return true;
   }
 
   /** Why a member may not move the parcel, read under its lock; what the carrier reports always counts (D5215). */
@@ -171,7 +179,7 @@ export class ApplyParcelEventService {
   private async move(held: Held, { status, at }: ParcelEventJudgement): Promise<void> {
     const { tx, parcel, input } = held;
     // A parcel that moves is at the carrier, whatever was heard before, so it is polled again.
-    const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null };
+    const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null } as const;
     await this.ports.parcels.update(tx, parcel.id, { ...moved, ...rawOf(input) });
     await this.ports.history.append(tx, rowOf(held, { status, at }, null));
     const copy: TrackedOrderCopy = { trackingStatus: status, trackingStatusSince: at, lateSince: null };

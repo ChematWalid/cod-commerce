@@ -147,7 +147,7 @@ describe('a batch the carrier refuses', () => {
 });
 
 describe('a parcel missing from the answer', () => {
-  it('is asked for alone, two a call at most, and is gone when the carrier knows no such number', async () => {
+  it('is asked for alone, two a call at most, and is unknown when the carrier knows no such number', async () => {
     // Arrange
     const { read, sentTo } = reading(statusesOf([]), fieldsRefused('tracking'));
 
@@ -156,8 +156,8 @@ describe('a parcel missing from the answer', () => {
 
     // Assert
     expect(events).toMatchObject([
-      { trackingNumber: 'T0', status: null, rawStatus: '', isGone: true },
-      { trackingNumber: 'T1', status: null, rawStatus: '', isGone: true },
+      { trackingNumber: 'T0', status: null, rawStatus: '', isUnknown: true },
+      { trackingNumber: 'T1', status: null, rawStatus: '', isUnknown: true },
     ]);
     expect(sentTo(ROUTES.info)).toEqual([
       '/api/v1/get/tracking/info?tracking=T0',
@@ -183,7 +183,7 @@ describe('a parcel missing from the answer', () => {
     ['a 500', { status: 500 }],
     ['an HTML page', { text: '<html></html>' }],
     ['nothing', { error: new CarrierNoAnswerError() }],
-  ])('is not gone when the carrier answers %s', async (_name, info) => {
+  ])('is not unknown when the carrier answers %s', async (_name, info) => {
     // Arrange
     const { read, sentTo } = reading(statusesOf([]), info);
 

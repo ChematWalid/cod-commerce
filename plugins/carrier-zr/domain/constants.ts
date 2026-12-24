@@ -17,6 +17,9 @@ export const VALIDATE_RUN_MS = 18 * SECOND_MS;
 /** When a validation that ran out of time goes on: our pace is then full again. */
 export const VALIDATE_RETRY_SECONDS = 12;
 
+/** The most parcels of one poll that are asked for alone because the search did not list them; the others wait. */
+export const UNKNOWN_CHECKS_MAX = 2;
+
 /** How many accounts' lists of places one process keeps. */
 export const PLACE_LISTS_MAX = 100;
 

@@ -42,6 +42,7 @@ export interface ParcelRecord {
   readonly nextCheckAt: Date | null;
   readonly lastCheckedAt: Date | null;
   readonly failedChecks: number;
+  readonly unknownChecks: number;
   /** When the carrier said it no longer carries the parcel; it is not asked for again. */
   readonly carrierDeletedAt: Date | null;
   /** When the carrier last said the parcel ended otherwise than a member said; null once it agrees (D5126). */

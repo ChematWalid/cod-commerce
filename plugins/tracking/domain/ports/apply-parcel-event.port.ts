@@ -59,6 +59,7 @@ export interface TrackedParcels {
       lastEventAt?: Date;
       rawStatus?: string;
       carrierDeletedAt?: null;
+      unknownChecks?: 0;
       disputedAt?: Date | null;
     },
   ): Promise<void>;

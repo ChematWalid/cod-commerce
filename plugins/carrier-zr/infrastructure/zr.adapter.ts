@@ -15,7 +15,7 @@ import {
 import { z } from 'zod';
 import { LATE_CREATE_SECONDS } from '../domain/constants';
 import { ZR_FORM } from '../domain/form';
-import { isSuccess, PARCEL_NOT_FOUND, problemTitleOf } from '../domain/problems';
+import { isNoSuchParcel, isSuccess, problemTitleOf } from '../domain/problems';
 import { eventsOf } from '../domain/webhook';
 import type { ParcelCreator } from './parcel-creator';
 import type { ParcelReader } from './parcel-reader';
@@ -94,8 +94,8 @@ export class ZrAdapter implements CarrierAdapter {
     const { status, body } = await api.send(account, { method: 'DELETE', path }, call);
     if (isSuccess(status)) return true;
     const title = problemTitleOf(status, carrierJsonOf(body));
-    // Any other 404 may come from something in between, and another login never had the parcel: it may still go out.
-    if (status === HTTP_NOT_FOUND && title === PARCEL_NOT_FOUND && parcel.isSameLogin === true) return true;
+    // Another login never had the parcel: it may still go out.
+    if (isNoSuchParcel(status, title) && parcel.isSameLogin === true) return true;
     if (status !== HTTP_NOT_FOUND && title !== null) return false;
     throw api.unreadable('cancel', status);
   }
