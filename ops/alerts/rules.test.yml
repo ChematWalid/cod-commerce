@@ -502,6 +502,24 @@ tests:
         alertname: CustomersBlockCancelsFailing
         exp_alerts: []
 
+  - name: One block or unblock that was not recorded notifies
+    interval: 1m
+    input_series:
+      - series: 'customers_block_total{job="cod/cod-api", outcome="audit_failed"}'
+        values: '0x10 1 1x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: CustomersBlockAuditLost
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: CustomersBlockAuditLost
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: A customer block or unblock was not recorded in the activity log
+              description: The ban changed but its activity row is missing. Check the api logs for customers.block.audit_failed, then docs/ops/runbook.md "Customers".
+
   - name: The customers rebuild stalls after two missed nightly runs
     interval: 1m
     input_series:
