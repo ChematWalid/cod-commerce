@@ -685,7 +685,7 @@ msgstr "Could not copy. Select the address and copy it."
 
 #. js-lingui-explicit-id
 msgid "carriers.connect-only-notice"
-msgstr "You can save this account, but parcels cannot be sent with this carrier yet. The sign-in is not checked."
+msgstr "Parcels cannot be sent with this carrier yet. The account can be saved, but its sign-in is not checked."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-not-ready"
