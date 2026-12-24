@@ -1,5 +1,5 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { type LabelJobView, TRACKING_ROUTES } from '@cod/shared';
+import { type LabelJobView, PARCEL_ACTION_ERROR_CODES, TRACKING_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -23,6 +23,18 @@ function refusalIdOf({ startError, current }: LabelsJob): string | null {
   return current?.status === 'failed' ? codeMessageIdOf(current.errorCode ?? undefined) : null;
 }
 
+/** That some carriers' labels are not in the PDF, and what to do when a login is the reason; nothing when none is. */
+function SomeMissing({ code }: { readonly code: string | null }): ReactNode {
+  const { i18n } = useLingui();
+  if (code === null) return null;
+  return (
+    <p role="alert" className="text-destructive text-sm">
+      {i18n._('tracking.labels-some-missing')}
+      {code === PARCEL_ACTION_ERROR_CODES.AUTH_FAILED && ` ${i18n._(codeMessageIdOf(code))}`}
+    </p>
+  );
+}
+
 /** Where the PDF stands, and its link (a popup opened after the answer would be blocked). */
 function LabelsState({ job }: { readonly job: LabelsJob }): ReactNode {
   const { i18n } = useLingui();
@@ -30,11 +42,7 @@ function LabelsState({ job }: { readonly job: LabelsJob }): ReactNode {
   if (url !== undefined) {
     return (
       <div className="grid gap-3">
-        {job.current?.errorCode !== null && (
-          <p role="alert" className="text-destructive text-sm">
-            {i18n._('tracking.labels-some-missing')}
-          </p>
-        )}
+        <SomeMissing code={job.current?.errorCode ?? null} />
         <Button className="min-h-11" nativeButton={false} render={<a href={url} target="_blank" rel="noreferrer" />}>
           {i18n._('tracking.labels-open')}
         </Button>

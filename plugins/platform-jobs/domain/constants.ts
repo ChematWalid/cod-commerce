@@ -1,3 +1,5 @@
+import type { QueuePool } from '@cod/shared';
+
 /** Separates the pool from the BullMQ id in a job id that leaves the pooled strategy: `critical.ob-7301`. */
 export const POOLED_JOB_ID_SEPARATOR = '.';
 
@@ -71,7 +73,12 @@ const FIVE_MINUTES_MS = 300_000;
 const THIRTY_MINUTES_MS = 1_800_000;
 
 /** How long a live job may sit without finishing before the reconciler replaces it, by pool (D105). */
-export const RECONCILE_SLA_MS = { critical: FIVE_MINUTES_MS, bulk: THIRTY_MINUTES_MS } as const;
+export const RECONCILE_SLA_MS = {
+  critical: FIVE_MINUTES_MS,
+  dispatch: FIVE_MINUTES_MS,
+  bulk: THIRTY_MINUTES_MS,
+  documents: THIRTY_MINUTES_MS,
+} as const satisfies Record<QueuePool, number>;
 
 /** The run metrics of every platform queue (issue 556), labelled by queue name (and result). */
 export const JOB_METRICS = {

@@ -90,6 +90,15 @@ describe("joining the carriers' labels", { timeout: 180_000 }, () => {
     expect(refused.length).toBeGreaterThan(0);
   });
 
+  it('answers several jobs at once, each with its own labels', async () => {
+    const own = await pdfOf(1, 50);
+
+    const jobs = await Promise.all([100, 200].map(async (width) => joinLabels(own, [await pdfOf(1, width)])));
+
+    const widths = await Promise.all(jobs.map(async ({ pdf }) => (await PDFDocument.load(pdf)).getPage(0).getWidth()));
+    expect(widths).toEqual([100, 200]);
+  });
+
   it('puts our page in the place of a label without pages', async () => {
     const empty = Buffer.from(
       '%PDF-1.4\n1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n2 0 obj\n<</Type/Pages/Kids[]/Count 0>>\nendobj\n' +

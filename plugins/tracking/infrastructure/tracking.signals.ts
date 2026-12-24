@@ -131,15 +131,15 @@ export class OtelTrackingSignals
         });
         return done;
       } catch (error: unknown) {
-        const outcome = error instanceof TrackingRefusalError ? 'refused' : 'failed';
+        // `labels-failed`: the carrier gave none of the job's labels, which is an outage, not an answer to the merchant.
+        const refusal = error instanceof TrackingRefusalError && error.code !== C.LABELS_FAILED ? error : null;
         this.record((on) => {
-          on.labels.add(1, { outcome });
+          on.labels.add(1, { outcome: refusal === null ? 'failed' : 'refused' });
         });
-        if (outcome === 'failed')
-          Logger.error(line('parcel.labels.failed', { errorClass: classOf(error) }), LOG_CONTEXT);
+        if (refusal === null) Logger.error(line('parcel.labels.failed', { errorClass: classOf(error) }), LOG_CONTEXT);
         // `printed` is the job's run; a refused request (`queued`) is answered to the caller.
-        if (error instanceof TrackingRefusalError && end === 'printed')
-          Logger.warn(line('parcel.labels.refused', { code: error.code }), LOG_CONTEXT);
+        if (refusal !== null && end === 'printed')
+          Logger.warn(line('parcel.labels.refused', { code: refusal.code }), LOG_CONTEXT);
         throw error;
       }
     });

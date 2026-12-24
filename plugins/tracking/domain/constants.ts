@@ -11,18 +11,24 @@ export type ParcelEventKind = 'status' | 'note';
 export const OPEN_LABEL_JOBS_MAX = 3;
 /** A `queued` label job untouched this long lost its BullMQ job: the reconciler queues it again. */
 export const LABEL_JOB_REQUEUE_MS = 2 * 60_000;
-/** A `running` one untouched this long is failed. */
-export const LABEL_JOB_STALLED_MS = 30 * 60_000;
+/** A `running` one untouched this long is failed: ten minutes to fetch, then the joins of four jobs, six minutes each. */
+export const LABEL_JOB_STALLED_MS = 45 * 60_000;
+/** Label jobs of one business that run at once: they share its carrier account's rate. */
+export const RUNNING_LABEL_JOBS_MAX = 1;
 
-/** How long one run of a label job may wait, in all, for its turn at the carriers whose labels it fetches. */
-export const CARRIER_LABELS_WAIT_MS = 5 * 60_000;
+/**
+ * How long one run of a label job may take to fetch the carriers' labels, its waits for their rate included. The slowest
+ * carrier's rate needs about 3 s a label (Ecotrack); others use it too. A hundred stay below the lease of the
+ * business's one running job (`SEMAPHORE_LEASE_MS`, 10 min).
+ */
+export const carrierLabelsFetchMs = (labels: number): number => 60_000 + labels * 5_000;
 
 const KIB = 1_024;
 const MIB = KIB * KIB;
 /** The largest carrier label we print: an A6 page with its fonts and a logo is some hundred KiB, a scanned one less than 1 MiB. */
 export const CARRIER_LABEL_BYTES_MAX = 1.5 * MIB;
-/** What the carrier labels of one job may weigh together: a hundred ordinary ones, held in memory at once. */
-export const CARRIER_LABELS_BYTES_MAX = 30 * MIB;
+/** What the carrier labels of one job may weigh together, a hundred of 245 KiB: held in memory (docs/ops/capacity.md). */
+export const CARRIER_LABELS_BYTES_MAX = 24 * MIB;
 /** The most pages one carrier label has: a copy for the buyer, the courier and the desk, with room. */
 export const CARRIER_LABEL_PAGES_MAX = 6;
 /** What one carrier label may unpack to while its structure is read. Pictures and fonts are not unpacked. */
@@ -30,7 +36,7 @@ export const CARRIER_LABEL_UNPACKED_BYTES_MAX = 16 * MIB;
 /** The heap of the process that reads the carriers' labels (docs/ops/capacity.md). */
 export const LABEL_JOIN_HEAP_MB = 128;
 /** The largest PDF of one job that process may answer: the carriers' labels and our own pages. */
-export const LABEL_JOIN_ANSWER_BYTES_MAX = 2 * CARRIER_LABELS_BYTES_MAX;
+export const LABEL_JOIN_ANSWER_BYTES_MAX = CARRIER_LABELS_BYTES_MAX + 10 * MIB;
 /** How long that process may take for a whole job. */
 export const LABEL_JOIN_MS = 60_000;
 /** When a job was too much for it: how long it may take for one label, and in all to print the job without the worst. */
