@@ -91,3 +91,11 @@ We adopt **Option C**.
 
 ## Roadmap impact (see `docs/architecture/roadmap-impact.md`)
 - README "Base" paragraph, CONTRIBUTING "Repository" bullets, P0.S1 (already applied), P0.S2b acceptance (`git diff <upstream tag> -- packages/` no longer applies), M.S1 (procedure and acceptance) follow Decision 7.
+
+## Addendum (2026-12-24, proposed): patch of `@vendure/dashboard@3.8.1`
+
+`PageLayout` renders one tree under the phone width and another above it, so turning a phone remounts every block: typed forms empty and open dialogs close (#664, #624). No plugin or override reaches it. `patches/@vendure__dashboard@3.8.1.patch` renders one grid at every width. Proof: `apps/server/tests/browser/dashboard-resize.browser.test.ts`, red without the patch (run 51509245853).
+
+Visible changes: full-width blocks declared after a column block (the offer editor's footer) now stay below the columns on desktop, and on phones the side blocks follow all the main blocks.
+
+No upstream issue is filed yet (publishing one is the user's call). Drop the patch when upstream renders one tree.

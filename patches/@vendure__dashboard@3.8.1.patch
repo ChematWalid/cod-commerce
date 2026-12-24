@@ -1,0 +1,65 @@
+diff --git a/src/lib/framework/layout-engine/page-layout.tsx b/src/lib/framework/layout-engine/page-layout.tsx
+index 9b734d06d10c37078f6416316dd736e1025b4ee7..8319fc12ab2438feeb3668a42f462dfac42ca2ef 100644
+--- a/src/lib/framework/layout-engine/page-layout.tsx
++++ b/src/lib/framework/layout-engine/page-layout.tsx
+@@ -235,7 +235,6 @@ function getBlockColumn(child: React.ReactElement<PageBlockProps>): 'main' | 'si
+  */
+ export function PageLayout({ children, className }: Readonly<PageLayoutProps>) {
+     const page = usePage();
+-    const isMobile = useIsMobile();
+     // Separate blocks into categories
+     const childArray: React.ReactElement<PageBlockProps>[] = [];
+     const extensionBlocks = getDashboardPageBlocks(page.pageId ?? '');
+@@ -335,29 +334,31 @@ export function PageLayout({ children, className }: Readonly<PageLayoutProps>) {
+         }
+     }
+ 
+-    const fullWidthBlocks = finalChildArray.filter(
+-        child => isPageBlock(child) && getBlockColumn(child) === 'full',
+-    );
+-    const mainBlocks = finalChildArray.filter(
+-        child => isPageBlock(child) && getBlockColumn(child) === 'main',
+-    );
+-    const sideBlocks = finalChildArray.filter(
+-        child => isPageBlock(child) && getBlockColumn(child) === 'side',
+-    );
+-
++    const columnOf = (child: React.ReactElement<PageBlockProps>) =>
++        isPageBlock(child) ? getBlockColumn(child) : undefined;
++    const mainBlocks = finalChildArray.filter(child => columnOf(child) === 'main');
++    const sideBlocks = finalChildArray.filter(child => columnOf(child) === 'side');
++    // Full-width blocks declared after a column block (a form's footer) stay below the columns.
++    const firstColumnAt = finalChildArray.findIndex(child => columnOf(child) !== 'full');
++    const fullWidthFrom = (from: number, to?: number) =>
++        finalChildArray.slice(from, to).filter(child => columnOf(child) === 'full');
++    const leadingBlocks = firstColumnAt < 0 ? fullWidthFrom(0) : fullWidthFrom(0, firstColumnAt);
++    const trailingBlocks = firstColumnAt < 0 ? [] : fullWidthFrom(firstColumnAt);
++
++    // One tree at every width, placed by CSS: a second tree for phones remounted every block when the window crossed
++    // the breakpoint, emptying forms and closing dialogs.
+     return (
+         <div className={cn('w-full space-y-4', className, '@container/layout')}>
+-            {isMobile ? (
+-                <div className="space-y-4">{finalChildArray}</div>
+-            ) : (
+-                <div className="grid grid-cols-1 gap-4 @3xl/layout:grid-cols-4">
+-                    {fullWidthBlocks.length > 0 && (
+-                        <div className="@md/layout:col-span-5 space-y-4">{fullWidthBlocks}</div>
+-                    )}
+-                    <div className="@3xl/layout:col-span-3 space-y-4">{mainBlocks}</div>
+-                    <div className="@3xl/layout:col-span-1 space-y-4">{sideBlocks}</div>
+-                </div>
+-            )}
++            <div className="grid grid-cols-1 gap-4 @3xl/layout:grid-cols-4">
++                {leadingBlocks.length > 0 && (
++                    <div className="min-w-0 @3xl/layout:col-span-4 space-y-4">{leadingBlocks}</div>
++                )}
++                <div className="min-w-0 @3xl/layout:col-span-3 space-y-4">{mainBlocks}</div>
++                <div className="min-w-0 @3xl/layout:col-span-1 space-y-4">{sideBlocks}</div>
++                {trailingBlocks.length > 0 && (
++                    <div className="min-w-0 @3xl/layout:col-span-4 space-y-4">{trailingBlocks}</div>
++                )}
++            </div>
+         </div>
+     );
+ }
