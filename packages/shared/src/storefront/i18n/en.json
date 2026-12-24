@@ -107,6 +107,7 @@
   "success.title": "Thank you, your order is placed",
   "success.receivedTitle": "Thank you, we have received your order",
   "success.body": "We will call you soon to confirm the delivery.",
+  "success.held": "Your order has no number yet. We will call you soon to confirm it.",
   "success.received": "We have received your order. Its confirmation will follow shortly.",
   "success.orderNumber": "Order number: {number}",
   "success.continue": "Back to the store",

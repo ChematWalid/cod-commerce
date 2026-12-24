@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import limitsData from './limits.json';
+import limitsData from './limit-data.json';
 
 const cap = z.number().int().positive();
 
-/** The shape `limits.json` must have; checked when the module loads, so a bad edit fails fast. */
+/** The shape `limit-data.json` must have; checked when the module loads, so a bad edit fails fast. */
 const limitsFileSchema = z.strictObject({
   dispatchOrders: cap,
   accountNameMax: cap,
@@ -23,5 +23,5 @@ const limitsFileSchema = z.strictObject({
   credentialChecks: z.strictObject({ capacity: cap, windowSeconds: cap }),
 });
 
-/** The caps of carrier requests, read from `limits.json` (data over constants). */
+/** The caps of carrier requests, read from `limit-data.json` (data over constants). */
 export const CARRIER_LIMITS = limitsFileSchema.parse(limitsData);

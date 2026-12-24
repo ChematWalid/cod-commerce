@@ -13,20 +13,52 @@ describe('what stops a parcel before anything is sent', () => {
 
   it.each<[string, Reply]>([
     ['GET /v1/wilayas/', { status: 500 }],
-    ['GET /v1/communes/', { status: 403 }],
     ['GET /v1/centers/', { error: new CarrierNoAnswerError() }],
+  ])('sends nothing and says so when %s fails, so the parcel is tried again (issue 716)', async (route, reply) => {
+    // Arrange
+    const { carrier, create, signals } = world();
+    carrier.on(route, reply);
+
+    // Act and assert
+    await expect(create(parcelOf({ deliveryType: 'desk' }))).rejects.toMatchObject({
+      code: 'carriers.unavailable',
+      notSent: true,
+    });
+    expect(carrier.sent('POST')).toEqual([]);
+    expect(signals.seen).toEqual([]);
+  });
+
+  it.each<[string, Reply]>([
+    ['GET /v1/communes/', { status: 403 }],
     ['GET /v1/centers/', { error: new TypeError('synthetic') }],
-  ])('refuses the parcel when %s fails', async (route, reply) => {
+  ])('refuses the parcel when %s gives something no later try would mend', async (route, reply) => {
     // Arrange
     const { carrier, create } = failing(route, reply);
 
-    // Act
-    const outcomes = await create(parcelOf({ deliveryType: 'desk' }));
-
-    // Assert
-    expect(outcomes).toEqual([no('places-unreadable')]);
+    // Act and assert
+    expect(await create(parcelOf({ deliveryType: 'desk' }))).toEqual([no('places-unreadable')]);
     expect(carrier.sent('POST')).toEqual([]);
   });
+
+  it.each<Reply>([{ status: 500 }, { error: new CarrierNoAnswerError() }])(
+    'never says nothing was sent once the create is out, whether it or its lookup gets %j',
+    async (reply) => {
+      // Arrange
+      const lost = world();
+      lost.carrier.on(CREATE, reply);
+      const refusedThenLost = world();
+      refusedThenLost.carrier.on(CREATE, answers({ '9001': refusal })).on(FIND, reply);
+
+      // Act
+      const error: unknown = await lost.create().catch((thrown: unknown) => thrown);
+      const outcomes = await refusedThenLost.create();
+
+      // Assert
+      expect(error).toBeInstanceOf(Error);
+      expect((error as { notSent?: boolean }).notSent ?? false).toBe(false);
+      expect(outcomes).toEqual([]);
+    },
+  );
 
   it.each([
     [401, new CarrierAuthError()],

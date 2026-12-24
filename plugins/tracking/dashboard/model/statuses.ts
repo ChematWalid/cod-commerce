@@ -26,7 +26,7 @@ export const DOT_CLASSES: Readonly<Record<StatusColor, string>> = {
   teal: 'bg-brand',
   blue: 'bg-info',
   purple: 'bg-chart-3',
-  pink: 'bg-destructive-subtle',
+  pink: 'bg-chart-4',
 };
 
 export const VIEW_LABEL_IDS: Readonly<Record<TrackingView, string>> = {

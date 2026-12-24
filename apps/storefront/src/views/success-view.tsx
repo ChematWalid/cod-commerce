@@ -31,6 +31,12 @@ function PlacedOrder({ locale, order }: { locale: StorefrontLocale; order: Place
 
 type PlacedLastOrder = Extract<LastOrder, { status: 'placed' }>;
 
+/** What happens next: a held order has no number yet, and the call confirms the order itself (issue 599). */
+function nextStepOf(lastOrder: LastOrder | null): 'success.received' | 'success.held' | 'success.body' {
+  if (lastOrder?.status === 'received') return 'success.received';
+  return lastOrder?.number === null ? 'success.held' : 'success.body';
+}
+
 /**
  * The thank-you message after an order: with the order number and the amount to pay on delivery when this tab just
  * placed one, the generic message otherwise. The amount is the accepted order's, in its quote's currency. A submit
@@ -38,13 +44,14 @@ type PlacedLastOrder = Extract<LastOrder, { status: 'placed' }>;
  * received submit are titled "received", never "placed" (#344).
  */
 export function SuccessView({ locale, lastOrder }: SuccessViewProps): ReactNode {
-  const received = lastOrder?.status === 'received';
-  const unnumbered = received || (lastOrder?.status === 'placed' && lastOrder.number === null);
+  const unnumbered = lastOrder?.status === 'received' || (lastOrder?.status === 'placed' && lastOrder.number === null);
   return (
     <div className="success-message">
-      <h1>{formatMessage(locale, unnumbered ? 'success.receivedTitle' : 'success.title')}</h1>
-      {lastOrder?.status === 'placed' ? <PlacedOrder locale={locale} order={lastOrder} /> : null}
-      <p>{formatMessage(locale, received ? 'success.received' : 'success.body')}</p>
+      <div className="success-notice">
+        <h1>{formatMessage(locale, unnumbered ? 'success.receivedTitle' : 'success.title')}</h1>
+        {lastOrder?.status === 'placed' ? <PlacedOrder locale={locale} order={lastOrder} /> : null}
+        <p>{formatMessage(locale, nextStepOf(lastOrder))}</p>
+      </div>
       <Link href={STOREFRONT_PAGE_PATHS.products} className="button">
         {formatMessage(locale, 'success.continue')}
       </Link>

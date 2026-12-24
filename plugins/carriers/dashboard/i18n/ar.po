@@ -509,7 +509,7 @@ msgstr "تتلقى شركة التوصيل طلبات كثيرة. أعيدوا �
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-carrier-unavailable"
-msgstr "شركة التوصيل غير متاحة. أعيدوا المحاولة لاحقًا."
+msgstr "تعذّر الوصول إلى شركة التوصيل ولم يُرسَل أي شيء. أعيدوا المحاولة لاحقًا."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-no-answer"

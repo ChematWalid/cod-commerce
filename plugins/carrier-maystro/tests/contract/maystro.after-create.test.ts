@@ -95,7 +95,7 @@ describe('cancel', () => {
     expect(site.sent('PATCH')).toEqual([]);
   });
 
-  it.each<[string, Reply, new (seconds: null) => Error]>([
+  it.each<[string, Reply, new (...args: never[]) => Error]>([
     ['401', { status: 401 }, CarrierAuthError],
     ['429', { status: 429 }, CarrierRateLimitedError],
     ['500', { status: 500 }, CarrierUnavailableError],
@@ -237,7 +237,7 @@ describe('getLabels', () => {
     expect(site.asked).toEqual([]);
   });
 
-  it.each<[number, new (seconds: null) => Error]>([
+  it.each<[number, new (...args: never[]) => Error]>([
     [401, CarrierAuthError],
     [429, CarrierRateLimitedError],
     [500, CarrierUnavailableError],
