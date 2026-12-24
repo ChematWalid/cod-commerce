@@ -1,7 +1,8 @@
-import { quietly, type ReturnKind } from '@cod/shared';
+import { quietly } from '@cod/shared';
 import { type Counter, type Histogram, type Meter, metrics } from '@opentelemetry/api';
 import { RETURN_PROCESS_DURATION_BUCKETS_S, RETURNS_METER_NAME, RETURNS_METRICS as M } from '../domain/constants';
 import type { ProcessMode, ProcessOutcome } from '../domain/ports/return-processing.port';
+import type { OpenFailure } from '../domain/ports/returned-orders.port';
 
 type Outcome = ProcessOutcome['outcome'];
 
@@ -64,7 +65,7 @@ export class ReturnsMeter {
     });
   }
 
-  opened(kind: ReturnKind, outcome: Outcome): void {
+  opened(kind: OpenFailure['kind'], outcome: Outcome): void {
     this.record((on) => {
       on.opened.add(1, { kind, outcome });
     });

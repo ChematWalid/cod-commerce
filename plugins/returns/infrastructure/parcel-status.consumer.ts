@@ -9,13 +9,13 @@ import {
   type OutboxTopic,
   parcelStatusChangedPayloadSchema,
   type QueueName,
-  type ReturnKind,
   type TenantScope,
 } from '@cod/shared';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { type EndedParcel, OpenReturnService } from '../application/open-return.service';
 import { failureOf } from '../domain/errors';
+import type { OpenFailure } from '../domain/ports/returned-orders.port';
 import { ReturnsSignals } from './returns.signals';
 
 /** The consumer's name: part of every delivery's job id. */
@@ -79,23 +79,37 @@ export class ParcelStatusConsumer implements OnModuleInit {
     if (heard === null) throw new OutboxParkError(`the ${delivery.topic} delivery is malformed`);
     const { end, parcel } = heard;
     if (end === null) return;
+    let kind: OpenFailure['kind'] = end === 'returned' ? 'undelivered' : 'unknown';
+    const isExchange = (): void => {
+      kind = 'exchange';
+    };
     // First: an exchange's original is locked before the exchange itself.
-    await this.counted('exchange', scope, parcel, () => this.returns.openExchange(scope, parcel));
+    await this.counted(
+      scope,
+      parcel,
+      () => kind,
+      () => this.returns.openExchange(scope, parcel, isExchange),
+    );
     if (end !== 'returned') return;
-    await this.counted('undelivered', scope, parcel, () => this.returns.openUndelivered(scope, parcel));
+    await this.counted(
+      scope,
+      parcel,
+      () => 'undelivered',
+      () => this.returns.openUndelivered(scope, parcel),
+    );
   }
 
-  /** Counts a delivery that could not open its return; the outbox retries it. */
+  /** Counts a delivery that could not open its return; the outbox retries it. `kindOf` is asked after the failure. */
   private async counted(
-    kind: ReturnKind,
     { businessId }: TenantScope,
     { codOrderId }: EndedParcel,
+    kindOf: () => OpenFailure['kind'],
     work: () => Promise<void>,
   ): Promise<void> {
     try {
       await work();
     } catch (error: unknown) {
-      this.signals.openFailed({ businessId, codOrderId, kind, ...failureOf(error) });
+      this.signals.openFailed({ businessId, codOrderId, kind: kindOf(), ...failureOf(error) });
       throw error;
     }
   }

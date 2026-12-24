@@ -34,12 +34,15 @@ export type ProcessMode = 'single' | 'bulk';
 /** How one request to process one return ended. */
 export type ProcessOutcome =
   | { readonly outcome: 'ok'; readonly codOrderId: string; readonly kind: ReturnKind; readonly units: ReturnTotals }
-  /** `kind` is absent when the request failed before its return was read. */
-  | (Failure & { readonly kind?: ReturnKind | undefined });
+  /**
+   * `kind` is absent when the request failed before its return was read; `codOrderId` names the order of an exchange
+   * that failed before its return was found.
+   */
+  | (Failure & { readonly kind?: ReturnKind | undefined; readonly codOrderId?: string | undefined });
 
 export interface ProcessReturnSignals<C> {
   /** Runs one request to process one return, traced and timed. */
   processing<T>(work: () => Promise<T>): Promise<T>;
   /** Told once per return asked for, after its transaction ended. */
-  settled(ctx: C, returnId: string, mode: ProcessMode, outcome: ProcessOutcome): void;
+  settled(ctx: C, returnId: string | undefined, mode: ProcessMode, outcome: ProcessOutcome): void;
 }

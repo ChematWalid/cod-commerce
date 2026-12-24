@@ -130,7 +130,7 @@ export class ReturnsSignals
   }
 
   /** Runs once per return asked for, after its commit or rollback: the place to count it. */
-  settled(ctx: RequestContext, returnId: string, mode: ProcessMode, end: ProcessOutcome): void {
+  settled(ctx: RequestContext, returnId: string | undefined, mode: ProcessMode, end: ProcessOutcome): void {
     this.meter.processed(mode, end);
     const { outcome, ...facts } = end;
     const event = PROCESS_EVENTS[outcome];

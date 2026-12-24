@@ -83,7 +83,8 @@ export type OpenFailure = Failure & {
   /** Absent when the request failed before the caller's business was known. */
   readonly businessId?: string | undefined;
   readonly codOrderId: string;
-  readonly kind: ReturnKind;
+  /** `unknown`: a delivered parcel that failed before its order was known to be an exchange. */
+  readonly kind: ReturnKind | 'unknown';
 };
 
 export interface OpenReturnSignals {

@@ -32,6 +32,15 @@ type ExchangeDeps = [
   OpenReturnService<RequestContext>,
 ];
 
+/** What processing by the exchange is built over, in `inject` order. */
+type ExchangeReturnDeps = [
+  ReturnedOrdersAdapter,
+  ReturnRepository,
+  OpenReturnService<RequestContext>,
+  ProcessReturnService<RequestContext>,
+  ReturnsSignals,
+];
+
 const exchangeParcelsOf = (parcels: ParcelRepository, shipments: CarrierShipments): ExchangeParcels => ({
   deliveredOf: async (scope, codOrderId) => {
     // One without a number could not be named to the carrier when the exchange is dispatched (D5310).
@@ -78,12 +87,8 @@ export const EXCHANGE_PROVIDERS: Provider[] = [
   },
   {
     provide: ExchangeReturnService,
-    useFactory: (
-      orders: ReturnedOrdersAdapter,
-      returns: ReturnRepository,
-      opening: OpenReturnService<RequestContext>,
-      processing: ProcessReturnService<RequestContext>,
-    ) => new ExchangeReturnService({ orders, returns, now: () => new Date() }, opening, processing),
-    inject: [ReturnedOrdersAdapter, ReturnRepository, OpenReturnService, ProcessReturnService],
+    useFactory: (...[orders, returns, opening, processing, signals]: ExchangeReturnDeps) =>
+      new ExchangeReturnService({ orders, returns, signals, now: () => new Date() }, opening, processing),
+    inject: [ReturnedOrdersAdapter, ReturnRepository, OpenReturnService, ProcessReturnService, ReturnsSignals],
   },
 ];

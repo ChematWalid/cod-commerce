@@ -148,12 +148,17 @@ export class OpenReturnService<Ctx> {
   /**
    * Settles the return planned for the exchange `codOrderId` once its parcel ended: open when it was delivered, void
    * when it came back. One that was void already reopens when the exchange was delivered after all (R18). Does nothing
-   * for an order that is no exchange.
+   * for an order that is no exchange. `onExchange` is called as soon as the order is known to be one.
    */
-  async openExchange(scope: TenantScope, { codOrderId, storeId, parcelId }: EndedParcel): Promise<void> {
+  async openExchange(
+    scope: TenantScope,
+    { codOrderId, storeId, parcelId }: EndedParcel,
+    onExchange?: () => void,
+  ): Promise<void> {
     const { orders } = this.ports;
     const exchange = await orders.find(scope, [storeId], codOrderId);
     if (exchange === null || exchange.exchangeOfOrderId === null) return;
+    onExchange?.();
     const original = await orders.find(scope, [storeId], exchange.exchangeOfOrderId, { lock: true });
     if (original === null) throw new Error(`Exchange ${codOrderId} has no original in its store`);
     const returns = await this.settlement.settlePlanned(scope, original);
