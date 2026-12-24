@@ -1,9 +1,10 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateLtr, type ReturnRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useState } from 'react';
 import { DIALOG_TEST_ID } from '../constants';
 import { type Settled, useProcessReturn } from '../hooks/use-process-return';
+import type { Snapshot } from '../hooks/use-scan-keys';
 import { errorMessageIdOf } from '../model/errors';
 import { bodyOf, expectedOf, numberOf } from '../model/split';
 import { useReturn } from '../queries';
@@ -21,6 +22,10 @@ export interface DialogActions {
   readonly onSettled: (row: ReturnRow, result: Settled) => void;
   readonly onCancelled: (row: ReturnRow) => void;
   readonly onClose: () => void;
+  /** What the scanner last said, when the dialog lies over the scan list. */
+  readonly notice?: ReactNode;
+  /** Given by the scan list, whose scanner could type into this form. */
+  readonly snapshot?: RefObject<Snapshot | null>;
 }
 
 const HINT_IDS: Readonly<Record<ReturnRow['kind'], string>> = {
@@ -48,6 +53,7 @@ function DialogBody({ row, actions, draft, onDraft, error }: DialogBodyProps): R
       ) : (
         <ReadOnlyReturn row={row} />
       )}
+      {actions.notice}
       {error !== null && (
         <p role="alert" className="text-destructive text-sm">
           {i18n._(errorMessageIdOf(error))}
@@ -66,10 +72,25 @@ function DialogBody({ row, actions, draft, onDraft, error }: DialogBodyProps): R
   );
 }
 
+/** What staff filled in, which a scan typed into it must not change. */
+function useProcessDraft(snapshot: DialogActions['snapshot']) {
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  useEffect(() => {
+    if (snapshot === undefined) return undefined;
+    snapshot.current = () => () => {
+      setDraft(draft);
+    };
+    return () => {
+      snapshot.current = null;
+    };
+  }, [draft, snapshot]);
+  return [draft, setDraft] as const;
+}
+
 /** One return: say what arrived and process it, or read where a processed one's units went. */
 export function ReturnDialog({ row, ...actions }: DialogActions & { readonly row: ReturnRow }): ReactNode {
   const { i18n } = useLingui();
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [draft, setDraft] = useProcessDraft(actions.snapshot);
   const isOpen = row.processedAt === null;
   const process = useProcessReturn(actions.scope, row.id, (result) => {
     actions.onSettled(row, result);
@@ -108,6 +129,7 @@ export function ReturnDialogById({ id, ...actions }: DialogActions & { readonly 
       closeLabel={i18n._('returns.close')}
       onClose={actions.onClose}
     >
+      {actions.notice}
       {found.isError ? <LoadError error={found.error} onRetry={() => void found.refetch()} /> : <LoadingRows />}
     </Modal>
   );

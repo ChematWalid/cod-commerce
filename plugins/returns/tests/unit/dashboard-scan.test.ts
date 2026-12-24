@@ -2,6 +2,7 @@ import { isolateLtr, MOVE_CONFLICT_CODE, ORDER_BULK_MAX, RETURN_ERROR_CODES as C
 import { describe, expect, it, vi } from 'vitest';
 import { createBeeper } from '../../dashboard/model/beep';
 import { ReturnsApiError } from '../../dashboard/model/errors';
+import { type Burst, keyed, NO_BURST } from '../../dashboard/model/scan-burst';
 import {
   missOf,
   pendingIds,
@@ -138,5 +139,29 @@ describe('the beep', () => {
     expect(() => {
       beep('miss');
     }).not.toThrow();
+  });
+});
+
+describe('a scan typed elsewhere than the scan field', () => {
+  const codesOf = (keys: string[], everyMs: number, isInField: boolean): string[] => {
+    let burst: Burst = NO_BURST;
+    return keys.flatMap((key, index) => {
+      const step = keyed(burst, { key, at: 1000 + index * everyMs, isInField });
+      burst = step.burst;
+      return step.code ?? [];
+    });
+  };
+  const scan = ['#', 'Shift', '1', '2', 'Enter'];
+
+  it('is heard at a scanner’s pace, in a field or not', () => {
+    expect([codesOf(scan, 10, true), codesOf(scan, 10, false)]).toEqual([['#12'], ['#12']]);
+  });
+
+  it('is not taken from a person typing in a field', () => {
+    expect(codesOf(scan, 120, true)).toEqual([]);
+  });
+
+  it('leaves Enter alone when too little came before it to be a code', () => {
+    expect(codesOf(['1', '2', 'Enter'], 10, false)).toEqual([]);
   });
 });

@@ -21,10 +21,39 @@ interface ScanBulkProps {
   readonly asking: BulkOutcome | null;
   readonly onAsk: (outcome: BulkOutcome | null) => void;
   readonly onConfirm: (outcome: BulkOutcome) => void;
+  /** What the scanner last said, over which the question lies. */
+  readonly notice: ReactNode;
+}
+
+type BulkConfirmProps = Omit<ScanBulkProps, 'pending' | 'asking'> & { readonly asking: BulkOutcome };
+
+function BulkConfirm({ count, asking, onAsk, onConfirm, notice }: BulkConfirmProps): ReactNode {
+  const { i18n } = useLingui();
+  const close = () => {
+    onAsk(null);
+  };
+  return (
+    <Modal
+      title={i18n._('returns.scan-confirm-title')}
+      description={i18n._(CONFIRM_IDS[asking], { count })}
+      closeLabel={i18n._('returns.close')}
+      submit={{
+        label: i18n._(BUTTON_IDS[asking], { count }),
+        destructive: asking === 'damaged',
+        onSubmit: () => {
+          onConfirm(asking);
+          close();
+        },
+      }}
+      onClose={close}
+    >
+      {notice}
+    </Modal>
+  );
 }
 
 /** One outcome for every pending return, each behind its question. */
-export function ScanBulk({ count, pending, asking, onAsk, onConfirm }: ScanBulkProps): ReactNode {
+export function ScanBulk({ count, pending, asking, onAsk, onConfirm, notice }: ScanBulkProps): ReactNode {
   const { i18n } = useLingui();
   const labelOf = (outcome: BulkOutcome) => i18n._(BUTTON_IDS[outcome], { count });
   const button = (outcome: BulkOutcome) => (
@@ -43,24 +72,7 @@ export function ScanBulk({ count, pending, asking, onAsk, onConfirm }: ScanBulkP
     <>
       {button('restock')}
       {button('damaged')}
-      {asking !== null && (
-        <Modal
-          title={i18n._('returns.scan-confirm-title')}
-          description={i18n._(CONFIRM_IDS[asking], { count })}
-          closeLabel={i18n._('returns.close')}
-          submit={{
-            label: labelOf(asking),
-            destructive: asking === 'damaged',
-            onSubmit: () => {
-              onConfirm(asking);
-              onAsk(null);
-            },
-          }}
-          onClose={() => {
-            onAsk(null);
-          }}
-        />
-      )}
+      {asking !== null && <BulkConfirm {...{ count, asking, onAsk, onConfirm, notice }} />}
     </>
   );
 }

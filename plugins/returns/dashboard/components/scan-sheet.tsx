@@ -34,13 +34,13 @@ function Said({ message }: { readonly message: ScanSheetProps['speaker']['messag
   );
 }
 
-function ScanFooter({
-  sheet,
-  list,
-}: {
+interface ScanFooterProps {
   readonly sheet: ReturnType<typeof useScanSheet>;
   readonly list: ScanListState;
-}) {
+  readonly notice: ReactNode;
+}
+
+function ScanFooter({ sheet, list, notice }: ScanFooterProps): ReactNode {
   const { i18n } = useLingui();
   const count = pendingIds(list.entries).length;
   return (
@@ -52,6 +52,7 @@ function ScanFooter({
           asking={sheet.asking}
           onAsk={sheet.setAsking}
           onConfirm={sheet.bulk.run}
+          notice={notice}
         />
       )}
       {list.entries.some(({ status }) => status === 'done') && (
@@ -81,6 +82,8 @@ export function ScanSheet({ scope, list, speaker, onClose }: ScanSheetProps): Re
   const { i18n } = useLingui();
   const input = useRef<HTMLInputElement>(null);
   const sheet = useScanSheet({ scope, list, report: speaker.report, input });
+  // Rendered again inside whatever lies over the sheet: a screen reader hears only the topmost layer.
+  const notice = <Said message={speaker.message} />;
   return (
     <Sheet
       open
@@ -98,11 +101,19 @@ export function ScanSheet({ scope, list, speaker, onClose }: ScanSheetProps): Re
         <ScanHeader onClose={onClose} />
         <div className="grid content-start gap-3 px-4">
           <ScanInput input={input} onScan={sheet.scan} isSoundOn={speaker.isSoundOn} onSound={speaker.setIsSoundOn} />
-          <Said message={speaker.message} />
+          {notice}
           <ScanRows entries={list.entries} canProcess={sheet.actions.canProcess} onOpen={sheet.setOpenId} />
         </div>
-        <ScanFooter sheet={sheet} list={list} />
-        {sheet.openId !== null && <ReturnDialogById key={sheet.openId} id={sheet.openId} {...sheet.actions} />}
+        <ScanFooter sheet={sheet} list={list} notice={notice} />
+        {sheet.openId !== null && (
+          <ReturnDialogById
+            key={sheet.openId}
+            id={sheet.openId}
+            {...sheet.actions}
+            notice={notice}
+            snapshot={sheet.snapshot}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );

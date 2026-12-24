@@ -24,6 +24,7 @@ describe('returns', () => {
   let page: Page;
   let refused: PlacedOrder;
   let raced: PlacedOrder;
+  let racedId: string;
   let broughtBack: PlacedOrder;
   let scanned: PlacedOrder;
 
@@ -42,7 +43,7 @@ describe('returns', () => {
     await parcelEnds(setup, broughtBack, 'deliver');
     await openAfterDelivery(setup, broughtBack);
     await returnIdOf(setup, refused);
-    await returnIdOf(setup, raced);
+    racedId = await returnIdOf(setup, raced);
     await returnIdOf(setup, scanned);
     await setup.context().close();
   }, 300_000);
@@ -104,13 +105,11 @@ describe('returns', () => {
     await expect.poll(() => dialog(page).innerText()).toContain("Didn't arrive 1");
   });
 
-  it('closes the dialog and says why when somebody else processed the return first', async () => {
-    await rowOf(page, raced)
-      .getByRole('button', { name: /Process the return/ })
-      .click();
-    await dialog(page).getByRole('button', { name: 'Process return' }).waitFor();
-    const returnId = new URL(page.url()).searchParams.get('returnId') ?? '';
-    await processElsewhere(page, returnId);
+  it('opens a plain link to a return, and says why when somebody else processed it first', async () => {
+    // As another page or a message links it: unquoted, and longer than a JavaScript number holds.
+    await page.goto(`${RETURNS_URL}?returnId=${racedId}`, { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => dialog(page).innerText()).toContain(raced.orderNumber);
+    await processElsewhere(page, racedId);
     await dialog(page).getByRole('button', { name: 'Process return' }).click();
 
     await page.getByText('Someone already processed this return.').first().waitFor();
@@ -137,6 +136,8 @@ describe('returns', () => {
 
     await page.getByText('أُلغي المرتجع').first().waitFor();
     await expect.poll(() => rowOf(page, broughtBack).count()).toBe(0);
+    // The account menu that holds the language is hidden on a phone.
+    await page.setViewportSize(DESKTOP);
     await setDisplayLanguage(page, 'en');
   });
 
@@ -157,6 +158,10 @@ describe('returns', () => {
     await sheet.getByRole('status').filter({ hasText: 'لا يوجد مرتجع أو طلب بهذا الرمز' }).waitFor();
     await scan(scanned.orderNumber);
     await page.getByTestId('returns-dialog').getByRole('button', { name: 'معالجة المرتجع' }).waitFor();
+    // A scan over the open dialog is heard, and processes nothing.
+    await page.keyboard.type(scanned.orderNumber);
+    await page.keyboard.press('Enter');
+    await page.getByTestId('returns-dialog').getByText('موجود في القائمة من قبل').waitFor();
     await page.getByTestId('returns-dialog').getByRole('button', { name: 'إغلاق' }).click();
     await scan(scanned.orderNumber);
     await sheet.getByRole('status').filter({ hasText: 'موجود في القائمة من قبل' }).waitFor();
@@ -172,6 +177,7 @@ describe('returns', () => {
     await sheet.getByRole('status').filter({ hasText: 'تمت معالجة' }).waitFor();
     await sheet.getByText('تمت المعالجة', { exact: true }).waitFor();
     await shoot(page, 'scan-done-ar-phone');
+    await page.setViewportSize(DESKTOP);
     await setDisplayLanguage(page, 'en');
   });
 });
