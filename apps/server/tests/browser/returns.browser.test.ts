@@ -149,7 +149,7 @@ describe('returns', () => {
     await setDisplayLanguage(page, 'ar');
     await page.setViewportSize(PHONE);
     await page.goto(RETURNS_URL, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'مسح المرتجعات' }).click();
+    await page.getByRole('button', { name: 'مسح ضوئي للمرتجعات' }).click();
     const sheet = page.getByTestId('returns-scan');
     const input = sheet.getByRole('textbox', { name: 'رقم التتبع أو رقم الطلب' });
     const scan = async (code: string) => {

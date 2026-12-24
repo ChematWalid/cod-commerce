@@ -236,6 +236,10 @@ msgid "returns.missing-hint"
 msgstr "These stay counted with the carrier, not in your stock."
 
 #. js-lingui-explicit-id
+msgid "returns.missing-hint-delivered"
+msgstr "These stay counted as sold. They don't go back to your stock."
+
+#. js-lingui-explicit-id
 msgid "returns.at-most"
 msgstr "You can enter at most {max}."
 

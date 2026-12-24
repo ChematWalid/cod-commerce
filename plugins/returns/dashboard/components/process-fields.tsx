@@ -1,4 +1,4 @@
-import { ORDER_COMMENT_MAX_LENGTH } from '@cod/shared';
+import { ORDER_COMMENT_MAX_LENGTH, type ReturnRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Label, Textarea } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
@@ -16,13 +16,26 @@ export interface ProcessDraft {
 
 export const EMPTY_DRAFT: ProcessDraft = { arrivals: {}, asksMissing: false, notes: '' };
 
+/** Where a unit that did not arrive stays counted: an undelivered parcel's with the carrier, delivered goods as sold. */
+const MISSING_HINT_IDS: Readonly<Record<ReturnRow['kind'], string>> = {
+  undelivered: 'returns.missing-hint',
+  'after-delivery': 'returns.missing-hint-delivered',
+  exchange: 'returns.missing-hint-delivered',
+};
+
 interface FieldsProps {
+  readonly kind: ReturnRow['kind'];
   readonly products: readonly ExpectedProduct[];
   readonly draft: ProcessDraft;
   readonly onChange: (draft: ProcessDraft) => void;
 }
 
-function ProductFields({ product, draft, onChange }: Omit<FieldsProps, 'products'> & { product: ExpectedProduct }) {
+function ProductFields({
+  kind,
+  product,
+  draft,
+  onChange,
+}: Omit<FieldsProps, 'products'> & { product: ExpectedProduct }) {
   const { i18n } = useLingui();
   const { arrivals, asksMissing } = draft;
   const { damaged, missing } = arrivalOf(arrivals, product.variantId);
@@ -50,7 +63,7 @@ function ProductFields({ product, draft, onChange }: Omit<FieldsProps, 'products
             product={name}
             value={missing}
             max={product.quantity}
-            hint={i18n._('returns.missing-hint')}
+            hint={i18n._(MISSING_HINT_IDS[kind])}
             onChange={(value) => {
               onChange({ ...draft, arrivals: setMissing(arrivals, product, value) });
             }}
@@ -80,13 +93,13 @@ function LiveSplit({ products, draft }: Pick<FieldsProps, 'products' | 'draft'>)
 }
 
 /** What arrived of each product, how much is damaged, and the team's notes. */
-export function ProcessFields({ products, draft, onChange }: FieldsProps): ReactNode {
+export function ProcessFields({ kind, products, draft, onChange }: FieldsProps): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
   return (
     <div className="grid gap-3">
       {products.map((product) => (
-        <ProductFields key={product.variantId} product={product} draft={draft} onChange={onChange} />
+        <ProductFields key={product.variantId} {...{ kind, product, draft, onChange }} />
       ))}
       <TapButton
         variant="ghost"

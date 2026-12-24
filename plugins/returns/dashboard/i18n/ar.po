@@ -236,6 +236,10 @@ msgid "returns.missing-hint"
 msgstr "تبقى هذه محسوبة على شركة التوصيل وليست في مخزونك."
 
 #. js-lingui-explicit-id
+msgid "returns.missing-hint-delivered"
+msgstr "تبقى هذه محسوبة كمباعة ولا تعود إلى مخزونك."
+
+#. js-lingui-explicit-id
 msgid "returns.at-most"
 msgstr "أقصى عدد يمكن إدخاله هو {max}."
 
@@ -365,11 +369,11 @@ msgstr "لم يُعثر على طلب هذا المرتجع. أعد تحميل �
 
 #. js-lingui-explicit-id
 msgid "returns.scan-open"
-msgstr "مسح المرتجعات"
+msgstr "مسح ضوئي للمرتجعات"
 
 #. js-lingui-explicit-id
 msgid "returns.scan-hint"
-msgstr "امسح ملصق الطرد أو رقم الطلب، أو اكتبه ثم اضغط Enter."
+msgstr "امسح ملصق الطرد أو رقم الطلب ضوئيًا، أو اكتبه ثم اضغط Enter."
 
 #. js-lingui-explicit-id
 msgid "returns.scan-input"
@@ -381,7 +385,7 @@ msgstr "الصوت"
 
 #. js-lingui-explicit-id
 msgid "returns.scan-empty"
-msgstr "لم يُمسح أي شيء بعد."
+msgstr "لم يُمسح أي رمز ضوئيًا بعد."
 
 #. js-lingui-explicit-id
 msgid "returns.scan-list"
@@ -405,7 +409,7 @@ msgstr "امتلأت القائمة ({max} مرتجع). عالِجها ثم أز
 
 #. js-lingui-explicit-id
 msgid "returns.scan-not-found"
-msgstr "لا يوجد مرتجع أو طلب بهذا الرمز. تحقق من الملصق وامسحه من جديد."
+msgstr "لا يوجد مرتجع أو طلب بهذا الرمز. تحقق من الملصق وأعد المسح الضوئي."
 
 #. js-lingui-explicit-id
 msgid "returns.scan-again"
@@ -425,7 +429,7 @@ msgstr "تمت المعالجة"
 
 #. js-lingui-explicit-id
 msgid "returns.scan-clear-done"
-msgstr "إزالة المعالَجة"
+msgstr "إزالة ما تمت معالجته من القائمة"
 
 #. js-lingui-explicit-id
 msgid "returns.scan-bulk-restock"

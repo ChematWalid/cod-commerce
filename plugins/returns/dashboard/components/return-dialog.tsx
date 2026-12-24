@@ -49,7 +49,7 @@ function DialogBody({ row, actions, draft, onDraft, error }: DialogBodyProps): R
   return (
     <>
       {isOpen && actions.canProcess ? (
-        <ProcessFields products={expectedOf(row.items)} draft={draft} onChange={onDraft} />
+        <ProcessFields kind={row.kind} products={expectedOf(row.items)} draft={draft} onChange={onDraft} />
       ) : (
         <ReadOnlyReturn row={row} />
       )}
