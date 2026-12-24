@@ -51,32 +51,36 @@ describe('a delivery agent whose login is refused', () => {
   });
 
   it.each([
-    ['en', 'desktop', DESKTOP, 'Mark delivered', "refuses this account's login"],
-    ['ar', 'phone', PHONE, 'تم التوصيل', 'ترفض بيانات دخول هذا الحساب'],
-  ] as const)(
-    'is told to ask the company before ending a parcel (%s, %s)',
-    async (language, size, viewport, button, words) => {
-      // Arrange
-      await setDisplayLanguage(page, language);
-      await page.setViewportSize(viewport);
-      await page.route(`**/orders/tracking/${order.id}`, async (route) => {
-        const response = await route.fetch();
-        const refused = { loginRefused: true, canUpdateStatus: false };
-        await route.fulfill({ response, json: { ...((await response.json()) as object), ...refused } });
-      });
-      await page.goto(`${DASHBOARD_URL}/tracking?orderId=${order.id}`, { waitUntil: 'domcontentloaded' });
-      const drawer = page.getByTestId('tracking-drawer');
-
-      // Act
-      await drawer.getByRole('button', { name: button }).click();
-
-      // Assert
-      const confirmation = page.getByRole('dialog').filter({ hasText: words });
-      await confirmation.waitFor();
-      await expect(confirmation.innerText()).resolves.toContain(order.orderNumber);
-      await shoot(page, `deliver-${language}-${size}`);
+    {
+      language: 'en',
+      size: 'desktop',
+      viewport: DESKTOP,
+      button: 'Mark delivered',
+      words: "refuses this account's login",
     },
-  );
+    { language: 'ar', size: 'phone', viewport: PHONE, button: 'تم التوصيل', words: 'ترفض بيانات دخول هذا الحساب' },
+  ] as const)('is told to ask the company before ending a parcel ($language, $size)', async (shown) => {
+    const { language, size, viewport, button, words } = shown;
+    // Arrange
+    await setDisplayLanguage(page, language);
+    await page.setViewportSize(viewport);
+    await page.route(`**/orders/tracking/${order.id}`, async (route) => {
+      const response = await route.fetch();
+      const refused = { loginRefused: true, canUpdateStatus: false };
+      await route.fulfill({ response, json: { ...((await response.json()) as object), ...refused } });
+    });
+    await page.goto(`${DASHBOARD_URL}/tracking?orderId=${order.id}`, { waitUntil: 'domcontentloaded' });
+    const drawer = page.getByTestId('tracking-drawer');
+
+    // Act
+    await drawer.getByRole('button', { name: button }).click();
+
+    // Assert
+    const confirmation = page.getByRole('dialog').filter({ hasText: words });
+    await confirmation.waitFor();
+    await expect(confirmation.innerText()).resolves.toContain(order.orderNumber);
+    await shoot(page, `deliver-${language}-${size}`);
+  });
 
   it('is not deleted while its parcels are on the road, and says how many', async () => {
     // Arrange

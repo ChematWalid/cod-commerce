@@ -120,8 +120,9 @@ describe('DELETE /delivery/carriers/:id (D5105, M13)', { timeout: TEST_TIMEOUT_M
 
     // Assert
     expect(english).toMatchObject({ status: 409, body: { code: C.HAS_PARCELS, parcels: 2 } });
-    expect(english.body).toMatchObject({ message: expect.stringContaining('2 parcels sent with this account are') });
-    expect(arabic.body).toMatchObject({ parcels: 2, message: expect.stringContaining('طردان') });
+    expect(english.body['message']).toContain('2 parcels sent with this account are');
+    expect(arabic.body['parcels']).toBe(2);
+    expect(arabic.body['message']).toContain('طردان');
     expect(still.body).toMatchObject({ credentials: { token: { isSet: true } } });
     expect(deleted.status).toBe(204);
   });
