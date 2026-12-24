@@ -48,10 +48,12 @@ export function withPartitionedSchemas(
   schemas: readonly PartitionedTableSchema[],
   maintenance: Type<PartitionMaintainer>,
 ): void {
+  // A suite writes rows at the time it began: a start that crosses midnight UTC must still make that day's partition.
+  const began = new Date();
   const init = server.init.bind(server);
   server.init = async (...args: never[]): Promise<void> => {
     await init(...args);
     await ensurePartitionedSchema(server.app.get(TransactionalConnection).rawConnection, schemas);
-    await server.app.get(maintenance).maintain(new Date());
+    await server.app.get(maintenance).maintain(began);
   };
 }
