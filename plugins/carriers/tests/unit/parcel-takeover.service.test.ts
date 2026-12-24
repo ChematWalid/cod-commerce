@@ -58,6 +58,7 @@ interface Given {
   /** The original's delivered parcel, for an exchange. */
   readonly original?: ParcelRecord;
   readonly returnedGoods?: TakeoverPorts['returnedGoods'];
+  readonly ports?: (ports: TakeoverPorts) => Partial<TakeoverPorts>;
 }
 
 const NO_GOODS: TakeoverPorts['returnedGoods'] = { of: () => Promise.resolve([]) };
@@ -109,7 +110,8 @@ function takeoverOf(given: Given = {}) {
     },
     now: () => NOW,
   };
-  return { service: new ParcelTakeoverService(ports), adapter, taken, asked, found, told };
+  const service = new ParcelTakeoverService({ ...ports, ...given.ports?.(ports) });
+  return { service, adapter, taken, asked, found, told };
 }
 
 describe('ParcelTakeoverService, a reported number we do not know (issue 662)', () => {
@@ -236,5 +238,61 @@ describe('ParcelTakeoverService, the timed check (issue 662)', () => {
     await service.runDue();
 
     expect(taken).toEqual([]);
+  });
+
+  it.each<CarrierCallFailure>([{ kind: 'breaker_open' }, { kind: 'bucket_empty', retryAfterSeconds: 3 }])(
+    'reaches the 51st parcel although the 50 before it could not be asked about (%j)',
+    async (failure) => {
+      // Arrange: 50 parcels of an account that takes no call, then one of an account that does
+      const lookupAt = new Map(Array.from({ length: 51 }, (_, index) => [String(index + 1), 0]));
+      const reached: string[] = [];
+      // Each parcel is the only one of its own order.
+      const parcelOf = (id: string) => ({
+        ...PARCEL,
+        id,
+        codOrderId: id,
+        carrierAccountId: id === '51' ? 'up' : 'down',
+      });
+      const { service } = takeoverOf({
+        ports: (ports) => ({
+          parcels: {
+            ...ports.parcels,
+            find: (_scope, id) => Promise.resolve(parcelOf(id)),
+            ofOrders: (_scope, ids) => Promise.resolve(ids.map(parcelOf)),
+            asked: (_scope, id) => (lookupAt.set(id, 1), Promise.resolve()),
+          },
+          due: {
+            unconfirmedDue: ({ limit }) => {
+              const oldest = [...lookupAt].sort(([, a], [, b]) => a - b).slice(0, limit);
+              return Promise.resolve(oldest.map(([id]) => ({ id, businessId: SCOPE.businessId })));
+            },
+          },
+          calls: {
+            call: (scope, accountId, work) => {
+              if (accountId === 'down') return Promise.resolve({ ok: false, failure });
+              reached.push(accountId);
+              return ports.calls.call(scope, accountId, work);
+            },
+          },
+        }),
+      });
+
+      // Act
+      await service.runDue();
+      await service.runDue();
+
+      // Assert
+      expect(reached).toEqual(['up']);
+    },
+  );
+
+  it('notes a parcel as asked when the lookup throws, so it does not stay first', async () => {
+    const { service, asked } = takeoverOf({
+      ports: () => ({ calls: { call: () => Promise.reject(new TypeError('boom')) } }),
+    });
+
+    expect(await service.runDue()).toEqual({ checked: 0, failed: 1 });
+
+    expect(asked).toEqual(['5']);
   });
 });
