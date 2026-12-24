@@ -216,6 +216,7 @@ describe('CarrierCalls', () => {
   it.each([
     [new CarrierUnavailableError(), failure('unavailable'), 0],
     [new CarrierNoAnswerError(), failure('no_answer'), 0],
+    [new CarrierUnavailableError({ notSent: true }), failure('unavailable', { notSent: true }), 0],
     // An adapter that broke on the answer had sent the request.
     [new TypeError(`cannot read ${SECRET}`), failure('no_answer'), 1],
   ])('counts %s as an outage', async (error, expected, faulted) => {

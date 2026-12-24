@@ -35,10 +35,11 @@ import { OwnStepError } from './own-step';
  */
 export type CarrierCallFailure =
   | { readonly kind: 'rate_limited' | 'bucket_empty'; readonly retryAfterSeconds: number }
+  /** `notSent`: the adapter only read from the carrier, so this one did nothing either. */
+  | { readonly kind: 'unavailable'; readonly notSent?: true }
   | {
       readonly kind:
         | 'auth'
-        | 'unavailable'
         | 'no_answer'
         | 'breaker_open'
         | 'account_changed'
@@ -164,6 +165,9 @@ export class CarrierCalls {
     } catch (error: unknown) {
       if (error instanceof OwnStepError) throw error.cause;
       if (error instanceof PutOffError) return error.answer;
+      if (error instanceof CarrierUnavailableError && error.notSent) {
+        return { ok: false, failure: { kind: 'unavailable', notSent: true } };
+      }
       return refused(this.outageOf(error, { businessId, accountId, system }));
     }
   }

@@ -1,19 +1,24 @@
-import { type AdapterSignals, type CarrierApi, type CarrierPlaces, type CreateGate, isPdf } from '@cod/plugin-carriers';
+import {
+  type AdapterSignals,
+  beforeCreate,
+  type CarrierApi,
+  type CarrierPlaces,
+  type CreateGate,
+  isPdf,
+  rejectedParcel as rejected,
+} from '@cod/plugin-carriers';
 import {
   type CarrierAccountView,
   type CarrierAdapter,
-  CarrierAuthError,
   type CarrierCall,
   type CarrierCapabilities,
   type CarrierHttpResponse,
   carrierJsonOf,
   type CarrierRate,
-  CarrierRateLimitedError,
   DomainError,
   type ParcelInput,
   type ParcelOutcome,
   type ParcelRef,
-  type ParcelRejection,
   type ParcelStatusEvent,
 } from '@cod/shared';
 import {
@@ -56,17 +61,7 @@ export interface ElogistiaAdapterOptions {
 type Params = Readonly<Record<string, string>>;
 type Prepared = { readonly ok: true; readonly params: Params } | { readonly ok: false; readonly no: ParcelOutcome };
 
-const rejected = (
-  reference: string,
-  detail: string | null,
-  reason: ParcelRejection['reason'] = 'carrierRejected',
-): ParcelOutcome => ({ kind: 'rejected', reference, reason, detail });
-
 const isUsable = ({ status }: CarrierHttpResponse): boolean => status === HTTP_OK || status === HTTP_CREATED;
-
-/** The errors that say the carrier did nothing and stop the whole call: they are for the account, not one parcel. */
-const isAboutAccount = (error: unknown): boolean =>
-  error instanceof CarrierAuthError || error instanceof CarrierRateLimitedError;
 
 /**
  * The Elogistia adapter (P5.S7), built from documents that are very probably the carrier's own (API-SOURCE.md). They
@@ -180,21 +175,17 @@ export class ElogistiaAdapter implements CarrierAdapter {
     return rates;
   }
 
-  /** What to send for one parcel, or why nothing is sent. Nothing is out yet, so even a failed lookup is a sure no. */
+  /** What to send for one parcel, or why nothing is sent. {@link createParcels} lets no error of it out after a create. */
   private async prepare(account: CarrierAccountView, parcel: ParcelInput, call: CarrierCall): Promise<Prepared> {
     const { gate, destinations, api } = this.options;
     const { reference, storeId } = parcel;
     if (!(await gate.isOpen(storeId))) return { ok: false, no: rejected(reference, D.notOpen) };
-    try {
+    const prepared = await beforeCreate(api, async (): Promise<Prepared> => {
       const destination = await destinations.resolve(account, parcel, call);
       if (!destination.ok) return { ok: false, no: rejected(reference, null, destination.reason) };
       return { ok: true, params: paramsOf(parcel, destination.to) };
-    } catch (error: unknown) {
-      if (isAboutAccount(error)) throw error;
-      // The typed errors were reported where they were made; anything else, such as our own database, is told here.
-      if (!(error instanceof DomainError)) api.unreadable('places');
-      return { ok: false, no: rejected(reference, D.placesUnreadable) };
-    }
+    });
+    return prepared ?? { ok: false, no: rejected(reference, D.placesUnreadable) };
   }
 
   /** The outcome of one parcel that was sent, or null when nobody can tell. */

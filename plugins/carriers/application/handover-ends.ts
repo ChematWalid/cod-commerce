@@ -1,5 +1,5 @@
 import { CARRIER_LIMITS, type CarrierAdapter, type ParcelOutcome, type ParcelRejection } from '@cod/shared';
-import { MAX_CARRIER_CALLS, MS_PER_SECOND, OUTDATED_DETAIL } from '../domain/constants';
+import { MAX_CARRIER_CALLS, MS_PER_SECOND, NOT_REACHED_DELAY, OUTDATED_DETAIL } from '../domain/constants';
 import { loginStampOf } from '../domain/login-stamp';
 import type { ParcelRecord } from '../domain/parcel';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
@@ -88,6 +88,20 @@ export const tooEarly = ({ attempts, callStartedAt }: ParcelRecord, delaySeconds
   attempts + 1 >= MAX_CARRIER_CALLS
     ? noAnswer(callStartedAt)
     : { kind: 'later', why: 'create_grace', delaySeconds, callStartedAt };
+
+/**
+ * The carrier was down before anything was asked of it, so this call takes back its own mark, never an earlier one's,
+ * and the parcel waits longer after each try (issue 716).
+ */
+export const notReached = ({ attempts, callStartedAt }: ParcelRecord): Handover =>
+  attempts + 1 >= MAX_CARRIER_CALLS
+    ? { kind: 'failed', reason: 'carrierUnavailable', detail: null, callStartedAt }
+    : {
+        kind: 'later',
+        why: 'not_reached',
+        delaySeconds: NOT_REACHED_DELAY.seconds * NOT_REACHED_DELAY.factor ** attempts,
+        callStartedAt,
+      };
 
 /**
  * The end of a parcel an earlier call may have made, when asking again could make a second, ship an old

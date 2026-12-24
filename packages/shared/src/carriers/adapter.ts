@@ -188,6 +188,7 @@ export interface CarrierAdapter {
    * `CarrierRateLimitedError`, only when the carrier's answer proves nothing was created, or no create was sent
    * (`notSent`). Everything else (timeout, abort, server error, unreadable body) throws `CarrierUnavailableError` or
    * `CarrierNoAnswerError`, and the parcel counts as possibly created; so does a reference missing from the answer.
+   * An outage of the reads before any create is a `CarrierUnavailableError` with `notSent`, and is tried again.
    * A parcel it only looked up is answered with `alreadyExisted`, and is never validated here: a validation at a
    * carrier is final, and the parcel may be of an old version (`awaitingValidation: true` where the carrier holds it).
    * Send `reference` to the carrier, never retry a create inside the adapter, and set `idempotentReference` only when

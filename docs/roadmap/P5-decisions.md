@@ -88,6 +88,7 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5708 | Ecom Delivery's `supportsExchange` stays false | No source shows the v2 exchange field, and an unknown field is refused for the whole call | The exchange criterion stays unmet until the official v2 document is available |
 | D5709 | Only a 400 that says `Missing parameter` is a refusal; every other unclear answer leaves the parcel possibly created | The documents describe no error, and there is no lookup: a wrong "refused" could make a second real parcel | The merchant settles more parcels by hand |
 | D5710 | An undispatch of a parcel Elogistia no longer lists ends as "no answer", not as done | An empty answer for an unknown number is undocumented, and a wrong "cancelled" frees the order for a second real parcel | A merchant who deleted a parcel in the portal cannot undispatch it here until a real account shows what that answer looks like |
+| D5711 | An outage while a carrier's towns are read is `CarrierUnavailableError` with `notSent` (issue 716). Only `beforeCreate` of the adapter kit throws it; the parcel is tried again after 15, 30, 60 and 120 s, and the breaker counts each try | Nothing was sent, so a retry cannot make a second parcel, and the merchant no longer reads "the carrier refused" | If an adapter wrapped a request that makes something in `beforeCreate`, a second parcel could be made: a contract test per adapter forbids it |
 
 ## P5 monitoring
 

@@ -176,16 +176,46 @@ describe('a parcel that is not sent', () => {
     expect([outcomes, posts]).toEqual([[refused(null, 'townUnavailable')], 0]);
   });
 
-  it('refuses when the lists cannot be read', async () => {
+  it.each<[string, Reply]>([
+    [FEES, { status: 500 }],
+    [COMMUNES, { error: new CarrierNoAnswerError() }],
+    [FEES, { text: '<html>' }],
+  ])('is tried again when %s fails: nothing was sent (issue 716)', async (route, reply) => {
+    // Arrange
+    const { site, signals, create } = world();
+    site.on(route, reply);
+
+    // Act and assert
+    await expect(create()).rejects.toMatchObject({ code: 'carriers.unavailable', notSent: true });
+    expect(site.sent('POST')).toEqual([]);
+    expect(signals.seen).toEqual(['places answer_unreadable']);
+  });
+
+  it('is refused for a fault of our own', async () => {
     // Arrange
     const at = world();
-    at.site.on(FEES, { text: '<html>' });
+    at.site.on(FEES, { error: new TypeError('synthetic') });
 
     // Act
     const { outcomes, posts } = await quiet(at);
 
     // Assert
     expect([outcomes, posts]).toEqual([[refused('places-unreadable')], 0]);
+  });
+
+  it('never says so of a call whose first parcel is out', async () => {
+    // Arrange: the second parcel goes to another wilaya, whose communes cannot be read
+    const { site, create } = world();
+    const elsewhere = parcelOf({
+      reference: '9002',
+      recipient: { ...parcelOf().recipient, wilayaCode: '28', communeOns: 2801 },
+    });
+    const towns = [listed([commune('Bab Ezzouar', '16')]), { status: 500 }];
+    site.on(COMMUNES, () => towns.shift() ?? { status: 500 });
+
+    // Act and assert
+    expect(await create(parcelOf(), elsewhere)).toEqual([accepted]);
+    expect(site.sent('POST')).toHaveLength(1);
   });
 });
 

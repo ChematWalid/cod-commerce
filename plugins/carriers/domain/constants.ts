@@ -18,6 +18,8 @@ export const ACTIVITY_USER_AGENT_MAX_LENGTH = 512;
 export const CARRIER_CALL_TIMEOUT_MS = 30_000;
 /** How long to wait after a "too many requests" that named no delay (M5). */
 export const RATE_LIMITED_DEFAULT_DELAY_SECONDS = 30;
+/** How long to wait after the first call that found the carrier down before anything was sent, and how the wait grows. */
+export const NOT_REACHED_DELAY = { seconds: 15, factor: 2 } as const;
 /** The code platform-jobs' breaker refuses a call with while it is open (D103). */
 export const CIRCUIT_OPEN_CODE = 'jobs.circuit-open';
 

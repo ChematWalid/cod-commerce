@@ -7,9 +7,15 @@ import { DomainError } from '../errors/domain-error';
 /** The carrier could not be reached or answered with a server error. It does not prove nothing was created. */
 export class CarrierUnavailableError extends DomainError {
   readonly code = 'carriers.unavailable';
+  /**
+   * True when the carrier was only read from, so the parcel certainly was not made and may be asked for again. Never
+   * true once a request that may have made one went out in the same call.
+   */
+  readonly notSent: boolean;
 
-  constructor() {
+  constructor({ notSent = false }: { readonly notSent?: boolean } = {}) {
     super('The carrier is unavailable');
+    this.notSent = notSent;
   }
 }
 
