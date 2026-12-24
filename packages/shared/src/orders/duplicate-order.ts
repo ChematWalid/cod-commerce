@@ -48,6 +48,7 @@ export type DuplicateOrderRequest = z.output<typeof duplicateOrderRequestSchema>
  * placed the same way, so the returns routes answer them too.
  */
 export const ORDER_PLACEMENT_CODES = {
+  INVALID_INPUT: 'order-ops.invalid-input',
   OUT_OF_STOCK: 'order-ops.order-out-of-stock',
   DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
   ORDER_CHANGED: 'order-ops.order-changed',

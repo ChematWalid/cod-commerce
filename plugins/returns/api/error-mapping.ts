@@ -30,8 +30,8 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [C.INTERNAL, HttpStatus.INTERNAL_SERVER_ERROR],
   [MOVE_CONFLICT_CODE, HttpStatus.CONFLICT],
   [ORDER_COMMENT_LIMIT_CODE, HttpStatus.UNPROCESSABLE_ENTITY],
-  [ORDER_NOT_FOUND_CODE, HttpStatus.NOT_FOUND],
   ...EXCHANGE_REASONS.map((reason) => [exchangeErrorCodeOf(reason), HttpStatus.CONFLICT] as const),
+  [PLACEMENT.INVALID_INPUT, HttpStatus.BAD_REQUEST],
   [PLACEMENT.OUT_OF_STOCK, HttpStatus.UNPROCESSABLE_ENTITY],
   [PLACEMENT.DELIVERY_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [PLACEMENT.ORDER_CHANGED, HttpStatus.CONFLICT],
@@ -50,7 +50,8 @@ export const messageKeyOf = (code: string): string => `error.${code.replace('.',
 export class ReturnsRestErrorFilter implements ExceptionFilter<DomainError> {
   catch(error: DomainError, host: ArgumentsHost): void {
     const { req, res } = parseContext(host);
-    const { code } = error;
+    // Order-ops' word for an order out of reach: one answer for that on every route here.
+    const code = error.code === ORDER_NOT_FOUND_CODE ? C.NOT_FOUND : error.code;
     const status = STATUS_OF_CODE.get(code) ?? HttpStatus.INTERNAL_SERVER_ERROR;
     const internal = status === HttpStatus.INTERNAL_SERVER_ERROR;
     if (internal) Logger.error(`Domain error with no REST status: ${code}`, LOG_CONTEXT);

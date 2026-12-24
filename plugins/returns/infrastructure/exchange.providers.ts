@@ -1,4 +1,10 @@
-import { CarrierShipments, isDeliveredParcel, isLiveParcel, ParcelRepository } from '@cod/plugin-carriers';
+import {
+  CarrierShipments,
+  isDeliveredParcel,
+  isLiveParcel,
+  ParcelRepository,
+  unansweredOf,
+} from '@cod/plugin-carriers';
 import { CodOrderReturnsWriter } from '@cod/plugin-order-intake';
 import { DuplicateOrderService } from '@cod/plugin-order-ops';
 import type { Provider } from '@nestjs/common';
@@ -36,10 +42,11 @@ const exchangeParcelsOf = (parcels: ParcelRepository, shipments: CarrierShipment
     const { carrierAccountId } = delivered;
     return { carrierAccountId, canExchange: await shipments.takesExchanges(scope, carrierAccountId) };
   },
-  mayStillArrive: async (scope, codOrderId) =>
-    (await parcels.ofOrders(scope, [codOrderId])).some(
-      (parcel) => isLiveParcel(parcel) && parcel.trackingStatus !== 'returned',
-    ),
+  whereaboutsOf: async (scope, codOrderId) => {
+    const sent = await parcels.ofOrders(scope, [codOrderId]);
+    if (sent.some((parcel) => isLiveParcel(parcel) && parcel.trackingStatus !== 'returned')) return 'travelling';
+    return unansweredOf(sent) === undefined ? 'ended' : 'unconfirmed';
+  },
 });
 
 const copiesOf = (duplicates: DuplicateOrderService): OrderCopies => ({
@@ -71,7 +78,6 @@ export const EXCHANGE_PROVIDERS: Provider[] = [
   },
   {
     provide: ExchangeReturnService,
-    // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
     useFactory: (
       orders: ReturnedOrdersAdapter,
       returns: ReturnRepository,

@@ -1,13 +1,14 @@
 import type { ExchangeOutcome, ExchangeReason } from '@cod/shared';
+import type { EarlierParcel } from './ports/exchanges.port';
 import type { ReturnedOrder } from './ports/returned-orders.port';
 import type { ReturnRecord } from './ports/returns-store.port';
 import { goodsPlaceOf, isInProgress } from './return-state';
 import { unitsLeftOf } from './units';
 
-/** An exchange of the order placed before: what became of it, and whether a carrier may still deliver its parcel. */
+/** An exchange of the order placed before: what became of it, and where its parcels are. */
 export interface EarlierExchange {
   readonly outcome: ExchangeOutcome;
-  readonly mayStillArrive: boolean;
+  readonly parcel: EarlierParcel;
 }
 
 /** What decides whether an order can be exchanged (D5309). */
@@ -30,8 +31,10 @@ const RULES: readonly (readonly [ExchangeReason, (standing: ExchangeStanding) =>
   // R18: an exchange thought void whose parcel is still out may be delivered after all, and its units credited twice.
   [
     'in-progress',
-    ({ returns, earlier }) => returns.some(isInProgress) || earlier.some(({ mayStillArrive }) => mayStillArrive),
+    ({ returns, earlier }) => returns.some(isInProgress) || earlier.some(({ parcel }) => parcel === 'travelling'),
   ],
+  // R23: the same, but no wait need end it. Staff cannot record yet that the carrier has no such parcel (issue 661).
+  ['parcel-unconfirmed', ({ earlier }) => earlier.some(({ parcel }) => parcel === 'unconfirmed')],
   ['nothing-left', ({ order, returns }) => ![...unitsLeftOf(order.items, returns).values()].some((left) => left > 0)],
 ];
 

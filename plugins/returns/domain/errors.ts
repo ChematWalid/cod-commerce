@@ -1,6 +1,7 @@
 import {
   DomainError,
   EXCHANGE_REASONS,
+  type ExchangeErrorCode,
   exchangeErrorCodeOf,
   findWrappedError,
   MOVE_CONFLICT_CODE,
@@ -12,7 +13,7 @@ import {
 
 type Code =
   | (typeof RETURN_ERROR_CODES)[keyof typeof RETURN_ERROR_CODES]
-  | ReturnType<typeof exchangeErrorCodeOf>
+  | ExchangeErrorCode
   | typeof ORDER_PLACEMENT_CODES.TOTAL_CHANGED
   | typeof ORDER_PLACEMENT_CODES.KEY_REQUIRED;
 

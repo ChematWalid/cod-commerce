@@ -134,12 +134,16 @@ export const EXCHANGE_REASONS = [
   'carrier-unsupported',
   'already-exchanged',
   'in-progress',
+  /** The carrier never said whether it has the parcel of an earlier exchange: it may still deliver it (R23). */
+  'parcel-unconfirmed',
   'nothing-left',
 ] as const;
 export type ExchangeReason = (typeof EXCHANGE_REASONS)[number];
 
-/** The code that refuses an exchange for `reason` (409). */
-export const exchangeErrorCodeOf = <R extends ExchangeReason>(reason: R) => `returns.exchange-${reason}` as const;
+/** A code that refuses an exchange (409). */
+export type ExchangeErrorCode = `returns.exchange-${ExchangeReason}`;
+/** The code that refuses an exchange for `reason`. */
+export const exchangeErrorCodeOf = (reason: ExchangeReason): ExchangeErrorCode => `returns.exchange-${reason}`;
 
 /** Why nothing can come back of an order now, or `ok`. */
 export type ReturnableStatus = 'ok' | Extract<ExchangeReason, 'not-delivered' | 'in-progress' | 'nothing-left'>;

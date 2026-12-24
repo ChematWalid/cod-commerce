@@ -170,8 +170,8 @@ export class ExchangeService<Ctx> {
     for (const record of returns) {
       const exchange = await this.settlement.exchangeOf(scope, record);
       if (exchange === null) continue;
-      const mayStillArrive = await this.ports.parcels.mayStillArrive(scope, exchange.id);
-      earlier.push({ outcome: exchangeOutcomeOf(exchange), mayStillArrive });
+      const parcel = await this.ports.parcels.whereaboutsOf(scope, exchange.id);
+      earlier.push({ outcome: exchangeOutcomeOf(exchange), parcel });
     }
     return earlier;
   }

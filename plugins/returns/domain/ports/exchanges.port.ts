@@ -9,12 +9,18 @@ export interface DeliveredParcel {
   readonly canExchange: boolean;
 }
 
+/**
+ * Where the parcels of an earlier exchange are: `travelling` when one may still reach the buyer, `unconfirmed` when the
+ * carrier never answered the create of one, so it may exist, `ended` otherwise.
+ */
+export type EarlierParcel = 'ended' | 'travelling' | 'unconfirmed';
+
 /** The parcels an exchange depends on, at the carriers plugin. */
 export interface ExchangeParcels {
   /** The delivered parcel of the business's order, or null. */
   deliveredOf(scope: TenantScope, codOrderId: string): Promise<DeliveredParcel | null>;
-  /** Whether a parcel of the order may still reach the buyer: one being handed over included (R18). */
-  mayStillArrive(scope: TenantScope, codOrderId: string): Promise<boolean>;
+  /** Where the order's parcels are; one being handed over is `travelling` (R18). */
+  whereaboutsOf(scope: TenantScope, codOrderId: string): Promise<EarlierParcel>;
 }
 
 /** What a merchant's order costs today, whole DZD; final only when every line and the delivery could be priced. */

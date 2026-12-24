@@ -165,15 +165,16 @@ class OrderOpsRefusal extends DomainError {
 
 describe('a refusal of order-ops, on the returns routes', { timeout: TEST_TIMEOUT_MS }, () => {
   it.each([
-    [MOVE_CONFLICT_CODE, 409],
-    [ORDER_COMMENT_LIMIT_CODE, 422],
-    [ORDER_NOT_FOUND_CODE, 404],
-  ])('reads %s in Arabic and in English', async (code, statusCode) => {
+    [MOVE_CONFLICT_CODE, 409, MOVE_CONFLICT_CODE],
+    [ORDER_COMMENT_LIMIT_CODE, 422, ORDER_COMMENT_LIMIT_CODE],
+    // One answer on every route for an order out of reach.
+    [ORDER_NOT_FOUND_CODE, 404, C.NOT_FOUND],
+  ])('reads %s in Arabic and in English', async (thrown, statusCode, code) => {
     // Arrange
     await kit.api().asOwner(suite.fixtures.a);
     const { port } = (suite.app.getHttpServer() as Server).address() as AddressInfo;
     const service = suite.app.get(ProcessReturnService);
-    const spy = vi.spyOn(service, 'process').mockRejectedValue(new OrderOpsRefusal(code));
+    const spy = vi.spyOn(service, 'process').mockRejectedValue(new OrderOpsRefusal(thrown));
     const body = JSON.stringify({ products: [{ variantId: '1', totalQuantity: 1, damageQuantity: 0 }] });
     const readIn = async (language: string): Promise<unknown> => {
       const url = `http://localhost:${String(port)}${pathOf(RETURN_ROUTES.process, '7')}`;
