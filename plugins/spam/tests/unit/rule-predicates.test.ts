@@ -129,4 +129,8 @@ describe('saved phone prefixes (issue 576)', () => {
 
     expect(withoutDeadPrefixes(saved)).toEqual({ ...saved, value: ['0555'] });
   });
+
+  it('passes a stored null entry through instead of throwing', () => {
+    expect(withoutDeadPrefixes(null)).toBeNull();
+  });
 });

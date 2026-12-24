@@ -70,8 +70,9 @@ const phoneIn: Compiler = (value) => {
  * A saved condition without the phone prefixes no number can start with. They never matched, and rules saved before
  * they were refused (issue 576) must keep their other prefixes working.
  */
-export function withoutDeadPrefixes(condition: SpamRuleCondition): SpamRuleCondition {
-  if (condition.op !== 'starts_with' || !Array.isArray(condition.value)) return condition;
+export function withoutDeadPrefixes(condition: SpamRuleCondition | null): SpamRuleCondition | null {
+  // Stored jsonb may hold anything: a `null` entry passes through, so the schema marks only its own rule invalid.
+  if (condition?.op !== 'starts_with' || !Array.isArray(condition.value)) return condition;
   return { ...condition, value: textsOf(condition.value).filter(canStartAPhone) };
 }
 
