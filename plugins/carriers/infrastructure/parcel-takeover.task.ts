@@ -13,9 +13,7 @@ export const parcelTakeoverTask: ScheduledTask = catchUpTask({
   schedule: '*/5 * * * *',
   description: 'Asks each carrier about the parcels whose create got no answer',
   timeoutMs: TIMEOUT_MS,
-  run: async (injector) => {
-    await injector.get(ParcelTakeoverService).runDue();
-  },
+  run: (injector) => injector.get(ParcelTakeoverService).runDue(),
 });
 
 /** Registers {@link parcelTakeoverTask} once, replacing an earlier registration of the same id. */
