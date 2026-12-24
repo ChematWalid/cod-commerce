@@ -107,6 +107,7 @@
   "success.title": "Merci, votre commande est enregistrée",
   "success.receivedTitle": "Merci, nous avons bien reçu votre commande",
   "success.body": "Nous vous appellerons bientôt pour confirmer la livraison.",
+  "success.held": "Votre commande n'a pas encore de numéro. Nous vous appellerons bientôt pour la confirmer.",
   "success.received": "Nous avons bien reçu votre commande. Sa confirmation suivra sous peu.",
   "success.orderNumber": "Numéro de commande : {number}",
   "success.continue": "Retour à la boutique",
