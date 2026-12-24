@@ -234,7 +234,7 @@ Tenant contract of the job `collections.recompute-store`:
 
 ## Amendment (2026-12-24): pools for dispatch and documents (P5.S5)
 
-**Status**: Proposed. Decision D5527 of `docs/roadmap/P5-decisions.md`.
+**Status**: Accepted (2026-12-25, by the user at the P5 phase end). Decision D5527 of `docs/roadmap/P5-decisions.md`.
 
 Every worker of a pool takes jobs of every queue in it, so the concurrency per queue in the taxonomy above is no limit by itself. Two queues whose jobs wait for a carrier get a pool each, which is one:
 
