@@ -126,6 +126,8 @@ export interface CarrierCapabilities {
   readonly supportsExchange: boolean;
   /** The carrier bills by volume, so the account's volumetric allowance applies; absent means it does not. */
   readonly volumetric?: boolean;
+  /** Set with `volumetric`: how many cm³ the carrier bills as one kilogram. */
+  readonly volumetricCm3PerKg?: number;
   /**
    * How long after a create began this carrier may still make the parcel, when that is longer than the platform's
    * `CARRIER_LIMITS.createGraceSeconds`; a shorter time changes nothing.

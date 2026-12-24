@@ -59,8 +59,8 @@ const useCase = (type: new (ports: FeeGroupPorts) => object): Provider => ({
  * Wires the fee-group use cases to their adapters; geo's town directory checks the communes (D3125) and the catalog's
  * weight reader weighs a parcel (D3119). The reference check and the lifecycle hook register themselves on tenancy's
  * seams at bootstrap (D3111), the offers adapter on the offers' shipping quote seam (D2423) and the town availability
- * source on geo's narrowing seam (D3135). The carrier price sync answers nothing, and no
- * carrier account is held, until the carriers plugin registers its port (D3136, D5116).
+ * source on geo's narrowing seam (D3135). The carrier price sync answers nothing, no
+ * carrier account is held and no volume is billed, until the carriers plugin registers its port (D3136, D5116).
  */
 export const DELIVERY_PRICING_PROVIDERS: Provider[] = [
   { provide: FEE_GROUP_TRANSACTION, useClass: TransactionAdapter },
@@ -109,8 +109,9 @@ export const DELIVERY_PRICING_PROVIDERS: Provider[] = [
   useCase(DeliveryDefaultsConvergeService),
   {
     provide: ShippingQuoteService,
-    useFactory: (ports: FeeGroupPorts, weights: ProductWeightsPort) => new ShippingQuoteService(ports, weights),
-    inject: [FEE_GROUP_PORTS, PRODUCT_WEIGHTS],
+    useFactory: (ports: FeeGroupPorts, weights: ProductWeightsPort, carriers: CarrierPriceSyncPort) =>
+      new ShippingQuoteService(ports, weights, carriers),
+    inject: [FEE_GROUP_PORTS, PRODUCT_WEIGHTS, CARRIER_PRICE_SYNC],
   },
   { provide: CARRIER_PRICE_SYNC, useClass: CarrierPriceSyncRegistry },
   {

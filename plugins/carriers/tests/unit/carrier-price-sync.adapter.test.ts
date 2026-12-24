@@ -1,6 +1,7 @@
-import { asOperationContext } from '@cod/plugin-delivery-pricing';
+import { asOperationContext, type VolumetricRule } from '@cod/plugin-delivery-pricing';
 import {
   type CarrierAdapter,
+  type CarrierCapabilities,
   type CarrierRate,
   type TenantScope,
   toBusinessId,
@@ -30,8 +31,12 @@ const ACCOUNT: CarrierCallAccount = {
 const RATE: CarrierRate = { provinceCode: '16', codeOns: null, home: 700, desk: 450 };
 const CALL = { signal: new AbortController().signal, http: NO_HTTP(new AbortController().signal) };
 
-/** Accounts no test here asks to be held. */
-const NO_ACCOUNTS = { lock: () => Promise.resolve(null), note: () => Promise.resolve(false) };
+/** Accounts no test here asks for. */
+const NO_ACCOUNTS = {
+  find: () => Promise.resolve(null),
+  lock: () => Promise.resolve(null),
+  note: () => Promise.resolve(false),
+};
 
 type SyncPrices = NonNullable<CarrierAdapter['syncPrices']>;
 
@@ -105,6 +110,7 @@ describe('RegisteredCarrierPrices (D5116)', () => {
       { call: () => Promise.reject(new Error('the carrier was asked')) },
       { register: () => undefined },
       {
+        ...NO_ACCOUNTS,
         lock: (scope, id) => {
           asked.push({ scope, id });
           return Promise.resolve(id === ACCOUNT_ID ? ({ system: FAKE_SYSTEM } as CarrierAccountRecord) : null);
@@ -127,6 +133,40 @@ describe('RegisteredCarrierPrices (D5116)', () => {
     expect(answers).toEqual([true, false]);
     expect(noted).toEqual(due);
     expect(asked[0]).toMatchObject({ scope: { ctx: CTX, businessId: SCOPE.businessId }, id: ACCOUNT_ID });
+  });
+
+  const VOLUMETRIC = { volumetric: true, volumetricCm3PerKg: 5000 };
+  it.each<[string, Partial<CarrierCapabilities>, number | null, VolumetricRule | null]>([
+    ['the rule of an account that bills volume', VOLUMETRIC, 3, { allowanceKg: 3, cm3PerKg: 5000 }],
+    ['an allowance of 0 as one', VOLUMETRIC, 0, { allowanceKg: 0, cm3PerKg: 5000 }],
+    ['none without an allowance', VOLUMETRIC, null, null],
+    ['none for a carrier that does not bill volume', { volumetricCm3PerKg: 5000 }, 3, null],
+    ['none for a carrier that gives no divisor', { volumetric: true }, 3, null],
+  ])('answers, taking no lock, %s', async (_label, capabilities, volumetricAllowance, rule) => {
+    // Arrange
+    const asked: { readonly scope: TenantScope; readonly id: string }[] = [];
+    const account = { system: FAKE_SYSTEM, volumetricAllowance } as CarrierAccountRecord;
+    const prices = new RegisteredCarrierPrices(
+      { call: () => Promise.reject(new Error('the carrier was asked')) },
+      { register: () => undefined },
+      {
+        ...NO_ACCOUNTS,
+        find: (scope, id) => {
+          asked.push({ scope, id });
+          return Promise.resolve(scope.businessId === SCOPE.businessId && id === ACCOUNT_ID ? account : null);
+        },
+        lock: () => Promise.reject(new Error('the account was locked')),
+      },
+      { find: () => new FakeCarrier({ capabilities }) },
+    );
+
+    // Act
+    const own = await prices.volumetricRuleOf(CTX, SCOPE, ACCOUNT_ID);
+    const ofAnother = await prices.volumetricRuleOf(CTX, { ...SCOPE, businessId: toBusinessId('2') }, ACCOUNT_ID);
+
+    // Assert
+    expect([own, ofAnother]).toEqual([rule, null]);
+    expect(asked).toHaveLength(2);
   });
 
   it.each<[CarrierCallFailure, string]>([

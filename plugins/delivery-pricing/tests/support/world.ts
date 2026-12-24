@@ -24,11 +24,11 @@ import { asOperationContext } from '../../domain/ports/operation-context';
 import type { StoreScope } from '../../domain/store-scope';
 import type { CarrierRate } from '../../domain/carrier-prices';
 import { CsvPricingFile } from '../../infrastructure/csv-pricing-file';
+import { FixedWeights } from '../fakes/fixed-weights';
 import {
   FixedCarrierRates,
   FixedStoreDefaults,
   FixedTowns,
-  FixedWeights,
   InMemoryFeeGroups,
   inlineTransaction,
 } from '../fakes/in-memory-fee-groups';
@@ -101,6 +101,7 @@ export function quoteWorld() {
   const groups = new InMemoryFeeGroups();
   const storeDefaults = new FixedStoreDefaults();
   const weights = new FixedWeights();
+  const carrier = new FixedCarrierRates(null);
   const ports: FeeGroupPorts = {
     groups,
     transaction: inlineTransaction,
@@ -110,9 +111,10 @@ export function quoteWorld() {
   return {
     storeDefaults,
     weights,
-    saving: new SaveFeeGroupService(ports, new FixedCarrierRates(null)),
+    carrier,
+    saving: new SaveFeeGroupService(ports, carrier),
     communes: new SetCommuneRatesService(ports),
-    quotes: new ShippingQuoteService(ports, weights),
+    quotes: new ShippingQuoteService(ports, weights, carrier),
   };
 }
 
