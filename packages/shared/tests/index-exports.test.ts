@@ -105,6 +105,7 @@ const RUNTIME_EXPORTS = [
   'ACTIVITY_ACTIONS',
   'QUEUES',
   'activeQueuesFor',
+  'jobsOfPool',
   'durableJobId',
   'isSnowflake',
   'idSchema',

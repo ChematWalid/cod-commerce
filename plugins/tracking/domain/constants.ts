@@ -11,14 +11,17 @@ export type ParcelEventKind = 'status' | 'note';
 export const OPEN_LABEL_JOBS_MAX = 3;
 /** A `queued` label job untouched this long lost its BullMQ job: the reconciler queues it again. */
 export const LABEL_JOB_REQUEUE_MS = 2 * 60_000;
-/** A `running` one untouched this long is failed. */
-export const LABEL_JOB_STALLED_MS = 30 * 60_000;
+/** A `running` one untouched this long is failed: ten minutes to fetch, then the joins of four jobs, six minutes each. */
+export const LABEL_JOB_STALLED_MS = 45 * 60_000;
+/** Label jobs of one business that run at once: they share its carrier account's rate. */
+export const RUNNING_LABEL_JOBS_MAX = 1;
 
 /**
- * How long one run of a label job may wait, in all, for its turn at the carriers whose labels it fetches: twice what the
- * slowest carrier's rate asks for that many (Ecotrack, about 3 s a label), and a minute for others who use the rate.
+ * How long one run of a label job may take to fetch the carriers' labels, its waits for their rate included. The slowest
+ * carrier's rate needs about 3 s a label (Ecotrack); others use it too. A hundred stay below the lease of the
+ * business's one running job (`SEMAPHORE_LEASE_MS`, 10 min).
  */
-export const carrierLabelsWaitMs = (labels: number): number => 60_000 + labels * 6_000;
+export const carrierLabelsFetchMs = (labels: number): number => 60_000 + labels * 5_000;
 
 const KIB = 1_024;
 const MIB = KIB * KIB;

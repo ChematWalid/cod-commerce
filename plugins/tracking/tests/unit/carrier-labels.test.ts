@@ -1,8 +1,9 @@
 import type { CarrierCallFailure, CarrierCallResult } from '@cod/plugin-carriers';
+import { SEMAPHORE_LEASE_MS } from '@cod/plugin-platform-jobs';
 import { TRACKING_ERROR_CODES as C, toBusinessId } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CARRIER_LABEL_BYTES_MAX, CARRIER_LABELS_BYTES_MAX, carrierLabelsWaitMs } from '../../domain/constants';
+import { CARRIER_LABEL_BYTES_MAX, CARRIER_LABELS_BYTES_MAX, carrierLabelsFetchMs } from '../../domain/constants';
 import { CarrierLabelsAdapter } from '../../infrastructure/labels/carrier-labels.adapter';
 
 const scope = { businessId: toBusinessId('9') };
@@ -107,8 +108,23 @@ describe("the carriers' labels", () => {
     expect(asked).toHaveLength(4);
   });
 
-  it("waits longer for more labels: a hundred of the slowest carrier's need 304 s of its rate", () => {
-    expect(carrierLabelsWaitMs(100)).toBeGreaterThan(304_000);
+  it("gives a hundred labels the 304 s the slowest carrier's rate needs, within the running job's lease", () => {
+    expect(carrierLabelsFetchMs(100)).toBeGreaterThan(304_000);
+    expect(carrierLabelsFetchMs(100)).toBeLessThan(SEMAPHORE_LEASE_MS);
+  });
+
+  it('ends the job when the carrier answers too slowly, not only when its turn is far away', async () => {
+    // Arrange
+    const now = vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValueOnce(0);
+    now.mockReturnValue(carrierLabelsFetchMs(2) + 1);
+    const { asked, labels } = labelsOver(pdf('one'), pdf('two'));
+
+    // Act + Assert
+    await expect(labels.fetch(scope, [refOf('1'), refOf('2')])).rejects.toMatchObject({
+      code: C.CARRIER_LABEL_UNAVAILABLE,
+    });
+    expect(asked).toHaveLength(1);
+    now.mockRestore();
   });
 
   it('ends the job when its turn is too far away: a new run would ask for every label again', async () => {

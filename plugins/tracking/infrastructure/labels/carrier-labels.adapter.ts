@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { type CarrierCallFailure, CarrierCalls, CarrierWorkerScopes } from '@cod/plugin-carriers';
 import { type TenantScope, TRACKING_ERROR_CODES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { CARRIER_LABEL_BYTES_MAX, CARRIER_LABELS_BYTES_MAX, carrierLabelsWaitMs } from '../../domain/constants';
+import { CARRIER_LABEL_BYTES_MAX, CARRIER_LABELS_BYTES_MAX, carrierLabelsFetchMs } from '../../domain/constants';
 import { TrackingRefusalError } from '../../domain/errors';
 import type { CarrierLabelRef, CarrierLabels } from '../../domain/ports/labels.port';
 import { labelRefused } from './label-refused.log';
@@ -33,6 +33,12 @@ function printableOf(label: Uint8Array, bytesLeft: number): Uint8Array | null {
   return null;
 }
 
+/** Refuses the job when its time is over in `waitMs`: another run would ask for every label again, at the account's rate. */
+function endAfter(deadline: number, waitMs = 0): void {
+  if (Date.now() + waitMs <= deadline) return;
+  throw new TrackingRefusalError(TRACKING_ERROR_CODES.CARRIER_LABEL_UNAVAILABLE);
+}
+
 /** {@link CarrierLabels} through `CarrierCalls`, a parcel a call so that each PDF is known to be that parcel's. */
 @Injectable()
 export class CarrierLabelsAdapter implements CarrierLabels {
@@ -49,9 +55,10 @@ export class CarrierLabelsAdapter implements CarrierLabels {
     const files = new Map<string, Uint8Array | null>();
     let bytesLeft = CARRIER_LABELS_BYTES_MAX;
     // shortcut: waits for the account's rate inside one of the few `documents` slots, a job per account if labels queue up
-    let mayWaitMs = carrierLabelsWaitMs(refs.length);
+    const deadline = Date.now() + carrierLabelsFetchMs(refs.length);
     for (const ref of refs) {
       while (!files.has(ref.parcel.reference)) {
+        endAfter(deadline);
         const answer = await this.ask(scope, ref);
         if (typeof answer !== 'number') {
           const label = printableOf(answer, bytesLeft);
@@ -59,9 +66,7 @@ export class CarrierLabelsAdapter implements CarrierLabels {
           files.set(ref.parcel.reference, label);
           continue;
         }
-        mayWaitMs -= answer;
-        // Not a fault: another run would ask for every label again, and spend the account's rate on it.
-        if (mayWaitMs < 0) throw new TrackingRefusalError(TRACKING_ERROR_CODES.CARRIER_LABEL_UNAVAILABLE);
+        endAfter(deadline, answer);
         await sleep(answer);
       }
     }

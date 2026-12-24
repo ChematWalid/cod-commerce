@@ -1,12 +1,22 @@
 import { DomainError } from './errors/domain-error';
 
-/** Worker pools of ADR 0013: critical queues are kept apart from bulk and LLM work. */
-export const QUEUE_POOLS = ['critical', 'bulk'] as const;
+/**
+ * Worker pools of ADR 0013: critical queues are kept apart from bulk and LLM work. A pool is one BullMQ queue whose
+ * workers take any of its jobs, so a queue whose jobs wait minutes for someone else has a pool of its own (D5527).
+ */
+export const QUEUE_POOLS = ['critical', 'dispatch', 'bulk', 'documents'] as const;
 export type QueuePool = (typeof QUEUE_POOLS)[number];
 
 /** `WORKER_POOL` values; `all` runs every queue in one process (the Launch layout). */
 export const WORKER_POOLS = ['critical', 'bulk', 'all'] as const;
 export type WorkerPool = (typeof WORKER_POOLS)[number];
+
+/** The queue pools a worker runs. */
+const POOLS_OF: Readonly<Record<WorkerPool, readonly QueuePool[]>> = {
+  critical: ['critical', 'dispatch'],
+  bulk: ['bulk', 'documents'],
+  all: QUEUE_POOLS,
+};
 
 /** Retry and fairness settings of one queue. "Attempts" is the total number of tries (ADR 0013 "retries"). */
 export interface QueueSpec {
@@ -40,8 +50,7 @@ export const QUEUES = {
   'inbound-webhooks': exponential('critical', 10, 10, 2_000),
   'outbox-relay': exponential('critical', 10, 8, 1_000),
   'order-effects': exponential('critical', 10, 8, 1_000),
-  // Its own number, so a carrier that hangs never holds up the queues that would share its workers (capacity.md).
-  dispatch: exponential('critical', 6, 5, 5_000),
+  dispatch: exponential('dispatch', 6, 5, 5_000),
   notifications: exponential('critical', 10, 6, 10_000),
   'storefront-revalidate': exponential('critical', 5, 5, 1_000),
   domains: exponential('critical', 3, 5, 60_000),
@@ -57,8 +66,8 @@ export const QUEUES = {
   ai: exponential('bulk', 3, 3, 10_000),
   'imports-exports': exponential('bulk', 2, 2, 30_000),
   'asset-derivatives': exponential('bulk', 1, 3, 10_000),
-  // Its own number too: a job of carrier labels waits for minutes, mostly for the carrier's rate.
-  documents: exponential('bulk', 4, 3, 10_000),
+  // Four at once is what the worker's memory holds (docs/ops/capacity.md).
+  documents: exponential('documents', 4, 3, 10_000),
   'platform-maintenance': exponential('bulk', 1, 3, 10_000),
   // Collection membership recompute and store reconcile (D2312): an import of thousands of products stays off critical.
   'catalog-effects': exponential('bulk', 3, 8, 1_000),
@@ -89,21 +98,21 @@ export function isQueueName(name: string): name is QueueName {
  */
 export function activeQueuesFor(pool: WorkerPool): readonly QueueName[] {
   if (pool === 'all') return [];
-  return (Object.keys(QUEUES) as QueueName[]).filter((name) => QUEUES[name].pool === pool);
+  return (Object.keys(QUEUES) as QueueName[]).filter((name) => POOLS_OF[pool].includes(QUEUES[name].pool));
 }
 
 /**
- * The most jobs a worker of `pool` runs at once (docs/ops/capacity.md): Vendure's BullMQ strategy runs one BullMQ
- * worker per distinct concurrency value of a queue pool, shared by every queue with that value.
+ * The most jobs of one queue pool a process runs at once: Vendure's BullMQ strategy starts one BullMQ worker per
+ * distinct concurrency value of the pool, and each of them takes jobs of every queue in it.
  */
+export function jobsOfPool(pool: QueuePool): number {
+  const specs = Object.values(QUEUES).filter((spec) => spec.pool === pool);
+  return [...new Set<number>(specs.map((spec) => spec.concurrency))].reduce((sum, each) => sum + each, 0);
+}
+
+/** The most jobs a worker of `pool` runs at once (docs/ops/capacity.md). */
 export function concurrentJobsOf(pool: WorkerPool): number {
-  const pools: readonly QueuePool[] = pool === 'all' ? QUEUE_POOLS : [pool];
-  let jobs = 0;
-  for (const each of pools) {
-    const specs = Object.values(QUEUES).filter((spec) => spec.pool === each);
-    for (const concurrency of new Set(specs.map((spec) => spec.concurrency))) jobs += concurrency;
-  }
-  return jobs;
+  return POOLS_OF[pool].reduce((jobs, each) => jobs + jobsOfPool(each), 0);
 }
 
 /** An export reads this many products at once outside a transaction (catalog-import `EXPORT_READ_BATCH`, D2282). */

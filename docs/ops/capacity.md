@@ -6,19 +6,23 @@ P3.S5b replaces the memory column with RSS measured on the staging node (`docker
 
 ## How many jobs a worker runs at once
 
-Vendure's BullMQ strategy keeps one BullMQ worker per **distinct concurrency value** of a pool, and every queue with
-that value shares it (`bullmq-job-queue-strategy.js`, "Workers are grouped by their concurrency value"). So a pool
-runs at most the sum of its distinct concurrency values at once, not the sum over its queues.
+A pool is one BullMQ queue. Vendure's BullMQ strategy starts one BullMQ worker per **distinct concurrency value** of the
+pool, and **each of them takes jobs of every queue in it** (`bullmq-job-queue-strategy.js`: "any worker can process any
+job type"). So a pool runs at most the sum of its distinct concurrency values at once, and a queue's own number is no
+limit: one queue may fill its whole pool. Only a pool of its own caps a queue and keeps it from holding up others.
 
 | Pool | Jobs at once | Distinct concurrencies (queues) |
 |---|---|---|
-| critical | 24 | 10 (inbound-webhooks, outbox-relay, order-effects, notifications), 6 (dispatch), 5 (storefront-revalidate, auth-email), 3 (domains, the three stock Vendure queues) |
-| bulk | 25 | 10 (capi, outbound-webhooks), 5 (integrations, carrier-polling), 4 (documents), 3 (ai, catalog-effects), 2 (analytics, imports-exports), 1 (asset-derivatives, platform-maintenance, catalog-reconcile, storefront-projection) |
+| critical | 18 | 10 (inbound-webhooks, outbox-relay, order-effects, notifications), 5 (storefront-revalidate, auth-email), 3 (domains, the three stock Vendure queues) |
+| dispatch | 6 | 6 (dispatch) |
+| bulk | 21 | 10 (capi, outbound-webhooks), 5 (integrations, carrier-polling), 3 (ai, catalog-effects), 2 (analytics, imports-exports), 1 (asset-derivatives, platform-maintenance, catalog-reconcile, storefront-projection) |
+| documents | 4 | 4 (documents) |
 
-At Launch one worker runs both pools (`WORKER_POOL=all`): **49 jobs at once**.
+At Launch one worker runs every pool (`WORKER_POOL=all`): **49 jobs at once**. A `critical` worker runs critical and
+dispatch (24), a `bulk` one bulk and documents (25).
 
-Queues whose jobs wait for someone else for long have a number of their own: `dispatch` (a carrier call may take 30 s)
-and `documents` (100 carrier labels take minutes of the carrier's rate). A new queue must not reuse 6 or 4.
+Queues whose jobs wait minutes for someone else have a pool of their own (D5527): `dispatch` (a carrier call may take
+30 s) and `documents` (100 carrier labels take minutes of the carrier's rate). `carrier-polling` still shares bulk (#684).
 
 ## Pool sizes
 
@@ -79,17 +83,18 @@ is killed by its own heap limit, with a stack trace, before the kernel's OOM kil
 
 ### Label jobs in the worker's 1000 MB
 
-`documents` runs four jobs at once. Each waits for the carriers with the labels it has so far; one at a time joins them.
-The worst case, every file at its limit (`plugins/tracking/domain/constants.ts`):
+The `documents` pool runs four jobs at once, one per business. Each waits for the carriers with the labels it has so
+far; one at a time joins them. The worst case, every file at its limit (`plugins/tracking/domain/constants.ts`):
 
 | Part | MB |
 |---|---|
 | Worker, idle (P3.S5a, `docs/evidence/P3.S5a/image-check.md`) | 207 |
 | Four jobs' fetched labels, 4 × 24 MiB | 101 |
-| Four finished PDFs being stored, 4 × 34 MiB | 143 |
+| Three finished PDFs being stored, 3 × 34 MiB | 107 |
+| The fourth PDF arriving from the label reader: its parts and the whole, 2 × 34 MiB | 71 |
 | The copy sent to the label reader, 24 MiB | 25 |
 | The label reader: 128 MB heap, Node itself and its buffers | ≤ 350 |
-| **Together** | **826**, which leaves 174 for the other jobs |
+| **Together** | **861**, which leaves 139 for the other jobs |
 
 Ordinary labels (100 of 150 KB) come to about 500 MB. The idle figure is from before P4 and P5: measure it again on
 staging, and give `documents` fewer slots if it passes 300.
