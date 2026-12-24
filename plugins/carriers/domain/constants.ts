@@ -40,6 +40,11 @@ export const DISPATCH_RETRY_HOLD_MS = QUEUES.dispatch.backoff.delayMs * 2 ** (QU
 export const RETRY_AFTER_MAX_SECONDS = 300;
 /** How long to leave an account that someone is saving. */
 export const ACCOUNT_CHANGED_DELAY_SECONDS = 2;
+/**
+ * How old a parcel that was never sent must be before a failing attempt gives it up (issue 627): past the queue's own
+ * retries and the `DispatchStuck` alert's 10 minutes.
+ */
+export const DISPATCH_GIVE_UP_MS = 15 * 60_000;
 /** How long a parcel must be left alone, or past its next attempt, before the reconciler takes its job for lost. */
 export const DISPATCH_STALE_MS = 60_000;
 

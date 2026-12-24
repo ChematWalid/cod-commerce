@@ -532,6 +532,10 @@ msgid "carriers.reason-partly-fulfilled"
 msgstr "جُهّزت بعض المنتجات يدويًا من قبل."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-dispatch-failed"
+msgstr "تعذّر علينا تحضير الشحنة، لذلك لم يُرسل أي شيء إلى شركة التوصيل. تحقّق من الطلب ثم أعد إرساله."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-business-suspended"
 msgstr "النشاط التجاري موقوف."
 

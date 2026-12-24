@@ -17,6 +17,7 @@ export const REASON_MESSAGE_IDS: Readonly<Record<DispatchReason, string>> = {
   noCarrier: 'carriers.reason-no-carrier',
   partlyFulfilled: 'carriers.reason-partly-fulfilled',
   businessSuspended: 'carriers.reason-business-suspended',
+  dispatchFailed: 'carriers.reason-dispatch-failed',
 };
 
 /** The translated text of every tracking status. */

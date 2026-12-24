@@ -98,6 +98,10 @@ export class OtelCarrierSignals
     Logger.error(line('dispatch.answer_unsaved', parcel), LOG_CONTEXT);
   }
 
+  giveUpFailed(parcel: Parameters<DispatchSignals['giveUpFailed']>[0]): void {
+    Logger.error(line('dispatch.give_up_failed', parcel), LOG_CONTEXT);
+  }
+
   notQueued(lost: Parameters<DispatchSignals['notQueued']>[0]): void {
     Logger.error(line('dispatch.not_queued', lost), LOG_CONTEXT);
   }

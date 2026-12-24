@@ -30,6 +30,8 @@ export const DISPATCH_REASONS = [
   'partlyFulfilled',
   /** The business was suspended before the carrier was called. */
   'businessSuspended',
+  /** Our own side kept failing before the carrier was called, so the parcel was given up (issue 627). */
+  'dispatchFailed',
 ] as const;
 /** One of the {@link DISPATCH_REASONS}. */
 export type DispatchReason = (typeof DISPATCH_REASONS)[number];

@@ -122,6 +122,8 @@ export interface DispatchSignals {
   answerUnsaved(parcel: Omit<DispatchSignal, 'system' | 'askedAt'> & { readonly reference: string }): void;
   /** The parcels are saved but their jobs are not queued: the reconciler queues them. */
   notQueued(lost: { readonly businessId: string; readonly count: number; readonly error: string }): void;
+  /** A parcel that keeps failing could not be ended either; it is tried again with the next job. */
+  giveUpFailed(parcel: { readonly businessId: string; readonly parcelId: string; readonly error: string }): void;
   /** Runs one request's batch in its span. */
   batch<T>(work: () => Promise<T>): Promise<T>;
   /** Runs one attempt of a parcel's job in its span. */

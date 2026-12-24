@@ -532,6 +532,10 @@ msgid "carriers.reason-partly-fulfilled"
 msgstr "Some items were already fulfilled by hand."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-dispatch-failed"
+msgstr "We could not prepare the shipment, so nothing was sent to the carrier. Check the order and dispatch it again."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-business-suspended"
 msgstr "The business is suspended."
 

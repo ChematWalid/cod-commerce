@@ -1,5 +1,5 @@
 import { type DispatchReason, inOrderLockOrder, type TenantScope } from '@cod/shared';
-import { DISPATCH_LEASE_MS } from '../domain/constants';
+import { DISPATCH_GIVE_UP_MS, DISPATCH_LEASE_MS } from '../domain/constants';
 import type { ParcelRecord } from '../domain/parcel';
 import type { DispatchAnnouncer, OrderFulfilments, ParcelStore, ShippedOrder } from '../domain/ports/dispatch-job.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
@@ -105,13 +105,14 @@ export class ParcelSettlement {
     scope: TenantScope,
     parcelId: string,
     lease: Date | null,
-    failureOf: (parcel: ParcelRecord) => ParcelFailure,
+    failureOf: (parcel: ParcelRecord) => ParcelFailure | null,
   ): Promise<FailedParcel | null> {
     return this.withParcel(scope, parcelId, async (tx, parcel) => {
       if (parcel.trackingNumber !== null || !this.mayEnd(parcel, lease)) return null;
+      const failure = failureOf(parcel);
+      if (failure === null) return null;
       const { codOrderId, storeId, fulfilmentId } = parcel;
       if (fulfilmentId !== null) await this.ports.fulfilments.release(tx, { codOrderId, storeId, fulfilmentId });
-      const failure = failureOf(parcel);
       const reason = reasonOf(failure);
       const { detail: reasonDetail, callStartedAt } = failure;
       const stateAt = this.ports.now();
@@ -119,6 +120,18 @@ export class ParcelSettlement {
       await this.ports.parcels.update(tx, parcelId, patch);
       return { parcel, reason };
     });
+  }
+
+  /**
+   * Ends a parcel whose attempts keep failing on our side, once it is {@link DISPATCH_GIVE_UP_MS} old (issue 627).
+   * Only one the carrier certainly has nothing of; null when it stays.
+   */
+  abandon(scope: TenantScope, parcelId: string): Promise<FailedParcel | null> {
+    return this.fail(scope, parcelId, null, ({ callStartedAt, stateAt }) =>
+      callStartedAt === null && this.ports.now().getTime() - stateAt.getTime() >= DISPATCH_GIVE_UP_MS
+        ? { reason: 'dispatchFailed', detail: null, callStartedAt }
+        : null,
+    );
   }
 
   private mayEnd({ claimedUntil }: ParcelRecord, lease: Date | null): boolean {
