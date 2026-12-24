@@ -72,6 +72,10 @@ export type Reading = { readonly code: string } | { readonly refusal: string };
 const startedElsewhere = (text: string, field: string): boolean =>
   text.length >= CODE_MIN_LENGTH && text.length > field.length && text.endsWith(field);
 
+/** Nothing typed, or outside the scan field too little to be more than a person pressing a button. */
+const isNoCode = (code: string, field: string | null): boolean =>
+  code === '' || (field === null && code.length < CODE_MIN_LENGTH);
+
 /**
  * Reads the code an Enter ends; `field` is what the scan field holds, or null for an Enter typed anywhere else.
  * `undefined` when there is no code, so the Enter is left alone. A code is looked up whole or not at all: never its
@@ -80,7 +84,7 @@ const startedElsewhere = (text: string, field: string): boolean =>
 export function readingOf({ text, keys, isCut }: Burst, field: string | null): Reading | undefined {
   const isFromKeys = field === null || startedElsewhere(text, field);
   const code = isFromKeys ? text : field;
-  if (code === '' || (field === null && code.length < CODE_MIN_LENGTH)) return undefined;
+  if (isNoCode(code, field)) return undefined;
   if (isCut && text.endsWith(code)) return { refusal: 'returns.scan-again' };
   if (!FOREIGN.test(code)) return { code };
   const latin = code === text ? latinOf(keys) : undefined;
