@@ -26,3 +26,20 @@ export function nextStoreAction({ activeChannelId, stores, contentLanguage }: St
   }
   return contentLanguage === active.language ? {} : { contentLanguage: active.language };
 }
+
+/** The part of the switchable stores query that the store rules read. */
+export interface StoreListAnswer {
+  readonly data?: { readonly stores: readonly SwitchableStoreView[] } | undefined;
+  readonly isPlaceholderData: boolean;
+}
+
+/**
+ * The stores a rule may act on: none while the list is a placeholder. The dashboard keeps the previous channel's list
+ * until the new one answers, and a store created since is missing from it, which would move the merchant back (#700).
+ */
+export function settledStoresOf({
+  data,
+  isPlaceholderData,
+}: StoreListAnswer): readonly SwitchableStoreView[] | undefined {
+  return isPlaceholderData ? undefined : data?.stores;
+}

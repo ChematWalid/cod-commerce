@@ -1,4 +1,5 @@
 import {
+  settledStoresOf,
   type StoreScope,
   type SwitchableStoreView,
   useSettledActiveChannel,
@@ -24,7 +25,7 @@ export interface OrderStore {
  */
 export function useOrderStore(storeId: string | undefined): OrderStore {
   const { activeChannelId, setActiveChannel } = useSettledActiveChannel();
-  const stores = useSwitchableStores(activeChannelId).data?.stores;
+  const stores = settledStoresOf(useSwitchableStores(activeChannelId));
   const store = storeId === undefined ? undefined : stores?.find((candidate) => candidate.id === storeId);
   const requested = useRef<string | undefined>(undefined);
   const target = store !== undefined && store.channelId !== activeChannelId ? store.channelId : undefined;
