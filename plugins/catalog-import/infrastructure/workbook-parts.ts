@@ -10,7 +10,7 @@ const PIECE_CHARS = 65_536;
 
 /** The two part parsers of exceljs 4.4.0's `WorkbookReader` used here; its types leave them out. */
 interface PartParsers {
-  _parseSharedStrings(part: Readable): AsyncGenerator<unknown>;
+  _parseSharedStrings(part: Readable): AsyncGenerator;
   _parseWorksheet(part: Readable, sheetNo: string): Iterable<{ readonly value: AsyncIterable<ExcelJS.Row> }>;
 }
 

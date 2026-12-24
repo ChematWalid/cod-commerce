@@ -14,11 +14,11 @@ const read = (bytes: Uint8Array) => new XlsxSpreadsheetReader().read(bytes, limi
 /** Opening any file takes long enough for a small zip to be read to its end meanwhile. */
 function slowDisk(): void {
   const open = fs.open.bind(fs);
-  vi.spyOn(fs, 'open').mockImplementation(((...args: Parameters<typeof fs.open>) => {
+  vi.spyOn(fs, 'open').mockImplementation((...args: Parameters<typeof fs.open>) => {
     setTimeout(() => {
       open(...args);
     }, SLOW_DISK_MS);
-  }) as typeof fs.open);
+  });
 }
 
 /** A one-column workbook of shared strings with its parts as Excel orders them: the strings after the sheet. */
