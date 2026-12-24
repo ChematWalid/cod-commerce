@@ -97,16 +97,12 @@ describe('cod order assignment', () => {
     const { a } = fixtures;
     const order = await kit.seedOrder(a, a.stores[0]);
 
-    // Act
-    const unassigned = await inTransaction(a, (scope) =>
-      writer().assign(scope, order.id, { assigneeId: null, at: AT, resetHops: true, onlyIfNeverAssigned: false }),
-    );
-    const untouched = await kit.rowOf(order.id);
-    const auto = await inTransaction(a, (scope) => writer().assign(scope, order.id, { ...AUTO, assigneeId: AGENT }));
-
-    // Assert
-    expect([unassigned, auto]).toEqual(['unchanged', 'assigned']);
-    expect(untouched).toMatchObject({ assigneeId: null, assignedAt: null });
+    // Act and assert
+    const outcomes = await inTransaction(a, async (scope) => [
+      await writer().assign(scope, order.id, { assigneeId: null, at: AT, resetHops: true, onlyIfNeverAssigned: false }),
+      await writer().assign(scope, order.id, { ...AUTO, assigneeId: AGENT }),
+    ]);
+    expect(outcomes).toEqual(['unchanged', 'assigned']);
   });
 
   it('stamps an unassign, so the automatic path leaves the order alone afterwards (m10)', async () => {

@@ -26,6 +26,6 @@ export function withoutFaultText(error: unknown): Error {
 @Catch()
 export class ServerFaultFilter extends ExceptionLoggerFilter {
   override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
-    return super.catch(withoutFaultText(error) as HttpException, host);
+    return super.catch(withoutFaultText(error), host);
   }
 }
