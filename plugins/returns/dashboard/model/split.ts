@@ -3,12 +3,8 @@ import { normalizeForSearch, type ProcessReturnBody, type ReturnLine, type Retur
 /** How the screen names a return: its order's number. */
 export const numberOf = (row: ReturnRow): string => row.orderNumber ?? row.codOrderId;
 
-/** The units of one variant the dialog asks about; `label` is null for a variant without a name any more. */
-export interface ExpectedProduct {
-  readonly variantId: string;
-  readonly label: string | null;
-  readonly quantity: number;
-}
+/** The units of one variant the dialog asks about; the server's rows name each variant once. */
+export type ExpectedProduct = Pick<ReturnRow['items'][number], 'variantId' | 'label' | 'quantity'>;
 
 /** What staff say of one variant; anything not said is back to stock. */
 export interface Arrival {
@@ -19,16 +15,6 @@ export interface Arrival {
 export type Draft = Readonly<Record<string, Arrival>>;
 
 const NOTHING_WRONG: Arrival = { damaged: 0, missing: 0 };
-
-/** One entry per variant: the server wants each named once, and a paid and a gift line may share one. */
-export function expectedOf(items: ReturnRow['items']): ExpectedProduct[] {
-  const byVariant = new Map<string, ExpectedProduct>();
-  for (const { variantId, label, quantity } of items) {
-    const sum = (byVariant.get(variantId)?.quantity ?? 0) + quantity;
-    byVariant.set(variantId, { variantId, label, quantity: sum });
-  }
-  return [...byVariant.values()];
-}
 
 /** A leading zero is what the field held before the key. */
 const LEADING_ZERO = /^0(?=\d)/;

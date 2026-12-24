@@ -6,7 +6,7 @@ import { DIALOG_TEST_ID } from '../constants';
 import { type Settled, useProcessReturn } from '../hooks/use-process-return';
 import type { Snapshot } from '../hooks/use-scan-keys';
 import { errorMessageIdOf } from '../model/errors';
-import { bodyOf, expectedOf, numberOf } from '../model/split';
+import { bodyOf, numberOf } from '../model/split';
 import { useReturn } from '../queries';
 import { CancelReturn } from './cancel-return';
 import { LoadError, LoadingRows } from './list-states';
@@ -49,7 +49,7 @@ function DialogBody({ row, actions, draft, onDraft, error }: DialogBodyProps): R
   return (
     <>
       {isOpen && actions.canProcess ? (
-        <ProcessFields kind={row.kind} products={expectedOf(row.items)} draft={draft} onChange={onDraft} />
+        <ProcessFields kind={row.kind} products={row.items} draft={draft} onChange={onDraft} />
       ) : (
         <ReadOnlyReturn row={row} />
       )}
@@ -99,7 +99,7 @@ export function ReturnDialog({ row, ...actions }: DialogActions & { readonly row
     label: i18n._('returns.process-return'),
     pending: process.pending,
     onSubmit: () => {
-      process.submit(bodyOf(expectedOf(row.items), draft.arrivals, draft.notes));
+      process.submit(bodyOf(row.items, draft.arrivals, draft.notes));
     },
   };
   return (
