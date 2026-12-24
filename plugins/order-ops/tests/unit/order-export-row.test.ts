@@ -7,6 +7,7 @@ import {
   type OrderExportSource,
   orderExportRowOf,
   templateColumnsOf,
+  withoutIdleCollect,
 } from '../../domain/order-export';
 
 const SOURCE: OrderExportSource = {
@@ -23,11 +24,54 @@ const SOURCE: OrderExportSource = {
   subtotal: 7_500,
   discountTotal: 500,
   total: 7_600,
+  collect: 7_600,
   offers: ['SUMMER', '5001'],
 };
 
 const FAR_AWAY = Date.now() + 60_000;
 const LIMITS = { maxRows: 10, deadlineAt: FAR_AWAY, now: () => Date.now() };
+
+/** The file of `template` over `sources`, as the export writes it. */
+const tableOf = (template: 'delivery-sheet' | 'accounting', sources: readonly OrderExportSource[]) => {
+  const columns = templateColumnsOf(template);
+  const rows = sources.map((source) => cellsOf(orderExportRowOf(source), columns));
+  return withoutIdleCollect(template, { header: headerIdsOf(columns), rows });
+};
+
+describe('the cash column of an order export', () => {
+  const EXCHANGE = { ...SOURCE, orderNumber: '#00000043', collect: 1_600 };
+
+  it.each(['delivery-sheet', 'accounting'] as const)('says beside the total what an exchange collects (%s)', (id) => {
+    const { header, rows } = tableOf(id, [SOURCE, EXCHANGE]);
+
+    const total = header.indexOf('order-ops.export.total');
+    expect(header[total + 1]).toBe('order-ops.export.collect');
+    expect(rows.map((row) => row.slice(total, total + 2))).toEqual([
+      [7_600, 7_600],
+      [7_600, 1_600],
+    ]);
+  });
+
+  it('is left out of a file whose orders all collect their total', () => {
+    const { header, rows } = tableOf('accounting', [SOURCE, SOURCE]);
+
+    expect(header).toEqual(headerIdsOf(templateColumnsOf('accounting')).filter((id) => !id.endsWith('.collect')));
+    expect(rows[0]).toEqual([
+      ...['#00000042', '2026-12-01 10:30', 'confirmed', 3, 7_500, 500, 600, 7_600],
+      'SUMMER, 5001',
+    ]);
+  });
+
+  it('keeps the header of a job queued before the column existed', () => {
+    const header = headerIdsOf(templateColumnsOf('delivery-sheet')).slice(0, -1);
+    const rows = [cellsOf(orderExportRowOf(SOURCE), templateColumnsOf('delivery-sheet'))];
+
+    const table = withoutIdleCollect('delivery-sheet', { header, rows });
+
+    expect(table.header).toEqual(header);
+    expect(table.rows[0]).toHaveLength(header.length);
+  });
+});
 
 describe('an order export row', () => {
   it('writes the delivery sheet: number, buyer, national phone, place, address, delivery and the COD total', () => {
@@ -47,6 +91,7 @@ describe('an order export row', () => {
       'order-ops.export.address',
       'order-ops.export.delivery-type',
       'order-ops.export.total',
+      'order-ops.export.collect',
     ]);
     expect(cells).toEqual([
       '#00000042',
@@ -57,6 +102,7 @@ describe('an order export row', () => {
       '12 rue des Fleurs',
       'home',
       7_600,
+      7_600,
     ]);
   });
 
@@ -65,7 +111,18 @@ describe('an order export row', () => {
     const cells = cellsOf(orderExportRowOf(SOURCE), templateColumnsOf('accounting'));
 
     // Assert
-    expect(cells).toEqual(['#00000042', '2026-12-01 10:30', 'confirmed', 3, 7_500, 500, 600, 7_600, 'SUMMER, 5001']);
+    expect(cells).toEqual([
+      '#00000042',
+      '2026-12-01 10:30',
+      'confirmed',
+      3,
+      7_500,
+      500,
+      600,
+      7_600,
+      7_600,
+      'SUMMER, 5001',
+    ]);
     expect(cells.filter((cell) => typeof cell === 'number').every(Number.isInteger)).toBe(true);
   });
 

@@ -1,4 +1,6 @@
 import { type DispatchBatchResult, DISPATCH_REASONS, TRACKING_STATUSES } from '@cod/shared';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   groupByAgent,
@@ -121,6 +123,13 @@ describe('the dispatch dialog model', () => {
     expect(parcelSettled('dispatching', 'failed')).toBe(true);
     expect(parcelSettled(null, 'dispatched')).toBe(true);
     expect(parcelSettled('dispatched', 'dispatched')).toBe(false);
+  });
+
+  it.each(['ar', 'en'])('says every reason in %s', (language) => {
+    const catalogue = readFileSync(resolve(__dirname, `../../../dashboard/i18n/${language}.po`), 'utf8');
+    const said = (id: string) => new RegExp(`msgid "${id}"\\nmsgstr "[^"]`).test(catalogue);
+
+    expect(Object.values(REASON_MESSAGE_IDS).filter((id) => !said(id))).toEqual([]);
   });
 
   it('has a text for every reason and every tracking status', () => {

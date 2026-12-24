@@ -11,6 +11,7 @@ import type { DueInboundRow, InboundDueScanPort, InboundEnvironment, InboundPort
 /** One open webhook as the reconciler of `platform-jobs` takes it; the shape matches its `DueJob`. */
 export interface DueInboundJob {
   readonly queue: typeof INBOUND_WEBHOOKS_QUEUE;
+  readonly provider: string;
   readonly data: {
     readonly jobId: string;
     readonly inboundId: string;
@@ -25,6 +26,7 @@ const keyOf = (job: DueInboundJob) => ({ id: job.data.inboundId, receivedAt: new
 
 const cursorOf = (job: DueInboundJob): DueInboundRow => ({
   id: job.data.inboundId,
+  provider: job.provider,
   receivedAt: new Date(job.data.receivedAt),
   businessId: job.data.businessId,
   attempts: job.attempts,
@@ -33,6 +35,7 @@ const cursorOf = (job: DueInboundJob): DueInboundRow => ({
 
 const toJob = (row: DueInboundRow): DueInboundJob => ({
   queue: INBOUND_WEBHOOKS_QUEUE,
+  provider: row.provider,
   data: {
     jobId: durableJobId(DURABLE_JOB_KINDS.inboundWebhook, row.id),
     inboundId: row.id,
@@ -72,9 +75,11 @@ export class InboundReconcileSource {
   }
 
   async markExhausted(jobs: readonly DueInboundJob[], now: Date): Promise<void> {
-    await this.perBusiness(jobs, (scope, job) =>
-      this.ports.store.finish(scope, keyOf(job), { status: 'failed', lastError: INBOUND_EXHAUSTED_ERROR }, now),
-    );
+    await this.perBusiness(jobs, async (scope, job) => {
+      const key = keyOf(job);
+      await this.ports.store.finish(scope, key, { status: 'failed', lastError: INBOUND_EXHAUSTED_ERROR }, now);
+      this.environment.meter.ended(job.provider, 'failed', now.getTime() - key.receivedAt.getTime());
+    });
     for (const job of jobs) {
       this.environment.logger.error(
         `Inbound webhook ${job.data.inboundId} of business ${job.data.businessId} failed: attempts exhausted`,

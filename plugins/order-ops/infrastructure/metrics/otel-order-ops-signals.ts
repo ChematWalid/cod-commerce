@@ -7,6 +7,7 @@ import type {
   MoveSignal,
   OrderFlowSignals,
   OrderMoveSignals,
+  PlacementSource,
   PreConfirmSignalResult,
 } from '../../domain/ports/order-signals.port';
 import {
@@ -89,7 +90,7 @@ export class OtelOrderOpsSignals implements OrderFlowSignals, OrderMoveSignals {
     });
   }
 
-  placementEnded(source: 'create' | 'duplicate', { outcome, error }: CallEnded, seconds: number): void {
+  placementEnded(source: PlacementSource, { outcome, error }: CallEnded, seconds: number): void {
     this.guard((on) => {
       on.dashboardOrders.add(1, { source, outcome });
       on.placementDuration.record(seconds, { source, outcome });

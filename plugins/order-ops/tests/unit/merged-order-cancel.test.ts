@@ -92,4 +92,27 @@ describe('merged order cancel', () => {
       ['1002', 'Pending'],
     ]);
   });
+
+  it('refuses to restore a cancelled exchange, and restores an original whose exchange was cancelled (D5317)', async () => {
+    // Arrange
+    const money = { credit: 900, state: 'void', collect: 0, owed: 0 } as const;
+    const exchange = { ofOrderId: '1002', siblingOrderId: null, money };
+    orders.add(A, aPendingOrder('1001', { status: 'Cancelled', exchange }));
+    orders.add(
+      A,
+      aPendingOrder('1002', {
+        status: 'Cancelled',
+        exchange: { ofOrderId: null, siblingOrderId: '1001', money: null },
+      }),
+    );
+
+    // Act
+    const refused = actions.restore(caller, '1001');
+    const original = await actions.restore(caller, '1002');
+
+    // Assert
+    await expect(refused).rejects.toMatchObject({ code: C.EXCHANGE_RESTORE_REFUSED });
+    expect(original.status).toBe('pending');
+    expect(orders.moves.map((move) => move.id)).toEqual(['1002']);
+  });
 });

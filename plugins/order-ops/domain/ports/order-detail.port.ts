@@ -71,6 +71,21 @@ export interface AdministratorNames {
 }
 
 /**
+ * Finds an exchange that was delivered while its return could not reopen (P5.S3, R19). Returns registers it; until then
+ * no order has one.
+ */
+export interface ExchangeConflicts {
+  /** The other order of such an exchange of order `codOrderId`, the latest one; null for none. */
+  conflictOf(scope: TenantScope, codOrderId: string): Promise<string | null>;
+}
+
+/** What another plugin sees behind `EXCHANGE_CONFLICT_REGISTRAR`. */
+export interface ExchangeConflictRegistrar {
+  /** @throws Error when one is already registered. */
+  register(conflicts: ExchangeConflicts): void;
+}
+
+/**
  * A buyer phone's ban standing as the order pages show it (#525). The plugin that registers it decides every field,
  * from the viewer's grants: order-ops holds no ban rule (ADR 0017).
  */

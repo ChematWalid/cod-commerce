@@ -1,7 +1,7 @@
 import { CATALOG_IMPORT_JOB_ERROR_CODES, type ExportJobStatus, ORDER_EXPORT_MAX_ROWS } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
 import { OrderExportTooManyRowsError } from '../domain/errors';
-import type { OrderExportJobRequest } from '../domain/order-export';
+import { type OrderExportJobRequest, withoutIdleCollect } from '../domain/order-export';
 import type {
   OrderExportActivityPort,
   OrderExportFilesPort,
@@ -70,7 +70,8 @@ export class RunOrderExportService<C> {
     const rows = await readExportCells(this.deps.reads, ctx, walk);
     if (rows.length > ORDER_EXPORT_MAX_ROWS) throw new OrderExportTooManyRowsError();
     const ref = { storeId: job.storeId, exportId: job.id };
-    await this.deps.files.store(ctx, ref, await this.deps.files.write(job.format, request.header, rows));
+    const table = withoutIdleCollect(request.template, { header: request.header, rows });
+    await this.deps.files.store(ctx, ref, await this.deps.files.write(job.format, table.header, table.rows));
     await this.finish(ctx, job, rows.length);
     return { rowCount: rows.length };
   }

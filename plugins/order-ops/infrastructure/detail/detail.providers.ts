@@ -12,6 +12,7 @@ import { TypeOrmOrderEventStore } from '../order-event.repository';
 import { VendureAdministratorNames } from './administrator-names.adapter';
 import { CodOrderAssignmentStates } from './assignment-state.adapter';
 import { BAN_CAPABILITY_REGISTRAR, BanCapabilities } from './ban-capability.registry';
+import { EXCHANGE_CONFLICT_REGISTRAR, RegisteredExchangeConflicts } from './exchange-conflict.registry';
 import { GeoCommuneNames } from './commune-names.adapter';
 import { CodOrderSources } from './order-source.adapter';
 import { CatalogueVariantNames } from './variant-names.adapter';
@@ -33,6 +34,7 @@ type DetailDeps = [
   GeoCommuneNames,
   CodOrderAssignmentStates,
   TypeOrmOrderEventStore,
+  RegisteredExchangeConflicts,
 ];
 
 /** The order detail read model over its adapters (D4306, D4308); the edit adapters come from EDIT_PROVIDERS. */
@@ -44,14 +46,16 @@ export const DETAIL_PROVIDERS: Provider[] = [
   GeoCommuneNames,
   CodOrderAssignmentStates,
   { provide: BAN_CAPABILITY_REGISTRAR, useExisting: BanCapabilities },
+  RegisteredExchangeConflicts,
+  { provide: EXCHANGE_CONFLICT_REGISTRAR, useExisting: RegisteredExchangeConflicts },
   {
     provide: OrderDetailService,
     useFactory: (...deps: DetailDeps) => {
       const [orders, projection, editor, sources, variants, manual, statuses, fields, values, comments] = deps;
-      const [, , , , , , , , , , administrators, ban, communes, assignments, events] = deps;
+      const [, , , , , , , , , , administrators, ban, communes, assignments, events, conflicts] = deps;
       return new OrderDetailService({
         ...{ orders, projection, editor, sources, variants, manual, statuses, fields, values, comments },
-        ...{ administrators, ban, communes, assignments, events },
+        ...{ administrators, ban, communes, assignments, events, conflicts },
       });
     },
     inject: [
@@ -70,6 +74,7 @@ export const DETAIL_PROVIDERS: Provider[] = [
       GeoCommuneNames,
       CodOrderAssignmentStates,
       TypeOrmOrderEventStore,
+      RegisteredExchangeConflicts,
     ],
   },
 ];

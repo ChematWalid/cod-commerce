@@ -55,7 +55,7 @@ export const DELIVERY_EXPORT_TEMPLATES: readonly {
   },
   {
     id: 'cash-reconciliation',
-    columns: ['orderNumber', 'carrier', 'trackingNumber', 'deliveredAt', 'total', 'shipping', 'payoutState'],
+    columns: ['orderNumber', 'carrier', 'trackingNumber', 'deliveredAt', 'total', 'collect', 'shipping', 'payoutState'],
   },
 ];
 

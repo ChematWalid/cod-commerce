@@ -6,7 +6,7 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { ORDER_DETAIL_ASSIGNMENT_HISTORY } from '../../domain/constants';
-import { allowedActionsOf } from '../../domain/detail/allowed-actions';
+import { type ActionFlags, allowedActionsOf } from '../../domain/detail/allowed-actions';
 import { assignmentPeopleOf, assignmentViewOf } from '../../domain/detail/assignment-view';
 import { buyerViewOf, discountLinesOf, itemViewsOf, pillsOf, totalsOf } from '../../domain/detail/read-model';
 import { currentValuesOf } from '../../domain/custom-fields/values';
@@ -17,12 +17,13 @@ import { editReachOf } from '../../domain/edit/edit-rules';
 import { OrderNotFoundError } from '../../domain/errors';
 import type { CustomFieldStore, OrderCustomValuesPort } from '../../domain/ports/custom-field-store.port';
 import type { CustomStatusStore } from '../../domain/ports/custom-status-store.port';
-import type { ActionOrder, ActionOrderReader } from '../../domain/ports/order-actions.port';
+import { type ActionOrder, type ActionOrderReader, isExchange } from '../../domain/ports/order-actions.port';
 import type { OrderCommentStore } from '../../domain/ports/order-comment-store.port';
 import type {
   AdministratorNames,
   BanCapability,
   CommuneNames,
+  ExchangeConflicts,
   ManualDiscountLister,
   OrderAssignmentStates,
   OrderSourceReader,
@@ -49,6 +50,7 @@ export interface OrderDetailPorts {
   readonly communes: CommuneNames;
   readonly assignments: OrderAssignmentStates;
   readonly events: Pick<OrderEventStore, 'listOf'> & MergedOrderLookup;
+  readonly conflicts: ExchangeConflicts;
 }
 
 /** The permissions the caller holds on one store (the handler decides them per store, D4117). */
@@ -76,10 +78,8 @@ export class OrderDetailService {
     const locked = await this.ports.editor.lock(scope, order.storeId, order.orderId, false);
     const manual = await this.ports.manual.listOf(scope, order.id);
     const { values, missingFields } = await this.customFieldsOf(caller, order);
-    const editReach = editReachOf(order.status, locked.hasLiveFulfilment);
-    const { paymentEditable } = locked;
-    const mergedAway = order.status === 'Cancelled' && (await this.ports.events.isMergedAway(scope, order.id));
-    const flags = { hasDevice: order.deviceId !== null, isSpam: order.isSpam, mergedAway, editReach, paymentEditable };
+    const editReach = editReachOf(held, locked.hasLiveFulfilment);
+    const flags = { ...(await this.factsOf(scope, order)), editReach, paymentEditable: locked.paymentEditable };
     const assignment = await this.assignmentOf(caller, order);
     return {
       id: order.id,
@@ -99,6 +99,7 @@ export class OrderDetailService {
       ...(await this.buyerPartsOf(scope, held.buyer, source.isMasked)),
       ...{ assigneeId: order.assigneeId, carrierAccountId: order.carrierAccountId },
       assignment,
+      ...(await this.exchangeOf(scope, order)),
       source: { channel: source.channel, source: source.source, attribution: source.attribution },
       customFields: { values, missingFields },
       people: await this.peopleOf(caller, order, { manual, assignment }),
@@ -106,6 +107,15 @@ export class OrderDetailService {
       editable: editReach === 'all',
       editReach,
     };
+  }
+
+  /** What the order itself says of the actions it lists, its edit reach and payment aside. */
+  private async factsOf(
+    scope: TenantScope,
+    order: ActionOrder,
+  ): Promise<Omit<ActionFlags, 'editReach' | 'paymentEditable'>> {
+    const mergedAway = order.status === 'Cancelled' && (await this.ports.events.isMergedAway(scope, order.id));
+    return { hasDevice: order.deviceId !== null, isSpam: order.isSpam, mergedAway, isExchange: isExchange(order) };
   }
 
   /**
@@ -129,6 +139,11 @@ export class OrderDetailService {
           : { isBanned: found.isBanned, banReason: found.banReason, customerId: found.customerId },
       capabilities: { ban: found?.canBlock ?? false },
     };
+  }
+
+  private async exchangeOf(scope: TenantScope, { id, exchange }: ActionOrder): Promise<Pick<OrderDetail, 'exchange'>> {
+    if (exchange === null) return {};
+    return { exchange: { ...exchange, conflictWith: await this.ports.conflicts.conflictOf(scope, id) } };
   }
 
   private async itemsOf(

@@ -25,6 +25,11 @@ export class InboundWebhookHandlerRegistry {
     return this.handlers.get(provider);
   }
 
+  /** The names of every registered provider. */
+  providers(): string[] {
+    return [...this.handlers.keys()];
+  }
+
   /** Called once every `onModuleInit` has run. */
   close(): void {
     this.closed = true;

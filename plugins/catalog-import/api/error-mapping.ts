@@ -67,14 +67,22 @@ export class ImportApiError extends I18nError {
 /** A stack line naming a call site; the lines before them repeat the message. */
 const STACK_FRAME = /^\s+at /;
 
-/** Logs a fault with its type and stack frames only: a database message may quote the caller's data. */
-function logFault(error: unknown): void {
-  const fault = error instanceof Error ? error : new Error(`Non-error thrown: ${typeof error}`);
-  const frames = (fault.stack ?? '')
+/** An error's stack frames without its message, which may quote the caller's data. */
+const framesOf = (error: Error): string =>
+  (error.stack ?? '')
     .split('\n')
     .filter((line) => STACK_FRAME.test(line))
     .join('\n');
-  Logger.error(`Catalog import fault: ${fault.name}`, LOG_CONTEXT, frames);
+
+/** Logs a fault with its type and stack frames only: a database message may quote the caller's data. */
+function logFault(error: unknown): void {
+  const fault = error instanceof Error ? error : new Error(`Non-error thrown: ${typeof error}`);
+  Logger.error(`Catalog import fault: ${fault.name}`, LOG_CONTEXT, framesOf(fault));
+}
+
+/** Logs what a parser threw behind a refusal (type and frames only), so a fault of ours is not taken for a bad file. */
+function logCause({ code, cause }: DomainError): void {
+  if (cause instanceof Error) Logger.warn(`${code} caused by ${cause.name}\n${framesOf(cause)}`, LOG_CONTEXT);
 }
 
 /**
@@ -83,7 +91,10 @@ function logFault(error: unknown): void {
  * returned as `undefined` (the caller answers generically).
  */
 export function importErrorOf(error: unknown): DomainError | ForbiddenError | RateLimitedError | undefined {
-  if (error instanceof DomainError) return error;
+  if (error instanceof DomainError) {
+    logCause(error);
+    return error;
+  }
   if (error instanceof ForbiddenError || error instanceof RateLimitedError) return error;
   logFault(error);
   return undefined;

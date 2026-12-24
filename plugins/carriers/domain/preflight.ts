@@ -7,6 +7,8 @@ export interface PreflightFacts {
   readonly accountStatus: CarrierAccountStatus;
   /** False when the account's system is not part of the platform any more. */
   readonly hasAdapter: boolean;
+  /** The order is an exchange this account cannot carry (`exchangedParcelOf`). */
+  readonly exchangeBlocked: boolean;
   readonly wilayaKnown: boolean;
   /** The commune is one of the wilaya's. */
   readonly communeKnown: boolean;
@@ -20,6 +22,7 @@ const RULES: readonly (readonly [DispatchReason, (facts: PreflightFacts) => bool
   ['notConfirmed', ({ status }) => status !== 'Confirmed'],
   ['carrierUnavailable', ({ hasAdapter }) => !hasAdapter],
   ['carrierAuthFailed', ({ accountStatus }) => accountStatus === 'auth_failed'],
+  ['exchangeUnavailable', ({ exchangeBlocked }) => exchangeBlocked],
   ['wrongPhone', ({ phoneE164 }) => !normalizeBuyerPhone(phoneE164).ok],
   ['provinceUnavailable', ({ wilayaKnown }) => !wilayaKnown],
   ['townUnavailable', ({ communeKnown }) => !communeKnown],

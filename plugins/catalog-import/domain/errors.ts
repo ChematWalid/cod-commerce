@@ -13,8 +13,10 @@ export class InvalidImportInputError extends DomainError {
 /** A file that is not of a registered spreadsheet format, or not of the one it was declared as. */
 export class FileTypeError extends DomainError {
   readonly code = C.FILE_TYPE;
-  constructor() {
+  /** @param cause what a parser threw, for the log: its message can quote a cell, so it is never shown or logged */
+  constructor(cause?: Error) {
     super('Unsupported file type');
+    if (cause !== undefined) this.cause = cause;
   }
 }
 
