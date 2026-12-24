@@ -352,7 +352,7 @@ log events (`catalog_import.job.{failed,dropped}`, `collections.recompute.{faile
 
 | Alert | What it means | Do |
 |---|---|---|
-| `CatalogImportFailing` (notify) | More than 2 import or export jobs (`kind`) failed in 30 min. | Read the `catalog_import.job.failed` lines. `job-store-unavailable`: the store is archived or suspended. `too-many-rows`: the merchant's filter is too wide, nothing to fix. Otherwise find the error of that job id in Sentry and Bull Board (`imports-exports`); a stalled worker shows on "Queues". |
+| `CatalogImportFailing` (notify) | More than 2 import or export jobs (`kind`) failed in 30 min. | Read the `catalog_import.job.failed` lines. `job-store-unavailable`: the store is archived or suspended. Otherwise find the error of that job id in Sentry and Bull Board (`imports-exports`); a stalled worker shows on "Queues". |
 | `CollectionsVersionCheckFailing` (notify) | A process could not queue the reconciles of collections built with an older rule format. | Check Postgres and Valkey, then restart the process (the check runs at boot; the alert holds until then). The nightly reconcile covers every store meanwhile. |
 
 ## Tracking

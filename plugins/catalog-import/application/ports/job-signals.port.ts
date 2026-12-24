@@ -9,7 +9,7 @@ export const ROW_RESULTS = {
 
 /** How a job's run ended; a run that did nothing (its row gone or over) reports nothing. */
 export interface JobReport {
-  readonly outcome: 'done' | 'failed';
+  readonly outcome: 'done' | 'failed' | 'refused';
   readonly errorCode?: string;
   readonly rows?: Readonly<Record<string, number>>;
 }
