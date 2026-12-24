@@ -1,4 +1,4 @@
-import type { CancelOrderRequest } from '@cod/shared';
+import { type CancelOrderRequest, toSnowflake } from '@cod/shared';
 import type { BlockDialogModel } from './block-dialog';
 
 /** The select's "no reason" value, offered when none is required. */
@@ -22,7 +22,8 @@ export function cancelRequestOf(
 ): CancelOrderRequest | null {
   const chosen = cancelReasons.find((reason) => reason.id === choice.reasonId);
   if (chosen === undefined) return reasonRequired ? null : {};
-  if (!chosen.askForNote) return { cancelReasonId: chosen.id };
+  const cancelReasonId = toSnowflake(chosen.id);
+  if (!chosen.askForNote) return { cancelReasonId };
   const note = choice.note.trim();
-  return note === '' ? null : { cancelReasonId: chosen.id, note };
+  return note === '' ? null : { cancelReasonId, note };
 }
