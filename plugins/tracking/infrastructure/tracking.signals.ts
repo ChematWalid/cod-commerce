@@ -136,8 +136,7 @@ export class OtelTrackingSignals
         this.record((on) => {
           on.labels.add(1, { outcome: refusal === null ? 'failed' : 'refused' });
         });
-        if (refusal === null)
-          Logger.error(line('parcel.labels.failed', { errorClass: classOf(error) }), LOG_CONTEXT);
+        if (refusal === null) Logger.error(line('parcel.labels.failed', { errorClass: classOf(error) }), LOG_CONTEXT);
         // `printed` is the job's run; a refused request (`queued`) is answered to the caller.
         if (refusal !== null && end === 'printed')
           Logger.warn(line('parcel.labels.refused', { code: refusal.code }), LOG_CONTEXT);
