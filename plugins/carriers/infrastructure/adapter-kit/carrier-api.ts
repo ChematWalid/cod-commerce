@@ -185,7 +185,9 @@ export class CarrierApi {
   ): Promise<T> {
     const { ttlMs, method = 'GET', ...asked } = request;
     const login = hashOf(JSON.stringify(account.credentials));
-    const key = `${account.accountId}:${login}:${method} ${asked.path} ${JSON.stringify(asked.body ?? null)}`;
+    // Hashed: some carriers take their key in the address.
+    const what = hashOf(`${method} ${asked.path} ${JSON.stringify(asked.body ?? null)}`);
+    const key = `${account.accountId}:${login}:${what}`;
     const kept = this.kept.get(key);
     // The key holds the whole request, which is always read with the same schema.
     if (kept !== undefined && kept.until > this.options.now()) return kept.value as T;

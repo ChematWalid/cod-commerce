@@ -7,6 +7,7 @@ export const ADAPTER_OPERATIONS = [
   'places',
   'prices',
   'webhook',
+  'statuses',
   'labels',
   'statuses',
 ] as const;
