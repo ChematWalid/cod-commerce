@@ -1,11 +1,10 @@
-import { type CarrierAdapter, carrierIdSchema, type ParcelOutcome, type TenantScope } from '@cod/shared';
+import { type CarrierAdapter, type ParcelOutcome, type TenantScope } from '@cod/shared';
 import { ACCOUNT_CHANGED_DELAY_SECONDS, MAX_CARRIER_CALLS, OUTDATED_DETAIL } from '../domain/constants';
-import { type ExchangeCarrier, exchangedParcelOf } from '../domain/exchanged-parcel';
 import { loginStampOf } from '../domain/login-stamp';
-import { type ExchangeSources, hashOf, parcelInputOf } from '../domain/parcel-input';
+import { hashOf, type parcelInputOf } from '../domain/parcel-input';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
-import type { DispatchOrderFacts, DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-orders.port';
-import type { AcceptedParcel, DispatchSignals, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
+import type { DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-orders.port';
+import type { DispatchSignals, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { ReturnedGoods } from '../domain/ports/returned-goods.port';
 import { waitOf } from '../domain/retry-after';
 import { canAskAgain } from '../domain/unanswered';
@@ -25,6 +24,7 @@ import {
   tooEarly,
 } from './handover-ends';
 import { OwnStepError, ownStep } from './own-step';
+import { acceptedOf, createHashOf, inputOf, versionOf } from './parcel-answer';
 import type { ParcelClaim, ParcelFailure } from './parcel-settlement';
 
 /** What {@link CarrierHandover} works with. */
@@ -60,17 +60,12 @@ const REASON_OF: Readonly<Record<Exclude<PlainFailure, 'unavailable' | 'no_answe
   business_suspended: 'businessSuspended',
 };
 
-type Accepted = Extract<ParcelOutcome, { kind: 'accepted' }>;
-
-/** What we keep of a yes, or null when it names no parcel we could follow. */
-function acceptedOf({ trackingNumber, carrierParcelId, awaitingValidation }: Accepted): AcceptedParcel | null {
-  const number = carrierIdSchema.safeParse(trackingNumber);
-  if (!number.success) return null;
-  return {
-    trackingNumber: number.data,
-    carrierParcelId: carrierIdSchema.safeParse(carrierParcelId).data ?? null,
-    trackingStatus: awaitingValidation ? 'awaiting-validation' : 'to-desk',
-  };
+/** The carrier, ready to be asked. */
+interface Asking {
+  readonly adapter: CarrierAdapter;
+  readonly account: Parameters<CarrierWork<unknown>>[1];
+  readonly call: Parameters<CarrierWork<unknown>>[2];
+  readonly sinceSeconds: number;
 }
 
 /** The job lost its parcel, so the call must not start. */
@@ -95,12 +90,8 @@ export class CarrierHandover {
     if (order === undefined) return { kind: 'failed', reason: 'notFound', detail: null, callStartedAt };
     const adapter = this.ports.adapters.find(account.system);
     // Read again here: the order may have been exchanged anew, or its account changed, since the dispatch was asked.
-    const exchange = await this.exchangeOf(scope, order, { accountId: account.id, adapter });
-    if (exchange === null && order.exchange !== null) {
-      return { kind: 'failed', reason: 'exchangeUnavailable', detail: null, callStartedAt };
-    }
-    const products = await this.productsOf(scope, order, exchange);
-    const input = parcelInputOf({ reference, order, account, products, exchange });
+    const input = await inputOf(this.ports, scope, { reference, order, account, adapter });
+    if (input === null) return { kind: 'failed', reason: 'exchangeUnavailable', detail: null, callStartedAt };
     const hash = hashOf(input);
     const hopeless = hopelessRetryOf(parcel, adapter, { hash, account });
     if (hopeless !== null) return hopeless;
@@ -108,42 +99,18 @@ export class CarrierHandover {
     return this.verdictOf(sending, adapter, await this.ports.calls.call(scope, account.id, this.workOf(sending)));
   }
 
-  private productsOf(
-    scope: TenantScope,
-    { storeId, items }: DispatchOrderFacts,
-    exchange: ExchangeSources | null,
-  ): ReturnType<ParcelProducts['of']> {
-    const ids = [...items, ...(exchange?.returned ?? [])].flatMap(({ productId }) =>
-      productId === null ? [] : [productId],
-    );
-    return this.ports.products.of(scope, storeId, ids);
-  }
-
-  /** Null for an ordinary order, and for an exchange that must not leave: no parcel or no goods to take back. */
-  private async exchangeOf(
-    scope: TenantScope,
-    { id, storeId, exchange }: DispatchOrderFacts,
-    carrier: ExchangeCarrier,
-  ): Promise<ExchangeSources | null> {
-    if (exchange === null) return null;
-    const { originalId, goodsValue } = exchange;
-    const parcel = exchangedParcelOf(exchange, await this.ports.parcels.ofOrders(scope, [originalId]), carrier);
-    if (parcel === null) return null;
-    const returned = await this.ports.returnedGoods.of(scope, storeId, { originalId, exchangeId: id });
-    return returned.length === 0 ? null : { parcel, returned, goodsValue };
-  }
-
   /**
    * The mark of a create is committed before the adapter is asked, so a parcel that may be at the carrier always says so
-   * (B1). Asking for an earlier one leaves that mark alone: the grace runs from the create. An order that is no longer
-   * confirmed is still asked for, never created (R23).
+   * (B1). Asking for an earlier one leaves that mark alone: the grace runs from the create. `inputHash` names the one
+   * version every create that may have made a parcel was of, or none, until one is known to have made it (issue 691).
+   * An order that is no longer confirmed is still asked for, never created (R23).
    */
   private workOf({ scope, claim, input, hash, isConfirmed }: Sending): CarrierWork<Answer | NotAsked> {
     const { reference, attempts, callStartedAt, inputHash, loginStamp } = claim.parcel;
     const counted = { attempts: attempts + 1 };
     return async (adapter, account, call) => {
-      const sent = { inputHash: hash, openingAllowed: input.openingAllowed, loginStamp: loginStampOf(account) };
-      if (callStartedAt !== null && loginStamp !== sent.loginStamp) throw new OwnStepError(new LoginChangedError());
+      if (callStartedAt !== null && loginStamp !== loginStampOf(account))
+        throw new OwnStepError(new LoginChangedError());
       const sinceSeconds = secondsBetween(callStartedAt, this.ports.now());
       if (callStartedAt !== null && adapter.findParcel !== undefined) {
         await this.mark(scope, claim, counted);
@@ -151,16 +118,43 @@ export class CarrierHandover {
         call.signal.throwIfAborted();
         const outcome = await adapter.findParcel(account, reference, call);
         if (outcome !== null)
-          return { outcome: outcome.reference === reference ? outcome : undefined, hash: inputHash, isAlone: true };
+          return {
+            outcome: outcome.reference === reference ? outcome : undefined,
+            hash: inputHash,
+            startedAt: callStartedAt,
+            isAlone: true,
+          };
         const waitSeconds = graceOf(adapter, inputHash === hash) - sinceSeconds;
         if (waitSeconds > 0) return { end: tooEarly(claim.parcel, waitSeconds) };
       }
-      const isAlone = sinceSeconds >= fullGraceOf(adapter);
-      if (!isConfirmed) return { end: notConfirmed(claim.parcel, isAlone) };
-      await this.mark(scope, claim, { callStartedAt: this.ports.now(), ...counted, ...sent });
-      call.signal.throwIfAborted();
-      const outcomes = await adapter.createParcels(account, [input], call);
-      return { outcome: outcomes.find((candidate) => candidate.reference === reference), hash, isAlone };
+      return this.create({ scope, claim, input, hash, isConfirmed }, { adapter, account, call, sinceSeconds });
+    };
+  }
+
+  /** Asks for a new parcel, its mark saved first. */
+  private async create(
+    { scope, claim, input, hash, isConfirmed }: Sending,
+    { adapter, account, call, sinceSeconds }: Asking,
+  ): Promise<Answer | NotAsked> {
+    const { reference, attempts, callStartedAt, inputHash } = claim.parcel;
+    const isAlone = sinceSeconds >= fullGraceOf(adapter);
+    if (!isConfirmed) return { end: notConfirmed(claim.parcel, isAlone) };
+    const markedAt = this.ports.now();
+    await this.mark(scope, claim, {
+      callStartedAt: markedAt,
+      attempts: attempts + 1,
+      ...createHashOf(claim.parcel, hash),
+      openingAllowed: input.openingAllowed,
+      loginStamp: loginStampOf(account),
+    });
+    call.signal.throwIfAborted();
+    const outcomes = await adapter.createParcels(account, [input], call);
+    const outcome = outcomes.find((candidate) => candidate.reference === reference);
+    return {
+      outcome,
+      hash: versionOf(outcome, adapter, { callStartedAt, inputHash, hash }),
+      startedAt: callStartedAt ?? markedAt,
+      isAlone,
     };
   }
 
@@ -182,14 +176,15 @@ export class CarrierHandover {
     if (!result.ok) return this.failureOf(sending, adapter, result.failure);
     const { parcel } = sending.claim;
     if ('end' in result.value) return result.value.end;
-    const { outcome, hash } = result.value;
+    const { outcome, hash, startedAt } = result.value;
     if (outcome?.kind === 'rejected') {
       return refusedAs(outcome, result.value, parcel);
     }
     const accepted = outcome === undefined ? null : acceptedOf(outcome);
     if (accepted === null) return this.maybeMade(sending, adapter, 'answer_unusable');
-    if (hash !== sending.hash) return noAnswer(parcel.callStartedAt, OUTDATED_DETAIL);
-    const saved = await this.ports.parcels.accept(sending.scope, parcel.id, accepted);
+    if (hash !== sending.hash) return noAnswer(startedAt, OUTDATED_DETAIL);
+    const sent = { ...accepted, inputHash: sending.hash };
+    const saved = await this.ports.parcels.accept(sending.scope, parcel.id, sent);
     if (saved === 'over') {
       const { id: parcelId, carrierAccountId, reference } = parcel;
       const { businessId } = sending.scope;

@@ -40,11 +40,33 @@ export const DISPATCH_RETRY_HOLD_MS = QUEUES.dispatch.backoff.delayMs * 2 ** (QU
 export const RETRY_AFTER_MAX_SECONDS = 300;
 /** How long to leave an account that someone is saving. */
 export const ACCOUNT_CHANGED_DELAY_SECONDS = 2;
+/**
+ * How old a parcel that was never sent must be before a failing attempt gives it up (issue 627): past the queue's own
+ * retries and the `DispatchStuck` alert's 10 minutes.
+ */
+export const DISPATCH_GIVE_UP_MS = 15 * 60_000;
 /** How long a parcel must be left alone, or past its next attempt, before the reconciler takes its job for lost. */
 export const DISPATCH_STALE_MS = 60_000;
 
+/** How long after a parcel failed unanswered the carrier is still asked about it (issue 662). */
+export const TAKEOVER_WINDOW_MS = 30 * 24 * 60 * 60_000;
+/** How long after a carrier had no such parcel an unknown tracking number may ask again. */
+export const TAKEOVER_EVENT_ASK_AGAIN_MS = 60_000;
+/** The most parcels one report with an unknown number asks about. */
+export const TAKEOVER_EVENT_PARCELS = 5;
+/** How often the timed check asks about one parcel. */
+export const TAKEOVER_TIMED_ASK_AGAIN_MS = 60 * 60_000;
+/** How long after its create a carrier's "none" is proof the parcel was never made: past every adapter's own grace. */
+export const TAKEOVER_SETTLED_AFTER_MS = 15 * 60_000;
+/** How often the timed check asks again about a parcel the carrier said, that late, it does not have. */
+export const TAKEOVER_NONE_ASK_AGAIN_MS = 6 * 60 * 60_000;
+/** The most parcels one timed run asks about. */
+export const TAKEOVER_RUN_PARCELS = 50;
+
 /** The detail of a parcel the carrier may have as an older version of the order, or under an older login (B1). */
 export const OUTDATED_DETAIL = 'outdated';
+/** The detail of a parcel taken over whose order could not follow it, so its cash is not expected yet. */
+export const NOT_SHIPPED_DETAIL = 'orderNotShipped';
 
 /** The platform meter and tracer every plugin's signals go to (ADR 0015). */
 export const CARRIERS_METER_NAME = 'cod-platform';
@@ -58,6 +80,7 @@ export const CARRIERS_METRICS = {
   callDuration: 'carrier_call_duration_seconds',
   parcelActions: 'parcel_actions_total',
   priceSyncs: 'carrier_price_syncs_total',
+  takeovers: 'parcel_takeovers_total',
 } as const;
 
 /** The spans on the paths that wait on a carrier. */

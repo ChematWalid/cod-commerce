@@ -168,6 +168,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'carriers', name: 'carrier_accounts_changed_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'parcel_actions_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'carrier_price_syncs_total', unit: '', kind: 'counter' },
+  { source: 'carriers', name: 'parcel_takeovers_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'carriers', name: 'carrier_call_duration_seconds', unit: 's', kind: 'histogram' },
   // The pricing editor's refused saves (plugins/delivery-pricing/domain/constants.ts, issue 360).

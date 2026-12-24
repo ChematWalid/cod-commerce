@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { FlagAdminService, FlagSeedService } from '@cod/plugin-platform-flags';
 import { INBOUND_WEBHOOK_SCHEMAS, PlatformWebhooksPlugin } from '@cod/plugin-platform-webhooks';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '@cod/plugin-tracking';
-import { FLAG_KEYS } from '@cod/shared';
+import { CarrierNoAnswerError, FLAG_KEYS } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { Logger, PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -186,6 +186,103 @@ describe('Yalidine webhooks (P5.S4)', { timeout: TEST_TIMEOUT_MS }, () => {
       ['delivered', 'Livré'],
     ]);
     expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Delivered', trackingStatus: 'delivered' });
+  });
+
+  /** A parcel whose create got no answer, at a new Yalidine account; the carrier has it under `tracking`. */
+  const unconfirmed = async (tracking: string, label: 'a' | 'b' = 'a') => {
+    const business = suite.fixtures[label];
+    const made = await shipped(label, `${tracking}-earlier`);
+    const order = await kit.confirmed(business.stores[0]);
+    const reference = `ref-${order.codOrderId}`;
+    const scope = await kit.api().scopeOf(business);
+    const draft = { ...order, carrierAccountId: made.accountId, batchId: '9', reference };
+    const parcelId = await insertParcel(suite.app, scope, draft);
+    vi.spyOn(YalidineAdapter.prototype, 'createParcels').mockRejectedValueOnce(new CarrierNoAnswerError());
+    await kit.run(parcelId, business).catch(() => undefined);
+    await kit.api().sql('UPDATE parcel SET attempts = 5 WHERE id = $1', [parcelId]);
+    await kit.expire(parcelId);
+    await kit.reconcile();
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer' });
+    const find = vi.spyOn(YalidineAdapter.prototype, 'findParcel').mockImplementation((_account, asked) =>
+      Promise.resolve(
+        asked === reference
+          ? {
+              kind: 'accepted',
+              reference,
+              trackingNumber: tracking,
+              carrierParcelId: null,
+              awaitingValidation: false,
+            }
+          : null,
+      ),
+    );
+    return { order, parcelId, reference, find, webhookKey: made.webhookKey, accountId: made.accountId };
+  };
+
+  it.each([
+    ['Livré', 'delivered', 'Delivered'],
+    ['Retourné au vendeur', 'returned', 'Returned'],
+  ])(
+    'takes over a parcel it never confirmed, then applies "%s" to it once (issue 662)',
+    async (word, trackingStatus, status) => {
+      // Arrange
+      const tracking = `yal-lost-${trackingStatus}`;
+      const { order, parcelId, accountId, webhookKey } = await unconfirmed(tracking);
+      const send = (id: string) => {
+        const body = bodyOf(event(id, tracking, word));
+        return post(webhookKey, body, signed(SECRETS.a, body));
+      };
+
+      // Act: the event, and the same event again
+      await send('evt-lost');
+      await settled(accountId);
+      await send('evt-lost');
+      await settled(accountId);
+
+      // Assert
+      expect(await kit.rowOf(parcelId)).toMatchObject({
+        state: 'dispatched',
+        trackingNumber: tracking,
+        trackingStatus,
+      });
+      expect(await kit.orderRowOf(order)).toMatchObject({ status, trackingNumber: tracking });
+      expect(await historyOf(parcelId)).toEqual([[trackingStatus, word]]);
+      expect(await announced(order)).toBe(1);
+    },
+  );
+
+  it("never looks up one business's unconfirmed parcel for another's webhook (issue 662)", async () => {
+    // Arrange
+    const ofA = await unconfirmed('yal-lost-of-a');
+    const ofB = await shipped('b', 'yal-own-of-b');
+    const body = bodyOf(event('evt-1', 'yal-lost-of-a', 'Livré'));
+
+    // Act
+    await post(ofB.webhookKey, body, signed(SECRETS.b, body));
+    const ends = await settled(ofB.accountId);
+
+    // Assert
+    expect(ends).toEqual(['ignored']);
+    expect(ofA.find.mock.calls.map(([, reference]) => reference)).not.toContain(ofA.reference);
+    expect(await kit.rowOf(ofA.parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
+  });
+
+  it("looks up only its own business's unconfirmed parcel when both have one (issue 662)", async () => {
+    // Arrange
+    const ofA = await unconfirmed('yal-both-a');
+    const ofB = await unconfirmed('yal-both-b', 'b');
+    const body = bodyOf(event('evt-1', 'yal-both-a', 'Livré'));
+
+    // Act: B's webhook names A's number
+    await post(ofB.webhookKey, body, signed(SECRETS.b, body));
+    await settled(ofB.accountId);
+
+    // Assert
+    const asked = ofB.find.mock.calls.map(([, reference]) => reference);
+    expect(asked).toContain(ofB.reference);
+    expect(asked).not.toContain(ofA.reference);
+    expect(await kit.rowOf(ofA.parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
+    expect(await kit.rowOf(ofB.parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
   });
 
   it('refuses a bad, foreign or missing signature and an account without a secret, logging no secret', async () => {

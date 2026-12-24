@@ -5,6 +5,7 @@ import type {
   WebhookRequest,
 } from '@cod/plugin-platform-webhooks';
 import type { CarrierAdapter, ParcelStatusEvent, TenantScope } from '@cod/shared';
+import type { ParcelTakeoverService } from '../../application/parcel-takeover.service';
 import type { CarrierAccounts } from '../carrier-accounts';
 import type { CarrierWorkerScopes } from '../worker-scopes';
 
@@ -18,6 +19,8 @@ export interface CarrierWebhookFormat {
   eventKeyOf(request: WebhookRequest): string | null;
   /** The parcel events of a verified body. */
   eventsOf(rawBody: Uint8Array): readonly ParcelStatusEvent[];
+  /** The tracking numbers a verified body names, with no signal of its own: `eventsOf` reports what is unreadable. */
+  trackingNumbersOf(rawBody: Uint8Array): readonly string[];
   readonly subscriptionToken?: InboundWebhookHandler['subscriptionToken'];
 }
 
@@ -30,6 +33,7 @@ export interface SignedWebhookPorts {
   readonly events: {
     apply(scope: TenantScope, carrierAccountId: string, events: readonly ParcelStatusEvent[]): Promise<number>;
   };
+  readonly takeover: Pick<ParcelTakeoverService, 'byNumbers'>;
 }
 
 /**
@@ -70,6 +74,15 @@ export class SignedWebhookHandler implements InboundWebhookHandler {
 
   eventKey(_account: WebhookAccount, request: WebhookRequest): string | null {
     return this.format.eventKeyOf(request);
+  }
+
+  /** A number we do not know may be of a parcel whose create got no answer: the carrier is asked (issue 662). */
+  async prepare(
+    { accountId, payload, receivedAt }: InboundWebhookRecord,
+    scope: TenantScope,
+  ): Promise<'ready' | 'retry'> {
+    const report = { trackingNumbers: this.format.trackingNumbersOf(payload), reportedAt: receivedAt };
+    return (await this.ports.takeover.byNumbers(scope, accountId, report)) === 'unanswered' ? 'retry' : 'ready';
   }
 
   async process({ accountId, payload }: InboundWebhookRecord, scope: TenantScope): Promise<'processed' | 'ignored'> {

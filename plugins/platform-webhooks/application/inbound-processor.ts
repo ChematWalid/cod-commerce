@@ -1,6 +1,6 @@
 import { describeFailure, isLastAttempt, type JobAttempt, type TenantScope, toBusinessId } from '@cod/shared';
 import { INBOUND_LAST_ERROR_MAX_LENGTH, type ProcessResult } from '../domain/constants';
-import { InboundPayloadGoneError, InboundWebhookMissingError } from '../domain/errors';
+import { InboundPayloadGoneError, InboundPrepareIncompleteError, InboundWebhookMissingError } from '../domain/errors';
 import { type InboundJobData, type InboundWebhookRecord, isTerminalInbound } from '../domain/inbound-webhook-handler';
 import type { InboundWebhookHandlerRegistry } from './handler-registry';
 import type { InboundEnvironment, InboundPorts, InboundWebhookKey, InboundWebhookRow } from './ports';
@@ -36,9 +36,12 @@ export class InboundProcessor {
     const provider = await this.beginAttempt(data, key);
     if (provider === null) return;
     try {
+      const prepared = await this.prepare(data, key);
       const status = await this.environment.meter.processing(provider, () =>
-        this.ports.scopes.transactional(businessId, (scope) => this.handle(scope, key)),
+        this.ports.scopes.transactional(businessId, (scope) => this.handle(scope, key, prepared)),
       );
+      // Thrown after the commit, so the queue runs the webhook again without undoing what was applied.
+      if (status === 'pending') throw new InboundPrepareIncompleteError(key.id);
       if (status !== null) this.count(provider, status, key);
     } catch (error) {
       if (!isLastAttempt(job)) this.count(provider, 'retry', key);
@@ -47,14 +50,31 @@ export class InboundProcessor {
     }
   }
 
-  /** Runs the handler and ends the row in the transaction of `scope`; null when the row is already over. */
-  private async handle(scope: TenantScope, key: InboundWebhookKey): Promise<'processed' | 'ignored' | null> {
+  /** The handler's work outside a transaction, when it has any. */
+  private prepare(data: InboundJobData, key: InboundWebhookKey): Promise<'ready' | 'retry' | undefined> {
+    return this.ports.scopes.plain(toBusinessId(data.businessId), async (scope) => {
+      const row = await this.ports.store.find(scope, key);
+      if (row?.payload == null) return undefined;
+      return this.registry.find(row.provider)?.prepare?.(recordOf(row, row.payload), scope);
+    });
+  }
+
+  /**
+   * Runs the handler and ends the row in the transaction of `scope`; null when the row is already over, `pending` when
+   * the webhook is to run again.
+   */
+  private async handle(
+    scope: TenantScope,
+    key: InboundWebhookKey,
+    prepared: 'ready' | 'retry' | undefined,
+  ): Promise<'processed' | 'ignored' | 'pending' | null> {
     const row = await this.ports.store.lock(scope, key);
     if (row === null || isTerminalInbound(row.status)) return null;
     if (row.payload === null) throw new InboundPayloadGoneError(row.id);
     const handler = this.registry.find(row.provider);
     if (handler === undefined) throw new Error(`no handler for provider ${row.provider}`);
     const status = await handler.process(recordOf(row, row.payload), scope);
+    if (prepared === 'retry') return 'pending';
     await this.ports.store.finish(scope, key, { status, lastError: null }, new Date(this.environment.clock.now()));
     return status;
   }

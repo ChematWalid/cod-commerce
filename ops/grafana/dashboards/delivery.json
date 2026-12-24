@@ -1513,6 +1513,60 @@
         }
       ],
       "description": "CarrierPollParcelsLost notifies, per carrier, when missing and failed are over a fifth of checked, and at least 20 in 6 hours."
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "Unconfirmed parcels found",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 96
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (carrier_system, result) (increase(parcel_takeovers_total[1h]))",
+          "legendFormat": "{{carrier_system}} {{result}}",
+          "range": true
+        }
+      ],
+      "description": "Parcels a carrier had although their create got no answer. taken_outdated and left_outdated may collect an old amount: see the runbook."
     }
   ]
 }
