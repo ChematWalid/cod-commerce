@@ -504,6 +504,10 @@ msgid "delivery-pricing.reload"
 msgstr "إعادة تحميل الأسعار"
 
 #. js-lingui-explicit-id
+msgid "delivery-pricing.reloaded"
+msgstr "تم تحميل الأسعار الحالية."
+
+#. js-lingui-explicit-id
 msgid "delivery-pricing.stale"
 msgstr "تغيّر خيار التسعير هذا منذ أن فتحته، فلم يُحفظ أي شيء. أعد تحميل الأسعار لرؤية الأسعار الحالية ثم أعد إدخال تغييراتك."
 

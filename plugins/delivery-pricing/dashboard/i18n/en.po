@@ -504,6 +504,10 @@ msgid "delivery-pricing.reload"
 msgstr "Reload prices"
 
 #. js-lingui-explicit-id
+msgid "delivery-pricing.reloaded"
+msgstr "Current prices loaded."
+
+#. js-lingui-explicit-id
 msgid "delivery-pricing.stale"
 msgstr "This pricing option changed since you opened it, so nothing was saved. Reload the prices to see the current ones, then make your changes again."
 

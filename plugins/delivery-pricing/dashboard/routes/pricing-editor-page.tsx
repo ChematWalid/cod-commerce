@@ -1,15 +1,8 @@
-import {
-  type StoreScope,
-  StoreScopedPage,
-  storePathFor,
-  type SwitchableStoreView,
-  useHeldPermissions,
-  useStoreScope,
-} from '@cod/plugin-merchant-shell/shell-api';
+import { StoreScopedPage, type SwitchableStoreView, useStoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useParams } from '@tanstack/react-router';
 import { ActionBarItem, Button, Page, PageActionBar, PageBlock, PageLayout, PageTitle } from '@vendure/dashboard';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { BulkCard } from '../components/bulk-card';
 import { CsvCard } from '../components/csv-card';
 import { SelectionBar } from '../components/selection-bar';
@@ -19,20 +12,17 @@ import { WilayaTable } from '../components/wilaya-table';
 import {
   CREATE_PRICING_KEY,
   DELIVERY_PATH,
-  EDIT_PRICING_KEY,
   PRICING_BACK_TEST_ID,
   PRICING_EDITOR_PAGE_ID,
   PRICING_EDITOR_TEST_ID,
   PRICING_SAVE_TEST_ID,
-  pricingPathOf,
   VIEW_PRICING_KEY,
 } from '../constants';
 import type { WilayaCode } from '@cod/shared';
 import type { CommuneRateDto, FeeGroupDto } from '../dto';
-import { useCarriers } from '../hooks/use-carriers';
-import { usePricingSave } from '../hooks/use-pricing-writes';
+import { type PricingEditorProps, usePricingEditor } from '../hooks/use-pricing-editor';
 import { errorMessageIdOf } from '../model/list-view';
-import { type LoadedPricing, sameForm, versionToSend, withSelected } from '../model/price-tools';
+import { withSelected } from '../model/price-tools';
 import { newPricingFormOf, type PricingForm, pricingFormOf } from '../model/pricing-form';
 import { useFeeGroup, usePricingTemplate } from '../queries';
 
@@ -44,48 +34,7 @@ const BLOCK_IDS = {
 };
 const NO_COMMUNE_RATES: readonly CommuneRateDto[] = [];
 
-interface EditorProps {
-  readonly store: SwitchableStoreView;
-  readonly scope: StoreScope | null;
-  /** The option as loaded, or null for a new one. */
-  readonly group: FeeGroupDto | null;
-  readonly initial: PricingForm;
-  /** Reads the option again and starts the editor over; a new option has nothing to read. */
-  readonly onReload?: () => Promise<unknown>;
-}
-
-/** The form, the refused fields and the save; a new option moves to its own page once created. */
-function useEditor({ store, scope, group, initial }: EditorProps) {
-  const navigate = useNavigate();
-  const held = useHeldPermissions(scope);
-  const [form, setForm] = useState(initial);
-  // The form as last saved or written by a bulk tool: a server-side tool works on these prices, not unsaved edits.
-  const [saved, setSaved] = useState<LoadedPricing>({ form: initial, updatedAt: group?.updatedAt });
-  const [errors, setErrors] = useState<ReadonlySet<string>>(new Set());
-  const onWritten = (written: FeeGroupDto): void => {
-    const next = pricingFormOf(written);
-    setForm(next);
-    setSaved({ form: next, updatedAt: written.updatedAt });
-  };
-  const save = usePricingSave({
-    scope,
-    groupId: group?.id ?? null,
-    expectedUpdatedAt: versionToSend(saved, group),
-    onErrors: setErrors,
-    onSaved: (written) => {
-      if (group === null) void navigate({ to: storePathFor(pricingPathOf(written.id), store.id) });
-      else onWritten(written);
-    },
-  });
-  const carriers = useCarriers(held);
-  const canSave = held.has(group === null ? CREATE_PRICING_KEY : EDIT_PRICING_KEY);
-  const onChange = (change: Partial<PricingForm>): void => {
-    setForm((current) => ({ ...current, ...change }));
-  };
-  return { form, setForm, onChange, errors, save, canSave, carriers, unsaved: !sameForm(form, saved.form), onWritten };
-}
-
-type Editor = ReturnType<typeof useEditor>;
+type Editor = ReturnType<typeof usePricingEditor>;
 
 /** The wilayas ticked for "Raise/lower by…" (D3140) and how one is ticked. */
 function useSelection() {
@@ -124,7 +73,7 @@ function EditorActions(props: { readonly canSave: boolean; readonly busy: boolea
   );
 }
 
-interface WilayasBlockProps extends Pick<EditorProps, 'scope' | 'group'> {
+interface WilayasBlockProps extends Pick<PricingEditorProps, 'scope' | 'group'> {
   readonly form: PricingForm;
   readonly errors: ReadonlySet<string>;
   readonly disabled: boolean;
@@ -132,6 +81,8 @@ interface WilayasBlockProps extends Pick<EditorProps, 'scope' | 'group'> {
   readonly unsaved: boolean;
   readonly onForm: (update: (current: PricingForm) => PricingForm) => void;
   readonly onWritten: (written: FeeGroupDto) => void;
+  /** Reads the option again for a commune save refused as stale; typed wilaya prices stay. */
+  readonly onReload: () => Promise<boolean>;
 }
 
 /** The wilaya table with its selection bar for "Raise/lower by…" (D3140). */
@@ -160,13 +111,16 @@ function WilayasBlock(props: WilayasBlockProps): ReactNode {
         groupId={groupId}
         communeRates={props.group?.communeRates ?? NO_COMMUNE_RATES}
         onForm={props.onForm}
+        onReload={props.onReload}
       />
     </>
   );
 }
 
 /** A layout block (it carries `column` and `blockId`): the CSV export and import of a saved option (D3142). */
-function CsvBlock(props: EditorProps & { readonly editor: Editor; readonly column: 'main'; readonly blockId: string }) {
+function CsvBlock(
+  props: PricingEditorProps & { readonly editor: Editor; readonly column: 'main'; readonly blockId: string },
+) {
   const { i18n } = useLingui();
   if (props.group === null) return null;
   const { canSave, unsaved, onWritten } = props.editor;
@@ -183,9 +137,19 @@ function CsvBlock(props: EditorProps & { readonly editor: Editor; readonly colum
   );
 }
 
-function EditorPage(props: EditorProps): ReactNode {
+/** The notice of a refused stale save; its place stays when it goes, to take the keyboard focus. */
+function ReloadNotice({ editor }: { readonly editor: Editor }): ReactNode {
+  const place = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={place} tabIndex={-1} className="outline-none">
+      <StaleNotice error={editor.save.error} onReload={editor.reload} focusAfter={place} />
+    </div>
+  );
+}
+
+function EditorPage(props: PricingEditorProps): ReactNode {
   const { i18n } = useLingui();
-  const editor = useEditor(props);
+  const editor = usePricingEditor(props);
   const { form, setForm, onChange, errors, save, canSave, carriers, unsaved, onWritten } = editor;
   return (
     <Page pageId={PRICING_EDITOR_PAGE_ID}>
@@ -197,7 +161,7 @@ function EditorPage(props: EditorProps): ReactNode {
           save.mutate(form);
         }}
       />
-      {props.onReload !== undefined && <StaleNotice error={save.error} onReload={props.onReload} />}
+      <ReloadNotice editor={editor} />
       <PageLayout>
         <PageBlock column="main" blockId={BLOCK_IDS.settings} title={i18n._('delivery-pricing.settings-title')}>
           <SettingsCard form={form} errors={errors} disabled={!canSave} carriers={carriers} onChange={onChange} />
@@ -216,6 +180,7 @@ function EditorPage(props: EditorProps): ReactNode {
             unsaved={unsaved}
             onForm={setForm}
             onWritten={onWritten}
+            onReload={editor.reloadKeepingTyped}
           />
         </PageBlock>
       </PageLayout>
@@ -229,7 +194,7 @@ function Notice({ messageId, alert = false }: { readonly messageId: string; read
 }
 
 /** A new pricing option, started from the store's "Platform default prices" table (D3138). */
-function NewPricing({ store, scope }: Pick<EditorProps, 'store' | 'scope'>): ReactNode {
+function NewPricing({ store, scope }: Pick<PricingEditorProps, 'store' | 'scope'>): ReactNode {
   const template = usePricingTemplate(scope);
   if (template.isError) return <Notice alert messageId={errorMessageIdOf(template.error)} />;
   if (template.data === undefined) return <Notice messageId="delivery-pricing.loading" />;
@@ -238,18 +203,15 @@ function NewPricing({ store, scope }: Pick<EditorProps, 'store' | 'scope'>): Rea
 }
 
 /** The option of the URL in the URL's store; not found when the store has no such option. */
-function ExistingPricing(props: Pick<EditorProps, 'store' | 'scope'> & { readonly groupId: string }): ReactNode {
+function ExistingPricing(props: Pick<PricingEditorProps, 'store' | 'scope'> & { readonly groupId: string }): ReactNode {
   const group = useFeeGroup(props.scope, props.groupId);
-  const [reloads, setReloads] = useState(0);
-  const onReload = async (): Promise<void> => {
-    await group.refetch();
-    setReloads((count) => count + 1);
-  };
-  if (group.isError) return <Notice alert messageId={errorMessageIdOf(group.error)} />;
+  // A failed reload keeps what is on the page: only an option never read has nothing to show.
+  if (group.isError && group.data === undefined) return <Notice alert messageId={errorMessageIdOf(group.error)} />;
   if (group.data === undefined) return <Notice messageId="delivery-pricing.loading" />;
   if (group.data === null) return <Notice alert messageId="delivery-pricing.not-found-page" />;
-  const key = `${group.data.id}|${String(reloads)}`;
-  return <EditorPage key={key} {...props} group={group.data} initial={pricingFormOf(group.data)} onReload={onReload} />;
+  const onRead = async () => (await group.refetch({ throwOnError: true })).data;
+  const initial = pricingFormOf(group.data);
+  return <EditorPage key={group.data.id} {...props} group={group.data} initial={initial} onRead={onRead} />;
 }
 
 function PricingEditor({

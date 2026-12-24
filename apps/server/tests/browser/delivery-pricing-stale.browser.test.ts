@@ -17,6 +17,8 @@ const CREATE = 'mutation ($input: DeliveryFeeGroupInput!) { createDeliveryFeeGro
 const DELETE = 'mutation ($id: String!) { deleteDeliveryFeeGroup(id: $id) }';
 const RAISE = `mutation ($id: String!, $input: DeliveryFeePriceAdjustmentInput!) {
   adjustDeliveryFeeGroupPrices(groupId: $id, input: $input) { id } }`;
+/** The query the editor reads its option with. */
+const READ_OPERATION = 'DeliveryFeeGroupEditor';
 const WILAYA = '16';
 const HOME_PRICE = 700;
 const RAISED_BY = 50;
@@ -98,6 +100,27 @@ describe('a pricing save refused as stale (issue 711)', () => {
     await notice(page).waitFor({ state: 'hidden' });
     await expect.poll(() => homePrice(page).inputValue()).toBe(String(HOME_PRICE + RAISED_BY));
     await expect(byTestId(page, PRICING_NAME_TEST_ID).inputValue()).resolves.toBe(OPTION_NAME);
+    await expect(page.evaluate(() => document.activeElement === document.body)).resolves.toBe(false);
+  });
+
+  it('keeps the notice and the typed changes when the reload itself fails', async () => {
+    await openEditor();
+    await raiseElsewhere(page, optionId);
+    await byTestId(page, PRICING_NAME_TEST_ID).fill('Typed before the refusal');
+    await byTestId(page, PRICING_SAVE_TEST_ID).click();
+    await notice(page).waitFor();
+    let refused = 0;
+    await page.route('**/admin-api**', (route) => {
+      if (!(route.request().postData() ?? '').includes(READ_OPERATION)) return route.fallback();
+      refused += 1;
+      return route.abort();
+    });
+
+    await reload(page).click();
+
+    await expect.poll(() => refused).toBeGreaterThan(0);
+    await expect.poll(() => reload(page).isEnabled()).toBe(true);
+    await expect(byTestId(page, PRICING_NAME_TEST_ID).inputValue()).resolves.toBe('Typed before the refusal');
   });
 
   it('shows above the communes save too, and the communes save again once reloaded', async () => {
@@ -113,6 +136,7 @@ describe('a pricing save refused as stale (issue 711)', () => {
     await shoot(page, 'communes-en-desktop');
     await reload(page).click();
     await notice(page).waitFor({ state: 'hidden' });
+    await expect.poll(() => homePrice(page).inputValue()).toBe(String(HOME_PRICE + RAISED_BY));
     await communesSave(page, 'Save commune prices').click();
     await page.getByText('Commune prices saved.').waitFor();
     await expect(notice(page).count()).resolves.toBe(0);
@@ -129,6 +153,7 @@ describe('a pricing save refused as stale (issue 711)', () => {
     await notice(page).waitFor();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+    await expect(notice(page).evaluate((shown) => getComputedStyle(shown).textAlign)).resolves.toBe('start');
     await shoot(page, 'option-ar-phone');
   });
 });

@@ -19,6 +19,8 @@ interface WilayaTableProps {
   readonly selection: ReadonlySet<WilayaCode>;
   readonly onSelect: (provinceCode: WilayaCode, on: boolean) => void;
   readonly onForm: (update: (form: PricingForm) => PricingForm) => void;
+  /** Reads the option again after a commune save refused as stale; false when that failed. */
+  readonly onReload: () => Promise<boolean>;
 }
 
 /** The column titles, from `md` up; on a phone each field carries its own label. */
@@ -68,6 +70,7 @@ export function WilayaTable(props: WilayaTableProps): ReactNode {
           }}
           onChange={onChange}
           onReset={onReset}
+          onReload={props.onReload}
         />
       ))}
     </div>
