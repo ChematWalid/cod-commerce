@@ -1,4 +1,4 @@
-import type { Town } from '@cod/shared';
+import type { Town } from '../geo/province';
 
 /** The commune part of an ONS code is its last two digits; what is before them is the commune's first wilaya. */
 const ONS_COMMUNES = 100;

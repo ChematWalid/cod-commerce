@@ -123,9 +123,9 @@ const boundaryPolicies = [
     from: { element: { type: 'tests', captured: { plugin: 'carriers' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'platform-jobs' } } } },
   },
-  // Their parcels are made by a real dispatch, so these tests use carriers' kit (P5.S2, P5.S3, P5.S4).
+  // Their parcels are made by a real dispatch, so these tests use carriers' kit (P5.S2, P5.S3, P5.S4 on).
   {
-    from: { element: { type: 'tests', captured: { plugin: '{tracking,returns,carrier-yalidine}' } } },
+    from: { element: { type: 'tests', captured: { plugin: '{tracking,returns,carrier-*}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'carriers' } } } },
   },
   // A returned parcel is one tracking moved (P5.S3).
