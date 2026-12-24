@@ -8,7 +8,7 @@ import { parcelEnds } from '../returns-fixtures';
 const ORIGIN = new URL(DASHBOARD_URL).origin;
 const ADMIN_API = `${ORIGIN}/admin-api`;
 /** The system `exchange-carrier.cjs` registers. */
-const SYSTEM = 'zimou';
+const SYSTEM = 'test-exchange';
 
 export interface DemoItem {
   readonly sku: string;
