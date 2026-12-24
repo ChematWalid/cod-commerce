@@ -1,7 +1,9 @@
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
+import { COD_ORDER_STATES, exchangeOutcomeOf, exchangeSettlementOf } from '@cod/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BuyerOrders } from '../../infrastructure/buyer-orders.reader';
 import { projectionKit } from './cod-order-projection-kit';
+import { sqlOf } from './order-mechanics-kit';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 
 const BOOT_TIMEOUT_MS = 120_000;
@@ -64,6 +66,38 @@ describe('buyer orders reader', () => {
       wilayaCode: '16',
       communeOns: 1602,
     });
+  });
+
+  it('counts an exchange for the cash its courier collected, as the shared settlement works it out', async () => {
+    // Arrange: every state, with and without each time, each with a credit below, at and above the total.
+    const { a } = fixtures;
+    const at = new Date('2026-12-20T10:00:00Z');
+    const scope = await kit.scopeOf(a);
+    const times = [null, at];
+    const cases = COD_ORDER_STATES.flatMap((status) =>
+      times.flatMap((deliveredAt) =>
+        times.flatMap((returnedAt) =>
+          [0, 1_000, 3_000, 5_000].map((credit) => ({ status, deliveredAt, returnedAt, credit })),
+        ),
+      ),
+    );
+
+    for (const [index, { credit, ...facts }] of cases.entries()) {
+      const phone = `+2136620${String(index).padStart(5, '0')}`;
+      const { id } = await kit.seedOrder(a, a.stores[0], { phone, status: facts.status, total: 3_000 });
+      await sqlOf(server.app)(
+        'UPDATE cod_order SET "exchangeCredit" = $2, "deliveredAt" = $3, "returnedAt" = $4 WHERE id = $1',
+        [id, credit, facts.deliveredAt, facts.returnedAt],
+      );
+
+      // Act
+      const stats = await reader().statsOf(scope, phone);
+
+      // Assert
+      const outcome = exchangeOutcomeOf({ ...facts, dispatchedAt: null });
+      const { state, collect } = exchangeSettlementOf({ total: 3_000, credit, outcome });
+      expect([facts, credit, stats?.spent]).toEqual([facts, credit, state === 'due' ? collect : 0]);
+    }
   });
 
   it('keeps two businesses with the same phone apart', async () => {

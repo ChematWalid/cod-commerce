@@ -60,6 +60,7 @@ export { type DashboardPlacedOrder, DashboardOrderPlacer } from './infrastructur
 export {
   type CodOrderDispatchItem,
   CodOrderDispatchReader,
+  type CodOrderExchangeLink,
   type CodOrderForDispatch,
   type CodOrderPlace,
 } from './infrastructure/cod-order-dispatch.reader';

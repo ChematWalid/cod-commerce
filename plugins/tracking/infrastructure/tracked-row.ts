@@ -47,7 +47,7 @@ export function trackedRowOf(
     wilayaCode: item.wilayaCode,
     communeOns: item.communeOns,
     deliveryType: item.deliveryType,
-    total: item.total,
+    total: item.collect,
     products: (order?.items ?? []).map(({ label, quantity }) => ({ label, quantity })),
     carrier: carrier === null ? null : { name: carrier.name, system: carrier.system },
     ...parcelFactsOf(item),

@@ -32,6 +32,8 @@ export const orderListAdminApiSchema = gql`
     customerName: String!
     itemCount: Int!
     total: Int!
+    "The cash the courier collects: \`total\`, less the credit on an exchange."
+    collect: Int!
     discountTotal: Int!
     hasDiscount: Boolean!
     source: String!

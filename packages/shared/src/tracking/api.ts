@@ -141,6 +141,7 @@ export interface TrackingRow {
   readonly wilayaCode: string;
   readonly communeOns: number;
   readonly deliveryType: string;
+  /** The cash the courier collects, whole DZD: the order's total, less the credit on an exchange. */
   readonly total: number;
   readonly products: readonly { readonly label: string | null; readonly quantity: number }[];
   readonly carrier: { readonly name: string; readonly system: string } | null;

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { deliveryExportRowOf } from '../../domain/delivery-export-row';
-import { cellsOf, exportPermissionsOf, headerIdsOf, templateColumnsOf } from '../../domain/order-export';
+import {
+  cellsOf,
+  exportPermissionsOf,
+  headerIdsOf,
+  templateColumnsOf,
+  withoutIdleCollect,
+} from '../../domain/order-export';
 import { sourceOf } from '../fakes/in-memory-exports';
 
 const NOW = new Date('2026-12-25T10:00:00Z');
@@ -41,10 +47,23 @@ describe('the deliveries export rows', () => {
       'TRK-1',
       '2026-12-24 13:00',
       2400,
+      2400,
       400,
       'awaiting',
     ]);
     expect(templateColumnsOf('cash-reconciliation')).not.toContain('customerName');
+  });
+
+  it('reconciles an exchange by what its courier collected', () => {
+    const columns = templateColumnsOf('cash-reconciliation');
+    const exchange = { ...sourceOf(1), collect: 900, tracking: { ...PARCEL, trackingStatus: 'delivered' } };
+
+    const { header, rows } = withoutIdleCollect('cash-reconciliation', {
+      header: headerIdsOf(columns),
+      rows: [cellsOf(deliveryExportRowOf(exchange, 'Noest', NOW), columns)],
+    });
+
+    expect(rows[0]?.[header.indexOf('order-ops.export.collect')]).toBe(900);
   });
 
   it('asks for every parcel of the store on top of every order of it', () => {
