@@ -41,7 +41,11 @@ export const URL_ATTRIBUTES = ['url.full', 'http.url', 'http.target', 'url.path'
  */
 export const URL_QUERY_ATTRIBUTE = 'url.query';
 
+/** What replaces the account key of an inbound webhook URL (`/webhooks/:provider/:accountKey`). */
+export const ACCOUNT_KEY_PLACEHOLDER = ':accountKey';
+
 const LAST_KEY_SEGMENT = /[^:]+$/;
+const WEBHOOK_ACCOUNT_KEY = /(\/webhooks\/[^/?#]+\/)[^/?#]+/g;
 const TOKEN_PATH_SEGMENT = new RegExp(`/(${TOKEN_PATH_PAGES.join('|')})/[^/?#]+`, 'g');
 const TOKEN_QUERY_VALUE = /([?&]token=)[^&#]*/g;
 
@@ -50,10 +54,11 @@ export function redactCacheKey(key: string): string {
   return key.replace(LAST_KEY_SEGMENT, REDACTED_CACHE_SEGMENT);
 }
 
-/** A URL, path or span name with any token path segment and `token` query value replaced. */
+/** A URL, path or span name with any token or webhook account key segment and `token` query value replaced. */
 export function redactTokenPath(value: string): string {
   return value
     .replace(TOKEN_PATH_SEGMENT, `/$1/${TOKEN_PATH_PLACEHOLDER}`)
+    .replace(WEBHOOK_ACCOUNT_KEY, `$1${ACCOUNT_KEY_PLACEHOLDER}`)
     .replace(TOKEN_QUERY_VALUE, `$1${REDACTED_QUERY_VALUE}`);
 }
 

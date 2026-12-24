@@ -5,6 +5,7 @@ import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { PlatformSecretsPlugin } from '@cod/plugin-platform-secrets';
 import { SNOWFLAKE_ID_GENERATOR, TenancyPlugin } from '@cod/plugin-tenancy';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
+import { INBOUND_GATEWAY_SOURCE, type InboundGatewaySource } from '@cod/shared';
 import type { InternalSigningKey } from '@cod/shared/internal-auth';
 import { Inject } from '@nestjs/common';
 import { Logger, PluginCommonModule, VendurePlugin } from '@vendure/core';
@@ -21,6 +22,7 @@ import type {
   InboundIdSource,
   InboundLogger,
   InboundPorts,
+  InboundProcessMeter,
   InboundQueuePort,
   InboundScopesPort,
   InboundStorePort,
@@ -41,6 +43,7 @@ import {
 } from './application/tokens';
 import { WebhookGatewayService } from './application/webhook-gateway.service';
 import {
+  INBOUND_WEBHOOKS_FLAG,
   INTERNAL_BODY_LIMIT_BYTES,
   INTERNAL_GUARD_LOG_CONTEXT,
   KEY_PURGE_TASK_ID,
@@ -52,6 +55,7 @@ import { internalOnlyPrefixes } from './domain/internal-prefixes';
 import { DemoProviders } from './infrastructure/demo/demo-providers';
 import { DemoWebhookHandler } from './infrastructure/demo/demo-webhook.handler';
 import { FlagKillSwitch } from './infrastructure/flag-kill-switch';
+import { OtelInboundProcessMeter } from './infrastructure/inbound-process.meter';
 import { OtelInboundReceiveMeter } from './infrastructure/inbound-receive.meter';
 import { PostgresInboundScan } from './infrastructure/inbound-due-scan';
 import { InboundWebhookEntity } from './infrastructure/inbound-webhook.entity';
@@ -104,9 +108,18 @@ const inboundLogger: InboundLogger = {
     { provide: KILL_SWITCH, useExisting: FlagKillSwitch },
     OtelInboundReceiveMeter,
     { provide: INBOUND_RECEIVE_METER, useExisting: OtelInboundReceiveMeter },
+    OtelInboundProcessMeter,
     PostgresInboundScan,
     { provide: INBOUND_DUE_SCAN, useExisting: PostgresInboundScan },
     { provide: KEY_PURGE_STORE, useExisting: PostgresInboundScan },
+    {
+      provide: INBOUND_GATEWAY_SOURCE,
+      useFactory: (scan: PostgresInboundScan, killSwitch: KillSwitchPort): InboundGatewaySource => ({
+        backlog: () => scan.openWebhooks(),
+        isEnabled: () => killSwitch.isEnabled(INBOUND_WEBHOOKS_FLAG),
+      }),
+      inject: [PostgresInboundScan, KILL_SWITCH],
+    },
     WebhookStore,
     { provide: INBOUND_STORE, useExisting: WebhookStore },
     { provide: INBOUND_SCOPES, useClass: VendureInboundScopes },
@@ -115,12 +128,13 @@ const inboundLogger: InboundLogger = {
     { provide: INBOUND_IDS, useExisting: SNOWFLAKE_ID_GENERATOR },
     {
       provide: INBOUND_ENVIRONMENT,
-      useFactory: (clock: InboundClock, ids: InboundIdSource): InboundEnvironment => ({
+      useFactory: (clock: InboundClock, ids: InboundIdSource, meter: InboundProcessMeter): InboundEnvironment => ({
         logger: inboundLogger,
         clock,
         ids,
+        meter,
       }),
-      inject: [PLATFORM_CLOCK, INBOUND_IDS],
+      inject: [PLATFORM_CLOCK, INBOUND_IDS, OtelInboundProcessMeter],
     },
     {
       provide: INBOUND_PORTS,

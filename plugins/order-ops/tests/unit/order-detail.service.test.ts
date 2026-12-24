@@ -27,6 +27,7 @@ const codeOf = (call: Promise<unknown>): Promise<unknown> =>
   );
 
 describe('OrderDetailService (D4308)', () => {
+  let orders: InMemoryOrders;
   let edit: InMemoryEditPorts;
   let source: OrderSource;
   let commune: PlaceName | null;
@@ -37,7 +38,7 @@ describe('OrderDetailService (D4308)', () => {
   beforeEach(() => {
     assignmentRows = [];
     mergedAway = false;
-    const orders = new InMemoryOrders();
+    orders = new InMemoryOrders();
     orders.add(A, aPendingOrder('1001', { orderId: '91001', customStatusId: '5', assigneeId: null }));
     orders.add(A, aPendingOrder('1002', { orderId: '91002', status: 'Cancelled' }));
     edit = new InMemoryEditPorts();
@@ -102,6 +103,7 @@ describe('OrderDetailService (D4308)', () => {
       communes: { nameOf: () => Promise.resolve(commune) },
       assignments: { stateOf: () => Promise.resolve({ assignedAt: new Date(2), hops: 1, flagged: false }) },
       events: { listOf: () => Promise.resolve(assignmentRows), isMergedAway: () => Promise.resolve(mergedAway) },
+      conflicts: { conflictOf: () => Promise.resolve(null) },
     };
     service = new OrderDetailService(ports);
   });

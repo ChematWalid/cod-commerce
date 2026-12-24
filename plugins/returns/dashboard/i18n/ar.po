@@ -1,0 +1,476 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: ar\n"
+
+#. js-lingui-explicit-id
+msgid "returns.title"
+msgstr "المرتجعات"
+
+#. js-lingui-explicit-id
+msgid "returns.views"
+msgstr "عرض المرتجعات"
+
+#. js-lingui-explicit-id
+msgid "returns.view-to-process"
+msgstr "بانتظار المعالجة"
+
+#. js-lingui-explicit-id
+msgid "returns.view-processed"
+msgstr "تمت معالجتها"
+
+#. js-lingui-explicit-id
+msgid "returns.view-all"
+msgstr "الكل"
+
+#. js-lingui-explicit-id
+msgid "returns.search"
+msgstr "ابحث برقم الطلب أو التتبع أو الاسم أو الهاتف"
+
+#. js-lingui-explicit-id
+msgid "returns.filter-wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "returns.any-wilaya"
+msgstr "كل الولايات"
+
+#. js-lingui-explicit-id
+msgid "returns.sort"
+msgstr "الترتيب"
+
+#. js-lingui-explicit-id
+msgid "returns.sort-newest"
+msgstr "الأحدث أولاً"
+
+#. js-lingui-explicit-id
+msgid "returns.sort-oldest"
+msgstr "الأقدم أولاً"
+
+#. js-lingui-explicit-id
+msgid "returns.opened-from"
+msgstr "تاريخ الإرجاع من"
+
+#. js-lingui-explicit-id
+msgid "returns.opened-to"
+msgstr "تاريخ الإرجاع حتى"
+
+#. js-lingui-explicit-id
+msgid "returns.filter-product"
+msgstr "المنتج"
+
+#. js-lingui-explicit-id
+msgid "returns.filter-product-clear"
+msgstr "إزالة تصفية المنتج"
+
+#. js-lingui-explicit-id
+msgid "returns.filter-product-none"
+msgstr "لا يوجد منتج مطابق."
+
+#. js-lingui-explicit-id
+msgid "returns.filter-product-failed"
+msgstr "تعذّر البحث في المنتجات. حاول مجدداً."
+
+#. js-lingui-explicit-id
+msgid "returns.loading"
+msgstr "جارٍ تحميل المرتجعات"
+
+#. js-lingui-explicit-id
+msgid "returns.retry"
+msgstr "إعادة المحاولة"
+
+#. js-lingui-explicit-id
+msgid "returns.queue-empty-title"
+msgstr "لا يوجد ما تعالجه"
+
+#. js-lingui-explicit-id
+msgid "returns.queue-empty-body"
+msgstr "ستظهر هنا الطرود التي تعود."
+
+#. js-lingui-explicit-id
+msgid "returns.empty-title"
+msgstr "لا توجد مرتجعات بعد"
+
+#. js-lingui-explicit-id
+msgid "returns.empty-body"
+msgstr "تظهر المرتجعات هنا عندما تعود السلع."
+
+#. js-lingui-explicit-id
+msgid "returns.no-match-title"
+msgstr "لا يوجد مرتجع مطابق"
+
+#. js-lingui-explicit-id
+msgid "returns.no-match-body"
+msgstr "تحقّق من الرقم أو أزل بعض عوامل التصفية."
+
+#. js-lingui-explicit-id
+msgid "returns.clear-filters"
+msgstr "مسح عوامل التصفية"
+
+#. js-lingui-explicit-id
+msgid "returns.pager"
+msgstr "الصفحات"
+
+#. js-lingui-explicit-id
+msgid "returns.previous"
+msgstr "السابق"
+
+#. js-lingui-explicit-id
+msgid "returns.next"
+msgstr "التالي"
+
+#. js-lingui-explicit-id
+msgid "returns.col-order"
+msgstr "الطلب"
+
+#. js-lingui-explicit-id
+msgid "returns.col-customer"
+msgstr "الزبون"
+
+#. js-lingui-explicit-id
+msgid "returns.col-items"
+msgstr "السلع المرتجعة"
+
+#. js-lingui-explicit-id
+msgid "returns.col-shipment"
+msgstr "الناقل ورقم التتبع"
+
+#. js-lingui-explicit-id
+msgid "returns.col-date"
+msgstr "تاريخ الإرجاع"
+
+#. js-lingui-explicit-id
+msgid "returns.col-action"
+msgstr "الإجراء"
+
+#. js-lingui-explicit-id
+msgid "returns.kind-after-delivery"
+msgstr "أُعيدت بعد التسليم"
+
+#. js-lingui-explicit-id
+msgid "returns.kind-exchange"
+msgstr "استبدال"
+
+#. js-lingui-explicit-id
+msgid "returns.item-unnamed"
+msgstr "منتج بدون اسم"
+
+#. js-lingui-explicit-id
+msgid "returns.no-parcel"
+msgstr "بدون طرد"
+
+#. js-lingui-explicit-id
+msgid "returns.processed-on"
+msgstr "عولج في"
+
+#. js-lingui-explicit-id
+msgid "returns.process"
+msgstr "معالجة"
+
+#. js-lingui-explicit-id
+msgid "returns.process-of"
+msgstr "معالجة مرتجع الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "returns.view"
+msgstr "عرض"
+
+#. js-lingui-explicit-id
+msgid "returns.view-of"
+msgstr "عرض مرتجع الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "returns.see-result"
+msgstr "عرض النتيجة"
+
+#. js-lingui-explicit-id
+msgid "returns.see-result-of"
+msgstr "عرض نتيجة مرتجع الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "returns.dialog-title"
+msgstr "مرتجع الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "returns.dialog-loading"
+msgstr "المرتجع"
+
+#. js-lingui-explicit-id
+msgid "returns.dialog-loading-hint"
+msgstr "جارٍ جلب هذا المرتجع."
+
+#. js-lingui-explicit-id
+msgid "returns.close"
+msgstr "إغلاق"
+
+#. js-lingui-explicit-id
+msgid "returns.hint-undelivered"
+msgstr "لم يُسلَّم هذا الطرد. تحقّق من محتواه ثم عالجه."
+
+#. js-lingui-explicit-id
+msgid "returns.hint-after-delivery"
+msgstr "يعيد الزبون هذه السلع بعد التسليم. المعالجة لا تسجّل أي استرداد للمال."
+
+#. js-lingui-explicit-id
+msgid "returns.hint-exchange"
+msgstr "هذه هي السلع القديمة في عملية استبدال. تحقّق منها ثم عالجها."
+
+#. js-lingui-explicit-id
+msgid "returns.hint-processed"
+msgstr "تمت معالجة هذا المرتجع ولا يمكن تغييره."
+
+#. js-lingui-explicit-id
+msgid "returns.expected"
+msgstr "المنتظر: {quantity}"
+
+#. js-lingui-explicit-id
+msgid "returns.damaged"
+msgstr "تالفة"
+
+#. js-lingui-explicit-id
+msgid "returns.missing"
+msgstr "لم تصل"
+
+#. js-lingui-explicit-id
+msgid "returns.missing-hint"
+msgstr "تبقى هذه محسوبة على شركة التوصيل وليست في مخزونك."
+
+#. js-lingui-explicit-id
+msgid "returns.missing-hint-delivered"
+msgstr "تبقى هذه محسوبة كمباعة ولا تعود إلى مخزونك."
+
+#. js-lingui-explicit-id
+msgid "returns.at-most"
+msgstr "أقصى عدد يمكن إدخاله هو {max}."
+
+#. js-lingui-explicit-id
+msgid "returns.ask-missing"
+msgstr "هل هناك وحدات لم تصل؟"
+
+#. js-lingui-explicit-id
+msgid "returns.split"
+msgstr "إلى المخزون {restock} · تالفة {damaged}"
+
+#. js-lingui-explicit-id
+msgid "returns.split-missing"
+msgstr "لم تصل {missing}"
+
+#. js-lingui-explicit-id
+msgid "returns.notes"
+msgstr "ملاحظات الفريق"
+
+#. js-lingui-explicit-id
+msgid "returns.notes-hint"
+msgstr "تظهر أيضاً في تعليقات الطلب."
+
+#. js-lingui-explicit-id
+msgid "returns.process-return"
+msgstr "معالجة المرتجع"
+
+#. js-lingui-explicit-id
+msgid "returns.done"
+msgstr "تمت معالجة المرتجع"
+
+#. js-lingui-explicit-id
+msgid "returns.cancel-return"
+msgstr "إلغاء هذا المرتجع"
+
+#. js-lingui-explicit-id
+msgid "returns.cancel-title"
+msgstr "إلغاء مرتجع الطلب {number}؟"
+
+#. js-lingui-explicit-id
+msgid "returns.cancel-body"
+msgstr "لن يُسجَّل رجوع أي شيء. يمكنك فتح مرتجع لهذه الوحدات من جديد من صفحة الطلب."
+
+#. js-lingui-explicit-id
+msgid "returns.cancel-keep"
+msgstr "الإبقاء على المرتجع"
+
+#. js-lingui-explicit-id
+msgid "returns.cancel-confirm"
+msgstr "إلغاء المرتجع"
+
+#. js-lingui-explicit-id
+msgid "returns.cancelled"
+msgstr "أُلغي المرتجع"
+
+#. js-lingui-explicit-id
+msgid "returns.error-generic"
+msgstr "حدث خطأ ما. حاول مجدداً."
+
+#. js-lingui-explicit-id
+msgid "returns.error-offline"
+msgstr "تعذّر الاتصال بالخادم. تحقّق من اتصالك ثم حاول مجدداً."
+
+#. js-lingui-explicit-id
+msgid "returns.error-unknown-outcome"
+msgstr "لم يصل رد من الخادم، لذا لا نعرف إن تمت العملية. تحقق من القائمة قبل إعادة المحاولة."
+
+#. js-lingui-explicit-id
+msgid "returns.error-store-switched"
+msgstr "تغيّر المتجر في علامة تبويب أخرى. أعد تحميل هذه الصفحة."
+
+#. js-lingui-explicit-id
+msgid "returns.error-forbidden"
+msgstr "ليست لديك صلاحية لهذا. اطلبها من صاحب المتجر."
+
+#. js-lingui-explicit-id
+msgid "returns.code-invalid-input"
+msgstr "بعض البيانات غير صالحة. تحقّق من عوامل التصفية والكميات ثم حاول مجدداً."
+
+#. js-lingui-explicit-id
+msgid "returns.code-not-found"
+msgstr "لم يُعثر على هذا المرتجع. أعد تحميل القائمة واختره مجدداً."
+
+#. js-lingui-explicit-id
+msgid "returns.code-not-returned"
+msgstr "لم ترجع هذه السلع. إذا كانت عند الزبون، افتح هذا المرتجع من جديد وألغِه."
+
+#. js-lingui-explicit-id
+msgid "returns.code-nothing-waiting"
+msgstr "لا يوجد ما ينتظر المعالجة لهذا الطلب. إذا رجعت السلع، افتح مرتجعاً من صفحة الطلب."
+
+#. js-lingui-explicit-id
+msgid "returns.code-already-processed"
+msgstr "سبق أن عالج أحدهم هذا المرتجع. ستجده ضمن «تمت معالجتها»."
+
+#. js-lingui-explicit-id
+msgid "returns.code-quantity-invalid"
+msgstr "الكميات لا تطابق المنتظر في هذا المرتجع. أغلقه وافتحه من جديد ثم أعد العدّ."
+
+#. js-lingui-explicit-id
+msgid "returns.code-not-delivered"
+msgstr "لم يُسلَّم هذا الطلب بعد، فلا يمكن إرجاع شيء. انتظر التسليم."
+
+#. js-lingui-explicit-id
+msgid "returns.code-in-progress"
+msgstr "لهذا الطلب مرتجع قيد المعالجة. أنهِه أولاً."
+
+#. js-lingui-explicit-id
+msgid "returns.code-units-exceeded"
+msgstr "اختر فقط الوحدات التي ما زال بالإمكان إرجاعها."
+
+#. js-lingui-explicit-id
+msgid "returns.code-not-cancellable"
+msgstr "لم يعد بالإمكان إلغاء هذا المرتجع. أعد تحميل القائمة لمعرفة حالته."
+
+#. js-lingui-explicit-id
+msgid "returns.code-internal"
+msgstr "تعذّرت معالجة هذا المرتجع. حاول مجدداً."
+
+#. js-lingui-explicit-id
+msgid "returns.code-move-conflict"
+msgstr "تغيّر الطلب أثناء عملك. حاول مجدداً."
+
+#. js-lingui-explicit-id
+msgid "returns.code-comment-limit"
+msgstr "لا يقبل هذا الطلب تعليقات أخرى. امسح ملاحظات الفريق ثم أعد المعالجة."
+
+#. js-lingui-explicit-id
+msgid "returns.code-order-not-found"
+msgstr "لم يُعثر على طلب هذا المرتجع. أعد تحميل القائمة."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-open"
+msgstr "مسح ضوئي للمرتجعات"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-hint"
+msgstr "امسح ملصق الطرد أو رقم الطلب ضوئيًا، أو اكتبه ثم اضغط Enter."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-input"
+msgstr "رقم التتبع أو رقم الطلب"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-sound"
+msgstr "الصوت"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-empty"
+msgstr "لم يُمسح أي رمز ضوئيًا بعد."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-list"
+msgstr "المرتجعات الممسوحة"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-added"
+msgstr "أضيف الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-added-many"
+msgstr "{count, plural, zero {لم يُضف أي مرتجع} one {أضيف مرتجع واحد} two {أضيف مرتجعان} few {أضيفت # مرتجعات} many {أضيف # مرتجعًا} other {أضيف # مرتجع}}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-duplicate"
+msgstr "الطلب {number} موجود في القائمة من قبل"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-full"
+msgstr "امتلأت القائمة ({max} مرتجع). عالِجها ثم أزل ما تمت معالجته من القائمة، أو أزل ما لا تحتاج إليه."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-remove"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-remove-label"
+msgstr "إزالة الطلب {number} من القائمة"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-not-found"
+msgstr "لا يوجد مرتجع أو طلب بهذا الرمز. تحقق من الملصق وأعد المسح الضوئي."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-again"
+msgstr "لم يصل الرمز كاملًا. أعد المسح الضوئي."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-latin"
+msgstr "حوّل لوحة المفاتيح إلى الحروف اللاتينية ثم أعد المسح الضوئي."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-other-store"
+msgstr "هذا المرتجع تابع لمتجر آخر. انتقل إلى ذلك المتجر لمعالجته."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-processed"
+msgstr "تمت المعالجة"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-clear-done"
+msgstr "إزالة ما تمت معالجته من القائمة"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-bulk-restock"
+msgstr "إلى المخزون ({count})"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-bulk-damaged"
+msgstr "تالفة ({count})"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-confirm-title"
+msgstr "معالجة المرتجعات الممسوحة؟"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-confirm-restock"
+msgstr "{count, plural, zero {لا توجد وحدات تعود إلى المخزون.} one {كل وحدات مرتجع واحد تعود إلى المخزون.} two {كل وحدات مرتجعين تعود إلى المخزون.} few {كل وحدات # مرتجعات تعود إلى المخزون.} many {كل وحدات # مرتجعًا تعود إلى المخزون.} other {كل وحدات # مرتجع تعود إلى المخزون.}}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-confirm-damaged"
+msgstr "{count, plural, zero {لا توجد وحدات تُسجَّل تالفة.} one {تُسجَّل كل وحدات مرتجع واحد تالفة ولا تعود إلى المخزون.} two {تُسجَّل كل وحدات مرتجعين تالفة ولا تعود إلى المخزون.} few {تُسجَّل كل وحدات # مرتجعات تالفة ولا تعود إلى المخزون.} many {تُسجَّل كل وحدات # مرتجعًا تالفة ولا تعود إلى المخزون.} other {تُسجَّل كل وحدات # مرتجع تالفة ولا تعود إلى المخزون.}}"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-bulk-result"
+msgstr "تمت معالجة: {done}. لم تتم معالجة: {failed}."
+
+#. js-lingui-explicit-id
+msgid "returns.filter-product-hint"
+msgstr "ابحث باسم المنتج"
+
+#. js-lingui-explicit-id
+msgid "returns.all-missing"
+msgstr "كل الوحدات محسوبة أصلًا ضمن ما لم يصل."

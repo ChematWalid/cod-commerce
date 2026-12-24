@@ -58,6 +58,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.ORDER_MERGE_NO_TWIN, HttpStatus.CONFLICT],
   [C.ORDER_MERGE_NOT_PENDING, HttpStatus.CONFLICT],
   [C.ORDER_MERGE_RESTORE_REFUSED, HttpStatus.CONFLICT],
+  [C.EXCHANGE_RESTORE_REFUSED, HttpStatus.CONFLICT],
   [C.ORDER_MERGE_TOO_LARGE, HttpStatus.UNPROCESSABLE_ENTITY],
 ]);
 
@@ -82,7 +83,7 @@ const errorMessageKeyOf = (error: DomainError): string =>
     : messageKeyOf(error.code);
 
 /** The HTTP status of a domain error; a code this API does not answer with is a fault of the server (500). */
-export function restStatusOf(error: DomainError): HttpStatus {
+export function restStatusOf(error: Pick<DomainError, 'code'>): HttpStatus {
   return STATUS_OF_CODE.get(error.code) ?? HttpStatus.INTERNAL_SERVER_ERROR;
 }
 

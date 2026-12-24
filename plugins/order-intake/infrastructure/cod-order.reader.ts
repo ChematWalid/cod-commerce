@@ -4,6 +4,8 @@ import {
   type CodOrderState,
   type CustomFieldValues,
   type OrderChannel,
+  type OrderExchange,
+  orderExchangeOf,
   SPAM_DUPLICATE_WINDOW_HOURS,
   type ShippingPriceSource,
   type TenantScope,
@@ -11,6 +13,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
+import { hasFixedLines } from '../domain/fixed-lines';
 import { type AppliedOfferRecord, type CodOrderEditItem, editItemOf } from '../domain/rows';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { DUPLICATE_WINDOW_PARAMETER, LIST_ALIAS, TWIN_OF_PARAMETER, TWIN_OF_SQL } from './cod-order-list.filters';
@@ -43,6 +46,8 @@ export interface CodOrderView {
   readonly trackingStatus: string | null;
   readonly scheduledAt: Date | null;
   readonly confirmedAt: Date | null;
+  /** Null for an order that is no exchange and has none (P5.S3). */
+  readonly exchange: OrderExchange | null;
   readonly items: readonly CodOrderLineView[];
 }
 
@@ -66,6 +71,10 @@ export interface CodOrderEditSource {
   readonly shippingPriceSource: ShippingPriceSource | null;
   readonly appliedOffers: readonly AppliedOfferRecord[];
   readonly buyerOrdersBefore: number;
+  /** Its goods reached the buyer or came back: only the note may still change (P5.S3). */
+  readonly hasFixedLines: boolean;
+  /** It gives goods of another order back (P5.S3). */
+  readonly isExchange: boolean;
   readonly items: readonly CodOrderEditItem[];
 }
 
@@ -143,6 +152,7 @@ export class CodOrderReader {
       trackingStatus: row.trackingStatus,
       scheduledAt: row.scheduledAt,
       confirmedAt: row.confirmedAt,
+      exchange: orderExchangeOf(row),
       items: lines.map(lineOf),
     };
   }
@@ -151,6 +161,12 @@ export class CodOrderReader {
   async idOfOrder(scope: TenantScope, orderId: string): Promise<string | null> {
     const row = await this.orders.findOne(scope, { orderId });
     return row?.id ?? null;
+  }
+
+  /** Whether the business's order on Vendure order `orderId` exchanges another one; false for an unknown one. */
+  async isExchange(scope: TenantScope, orderId: string): Promise<boolean> {
+    const row = await this.orders.findOne(scope, { orderId });
+    return row !== null && row.exchangeOfOrderId !== null;
   }
 
   /** The custom field values of the business's order `codOrderId` (D4307); `{}` for an unknown order or none set. */
@@ -177,6 +193,8 @@ export class CodOrderReader {
       ...{ customerName, phoneE164, wilayaCode, communeOns, address, deliveryType, buyerNote, shippingPriceSource },
       appliedOffers: [...row.appliedOffers],
       buyerOrdersBefore,
+      hasFixedLines: hasFixedLines(row),
+      isExchange: row.exchangeOfOrderId !== null,
       items: items.map(editItemOf),
     };
   }

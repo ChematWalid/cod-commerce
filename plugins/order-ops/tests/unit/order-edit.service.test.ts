@@ -112,7 +112,7 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     expect(preview).toMatchObject({ delta: 0, fields: ['customerName', 'note'], after: { total: 3_100 } });
     expect(ports.requests).toEqual([]);
     expect(ports.writes).toEqual(['lock', 'save', 'timeline', 'outbox', 'contact']);
-    expect(ports.saved[0]).toMatchObject({ fields: { appliedOffers: [] }, items: ports.order?.items });
+    expect(ports.saved[0]).toMatchObject({ fields: { appliedOffers: [] }, items: null });
   });
 
   it('keeps the stored buyer when the edit sends no client, so a cart-only Switch never announces a contact edit', async () => {
@@ -170,7 +170,7 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     expect(ports.writes.filter((write) => write !== 'lock')).toEqual(['save', 'timeline', 'outbox']);
     expect(ports.saved[0]).toMatchObject({
       fields: { buyer: { buyerNote: 'Call before noon' } },
-      items: ports.order.items,
+      items: null,
     });
   });
 

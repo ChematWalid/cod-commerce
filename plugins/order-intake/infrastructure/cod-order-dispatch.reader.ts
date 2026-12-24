@@ -1,5 +1,5 @@
 import { requestContextOf, type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
-import type { DeliveryType, ParcelInput, TenantScope } from '@cod/shared';
+import { cashToCollectOf, type DeliveryType, type ParcelInput, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { type ProductVariant, ProductVariantService } from '@vendure/core';
 import { In } from 'typeorm';
@@ -20,6 +20,14 @@ export interface CodOrderDispatchItem {
   readonly quantity: number;
 }
 
+/** The order an exchange gives back goods of, and whether it is still that order's latest exchange (D5310). */
+export interface CodOrderExchangeLink {
+  readonly originalId: string;
+  readonly isCurrent: boolean;
+  /** Its own goods after discounts, whole DZD, without delivery. */
+  readonly goodsValue: number;
+}
+
 /** An order as a carrier is asked to carry it (#509): every buyer value is `cod_order`'s, edits included. */
 export interface CodOrderForDispatch extends Pick<ParcelInput, 'recipient' | 'deliveryType' | 'collect'> {
   readonly id: string;
@@ -32,6 +40,8 @@ export interface CodOrderForDispatch extends Pick<ParcelInput, 'recipient' | 'de
   readonly assigneeId: string | null;
   readonly buyerNote: string | null;
   readonly createdAt: Date;
+  /** Null for an order that is no exchange. */
+  readonly exchange: CodOrderExchangeLink | null;
   readonly items: readonly CodOrderDispatchItem[];
 }
 
@@ -42,18 +52,28 @@ export interface CodOrderPlace {
   readonly assigneeId: string | null;
 }
 
-type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
+/** What a line does not keep of its variant. */
+export type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
 
 const deliveryTypeOf = (stored: string): DeliveryType => (stored === 'stopdesk' ? 'desk' : 'home');
 
-const itemOf = (item: CodOrderItemEntity, variant: VariantFacts | undefined): CodOrderDispatchItem => ({
+/** What a line says of its variant: its product, and the name it has today. */
+export const namedLineOf = (item: CodOrderItemEntity, variant: VariantFacts | undefined): CodOrderDispatchItem => ({
   variantId: item.variantId,
   productId: item.productId ?? (variant === undefined ? null : String(variant.productId)),
   label: variant?.name ?? null,
   quantity: item.quantity,
 });
 
-const orderOf = (row: CodOrderEntity, items: readonly CodOrderDispatchItem[]): CodOrderForDispatch => ({
+/** What an order's goods are worth: its lines after line offers, less its order-wide discounts; delivery aside. */
+const goodsValueOf = ({ discountTotal }: CodOrderEntity, lines: readonly CodOrderItemEntity[]): number =>
+  lines.reduce((sum, { totalPrice }) => sum + totalPrice, -discountTotal);
+
+const orderOf = (
+  row: CodOrderEntity,
+  items: readonly CodOrderDispatchItem[],
+  exchange: CodOrderExchangeLink | null,
+): CodOrderForDispatch => ({
   id: row.id,
   orderId: row.orderId,
   storeId: String(row.storeId),
@@ -71,7 +91,8 @@ const orderOf = (row: CodOrderEntity, items: readonly CodOrderDispatchItem[]): C
     address: row.address,
   },
   deliveryType: deliveryTypeOf(row.deliveryType),
-  collect: row.total,
+  collect: cashToCollectOf(row),
+  exchange,
   items,
 });
 
@@ -118,13 +139,35 @@ export class CodOrderDispatchReader {
       order: { id: 'ASC' },
     });
     const variants = await this.variantsOf(scope, lines);
+    const links = await this.exchangeLinksOf(scope, rows);
     return rows.map((row) => {
       const held = lines.filter((line) => line.codOrderId === row.id);
+      const link = links.get(row.id);
       return orderOf(
         row,
-        held.map((line) => itemOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`))),
+        held.map((line) => namedLineOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`))),
+        link === undefined ? null : { ...link, goodsValue: goodsValueOf(row, held) },
       );
     });
+  }
+
+  /** The exchanges among `rows`, by id. An original keeps the id of its latest exchange only. */
+  private async exchangeLinksOf(
+    scope: TenantScope,
+    rows: readonly CodOrderEntity[],
+  ): Promise<ReadonlyMap<string, Omit<CodOrderExchangeLink, 'goodsValue'>>> {
+    const exchanges = rows.flatMap(({ id, exchangeOfOrderId }) =>
+      exchangeOfOrderId === null ? [] : [{ id, originalId: exchangeOfOrderId }],
+    );
+    if (exchanges.length === 0) return new Map();
+    const originals = await this.orders.find(scope, {
+      select: { id: true, exchangeSiblingOrderId: true },
+      where: { id: In(exchanges.map(({ originalId }) => originalId)) },
+    });
+    const latestOf = new Map(originals.map((original) => [original.id, original.exchangeSiblingOrderId]));
+    return new Map(
+      exchanges.map(({ id, originalId }) => [id, { originalId, isCurrent: latestOf.get(originalId) === id }]),
+    );
   }
 
   /** Where the business's orders among `ids` in one of `storeIds` are; any other id is left out. No lock. */
@@ -142,11 +185,12 @@ export class CodOrderDispatchReader {
     return rows.map(({ id, storeId, assigneeId }) => ({ id, storeId: String(storeId), assigneeId }));
   }
 
-  /** The variants of `lines` by store and variant id, each store's read on its own channel. */
-  private async variantsOf(
+  /** The variants of `lines` by `<store id>:<variant id>`, each store's read on its own channel, deleted ones too. */
+  async variantsOf(
     scope: TenantScope,
     lines: readonly CodOrderItemEntity[],
   ): Promise<ReadonlyMap<string, VariantFacts>> {
+    if (lines.length === 0) return new Map();
     const ctx = requestContextOf(scope);
     if (ctx === undefined) throw new Error('A dispatch reads its orders within a request or a job');
     const found = new Map<string, VariantFacts>();
