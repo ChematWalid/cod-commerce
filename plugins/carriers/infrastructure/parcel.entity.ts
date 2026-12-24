@@ -153,4 +153,8 @@ export class ParcelEntity extends TenantEntity {
   /** When the carrier said it cancelled the parcel or has none under this number: it is not asked for again. */
   @Column({ type: 'timestamptz', nullable: true })
   carrierDeletedAt!: Date | null;
+
+  /** When the carrier last said the parcel ended otherwise than a member said; null once it agrees (D5126). */
+  @Column({ type: 'timestamptz', nullable: true })
+  disputedAt!: Date | null;
 }

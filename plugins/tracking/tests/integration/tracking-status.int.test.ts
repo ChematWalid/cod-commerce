@@ -195,16 +195,20 @@ describe('moving a parcel by hand (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => 
         const agreed = await report(made.parcelId, said, 'same');
         const quiet = await card();
         const heard = [await report(made.parcelId, reported, 'one'), await report(made.parcelId, reported, 'one')];
+        const warned = await card();
+        const corrected = await report(made.parcelId, said, 'corrected');
 
         // Assert
         expect(done.status).toBe(201);
         expect([agreed, ...heard]).toEqual(['after-terminal', 'after-terminal', 'duplicate']);
         expect(quiet).toMatchObject({ orderDisagrees: false });
-        expect(await card()).toMatchObject({ orderDisagrees: true, trackingStatus: said });
+        expect(warned).toMatchObject({ orderDisagrees: true, trackingStatus: said });
+        expect([corrected, await card()]).toMatchObject(['after-terminal', { orderDisagrees: false }]);
         expect(await booksOf(made)).toEqual(books);
         expect(await historyOf(made.parcelId)).toEqual([
           { status: said, source: 'staff' },
           { status: reported, source: 'carrier' },
+          { status: said, source: 'carrier' },
         ]);
       },
     );
@@ -215,7 +219,7 @@ describe('moving a parcel by hand (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => 
       await setLogin(accountId, 'auth_failed');
       const runner = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
       await runner.startTransaction();
-      await runner.query('SELECT 1 FROM cod_order WHERE id = $1 FOR UPDATE', [order.codOrderId]);
+      await runner.query('SELECT 1 FROM "order" WHERE id = $1 FOR UPDATE', [order.orderId]);
 
       // Act
       const asking = call('POST', R.deliver, order.codOrderId);

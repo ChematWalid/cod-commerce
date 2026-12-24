@@ -41,6 +41,8 @@ export interface TrackedParcel {
   readonly lastEventAt: Date | null;
   /** The carrier's last word for the stage. */
   readonly rawStatus: string | null;
+  /** When the carrier last said it ended otherwise than a member said. */
+  readonly disputedAt: Date | null;
 }
 
 export interface TrackedParcels {
@@ -50,10 +52,14 @@ export interface TrackedParcels {
   update(
     scope: TenantScope,
     id: string,
-    patch: { trackingStatus?: TrackingStatus; lastEventAt?: Date; rawStatus?: string; carrierDeletedAt?: null },
+    patch: {
+      trackingStatus?: TrackingStatus;
+      lastEventAt?: Date;
+      rawStatus?: string;
+      carrierDeletedAt?: null;
+      disputedAt?: Date | null;
+    },
   ): Promise<void>;
-  /** Notes that the carrier says the parcel ended otherwise than a member said. */
-  markDisputed(scope: TenantScope, id: string): Promise<void>;
 }
 
 /** The carrier account a parcel went with; null once unknown. */

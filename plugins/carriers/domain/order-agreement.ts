@@ -1,4 +1,4 @@
-import { DISPUTED_DETAIL, NOT_SHIPPED_DETAIL, OUTDATED_DETAIL } from './constants';
+import { NOT_SHIPPED_DETAIL, OUTDATED_DETAIL } from './constants';
 import type { ParcelRecord } from './parcel';
 import type { CodOrderState, ParcelCheck, TrackingStatus } from '@cod/shared';
 
@@ -10,10 +10,10 @@ const EXPECTED: Partial<Record<TrackingStatus, CodOrderState>> = { delivered: 'D
  * carrier says it ended otherwise than a member said (D5126).
  */
 export function orderDisagrees(
-  { trackingStatus, reasonDetail }: Pick<ParcelRecord, 'trackingStatus' | 'reasonDetail'>,
+  { trackingStatus, disputedAt }: Pick<ParcelRecord, 'trackingStatus' | 'disputedAt'>,
   orderStatus: string | undefined,
 ): boolean {
-  if (reasonDetail === DISPUTED_DETAIL) return true;
+  if (disputedAt !== null) return true;
   const expected = trackingStatus === null ? undefined : EXPECTED[trackingStatus];
   return expected !== undefined && orderStatus !== undefined && orderStatus !== expected;
 }

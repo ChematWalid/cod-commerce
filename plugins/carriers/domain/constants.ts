@@ -67,8 +67,6 @@ export const TAKEOVER_RUN_PARCELS = 50;
 export const OUTDATED_DETAIL = 'outdated';
 /** The detail of a parcel taken over whose order could not follow it, so its cash is not expected yet. */
 export const NOT_SHIPPED_DETAIL = 'orderNotShipped';
-/** The detail of a parcel a member ended by hand and whose carrier then said it ended otherwise (D5126). */
-export const DISPUTED_DETAIL = 'endDisputed';
 
 /** The platform meter and tracer every plugin's signals go to (ADR 0015). */
 export const CARRIERS_METER_NAME = 'cod-platform';

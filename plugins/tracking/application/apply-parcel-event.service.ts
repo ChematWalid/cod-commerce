@@ -151,16 +151,20 @@ export class ApplyParcelEventService {
     return outcome;
   }
 
-  /** The carrier says a parcel ended otherwise than a member said (D5126): kept and shown, but nothing moves twice. */
+  /** The carrier contradicts the end a member said, or agrees again (D5126): kept and shown, but nothing moves twice. */
   private async dispute(held: Held, at: Date): Promise<void> {
     const { tx, parcel, input } = held;
     const { status, source } = input;
     if (source !== 'carrier' || status === null || !TERMINAL_TRACKING_STATUSES.includes(status)) return;
-    if (status === parcel.trackingStatus) return;
-    const known = await this.ports.history.of(tx, parcel.id);
-    if (!known.some((row) => row.source === 'staff' && row.status === parcel.trackingStatus)) return;
+    const agrees = status === parcel.trackingStatus;
+    if (agrees ? parcel.disputedAt === null : !(await this.endedByMember(held))) return;
     await this.ports.history.append(tx, rowOf(held, { status, at }, null));
-    await this.ports.parcels.markDisputed(tx, parcel.id);
+    await this.ports.parcels.update(tx, parcel.id, { disputedAt: agrees ? null : at });
+  }
+
+  private async endedByMember({ tx, parcel }: Held): Promise<boolean> {
+    const known = await this.ports.history.of(tx, parcel.id);
+    return known.some((row) => row.source === 'staff' && row.status === parcel.trackingStatus);
   }
 
   private async move(held: Held, { status, at }: ParcelEventJudgement): Promise<void> {

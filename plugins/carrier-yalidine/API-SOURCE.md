@@ -42,7 +42,7 @@ Status strings (36, list M; S lists 30; D adds Vers Station, En station, Dispatc
 ## Status poll (unconfirmed)
 
 - A missed webhook, or an account without a webhook secret, is made up for by the shared poll: `last_status` of `GET /parcels/{tracking}`. It names no time, so it counts only when it differs from the last status we know (`isCurrent`).
-- At most 30 parcels a run, one run every 5 minutes (`plugins/tracking/data/poll-schedule.json`): 360 requests an hour at most, inside the pace above, which dispatches share.
+- Each parcel is one call of the account's rate (5, then 37 a minute), and a run ends when that is used up, to go on 5 minutes later. That makes about 7 to 13 parcels a run, or 85 to 150 an hour: enough to check some 170 to 300 parcels every 2 hours, and later than that for more. `shortcut:` naming more parcels a call would read them sooner, but could use up the 500 requests an hour that dispatches need.
 - No source names a filter for several tracking numbers, so none is used. `Annulé` and `Supprimé` end the checks; an empty list does not, since no source says what an unknown number gets.
 
 ## Labels (unconfirmed)

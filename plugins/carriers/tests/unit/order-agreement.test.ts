@@ -4,7 +4,7 @@ import { orderDisagrees, parcelCheckOf } from '../../domain/order-agreement';
 
 describe('orderDisagrees', () => {
   it('flags only a final parcel stage the order did not follow', () => {
-    const at = (trackingStatus: TrackingStatus | null) => ({ trackingStatus, reasonDetail: null });
+    const at = (trackingStatus: TrackingStatus | null) => ({ trackingStatus, disputedAt: null });
     expect(orderDisagrees(at('delivered'), 'Confirmed')).toBe(true);
     expect(orderDisagrees(at('returned'), 'Cancelled')).toBe(true);
     expect(orderDisagrees(at('delivered'), 'Delivered')).toBe(false);
@@ -13,7 +13,7 @@ describe('orderDisagrees', () => {
   });
 
   it('flags a parcel the carrier says ended otherwise than a member said (D5126)', () => {
-    expect(orderDisagrees({ trackingStatus: 'delivered', reasonDetail: 'endDisputed' }, 'Delivered')).toBe(true);
+    expect(orderDisagrees({ trackingStatus: 'delivered', disputedAt: new Date() }, 'Delivered')).toBe(true);
   });
 });
 
