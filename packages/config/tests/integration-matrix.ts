@@ -55,7 +55,7 @@ const FILE_SPLITS: Readonly<Record<string, readonly string[]>> = { [CATALOG]: CA
  * cancelled at its ten-minute limit (#280), so it runs in two shards.
  */
 const COLLECTIONS = '@cod/plugin-collections-rules';
-/** The offers have a part of their own too: five Vendure test-server suites would overrun `others` (D2433). */
+/** The offers run in two shards of their own (D2433): one part took 524 s of its ten minutes. */
 const OFFERS = '@cod/plugin-offers';
 /** Geo has a part of its own: `others` timed out at ten minutes once geo and delivery pricing joined it (#305). */
 const GEO = '@cod/plugin-geo';
@@ -63,7 +63,7 @@ const GEO = '@cod/plugin-geo';
 const DELIVERY_PRICING = '@cod/plugin-delivery-pricing';
 /** Team has a part of its own: its 17 files took 324 s of `others`, which then overran ten minutes (post-P3 audit). */
 const TEAM = '@cod/plugin-team';
-/** Order intake has a part of its own: its test-server suites (mechanics, intake, concurrency) grow through P3.S4. */
+/** Order intake runs in two shards of its own: one part took 493 s of its ten minutes. */
 const ORDER_INTAKE = '@cod/plugin-order-intake';
 /** Order ops has a part of its own: its order-process and action suites boot Vendure test servers like intake's (P4.S1). */
 /** Order-ops runs in two shards: 31 files took 552 s of tests and the part hit its ten-minute limit with the merge suite (P4.S5b). */
@@ -148,13 +148,15 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'catalog-2', command: restOfSuiteCommand(CATALOG, CATALOG_HEAVY_FILES) },
   { part: 'collections-rules-1', command: shardedCommand(COLLECTIONS, 1) },
   { part: 'collections-rules-2', command: shardedCommand(COLLECTIONS, 2) },
-  { part: 'offers', command: unshardedCommand(OFFERS) },
+  { part: 'offers-1', command: shardedCommand(OFFERS, 1) },
+  { part: 'offers-2', command: shardedCommand(OFFERS, 2) },
   { part: 'catalog-packs', command: unshardedCommand(CATALOG_PACKS) },
   { part: 'catalog-import', command: unshardedCommand(CATALOG_IMPORT) },
   { part: 'geo', command: unshardedCommand(GEO) },
   { part: 'delivery-pricing-1', command: shardedCommand(DELIVERY_PRICING, 1) },
   { part: 'delivery-pricing-2', command: shardedCommand(DELIVERY_PRICING, 2) },
-  { part: 'order-intake', command: unshardedCommand(ORDER_INTAKE) },
+  { part: 'order-intake-1', command: shardedCommand(ORDER_INTAKE, 1) },
+  { part: 'order-intake-2', command: shardedCommand(ORDER_INTAKE, 2) },
   { part: 'order-ops-1', command: shardedCommand(ORDER_OPS, 1) },
   { part: 'order-ops-2', command: shardedCommand(ORDER_OPS, 2) },
   { part: 'distribution', command: unshardedCommand(DISTRIBUTION) },

@@ -13,6 +13,13 @@ export class CarrierAccountRefusalError extends DomainError {
   }
 }
 
+/** A deletion that would cut off parcels still on the road: nobody would hear of their delivery or return. */
+export class CarrierAccountParcelsError extends CarrierAccountRefusalError {
+  constructor(readonly parcels: number) {
+    super(CARRIER_ACCOUNT_ERROR_CODES.HAS_PARCELS);
+  }
+}
+
 /** A change of an order's carrier that is refused. */
 export class OrderCarrierRefusalError extends DomainError {
   constructor(readonly code: OrderCarrierErrorCode) {

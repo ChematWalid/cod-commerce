@@ -1,4 +1,10 @@
-import { BUYER_PHONE_FORMAT, normalForMatch, normalizeBuyerPhone, type SpamRuleCondition } from '@cod/shared';
+import {
+  BUYER_PHONE_FORMAT,
+  canStartAPhone,
+  normalForMatch,
+  normalizeBuyerPhone,
+  type SpamRuleCondition,
+} from '@cod/shared';
 import type { RuleSubject } from './subject';
 import type { VelocityRuleField } from './velocity-windows';
 
@@ -59,6 +65,16 @@ const phoneIn: Compiler = (value) => {
   );
   return ({ phoneE164 }) => numbers.has(phoneE164);
 };
+
+/**
+ * A saved condition without the phone prefixes no number can start with. They never matched, and rules saved before
+ * they were refused (issue 576) must keep their other prefixes working.
+ */
+export function withoutDeadPrefixes(condition: SpamRuleCondition | null): SpamRuleCondition | null {
+  // Stored jsonb may hold anything: a `null` entry passes through, so the schema marks only its own rule invalid.
+  if (condition?.op !== 'starts_with' || !Array.isArray(condition.value)) return condition;
+  return { ...condition, value: textsOf(condition.value).filter(canStartAPhone) };
+}
 
 const phoneStartsWith: Compiler = (value) => {
   const prefixes = textsOf(value);

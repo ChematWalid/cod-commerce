@@ -71,6 +71,9 @@ describe('returns signals', () => {
     expect(of(M.conflicts)).toEqual([[{}, 0]]);
     expect(of(M.processed)).toHaveLength(8);
     expect(of(M.processed).every(([, value]) => value === 0)).toBe(true);
+    expect(of(M.opened)).toEqual(
+      ['undelivered', 'after-delivery', 'exchange'].map((kind) => [{ kind, outcome: 'failed' }, 0]),
+    );
   });
 
   it('counts each processed request, and the units of the ones that went through', () => {

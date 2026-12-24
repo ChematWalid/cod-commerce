@@ -13,6 +13,7 @@ function jobOver(parts: {
   reached?: boolean;
   fault?: Error;
   carriers?: boolean;
+  refused?: number;
 }) {
   const moves: string[] = [];
   const files: string[] = [];
@@ -49,7 +50,8 @@ function jobOver(parts: {
     renderer: {
       render: (sheets) => {
         drawn.push(...sheets);
-        return parts.fault === undefined ? Promise.resolve(new Uint8Array()) : Promise.reject(parts.fault);
+        if (parts.fault !== undefined) return Promise.reject(parts.fault);
+        return Promise.resolve({ pdf: new Uint8Array(), refused: parts.refused ?? 0 });
       },
     },
     files: {
@@ -82,8 +84,24 @@ describe('the label job', () => {
 
     expect([moves, drawn]).toEqual([
       ['running', 'done'],
-      [{ carrier: 'ours' }, Buffer.from('T-6')],
+      [{ label: { carrier: 'ours' } }, { label: { carrier: 'ours' }, carrierPdf: Buffer.from('T-6') }],
     ]);
+  });
+
+  it("keeps the PDF and says so when some of the carriers' labels cannot be printed", async () => {
+    const { service, moves, files } = jobOver({ carriers: true, refused: 1 });
+
+    await service.run(scope, '1', false);
+
+    expect([moves, files]).toEqual([['running', `done ${C.CARRIER_LABEL_UNAVAILABLE}`], ['1']]);
+  });
+
+  it('ends refused, without a file, when none of the labels can be printed', async () => {
+    const { service, moves, files } = jobOver({ carriers: true, refused: 2 });
+
+    await service.run(scope, '1', false);
+
+    expect([moves, files]).toEqual([['running', `failed ${C.CARRIER_LABEL_UNAVAILABLE}`], []]);
   });
 
   it.each([

@@ -72,9 +72,13 @@ export function requireGranted(granted: readonly StoreId[], storeId: string): St
 export const seesStanding = (reach: CustomerReach, mayBan: boolean): boolean =>
   mayBan || coversBusiness(reach, reach.spamView);
 
+/** Whether the caller may write the note of a customer who ordered in `storeIds`, the note endpoint's own rule. */
+export const mayEditNoteOf = (reach: CustomerReach, storeIds: readonly string[]): boolean =>
+  reach.manage.length > 0 && isWithin(reachStoresOf(reach, reach.manage), storeIds);
+
 /**
  * Whether the caller may block or unblock a customer who ordered in `storeIds`, the block endpoint's own rule:
  * `orders.customers.manage` on one of those stores and spam's ban authority (`mayBan`).
  */
 export const mayBlockOf = (reach: CustomerReach, mayBan: boolean, storeIds: readonly string[]): boolean =>
-  mayBan && reach.manage.length > 0 && isWithin(reachStoresOf(reach, reach.manage), storeIds);
+  mayBan && mayEditNoteOf(reach, storeIds);

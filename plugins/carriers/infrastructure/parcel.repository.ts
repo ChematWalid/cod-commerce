@@ -1,19 +1,13 @@
-import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
+import { isUniqueViolation, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import { isSnowflake, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { In, IsNull, QueryFailedError } from 'typeorm';
+import { In, IsNull, type SelectQueryBuilder } from 'typeorm';
 import { LIVE_PARCEL_STATES } from '../domain/constants';
 import type { NewParcel, ParcelPatch, ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { LiveParcels } from '../domain/ports/order-carrier.port';
 import type { UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
 import { ParcelEntity } from './parcel.entity';
-
-/** Postgres' unique-violation code. */
-const UNIQUE_VIOLATION = '23505';
-
-const isUniqueViolation = (error: unknown): boolean =>
-  error instanceof QueryFailedError && (error.driverError as { code?: unknown }).code === UNIQUE_VIOLATION;
 
 /** A check of the table keeps `storeId` set, which the tenant base cannot say. */
 const recordOf = (row: ParcelEntity): ParcelRecord => row as ParcelEntity & { storeId: string };
@@ -68,7 +62,7 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     query: UnconfirmedQuery & { readonly numbers: readonly string[]; readonly answeredBefore?: Date },
   ): Promise<readonly ParcelRecord[]> {
     const { askedBefore, answeredBefore, since, limit, numbers } = query;
-    // shortcut: no index of its own, add a partial one when a business's failed parcels make this slow
+    // On the partial index `parcel_unconfirmed`.
     const asked = tenantQuery(scope, this.parcels, 'parcel')
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
       .andWhere(`parcel.state = 'failed' AND parcel.callStartedAt IS NOT NULL AND parcel.trackingNumber IS NULL`)
@@ -116,6 +110,11 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     return row === null ? null : recordOf(row);
   }
 
+  /** How many of the account's parcels are at the carrier, neither delivered, returned nor deleted there. */
+  parcelsOnTheWay(scope: TenantScope, carrierAccountId: string): Promise<number> {
+    return this.onTheWay(scope, carrierAccountId).getCount();
+  }
+
   /**
    * Takes up to `limit` of the account's parcels that are due a check, the longest due first, and keeps them from any
    * other poll until `until`. Rows another flow holds are left for the next poll, so this waits for nobody. In the
@@ -126,11 +125,7 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     carrierAccountId: string,
     { now, until, limit }: { readonly now: Date; readonly until: Date; readonly limit: number },
   ): Promise<readonly ParcelRecord[]> {
-    const rows = await tenantQuery(scope, this.parcels, 'parcel')
-      .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
-      .andWhere("parcel.state = 'dispatched'")
-      .andWhere("parcel.trackingStatus NOT IN ('delivered', 'returned')")
-      .andWhere('parcel.carrierDeletedAt IS NULL')
+    const rows = await this.onTheWay(scope, carrierAccountId)
       .andWhere('parcel.trackingNumber IS NOT NULL')
       .andWhere('(parcel.nextCheckAt IS NULL OR parcel.nextCheckAt <= :now)', { now })
       .orderBy('parcel.nextCheckAt', 'ASC', 'NULLS FIRST')
@@ -173,5 +168,14 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
       if (isUniqueViolation(error)) return 'duplicate';
       throw error;
     }
+  }
+
+  /** Written as the partial index `parcel_due_check` is, which serves it. */
+  private onTheWay(scope: TenantScope, carrierAccountId: string): SelectQueryBuilder<ParcelEntity> {
+    return tenantQuery(scope, this.parcels, 'parcel')
+      .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
+      .andWhere("parcel.state = 'dispatched'")
+      .andWhere("parcel.trackingStatus NOT IN ('delivered', 'returned')")
+      .andWhere('parcel.carrierDeletedAt IS NULL');
   }
 }

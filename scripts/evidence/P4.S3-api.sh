@@ -109,9 +109,9 @@ step "$f" "Both values: 200, nothing missing" PUT "/orders/$o_main/custom-fields
 
 # --- order-client-history.md -------------------------------------------------------------------------------------
 f="$out/api/order-client-history.md"
-begin "$f" "Client history: GET /orders/client-history?orderId=" "The buyer's orders across the business counted by the order's own phone, keyed by an order id so no caller can probe phones (D4305); \`latest\` lists only orders the caller may reach. A \`phone\` other than the order's is 403; an order of another business is 404. \`orders.view\`."
+begin "$f" "Client history: GET /orders/client-history?orderId=" "The buyer's orders across the business counted by the order's own phone, keyed by an order id so no caller can probe phones (D4305); \`latest\` lists only orders the caller may reach. A \`phone\` in the URL is 400, since access logs would keep it; an order of another business is 404. \`orders.view\`."
 step "$f" "The buyer of the order: counts and the latest orders" GET "/orders/client-history?orderId=$o_main" - 200 'b.orders>=2&&Array.isArray(b.latest)&&b.latest.length>=2'
-step "$f" "A phone that is not the order's: 403" GET "/orders/client-history?orderId=$o_main&phone=0666000000" - 403
+step "$f" "A phone in the URL is refused: 400" GET "/orders/client-history?orderId=$o_main&phone=0666000000" - 400
 
 # --- order-create.md ---------------------------------------------------------------------------------------------
 f="$out/api/order-create.md"

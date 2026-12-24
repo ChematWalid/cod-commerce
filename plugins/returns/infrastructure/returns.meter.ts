@@ -6,6 +6,7 @@ import type { OpenFailure } from '../domain/ports/returned-orders.port';
 
 type Outcome = ProcessOutcome['outcome'];
 
+const OPENED_KINDS: readonly OpenFailure['kind'][] = ['undelivered', 'after-delivery', 'exchange'];
 const MODES: readonly ProcessMode[] = ['single', 'bulk'];
 /** `unknown`: a request that failed before its return was read. */
 const PROCESSED_KINDS = ['undelivered', 'after-delivery', 'exchange', 'unknown'] as const;
@@ -43,6 +44,7 @@ export class ReturnsMeter {
   start(): void {
     this.record((on) => {
       on.conflicts.add(0);
+      for (const kind of OPENED_KINDS) on.opened.add(0, { kind, outcome: 'failed' });
       for (const mode of MODES) {
         for (const kind of PROCESSED_KINDS) on.processed.add(0, { mode, kind, outcome: 'failed' });
       }

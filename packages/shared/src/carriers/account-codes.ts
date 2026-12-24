@@ -23,6 +23,8 @@ export const CARRIER_ACCOUNT_ERROR_CODES = {
   NOT_FOUND: 'carriers.account-not-found',
   /** Parcels are being dispatched with the account, or a fee group names it (409). */
   BUSY: 'carriers.account-busy',
+  /** Parcels it sent are still on the road; the body's `parcels` says how many (409). */
+  HAS_PARCELS: 'carriers.account-has-parcels',
   /** Someone else saved the account while the carrier checked these credentials (409). */
   CHANGED: 'carriers.account-changed',
 } as const;

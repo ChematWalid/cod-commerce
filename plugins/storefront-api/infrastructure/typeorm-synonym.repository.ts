@@ -1,7 +1,12 @@
-import type { SnowflakeIdGeneratorPort, TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
+import {
+  isUniqueViolation,
+  type SnowflakeIdGeneratorPort,
+  type TenantRepository,
+  type TenantRepositoryFactory,
+} from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Logger } from '@vendure/core';
-import { In, QueryFailedError } from 'typeorm';
+import { In } from 'typeorm';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { SynonymRepositoryPort } from '../domain/ports/synonym-repository.port';
 import type { SynonymPair } from '../domain/search-query';
@@ -9,11 +14,6 @@ import { requestScope } from './request-scope';
 import { StorefrontSearchSynonymEntity } from './storefront-search-synonym.entity';
 
 const LOG_CONTEXT = 'StorefrontSearch';
-const UNIQUE_VIOLATION = '23505';
-
-const isUniqueViolation = (error: unknown): boolean =>
-  error instanceof QueryFailedError && (error.driverError as { code?: unknown }).code === UNIQUE_VIOLATION;
-
 /**
  * The Postgres adapter of {@link SynonymRepositoryPort} through `TenantRepository` (ADR 0002). A business seeded once is
  * remembered by this process, so later searches skip the count. Two first searches of one business at once may both

@@ -1,0 +1,105 @@
+import { ACCOUNT_MENU_TEST_ID } from '@cod/plugin-merchant-shell';
+import { CARRIER_ACCOUNT_ERROR_CODES } from '@cod/shared';
+import { type Browser, chromium, type Page } from 'playwright-core';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { carriersApi, removeAccountsNamed } from './carriers-fixtures';
+import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
+import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
+import type { PlacedOrder } from './dispatch-fixtures';
+import { dispatchedOrders } from './returns-fixtures';
+import { addActiveMember, uniqueEmail } from './team-fixtures';
+
+const runId = Date.now().toString(36);
+const ACCOUNT = `Courier ${runId}`;
+const DESKTOP = { width: 1280, height: 800 };
+const PHONE = { width: 375, height: 812 };
+const shoot = (page: Page, name: string) =>
+  page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/login-refused-${name}.png` });
+
+/** The server's rules have their own tests; no carrier of this stack refuses a login, so its answers are changed here. */
+describe('a delivery agent whose login is refused', () => {
+  let browser: Browser;
+  let page: Page;
+  let order: PlacedOrder;
+
+  beforeAll(async () => {
+    browser = await chromium.launch();
+    const setup = await (await browser.newContext()).newPage();
+    await loginAsDemoOwner(setup, DASHBOARD_URL);
+    await setDisplayLanguage(setup, 'en');
+    await addActiveMember(browser, setup, uniqueEmail('refused'));
+    [order] = (await dispatchedOrders(setup, ACCOUNT, [`Amina ${runId}`])) as [PlacedOrder];
+    const parcel = `${new URL(DASHBOARD_URL).origin}/orders/tracking/${order.id}`;
+    await vi.waitFor(() => carriersApi(setup, parcel), { timeout: 60_000, interval: 1_000 });
+    await setup.context().close();
+  }, 180_000);
+
+  afterAll(async () => {
+    const cleanup = await (await browser.newContext()).newPage();
+    await loginAsDemoOwner(cleanup, DASHBOARD_URL);
+    await removeAccountsNamed(cleanup, runId);
+    await browser.close();
+  });
+
+  beforeEach(async () => {
+    page = await (await browser.newContext({ viewport: DESKTOP })).newPage();
+    await loginAsDemoOwner(page, DASHBOARD_URL);
+  });
+
+  afterEach(async () => {
+    await page.context().close();
+  });
+
+  it.each([
+    {
+      language: 'en',
+      size: 'desktop',
+      viewport: DESKTOP,
+      button: 'Mark delivered',
+      words: "refuses this account's login",
+    },
+    { language: 'ar', size: 'phone', viewport: PHONE, button: 'تم التوصيل', words: 'ترفض بيانات دخول هذا الحساب' },
+  ] as const)('is told to ask the company before ending a parcel ($language, $size)', async (shown) => {
+    const { language, size, viewport, button, words } = shown;
+    // Arrange
+    await setDisplayLanguage(page, language);
+    await page.setViewportSize(viewport);
+    await page.route(`**/orders/tracking/${order.id}`, async (route) => {
+      const response = await route.fetch();
+      const refused = { loginRefused: true, canUpdateStatus: false };
+      await route.fulfill({ response, json: { ...((await response.json()) as object), ...refused } });
+    });
+    await page.goto(`${DASHBOARD_URL}/tracking?orderId=${order.id}`, { waitUntil: 'domcontentloaded' });
+    const drawer = page.getByTestId('tracking-drawer');
+
+    // Act
+    await drawer.getByRole('button', { name: button }).click();
+
+    // Assert
+    const confirmation = page.getByRole('dialog').filter({ hasText: words });
+    await confirmation.waitFor();
+    await expect(confirmation.innerText()).resolves.toContain(order.orderNumber);
+    await shoot(page, `deliver-${language}-${size}`);
+  });
+
+  it('is not deleted while its parcels are on the road, and says how many', async () => {
+    // Arrange
+    await setDisplayLanguage(page, 'en');
+    await page.route('**/delivery/carriers/*', (route) =>
+      route.request().method() === 'DELETE'
+        ? route.fulfill({ status: 409, json: { code: CARRIER_ACCOUNT_ERROR_CODES.HAS_PARCELS, parcels: 3 } })
+        : route.fallback(),
+    );
+    await page.goto(`${DASHBOARD_URL}/delivery`, { waitUntil: 'domcontentloaded' });
+    await page.getByTestId(ACCOUNT_MENU_TEST_ID).waitFor();
+
+    // Act
+    await page.getByRole('button', { name: `Actions for ${ACCOUNT}` }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Delete' }).click();
+
+    // Assert
+    await page.getByText('3 parcels sent with this delivery agent are still on the road').waitFor();
+    await shoot(page, 'delete-en-desktop');
+  });
+});

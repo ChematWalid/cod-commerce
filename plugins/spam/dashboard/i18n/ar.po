@@ -1073,7 +1073,7 @@ msgstr "أحد الأرقام ليس رقم هاتف جزائريًا."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.invalid-prefix"
-msgstr "البادئة أرقام فقط، مع + اختيارية في البداية."
+msgstr "استعمل أرقامًا يمكن أن يبدأ بها رقم هاتف محمول، مثل 0555 أو 213555 أو +213555 أو 00213555."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.out-of-range"

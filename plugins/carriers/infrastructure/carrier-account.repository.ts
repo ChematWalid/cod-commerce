@@ -75,12 +75,18 @@ export class CarrierAccountRepository implements CarrierAccountStore, SharedAcco
   }
 
   async named(scope: TenantScope, id: string): Promise<DispatchAgentView | null> {
-    // No `deletedAt` filter: a parcel keeps pointing at its account's name (D5105).
-    const [row] = await this.accounts.find(scope, {
-      select: { id: true, name: true, system: true },
-      where: { id: In([id]) },
-    });
-    return row === undefined ? null : { id: row.id, name: row.name, system: row.system };
+    const row = await this.ofParcel(scope, id);
+    return row === null ? null : { id: row.id, name: row.name, system: row.system };
+  }
+
+  /** What a parcel's screens need of its account; no `deletedAt` filter, since the parcel keeps pointing at it (D5105). */
+  async ofParcel(
+    scope: TenantScope,
+    id: string,
+  ): Promise<Pick<CarrierAccountEntity, 'id' | 'name' | 'system' | 'status'> | null> {
+    const select = { id: true, name: true, system: true, status: true };
+    const [row] = await this.accounts.find(scope, { select, where: { id: In([id]) } });
+    return row ?? null;
   }
 
   async update(scope: TenantScope, id: string, patch: CarrierAccountPatch): Promise<void> {

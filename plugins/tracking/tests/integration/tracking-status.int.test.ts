@@ -1,10 +1,11 @@
-import { TRACKING_ERROR_CODES as C, TRACKING_ROUTES as R } from '@cod/shared';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { TRACKING_ERROR_CODES as C, TRACKING_ROUTES as R, type TrackingStatus } from '@cod/shared';
+import { TransactionalConnection } from '@vendure/core';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { parcelsOf } from '../../../carriers/tests/integration/dispatch-parcels';
 import { answering } from '../../../carriers/tests/fixtures/dispatching-carrier';
-import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
+import { ApplyParcelEventService, PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
 
 const suite = dispatchSuite(981, { after: [TrackingPlugin], partitionedSchemas: [PARCEL_EVENT_SCHEMA] });
 const kit = dispatchKit(suite);
@@ -119,5 +120,123 @@ describe('moving a parcel by hand (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => 
 
     // Assert
     expect([deliver.status, moved.status, unassigned.status]).toEqual([403, 200, 404]);
+  });
+
+  describe('once the carrier refuses the login (D5126)', () => {
+    const setLogin = (accountId: string, status: 'active' | 'auth_failed') =>
+      kit.api().sql('UPDATE carrier_account SET status = $2 WHERE id = $1', [accountId, status]);
+    const codeOf = ({ status, body }: Awaited<ReturnType<typeof call>>) => [status, body['code']];
+    /** What the carrier says of the parcel, as its webhook or the poll brings it. */
+    const report = async (parcelId: string, status: TrackingStatus, eventKey: string) =>
+      suite.app.get(ApplyParcelEventService).apply(await kit.api().scopeOf(suite.fixtures.a), {
+        ...{ parcelId, eventKey, status, rawStatus: `carrier-${status}`, occurredAt: new Date() },
+        source: 'carrier',
+      });
+    /** Everything that says where the goods and the money are. */
+    const booksOf = async ({ order }: Awaited<ReturnType<typeof dispatched>>) => ({
+      order: ((row) => [row['status'], row['trackingStatus'], row['deliveredAt'], row['returnedAt']])(
+        await kit.orderRowOf(order),
+      ),
+      stock: await kit.stockIn(),
+      movements: (await kit.movementsOf(order)).length,
+      payments: await kit.api().sql('SELECT state, amount FROM payment WHERE "orderId" = $1', [order.orderId]),
+    });
+
+    it('lets a member say how the parcel ended, by name, and nothing else', async () => {
+      // Arrange
+      const { order, parcelId, accountId } = await dispatched('finds');
+      const id = order.codOrderId;
+      const detail = async () => (await kit.api().rest('GET', pathOf(R.parcel, id))).body;
+      const working = [await call('POST', R.deliver, id), await call('POST', R.return, id)];
+      const before = await detail();
+      await setLogin(accountId, 'auth_failed');
+
+      // Act
+      const after = await detail();
+      const moved = await update(id, 'in-transit');
+      await kit.api().asOwner(suite.fixtures.b);
+      const foreign = [await call('POST', R.deliver, id), await call('POST', R.return, id)];
+      await kit.api().asOwner(suite.fixtures.a);
+      const delivered = await call('POST', R.deliver, id);
+
+      // Assert
+      expect(working.map(codeOf)).toEqual([
+        [422, C.NOT_MANUAL_CARRIER],
+        [422, C.NOT_MANUAL_CARRIER],
+      ]);
+      expect(before).toMatchObject({ canDeliver: false, canReturn: false, loginRefused: false });
+      expect(after).toMatchObject({ canDeliver: true, canReturn: true, canUpdateStatus: false, loginRefused: true });
+      expect(codeOf(moved)).toEqual([422, C.NOT_MANUAL_CARRIER]);
+      expect(foreign.map(({ status }) => status)).toEqual([404, 404]);
+      expect(delivered.status).toBe(201);
+      expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Delivered', trackingStatus: 'delivered' });
+      const rows = await kit
+        .api()
+        .sql('SELECT status, source, "actorId" FROM parcel_event WHERE "parcelId" = $1', [parcelId]);
+      expect(rows).toEqual([{ status: 'delivered', source: 'staff', actorId: expect.anything() as unknown }]);
+    });
+
+    it.each([
+      [R.deliver, 'delivered', 'returned'],
+      [R.return, 'returned', 'delivered'],
+    ] as const)(
+      '%s, then the carrier says otherwise: a warning, and no stock or money moves again',
+      async (route, said, reported) => {
+        // Arrange
+        const made = await dispatched('finds');
+        await setLogin(made.accountId, 'auth_failed');
+        const done = await call('POST', route, made.order.codOrderId);
+        await setLogin(made.accountId, 'active');
+        const books = await booksOf(made);
+        const card = async () =>
+          ((await kit.api().rest('GET', `/orders/${made.order.codOrderId}/parcel`)).body as { parcel: object }).parcel;
+
+        // Act
+        const agreed = await report(made.parcelId, said, 'same');
+        const quiet = await card();
+        const heard = [await report(made.parcelId, reported, 'one'), await report(made.parcelId, reported, 'one')];
+        const warned = await card();
+        const corrected = await report(made.parcelId, said, 'corrected');
+
+        // Assert
+        expect(done.status).toBe(201);
+        expect([agreed, ...heard]).toEqual(['after-terminal', 'after-terminal', 'duplicate']);
+        expect(quiet).toMatchObject({ orderDisagrees: false });
+        expect(warned).toMatchObject({ orderDisagrees: true, trackingStatus: said });
+        expect([corrected, await card()]).toMatchObject(['after-terminal', { orderDisagrees: false }]);
+        expect(await booksOf(made)).toEqual(books);
+        expect(await historyOf(made.parcelId)).toEqual([
+          { status: said, source: 'staff' },
+          { status: reported, source: 'carrier' },
+          { status: said, source: 'carrier' },
+        ]);
+      },
+    );
+
+    it("reads the login under the order's lock, not when the member asked", async () => {
+      // Arrange: the credentials are saved again while the request waits for the order
+      const { order, parcelId, accountId } = await dispatched('finds');
+      await setLogin(accountId, 'auth_failed');
+      const runner = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
+      await runner.startTransaction();
+      await runner.query('SELECT 1 FROM "order" WHERE id = $1 FOR UPDATE', [order.orderId]);
+
+      // Act
+      const asking = call('POST', R.deliver, order.codOrderId);
+      await vi.waitFor(
+        async () => {
+          const waiting = `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+          expect(await kit.api().sql(waiting)).toHaveLength(1);
+        },
+        { timeout: 10_000 },
+      );
+      await setLogin(accountId, 'active');
+      await runner.commitTransaction();
+      await runner.release();
+
+      // Assert
+      expect(codeOf(await asking)).toEqual([422, C.NOT_MANUAL_CARRIER]);
+      expect(await historyOf(parcelId)).toEqual([]);
+    });
   });
 });

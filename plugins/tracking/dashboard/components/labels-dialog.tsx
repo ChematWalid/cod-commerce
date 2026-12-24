@@ -29,9 +29,16 @@ function LabelsState({ job }: { readonly job: LabelsJob }): ReactNode {
   const url = job.current?.file?.url;
   if (url !== undefined) {
     return (
-      <Button className="min-h-11" nativeButton={false} render={<a href={url} target="_blank" rel="noreferrer" />}>
-        {i18n._('tracking.labels-open')}
-      </Button>
+      <div className="grid gap-3">
+        {job.current?.errorCode !== null && (
+          <p role="alert" className="text-destructive text-sm">
+            {i18n._('tracking.labels-some-missing')}
+          </p>
+        )}
+        <Button className="min-h-11" nativeButton={false} render={<a href={url} target="_blank" rel="noreferrer" />}>
+          {i18n._('tracking.labels-open')}
+        </Button>
+      </div>
     );
   }
   if (job.pollFailed) return <PollFailed onRetry={job.retry} />;

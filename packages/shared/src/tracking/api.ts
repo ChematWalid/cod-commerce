@@ -59,7 +59,7 @@ export type TrackingListQuery = z.output<typeof trackingListQuerySchema>;
 export const TRACKING_ERROR_CODES = {
   INVALID_INPUT: 'tracking.invalid-input',
   NOT_FOUND: 'tracking.parcel-not-found',
-  /** The carrier reports this parcel itself, so nobody sets its stage (422). */
+  /** The carrier reports this parcel itself, so nobody sets its stage; only its end, once the login is refused (422). */
   NOT_MANUAL_CARRIER: 'tracking.not-manual-carrier',
   /** Delivered or returned: nothing moves it again (409). */
   PARCEL_FINISHED: 'tracking.parcel-finished',
@@ -122,7 +122,10 @@ export interface LabelJobView {
   readonly status: ExportJobStatus;
   /** Once done: a private download link, good until `expiresAt` (ISO 8601); every poll makes a fresh one. */
   readonly file: { readonly url: string; readonly expiresAt: string } | null;
-  /** Why it `failed`, one of {@link TRACKING_ERROR_CODES}. */
+  /**
+   * Why it `failed`, one of {@link TRACKING_ERROR_CODES}. With `done`, `carrier-label-unavailable`: some carriers' labels
+   * could not be printed, and a page in the PDF names each of them.
+   */
   readonly errorCode: string | null;
 }
 
@@ -180,6 +183,9 @@ export interface TrackingDetail extends TrackingRow {
   readonly notes: readonly ParcelNote[];
   readonly canUpdateStatus: boolean;
   readonly canDeliver: boolean;
+  readonly canReturn: boolean;
+  /** The carrier refuses the account's login, so it reports nothing: a member may only say how the parcel ended. */
+  readonly loginRefused: boolean;
   /** The parcel is delivered but its order is still Confirmed: `deliver` brings the order there too (#636). */
   readonly canCloseOrder: boolean;
   readonly canUndispatch: boolean;

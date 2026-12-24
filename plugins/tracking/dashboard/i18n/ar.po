@@ -300,6 +300,10 @@ msgid "tracking.labels-open"
 msgstr "فتح ملف الملصقات"
 
 #. js-lingui-explicit-id
+msgid "tracking.labels-some-missing"
+msgstr "تعذّرت طباعة بعض ملصقات شركات التوصيل هنا. في الملف صفحة لكل واحد منها: اطبعوه من موقع الشركة."
+
+#. js-lingui-explicit-id
 msgid "tracking.label-status-title"
 msgstr "تعيين وسم"
 
@@ -504,6 +508,10 @@ msgid "tracking.deliver-body"
 msgstr "الطلب {number}: يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
 
 #. js-lingui-explicit-id
+msgid "tracking.deliver-unheard-body"
+msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
 msgid "tracking.deliver-confirm"
 msgstr "تم التوصيل"
 
@@ -530,6 +538,10 @@ msgstr "تأكيد الإرجاع؟"
 #. js-lingui-explicit-id
 msgid "tracking.return-body"
 msgstr "الطلب {number}: يُسجَّل الطلب مُرجعًا وتعود منتجاته إلى المخزون. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-unheard-body"
+msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} عاد: عندها يُسجَّل الطلب مُرجعًا وتعود منتجاته إلى المخزون. لا يمكن التراجع."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-confirm"

@@ -26,6 +26,9 @@ export type LabelField = keyof typeof texts.headings;
 export const LABEL_HEADINGS: Readonly<Record<LabelField, { readonly fr: string; readonly ar: string }>> =
   texts.headings;
 
+/** What the page says that stands in for a carrier's label we could not print. */
+export const UNPRINTABLE_LABEL: { readonly fr: string; readonly ar: string } = texts.unprintable;
+
 /** The line that ends a list of items too long for the label: the packer must know some are missing. */
 export const moreItemsOf = (count: number): string =>
   (count === 1 ? texts.moreItemsOne : texts.moreItems).replaceAll('{count}', String(count));

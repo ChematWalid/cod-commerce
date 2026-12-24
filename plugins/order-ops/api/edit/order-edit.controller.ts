@@ -1,3 +1,4 @@
+import { RateLimit } from '@cod/plugin-rate-limit';
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderContactEdit, OrderEditPreview } from '@cod/shared';
 import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
@@ -17,10 +18,11 @@ import { OrderEdits } from './order-edits';
 export class OrderEditController {
   constructor(private readonly edits: OrderEdits) {}
 
-  /** `OrderEditPreview` of the edit at today's prices; writes nothing. */
+  /** `OrderEditPreview` of the edit at today's prices; writes nothing. Rate limited per client address (429). */
   @Post(':id/edit-preview')
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.edit)
+  @RateLimit('order-reprice-ip')
   preview(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<OrderEditPreview> {
     return this.edits.preview(ctx, id, body);
   }

@@ -1,6 +1,6 @@
 import { normalForMatch } from '../../collections/text-normal';
 import { isSnowflake } from '../../ids/snowflake';
-import { buyerPhoneSchema } from '../../phone/phone';
+import { BUYER_PHONE_FORMAT, buyerPhoneSchema } from '../../phone/phone';
 import { MASK_MARK } from '../phone-mask';
 import { SPAM_RULE_LIMITS, type SpamRuleValueDescriptor } from './files';
 
@@ -117,6 +117,14 @@ function phoneIssue(value: unknown): SpamRuleIssue | null {
   return listIssue(numbers, numbers);
 }
 
+/** True when some mobile number, written `+213…`, `213…`, `00213…` or `0…`, starts with `prefix`. */
+export function canStartAPhone(prefix: string): boolean {
+  const { countryCode, trunkPrefix, mobilePrefixes } = BUYER_PHONE_FORMAT;
+  return [`+${countryCode}`, countryCode, `00${countryCode}`, trunkPrefix]
+    .flatMap((head) => mobilePrefixes.map((first) => head + first))
+    .some((start) => start.startsWith(prefix) || prefix.startsWith(start));
+}
+
 /** Prefixes are digits, with an optional `+`; at least {@link SPAM_RULE_LIMITS.minPhonePrefix} of them. */
 function prefixIssue(value: unknown): SpamRuleIssue | null {
   const { minPhonePrefix } = SPAM_RULE_LIMITS;
@@ -124,7 +132,8 @@ function prefixIssue(value: unknown): SpamRuleIssue | null {
     if (!/^\+?\d+$/u.test(text)) return issue(SPAM_RULE_ISSUES.INVALID_PREFIX);
     if (text.length > maxValueChars) return issue(SPAM_RULE_ISSUES.VALUE_TOO_LONG, { max: maxValueChars });
     const digits = text.replace('+', '').length;
-    return digits < minPhonePrefix ? issue(SPAM_RULE_ISSUES.VALUE_TOO_SHORT, { min: minPhonePrefix }) : null;
+    if (digits < minPhonePrefix) return issue(SPAM_RULE_ISSUES.VALUE_TOO_SHORT, { min: minPhonePrefix });
+    return canStartAPhone(text) ? null : issue(SPAM_RULE_ISSUES.INVALID_PREFIX);
   });
 }
 

@@ -47,12 +47,12 @@ export class ClientHistoryService {
   constructor(private readonly ports: ClientHistoryPorts) {}
 
   /**
-   * The history of order `id`'s buyer; `phone`, when given, must be that buyer's.
+   * The history of order `id`'s buyer.
    *
    * @throws {OrderNotFoundError} for an order outside the caller's reach.
-   * @throws {ClientHistoryRefusedError} for another phone or a masked order.
+   * @throws {ClientHistoryRefusedError} for a masked order.
    */
-  async historyOf(caller: ActionCaller, id: string, phone?: string): Promise<ClientHistory> {
+  async historyOf(caller: ActionCaller, id: string): Promise<ClientHistory> {
     const order = await callerOrderOf(this.ports.orders, caller, id);
     const history = await this.ports.history.historyOf(
       caller.scope,
@@ -61,7 +61,7 @@ export class ClientHistoryService {
       CLIENT_HISTORY_LATEST_MAX,
     );
     if (history === null) throw new OrderNotFoundError();
-    assertHistoryReadable(history, phone);
+    assertHistoryReadable(history);
     return clientHistoryOf(history.byStatus, history.latest);
   }
 }

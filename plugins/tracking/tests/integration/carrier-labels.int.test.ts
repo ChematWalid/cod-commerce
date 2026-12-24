@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { RunLabelJobService } from '../../application/run-label-job.service';
+import { CARRIER_LABEL_BYTES_MAX } from '../../domain/constants';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
 import { DocumentsLabelJobQueue } from '../../infrastructure/labels/label-job.queue';
 import { trackingActionsKit } from './parcel-actions-kit';
@@ -68,6 +69,23 @@ describe("carriers' own labels (P5.S4)", { timeout: TEST_TIMEOUT_MS }, () => {
     expect(key).toBe(`documents/b/${suite.fixtures.a.businessId}/labels/${id}/file`);
     const pages = (await PDFDocument.load(bytes as Uint8Array)).getPages();
     expect(pages.map((page) => Math.round(page.getWidth()))).toEqual([200, 298]);
+  });
+
+  it('prints the other labels when one is too large, and says so', async () => {
+    // Arrange
+    const [theirs, ours] = [await kit.dispatched(), await kit.dispatched('idempotent')];
+    carrierPrinting(200);
+    Object.assign(fakes.finds, { getLabels: () => Promise.resolve(new Uint8Array(CARRIER_LABEL_BYTES_MAX + 1)) });
+    const write = writes();
+
+    // Act
+    const id = await queued([theirs.id, ours.id]);
+    await runJob(id);
+
+    // Assert
+    expect(await poll(id)).toMatchObject({ status: 'done', errorCode: C.CARRIER_LABEL_UNAVAILABLE });
+    const pages = (await PDFDocument.load(write.mock.calls[0]?.[1] as Uint8Array)).getPages();
+    expect(pages.map((page) => Math.round(page.getWidth()))).toEqual([298, 298]);
   });
 
   it('ends a job the carrier has no label for, writing nothing', async () => {
