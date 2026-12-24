@@ -9,8 +9,9 @@ const { Inject } = require('@nestjs/common');
 const { PluginCommonModule, VendurePlugin } = require('@vendure/core');
 const { CARRIER_ADAPTER_REGISTRAR, CarriersPlugin } = require('@cod/plugin-carriers');
 
-/** A catalogue system no adapter serves yet; its own session's registration would fail this part loudly. */
-const SYSTEM = 'zimou';
+/** A made-up carrier: no real one, so no session's adapter can ever take its place. */
+const SYSTEM = 'test-exchange';
+const NAMES = { ar: 'ناقل تجريبي', en: 'Test Carrier' };
 
 const adapter = {
   system: SYSTEM,
@@ -40,6 +41,19 @@ const adapter = {
       })),
     ),
 };
+
+// The server's own catalogue object, which its registry, account service and dashboard list all read: the made-up
+// family is added to it before any plugin boots, in the API process and the worker alike.
+const cataloguePath = path.join(path.dirname(require.resolve('@cod/plugin-carriers')), 'domain/catalogue');
+const { CARRIER_CATALOGUE, parseCatalogue } = require(cataloguePath);
+const family = {
+  key: SYSTEM,
+  names: NAMES,
+  systems: [{ key: SYSTEM, names: NAMES, rateLimit: { capacity: 5, windowSeconds: 1 } }],
+};
+// Throws when the catalogue already lists the key.
+parseCatalogue({ families: [...CARRIER_CATALOGUE.families, family] });
+CARRIER_CATALOGUE.families.push(family);
 
 class ExchangeCarrierPlugin {
   constructor(registrar) {
