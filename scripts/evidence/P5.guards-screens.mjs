@@ -63,7 +63,7 @@ async function listShots(page) {
   }
   await byTestId(page, 'order-ops-bulk-bar').waitFor();
   const width = page.viewportSize().width;
-  const outside = await rows.evaluateAll(
+  const outside = await page.locator('[data-testid="order-ops-orders-cards"] li').evaluateAll(
     (items, max) =>
       items.map((item) => item.getBoundingClientRect()).filter((box) => box.left < -1 || box.right > max + 1).length,
     width,

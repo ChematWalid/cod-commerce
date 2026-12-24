@@ -52,9 +52,8 @@ reset_limits
 setup_people
 rest POST /delivery/carriers "$(connect_body 'Centre courier' "$courier")" "$owner" "$demo"; expect_status connect 201
 account=$(js 'b.id' "$work/b"); remember_id ACCOUNT "$account"
-remember_id MEMBER_CLERK "$courier"
 rest POST /cancel-reasons/suggested - "$owner" "$demo"; expect_status reasons 200
-other_reason=$(js 'b.find((r)=>r.askForNote).id' "$work/b"); remember_id REASON_OTHER "$other_reason"
+other_reason=$(js 'b.find((r)=>r.askForNote).id' "$work/b")
 rest PUT /order-settings '{"requireCancelReason":true,"useLabelStatuses":false}' "$owner" "$demo"; expect_status settings 200
 
 reset_limits
@@ -65,7 +64,7 @@ rest POST /orders/dispatch "$(dispatch_body "$account" "${IDS[done]}" "${IDS[del
 wait_batch "$(js 'b.dispatchBatchId' "$work/b")"
 move delivery in-desk in-transit arrived-at-province out-for-delivery
 rest POST "/orders/deliver/${IDS[done]}" - "$owner" "$demo"; expect_status deliver 201
-buyer_customer=$(customer_of 'Karim Messaoudi'); remember_id CUSTOMER "$buyer_customer"
+buyer_customer=$(customer_of 'Karim Messaoudi')
 reset_limits
 
 assign_body="{\"orderIds\":[\"${IDS[done]}\",\"${IDS[buyer]}\"],\"assigneeId\":\"$courier\"}"
@@ -76,7 +75,7 @@ foreign assign "Another business: nothing is found" POST /orders/assignee "{\"or
 assert_js "foreign assign" 'b.results[0].outcome==="not-found"' "$work/b"
 begin "$out/api/order-detail.md" "GET /orders/:id/detail" "A finished order no longer lists \`assign\` among its actions."
 transcript order-detail "The delivered order" GET "/orders/${IDS[done]}/detail" - 200
-assert_js "no assign" '!JSON.stringify(b.actions).includes("\"assign\"")' "$work/b"
+assert_js "no assign" '!b.allowedActions.includes("assign")' "$work/b"
 begin "$out/api/customer-detail.md" "GET /customers/:id" "\`block\` carries the cancel reasons and whether one is required (issue 619)."
 transcript customer-detail "A buyer with one order not shipped" GET "/customers/$buyer_customer" - 200
 assert_js "policy" 'b.block.reasonRequired===true&&b.block.cancelReasons.length===7' "$work/b"
@@ -103,7 +102,11 @@ assert_js "not banned" 'b.isBanned===false' "$work/b"
 transcript customer-block "With the reason and its note" POST "$block" \
   "{\"reason\":\"other\",\"alsoCancelUnshipped\":true,\"cancelReasonId\":\"$other_reason\",\"note\":\"Commande fictive\"}" 200
 assert_js blocked 'b.cancelled===1&&b.failed===0' "$work/b"
-transcript customer-block "The cancelled order: the reason, and the note ends \"customer blocked\"" GET "/orders/${IDS[buyer]}/detail" - 200
+transcript customer-block "The cancelled order carries the reason" GET "/orders/${IDS[buyer]}/detail" - 200
+assert_js cancelled "b.status==='canceled'&&b.cancelReasonId!==null" "$work/b"
+note=$(sql_one "SELECT \"cancelNote\" FROM cod_order WHERE id = ${IDS[buyer]}")
+[[ "$note" == $'Commande fictive\ncustomer blocked' ]] || fail "the stored note is '$note'"
+emit_cli "$out/api/customer-block.md" "The stored note ends \"customer blocked\" (no endpoint returns it)" 'SELECT "cancelNote" FROM cod_order' "$note"
 
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
