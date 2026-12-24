@@ -1,4 +1,5 @@
 import {
+  CarrierAnswerTooLargeError,
   CarrierAuthError,
   CarrierNoAnswerError,
   CarrierRateLimitedError,
@@ -67,6 +68,7 @@ describe('the reads before a create (issue 716)', () => {
   it.each<[string, Reply]>([
     ['a status it does not know', { status: 403 }],
     ['an answer nobody can read', { text: '<html>' }],
+    ['an answer too large to read', { error: new CarrierAnswerTooLargeError() }],
     ['a fault of our own', { error: new TypeError('synthetic') }],
   ])('takes %s for no outage, and reports it once', async (_name, reply) => {
     // Arrange

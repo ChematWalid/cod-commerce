@@ -1,4 +1,4 @@
-import { TRACKING_ERROR_CODES as C, toBusinessId } from '@cod/shared';
+import { PARCEL_ACTION_ERROR_CODES as P, toBusinessId, TRACKING_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { RunLabelJobService } from '../../application/run-label-job.service';
 import type { LabelJob } from '../../domain/ports/label-jobs.port';
@@ -14,10 +14,12 @@ function jobOver(parts: {
   fault?: Error;
   carriers?: boolean;
   refused?: number;
+  missing?: typeof P.AUTH_FAILED;
 }) {
   const moves: string[] = [];
   const files: string[] = [];
   const drawn: unknown[] = [];
+  const lastRuns: boolean[] = [];
   const job: LabelJob = { id: '1', status: parts.status ?? 'queued', orderIds: ['5', '6'], requester, errorCode: null };
   const ours = { dispatching: false, carrierLabel: null, label: { carrier: 'ours' } as never };
   const ref = { reference: 'ref-6', trackingNumber: 'T-6', carrierParcelId: null };
@@ -44,8 +46,11 @@ function jobOver(parts: {
       },
     },
     carrierLabels: {
-      fetch: (_scope, refs) =>
-        Promise.resolve(new Map(refs.map(({ parcel }) => [parcel.reference, Buffer.from(parcel.trackingNumber)]))),
+      fetch: (_scope, refs, isLast) => {
+        lastRuns.push(isLast);
+        const fetched = new Map(refs.map(({ parcel }) => [parcel.reference, Buffer.from(parcel.trackingNumber)]));
+        return Promise.resolve({ files: fetched, missing: parts.missing ?? null });
+      },
     },
     renderer: {
       render: (sheets) => {
@@ -62,7 +67,7 @@ function jobOver(parts: {
     },
     signals: { labelling: (_end, work) => work() },
   });
-  return { service, moves, files, drawn };
+  return { service, moves, files, drawn, lastRuns };
 }
 
 describe('the label job', () => {
@@ -102,6 +107,26 @@ describe('the label job', () => {
     await service.run(scope, '1', false);
 
     expect([moves, files]).toEqual([['running', `failed ${C.CARRIER_LABEL_UNAVAILABLE}`], []]);
+  });
+
+  it.each([
+    ['some', 1, `done ${P.AUTH_FAILED}`],
+    ['all', 2, `failed ${P.AUTH_FAILED}`],
+  ])('says that a carrier refused the login when %s of the labels are missing for it', async (_case, refused, end) => {
+    const { service, moves } = jobOver({ carriers: true, refused, missing: P.AUTH_FAILED });
+
+    await service.run(scope, '1', false);
+
+    expect(moves).toEqual(['running', end]);
+  });
+
+  it('tells the fetching which run is the last', async () => {
+    const { service, lastRuns } = jobOver({ carriers: true });
+
+    await service.run(scope, '1', false);
+    await service.run(scope, '1', true);
+
+    expect(lastRuns).toEqual([false, true]);
   });
 
   it.each([

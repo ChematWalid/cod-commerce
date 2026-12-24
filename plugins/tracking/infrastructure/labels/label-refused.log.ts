@@ -4,7 +4,8 @@ import type { RefusedFile } from './label-joiner';
 /** Why a carrier's label is not printed; never anything of its content. */
 interface LabelRefusal {
   readonly reason: RefusedFile['reason'] | 'too_large' | 'job_too_large';
-  readonly bytes: number;
+  /** Absent when the answer was too large to read to its end. */
+  readonly bytes?: number;
   readonly errorClass?: string | undefined;
 }
 

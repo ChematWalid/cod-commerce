@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
   type CarrierAccountView,
+  CarrierAnswerTooLargeError,
   CarrierAuthError,
   type CarrierCall,
   type CarrierHttpRequest,
@@ -233,10 +234,10 @@ export class CarrierApi {
 
   /**
    * Tells of an error of `operation` that goes no further. A typed one was told of where it was made, or counted by the
-   * breaker; anything else, such as our own database, is told here.
+   * breaker; anything else, such as our own database or an answer too large to read, is told here.
    */
   report(error: unknown, operation: AdapterOperation): void {
-    if (!(error instanceof DomainError)) this.unreadable(operation);
+    if (!(error instanceof DomainError) || error instanceof CarrierAnswerTooLargeError) this.unreadable(operation);
   }
 
   /** Whether `error` is an answer that could not be used, from a carrier that is up. */

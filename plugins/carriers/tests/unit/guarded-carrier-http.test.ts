@@ -1,7 +1,13 @@
 import type { LookupAddress } from 'node:dns';
 import type { RequestOptions } from 'node:https';
 import type { LookupFunction } from 'node:net';
-import { type CarrierHttpRequest, CarrierNoAnswerError, CarrierUnavailableError } from '@cod/shared';
+import {
+  CarrierAnswerTooLargeError,
+  type CarrierHttpRequest,
+  CarrierInconclusiveError,
+  CarrierNoAnswerError,
+  CarrierUnavailableError,
+} from '@cod/shared';
 import { type CarrierFixture, type CarrierMockServer, carrierMockServer } from '@cod/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -210,7 +216,9 @@ describe('guardedCarrierHttp (D5122)', () => {
     const answer = await ask();
 
     // Assert
-    expect(failure).toBeInstanceOf(CarrierNoAnswerError);
+    expect(failure).toBeInstanceOf(CarrierAnswerTooLargeError);
+    // No breaker counts an inconclusive answer, and a create that got one stays unanswered: the parcel may be made.
+    expect(failure).toBeInstanceOf(CarrierInconclusiveError);
     expect(answer.body.byteLength).toBe(CARRIER_RESPONSE_MAX_BYTES);
   });
 });
