@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, toast } from '@vendure/dashboard';
 import { carriersRequest } from './api';
 import { CARRIERS_QUERY_KEY, PRICES_POLL_MS } from './constants';
-import { errorMessageIdOf } from './model/errors';
+import { errorMessageIdOf, errorValuesOf } from './model/errors';
 
 /** The business's connected accounts, oldest first; read again while one waits for its prices. */
 export function useCarrierAccounts(scope: StoreScope | null) {
@@ -91,7 +91,7 @@ export function useCarrierWrite(scope: StoreScope | null, { silent = false } = {
       toast.success(i18n._(id, values));
     },
     onError: (error) => {
-      if (!silent) toast.error(i18n._(errorMessageIdOf(error)));
+      if (!silent) toast.error(i18n._(errorMessageIdOf(error), errorValuesOf(error)));
     },
     onSettled: () => client.invalidateQueries({ queryKey: CARRIERS_QUERY_KEY }),
   });

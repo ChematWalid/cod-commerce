@@ -21,7 +21,7 @@ export const CONNECT: CarrierAccountCreate = {
 };
 
 /** The accounts use case over in-memory ports; `inTransaction` says whether one is open right now. */
-export function accountsWorld({ experimental = false, prices = false, form = FAKE_FORM } = {}) {
+export function accountsWorld({ experimental = false, prices = false, manualStatus = false, form = FAKE_FORM } = {}) {
   const accounts = new Map<string, CarrierAccountRecord>();
   const secrets = new Map<string, Record<string, string>>();
   const activity: CarrierActivity[] = [];
@@ -31,12 +31,12 @@ export function accountsWorld({ experimental = false, prices = false, form = FAK
   /** The businesses the experimental gate was asked about. */
   const gated: string[] = [];
   const counted: string[] = [];
-  const adapter = Object.assign(new FakeCarrier({ experimental, form, capabilities: { prices } }), {
+  const adapter = Object.assign(new FakeCarrier({ experimental, form, capabilities: { prices, manualStatus } }), {
     syncPrices: () => Promise.resolve(null),
   });
   const registry = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
   registry.register(adapter);
-  const state = { inTransaction: false, inUse: false, isOpen: true, lastId: 100, clock: 0 };
+  const state = { inTransaction: false, inUse: false, onTheWay: 0, isOpen: true, lastId: 100, clock: 0 };
   /** What another request commits just before the credentials' keys, or their values, are read. */
   const race = { beforeStates: () => Promise.resolve(), beforeReveal: () => Promise.resolve() };
   /** The keys asked for by each read of values, and the ones that can no longer be decrypted. */
@@ -137,7 +137,10 @@ export function accountsWorld({ experimental = false, prices = false, form = FAK
       },
     },
     members: { list: () => Promise.resolve([{ id: '7', name: 'Nadia Saidi', active: true }]) },
-    usage: { isInUse: () => Promise.resolve(state.inUse) },
+    usage: {
+      isInUse: () => Promise.resolve(state.inUse),
+      parcelsOnTheWay: () => Promise.resolve(state.onTheWay),
+    },
     storeDefaults: {
       clear: (_scope, id) => {
         cleared.push(id);

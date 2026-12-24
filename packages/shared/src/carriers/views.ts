@@ -93,6 +93,11 @@ export interface CarrierAccountDetails {
   readonly updatedAt: string;
 }
 
+/** The extra part of a `carriers.account-has-parcels` body. */
+export interface CarrierAccountParcelsBody {
+  readonly parcels: number;
+}
+
 /** The extra part of a `carriers.fields-invalid` body: the refused fields by key, never a value. */
 export interface CarrierFieldProblemsBody {
   readonly fields: readonly { readonly field: string; readonly problem: CarrierFieldProblem }[];

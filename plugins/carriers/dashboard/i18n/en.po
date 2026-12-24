@@ -284,6 +284,10 @@ msgid "carriers.error-fields"
 msgstr "Some fields need attention. Check the messages under them."
 
 #. js-lingui-explicit-id
+msgid "carriers.error-has-parcels"
+msgstr "{parcels, plural, one {# parcel sent with this delivery agent is} other {# parcels sent with this delivery agent are}} still on the road. Delete the delivery agent once every parcel is delivered or returned."
+
+#. js-lingui-explicit-id
 msgid "carriers.error-invalid"
 msgstr "Some values were refused. Check them and try again."
 

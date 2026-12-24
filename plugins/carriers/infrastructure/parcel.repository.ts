@@ -1,7 +1,7 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import { isSnowflake, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { In, IsNull, QueryFailedError } from 'typeorm';
+import { In, IsNull, QueryFailedError, type SelectQueryBuilder } from 'typeorm';
 import { LIVE_PARCEL_STATES } from '../domain/constants';
 import type { NewParcel, ParcelPatch, ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
@@ -116,6 +116,11 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     return row === null ? null : recordOf(row);
   }
 
+  /** How many of the account's parcels are at the carrier, neither delivered, returned nor deleted there. */
+  parcelsOnTheWay(scope: TenantScope, carrierAccountId: string): Promise<number> {
+    return this.onTheWay(scope, carrierAccountId).getCount();
+  }
+
   /**
    * Takes up to `limit` of the account's parcels that are due a check, the longest due first, and keeps them from any
    * other poll until `until`. Rows another flow holds are left for the next poll, so this waits for nobody. In the
@@ -126,11 +131,7 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     carrierAccountId: string,
     { now, until, limit }: { readonly now: Date; readonly until: Date; readonly limit: number },
   ): Promise<readonly ParcelRecord[]> {
-    const rows = await tenantQuery(scope, this.parcels, 'parcel')
-      .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
-      .andWhere("parcel.state = 'dispatched'")
-      .andWhere("parcel.trackingStatus NOT IN ('delivered', 'returned')")
-      .andWhere('parcel.carrierDeletedAt IS NULL')
+    const rows = await this.onTheWay(scope, carrierAccountId)
       .andWhere('parcel.trackingNumber IS NOT NULL')
       .andWhere('(parcel.nextCheckAt IS NULL OR parcel.nextCheckAt <= :now)', { now })
       .orderBy('parcel.nextCheckAt', 'ASC', 'NULLS FIRST')
@@ -173,5 +174,14 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
       if (isUniqueViolation(error)) return 'duplicate';
       throw error;
     }
+  }
+
+  /** Written as the partial index `parcel_due_check` is, which serves it. */
+  private onTheWay(scope: TenantScope, carrierAccountId: string): SelectQueryBuilder<ParcelEntity> {
+    return tenantQuery(scope, this.parcels, 'parcel')
+      .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
+      .andWhere("parcel.state = 'dispatched'")
+      .andWhere("parcel.trackingStatus NOT IN ('delivered', 'returned')")
+      .andWhere('parcel.carrierDeletedAt IS NULL');
   }
 }

@@ -1,6 +1,6 @@
 import { getApiBaseUrl } from '@/vdb/utils/config-utils.js';
 import { readRequestToken } from '@cod/plugin-merchant-shell/shell-api';
-import type { CarrierFieldProblemsBody } from '@cod/shared';
+import type { CarrierAccountParcelsBody, CarrierFieldProblemsBody } from '@cod/shared';
 import { CarriersApiError } from './model/errors';
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
@@ -9,10 +9,11 @@ async function refusalOf(response: Response): Promise<CarriersApiError> {
   // A proxy can answer an error page instead of JSON: the status alone still tells the UI what to say.
   const body: unknown = await response.json().catch(() => null);
   const refusal = (typeof body === 'object' && body !== null ? body : {}) as Partial<
-    CarrierFieldProblemsBody & { readonly code: unknown }
+    CarrierFieldProblemsBody & CarrierAccountParcelsBody & { readonly code: unknown }
   >;
   const code = typeof refusal.code === 'string' ? refusal.code : undefined;
-  return new CarriersApiError(response.status, code, Array.isArray(refusal.fields) ? refusal.fields : []);
+  const fields = Array.isArray(refusal.fields) ? refusal.fields : [];
+  return new CarriersApiError(response.status, code, fields, refusal.parcels);
 }
 
 /**
