@@ -244,6 +244,7 @@ describe('order page pills and timeline', () => {
       'order-ops.event-edit',
       'order-ops.event-status',
     ]);
+    expect(rows.map((row) => row.otherOrderId)).toEqual(['12', null, null]);
     expect(rows[1]?.fieldIds).toEqual(['order-ops.changed-items']);
     expect(rows[1]?.total).toEqual({ before: 5000, after: 6000 });
   });

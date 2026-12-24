@@ -53,11 +53,17 @@ export async function placeOrder(
     variantId: string;
     items?: readonly { variantId: string; quantity: number }[];
     name: string;
+    /** The buyer's own number; without it every placed order shares one. */
+    phone?: string;
     confirm: boolean;
   },
 ): Promise<PlacedOrder> {
-  const { storeId, variantId, name, confirm } = input;
-  const body = { storeId, orderClient: { ...BUYER, name }, orderItems: input.items ?? [{ variantId, quantity: 1 }] };
+  const { storeId, variantId, name, phone = BUYER.phone, confirm } = input;
+  const body = {
+    storeId,
+    orderClient: { ...BUYER, name, phone },
+    orderItems: input.items ?? [{ variantId, quantity: 1 }],
+  };
   const { total } = await carriersApi<{ total: number }>(page, `${origin}/orders/quote`, 'POST', body);
   const placed = await page.evaluate(
     async ([url, payload, key]) => {
