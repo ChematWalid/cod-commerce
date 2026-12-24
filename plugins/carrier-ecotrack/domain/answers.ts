@@ -3,16 +3,6 @@ import { z } from 'zod';
 import { ANSWER_LIMITS, TOKEN_REFUSALS } from './constants';
 import { lineOf } from './text';
 
-/** The JSON of a body, or undefined, which no schema accepts, when it is not JSON. */
-export function jsonOf(body: Uint8Array): unknown {
-  try {
-    return JSON.parse(new TextDecoder().decode(body));
-  } catch {
-    // Not JSON: the caller reports it as unreadable.
-    return undefined;
-  }
-}
-
 const text = z.string().min(1).max(ANSWER_LIMITS.text);
 const isOne = z.union([z.literal(0), z.literal(1)]).transform((flag) => flag === 1);
 

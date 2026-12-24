@@ -1,10 +1,15 @@
-import type { CarrierAccountView, CarrierCall, CarrierRejection, ParcelInput } from '@cod/shared';
+import type { AdapterSignals, CarrierPlaces } from '@cod/plugin-carriers';
+import {
+  type CarrierAccountView,
+  type CarrierCall,
+  type CarrierRejection,
+  carrierWilayasOf,
+  nameKey,
+  type ParcelInput,
+} from '@cod/shared';
 import { type CarrierCommune, communeList, wilayaList } from '../domain/answers';
 import { REFERENCE_TTL_MS } from '../domain/constants';
 import type { ParcelRoute } from '../domain/parcel-payload';
-import { carrierWilayasOf, nameKey } from '../domain/place-match';
-import type { Places } from '../domain/ports/places.port';
-import type { EcotrackSignals } from '../domain/ports/signals.port';
 import type { EcotrackApi } from './ecotrack-api';
 
 /** Where the carrier takes a parcel, in its own spelling, or why it cannot. */
@@ -19,8 +24,8 @@ const NO_TOWN: Destination = { ok: false, reason: 'townUnavailable' };
 export interface DestinationsOptions {
   readonly system: string;
   readonly api: EcotrackApi;
-  readonly places: Places;
-  readonly signals: EcotrackSignals;
+  readonly places: CarrierPlaces;
+  readonly signals: AdapterSignals;
 }
 
 /**

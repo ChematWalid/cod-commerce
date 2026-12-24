@@ -1,7 +1,6 @@
-import { TRACKING_STATUSES, type TrackingStatus } from '@cod/shared';
+import { nameKey, TRACKING_STATUSES, type TrackingStatus } from '@cod/shared';
 import { z } from 'zod';
 import statusesData from '../data/statuses.json';
-import { nameKey } from './place-match';
 
 const raws = z.array(z.string().min(1));
 

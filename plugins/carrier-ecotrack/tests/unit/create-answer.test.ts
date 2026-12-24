@@ -24,7 +24,6 @@ describe('verdictOf', () => {
     [{ reference: ['x'], telephone: ['x'] }, 'wrongPhone'],
     [{ telephone: ['x'], tracking: 'ECO1' }, 'wrongPhone'],
     [{ montant: ['x'], tracking: ['x'] }, 'carrierRejected'],
-    [{ success: false, error: 10_002, tracking: 'ECO1' }, 'provinceUnavailable'],
     [{ success: false, error: 10_009 }, 'carrierRejected'],
     [{ success: false }, 'carrierRejected'],
   ])('is not sure of the refusal %j, which may hide a parcel', (entry, reason) => {
@@ -39,6 +38,7 @@ describe('verdictOf', () => {
     { success: 'false' },
     { telephone: 'x' },
     { tracking: 'ECO1' },
+    { success: false, error: 10_002, tracking: 'ECO1' },
     {},
     [],
     null,

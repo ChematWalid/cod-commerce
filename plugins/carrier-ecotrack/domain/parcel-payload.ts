@@ -1,4 +1,4 @@
-import { BUYER_PHONE_FORMAT, type ParcelInput } from '@cod/shared';
+import { nationalPhoneOf, type ParcelInput } from '@cod/shared';
 import { PAYLOAD_TEXT_MAX } from './constants';
 import { cutText } from './text';
 
@@ -31,13 +31,6 @@ export interface ParcelRoute {
   readonly postalCode: string | null;
 }
 
-/** The phone as it is typed at home, which is the only form the carrier takes. */
-function nationalPhone(e164: string): string {
-  const { countryCode, trunkPrefix } = BUYER_PHONE_FORMAT;
-  const international = `+${countryCode}`;
-  return e164.startsWith(international) ? `${trunkPrefix}${e164.slice(international.length)}` : e164;
-}
-
 const cut = (text: string): string => cutText(text, PAYLOAD_TEXT_MAX);
 
 /** The parcel to send. `montant` is all the buyer pays, the delivery included. */
@@ -46,7 +39,7 @@ export function payloadOf(input: ParcelInput, { wilayaId, commune, postalCode }:
   return {
     reference: input.reference,
     nom_client: cut(recipient.name.trim()),
-    telephone: nationalPhone(recipient.phoneE164),
+    telephone: nationalPhoneOf(recipient.phoneE164),
     adresse: cut(recipient.address ?? commune),
     ...(postalCode === null ? {} : { code_postal: postalCode }),
     commune,

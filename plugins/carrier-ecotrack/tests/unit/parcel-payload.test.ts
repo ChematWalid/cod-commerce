@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { payloadOf } from '../../domain/parcel-payload';
-import { parcelOf } from '../fixtures/parcels';
+import { parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
 
 const ROUTE = { wilayaId: 16, commune: 'Bab Ezzouar', postalCode: '1630' };
 

@@ -1,12 +1,9 @@
+import type { CarrierAdapterKit } from '@cod/plugin-carriers';
 import { formOf } from '../domain/form';
-import type { CreateGate } from '../domain/ports/create-gate.port';
-import type { Places } from '../domain/ports/places.port';
-import type { RequestPace } from '../domain/ports/request-pace.port';
 import type { EcotrackSystem } from '../domain/systems';
 import { Destinations } from './destinations';
-import { EcotrackApi } from './ecotrack-api';
+import { EcotrackApi, ecotrackLoginOf } from './ecotrack-api';
 import { EcotrackAdapter } from './ecotrack.adapter';
-import { ecotrackSignals as signals } from './ecotrack.signals';
 import { ParcelFinder } from './parcel-finder';
 import { ParcelValidator } from './parcel-validator';
 import { StatusReader } from './status-reader';
@@ -15,11 +12,12 @@ import { StatusReader } from './status-reader';
 export function ecotrackAdapterOf(
   system: string,
   settings: EcotrackSystem,
-  { places, gate, pace }: { readonly places: Places; readonly gate: CreateGate; readonly pace: RequestPace },
+  kit: Pick<CarrierAdapterKit, 'places' | 'gate' | 'signals' | 'api'>,
+  now: () => number = Date.now,
 ): EcotrackAdapter {
-  const now = Date.now;
-  const { origin, requestRates, utcOffset } = settings;
-  const api = new EcotrackApi({ system, origin, requestRates, signals, pace, now });
+  const { utcOffset } = settings;
+  const { places, gate, signals } = kit;
+  const api = new EcotrackApi(kit.api({ system, ...ecotrackLoginOf(settings) }));
   return new EcotrackAdapter({
     system,
     form: formOf(settings),

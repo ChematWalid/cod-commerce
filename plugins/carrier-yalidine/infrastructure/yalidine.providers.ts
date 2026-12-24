@@ -22,23 +22,19 @@ export const YALIDINE_LOGIN = {
   loginOf: ({ credentials }: CarrierAccountView) => credentials['apiId'] ?? '',
 } satisfies Pick<CarrierApiOptions, 'headersOf' | 'loginOf'>;
 
-/** The adapter of `system`; `apiOf` makes its own client, whose memory no other system shares. */
+/** The adapter of `system`; `kit.api` makes its own client, whose memory no other system shares. */
 export function yalidineAdapterOf(
   system: string,
   { baseUrl, requestRates, maxCollect, utcOffset, labelHosts }: YalidineSystem,
-  {
-    places,
-    gate,
-    signals,
-    api: apiOf,
-  }: {
+  kit: {
     readonly places: CarrierPlaces;
     readonly gate: CreateGate;
     readonly signals: CarrierApiOptions['signals'];
     api(options: Pick<CarrierApiOptions, 'system' | 'baseUrl' | 'requestRates' | 'headersOf' | 'loginOf'>): CarrierApi;
   },
 ): YalidineAdapter {
-  const api = apiOf({ system, baseUrl, requestRates, ...YALIDINE_LOGIN });
+  const { places, gate, signals } = kit;
+  const api = kit.api({ system, baseUrl, requestRates, ...YALIDINE_LOGIN });
   const destinations = new Destinations({ system, api, places, signals });
   const prices = new PriceReader({ system, api, destinations, places, signals, now: Date.now });
   return new YalidineAdapter({ system, api, destinations, prices, gate, maxCollect, utcOffset, labelHosts });

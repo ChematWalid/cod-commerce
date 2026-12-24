@@ -5,7 +5,6 @@ import {
   feesAnswer,
   fieldErrorAnswer,
   isLoginRefused,
-  jsonOf,
   ordersPage,
   simpleAnswer,
   statusAnswer,
@@ -24,16 +23,6 @@ const commune = (over: object = {}) => ({
 const page = (over: object = {}) => ({ current_page: 1, last_page: 1, total: 0, data: [], ...over });
 const manyOf = <T>(count: number, value: T): Record<string, T> =>
   Object.fromEntries(Array.from({ length: count }, (_, index) => [`k${String(index)}`, value]));
-
-describe('jsonOf', () => {
-  it('reads JSON, and nothing else', () => {
-    // Act
-    const read = ['{"a":1}', '<html>'].map((body) => jsonOf(new TextEncoder().encode(body)));
-
-    // Assert
-    expect(read).toEqual([{ a: 1 }, undefined]);
-  });
-});
 
 describe('the token and the simple answers', () => {
   it('keeps what the carrier says of a token, and only the code of a refusal', () => {

@@ -3,15 +3,6 @@ const HOUR_MS = 3_600 * SECOND_MS;
 
 /** How long the carrier's own lists of wilayas and communes are kept. */
 export const REFERENCE_TTL_MS = 6 * HOUR_MS;
-/** The most answers one process keeps, all accounts together. */
-export const CACHE_MAX_ENTRIES = 2_000;
-
-/** How long one request may wait for its turn, before the call is put off instead. */
-export const PACE_MAX_WAIT_MS = 5 * SECOND_MS;
-/** How long an account is left alone after a "too many requests" that names no usable delay. */
-export const HOLD_DEFAULT_SECONDS = 30;
-/** The longest delay believed: the carrier's longest limit is a day's. */
-export const HOLD_MAX_SECONDS = 86_400;
 
 /** Nobody says how late a create may still land, so an unanswered one is waited out for longer than usual (D5403). */
 export const LATE_CREATE_SECONDS = 900;
@@ -59,8 +50,3 @@ export const REJECTION_DETAILS = {
   notOpen: 'carrier-not-open',
   placesUnreadable: 'places-unreadable',
 } as const;
-
-/** The platform meter every plugin's signals go to (ADR 0015). */
-export const METER_NAME = 'cod-platform';
-/** Answers and places we could not use, by system, operation and problem. */
-export const PROBLEMS_METRIC = 'carrier_adapter_problems_total';

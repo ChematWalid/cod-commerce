@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { feesAnswer } from '../../domain/answers';
 import { ratesOf } from '../../domain/fees';
-import { PROVINCES, provinceOf, townOf } from '../fixtures/places';
+import { PROVINCES, provinceOf, townOf } from '../../../carriers/tests/fixtures/adapter-kit/places';
 
 type Row = [wilaya_id: number, tarif: unknown, tarif_stopdesk: unknown];
 

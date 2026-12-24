@@ -1,3 +1,4 @@
+import type { AdapterOperation, AdapterSignals, CarrierPlaces, CreateGate } from '@cod/plugin-carriers';
 import {
   type CarrierAccountView,
   type CarrierAdapter,
@@ -14,15 +15,11 @@ import {
   type ParcelRejection,
   type ParcelStatusEvent,
 } from '@cod/shared';
-import { createAnswer, simpleAnswer, tokenAnswer } from '../domain/answers';
+import { createAnswer, feesAnswer, simpleAnswer, tokenAnswer } from '../domain/answers';
 import { LATE_CREATE_SECONDS, REJECTION_DETAILS as D } from '../domain/constants';
 import { type CreateVerdict, verdictOf } from '../domain/create-answer';
 import { ratesOf } from '../domain/fees';
-import { feesAnswer } from '../domain/answers';
 import { type EcotrackParcel, payloadOf } from '../domain/parcel-payload';
-import type { CreateGate } from '../domain/ports/create-gate.port';
-import type { Places } from '../domain/ports/places.port';
-import type { EcotrackSignals, Operation } from '../domain/ports/signals.port';
 import { isCancelled, isWaiting } from '../domain/statuses';
 import type { Destinations } from './destinations';
 import type { EcotrackApi } from './ecotrack-api';
@@ -39,9 +36,9 @@ export interface EcotrackAdapterOptions {
   readonly finder: ParcelFinder;
   readonly validator: ParcelValidator;
   readonly statuses: StatusReader;
-  readonly places: Places;
+  readonly places: CarrierPlaces;
   readonly gate: CreateGate;
-  readonly signals: EcotrackSignals;
+  readonly signals: AdapterSignals;
 }
 
 type Rejected = Extract<ParcelOutcome, { kind: 'rejected' }>;
@@ -236,7 +233,7 @@ export class EcotrackAdapter implements CarrierAdapter {
   }
 
   /** The typed errors were reported where they were made; anything else, such as our own database, is told here. */
-  private reportFault(error: unknown, operation: Operation): void {
+  private reportFault(error: unknown, operation: AdapterOperation): void {
     if (!(error instanceof DomainError)) this.options.api.unreadable(operation);
   }
 }

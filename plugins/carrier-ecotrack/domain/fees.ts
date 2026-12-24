@@ -1,6 +1,5 @@
-import { type CarrierRate, MAX_DELIVERY_PRICE, type Province, type Town } from '@cod/shared';
+import { type CarrierRate, carrierWilayasOf, MAX_DELIVERY_PRICE, type Province, type Town } from '@cod/shared';
 import type { FeesAnswer } from './answers';
-import { carrierWilayasOf } from './place-match';
 
 /** The prices read from the carrier's fee table, and how many of them could not be used. */
 export interface ReadRates {

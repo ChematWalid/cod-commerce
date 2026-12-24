@@ -1,9 +1,9 @@
 import { TRACKING_STATUSES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { isCancelled, STATUS_TABLE, trackingStatusOf } from '../../domain/statuses';
+import { isCancelled, isWaiting, STATUS_TABLE, trackingStatusOf } from '../../domain/statuses';
 
 const MAPPED = Object.entries(STATUS_TABLE.mapped).flatMap(([status, raws]) => raws.map((raw) => [raw, status]));
-const NOT_MAPPED = [...STATUS_TABLE.cancelled, ...STATUS_TABLE.unmapped];
+const NOT_MAPPED = [...STATUS_TABLE.cancelled, ...STATUS_TABLE.waiting];
 const ALL = [...MAPPED.map(([raw = '']) => raw), ...NOT_MAPPED];
 
 describe('the status table', () => {
@@ -36,6 +36,10 @@ describe('the status table', () => {
     // Assert
     expect(ALL).toHaveLength(20);
     expect(new Set(ALL).size).toBe(20);
+  });
+
+  it('knows by one word only that a parcel may still wait for its validation', () => {
+    expect(ALL.filter(isWaiting)).toEqual(['prete_a_expedier']);
   });
 
   it('knows a cancelled parcel by one word only', () => {
