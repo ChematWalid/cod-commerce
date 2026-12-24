@@ -1,9 +1,9 @@
 import type { ProvinceReadService } from '@cod/plugin-geo';
 import type { Province } from '@cod/shared';
-import type { Places } from '../domain/ports/places.port';
+import type { CarrierPlaces } from '../../domain/ports/carrier-places.port';
 
-/** {@link Places} on geo's reference data, which it keeps in memory. */
-export class GeoPlaces implements Places {
+/** {@link CarrierPlaces} on geo's reference data, which it keeps in memory. */
+export class GeoCarrierPlaces implements CarrierPlaces {
   constructor(private readonly provinces: Pick<ProvinceReadService, 'list' | 'byCode'>) {}
 
   async provinceOf(code: string): Promise<Province | undefined> {
