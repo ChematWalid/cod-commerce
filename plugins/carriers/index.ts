@@ -3,7 +3,7 @@
 // through `CarrierCalls`.
 export { CarriersPlugin } from './carriers.plugin';
 export { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './application/adapter-registry';
-export type { CarrierAccountRef } from './infrastructure/carrier-account-directory';
+export type { CarrierAccountRef, PollableAccount } from './infrastructure/carrier-account-directory';
 export {
   type CarrierCallFailure,
   type CarrierCallResult,
@@ -17,6 +17,7 @@ export { type CarrierShipment, CarrierShipments } from './infrastructure/carrier
 // jobs in a scope from `CarrierWorkerScopes`.
 export { ParcelRepository } from './infrastructure/parcel.repository';
 export type { ParcelPatch, ParcelRecord } from './domain/parcel';
+export { parcelRefOf } from './domain/parcel-ref';
 export { CarrierWorkerScopes } from './infrastructure/worker-scopes';
 // Tracking asks the carrier through `ParcelActions` and says what each answer means in `ParcelActionHandlers` (D5214).
 export {

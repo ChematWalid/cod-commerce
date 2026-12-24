@@ -56,6 +56,10 @@ const rowOf = (
   driverPhone: input.driverPhone ?? null,
 });
 
+/** Whether the parcel already stands as the carrier says. A word mapped only since it was stored still moves it. */
+const isKnown = (parcel: TrackedParcel, { rawStatus, status }: ParcelEventInput): boolean =>
+  rawStatus === parcel.rawStatus && (status === null || status === parcel.trackingStatus);
+
 const rawOf = ({ rawStatus }: ParcelEventInput) => (rawStatus === null ? {} : { rawStatus });
 const rawCopyOf = ({ rawStatus }: ParcelEventInput) => (rawStatus === null ? {} : { rawTrackingStatus: rawStatus });
 
@@ -83,6 +87,8 @@ export class ApplyParcelEventService {
       if (parcel?.state !== 'dispatched') return 'inactive';
       // A member waits for the carrier's answer to what was asked before; what the carrier reports always counts (D5215).
       if (input.source === 'staff' && (await this.ports.actions.hasOpenChange(tx, parcel.id))) return 'busy';
+      // Under the lock, so two polls that heard the same change apply it once.
+      if (input.isCurrent === true && isKnown(parcel, input)) return 'unchanged';
       if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return 'duplicate';
       return this.judged({ tx, parcel, input });
     });

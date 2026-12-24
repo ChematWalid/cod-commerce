@@ -170,6 +170,8 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'tracking', name: 'parcel_events_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcel_labels_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcels_flagged_late_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'carrier_polls_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'carrier_polled_parcels_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcel_apply_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'tracking', name: 'parcel_label_render_duration_seconds', unit: 's', kind: 'histogram' },
   // The account flows' signals on the platform meter (plugins/auth/domain/constants.ts, issue 549).

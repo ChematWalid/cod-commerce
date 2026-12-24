@@ -11,8 +11,14 @@ export interface CarrierAccountRef {
   readonly businessId: BusinessId;
 }
 
+/** An account the polling task asks about. */
+export interface PollableAccount extends CarrierAccountRef {
+  /** The catalogue key of its carrier. */
+  readonly system: string;
+}
+
 /** The next page of the active accounts of `systems`; tenancy's `business` says which businesses are suspended. */
-const ACTIVE_PAGE_SQL = `SELECT account."id", account."businessId"
+const ACTIVE_PAGE_SQL = `SELECT account."id", account."businessId", account."system"
   FROM "carrier_account" account
   JOIN "business" business ON business."id" = account."businessId" AND business."status" = 'active'
   WHERE account."system" = ANY($1) AND account."status" = 'active' AND account."deletedAt" IS NULL
@@ -36,7 +42,7 @@ const refOf = ({ id, businessId }: Pick<CarrierAccountEntity, 'id' | 'businessId
 /**
  * The three reads of `carrier_account` across businesses (M8; a `RAW_DATA_ACCESS_FILES` entry): a webhook names its
  * account by a 128-bit key alone, the polling task walks every business, and the price sync finds the due
- * accounts. All select the ids only; everything
+ * accounts. All select the ids only, the polling task the carrier's key too; everything
  * after runs in that business's scope.
  */
 @Injectable()
@@ -65,12 +71,11 @@ export class CarrierAccountDirectory {
     return rows.map(refOf);
   }
 
-  async activeOf(systems: readonly string[], afterId: string, limit: number): Promise<CarrierAccountRef[]> {
-    const rows = await this.accounts.query<Pick<CarrierAccountEntity, 'id' | 'businessId'>[]>(ACTIVE_PAGE_SQL, [
-      systems,
-      afterId,
-      limit,
-    ]);
-    return rows.map(refOf);
+  async activeOf(systems: readonly string[], afterId: string, limit: number): Promise<PollableAccount[]> {
+    const rows = await this.accounts.query<Pick<CarrierAccountEntity, 'id' | 'businessId' | 'system'>[]>(
+      ACTIVE_PAGE_SQL,
+      [systems, afterId, limit],
+    );
+    return rows.map((row) => ({ ...refOf(row), system: row.system }));
   }
 }

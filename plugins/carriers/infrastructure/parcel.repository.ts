@@ -80,6 +80,33 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels 
     return row === null ? null : recordOf(row);
   }
 
+  /**
+   * Takes up to `limit` of the account's parcels that are due a check, the longest due first, and keeps them from any
+   * other poll until `until`. Rows another flow holds are left for the next poll, so this waits for nobody. In the
+   * caller's transaction.
+   */
+  async claimDue(
+    scope: TenantScope,
+    carrierAccountId: string,
+    { now, until, limit }: { readonly now: Date; readonly until: Date; readonly limit: number },
+  ): Promise<readonly ParcelRecord[]> {
+    const rows = await tenantQuery(scope, this.parcels, 'parcel')
+      .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
+      .andWhere("parcel.state = 'dispatched'")
+      .andWhere("parcel.trackingStatus NOT IN ('delivered', 'returned')")
+      .andWhere('parcel.carrierDeletedAt IS NULL')
+      .andWhere('parcel.trackingNumber IS NOT NULL')
+      .andWhere('(parcel.nextCheckAt IS NULL OR parcel.nextCheckAt <= :now)', { now })
+      .orderBy('parcel.nextCheckAt', 'ASC', 'NULLS FIRST')
+      .addOrderBy('parcel.id', 'ASC')
+      .limit(limit)
+      .setLock('pessimistic_write')
+      .setOnLocked('skip_locked')
+      .getMany();
+    if (rows.length > 0) await this.parcels.update(scope, { id: In(rows.map(({ id }) => id)) }, { nextCheckAt: until });
+    return rows.map(recordOf);
+  }
+
   async update(scope: TenantScope, id: string, patch: ParcelPatch): Promise<void> {
     await this.parcels.update(scope, { id }, patch);
   }

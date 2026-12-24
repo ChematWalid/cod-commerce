@@ -127,6 +127,8 @@ export const DURABLE_JOB_KINDS = {
   dispatch: 'dsp',
   // The cancel, validate and refresh of dispatched parcels (P5.S2, D5214), on the same queue.
   parcelAction: 'pac',
+  // The status poll of one carrier account in plugins/tracking (P5.S5), on the `carrier-polling` queue.
+  carrierPoll: 'cpl',
   // The parcel labels PDF of plugins/tracking (P5.S2, D5217), on the `documents` queue.
   parcelLabels: 'lbl',
   // The storefront revalidation and the projection rebuild of plugins/storefront-api (D3222).

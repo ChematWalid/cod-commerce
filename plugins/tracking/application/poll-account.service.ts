@@ -1,0 +1,135 @@
+import type { ParcelStatusEvent, TenantScope } from '@cod/shared';
+import {
+  backoffOf,
+  nextCheckOf,
+  pauseOf,
+  POLL_BATCH_PARCELS,
+  POLL_CALLS_PER_RUN,
+  POLL_CLAIM_MS,
+  POLL_PARCELS_PER_RUN,
+} from '../domain/poll-schedule';
+import type { ScopedTransactions } from '../domain/ports/apply-parcel-event.port';
+import type {
+  PollAnswer,
+  PolledAccount,
+  PolledParcel,
+  PolledParcels,
+  PolledResult,
+  PollMark,
+  PollSignals,
+  StatusSource,
+} from '../domain/ports/poll.port';
+
+/** What {@link PollAccountService} works with. */
+export interface PollAccountPorts<Parcel extends PolledParcel> {
+  readonly transactions: ScopedTransactions;
+  readonly parcels: PolledParcels<Parcel>;
+  readonly carrier: StatusSource<Parcel>;
+  readonly events: {
+    /** Applies the events of the account's own parcels, by tracking number; the others are dropped. */
+    apply(scope: TenantScope, accountId: string, events: readonly ParcelStatusEvent[]): Promise<number>;
+  };
+  readonly signals: PollSignals;
+  readonly now: () => Date;
+  /** From 0 to 1. */
+  readonly random: () => number;
+}
+
+/** One batch being checked. */
+interface Batch<Parcel> {
+  readonly scope: TenantScope;
+  readonly account: PolledAccount;
+  readonly parcels: readonly Parcel[];
+}
+
+/**
+ * The poll of one account (system-design §2.4): it takes the parcels that are due, asks the carrier for all of them at
+ * once and hands what it says to the same service as webhooks. Every step may run twice: a parcel is taken for a while
+ * only, and an event applies once.
+ */
+export class PollAccountService<Parcel extends PolledParcel> {
+  constructor(private readonly ports: PollAccountPorts<Parcel>) {}
+
+  /**
+   * Checks what is due, up to a run's share; the rest waits for the next tick, so dispatches keep their part of the
+   * account's rate. It stops at the first question the carrier does not answer.
+   */
+  async run(scope: TenantScope, account: PolledAccount): Promise<void> {
+    const size = Math.min(this.ports.carrier.batchOf(account.system) ?? POLL_BATCH_PARCELS, POLL_BATCH_PARCELS);
+    const calls = Math.min(POLL_CALLS_PER_RUN, Math.ceil(POLL_PARCELS_PER_RUN / size));
+    for (let call = 0; call < calls; call += 1) {
+      const parcels = await this.claim(scope, account.accountId, size);
+      if (parcels.length === 0) return;
+      const goesOn = await this.ports.signals.polling(() => this.check({ scope, account, parcels }));
+      if (!goesOn || parcels.length < size) return;
+    }
+  }
+
+  private claim(scope: TenantScope, accountId: string, limit: number): Promise<readonly Parcel[]> {
+    const now = this.ports.now();
+    const due = { now, until: new Date(now.getTime() + POLL_CLAIM_MS), limit };
+    return this.ports.transactions.run(scope, (tx) => this.ports.parcels.claimDue(tx, accountId, due));
+  }
+
+  private async check(batch: Batch<Parcel>): Promise<boolean> {
+    const { scope, account, parcels } = batch;
+    const answer = await this.ports.carrier.ask(scope, account.accountId, parcels);
+    this.ports.signals.asked({ account, result: answer.kind, why: 'why' in answer ? answer.why : 'none' });
+    if (answer.kind !== 'answered') {
+      for (const parcel of parcels) await this.ports.parcels.update(scope, parcel.id, this.unasked(parcel, answer));
+      return false;
+    }
+    const events = Map.groupBy(answer.events, ({ trackingNumber }) => trackingNumber);
+    for (const parcel of parcels) await this.settle(batch, parcel, events.get(parcel.trackingNumber ?? '') ?? []);
+    return true;
+  }
+
+  /** Only a question asked in vain counts against the parcel. */
+  private unasked({ failedChecks }: Parcel, answer: Exclude<PollAnswer, { kind: 'answered' }>): PollMark {
+    const [now, random] = [this.ports.now(), this.ports.random()];
+    if (answer.kind === 'paused') return { nextCheckAt: pauseOf(answer.seconds, now, random) };
+    return answer.kind === 'skipped' ? { nextCheckAt: now } : this.failedMark(failedChecks);
+  }
+
+  private failedMark(failedChecks: number): PollMark {
+    const failed = failedChecks + 1;
+    return { nextCheckAt: backoffOf(failed, this.ports.now(), this.ports.random()), failedChecks: failed };
+  }
+
+  /** What the carrier said of one parcel; a fault of ours leaves it for later and the other parcels go on. */
+  private async settle(
+    { scope, account }: Batch<Parcel>,
+    parcel: Parcel,
+    events: readonly ParcelStatusEvent[],
+  ): Promise<void> {
+    const { parcels, signals } = this.ports;
+    let result: PolledResult = 'missing';
+    let mark = this.failedMark(parcel.failedChecks);
+    try {
+      if (events.length > 0) {
+        await this.ports.events.apply(scope, account.accountId, events);
+        const [now] = await parcels.byIds(scope, [parcel.id]);
+        ({ result, mark } = this.answeredMark(parcel, now ?? parcel, events));
+      }
+    } catch (error: unknown) {
+      result = 'failed';
+      signals.faulted({ account, parcelId: parcel.id, error: error instanceof Error ? error.name : typeof error });
+    }
+    await parcels.update(scope, parcel.id, mark);
+    signals.checked(account.system, result);
+  }
+
+  private answeredMark(
+    before: Parcel,
+    { trackingStatus }: Parcel,
+    events: readonly ParcelStatusEvent[],
+  ): { result: PolledResult; mark: PollMark } {
+    const now = this.ports.now();
+    const answered = { lastCheckedAt: now, failedChecks: 0 };
+    if (events.some(({ isGone }) => isGone === true)) {
+      return { result: 'gone', mark: { ...answered, nextCheckAt: null, carrierDeletedAt: now } };
+    }
+    const mark = { ...answered, nextCheckAt: nextCheckOf(trackingStatus, now, this.ports.random()) };
+    return { result: trackingStatus === before.trackingStatus ? 'same' : 'moved', mark };
+  }
+}
