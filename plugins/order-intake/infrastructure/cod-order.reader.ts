@@ -248,7 +248,6 @@ export class CodOrderReader {
   /**
    * The public ids of the business's pending twins of order `id` (D4512: same store, phone and a shared variant within
    * the window) in `storeIds`, oldest first (tie: lower id); none when `id` is not pending or out of reach (P4.S5b).
-   * An exchange is nobody's twin: it is bound to the order it exchanges (P5.S3, R23).
    */
   async twinsOf(scope: TenantScope, storeIds: readonly string[], id: string): Promise<readonly string[]> {
     if (storeIds.length === 0) return [];
@@ -256,7 +255,6 @@ export class CodOrderReader {
       .select(`${LIST_ALIAS}.id`, 'id')
       .andWhere(`${LIST_ALIAS}.storeId IN (:...storeIds)`, { storeIds: [...storeIds] })
       .andWhere(TWIN_OF_SQL, { [TWIN_OF_PARAMETER]: id, [DUPLICATE_WINDOW_PARAMETER]: SPAM_DUPLICATE_WINDOW_HOURS })
-      .andWhere(`${LIST_ALIAS}.exchangeOfOrderId IS NULL`)
       .orderBy(`${LIST_ALIAS}.createdAt`, 'ASC')
       .addOrderBy(`${LIST_ALIAS}.id`, 'ASC')
       .getRawMany<{ id: string }>();
