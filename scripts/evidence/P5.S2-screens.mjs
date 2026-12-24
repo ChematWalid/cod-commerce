@@ -282,8 +282,15 @@ async function checkShots(page) {
     ['province', 'carriers.shipment-check-not-shipped', 'order-parcel-check-not-shipped'],
   ]) {
     await open(page, `/cod-orders/${order(key).id}`);
-    await page.getByText(T(id), { exact: true }).waitFor();
+    const notice = page.getByText(T(id), { exact: true });
+    await notice.waitFor();
+    if ((await notice.count()) !== 1)
+      throw new Error(`${name}: the warning is on the page ${await notice.count()} times`);
     await snap(page, name);
+    // Quoted, as the app writes it (#663).
+    await open(page, `/tracking?view=all&orderId=%22${order(key).id}%22`);
+    await byTestId(page, 'tracking-drawer').getByText(T(id), { exact: true }).waitFor();
+    await snap(page, name.replace('order-parcel', 'tracking-drawer'));
   }
 }
 

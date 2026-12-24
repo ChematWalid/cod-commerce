@@ -21,6 +21,7 @@ export { type CarrierShipment, CarrierShipments } from './infrastructure/carrier
 export { ParcelRepository } from './infrastructure/parcel.repository';
 export { isDeliveredParcel, isLiveParcel, type ParcelPatch, type ParcelRecord } from './domain/parcel';
 export { unansweredOf } from './domain/unanswered';
+export { parcelCheckOf } from './domain/order-agreement';
 export { parcelRefOf } from './domain/parcel-ref';
 export { waitOf } from './domain/retry-after';
 export { CarrierWorkerScopes } from './infrastructure/worker-scopes';
