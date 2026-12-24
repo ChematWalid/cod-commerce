@@ -20,14 +20,22 @@ env:
 # Every job stays well inside the ADR 0001 §6 budget (whole pipeline <= 10 minutes).
 jobs:
   lint:
-    name: lint
+    name: lint (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # Uncached lint (D89) takes 5–7 min depending on the runner; 8 cancelled it twice (#615). 10 is the ADR 0001 job ceiling.
+    # Uncached lint (D89) as one job took 9 min on a slow runner, so lint.sh deals the workspaces over three.
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - run: pnpm lint
+      - run: pnpm exec scripts/ci/lint.sh ${{ matrix.shard }}/3
+      - if: matrix.shard == 1
+        run: pnpm exec prettier --check .
 
   # Split from lint, which runs near the 10-minute ceiling (issue 617).
   checks:
@@ -191,8 +199,10 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-collections-rules -- --shard=1/2
           - part: collections-rules-2
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-collections-rules -- --shard=2/2
-          - part: offers
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-offers
+          - part: offers-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-offers -- --shard=1/2
+          - part: offers-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-offers -- --shard=2/2
           - part: catalog-packs
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-catalog-packs
           - part: catalog-import
@@ -203,8 +213,10 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-delivery-pricing -- --shard=1/2
           - part: delivery-pricing-2
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-delivery-pricing -- --shard=2/2
-          - part: order-intake
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-intake
+          - part: order-intake-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-intake -- --shard=1/2
+          - part: order-intake-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-intake -- --shard=2/2
           - part: order-ops-1
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-ops -- --shard=1/2
           - part: order-ops-2

@@ -101,7 +101,10 @@ describe('ci.yml', () => {
   });
 
   it('runs lint, then the architecture and dashboard catalogue checks in their own job (D89), uncached', () => {
-    expect(stepsRun(jobOf(ci, 'lint'))).toContain('pnpm lint');
+    expect(stepsRun(jobOf(ci, 'lint'))).toEqual([
+      'pnpm exec scripts/ci/lint.sh ${{ matrix.shard }}/3',
+      'pnpm exec prettier --check .',
+    ]);
     expect(stepsRun(jobOf(ci, 'checks'))).toEqual(expect.arrayContaining(['pnpm run test:arch', 'pnpm i18n:check']));
   });
 
