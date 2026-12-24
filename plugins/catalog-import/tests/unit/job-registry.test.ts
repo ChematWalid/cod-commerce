@@ -211,7 +211,7 @@ describe('ImportsExportsJobRegistry (D2212, D2252)', () => {
     const { registry, signals } = registryWith();
     const report = { outcome: 'done', rows: { exported: 3 } } as const;
     registry.register(K.productExport, () => Promise.resolve(report));
-    registry.register(K.productImport, () => Promise.reject(new Error('boom')));
+    registry.register(K.productImport, () => Promise.reject<void>(new Error('boom')));
 
     // Act
     await registry.run(dataOf(K.productExport), FIRST_RUN);
@@ -228,7 +228,7 @@ describe('ImportsExportsJobRegistry (D2212, D2252)', () => {
   it('a handler failing on its last attempt fails the job row and rethrows', async () => {
     // Arrange
     const { registry, jobs } = registryWith();
-    registry.register(K.productExport, () => Promise.reject(new Error('boom')));
+    registry.register(K.productExport, () => Promise.reject<void>(new Error('boom')));
 
     // Act and Assert
     await expect(registry.run(dataOf(K.productExport), FIRST_RUN)).rejects.toThrow('boom');
