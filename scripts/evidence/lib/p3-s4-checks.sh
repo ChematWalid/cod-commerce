@@ -8,7 +8,7 @@ MAX_PNG_BYTES=$((300 * 1024))
 
 ev_final_checks() {
   local t f secret id
-  for t in "$out"/api/*.md; do normalise_file "$t"; done
+  for t in "$out"/api/*.md; do [[ ! -e "$t" ]] || normalise_file "$t"; done # a session with screens only has none
   if command grep -rqE '^HTTP/1\.1 [^0-9]' "$out/api"; then fail "a placeholder corrupted a status line"; fi
   if command grep -rqE '^HTTP/1\.1 [0-9]{3}[^ 0-9]' "$out/api"; then fail "a placeholder corrupted a status line"; fi
   for f in "$out"/screens/*.png; do
