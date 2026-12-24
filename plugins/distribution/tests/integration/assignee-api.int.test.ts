@@ -129,7 +129,7 @@ describe('POST /orders/assignee', () => {
   );
 
   it(
-    "answers a bulk per order: B's order is not-found and stays unchanged; the same assignee again is unchanged",
+    "answers a bulk per order: B's is not-found, a delivered one refused; the same assignee again is unchanged",
     async () => {
       // Arrange
       const { a, b } = fixtures;
@@ -137,14 +137,17 @@ describe('POST /orders/assignee', () => {
       const first = await orderIn(a);
       const second = await orderIn(a, 1);
       const foreign = await orderIn(b);
+      const finished = await orderIn(a);
+      await kit.sql(`UPDATE cod_order SET "status" = 'Delivered' WHERE id = $1`, [finished]);
       await kit.asOwner(a);
 
       // Act
-      const bulk = await assign([first, second, foreign], owner);
+      const bulk = await assign([first, second, foreign, finished], owner);
       const again = await assign([first], owner);
 
       // Assert
-      expect(outcomesOf(bulk)).toEqual(['assigned', 'assigned', 'not-found']);
+      expect(outcomesOf(bulk)).toEqual(['assigned', 'assigned', 'not-found', 'refused']);
+      expect(await columnsOf(finished)).toMatchObject({ assigneeId: null, assignedAt: null });
       expect(outcomesOf(again)).toEqual(['unchanged']);
       expect((await kit.assignmentOf(first)).events).toHaveLength(1);
       expect(await columnsOf(foreign)).toMatchObject({ assigneeId: null, assignedAt: null });

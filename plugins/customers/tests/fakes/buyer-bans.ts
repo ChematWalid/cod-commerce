@@ -43,6 +43,8 @@ export function cancellerFake(
   return {
     cancelled,
     cancelStoresOf: () => Promise.resolve(stores()),
+    cancelPolicyOf: () => Promise.resolve({ reasonRequired: false, cancelReasons: [] }),
+    check: () => Promise.resolve(),
     cancelForBlock(_scope, id) {
       cancelled.push(id);
       return Promise.resolve();

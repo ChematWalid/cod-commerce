@@ -140,6 +140,11 @@ export interface CarrierCapabilities {
   readonly polling: boolean;
   readonly prices: boolean;
   readonly supportsExchange: boolean;
+  /**
+   * An account can be saved, but nothing can be sent with it yet: a dispatch is refused as `carrierNotReady`, no store may
+   * default to it, and its sign-in is never said to be checked. Absent means parcels can be sent.
+   */
+  readonly connectOnly?: true;
   /** The carrier bills by volume, so the account's volumetric allowance applies; absent means it does not. */
   readonly volumetric?: boolean;
   /**
