@@ -10,7 +10,7 @@ import { SCOPE } from './accounts-world';
 const ORDER = {
   ...{ id: '1', orderId: '5', storeId: '11', assigneeId: null, status: 'Confirmed', carrierAccountId: '9' },
   recipient: { phoneE164: '+213555000001', wilayaCode: '16', communeOns: 1601 },
-  exchange: { originalId: '900', isCurrent: true },
+  exchange: { originalId: '900', isCurrent: true, goodsValue: 800 },
 } as unknown as DispatchOrderFacts;
 const DELIVERED = {
   ...{ id: '50', codOrderId: '900', state: 'dispatched', trackingStatus: 'delivered' },
@@ -58,7 +58,10 @@ describe('planning the dispatch of an exchange (D5310)', () => {
   it.each<[string, Given]>([
     ['with another account', { agentId: '10' }],
     ['with an account that takes no exchange', { supportsExchange: false }],
-    ['that another exchange replaced', { order: { exchange: { originalId: '900', isCurrent: false } } }],
+    [
+      'that another exchange replaced',
+      { order: { exchange: { originalId: '900', isCurrent: false, goodsValue: 800 } } },
+    ],
     ['whose original has no delivered parcel', { parcels: [] }],
   ])('refuses one %s', async (_case, given) => {
     const plan = await planOf(given);

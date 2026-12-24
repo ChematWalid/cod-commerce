@@ -17,6 +17,7 @@ import { ReturnSettlement } from '../application/return-settlement';
 import type { ExchangeParcels, OrderCopies } from '../domain/ports/exchanges.port';
 import { ExchangeConflictLookup } from './exchange-conflicts';
 import { ReturnRepository } from './return.repository';
+import { ExchangeReturnedGoods } from './returned-goods';
 import { ReturnedOrdersAdapter } from './returned-orders.adapter';
 import { ReturnsSignals } from './returns.signals';
 
@@ -67,6 +68,7 @@ const copiesOf = (duplicates: DuplicateOrderService): OrderCopies => ({
 /** Exchanges, over the providers that open and process returns. */
 export const EXCHANGE_PROVIDERS: Provider[] = [
   ExchangeConflictLookup,
+  ExchangeReturnedGoods,
   {
     provide: ExchangeService,
     useFactory: (...[orders, parcels, shipments, duplicates, links, signals, settlement, opening]: ExchangeDeps) => {

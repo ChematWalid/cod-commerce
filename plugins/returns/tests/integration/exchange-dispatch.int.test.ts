@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
+import { aVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { exchangeKit } from './exchange-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
@@ -42,6 +43,61 @@ describe('dispatching an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
       collect: exchange.amounts.collect,
       exchangeOf: { reference, trackingNumber, carrierParcelId },
     });
+  });
+
+  /** A delivered order of a line of two dear units and a line of another product, and what its parcel said of the two. */
+  const aBasket = async () => {
+    const original = await kit.aDelivered(2);
+    const sentLabel = fakes.finds.creates.at(-1)?.items[0]?.label ?? '';
+    const itemId = await kit.lineOf(original.codOrderId);
+    await kit.api().sql('UPDATE cod_order_item SET "unitPrice" = 50000, "totalPrice" = 100000 WHERE id = $1', [itemId]);
+    const scarf = await aVariant(suite.app, suite.fixtures.a.stores[0], 'Blue scarf', 1_000);
+    await kit.api().sql(
+      `INSERT INTO cod_order_item ("id", "businessId", "storeId", "codOrderId", "variantId", "productId", "quantity",
+         "unitPrice", "totalPrice", "offerIds", "kind")
+       SELECT 990000001, "businessId", "storeId", "codOrderId", $2, NULL, 1, 1000, 1000, '{}', 'cart'
+       FROM cod_order_item WHERE id = $1`,
+      [itemId, scarf],
+    );
+    return { original, itemId, sentLabel };
+  };
+
+  it('tells the courier only the unit that comes back and what the new goods are worth, collecting nothing', async () => {
+    // Arrange
+    const { original, itemId, sentLabel } = await aBasket();
+    const exchange = await kit.exchange(original.codOrderId, [{ itemId, quantity: 1 }]);
+    const [goods] = await kit.api().sql<{ value: number }>(
+      `SELECT (SUM(i."totalPrice") - o."discountTotal")::int AS value FROM cod_order o
+       JOIN cod_order_item i ON i."codOrderId" = o.id WHERE o.id = $1 GROUP BY o.id, o."discountTotal"`,
+      [exchange.codOrderId],
+    );
+
+    // Act
+    await kit.sent(exchange);
+
+    // Assert
+    expect(goods?.value).toBeGreaterThan(0);
+    expect(fakes.finds.creates.at(-1)).toMatchObject({
+      collect: 0,
+      goodsValue: goods?.value,
+      exchangeGoods: `${sentLabel} x1`,
+    });
+  });
+
+  it('fails before any call when no return says what comes back', async () => {
+    // Arrange
+    const { exchange } = await anExchange();
+    await kit.dispatch({ ids: [exchange.codOrderId] });
+    const parcelId = kit.jobs[0]?.parcelId ?? '';
+    await kit.api().sql(`UPDATE return_record SET state = 'void' WHERE "exchangeOrderId" = $1`, [exchange.codOrderId]);
+    const before = creates();
+
+    // Act
+    await kit.run(parcelId);
+
+    // Assert
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'exchangeUnavailable' });
+    expect(creates()).toBe(before);
   });
 
   it('refuses another account, of the same courier or of one that does no exchange, and calls none', async () => {
@@ -102,6 +158,9 @@ describe('dispatching an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     await kit.dispatched(order);
 
     // Assert
-    expect(fakes.finds.creates.at(-1)).toMatchObject({ exchangeOf: null });
+    const sent = fakes.finds.creates.at(-1);
+    expect(sent).toMatchObject({ exchangeOf: null });
+    expect(Object.keys(sent ?? {})).not.toContain('exchangeGoods');
+    expect(Object.keys(sent ?? {})).not.toContain('goodsValue');
   });
 });

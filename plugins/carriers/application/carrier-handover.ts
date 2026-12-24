@@ -1,17 +1,12 @@
-import {
-  type CarrierAdapter,
-  carrierIdSchema,
-  type ParcelOutcome,
-  type ParcelRef,
-  type TenantScope,
-} from '@cod/shared';
+import { type CarrierAdapter, carrierIdSchema, type ParcelOutcome, type TenantScope } from '@cod/shared';
 import { ACCOUNT_CHANGED_DELAY_SECONDS, MAX_CARRIER_CALLS, OUTDATED_DETAIL } from '../domain/constants';
 import { type ExchangeCarrier, exchangedParcelOf } from '../domain/exchanged-parcel';
 import { loginStampOf } from '../domain/login-stamp';
-import { hashOf, parcelInputOf } from '../domain/parcel-input';
+import { type ExchangeSources, hashOf, parcelInputOf } from '../domain/parcel-input';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
 import type { DispatchOrderFacts, DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-orders.port';
 import type { AcceptedParcel, DispatchSignals, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
+import type { ReturnedGoods } from '../domain/ports/returned-goods.port';
 import { waitOf } from '../domain/retry-after';
 import { canAskAgain } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
@@ -38,6 +33,7 @@ export interface HandoverPorts {
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
   readonly orders: Pick<DispatchOrders, 'findForDispatch'>;
   readonly products: ParcelProducts;
+  readonly returnedGoods: ReturnedGoods;
   readonly parcels: Pick<ParcelStore, 'find' | 'updateHeld' | 'accept'> & Pick<OrderParcels, 'ofOrders'>;
   readonly signals: Pick<DispatchSignals, 'answerUnsaved'>;
   readonly now: () => Date;
@@ -99,12 +95,12 @@ export class CarrierHandover {
     if (order === undefined) return { kind: 'failed', reason: 'notFound', detail: null, callStartedAt };
     const adapter = this.ports.adapters.find(account.system);
     // Read again here: the order may have been exchanged anew, or its account changed, since the dispatch was asked.
-    const exchangeOf = await this.exchangeOf(scope, order, { accountId: account.id, adapter });
-    if (exchangeOf === null && order.exchange !== null) {
+    const exchange = await this.exchangeOf(scope, order, { accountId: account.id, adapter });
+    if (exchange === null && order.exchange !== null) {
       return { kind: 'failed', reason: 'exchangeUnavailable', detail: null, callStartedAt };
     }
-    const products = await this.productsOf(scope, order);
-    const input = parcelInputOf({ reference, order, account, products, exchangeOf });
+    const products = await this.productsOf(scope, order, exchange);
+    const input = parcelInputOf({ reference, order, account, products, exchange });
     const hash = hashOf(input);
     const hopeless = hopelessRetryOf(parcel, adapter, { hash, account });
     if (hopeless !== null) return hopeless;
@@ -112,18 +108,29 @@ export class CarrierHandover {
     return this.verdictOf(sending, adapter, await this.ports.calls.call(scope, account.id, this.workOf(sending)));
   }
 
-  private productsOf(scope: TenantScope, { storeId, items }: DispatchOrderFacts): ReturnType<ParcelProducts['of']> {
-    const ids = items.flatMap(({ productId }) => (productId === null ? [] : [productId]));
+  private productsOf(
+    scope: TenantScope,
+    { storeId, items }: DispatchOrderFacts,
+    exchange: ExchangeSources | null,
+  ): ReturnType<ParcelProducts['of']> {
+    const ids = [...items, ...(exchange?.returned ?? [])].flatMap(({ productId }) =>
+      productId === null ? [] : [productId],
+    );
     return this.ports.products.of(scope, storeId, ids);
   }
 
+  /** Null for an ordinary order, and for an exchange that must not leave: no parcel or no goods to take back. */
   private async exchangeOf(
     scope: TenantScope,
-    { exchange }: DispatchOrderFacts,
+    { id, storeId, exchange }: DispatchOrderFacts,
     carrier: ExchangeCarrier,
-  ): Promise<ParcelRef | null> {
+  ): Promise<ExchangeSources | null> {
     if (exchange === null) return null;
-    return exchangedParcelOf(exchange, await this.ports.parcels.ofOrders(scope, [exchange.originalId]), carrier);
+    const { originalId, goodsValue } = exchange;
+    const parcel = exchangedParcelOf(exchange, await this.ports.parcels.ofOrders(scope, [originalId]), carrier);
+    if (parcel === null) return null;
+    const returned = await this.ports.returnedGoods.of(scope, storeId, { originalId, exchangeId: id });
+    return returned.length === 0 ? null : { parcel, returned, goodsValue };
   }
 
   /**

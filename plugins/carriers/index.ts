@@ -3,6 +3,9 @@
 // through `CarrierCalls`.
 export { CarriersPlugin } from './carriers.plugin';
 export { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './application/adapter-registry';
+// Returns says what each exchange takes back through `RETURNED_GOODS_REGISTRAR` (P5.S3).
+export { RETURNED_GOODS_REGISTRAR, type ReturnedGoodsRegistrar } from './application/returned-goods-registry';
+export type { ReturnedGood, ReturnedGoods } from './domain/ports/returned-goods.port';
 export type { CarrierAccountRef } from './infrastructure/carrier-account-directory';
 export {
   type CarrierCallFailure,

@@ -24,6 +24,8 @@ export interface CodOrderDispatchItem {
 export interface CodOrderExchangeLink {
   readonly originalId: string;
   readonly isCurrent: boolean;
+  /** Its own goods after discounts, whole DZD, without delivery. */
+  readonly goodsValue: number;
 }
 
 /** An order as a carrier is asked to carry it (#509): every buyer value is `cod_order`'s, edits included. */
@@ -62,6 +64,10 @@ export const namedLineOf = (item: CodOrderItemEntity, variant: VariantFacts | un
   label: variant?.name ?? null,
   quantity: item.quantity,
 });
+
+/** What an order's goods are worth: its lines after line offers, less its order-wide discounts; delivery aside. */
+const goodsValueOf = ({ discountTotal }: CodOrderEntity, lines: readonly CodOrderItemEntity[]): number =>
+  lines.reduce((sum, { totalPrice }) => sum + totalPrice, -discountTotal);
 
 const orderOf = (
   row: CodOrderEntity,
@@ -136,10 +142,11 @@ export class CodOrderDispatchReader {
     const links = await this.exchangeLinksOf(scope, rows);
     return rows.map((row) => {
       const held = lines.filter((line) => line.codOrderId === row.id);
+      const link = links.get(row.id);
       return orderOf(
         row,
         held.map((line) => namedLineOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`))),
-        links.get(row.id) ?? null,
+        link === undefined ? null : { ...link, goodsValue: goodsValueOf(row, held) },
       );
     });
   }
@@ -148,7 +155,7 @@ export class CodOrderDispatchReader {
   private async exchangeLinksOf(
     scope: TenantScope,
     rows: readonly CodOrderEntity[],
-  ): Promise<ReadonlyMap<string, CodOrderExchangeLink>> {
+  ): Promise<ReadonlyMap<string, Omit<CodOrderExchangeLink, 'goodsValue'>>> {
     const exchanges = rows.flatMap(({ id, exchangeOfOrderId }) =>
       exchangeOfOrderId === null ? [] : [{ id, originalId: exchangeOfOrderId }],
     );

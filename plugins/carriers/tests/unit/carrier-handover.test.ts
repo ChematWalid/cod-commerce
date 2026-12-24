@@ -67,7 +67,7 @@ describe('CarrierHandover (B1)', () => {
 });
 
 describe('CarrierHandover of an exchange (D5310)', () => {
-  const exchange = { originalId: '900', isCurrent: true };
+  const exchange = { originalId: '900', isCurrent: true, goodsValue: 4_500 };
   const delivered: Partial<ParcelRecord> = {
     ...({ codOrderId: '900', state: 'dispatched', trackingStatus: 'delivered', carrierAccountId: '9' } as const),
     ...{ reference: 'r0', trackingNumber: 'T-1', carrierParcelId: 'c-1' },
@@ -84,7 +84,10 @@ describe('CarrierHandover of an exchange (D5310)', () => {
     // Assert
     expect(result).toEqual({ kind: 'accepted' });
     expect(adapter.creates).toMatchObject([
-      { exchangeOf: { reference: 'r0', trackingNumber: 'T-1', carrierParcelId: 'c-1' } },
+      {
+        exchangeOf: { reference: 'r0', trackingNumber: 'T-1', carrierParcelId: 'c-1' },
+        ...{ exchangeGoods: 'Mug x1', goodsValue: 4_500, collect: 900 },
+      },
     ]);
   });
 
@@ -96,6 +99,7 @@ describe('CarrierHandover of an exchange (D5310)', () => {
     ['the parcel is at another account', { originalParcels: [{ ...delivered, carrierAccountId: '10' }] }],
     ['the parcel is another order’s', { originalParcels: [{ ...delivered, codOrderId: '901' }] }],
     ['the carrier takes no exchange', { capabilities: { supportsExchange: false } }],
+    ['no return says what comes back', { returned: [] }],
   ])('asks the carrier for nothing when %s', async (_case, change) => {
     // Arrange
     const { run, adapter, steps } = handoverOf({ ...able, ...change });

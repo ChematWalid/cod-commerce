@@ -127,6 +127,7 @@ describe('cod order dispatch reader', () => {
     await kit.sql(link, [latest.id, original.id, 3_500]);
     await kit.sql(link, [covered.id, original.id, 7_000]);
     await kit.sql('UPDATE cod_order SET "exchangeSiblingOrderId" = $2 WHERE id = $1', [original.id, latest.id]);
+    await kit.sql('UPDATE cod_order SET "discountTotal" = 300 WHERE id = $1', [latest.id]);
 
     // Act
     const found = await reader().findForDispatch(await kit.scopeOf(a), storesOf(a), [
@@ -139,9 +140,9 @@ describe('cod order dispatch reader', () => {
     // Assert
     expect(found.map(({ id, collect, exchange }) => ({ id, collect, exchange }))).toEqual([
       { id: original.id, collect: 9_600, exchange: null },
-      { id: older.id, collect: 2_000, exchange: { originalId: original.id, isCurrent: false } },
-      { id: latest.id, collect: 1_500, exchange: { originalId: original.id, isCurrent: true } },
-      { id: covered.id, collect: 0, exchange: { originalId: original.id, isCurrent: false } },
+      { id: older.id, collect: 2_000, exchange: { originalId: original.id, isCurrent: false, goodsValue: 9_100 } },
+      { id: latest.id, collect: 1_500, exchange: { originalId: original.id, isCurrent: true, goodsValue: 8_800 } },
+      { id: covered.id, collect: 0, exchange: { originalId: original.id, isCurrent: false, goodsValue: 9_100 } },
     ]);
   });
 

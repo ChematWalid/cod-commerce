@@ -1,0 +1,32 @@
+import { RETURNED_GOODS_REGISTRAR, type ReturnedGoods, type ReturnedGoodsRegistrar } from '@cod/plugin-carriers';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import { ReturnRepository } from './return.repository';
+import { ReturnedOrdersAdapter } from './returned-orders.adapter';
+
+/** Tells a dispatch which goods an exchange takes back: the units its return expects, never the whole order (R16). */
+@Injectable()
+export class ExchangeReturnedGoods implements ReturnedGoods, OnModuleInit {
+  constructor(
+    private readonly orders: ReturnedOrdersAdapter,
+    private readonly returns: ReturnRepository,
+    @Inject(RETURNED_GOODS_REGISTRAR) private readonly registrar: ReturnedGoodsRegistrar,
+  ) {}
+
+  onModuleInit(): void {
+    this.registrar.register(this);
+  }
+
+  async of(...[scope, storeId, { originalId, exchangeId }]: Parameters<ReturnedGoods['of']>) {
+    const record = (await this.returns.ofOrder(scope, originalId)).find(
+      ({ exchangeOrderId, state }) => exchangeOrderId === exchangeId && state !== 'void',
+    );
+    if (record === undefined) return [];
+    const order = await this.orders.find(scope, [storeId], originalId);
+    if (order === null) return [];
+    return record.items.map(({ itemId, productId, quantity }) => ({
+      productId,
+      label: order.items.find(({ id }) => id === itemId)?.label ?? null,
+      quantity,
+    }));
+  }
+}
