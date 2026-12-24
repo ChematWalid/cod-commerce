@@ -1,6 +1,7 @@
-import { type PublicQuote, storefrontCartQuoteBodySchema, toPublicQuote } from '@cod/shared';
+import { DomainError, type PublicQuote, storefrontCartQuoteBodySchema, toPublicQuote } from '@cod/shared';
 import type { CartPricingPort } from '../domain/ports/cart-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context';
+import type { StorefrontSignalsPort } from '../domain/ports/storefront-signals.port';
 import type { StorefrontStorePort } from '../domain/ports/storefront-store.port';
 import { parsedQuoteBody } from './quote-body';
 
@@ -8,6 +9,7 @@ import { parsedQuoteBody } from './quote-body';
 export interface CartQuotePorts {
   readonly stores: StorefrontStorePort;
   readonly pricing: CartPricingPort;
+  readonly signals: Pick<StorefrontSignalsPort, 'cartQuote'>;
 }
 
 /**
@@ -21,7 +23,14 @@ export class CartQuoteUseCase {
   /** The public quote of `raw` for the context's store; a refused body throws `QuoteRequestInvalidError`. */
   async quote(ctx: OperationContext, raw: unknown): Promise<PublicQuote> {
     const { scope } = this.ports.stores.storeOf(ctx);
-    const body = parsedQuoteBody(storefrontCartQuoteBodySchema, raw);
-    return toPublicQuote(await this.ports.pricing.quote(ctx, scope, body));
+    try {
+      const body = parsedQuoteBody(storefrontCartQuoteBodySchema, raw);
+      const quote = await this.ports.pricing.quote(ctx, scope, body);
+      this.ports.signals.cartQuote(quote.available ? 'quoted' : 'unavailable');
+      return toPublicQuote(quote);
+    } catch (error: unknown) {
+      this.ports.signals.cartQuote(error instanceof DomainError ? 'refused' : 'error');
+      throw error;
+    }
   }
 }

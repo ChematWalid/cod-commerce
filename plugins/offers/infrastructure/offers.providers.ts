@@ -71,6 +71,7 @@ import type { VariantGate } from '../domain/ports/variant-gate.port';
 import type { SourceHolder } from '../application/single-source.registry';
 import { CryptoCodeSource } from './crypto-code-source';
 import { OutboxOfferEvents } from './offer-applied.outbox';
+import { OtelPricingSignals } from './pricing.signals';
 import { SnowflakeOfferIdGenerator } from './snowflake-id.generator';
 import { SYSTEM_CLOCK } from './system-clock';
 import { TenancyActiveStore } from './tenancy-active-store.adapter';
@@ -262,9 +263,11 @@ const USE_CASE_PROVIDERS: Provider[] = [
       snapshots: PricingSnapshotSource,
       signer: QuoteSigner,
       kinds: OfferKindRegistry,
-    ) => new PricingService({ stores, snapshots, signer, kinds }),
-    inject: [ACTIVE_STORE, PRICING_SNAPSHOT_SOURCE, QuoteSigner, OFFER_KIND_REGISTRY],
+      signals: OtelPricingSignals,
+    ) => new PricingService({ stores, snapshots, signer, kinds, signals }),
+    inject: [ACTIVE_STORE, PRICING_SNAPSHOT_SOURCE, QuoteSigner, OFFER_KIND_REGISTRY, OtelPricingSignals],
   },
+  OtelPricingSignals,
   fromPorts(OfferAdminService, OFFER_ADMIN_PORT_TOKENS),
   fromPorts(OfferLifecycleService, OFFER_LIFECYCLE_PORT_TOKENS),
   fromPorts(OfferCodesService, OFFER_CODES_PORT_TOKENS),

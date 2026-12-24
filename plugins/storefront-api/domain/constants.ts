@@ -61,3 +61,4 @@ export const PROJECTION_DELIVERY_LOCK_TIMEOUT_MS = 3_000;
 export const PLATFORM_METER_NAME = 'cod-platform';
 export const CLIENT_ISSUES_METRIC = 'storefront_client_issues_total';
 export const CDN_PURGES_METRIC = 'storefront_cdn_purges_total';
+export const CART_QUOTES_METRIC = 'cart_quotes_total';

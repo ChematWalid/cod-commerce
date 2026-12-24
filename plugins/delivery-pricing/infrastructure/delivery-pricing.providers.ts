@@ -40,6 +40,7 @@ import type { TransactionPort } from '../domain/ports/transaction.port';
 import { CatalogProductWeights } from './catalog-product-weights.adapter';
 import { CsvPricingFile } from './csv-pricing-file';
 import { DeliveryPricingLifecycleHook } from './delivery-pricing-lifecycle.hook';
+import { OtelDeliveryQuoteSignals } from './delivery-quote.signals';
 import { DeliveryFeeGroupReferenceCheck } from './fee-group-reference.check';
 import { OffersShippingQuoteAdapter } from './offers-shipping-quote.adapter';
 import { TenancyServedStores } from './tenancy-served-stores.adapter';
@@ -104,9 +105,11 @@ export const DELIVERY_PRICING_PROVIDERS: Provider[] = [
   useCase(DeliveryDefaultsConvergeService),
   {
     provide: ShippingQuoteService,
-    useFactory: (ports: FeeGroupPorts, weights: ProductWeightsPort) => new ShippingQuoteService(ports, weights),
-    inject: [FEE_GROUP_PORTS, PRODUCT_WEIGHTS],
+    useFactory: (ports: FeeGroupPorts, weights: ProductWeightsPort, signals: OtelDeliveryQuoteSignals) =>
+      new ShippingQuoteService(ports, weights, signals),
+    inject: [FEE_GROUP_PORTS, PRODUCT_WEIGHTS, OtelDeliveryQuoteSignals],
   },
+  OtelDeliveryQuoteSignals,
   { provide: CARRIER_PRICE_SYNC, useClass: CarrierPriceSyncRegistry },
   {
     provide: CARRIER_PRICE_SYNC_REGISTRAR,
