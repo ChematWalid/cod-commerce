@@ -1,0 +1,26 @@
+{
+  "name": "@cod/plugin-carrier-ecom",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Ecom Delivery connect form (P5.S7); its adapter waits for the official API document.",
+  "exports": {
+    ".": {
+      "@cod/source": "./index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --configLoader runner"
+  },
+  "dependencies": {
+    "@cod/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@cod/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.0"
+  }
+}
