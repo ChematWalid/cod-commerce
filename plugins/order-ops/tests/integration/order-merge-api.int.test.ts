@@ -1,4 +1,4 @@
-import { asOperationContext as asOffersContext, OfferAdminService } from '@cod/plugin-offers';
+import { asOperationContext as asOffersContext, OfferAdminService, OfferCodesService } from '@cod/plugin-offers';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { toBusinessId, toStoreId } from '@cod/shared';
 import type { StoreFixture } from '@cod/testing';
@@ -165,6 +165,66 @@ describe('merging duplicate orders over the API', () => {
     expect(answer.status).toBe(200);
     expect(await usageOf()).toBe(Number(placed) - 1);
     expect(await kit.rowOf(older.codOrderId)).toMatchObject({ itemCount: 4, offerIds: [offerId] });
+  });
+
+  it("keeps the older order's five codes only and gives the newer order's code use back (D4802, issue 620)", async () => {
+    // Arrange: six single-variant code offers that stack; the older order holds five codes, the newer one the sixth.
+    const scope = { businessId: toBusinessId(a().businessId), storeId: toStoreId(store().id) };
+    const ctx = asOffersContext(await storeContext(suite.app, store(), 'admin'));
+    const offers = suite.app.get(OfferAdminService);
+    const coded: { variantId: string; code: string; offerId: string }[] = [];
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      const code = `MERGE${String(n)}`;
+      const variantId = await aTrackedVariant(suite.app, store(), `Merge coded ${String(n)}`, {
+        listPrice: 2_000,
+        stockOnHand: 10,
+      });
+      const draft = await offers.createDraft(ctx, scope, {
+        kind: 'product_discount',
+        title: code,
+        config: { valueType: 'percent', value: 5, appliesTo: 'targets' },
+        targets: [{ refType: 'variant', refId: variantId }],
+        combinesWith: { product: true },
+        method: 'codes',
+      });
+      await offers.publish(ctx, scope, draft.id);
+      await suite.app.get(OfferCodesService).add(ctx, scope, draft.id, [{ code, usageLimit: 5 }]);
+      coded.push({ variantId, code, offerId: draft.id });
+    }
+    const placeCoded = async (picked: typeof coded) => {
+      const orderItems = picked.map(({ variantId }) => ({ variantId, quantity: 1 }));
+      const extra = { orderItems, codes: picked.map(({ code }) => code) };
+      const spec = { variantId: orderItems[0]?.variantId ?? '', phone: '0555700013', extra };
+      const { draft } = await aQuotedDraft(suite.app, a(), store(), spec);
+      const answer = await submit(suite.app, store().id, draft);
+      if (answer.status !== 201) throw new Error(`placement answered ${String(answer.status)}`);
+      return accepted(answer).id;
+    };
+    const usesOfCodes = async (): Promise<number[]> => {
+      const rows = await kit
+        .http()
+        .sql<{ n: number }>(`SELECT "usageCount" AS n FROM offers_code WHERE code LIKE 'MERGE%' ORDER BY code`);
+      return rows.map((row) => row.n);
+    };
+    const older = await placeCoded(coded.slice(0, 5));
+    const newer = await placeCoded(coded.slice(5));
+    await kit.http().asOwner(a());
+    expect(await usesOfCodes()).toEqual([1, 1, 1, 1, 1, 1]);
+
+    // Act
+    const answer = await merge(newer);
+
+    // Assert
+    expect(answer.status).toBe(200);
+    expect(await usesOfCodes()).toEqual([1, 1, 1, 1, 1, 0]);
+    const kept = (await kit.rowOf(older)) as unknown as { itemCount: number; offerIds: string[] };
+    expect(kept.itemCount).toBe(6);
+    expect([...kept.offerIds].sort()).toEqual(
+      coded
+        .slice(0, 5)
+        .map(({ offerId }) => offerId)
+        .sort(),
+    );
   });
 
   it('rolls the cancel back when the kept order’s edit refuses: the other order, its stock and uses as they were', async () => {
