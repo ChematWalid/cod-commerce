@@ -1,7 +1,8 @@
 diff --git a/src/lib/framework/layout-engine/page-layout.tsx b/src/lib/framework/layout-engine/page-layout.tsx
---- a/src/lib/framework/layout-engine/page-layout.tsx	2026-12-24 06:59:45.039179435 +0100
-+++ b/src/lib/framework/layout-engine/page-layout.tsx	2026-12-24 06:59:45.093740423 +0100
-@@ -235,7 +235,6 @@
+index 9b734d06d10c37078f6416316dd736e1025b4ee7..45bfe84fa87403bb62c41c3e803865547e29cd24 100644
+--- a/src/lib/framework/layout-engine/page-layout.tsx
++++ b/src/lib/framework/layout-engine/page-layout.tsx
+@@ -235,7 +235,6 @@ function getBlockColumn(child: React.ReactElement<PageBlockProps>): 'main' | 'si
   */
  export function PageLayout({ children, className }: Readonly<PageLayoutProps>) {
      const page = usePage();
@@ -9,7 +10,7 @@ diff --git a/src/lib/framework/layout-engine/page-layout.tsx b/src/lib/framework
      // Separate blocks into categories
      const childArray: React.ReactElement<PageBlockProps>[] = [];
      const extensionBlocks = getDashboardPageBlocks(page.pageId ?? '');
-@@ -335,29 +334,30 @@
+@@ -335,29 +334,30 @@ export function PageLayout({ children, className }: Readonly<PageLayoutProps>) {
          }
      }
  
