@@ -11,7 +11,8 @@ export interface ExchangeMoneyLines {
   readonly noteId: string | null;
 }
 
-const COLLECT_LABEL_IDS = {
+/** What the cash of an exchange is called, on the order page and in the list; a void one has no cash. */
+export const COLLECT_LABEL_IDS = {
   pending: 'order-ops.exchange-collect',
   due: 'order-ops.exchange-collected',
 } as const;

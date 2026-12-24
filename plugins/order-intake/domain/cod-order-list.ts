@@ -1,4 +1,4 @@
-import { DomainError } from '@cod/shared';
+import { DomainError, type SettlementState } from '@cod/shared';
 import { type CodOrderListFilter, CodOrderFilterInvalidError } from './cod-order-list-filter';
 import { COD_ORDER_STATUSES, ORDER_INTAKE_ERROR_CODES } from './constants';
 import type { CodOrderRow, CodOrderStatus } from './rows';
@@ -40,6 +40,8 @@ export type CodOrderListItem = Pick<
 > & {
   /** The cash the courier collects: `total`, less the credit on an exchange (D5315). */
   readonly collect: number;
+  /** Where an exchange's money stands, the words for `collect`; null on an order that is no exchange. */
+  readonly exchangeState: SettlementState | null;
   /** Another pending order of the same phone and variant lies within the duplicate window (D4512). */
   readonly isDuplicate: boolean;
   readonly customStatusId: string | null;

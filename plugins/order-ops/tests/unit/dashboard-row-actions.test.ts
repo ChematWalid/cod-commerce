@@ -33,6 +33,7 @@ const ROW: OrderListRowDto = {
   itemCount: 2,
   total: 4500,
   collect: 4500,
+  exchangeState: null,
   createdAt: '2026-12-01T09:30:00.000Z',
   scheduledAt: null,
 };

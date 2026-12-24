@@ -54,12 +54,13 @@ export function TotalText({ row }: { readonly row: OrderRowView }): ReactNode {
   const { i18n } = useLingui();
   const { formatCurrency } = useLocalFormat();
   const total = <LtrRun>{formatCurrency(row.total, PLATFORM_CURRENCY_CODE)}</LtrRun>;
-  if (row.collect === null) return total;
+  if (row.collectLabelId === null) return total;
   return (
     <span className="grid gap-1">
       <span>{total}</span>
       <span className="text-muted-foreground text-xs">
-        {i18n._(row.collectLabelId)} <LtrRun>{formatCurrency(row.collect, PLATFORM_CURRENCY_CODE)}</LtrRun>
+        {i18n._(row.collectLabelId)}{' '}
+        {row.collect !== null && <LtrRun>{formatCurrency(row.collect, PLATFORM_CURRENCY_CODE)}</LtrRun>}
       </span>
     </span>
   );

@@ -123,9 +123,9 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(collect).toBeGreaterThan(0);
     expect(parcel).toMatchObject({ collect });
     expect(label).toBe(collect);
-    expect(itemOf(list, exchange.codOrderId)).toMatchObject({ total, collect });
+    expect(itemOf(list, exchange.codOrderId)).toMatchObject({ total, collect, exchangeState: 'pending' });
     const plain = itemOf(list, ordinary.codOrderId);
-    expect(plain?.['collect']).toBe(plain?.['total']);
+    expect(plain).toMatchObject({ collect: plain?.['total'], exchangeState: null });
     expect(itemOf(tracked, exchange.codOrderId)).toMatchObject({ total: collect });
     expect(page).toMatchObject({
       totals: { total, discountTotal: 0 },
@@ -188,6 +188,19 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     // Assert
     expect(twoUnits).toBe(exchange.amounts.total + 2_500);
     expect([freeDelivery, withDiscount]).toEqual([2_500, 2_300]);
+  });
+
+  it('calls the cash of an exchange cancelled by hand and then delivered collected, in the list too', async () => {
+    // Arrange: case 12, whose status says Cancelled while the money was collected
+    const { codOrderId } = await aDeal();
+    const exchange = await kit.exchange(codOrderId, [{ itemId: await kit.lineOf(codOrderId), quantity: 1 }]);
+    await kit.set(exchange.codOrderId, `status = 'Cancelled', "deliveredAt" = now()`);
+
+    // Act
+    const list = fieldsOf(await kit.ask('GET', '/orders?limit=100', { expected: 200 }));
+
+    // Assert
+    expect(itemOf(list, exchange.codOrderId)).toMatchObject({ status: 'Cancelled', exchangeState: 'due' });
   });
 
   it("counts in the buyer's spending what was collected, once it was delivered (case 3a)", async () => {

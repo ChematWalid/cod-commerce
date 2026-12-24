@@ -2460,6 +2460,10 @@ msgid "order-ops.exchange-void"
 msgstr "لم يتم هذا الاستبدال. لا شيء للتحصيل ولا للرد، ويحتفظ الزبون بسلع الطلب الأول."
 
 #. js-lingui-explicit-id
+msgid "order-ops.exchange-void-cash"
+msgstr "لا يوجد مبلغ للتحصيل"
+
+#. js-lingui-explicit-id
 msgid "order-ops.exchange-was-exchanged"
 msgstr "استُبدلت سلع من هذا الطلب."
 

@@ -34,6 +34,8 @@ export const orderListAdminApiSchema = gql`
     total: Int!
     "The cash the courier collects: \`total\`, less the credit on an exchange."
     collect: Int!
+    "Where an exchange's money stands: \`pending\`, \`due\` or \`void\`; null on an order that is no exchange."
+    exchangeState: String
     discountTotal: Int!
     hasDiscount: Boolean!
     source: String!
