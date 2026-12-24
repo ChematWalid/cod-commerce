@@ -61,6 +61,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Do instead: to watch a test fail first, wait for that run to end before editing the code under test; a test DB name in use by another session fails the whole file ("being accessed by other users"), so rerun later.
 8. **[2026-11-30] `pnpm install` rewrites unrelated `eslint-plugin-import` peer entries in the lockfile**
    Do instead: after install, `git diff origin/main -- pnpm-lock.yaml`; keep only your package's lines and check `pnpm install --frozen-lockfile` still passes.
+   After merging a branch that patches a dependency, a new workspace package keeps the old entry and every install fails (2026-12-24, #705): `git grep -A2 "'@vendure/dashboard':" -- pnpm-lock.yaml | grep 'version: 3.8.1' | grep -v patch_hash` must print nothing.
 9. **[2026-11-29] `gh` outside a git repo fails ("not a git repository")**
    Do instead: pass `-R ChematWalid/cod-commerce` when running gh from the scratchpad.
 10. **[2026-11-30] A dashboard image rebuild (~40 min) per UI tweak is far too slow**
