@@ -2019,3 +2019,40 @@ tests:
       - eval_time: 60m
         alertname: UnresolvedDeliveryHigh
         exp_alerts: []
+
+  - name: An unreadable tenant secret alerts, by provider
+    interval: 1m
+    input_series:
+      - series: 'tenant_secret_unreadable_total{provider="carrier"}'
+        values: '0 0 0 1x10'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: TenantSecretsUnreadable
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: TenantSecretsUnreadable
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              provider: carrier
+            exp_annotations:
+              summary: A stored secret of carrier cannot be read
+              description: That integration is broken for a business. See docs/ops/runbook.md "Lost key-encryption key".
+
+  - name: A failed data key rewrap alerts
+    interval: 1m
+    input_series:
+      - series: 'kek_rewrap_total{result="failed"}'
+        values: '0 0 0 1x10'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: KekRewrapFailing
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: KekRewrapFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: A data key could not be re-wrapped under the active key
+              description: Keep the old key in the ring. See docs/ops/runbook.md "Secret rotation".

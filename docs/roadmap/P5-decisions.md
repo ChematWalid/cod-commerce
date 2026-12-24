@@ -116,6 +116,9 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5841 | Token verifications are counted in intake's pricing adapter, so replays and hold releases count as `intake` | The one place intake verifies | Add a surface per caller |
 | D5842 | Abandoned checkout sends count only after the store rate bucket | Refused floods stay in the rate limit counters | Count before the bucket |
 | D5843 | Spool replay outcomes add `stopped`; kept entries count on every run | A stalled replay must show | Count an entry once |
+| D5846 | Secret audit events are structured log lines (`secrets.*`: actor, business id, secret id, provider), not activity-log rows | No merchant-facing provider uses the generic API yet, and carriers already records its own connect and disconnect | Publish `ActivityRecordEvent` with the dashboard labels |
+| D5847 | A lost key is recovered with two SQL statements in the runbook, which an integration test runs; no command (issue 621) | Smallest procedure; `put` never replaces a data key by itself | Add an operator command in P10 |
+| D5848 | `kek_rewrap_pending` is recorded by the daily scan, so it counts keys that are only queued | One number per day is enough beside `KekRotationStalled` | Observe it from the database |
 
 ## P5.S2
 
