@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { COD_ORDER_STATES, type CodOrderState } from '../orders/status-map';
 import { isLegalTransition } from '../orders/transitions';
-import definitionsData from './definitions.json';
+import definitionsData from './definition-data.json';
 
 /** The order groups a customer's counters count (D4702). */
 export const CUSTOMER_STATUS_GROUP_KEYS = ['inProgress', 'delivered', 'returned', 'cancelled'] as const;
@@ -33,7 +33,7 @@ const isPartition = (groups: Record<string, readonly string[]>): boolean => {
   return grouped.length === COD_ORDER_STATES.length && COD_ORDER_STATES.every((state) => grouped.includes(state));
 };
 
-/** The shape `definitions.json` must have; checked when the module loads, so a bad edit fails fast. */
+/** The shape `definition-data.json` must have; checked when the module loads, so a bad edit fails fast. */
 const definitionsSchema = z.strictObject({
   statusGroups: z
     .strictObject({ inProgress: states, delivered: states, returned: states, cancelled: states })

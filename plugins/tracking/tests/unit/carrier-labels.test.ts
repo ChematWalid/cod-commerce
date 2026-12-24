@@ -1,6 +1,8 @@
 import type { CarrierCallFailure, CarrierCallResult } from '@cod/plugin-carriers';
 import { TRACKING_ERROR_CODES as C, toBusinessId } from '@cod/shared';
+import { Logger } from '@vendure/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CARRIER_LABEL_BYTES_MAX, CARRIER_LABELS_BYTES_MAX } from '../../domain/constants';
 import { CarrierLabelsAdapter } from '../../infrastructure/labels/carrier-labels.adapter';
 
 const scope = { businessId: toBusinessId('9') };
@@ -40,11 +42,36 @@ describe("the carriers' labels", () => {
     const files = await labels.fetch(scope, [refOf('1'), refOf('2')]);
 
     // Assert
-    expect([...files].map(([reference, file]) => [reference, Buffer.from(file).toString()])).toEqual([
+    expect([...files].map(([reference, file]) => [reference, Buffer.from(file ?? []).toString()])).toEqual([
       ['1', 'one'],
       ['2', 'two'],
     ]);
     expect(asked).toEqual(['9 7', '9 7']);
+  });
+
+  it('leaves out a label that is too large, or one too many for the job, and keeps the others', async () => {
+    // Arrange
+    const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+    const largest: CarrierCallResult<Uint8Array> = { ok: true, value: new Uint8Array(CARRIER_LABEL_BYTES_MAX) };
+    const tooLarge: CarrierCallResult<Uint8Array> = { ok: true, value: new Uint8Array(CARRIER_LABEL_BYTES_MAX + 1) };
+    const fitting = CARRIER_LABELS_BYTES_MAX / CARRIER_LABEL_BYTES_MAX;
+    const results = [tooLarge, ...Array.from({ length: fitting }, () => largest), pdf('one too many')];
+    const { labels } = labelsOver(...results);
+
+    // Act
+    const files = await labels.fetch(
+      scope,
+      results.map((_, index) => refOf(String(index))),
+    );
+
+    // Assert
+    const refused = [...files].filter(([, file]) => file === null).map(([reference]) => reference);
+    expect(refused).toEqual(['0', String(fitting + 1)]);
+    expect(warn.mock.calls.map(([line]) => JSON.parse(line) as unknown)).toEqual([
+      { event: 'parcel.labels.pdf_unusable', reason: 'too_large', bytes: CARRIER_LABEL_BYTES_MAX + 1 },
+      { event: 'parcel.labels.pdf_unusable', reason: 'job_too_large', bytes: 12 },
+    ]);
+    warn.mockRestore();
   });
 
   it.each<[string, CarrierCallResult<null>]>([
@@ -76,7 +103,7 @@ describe("the carriers' labels", () => {
     const files = await labels.fetch(scope, [refOf('1'), refOf('2')]);
 
     // Assert
-    expect([...files.values()].map((file) => Buffer.from(file).toString())).toEqual(['one', 'two']);
+    expect([...files.values()].map((file) => Buffer.from(file ?? []).toString())).toEqual(['one', 'two']);
     expect(asked).toHaveLength(4);
   });
 

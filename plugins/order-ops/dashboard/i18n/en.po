@@ -353,7 +353,7 @@ msgstr "Remove the callback"
 
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-fulfilment-first"
-msgstr "Cancel the shipment first, then the order."
+msgstr "This order's parcel is being sent or is with the carrier, so the order cannot be cancelled now. If it is still being sent, try again in a few minutes. Otherwise cancel the shipment first."
 
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-note-required"
@@ -1569,7 +1569,7 @@ msgstr "{count}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.search-orders"
-msgstr "Search by number, name, phone or product"
+msgstr "Number, name, phone, product"
 
 #. js-lingui-explicit-id
 msgid "order-ops.col-order"
@@ -1945,7 +1945,7 @@ msgstr "Merge this duplicate order?"
 
 #. js-lingui-explicit-id
 msgid "order-ops.merge-body"
-msgstr "The newer duplicate is cancelled and its lines are added to the oldest order. Totals and delivery are recalculated. A promo code on the cancelled order is not carried over."
+msgstr "The newer duplicate is cancelled and its products are added to the oldest order; its gifts may then be charged. Totals and delivery are recalculated. Add-ons, a promo code and discounts your team gave on the cancelled order are not carried over."
 
 #. js-lingui-explicit-id
 msgid "order-ops.merge-keep"
@@ -2058,6 +2058,10 @@ msgstr "Excel (.xlsx)"
 #. js-lingui-explicit-id
 msgid "order-ops.export-format-csv"
 msgstr "CSV (.csv)"
+
+#. js-lingui-explicit-id
+msgid "order-ops.export-csv-phones"
+msgstr "Excel drops the first 0 of phone numbers when it opens a CSV. Choose Excel to keep it."
 
 #. js-lingui-explicit-id
 msgid "order-ops.export-start"

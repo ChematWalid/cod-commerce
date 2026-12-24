@@ -1,4 +1,4 @@
-import { ShipmentCardSlot, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { OrderParcelNoticeSlot, ShipmentCardSlot, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { FullWidthPageBlock, PageBlock } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -56,6 +56,7 @@ function HeaderBlock(input: OrderBlocksInput): ReactNode {
         onConfirm={input.onConfirm}
         onSelect={input.onSelect}
         onDispatch={input.onDispatch}
+        notice={input.canDispatch ? <OrderParcelNoticeSlot scope={input.scope} orderId={order.id} /> : null}
       />
     </>
   );

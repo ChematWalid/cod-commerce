@@ -34,7 +34,8 @@ export interface InputPorts {
 
 /**
  * The order as its parcel is asked of the carrier, all of it read now. Null for an exchange that must not leave: no
- * parcel or no goods to take back.
+ * parcel or no goods to take back. `asSent` reads it as a parcel already at the carrier was built
+ * ({@link ReturnedGoods.of}).
  */
 export async function inputOf(
   ports: InputPorts,
@@ -44,10 +45,11 @@ export async function inputOf(
     readonly order: DispatchOrderFacts;
     readonly account: CarrierAccountRecord;
     readonly adapter: CarrierAdapter | undefined;
+    readonly asSent?: boolean;
   },
 ): Promise<ParcelInput | null> {
-  const { reference, order, account, adapter } = parcel;
-  const exchange = await exchangeOf(ports, scope, order, { accountId: account.id, adapter });
+  const { reference, order, account, adapter, asSent = false } = parcel;
+  const exchange = await exchangeOf(ports, scope, order, { accountId: account.id, adapter, asSent });
   if (exchange === null && order.exchange !== null) return null;
   const ids = [...order.items, ...(exchange?.returned ?? [])].flatMap(({ productId }) =>
     productId === null ? [] : [productId],
@@ -61,13 +63,13 @@ async function exchangeOf(
   { parcels, returnedGoods }: InputPorts,
   scope: TenantScope,
   { id, storeId, exchange }: DispatchOrderFacts,
-  carrier: ExchangeCarrier,
+  carrier: ExchangeCarrier & { readonly asSent: boolean },
 ): Promise<ExchangeSources | null> {
   if (exchange === null) return null;
   const { originalId, goodsValue } = exchange;
   const parcel = exchangedParcelOf(exchange, await parcels.ofOrders(scope, [originalId]), carrier);
   if (parcel === null) return null;
-  const returned = await returnedGoods.of(scope, storeId, { originalId, exchangeId: id });
+  const returned = await returnedGoods.of(scope, storeId, { originalId, exchangeId: id, asSent: carrier.asSent });
   return returned.length === 0 ? null : { parcel, returned, goodsValue };
 }
 

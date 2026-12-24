@@ -24,6 +24,12 @@ export interface RawBodyOptions {
   readonly log?: (message: string) => void;
 }
 
+/** `/webhooks/:provider` without the account key after it: that key is what lets a sender in. */
+const providerPathOf = (req: Request): string => {
+  const [path = ''] = (req.originalUrl || req.url).split('?');
+  return path.split('/').slice(0, 3).join('/');
+};
+
 function refuse(res: Response, status: 413 | 415 | 400): void {
   res.statusCode = status;
   if (status === 413) res.setHeader('connection', 'close');
@@ -50,7 +56,7 @@ async function decode(body: Buffer, encoding: string, limit: number): Promise<Bu
 export function rawBodyMiddleware(options: RawBodyOptions): RequestHandler {
   const log = options.log ?? ((): void => undefined);
   const refusal = (req: Request, res: Response, status: 413 | 415 | 400, reason: string): void => {
-    log(`rejected ${req.method} ${(req.originalUrl || req.url).split('?')[0] ?? ''}: ${reason}`);
+    log(`rejected ${req.method} ${providerPathOf(req)}: ${reason}`);
     refuse(res, status);
   };
 

@@ -1079,6 +1079,10 @@ tests:
       - eval_time: 9m
         alertname: DispatchStuck
         exp_alerts: []
+      # Five tries at a carrier that is down, each as long as it can be (D5712): 4 x 120 s and 5 x 30 s of calls.
+      - eval_time: 11m
+        alertname: DispatchStuck
+        exp_alerts: []
       - eval_time: 13m
         alertname: DispatchStuck
         exp_alerts:

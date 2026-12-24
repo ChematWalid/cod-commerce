@@ -1,4 +1,4 @@
-import { type CarrierShipment, CarrierShipments, ParcelRepository } from '@cod/plugin-carriers';
+import { type CarrierShipment, CarrierShipments, parcelCheckOf, ParcelRepository } from '@cod/plugin-carriers';
 import {
   asOperationContext,
   CodOrderCursorInvalidError,
@@ -104,8 +104,15 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     return {
       row: this.rowOf(item, read),
       text: textOf(order),
+      check: await this.checkOf(scopeOf(ctx), item.id),
       capabilities: capabilitiesOf(carrier),
     };
+  }
+
+  private async checkOf(scope: TenantScope, codOrderId: string): Promise<TrackedOrder['check']> {
+    const parcels = await this.parcels.ofOrders(scope, [codOrderId]);
+    const live = parcels.find((parcel) => parcel.state === 'dispatched');
+    return live === undefined ? null : parcelCheckOf(live);
   }
 
   async history(ctx: RequestContext, codOrderId: string): Promise<readonly ParcelHistoryRow[]> {

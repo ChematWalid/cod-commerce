@@ -125,6 +125,7 @@
   "success.title": "شكرًا لك، تم تسجيل طلبك",
   "success.receivedTitle": "شكرًا لك، لقد استلمنا طلبك",
   "success.body": "سنتصل بك قريبًا لتأكيد التوصيل.",
+  "success.held": "لا يوجد رقم لطلبك بعد. سنتصل بك قريبًا لتأكيده.",
   "success.received": "لقد استلمنا طلبك. سيصلك تأكيده قريبًا.",
   "success.orderNumber": "رقم الطلب: {number}",
   "success.continue": "العودة إلى المتجر",

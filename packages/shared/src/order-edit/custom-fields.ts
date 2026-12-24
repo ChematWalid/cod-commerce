@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { INT_COLUMN_MAX } from '../catalog/constants';
 
 /** The value kinds of a custom order field. */
 export const CUSTOM_FIELD_KINDS = ['text', 'number', 'choice'] as const;
@@ -22,7 +23,7 @@ export const customFieldDefinitionSchema = z
     options: unset(z.array(z.string().trim().min(1).max(OPTION_MAX)).min(1).max(OPTIONS_MAX)),
     required: z.boolean(),
     active: z.boolean(),
-    sortOrder: unset(z.number().int().min(0)),
+    sortOrder: unset(z.number().int().min(0).max(INT_COLUMN_MAX)),
   })
   .refine((field) => (field.kind === 'choice') === (field.options !== undefined));
 

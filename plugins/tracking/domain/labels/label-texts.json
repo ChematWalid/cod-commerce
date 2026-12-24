@@ -16,5 +16,9 @@
   "unnamedItem": "Article",
   "moreItemsOne": "+ {count} autre / + {count} أخرى",
   "moreItems": "+ {count} autres / + {count} أخرى",
+  "unprintable": {
+    "fr": "Cette étiquette n'a pas pu être imprimée ici. Imprimez-la sur le site du transporteur.",
+    "ar": "تعذّرت طباعة هذا الملصق هنا. اطبعوه من موقع شركة التوصيل."
+  },
   "none": "-"
 }

@@ -308,6 +308,10 @@ msgid "tracking.labels-open"
 msgstr "فتح ملف الملصقات"
 
 #. js-lingui-explicit-id
+msgid "tracking.labels-some-missing"
+msgstr "تعذّرت طباعة بعض ملصقات شركات التوصيل هنا. في الملف صفحة لكل واحد منها: اطبعوه من موقع الشركة."
+
+#. js-lingui-explicit-id
 msgid "tracking.label-status-title"
 msgstr "تعيين وسم"
 

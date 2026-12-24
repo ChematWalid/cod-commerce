@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CARRIER_LIMITS } from '../carriers/limits';
+import type { ParcelCheck } from '../carriers/order-carrier';
 import type { StatusColor } from '../orders/status-colors';
 import type { ParcelActionStatus } from '../carriers/parcel-actions';
 import type { ExportJobStatus } from '../catalog-import/constants';
@@ -121,7 +122,10 @@ export interface LabelJobView {
   readonly status: ExportJobStatus;
   /** Once done: a private download link, good until `expiresAt` (ISO 8601); every poll makes a fresh one. */
   readonly file: { readonly url: string; readonly expiresAt: string } | null;
-  /** Why it `failed`, one of {@link TRACKING_ERROR_CODES}. */
+  /**
+   * Why it `failed`, one of {@link TRACKING_ERROR_CODES}. With `done`, `carrier-label-unavailable`: some carriers' labels
+   * could not be printed, and a page in the PDF names each of them.
+   */
   readonly errorCode: string | null;
 }
 
@@ -175,6 +179,8 @@ export interface TrackingListPage {
 export interface TrackingDetail extends TrackingRow {
   readonly address: string | null;
   readonly buyerNote: string | null;
+  /** What the member must check on a parcel taken over (issue 662). */
+  readonly check: ParcelCheck | null;
   readonly history: readonly ParcelHistoryEntry[];
   readonly notes: readonly ParcelNote[];
   readonly canUpdateStatus: boolean;

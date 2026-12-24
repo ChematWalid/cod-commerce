@@ -1,18 +1,21 @@
 import { randomUUID } from 'node:crypto';
-import type { AdapterOperation, CarrierApi, CreateGate } from '@cod/plugin-carriers';
+import {
+  beforeCreate,
+  type CarrierApi,
+  type CreateGate,
+  rejectedParcel as rejected,
+  type RejectedParcel,
+} from '@cod/plugin-carriers';
 import {
   type CarrierAccountView,
-  CarrierAuthError,
   type CarrierCall,
   carrierJsonOf,
-  CarrierRateLimitedError,
-  DomainError,
   type ParcelInput,
   type ParcelOutcome,
 } from '@cod/shared';
 import { REJECTION_DETAILS as D, STATE_NAMES } from '../domain/constants';
 import { bulkAnswerOf, type CreateVerdict, exchangeAnswer, verdictOf, verdictOfCode } from '../domain/create-answer';
-import { accepted, rejected } from '../domain/outcomes';
+import { accepted } from '../domain/outcomes';
 import { payloadOf, type ZrParcel } from '../domain/parcel-payload';
 import { isSuccess, problemTitleOf } from '../domain/problems';
 import type { Destinations } from './destinations';
@@ -36,10 +39,6 @@ interface Ready {
   readonly originalId: string | null;
 }
 type Exchange = Ready & { readonly originalId: string };
-
-/** The errors that say the carrier did nothing and stop the whole call: they are for the account, not one parcel. */
-const isAboutAccount = (error: unknown): boolean =>
-  error instanceof CarrierAuthError || error instanceof CarrierRateLimitedError;
 
 const isExchange = (ready: Ready): ready is Exchange => ready.originalId !== null;
 
@@ -76,7 +75,7 @@ export class ParcelCreator {
       } catch (error: unknown) {
         // An error speaks for the whole call, so it may not say "nothing was made" once something was.
         if (!isOut) throw error;
-        this.reportFault(error, 'create');
+        this.options.api.report(error, 'create');
         break;
       }
     }
@@ -144,23 +143,23 @@ export class ParcelCreator {
     try {
       return accepted(reference, await reader.made(account, answer.newParcelId, call), !account.autoValidate);
     } catch (error: unknown) {
-      this.reportFault(error, 'create');
+      this.options.api.report(error, 'create');
       return null;
     }
   }
 
-  /** What to send for one parcel, or why nothing is sent. Nothing is out yet, so even a failed lookup is a sure no. */
+  /** What to send for one parcel, or why nothing is sent. Every parcel is prepared before the first create. */
   private async prepare(
     account: CarrierAccountView,
     parcel: ParcelInput,
     call: CarrierCall,
-  ): Promise<Ready | ReturnType<typeof rejected>> {
-    const { gate, destinations, reader } = this.options;
+  ): Promise<Ready | RejectedParcel> {
+    const { api, gate, destinations, reader } = this.options;
     const { reference, storeId, exchangeOf } = parcel;
     if (!(await gate.isOpen(storeId))) return rejected(reference, D.notOpen);
     const hopeless = this.hopelessOf(parcel);
     if (hopeless !== null) return rejected(reference, hopeless);
-    try {
+    const prepared = await beforeCreate(api, async () => {
       const to = await destinations.resolve(account, parcel, call);
       if (!to.ok) return rejected(reference, null, to.reason);
       const state = account.autoValidate ? STATE_NAMES.ready : STATE_NAMES.received;
@@ -168,11 +167,8 @@ export class ParcelCreator {
       if (stateId === null) return rejected(reference, D.stateUnknown);
       const payload = payloadOf(parcel, { ...to, stateId, customerId: randomUUID() });
       return { payload, originalId: exchangeOf?.carrierParcelId ?? null };
-    } catch (error: unknown) {
-      if (isAboutAccount(error)) throw error;
-      this.reportFault(error, 'places');
-      return rejected(reference, D.placesUnreadable);
-    }
+    });
+    return prepared ?? rejected(reference, D.placesUnreadable);
   }
 
   /** Why the carrier could not take this parcel whatever it answers, or null. */
@@ -194,13 +190,8 @@ export class ParcelCreator {
       const found = await this.options.reader.byReference(account, reference, call);
       return found === null ? null : { ...found, alreadyExisted: true };
     } catch (error: unknown) {
-      this.reportFault(error, 'find');
+      this.options.api.report(error, 'find');
       return null;
     }
-  }
-
-  /** The typed errors were reported where they were made; anything else, such as our own database, is told here. */
-  private reportFault(error: unknown, operation: AdapterOperation): void {
-    if (!(error instanceof DomainError)) this.options.api.unreadable(operation);
   }
 }

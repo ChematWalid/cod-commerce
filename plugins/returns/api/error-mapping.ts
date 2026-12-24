@@ -1,3 +1,4 @@
+import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
 import {
   DomainError,
   EXCHANGE_REASONS,
@@ -8,12 +9,10 @@ import {
   ORDER_PLACEMENT_CODES as PLACEMENT,
   RETURN_ERROR_CODES as C,
 } from '@cod/shared';
-import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
-import { type I18nRequest, Logger, parseContext } from '@vendure/core';
+import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
+import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
 
 const LOG_CONTEXT = 'ReturnsApi';
-/** What a client reads for a fault of the server: never SQL, an entity name or a stack. */
-const INTERNAL_MESSAGE = 'The request could not be completed';
 
 /** The status of every code the returns routes answer, order-ops' own as `plugins/order-ops/api/error-mapping.ts` has them. */
 export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, HttpStatus>([
@@ -46,9 +45,10 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
 export const messageKeyOf = (code: string): string => `error.${code.replace('.', '-')}`;
 
 /** Returns' one REST error mapping (§3a.8): the status, the stable code and the translated message. */
-@Catch(DomainError)
-export class ReturnsRestErrorFilter implements ExceptionFilter<DomainError> {
-  catch(error: DomainError, host: ArgumentsHost): void {
+@Catch()
+export class ReturnsRestErrorFilter extends ServerFaultFilter {
+  override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
+    if (!(error instanceof DomainError)) return super.catch(error, host);
     const { req, res } = parseContext(host);
     // Order-ops' word for an order out of reach: one answer for that on every route here.
     const code = error.code === ORDER_NOT_FOUND_CODE ? C.NOT_FOUND : error.code;
@@ -60,5 +60,6 @@ export class ReturnsRestErrorFilter implements ExceptionFilter<DomainError> {
       code,
       message: internal ? INTERNAL_MESSAGE : ((req as Partial<I18nRequest>).t?.(messageKeyOf(code)) ?? code),
     });
+    return undefined;
   }
 }

@@ -1,4 +1,4 @@
-import type { CarrierCapabilities } from '@cod/shared';
+import { type CarrierCapabilities, CarrierUnavailableError } from '@cod/shared';
 import type { CarrierCallFailure, CarrierCalls } from '../../application/carrier-calls';
 import { CarrierHandover } from '../../application/carrier-handover';
 import { OwnStepError } from '../../application/own-step';
@@ -81,7 +81,8 @@ export function handoverOf(given: Given = {}) {
       return { ok: true, value: await work(adapter, view, { signal, http: NO_HTTP(signal) }) };
     } catch (error: unknown) {
       if (error instanceof OwnStepError) throw error.cause;
-      return { ok: false, failure: { kind: 'no_answer' } };
+      const isNotSent = error instanceof CarrierUnavailableError && error.notSent;
+      return { ok: false, failure: isNotSent ? { kind: 'unavailable', notSent: true } : { kind: 'no_answer' } };
     }
   };
   const order = { ...ORDER, status: given.status ?? ORDER.status, exchange: given.exchange ?? null };

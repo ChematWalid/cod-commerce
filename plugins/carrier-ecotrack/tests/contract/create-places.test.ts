@@ -66,6 +66,17 @@ describe.each([WILAYAS_ROUTE, COMMUNES_ROUTE])('when %s cannot be read', (route)
   it.each<[string, Reply]>([
     ['a 500', { status: 500 }],
     ['no answer', { error: new CarrierNoAnswerError() }],
+  ])('sends nothing and says so on %s, so the parcel is tried again (issue 716)', async (_name, reply) => {
+    // Arrange
+    const { site, create } = world();
+    site.on(route, reply);
+
+    // Act and assert
+    await expect(create()).rejects.toMatchObject({ code: 'carriers.unavailable', notSent: true });
+    expect(site.sent('POST')).toEqual([]);
+  });
+
+  it.each<[string, Reply]>([
     ['an HTML page', { text: '<html></html>' }],
     ['an endless list', { json: Array(101).fill({ ...BAB_EZZOUAR, wilaya_name: 'Alger' }) }],
     ['an endless object', { json: manyOf(101, { ...BAB_EZZOUAR, wilaya_name: 'Alger' }) }],
